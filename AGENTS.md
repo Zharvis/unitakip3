@@ -7,3 +7,13 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Package manager: always use pnpm
+
+This project uses **pnpm** exclusively (see `pnpm-lock.yaml`). Never use `npm`, `yarn`, or `bun`, and never create `package-lock.json`, `yarn.lock`, or `bun.lockb`.
+
+- Install dependencies: `pnpm install`
+- Add a dependency: `pnpm add <pkg>` (dev: `pnpm add -D <pkg>`)
+- Remove a dependency: `pnpm remove <pkg>`
+- Run scripts: `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm <script>`
+- One-off binaries: `pnpm dlx <pkg>` (instead of `npx`) or `pnpm exec <bin>` for installed binaries
