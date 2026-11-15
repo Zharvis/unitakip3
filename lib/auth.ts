@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import type { Database } from "@/lib/database.types";
 
@@ -13,8 +14,15 @@ export type Staff = {
   role: Role;
 };
 
-/** Supabase client bound to the current request's session (RLS applies). */
+/**
+ * Supabase client bound to the current request's session (RLS applies).
+ *
+ * `connection()` defers everything below to request time. Without it, Next's
+ * runtime prefetch (where cookies are available but the clock is not) fails,
+ * because supabase-js checks the session expiry with `Date.now()`.
+ */
 export async function getSupabase() {
+  await connection();
   return createClient(await cookies());
 }
 
