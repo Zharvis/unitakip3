@@ -167,27 +167,27 @@ export type Database = {
           color: string | null
           created_at: string
           id: string
-          is_default: boolean
           kind: Database["public"]["Enums"]["location_kind"]
           name: string
+          role: Database["public"]["Enums"]["location_role"] | null
         }
         Insert: {
           address?: string | null
           color?: string | null
           created_at?: string
           id?: string
-          is_default?: boolean
           kind: Database["public"]["Enums"]["location_kind"]
           name: string
+          role?: Database["public"]["Enums"]["location_role"] | null
         }
         Update: {
           address?: string | null
           color?: string | null
           created_at?: string
           id?: string
-          is_default?: boolean
           kind?: Database["public"]["Enums"]["location_kind"]
           name?: string
+          role?: Database["public"]["Enums"]["location_role"] | null
         }
         Relationships: []
       }
@@ -289,7 +289,6 @@ export type Database = {
           created_at: string
           end_time: string
           id: string
-          location_id: string
           start_time: string
           student_id: string
           title: string | null
@@ -299,7 +298,6 @@ export type Database = {
           created_at?: string
           end_time: string
           id?: string
-          location_id: string
           start_time: string
           student_id: string
           title?: string | null
@@ -309,20 +307,12 @@ export type Database = {
           created_at?: string
           end_time?: string
           id?: string
-          location_id?: string
           start_time?: string
           student_id?: string
           title?: string | null
           weekday?: number
         }
         Relationships: [
-          {
-            foreignKeyName: "student_schedule_entries_location_id_fkey"
-            columns: ["location_id"]
-            isOneToOne: false
-            referencedRelation: "locations"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "student_schedule_entries_student_id_fkey"
             columns: ["student_id"]
@@ -388,6 +378,7 @@ export type Database = {
     Enums: {
       app_role: "teacher" | "admin"
       location_kind: "internal" | "external"
+      location_role: "facility" | "uni"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -517,6 +508,7 @@ export const Constants = {
     Enums: {
       app_role: ["teacher", "admin"],
       location_kind: ["internal", "external"],
+      location_role: ["facility", "uni"],
     },
   },
 } as const

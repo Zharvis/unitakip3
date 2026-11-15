@@ -2,21 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ArrowLeft, ArrowRight, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
 import { getLocations, getSettings } from "@/lib/data";
 import { dateToLocal, formatDateTime } from "@/lib/time";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Badge, Card, Dot, Empty, input, label } from "@/components/ui";
-import { WeeklyPlan } from "@/components/weekly-plan";
+import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
+import { WeekView } from "@/components/weekly-plan";
 import {
   addException,
-  addPlanEntries,
-  clearPlan,
   deleteException,
-  deletePlanEntry,
   deleteStudent,
-  setOutsidePaused,
   setStudentGroups,
   updateStudent,
 } from "../actions";
@@ -40,7 +37,7 @@ async function Student({ params }: { params: PageProps<"/students/[id]">["params
     await supabase
       .from("students")
       .select(
-        "*, group_members(group_id), student_schedule_entries(id, weekday, start_time, end_time, title, location:locations(name, color))",
+        "*, group_members(group_id), student_schedule_entries(id, weekday, start_time, end_time, title)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -71,8 +68,9 @@ async function Student({ params }: { params: PageProps<"/students/[id]">["params
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/students" className="text-sm text-slate-500 hover:underline">
-          ← Students
+        <Link href="/students" className={backLink}>
+          <ArrowLeft className="size-4" aria-hidden />
+          Students
         </Link>
         <h1 className="text-2xl font-semibold">
           {student.first_name} {student.last_name}
@@ -82,38 +80,27 @@ async function Student({ params }: { params: PageProps<"/students/[id]">["params
       </div>
 
       <Card
-        title="Weekly plan (outside school)"
+        title="Uni plan"
         actions={
           <div className="flex items-center gap-2">
-            <ActionForm action={setOutsidePaused}>
-              <input type="hidden" name="id" value={student.id} />
-              <input type="hidden" name="paused" value={String(!student.outside_paused)} />
-              <SubmitButton variant={student.outside_paused ? "primary" : "secondary"}>
-                {student.outside_paused ? "Resume plan" : "Pause plan"}
-              </SubmitButton>
-            </ActionForm>
-            {student.student_schedule_entries.length > 0 && (
-              <ActionForm action={clearPlan} confirm="Remove all weekly plan entries for this student?">
-                <input type="hidden" name="student_id" value={student.id} />
-                <SubmitButton variant="danger">Clear plan</SubmitButton>
-              </ActionForm>
-            )}
+            {student.outside_paused && <Badge tone="amber">paused</Badge>}
+            <Link href={`/students/${student.id}/plan`} className={btn.secondary}>
+              <Pencil aria-hidden />
+              Edit
+            </Link>
           </div>
         }
       >
-        {student.outside_paused && (
-          <p className="mb-3 text-sm text-amber-700 dark:text-amber-400">
-            This plan is paused. The board ignores it until it’s resumed.
-          </p>
+        <p className="mb-3 text-sm text-slate-500">
+          {student.outside_paused
+            ? "This plan is paused. The board ignores it until it’s resumed."
+            : "The student’s weekly university timetable. During these times the board shows them at Uni."}
+        </p>
+        {student.student_schedule_entries.length === 0 ? (
+          <Empty>No uni plan entries yet.</Empty>
+        ) : (
+          <WeekView entries={student.student_schedule_entries} />
         )}
-        <WeeklyPlan
-          entries={student.student_schedule_entries}
-          locations={locations}
-          owner={{ student_id: student.id }}
-          addAction={addPlanEntries}
-          deleteAction={deletePlanEntry}
-          defaultTitle="School"
-        />
       </Card>
 
       <Card title="One-off entries">
@@ -128,7 +115,9 @@ async function Student({ params }: { params: PageProps<"/students/[id]">["params
             {exceptions.data.map((e) => (
               <li key={e.id} className={`flex flex-wrap items-center gap-3 py-2 ${new Date(e.ends_at) < now ? "opacity-50" : ""}`}>
                 <span className="font-mono text-xs tabular-nums">
-                  {formatDateTime(e.starts_at, tz)} → {formatDateTime(e.ends_at, tz)}
+                  {formatDateTime(e.starts_at, tz)}
+                  <ArrowRight className="mx-1 inline size-3" aria-label="to" />
+                  {formatDateTime(e.ends_at, tz)}
                 </span>
                 <span className="font-medium">{e.title}</span>
                 <span className="inline-flex items-center gap-1">
@@ -138,7 +127,9 @@ async function Student({ params }: { params: PageProps<"/students/[id]">["params
                 {e.note && <span className="text-slate-500">{e.note}</span>}
                 <ActionForm action={deleteException} className="ml-auto">
                   <input type="hidden" name="id" value={e.id} />
-                  <SubmitButton variant="danger">Remove</SubmitButton>
+                  <SubmitButton variant="dangerIcon" title="Remove entry">
+                    <Trash2 aria-hidden />
+                  </SubmitButton>
                 </ActionForm>
               </li>
             ))}
@@ -172,7 +163,10 @@ async function Student({ params }: { params: PageProps<"/students/[id]">["params
             Note
             <input name="note" placeholder="optional" className={input} />
           </label>
-          <SubmitButton>Add</SubmitButton>
+          <SubmitButton>
+            <Plus aria-hidden />
+            Add
+          </SubmitButton>
         </ActionForm>
       </Card>
 
@@ -193,7 +187,10 @@ async function Student({ params }: { params: PageProps<"/students/[id]">["params
                 ))}
               </div>
               <div>
-                <SubmitButton variant="secondary">Save groups</SubmitButton>
+                <SubmitButton variant="secondary">
+                  <Save aria-hidden />
+                  Save groups
+                </SubmitButton>
               </div>
             </ActionForm>
           )}
@@ -223,7 +220,10 @@ async function Student({ params }: { params: PageProps<"/students/[id]">["params
                   Active (shown on the board)
                 </label>
                 <div>
-                  <SubmitButton variant="secondary">Save details</SubmitButton>
+                  <SubmitButton variant="secondary">
+                    <Save aria-hidden />
+                    Save details
+                  </SubmitButton>
                 </div>
               </ActionForm>
               <ActionForm
@@ -232,7 +232,10 @@ async function Student({ params }: { params: PageProps<"/students/[id]">["params
                 className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800"
               >
                 <input type="hidden" name="id" value={student.id} />
-                <SubmitButton variant="danger">Delete student</SubmitButton>
+                <SubmitButton variant="danger">
+                  <Trash2 aria-hidden />
+                  Delete student
+                </SubmitButton>
               </ActionForm>
             </>
           ) : (

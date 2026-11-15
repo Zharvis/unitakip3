@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Plus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -46,7 +47,10 @@ async function GroupList() {
               Description
               <input name="description" placeholder="optional" className={input} />
             </label>
-            <SubmitButton>Add</SubmitButton>
+            <SubmitButton>
+              <Plus aria-hidden />
+              Add
+            </SubmitButton>
           </ActionForm>
         </Card>
       )}

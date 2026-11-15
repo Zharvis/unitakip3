@@ -1,7 +1,7 @@
 # unitakip
 
 Live board for a boarding school: shows teachers where every student *should* be right now, based on
-each student's weekly plan, one-off entries and the internal activity groups. Domain terms and rules:
+each student's uni plan, one-off entries and the internal activity groups. Domain terms and rules:
 [docs/CONTEXT.md](docs/CONTEXT.md).
 
 Stack: Next.js 16 (App Router, Cache Components) · Supabase (Postgres, Auth, RLS) · Tailwind 4 · pnpm.

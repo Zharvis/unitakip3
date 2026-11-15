@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LogIn } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { input, label } from "@/components/ui";
 import { signIn } from "./actions";
@@ -20,7 +21,10 @@ export default function LoginPage() {
             Password
             <input name="password" type="password" required autoComplete="current-password" className={input} />
           </label>
-          <SubmitButton>Sign in</SubmitButton>
+          <SubmitButton>
+            <LogIn aria-hidden />
+            Sign in
+          </SubmitButton>
         </ActionForm>
       </div>
     </main>

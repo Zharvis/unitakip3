@@ -1,12 +1,15 @@
 -- Development seed data. Safe to run only on an empty dev database.
 
-insert into public.locations (id, name, kind, address, color, is_default) values
-  ('00000000-0000-0000-0000-00000000a001', 'Facility',          'internal', null,              '#64748b', true),
-  ('00000000-0000-0000-0000-00000000a002', 'Gymnasium Nord',    'external', 'Schulstraße 1',   '#2563eb', false),
-  ('00000000-0000-0000-0000-00000000a003', 'Realschule Mitte',  'external', 'Marktplatz 5',    '#7c3aed', false),
-  ('00000000-0000-0000-0000-00000000a004', 'Sports hall',       'internal', null,              '#16a34a', false),
-  ('00000000-0000-0000-0000-00000000a005', 'Study room',        'internal', null,              '#ea580c', false),
-  ('00000000-0000-0000-0000-00000000a006', 'Doctor',            'external', null,              '#dc2626', false);
+-- Facility and Uni (the system locations) are created by the migrations.
+update public.locations set color = '#64748b' where role = 'facility';
+update public.locations set color = '#2563eb', address = 'Universitätsplatz 1' where role = 'uni';
+
+-- Custom locations, used by group plans and one-off entries.
+insert into public.locations (id, name, kind, address, color) values
+  ('00000000-0000-0000-0000-00000000a004', 'Sports hall',       'internal', null,              '#16a34a'),
+  ('00000000-0000-0000-0000-00000000a005', 'Study room',        'internal', null,              '#ea580c'),
+  ('00000000-0000-0000-0000-00000000a006', 'Doctor',            'external', null,              '#dc2626'),
+  ('00000000-0000-0000-0000-00000000a007', 'Home',              'external', null,              '#7c3aed');
 
 insert into public.seasons (id, name, sort_order) values
   ('00000000-0000-0000-0000-00000000b001', 'Winter', 1),
@@ -31,15 +34,15 @@ insert into public.group_members (group_id, student_id) values
   ('00000000-0000-0000-0000-00000000d002', '00000000-0000-0000-0000-00000000c002'),
   ('00000000-0000-0000-0000-00000000d002', '00000000-0000-0000-0000-00000000c003');
 
--- Individual weekly plans: Mon–Fri outside school.
-insert into public.student_schedule_entries (student_id, weekday, start_time, end_time, location_id, title)
-select s.id, d, s.start_t, s.end_t, s.loc, 'School'
+-- Uni plans: Mon–Fri lectures. Entries have no location: the student is at Uni.
+insert into public.student_schedule_entries (student_id, weekday, start_time, end_time, title)
+select s.id, d, s.start_t, s.end_t, null
 from (values
-  ('00000000-0000-0000-0000-00000000c001'::uuid, time '07:45', time '13:15', '00000000-0000-0000-0000-00000000a002'::uuid),
-  ('00000000-0000-0000-0000-00000000c002'::uuid, time '08:00', time '15:30', '00000000-0000-0000-0000-00000000a002'::uuid),
-  ('00000000-0000-0000-0000-00000000c003'::uuid, time '07:50', time '12:30', '00000000-0000-0000-0000-00000000a003'::uuid),
-  ('00000000-0000-0000-0000-00000000c004'::uuid, time '08:00', time '14:00', '00000000-0000-0000-0000-00000000a003'::uuid)
-) as s(id, start_t, end_t, loc)
+  ('00000000-0000-0000-0000-00000000c001'::uuid, time '08:15', time '13:15'),
+  ('00000000-0000-0000-0000-00000000c002'::uuid, time '10:00', time '15:30'),
+  ('00000000-0000-0000-0000-00000000c003'::uuid, time '08:00', time '12:30'),
+  ('00000000-0000-0000-0000-00000000c004'::uuid, time '09:00', time '14:00')
+) as s(id, start_t, end_t)
 cross join generate_series(1, 5) as d;
 
 -- Group plans (Winter season).

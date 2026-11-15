@@ -70,7 +70,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/">["searchPar
         name: l.name,
         kind: l.kind,
         color: l.color,
-        isDefault: l.is_default,
+        isFacility: l.role === "facility",
       }))}
       timezone={tz}
       instant={instant.toISOString()}

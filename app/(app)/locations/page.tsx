@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Plus, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { getLocations } from "@/lib/data";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, PageHeader, input, label } from "@/components/ui";
-import { createLocation, deleteLocation, setDefaultLocation, updateLocation } from "./actions";
+import { createLocation, deleteLocation, updateLocation } from "./actions";
+
+const ROLE_LABEL = { facility: "facility", uni: "uni" } as const;
 
 export const metadata: Metadata = { title: "Locations" };
 
@@ -56,15 +59,19 @@ async function LocationList() {
         <Card title="Add location">
           <ActionForm action={createLocation} resetOnSuccess className="flex flex-wrap items-end gap-3">
             <LocationFields />
-            <SubmitButton>Add</SubmitButton>
+            <SubmitButton>
+              <Plus aria-hidden />
+              Add
+            </SubmitButton>
           </ActionForm>
         </Card>
       )}
 
       <Card>
         <p className="mb-3 text-sm text-slate-500">
-          The <strong>default</strong> location is where students are shown when nothing is scheduled (normally the
-          facility itself).
+          Two system locations always exist. Students are at the <strong>facility</strong> when nothing is
+          scheduled, and at <strong>uni</strong> during their uni plan. They can be renamed but not deleted. All
+          other locations are for group plans and one-off entries.
         </p>
         {locations.length === 0 ? (
           <Empty>No locations yet.</Empty>
@@ -76,21 +83,20 @@ async function LocationList() {
                   <ActionForm action={updateLocation} className="flex flex-wrap items-end gap-3">
                     <input type="hidden" name="id" value={l.id} />
                     <LocationFields l={l} />
-                    <SubmitButton variant="secondary">Save</SubmitButton>
+                    <SubmitButton variant="secondary">
+                      <Save aria-hidden />
+                      Save
+                    </SubmitButton>
                   </ActionForm>
-                  {l.is_default ? (
-                    <Badge tone="blue">default</Badge>
+                  {l.role ? (
+                    <Badge tone="blue">{ROLE_LABEL[l.role]}</Badge>
                   ) : (
-                    <>
-                      <ActionForm action={setDefaultLocation}>
-                        <input type="hidden" name="id" value={l.id} />
-                        <SubmitButton variant="ghost">Make default</SubmitButton>
-                      </ActionForm>
-                      <ActionForm action={deleteLocation} confirm={`Delete “${l.name}”?`}>
-                        <input type="hidden" name="id" value={l.id} />
-                        <SubmitButton variant="danger">Delete</SubmitButton>
-                      </ActionForm>
-                    </>
+                    <ActionForm action={deleteLocation} confirm={`Delete “${l.name}”?`}>
+                      <input type="hidden" name="id" value={l.id} />
+                      <SubmitButton variant="dangerIcon" title="Delete location">
+                        <Trash2 aria-hidden />
+                      </SubmitButton>
+                    </ActionForm>
                   )}
                 </li>
               ) : (
@@ -99,7 +105,7 @@ async function LocationList() {
                   <span className="font-medium">{l.name}</span>
                   <span className="text-slate-500">{l.kind}</span>
                   {l.address && <span className="text-slate-500">· {l.address}</span>}
-                  {l.is_default && <Badge tone="blue">default</Badge>}
+                  {l.role && <Badge tone="blue">{ROLE_LABEL[l.role]}</Badge>}
                 </li>
               ),
             )}
