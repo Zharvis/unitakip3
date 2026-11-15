@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Plus, Save, Sun, SunDim, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
 import { getSeasons, getSettings } from "@/lib/data";
@@ -49,13 +50,14 @@ async function Settings() {
     <div className="grid gap-6 md:grid-cols-2">
       <Card title="Holiday mode">
         <p className="mb-3 text-sm text-slate-500">
-          While on, every student’s weekly plan is paused, so students show at group activities or at the facility.
+          While on, every student’s uni plan is paused, so students show at group activities or at the facility.
           One-off entries still apply.
         </p>
         <ActionForm action={setHolidayMode} className="flex items-center gap-3">
           <input type="hidden" name="on" value={String(!settings.holiday_mode)} />
           {settings.holiday_mode ? <Badge tone="amber">ON</Badge> : <Badge>off</Badge>}
           <SubmitButton variant={settings.holiday_mode ? "primary" : "secondary"}>
+            {settings.holiday_mode ? <SunDim aria-hidden /> : <Sun aria-hidden />}
             {settings.holiday_mode ? "End holiday mode" : "Start holiday mode"}
           </SubmitButton>
         </ActionForm>
@@ -91,7 +93,9 @@ async function Settings() {
                   className="ml-auto"
                 >
                   <input type="hidden" name="id" value={s.id} />
-                  <SubmitButton variant="danger">Delete</SubmitButton>
+                  <SubmitButton variant="dangerIcon" title="Delete season">
+                    <Trash2 aria-hidden />
+                  </SubmitButton>
                 </ActionForm>
               </li>
             ))}
@@ -106,7 +110,10 @@ async function Settings() {
             Order
             <input name="sort_order" type="number" defaultValue={seasons.length + 1} className={`${input} w-20`} />
           </label>
-          <SubmitButton>Add season</SubmitButton>
+          <SubmitButton>
+            <Plus aria-hidden />
+            Add season
+          </SubmitButton>
         </ActionForm>
       </Card>
 
@@ -116,7 +123,10 @@ async function Settings() {
             IANA time zone
             <input name="timezone" required defaultValue={settings.timezone} className={input} />
           </label>
-          <SubmitButton variant="secondary">Save</SubmitButton>
+          <SubmitButton variant="secondary">
+            <Save aria-hidden />
+            Save
+          </SubmitButton>
         </ActionForm>
       </Card>
 
@@ -137,7 +147,10 @@ async function Settings() {
                   <option value="teacher">Teacher</option>
                   <option value="admin">Admin</option>
                 </select>
-                <SubmitButton variant="secondary">Save</SubmitButton>
+                <SubmitButton variant="secondary">
+            <Save aria-hidden />
+            Save
+          </SubmitButton>
               </ActionForm>
             </li>
           ))}

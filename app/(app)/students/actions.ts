@@ -67,7 +67,7 @@ export async function deleteStudent(_p: ActionState, form: FormData): Promise<Ac
   redirect("/students");
 }
 
-// ── Weekly plan ────────────────────────────────────────────────
+// ── Uni plan (entries are always at the Uni location) ─────────
 
 export async function addPlanEntries(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
@@ -85,7 +85,6 @@ export async function addPlanEntries(_p: ActionState, form: FormData): Promise<A
           weekday,
           start_time: start,
           end_time: end,
-          location_id: str(form, "location_id"),
           title: optStr(form, "title"),
         })),
       ),

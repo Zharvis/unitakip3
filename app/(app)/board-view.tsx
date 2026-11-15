@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { LoaderCircle, Search } from "lucide-react";
 import { Badge, Dot, btn, input } from "@/components/ui";
 import { formatDateTime, formatTime } from "@/lib/time";
 
@@ -12,7 +13,7 @@ export type BoardStudent = {
   outsidePaused: boolean;
   locationId: string | null;
   title: string | null;
-  source: "exception" | "student_plan" | "group" | "default";
+  source: "exception" | "uni_plan" | "group" | "default";
   groupName: string | null;
   groupColor: string | null;
   startsAt: string | null;
@@ -24,7 +25,7 @@ type BoardLocation = {
   name: string;
   kind: "internal" | "external";
   color: string | null;
-  isDefault: boolean;
+  isFacility: boolean;
 };
 
 type Props = {
@@ -58,12 +59,12 @@ export function BoardView(props: Props) {
     }
     for (const list of byLocation.values()) list.sort((a, b) => a.name.localeCompare(b.name));
 
-    // External places first, then internal, the facility (default) last.
-    const order = (l: BoardLocation) => (l.isDefault ? 2 : l.kind === "external" ? 0 : 1);
+    // External places first, then internal, the facility last.
+    const order = (l: BoardLocation) => (l.isFacility ? 2 : l.kind === "external" ? 0 : 1);
     const cols = [...locations]
       .sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name))
       .map((l) => ({ location: l, students: byLocation.get(l.id) ?? [] }))
-      .filter((c) => c.students.length > 0 || c.location.isDefault);
+      .filter((c) => c.students.length > 0 || c.location.isFacility);
 
     const unplaced = byLocation.get("none");
     return { cols, unplaced, total: visible.length };
@@ -74,25 +75,29 @@ export function BoardView(props: Props) {
       <TimeControls {...props} />
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        {holidayMode && <Badge tone="amber">Holiday mode: student plans paused</Badge>}
+        {holidayMode && <Badge tone="amber">Holiday mode: uni plans paused</Badge>}
         <Badge>Season: {seasonName ?? "none"}</Badge>
         <span className="text-slate-500">
           {columns.total} students · {isLive ? "live" : formatDateTime(instant, timezone)}
         </span>
-        <input
-          type="search"
-          placeholder="Search student…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className={`${input} ml-auto w-full sm:w-64`}
-        />
+        <label className="relative ml-auto w-full sm:w-64">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+          <input
+            type="search"
+            placeholder="Search student…"
+            aria-label="Search student"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className={`${input} w-full pl-8`}
+          />
+        </label>
       </div>
 
       {columns.unplaced && (
         <p className="rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
-          No default location is configured: {columns.unplaced.length} students can’t be placed.{" "}
+          No facility location is configured: {columns.unplaced.length} students can’t be placed.{" "}
           <Link href="/locations" className="underline">
-            Set one
+            Check locations
           </Link>
           .
         </p>
@@ -109,7 +114,7 @@ export function BoardView(props: Props) {
               style={{ borderTop: `4px solid ${location.color ?? "#94a3b8"}`, borderRadius: "0.5rem 0.5rem 0 0" }}
             >
               <h2 className="font-semibold">{location.name}</h2>
-              <span className="text-xs text-slate-500">{location.isDefault ? "facility" : location.kind}</span>
+              <span className="text-xs text-slate-500">{location.isFacility ? "facility" : location.kind}</span>
               <span className="ml-auto rounded-full bg-slate-100 px-2 text-sm font-medium dark:bg-slate-800">
                 {students.length}
               </span>
@@ -216,7 +221,7 @@ function TimeControls({ localValue, isLive }: Props) {
         aria-label="Time of day"
       />
       <span className="w-14 text-right font-mono text-lg tabular-nums">{fromMinutes(minutes)}</span>
-      {pending && <span className="text-xs text-slate-500">updating…</span>}
+      {pending && <LoaderCircle className="size-4 animate-spin text-slate-500" aria-label="Updating" />}
     </div>
   );
 }

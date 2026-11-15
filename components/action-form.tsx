@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
+import { LoaderCircle } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { btn } from "@/components/ui";
 
@@ -46,15 +47,18 @@ export function SubmitButton({
   children,
   variant = "primary",
   className = "",
+  title,
 }: {
   children: React.ReactNode;
   variant?: keyof typeof btn;
   className?: string;
+  /** Tooltip and accessible name; required for icon-only buttons. */
+  title?: string;
 }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={`${btn[variant]} ${className}`}>
-      {pending ? "…" : children}
+    <button type="submit" disabled={pending} title={title} aria-label={title} className={`${btn[variant]} ${className}`}>
+      {pending ? <LoaderCircle className="animate-spin" aria-hidden /> : children}
     </button>
   );
 }

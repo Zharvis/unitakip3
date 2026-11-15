@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Layers, LayoutDashboard, LogOut, MapPin, Settings, Users } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { signOut } from "@/app/login/actions";
 import { btn } from "@/components/ui";
 
 const NAV = [
-  { href: "/", label: "Live board" },
-  { href: "/students", label: "Students" },
-  { href: "/groups", label: "Groups" },
-  { href: "/locations", label: "Locations" },
-  { href: "/settings", label: "Settings" },
+  { href: "/", label: "Live board", icon: LayoutDashboard },
+  { href: "/students", label: "Students", icon: Users },
+  { href: "/groups", label: "Groups", icon: Layers },
+  { href: "/locations", label: "Locations", icon: MapPin },
+  { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -23,6 +24,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <nav className="flex flex-wrap gap-1 text-sm">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} className={btn.ghost}>
+                <n.icon aria-hidden />
                 {n.label}
               </Link>
             ))}
@@ -49,6 +51,7 @@ async function CurrentUser() {
       </span>
       <form action={signOut}>
         <button type="submit" className={btn.secondary}>
+          <LogOut aria-hidden />
           Sign out
         </button>
       </form>

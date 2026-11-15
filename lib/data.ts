@@ -13,7 +13,7 @@ export async function getSettings(supabase: Client) {
 
 export async function getLocations(supabase: Client) {
   const { data } = check(
-    await supabase.from("locations").select("*").order("is_default").order("kind").order("name"),
+    await supabase.from("locations").select("*").order("role", { nullsFirst: false }).order("kind").order("name"),
   );
   return data;
 }

@@ -34,16 +34,6 @@ export async function updateLocation(_p: ActionState, form: FormData): Promise<A
   });
 }
 
-export async function setDefaultLocation(_p: ActionState, form: FormData): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireAdmin();
-    // Clear the old default first: the unique index allows only one.
-    check(await supabase.from("locations").update({ is_default: false }).eq("is_default", true));
-    check(await supabase.from("locations").update({ is_default: true }).eq("id", str(form, "id")));
-    refresh();
-  });
-}
-
 export async function deleteLocation(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();

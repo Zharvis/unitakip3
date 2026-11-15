@@ -9,16 +9,17 @@ schedules we have on file.
 | Term | Meaning |
 |---|---|
 | **Staff** | A logged-in user. Either a `teacher` or an `admin`. |
-| **Student** | A boarder. Has one individual weekly plan, belongs to zero or more groups. |
-| **Location** | A managed place (e.g. "Gymnasium Nord", "Sports hall", "Study room 2"). Its `kind` is `external` (outside the facility) or `internal`. Exactly one location is the **default location** (the facility itself). |
-| **Student plan** | A student's individual weekly timetable, usually outside school. It's a set of weekly entries (weekday + start/end time + location). It has **no validity period**: editing it overwrites it. |
-| **Exception** | A one-off, dated entry for one student (doctor, exam, excursion). It overrides everything else for its time window. |
+| **Student** | A boarder who studies at university. Has one uni plan, belongs to zero or more groups. |
+| **Location** | A managed place (e.g. "Sports hall", "Doctor", "Home"). Its `kind` is `external` (outside the facility) or `internal`. Two of them are **system locations** (see below). All others are custom locations, used by group plans and exceptions. |
+| **System location** | A location with a fixed `role`. There are exactly two, and they can be renamed and recoloured but not deleted, and their role can't move. **Facility** (`role = facility`): where a student is when nothing else applies. **Uni** (`role = uni`): where a student is during their uni plan. |
+| **Uni plan** | A student's weekly university timetable: a set of weekly entries (weekday + start/end time + optional title, e.g. a course name). Entries have **no location**: during an entry the student is at Uni. It has **no validity period**: editing it overwrites it. (Stored in `student_schedule_entries`. Formerly "student plan".) |
+| **Exception** | A one-off, dated entry for one student at any location (doctor, exam, a trip home over the holidays). It overrides everything else for its time window. |
 | **Group** | An internal activity group (e.g. "Football", "Study hall B") with fixed members. |
 | **Season** | A named period such as "Winter" or "Summer". Seasons are reused every year. |
 | **Group plan** | A group's weekly timetable *for one season*. A group can have one plan per season, and these plans are kept. |
 | **Active season** | The single season currently in effect for the whole facility. An admin switches it by hand. |
-| **Holiday mode** | A global manual switch. While it's on, all student plans are paused. |
-| **Outside paused** | A per-student manual switch. While it's on, that student's plan is paused. |
+| **Holiday mode** | A global manual switch. While it's on, all uni plans are paused. |
+| **Outside paused** | A per-student manual switch. While it's on, that student's uni plan is paused. |
 
 ## Resolution rule: where should student S be at time T?
 
@@ -26,22 +27,31 @@ Times are read in the facility's time zone (`app_settings.timezone`). The rules 
 order, and the first match wins:
 
 1. **Exception** of S covering T. Applies even in holiday mode or when S is paused.
-2. **Student plan** entry of S for T's weekday/time. Skipped when holiday mode is on or S is
-   *outside paused*.
+2. **Uni plan** entry of S for T's weekday/time: S is at **Uni**. Skipped when holiday mode is
+   on or S is *outside paused*.
 3. **Group plan** entry (active season) of any group S belongs to. If two groups overlap, the
    entry that started earliest wins (ties are broken by group name).
-4. **Default location** (the facility).
+4. **Facility**.
 
-The individual schedule always beats the group schedule. The database function
+The uni plan always beats the group schedule. The database function
 `board_at(timestamptz)` implements this rule, so every client gets the same answer.
 
 ## Permissions (v1)
 
 - All staff can **read** everything.
-- Teachers and admins can edit **schedule data**: student plans, exceptions, the per-student
+- Teachers and admins can edit **schedule data**: uni plans, exceptions, the per-student
   pause switch, group memberships and group plans.
-- Admins only: create or delete students, locations, groups and seasons; change app settings
+- Admins only: create or delete students, custom locations, groups and seasons; rename system locations; change app settings
   (active season, holiday mode, time zone); change staff roles.
+
+## UI conventions
+
+- Detail pages (student, group) show plans **read-only**. Plans are edited on a dedicated page
+  (`/students/[id]/plan`, `/groups/[id]/plan`), reached through an **Edit** button. Adding or
+  removing entries, pausing/resuming and clearing a plan happen only there.
+- Exceptions and group memberships stay editable inline on the student page, since staff add
+  them ad hoc.
+- Icons: `lucide-react` is the app's icon library. Don't add a second one.
 
 ## Out of scope for v1
 

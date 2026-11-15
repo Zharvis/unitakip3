@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Plus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -44,7 +45,10 @@ async function StudentList() {
               Last name
               <input name="last_name" required className={input} />
             </label>
-            <SubmitButton>Add</SubmitButton>
+            <SubmitButton>
+              <Plus aria-hidden />
+              Add
+            </SubmitButton>
           </ActionForm>
         </Card>
       )}
@@ -58,7 +62,7 @@ async function StudentList() {
               <tr>
                 <th className="pb-2 font-medium">Name</th>
                 <th className="pb-2 font-medium">Groups</th>
-                <th className="pb-2 font-medium">Plan entries</th>
+                <th className="pb-2 font-medium">Uni plan entries</th>
                 <th className="pb-2 font-medium">Status</th>
               </tr>
             </thead>

@@ -2,20 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ArrowLeft, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
-import { getLocations, getSeasons, getSettings } from "@/lib/data";
+import { getSeasons, getSettings } from "@/lib/data";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Badge, Card, Dot, Empty, btn, input, label } from "@/components/ui";
-import { WeeklyPlan } from "@/components/weekly-plan";
-import {
-  addGroupEntries,
-  addMember,
-  deleteGroup,
-  deleteGroupEntry,
-  removeMember,
-  updateGroup,
-} from "../actions";
+import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
+import { WeekView } from "@/components/weekly-plan";
+import { SeasonTabs, resolveSeason } from "../season-tabs";
+import { addMember, deleteGroup, removeMember, updateGroup } from "../actions";
 
 export const metadata: Metadata = { title: "Group" };
 
@@ -44,17 +39,13 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
   );
   if (!group) notFound();
 
-  const [settings, seasons, locations, students] = await Promise.all([
+  const [settings, seasons, students] = await Promise.all([
     getSettings(supabase),
     getSeasons(supabase),
-    getLocations(supabase),
     supabase.from("students").select("id, first_name, last_name").eq("is_active", true).order("last_name").then(check),
   ]);
 
-  const seasonId =
-    (typeof seasonParam === "string" && seasons.some((s) => s.id === seasonParam) && seasonParam) ||
-    settings.active_season_id ||
-    seasons[0]?.id;
+  const seasonId = resolveSeason(seasons, seasonParam, settings.active_season_id);
 
   const { data: entries } = seasonId
     ? check(
@@ -75,8 +66,9 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/groups" className="text-sm text-slate-500 hover:underline">
-          ← Groups
+        <Link href="/groups" className={backLink}>
+          <ArrowLeft className="size-4" aria-hidden />
+          Groups
         </Link>
         <h1 className="flex items-center gap-2 text-2xl font-semibold">
           <Dot color={group.color} />
@@ -84,40 +76,30 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
         </h1>
       </div>
 
-      <Card title="Weekly plan per season">
+      <Card
+        title="Weekly plan per season"
+        actions={
+          seasonId && (
+            <Link href={`/groups/${id}/plan?season=${seasonId}`} className={btn.secondary}>
+              <Pencil aria-hidden />
+              Edit
+            </Link>
+          )
+        }
+      >
         {seasons.length === 0 ? (
           <Empty>
             No seasons yet. An admin can add them in <Link href="/settings" className="underline">Settings</Link>.
           </Empty>
         ) : (
           <>
-            <div className="mb-4 flex flex-wrap gap-2">
-              {seasons.map((s) => (
-                <Link
-                  key={s.id}
-                  href={`/groups/${id}?season=${s.id}`}
-                  scroll={false}
-                  className={s.id === seasonId ? btn.primary : btn.secondary}
-                >
-                  {s.name}
-                  {s.id === settings.active_season_id && <span className="text-xs opacity-70">(active)</span>}
-                </Link>
-              ))}
-            </div>
+            <SeasonTabs seasons={seasons} current={seasonId} activeId={settings.active_season_id} basePath={`/groups/${id}`} />
             {seasonId !== settings.active_season_id && (
               <p className="mb-3 text-sm text-slate-500">
-                You’re editing a season that isn’t active. The board won’t use it until that season is switched on.
+                This season isn’t active. The board won’t use it until that season is switched on.
               </p>
             )}
-            <WeeklyPlan
-              key={seasonId}
-              entries={entries}
-              locations={locations}
-              owner={{ group_id: id, season_id: seasonId! }}
-              addAction={addGroupEntries}
-              deleteAction={deleteGroupEntry}
-              defaultTitle={group.name}
-            />
+            {entries.length === 0 ? <Empty>No entries for this season yet.</Empty> : <WeekView entries={entries} />}
           </>
         )}
       </Card>
@@ -136,7 +118,9 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
                   <ActionForm action={removeMember} className="ml-auto">
                     <input type="hidden" name="group_id" value={id} />
                     <input type="hidden" name="student_id" value={m.id} />
-                    <SubmitButton variant="danger">Remove</SubmitButton>
+                    <SubmitButton variant="dangerIcon" title="Remove member">
+                      <Trash2 aria-hidden />
+                    </SubmitButton>
                   </ActionForm>
                 </li>
               ))}
@@ -155,7 +139,10 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
                   </option>
                 ))}
               </select>
-              <SubmitButton variant="secondary">Add</SubmitButton>
+              <SubmitButton variant="secondary">
+                <Plus aria-hidden />
+                Add
+              </SubmitButton>
             </ActionForm>
           )}
         </Card>
@@ -176,7 +163,10 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
                 Description
                 <input name="description" defaultValue={group.description ?? ""} className={input} />
               </label>
-              <SubmitButton variant="secondary">Save</SubmitButton>
+              <SubmitButton variant="secondary">
+                <Save aria-hidden />
+                Save
+              </SubmitButton>
             </ActionForm>
             <ActionForm
               action={deleteGroup}
@@ -184,7 +174,10 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
               className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800"
             >
               <input type="hidden" name="id" value={id} />
-              <SubmitButton variant="danger">Delete group</SubmitButton>
+              <SubmitButton variant="danger">
+                <Trash2 aria-hidden />
+                Delete group
+              </SubmitButton>
             </ActionForm>
           </Card>
         )}
