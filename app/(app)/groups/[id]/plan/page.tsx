@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, Check } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { check } from "@/lib/action";
+import { check, parseId } from "@/lib/action";
 import { getLocations, getSeasons, getSettings } from "@/lib/data";
 import { Card, Dot, Empty, backLink, btn } from "@/components/ui";
 import { PlanEditor } from "@/components/weekly-plan";
@@ -24,7 +24,8 @@ export default function EditGroupPlanPage({ params, searchParams }: Props) {
 }
 
 async function EditGroupPlan({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
-  const { id } = await params;
+  const id = parseId((await params).id);
+  if (id === null) notFound();
   const { season: seasonParam } = await searchParams;
   const { supabase } = await requireStaff();
 

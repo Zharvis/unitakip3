@@ -35,3 +35,22 @@ export function optStr(form: FormData, key: string) {
   const v = str(form, key);
   return v === "" ? null : v;
 }
+
+/** Parses a row id (a positive integer) from a route param or form value; null if malformed. */
+export function parseId(value: unknown): number | null {
+  if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) return null;
+  const n = Number(value);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
+/** A required id form field. */
+export function idField(form: FormData, key: string) {
+  const id = parseId(str(form, key));
+  if (id === null) throw new Error("Invalid or missing selection.");
+  return id;
+}
+
+/** An optional id form field: empty means null. */
+export function optIdField(form: FormData, key: string) {
+  return str(form, key) === "" ? null : idField(form, key);
+}

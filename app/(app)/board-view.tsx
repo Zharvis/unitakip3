@@ -9,10 +9,10 @@ import { DateInput } from "@/components/date-time-inputs";
 import { formatDateTime, formatTime } from "@/lib/time";
 
 export type BoardStudent = {
-  id: string;
+  id: number;
   name: string;
   outsidePaused: boolean;
-  locationId: string | null;
+  locationId: number | null;
   title: string | null;
   source: "exception" | "uni_plan" | "group" | "default";
   groupName: string | null;
@@ -22,7 +22,7 @@ export type BoardStudent = {
 };
 
 type BoardLocation = {
-  id: string;
+  id: number;
   name: string;
   kind: "internal" | "external";
   color: string | null;
@@ -53,7 +53,7 @@ export function BoardView(props: Props) {
       ? students.filter((s) => s.name.toLowerCase().includes(q))
       : students;
 
-    const byLocation = new Map<string, BoardStudent[]>();
+    const byLocation = new Map<number | "none", BoardStudent[]>();
     for (const s of visible) {
       const key = s.locationId ?? "none";
       byLocation.set(key, [...(byLocation.get(key) ?? []), s]);

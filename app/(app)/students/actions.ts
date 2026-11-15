@@ -3,12 +3,12 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
-import { check, optStr, runAction, str, type ActionState } from "@/lib/action";
+import { check, idField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
 import { getSettings } from "@/lib/data";
 import { localToDate, normalizeTime } from "@/lib/time";
 
 export async function createStudent(_p: ActionState, form: FormData): Promise<ActionState> {
-  let id = "";
+  let id = 0;
   const res = await runAction(async () => {
     const { supabase } = await requireAdmin();
     const { data } = check(
@@ -39,7 +39,7 @@ export async function updateStudent(_p: ActionState, form: FormData): Promise<Ac
           notes: optStr(form, "notes"),
           is_active: form.get("is_active") === "on",
         })
-        .eq("id", str(form, "id")),
+        .eq("id", idField(form, "id")),
     );
     refresh();
   });
@@ -52,7 +52,7 @@ export async function setOutsidePaused(_p: ActionState, form: FormData): Promise
       await supabase
         .from("students")
         .update({ outside_paused: form.get("paused") === "true" })
-        .eq("id", str(form, "id")),
+        .eq("id", idField(form, "id")),
     );
     refresh();
   });
@@ -61,7 +61,7 @@ export async function setOutsidePaused(_p: ActionState, form: FormData): Promise
 export async function deleteStudent(_p: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(await supabase.from("students").delete().eq("id", str(form, "id")));
+    check(await supabase.from("students").delete().eq("id", idField(form, "id")));
   });
   if (res?.error) return res;
   redirect("/students");
@@ -82,7 +82,7 @@ export async function addPlanEntries(_p: ActionState, form: FormData): Promise<A
     check(
       await supabase.from("student_schedule_entries").insert(
         weekdays.map((weekday) => ({
-          student_id: str(form, "student_id"),
+          student_id: idField(form, "student_id"),
           weekday,
           start_time: start,
           end_time: end,
@@ -97,7 +97,7 @@ export async function addPlanEntries(_p: ActionState, form: FormData): Promise<A
 export async function deletePlanEntry(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    check(await supabase.from("student_schedule_entries").delete().eq("id", str(form, "id")));
+    check(await supabase.from("student_schedule_entries").delete().eq("id", idField(form, "id")));
     refresh();
   });
 }
@@ -105,7 +105,7 @@ export async function deletePlanEntry(_p: ActionState, form: FormData): Promise<
 export async function clearPlan(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    check(await supabase.from("student_schedule_entries").delete().eq("student_id", str(form, "student_id")));
+    check(await supabase.from("student_schedule_entries").delete().eq("student_id", idField(form, "student_id")));
     refresh();
   });
 }
@@ -122,10 +122,10 @@ export async function addException(_p: ActionState, form: FormData): Promise<Act
 
     check(
       await supabase.from("student_exceptions").insert({
-        student_id: str(form, "student_id"),
+        student_id: idField(form, "student_id"),
         starts_at: startsAt.toISOString(),
         ends_at: endsAt.toISOString(),
-        location_id: str(form, "location_id"),
+        location_id: idField(form, "location_id"),
         title: str(form, "title"),
         note: optStr(form, "note"),
       }),
@@ -137,7 +137,7 @@ export async function addException(_p: ActionState, form: FormData): Promise<Act
 export async function deleteException(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    check(await supabase.from("student_exceptions").delete().eq("id", str(form, "id")));
+    check(await supabase.from("student_exceptions").delete().eq("id", idField(form, "id")));
     refresh();
   });
 }
@@ -147,8 +147,14 @@ export async function deleteException(_p: ActionState, form: FormData): Promise<
 export async function setStudentGroups(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    const studentId = str(form, "student_id");
-    const wanted = new Set(form.getAll("group_id").map(String));
+    const studentId = idField(form, "student_id");
+    const wanted = new Set(
+      form.getAll("group_id").map((v) => {
+        const id = parseId(v);
+        if (id === null) throw new Error("Invalid group.");
+        return id;
+      }),
+    );
 
     const { data: current } = check(
       await supabase.from("group_members").select("group_id").eq("student_id", studentId),

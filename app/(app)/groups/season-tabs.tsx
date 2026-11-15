@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { btn } from "@/components/ui";
+import { parseId } from "@/lib/action";
 
-type Season = { id: string; name: string };
+type Season = { id: number; name: string };
 
 /** Picks the season to show: the `?season=` param if valid, else the active season, else the first one. */
-export function resolveSeason(seasons: Season[], param: string | string[] | undefined, activeId: string | null) {
-  return (
-    (typeof param === "string" && seasons.some((s) => s.id === param) && param) || activeId || seasons[0]?.id
-  );
+export function resolveSeason(seasons: Season[], param: string | string[] | undefined, activeId: number | null) {
+  const wanted = parseId(param);
+  return seasons.find((s) => s.id === wanted)?.id ?? activeId ?? seasons[0]?.id;
 }
 
 export function SeasonTabs({
@@ -17,8 +17,8 @@ export function SeasonTabs({
   basePath,
 }: {
   seasons: Season[];
-  current: string | undefined;
-  activeId: string | null;
+  current: number | undefined;
+  activeId: number | null;
   basePath: string;
 }) {
   return (

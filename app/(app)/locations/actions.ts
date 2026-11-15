@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { check, optStr, runAction, str, type ActionState } from "@/lib/action";
+import { check, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
 import type { Database } from "@/lib/database.types";
 
 type Kind = Database["public"]["Enums"]["location_kind"];
@@ -29,7 +29,7 @@ export async function createLocation(_p: ActionState, form: FormData): Promise<A
 export async function updateLocation(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(await supabase.from("locations").update(fields(form)).eq("id", str(form, "id")));
+    check(await supabase.from("locations").update(fields(form)).eq("id", idField(form, "id")));
     refresh();
   });
 }
@@ -37,7 +37,7 @@ export async function updateLocation(_p: ActionState, form: FormData): Promise<A
 export async function deleteLocation(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(await supabase.from("locations").delete().eq("id", str(form, "id")));
+    check(await supabase.from("locations").delete().eq("id", idField(form, "id")));
     refresh();
   });
 }
