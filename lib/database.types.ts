@@ -16,21 +16,21 @@ export type Database = {
     Tables: {
       app_settings: {
         Row: {
-          active_season_id: string | null
+          active_season_id: number | null
           holiday_mode: boolean
           id: boolean
           timezone: string
           updated_at: string
         }
         Insert: {
-          active_season_id?: string | null
+          active_season_id?: number | null
           holiday_mode?: boolean
           id?: boolean
           timezone?: string
           updated_at?: string
         }
         Update: {
-          active_season_id?: string | null
+          active_season_id?: number | null
           holiday_mode?: boolean
           id?: boolean
           timezone?: string
@@ -49,18 +49,18 @@ export type Database = {
       group_members: {
         Row: {
           created_at: string
-          group_id: string
-          student_id: string
+          group_id: number
+          student_id: number
         }
         Insert: {
           created_at?: string
-          group_id: string
-          student_id: string
+          group_id: number
+          student_id: number
         }
         Update: {
           created_at?: string
-          group_id?: string
-          student_id?: string
+          group_id?: number
+          student_id?: number
         }
         Relationships: [
           {
@@ -83,10 +83,10 @@ export type Database = {
         Row: {
           created_at: string
           end_time: string
-          group_id: string
-          id: string
-          location_id: string
-          season_id: string
+          group_id: number
+          id: number
+          location_id: number
+          season_id: number
           start_time: string
           title: string | null
           weekday: number
@@ -94,10 +94,10 @@ export type Database = {
         Insert: {
           created_at?: string
           end_time: string
-          group_id: string
-          id?: string
-          location_id: string
-          season_id: string
+          group_id: number
+          id?: never
+          location_id: number
+          season_id: number
           start_time: string
           title?: string | null
           weekday: number
@@ -105,10 +105,10 @@ export type Database = {
         Update: {
           created_at?: string
           end_time?: string
-          group_id?: string
-          id?: string
-          location_id?: string
-          season_id?: string
+          group_id?: number
+          id?: never
+          location_id?: number
+          season_id?: number
           start_time?: string
           title?: string | null
           weekday?: number
@@ -142,21 +142,21 @@ export type Database = {
           color: string | null
           created_at: string
           description: string | null
-          id: string
+          id: number
           name: string
         }
         Insert: {
           color?: string | null
           created_at?: string
           description?: string | null
-          id?: string
+          id?: never
           name: string
         }
         Update: {
           color?: string | null
           created_at?: string
           description?: string | null
-          id?: string
+          id?: never
           name?: string
         }
         Relationships: []
@@ -166,7 +166,7 @@ export type Database = {
           address: string | null
           color: string | null
           created_at: string
-          id: string
+          id: number
           kind: Database["public"]["Enums"]["location_kind"]
           name: string
           role: Database["public"]["Enums"]["location_role"] | null
@@ -175,7 +175,7 @@ export type Database = {
           address?: string | null
           color?: string | null
           created_at?: string
-          id?: string
+          id?: never
           kind: Database["public"]["Enums"]["location_kind"]
           name: string
           role?: Database["public"]["Enums"]["location_role"] | null
@@ -184,7 +184,7 @@ export type Database = {
           address?: string | null
           color?: string | null
           created_at?: string
-          id?: string
+          id?: never
           kind?: Database["public"]["Enums"]["location_kind"]
           name?: string
           role?: Database["public"]["Enums"]["location_role"] | null
@@ -218,19 +218,19 @@ export type Database = {
       seasons: {
         Row: {
           created_at: string
-          id: string
+          id: number
           name: string
           sort_order: number
         }
         Insert: {
           created_at?: string
-          id?: string
+          id?: never
           name: string
           sort_order?: number
         }
         Update: {
           created_at?: string
-          id?: string
+          id?: never
           name?: string
           sort_order?: number
         }
@@ -240,31 +240,31 @@ export type Database = {
         Row: {
           created_at: string
           ends_at: string
-          id: string
-          location_id: string
+          id: number
+          location_id: number
           note: string | null
           starts_at: string
-          student_id: string
+          student_id: number
           title: string
         }
         Insert: {
           created_at?: string
           ends_at: string
-          id?: string
-          location_id: string
+          id?: never
+          location_id: number
           note?: string | null
           starts_at: string
-          student_id: string
+          student_id: number
           title: string
         }
         Update: {
           created_at?: string
           ends_at?: string
-          id?: string
-          location_id?: string
+          id?: never
+          location_id?: number
           note?: string | null
           starts_at?: string
-          student_id?: string
+          student_id?: number
           title?: string
         }
         Relationships: [
@@ -288,27 +288,27 @@ export type Database = {
         Row: {
           created_at: string
           end_time: string
-          id: string
+          id: number
           start_time: string
-          student_id: string
+          student_id: number
           title: string | null
           weekday: number
         }
         Insert: {
           created_at?: string
           end_time: string
-          id?: string
+          id?: never
           start_time: string
-          student_id: string
+          student_id: number
           title?: string | null
           weekday: number
         }
         Update: {
           created_at?: string
           end_time?: string
-          id?: string
+          id?: never
           start_time?: string
-          student_id?: string
+          student_id?: number
           title?: string | null
           weekday?: number
         }
@@ -326,7 +326,7 @@ export type Database = {
         Row: {
           created_at: string
           first_name: string
-          id: string
+          id: number
           is_active: boolean
           last_name: string
           notes: string | null
@@ -336,7 +336,7 @@ export type Database = {
         Insert: {
           created_at?: string
           first_name: string
-          id?: string
+          id?: never
           is_active?: boolean
           last_name: string
           notes?: string | null
@@ -346,7 +346,7 @@ export type Database = {
         Update: {
           created_at?: string
           first_name?: string
-          id?: string
+          id?: never
           is_active?: boolean
           last_name?: string
           notes?: string | null
@@ -364,11 +364,11 @@ export type Database = {
         Args: { p_at?: string }
         Returns: {
           ends_at: string
-          group_id: string
-          location_id: string
+          group_id: number
+          location_id: number
           source: string
           starts_at: string
-          student_id: string
+          student_id: number
           title: string
         }[]
       }

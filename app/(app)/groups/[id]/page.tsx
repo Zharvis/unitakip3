@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { check } from "@/lib/action";
+import { check, parseId } from "@/lib/action";
 import { getSeasons, getSettings } from "@/lib/data";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
@@ -25,7 +25,8 @@ export default function GroupPage({ params, searchParams }: Props) {
 }
 
 async function Group({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
-  const { id } = await params;
+  const id = parseId((await params).id);
+  if (id === null) notFound();
   const { season: seasonParam } = await searchParams;
   const { supabase, staff } = await requireStaff();
   const isAdmin = staff.role === "admin";

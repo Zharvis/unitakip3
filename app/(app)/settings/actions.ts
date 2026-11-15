@@ -2,12 +2,12 @@
 
 import { refresh } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { check, optStr, runAction, str, type ActionState } from "@/lib/action";
+import { check, idField, optIdField, runAction, str, type ActionState } from "@/lib/action";
 
 export async function setActiveSeason(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(await supabase.from("app_settings").update({ active_season_id: optStr(form, "season_id") }).eq("id", true));
+    check(await supabase.from("app_settings").update({ active_season_id: optIdField(form, "season_id") }).eq("id", true));
     refresh();
   });
 }
@@ -43,7 +43,7 @@ export async function createSeason(_p: ActionState, form: FormData): Promise<Act
 export async function deleteSeason(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(await supabase.from("seasons").delete().eq("id", str(form, "id")));
+    check(await supabase.from("seasons").delete().eq("id", idField(form, "id")));
     refresh();
   });
 }

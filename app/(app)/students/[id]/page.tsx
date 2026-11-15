@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { check } from "@/lib/action";
+import { check, parseId } from "@/lib/action";
 import { getLocations, getSettings } from "@/lib/data";
 import { dateToLocal, formatDateTime } from "@/lib/time";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -30,7 +30,8 @@ export default function StudentPage({ params }: PageProps<"/students/[id]">) {
 }
 
 async function Student({ params }: { params: PageProps<"/students/[id]">["params"] }) {
-  const { id } = await params;
+  const id = parseId((await params).id);
+  if (id === null) notFound();
   const { supabase, staff } = await requireStaff();
   const isAdmin = staff.role === "admin";
 

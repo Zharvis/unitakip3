@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, Check, Eraser, Pause, Play } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { check } from "@/lib/action";
+import { check, parseId } from "@/lib/action";
 import { getSettings } from "@/lib/data";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, backLink, btn } from "@/components/ui";
@@ -24,7 +24,8 @@ export default function EditUniPlanPage({ params }: Props) {
 }
 
 async function EditUniPlan({ params }: Pick<Props, "params">) {
-  const { id } = await params;
+  const id = parseId((await params).id);
+  if (id === null) notFound();
   const { supabase } = await requireStaff();
 
   const { data: student } = check(

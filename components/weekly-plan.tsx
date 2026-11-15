@@ -8,7 +8,7 @@ import { WEEKDAYS, hhmm } from "@/lib/time";
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
 export type PlanEntry = {
-  id: string;
+  id: number;
   weekday: number;
   start_time: string;
   end_time: string;
@@ -68,9 +68,9 @@ export function WeekView({ entries, deleteAction }: { entries: PlanEntry[]; dele
 type EditorProps = {
   entries: PlanEntry[];
   /** Location choices. Omit for plans whose entries have a fixed location (the uni plan). */
-  locations?: { id: string; name: string }[];
+  locations?: { id: number; name: string }[];
   /** Hidden fields identifying the owner (e.g. student_id, or group_id + season_id). */
-  owner: Record<string, string>;
+  owner: Record<string, number>;
   addAction: Action;
   deleteAction: Action;
   defaultTitle?: string;

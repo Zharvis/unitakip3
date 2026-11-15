@@ -52,6 +52,10 @@ The uni plan always beats the group schedule. The database function
 - Exceptions and group memberships stay editable inline on the student page, since staff add
   them ad hoc.
 - Icons: `lucide-react` is the app's icon library. Don't add a second one.
+- IDs: every app table uses a `bigint generated always as identity` primary key, so URLs stay
+  short (`/students/42`, `/groups/7/plan?season=2`). Only `profiles` keeps a uuid, because it
+  mirrors `auth.users`. Parse route params and form fields with `parseId` / `idField` from
+  `lib/action.ts`. A malformed route ID gives a 404.
 
 ## Out of scope for v1
 
