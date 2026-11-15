@@ -38,7 +38,7 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
   const { data: group } = check(
     await supabase
       .from("groups")
-      .select("*, group_members(student:students(id, first_name, last_name, class_label))")
+      .select("*, group_members(student:students(id, first_name, last_name))")
       .eq("id", id)
       .maybeSingle(),
   );
@@ -133,7 +133,6 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
                   <Link href={`/students/${m.id}`} className="hover:underline">
                     {m.last_name}, {m.first_name}
                   </Link>
-                  {m.class_label && <span className="text-xs text-slate-500">{m.class_label}</span>}
                   <ActionForm action={removeMember} className="ml-auto">
                     <input type="hidden" name="group_id" value={id} />
                     <input type="hidden" name="student_id" value={m.id} />

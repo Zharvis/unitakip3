@@ -334,7 +334,6 @@ export type Database = {
       }
       students: {
         Row: {
-          class_label: string | null
           created_at: string
           first_name: string
           id: string
@@ -345,7 +344,6 @@ export type Database = {
           updated_at: string
         }
         Insert: {
-          class_label?: string | null
           created_at?: string
           first_name: string
           id?: string
@@ -356,7 +354,6 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          class_label?: string | null
           created_at?: string
           first_name?: string
           id?: string

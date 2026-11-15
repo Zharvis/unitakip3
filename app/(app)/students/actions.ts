@@ -17,7 +17,6 @@ export async function createStudent(_p: ActionState, form: FormData): Promise<Ac
         .insert({
           first_name: str(form, "first_name"),
           last_name: str(form, "last_name"),
-          class_label: optStr(form, "class_label"),
         })
         .select("id")
         .single(),
@@ -37,7 +36,6 @@ export async function updateStudent(_p: ActionState, form: FormData): Promise<Ac
         .update({
           first_name: str(form, "first_name"),
           last_name: str(form, "last_name"),
-          class_label: optStr(form, "class_label"),
           notes: optStr(form, "notes"),
           is_active: form.get("is_active") === "on",
         })

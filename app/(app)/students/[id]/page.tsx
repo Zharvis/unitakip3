@@ -77,7 +77,6 @@ async function Student({ params }: { params: PageProps<"/students/[id]">["params
         <h1 className="text-2xl font-semibold">
           {student.first_name} {student.last_name}
         </h1>
-        {student.class_label && <Badge>{student.class_label}</Badge>}
         {!student.is_active && <Badge>inactive</Badge>}
         {settings.holiday_mode && <Badge tone="amber">Holiday mode is on</Badge>}
       </div>
@@ -214,10 +213,6 @@ async function Student({ params }: { params: PageProps<"/students/[id]">["params
                     Last name
                     <input name="last_name" required defaultValue={student.last_name} className={input} />
                   </label>
-                  <label className={label}>
-                    Class
-                    <input name="class_label" defaultValue={student.class_label ?? ""} className={`${input} w-24`} />
-                  </label>
                 </div>
                 <label className={label}>
                   Notes
@@ -242,8 +237,6 @@ async function Student({ params }: { params: PageProps<"/students/[id]">["params
             </>
           ) : (
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-              <dt className="text-slate-500">Class</dt>
-              <dd>{student.class_label ?? "—"}</dd>
               <dt className="text-slate-500">Notes</dt>
               <dd>{student.notes ?? "—"}</dd>
             </dl>

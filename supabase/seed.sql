@@ -14,11 +14,11 @@ insert into public.seasons (id, name, sort_order) values
 
 update public.app_settings set active_season_id = '00000000-0000-0000-0000-00000000b001';
 
-insert into public.students (id, first_name, last_name, class_label) values
-  ('00000000-0000-0000-0000-00000000c001', 'Anna',  'Becker',  '9b'),
-  ('00000000-0000-0000-0000-00000000c002', 'Jonas', 'Schmidt', '10a'),
-  ('00000000-0000-0000-0000-00000000c003', 'Lea',   'Wagner',  '8c'),
-  ('00000000-0000-0000-0000-00000000c004', 'Emir',  'Yilmaz',  '9a');
+insert into public.students (id, first_name, last_name) values
+  ('00000000-0000-0000-0000-00000000c001', 'Anna',  'Becker'),
+  ('00000000-0000-0000-0000-00000000c002', 'Jonas', 'Schmidt'),
+  ('00000000-0000-0000-0000-00000000c003', 'Lea',   'Wagner'),
+  ('00000000-0000-0000-0000-00000000c004', 'Emir',  'Yilmaz');
 
 insert into public.groups (id, name, color) values
   ('00000000-0000-0000-0000-00000000d001', 'Football',     '#16a34a'),

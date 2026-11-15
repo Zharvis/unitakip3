@@ -9,7 +9,6 @@ import { formatDateTime, formatTime } from "@/lib/time";
 export type BoardStudent = {
   id: string;
   name: string;
-  classLabel: string | null;
   outsidePaused: boolean;
   locationId: string | null;
   title: string | null;
@@ -49,7 +48,7 @@ export function BoardView(props: Props) {
   const columns = useMemo(() => {
     const q = query.trim().toLowerCase();
     const visible = q
-      ? students.filter((s) => s.name.toLowerCase().includes(q) || s.classLabel?.toLowerCase().includes(q))
+      ? students.filter((s) => s.name.toLowerCase().includes(q))
       : students;
 
     const byLocation = new Map<string, BoardStudent[]>();
@@ -82,7 +81,7 @@ export function BoardView(props: Props) {
         </span>
         <input
           type="search"
-          placeholder="Search student or class…"
+          placeholder="Search student…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className={`${input} ml-auto w-full sm:w-64`}
@@ -135,7 +134,6 @@ function StudentRow({ s, timezone }: { s: BoardStudent; timezone: string }) {
         <Link href={`/students/${s.id}`} className="font-medium hover:underline">
           {s.name}
         </Link>
-        {s.classLabel && <span className="text-xs text-slate-500">{s.classLabel}</span>}
         {s.outsidePaused && <Badge tone="amber">paused</Badge>}
       </div>
       {s.source !== "default" && (

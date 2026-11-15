@@ -34,7 +34,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/">["searchPar
 
   const [board, students, locations, groups] = await Promise.all([
     supabase.rpc("board_at", { p_at: instant.toISOString() }).then(check),
-    supabase.from("students").select("id, first_name, last_name, class_label, outside_paused").eq("is_active", true).then(check),
+    supabase.from("students").select("id, first_name, last_name, outside_paused").eq("is_active", true).then(check),
     getLocations(supabase),
     supabase.from("groups").select("id, name, color").then(check),
   ]);
@@ -50,7 +50,6 @@ async function Board({ searchParams }: { searchParams: PageProps<"/">["searchPar
       {
         id: s.id,
         name: `${s.first_name} ${s.last_name}`,
-        classLabel: s.class_label,
         outsidePaused: s.outside_paused,
         locationId: b.location_id ?? null,
         title: b.title ?? null,

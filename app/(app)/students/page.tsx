@@ -25,7 +25,7 @@ async function StudentList() {
   const { data: students } = check(
     await supabase
       .from("students")
-      .select("id, first_name, last_name, class_label, is_active, outside_paused, group_members(groups(id, name, color)), student_schedule_entries(count)")
+      .select("id, first_name, last_name, is_active, outside_paused, group_members(groups(id, name, color)), student_schedule_entries(count)")
       .order("is_active", { ascending: false })
       .order("last_name")
       .order("first_name"),
@@ -44,10 +44,6 @@ async function StudentList() {
               Last name
               <input name="last_name" required className={input} />
             </label>
-            <label className={label}>
-              Class
-              <input name="class_label" placeholder="e.g. 9b" className={`${input} w-24`} />
-            </label>
             <SubmitButton>Add</SubmitButton>
           </ActionForm>
         </Card>
@@ -61,7 +57,6 @@ async function StudentList() {
             <thead className="text-left text-xs text-slate-500">
               <tr>
                 <th className="pb-2 font-medium">Name</th>
-                <th className="pb-2 font-medium">Class</th>
                 <th className="pb-2 font-medium">Groups</th>
                 <th className="pb-2 font-medium">Plan entries</th>
                 <th className="pb-2 font-medium">Status</th>
@@ -75,7 +70,6 @@ async function StudentList() {
                       {s.last_name}, {s.first_name}
                     </Link>
                   </td>
-                  <td className="py-2">{s.class_label}</td>
                   <td className="py-2">
                     <div className="flex flex-wrap gap-2">
                       {s.group_members.map(
