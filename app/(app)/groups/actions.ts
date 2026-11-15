@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
 import { check, optStr, runAction, str, type ActionState } from "@/lib/action";
+import { normalizeTime } from "@/lib/time";
 
 export async function createGroup(_p: ActionState, form: FormData): Promise<ActionState> {
   let id = "";
@@ -73,9 +74,10 @@ export async function addGroupEntries(_p: ActionState, form: FormData): Promise<
     const { supabase } = await requireStaff();
     const weekdays = form.getAll("weekday").map(Number).filter((n) => n >= 1 && n <= 7);
     if (weekdays.length === 0) throw new Error("Pick at least one weekday.");
-    const start = str(form, "start_time");
-    const end = str(form, "end_time");
-    if (!start || !end || start >= end) throw new Error("End time must be after start time.");
+    const start = normalizeTime(str(form, "start_time"));
+    const end = normalizeTime(str(form, "end_time"));
+    if (!start || !end) throw new Error("Enter times as HH:mm (24h).");
+    if (start >= end) throw new Error("End time must be after start time.");
 
     check(
       await supabase.from("group_schedule_entries").insert(

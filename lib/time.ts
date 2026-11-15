@@ -67,21 +67,49 @@ export function dateToLocal(date: Date, timeZone: string): string {
   return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}`;
 }
 
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+// App-wide display format: dates as DD.MM.YYYY, times as 24h HH:mm.
+// Built from parts so the output doesn't depend on locale data quirks.
+
+/** Absolute instant -> facility-local "HH:mm". */
 export function formatTime(iso: string | Date, timeZone: string) {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(iso));
+  const p = parts(new Date(iso), timeZone);
+  return `${pad2(p.hour)}:${pad2(p.minute)}`;
 }
 
+/** Absolute instant -> facility-local "DD.MM.YYYY". */
+export function formatDate(iso: string | Date, timeZone: string) {
+  const p = parts(new Date(iso), timeZone);
+  return `${pad2(p.day)}.${pad2(p.month)}.${p.year}`;
+}
+
+/** Absolute instant -> facility-local "DD.MM.YYYY HH:mm". */
 export function formatDateTime(iso: string | Date, timeZone: string) {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    weekday: "short",
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(iso));
+  return `${formatDate(iso, timeZone)} ${formatTime(iso, timeZone)}`;
+}
+
+/** "YYYY-MM-DD" -> "DD.MM.YYYY" (returns "" for anything else). */
+export function isoDateToDisplay(iso: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : "";
+}
+
+/** "DD.MM.YYYY" (also "D.M.YYYY") -> "YYYY-MM-DD", or null if not a real date. */
+export function displayToIsoDate(text: string): string | null {
+  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text.trim());
+  if (!m) return null;
+  const [d, mo, y] = [+m[1], +m[2], +m[3]];
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return null;
+  return `${y}-${pad2(mo)}-${pad2(d)}`;
+}
+
+/** Lenient 24h time ("8:30", "08:30", "830", "0830") -> "HH:mm", or null if invalid. */
+export function normalizeTime(text: string): string | null {
+  const m = /^(\d{1,2}):?(\d{2})$/.exec(text.trim());
+  if (!m) return null;
+  const [h, min] = [+m[1], +m[2]];
+  if (h > 23 || min > 59) return null;
+  return `${pad2(h)}:${pad2(min)}`;
 }

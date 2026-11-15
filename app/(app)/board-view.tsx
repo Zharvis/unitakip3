@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { LoaderCircle, Search } from "lucide-react";
 import { Badge, Dot, btn, input } from "@/components/ui";
+import { DateInput } from "@/components/date-time-inputs";
 import { formatDateTime, formatTime } from "@/lib/time";
 
 export type BoardStudent = {
@@ -198,10 +199,9 @@ function TimeControls({ localValue, isLive }: Props) {
         <span className={`size-2 rounded-full ${isLive ? "animate-pulse bg-green-400" : "bg-slate-400"}`} />
         Now
       </button>
-      <input
-        type="date"
+      <DateInput
         value={date}
-        onChange={(e) => e.target.value && go(e.target.value, minutes)}
+        onValue={(iso) => iso && iso !== date && go(iso, minutes)}
         className={input}
         aria-label="Date"
       />

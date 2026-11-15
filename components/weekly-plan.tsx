@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { TimeInput } from "@/components/date-time-inputs";
 import { Dot, Empty, input, label } from "@/components/ui";
 import type { ActionState } from "@/lib/action";
 import { WEEKDAYS, hhmm } from "@/lib/time";
@@ -110,11 +111,11 @@ export function PlanEditor({
           </fieldset>
           <label className={label}>
             From
-            <input type="time" name="start_time" required defaultValue="08:00" className={input} />
+            <TimeInput name="start_time" required defaultValue="08:00" className={input} />
           </label>
           <label className={label}>
             To
-            <input type="time" name="end_time" required defaultValue="13:00" className={input} />
+            <TimeInput name="end_time" required defaultValue="13:00" className={input} />
           </label>
           {locations && (
             <label className={label}>

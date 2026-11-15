@@ -8,6 +8,7 @@ import { check } from "@/lib/action";
 import { getLocations, getSettings } from "@/lib/data";
 import { dateToLocal, formatDateTime } from "@/lib/time";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { DateTimeInput } from "@/components/date-time-inputs";
 import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
 import { WeekView } from "@/components/weekly-plan";
 import {
@@ -139,11 +140,11 @@ async function Student({ params }: { params: PageProps<"/students/[id]">["params
           <input type="hidden" name="student_id" value={student.id} />
           <label className={label}>
             From
-            <input type="datetime-local" name="starts_at" required defaultValue={startDefault} className={input} />
+            <DateTimeInput name="starts_at" required defaultValue={startDefault} className={input} aria-label="From" />
           </label>
           <label className={label}>
             To
-            <input type="datetime-local" name="ends_at" required defaultValue={endDefault} className={input} />
+            <DateTimeInput name="ends_at" required defaultValue={endDefault} className={input} aria-label="To" />
           </label>
           <label className={label}>
             Location
