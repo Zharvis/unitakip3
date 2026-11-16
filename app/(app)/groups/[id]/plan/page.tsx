@@ -7,8 +7,8 @@ import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getLocations, getSeasons, getSettings } from "@/lib/data";
 import { Card, Dot, Empty, backLink, btn } from "@/components/ui";
-import { PlanEditor } from "@/components/weekly-plan";
-import { addGroupEntries, deleteGroupEntry } from "../../actions";
+import { PlanEditor } from "@/components/plan-editor";
+import { addGroupEntries, deleteGroupEntry, updateGroupEntry } from "../../actions";
 import { SeasonTabs, resolveSeason } from "../../season-tabs";
 
 export const metadata: Metadata = { title: "Edit group plan" };
@@ -43,7 +43,7 @@ async function EditGroupPlan({ params, searchParams }: Pick<Props, "params" | "s
     ? check(
         await supabase
           .from("group_schedule_entries")
-          .select("id, weekday, start_time, end_time, title, location:locations(name, color)")
+          .select("id, weekday, start_time, end_time, title, location_id, location:locations(name, color)")
           .eq("group_id", id)
           .eq("season_id", seasonId),
       )
@@ -90,6 +90,7 @@ async function EditGroupPlan({ params, searchParams }: Pick<Props, "params" | "s
               locations={locations}
               owner={{ group_id: id, season_id: seasonId }}
               addAction={addGroupEntries}
+              updateAction={updateGroupEntry}
               deleteAction={deleteGroupEntry}
               defaultTitle={group.name}
             />

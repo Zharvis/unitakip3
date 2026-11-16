@@ -101,7 +101,7 @@ async function Student({ params }: { params: PageProps<"/students/[id]">["params
         {student.student_schedule_entries.length === 0 ? (
           <Empty>No uni plan entries yet.</Empty>
         ) : (
-          <WeekView entries={student.student_schedule_entries} />
+          <WeekView entries={student.student_schedule_entries} fixedLocation={locations.find((l) => l.role === "uni")} />
         )}
       </Card>
 

@@ -8,8 +8,8 @@ import { check, parseId } from "@/lib/action";
 import { getSettings } from "@/lib/data";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, backLink, btn } from "@/components/ui";
-import { PlanEditor } from "@/components/weekly-plan";
-import { addPlanEntries, clearPlan, deletePlanEntry, setOutsidePaused } from "../../actions";
+import { PlanEditor } from "@/components/plan-editor";
+import { addPlanEntries, clearPlan, deletePlanEntry, setOutsidePaused, updatePlanEntry } from "../../actions";
 
 export const metadata: Metadata = { title: "Edit uni plan" };
 
@@ -37,7 +37,10 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
   );
   if (!student) notFound();
 
-  const settings = await getSettings(supabase);
+  const [settings, { data: uni }] = await Promise.all([
+    getSettings(supabase),
+    supabase.from("locations").select("name, color").eq("role", "uni").maybeSingle(),
+  ]);
   const entries = student.student_schedule_entries;
 
   return (
@@ -86,8 +89,10 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
         </p>
         <PlanEditor
           entries={entries}
+          fixedLocation={uni}
           owner={{ student_id: student.id }}
           addAction={addPlanEntries}
+          updateAction={updatePlanEntry}
           deleteAction={deletePlanEntry}
           titlePlaceholder="e.g. Math lecture"
         />

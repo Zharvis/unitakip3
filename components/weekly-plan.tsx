@@ -1,11 +1,4 @@
-import { Plus, Trash2 } from "lucide-react";
-import { ActionForm, SubmitButton } from "@/components/action-form";
-import { TimeInput } from "@/components/date-time-inputs";
-import { Dot, Empty, input, label } from "@/components/ui";
-import type { ActionState } from "@/lib/action";
 import { WEEKDAYS, hhmm } from "@/lib/time";
-
-type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
 export type PlanEntry = {
   id: number;
@@ -13,132 +6,152 @@ export type PlanEntry = {
   start_time: string;
   end_time: string;
   title: string | null;
+  /** Set for group plan entries (needed to edit them). */
+  location_id?: number;
   /** Omitted for uni plan entries: those are always at the Uni location. */
   location?: { name: string; color: string | null } | null;
 };
 
-/** Read-only week overview (Mon–Sun columns). With `deleteAction`, each entry gets a remove button. */
-export function WeekView({ entries, deleteAction }: { entries: PlanEntry[]; deleteAction?: Action }) {
+const HOUR_PX = 48;
+
+const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+export const hourTime = (h: number) => `${String(h).padStart(2, "0")}:00`;
+
+type Location = { id: number; name: string; color: string | null };
+
+/** Read-only week overview, as on the student and group detail pages. */
+export function WeekView({
+  entries,
+  fixedLocation,
+}: {
+  entries: PlanEntry[];
+  /** Shown on every entry that has no location of its own (uni plan entries are at Uni). */
+  fixedLocation?: { name: string; color: string | null } | null;
+}) {
+  return <TimeGrid entries={entries} fixedLocation={fixedLocation} />;
+}
+
+/**
+ * Mon–Sun time grid with entries placed at their times. Read-only unless the click handlers are
+ * passed (the plan editor does that).
+ */
+export function TimeGrid({
+  entries,
+  locations,
+  fixedLocation,
+  selectedId,
+  onEntryClick,
+  onSlotClick,
+}: {
+  entries: PlanEntry[];
+  locations?: Location[];
+  fixedLocation?: { name: string; color: string | null } | null;
+  selectedId?: number | null;
+  onEntryClick?: (e: PlanEntry) => void;
+  onSlotClick?: (weekday: number, hour: number) => void;
+}) {
+  // 07:00–22:00 by default, widened to fit any entry outside it.
+  const first = Math.min(7, ...entries.map((e) => Math.floor(toMin(e.start_time) / 60)));
+  const last = Math.max(22, ...entries.map((e) => Math.ceil(toMin(e.end_time) / 60)));
+  const hours = Array.from({ length: last - first }, (_, i) => first + i);
+
+  const locationOf = (e: PlanEntry) =>
+    e.location ?? locations?.find((l) => l.id === e.location_id) ?? fixedLocation ?? null;
+
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-      {WEEKDAYS.map((d) => {
-        const day = entries
-          .filter((e) => e.weekday === d.value)
-          .sort((a, b) => a.start_time.localeCompare(b.start_time));
-        return (
-          <div key={d.value} className="rounded-md bg-slate-50 p-2 dark:bg-slate-950">
-            <h3 className="mb-1 text-xs font-semibold text-slate-500">{d.long}</h3>
-            {day.length === 0 && <p className="text-xs text-slate-400">—</p>}
-            <ul className="flex flex-col gap-1">
-              {day.map((e) => (
-                <li
-                  key={e.id}
-                  className="flex items-start gap-1 rounded border border-slate-200 bg-white p-1.5 text-xs dark:border-slate-800 dark:bg-slate-900"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="font-mono tabular-nums">
+    <div className="overflow-x-auto rounded-md border border-slate-200 dark:border-slate-800">
+      <div className="min-w-[640px]">
+        <div className="grid grid-cols-[3rem_repeat(7,1fr)] border-b border-slate-200 dark:border-slate-800">
+          <div />
+          {WEEKDAYS.map((d) => (
+            <div key={d.value} className="py-2 text-center text-xs font-semibold text-slate-500">
+              {d.short}
+            </div>
+          ))}
+        </div>
+        <div className="grid grid-cols-[3rem_repeat(7,1fr)]">
+          <div>
+            {hours.map((h, i) => (
+              <div key={h} style={{ height: HOUR_PX }} className="pr-2 text-right font-mono text-[10px] text-slate-400">
+                {i > 0 && <span className="relative -top-1.5">{hourTime(h)}</span>}
+              </div>
+            ))}
+          </div>
+          {WEEKDAYS.map((d) => (
+            <div key={d.value} className="relative border-l border-slate-200 dark:border-slate-800">
+              {hours.map((h) => (
+                <div
+                  key={h}
+                  style={{ height: HOUR_PX }}
+                  onClick={onSlotClick && (() => onSlotClick(d.value, h))}
+                  className={`border-t border-slate-100 first:border-t-0 dark:border-slate-800/60 ${
+                    onSlotClick ? "cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40" : ""
+                  }`}
+                />
+              ))}
+              {layoutDay(entries.filter((e) => e.weekday === d.value)).map(({ e, lane, lanes }) => {
+                const loc = locationOf(e);
+                const color = loc?.color ?? "#94a3b8";
+                const top = ((toMin(e.start_time) - first * 60) / 60) * HOUR_PX;
+                const height = Math.max(18, ((toMin(e.end_time) - toMin(e.start_time)) / 60) * HOUR_PX - 2);
+                const Block = onEntryClick ? "button" : "div";
+                return (
+                  <Block
+                    key={e.id}
+                    {...(onEntryClick && { type: "button" as const, onClick: () => onEntryClick(e) })}
+                    title={`${hhmm(e.start_time)}–${hhmm(e.end_time)} ${e.title ?? loc?.name ?? ""}`}
+                    style={{
+                      top,
+                      height,
+                      left: `calc(${(lane / lanes) * 100}% + 2px)`,
+                      width: `calc(${100 / lanes}% - 4px)`,
+                      backgroundColor: `color-mix(in srgb, ${color} 15%, transparent)`,
+                      borderLeftColor: color,
+                    }}
+                    className={`absolute overflow-hidden rounded border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight ${
+                      onEntryClick ? "cursor-pointer hover:brightness-95" : ""
+                    } ${
+                      selectedId === e.id ? "ring-2 ring-slate-900 dark:ring-slate-100" : ""
+                    }`}
+                  >
+                    <div className="truncate font-semibold">{e.title || loc?.name}</div>
+                    <div className="truncate font-mono text-slate-600 dark:text-slate-400">
                       {hhmm(e.start_time)}–{hhmm(e.end_time)}
                     </div>
-                    {e.location && (
-                      <div className="flex items-center gap-1">
-                        <Dot color={e.location.color} />
-                        <span className="truncate">{e.location.name}</span>
-                      </div>
+                    {e.title && !fixedLocation && loc && (
+                      <div className="truncate text-slate-600 dark:text-slate-400">{loc.name}</div>
                     )}
-                    {e.title && <div className="truncate text-slate-500">{e.title}</div>}
-                  </div>
-                  {deleteAction && (
-                    <ActionForm action={deleteAction}>
-                      <input type="hidden" name="id" value={e.id} />
-                      <SubmitButton variant="dangerIcon" title="Remove entry">
-                        <Trash2 aria-hidden />
-                      </SubmitButton>
-                    </ActionForm>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
+                  </Block>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
 
-type EditorProps = {
-  entries: PlanEntry[];
-  /** Location choices. Omit for plans whose entries have a fixed location (the uni plan). */
-  locations?: { id: number; name: string }[];
-  /** Hidden fields identifying the owner (e.g. student_id, or group_id + season_id). */
-  owner: Record<string, number>;
-  addAction: Action;
-  deleteAction: Action;
-  defaultTitle?: string;
-  titlePlaceholder?: string;
-};
-
-/** Week overview with remove buttons, plus an "add entry" form. Used on the dedicated plan edit pages. */
-export function PlanEditor({
-  entries,
-  locations,
-  owner,
-  addAction,
-  deleteAction,
-  defaultTitle,
-  titlePlaceholder = "optional",
-}: EditorProps) {
-  const hidden = Object.entries(owner).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />);
-
-  return (
-    <div className="flex flex-col gap-4">
-      <WeekView entries={entries} deleteAction={deleteAction} />
-
-      {locations && locations.length === 0 ? (
-        <Empty>Add a location first before creating plan entries.</Empty>
-      ) : (
-        <ActionForm action={addAction} resetOnSuccess className="flex flex-wrap items-end gap-3">
-          {hidden}
-          <fieldset className={label}>
-            <legend className="mb-1">Weekdays</legend>
-            <div className="flex flex-wrap gap-2 text-sm font-normal text-slate-900 dark:text-slate-100">
-              {WEEKDAYS.map((d) => (
-                <label key={d.value} className="inline-flex items-center gap-1">
-                  <input type="checkbox" name="weekday" value={d.value} defaultChecked={d.value <= 5} />
-                  {d.short}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <label className={label}>
-            From
-            <TimeInput name="start_time" required defaultValue="08:00" className={input} />
-          </label>
-          <label className={label}>
-            To
-            <TimeInput name="end_time" required defaultValue="13:00" className={input} />
-          </label>
-          {locations && (
-            <label className={label}>
-              Location
-              <select name="location_id" required className={input}>
-                {locations.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label className={label}>
-            Title
-            <input name="title" defaultValue={defaultTitle} placeholder={titlePlaceholder} className={`${input} w-40`} />
-          </label>
-          <SubmitButton>
-            <Plus aria-hidden />
-            Add entry
-          </SubmitButton>
-        </ActionForm>
-      )}
-    </div>
-  );
+/** Greedy lane assignment so overlapping entries sit side by side. */
+function layoutDay(entries: PlanEntry[]) {
+  const sorted = [...entries].sort((a, b) => a.start_time.localeCompare(b.start_time));
+  const out: { e: PlanEntry; lane: number; lanes: number }[] = [];
+  let cluster: { e: PlanEntry; lane: number }[] = [];
+  let clusterEnd = -1;
+  const flush = () => {
+    const lanes = Math.max(1, ...cluster.map((c) => c.lane + 1));
+    for (const c of cluster) out.push({ ...c, lanes });
+    cluster = [];
+  };
+  for (const e of sorted) {
+    if (toMin(e.start_time) >= clusterEnd) flush();
+    const laneEnds: number[] = [];
+    for (const c of cluster) laneEnds[c.lane] = Math.max(laneEnds[c.lane] ?? 0, toMin(c.e.end_time));
+    let lane = laneEnds.findIndex((end) => end <= toMin(e.start_time));
+    if (lane === -1) lane = laneEnds.length;
+    cluster.push({ e, lane });
+    clusterEnd = Math.max(clusterEnd, toMin(e.end_time));
+  }
+  flush();
+  return out;
 }
