@@ -1,12 +1,11 @@
 import { Suspense } from "react";
 import { Plus, Save, Sun, SunDim, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { check } from "@/lib/action";
 import { getSeasons, getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, PageHeader, input, label } from "@/components/ui";
-import { createSeason, deleteSeason, setActiveSeason, setHolidayMode, setRole, setTimezone } from "./actions";
+import { createSeason, deleteSeason, setActiveSeason, setHolidayMode, setTimezone } from "./actions";
 
 export const generateMetadata = pageTitle("settings.title");
 
@@ -25,11 +24,7 @@ export default async function SettingsPage() {
 async function Settings() {
   const [{ supabase, staff }, { t }] = await Promise.all([requireStaff(), getI18n()]);
   const isAdmin = staff.role === "admin";
-  const [settings, seasons, profiles] = await Promise.all([
-    getSettings(supabase),
-    getSeasons(supabase),
-    supabase.from("profiles").select("id, full_name, email, role, created_at").order("created_at").then(check),
-  ]);
+  const [settings, seasons] = await Promise.all([getSettings(supabase), getSeasons(supabase)]);
 
   if (!isAdmin) {
     return (
@@ -128,29 +123,6 @@ async function Settings() {
         </ActionForm>
       </Card>
 
-      <Card title={t("settings.staff")} className="md:col-span-2">
-        <p className="mb-3 text-sm text-slate-500">{t("settings.staffNote")}</p>
-        <ul className="flex flex-col divide-y divide-slate-100 text-sm dark:divide-slate-800">
-          {profiles.data.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-3 py-2">
-              <span className="font-medium">{p.full_name || p.email}</span>
-              {p.full_name && <span className="text-slate-500">{p.email}</span>}
-              {p.id === staff.id && <Badge>{t("settings.you")}</Badge>}
-              <ActionForm action={setRole} className="ms-auto flex items-center gap-2">
-                <input type="hidden" name="id" value={p.id} />
-                <select name="role" defaultValue={p.role} className={input}>
-                  <option value="teacher">{t("settings.role.teacher")}</option>
-                  <option value="admin">{t("settings.role.admin")}</option>
-                </select>
-                <SubmitButton variant="secondary">
-                  <Save aria-hidden />
-                  {t("common.save")}
-                </SubmitButton>
-              </ActionForm>
-            </li>
-          ))}
-        </ul>
-      </Card>
     </div>
   );
 }
