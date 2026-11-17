@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 import { discoverLocales } from "./lib/i18n/discover";
 
 const nextConfig: NextConfig = {
+  // Self-contained server in .next/standalone, used by the Dockerfile.
+  output: "standalone",
   // Languages are the folders in /locales; see lib/i18n/discover.ts.
   env: {
     I18N_REGISTRY: JSON.stringify(discoverLocales()),

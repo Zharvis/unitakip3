@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.claude
+.impeccable
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+supabase/.temp
+Dockerfile
+.dockerignore
