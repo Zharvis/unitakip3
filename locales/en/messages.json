@@ -77,6 +77,13 @@
     "timeOfDay": "Time of day",
     "updating": "Updating"
   },
+  "next": {
+    "title": "Coming up next",
+    "now": "Now",
+    "at": "<b>{what}</b> at {time}",
+    "atTomorrow": "<b>{what}</b> tomorrow at {time}",
+    "none": "No changes planned before the end of tomorrow"
+  },
   "students": {
     "title": "Students",
     "pageTitle": "Student",

@@ -477,6 +477,19 @@ export type Database = {
           title: string
         }[]
       }
+      board_next: {
+        Args: { p_at?: string }
+        Returns: {
+          change_at: string
+          ends_at: string
+          group_id: number
+          location_id: number
+          source: string
+          starts_at: string
+          student_id: number
+          title: string
+        }[]
+      }
       is_admin: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
     }

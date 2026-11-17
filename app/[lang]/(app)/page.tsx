@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
-import { getLocations, getSettings } from "@/lib/data";
+import { getLocations, getNextBlocks, getSettings } from "@/lib/data";
 import { dateToLocal, localToDate } from "@/lib/time";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { BoardView, type BoardStudent } from "./board-view";
@@ -33,11 +33,13 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]">["sea
     }
   }
 
-  const [board, students, locations, groups] = await Promise.all([
+  const locationsPromise = getLocations(supabase);
+  const [board, students, locations, groups, nextById] = await Promise.all([
     supabase.rpc("board_at", { p_at: instant.toISOString() }).then(check),
     supabase.from("students").select("id, first_name, last_name, outside_paused").eq("is_active", true).then(check),
-    getLocations(supabase),
+    locationsPromise,
     supabase.from("groups").select("id, name, color").then(check),
+    getNextBlocks(supabase, instant, locationsPromise),
   ]);
 
   const studentById = new Map(students.data.map((s) => [s.id, s]));
@@ -59,6 +61,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]">["sea
         groupColor: group?.color ?? null,
         startsAt: b.starts_at ?? null,
         endsAt: b.ends_at ?? null,
+        next: nextById.get(s.id),
       },
     ];
   });
