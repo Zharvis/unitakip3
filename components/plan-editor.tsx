@@ -10,7 +10,8 @@ import { TimeInput } from "@/components/date-time-inputs";
 import { Dot, Empty, btn, input, label } from "@/components/ui";
 import { TimeGrid, hourTime, type PlanEntry } from "@/components/weekly-plan";
 import type { ActionState } from "@/lib/action";
-import { WEEKDAYS, hhmm } from "@/lib/time";
+import { WEEKDAY_NUMBERS, hhmm } from "@/lib/time";
+import { useI18n } from "@/lib/i18n/client";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 type Location = { id: number; name: string; color: string | null };
@@ -38,10 +39,9 @@ type Draft = {
   end: string;
 };
 
-const WORKWEEK = [1, 2, 3, 4, 5];
-
 export function PlanEditor(props: Props) {
   const { entries, locations } = props;
+  const { t, f } = useI18n();
   const [draft, setDraft] = useState<Draft | null>(null);
   // Bumped on every open so the sidebar form remounts with fresh defaults.
   const [openCount, setOpenCount] = useState(0);
@@ -53,20 +53,20 @@ export function PlanEditor(props: Props) {
   const close = () => setDraft(null);
 
   if (locations && locations.length === 0) {
-    return <Empty>Add a location first before creating plan entries.</Empty>;
+    return <Empty>{t("plan.needLocation")}</Empty>;
   }
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-slate-500">Click an empty slot to add an entry there, or an entry to edit it.</p>
+        <p className="text-xs text-slate-500">{t("plan.hint")}</p>
         <button
           type="button"
-          onClick={() => open({ entry: null, weekdays: WORKWEEK, start: "08:00", end: "13:00" })}
+          onClick={() => open({ entry: null, weekdays: f.workdays, start: "08:00", end: "13:00" })}
           className={btn.primary}
         >
           <Plus aria-hidden />
-          Add entry
+          {t("plan.addEntry")}
         </button>
       </div>
 
@@ -89,9 +89,9 @@ export function PlanEditor(props: Props) {
           <aside
             role="dialog"
             aria-modal
-            aria-label={draft.entry ? "Edit entry" : "New entry"}
+            aria-label={draft.entry ? t("plan.editEntry") : t("plan.newEntry")}
             onKeyDown={(e) => e.key === "Escape" && close()}
-            className="absolute inset-y-0 right-0 w-full max-w-sm border-l border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900"
+            className="absolute inset-y-0 end-0 w-full max-w-sm border-s border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900"
           >
             <EntryForm key={openCount} {...props} draft={draft} onClose={close} />
           </aside>
@@ -112,8 +112,9 @@ function EntryForm({
   updateAction,
   deleteAction,
   defaultTitle,
-  titlePlaceholder = "optional",
+  titlePlaceholder,
 }: Props & { draft: Draft; onClose: () => void }) {
+  const { t, f } = useI18n();
   const entry = draft.entry;
   const editing = entry !== null;
   const [days, setDays] = useState(draft.weekdays);
@@ -130,10 +131,11 @@ function EntryForm({
     };
   const [saveState, save] = useActionState(closeOnOk(editing ? updateAction : addAction), null);
   const [deleteState, remove] = useActionState(closeOnOk(deleteAction), null);
-  const error = saveState?.error ?? deleteState?.error;
+  const errorMessage = saveState?.error ?? deleteState?.error;
+  const error = errorMessage && t.message(errorMessage);
 
   const toggleDay = (d: number) =>
-    setDays(editing ? [d] : days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort());
+    setDays(editing ? [d] : days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort((a, b) => a - b));
   const badTimes = start !== "" && end !== "" && end <= start;
 
   return (
@@ -146,57 +148,57 @@ function EntryForm({
       ))}
 
       <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-        <h2 className="font-semibold">{editing ? "Edit entry" : "New entry"}</h2>
-        <button type="button" onClick={onClose} className={btn.ghost} title="Close" aria-label="Close">
+        <h2 className="font-semibold">{editing ? t("plan.editEntry") : t("plan.newEntry")}</h2>
+        <button type="button" onClick={onClose} className={btn.ghost} title={t("common.close")} aria-label={t("common.close")}>
           <X aria-hidden />
         </button>
       </header>
 
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
         <label className={label}>
-          Title
+          {t("common.title")}
           <input
             name="title"
             autoFocus
             defaultValue={editing ? (entry.title ?? "") : defaultTitle}
-            placeholder={titlePlaceholder}
+            placeholder={titlePlaceholder ?? t("common.optional")}
             className={`${input} text-base`}
           />
         </label>
 
         <fieldset className={label}>
-          <legend className="mb-1">{editing ? "Day" : "Days"}</legend>
+          <legend className="mb-1">{editing ? t("plan.day") : t("plan.days")}</legend>
           <div className="flex flex-wrap gap-1">
-            {WEEKDAYS.map((d) => {
-              const on = days.includes(d.value);
+            {f.week.map((d) => {
+              const on = days.includes(d);
               return (
                 <button
-                  key={d.value}
+                  key={d}
                   type="button"
-                  onClick={() => toggleDay(d.value)}
+                  onClick={() => toggleDay(d)}
                   aria-pressed={on}
-                  title={d.long}
+                  title={f.weekday(d, "long")}
                   className={`w-11 cursor-pointer rounded-md border py-1 text-xs font-medium ${
                     on
                       ? "border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900"
                       : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
                   }`}
                 >
-                  {d.short}
+                  {f.weekday(d, "short")}
                 </button>
               );
             })}
           </div>
           {!editing && (
             <div className="mt-1 flex gap-3 text-xs font-normal text-slate-500">
-              <button type="button" className="cursor-pointer hover:underline" onClick={() => setDays(WORKWEEK)}>
-                Weekdays
+              <button type="button" className="cursor-pointer hover:underline" onClick={() => setDays(f.workdays)}>
+                {t("plan.workdays")}
               </button>
-              <button type="button" className="cursor-pointer hover:underline" onClick={() => setDays([1, 2, 3, 4, 5, 6, 7])}>
-                Every day
+              <button type="button" className="cursor-pointer hover:underline" onClick={() => setDays([...WEEKDAY_NUMBERS])}>
+                {t("plan.everyDay")}
               </button>
               <button type="button" className="cursor-pointer hover:underline" onClick={() => setDays([])}>
-                None
+                {t("plan.noDays")}
               </button>
             </div>
           )}
@@ -204,20 +206,20 @@ function EntryForm({
 
         <div className="flex items-end gap-2">
           <label className={`${label} flex-1`}>
-            From
+            {t("common.from")}
             <TimeInput name="start_time" required defaultValue={draft.start} onValue={setStart} className={input} />
           </label>
           <span className="pb-2 text-slate-400">–</span>
           <label className={`${label} flex-1`}>
-            To
+            {t("common.to")}
             <TimeInput name="end_time" required defaultValue={draft.end} onValue={setEnd} className={input} />
           </label>
         </div>
-        {badTimes && <p className="-mt-2 text-xs text-red-600 dark:text-red-400">End must be after start.</p>}
+        {badTimes && <p className="-mt-2 text-xs text-red-600 dark:text-red-400">{t("plan.endAfterStart")}</p>}
 
         {locations && (
           <fieldset className={label}>
-            <legend className="mb-1">Location</legend>
+            <legend className="mb-1">{t("common.location")}</legend>
             <div className="flex flex-col gap-1">
               {locations.map((l, i) => (
                 <label
@@ -254,19 +256,19 @@ function EntryForm({
             formAction={remove}
             formNoValidate
             onClick={(e) => {
-              if (!window.confirm("Delete this entry?")) e.preventDefault();
+              if (!window.confirm(t("plan.deleteConfirm"))) e.preventDefault();
             }}
             className={btn.danger}
           >
             <Trash2 aria-hidden />
-            Delete
+            {t("common.delete")}
           </button>
         )}
-        <button type="button" onClick={onClose} className={`${btn.secondary} ml-auto`}>
-          Cancel
+        <button type="button" onClick={onClose} className={`${btn.secondary} ms-auto`}>
+          {t("common.cancel")}
         </button>
         <SaveButton disabled={days.length === 0 || badTimes}>
-          {editing ? "Save" : days.length > 1 ? `Add ${days.length} entries` : "Add entry"}
+          {editing ? t("common.save") : t("plan.addEntries", { count: days.length })}
         </SaveButton>
       </footer>
     </form>

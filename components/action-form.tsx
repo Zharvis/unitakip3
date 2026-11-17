@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { LoaderCircle } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { btn } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/client";
 
 type Props = {
   action: (prev: ActionState, form: FormData) => Promise<ActionState>;
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function ActionForm({ action, children, className, resetOnSuccess, confirm }: Props) {
+  const { t } = useI18n();
   const [state, formAction] = useActionState(action, null);
   const ref = useRef<HTMLFormElement>(null);
 
@@ -36,7 +38,7 @@ export function ActionForm({ action, children, className, resetOnSuccess, confir
       {children}
       {state?.error && (
         <p role="alert" className="basis-full text-sm text-red-600 dark:text-red-400">
-          {state.error}
+          {t.message(state.error)}
         </p>
       )}
     </form>

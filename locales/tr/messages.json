@@ -1,0 +1,235 @@
+{
+  "meta": {
+    "description": "Her öğrencinin şu anda nerede olması gerektiğine dair canlı genel bakış."
+  },
+  "common": {
+    "loading": "Yükleniyor…",
+    "add": "Ekle",
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "delete": "Sil",
+    "edit": "Düzenle",
+    "done": "Bitti",
+    "close": "Kapat",
+    "optional": "isteğe bağlı",
+    "none": "yok",
+    "noneFound": "Yok.",
+    "name": "Ad",
+    "colour": "Renk",
+    "description": "Açıklama",
+    "title": "Başlık",
+    "from": "Başlangıç",
+    "to": "Bitiş",
+    "location": "Konum",
+    "paused": "duraklatıldı",
+    "inactive": "pasif",
+    "holidayModeOn": "Tatil modu açık",
+    "fullName": "{first} {last}",
+    "sortName": "{last}, {first}",
+    "language": "Dil"
+  },
+  "nav": {
+    "board": "Canlı pano",
+    "students": "Öğrenciler",
+    "groups": "Gruplar",
+    "locations": "Konumlar",
+    "settings": "Ayarlar",
+    "signOut": "Çıkış yap",
+    "adminUser": "{name} · yönetici"
+  },
+  "login": {
+    "title": "Giriş yap",
+    "subtitle": "Personel hesabınızla giriş yapın.",
+    "email": "E-posta",
+    "password": "Şifre",
+    "submit": "Giriş yap"
+  },
+  "location": {
+    "kind": {
+      "internal": "iç",
+      "external": "dış"
+    },
+    "role": {
+      "facility": "yurt",
+      "uni": "üniversite"
+    }
+  },
+  "board": {
+    "loading": "Pano yükleniyor…",
+    "holidayMode": "Tatil modu: üniversite planları duraklatıldı",
+    "season": "Dönem: {name}",
+    "summary": "{count, plural, other {# öğrenci}} · {when}",
+    "live": "canlı",
+    "searchPlaceholder": "Öğrenci ara…",
+    "searchLabel": "Öğrenci ara",
+    "noFacility": "Yurt konumu tanımlanmamış: {count, plural, other {# öğrenci}} yerleştirilemiyor. <link>Konumları kontrol et</link>.",
+    "nobodyHere": "Burada kimse yok",
+    "oneOff": "tek seferlik",
+    "until": "· {time} saatine kadar",
+    "now": "Şimdi",
+    "date": "Tarih",
+    "timeOfDay": "Saat",
+    "updating": "Güncelleniyor"
+  },
+  "students": {
+    "title": "Öğrenciler",
+    "pageTitle": "Öğrenci",
+    "addTitle": "Öğrenci ekle",
+    "firstName": "Ad",
+    "lastName": "Soyad",
+    "empty": "Henüz öğrenci yok.",
+    "columns": {
+      "name": "Ad",
+      "groups": "Gruplar",
+      "uniEntries": "Üniversite planı kayıtları",
+      "status": "Durum"
+    },
+    "planPaused": "plan duraklatıldı",
+    "uniPlan": "Üniversite planı",
+    "pausedNote": "Bu plan duraklatıldı. Devam ettirilene kadar pano bu planı dikkate almaz.",
+    "uniPlanNote": "Öğrencinin haftalık üniversite ders programı. Bu saatlerde pano öğrenciyi üniversitede gösterir.",
+    "noUniEntries": "Henüz üniversite planı kaydı yok.",
+    "exceptions": {
+      "title": "Tek seferlik kayıtlar",
+      "hint": "Bunlar, tatil modunda bile kendi zaman aralıkları için diğer her şeyin önüne geçer. {days, plural, other {# günden}} daha önce sona eren kayıtlar gizlenir.",
+      "note": "Not",
+      "range": "ile",
+      "remove": "Kaydı kaldır",
+      "titlePlaceholder": "örn. Doktor"
+    },
+    "groups": {
+      "title": "Gruplar",
+      "none": "Henüz grup yok.",
+      "save": "Grupları kaydet"
+    },
+    "details": {
+      "title": "Ayrıntılar",
+      "notes": "Notlar",
+      "active": "Aktif (panoda gösterilir)",
+      "save": "Ayrıntıları kaydet",
+      "deleteConfirm": "Bu öğrenci ve tüm planları silinsin mi? Bu işlem geri alınamaz.",
+      "delete": "Öğrenciyi sil"
+    },
+    "plan": {
+      "title": "Üniversite planını düzenle",
+      "card": "Haftalık üniversite programı",
+      "resume": "Planı devam ettir",
+      "pause": "Planı duraklat",
+      "clearConfirm": "Bu öğrencinin tüm üniversite planı kayıtları kaldırılsın mı?",
+      "clear": "Planı temizle",
+      "note": "Bu saatlerde pano öğrenciyi üniversitede gösterir. Başlık isteğe bağlıdır, örn. bir ders adı.",
+      "titlePlaceholder": "örn. Matematik dersi"
+    }
+  },
+  "groups": {
+    "title": "Etkinlik grupları",
+    "navTitle": "Gruplar",
+    "pageTitle": "Grup",
+    "addTitle": "Grup ekle",
+    "empty": "Henüz grup yok.",
+    "summary": "{members, plural, other {# üye}} · {seasons, plural, other {# dönem}} için plan",
+    "activeTab": "(aktif)",
+    "weeklyPlan": "Dönemlere göre haftalık plan",
+    "noSeasons": "Henüz dönem yok. Bir yönetici bunları <link>Ayarlar</link> sayfasından ekleyebilir.",
+    "inactiveSeason": "Bu dönem aktif değil. Bu dönem açılana kadar pano bu planı kullanmaz.",
+    "noEntries": "Bu dönem için henüz kayıt yok.",
+    "members": "Üyeler",
+    "noMembers": "Henüz üye yok.",
+    "removeMember": "Üyeyi çıkar",
+    "addStudent": "Öğrenci ekle…",
+    "details": "Ayrıntılar",
+    "deleteConfirm": "Bu grup tüm dönem planlarıyla birlikte silinsin mi?",
+    "delete": "Grubu sil",
+    "plan": {
+      "title": "Grup planını düzenle",
+      "inactiveSeason": "Aktif olmayan bir dönemi düzenliyorsunuz. Bu dönem açılana kadar pano bu planı kullanmaz."
+    }
+  },
+  "locations": {
+    "title": "Konumlar",
+    "addTitle": "Konum ekle",
+    "type": "Tür",
+    "typeOption": {
+      "external": "Dış",
+      "internal": "İç"
+    },
+    "address": "Adres",
+    "intro": "İki sistem konumu her zaman vardır. Planlanmış bir şey yoksa öğrenciler <b>yurtta</b>, üniversite planları sırasında ise <b>üniversitede</b> görünür. Bu konumlar yeniden adlandırılabilir ama silinemez. Diğer tüm konumlar grup planları ve tek seferlik kayıtlar içindir.",
+    "empty": "Henüz konum yok.",
+    "deleteConfirm": "“{name}” silinsin mi?",
+    "delete": "Konumu sil"
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "activeSeason": "Aktif dönem",
+    "holidayMode": "Tatil modu",
+    "on": "açık",
+    "off": "kapalı",
+    "onBadge": "AÇIK",
+    "timezone": "Saat dilimi",
+    "adminOnly": "Bu ayarları yalnızca yöneticiler değiştirebilir.",
+    "holidayNote": "Açıkken tüm öğrencilerin üniversite planları duraklatılır; öğrenciler grup etkinliklerinde veya yurtta görünür. Tek seferlik kayıtlar yine geçerlidir.",
+    "startHoliday": "Tatil modunu başlat",
+    "endHoliday": "Tatil modunu bitir",
+    "activeSeasonNote": "Panoda aktif dönemin grup planları gösterilir.",
+    "noneOption": "— yok —",
+    "switch": "Değiştir",
+    "seasons": "Dönemler",
+    "noSeasons": "Henüz dönem yok.",
+    "active": "aktif",
+    "deleteSeasonConfirm": "“{name}” dönemi ve ona ait tüm grup planları silinsin mi?",
+    "deleteSeason": "Dönemi sil",
+    "seasonPlaceholder": "örn. Bahar",
+    "order": "Sıra",
+    "addSeason": "Dönem ekle",
+    "ianaTimezone": "IANA saat dilimi",
+    "staff": "Personel",
+    "staffNote": "Yeni personel hesapları Supabase panelinde oluşturulur (Authentication → Users → Add user). Burada öğretmen olarak görünürler.",
+    "you": "siz",
+    "role": {
+      "teacher": "Öğretmen",
+      "admin": "Yönetici"
+    }
+  },
+  "plan": {
+    "needLocation": "Plan kaydı oluşturmadan önce bir konum ekleyin.",
+    "hint": "Kayıt eklemek için boş bir alana, düzenlemek için bir kayda tıklayın.",
+    "addEntry": "Kayıt ekle",
+    "addEntries": "{count, plural, one {Kayıt ekle} other {# kayıt ekle}}",
+    "editEntry": "Kaydı düzenle",
+    "newEntry": "Yeni kayıt",
+    "day": "Gün",
+    "days": "Günler",
+    "workdays": "Hafta içi",
+    "everyDay": "Her gün",
+    "noDays": "Hiçbiri",
+    "endAfterStart": "Bitiş, başlangıçtan sonra olmalı.",
+    "deleteConfirm": "Bu kayıt silinsin mi?"
+  },
+  "input": {
+    "invalidDate": "Tarihi {format} biçiminde girin.",
+    "invalidTime": "Saati {format} biçiminde girin.",
+    "openCalendar": "Takvimi aç",
+    "dateOf": "{label} tarihi",
+    "timeOf": "{label} saati"
+  },
+  "errors": {
+    "generic": "Bir şeyler ters gitti.",
+    "exists": "Bu zaten mevcut.",
+    "inUse": "Bu hâlâ kullanımda olduğu için kaldırılamaz.",
+    "forbidden": "Bunu yapma yetkiniz yok.",
+    "adminOnly": "Bunu yalnızca yöneticiler yapabilir.",
+    "invalidSelection": "Geçersiz veya eksik seçim.",
+    "invalidTimes": "Geçerli bir başlangıç ve bitiş saati girin.",
+    "endAfterStart": "Bitiş saati başlangıç saatinden sonra olmalı.",
+    "pickWeekday": "En az bir gün seçin.",
+    "pickOneWeekday": "Tam olarak bir gün seçin.",
+    "invalidGroup": "Geçersiz grup.",
+    "invalidLocationType": "Geçersiz konum türü.",
+    "pickStudent": "Bir öğrenci seçin.",
+    "invalidRole": "Geçersiz rol.",
+    "ownAdminRole": "Kendi yönetici rolünüzü kaldıramazsınız.",
+    "invalidDateTime": "Geçerli bir tarih ve saat girin.",
+    "invalidCredentials": "E-posta veya şifre hatalı."
+  }
+}

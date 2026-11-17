@@ -33,7 +33,74 @@ pnpm dlx supabase gen types typescript --remote > lib/database.types.ts
 | Path | Purpose |
 |---|---|
 | `supabase/migrations/` | Schema, RLS policies and the `board_at()` resolution function |
-| `app/(app)/page.tsx` | Live board (grouped by location, time slider, auto-refresh) |
-| `app/(app)/students`, `groups`, `locations`, `settings` | Editing screens |
+| `app/[lang]/(app)/page.tsx` | Live board (grouped by location, time slider, auto-refresh) |
+| `app/[lang]/(app)/students`, `groups`, `locations`, `settings` | Editing screens |
 | `lib/auth.ts` | `requireStaff()` / `requireAdmin()`, called by every page and Server Action |
-| `lib/time.ts` | Facility time-zone helpers |
+| `lib/time.ts` | Facility time-zone helpers, date/time patterns |
+| `locales/` | Languages: one folder per locale (see below) |
+| `lib/i18n/` | Translation and formatting runtime |
+
+## Languages
+
+Every folder in `locales/` that contains a `locale.json` is a language. The folder name is the
+locale code (BCP 47: `de`, `pt-BR`, …). Nothing in the code lists languages.
+
+```
+locales/
+  config.json          { "defaultLocale": "en" }
+  en/locale.json       name + formats (l10n)
+  en/messages.json     UI strings (i18n), the source language: every key lives here first
+  tr/…
+  en-US/locale.json    regional variant: only formats, messages come from "en"
+```
+
+### Adding a language
+
+1. Copy `locales/en` to `locales/<code>` and translate `messages.json`. Keep the keys, the
+   `{placeholders}` and the `<tags>`. Messages use [ICU MessageFormat](https://formatjs.github.io/docs/core-concepts/icu-syntax),
+   so plurals follow the language's own rules: `{count, plural, one {# student} other {# students}}`.
+2. Adjust `locale.json`:
+
+   | Field | Example | Meaning |
+   |---|---|---|
+   | `name` | `"Deutsch"` | Shown in the language picker (required) |
+   | `fallback` | `"de"` | Where missing messages and settings come from (default: `defaultLocale`) |
+   | `dir` | `"rtl"` | Text direction |
+   | `dateFormat` | `"DD.MM.YYYY"` | Display and input: `DD`/`D`, `MM`/`M`, `YYYY` and separators |
+   | `datePlaceholder` | `"TT.MM.JJJJ"` | Hint in empty date fields (default: `dateFormat`) |
+   | `timeFormat` | `"HH:mm"` | `HH:mm`, `H:mm` (24h) or `hh:mm a`, `h:mm a` (12h) |
+   | `timePlaceholder` | `"h:mm AM"` | Hint in empty time fields (default: `timeFormat`) |
+   | `dayPeriods` | `["vorm.", "nachm."]` | AM/PM labels (default: from the browser's `Intl` data) |
+   | `weekStart` | `7` | First column of the week grids, 1 = Monday … 7 = Sunday |
+   | `workdays` | `[7, 1, 2, 3, 4]` | The "Weekdays" shortcut in the plan editor |
+   | `weekdayNames` | `{ "short": [...], "long": [...] }` | Override weekday names, Monday first |
+
+   Weekday names, number formats, plural rules and name sorting come from `Intl` for the code.
+3. Run `pnpm i18n:check`. It reports unknown keys, broken ICU syntax and placeholders that differ
+   from English, and lists missing keys (those fall back).
+4. Restart `pnpm dev` (or rebuild). Languages are discovered when Next starts.
+
+A regional variant only needs a `locale.json` with `"fallback"` and the settings that differ, plus
+a `messages.json` with just the overridden strings, if any.
+
+### How the locale is chosen
+
+URLs carry no locale. The proxy rewrites `/students` to `/<locale>/students` internally (all
+routes live in `app/[lang]`). It takes the locale from the `locale` cookie set by the language
+picker, then from `Accept-Language`, then `defaultLocale`. A prefixed link such as `/tr/students`
+sets the cookie and redirects to `/students`, so you can share a link in a given language.
+
+### In code
+
+- Server Components: `const { t, f } = await getI18n()` from `@/lib/i18n/server`. Page titles:
+  `export const generateMetadata = pageTitle("students.title")`.
+- Client Components: `const { t, f } = useI18n()` from `@/lib/i18n/client`.
+- `t("key", values)` returns a string. `t.rich("key", { link: (chunks) => <Link…>{chunks}</Link> })`
+  renders tags. Keys are type-checked against `locales/en/messages.json`.
+- `f` formats in the facility time zone and the user's language: `f.date`, `f.time`, `f.dateTime`,
+  `f.clock("08:00")`, `f.weekday(1, "short")`, `f.week` (weekday order), `f.compare` (sorting),
+  `f.lower` (search), `f.number`.
+- Server Actions don't know the locale. They throw `new UserError("errors.someKey")` (from
+  `lib/action.ts`), and `<ActionForm>` translates the message on the client.
+- Use logical Tailwind classes (`ms-*`, `ps-*`, `start-*`, `text-start`, `border-s`) instead of
+  `ml-*`/`left-*` so right-to-left languages lay out correctly.
