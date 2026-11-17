@@ -61,6 +61,11 @@ The uni plan always beats the group schedule. The database function
   short (`/students/42`, `/groups/7/plan?season=2`). Only `profiles` keeps a uuid, because it
   mirrors `auth.users`. Parse route params and form fields with `parseId` / `idField` from
   `lib/action.ts`. A malformed route ID gives a 404.
+- Authorship: exceptions and plan entries (uni and group) carry `created_by` / `updated_by` /
+  `updated_at`, and every insert, update and delete on them is appended to `audit_log` with
+  before/after snapshots. Triggers fill both from `auth.uid()`, so server actions don't (and
+  can't) set them. `audit_log` is read-only for staff and has no foreign keys, so entries outlive
+  the deleted row or user.
 
 ## Out of scope for v1
 

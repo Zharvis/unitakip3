@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, History, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getSeasons, getSettings } from "@/lib/data";
@@ -76,6 +76,10 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
           <Dot color={group.color} />
           {group.name}
         </h1>
+        <Link href={`/history?group=${group.id}`} className={`${btn.secondary} ms-auto`}>
+          <History aria-hidden />
+          {t("nav.history")}
+        </Link>
       </div>
 
       <Card

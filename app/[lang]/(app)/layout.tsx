@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Layers, LayoutDashboard, LogOut, MapPin, Settings, ShieldCheck, Users } from "lucide-react";
+import { History, Layers, LayoutDashboard, LogOut, MapPin, Settings, ShieldCheck, Users } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { signOut } from "@/app/[lang]/login/actions";
@@ -12,6 +12,7 @@ const NAV = [
   { href: "/students", label: "nav.students", icon: Users },
   { href: "/groups", label: "nav.groups", icon: Layers },
   { href: "/locations", label: "nav.locations", icon: MapPin },
+  { href: "/history", label: "nav.history", icon: History },
   { href: "/settings", label: "nav.settings", icon: Settings },
 ] as const;
 

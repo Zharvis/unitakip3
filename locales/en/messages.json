@@ -37,7 +37,8 @@
     "signOut": "Sign out",
     "adminUser": "{name} · admin",
     "admin": "Admin",
-    "pendingUsers": "{count, plural, one {# user awaiting approval} other {# users awaiting approval}}"
+    "pendingUsers": "{count, plural, one {# user awaiting approval} other {# users awaiting approval}}",
+    "history": "History"
   },
   "login": {
     "title": "Sign in",
@@ -100,6 +101,7 @@
       "remove": "Remove entry",
       "titlePlaceholder": "e.g. Doctor",
       "hint": "These override everything else for their time window, even in holiday mode. Entries that ended more than {days, plural, one {# day} other {# days}} ago are hidden.",
+      "addedBy": "added by {name}",
       "note": "Note"
     },
     "groups": {
@@ -255,5 +257,52 @@
     "invalidRole": "Invalid role.",
     "ownAdminRole": "You can't remove your own admin role.",
     "invalidDateTime": "Enter a valid date and time."
+  },
+  "history": {
+    "title": "History",
+    "note": "Every change to one-off entries, uni plans and group plans, newest first.",
+    "filterLabel": "Show changes to",
+    "kinds": {
+      "all": "All",
+      "exceptions": "One-off entries",
+      "uni": "Uni plans",
+      "group": "Group plans"
+    },
+    "forStudent": "Changes for {name}",
+    "forGroup": "Changes for {name}",
+    "clearFilter": "Show everyone",
+    "actions": {
+      "insert": "added",
+      "update": "changed",
+      "delete": "removed"
+    },
+    "tables": {
+      "student_exceptions": "one-off entry",
+      "student_schedule_entries": "uni plan entry",
+      "group_schedule_entries": "group plan entry"
+    },
+    "fields": {
+      "student_id": "Student",
+      "group_id": "Group",
+      "season_id": "Season",
+      "weekday": "Day",
+      "start_time": "Start",
+      "end_time": "End",
+      "starts_at": "From",
+      "ends_at": "To",
+      "location_id": "Location",
+      "title": "Title",
+      "note": "Note"
+    },
+    "changedTo": "changed to",
+    "season": "season {name}",
+    "system": "System",
+    "deletedStudent": "Deleted student #{id}",
+    "deletedGroup": "Deleted group #{id}",
+    "deletedItem": "deleted #{id}",
+    "empty": "No changes recorded yet.",
+    "noMore": "No older changes.",
+    "newer": "Newer",
+    "older": "Older"
   }
 }
