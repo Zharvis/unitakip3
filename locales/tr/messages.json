@@ -39,10 +39,13 @@
   },
   "login": {
     "title": "Giriş yap",
-    "subtitle": "Personel hesabınızla giriş yapın.",
-    "email": "E-posta",
-    "password": "Şifre",
-    "submit": "Giriş yap"
+    "welcome": "Tekrar hoş geldiniz",
+    "subtitle": "Google hesabınızla giriş yapın",
+    "google": "Google ile giriş yap",
+    "errors": {
+      "oauth": "Google ile giriş başarısız oldu. Lütfen tekrar deneyin.",
+      "noProfile": "Hesabınız henüz personel olarak tanımlanmamış. Erişim için bir yöneticiye başvurun."
+    }
   },
   "location": {
     "kind": {
@@ -229,7 +232,6 @@
     "pickStudent": "Bir öğrenci seçin.",
     "invalidRole": "Geçersiz rol.",
     "ownAdminRole": "Kendi yönetici rolünüzü kaldıramazsınız.",
-    "invalidDateTime": "Geçerli bir tarih ve saat girin.",
-    "invalidCredentials": "E-posta veya şifre hatalı."
+    "invalidDateTime": "Geçerli bir tarih ve saat girin."
   }
 }
