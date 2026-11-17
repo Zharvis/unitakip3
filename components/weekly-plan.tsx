@@ -67,12 +67,12 @@ export function TimeGrid({
     e.location ?? locations?.find((l) => l.id === e.location_id) ?? fixedLocation ?? null;
 
   return (
-    <div className="overflow-x-auto rounded-md border border-slate-200 dark:border-slate-800">
+    <div className="overflow-x-auto rounded-[0.75rem] border border-line">
       <div className="min-w-[640px]">
-        <div className={`grid ${cols} border-b border-slate-200 dark:border-slate-800`}>
+        <div className={`grid ${cols} border-b border-line`}>
           <div />
           {f.week.map((d) => (
-            <div key={d} title={f.weekday(d, "long")} className="py-2 text-center text-xs font-semibold text-slate-500">
+            <div key={d} title={f.weekday(d, "long")} className="py-2 text-center text-xs font-semibold text-mute">
               {f.weekday(d, "short")}
             </div>
           ))}
@@ -80,26 +80,26 @@ export function TimeGrid({
         <div className={`grid ${cols}`}>
           <div>
             {hours.map((h, i) => (
-              <div key={h} style={{ height: HOUR_PX }} className="pe-2 text-end font-mono text-[10px] text-slate-400">
+              <div key={h} style={{ height: HOUR_PX }} className="pe-2 text-end text-[0.6875rem] text-faint">
                 {i > 0 && <span className="relative -top-1.5">{f.clock(hourTime(h))}</span>}
               </div>
             ))}
           </div>
           {f.week.map((d) => (
-            <div key={d} className="relative border-s border-slate-200 dark:border-slate-800">
+            <div key={d} className="relative border-s border-line">
               {hours.map((h) => (
                 <div
                   key={h}
                   style={{ height: HOUR_PX }}
                   onClick={onSlotClick && (() => onSlotClick(d, h))}
-                  className={`border-t border-slate-100 first:border-t-0 dark:border-slate-800/60 ${
-                    onSlotClick ? "cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40" : ""
+                  className={`border-t border-line first:border-t-0 ${
+                    onSlotClick ? "cursor-pointer hover:bg-sunken" : ""
                   }`}
                 />
               ))}
               {layoutDay(entries.filter((e) => e.weekday === d)).map(({ e, lane, lanes }) => {
                 const loc = locationOf(e);
-                const color = loc?.color ?? "#94a3b8";
+                const color = loc?.color ?? "var(--room-default)";
                 const top = ((toMin(e.start_time) - first * 60) / 60) * HOUR_PX;
                 const height = Math.max(18, ((toMin(e.end_time) - toMin(e.start_time)) / 60) * HOUR_PX - 2);
                 const Block = onEntryClick ? "button" : "div";
@@ -113,21 +113,21 @@ export function TimeGrid({
                       height,
                       insetInlineStart: `calc(${(lane / lanes) * 100}% + 2px)`,
                       width: `calc(${100 / lanes}% - 4px)`,
-                      backgroundColor: `color-mix(in srgb, ${color} 15%, transparent)`,
-                      borderInlineStartColor: color,
+                      backgroundColor: `color-mix(in oklab, ${color} 16%, var(--surface))`,
+                      color: `color-mix(in oklab, ${color} 62%, var(--ink))`,
                     }}
-                    className={`absolute overflow-hidden rounded border-s-4 px-1.5 py-0.5 text-start text-[11px] leading-tight ${
+                    className={`absolute overflow-hidden rounded-[0.5rem] px-1.5 py-0.5 text-start text-[11px] leading-tight ${
                       onEntryClick ? "cursor-pointer hover:brightness-95" : ""
                     } ${
-                      selectedId === e.id ? "ring-2 ring-slate-900 dark:ring-slate-100" : ""
+                      selectedId === e.id ? "ring-2 ring-pine" : ""
                     }`}
                   >
-                    <div className="truncate font-semibold">{e.title || loc?.name}</div>
-                    <div className="truncate font-mono text-slate-600 dark:text-slate-400">
+                    <div className="truncate font-bold">{e.title || loc?.name}</div>
+                    <div className="truncate text-mute">
                       {f.clock(e.start_time)}–{f.clock(e.end_time)}
                     </div>
                     {e.title && !fixedLocation && loc && (
-                      <div className="truncate text-slate-600 dark:text-slate-400">{loc.name}</div>
+                      <div className="truncate text-mute">{loc.name}</div>
                     )}
                   </Block>
                 );

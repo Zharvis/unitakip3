@@ -1,0 +1,54 @@
+import Link from "next/link";
+
+/**
+ * A student's name card: the signature element of the design. White, small, placed inside a
+ * room (`.room`) or a plain list. Two type sizes only: the name, and everything else.
+ *
+ * - `tags`: Badges after the name (one-off, paused).
+ * - `detail` / `time`: the reason line; `time` sits tight against the card edge in ink.
+ * - `footer`: a third line, e.g. what comes next.
+ */
+export function NameCard({
+  name,
+  href,
+  tags,
+  detail,
+  time,
+  footer,
+  className = "",
+}: {
+  name: React.ReactNode;
+  href?: string;
+  tags?: React.ReactNode;
+  detail?: React.ReactNode;
+  time?: React.ReactNode;
+  footer?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`relative flex min-w-0 flex-col gap-px rounded-[var(--radius-card)] bg-surface px-3 py-2 shadow-[var(--shadow-card)] transition-shadow duration-200 has-[a:hover]:shadow-[var(--shadow-lift)] ${className}`}
+    >
+      <div className="flex min-w-0 items-center gap-1.5">
+        {href ? (
+          <Link
+            href={href}
+            className="truncate text-[0.84375rem] font-semibold after:absolute after:inset-0 after:rounded-[var(--radius-card)] hover:underline"
+          >
+            {name}
+          </Link>
+        ) : (
+          <span className="truncate text-[0.84375rem] font-semibold">{name}</span>
+        )}
+        {tags}
+      </div>
+      {(detail || time) && (
+        <div className="flex min-w-0 items-baseline gap-2 text-xs text-mute">
+          <span className="flex min-w-0 items-center gap-1 truncate">{detail}</span>
+          {time && <span className="ms-auto shrink-0 font-semibold text-ink">{time}</span>}
+        </div>
+      )}
+      {footer && <div className="flex min-w-0 items-center gap-1.5 truncate text-xs text-mute">{footer}</div>}
+    </div>
+  );
+}

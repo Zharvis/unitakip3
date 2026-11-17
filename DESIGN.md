@@ -1,0 +1,434 @@
+---
+name: unitakip
+description: Staff app showing where every student is, laid out as a seating plan of tinted rooms and white name cards.
+colors:
+  pine: "#355a4b"
+  pine-hover: "#426b5a"
+  on-pine: "#ffffff"
+  pine-soft: "#e5eee9"
+  live: "#6fd99d"
+  ground: "#f4f5f2"
+  surface: "#ffffff"
+  sunken: "#eff1ed"
+  ink: "#2b312d"
+  mute: "#646c66"
+  faint: "#6b726c"
+  line: "#ebede8"
+  line-strong: "#dde1da"
+  room-default: "#94a3a0"
+  danger: "#b3332a"
+  danger-soft: "#fbe8e5"
+  warn: "#7a5600"
+  warn-soft: "#fbefcf"
+  ok: "#2f7a4f"
+typography:
+  display:
+    fontFamily: "Nunito Sans, system-ui, sans-serif"
+    fontSize: "1.75rem"
+    fontWeight: 700
+    lineHeight: 1
+    letterSpacing: "-0.01em"
+  count:
+    fontFamily: "Nunito Sans, system-ui, sans-serif"
+    fontSize: "1.625rem"
+    fontWeight: 700
+    lineHeight: 1
+  headline:
+    fontFamily: "Nunito Sans, system-ui, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 700
+    lineHeight: 1.333
+    letterSpacing: "-0.01em"
+  wordmark:
+    fontFamily: "Nunito Sans, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 700
+    lineHeight: 1.4
+    letterSpacing: "-0.01em"
+  title:
+    fontFamily: "Nunito Sans, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 700
+    lineHeight: 1.5
+  body:
+    fontFamily: "Nunito Sans, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.43
+    fontFeature: "\"tnum\""
+  action:
+    fontFamily: "Nunito Sans, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 600
+    lineHeight: 1.43
+  name:
+    fontFamily: "Nunito Sans, system-ui, sans-serif"
+    fontSize: "0.84375rem"
+    fontWeight: 600
+    lineHeight: 1.4
+  meta:
+    fontFamily: "Nunito Sans, system-ui, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 400
+    lineHeight: 1.33
+  label:
+    fontFamily: "Nunito Sans, system-ui, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 700
+    lineHeight: 1.33
+  tag:
+    fontFamily: "Nunito Sans, system-ui, sans-serif"
+    fontSize: "0.6875rem"
+    fontWeight: 700
+    lineHeight: 1.45
+rounded:
+  card: "0.75rem"
+  field: "0.75rem"
+  notice: "1rem"
+  room: "1.25rem"
+  pill: "9999px"
+spacing:
+  card-gap: "8px"
+  room-pad: "14px"
+  panel-pad: "16px"
+  section-gap: "16px"
+  header-gap: "24px"
+  gutter-phone: "16px"
+  gutter-tablet: "24px"
+  gutter-desktop: "28px"
+  content-max: "90rem"
+components:
+  button-primary:
+    backgroundColor: "{colors.pine}"
+    textColor: "{colors.on-pine}"
+    typography: "{typography.action}"
+    rounded: "{rounded.pill}"
+    padding: "6px 14px"
+  button-primary-hover:
+    backgroundColor: "{colors.pine-hover}"
+    textColor: "{colors.on-pine}"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.action}"
+    rounded: "{rounded.pill}"
+    padding: "6px 14px"
+  button-ghost:
+    textColor: "{colors.mute}"
+    typography: "{typography.action}"
+    rounded: "{rounded.pill}"
+    padding: "6px 14px"
+  button-ghost-hover:
+    backgroundColor: "{colors.sunken}"
+    textColor: "{colors.ink}"
+  button-danger:
+    textColor: "{colors.danger}"
+    typography: "{typography.action}"
+    rounded: "{rounded.pill}"
+    padding: "6px 14px"
+  button-danger-hover:
+    backgroundColor: "{colors.danger-soft}"
+  input:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.field}"
+    padding: "6px 12px"
+  card:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.room}"
+    padding: "{spacing.panel-pad}"
+  room:
+    rounded: "{rounded.room}"
+    padding: "{spacing.room-pad}"
+  room-empty:
+    textColor: "{colors.ink}"
+    typography: "{typography.meta}"
+    rounded: "{rounded.room}"
+    padding: "10px 16px"
+  range-track:
+    backgroundColor: "{colors.line-strong}"
+    rounded: "{rounded.pill}"
+    height: "6px"
+  range-fill:
+    backgroundColor: "{colors.pine}"
+    rounded: "{rounded.pill}"
+    height: "6px"
+  range-thumb:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.pill}"
+    size: "20px"
+  name-card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.name}"
+    rounded: "{rounded.card}"
+    padding: "8px 12px"
+  badge-neutral:
+    backgroundColor: "{colors.sunken}"
+    textColor: "{colors.mute}"
+    typography: "{typography.tag}"
+    rounded: "{rounded.pill}"
+    padding: "1px 8px"
+  badge-pine:
+    backgroundColor: "{colors.pine-soft}"
+    textColor: "{colors.pine}"
+    typography: "{typography.tag}"
+    rounded: "{rounded.pill}"
+    padding: "1px 8px"
+  badge-warn:
+    backgroundColor: "{colors.warn-soft}"
+    textColor: "{colors.warn}"
+    typography: "{typography.tag}"
+    rounded: "{rounded.pill}"
+    padding: "1px 8px"
+  badge-danger:
+    backgroundColor: "{colors.danger-soft}"
+    textColor: "{colors.danger}"
+    typography: "{typography.tag}"
+    rounded: "{rounded.pill}"
+    padding: "1px 8px"
+  notice-danger:
+    backgroundColor: "{colors.danger-soft}"
+    textColor: "{colors.danger}"
+    rounded: "{rounded.notice}"
+    padding: "12px 16px"
+  notice-warn:
+    backgroundColor: "{colors.warn-soft}"
+    textColor: "{colors.warn}"
+    rounded: "{rounded.notice}"
+    padding: "12px 16px"
+  nav-tab:
+    textColor: "{colors.mute}"
+    typography: "{typography.action}"
+    rounded: "{rounded.pill}"
+    padding: "6px 14px"
+  nav-tab-current:
+    backgroundColor: "{colors.pine}"
+    textColor: "{colors.on-pine}"
+    typography: "{typography.action}"
+    rounded: "{rounded.pill}"
+    padding: "6px 14px"
+---
+
+# Design System: unitakip
+
+## Overview
+
+**Creative North Star: "Yer kartları (Place cards)"**
+
+The house drawn as a seating plan. Every location is a softly tinted room; every student is a small white name card set inside one. Staff should see the whole house at once, find a name in one glance or one search, read why the student is there and where they go next, and trust it. The world replaced an earlier, undocumented default Tailwind slate look, and it explicitly refuses two alternatives: the generic grid of bordered white cards with a coloured top strip, and the ops or departure-board look.
+
+The system is calm, soft and dense. A cool off-white ground, white surfaces and one pine green accent carry the shell; colour beyond that comes only from the locations and groups the users themselves define, mixed down into gentle room tints. Contrast is deliberately low and edges are soft: white objects are edged by a faint ring plus a diffuse shadow rather than a drawn line, and the top bar floats on a shadow instead of a border. One typeface (Nunito Sans) does everything, and hierarchy is built by weight much more than by size, topping out at 700. The shell is light-first; dark mode follows the operating system and swaps every token, shadows included, not the structure.
+
+Density is a requirement, not a side effect: on a desktop, every card of a roughly 50-student house fits one screen, and a duty teacher on a phone in a corridor gets the same information stacked. Nothing in the system is ornamental.
+
+**Key Characteristics:**
+- Rooms (tinted, 20px corners, no shadow) hold name cards (white, 12px corners, a soft ring-and-shadow edge that is visible at rest).
+- Pine is the only shell accent; location colours appear only through room tints, room ink and dots.
+- One family, Nunito Sans; rank by weight (400 to 700), few sizes, tabular numerals everywhere.
+- Soft depth instead of lines: themed shadow tokens give white things, fields included, their edge; hairlines remain only inside lists and tables.
+- Pills for every tab, button, chip and tag.
+- Turkish-first copy, logical (start/end) sides throughout, every string from `locales/`.
+
+## Colors
+
+A quiet sage-tinted neutral field with a single deep pine accent, kept low in contrast: ink is a soft charcoal rather than near-black, and the lines are barely there. All other hue comes from user-defined location and group colours, always mixed down.
+
+### Primary
+- **Pine** (`pine`): the one shell accent. The current nav tab, the primary button, the live "Now" button, the wordmark, the focus outline and input focus ring, the caret, text selection (22% mix), the filled part and thumb ring of the `.range` slider, and the native accent of checkboxes and radios.
+- **Pine Hover** (`pine-hover`): hover state of anything filled pine.
+- **On Pine** (`on-pine`): text and icons on a pine fill.
+- **Pine Wash** (`pine-soft`): pale pine for the "pine" badge tone, the sticky bulk-selection bar and selected rows on the student table, and checked options in the plan editor.
+- **Live Signal** (`live`): only the pulsing dot inside the "Now" button while the board is live. Bright in light mode; a deep green in dark mode, so the dot still shows on the light-sage pine fill.
+
+### Neutral
+- **Ground** (`ground`): the page background behind everything (set on `html` and `body`).
+- **Surface** (`surface`): white in light mode, a lifted green-grey in dark. Name cards, Cards, inputs, secondary buttons, the range thumb, the top bar (at 90% with a medium backdrop blur), the plan editor drawer. In light mode it is also the Room Base that room tints mix into.
+- **Sunken** (`sunken`): hover fill for ghost buttons, nav tabs and plan-editor options, the neutral badge tone, and hover on weekly-plan slots.
+- **Ink** (`ink`): primary text, the "until" time on a name card. A soft charcoal; never pure black.
+- **Mute** (`mute`): secondary text: field labels, card reason lines, summaries, inactive nav tabs, table headers, the "what's next" footer line on a name card, the "nobody here" line of an empty room, the language picker at rest.
+- **Faint** (`faint`): tertiary text: placeholders, search and arrow icons, the idle Now dot, the zero count of an empty room. AA on white in light mode, but still for hints only, never for content a user must read to act.
+- **Line** (`line`): the few remaining hairlines: list and table dividers, the drawer edge and its header and footer, the weekly-plan grid and frame, section dividers inside a Card.
+- **Line Strong** (`line-strong`): the unfilled range track, the unselected day toggles in the plan editor, scrollbar thumbs.
+- **Room Default** (`room-default`): the fallback room and dot colour when a location or group has no colour.
+
+### Status
+- **Danger / Danger Wash** (`danger`, `danger-soft`): errors (Notice red), the danger buttons' text and hover fill, the "one-off" badge.
+- **Warn / Warn Wash** (`warn`, `warn-soft`): paused and waiting states (Notice amber, "paused" badge, the pending-users count on the admin pill, the holiday-mode badge).
+- **Ok** (`ok`): success text. Defined as a token; use it for positive confirmation only.
+
+### Location colour (data, not tokens)
+Locations and groups carry a user-picked hex. It is never painted raw. It enters the UI four ways:
+- `.room`: background = that colour mixed into the Room Base (`--room-base`) at the room tint (`--room-tint`: 12% light, 18% dark). Room Base is Surface in light mode and Ground in dark mode, so a white or lifted name card always stays lighter than its room.
+- `.room-quiet` (added to `.room`): the same mix at the quiet tint (`--room-tint-quiet`: 5% light, 8% dark), for empty rooms only.
+- `.room-ink`: text = that colour mixed 68% with Ink, for room names and headcounts.
+- `Dot`: a 10px solid circle of the raw colour, next to group names, reason lines, "next" lines and empty-room names.
+- Weekly-plan blocks: background mixed 16% into Surface, text mixed 62% with Ink.
+
+### Dark mode
+Dark follows `prefers-color-scheme` only; there is no in-app toggle. Every neutral and status token has a dark value in `app/globals.css` (ground becomes a near-black green, Surface a lifted green-grey above it, pine becomes a light sage so it still reads as the accent, On Pine becomes dark, Live becomes a deep green), and so does every shadow token. Rooms switch their base to Ground and the room tint rises to 18% (quiet tint 8%), so rooms read as tinted floor and name cards sit lighter on top. Never write a colour or shadow that only works in one mode: use the tokens.
+
+### Named Rules
+**The One Pine Rule.** Pine is the only accent the shell owns. One primary (pine) button per view; everything else is secondary, ghost or danger.
+
+**The Mixed-Down Rule.** A user's location or group colour never appears as a raw fill, text colour or border. It is mixed into the Room Base (`.room`, `.room-quiet`) or Ink (`.room-ink`), or shown as a small Dot.
+
+## Typography
+
+**Font:** Nunito Sans (loaded with `next/font/google`, latin and latin-ext subsets for Turkish), falling back to `system-ui, sans-serif`.
+
+**Character:** a rounded, friendly humanist sans used at bold weights for headings and plain weights for text; warm without being playful or heavy. Tabular numerals are on for the whole body, so times and counts align.
+
+### Hierarchy
+- **Display** (700, 1.75rem, line-height 1, -0.01em): the board clock only. Its date line below is 0.8125rem at 600 in Mute.
+- **Count** (700, 1.625rem, line-height 1): room headcounts and the location name in the single-result Answer panel, in room ink.
+- **Headline** (700, 1.5rem, -0.01em): every page title (`PageHeader` and the detail-page h1s).
+- **Wordmark** (700, 1.25rem, -0.01em, pine): "unitakip", lowercase, in the top bar; 1.5rem on the login page. The student name in the Answer panel uses the same 1.25rem at 700 in ink.
+- **Title** (700, 1rem): Card headings, room names and group tile names.
+- **Body** (400, 0.875rem): the default for inputs, lists, tables, notices and paragraphs.
+- **Action** (600, 0.875rem): buttons, nav tabs, back links.
+- **Name** (600, 0.84375rem): the student name on a name card.
+- **Meta** (400, 0.75rem): name-card reason and footer lines, secondary counts.
+- **Label** (700, 0.75rem, mute): form field labels and table headers, in sentence case.
+- **Tag** (700, 0.6875rem): badges.
+
+Weights in use: 400 for running text; 500 for the primary item in a list or table row (a location, a season, a student name in the table, an author in history); 600 for actions and supporting emphasis (buttons, nav tabs, the name and "until" time on a name card, the board's date line, notices, room kind, back links, bold fragments inside "next" text); 700 for headings, counts, labels, badges, the season chip and the selection count. Nothing is heavier than 700.
+
+### Named Rules
+**The Weight Ranks Rule.** Rank by weight before size. Stay on the sizes above; if something needs more importance, step its weight up, not its size, and never past 700.
+
+**The Two Sizes Rule.** A name card uses exactly two sizes: the name, and everything else (0.75rem).
+
+**The Sentence Case Rule.** No uppercase, no letter-spaced (tracked) labels anywhere. The only letter-spacing in the system is the slight negative tracking on Display, Headline and Wordmark. The language code in the picker (TR, EN) is a code, not a label.
+
+## Layout
+
+- **Shell:** a sticky top bar (Surface at 90%, medium backdrop blur, the bar shadow and no border) with the wordmark, pill nav, then the language picker, admin pill, user name and sign-out pushed to the end. From 1024px it is one row (16px gaps, 24px from 1280px); the user's name shows only from 1536px and otherwise lives in the sign-out button's `title`. Content sits in `main` below it.
+- **Width:** both bar and content are centred at a maximum of 90rem.
+- **Gutters:** 16px on phones, 24px from 640px, 28px from 1024px. Content has 20px top and bottom padding.
+- **Page header:** title and actions on one wrapping row, 24px below it to the content.
+- **Rhythm:** 16px between major blocks (board sections, room grid, card grids); 12px inside headers and toolbars; 8px between name cards; 8px or less inside components.
+- **Board, from 1024px:** always two zones. The room with the most students takes the left column (about 1.55 : 1 against the right). The right column stacks the other occupied rooms full-width, sorted by headcount (most first), 16px apart; below them the empty rooms form a quiet two-up group with 8px gaps. Inside a room, cards fill a whole-cell grid of auto-filled columns at least 9.25rem wide, so cards line up across rows.
+- **Empty rooms:** a compact one-line quiet room (a Dot, the name in Ink, a Mute "nobody here", and a Faint zero at the end) instead of a full room with a card grid.
+- **Searching:** only rooms with a match stay on the board; empty rooms drop out.
+- **Card grids elsewhere:** group lists use 1, 2 (640px) and 3 (1024px) columns with 16px gaps.
+- **Narrow forms:** login and waiting pages centre one panel at max 28rem.
+- **Breakpoints:** Tailwind defaults (640, 768, 1024, 1280, 1536px). No custom breakpoints.
+
+### Phone behaviour
+- The top bar is two rows: the wordmark and shell actions, then the nav on its own full-bleed row that scrolls horizontally with a hidden scrollbar; from 1024px it sits inline.
+- Shell labels shed by width: the admin label is screen-reader only below 640px, the sign-out label below 1280px (icons remain), and the user's name is hidden below 1536px.
+- The board search goes full width below 1024px (16rem above). Time controls wrap.
+- Below 1024px rooms stack in one column, in this order: occupied rooms by headcount, then the fullest room, then empty rooms (two-up from 640px). Name cards flow at a 9.25rem minimum, which gives two columns on phones from 360px wide.
+- A search that matches exactly one student shows the Answer panel: the student, where, why, until, and what's next, in that student's room tint.
+
+### Named Rules
+**The Whole House Rule.** Density must not drop: a typical house fits one desktop screen. Don't add padding, larger cards or extra lines to name cards to "breathe".
+
+**The Logical Sides Rule.** The root sets `dir` from the locale. Use start/end utilities (`ms-`, `ps-`, `start-`, `border-s`, `text-start`) and flip directional icons with `rtl:rotate-180`; never left/right.
+
+## Elevation & Depth
+
+Soft and low: depth is carried by tone (tinted rooms on an off-white ground, white things on both) and by diffuse, themed shadows. Only white objects lift. Every shadow pairs a faint 1px ring, which keeps the edge visible at rest without a drawn border, with a soft spread below.
+
+### Shadow Vocabulary
+All three are `:root` variables in `app/globals.css` with separate dark values (a light ring at 6 to 9% white and deeper black spreads). Use them through the arbitrary shadow utility with the variable name, for example `shadow-[var(--shadow-card)]`; never hand-write a shadow.
+- **Card** (`--shadow-card`): ring plus a 1px drop plus a 10px diffuse shadow. The resting edge of name cards, Cards, secondary buttons, inputs and selects, the range thumb, the season chip, the no-match message and the login and waiting panels. It replaces a border.
+- **Lift** (`--shadow-lift`): ring plus a wider 20px diffuse shadow. Hover on a linked name card, secondary buttons and inputs.
+- **Bar** (`--shadow-bar`): a near-invisible 1px underline plus a long, soft falloff. The sticky top bar only.
+- **Room hover**: a linked room (group list tile) gains the Card shadow on hover.
+
+### Named Rules
+**The Flat Room Rule.** Rooms never carry a shadow or border at rest; their tint is their edge. Shadows belong to white objects.
+
+**The Soft Edge Rule.** White objects, fields included, get their edge from a shadow token, not a border. Lines are for dividing rows inside a list, table or grid.
+
+## Shapes
+
+Soft, rounded, never sharp. Four distinct radii, nested so the outer shape is always rounder than what it holds:
+- **Pill** (fully round): every button, nav tab, badge, chip, dot, the board search field, the language picker, and the range track and thumb.
+- **Room** (20px): rooms, Cards, the Answer panel, login and waiting panels, the no-match message.
+- **Notice** (16px): inline notices.
+- **Card / Field** (12px): name cards; text inputs, selects and date inputs; bordered lists inside forms, the weekly-plan frame and plan-editor options. Linked cards stretch their link over the whole card with the same radius.
+
+Borders are rare: hairlines divide list and table rows, frame the weekly plan and the drawer, and the plan editor's unselected day toggles carry Line Strong. Buttons, cards, panels, fields and the top bar have none. A border is never coloured; the one exception is the range thumb's 2px pine ring.
+
+## Components
+
+All shared pieces live in `components/ui.tsx` (`btn`, `input`, `label`, `backLink`, `Card`, `PageHeader`, `Dot`, `Badge`, `Empty`, `Notice`), `components/name-card.tsx` and `components/app-nav.tsx`. Reuse them; do not restyle copies.
+
+### Buttons
+Pills in the Action style (0.875rem, 600), 6px by 14px, icon gap 6px, icons fixed at 16px. Background, colour and shadow transitions only. Disabled: 50% opacity and a not-allowed cursor.
+- **Primary:** Pine fill, On Pine text, Pine Hover on hover. One per view, for the main action. The board's "Now" button is primary while live, secondary otherwise.
+- **Secondary:** Surface with the Card shadow and no border, Ink text; the Lift shadow on hover.
+- **Ghost:** no fill, Mute text; Sunken fill and Ink text on hover. Shell actions (admin, sign out) and low-weight actions.
+- **Danger:** no fill, Danger text, Danger Wash on hover. **Danger icon** is the same at 6px horizontal padding for remove-row buttons; give it a `title`.
+- **Back link:** a 600-weight Mute text link with an arrow above detail pages; Ink and underline on hover.
+- **Focus:** the global 2px pine outline, 2px offset.
+
+### Inputs / Fields
+- **Style:** Surface, no border, the Card shadow as its edge, 12px radius, 6px by 12px, Body size. Hover lifts to the Lift shadow (shadow transition).
+- **Focus:** a 2px pine ring at 30%; no outline.
+- **Labels:** wrap the field in `label`: a column with 4px gap, 0.75rem weight 700 Mute, sentence case.
+- **Search:** the same input made a pill with a leading search icon.
+- **Range:** the `.range` class (in `app/globals.css`) for every slider, with `--fill` set inline to the value as a percentage. A 6px pill track in Line Strong, the part before the thumb in Pine; a 20px Surface thumb with a 2px pine ring and the Card shadow, scaling up slightly while dragged; the focus outline sits on the thumb.
+- **Native controls:** checkbox and radio use Pine as accent colour. Placeholders are Faint.
+
+### Cards / Containers
+- **Card:** Surface, 20px radius, 16px padding, Card shadow. Optional header with a Title heading and actions, 12px below. Never nest a Card in a Card.
+- **Room:** the `.room` class with `--c` set to the location or group colour; 14px padding on the board, 16px for group tiles. Room heading: name in room ink at Title size, a 600 Mute kind label, and the headcount at Count size pushed to the end. Use a room wherever a location or group visually groups people or plan facts (board, group list tiles, group member grid, a student's current-location strip).
+- **Empty room:** `.room room-quiet`, one line at 10px by 16px with 8px gaps: a Dot, the name in Ink at 0.875rem 700, "nobody here" in Meta Mute, and the count at 1rem 700 in Faint at the end.
+- **Lists inside a Card:** rows separated by Line dividers, Body size, row name at 500.
+
+### Name Card (signature)
+The student, as a place card. Use `NameCard` for every student shown as an item: board rooms, group members, anywhere else a student is listed as a card. Don't build a second student card.
+- White, 12px radius, 8px by 12px, Card shadow at rest so the edge reads without hovering; the Lift shadow when its link is hovered (200ms).
+- Line 1: the name (Name style, truncates), followed by tags (Badges: one-off in danger, paused in warn).
+- Line 2 (Meta, Mute): the reason (a Dot plus group name, uni plan or one-off title); the "until" time sits tight against the end edge in Ink, weight 600.
+- Line 3 (Meta, Mute): what comes next, a Dot plus time and place.
+- Everything truncates; the card never grows taller to fit long text.
+
+### Badges and chips
+Pills, Tag style, 1px by 8px, no wrapping. Tones (prop names kept from the earlier look): `slate` = Sunken/Mute (neutral), `blue` = Pine Wash/Pine, `amber` = Warn Wash/Warn (paused, waiting, holiday), `red` = Danger Wash/Danger (one-off). The board's season chip is a Surface pill with the Card shadow, weight 700 Ink.
+
+### Notices
+`Notice`: a 16px-radius block, 12px by 16px, Body size weight 600. Red (Danger Wash/Danger, `role="alert"`) for errors; amber (Warn Wash/Warn, `role="status"`) for warnings that belong to the page rather than a single field. `Empty` is plain Mute Body text for empty states.
+
+### Navigation
+`AppNav`: pill tabs with a 16px lucide icon and label in the Action style, 4px apart. Current section (`aria-current="page"`) is a Pine fill with On Pine text; others are Mute with a Sunken hover. Phone behaviour as in Layout.
+
+`LanguageSwitcher`: a ghost pill (10px by 6px, Action style, Mute, Sunken and Ink on hover) holding the Languages icon and the uppercase language code. A native select is laid invisibly over it, so the open menu lists full language names; focus shows the pine outline on the pill.
+
+### Dot
+A 10px circle in a location or group's raw colour (Room Default when unset). Decorative (`aria-hidden`); the name next to it carries the meaning.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** use the tokens (`bg-ground`, `bg-surface`, `text-mute`, `border-line` and the rest, defined in `app/globals.css`) for every colour, so dark mode works for free.
+- **Do** give white objects their edge with `--shadow-card` (and `--shadow-lift` on hover), so the edge is soft and themed.
+- **Do** show students with `NameCard` and group people by location or group with `.room` and `--c` (plus `.room-quiet` for an empty room). Mix tints into `--room-base`, never straight into Surface.
+- **Do** keep one primary (pine) button per view.
+- **Do** stay on the type sizes and radii above, and rank by weight, at most 700.
+- **Do** keep density: whole-cell card grids, 8px card gaps, truncation instead of wrapping on cards.
+- **Do** use lucide-react icons only, at 16px in controls (14px inline in text), `aria-hidden` when a label is present.
+- **Do** put every string in `locales/<code>/messages.json` and every date, time and number through the i18n formatters; write and test with Turkish first, since its strings run longer.
+- **Do** use start/end (logical) properties and flip directional icons in RTL.
+
+### Don't:
+- **Don't** add playful ornament: no illustrations, emoji, confetti, decorative gradients or mascots.
+- **Don't** use coloured side or top borders (stripes) on cards, rows or notices. A location's colour shows as a room tint or a Dot.
+- **Don't** use uppercase or letter-spaced labels, kickers or eyebrows above headings.
+- **Don't** paint a user's location colour raw as a fill, text colour or border.
+- **Don't** put shadows or borders on rooms, or nest a Card inside a Card.
+- **Don't** draw borders around buttons, cards, panels or the top bar, or hand-write a shadow value; use the shadow tokens.
+- **Don't** use extrabold (800) or black weights.
+- **Don't** reintroduce Tailwind palette colours (`slate-*`, `gray-*`, `blue-*` and so on), `bg-white` or `text-white`; they skip dark mode and the world.
+- **Don't** use any other icon set, or text glyphs as icons.
+- **Don't** hard-code user-facing text or date formats in components.
+
+## Open items
+
+- Reviewed on the board from user-supplied captures (light/dark, desktop/phone); other pages not yet captured.
+- A kiosk or wall-display variant is an idea for later; it should reuse rooms at a larger scale.

@@ -164,11 +164,11 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-slate-500">{t("history.note")}</p>
+      <p className="text-sm text-mute">{t("history.note")}</p>
 
       <div className="flex flex-wrap items-center gap-2">
         {filterName && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 py-1 ps-2.5 pe-1 text-sm dark:bg-slate-800">
+          <span className="inline-flex items-center gap-1 rounded-[0.75rem] bg-sunken py-1 ps-2.5 pe-1 text-sm">
             {t(studentId !== null ? "history.forStudent" : "history.forGroup", { name: filterName })}
             <Link href="/history" className={`${btn.ghost} !px-1 !py-0.5`} title={t("history.clearFilter")}>
               <X aria-hidden />
@@ -196,7 +196,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
       ) : (
         days.map(({ day, rows }) => (
           <Card key={day} title={day}>
-            <ul className="flex flex-col divide-y divide-slate-100 text-sm dark:divide-slate-800">
+            <ul className="flex flex-col divide-y divide-line text-sm">
               {rows.map((r) => {
                 const d = (r.new ?? r.old ?? {}) as RowData;
                 const actor = r.actor_id ? actors.get(r.actor_id) : undefined;
@@ -208,23 +208,23 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
                 return (
                   <li key={r.id} className="flex flex-col gap-1 py-2">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="font-mono text-xs tabular-nums text-slate-500" title={f.dateTime(r.changed_at, tz)}>
+                      <span className="text-xs tabular-nums text-mute" title={f.dateTime(r.changed_at, tz)}>
                         {f.time(r.changed_at, tz)}
                       </span>
                       <span className="font-medium">{who}</span>
                       <Badge tone={ACTION_TONE[r.action]}>{t(`history.actions.${r.action}`)}</Badge>
-                      <span className="text-slate-500">{t(`history.tables.${r.table}`)}</span>
+                      <span className="text-mute">{t(`history.tables.${r.table}`)}</span>
                       <Subject table={r.table} d={d} studentName={studentName} groupName={groupName} students={students} groups={groups} />
                     </div>
-                    <p className="text-slate-600 dark:text-slate-400">
+                    <p className="text-mute">
                       <Summary table={r.table} d={d} value={value} i18n={i18n} seasonName={seasonName} />
                     </p>
                     {changes.length > 0 && (
                       <ul className="flex flex-col gap-0.5 text-xs">
                         {changes.map((k) => (
                           <li key={k} className="flex flex-wrap items-center gap-1">
-                            <span className="text-slate-500">{t(`history.fields.${k}`)}:</span>
-                            <span className="line-through decoration-slate-400">{value(k, r.old![k])}</span>
+                            <span className="text-mute">{t(`history.fields.${k}`)}:</span>
+                            <span className="line-through decoration-faint">{value(k, r.old![k])}</span>
                             <ArrowRight className="size-3 rtl:rotate-180" aria-label={t("history.changedTo")} />
                             <span className="font-medium">{value(k, r.new![k])}</span>
                           </li>

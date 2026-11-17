@@ -30,14 +30,14 @@ async function Settings() {
     return (
       <Card>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-          <dt className="text-slate-500">{t("settings.activeSeason")}</dt>
+          <dt className="text-mute">{t("settings.activeSeason")}</dt>
           <dd>{settings.active_season?.name ?? t("common.none")}</dd>
-          <dt className="text-slate-500">{t("settings.holidayMode")}</dt>
+          <dt className="text-mute">{t("settings.holidayMode")}</dt>
           <dd>{settings.holiday_mode ? t("settings.on") : t("settings.off")}</dd>
-          <dt className="text-slate-500">{t("settings.timezone")}</dt>
+          <dt className="text-mute">{t("settings.timezone")}</dt>
           <dd>{settings.timezone}</dd>
         </dl>
-        <p className="mt-4 text-sm text-slate-500">{t("settings.adminOnly")}</p>
+        <p className="mt-4 text-sm text-mute">{t("settings.adminOnly")}</p>
       </Card>
     );
   }
@@ -45,7 +45,7 @@ async function Settings() {
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <Card title={t("settings.holidayMode")}>
-        <p className="mb-3 text-sm text-slate-500">{t("settings.holidayNote")}</p>
+        <p className="mb-3 text-sm text-mute">{t("settings.holidayNote")}</p>
         <ActionForm action={setHolidayMode} className="flex items-center gap-3">
           <input type="hidden" name="on" value={String(!settings.holiday_mode)} />
           {settings.holiday_mode ? <Badge tone="amber">{t("settings.onBadge")}</Badge> : <Badge>{t("settings.off")}</Badge>}
@@ -57,7 +57,7 @@ async function Settings() {
       </Card>
 
       <Card title={t("settings.activeSeason")}>
-        <p className="mb-3 text-sm text-slate-500">{t("settings.activeSeasonNote")}</p>
+        <p className="mb-3 text-sm text-mute">{t("settings.activeSeasonNote")}</p>
         <ActionForm action={setActiveSeason} className="flex flex-wrap items-end gap-3">
           <select name="season_id" defaultValue={settings.active_season_id ?? ""} className={input}>
             <option value="">{t("settings.noneOption")}</option>
@@ -75,7 +75,7 @@ async function Settings() {
         {seasons.length === 0 ? (
           <Empty>{t("settings.noSeasons")}</Empty>
         ) : (
-          <ul className="mb-4 flex flex-col divide-y divide-slate-100 text-sm dark:divide-slate-800">
+          <ul className="mb-4 flex flex-col divide-y divide-line text-sm">
             {seasons.map((s) => (
               <li key={s.id} className="flex items-center gap-2 py-1.5">
                 <span className="font-medium">{s.name}</span>

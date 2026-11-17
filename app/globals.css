@@ -1,24 +1,217 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Docs and design tooling mention class names as examples; keep them out of the class scan. */
+@source not "../DESIGN.md";
+@source not "../.impeccable";
+@source not "../docs";
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/*
+ * unitakip design tokens ("Yer kartları": the house as a seating plan).
+ * Light first; dark follows the system. See DESIGN.md before adding colours.
+ */
+:root {
+  --ground: #f4f5f2;
+  --surface: #ffffff;
+  --sunken: #eff1ed;
+  --ink: #2b312d;
+  --mute: #646c66;
+  --faint: #6b726c;
+  --line: #ebede8;
+  --line-strong: #dde1da;
+
+  --pine: #355a4b;
+  --pine-hover: #426b5a;
+  --on-pine: #ffffff;
+  --pine-soft: #e5eee9;
+  --live: #6fd99d;
+
+  --danger: #b3332a;
+  --danger-soft: #fbe8e5;
+  --warn: #7a5600;
+  --warn-soft: #fbefcf;
+  --ok: #2f7a4f;
+
+  /* Fallback room colour when a location has none. */
+  --room-default: #94a3a0;
+  --room-tint: 12%;
+  --room-tint-quiet: 5%;
+  /* What a room's tint is mixed into: name cards must stay lighter than their room. */
+  --room-base: var(--surface);
+
+  /* Soft depth: a faint edge plus a diffuse shadow, never a hard line. */
+  --shadow-card: 0 0 0 1px rgb(43 49 45 / 0.07), 0 1px 2px rgb(43 49 45 / 0.07), 0 3px 10px -3px rgb(43 49 45 / 0.12);
+  --shadow-lift: 0 0 0 1px rgb(43 49 45 / 0.06), 0 2px 4px rgb(43 49 45 / 0.06), 0 8px 20px -6px rgb(43 49 45 / 0.16);
+  --shadow-bar: 0 1px 0 rgb(43 49 45 / 0.04), 0 6px 18px -12px rgb(43 49 45 / 0.18);
+
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --ground: #131714;
+    --surface: #222924;
+    --sunken: #232924;
+    --ink: #dfe4df;
+    --mute: #a4aca5;
+    --faint: #848c85;
+    --line: #283029;
+    --line-strong: #353d36;
+
+    --pine: #9cc8b3;
+    --pine-hover: #b3d6c5;
+    --on-pine: #10201a;
+    --pine-soft: #24362d;
+    --live: #1b6b42;
+
+    --danger: #f0897f;
+    --danger-soft: #3b201d;
+    --warn: #e8c56c;
+    --warn-soft: #342a12;
+    --ok: #82d3a3;
+
+    --room-tint: 18%;
+    --room-tint-quiet: 8%;
+    --room-base: var(--ground);
+    --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.3), 0 3px 10px -2px rgb(0 0 0 / 0.3);
+    --shadow-lift: 0 0 0 1px rgb(255 255 255 / 0.09), 0 2px 4px rgb(0 0 0 / 0.3), 0 8px 20px -6px rgb(0 0 0 / 0.5);
+    --shadow-bar: 0 1px 0 rgb(255 255 255 / 0.04), 0 6px 18px -12px rgb(0 0 0 / 0.6);
+    color-scheme: dark;
   }
 }
 
-body {
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+@theme inline {
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-pine: var(--pine);
+  --color-pine-hover: var(--pine-hover);
+  --color-on-pine: var(--on-pine);
+  --color-pine-soft: var(--pine-soft);
+  --color-live: var(--live);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-ok: var(--ok);
+
+  --font-sans: var(--font-nunito-sans), system-ui, sans-serif;
+
+  --radius-card: 0.75rem;
+  --radius-room: 1.25rem;
+}
+
+@layer base {
+  html {
+    background: var(--ground);
+  }
+  body {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    caret-color: var(--pine);
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--pine) 22%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--pine);
+    outline-offset: 2px;
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--faint);
+  }
+  input[type="range"],
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--pine);
+  }
+  * {
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
+@layer components {
+  /*
+   * A room: one location, tinted with its own colour. Set --c to the location colour.
+   * Used on the board and anywhere a location groups people.
+   */
+  .room {
+    --c: var(--room-default);
+    background: color-mix(in oklab, var(--c) var(--room-tint), var(--room-base));
+    border-radius: var(--radius-room);
+  }
+  /* An empty room: present, but quieter than any occupied one. */
+  .room-quiet {
+    background: color-mix(in oklab, var(--c) var(--room-tint-quiet), var(--room-base));
+  }
+  /*
+   * Range slider in the house style. Set --fill (0%–100%) inline to paint the part left of the
+   * thumb pine.
+   */
+  .range {
+    --fill: 0%;
+    appearance: none;
+    height: 1.5rem;
+    background: transparent;
+    cursor: pointer;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--pine) var(--fill), var(--line-strong) var(--fill));
+  }
+  .range::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--line-strong);
+  }
+  .range::-moz-range-progress {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--pine);
+  }
+  .range::-webkit-slider-thumb {
+    appearance: none;
+    margin-top: -7px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 2px solid var(--pine);
+    box-shadow: var(--shadow-card);
+    transition: transform 0.15s ease-out;
+  }
+  .range::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 2px solid var(--pine);
+    box-shadow: var(--shadow-card);
+  }
+  .range:active::-webkit-slider-thumb {
+    transform: scale(1.12);
+  }
+  .range:focus-visible {
+    outline: none;
+  }
+  .range:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--pine);
+    outline-offset: 2px;
+  }
+  .range:focus-visible::-moz-range-thumb {
+    outline: 2px solid var(--pine);
+    outline-offset: 2px;
+  }
+  .room-ink {
+    color: color-mix(in oklab, var(--c) 68%, var(--ink));
+  }
 }

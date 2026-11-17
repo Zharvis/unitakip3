@@ -60,7 +60,7 @@ async function EditGroupPlan({ params, searchParams }: Pick<Props, "params" | "s
           <Dot color={group.color} />
           {group.name}
         </Link>
-        <h1 className="text-2xl font-semibold">{t("groups.plan.title")}</h1>
+        <h1 className="text-2xl font-bold tracking-[-0.01em]">{t("groups.plan.title")}</h1>
         <Link href={backHref} className={`${btn.primary} ms-auto`}>
           <Check aria-hidden />
           {t("common.done")}
@@ -87,7 +87,7 @@ async function EditGroupPlan({ params, searchParams }: Pick<Props, "params" | "s
               basePath={`/groups/${id}/plan`}
             />
             {seasonId !== settings.active_season_id && (
-              <p className="mb-3 text-sm text-slate-500">{t("groups.plan.inactiveSeason")}</p>
+              <p className="mb-3 text-sm text-mute">{t("groups.plan.inactiveSeason")}</p>
             )}
             <PlanEditor
               key={seasonId}

@@ -51,7 +51,7 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
           <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
           {t("common.fullName", { first: student.first_name, last: student.last_name })}
         </Link>
-        <h1 className="text-2xl font-semibold">{t("students.plan.title")}</h1>
+        <h1 className="text-2xl font-bold tracking-[-0.01em]">{t("students.plan.title")}</h1>
         {settings.holiday_mode && <Badge tone="amber">{t("common.holidayModeOn")}</Badge>}
         <Link href={`/students/${student.id}`} className={`${btn.primary} ms-auto`}>
           <Check aria-hidden />
@@ -83,7 +83,7 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
           </div>
         }
       >
-        <p className="mb-3 text-sm text-slate-500">
+        <p className="mb-3 text-sm text-mute">
           {student.outside_paused ? t("students.pausedNote") : t("students.plan.note")}
         </p>
         <PlanEditor

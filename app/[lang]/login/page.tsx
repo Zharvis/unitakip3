@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { CalendarClock } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { Notice } from "@/components/ui";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import type { MessageKey } from "@/lib/i18n/core";
 import { signInWithGoogle } from "./actions";
@@ -17,18 +17,13 @@ const urlErrors: Record<string, MessageKey> = {
 export default async function LoginPage({ searchParams }: PageProps<"/[lang]/login">) {
   const { t } = await getI18n();
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 bg-slate-100 p-4 dark:bg-slate-950">
-      <div className="flex items-center gap-2 text-lg font-medium">
-        <span className="flex size-7 items-center justify-center rounded-md bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
-          <CalendarClock className="size-4" aria-hidden />
-        </span>
-        unitakip
-      </div>
+    <main className="flex flex-1 flex-col items-center justify-center gap-6 p-4">
+      <p className="text-2xl font-bold tracking-[-0.01em] text-pine">unitakip</p>
 
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
+      <div className="w-full max-w-md rounded-[var(--radius-room)] bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8">
         <div className="mb-6 text-center">
-          <h1 className="text-xl font-semibold">{t("login.welcome")}</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t("login.subtitle")}</p>
+          <h1 className="text-xl font-bold">{t("login.welcome")}</h1>
+          <p className="mt-1 text-sm text-mute">{t("login.subtitle")}</p>
         </div>
 
         <Suspense>
@@ -38,7 +33,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/[lang]/log
         <ActionForm action={signInWithGoogle} className="flex flex-col gap-2">
           <SubmitButton
             variant="secondary"
-            className="h-10 w-full gap-2 !border-slate-200 text-sm shadow-xs dark:!border-slate-700"
+            className="h-10 w-full gap-2 text-sm"
           >
             <GoogleIcon />
             {t("login.google")}
@@ -59,12 +54,9 @@ async function UrlError({ searchParams }: { searchParams: PageProps<"/[lang]/log
   if (!key) return null;
   const { t } = await getI18n();
   return (
-    <p
-      role="alert"
-      className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
-    >
-      {t(key)}
-    </p>
+    <div className="mb-4">
+      <Notice>{t(key)}</Notice>
+    </div>
   );
 }
 

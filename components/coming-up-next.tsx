@@ -11,13 +11,13 @@ import { useI18n } from "@/lib/i18n/client";
  */
 export function ComingUpNext({ next, from, timezone }: { next: NextBlock | undefined; from: string; timezone: string }) {
   const { t, f } = useI18n();
-  if (!next) return <span className="text-slate-500">{t("next.none")}</span>;
+  if (!next) return <span className="text-mute">{t("next.none")}</span>;
 
   const time = f.time(next.at, timezone);
   const tomorrow = f.date(next.at, timezone) !== f.date(from, timezone);
   return (
     <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-      <ArrowRight className="size-3.5 shrink-0 text-slate-400 rtl:rotate-180" aria-hidden />
+      <ArrowRight className="size-3.5 shrink-0 text-faint rtl:rotate-180" aria-hidden />
       <span>
         {t.rich(tomorrow ? "next.atTomorrow" : "next.at", {
           what: next.label,
@@ -26,12 +26,12 @@ export function ComingUpNext({ next, from, timezone }: { next: NextBlock | undef
         })}
       </span>
       {next.locationName && (
-        <span className="inline-flex items-center gap-1 text-slate-500">
+        <span className="inline-flex items-center gap-1 text-mute">
           <Dot color={next.locationColor} />
           {next.locationName}
         </span>
       )}
-      {next.endsAt && <span className="text-slate-500">{t("board.until", { time: f.time(next.endsAt, timezone) })}</span>}
+      {next.endsAt && <span className="text-mute">{t("board.until", { time: f.time(next.endsAt, timezone) })}</span>}
     </span>
   );
 }

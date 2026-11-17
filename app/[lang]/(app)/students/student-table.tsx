@@ -46,12 +46,12 @@ export function StudentTable({
       {selected.length > 0 && (
         <ActionForm
           action={bulkUpdateStudents}
-          className="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex flex-wrap items-center gap-2 rounded-t-lg border-b border-slate-200 bg-slate-50 px-4 py-2 dark:border-slate-800 dark:bg-slate-800"
+          className="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex flex-wrap items-center gap-2 rounded-t-[var(--radius-room)] border-b border-line bg-pine-soft px-4 py-2"
         >
           {selected.map((id) => (
             <input key={id} type="hidden" name="student_id" value={id} />
           ))}
-          <span className="mr-2 text-sm font-medium">{t("students.selection.count", { count: selected.length })}</span>
+          <span className="me-2 text-sm font-bold">{t("students.selection.count", { count: selected.length })}</span>
           {groups.length > 0 && (
             <>
               <select name="group_id" aria-label={t("students.selection.group")} defaultValue="" className={input}>
@@ -86,7 +86,7 @@ export function StudentTable({
               </SubmitButton>
             </>
           )}
-          <button type="button" onClick={() => setPicked(new Set())} className={`${btn.ghost} ml-auto`}>
+          <button type="button" onClick={() => setPicked(new Set())} className={`${btn.ghost} ms-auto`}>
             <X aria-hidden />
             {t("students.selection.clear")}
           </button>
@@ -94,7 +94,7 @@ export function StudentTable({
       )}
 
       <table className="w-full text-sm">
-        <thead className="text-left text-xs text-slate-500">
+        <thead className="text-start text-xs text-mute">
           <tr>
             <th className="w-8 pb-2">
               <input
@@ -108,18 +108,18 @@ export function StudentTable({
                 className="cursor-pointer"
               />
             </th>
-            <th className="pb-2 font-medium">{t("students.columns.name")}</th>
-            <th className="pb-2 font-medium">{t("students.columns.groups")}</th>
-            <th className="pb-2 font-medium">{t("students.columns.uniEntries")}</th>
-            <th className="pb-2 font-medium">{t("students.columns.status")}</th>
+            <th className="pb-2 font-bold">{t("students.columns.name")}</th>
+            <th className="pb-2 font-bold">{t("students.columns.groups")}</th>
+            <th className="pb-2 font-bold">{t("students.columns.uniEntries")}</th>
+            <th className="pb-2 font-bold">{t("students.columns.status")}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+        <tbody className="divide-y divide-line">
           {students.map((s) => {
             const name = t("common.sortName", { first: s.first_name, last: s.last_name });
             const dim = s.is_active ? "" : "opacity-50";
             return (
-              <tr key={s.id} className={picked.has(s.id) ? "bg-slate-50 dark:bg-slate-800/50" : ""}>
+              <tr key={s.id} className={picked.has(s.id) ? "bg-pine-soft" : ""}>
                 <td className="py-2">
                   <input
                     type="checkbox"

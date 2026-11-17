@@ -11,7 +11,7 @@ export const generateMetadata = pageTitle("nav.board");
 export default async function BoardPage({ searchParams }: PageProps<"/[lang]">) {
   const { t } = await getI18n();
   return (
-    <Suspense fallback={<p className="text-sm text-slate-500">{t("board.loading")}</p>}>
+    <Suspense fallback={<p className="text-sm text-mute">{t("board.loading")}</p>}>
       <Board searchParams={searchParams} />
     </Suspense>
   );

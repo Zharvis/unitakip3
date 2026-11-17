@@ -59,7 +59,7 @@ export function PlanEditor(props: Props) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-slate-500">{t("plan.hint")}</p>
+        <p className="text-xs text-mute">{t("plan.hint")}</p>
         <button
           type="button"
           onClick={() => open({ entry: null, weekdays: f.workdays, start: "08:00", end: "13:00" })}
@@ -85,13 +85,13 @@ export function PlanEditor(props: Props) {
 
       {draft && (
         <div className="fixed inset-0 z-40">
-          <div className="absolute inset-0 bg-slate-900/20" onClick={close} aria-hidden />
+          <div className="absolute inset-0 bg-sunken" onClick={close} aria-hidden />
           <aside
             role="dialog"
             aria-modal
             aria-label={draft.entry ? t("plan.editEntry") : t("plan.newEntry")}
             onKeyDown={(e) => e.key === "Escape" && close()}
-            className="absolute inset-y-0 end-0 w-full max-w-sm border-s border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900"
+            className="absolute inset-y-0 end-0 w-full max-w-sm border-s border-line bg-surface shadow-[var(--shadow-lift)]"
           >
             <EntryForm key={openCount} {...props} draft={draft} onClose={close} />
           </aside>
@@ -147,8 +147,8 @@ function EntryForm({
         <input key={d} type="hidden" name="weekday" value={d} />
       ))}
 
-      <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-        <h2 className="font-semibold">{editing ? t("plan.editEntry") : t("plan.newEntry")}</h2>
+      <header className="flex items-center justify-between border-b border-line px-4 py-3">
+        <h2 className="text-base font-bold">{editing ? t("plan.editEntry") : t("plan.newEntry")}</h2>
         <button type="button" onClick={onClose} className={btn.ghost} title={t("common.close")} aria-label={t("common.close")}>
           <X aria-hidden />
         </button>
@@ -178,10 +178,10 @@ function EntryForm({
                   onClick={() => toggleDay(d)}
                   aria-pressed={on}
                   title={f.weekday(d, "long")}
-                  className={`w-11 cursor-pointer rounded-md border py-1 text-xs font-medium ${
+                  className={`w-11 cursor-pointer rounded-full border py-1 text-xs font-bold ${
                     on
-                      ? "border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900"
-                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                      ? "border-pine bg-pine text-on-pine"
+                      : "border-line-strong bg-surface text-ink hover:bg-sunken"
                   }`}
                 >
                   {f.weekday(d, "short")}
@@ -190,7 +190,7 @@ function EntryForm({
             })}
           </div>
           {!editing && (
-            <div className="mt-1 flex gap-3 text-xs font-normal text-slate-500">
+            <div className="mt-1 flex gap-3 text-xs font-normal text-mute">
               <button type="button" className="cursor-pointer hover:underline" onClick={() => setDays(f.workdays)}>
                 {t("plan.workdays")}
               </button>
@@ -209,13 +209,13 @@ function EntryForm({
             {t("common.from")}
             <TimeInput name="start_time" required defaultValue={draft.start} onValue={setStart} className={input} />
           </label>
-          <span className="pb-2 text-slate-400">–</span>
+          <span className="pb-2 text-faint">–</span>
           <label className={`${label} flex-1`}>
             {t("common.to")}
             <TimeInput name="end_time" required defaultValue={draft.end} onValue={setEnd} className={input} />
           </label>
         </div>
-        {badTimes && <p className="-mt-2 text-xs text-red-600 dark:text-red-400">{t("plan.endAfterStart")}</p>}
+        {badTimes && <p className="-mt-2 text-xs text-danger">{t("plan.endAfterStart")}</p>}
 
         {locations && (
           <fieldset className={label}>
@@ -224,7 +224,7 @@ function EntryForm({
               {locations.map((l, i) => (
                 <label
                   key={l.id}
-                  className="flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 px-2.5 py-1.5 text-sm font-normal text-slate-900 has-checked:border-slate-900 has-checked:bg-slate-50 dark:border-slate-800 dark:text-slate-100 dark:has-checked:border-slate-100 dark:has-checked:bg-slate-800"
+                  className="flex cursor-pointer items-center gap-2 rounded-[0.75rem] border border-line px-2.5 py-1.5 text-sm font-semibold text-ink hover:bg-sunken has-checked:border-pine has-checked:bg-pine-soft"
                 >
                   <input
                     type="radio"
@@ -243,13 +243,13 @@ function EntryForm({
         )}
 
         {error && (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}
       </div>
 
-      <footer className="flex items-center gap-2 border-t border-slate-200 px-4 py-3 dark:border-slate-800">
+      <footer className="flex items-center gap-2 border-t border-line px-4 py-3">
         {editing && (
           <button
             type="submit"

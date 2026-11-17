@@ -6,6 +6,7 @@ import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getSeasons, getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
+import { NameCard } from "@/components/name-card";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
 import { WeekView } from "@/components/weekly-plan";
@@ -72,7 +73,7 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
           <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
           {t("nav.groups")}
         </Link>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold">
+        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-[-0.01em]">
           <Dot color={group.color} />
           {group.name}
         </h1>
@@ -107,7 +108,7 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
           <>
             <SeasonTabs seasons={seasons} current={seasonId} activeId={settings.active_season_id} basePath={`/groups/${id}`} />
             {seasonId !== settings.active_season_id && (
-              <p className="mb-3 text-sm text-slate-500">{t("groups.inactiveSeason")}</p>
+              <p className="mb-3 text-sm text-mute">{t("groups.inactiveSeason")}</p>
             )}
             {entries.length === 0 ? <Empty>{t("groups.noEntries")}</Empty> : <WeekView entries={entries} />}
           </>
@@ -119,19 +120,25 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
           {members.length === 0 ? (
             <Empty>{t("groups.noMembers")}</Empty>
           ) : (
-            <ul className="mb-4 flex flex-col divide-y divide-slate-100 text-sm dark:divide-slate-800">
+            <ul
+              className="room mb-4 grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-1.5 p-2"
+              style={{ "--c": group.color ?? undefined } as React.CSSProperties}
+            >
               {members.map((m) => (
-                <li key={m.id} className="flex items-center gap-2 py-1.5">
-                  <Link href={`/students/${m.id}`} className="hover:underline">
-                    {t("common.sortName", { first: m.first_name, last: m.last_name })}
-                  </Link>
-                  <ActionForm action={removeMember} className="ms-auto">
-                    <input type="hidden" name="group_id" value={id} />
-                    <input type="hidden" name="student_id" value={m.id} />
-                    <SubmitButton variant="dangerIcon" title={t("groups.removeMember")}>
-                      <Trash2 aria-hidden />
-                    </SubmitButton>
-                  </ActionForm>
+                <li key={m.id} className="grid">
+                  <NameCard
+                    name={t("common.sortName", { first: m.first_name, last: m.last_name })}
+                    href={`/students/${m.id}`}
+                    tags={
+                      <ActionForm action={removeMember} className="relative z-10 ms-auto -me-1.5">
+                        <input type="hidden" name="group_id" value={id} />
+                        <input type="hidden" name="student_id" value={m.id} />
+                        <SubmitButton variant="dangerIcon" className="!py-0.5" title={t("groups.removeMember")}>
+                          <Trash2 aria-hidden />
+                        </SubmitButton>
+                      </ActionForm>
+                    }
+                  />
                 </li>
               ))}
             </ul>
@@ -167,7 +174,7 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
               </label>
               <label className={label}>
                 {t("common.colour")}
-                <input name="color" type="color" defaultValue={group.color ?? "#94a3b8"} className={`${input} h-9 w-14 p-1`} />
+                <input name="color" type="color" defaultValue={group.color ?? "#94a3a0"} className={`${input} h-9 w-14 p-1`} />
               </label>
               <label className={`${label} basis-full`}>
                 {t("common.description")}
@@ -181,7 +188,7 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
             <ActionForm
               action={deleteGroup}
               confirm={t("groups.deleteConfirm")}
-              className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800"
+              className="mt-4 border-t border-line pt-4"
             >
               <input type="hidden" name="id" value={id} />
               <SubmitButton variant="danger">

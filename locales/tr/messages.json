@@ -75,14 +75,18 @@
     "now": "Şimdi",
     "date": "Tarih",
     "timeOfDay": "Saat",
-    "updating": "Güncelleniyor"
+    "updating": "Güncelleniyor",
+    "untilTime": "bitiş {time}",
+    "noMatch": "“{query}” ile eşleşen öğrenci yok"
   },
   "next": {
     "title": "Sıradaki",
     "now": "Şu an",
     "at": "Saat {time}: <b>{what}</b>",
     "atTomorrow": "Yarın {time}: <b>{what}</b>",
-    "none": "Yarın akşama kadar planlanmış bir değişiklik yok"
+    "none": "Yarın akşama kadar planlanmış bir değişiklik yok",
+    "short": "{time} · {what}",
+    "shortTomorrow": "Yarın {time} · {what}"
   },
   "students": {
     "title": "Öğrenciler",

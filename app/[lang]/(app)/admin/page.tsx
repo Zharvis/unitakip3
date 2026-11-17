@@ -45,7 +45,7 @@ async function AdminConsole() {
         {u.full_name || u.email}
         {u.id === staff.id && <Badge>{t("admin.you")}</Badge>}
       </span>
-      {u.full_name && <span className="truncate text-xs text-slate-500">{u.email}</span>}
+      {u.full_name && <span className="truncate text-xs text-mute">{u.email}</span>}
     </span>
   );
 
@@ -56,12 +56,12 @@ async function AdminConsole() {
           <Empty>{t("admin.noPending")}</Empty>
         ) : (
           <>
-            <p className="mb-3 text-sm text-slate-500">{t("admin.pendingNote")}</p>
-            <ul className="flex flex-col divide-y divide-slate-100 text-sm dark:divide-slate-800">
+            <p className="mb-3 text-sm text-mute">{t("admin.pendingNote")}</p>
+            <ul className="flex flex-col divide-y divide-line text-sm">
               {pending.map((u) => (
                 <li key={u.id} className="flex flex-wrap items-center gap-3 py-2">
                   {who(u)}
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-mute">
                     {t("admin.signedUp", { date: f.dateTime(u.created_at, settings.timezone) })}
                   </span>
                   <ActionForm action={setRole} className="ms-auto">
@@ -80,8 +80,8 @@ async function AdminConsole() {
       </Card>
 
       <Card title={t("admin.usersTitle")}>
-        <p className="mb-3 text-sm text-slate-500">{t("admin.usersNote")}</p>
-        <ul className="flex flex-col divide-y divide-slate-100 text-sm dark:divide-slate-800">
+        <p className="mb-3 text-sm text-mute">{t("admin.usersNote")}</p>
+        <ul className="flex flex-col divide-y divide-line text-sm">
           {users.map((u) => (
             <li key={u.id} className="flex flex-wrap items-center gap-3 py-2">
               {who(u)}

@@ -75,14 +75,18 @@
     "now": "Now",
     "date": "Date",
     "timeOfDay": "Time of day",
-    "updating": "Updating"
+    "updating": "Updating",
+    "untilTime": "until {time}",
+    "noMatch": "No student matches “{query}”"
   },
   "next": {
     "title": "Coming up next",
     "now": "Now",
     "at": "<b>{what}</b> at {time}",
     "atTomorrow": "<b>{what}</b> tomorrow at {time}",
-    "none": "No changes planned before the end of tomorrow"
+    "none": "No changes planned before the end of tomorrow",
+    "short": "{time} · {what}",
+    "shortTomorrow": "Tomorrow {time} · {what}"
   },
   "students": {
     "title": "Students",

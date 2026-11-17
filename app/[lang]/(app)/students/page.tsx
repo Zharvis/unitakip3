@@ -55,8 +55,8 @@ async function StudentList() {
               {t("common.add")}
             </SubmitButton>
           </ActionForm>
-          <details className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
-            <summary className="cursor-pointer text-sm font-medium text-slate-600 dark:text-slate-400">
+          <details className="mt-4 border-t border-line pt-3">
+            <summary className="cursor-pointer text-sm font-medium text-mute">
               {t("students.bulk.title")}
             </summary>
             <div className="mt-3">

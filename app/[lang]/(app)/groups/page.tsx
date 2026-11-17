@@ -66,14 +66,15 @@ async function GroupList() {
               <Link
                 key={g.id}
                 href={`/groups/${g.id}`}
-                className="rounded-lg border border-slate-200 bg-white p-4 hover:border-slate-400 dark:border-slate-800 dark:bg-slate-900"
+                className="room block p-4 transition-shadow hover:shadow-[var(--shadow-card)]"
+                style={{ "--c": g.color ?? undefined } as React.CSSProperties}
               >
-                <div className="flex items-center gap-2 font-semibold">
+                <div className="room-ink flex items-center gap-2 text-base font-bold">
                   <Dot color={g.color} />
                   {g.name}
                 </div>
-                {g.description && <p className="mt-1 text-sm text-slate-500">{g.description}</p>}
-                <p className="mt-2 text-xs text-slate-500">
+                {g.description && <p className="mt-1 text-sm text-mute">{g.description}</p>}
+                <p className="mt-2 text-xs font-semibold text-mute">
                   {t("groups.summary", { members: g.group_members[0]?.count ?? 0, seasons })}
                 </p>
               </Link>
