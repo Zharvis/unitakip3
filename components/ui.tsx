@@ -1,25 +1,28 @@
-// Small set of shared Tailwind class strings and layout primitives.
+// Shared Tailwind class strings and layout primitives. Colours come from the tokens in
+// app/globals.css; see DESIGN.md for when to use which.
 
 const btnBase =
-  "inline-flex items-center justify-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50 cursor-pointer [&_svg]:size-4 [&_svg]:shrink-0";
+  "inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-[background-color,color,box-shadow] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer [&_svg]:size-4 [&_svg]:shrink-0";
 
 export const btn = {
-  primary: `${btnBase} bg-slate-900 text-white hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-300`,
-  secondary: `${btnBase} border border-slate-300 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800`,
-  danger: `${btnBase} text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950`,
-  ghost: `${btnBase} hover:bg-slate-100 dark:hover:bg-slate-800`,
+  /** One per view: the main action. */
+  primary: `${btnBase} bg-pine text-on-pine hover:bg-pine-hover`,
+  secondary: `${btnBase} bg-surface text-ink shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-lift)]`,
+  danger: `${btnBase} text-danger hover:bg-danger-soft`,
+  ghost: `${btnBase} text-mute hover:bg-sunken hover:text-ink`,
   /** Icon-only destructive button (e.g. remove a row). Pass a `title` for screen readers. */
-  dangerIcon: `${btnBase} !px-1.5 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950`,
+  dangerIcon: `${btnBase} !px-1.5 text-danger hover:bg-danger-soft`,
 };
 
 /** Back link shown above detail pages. */
-export const backLink = "inline-flex items-center gap-1 text-sm text-slate-500 hover:underline";
+export const backLink = "inline-flex items-center gap-1 text-sm font-semibold text-mute hover:text-ink hover:underline";
 
 export const input =
-  "rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900";
+  "rounded-[0.75rem] border-0 bg-surface px-3 py-1.5 text-sm text-ink shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-lift)] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-pine/30";
 
-export const label = "flex flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-400";
+export const label = "flex flex-col gap-1 text-xs font-bold text-mute";
 
+/** A plain white panel for forms and detail sections. Never nest one inside another. */
 export function Card({
   title,
   actions,
@@ -32,12 +35,10 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section
-      className={`rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 ${className}`}
-    >
+    <section className={`rounded-[var(--radius-room)] bg-surface p-4 shadow-[var(--shadow-card)] ${className}`}>
       {(title || actions) && (
-        <header className="mb-3 flex items-center justify-between gap-2">
-          {title && <h2 className="font-semibold">{title}</h2>}
+        <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          {title && <h2 className="text-base font-bold">{title}</h2>}
           {actions}
         </header>
       )}
@@ -49,7 +50,7 @@ export function Card({
 export function PageHeader({ title, children }: { title: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-semibold">{title}</h1>
+      <h1 className="text-2xl font-bold tracking-[-0.01em]">{title}</h1>
       {children}
     </div>
   );
@@ -60,21 +61,38 @@ export function Dot({ color }: { color: string | null | undefined }) {
     <span
       aria-hidden
       className="inline-block size-2.5 shrink-0 rounded-full"
-      style={{ backgroundColor: color ?? "#94a3b8" }}
+      style={{ backgroundColor: color ?? "var(--room-default)" }}
     />
   );
 }
 
+/** Small pill tag. `red` marks one-off entries, `amber` paused or waiting states. */
 export function Badge({ children, tone = "slate" }: { children: React.ReactNode; tone?: "slate" | "amber" | "blue" | "red" }) {
   const tones = {
-    slate: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
-    amber: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-    blue: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300",
-    red: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
+    slate: "bg-sunken text-mute",
+    amber: "bg-warn-soft text-warn",
+    blue: "bg-pine-soft text-pine",
+    red: "bg-danger-soft text-danger",
   };
-  return <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
+  return (
+    <span className={`inline-flex items-center rounded-full px-2 py-px text-[0.6875rem] font-bold whitespace-nowrap ${tones[tone]}`}>
+      {children}
+    </span>
+  );
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm text-slate-500">{children}</p>;
+  return <p className="text-sm text-mute">{children}</p>;
+}
+
+/** Inline notice for errors and warnings that belong to the page, not a form field. */
+export function Notice({ children, tone = "red" }: { children: React.ReactNode; tone?: "red" | "amber" }) {
+  return (
+    <p
+      role={tone === "red" ? "alert" : "status"}
+      className={`rounded-2xl px-4 py-3 text-sm font-semibold ${tone === "red" ? "bg-danger-soft text-danger" : "bg-warn-soft text-warn"}`}
+    >
+      {children}
+    </p>
+  );
 }

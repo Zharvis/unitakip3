@@ -43,12 +43,12 @@ export function ActionForm({ action, children, className, resetOnSuccess, confir
     >
       {children}
       {state?.error && (
-        <p role="alert" className="basis-full text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="basis-full text-sm text-danger">
           {t.message(state.error)}
         </p>
       )}
       {state?.notice && (
-        <p role="status" className="basis-full text-sm text-emerald-700 dark:text-emerald-400">
+        <p role="status" className="basis-full text-sm text-ok">
           {t.message(state.notice)}
         </p>
       )}

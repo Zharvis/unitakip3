@@ -74,13 +74,13 @@ async function LocationList() {
       )}
 
       <Card>
-        <p className="mb-3 text-sm text-slate-500">
+        <p className="mb-3 text-sm text-mute">
           {t.rich("locations.intro", { b: (chunks) => <strong>{chunks}</strong> })}
         </p>
         {locations.length === 0 ? (
           <Empty>{t("locations.empty")}</Empty>
         ) : (
-          <ul className="flex flex-col divide-y divide-slate-100 dark:divide-slate-800">
+          <ul className="flex flex-col divide-y divide-line">
             {locations.map((l) =>
               isAdmin ? (
                 <li key={l.id} className="flex flex-wrap items-end gap-3 py-3">
@@ -107,8 +107,8 @@ async function LocationList() {
                 <li key={l.id} className="flex items-center gap-2 py-2 text-sm">
                   <Dot color={l.color} />
                   <span className="font-medium">{l.name}</span>
-                  <span className="text-slate-500">{t(`location.kind.${l.kind}`)}</span>
-                  {l.address && <span className="text-slate-500">· {l.address}</span>}
+                  <span className="text-mute">{t(`location.kind.${l.kind}`)}</span>
+                  {l.address && <span className="text-mute">· {l.address}</span>}
                   {l.role && <Badge tone="blue">{t(`location.role.${l.role}`)}</Badge>}
                 </li>
               ),

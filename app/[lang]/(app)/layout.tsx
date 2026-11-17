@@ -1,39 +1,25 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { History, Layers, LayoutDashboard, LogOut, MapPin, Settings, ShieldCheck, Users } from "lucide-react";
+import { LogOut, ShieldCheck } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { signOut } from "@/app/[lang]/login/actions";
 import { btn } from "@/components/ui";
+import { AppNav, NavLinks } from "@/components/app-nav";
 import { LanguageSwitcher } from "@/components/language-switcher";
 
-const NAV = [
-  { href: "/", label: "nav.board", icon: LayoutDashboard },
-  { href: "/students", label: "nav.students", icon: Users },
-  { href: "/groups", label: "nav.groups", icon: Layers },
-  { href: "/locations", label: "nav.locations", icon: MapPin },
-  { href: "/history", label: "nav.history", icon: History },
-  { href: "/settings", label: "nav.settings", icon: Settings },
-] as const;
-
 export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
-  const { t } = await getI18n();
   return (
     <>
-      <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <Link href="/" className="font-semibold">
+      <header className="sticky top-0 z-30 bg-surface/90 shadow-[var(--shadow-bar)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-[90rem] flex-wrap items-center gap-x-4 gap-y-2 xl:gap-x-6 px-4 py-2.5 sm:px-6 lg:px-7">
+          <Link href="/" className="text-xl font-bold tracking-[-0.01em] text-pine">
             unitakip
           </Link>
-          <nav className="flex flex-wrap gap-1 text-sm">
-            {NAV.map((n) => (
-              <Link key={n.href} href={n.href} className={btn.ghost}>
-                <n.icon aria-hidden />
-                {t(n.label)}
-              </Link>
-            ))}
-          </nav>
-          <div className="ms-auto flex items-center gap-3 text-sm">
+          <Suspense fallback={<NavLinks />}>
+            <AppNav />
+          </Suspense>
+          <div className="ms-auto flex items-center gap-1 text-sm">
             <LanguageSwitcher />
             <Suspense fallback={null}>
               <CurrentUser />
@@ -41,7 +27,7 @@ export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-5 sm:px-6 lg:px-7">{children}</main>
     </>
   );
 }
@@ -56,12 +42,12 @@ async function CurrentUser() {
   return (
     <>
       {isAdmin && (
-        <Link href="/admin" className={btn.secondary}>
+        <Link href="/admin" className={btn.ghost}>
           <ShieldCheck aria-hidden />
-          {t("nav.admin")}
+          <span className="sr-only sm:not-sr-only">{t("nav.admin")}</span>
           {!!pending && (
             <span
-              className="rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-white"
+              className="rounded-full bg-warn-soft px-1.5 text-xs font-bold text-warn"
               title={t("nav.pendingUsers", { count: pending })}
             >
               {pending}
@@ -69,11 +55,17 @@ async function CurrentUser() {
           )}
         </Link>
       )}
-      <span className="text-slate-500">{staff.role === "admin" ? t("nav.adminUser", { name }) : name}</span>
+      <span className="hidden max-w-56 truncate px-1 text-mute 2xl:inline">
+        {staff.role === "admin" ? t("nav.adminUser", { name }) : name}
+      </span>
       <form action={signOut}>
-        <button type="submit" className={btn.secondary}>
+        <button
+          type="submit"
+          className={btn.ghost}
+          title={`${t("nav.signOut")} · ${staff.role === "admin" ? t("nav.adminUser", { name }) : name}`}
+        >
           <LogOut aria-hidden />
-          {t("nav.signOut")}
+          <span className="sr-only xl:not-sr-only">{t("nav.signOut")}</span>
         </button>
       </form>
     </>

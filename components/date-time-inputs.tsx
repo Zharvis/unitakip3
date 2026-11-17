@@ -109,7 +109,7 @@ export function DateInput(props: FieldProps) {
             // showPicker unsupported: typing still works.
           }
         }}
-        className="absolute inset-y-0 end-0 flex cursor-pointer items-center px-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+        className="absolute inset-y-0 end-0 flex cursor-pointer items-center px-2 text-faint hover:text-ink"
       >
         <svg viewBox="0 0 20 20" fill="currentColor" className="size-4" aria-hidden>
           <path

@@ -29,26 +29,26 @@ export function BulkAddStudents({ existing }: { existing: string[] }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={t("students.bulk.placeholder")}
-          className={`${input} font-mono`}
+          className={`${input} `}
         />
       </label>
-      <p className="text-xs text-slate-500">{t("students.bulk.hint")}</p>
+      <p className="text-xs text-mute">{t("students.bulk.hint")}</p>
 
       {parsed.invalid.length > 0 && (
-        <p className="text-sm text-amber-700 dark:text-amber-400">
+        <p className="text-sm text-warn">
           {t("errors.unreadableLines", { lines: parsed.invalid.join(", ") })}
         </p>
       )}
       {tooMany && (
-        <p className="text-sm text-amber-700 dark:text-amber-400">
+        <p className="text-sm text-warn">
           {t("errors.tooManyStudents", { max: MAX_BULK_STUDENTS })}
         </p>
       )}
 
       {rows.length > 0 && (
-        <div className="max-h-72 overflow-y-auto rounded-md border border-slate-200 dark:border-slate-800">
+        <div className="max-h-72 overflow-y-auto rounded-[0.75rem] border border-line">
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-slate-50 text-left text-xs text-slate-500 dark:bg-slate-800">
+            <thead className="sticky top-0 bg-sunken text-start text-xs text-mute">
               <tr>
                 <th className="px-2 py-1 font-medium">{t("students.bulk.line")}</th>
                 <th className="px-2 py-1 font-medium">{t("students.firstName")}</th>
@@ -56,10 +56,10 @@ export function BulkAddStudents({ existing }: { existing: string[] }) {
                 <th className="px-2 py-1" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-line">
               {rows.map((r) => (
                 <tr key={r.line} className={r.exists ? "opacity-50" : ""}>
-                  <td className="px-2 py-1 text-slate-400 tabular-nums">{r.line}</td>
+                  <td className="px-2 py-1 text-faint tabular-nums">{r.line}</td>
                   <td className="px-2 py-1">{r.first_name}</td>
                   <td className="px-2 py-1">{r.last_name}</td>
                   <td className="px-2 py-1 text-right">{r.exists && <Badge>{t("students.bulk.exists")}</Badge>}</td>
@@ -76,7 +76,7 @@ export function BulkAddStudents({ existing }: { existing: string[] }) {
           {t("students.bulk.submit", { count: fresh })}
         </SubmitButton>
         {(rows.length > fresh || parsed.repeated.length > 0) && (
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-mute">
             {t("students.bulk.willSkip", { count: rows.length - fresh + parsed.repeated.length })}
           </span>
         )}

@@ -16,8 +16,8 @@ export const generateMetadata = pageTitle("waiting.title");
  */
 export default function WaitingPage() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 bg-slate-100 p-4 dark:bg-slate-950">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
+    <main className="flex flex-1 flex-col items-center justify-center gap-6 p-4">
+      <div className="w-full max-w-md rounded-[var(--radius-room)] bg-surface p-6 text-center shadow-[var(--shadow-card)] sm:p-8">
         <Suspense>
           <WaitingRoom />
         </Suspense>
@@ -36,11 +36,11 @@ async function WaitingRoom() {
 
   return (
     <>
-      <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+      <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-warn-soft text-warn">
         <Hourglass className="size-6" aria-hidden />
       </span>
-      <h1 className="text-xl font-semibold">{t(student ? "waiting.studentHeading" : "waiting.heading")}</h1>
-      <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+      <h1 className="text-xl font-bold">{t(student ? "waiting.studentHeading" : "waiting.heading")}</h1>
+      <p className="mt-2 text-sm text-mute">
         {t(student ? "waiting.studentBody" : "waiting.body")}
       </p>
       <p className="mt-4 text-sm">{t("waiting.signedInAs", { email: user.email })}</p>

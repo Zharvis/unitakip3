@@ -83,7 +83,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
           <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
           {t("nav.students")}
         </Link>
-        <h1 className="text-2xl font-semibold">
+        <h1 className="text-2xl font-bold tracking-[-0.01em]">
           {t("common.fullName", { first: student.first_name, last: student.last_name })}
         </h1>
         {!student.is_active && <Badge>{t("common.inactive")}</Badge>}
@@ -95,20 +95,23 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       </div>
 
       {student.is_active && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm dark:border-slate-800 dark:bg-slate-900">
+        <div
+          className="room flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm"
+          style={{ "--c": currentLocation?.color ?? undefined } as React.CSSProperties}
+        >
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <span className="text-xs font-medium tracking-wide text-slate-500 uppercase">{t("next.now")}</span>
+            <span className="font-bold text-mute">{t("next.now")}</span>
             <Dot color={currentLocation?.color} />
-            <span className="font-semibold">{current.data?.title ?? currentLocation?.name}</span>
+            <span className="room-ink font-bold">{current.data?.title ?? currentLocation?.name}</span>
             {current.data?.title && currentLocation && current.data.title !== currentLocation.name && (
-              <span className="text-slate-500">{currentLocation.name}</span>
+              <span className="text-mute">{currentLocation.name}</span>
             )}
             {current.data?.ends_at && (
-              <span className="text-slate-500">{t("board.until", { time: f.time(current.data.ends_at, tz) })}</span>
+              <span className="text-mute">{t("board.until", { time: f.time(current.data.ends_at, tz) })}</span>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <span className="text-xs font-medium tracking-wide text-slate-500 uppercase">{t("next.title")}</span>
+            <span className="font-bold text-mute">{t("next.title")}</span>
             <ComingUpNext next={nextById.get(student.id)} from={now.toISOString()} timezone={tz} />
           </div>
         </div>
@@ -126,7 +129,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
           </div>
         }
       >
-        <p className="mb-3 text-sm text-slate-500">
+        <p className="mb-3 text-sm text-mute">
           {student.outside_paused ? t("students.pausedNote") : t("students.uniPlanNote")}
         </p>
         {student.student_schedule_entries.length === 0 ? (
@@ -137,14 +140,14 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       </Card>
 
       <Card title={t("students.exceptions.title")}>
-        <p className="mb-3 text-sm text-slate-500">{t("students.exceptions.hint", { days: HIDE_AFTER_DAYS })}</p>
+        <p className="mb-3 text-sm text-mute">{t("students.exceptions.hint", { days: HIDE_AFTER_DAYS })}</p>
         {exceptions.data.length === 0 ? (
           <Empty>{t("common.noneFound")}</Empty>
         ) : (
-          <ul className="mb-4 flex flex-col divide-y divide-slate-100 text-sm dark:divide-slate-800">
+          <ul className="mb-4 flex flex-col divide-y divide-line text-sm">
             {exceptions.data.map((e) => (
               <li key={e.id} className={`flex flex-wrap items-center gap-3 py-2 ${new Date(e.ends_at) < now ? "opacity-50" : ""}`}>
-                <span className="font-mono text-xs tabular-nums">
+                <span className="text-xs tabular-nums">
                   {f.dateTime(e.starts_at, tz)}
                   <ArrowRight className="mx-1 inline size-3 rtl:rotate-180" aria-label={t("students.exceptions.range")} />
                   {f.dateTime(e.ends_at, tz)}
@@ -154,9 +157,9 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
                   <Dot color={e.location?.color} />
                   {e.location?.name}
                 </span>
-                {e.note && <span className="text-slate-500">{e.note}</span>}
+                {e.note && <span className="text-mute">{e.note}</span>}
                 {e.creator && (
-                  <span className="text-xs text-slate-400" title={f.dateTime(e.created_at, tz)}>
+                  <span className="text-xs text-faint" title={f.dateTime(e.created_at, tz)}>
                     {t("students.exceptions.addedBy", { name: e.creator.full_name || e.creator.email })}
                   </span>
                 )}
@@ -264,7 +267,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
               <ActionForm
                 action={deleteStudent}
                 confirm={t("students.details.deleteConfirm")}
-                className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800"
+                className="mt-4 border-t border-line pt-4"
               >
                 <input type="hidden" name="id" value={student.id} />
                 <SubmitButton variant="danger">
@@ -275,7 +278,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
             </>
           ) : (
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-              <dt className="text-slate-500">{t("students.details.notes")}</dt>
+              <dt className="text-mute">{t("students.details.notes")}</dt>
               <dd>{student.notes ?? "—"}</dd>
             </dl>
           )}

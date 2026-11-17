@@ -1,0 +1,668 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-17T18:00:00.000Z",
+  "title": "Design System: unitakip",
+  "extensions": {
+    "colorMeta": {
+      "pine": {
+        "role": "primary",
+        "displayName": "Pine",
+        "canonical": "#355a4b",
+        "cssVar": "--pine",
+        "dark": "#9cc8b3",
+        "tonalRamp": [
+          "#040e09",
+          "#162921",
+          "#2c463b",
+          "#456658",
+          "#638777",
+          "#88a799",
+          "#b3cbc0",
+          "#e2f3eb"
+        ]
+      },
+      "pine-hover": {
+        "role": "primary",
+        "displayName": "Pine Hover",
+        "canonical": "#426b5a",
+        "cssVar": "--pine-hover",
+        "dark": "#b3d6c5",
+        "tonalRamp": [
+          "#030e09",
+          "#142921",
+          "#2a473b",
+          "#426757",
+          "#608776",
+          "#86a798",
+          "#b1cbbf",
+          "#e1f4eb"
+        ]
+      },
+      "on-pine": {
+        "role": "primary",
+        "displayName": "On Pine",
+        "canonical": "#ffffff",
+        "cssVar": "--on-pine",
+        "dark": "#10201a",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "pine-soft": {
+        "role": "primary",
+        "displayName": "Pine Wash",
+        "canonical": "#e5eee9",
+        "cssVar": "--pine-soft",
+        "dark": "#24362d",
+        "tonalRamp": [
+          "#090c0a",
+          "#212523",
+          "#3c413e",
+          "#59605c",
+          "#787f7b",
+          "#9aa09d",
+          "#c0c5c3",
+          "#ecefed"
+        ]
+      },
+      "live": {
+        "role": "primary",
+        "displayName": "Live Signal",
+        "canonical": "#6fd99d",
+        "cssVar": "--live",
+        "dark": "#1b6b42",
+        "tonalRamp": [
+          "#000f05",
+          "#002e18",
+          "#00502e",
+          "#007445",
+          "#389765",
+          "#73b68e",
+          "#a8d6b9",
+          "#dcf6e5"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#f4f5f2",
+        "cssVar": "--ground",
+        "dark": "#131714",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242423",
+          "#3f403e",
+          "#5d5e5c",
+          "#7d7e7b",
+          "#9e9f9c",
+          "#c4c4c2",
+          "#eeefed"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#ffffff",
+        "cssVar": "--surface",
+        "dark": "#222924",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "sunken": {
+        "role": "neutral",
+        "displayName": "Sunken",
+        "canonical": "#eff1ed",
+        "cssVar": "--sunken",
+        "dark": "#232924",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#232423",
+          "#3f403e",
+          "#5d5e5b",
+          "#7c7e7a",
+          "#9d9f9c",
+          "#c3c4c2",
+          "#eeefed"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#2b312d",
+        "cssVar": "--ink",
+        "dark": "#dfe4df",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#222523",
+          "#3c413e",
+          "#595f5b",
+          "#797f7b",
+          "#9aa09c",
+          "#c1c5c2",
+          "#ecefed"
+        ]
+      },
+      "mute": {
+        "role": "neutral",
+        "displayName": "Mute",
+        "canonical": "#646c66",
+        "cssVar": "--mute",
+        "dark": "#a4aca5",
+        "tonalRamp": [
+          "#090c0a",
+          "#212522",
+          "#3c413d",
+          "#59605a",
+          "#78807a",
+          "#9aa09b",
+          "#c0c6c2",
+          "#ecf0ed"
+        ]
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "Faint",
+        "canonical": "#6b726c",
+        "cssVar": "--faint",
+        "dark": "#848c85",
+        "tonalRamp": [
+          "#090b09",
+          "#1f221f",
+          "#383c39",
+          "#535854",
+          "#6b726c",
+          "#929892",
+          "#bcc0bc",
+          "#e9ece9"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#ebede8",
+        "cssVar": "--line",
+        "dark": "#283029",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#232422",
+          "#3f403d",
+          "#5d5e5a",
+          "#7c7e7a",
+          "#9d9f9b",
+          "#c3c4c2",
+          "#eeefed"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Line Strong",
+        "canonical": "#dde1da",
+        "cssVar": "--line-strong",
+        "dark": "#353d36",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#232522",
+          "#3e413c",
+          "#5c5f59",
+          "#7b7e79",
+          "#9d9f9a",
+          "#c3c5c1",
+          "#edefec"
+        ]
+      },
+      "room-default": {
+        "role": "neutral",
+        "displayName": "Room Default",
+        "canonical": "#94a3a0",
+        "cssVar": "--room-default",
+        "dark": "#94a3a0",
+        "tonalRamp": [
+          "#090c0b",
+          "#212625",
+          "#3b4442",
+          "#586462",
+          "#798683",
+          "#9da8a5",
+          "#c4cbc9",
+          "#ebefef"
+        ]
+      },
+      "danger": {
+        "role": "status",
+        "displayName": "Danger",
+        "canonical": "#b3332a",
+        "cssVar": "--danger",
+        "dark": "#f0897f",
+        "tonalRamp": [
+          "#1a0302",
+          "#44110d",
+          "#73221c",
+          "#a5352c",
+          "#cc594d",
+          "#e4887c",
+          "#f9b6ac",
+          "#ffe4de"
+        ]
+      },
+      "danger-soft": {
+        "role": "status",
+        "displayName": "Danger Wash",
+        "canonical": "#fbe8e5",
+        "cssVar": "--danger-soft",
+        "dark": "#3b201d",
+        "tonalRamp": [
+          "#0d0a0a",
+          "#2a2322",
+          "#4a3f3e",
+          "#6c5d5b",
+          "#8d7e7c",
+          "#aea2a0",
+          "#d0c7c5",
+          "#f2edec"
+        ]
+      },
+      "warn": {
+        "role": "status",
+        "displayName": "Warn",
+        "canonical": "#7a5600",
+        "cssVar": "--warn",
+        "dark": "#e8c56c",
+        "tonalRamp": [
+          "#110a01",
+          "#312206",
+          "#553e10",
+          "#7b5b1c",
+          "#9e7c40",
+          "#bba174",
+          "#dac6a7",
+          "#f8eddb"
+        ]
+      },
+      "warn-soft": {
+        "role": "status",
+        "displayName": "Warn Wash",
+        "canonical": "#fbefcf",
+        "cssVar": "--warn-soft",
+        "dark": "#342a12",
+        "tonalRamp": [
+          "#0d0b06",
+          "#292519",
+          "#484130",
+          "#6a6148",
+          "#8b8268",
+          "#aca590",
+          "#cec9ba",
+          "#f1eee6"
+        ]
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "Ok",
+        "canonical": "#2f7a4f",
+        "cssVar": "--ok",
+        "dark": "#82d3a3",
+        "tonalRamp": [
+          "#030f06",
+          "#0e2c1a",
+          "#1e4d31",
+          "#30704a",
+          "#52936a",
+          "#82b292",
+          "#b1d3bc",
+          "#e1f4e7"
+        ]
+      }
+    },
+    "roomTint": {
+      "light": "12%",
+      "dark": "18%",
+      "cssVar": "--room-tint",
+      "quietLight": "5%",
+      "quietDark": "8%",
+      "quietCssVar": "--room-tint-quiet",
+      "purpose": "Share of the location colour mixed into the Room Base for .room backgrounds; the quiet tint is for .room-quiet (empty rooms)."
+    },
+    "roomInk": {
+      "value": "color-mix(in oklab, var(--c) 68%, var(--ink))",
+      "purpose": "Room names and headcounts."
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Board clock only."
+      },
+      "count": {
+        "displayName": "Count",
+        "purpose": "Room headcounts; Answer panel location."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Lowercase 'unitakip' in pine."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card and room headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text, buttons, inputs, lists."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Buttons, nav tabs, back links (600)."
+      },
+      "name": {
+        "displayName": "Name",
+        "purpose": "Student name on a name card."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Name-card reason and next lines."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels and table headers, sentence case."
+      },
+      "tag": {
+        "displayName": "Tag",
+        "purpose": "Badges."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "cssVar": "--shadow-card",
+        "value": "0 0 0 1px rgb(43 49 45 / 0.07), 0 1px 2px rgb(43 49 45 / 0.07), 0 3px 10px -3px rgb(43 49 45 / 0.12)",
+        "dark": "0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.3), 0 3px 10px -2px rgb(0 0 0 / 0.3)",
+        "purpose": "Resting edge of white objects: name cards, Cards, secondary buttons, inputs and selects, the range thumb, the season chip, panels. A faint ring plus a diffuse shadow, in place of a border."
+      },
+      {
+        "name": "lift",
+        "cssVar": "--shadow-lift",
+        "value": "0 0 0 1px rgb(43 49 45 / 0.06), 0 2px 4px rgb(43 49 45 / 0.06), 0 8px 20px -6px rgb(43 49 45 / 0.16)",
+        "dark": "0 0 0 1px rgb(255 255 255 / 0.09), 0 2px 4px rgb(0 0 0 / 0.3), 0 8px 20px -6px rgb(0 0 0 / 0.5)",
+        "purpose": "Hover on a linked name card, secondary buttons and inputs."
+      },
+      {
+        "name": "bar",
+        "cssVar": "--shadow-bar",
+        "value": "0 1px 0 rgb(43 49 45 / 0.04), 0 6px 18px -12px rgb(43 49 45 / 0.18)",
+        "dark": "0 1px 0 rgb(255 255 255 / 0.04), 0 6px 18px -12px rgb(0 0 0 / 0.6)",
+        "purpose": "The sticky top bar only; replaces its bottom border."
+      }
+    ],
+    "focus": {
+      "value": "outline: 2px solid var(--pine); outline-offset: 2px",
+      "inputFocus": "outline: none; box-shadow: 0 0 0 2px color-mix(in oklab, var(--pine) 30%, transparent) (Tailwind ring-2 ring-pine/30)"
+    },
+    "motion": [
+      {
+        "name": "color-transition",
+        "value": "Tailwind transition-colors (150ms, cubic-bezier(0.4, 0, 0.2, 1))",
+        "purpose": "Tabs, the language picker."
+      },
+      {
+        "name": "button-transition",
+        "value": "transition-[background-color,color,box-shadow] (150ms)",
+        "purpose": "Buttons, including the secondary shadow lift."
+      },
+      {
+        "name": "shadow-transition",
+        "value": "transition-shadow, 200ms on name cards, 150ms on room tiles and inputs",
+        "purpose": "Name card, room tile and input hover lift."
+      },
+      {
+        "name": "live-pulse",
+        "value": "Tailwind animate-pulse",
+        "purpose": "Live dot in the Now button only."
+      },
+      {
+        "name": "range-thumb",
+        "value": "transform 0.15s ease-out, scale(1.12) while active",
+        "purpose": "Range thumb while dragged."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "2xl",
+        "value": "1536px"
+      }
+    ],
+    "openItems": [
+      "Reviewed on the board from user-supplied captures (light/dark, desktop/phone); other pages not yet captured."
+    ],
+    "radii": {
+      "card": "0.75rem (--radius-card)",
+      "field": "0.75rem",
+      "notice": "1rem",
+      "room": "1.25rem (--radius-room)",
+      "pill": "9999px"
+    },
+    "roomBase": {
+      "light": "var(--surface)",
+      "dark": "var(--ground)",
+      "cssVar": "--room-base",
+      "purpose": "What room tints mix into, so name cards (Surface) always stay lighter than their room."
+    },
+    "range": {
+      "class": ".range",
+      "fillVar": "--fill",
+      "purpose": "The house slider: 6px Line Strong pill track, pine fill up to --fill (set inline as a percentage), 20px Surface thumb with a 2px pine ring and the Card shadow."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action per view; also the live Now button.",
+      "html": "<button class=\"ds-btn-primary\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>Öğrenci ekle</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:9999px;padding:6px 14px;font:600 0.875rem/1.25rem var(--font-nunito-sans),system-ui,sans-serif;border:0;cursor:pointer;transition:color .15s,background-color .15s,box-shadow .15s;background:var(--pine);color:var(--on-pine);}.ds-btn-primary:hover{background:var(--pine-hover);}.ds-btn-primary:focus-visible{outline:2px solid var(--pine);outline-offset:2px;}.ds-btn-primary:disabled{opacity:.5;cursor:not-allowed;}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action: a white pill edged by the card shadow, no border.",
+      "html": "<button class=\"ds-btn-secondary\">Şimdi</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:9999px;padding:6px 14px;font:600 0.875rem/1.25rem var(--font-nunito-sans),system-ui,sans-serif;border:0;cursor:pointer;transition:color .15s,background-color .15s,box-shadow .15s;background:var(--surface);color:var(--ink);box-shadow:var(--shadow-card);}.ds-btn-secondary:hover{box-shadow:var(--shadow-lift);}.ds-btn-secondary:focus-visible{outline:2px solid var(--pine);outline-offset:2px;}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Shell and low-weight actions (admin, sign out).",
+      "html": "<button class=\"ds-btn-ghost\">Çıkış yap</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:9999px;padding:6px 14px;font:600 0.875rem/1.25rem var(--font-nunito-sans),system-ui,sans-serif;border:0;cursor:pointer;transition:color .15s,background-color .15s,box-shadow .15s;background:transparent;color:var(--mute);}.ds-btn-ghost:hover{background:var(--sunken);color:var(--ink);}.ds-btn-ghost:focus-visible{outline:2px solid var(--pine);outline-offset:2px;}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive actions, text only until hover.",
+      "html": "<button class=\"ds-btn-danger\">Sil</button>",
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:9999px;padding:6px 14px;font:600 0.875rem/1.25rem var(--font-nunito-sans),system-ui,sans-serif;border:0;cursor:pointer;transition:color .15s,background-color .15s,box-shadow .15s;background:transparent;color:var(--danger);}.ds-btn-danger:hover{background:var(--danger-soft);}.ds-btn-danger:focus-visible{outline:2px solid var(--pine);outline-offset:2px;}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Borderless field edged by the Card shadow, lifting on hover, with a pine focus ring; wrapped in a mute 0.75rem/700 label.",
+      "html": "<label class=\"ds-label\">Ad<input class=\"ds-input\" placeholder=\"Ayşe\"></label>",
+      "css": ".ds-label{display:flex;flex-direction:column;gap:4px;font:700 .75rem/1rem var(--font-nunito-sans),system-ui,sans-serif;color:var(--mute);}.ds-input{border-radius:.75rem;border:0;background:var(--surface);padding:6px 12px;font:400 .875rem/1.25rem var(--font-nunito-sans),system-ui,sans-serif;color:var(--ink);box-shadow:var(--shadow-card);transition:box-shadow .15s;}.ds-input::placeholder{color:var(--faint);}.ds-input:hover{box-shadow:var(--shadow-lift);}.ds-input:focus{outline:none;box-shadow:var(--shadow-card),0 0 0 2px color-mix(in oklab,var(--pine) 30%,transparent);}"
+    },
+    {
+      "name": "Range",
+      "kind": "input",
+      "refersTo": "range-track",
+      "description": "The .range slider: pine fill up to --fill, Surface thumb with a pine ring.",
+      "html": "<input type=\"range\" class=\"ds-range\" min=\"0\" max=\"100\" value=\"40\" style=\"--fill:40%\" aria-label=\"Saat\">",
+      "css": ".ds-range{--fill:0%;appearance:none;-webkit-appearance:none;width:16rem;height:1.5rem;background:transparent;cursor:pointer;}.ds-range::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(to right,var(--pine) var(--fill),var(--line-strong) var(--fill));}.ds-range::-moz-range-track{height:6px;border-radius:999px;background:var(--line-strong);}.ds-range::-moz-range-progress{height:6px;border-radius:999px;background:var(--pine);}.ds-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;margin-top:-7px;width:20px;height:20px;border-radius:50%;background:var(--surface);border:2px solid var(--pine);box-shadow:var(--shadow-card);transition:transform .15s ease-out;}.ds-range::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--surface);border:2px solid var(--pine);box-shadow:var(--shadow-card);}.ds-range:active::-webkit-slider-thumb{transform:scale(1.12);}.ds-range:focus-visible{outline:none;}.ds-range:focus-visible::-webkit-slider-thumb{outline:2px solid var(--pine);outline-offset:2px;}"
+    },
+    {
+      "name": "Pill Nav",
+      "kind": "nav",
+      "refersTo": "nav-tab",
+      "description": "Main navigation; current section filled pine.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-tab ds-tab-current\" aria-current=\"page\" href=\"#\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/></svg>Pano</a><a class=\"ds-tab\" href=\"#\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/></svg>Öğrenciler</a></nav>",
+      "css": ".ds-nav{display:flex;gap:4px;}.ds-tab{display:inline-flex;align-items:center;gap:6px;border-radius:9999px;padding:6px 14px;font:600 .875rem/1.25rem var(--font-nunito-sans),system-ui,sans-serif;color:var(--mute);text-decoration:none;white-space:nowrap;transition:background-color .15s,color .15s;}.ds-tab:hover{background:var(--sunken);color:var(--ink);}.ds-tab-current,.ds-tab-current:hover{background:var(--pine);color:var(--on-pine);}.ds-tab:focus-visible{outline:2px solid var(--pine);outline-offset:2px;}"
+    },
+    {
+      "name": "Language Picker",
+      "kind": "custom",
+      "refersTo": "button-ghost",
+      "description": "Ghost pill with the Languages icon and the language code; an invisible native select over it lists full names.",
+      "html": "<label class=\"ds-lang\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 8 6 6\"/><path d=\"m4 14 6-6 2-3\"/><path d=\"M2 5h12\"/><path d=\"M7 2h1\"/><path d=\"m22 22-5-10-5 10\"/><path d=\"M14 18h6\"/></svg><span aria-hidden=\"true\">TR</span><select aria-label=\"Dil\"><option>Türkçe</option><option>English</option></select></label>",
+      "css": ".ds-lang{position:relative;display:inline-flex;align-items:center;gap:6px;border-radius:9999px;padding:6px 10px;font:600 .875rem/1.25rem var(--font-nunito-sans),system-ui,sans-serif;color:var(--mute);cursor:pointer;transition:color .15s,background-color .15s;}.ds-lang:hover{background:var(--sunken);color:var(--ink);}.ds-lang:focus-within{outline:2px solid var(--pine);}.ds-lang select{position:absolute;inset:0;opacity:0;appearance:none;cursor:pointer;}"
+    },
+    {
+      "name": "Badge",
+      "kind": "chip",
+      "refersTo": "badge-danger",
+      "description": "Pill tags: one-off (danger), paused (warn), neutral, pine.",
+      "html": "<span class=\"ds-badge ds-badge-red\">Tek seferlik</span> <span class=\"ds-badge ds-badge-amber\">Duraklatıldı</span> <span class=\"ds-badge ds-badge-slate\">Varsayılan</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;border-radius:9999px;padding:1px 8px;font:700 .6875rem/1rem var(--font-nunito-sans),system-ui,sans-serif;white-space:nowrap;}.ds-badge-red{background:var(--danger-soft);color:var(--danger);}.ds-badge-amber{background:var(--warn-soft);color:var(--warn);}.ds-badge-slate{background:var(--sunken);color:var(--mute);}"
+    },
+    {
+      "name": "Notice",
+      "kind": "custom",
+      "refersTo": "notice-danger",
+      "description": "Page-level error (red) or warning (amber).",
+      "html": "<p class=\"ds-notice\" role=\"alert\">Bu öğrencinin kayıtlı bir yeri yok.</p>",
+      "css": ".ds-notice{margin:0;border-radius:1rem;padding:12px 16px;font:600 .875rem/1.25rem var(--font-nunito-sans),system-ui,sans-serif;background:var(--danger-soft);color:var(--danger);}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "White panel for forms and detail sections; never nested.",
+      "html": "<section class=\"ds-card\"><h2 class=\"ds-card-title\">Dönemler</h2><p class=\"ds-card-body\">Güz dönemi</p></section>",
+      "css": ".ds-card{border-radius:1.25rem;background:var(--surface);padding:16px;box-shadow:var(--shadow-card);font-family:var(--font-nunito-sans),system-ui,sans-serif;color:var(--ink);}.ds-card-title{margin:0 0 12px;font-size:1rem;font-weight:700;}.ds-card-body{margin:0;font-size:.875rem;}"
+    },
+    {
+      "name": "Room with Name Cards",
+      "kind": "custom",
+      "refersTo": "name-card",
+      "description": "Signature: a location tinted from its own colour into the room base, holding white name cards in a whole-cell grid; an empty room collapses to one quiet line.",
+      "html": "<section class=\"ds-room\" style=\"--c:#3b82f6\"><header class=\"ds-room-head\"><h2 class=\"ds-room-ink ds-room-name\">Kütüphane</h2><span class=\"ds-room-kind\">İç mekan</span><span class=\"ds-room-ink ds-room-count\">2</span></header><ul class=\"ds-room-grid\"><li class=\"ds-namecard\"><div class=\"ds-nc-name\"><a href=\"#\">Ayşe Yılmaz</a><span class=\"ds-badge ds-badge-red\">Tek seferlik</span></div><div class=\"ds-nc-detail\"><span>Etüt</span><span class=\"ds-nc-time\">15:30'a kadar</span></div><div class=\"ds-nc-next\"><span class=\"ds-dot\" style=\"background:#22c55e\"></span>16:00 Spor salonu</div></li><li class=\"ds-namecard\"><div class=\"ds-nc-name\"><a href=\"#\">Mehmet Demir</a></div></li></ul></section><section class=\"ds-room ds-room-empty\" style=\"--c:#a855f7\"><span class=\"ds-dot\" style=\"background:#a855f7\"></span><h2 class=\"ds-room-empty-name\">Spor salonu</h2><span class=\"ds-room-empty-note\">Kimse yok</span><span class=\"ds-room-empty-count\">0</span></section>",
+      "css": ".ds-room{--c:var(--room-default);background:color-mix(in oklab,var(--c) var(--room-tint,12%),var(--room-base,var(--surface)));border-radius:1.25rem;padding:14px;font-family:var(--font-nunito-sans),system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;margin-bottom:16px;}.ds-room-ink{color:color-mix(in oklab,var(--c) 68%,var(--ink));}.ds-room-head{display:flex;align-items:baseline;gap:8px;padding:0 4px 12px;}.ds-room-name{margin:0;font-size:1rem;font-weight:700;}.ds-room-kind{font-size:.75rem;font-weight:600;color:var(--mute);}.ds-room-count{margin-inline-start:auto;font-size:1.625rem;line-height:1;font-weight:700;}.ds-room-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(9.25rem,1fr));gap:8px;}.ds-namecard{position:relative;display:flex;flex-direction:column;gap:1px;min-width:0;border-radius:.75rem;background:var(--surface);padding:8px 12px;box-shadow:var(--shadow-card);transition:box-shadow .2s;}.ds-namecard:has(a:hover){box-shadow:var(--shadow-lift);}.ds-nc-name{display:flex;align-items:center;gap:6px;min-width:0;}.ds-nc-name a{font-size:.84375rem;font-weight:600;color:inherit;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.ds-nc-name a::after{content:\"\";position:absolute;inset:0;border-radius:.75rem;}.ds-nc-name a:hover{text-decoration:underline;}.ds-nc-detail{display:flex;align-items:baseline;gap:8px;font-size:.75rem;color:var(--mute);}.ds-nc-time{margin-inline-start:auto;font-weight:600;color:var(--ink);}.ds-nc-next{display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--mute);}.ds-dot{display:inline-block;width:10px;height:10px;border-radius:9999px;flex-shrink:0;}.ds-badge{display:inline-flex;border-radius:9999px;padding:1px 8px;font-size:.6875rem;font-weight:700;white-space:nowrap;}.ds-badge-red{background:var(--danger-soft);color:var(--danger);}.ds-room-empty{display:flex;align-items:center;gap:8px;padding:10px 16px;background:color-mix(in oklab,var(--c) var(--room-tint-quiet,5%),var(--room-base,var(--surface)));}.ds-room-empty-name{margin:0;font-size:.875rem;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.ds-room-empty-note{font-size:.75rem;color:var(--mute);}.ds-room-empty-count{margin-inline-start:auto;font-size:1rem;line-height:1;font-weight:700;color:var(--faint);}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Yer kartları (Place cards)",
+    "overview": "The house drawn as a seating plan. Every location is a softly tinted room; every student is a small white name card set inside one. Staff should see the whole house at once, find a name in one glance or one search, read why the student is there and where they go next, and trust it. The world replaced an earlier, undocumented default Tailwind slate look, and it explicitly refuses two alternatives: the generic grid of bordered white cards with a coloured top strip, and the ops or departure-board look.\n\nThe system is calm, soft and dense. A cool off-white ground, white surfaces and one pine green accent carry the shell; colour beyond that comes only from the locations and groups the users themselves define, mixed down into gentle room tints. Contrast is deliberately low and edges are soft: white objects are edged by a faint ring plus a diffuse shadow rather than a drawn line, and the top bar floats on a shadow instead of a border. One typeface (Nunito Sans) does everything, and hierarchy is built by weight much more than by size, topping out at 700. The shell is light-first; dark mode follows the operating system and swaps every token, shadows included, not the structure.\n\nDensity is a requirement, not a side effect: on a desktop, every card of a roughly 50-student house fits one screen, and a duty teacher on a phone in a corridor gets the same information stacked. Nothing in the system is ornamental.",
+    "keyCharacteristics": [
+      "Rooms (tinted, 20px corners, no shadow) hold name cards (white, 12px corners, a soft ring-and-shadow edge that is visible at rest).",
+      "Pine is the only shell accent; location colours appear only through room tints, room ink and dots.",
+      "One family, Nunito Sans; rank by weight (400 to 700), few sizes, tabular numerals everywhere.",
+      "Soft depth instead of lines: themed shadow tokens give white things, fields included, their edge; hairlines remain only inside lists and tables.",
+      "Pills for every tab, button, chip and tag.",
+      "Turkish-first copy, logical (start/end) sides throughout, every string from `locales/`."
+    ],
+    "rules": [
+      {
+        "name": "The One Pine Rule",
+        "body": "Pine is the only accent the shell owns. One primary (pine) button per view; everything else is secondary, ghost or danger.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mixed-Down Rule",
+        "body": "A user's location or group colour never appears as a raw fill, text colour or border. It is mixed into the Room Base (`.room`, `.room-quiet`) or Ink (`.room-ink`), or shown as a small Dot.",
+        "section": "colors"
+      },
+      {
+        "name": "The Weight Ranks Rule",
+        "body": "Rank by weight before size. Stay on the sizes above; if something needs more importance, step its weight up, not its size, and never past 700.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two Sizes Rule",
+        "body": "A name card uses exactly two sizes: the name, and everything else (0.75rem).",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "No uppercase, no letter-spaced (tracked) labels anywhere. The only letter-spacing in the system is the slight negative tracking on Display, Headline and Wordmark. The language code in the picker (TR, EN) is a code, not a label.",
+        "section": "typography"
+      },
+      {
+        "name": "The Whole House Rule",
+        "body": "Density must not drop: a typical house fits one desktop screen. Don't add padding, larger cards or extra lines to name cards to \"breathe\".",
+        "section": "layout"
+      },
+      {
+        "name": "The Logical Sides Rule",
+        "body": "The root sets `dir` from the locale. Use start/end utilities (`ms-`, `ps-`, `start-`, `border-s`, `text-start`) and flip directional icons with `rtl:rotate-180`; never left/right.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Room Rule",
+        "body": "Rooms never carry a shadow or border at rest; their tint is their edge. Shadows belong to white objects.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Soft Edge Rule",
+        "body": "White objects, fields included, get their edge from a shadow token, not a border. Lines are for dividing rows inside a list, table or grid.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use the tokens (`bg-ground`, `bg-surface`, `text-mute`, `border-line` and the rest, defined in `app/globals.css`) for every colour, so dark mode works for free.",
+      "**Do** give white objects their edge with `--shadow-card` (and `--shadow-lift` on hover), so the edge is soft and themed.",
+      "**Do** show students with `NameCard` and group people by location or group with `.room` and `--c` (plus `.room-quiet` for an empty room). Mix tints into `--room-base`, never straight into Surface.",
+      "**Do** keep one primary (pine) button per view.",
+      "**Do** stay on the type sizes and radii above, and rank by weight, at most 700.",
+      "**Do** keep density: whole-cell card grids, 8px card gaps, truncation instead of wrapping on cards.",
+      "**Do** use lucide-react icons only, at 16px in controls (14px inline in text), `aria-hidden` when a label is present.",
+      "**Do** put every string in `locales/<code>/messages.json` and every date, time and number through the i18n formatters; write and test with Turkish first, since its strings run longer.",
+      "**Do** use start/end (logical) properties and flip directional icons in RTL."
+    ],
+    "donts": [
+      "**Don't** add playful ornament: no illustrations, emoji, confetti, decorative gradients or mascots.",
+      "**Don't** use coloured side or top borders (stripes) on cards, rows or notices. A location's colour shows as a room tint or a Dot.",
+      "**Don't** use uppercase or letter-spaced labels, kickers or eyebrows above headings.",
+      "**Don't** paint a user's location colour raw as a fill, text colour or border.",
+      "**Don't** put shadows or borders on rooms, or nest a Card inside a Card.",
+      "**Don't** draw borders around buttons, cards, panels or the top bar, or hand-write a shadow value; use the shadow tokens.",
+      "**Don't** use extrabold (800) or black weights.",
+      "**Don't** reintroduce Tailwind palette colours (`slate-*`, `gray-*`, `blue-*` and so on), `bg-white` or `text-white`; they skip dark mode and the world.",
+      "**Don't** use any other icon set, or text glyphs as icons.",
+      "**Don't** hard-code user-facing text or date formats in components."
+    ]
+  }
+}
