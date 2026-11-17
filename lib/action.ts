@@ -2,8 +2,9 @@ import { normalizeTime } from "@/lib/time";
 import type { Message, MessageKey, MessageValues } from "@/lib/i18n/core";
 
 // Shared shape for Server Action results consumed by <ActionForm>. Errors are message ids that
-// the client translates: Server Actions don't know the page's locale.
-export type ActionState = { error?: Message; ok?: boolean } | null;
+// the client translates: Server Actions don't know the page's locale. `notice` is an optional
+// success message (e.g. "Added 12 students").
+export type ActionState = { error?: Message; notice?: Message; ok?: boolean } | null;
 
 /** An error meant for the user. Thrown inside runAction(), it reaches the form as a translated message. */
 export class UserError extends Error {

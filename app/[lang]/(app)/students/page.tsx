@@ -6,7 +6,9 @@ import { check } from "@/lib/action";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, PageHeader, input, label } from "@/components/ui";
+import { nameKey } from "@/lib/student-list";
 import { createStudent } from "./actions";
+import { BulkAddStudents } from "./bulk-add";
 
 export const generateMetadata = pageTitle("students.title");
 
@@ -51,6 +53,14 @@ async function StudentList() {
               {t("common.add")}
             </SubmitButton>
           </ActionForm>
+          <details className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
+            <summary className="cursor-pointer text-sm font-medium text-slate-600 dark:text-slate-400">
+              {t("students.bulk.title")}
+            </summary>
+            <div className="mt-3">
+              <BulkAddStudents existing={students.map((s) => nameKey(s.first_name, s.last_name))} />
+            </div>
+          </details>
         </Card>
       )}
 
