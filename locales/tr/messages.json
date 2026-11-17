@@ -126,6 +126,17 @@
       "clear": "Planı temizle",
       "note": "Bu saatlerde pano öğrenciyi üniversitede gösterir. Başlık isteğe bağlıdır, örn. bir ders adı.",
       "titlePlaceholder": "örn. Matematik dersi"
+    },
+    "bulk": {
+      "title": "Birden fazla öğrenci eklemek için liste yapıştırın",
+      "label": "Öğrenciler, her satıra bir tane",
+      "placeholder": "Ayşe Yılmaz\nKaya, Mehmet\nZeynep\tDemir",
+      "hint": "“Ad Soyad” (son kelime soyadıdır), “Soyad, Ad” yazın veya bir tablodan iki sütun (ad, soyad) yapıştırın. Zaten var olan isimler atlanır.",
+      "line": "Satır",
+      "exists": "zaten var",
+      "submit": "{count, plural, =0 {Öğrenci ekle} other {# öğrenci ekle}}",
+      "willSkip": "{count, plural, other {# tekrar eden kayıt atlanacak}}",
+      "added": "{added, plural, other {# öğrenci eklendi}}{skipped, plural, =0 {.} other {, # tekrar eden kayıt atlandı.}}"
     }
   },
   "groups": {
@@ -256,7 +267,10 @@
     "pickStudent": "Bir öğrenci seçin.",
     "invalidRole": "Geçersiz rol.",
     "ownAdminRole": "Kendi yönetici rolünüzü kaldıramazsınız.",
-    "invalidDateTime": "Geçerli bir tarih ve saat girin."
+    "invalidDateTime": "Geçerli bir tarih ve saat girin.",
+    "unreadableLines": "Şu satır(lar)da ad ve soyad okunamadı: {lines}.",
+    "noStudentsInList": "En az bir öğrenci yapıştırın.",
+    "tooManyStudents": "Tek seferde en fazla {max} öğrenci ekleyin."
   },
   "history": {
     "title": "Geçmiş",

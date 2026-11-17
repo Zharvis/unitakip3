@@ -6,6 +6,7 @@ import { requireAdmin, requireStaff } from "@/lib/auth";
 import { UserError, check, idField, optStr, parseId, runAction, str, timeRange, weekday, weekdays, type ActionState } from "@/lib/action";
 import { getSettings } from "@/lib/data";
 import { localToDate } from "@/lib/time";
+import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
 
 export async function createStudent(_p: ActionState, form: FormData): Promise<ActionState> {
   let id = 0;
@@ -25,6 +26,33 @@ export async function createStudent(_p: ActionState, form: FormData): Promise<Ac
   });
   if (res?.error) return res;
   redirect(`/students/${id}`);
+}
+
+/** Creates many students from a pasted list (see lib/student-list.ts). Existing names are skipped. */
+export async function createStudents(_p: ActionState, form: FormData): Promise<ActionState> {
+  let added = 0;
+  let skipped = 0;
+  const res = await runAction(async () => {
+    const { supabase } = await requireAdmin();
+    const { students, invalid, repeated } = parseStudentList(String(form.get("list") ?? ""));
+    if (invalid.length) throw new UserError("errors.unreadableLines", { lines: invalid.join(", ") });
+    if (students.length === 0) throw new UserError("errors.noStudentsInList");
+    if (students.length > MAX_BULK_STUDENTS) throw new UserError("errors.tooManyStudents", { max: MAX_BULK_STUDENTS });
+
+    const { data: existing } = check(await supabase.from("students").select("first_name, last_name"));
+    const have = new Set(existing.map((s) => nameKey(s.first_name, s.last_name)));
+    const fresh = students.filter((s) => !have.has(nameKey(s.first_name, s.last_name)));
+
+    if (fresh.length) {
+      // One insert, so the list is added completely or not at all.
+      check(await supabase.from("students").insert(fresh.map(({ first_name, last_name }) => ({ first_name, last_name }))));
+    }
+    added = fresh.length;
+    skipped = students.length - fresh.length + repeated.length;
+    refresh();
+  });
+  if (res?.error) return res;
+  return { ok: true, notice: { key: "students.bulk.added", values: { added, skipped } } };
 }
 
 export async function updateStudent(_p: ActionState, form: FormData): Promise<ActionState> {
