@@ -1,0 +1,235 @@
+{
+  "meta": {
+    "description": "Live overview of where every student should be right now."
+  },
+  "common": {
+    "loading": "Loading…",
+    "add": "Add",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "done": "Done",
+    "close": "Close",
+    "optional": "optional",
+    "none": "none",
+    "noneFound": "None.",
+    "name": "Name",
+    "colour": "Colour",
+    "description": "Description",
+    "title": "Title",
+    "from": "From",
+    "to": "To",
+    "location": "Location",
+    "paused": "paused",
+    "inactive": "inactive",
+    "holidayModeOn": "Holiday mode is on",
+    "fullName": "{first} {last}",
+    "sortName": "{last}, {first}",
+    "language": "Language"
+  },
+  "nav": {
+    "board": "Live board",
+    "students": "Students",
+    "groups": "Groups",
+    "locations": "Locations",
+    "settings": "Settings",
+    "signOut": "Sign out",
+    "adminUser": "{name} · admin"
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Sign in with your staff account.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in"
+  },
+  "location": {
+    "kind": {
+      "internal": "internal",
+      "external": "external"
+    },
+    "role": {
+      "facility": "facility",
+      "uni": "uni"
+    }
+  },
+  "board": {
+    "loading": "Loading board…",
+    "holidayMode": "Holiday mode: uni plans paused",
+    "season": "Season: {name}",
+    "summary": "{count, plural, one {# student} other {# students}} · {when}",
+    "live": "live",
+    "searchPlaceholder": "Search student…",
+    "searchLabel": "Search student",
+    "noFacility": "No facility location is configured: {count, plural, one {# student} other {# students}} can’t be placed. <link>Check locations</link>.",
+    "nobodyHere": "Nobody here",
+    "oneOff": "one-off",
+    "until": "· until {time}",
+    "now": "Now",
+    "date": "Date",
+    "timeOfDay": "Time of day",
+    "updating": "Updating"
+  },
+  "students": {
+    "title": "Students",
+    "pageTitle": "Student",
+    "addTitle": "Add student",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "empty": "No students yet.",
+    "columns": {
+      "name": "Name",
+      "groups": "Groups",
+      "uniEntries": "Uni plan entries",
+      "status": "Status"
+    },
+    "planPaused": "plan paused",
+    "uniPlan": "Uni plan",
+    "pausedNote": "This plan is paused. The board ignores it until it’s resumed.",
+    "uniPlanNote": "The student’s weekly university timetable. During these times the board shows them at Uni.",
+    "noUniEntries": "No uni plan entries yet.",
+    "exceptions": {
+      "title": "One-off entries",
+      "range": "to",
+      "remove": "Remove entry",
+      "titlePlaceholder": "e.g. Doctor",
+      "hint": "These override everything else for their time window, even in holiday mode. Entries that ended more than {days, plural, one {# day} other {# days}} ago are hidden.",
+      "note": "Note"
+    },
+    "groups": {
+      "title": "Groups",
+      "none": "No groups exist yet.",
+      "save": "Save groups"
+    },
+    "details": {
+      "title": "Details",
+      "notes": "Notes",
+      "active": "Active (shown on the board)",
+      "save": "Save details",
+      "deleteConfirm": "Delete this student and all of their plans? This can't be undone.",
+      "delete": "Delete student"
+    },
+    "plan": {
+      "title": "Edit uni plan",
+      "card": "Weekly uni timetable",
+      "resume": "Resume plan",
+      "pause": "Pause plan",
+      "clearConfirm": "Remove all uni plan entries for this student?",
+      "clear": "Clear plan",
+      "note": "During these times the board shows the student at Uni. The title is optional, e.g. a course name.",
+      "titlePlaceholder": "e.g. Math lecture"
+    }
+  },
+  "groups": {
+    "title": "Activity groups",
+    "navTitle": "Groups",
+    "pageTitle": "Group",
+    "addTitle": "Add group",
+    "empty": "No groups yet.",
+    "summary": "{members, plural, one {# member} other {# members}} · plans for {seasons, plural, one {# season} other {# seasons}}",
+    "activeTab": "(active)",
+    "weeklyPlan": "Weekly plan per season",
+    "noSeasons": "No seasons yet. An admin can add them in <link>Settings</link>.",
+    "inactiveSeason": "This season isn’t active. The board won’t use it until that season is switched on.",
+    "noEntries": "No entries for this season yet.",
+    "members": "Members",
+    "noMembers": "No members yet.",
+    "removeMember": "Remove member",
+    "addStudent": "Add a student…",
+    "details": "Details",
+    "deleteConfirm": "Delete this group with all its seasonal plans?",
+    "delete": "Delete group",
+    "plan": {
+      "title": "Edit group plan",
+      "inactiveSeason": "You’re editing a season that isn’t active. The board won’t use it until that season is switched on."
+    }
+  },
+  "locations": {
+    "title": "Locations",
+    "addTitle": "Add location",
+    "type": "Type",
+    "typeOption": {
+      "external": "External",
+      "internal": "Internal"
+    },
+    "address": "Address",
+    "intro": "Two system locations always exist. Students are at the <b>facility</b> when nothing is scheduled, and at <b>uni</b> during their uni plan. They can be renamed but not deleted. All other locations are for group plans and one-off entries.",
+    "empty": "No locations yet.",
+    "deleteConfirm": "Delete “{name}”?",
+    "delete": "Delete location"
+  },
+  "settings": {
+    "title": "Settings",
+    "activeSeason": "Active season",
+    "holidayMode": "Holiday mode",
+    "on": "on",
+    "off": "off",
+    "onBadge": "ON",
+    "timezone": "Time zone",
+    "adminOnly": "Only admins can change these settings.",
+    "holidayNote": "While on, every student’s uni plan is paused, so students show at group activities or at the facility. One-off entries still apply.",
+    "startHoliday": "Start holiday mode",
+    "endHoliday": "End holiday mode",
+    "activeSeasonNote": "Group plans of the active season are shown on the board.",
+    "noneOption": "— none —",
+    "switch": "Switch",
+    "seasons": "Seasons",
+    "noSeasons": "No seasons yet.",
+    "active": "active",
+    "deleteSeasonConfirm": "Delete season “{name}” and all group plans for it?",
+    "deleteSeason": "Delete season",
+    "seasonPlaceholder": "e.g. Spring",
+    "order": "Order",
+    "addSeason": "Add season",
+    "ianaTimezone": "IANA time zone",
+    "staff": "Staff",
+    "staffNote": "New staff accounts are created in the Supabase dashboard (Authentication → Users → Add user). They appear here as teachers.",
+    "you": "you",
+    "role": {
+      "teacher": "Teacher",
+      "admin": "Admin"
+    }
+  },
+  "plan": {
+    "needLocation": "Add a location first before creating plan entries.",
+    "hint": "Click an empty slot to add an entry there, or an entry to edit it.",
+    "addEntry": "Add entry",
+    "addEntries": "{count, plural, one {Add entry} other {Add # entries}}",
+    "editEntry": "Edit entry",
+    "newEntry": "New entry",
+    "day": "Day",
+    "days": "Days",
+    "workdays": "Weekdays",
+    "everyDay": "Every day",
+    "noDays": "None",
+    "endAfterStart": "End must be after start.",
+    "deleteConfirm": "Delete this entry?"
+  },
+  "input": {
+    "invalidDate": "Enter a date as {format}.",
+    "invalidTime": "Enter a time as {format}.",
+    "openCalendar": "Open calendar",
+    "dateOf": "{label} date",
+    "timeOf": "{label} time"
+  },
+  "errors": {
+    "generic": "Something went wrong.",
+    "exists": "This already exists.",
+    "inUse": "This is still in use and can't be removed.",
+    "forbidden": "You don't have permission to do this.",
+    "adminOnly": "Only admins can do this.",
+    "invalidSelection": "Invalid or missing selection.",
+    "invalidTimes": "Enter a valid start and end time.",
+    "endAfterStart": "End time must be after start time.",
+    "pickWeekday": "Pick at least one weekday.",
+    "pickOneWeekday": "Pick exactly one weekday.",
+    "invalidGroup": "Invalid group.",
+    "invalidLocationType": "Invalid location type.",
+    "pickStudent": "Pick a student.",
+    "invalidRole": "Invalid role.",
+    "ownAdminRole": "You can't remove your own admin role.",
+    "invalidDateTime": "Enter a valid date and time.",
+    "invalidCredentials": "Invalid email or password."
+  }
+}

@@ -1,12 +1,13 @@
 "use client";
 
-// Locale-independent date/time inputs. Native <input type="date|time|datetime-local">
-// render in the browser's locale (e.g. MM/DD/YYYY, 12h clock), so these show
-// DD.MM.YYYY and 24h HH:mm everywhere while submitting the same ISO-style values
-// ("YYYY-MM-DD", "HH:mm", "YYYY-MM-DDTHH:mm") under `name` via a hidden input.
+// Date/time inputs in the app's language. Native <input type="date|time|datetime-local">
+// render in the *browser's* locale, so these show the formats configured in
+// locales/<code>/locale.json instead (e.g. DD.MM.YYYY, 24h HH:mm or MM/DD/YYYY, 12h) while
+// submitting the same ISO-style values ("YYYY-MM-DD", "HH:mm", "YYYY-MM-DDTHH:mm") under
+// `name` via a hidden input.
 
 import { useEffect, useRef, useState } from "react";
-import { displayToIsoDate, isoDateToDisplay, normalizeTime } from "@/lib/time";
+import { useI18n } from "@/lib/i18n/client";
 
 type FieldProps = {
   /** Submitted under this name (ISO format). Omit for a purely controlled field. */
@@ -72,7 +73,13 @@ function useMaskedField(
 
 export function DateInput(props: FieldProps) {
   const { name, required, className = "" } = props;
-  const { ref, text, setText, parsed, onBlur } = useMaskedField(props, displayToIsoDate, isoDateToDisplay, "Enter a date as DD.MM.YYYY.");
+  const { t, f, settings } = useI18n();
+  const { ref, text, setText, parsed, onBlur } = useMaskedField(
+    props,
+    f.parseDate,
+    f.isoDate,
+    t("input.invalidDate", { format: settings.datePlaceholder }),
+  );
   const picker = useRef<HTMLInputElement>(null);
 
   return (
@@ -82,19 +89,19 @@ export function DateInput(props: FieldProps) {
         type="text"
         inputMode="numeric"
         autoComplete="off"
-        placeholder="DD.MM.YYYY"
-        maxLength={10}
+        placeholder={settings.datePlaceholder}
+        maxLength={settings.dateFormat.replace(/\bD\b/, "DD").replace(/\bM\b/, "MM").length}
         required={required}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={onBlur}
         aria-label={props["aria-label"]}
-        className={`${className} w-32 pr-8 tabular-nums`}
+        className={`${className} w-32 pe-8 tabular-nums`}
       />
       <button
         type="button"
         tabIndex={-1}
-        aria-label="Open calendar"
+        aria-label={t("input.openCalendar")}
         onClick={() => {
           try {
             picker.current?.showPicker();
@@ -102,7 +109,7 @@ export function DateInput(props: FieldProps) {
             // showPicker unsupported: typing still works.
           }
         }}
-        className="absolute inset-y-0 right-0 flex cursor-pointer items-center px-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+        className="absolute inset-y-0 end-0 flex cursor-pointer items-center px-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
       >
         <svg viewBox="0 0 20 20" fill="currentColor" className="size-4" aria-hidden>
           <path
@@ -119,19 +126,23 @@ export function DateInput(props: FieldProps) {
         tabIndex={-1}
         aria-hidden
         value={parsed ?? ""}
-        onChange={(e) => e.target.value && setText(isoDateToDisplay(e.target.value))}
-        className="pointer-events-none absolute bottom-0 left-0 size-px opacity-0"
+        onChange={(e) => e.target.value && setText(f.isoDate(e.target.value))}
+        className="pointer-events-none absolute bottom-0 start-0 size-px opacity-0"
       />
       {name && <input type="hidden" name={name} value={parsed ?? ""} />}
     </span>
   );
 }
 
-const identity = (s: string) => s;
-
 export function TimeInput(props: FieldProps) {
   const { name, required, className = "" } = props;
-  const { ref, text, setText, parsed, onBlur } = useMaskedField(props, normalizeTime, identity, "Enter a time as HH:mm (24h).");
+  const { t, f, settings } = useI18n();
+  const { ref, text, setText, parsed, onBlur } = useMaskedField(
+    props,
+    f.parseTime,
+    f.clock,
+    t("input.invalidTime", { format: settings.timePlaceholder }),
+  );
 
   return (
     <>
@@ -140,14 +151,14 @@ export function TimeInput(props: FieldProps) {
         type="text"
         inputMode="numeric"
         autoComplete="off"
-        placeholder="HH:mm"
-        maxLength={5}
+        placeholder={settings.timePlaceholder}
+        maxLength={f.is12h ? 12 : 5}
         required={required}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={onBlur}
         aria-label={props["aria-label"]}
-        className={`${className} w-20 tabular-nums`}
+        className={`${className} ${f.is12h ? "w-28" : "w-20"} tabular-nums`}
       />
       {name && <input type="hidden" name={name} value={parsed ?? ""} />}
     </>
@@ -162,6 +173,7 @@ export function DateTimeInput({
   className,
   "aria-label": ariaLabel,
 }: Omit<FieldProps, "value" | "onValue">) {
+  const { t } = useI18n();
   const [defDate = "", defTime = ""] = defaultValue.split("T");
   const [date, setDate] = useState(defDate);
   const [time, setTime] = useState(defTime.slice(0, 5));
@@ -173,14 +185,14 @@ export function DateTimeInput({
         onValue={setDate}
         required={required}
         className={className}
-        aria-label={ariaLabel && `${ariaLabel} date`}
+        aria-label={ariaLabel && t("input.dateOf", { label: ariaLabel })}
       />
       <TimeInput
         defaultValue={defTime.slice(0, 5)}
         onValue={setTime}
         required={required}
         className={className}
-        aria-label={ariaLabel && `${ariaLabel} time`}
+        aria-label={ariaLabel && t("input.timeOf", { label: ariaLabel })}
       />
       {name && <input type="hidden" name={name} value={date && time ? `${date}T${time}` : ""} />}
     </span>

@@ -1,8 +1,29 @@
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/utils/supabase/middleware";
+import { LOCALE_COOKIE, isLocale, negotiateLocale } from "@/lib/i18n/config";
 
+/**
+ * Every page lives under app/[lang], but URLs carry no locale: "/students" is rewritten to
+ * "/<locale>/students", where the locale comes from the `locale` cookie, else Accept-Language.
+ * A URL with a locale prefix ("/tr/students") switches to that language and redirects to the
+ * plain URL, so language-specific links can still be shared.
+ */
 export async function proxy(request: NextRequest) {
-    return await updateSession(request);
+    const { pathname, search } = request.nextUrl;
+    const first = pathname.split("/")[1];
+
+    if (isLocale(first)) {
+        if (request.method !== "GET" && request.method !== "HEAD") return await updateSession(request);
+        const url = request.nextUrl.clone();
+        url.pathname = pathname.slice(first.length + 1) || "/";
+        const res = NextResponse.redirect(url);
+        res.cookies.set(LOCALE_COOKIE, first, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+        return res;
+    }
+
+    const locale = negotiateLocale(request.cookies.get(LOCALE_COOKIE)?.value, request.headers.get("accept-language"));
+    const target = new URL(`/${locale}${pathname}${search}`, request.url);
+    return await updateSession(request, () => NextResponse.rewrite(target, { request }));
 }
 
 export const config = {

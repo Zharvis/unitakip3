@@ -1,0 +1,107 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ArrowLeft, Check } from "lucide-react";
+import { requireStaff } from "@/lib/auth";
+import { check, parseId } from "@/lib/action";
+import { getLocations, getSeasons, getSettings } from "@/lib/data";
+import { getI18n, pageTitle } from "@/lib/i18n/server";
+import { Card, Dot, Empty, backLink, btn } from "@/components/ui";
+import { PlanEditor } from "@/components/plan-editor";
+import { addGroupEntries, deleteGroupEntry, updateGroupEntry } from "../../actions";
+import { SeasonTabs, resolveSeason } from "../../season-tabs";
+
+export const generateMetadata = pageTitle("groups.plan.title");
+
+type Props = PageProps<"/[lang]/groups/[id]/plan">;
+
+export default async function EditGroupPlanPage({ params, searchParams }: Props) {
+  const { t } = await getI18n();
+  return (
+    <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+      <EditGroupPlan params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function EditGroupPlan({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
+  const id = parseId((await params).id);
+  if (id === null) notFound();
+  const { season: seasonParam } = await searchParams;
+  const [{ supabase }, { t }] = await Promise.all([requireStaff(), getI18n()]);
+
+  const { data: group } = check(await supabase.from("groups").select("id, name, color").eq("id", id).maybeSingle());
+  if (!group) notFound();
+
+  const [settings, seasons, locations] = await Promise.all([
+    getSettings(supabase),
+    getSeasons(supabase),
+    getLocations(supabase),
+  ]);
+  const seasonId = resolveSeason(seasons, seasonParam, settings.active_season_id);
+
+  const { data: entries } = seasonId
+    ? check(
+        await supabase
+          .from("group_schedule_entries")
+          .select("id, weekday, start_time, end_time, title, location_id, location:locations(name, color)")
+          .eq("group_id", id)
+          .eq("season_id", seasonId),
+      )
+    : { data: [] };
+
+  const backHref = seasonId ? `/groups/${id}?season=${seasonId}` : `/groups/${id}`;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href={backHref} className={backLink}>
+          <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+          <Dot color={group.color} />
+          {group.name}
+        </Link>
+        <h1 className="text-2xl font-semibold">{t("groups.plan.title")}</h1>
+        <Link href={backHref} className={`${btn.primary} ms-auto`}>
+          <Check aria-hidden />
+          {t("common.done")}
+        </Link>
+      </div>
+
+      <Card title={t("groups.weeklyPlan")}>
+        {seasons.length === 0 || !seasonId ? (
+          <Empty>
+            {t.rich("groups.noSeasons", {
+              link: (chunks) => (
+                <Link href="/settings" className="underline">
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </Empty>
+        ) : (
+          <>
+            <SeasonTabs
+              seasons={seasons}
+              current={seasonId}
+              activeId={settings.active_season_id}
+              basePath={`/groups/${id}/plan`}
+            />
+            {seasonId !== settings.active_season_id && (
+              <p className="mb-3 text-sm text-slate-500">{t("groups.plan.inactiveSeason")}</p>
+            )}
+            <PlanEditor
+              key={seasonId}
+              entries={entries}
+              locations={locations}
+              owner={{ group_id: id, season_id: seasonId }}
+              addAction={addGroupEntries}
+              updateAction={updateGroupEntry}
+              deleteAction={deleteGroupEntry}
+              defaultTitle={group.name}
+            />
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}

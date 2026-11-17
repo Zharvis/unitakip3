@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import type { Database } from "@/lib/database.types";
+import { UserError } from "@/lib/action";
 
 export type Role = Database["public"]["Enums"]["app_role"];
 
@@ -55,6 +56,6 @@ export async function requireStaff() {
 /** Like requireStaff, but also requires the admin role. Throws for teachers. */
 export async function requireAdmin() {
   const ctx = await requireStaff();
-  if (ctx.staff.role !== "admin") throw new Error("Only admins can do this.");
+  if (ctx.staff.role !== "admin") throw new UserError("errors.adminOnly");
   return ctx;
 }

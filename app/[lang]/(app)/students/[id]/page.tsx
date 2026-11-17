@@ -1,0 +1,252 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ArrowLeft, ArrowRight, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { requireStaff } from "@/lib/auth";
+import { check, parseId } from "@/lib/action";
+import { getLocations, getSettings } from "@/lib/data";
+import { dateToLocal } from "@/lib/time";
+import { getI18n, pageTitle } from "@/lib/i18n/server";
+import { ActionForm, SubmitButton } from "@/components/action-form";
+import { DateTimeInput } from "@/components/date-time-inputs";
+import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
+import { WeekView } from "@/components/weekly-plan";
+import {
+  addException,
+  deleteException,
+  deleteStudent,
+  setStudentGroups,
+  updateStudent,
+} from "../actions";
+
+export const generateMetadata = pageTitle("students.pageTitle");
+
+/** One-off entries that ended longer ago than this are hidden. */
+const HIDE_AFTER_DAYS = 7;
+
+export default async function StudentPage({ params }: PageProps<"/[lang]/students/[id]">) {
+  const { t } = await getI18n();
+  return (
+    <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+      <Student params={params} />
+    </Suspense>
+  );
+}
+
+async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">["params"] }) {
+  const id = parseId((await params).id);
+  if (id === null) notFound();
+  const [{ supabase, staff }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
+  const isAdmin = staff.role === "admin";
+
+  const { data: student } = check(
+    await supabase
+      .from("students")
+      .select(
+        "*, group_members(group_id), student_schedule_entries(id, weekday, start_time, end_time, title)",
+      )
+      .eq("id", id)
+      .maybeSingle(),
+  );
+  if (!student) notFound();
+
+  const settings = await getSettings(supabase);
+  const tz = settings.timezone;
+  const now = new Date();
+  const since = new Date(now.getTime() - HIDE_AFTER_DAYS * 24 * 3600 * 1000);
+
+  const [locations, groups, exceptions] = await Promise.all([
+    getLocations(supabase),
+    supabase.from("groups").select("id, name, color").order("name").then(check),
+    supabase
+      .from("student_exceptions")
+      .select("*, location:locations(name, color)")
+      .eq("student_id", id)
+      .gte("ends_at", since.toISOString())
+      .order("starts_at")
+      .then(check),
+  ]);
+
+  const memberOf = new Set(student.group_members.map((m) => m.group_id));
+  const startDefault = dateToLocal(now, tz).slice(0, 11) + "09:00";
+  const endDefault = dateToLocal(now, tz).slice(0, 11) + "10:00";
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href="/students" className={backLink}>
+          <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+          {t("nav.students")}
+        </Link>
+        <h1 className="text-2xl font-semibold">
+          {t("common.fullName", { first: student.first_name, last: student.last_name })}
+        </h1>
+        {!student.is_active && <Badge>{t("common.inactive")}</Badge>}
+        {settings.holiday_mode && <Badge tone="amber">{t("common.holidayModeOn")}</Badge>}
+      </div>
+
+      <Card
+        title={t("students.uniPlan")}
+        actions={
+          <div className="flex items-center gap-2">
+            {student.outside_paused && <Badge tone="amber">{t("common.paused")}</Badge>}
+            <Link href={`/students/${student.id}/plan`} className={btn.secondary}>
+              <Pencil aria-hidden />
+              {t("common.edit")}
+            </Link>
+          </div>
+        }
+      >
+        <p className="mb-3 text-sm text-slate-500">
+          {student.outside_paused ? t("students.pausedNote") : t("students.uniPlanNote")}
+        </p>
+        {student.student_schedule_entries.length === 0 ? (
+          <Empty>{t("students.noUniEntries")}</Empty>
+        ) : (
+          <WeekView entries={student.student_schedule_entries} fixedLocation={locations.find((l) => l.role === "uni")} />
+        )}
+      </Card>
+
+      <Card title={t("students.exceptions.title")}>
+        <p className="mb-3 text-sm text-slate-500">{t("students.exceptions.hint", { days: HIDE_AFTER_DAYS })}</p>
+        {exceptions.data.length === 0 ? (
+          <Empty>{t("common.noneFound")}</Empty>
+        ) : (
+          <ul className="mb-4 flex flex-col divide-y divide-slate-100 text-sm dark:divide-slate-800">
+            {exceptions.data.map((e) => (
+              <li key={e.id} className={`flex flex-wrap items-center gap-3 py-2 ${new Date(e.ends_at) < now ? "opacity-50" : ""}`}>
+                <span className="font-mono text-xs tabular-nums">
+                  {f.dateTime(e.starts_at, tz)}
+                  <ArrowRight className="mx-1 inline size-3 rtl:rotate-180" aria-label={t("students.exceptions.range")} />
+                  {f.dateTime(e.ends_at, tz)}
+                </span>
+                <span className="font-medium">{e.title}</span>
+                <span className="inline-flex items-center gap-1">
+                  <Dot color={e.location?.color} />
+                  {e.location?.name}
+                </span>
+                {e.note && <span className="text-slate-500">{e.note}</span>}
+                <ActionForm action={deleteException} className="ms-auto">
+                  <input type="hidden" name="id" value={e.id} />
+                  <SubmitButton variant="dangerIcon" title={t("students.exceptions.remove")}>
+                    <Trash2 aria-hidden />
+                  </SubmitButton>
+                </ActionForm>
+              </li>
+            ))}
+          </ul>
+        )}
+        <ActionForm action={addException} resetOnSuccess className="mt-4 flex flex-wrap items-end gap-3">
+          <input type="hidden" name="student_id" value={student.id} />
+          <label className={label}>
+            {t("common.from")}
+            <DateTimeInput name="starts_at" required defaultValue={startDefault} className={input} aria-label={t("common.from")} />
+          </label>
+          <label className={label}>
+            {t("common.to")}
+            <DateTimeInput name="ends_at" required defaultValue={endDefault} className={input} aria-label={t("common.to")} />
+          </label>
+          <label className={label}>
+            {t("common.location")}
+            <select name="location_id" required className={input}>
+              {locations.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={label}>
+            {t("common.title")}
+            <input name="title" required placeholder={t("students.exceptions.titlePlaceholder")} className={`${input} w-36`} />
+          </label>
+          <label className={label}>
+            {t("students.exceptions.note")}
+            <input name="note" placeholder={t("common.optional")} className={input} />
+          </label>
+          <SubmitButton>
+            <Plus aria-hidden />
+            {t("common.add")}
+          </SubmitButton>
+        </ActionForm>
+      </Card>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card title={t("students.groups.title")}>
+          {groups.data.length === 0 ? (
+            <Empty>{t("students.groups.none")}</Empty>
+          ) : (
+            <ActionForm action={setStudentGroups} className="flex flex-col gap-3">
+              <input type="hidden" name="student_id" value={student.id} />
+              <div className="flex flex-wrap gap-3 text-sm">
+                {groups.data.map((g) => (
+                  <label key={g.id} className="inline-flex items-center gap-1.5">
+                    <input type="checkbox" name="group_id" value={g.id} defaultChecked={memberOf.has(g.id)} />
+                    <Dot color={g.color} />
+                    {g.name}
+                  </label>
+                ))}
+              </div>
+              <div>
+                <SubmitButton variant="secondary">
+                  <Save aria-hidden />
+                  {t("students.groups.save")}
+                </SubmitButton>
+              </div>
+            </ActionForm>
+          )}
+        </Card>
+
+        <Card title={t("students.details.title")}>
+          {isAdmin ? (
+            <>
+              <ActionForm action={updateStudent} className="flex flex-col gap-3">
+                <input type="hidden" name="id" value={student.id} />
+                <div className="flex flex-wrap gap-3">
+                  <label className={label}>
+                    {t("students.firstName")}
+                    <input name="first_name" required defaultValue={student.first_name} className={input} />
+                  </label>
+                  <label className={label}>
+                    {t("students.lastName")}
+                    <input name="last_name" required defaultValue={student.last_name} className={input} />
+                  </label>
+                </div>
+                <label className={label}>
+                  {t("students.details.notes")}
+                  <textarea name="notes" rows={2} defaultValue={student.notes ?? ""} className={input} />
+                </label>
+                <label className="inline-flex items-center gap-2 text-sm">
+                  <input type="checkbox" name="is_active" defaultChecked={student.is_active} />
+                  {t("students.details.active")}
+                </label>
+                <div>
+                  <SubmitButton variant="secondary">
+                    <Save aria-hidden />
+                    {t("students.details.save")}
+                  </SubmitButton>
+                </div>
+              </ActionForm>
+              <ActionForm
+                action={deleteStudent}
+                confirm={t("students.details.deleteConfirm")}
+                className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800"
+              >
+                <input type="hidden" name="id" value={student.id} />
+                <SubmitButton variant="danger">
+                  <Trash2 aria-hidden />
+                  {t("students.details.delete")}
+                </SubmitButton>
+              </ActionForm>
+            </>
+          ) : (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+              <dt className="text-slate-500">{t("students.details.notes")}</dt>
+              <dd>{student.notes ?? "—"}</dd>
+            </dl>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}

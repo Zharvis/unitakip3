@@ -1,0 +1,138 @@
+// Translator + locale-aware formatters. Isomorphic: Server Components use it through
+// getI18n() (lib/i18n/server.ts), Client Components through useI18n() (lib/i18n/client.tsx).
+
+import { Fragment, createElement, type ReactNode } from "react";
+import { IntlMessageFormat } from "intl-messageformat";
+import type SourceMessages from "@/locales/en/messages.json";
+import type { LocaleSettings } from "./config";
+import {
+  WEEKDAY_NUMBERS,
+  formatClock,
+  formatDatePattern,
+  is12h,
+  parseClock,
+  parseDatePattern,
+  zonedParts,
+} from "@/lib/time";
+
+export type Messages = { [key: string]: string | Messages };
+
+type Leaves<T, P extends string = ""> = {
+  [K in keyof T & string]: T[K] extends string ? `${P}${K}` : Leaves<T[K], `${P}${K}.`>;
+}[keyof T & string];
+
+/** Every message id, e.g. "students.title". English (locales/en) is the source of truth. */
+export type MessageKey = Leaves<typeof SourceMessages>;
+
+export type MessageValues = Record<string, string | number | Date>;
+type RichValues = Record<string, string | number | Date | ((chunks: ReactNode[]) => ReactNode)>;
+
+/**
+ * Something to show the user that the server can't translate itself (Server Actions don't
+ * know the locale): a message id plus values, or literal text such as a database error.
+ */
+export type Message = { key: MessageKey; values?: MessageValues } | { text: string };
+
+export type I18n = ReturnType<typeof createI18n>;
+
+export function createI18n(settings: LocaleSettings, messages: Messages) {
+  const { code } = settings;
+  const cache = new Map<string, IntlMessageFormat | null>();
+
+  const lookup = (key: string) => {
+    let node: string | Messages | undefined = messages;
+    for (const part of key.split(".")) node = typeof node === "object" ? node[part] : undefined;
+    return typeof node === "string" ? node : undefined;
+  };
+
+  const compile = (key: string) => {
+    if (!cache.has(key)) {
+      const source = lookup(key);
+      if (source === undefined && process.env.NODE_ENV !== "production") {
+        console.warn(`[i18n] Missing message "${key}" for ${code}.`);
+      }
+      cache.set(key, source === undefined ? null : new IntlMessageFormat(source, code));
+    }
+    return cache.get(key) ?? null;
+  };
+
+  /** Translates a message id. Plurals, selects and numbers use ICU MessageFormat syntax. */
+  function t(key: MessageKey, values?: MessageValues): string {
+    const fmt = compile(key);
+    return fmt ? String(fmt.format(values)) : key;
+  }
+
+  /** Like t(), but tags in the message (`<link>…</link>`) are rendered by the given functions. */
+  t.rich = (key: MessageKey, values: RichValues): ReactNode => {
+    const fmt = compile(key);
+    if (!fmt) return key;
+    const out = fmt.format<ReactNode>(values as Record<string, ReactNode>);
+    return Array.isArray(out) ? createElement(Fragment, null, ...out.map((n, i) => createElement(Fragment, { key: i }, n))) : out;
+  };
+
+  /** Renders a Message returned by a Server Action. */
+  t.message = (m: Message) => ("text" in m ? m.text : t(m.key, m.values));
+
+  return { locale: code, settings, t, f: createFormatters(settings) };
+}
+
+function createFormatters(s: LocaleSettings) {
+  const { code } = s;
+  const collator = new Intl.Collator(code, { sensitivity: "base", numeric: true });
+  const numbers = new Intl.NumberFormat(code);
+
+  const weekdayName = (n: number, width: "short" | "long") =>
+    s.weekdayNames?.[width]?.[n - 1] ??
+    // 2024-01-01 was a Monday, so day n of that week is weekday n.
+    new Intl.DateTimeFormat(code, { weekday: width, timeZone: "UTC" }).format(Date.UTC(2024, 0, n));
+
+  const dayPeriods: [string, string] =
+    s.dayPeriods ??
+    ([0, 13].map(
+      (h) =>
+        new Intl.DateTimeFormat(code, { hour: "numeric", hour12: true, timeZone: "UTC" })
+          .formatToParts(Date.UTC(2024, 0, 1, h))
+          .find((p) => p.type === "dayPeriod")?.value ?? (h ? "PM" : "AM"),
+    ) as [string, string]);
+
+  const clock = (hhmm: string) => formatClock(hhmm, s.timeFormat, dayPeriods);
+  const isoDate = (iso: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+    return m ? formatDatePattern(+m[1], +m[2], +m[3], s.dateFormat) : "";
+  };
+  const pad2 = (n: number) => String(n).padStart(2, "0");
+  const date = (iso: string | Date, timeZone: string) => {
+    const p = zonedParts(iso, timeZone);
+    return formatDatePattern(p.year, p.month, p.day, s.dateFormat);
+  };
+  const time = (iso: string | Date, timeZone: string) => {
+    const p = zonedParts(iso, timeZone);
+    return clock(`${pad2(p.hour)}:${pad2(p.minute)}`);
+  };
+
+  return {
+    /** Absolute instant -> facility-local date, e.g. "17.11.2026". */
+    date,
+    /** Absolute instant -> facility-local time, e.g. "14:05" or "2:05 PM". */
+    time,
+    dateTime: (iso: string | Date, timeZone: string) => `${date(iso, timeZone)} ${time(iso, timeZone)}`,
+    /** Wall-clock "HH:mm" (or "HH:mm:ss") -> display format ("" stays ""). */
+    clock: (time: string) => (time ? clock(time.slice(0, 5)) : ""),
+    /** "YYYY-MM-DD" -> display format ("" if malformed). */
+    isoDate,
+    /** User-typed date -> "YYYY-MM-DD", or null. */
+    parseDate: (text: string) => parseDatePattern(text, s.dateFormat),
+    /** User-typed time -> "HH:mm", or null. */
+    parseTime: (text: string) => parseClock(text, dayPeriods),
+    is12h: is12h(s.timeFormat),
+    weekday: weekdayName,
+    /** Weekday numbers (1 = Mon … 7 = Sun) in display order, starting at the locale's first day. */
+    week: [...WEEKDAY_NUMBERS.slice(s.weekStart - 1), ...WEEKDAY_NUMBERS.slice(0, s.weekStart - 1)] as number[],
+    workdays: s.workdays,
+    number: (n: number) => numbers.format(n),
+    /** Locale-aware string comparison for sorting names (e.g. Turkish ç, ğ, ı, ö, ş, ü). */
+    compare: collator.compare,
+    /** Locale-aware lower-casing for search (Turkish "I" -> "ı"). */
+    lower: (text: string) => text.toLocaleLowerCase(code),
+  };
+}
