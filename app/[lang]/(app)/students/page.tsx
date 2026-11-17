@@ -1,14 +1,14 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { Plus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Badge, Card, Dot, Empty, PageHeader, input, label } from "@/components/ui";
+import { Card, Empty, PageHeader, input, label } from "@/components/ui";
 import { nameKey } from "@/lib/student-list";
 import { createStudent } from "./actions";
 import { BulkAddStudents } from "./bulk-add";
+import { StudentTable } from "./student-table";
 
 export const generateMetadata = pageTitle("students.title");
 
@@ -26,14 +26,16 @@ export default async function StudentsPage() {
 
 async function StudentList() {
   const [{ supabase, staff }, { t }] = await Promise.all([requireStaff(), getI18n()]);
-  const { data: students } = check(
-    await supabase
+  const [{ data: students }, { data: groups }] = await Promise.all([
+    supabase
       .from("students")
       .select("id, first_name, last_name, is_active, outside_paused, group_members(groups(id, name, color)), student_schedule_entries(count)")
       .order("is_active", { ascending: false })
       .order("last_name")
-      .order("first_name"),
-  );
+      .order("first_name")
+      .then(check),
+    supabase.from("groups").select("id, name").order("name").then(check),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -68,47 +70,19 @@ async function StudentList() {
         {students.length === 0 ? (
           <Empty>{t("students.empty")}</Empty>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-slate-500">
-              <tr>
-                <th className="pb-2 font-medium">{t("students.columns.name")}</th>
-                <th className="pb-2 font-medium">{t("students.columns.groups")}</th>
-                <th className="pb-2 font-medium">{t("students.columns.uniEntries")}</th>
-                <th className="pb-2 font-medium">{t("students.columns.status")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {students.map((s) => (
-                <tr key={s.id} className={s.is_active ? "" : "opacity-50"}>
-                  <td className="py-2">
-                    <Link href={`/students/${s.id}`} className="font-medium hover:underline">
-                      {t("common.sortName", { first: s.first_name, last: s.last_name })}
-                    </Link>
-                  </td>
-                  <td className="py-2">
-                    <div className="flex flex-wrap gap-2">
-                      {s.group_members.map(
-                        (m) =>
-                          m.groups && (
-                            <span key={m.groups.id} className="inline-flex items-center gap-1">
-                              <Dot color={m.groups.color} />
-                              {m.groups.name}
-                            </span>
-                          ),
-                      )}
-                    </div>
-                  </td>
-                  <td className="py-2">{s.student_schedule_entries[0]?.count ?? 0}</td>
-                  <td className="py-2">
-                    <div className="flex gap-1">
-                      {!s.is_active && <Badge>{t("common.inactive")}</Badge>}
-                      {s.outside_paused && <Badge tone="amber">{t("students.planPaused")}</Badge>}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <StudentTable
+            isAdmin={staff.role === "admin"}
+            groups={groups}
+            students={students.map((s) => ({
+              id: s.id,
+              first_name: s.first_name,
+              last_name: s.last_name,
+              is_active: s.is_active,
+              outside_paused: s.outside_paused,
+              groups: s.group_members.flatMap((m) => (m.groups ? [m.groups] : [])),
+              uniEntries: s.student_schedule_entries[0]?.count ?? 0,
+            }))}
+          />
         )}
       </Card>
     </div>

@@ -62,6 +62,8 @@ export function SubmitButton({
   className = "",
   title,
   disabled,
+  name,
+  value,
 }: {
   children: React.ReactNode;
   variant?: keyof typeof btn;
@@ -69,10 +71,13 @@ export function SubmitButton({
   /** Tooltip and accessible name; required for icon-only buttons. */
   title?: string;
   disabled?: boolean;
+  /** Sent with the form when this button submits it, to tell several submit buttons apart. */
+  name?: string;
+  value?: string;
 }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending || disabled} title={title} aria-label={title} className={`${btn[variant]} ${className}`}>
+    <button type="submit" name={name} value={value} disabled={pending || disabled} title={title} aria-label={title} className={`${btn[variant]} ${className}`}>
       {pending ? <LoaderCircle className="animate-spin" aria-hidden /> : children}
     </button>
   );

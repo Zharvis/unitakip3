@@ -137,6 +137,22 @@
       "submit": "{count, plural, =0 {Öğrenci ekle} other {# öğrenci ekle}}",
       "willSkip": "{count, plural, other {# tekrar eden kayıt atlanacak}}",
       "added": "{added, plural, other {# öğrenci eklendi}}{skipped, plural, =0 {.} other {, # tekrar eden kayıt atlandı.}}"
+    },
+    "selection": {
+      "all": "Tüm öğrencileri seç",
+      "select": "{name} öğrencisini seç",
+      "count": "{count, plural, other {# seçildi}}",
+      "group": "Grup",
+      "pickGroup": "Bir grup seçin…",
+      "addToGroup": "Gruba ekle",
+      "removeFromGroup": "Gruptan çıkar",
+      "activate": "Aktif yap",
+      "deactivate": "Pasif yap",
+      "clear": "Seçimi temizle",
+      "addedToGroup": "{count, plural, =0 {Seçilen öğrenciler zaten {group} grubundaydı.} other {# öğrenci {group} grubuna eklendi.}}",
+      "removedFromGroup": "{count, plural, =0 {Seçilen öğrencilerin hiçbiri {group} grubunda değildi.} other {# öğrenci {group} grubundan çıkarıldı.}}",
+      "activated": "{count, plural, other {# öğrenci aktif yapıldı.}}",
+      "deactivated": "{count, plural, other {# öğrenci pasif yapıldı.}}"
     }
   },
   "groups": {
@@ -270,7 +286,9 @@
     "invalidDateTime": "Geçerli bir tarih ve saat girin.",
     "unreadableLines": "Şu satır(lar)da ad ve soyad okunamadı: {lines}.",
     "noStudentsInList": "En az bir öğrenci yapıştırın.",
-    "tooManyStudents": "Tek seferde en fazla {max} öğrenci ekleyin."
+    "tooManyStudents": "Tek seferde en fazla {max} öğrenci ekleyin.",
+    "pickStudents": "En az bir öğrenci seçin.",
+    "pickGroup": "Bir grup seçin."
   },
   "history": {
     "title": "Geçmiş",

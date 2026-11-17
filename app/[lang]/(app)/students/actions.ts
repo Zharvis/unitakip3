@@ -6,6 +6,7 @@ import { requireAdmin, requireStaff } from "@/lib/auth";
 import { UserError, check, idField, optStr, parseId, runAction, str, timeRange, weekday, weekdays, type ActionState } from "@/lib/action";
 import { getSettings } from "@/lib/data";
 import { localToDate } from "@/lib/time";
+import type { Message } from "@/lib/i18n/core";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
 
 export async function createStudent(_p: ActionState, form: FormData): Promise<ActionState> {
@@ -93,6 +94,57 @@ export async function deleteStudent(_p: ActionState, form: FormData): Promise<Ac
   });
   if (res?.error) return res;
   redirect("/students");
+}
+
+// ── Bulk actions on selected students ─────────────────────────
+
+/**
+ * Applies one action (the submit button's `op`) to every checked `student_id`:
+ * add_group / remove_group (staff, needs `group_id`), activate / deactivate (admins).
+ */
+export async function bulkUpdateStudents(_p: ActionState, form: FormData): Promise<ActionState> {
+  let notice: Message | undefined;
+  const res = await runAction(async () => {
+    const op = str(form, "op");
+    const ids = [
+      ...new Set(
+        form.getAll("student_id").map((v) => {
+          const id = parseId(v);
+          if (id === null) throw new UserError("errors.invalidSelection");
+          return id;
+        }),
+      ),
+    ];
+    if (ids.length === 0) throw new UserError("errors.pickStudents");
+
+    if (op === "add_group" || op === "remove_group") {
+      const { supabase } = await requireStaff();
+      if (!str(form, "group_id")) throw new UserError("errors.pickGroup");
+      const groupId = idField(form, "group_id");
+      const { data: group } = check(await supabase.from("groups").select("name").eq("id", groupId).single());
+      const { data: changed } = check(
+        op === "add_group"
+          ? await supabase
+              .from("group_members")
+              .upsert(ids.map((student_id) => ({ group_id: groupId, student_id })), { ignoreDuplicates: true })
+              .select("student_id")
+          : await supabase.from("group_members").delete().eq("group_id", groupId).in("student_id", ids).select("student_id"),
+      );
+      const key = op === "add_group" ? "students.selection.addedToGroup" : "students.selection.removedFromGroup";
+      notice = { key, values: { count: changed.length, group: group.name } };
+    } else if (op === "activate" || op === "deactivate") {
+      const { supabase } = await requireAdmin();
+      const { data: changed } = check(
+        await supabase.from("students").update({ is_active: op === "activate" }).in("id", ids).select("id"),
+      );
+      const key = op === "activate" ? "students.selection.activated" : "students.selection.deactivated";
+      notice = { key, values: { count: changed.length } };
+    } else {
+      throw new UserError("errors.invalidSelection");
+    }
+    refresh();
+  });
+  return res?.error ? res : { ok: true, notice };
 }
 
 // ── Uni plan (entries are always at the Uni location) ─────────
