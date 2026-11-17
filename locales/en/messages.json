@@ -137,6 +137,22 @@
       "submit": "{count, plural, =0 {Add students} one {Add # student} other {Add # students}}",
       "willSkip": "{count, plural, one {# duplicate will be skipped} other {# duplicates will be skipped}}",
       "added": "{added, plural, one {Added # student} other {Added # students}}{skipped, plural, =0 {.} one {, skipped # duplicate.} other {, skipped # duplicates.}}"
+    },
+    "selection": {
+      "all": "Select all students",
+      "select": "Select {name}",
+      "count": "{count, plural, one {# selected} other {# selected}}",
+      "group": "Group",
+      "pickGroup": "Choose a group…",
+      "addToGroup": "Add to group",
+      "removeFromGroup": "Remove from group",
+      "activate": "Mark active",
+      "deactivate": "Mark inactive",
+      "clear": "Clear selection",
+      "addedToGroup": "{count, plural, =0 {The selected students were already in {group}.} one {Added # student to {group}.} other {Added # students to {group}.}}",
+      "removedFromGroup": "{count, plural, =0 {None of the selected students were in {group}.} one {Removed # student from {group}.} other {Removed # students from {group}.}}",
+      "activated": "{count, plural, one {Marked # student active.} other {Marked # students active.}}",
+      "deactivated": "{count, plural, one {Marked # student inactive.} other {Marked # students inactive.}}"
     }
   },
   "groups": {
@@ -270,7 +286,9 @@
     "invalidDateTime": "Enter a valid date and time.",
     "unreadableLines": "Couldn't read a first and last name on line(s) {lines}.",
     "noStudentsInList": "Paste at least one student.",
-    "tooManyStudents": "Add at most {max} students at once."
+    "tooManyStudents": "Add at most {max} students at once.",
+    "pickStudents": "Select at least one student.",
+    "pickGroup": "Choose a group."
   },
   "history": {
     "title": "History",
