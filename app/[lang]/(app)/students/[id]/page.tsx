@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, ArrowRight, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, History, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getLocations, getSettings } from "@/lib/data";
@@ -60,7 +60,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
     supabase.from("groups").select("id, name, color").order("name").then(check),
     supabase
       .from("student_exceptions")
-      .select("*, location:locations(name, color)")
+      .select("*, location:locations(name, color), creator:profiles!student_exceptions_created_by_fkey(full_name, email)")
       .eq("student_id", id)
       .gte("ends_at", since.toISOString())
       .order("starts_at")
@@ -83,6 +83,10 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
         </h1>
         {!student.is_active && <Badge>{t("common.inactive")}</Badge>}
         {settings.holiday_mode && <Badge tone="amber">{t("common.holidayModeOn")}</Badge>}
+        <Link href={`/history?student=${student.id}`} className={`${btn.secondary} ms-auto`}>
+          <History aria-hidden />
+          {t("nav.history")}
+        </Link>
       </div>
 
       <Card
@@ -126,6 +130,11 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
                   {e.location?.name}
                 </span>
                 {e.note && <span className="text-slate-500">{e.note}</span>}
+                {e.creator && (
+                  <span className="text-xs text-slate-400" title={f.dateTime(e.created_at, tz)}>
+                    {t("students.exceptions.addedBy", { name: e.creator.full_name || e.creator.email })}
+                  </span>
+                )}
                 <ActionForm action={deleteException} className="ms-auto">
                   <input type="hidden" name="id" value={e.id} />
                   <SubmitButton variant="dangerIcon" title={t("students.exceptions.remove")}>

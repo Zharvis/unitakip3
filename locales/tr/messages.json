@@ -37,7 +37,8 @@
     "signOut": "Çıkış yap",
     "adminUser": "{name} · yönetici",
     "admin": "Yönetim",
-    "pendingUsers": "{count, plural, one {Onay bekleyen # kullanıcı} other {Onay bekleyen # kullanıcı}}"
+    "pendingUsers": "{count, plural, one {Onay bekleyen # kullanıcı} other {Onay bekleyen # kullanıcı}}",
+    "history": "Geçmiş"
   },
   "login": {
     "title": "Giriş yap",
@@ -97,6 +98,7 @@
     "exceptions": {
       "title": "Tek seferlik kayıtlar",
       "hint": "Bunlar, tatil modunda bile kendi zaman aralıkları için diğer her şeyin önüne geçer. {days, plural, other {# günden}} daha önce sona eren kayıtlar gizlenir.",
+      "addedBy": "ekleyen: {name}",
       "note": "Not",
       "range": "ile",
       "remove": "Kaydı kaldır",
@@ -255,5 +257,52 @@
     "invalidRole": "Geçersiz rol.",
     "ownAdminRole": "Kendi yönetici rolünüzü kaldıramazsınız.",
     "invalidDateTime": "Geçerli bir tarih ve saat girin."
+  },
+  "history": {
+    "title": "Geçmiş",
+    "note": "Tek seferlik kayıtlarda, üniversite planlarında ve grup planlarında yapılan tüm değişiklikler, en yenisi üstte.",
+    "filterLabel": "Değişiklikleri göster",
+    "kinds": {
+      "all": "Tümü",
+      "exceptions": "Tek seferlik kayıtlar",
+      "uni": "Üniversite planları",
+      "group": "Grup planları"
+    },
+    "forStudent": "{name} için değişiklikler",
+    "forGroup": "{name} için değişiklikler",
+    "clearFilter": "Herkesi göster",
+    "actions": {
+      "insert": "ekledi",
+      "update": "değiştirdi",
+      "delete": "kaldırdı"
+    },
+    "tables": {
+      "student_exceptions": "tek seferlik kayıt",
+      "student_schedule_entries": "üniversite planı kaydı",
+      "group_schedule_entries": "grup planı kaydı"
+    },
+    "fields": {
+      "student_id": "Öğrenci",
+      "group_id": "Grup",
+      "season_id": "Dönem",
+      "weekday": "Gün",
+      "start_time": "Başlangıç",
+      "end_time": "Bitiş",
+      "starts_at": "Başlangıç",
+      "ends_at": "Bitiş",
+      "location_id": "Konum",
+      "title": "Başlık",
+      "note": "Not"
+    },
+    "changedTo": "yeni değer",
+    "season": "{name} dönemi",
+    "system": "Sistem",
+    "deletedStudent": "Silinmiş öğrenci #{id}",
+    "deletedGroup": "Silinmiş grup #{id}",
+    "deletedItem": "silinmiş #{id}",
+    "empty": "Henüz kaydedilmiş değişiklik yok.",
+    "noMore": "Daha eski değişiklik yok.",
+    "newer": "Daha yeni",
+    "older": "Daha eski"
   }
 }
