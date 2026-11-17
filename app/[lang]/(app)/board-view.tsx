@@ -6,6 +6,8 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { LoaderCircle, Search } from "lucide-react";
 import { Badge, Dot, btn, input } from "@/components/ui";
 import { DateInput } from "@/components/date-time-inputs";
+import { ComingUpNext } from "@/components/coming-up-next";
+import type { NextBlock } from "@/lib/data";
 import { useI18n } from "@/lib/i18n/client";
 
 export type BoardStudent = {
@@ -19,6 +21,8 @@ export type BoardStudent = {
   groupColor: string | null;
   startsAt: string | null;
   endsAt: string | null;
+  /** Where they go next; undefined when nothing changes before the end of tomorrow. */
+  next: NextBlock | undefined;
 };
 
 type BoardLocation = {
@@ -129,7 +133,7 @@ export function BoardView(props: Props) {
             <ul className="flex flex-col divide-y divide-slate-100 dark:divide-slate-800">
               {students.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">{t("board.nobodyHere")}</li>}
               {students.map((s) => (
-                <StudentRow key={s.id} s={s} timezone={timezone} />
+                <StudentRow key={s.id} s={s} timezone={timezone} instant={instant} />
               ))}
             </ul>
           </section>
@@ -139,14 +143,28 @@ export function BoardView(props: Props) {
   );
 }
 
-function StudentRow({ s, timezone }: { s: BoardStudent; timezone: string }) {
+function StudentRow({ s, timezone, instant }: { s: BoardStudent; timezone: string; instant: string }) {
   const { t, f } = useI18n();
+  const popupId = `next-${s.id}`;
   return (
     <li className="px-3 py-2">
       <div className="flex items-center gap-2">
-        <Link href={`/students/${s.id}`} className="font-medium hover:underline">
-          {s.name}
-        </Link>
+        {/* "Coming up next" stays out of the list: it pops up on hover or keyboard focus. */}
+        <span className="group relative">
+          <Link href={`/students/${s.id}`} className="font-medium hover:underline" aria-describedby={popupId}>
+            {s.name}
+          </Link>
+          <span
+            id={popupId}
+            role="tooltip"
+            className="pointer-events-none invisible absolute start-0 top-full z-20 mt-1 w-max max-w-72 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs opacity-0 shadow-lg transition-opacity delay-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 dark:border-slate-700 dark:bg-slate-800"
+          >
+            <span className="mb-0.5 block text-[0.65rem] font-medium tracking-wide text-slate-500 uppercase">
+              {t("next.title")}
+            </span>
+            <ComingUpNext next={s.next} from={instant} timezone={timezone} />
+          </span>
+        </span>
         {s.outsidePaused && <Badge tone="amber">{t("common.paused")}</Badge>}
       </div>
       {s.source !== "default" && (

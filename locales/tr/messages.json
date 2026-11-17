@@ -77,6 +77,13 @@
     "timeOfDay": "Saat",
     "updating": "Güncelleniyor"
   },
+  "next": {
+    "title": "Sıradaki",
+    "now": "Şu an",
+    "at": "Saat {time}: <b>{what}</b>",
+    "atTomorrow": "Yarın {time}: <b>{what}</b>",
+    "none": "Yarın akşama kadar planlanmış bir değişiklik yok"
+  },
   "students": {
     "title": "Öğrenciler",
     "pageTitle": "Öğrenci",

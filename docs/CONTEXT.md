@@ -37,6 +37,12 @@ order, and the first match wins:
 The uni plan always beats the group schedule. The database function
 `board_at(timestamptz)` implements this rule, so every client gets the same answer.
 
+**Coming up next** is the first moment after T where this rule gives S a different block (other
+location, title, source or group), and that block. `board_next(timestamptz)` finds it by
+evaluating `board_at()` at every plan-entry and exception boundary up to the end of the next
+facility-local day; a student with no change in that window has no next block. The board shows it
+in a popup on hover/focus of a student's name, the student page permanently at the top.
+
 ## Permissions (v1)
 
 - All staff can **read** everything.

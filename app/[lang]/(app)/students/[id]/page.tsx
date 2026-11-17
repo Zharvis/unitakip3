@@ -4,10 +4,11 @@ import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, History, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
-import { getLocations, getSettings } from "@/lib/data";
+import { getLocations, getNextBlocks, getSettings } from "@/lib/data";
 import { dateToLocal } from "@/lib/time";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { ComingUpNext } from "@/components/coming-up-next";
 import { DateTimeInput } from "@/components/date-time-inputs";
 import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
 import { WeekView } from "@/components/weekly-plan";
@@ -55,8 +56,9 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   const now = new Date();
   const since = new Date(now.getTime() - HIDE_AFTER_DAYS * 24 * 3600 * 1000);
 
-  const [locations, groups, exceptions] = await Promise.all([
-    getLocations(supabase),
+  const locationsPromise = getLocations(supabase);
+  const [locations, groups, exceptions, current, nextById] = await Promise.all([
+    locationsPromise,
     supabase.from("groups").select("id, name, color").order("name").then(check),
     supabase
       .from("student_exceptions")
@@ -65,7 +67,10 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       .gte("ends_at", since.toISOString())
       .order("starts_at")
       .then(check),
+    supabase.rpc("board_at", { p_at: now.toISOString() }).eq("student_id", id).maybeSingle().then(check),
+    getNextBlocks(supabase, now, locationsPromise, id),
   ]);
+  const currentLocation = locations.find((l) => l.id === current.data?.location_id);
 
   const memberOf = new Set(student.group_members.map((m) => m.group_id));
   const startDefault = dateToLocal(now, tz).slice(0, 11) + "09:00";
@@ -88,6 +93,26 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
           {t("nav.history")}
         </Link>
       </div>
+
+      {student.is_active && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <span className="text-xs font-medium tracking-wide text-slate-500 uppercase">{t("next.now")}</span>
+            <Dot color={currentLocation?.color} />
+            <span className="font-semibold">{current.data?.title ?? currentLocation?.name}</span>
+            {current.data?.title && currentLocation && current.data.title !== currentLocation.name && (
+              <span className="text-slate-500">{currentLocation.name}</span>
+            )}
+            {current.data?.ends_at && (
+              <span className="text-slate-500">{t("board.until", { time: f.time(current.data.ends_at, tz) })}</span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <span className="text-xs font-medium tracking-wide text-slate-500 uppercase">{t("next.title")}</span>
+            <ComingUpNext next={nextById.get(student.id)} from={now.toISOString()} timezone={tz} />
+          </div>
+        </div>
+      )}
 
       <Card
         title={t("students.uniPlan")}
