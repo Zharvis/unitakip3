@@ -35,7 +35,9 @@
     "locations": "Locations",
     "settings": "Settings",
     "signOut": "Sign out",
-    "adminUser": "{name} · admin"
+    "adminUser": "{name} · admin",
+    "admin": "Admin",
+    "pendingUsers": "{count, plural, one {# user awaiting approval} other {# users awaiting approval}}"
   },
   "login": {
     "title": "Sign in",
@@ -185,14 +187,7 @@
     "seasonPlaceholder": "e.g. Spring",
     "order": "Order",
     "addSeason": "Add season",
-    "ianaTimezone": "IANA time zone",
-    "staff": "Staff",
-    "staffNote": "New staff accounts are created in the Supabase dashboard (Authentication → Users → Add user). They appear here as teachers.",
-    "you": "you",
-    "role": {
-      "teacher": "Teacher",
-      "admin": "Admin"
-    }
+    "ianaTimezone": "IANA time zone"
   },
   "plan": {
     "needLocation": "Add a location first before creating plan entries.",
@@ -215,6 +210,33 @@
     "openCalendar": "Open calendar",
     "dateOf": "{label} date",
     "timeOf": "{label} time"
+  },
+  "roles": {
+    "pending": "Awaiting approval",
+    "student": "Student",
+    "staff": "Staff",
+    "admin": "Admin"
+  },
+  "admin": {
+    "title": "Admin console",
+    "pendingTitle": "Awaiting approval ({count})",
+    "pendingNote": "These people signed in with Google and are waiting in the waiting room. Approve them as staff, or pick another role below.",
+    "noPending": "Nobody is waiting for approval.",
+    "signedUp": "Signed up {date}",
+    "approve": "Approve as staff",
+    "usersTitle": "Users",
+    "usersNote": "Staff and admins can use the app; only admins can change settings and roles. Students have no access yet. Anyone can sign up with Google and starts out awaiting approval.",
+    "role": "Role",
+    "you": "you"
+  },
+  "waiting": {
+    "title": "Awaiting approval",
+    "heading": "Your account is awaiting approval",
+    "body": "Thanks for signing up. An admin needs to approve your account before you can use unitakip. Check back later.",
+    "studentHeading": "Student access is coming soon",
+    "studentBody": "Your account is set up as a student. Student features aren’t available yet.",
+    "signedInAs": "Signed in as {email}",
+    "checkAgain": "Check again"
   },
   "errors": {
     "generic": "Something went wrong.",

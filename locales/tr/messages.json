@@ -35,7 +35,9 @@
     "locations": "Konumlar",
     "settings": "Ayarlar",
     "signOut": "Çıkış yap",
-    "adminUser": "{name} · yönetici"
+    "adminUser": "{name} · yönetici",
+    "admin": "Yönetim",
+    "pendingUsers": "{count, plural, one {Onay bekleyen # kullanıcı} other {Onay bekleyen # kullanıcı}}"
   },
   "login": {
     "title": "Giriş yap",
@@ -185,14 +187,7 @@
     "seasonPlaceholder": "örn. Bahar",
     "order": "Sıra",
     "addSeason": "Dönem ekle",
-    "ianaTimezone": "IANA saat dilimi",
-    "staff": "Personel",
-    "staffNote": "Yeni personel hesapları Supabase panelinde oluşturulur (Authentication → Users → Add user). Burada öğretmen olarak görünürler.",
-    "you": "siz",
-    "role": {
-      "teacher": "Öğretmen",
-      "admin": "Yönetici"
-    }
+    "ianaTimezone": "IANA saat dilimi"
   },
   "plan": {
     "needLocation": "Plan kaydı oluşturmadan önce bir konum ekleyin.",
@@ -215,6 +210,33 @@
     "openCalendar": "Takvimi aç",
     "dateOf": "{label} tarihi",
     "timeOf": "{label} saati"
+  },
+  "roles": {
+    "pending": "Onay bekliyor",
+    "student": "Öğrenci",
+    "staff": "Personel",
+    "admin": "Yönetici"
+  },
+  "admin": {
+    "title": "Yönetim paneli",
+    "pendingTitle": "Onay bekleyenler ({count})",
+    "pendingNote": "Bu kişiler Google ile giriş yaptı ve bekleme odasında bekliyor. Onları personel olarak onaylayın veya aşağıdan başka bir rol seçin.",
+    "noPending": "Onay bekleyen kimse yok.",
+    "signedUp": "Kayıt: {date}",
+    "approve": "Personel olarak onayla",
+    "usersTitle": "Kullanıcılar",
+    "usersNote": "Personel ve yöneticiler uygulamayı kullanabilir; ayarları ve rolleri yalnızca yöneticiler değiştirebilir. Öğrencilerin henüz erişimi yok. Herkes Google ile kayıt olabilir ve onay bekleyerek başlar.",
+    "role": "Rol",
+    "you": "siz"
+  },
+  "waiting": {
+    "title": "Onay bekleniyor",
+    "heading": "Hesabınız onay bekliyor",
+    "body": "Kayıt olduğunuz için teşekkürler. unitakip’i kullanabilmeniz için bir yöneticinin hesabınızı onaylaması gerekiyor. Daha sonra tekrar kontrol edin.",
+    "studentHeading": "Öğrenci erişimi yakında",
+    "studentBody": "Hesabınız öğrenci olarak tanımlandı. Öğrenci özellikleri henüz kullanılamıyor.",
+    "signedInAs": "{email} olarak giriş yapıldı",
+    "checkAgain": "Tekrar kontrol et"
   },
   "errors": {
     "generic": "Bir şeyler ters gitti.",

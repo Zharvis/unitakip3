@@ -14,12 +14,13 @@ Stack: Next.js 16 (App Router, Cache Components) · Supabase (Postgres, Auth, RL
    pnpm dlx supabase db push --remote
    ```
 3. (Dev only) load sample data: `pnpm dlx supabase db query --remote -f supabase/seed.sql`
-4. Create a staff account in the Supabase dashboard (Authentication → Users → Add user), then make
-   the first admin in the SQL editor:
+4. Sign in once with Google (you land in the waiting room), then make yourself the first admin in
+   the SQL editor:
    ```sql
    update public.profiles set role = 'admin' where email = 'you@example.com';
    ```
-   Disable public sign-ups in the dashboard; staff accounts are created by admins.
+   Sign-up stays open: every new account starts as `pending` and waits until an admin assigns a
+   role in the admin console (`/admin`).
 5. `pnpm dev` and open http://localhost:3000.
 
 After changing the schema, regenerate the types:

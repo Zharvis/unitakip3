@@ -8,7 +8,8 @@ schedules we have on file.
 
 | Term | Meaning |
 |---|---|
-| **Staff** | A logged-in user. Either a `teacher` or an `admin`. |
+| **User** | Anyone who signed in with Google. Has a `role`: `pending` (new, awaiting approval), `student` (reserved; no access yet), `staff` or `admin`. Only staff and admins can use the app; the others see the waiting room. |
+| **Staff** | A user with the `staff` or `admin` role. |
 | **Student** | A boarder who studies at university. Has one uni plan, belongs to zero or more groups. |
 | **Location** | A managed place (e.g. "Sports hall", "Doctor", "Home"). Its `kind` is `external` (outside the facility) or `internal`. Two of them are **system locations** (see below). All others are custom locations, used by group plans and exceptions. |
 | **System location** | A location with a fixed `role`. There are exactly two, and they can be renamed and recoloured but not deleted, and their role can't move. **Facility** (`role = facility`): where a student is when nothing else applies. **Uni** (`role = uni`): where a student is during their uni plan. |
@@ -39,10 +40,10 @@ The uni plan always beats the group schedule. The database function
 ## Permissions (v1)
 
 - All staff can **read** everything.
-- Teachers and admins can edit **schedule data**: uni plans, exceptions, the per-student
+- Staff and admins can edit **schedule data**: uni plans, exceptions, the per-student
   pause switch, group memberships and group plans.
 - Admins only: create or delete students, custom locations, groups and seasons; rename system locations; change app settings
-  (active season, holiday mode, time zone); change staff roles.
+  (active season, holiday mode, time zone); assign user roles (admin console).
 
 ## UI conventions
 
