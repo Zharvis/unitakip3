@@ -39,10 +39,13 @@
   },
   "login": {
     "title": "Sign in",
-    "subtitle": "Sign in with your staff account.",
-    "email": "Email",
-    "password": "Password",
-    "submit": "Sign in"
+    "welcome": "Welcome back",
+    "subtitle": "Sign in with your Google account",
+    "google": "Sign in with Google",
+    "errors": {
+      "oauth": "Google sign-in failed. Please try again.",
+      "noProfile": "Your account isn't set up as staff yet. Ask an admin for access."
+    }
   },
   "location": {
     "kind": {
@@ -229,7 +232,6 @@
     "pickStudent": "Pick a student.",
     "invalidRole": "Invalid role.",
     "ownAdminRole": "You can't remove your own admin role.",
-    "invalidDateTime": "Enter a valid date and time.",
-    "invalidCredentials": "Invalid email or password."
+    "invalidDateTime": "Enter a valid date and time."
   }
 }
