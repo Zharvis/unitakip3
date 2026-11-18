@@ -9,11 +9,21 @@ import { SubmitButton } from "@/components/action-form";
 import { TimeInput } from "@/components/date-time-inputs";
 import { Dot, Empty, btn, input, label } from "@/components/ui";
 import { TimeGrid, hourTime, type GridEntry } from "@/components/weekly-plan";
-import type { ActionState } from "@/lib/action";
+import { idField, runAction, type ActionState } from "@/lib/action";
+import { planEntriesFromForm, planEntryFromForm, type PlanEntry } from "@/lib/plan-entry";
 import { WEEKDAY_NUMBERS } from "@/lib/time";
 import { useI18n } from "@/lib/i18n/client";
 
-export type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
+/**
+ * Where the editor's changes go: staff Server Actions (with the owner bound) or a local draft.
+ * Entries arrive validated. `locationId` is the chosen location, or null when the plan has no
+ * location choice (the Uni plan).
+ */
+export type PlanEditorActions = {
+  add(entries: PlanEntry[], locationId: number | null): Promise<ActionState>;
+  update(id: number, entry: PlanEntry, locationId: number | null): Promise<ActionState>;
+  remove(id: number): Promise<ActionState>;
+};
 type Location = { id: number; name: string; color: string | null };
 
 type Props = {
@@ -22,11 +32,7 @@ type Props = {
   locations?: Location[];
   /** Shown on every entry when there is no location choice (e.g. the Uni location). */
   fixedLocation?: { name: string; color: string | null } | null;
-  /** Hidden fields identifying the owner (e.g. student_id, or group_id + season_id). */
-  owner: Record<string, number>;
-  addAction: Action;
-  updateAction: Action;
-  deleteAction: Action;
+  actions: PlanEditorActions;
   defaultTitle?: string;
   titlePlaceholder?: string;
 };
@@ -107,10 +113,7 @@ function EntryForm({
   draft,
   onClose,
   locations,
-  owner,
-  addAction,
-  updateAction,
-  deleteAction,
+  actions,
   defaultTitle,
   titlePlaceholder,
 }: Props & { draft: Draft; onClose: () => void }) {
@@ -121,16 +124,32 @@ function EntryForm({
   const [start, setStart] = useState(draft.start);
   const [end, setEnd] = useState(draft.end);
 
-  // Close the sidebar once the server accepted the change.
-  const closeOnOk =
-    (action: Action): Action =>
-    async (prev, form) => {
-      const res = await action(prev, form);
-      if (res?.ok) onClose();
-      return res;
+  // Reads the form (a validation error shows without calling `actions`), then closes the sidebar
+  // once the change was accepted.
+  const submit =
+    (change: (form: FormData) => Promise<ActionState>) =>
+    async (_prev: ActionState, form: FormData): Promise<ActionState> => {
+      let res = null as ActionState;
+      const read = await runAction(async () => {
+        res = await change(form);
+      });
+      const out = read?.error ? read : res;
+      if (out?.ok) onClose();
+      return out;
     };
-  const [saveState, save] = useActionState(closeOnOk(editing ? updateAction : addAction), null);
-  const [deleteState, remove] = useActionState(closeOnOk(deleteAction), null);
+  const locationOf = (form: FormData) => (locations ? idField(form, "location_id") : null);
+  const [saveState, save] = useActionState(
+    submit((form) =>
+      editing
+        ? actions.update(entry.id, planEntryFromForm(form), locationOf(form))
+        : actions.add(planEntriesFromForm(form), locationOf(form)),
+    ),
+    null,
+  );
+  const [deleteState, remove] = useActionState(
+    submit(() => (editing ? actions.remove(entry.id) : Promise.resolve(null))),
+    null,
+  );
   const errorMessage = saveState?.error ?? deleteState?.error;
   const error = errorMessage && t.message(errorMessage);
 
@@ -140,9 +159,6 @@ function EntryForm({
 
   return (
     <form action={save} className="flex h-full flex-col">
-      {editing
-        ? <input type="hidden" name="id" value={entry.id} />
-        : Object.entries(owner).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {days.map((d) => (
         <input key={d} type="hidden" name="weekday" value={d} />
       ))}

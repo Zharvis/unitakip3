@@ -1,17 +1,17 @@
 "use client";
 
-// A student's proposed Uni plan. The staff plan editor (PlanEditor) edits it, but its add / update
-// / delete actions change a local draft instead of the database, with the same form validation
-// as the staff actions. "Send to staff" submits the whole draft at once.
+// A student's proposed Uni plan. The staff plan editor (PlanEditor) edits it, but its actions
+// change a local draft instead of the database (the editor has already validated the entries).
+// "Send to staff" submits the whole draft at once.
 
 import { useRef, useState } from "react";
 import { Send } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { PlanEditor, type Action } from "@/components/plan-editor";
+import { PlanEditor, type PlanEditorActions } from "@/components/plan-editor";
 import type { GridEntry } from "@/components/weekly-plan";
-import { idField, runAction } from "@/lib/action";
+import type { ActionState } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
-import { planEntriesFromForm, planEntryFromForm, type PlanEntry } from "@/lib/plan-entry";
+import type { PlanEntry } from "@/lib/plan-entry";
 
 export function UniPlanDraft({
   initial,
@@ -21,29 +21,29 @@ export function UniPlanDraft({
   /** The current Uni plan, the starting point of the draft. */
   initial: PlanEntry[];
   fixedLocation: { name: string; color: string | null } | null;
-  submitAction: Action;
+  submitAction: (prev: ActionState, form: FormData) => Promise<ActionState>;
 }) {
   const { t } = useI18n();
   // Draft entries get local ids (1, 2, …): the editor needs one to edit an entry.
   const [entries, setEntries] = useState<GridEntry[]>(() => initial.map((e, i) => ({ ...e, id: i + 1 })));
   const nextId = useRef(initial.length + 1);
 
-  const add: Action = (_p, form) =>
-    runAction(async () => {
-      const added = planEntriesFromForm(form).map((e) => ({ ...e, id: nextId.current++ }));
-      setEntries((es) => [...es, ...added]);
-    });
-  const update: Action = (_p, form) =>
-    runAction(async () => {
-      const id = idField(form, "id");
-      const changed = planEntryFromForm(form);
+  const ok = { ok: true } as const;
+  const actions: PlanEditorActions = {
+    async add(added) {
+      const withIds = added.map((e) => ({ ...e, id: nextId.current++ }));
+      setEntries((es) => [...es, ...withIds]);
+      return ok;
+    },
+    async update(id, changed) {
       setEntries((es) => es.map((e) => (e.id === id ? { ...e, ...changed } : e)));
-    });
-  const remove: Action = (_p, form) =>
-    runAction(async () => {
-      const id = idField(form, "id");
+      return ok;
+    },
+    async remove(id) {
       setEntries((es) => es.filter((e) => e.id !== id));
-    });
+      return ok;
+    },
+  };
 
   const payload = JSON.stringify(
     entries.map(({ weekday, start_time, end_time, title }): PlanEntry => ({ weekday, start_time, end_time, title })),
@@ -54,10 +54,7 @@ export function UniPlanDraft({
       <PlanEditor
         entries={entries}
         fixedLocation={fixedLocation}
-        owner={{}}
-        addAction={add}
-        updateAction={update}
-        deleteAction={remove}
+        actions={actions}
         titlePlaceholder={t("students.plan.titlePlaceholder")}
       />
       {entries.length === 0 && <p className="text-sm text-mute">{t("myWeek.edit.emptyNote")}</p>}

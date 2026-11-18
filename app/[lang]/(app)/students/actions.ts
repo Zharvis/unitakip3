@@ -3,8 +3,8 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
-import { UserError, check, idField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
-import { planEntriesFromForm, planEntryFromForm } from "@/lib/plan-entry";
+import { UserError, check, idArg, idField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
+import { parsePlanEntries, parsePlanEntry, type PlanEntry } from "@/lib/plan-entry";
 import { getSettings } from "@/lib/data";
 import { localToDate } from "@/lib/time";
 import type { Message } from "@/lib/i18n/core";
@@ -150,33 +150,31 @@ export async function bulkUpdateStudents(_p: ActionState, form: FormData): Promi
 
 // ── Uni plan (entries are always at the Uni location) ─────────
 
-export async function addPlanEntries(_p: ActionState, form: FormData): Promise<ActionState> {
+// Called by PlanEditor with typed arguments (the owner bound on the page). Arguments come from the
+// client, so they are validated again here.
+
+export async function addPlanEntries(studentId: number, entries: PlanEntry[]): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    const entries = planEntriesFromForm(form);
-    const student_id = idField(form, "student_id");
+    const student_id = idArg(studentId);
+    entries = parsePlanEntries(entries, { max: 7 });
     check(await supabase.from("student_schedule_entries").insert(entries.map((e) => ({ student_id, ...e }))));
     refresh();
   });
 }
 
-export async function updatePlanEntry(_p: ActionState, form: FormData): Promise<ActionState> {
+export async function updatePlanEntry(id: number, entry: PlanEntry): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    check(
-      await supabase
-        .from("student_schedule_entries")
-        .update(planEntryFromForm(form))
-        .eq("id", idField(form, "id")),
-    );
+    check(await supabase.from("student_schedule_entries").update(parsePlanEntry(entry)).eq("id", idArg(id)));
     refresh();
   });
 }
 
-export async function deletePlanEntry(_p: ActionState, form: FormData): Promise<ActionState> {
+export async function deletePlanEntry(id: number): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    check(await supabase.from("student_schedule_entries").delete().eq("id", idField(form, "id")));
+    check(await supabase.from("student_schedule_entries").delete().eq("id", idArg(id)));
     refresh();
   });
 }

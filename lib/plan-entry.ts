@@ -34,6 +34,13 @@ export function planEntryFromForm(form: FormData): PlanEntry {
   return { weekday: days[0], ...parseTimes(str(form, "start_time"), str(form, "end_time")), title: optStr(form, "title") };
 }
 
+/** An array of entries from untrusted input (e.g. Server Action arguments), at most `max`. */
+export function parsePlanEntries(raw: unknown, { max }: { max: number }): PlanEntry[] {
+  if (!Array.isArray(raw)) throw new UserError("errors.invalidPlan");
+  if (raw.length > max) throw new UserError("errors.tooManyEntries", { max });
+  return raw.map(parsePlanEntry);
+}
+
 /** A JSON array of entries, as the student's Uni plan editor sends it. */
 export function planEntriesFromJson(json: string, { max }: { max: number }): PlanEntry[] {
   let raw: unknown;
@@ -42,9 +49,7 @@ export function planEntriesFromJson(json: string, { max }: { max: number }): Pla
   } catch {
     throw new UserError("errors.invalidPlan");
   }
-  if (!Array.isArray(raw)) throw new UserError("errors.invalidPlan");
-  if (raw.length > max) throw new UserError("errors.tooManyEntries", { max });
-  return raw.map(parsePlanEntry);
+  return parsePlanEntries(raw, { max });
 }
 
 /** A row read from the database ("HH:mm:ss" times), with its times as "HH:mm". Other fields are kept. */

@@ -90,10 +90,11 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
         <PlanEditor
           entries={entries}
           fixedLocation={uni}
-          owner={{ student_id: student.id }}
-          addAction={addPlanEntries}
-          updateAction={updatePlanEntry}
-          deleteAction={deletePlanEntry}
+          actions={{
+            add: addPlanEntries.bind(null, student.id),
+            update: updatePlanEntry,
+            remove: deletePlanEntry,
+          }}
           titlePlaceholder={t("students.plan.titlePlaceholder")}
         />
       </Card>

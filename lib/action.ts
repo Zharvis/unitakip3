@@ -58,6 +58,12 @@ export function parseId(value: unknown): number | null {
   return Number.isSafeInteger(n) ? n : null;
 }
 
+/** A row id passed as a Server Action argument (untrusted): a positive integer. */
+export function idArg(value: unknown): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) throw new UserError("errors.invalidSelection");
+  return value;
+}
+
 /** A required id form field. */
 export function idField(form: FormData, key: string) {
   const id = parseId(str(form, key));

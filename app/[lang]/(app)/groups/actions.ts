@@ -3,8 +3,8 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
-import { UserError, check, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
-import { planEntriesFromForm, planEntryFromForm } from "@/lib/plan-entry";
+import { UserError, check, idArg, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
+import { parsePlanEntries, parsePlanEntry, type PlanEntry } from "@/lib/plan-entry";
 
 export async function createGroup(_p: ActionState, form: FormData): Promise<ActionState> {
   let id = 0;
@@ -69,37 +69,41 @@ export async function removeMember(_p: ActionState, form: FormData): Promise<Act
   });
 }
 
-export async function addGroupEntries(_p: ActionState, form: FormData): Promise<ActionState> {
+// Called by PlanEditor with typed arguments (the owner bound on the page). Arguments come from the
+// client, so they are validated again here.
+
+export async function addGroupEntries(
+  groupId: number,
+  seasonId: number,
+  entries: PlanEntry[],
+  locationId: number | null,
+): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    const entries = planEntriesFromForm(form);
-    const owner = {
-      group_id: idField(form, "group_id"),
-      season_id: idField(form, "season_id"),
-      location_id: idField(form, "location_id"),
-    };
+    const owner = { group_id: idArg(groupId), season_id: idArg(seasonId), location_id: idArg(locationId) };
+    entries = parsePlanEntries(entries, { max: 7 });
     check(await supabase.from("group_schedule_entries").insert(entries.map((e) => ({ ...owner, ...e }))));
     refresh();
   });
 }
 
-export async function updateGroupEntry(_p: ActionState, form: FormData): Promise<ActionState> {
+export async function updateGroupEntry(id: number, entry: PlanEntry, locationId: number | null): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
     check(
       await supabase
         .from("group_schedule_entries")
-        .update({ ...planEntryFromForm(form), location_id: idField(form, "location_id") })
-        .eq("id", idField(form, "id")),
+        .update({ ...parsePlanEntry(entry), location_id: idArg(locationId) })
+        .eq("id", idArg(id)),
     );
     refresh();
   });
 }
 
-export async function deleteGroupEntry(_p: ActionState, form: FormData): Promise<ActionState> {
+export async function deleteGroupEntry(id: number): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    check(await supabase.from("group_schedule_entries").delete().eq("id", idField(form, "id")));
+    check(await supabase.from("group_schedule_entries").delete().eq("id", idArg(id)));
     refresh();
   });
 }

@@ -94,10 +94,11 @@ async function EditGroupPlan({ params, searchParams }: Pick<Props, "params" | "s
               key={seasonId}
               entries={entries.map((e) => planEntryFromRow(e))}
               locations={locations}
-              owner={{ group_id: id, season_id: seasonId }}
-              addAction={addGroupEntries}
-              updateAction={updateGroupEntry}
-              deleteAction={deleteGroupEntry}
+              actions={{
+                add: addGroupEntries.bind(null, id, seasonId),
+                update: updateGroupEntry,
+                remove: deleteGroupEntry,
+              }}
               defaultTitle={group.name}
             />
           </>

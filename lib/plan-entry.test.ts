@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { UserError } from "@/lib/action";
 import {
+  parsePlanEntries,
   parsePlanEntry,
   planEntriesFromForm,
   planEntriesFromJson,
@@ -105,6 +106,25 @@ describe("planEntryFromForm (edit)", () => {
 
   it("checks the weekday before the times", () => {
     expect(errorKey(() => planEntryFromForm(form({ start_time: "09:00", end_time: "08:00" })))).toBe("errors.pickWeekday");
+  });
+});
+
+describe("parsePlanEntries (Server Action arguments)", () => {
+  const entry = { weekday: 4, start_time: "14:00", end_time: "15:00", title: null };
+
+  it("validates every entry", () => {
+    expect(parsePlanEntries([entry, { ...entry, weekday: 5 }], { max: 7 })).toHaveLength(2);
+    expect(errorKey(() => parsePlanEntries([entry, { ...entry, start_time: "nope" }], { max: 7 }))).toBe(
+      "errors.invalidTimes",
+    );
+  });
+
+  it.each([null, entry, "[]"])("rejects a non-array %j", (raw) => {
+    expect(errorKey(() => parsePlanEntries(raw, { max: 7 }))).toBe("errors.invalidPlan");
+  });
+
+  it("enforces the limit", () => {
+    expect(errorKey(() => parsePlanEntries(Array(8).fill(entry), { max: 7 }))).toBe("errors.tooManyEntries");
   });
 });
 
