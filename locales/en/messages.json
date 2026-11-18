@@ -347,5 +347,85 @@
     "noMore": "No older changes.",
     "newer": "Newer",
     "older": "Older"
+  },
+  "legal": {
+    "footer": {
+      "privacy": "Privacy",
+      "terms": "Terms"
+    },
+    "updated": "Last updated: {date}",
+    "back": "Back",
+    "privacy": {
+      "title": "Privacy policy",
+      "intro": "unitakip is an internal tool a boarding facility uses to show its staff where each student is scheduled to be. This policy explains what data the app handles and why.",
+      "sections": {
+        "collect": {
+          "heading": "What we collect",
+          "body": "When you sign in with Google we receive your name and email address. We store them with your account and the role an administrator gives you.\n\nStaff enter data about students: names, university timetables, group memberships, and dated exceptions such as appointments or trips home. The app also keeps a history of changes, recording who changed what and when."
+        },
+        "use": {
+          "heading": "How we use it",
+          "body": "The data is used only to run the app: to sign you in, to decide what you're allowed to see and change, and to show where students should be. We don't use it for advertising, we don't sell it, and we don't build profiles from it."
+        },
+        "sharing": {
+          "heading": "Who can see it",
+          "body": "Only approved staff of the facility can see student data. Your name and email are visible to other staff, for example in the change history. We don't share data with third parties, apart from the service providers below that host and run the app."
+        },
+        "storage": {
+          "heading": "Where it's stored",
+          "body": "Data is stored in a database hosted by Supabase. Sign-in is handled through Google. Both process data on our behalf and only as needed to provide their service."
+        },
+        "cookies": {
+          "heading": "Cookies",
+          "body": "We use only the cookies the app needs to work: one to keep you signed in and one to remember your language. There are no tracking or analytics cookies."
+        },
+        "retention": {
+          "heading": "How long we keep it",
+          "body": "We keep data while it's needed to run the facility's schedules. An administrator can delete student records and user accounts at any time. The change history is kept so past changes stay traceable."
+        },
+        "rights": {
+          "heading": "Your rights",
+          "body": "You can ask to see, correct or delete the personal data we hold about you or about a student you're responsible for. Contact the facility's administration to do so."
+        },
+        "changes": {
+          "heading": "Changes",
+          "body": "We may update this policy. The date at the top shows when it last changed."
+        }
+      }
+    },
+    "terms": {
+      "title": "Terms of service",
+      "intro": "These terms apply to everyone who uses unitakip. By signing in you agree to them.",
+      "sections": {
+        "access": {
+          "heading": "Who can use it",
+          "body": "unitakip is for the facility's staff. Signing in with Google creates an account, but access is only granted once an administrator approves it. Administrators can change or remove access at any time."
+        },
+        "use": {
+          "heading": "Acceptable use",
+          "body": "Use the app only for your work at the facility. Keep student data confidential, don't share your account, and don't try to reach data or functions you haven't been given access to."
+        },
+        "data": {
+          "heading": "Accuracy",
+          "body": "The board shows where students should be according to the schedules on file. It doesn't track anyone's actual location. Whoever enters a schedule is responsible for keeping it correct."
+        },
+        "availability": {
+          "heading": "Availability",
+          "body": "We aim to keep the app running, but we can't guarantee it will always be available or free of errors. We may change or discontinue features."
+        },
+        "liability": {
+          "heading": "Liability",
+          "body": "The app is provided as is. To the extent the law allows, we aren't liable for losses caused by relying on it, by downtime or by incorrect data."
+        },
+        "privacy": {
+          "heading": "Privacy",
+          "body": "How we handle personal data is described in the privacy policy."
+        },
+        "changes": {
+          "heading": "Changes",
+          "body": "We may update these terms. The date at the top shows when they last changed. Continuing to use the app means you accept the updated terms."
+        }
+      }
+    }
   }
 }

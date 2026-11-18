@@ -3,6 +3,7 @@ import { Nunito_Sans } from "next/font/google";
 import { locales } from "@/lib/i18n/config";
 import { getI18n, loadMessages } from "@/lib/i18n/server";
 import { I18nProvider } from "@/lib/i18n/client";
+import { SiteFooter } from "@/components/site-footer";
 import "../globals.css";
 
 const nunitoSans = Nunito_Sans({
@@ -34,6 +35,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
       <body className="flex min-h-full flex-col bg-ground text-ink">
         <I18nProvider settings={settings} messages={await loadMessages(locale)}>
           {children}
+          <SiteFooter />
         </I18nProvider>
       </body>
     </html>

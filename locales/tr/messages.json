@@ -347,5 +347,85 @@
     "noMore": "Daha eski değişiklik yok.",
     "newer": "Daha yeni",
     "older": "Daha eski"
+  },
+  "legal": {
+    "footer": {
+      "privacy": "Gizlilik",
+      "terms": "Koşullar"
+    },
+    "updated": "Son güncelleme: {date}",
+    "back": "Geri",
+    "privacy": {
+      "title": "Gizlilik politikası",
+      "intro": "unitakip, bir yurdun personeline her öğrencinin programa göre nerede olması gerektiğini gösteren kurum içi bir araçtır. Bu politika, uygulamanın hangi verileri neden işlediğini açıklar.",
+      "sections": {
+        "collect": {
+          "heading": "Hangi verileri topluyoruz",
+          "body": "Google ile giriş yaptığınızda adınızı ve e-posta adresinizi alırız. Bunları hesabınızla ve bir yöneticinin size verdiği rolle birlikte saklarız.\n\nPersonel, öğrencilerle ilgili veriler girer: adlar, üniversite ders programları, grup üyelikleri ve randevu ya da eve gidiş gibi tarihli istisnalar. Uygulama ayrıca kimin neyi ne zaman değiştirdiğini kaydeden bir değişiklik geçmişi tutar."
+        },
+        "use": {
+          "heading": "Verileri nasıl kullanıyoruz",
+          "body": "Veriler yalnızca uygulamayı çalıştırmak için kullanılır: giriş yapmanızı sağlamak, neyi görüp değiştirebileceğinizi belirlemek ve öğrencilerin nerede olması gerektiğini göstermek. Verileri reklam için kullanmaz, satmaz ve bunlardan profil oluşturmayız."
+        },
+        "sharing": {
+          "heading": "Verileri kim görebilir",
+          "body": "Öğrenci verilerini yalnızca kurumun onaylı personeli görebilir. Adınız ve e-posta adresiniz diğer personele, örneğin değişiklik geçmişinde, görünür. Uygulamayı barındıran ve çalıştıran aşağıdaki hizmet sağlayıcılar dışında verileri üçüncü taraflarla paylaşmayız."
+        },
+        "storage": {
+          "heading": "Veriler nerede saklanıyor",
+          "body": "Veriler Supabase tarafından barındırılan bir veritabanında saklanır. Giriş işlemi Google üzerinden yapılır. Her ikisi de verileri bizim adımıza ve yalnızca hizmetlerini sunmak için gerektiği kadar işler."
+        },
+        "cookies": {
+          "heading": "Çerezler",
+          "body": "Yalnızca uygulamanın çalışması için gereken çerezleri kullanırız: biri oturumunuzu açık tutmak, diğeri dil tercihinizi hatırlamak için. İzleme veya analiz çerezi yoktur."
+        },
+        "retention": {
+          "heading": "Verileri ne kadar süre saklıyoruz",
+          "body": "Verileri, kurumun programlarını yürütmek için gerekli olduğu sürece saklarız. Bir yönetici öğrenci kayıtlarını ve kullanıcı hesaplarını istediği zaman silebilir. Geçmiş değişikliklerin izlenebilir kalması için değişiklik geçmişi saklanır."
+        },
+        "rights": {
+          "heading": "Haklarınız",
+          "body": "Hakkınızda ya da sorumlu olduğunuz bir öğrenci hakkında tuttuğumuz kişisel verileri görmeyi, düzeltilmesini veya silinmesini isteyebilirsiniz. Bunun için kurum yönetimine başvurun."
+        },
+        "changes": {
+          "heading": "Değişiklikler",
+          "body": "Bu politikayı güncelleyebiliriz. En üstteki tarih, son değişikliğin ne zaman yapıldığını gösterir."
+        }
+      }
+    },
+    "terms": {
+      "title": "Kullanım koşulları",
+      "intro": "Bu koşullar unitakip'i kullanan herkes için geçerlidir. Giriş yaparak bunları kabul etmiş olursunuz.",
+      "sections": {
+        "access": {
+          "heading": "Kimler kullanabilir",
+          "body": "unitakip kurum personeli içindir. Google ile giriş yapmak bir hesap oluşturur, ancak erişim ancak bir yönetici onayladıktan sonra verilir. Yöneticiler erişimi istedikleri zaman değiştirebilir veya kaldırabilir."
+        },
+        "use": {
+          "heading": "Kabul edilebilir kullanım",
+          "body": "Uygulamayı yalnızca kurumdaki işiniz için kullanın. Öğrenci verilerini gizli tutun, hesabınızı paylaşmayın ve size erişim verilmemiş verilere veya işlevlere ulaşmaya çalışmayın."
+        },
+        "data": {
+          "heading": "Doğruluk",
+          "body": "Pano, öğrencilerin kayıtlı programlara göre nerede olması gerektiğini gösterir. Kimsenin gerçek konumunu takip etmez. Bir programı giren kişi, onun doğru olmasından sorumludur."
+        },
+        "availability": {
+          "heading": "Erişilebilirlik",
+          "body": "Uygulamayı çalışır durumda tutmaya çalışırız, ancak her zaman erişilebilir veya hatasız olacağını garanti edemeyiz. Özellikleri değiştirebilir veya kaldırabiliriz."
+        },
+        "liability": {
+          "heading": "Sorumluluk",
+          "body": "Uygulama olduğu gibi sunulur. Yasaların izin verdiği ölçüde, uygulamaya güvenilmesinden, kesintilerden veya hatalı verilerden doğan kayıplardan sorumlu değiliz."
+        },
+        "privacy": {
+          "heading": "Gizlilik",
+          "body": "Kişisel verileri nasıl işlediğimiz gizlilik politikasında açıklanmıştır."
+        },
+        "changes": {
+          "heading": "Değişiklikler",
+          "body": "Bu koşulları güncelleyebiliriz. En üstteki tarih, son değişikliğin ne zaman yapıldığını gösterir. Uygulamayı kullanmaya devam etmeniz, güncellenmiş koşulları kabul ettiğiniz anlamına gelir."
+        }
+      }
+    }
   }
 }

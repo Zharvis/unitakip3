@@ -4,6 +4,8 @@ import { type NextRequest, NextResponse } from "next/server";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
+const publicPaths = ["/login", "/privacy", "/terms"];
+
 /**
  * Refreshes the Supabase session and sends signed-out users to /login.
  * `next` builds the pass-through response (the proxy uses it to rewrite to the locale route).
@@ -38,9 +40,9 @@ export async function updateSession(
     // writing the new auth cookies via setAll() above.
     const { data } = await supabase.auth.getClaims();
 
-    // Send signed-out users to the login page. Copy the refreshed auth cookies
-    // onto the redirect so the session stays in sync.
-    const isPublic = request.nextUrl.pathname.startsWith("/login");
+    // Send signed-out users to the login page (the legal pages stay public). Copy the
+    // refreshed auth cookies onto the redirect so the session stays in sync.
+    const isPublic = publicPaths.some((p) => request.nextUrl.pathname.startsWith(p));
     if (!data?.claims && !isPublic) {
         const url = request.nextUrl.clone();
         url.pathname = "/login";
