@@ -38,7 +38,10 @@
     "adminUser": "{name} · admin",
     "admin": "Admin",
     "pendingUsers": "{count, plural, one {# user awaiting approval} other {# users awaiting approval}}",
-    "history": "History"
+    "history": "History",
+    "account": "Account menu for {name}",
+    "more": "More",
+    "roleAdmin": "Admin"
   },
   "login": {
     "title": "Sign in",

@@ -38,7 +38,10 @@
     "adminUser": "{name} · yönetici",
     "admin": "Yönetim",
     "pendingUsers": "{count, plural, one {Onay bekleyen # kullanıcı} other {Onay bekleyen # kullanıcı}}",
-    "history": "Geçmiş"
+    "history": "Geçmiş",
+    "account": "{name} hesap menüsü",
+    "more": "Diğer",
+    "roleAdmin": "Yönetici"
   },
   "login": {
     "title": "Giriş yap",

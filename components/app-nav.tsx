@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { History, Layers, LayoutDashboard, MapPin, Settings, Users } from "lucide-react";
+import { Layers, LayoutDashboard, Users } from "lucide-react";
 import { locales } from "@/lib/i18n/config";
 import { useI18n } from "@/lib/i18n/client";
 
@@ -10,12 +10,9 @@ const NAV = [
   { href: "/", label: "nav.board", icon: LayoutDashboard },
   { href: "/students", label: "nav.students", icon: Users },
   { href: "/groups", label: "nav.groups", icon: Layers },
-  { href: "/locations", label: "nav.locations", icon: MapPin },
-  { href: "/history", label: "nav.history", icon: History },
-  { href: "/settings", label: "nav.settings", icon: Settings },
 ] as const;
 
-/** Main navigation as pill tabs; the current section is filled pine. Wrap in <Suspense> with <NavLinks />. */
+/** Main navigation as pill tabs (the three daily sections; the rest live in UserMenu); the current one is filled pine. Wrap in <Suspense> with <NavLinks />. */
 export function AppNav() {
   const raw = usePathname();
   // URLs normally carry no locale, but strip one in case the rewritten path leaks through.
@@ -30,7 +27,7 @@ export function NavLinks({ path }: { path?: string }) {
     path !== undefined && (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
 
   return (
-    <nav className="-mx-4 order-last flex w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:order-none lg:mx-0 lg:w-auto lg:overflow-visible lg:p-0">
+    <nav className="-mx-4 order-last flex w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:order-none sm:mx-0 sm:w-auto sm:overflow-visible sm:p-0">
       {NAV.map((n) => {
         const current = isCurrent(n.href);
         return (

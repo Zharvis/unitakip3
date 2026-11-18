@@ -306,7 +306,7 @@ Weights in use: 400 for running text; 500 for the primary item in a list or tabl
 
 ## Layout
 
-- **Shell:** a sticky top bar (Surface at 90%, medium backdrop blur, the bar shadow and no border) with the wordmark, pill nav, then the language picker, admin pill, user name and sign-out pushed to the end. From 1024px it is one row (16px gaps, 24px from 1280px); the user's name shows only from 1536px and otherwise lives in the sign-out button's `title`. Content sits in `main` below it.
+- **Shell:** a sticky top bar (Surface at 90%, medium backdrop blur, the bar shadow and no border) with the wordmark, the pill nav (Live board, Students, Groups) and the account avatar pushed to the end. From 640px it is one row (16px gaps, 24px from 1280px). Everything else (Locations, History, Settings, Admin, language, sign-out) lives in the account menu. Content sits in `main` below it.
 - **Width:** both bar and content are centred at a maximum of 90rem.
 - **Gutters:** 16px on phones, 24px from 640px, 28px from 1024px. Content has 20px top and bottom padding.
 - **Page header:** title and actions on one wrapping row, 24px below it to the content.
@@ -319,7 +319,7 @@ Weights in use: 400 for running text; 500 for the primary item in a list or tabl
 - **Breakpoints:** Tailwind defaults (640, 768, 1024, 1280, 1536px). No custom breakpoints.
 
 ### Phone behaviour
-- The top bar is two rows: the wordmark and shell actions, then the nav on its own full-bleed row that scrolls horizontally with a hidden scrollbar; from 1024px it sits inline.
+- Below 640px the top bar is two rows: the wordmark and the account avatar, then the nav on its own full-bleed row (horizontal scroll with a hidden scrollbar as a fallback); from 640px it sits inline.
 - Shell labels shed by width: the admin label is screen-reader only below 640px, the sign-out label below 1280px (icons remain), and the user's name is hidden below 1536px.
 - The board search goes full width below 1024px (16rem above). Time controls wrap.
 - Below 1024px rooms stack in one column, in this order: occupied rooms by headcount, then the fullest room, then empty rooms (two-up from 640px). Name cards flow at a 9.25rem minimum, which gives two columns on phones from 360px wide.
@@ -400,7 +400,9 @@ Pills, Tag style, 1px by 8px, no wrapping. Tones (prop names kept from the earli
 ### Navigation
 `AppNav`: pill tabs with a 16px lucide icon and label in the Action style, 4px apart. Current section (`aria-current="page"`) is a Pine fill with On Pine text; others are Mute with a Sunken hover. Phone behaviour as in Layout.
 
-`LanguageSwitcher`: a ghost pill (10px by 6px, Action style, Mute, Sunken and Ink on hover) holding the Languages icon and the uppercase language code. A native select is laid invisibly over it, so the open menu lists full language names; focus shows the pine outline on the pill.
+`LanguageSwitcher`: a ghost pill (10px by 6px, Action style, Mute, Sunken and Ink on hover) holding the Languages icon and the uppercase language code. A native select is laid invisibly over it, so the open menu lists full language names; focus shows the pine outline on the pill. In the account menu it renders as a full-width row (`variant="row"`) with the current language name on the end.
+
+`UserMenu` (`components/user-menu.tsx`): a 36px round avatar with the user's initials (first and last name, uppercased in the UI locale), Pine Wash fill and Pine text, filled Pine while open; for admins a 12px Warn dot with a Surface ring marks pending users. Hover opens it (180ms leave delay); click or tap toggles; Escape and outside clicks close it. The panel is a 288px Surface sheet with a 16px radius, the Lift shadow and 6px padding, settling in over 150ms from the top-right. It holds the name and email, an Admin tag for admins, a hairline, the secondary sections as 10px-radius rows (16px Mute icon, Action style, Sunken hover, the current one in Pine Wash and Pine), Admin with its pending count, a hairline, then language and sign-out (Danger Wash on hover).
 
 ### Dot
 A 10px circle in a location or group's raw colour (Room Default when unset). Decorative (`aria-hidden`); the name next to it carries the meaning.
