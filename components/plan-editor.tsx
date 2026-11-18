@@ -13,7 +13,7 @@ import type { ActionState } from "@/lib/action";
 import { WEEKDAY_NUMBERS, hhmm } from "@/lib/time";
 import { useI18n } from "@/lib/i18n/client";
 
-type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
+export type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 type Location = { id: number; name: string; color: string | null };
 
 type Props = {

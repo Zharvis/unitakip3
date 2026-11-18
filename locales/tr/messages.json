@@ -308,7 +308,10 @@
     "pickStudents": "En az bir öğrenci seçin.",
     "pickGroup": "Bir grup seçin.",
     "studentAlreadyLinked": "Bu öğrenci zaten başka bir hesaba bağlı.",
-    "studentInactive": "Yalnızca aktif bir öğrenci bir hesaba bağlanabilir."
+    "studentInactive": "Yalnızca aktif bir öğrenci bir hesaba bağlanabilir.",
+    "invalidPlan": "Üniversite planı okunamadı. Sayfayı yenileyip tekrar deneyin.",
+    "tooManyEntries": "Bir üniversite planında en fazla {max} kayıt olabilir.",
+    "noPendingSubmission": "Geri çekilecek bekleyen bir gönderim yok."
   },
   "history": {
     "title": "Geçmiş",
@@ -447,6 +450,22 @@
     "week": "Bu hafta",
     "today": "Bugün",
     "dayHeading": "{weekday}, {date}",
-    "timeRange": "{start}–{end}"
+    "timeRange": "{start}–{end}",
+    "uniPlan": {
+      "title": "Üniversite planım",
+      "change": "Üniversite planımı değiştir",
+      "note": "Üniversite ders programınız mı değişti? Yeni üniversite planınızı personele gönderin.",
+      "pending": "Beklemede",
+      "pendingNote": "{time} tarihinde yeni bir üniversite planı gönderdiniz. Personel henüz incelemedi.",
+      "withdraw": "Geri çek",
+      "withdrawConfirm": "Gönderdiğiniz üniversite planı geri çekilsin mi? Mevcut üniversite planınız olduğu gibi kalır."
+    },
+    "edit": {
+      "title": "Üniversite planımı değiştir",
+      "note": "Kayıtları yeni ders programınıza göre düzenleyin, sonra personele gönderin. Personel değişikliği onaylayana kadar mevcut üniversite planınız olduğu gibi kalır.",
+      "replacesPending": "{time} tarihinde zaten bir üniversite planı gönderdiniz. Bunu gönderirseniz öncekinin yerine geçer.",
+      "emptyNote": "Kayıt yok: bu, personele üniversitede dersiniz olmadığını bildirir.",
+      "submit": "Personele gönder"
+    }
   }
 }

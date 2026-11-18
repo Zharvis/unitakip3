@@ -308,7 +308,10 @@
     "pickStudents": "Select at least one student.",
     "pickGroup": "Choose a group.",
     "studentAlreadyLinked": "This student is already linked to another account.",
-    "studentInactive": "Only an active student can be linked to an account."
+    "studentInactive": "Only an active student can be linked to an account.",
+    "invalidPlan": "The uni plan couldn’t be read. Reload the page and try again.",
+    "tooManyEntries": "A uni plan can have at most {max} entries.",
+    "noPendingSubmission": "There’s no pending submission to withdraw."
   },
   "history": {
     "title": "History",
@@ -447,6 +450,22 @@
     "week": "This week",
     "today": "Today",
     "dayHeading": "{weekday}, {date}",
-    "timeRange": "{start}–{end}"
+    "timeRange": "{start}–{end}",
+    "uniPlan": {
+      "title": "My uni plan",
+      "change": "Change my uni plan",
+      "note": "Did your university timetable change? Send staff your new uni plan.",
+      "pending": "Pending",
+      "pendingNote": "You sent a new uni plan on {time}. Staff haven’t reviewed it yet.",
+      "withdraw": "Withdraw",
+      "withdrawConfirm": "Withdraw your submitted uni plan? Your current uni plan stays as it is."
+    },
+    "edit": {
+      "title": "Change my uni plan",
+      "note": "Change the entries to match your new timetable, then send it to staff. Your current uni plan stays as it is until staff confirm the change.",
+      "replacesPending": "You already sent a uni plan on {time}. Sending this one replaces it.",
+      "emptyNote": "No entries: this tells staff you have no uni classes.",
+      "submit": "Send to staff"
+    }
   }
 }

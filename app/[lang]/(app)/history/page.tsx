@@ -76,7 +76,8 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
     .order("changed_at", { ascending: false })
     .order("id", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE); // one extra row tells us whether there's a next page
-  if (kind) query = query.eq("table_name", KINDS[kind]);
+  // Other audited tables (e.g. Uni plan submissions) aren't shown here.
+  query = kind ? query.eq("table_name", KINDS[kind]) : query.in("table_name", Object.values(KINDS));
   if (studentId !== null) query = query.or(`new_data->>student_id.eq.${studentId},old_data->>student_id.eq.${studentId}`);
   if (groupId !== null) query = query.or(`new_data->>group_id.eq.${groupId},old_data->>group_id.eq.${groupId}`);
 

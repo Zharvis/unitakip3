@@ -471,6 +471,96 @@ export type Database = {
         }
         Relationships: []
       }
+      uni_plan_submission_entries: {
+        Row: {
+          end_time: string
+          id: number
+          start_time: string
+          submission_id: number
+          title: string | null
+          weekday: number
+        }
+        Insert: {
+          end_time: string
+          id?: never
+          start_time: string
+          submission_id: number
+          title?: string | null
+          weekday: number
+        }
+        Update: {
+          end_time?: string
+          id?: never
+          start_time?: string
+          submission_id?: number
+          title?: string | null
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_plan_submission_entries_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "uni_plan_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      uni_plan_submissions: {
+        Row: {
+          id: number
+          reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["uni_plan_submission_status"]
+          student_id: number
+          submitted_at: string
+          submitted_by: string | null
+        }
+        Insert: {
+          id?: never
+          reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["uni_plan_submission_status"]
+          student_id: number
+          submitted_at?: string
+          submitted_by?: string | null
+        }
+        Update: {
+          id?: never
+          reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["uni_plan_submission_status"]
+          student_id?: number
+          submitted_at?: string
+          submitted_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_plan_submissions_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "uni_plan_submissions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "uni_plan_submissions_submitted_by_fkey"
+            columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -517,11 +607,14 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
       student_notes: { Args: { p_student: number }; Returns: string }
+      submit_uni_plan: { Args: { p_entries: Json }; Returns: number }
+      withdraw_uni_plan_submission: { Args: { p_id: number }; Returns: undefined }
     }
     Enums: {
       app_role: "pending" | "student" | "staff" | "admin"
       location_kind: "internal" | "external"
       location_role: "facility" | "uni"
+      uni_plan_submission_status: "pending" | "confirmed" | "rejected" | "withdrawn"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -652,6 +745,7 @@ export const Constants = {
       app_role: ["pending", "student", "staff", "admin"],
       location_kind: ["internal", "external"],
       location_role: ["facility", "uni"],
+      uni_plan_submission_status: ["pending", "confirmed", "rejected", "withdrawn"],
     },
   },
 } as const

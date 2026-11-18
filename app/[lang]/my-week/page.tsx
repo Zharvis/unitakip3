@@ -1,18 +1,20 @@
+import Link from "next/link";
 import { Suspense } from "react";
-import { LogOut } from "lucide-react";
+import { PencilLine, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
-import { signOut } from "@/app/[lang]/login/actions";
-import { LanguageSwitcher } from "@/components/language-switcher";
+import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
 import { localDayKey, localWeekday } from "@/lib/time";
+import { MyWeekShell } from "./shell";
+import { withdrawUniPlanSubmission } from "./actions";
 
 export const generateMetadata = pageTitle("myWeek.title");
 
 /**
  * My week: what a Student account sees (see docs/CONTEXT.md). Lives outside the staff layout,
- * with its own minimal header. RLS scopes every query to the student's own data, so board_at(),
+ * with its own minimal header (./shell.tsx). RLS scopes every query to the student's own data, so board_at(),
  * board_next() and board_week() return only their rows.
  */
 export default function MyWeekPage() {
@@ -20,36 +22,6 @@ export default function MyWeekPage() {
     <Suspense fallback={<MyWeekShell />}>
       <MyWeek />
     </Suspense>
-  );
-}
-
-function MyWeekShell({ name, children }: { name?: string; children?: React.ReactNode }) {
-  return (
-    <>
-      <header className="sticky top-0 z-30 bg-surface/90 shadow-[var(--shadow-bar)] backdrop-blur-md">
-        <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-2.5">
-          <span className="text-xl font-bold tracking-[-0.01em] text-pine">unitakip</span>
-          {name && <span className="ms-auto truncate text-sm font-semibold">{name}</span>}
-          <span className={`text-sm ${name ? "" : "ms-auto"}`}>
-            <LanguageSwitcher />
-          </span>
-          {name && <SignOutButton />}
-        </div>
-      </header>
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-5">{children}</main>
-    </>
-  );
-}
-
-async function SignOutButton() {
-  const { t } = await getI18n();
-  return (
-    <form action={signOut}>
-      <button type="submit" className={`${btn.ghost} !px-2`} title={t("nav.signOut")}>
-        <LogOut aria-hidden />
-        <span className="sr-only">{t("nav.signOut")}</span>
-      </button>
-    </form>
   );
 }
 
@@ -77,8 +49,16 @@ async function MyWeek() {
   const now = new Date();
   const at = now.toISOString();
 
-  const [{ data: student }, { data: settings }, { data: locations }, { data: groups }, current, next, { data: week }] =
-    await Promise.all([
+  const [
+    { data: student },
+    { data: settings },
+    { data: locations },
+    { data: groups },
+    current,
+    next,
+    { data: week },
+    { data: pending },
+  ] = await Promise.all([
       supabase.from("students").select("first_name, last_name, outside_paused").eq("id", studentId).single().then(check),
       supabase.from("app_settings").select("timezone, holiday_mode").single().then(check),
       supabase.from("locations").select("id, name, color, role").then(check),
@@ -88,6 +68,13 @@ async function MyWeek() {
       supabase.rpc("board_next", { p_at: at }).maybeSingle().then(check),
       // The facility-local week (Monday to Sunday), one block per change, split at midnight.
       supabase.rpc("board_week", { p_at: at }).then(check),
+      supabase
+        .from("uni_plan_submissions")
+        .select("id, submitted_at")
+        .eq("student_id", studentId)
+        .eq("status", "pending")
+        .maybeSingle()
+        .then(check),
     ]);
   const tz = settings.timezone;
   const locationById = new Map(locations.map((l) => [l.id, l]));
@@ -141,6 +128,38 @@ async function MyWeek() {
           <Empty>{t("next.none")}</Empty>
         </Card>
       )}
+
+      <Card
+        title={
+          <span className="flex items-center gap-2">
+            {t("myWeek.uniPlan.title")}
+            {pending && <Badge tone="amber">{t("myWeek.uniPlan.pending")}</Badge>}
+          </span>
+        }
+        actions={
+          <Link href="/my-week/uni-plan" className={btn.secondary}>
+            <PencilLine aria-hidden />
+            {t("myWeek.uniPlan.change")}
+          </Link>
+        }
+      >
+        {pending ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="text-sm">
+              {t("myWeek.uniPlan.pendingNote", { time: f.dateTime(pending.submitted_at, tz) })}
+            </p>
+            <ActionForm action={withdrawUniPlanSubmission} confirm={t("myWeek.uniPlan.withdrawConfirm")}>
+              <input type="hidden" name="id" value={pending.id} />
+              <SubmitButton variant="danger">
+                <Undo2 aria-hidden />
+                {t("myWeek.uniPlan.withdraw")}
+              </SubmitButton>
+            </ActionForm>
+          </div>
+        ) : (
+          <p className="text-sm text-mute">{t("myWeek.uniPlan.note")}</p>
+        )}
+      </Card>
 
       <h2 className="mt-2 text-base font-bold">{t("myWeek.week")}</h2>
       {weekDays(week, tz).map((day) => (

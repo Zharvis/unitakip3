@@ -77,7 +77,7 @@ The hosted database holds real data, so limit queries to your fixtures.
 | `supabase/tests/` | SQL tests of the database API (`pnpm test:db`) |
 | `app/[lang]/(app)/page.tsx` | Live board (grouped by location, time slider, auto-refresh) |
 | `app/[lang]/(app)/students`, `groups`, `locations`, `settings` | Editing screens |
-| `app/[lang]/my-week` | My week: what a Student account sees (now / coming up next, the week's blocks) |
+| `app/[lang]/my-week` | My week: what a Student account sees (now / coming up next, the week's blocks), and "Change my uni plan" (`uni-plan/`), which sends a Uni plan submission |
 | `lib/auth.ts` | `requireStaff()` / `requireAdmin()` / `requireStudent()`, called by every page and Server Action |
 | `lib/time.ts` | Facility time-zone helpers, date/time patterns |
 | `locales/` | Languages: one folder per locale (see below) |
