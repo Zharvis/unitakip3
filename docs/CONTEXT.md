@@ -46,6 +46,11 @@ evaluating `board_at()` at every plan-entry and exception boundary up to the end
 facility-local day; a student with no change in that window has no next block. The board shows it
 in a popup on hover/focus of a student's name, the student page permanently at the top.
 
+**My week**'s calendar comes from `board_week(timestamptz)`: the facility-local week (Monday to
+Sunday) containing T, as blocks per student. It evaluates `board_at()` at every plan-entry and
+exception boundary in the week and at every local midnight, and merges samples that give the same
+block, so a block never spans midnight and always agrees with the board.
+
 ## Permissions (v1)
 
 - All staff can **read** everything.

@@ -443,6 +443,10 @@
     "from": "{time} saatinden itibaren",
     "fromTomorrow": "yarın {time} saatinden itibaren",
     "pausedHoliday": "Tatil modu açık: üniversite planınız duraklatıldı, bu yüzden dersler gösterilmiyor.",
-    "pausedOutside": "Üniversite planınız sizin için duraklatıldı, bu yüzden dersler gösterilmiyor. Bir yanlışlık varsa personele sorun."
+    "pausedOutside": "Üniversite planınız sizin için duraklatıldı, bu yüzden dersler gösterilmiyor. Bir yanlışlık varsa personele sorun.",
+    "week": "Bu hafta",
+    "today": "Bugün",
+    "dayHeading": "{weekday}, {date}",
+    "timeRange": "{start}–{end}"
   }
 }

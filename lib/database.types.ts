@@ -501,6 +501,18 @@ export type Database = {
           title: string
         }[]
       }
+      board_week: {
+        Args: { p_at?: string }
+        Returns: {
+          ends_at: string
+          group_id: number
+          location_id: number
+          source: string
+          starts_at: string
+          student_id: number
+          title: string
+        }[]
+      }
       current_student_id: { Args: never; Returns: number }
       is_admin: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }

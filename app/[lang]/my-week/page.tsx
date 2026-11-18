@@ -6,13 +6,14 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { signOut } from "@/app/[lang]/login/actions";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
+import { localDayKey, localWeekday } from "@/lib/time";
 
 export const generateMetadata = pageTitle("myWeek.title");
 
 /**
  * My week: what a Student account sees (see docs/CONTEXT.md). Lives outside the staff layout,
- * with its own minimal header. RLS scopes every query to the student's own data, so board_at()
- * and board_next() return only their row.
+ * with its own minimal header. RLS scopes every query to the student's own data, so board_at(),
+ * board_next() and board_week() return only their rows.
  */
 export default function MyWeekPage() {
   return (
@@ -76,7 +77,7 @@ async function MyWeek() {
   const now = new Date();
   const at = now.toISOString();
 
-  const [{ data: student }, { data: settings }, { data: locations }, { data: groups }, current, next] =
+  const [{ data: student }, { data: settings }, { data: locations }, { data: groups }, current, next, { data: week }] =
     await Promise.all([
       supabase.from("students").select("first_name, last_name, outside_paused").eq("id", studentId).single().then(check),
       supabase.from("app_settings").select("timezone, holiday_mode").single().then(check),
@@ -85,6 +86,8 @@ async function MyWeek() {
       supabase.from("groups").select("id, name, color").then(check),
       supabase.rpc("board_at", { p_at: at }).maybeSingle().then(check),
       supabase.rpc("board_next", { p_at: at }).maybeSingle().then(check),
+      // The facility-local week (Monday to Sunday), one block per change, split at midnight.
+      supabase.rpc("board_week", { p_at: at }).then(check),
     ]);
   const tz = settings.timezone;
   const locationById = new Map(locations.map((l) => [l.id, l]));
@@ -138,8 +141,69 @@ async function MyWeek() {
           <Empty>{t("next.none")}</Empty>
         </Card>
       )}
+
+      <h2 className="mt-2 text-base font-bold">{t("myWeek.week")}</h2>
+      {weekDays(week, tz).map((day) => (
+        <Card
+          key={day.key}
+          title={
+            <span className="flex items-center gap-2">
+              {t("myWeek.dayHeading", { weekday: f.weekday(day.weekday, "long"), date: f.date(day.blocks[0].starts_at, tz) })}
+              {day.key === localDayKey(now, tz) && <Badge tone="blue">{t("myWeek.today")}</Badge>}
+            </span>
+          }
+        >
+          <ol className="-mx-2 flex flex-col">
+            {day.blocks.map((b) => {
+              const d = describe(b);
+              const isNow = Date.parse(b.starts_at) <= now.getTime() && now.getTime() < Date.parse(b.ends_at);
+              return (
+                <li
+                  key={b.starts_at}
+                  aria-current={isNow ? "time" : undefined}
+                  className={`flex items-baseline gap-3 border-t border-line px-2 py-2 text-sm first:border-t-0 ${
+                    isNow ? "rounded-[0.75rem] bg-pine-soft" : ""
+                  }`}
+                >
+                  <span className={`${f.is12h ? "w-[9.5rem]" : "w-[6.5rem]"} shrink-0 tabular-nums text-mute`}>
+                    {t("myWeek.timeRange", { start: f.time(b.starts_at, tz), end: f.time(b.ends_at, tz) })}
+                  </span>
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <Dot color={d.color} />
+                    <span className={b.source === "default" ? "text-mute" : "font-semibold"}>{d.label}</span>
+                    {d.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
+                    {d.detail && <span className="text-mute">{d.detail}</span>}
+                    {d.place && (
+                      <span className="inline-flex items-center gap-1 text-mute">
+                        <Dot color={d.place.color} />
+                        {d.place.name}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </Card>
+      ))}
     </MyWeekShell>
   );
+}
+
+type WeekBlock = Block & { starts_at: string; ends_at: string };
+
+/**
+ * Groups board_week() rows into facility-local days. The rows come ordered by start, and every
+ * day starts with a block at midnight, since board_week() splits blocks there.
+ */
+function weekDays(blocks: WeekBlock[], tz: string) {
+  const days: { key: string; weekday: number; blocks: WeekBlock[] }[] = [];
+  for (const b of blocks) {
+    const key = localDayKey(b.starts_at, tz);
+    if (days.at(-1)?.key !== key) days.push({ key, weekday: localWeekday(b.starts_at, tz), blocks: [] });
+    days.at(-1)!.blocks.push(b);
+  }
+  return days;
 }
 
 function BlockCard({

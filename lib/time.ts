@@ -63,6 +63,18 @@ export function zonedParts(iso: string | Date, timeZone: string) {
   return parts(new Date(iso), timeZone);
 }
 
+/** Facility-local calendar day of an instant, as "YYYY-MM-DD". */
+export function localDayKey(iso: string | Date, timeZone: string) {
+  const p = parts(new Date(iso), timeZone);
+  return `${p.year}-${pad2(p.month)}-${pad2(p.day)}`;
+}
+
+/** Facility-local weekday of an instant, numbered as in plans (1 = Monday … 7 = Sunday). */
+export function localWeekday(iso: string | Date, timeZone: string) {
+  const p = parts(new Date(iso), timeZone);
+  return ((new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay() + 6) % 7) + 1;
+}
+
 // ── Locale-driven patterns ────────────────────────────────────
 // Output is built from parts rather than Intl's date formats so it is identical on the server
 // and in every browser (no hydration mismatches, no locale-data quirks), and so the same
