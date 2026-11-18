@@ -12,14 +12,14 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 
 # --- Build ---
 FROM base AS build
-# NEXT_PUBLIC_* values are inlined into the bundle at build time, so they must be build args.
-ARG NEXT_PUBLIC_SUPABASE_URL
-ARG NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
-    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN pnpm build
+# NEXT_PUBLIC_* values are inlined into the bundle at build time. They are passed as
+# build secrets so they never land in image layers, ENV, or build-arg metadata.
+# Secret contents are not part of the cache key: rebuild with --no-cache after changing them.
+RUN --mount=type=secret,id=NEXT_PUBLIC_SUPABASE_URL,env=NEXT_PUBLIC_SUPABASE_URL,required=true \
+    --mount=type=secret,id=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,env=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,required=true \
+    pnpm build
 
 # --- Runtime: only the standalone server, static assets and public files ---
 FROM node:24-slim AS runner
