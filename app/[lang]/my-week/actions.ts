@@ -4,7 +4,8 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStudent } from "@/lib/auth";
 import { UserError, check, idField, runAction, str, type ActionState } from "@/lib/action";
-import { parseSubmissionEntries } from "@/lib/uni-plan-submission";
+import { planEntriesFromJson } from "@/lib/plan-entry";
+import { MAX_SUBMISSION_ENTRIES } from "@/lib/uni-plan-submission";
 
 /**
  * Submits the student's proposed Uni plan (the `entries` JSON from the editor). A pending
@@ -13,7 +14,7 @@ import { parseSubmissionEntries } from "@/lib/uni-plan-submission";
 export async function submitUniPlan(_p: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
     const { supabase } = await requireStudent();
-    const entries = parseSubmissionEntries(str(form, "entries"));
+    const entries = planEntriesFromJson(str(form, "entries"), { max: MAX_SUBMISSION_ENTRIES });
     const { error } = await supabase.rpc("submit_uni_plan", { p_entries: entries });
     // The entries were validated above; a failed check or cast means a hand-made request.
     if (error && ["23502", "23514", "22007", "22008"].includes(error.code)) throw new UserError("errors.invalidPlan");

@@ -3,7 +3,8 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
-import { UserError, check, idField, optStr, runAction, str, timeRange, weekday, weekdays, type ActionState } from "@/lib/action";
+import { UserError, check, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
+import { planEntriesFromForm, planEntryFromForm } from "@/lib/plan-entry";
 
 export async function createGroup(_p: ActionState, form: FormData): Promise<ActionState> {
   let id = 0;
@@ -71,20 +72,13 @@ export async function removeMember(_p: ActionState, form: FormData): Promise<Act
 export async function addGroupEntries(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    const times = timeRange(form);
-
-    check(
-      await supabase.from("group_schedule_entries").insert(
-        weekdays(form).map((weekday) => ({
-          group_id: idField(form, "group_id"),
-          season_id: idField(form, "season_id"),
-          weekday,
-          ...times,
-          location_id: idField(form, "location_id"),
-          title: optStr(form, "title"),
-        })),
-      ),
-    );
+    const entries = planEntriesFromForm(form);
+    const owner = {
+      group_id: idField(form, "group_id"),
+      season_id: idField(form, "season_id"),
+      location_id: idField(form, "location_id"),
+    };
+    check(await supabase.from("group_schedule_entries").insert(entries.map((e) => ({ ...owner, ...e }))));
     refresh();
   });
 }
@@ -95,12 +89,7 @@ export async function updateGroupEntry(_p: ActionState, form: FormData): Promise
     check(
       await supabase
         .from("group_schedule_entries")
-        .update({
-          weekday: weekday(form),
-          ...timeRange(form),
-          location_id: idField(form, "location_id"),
-          title: optStr(form, "title"),
-        })
+        .update({ ...planEntryFromForm(form), location_id: idField(form, "location_id") })
         .eq("id", idField(form, "id")),
     );
     refresh();

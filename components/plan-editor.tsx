@@ -8,16 +8,16 @@ import { Plus, Trash2, X } from "lucide-react";
 import { SubmitButton } from "@/components/action-form";
 import { TimeInput } from "@/components/date-time-inputs";
 import { Dot, Empty, btn, input, label } from "@/components/ui";
-import { TimeGrid, hourTime, type PlanEntry } from "@/components/weekly-plan";
+import { TimeGrid, hourTime, type GridEntry } from "@/components/weekly-plan";
 import type { ActionState } from "@/lib/action";
-import { WEEKDAY_NUMBERS, hhmm } from "@/lib/time";
+import { WEEKDAY_NUMBERS } from "@/lib/time";
 import { useI18n } from "@/lib/i18n/client";
 
 export type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 type Location = { id: number; name: string; color: string | null };
 
 type Props = {
-  entries: PlanEntry[];
+  entries: GridEntry[];
   /** Location choices. Omit for plans whose entries have a fixed location (the uni plan). */
   locations?: Location[];
   /** Shown on every entry when there is no location choice (e.g. the Uni location). */
@@ -33,7 +33,7 @@ type Props = {
 
 /** What the sidebar is showing: a new entry (any number of weekdays) or an existing one. */
 type Draft = {
-  entry: PlanEntry | null;
+  entry: GridEntry | null;
   weekdays: number[];
   start: string;
   end: string;
@@ -76,7 +76,7 @@ export function PlanEditor(props: Props) {
         fixedLocation={props.fixedLocation}
         selectedId={draft?.entry?.id ?? null}
         onEntryClick={(e) =>
-          open({ entry: e, weekdays: [e.weekday], start: hhmm(e.start_time), end: hhmm(e.end_time) })
+          open({ entry: e, weekdays: [e.weekday], start: e.start_time, end: e.end_time })
         }
         onSlotClick={(weekday, hour) =>
           open({ entry: null, weekdays: [weekday], start: hourTime(hour), end: hour >= 23 ? "23:59" : hourTime(hour + 1) })

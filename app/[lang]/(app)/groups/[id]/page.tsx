@@ -5,6 +5,7 @@ import { ArrowLeft, History, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getSeasons, getSettings } from "@/lib/data";
+import { planEntryFromRow } from "@/lib/plan-entry";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { NameCard } from "@/components/name-card";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -110,7 +111,7 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
             {seasonId !== settings.active_season_id && (
               <p className="mb-3 text-sm text-mute">{t("groups.inactiveSeason")}</p>
             )}
-            {entries.length === 0 ? <Empty>{t("groups.noEntries")}</Empty> : <WeekView entries={entries} />}
+            {entries.length === 0 ? <Empty>{t("groups.noEntries")}</Empty> : <WeekView entries={entries.map((e) => planEntryFromRow(e))} />}
           </>
         )}
       </Card>

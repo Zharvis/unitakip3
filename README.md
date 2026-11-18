@@ -29,6 +29,11 @@ After changing the schema, regenerate the types:
 pnpm dlx supabase gen types typescript --remote > lib/database.types.ts
 ```
 
+## Tests
+
+`pnpm test` runs the TypeScript tests (`lib/**/*.test.ts`, Vitest). They are pure-logic tests of
+modules through their interface, such as `lib/plan-entry.ts`; they need no database.
+
 ## Database tests
 
 `pnpm test:db` runs the SQL tests in `supabase/tests/*.test.sql` with `psql` against the hosted

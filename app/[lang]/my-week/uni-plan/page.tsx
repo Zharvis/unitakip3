@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
+import { planEntryFromRow } from "@/lib/plan-entry";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { Card, Notice, backLink } from "@/components/ui";
 import { UniPlanDraft } from "@/components/uni-plan-draft";
@@ -64,7 +65,7 @@ async function ChangeUniPlan() {
 
       <Card title={t("students.plan.card")}>
         <p className="mb-3 text-sm text-mute">{t("myWeek.edit.note")}</p>
-        <UniPlanDraft initial={entries} fixedLocation={uniLocation} submitAction={submitUniPlan} />
+        <UniPlanDraft initial={entries.map(planEntryFromRow)} fixedLocation={uniLocation} submitAction={submitUniPlan} />
       </Card>
     </MyWeekShell>
   );

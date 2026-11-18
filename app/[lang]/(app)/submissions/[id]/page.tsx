@@ -6,7 +6,8 @@ import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
-import { diffUniPlan, type DiffEntry } from "@/lib/uni-plan-diff";
+import { planEntryFromRow, type PlanEntry } from "@/lib/plan-entry";
+import { diffUniPlan } from "@/lib/uni-plan-diff";
 import { MAX_REASON_LENGTH, STATUS_TONE } from "@/lib/uni-plan-submission";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, backLink, btn, input, label } from "@/components/ui";
@@ -54,11 +55,13 @@ async function Submission({ params }: Pick<Props, "params">) {
   const tz = settings.timezone;
   const name = t("common.fullName", { first: student.first_name, last: student.last_name });
   const pending = submission.status === "pending";
-  const diff = diffUniPlan(student.student_schedule_entries, submission.entries);
+  const current = student.student_schedule_entries.map(planEntryFromRow);
+  const submitted = submission.entries.map(planEntryFromRow);
+  const diff = diffUniPlan(current, submitted);
   const hasChanges = diff.added.length + diff.removed.length + diff.changed.length > 0;
   const reviewer = submission.reviewer?.full_name || submission.reviewer?.email;
 
-  const describe = (e: DiffEntry) => (
+  const describe = (e: PlanEntry) => (
     <>
       <span className="w-24 shrink-0 font-semibold">{f.weekday(e.weekday, "long")}</span>
       <span className="tabular-nums">
@@ -138,7 +141,7 @@ async function Submission({ params }: Pick<Props, "params">) {
         {submission.entries.length === 0 ? (
           <Empty>{t("submissions.emptyPlan")}</Empty>
         ) : (
-          <WeekView entries={submission.entries} fixedLocation={uni} />
+          <WeekView entries={submitted} fixedLocation={uni} />
         )}
       </Card>
 

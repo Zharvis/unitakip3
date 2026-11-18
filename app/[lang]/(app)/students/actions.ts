@@ -3,7 +3,8 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
-import { UserError, check, idField, optStr, parseId, runAction, str, timeRange, weekday, weekdays, type ActionState } from "@/lib/action";
+import { UserError, check, idField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
+import { planEntriesFromForm, planEntryFromForm } from "@/lib/plan-entry";
 import { getSettings } from "@/lib/data";
 import { localToDate } from "@/lib/time";
 import type { Message } from "@/lib/i18n/core";
@@ -152,18 +153,9 @@ export async function bulkUpdateStudents(_p: ActionState, form: FormData): Promi
 export async function addPlanEntries(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    const times = timeRange(form);
-
-    check(
-      await supabase.from("student_schedule_entries").insert(
-        weekdays(form).map((weekday) => ({
-          student_id: idField(form, "student_id"),
-          weekday,
-          ...times,
-          title: optStr(form, "title"),
-        })),
-      ),
-    );
+    const entries = planEntriesFromForm(form);
+    const student_id = idField(form, "student_id");
+    check(await supabase.from("student_schedule_entries").insert(entries.map((e) => ({ student_id, ...e }))));
     refresh();
   });
 }
@@ -174,7 +166,7 @@ export async function updatePlanEntry(_p: ActionState, form: FormData): Promise<
     check(
       await supabase
         .from("student_schedule_entries")
-        .update({ weekday: weekday(form), ...timeRange(form), title: optStr(form, "title") })
+        .update(planEntryFromForm(form))
         .eq("id", idField(form, "id")),
     );
     refresh();

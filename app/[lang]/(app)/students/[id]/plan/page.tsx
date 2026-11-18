@@ -5,6 +5,7 @@ import { ArrowLeft, Check, Eraser, Pause, Play } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getSettings } from "@/lib/data";
+import { planEntryFromRow } from "@/lib/plan-entry";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, backLink, btn } from "@/components/ui";
@@ -42,7 +43,7 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
     getSettings(supabase),
     supabase.from("locations").select("name, color").eq("role", "uni").maybeSingle(),
   ]);
-  const entries = student.student_schedule_entries;
+  const entries = student.student_schedule_entries.map(planEntryFromRow);
 
   return (
     <div className="flex flex-col gap-6">

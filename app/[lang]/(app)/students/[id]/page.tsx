@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, History, Pencil, Plus, Save, Trash2 } from "luci
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getLocations, getNextBlocks, getSettings, getWithdrawalTimes } from "@/lib/data";
+import { planEntryFromRow } from "@/lib/plan-entry";
 import { dateToLocal } from "@/lib/time";
 import { STATUS_TONE } from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -181,7 +182,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
         {student.student_schedule_entries.length === 0 ? (
           <Empty>{t("students.noUniEntries")}</Empty>
         ) : (
-          <WeekView entries={student.student_schedule_entries} fixedLocation={locations.find((l) => l.role === "uni")} />
+          <WeekView entries={student.student_schedule_entries.map(planEntryFromRow)} fixedLocation={locations.find((l) => l.role === "uni")} />
         )}
       </Card>
 

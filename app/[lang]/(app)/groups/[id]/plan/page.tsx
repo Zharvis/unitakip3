@@ -5,6 +5,7 @@ import { ArrowLeft, Check } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getLocations, getSeasons, getSettings } from "@/lib/data";
+import { planEntryFromRow } from "@/lib/plan-entry";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { Card, Dot, Empty, backLink, btn } from "@/components/ui";
 import { PlanEditor } from "@/components/plan-editor";
@@ -91,7 +92,7 @@ async function EditGroupPlan({ params, searchParams }: Pick<Props, "params" | "s
             )}
             <PlanEditor
               key={seasonId}
-              entries={entries}
+              entries={entries.map((e) => planEntryFromRow(e))}
               locations={locations}
               owner={{ group_id: id, season_id: seasonId }}
               addAction={addGroupEntries}

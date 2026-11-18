@@ -8,11 +8,10 @@ import { useRef, useState } from "react";
 import { Send } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { PlanEditor, type Action } from "@/components/plan-editor";
-import type { PlanEntry } from "@/components/weekly-plan";
-import { idField, optStr, runAction, timeRange, weekday, weekdays } from "@/lib/action";
-import { hhmm } from "@/lib/time";
+import type { GridEntry } from "@/components/weekly-plan";
+import { idField, runAction } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
-import type { SubmissionEntry } from "@/lib/uni-plan-submission";
+import { planEntriesFromForm, planEntryFromForm, type PlanEntry } from "@/lib/plan-entry";
 
 export function UniPlanDraft({
   initial,
@@ -20,26 +19,24 @@ export function UniPlanDraft({
   submitAction,
 }: {
   /** The current Uni plan, the starting point of the draft. */
-  initial: SubmissionEntry[];
+  initial: PlanEntry[];
   fixedLocation: { name: string; color: string | null } | null;
   submitAction: Action;
 }) {
   const { t } = useI18n();
   // Draft entries get local ids (1, 2, …): the editor needs one to edit an entry.
-  const [entries, setEntries] = useState<PlanEntry[]>(() => initial.map((e, i) => ({ ...e, id: i + 1 })));
+  const [entries, setEntries] = useState<GridEntry[]>(() => initial.map((e, i) => ({ ...e, id: i + 1 })));
   const nextId = useRef(initial.length + 1);
 
   const add: Action = (_p, form) =>
     runAction(async () => {
-      const times = timeRange(form);
-      const title = optStr(form, "title");
-      const added = weekdays(form).map((day) => ({ id: nextId.current++, weekday: day, ...times, title }));
+      const added = planEntriesFromForm(form).map((e) => ({ ...e, id: nextId.current++ }));
       setEntries((es) => [...es, ...added]);
     });
   const update: Action = (_p, form) =>
     runAction(async () => {
       const id = idField(form, "id");
-      const changed = { weekday: weekday(form), ...timeRange(form), title: optStr(form, "title") };
+      const changed = planEntryFromForm(form);
       setEntries((es) => es.map((e) => (e.id === id ? { ...e, ...changed } : e)));
     });
   const remove: Action = (_p, form) =>
@@ -49,9 +46,7 @@ export function UniPlanDraft({
     });
 
   const payload = JSON.stringify(
-    entries.map(
-      (e): SubmissionEntry => ({ weekday: e.weekday, start_time: hhmm(e.start_time), end_time: hhmm(e.end_time), title: e.title }),
-    ),
+    entries.map(({ weekday, start_time, end_time, title }): PlanEntry => ({ weekday, start_time, end_time, title })),
   );
 
   return (

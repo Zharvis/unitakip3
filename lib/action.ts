@@ -1,4 +1,3 @@
-import { normalizeTime } from "@/lib/time";
 import type { Message, MessageKey, MessageValues } from "@/lib/i18n/core";
 
 // Shared shape for Server Action results consumed by <ActionForm>. Errors are message ids that
@@ -69,27 +68,4 @@ export function idField(form: FormData, key: string) {
 /** An optional id form field: empty means null. */
 export function optIdField(form: FormData, key: string) {
   return str(form, key) === "" ? null : idField(form, key);
-}
-
-/** The `start_time`/`end_time` fields of a plan entry form, validated ("HH:mm", start < end). */
-export function timeRange(form: FormData) {
-  const start = normalizeTime(str(form, "start_time"));
-  const end = normalizeTime(str(form, "end_time"));
-  if (!start || !end) throw new UserError("errors.invalidTimes");
-  if (start >= end) throw new UserError("errors.endAfterStart");
-  return { start_time: start, end_time: end };
-}
-
-/** The `weekday` field(s) of a plan entry form: one or more of 1 (Mon) – 7 (Sun). */
-export function weekdays(form: FormData) {
-  const days = form.getAll("weekday").map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 7);
-  if (days.length === 0) throw new UserError("errors.pickWeekday");
-  return [...new Set(days)];
-}
-
-/** A single `weekday` field (editing one plan entry). */
-export function weekday(form: FormData) {
-  const days = weekdays(form);
-  if (days.length !== 1) throw new UserError("errors.pickOneWeekday");
-  return days[0];
 }

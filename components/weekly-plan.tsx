@@ -3,13 +3,11 @@
 // Client Component so weekday names, week start and time format follow the user's language.
 
 import { useI18n } from "@/lib/i18n/client";
+import type { PlanEntry } from "@/lib/plan-entry";
 
-export type PlanEntry = {
+/** A plan entry placed on the grid. */
+export type GridEntry = PlanEntry & {
   id: number;
-  weekday: number;
-  start_time: string;
-  end_time: string;
-  title: string | null;
   /** Set for group plan entries (needed to edit them). */
   location_id?: number;
   /** Omitted for uni plan entries: those are always at the Uni location. */
@@ -28,7 +26,7 @@ export function WeekView({
   entries,
   fixedLocation,
 }: {
-  entries: PlanEntry[];
+  entries: GridEntry[];
   /** Shown on every entry that has no location of its own (uni plan entries are at Uni). */
   fixedLocation?: { name: string; color: string | null } | null;
 }) {
@@ -47,11 +45,11 @@ export function TimeGrid({
   onEntryClick,
   onSlotClick,
 }: {
-  entries: PlanEntry[];
+  entries: GridEntry[];
   locations?: Location[];
   fixedLocation?: { name: string; color: string | null } | null;
   selectedId?: number | null;
-  onEntryClick?: (e: PlanEntry) => void;
+  onEntryClick?: (e: GridEntry) => void;
   onSlotClick?: (weekday: number, hour: number) => void;
 }) {
   const { f } = useI18n();
@@ -63,7 +61,7 @@ export function TimeGrid({
   // The hour column needs more room for 12h labels ("10:00 PM").
   const cols = f.is12h ? "grid-cols-[4.5rem_repeat(7,1fr)]" : "grid-cols-[3rem_repeat(7,1fr)]";
 
-  const locationOf = (e: PlanEntry) =>
+  const locationOf = (e: GridEntry) =>
     e.location ?? locations?.find((l) => l.id === e.location_id) ?? fixedLocation ?? null;
 
   return (
@@ -141,10 +139,10 @@ export function TimeGrid({
 }
 
 /** Greedy lane assignment so overlapping entries sit side by side. */
-function layoutDay(entries: PlanEntry[]) {
+function layoutDay(entries: GridEntry[]) {
   const sorted = [...entries].sort((a, b) => a.start_time.localeCompare(b.start_time));
-  const out: { e: PlanEntry; lane: number; lanes: number }[] = [];
-  let cluster: { e: PlanEntry; lane: number }[] = [];
+  const out: { e: GridEntry; lane: number; lanes: number }[] = [];
+  let cluster: { e: GridEntry; lane: number }[] = [];
   let clusterEnd = -1;
   const flush = () => {
     const lanes = Math.max(1, ...cluster.map((c) => c.lane + 1));

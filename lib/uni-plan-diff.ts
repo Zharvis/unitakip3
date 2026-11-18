@@ -7,27 +7,23 @@
 //    (the title changed), then the same title with overlapping times, then any overlapping times;
 // 3. whatever is left over is added (only in the submission) or removed (only in the plan).
 
-import { hhmm } from "@/lib/time";
+import type { PlanEntry } from "@/lib/plan-entry";
 
-export type DiffEntry = { weekday: number; start_time: string; end_time: string; title: string | null };
-
-export type UniPlanDiff<E extends DiffEntry> = {
+export type UniPlanDiff<E extends PlanEntry> = {
   added: E[];
   removed: E[];
   changed: { from: E; to: E }[];
   unchanged: E[];
 };
 
-const order = (a: DiffEntry, b: DiffEntry) =>
-  a.weekday - b.weekday || hhmm(a.start_time).localeCompare(hhmm(b.start_time)) || hhmm(a.end_time).localeCompare(hhmm(b.end_time));
+const order = (a: PlanEntry, b: PlanEntry) =>
+  a.weekday - b.weekday || a.start_time.localeCompare(b.start_time) || a.end_time.localeCompare(b.end_time);
 
-const sameTimes = (a: DiffEntry, b: DiffEntry) =>
-  hhmm(a.start_time) === hhmm(b.start_time) && hhmm(a.end_time) === hhmm(b.end_time);
-const overlap = (a: DiffEntry, b: DiffEntry) =>
-  hhmm(a.start_time) < hhmm(b.end_time) && hhmm(b.start_time) < hhmm(a.end_time);
-const sameTitle = (a: DiffEntry, b: DiffEntry) => (a.title ?? "") === (b.title ?? "");
+const sameTimes = (a: PlanEntry, b: PlanEntry) => a.start_time === b.start_time && a.end_time === b.end_time;
+const overlap = (a: PlanEntry, b: PlanEntry) => a.start_time < b.end_time && b.start_time < a.end_time;
+const sameTitle = (a: PlanEntry, b: PlanEntry) => (a.title ?? "") === (b.title ?? "");
 
-const PAIRINGS: ((a: DiffEntry, b: DiffEntry) => boolean)[] = [
+const PAIRINGS: ((a: PlanEntry, b: PlanEntry) => boolean)[] = [
   (a, b) => sameTimes(a, b) && sameTitle(a, b),
   sameTimes,
   (a, b) => sameTitle(a, b) && overlap(a, b),
@@ -35,7 +31,7 @@ const PAIRINGS: ((a: DiffEntry, b: DiffEntry) => boolean)[] = [
 ];
 
 /** Compares the current Uni plan with a submitted one. Each list is ordered by weekday and time. */
-export function diffUniPlan<E extends DiffEntry>(current: E[], submitted: E[]): UniPlanDiff<E> {
+export function diffUniPlan<E extends PlanEntry>(current: E[], submitted: E[]): UniPlanDiff<E> {
   let removed = [...current].sort(order);
   let added = [...submitted].sort(order);
   const pairs: { from: E; to: E }[][] = PAIRINGS.map(() => []);
