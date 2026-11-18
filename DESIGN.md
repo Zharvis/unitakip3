@@ -15,6 +15,7 @@ colors:
   faint: "#6b726c"
   line: "#ebede8"
   line-strong: "#dde1da"
+  scrim: "rgb(19 23 20 / 0.18)"
   room-default: "#94a3a0"
   danger: "#b3332a"
   danger-soft: "#fbe8e5"
@@ -251,6 +252,7 @@ A quiet sage-tinted neutral field with a single deep pine accent, kept low in co
 - **Faint** (`faint`): tertiary text: placeholders, search and arrow icons, the idle Now dot, the zero count of an empty room. AA on white in light mode, but still for hints only, never for content a user must read to act.
 - **Line** (`line`): the few remaining hairlines: list and table dividers, the drawer edge and its header and footer, the weekly-plan grid and frame, section dividers inside a Card.
 - **Line Strong** (`line-strong`): the unfilled range track, the unselected day toggles in the plan editor, scrollbar thumbs.
+- **Scrim** (`scrim`): the translucent backdrop behind the plan editor drawer (pine-black at 18%; black at 45% in dark). It only dims: the weekly plan must stay readable behind the drawer so staff can see the slot they are editing. Never use an opaque fill here.
 - **Room Default** (`room-default`): the fallback room and dot colour when a location or group has no colour.
 
 ### Status

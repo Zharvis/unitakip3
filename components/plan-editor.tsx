@@ -85,7 +85,7 @@ export function PlanEditor(props: Props) {
 
       {draft && (
         <div className="fixed inset-0 z-40">
-          <div className="absolute inset-0 bg-sunken" onClick={close} aria-hidden />
+          <div className="absolute inset-0 bg-scrim" onClick={close} aria-hidden />
           <aside
             role="dialog"
             aria-modal
