@@ -1,9 +1,10 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import type { ActionState } from "@/lib/action";
+import { publicOrigin } from "@/lib/origin";
 
 /**
  * Starts the Google OAuth flow. Supabase stores the PKCE code verifier in a cookie and returns
@@ -12,7 +13,7 @@ import type { ActionState } from "@/lib/action";
  */
 export async function signInWithGoogle(): Promise<ActionState> {
   const supabase = createClient(await cookies());
-  const origin = await requestOrigin();
+  const origin = await publicOrigin();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: `${origin}/login/callback` },
@@ -25,14 +26,4 @@ export async function signOut() {
   const supabase = createClient(await cookies());
   await supabase.auth.signOut();
   redirect("/login");
-}
-
-/** The origin the browser used to reach the app (works behind a proxy as well as locally). */
-async function requestOrigin() {
-  const h = await headers();
-  const origin = h.get("origin");
-  if (origin) return origin;
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
 }
