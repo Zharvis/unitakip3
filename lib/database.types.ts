@@ -14,6 +14,38 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_settings: {
+        Row: {
+          active_season_id: number | null
+          holiday_mode: boolean
+          id: boolean
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          active_season_id?: number | null
+          holiday_mode?: boolean
+          id?: boolean
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          active_season_id?: number | null
+          holiday_mode?: boolean
+          id?: boolean
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_settings_active_season_id_fkey"
+            columns: ["active_season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -49,38 +81,6 @@ export type Database = {
           table_name?: string
         }
         Relationships: []
-      }
-      app_settings: {
-        Row: {
-          active_season_id: number | null
-          holiday_mode: boolean
-          id: boolean
-          timezone: string
-          updated_at: string
-        }
-        Insert: {
-          active_season_id?: number | null
-          holiday_mode?: boolean
-          id?: boolean
-          timezone?: string
-          updated_at?: string
-        }
-        Update: {
-          active_season_id?: number | null
-          holiday_mode?: boolean
-          id?: boolean
-          timezone?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "app_settings_active_season_id_fkey"
-            columns: ["active_season_id"]
-            isOneToOne: false
-            referencedRelation: "seasons"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       group_members: {
         Row: {
@@ -126,9 +126,9 @@ export type Database = {
           season_id: number
           start_time: string
           title: string | null
-          weekday: number
           updated_at: string
           updated_by: string | null
+          weekday: number
         }
         Insert: {
           created_at?: string
@@ -140,9 +140,9 @@ export type Database = {
           season_id: number
           start_time: string
           title?: string | null
-          weekday: number
           updated_at?: string
           updated_by?: string | null
+          weekday: number
         }
         Update: {
           created_at?: string
@@ -154,21 +154,14 @@ export type Database = {
           season_id?: number
           start_time?: string
           title?: string | null
-          weekday?: number
           updated_at?: string
           updated_by?: string | null
+          weekday?: number
         }
         Relationships: [
           {
             foreignKeyName: "group_schedule_entries_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "group_schedule_entries_updated_by_fkey"
-            columns: ["updated_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -192,6 +185,13 @@ export type Database = {
             columns: ["season_id"]
             isOneToOne: false
             referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_schedule_entries_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -355,13 +355,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "student_exceptions_updated_by_fkey"
-            columns: ["updated_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "student_exceptions_location_id_fkey"
             columns: ["location_id"]
             isOneToOne: false
@@ -375,6 +368,13 @@ export type Database = {
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "student_exceptions_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       student_schedule_entries: {
@@ -386,9 +386,9 @@ export type Database = {
           start_time: string
           student_id: number
           title: string | null
-          weekday: number
           updated_at: string
           updated_by: string | null
+          weekday: number
         }
         Insert: {
           created_at?: string
@@ -398,9 +398,9 @@ export type Database = {
           start_time: string
           student_id: number
           title?: string | null
-          weekday: number
           updated_at?: string
           updated_by?: string | null
+          weekday: number
         }
         Update: {
           created_at?: string
@@ -410,9 +410,9 @@ export type Database = {
           start_time?: string
           student_id?: number
           title?: string | null
-          weekday?: number
           updated_at?: string
           updated_by?: string | null
+          weekday?: number
         }
         Relationships: [
           {
@@ -423,17 +423,17 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "student_schedule_entries_updated_by_fkey"
-            columns: ["updated_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "student_schedule_entries_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_schedule_entries_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -501,7 +501,7 @@ export type Database = {
           title: string
         }[]
       }
-      current_student_id: { Args: never; Returns: number | null }
+      current_student_id: { Args: never; Returns: number }
       is_admin: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
       student_notes: { Args: { p_student: number }; Returns: string }
