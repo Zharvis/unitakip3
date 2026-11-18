@@ -221,3 +221,10 @@
     color: color-mix(in oklab, var(--c) 68%, var(--ink));
   }
 }
+
+/* Phones: the bottom tab bar is fixed, so the page (legal footer included) ends above it. */
+@media (width < 40rem) {
+  body:has([data-bottom-nav]) {
+    padding-bottom: calc(4.375rem + env(safe-area-inset-bottom));
+  }
+}

@@ -60,7 +60,7 @@ export function NavLinks({
 
   if (variant === "bar") {
     return (
-      <nav className="sticky bottom-0 z-30 bg-surface/90 pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-bar-up)] backdrop-blur-md sm:hidden">
+      <nav data-bottom-nav className="fixed inset-x-0 bottom-0 z-30 bg-surface/90 pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-bar-up)] backdrop-blur-md sm:hidden">
         <div className="grid grid-cols-4 px-1">
           {NAV.map((n) => {
             const current = isCurrent(n.href);
