@@ -8,12 +8,15 @@ schedules we have on file.
 
 | Term | Meaning |
 |---|---|
-| **User** | Anyone who signed in with Google. Has a `role`: `pending` (new, awaiting approval), `student` (reserved; no access yet), `staff` or `admin`. Only staff and admins can use the app; the others see the waiting room. |
+| **User** | Anyone who signed in with Google. Has a `role`: `pending` (new, awaiting approval), `student`, `staff` or `admin`. Staff and admins use the app; a student user with a linked Student sees only their own week; everyone else sees the waiting room. |
+| **Student account** | A User with the `student` role who is linked to exactly one Student (and a Student to at most one User). An admin sets the link when assigning the role. Without a link, or while the Student is inactive, the account sees the waiting room. Deleting the Student or changing the User's role clears the link; losing access withdraws any pending submission. |
 | **Staff** | A user with the `staff` or `admin` role. |
 | **Student** | A boarder who studies at university. Has one uni plan, belongs to zero or more groups. |
 | **Location** | A managed place (e.g. "Sports hall", "Doctor", "Home"). Its `kind` is `external` (outside the facility) or `internal`. Two of them are **system locations** (see below). All others are custom locations, used by group plans and exceptions. |
 | **System location** | A location with a fixed `role`. There are exactly two, and they can be renamed and recoloured but not deleted, and their role can't move. **Facility** (`role = facility`): where a student is when nothing else applies. **Uni** (`role = uni`): where a student is during their uni plan. |
 | **Uni plan** | A student's weekly university timetable: a set of weekly entries (weekday + start/end time + optional title, e.g. a course name). Entries have **no location**: during an entry the student is at Uni. It has **no validity period**: editing it overwrites it. (Stored in `student_schedule_entries`. Formerly "student plan".) |
+| **Uni plan submission** | A student's proposed replacement for their whole Uni plan. Its status is `pending`, `confirmed`, `rejected` (with an optional reason) or `withdrawn`. A student has at most one pending submission; submitting again replaces it. Any staff member can **confirm** it (overwrites the whole Uni plan with the submitted entries) or **reject** it, as submitted, without editing. Decided submissions are kept as a record of requests. Students can't submit group plans or Exceptions. "Confirm" is used only for submissions; "approve" is used only for granting a User access. |
+| **My week** | What a Student account sees: the resolution rule applied to them alone for the current week (Exceptions, Uni, group activities, Facility), each block labelled by its source, plus "now / coming up next" and a note when their Uni plan is paused. No board, other students, member lists or staff notes. |
 | **Exception** | A one-off, dated entry for one student at any location (doctor, exam, a trip home over the holidays). It overrides everything else for its time window. |
 | **Group** | An internal activity group (e.g. "Football", "Study hall B") with fixed members. |
 | **Season** | A named period such as "Winter" or "Summer". Seasons are reused every year. |
@@ -48,7 +51,11 @@ in a popup on hover/focus of a student's name, the student page permanently at t
 - All staff can **read** everything.
 - Staff and admins can edit **schedule data**: uni plans, exceptions, the per-student
   pause switch, group memberships and group plans.
-- Admins only: create or delete students, custom locations, groups and seasons; rename system locations; change app settings
+- Student accounts read only their own My week and their own submissions. They create, replace
+  and withdraw their own pending Uni plan submission; submitted entries follow the same rules as
+  the staff plan editor. They can't edit any schedule data directly.
+- Staff and admins confirm or reject Uni plan submissions.
+- Admins only: link a Student account to its Student; create or delete students, custom locations, groups and seasons; rename system locations; change app settings
   (active season, holiday mode, time zone); assign user roles (admin console).
 
 ## UI conventions
@@ -80,3 +87,5 @@ in a popup on hover/focus of a student's name, the student page permanently at t
 - Entries that run past midnight.
 - Importing from external calendars.
 - Per-group exceptions, such as cancelling one football session.
+- Notifications (email/push) about Uni plan submissions.
+- Staff editing a submission before confirming it.
