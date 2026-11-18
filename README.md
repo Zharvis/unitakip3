@@ -29,11 +29,52 @@ After changing the schema, regenerate the types:
 pnpm dlx supabase gen types typescript --remote > lib/database.types.ts
 ```
 
+## Database tests
+
+`pnpm test:db` runs the SQL tests in `supabase/tests/*.test.sql` with `psql` against the hosted
+project. Add a name filter to run one file: `pnpm test:db board`. The run stops at the first failed
+assertion, prints the file and the assertion name, and exits non-zero.
+
+Each file runs in a single transaction that always rolls back, so tests leave no data behind, also
+when an assertion fails. A test that commits or ends the transaction itself fails. Tests never
+reset the database. Fixtures (users, Students, groups, plans, settings) are created inside that
+transaction. While a test runs, it holds a lock on the `app_settings` row, so a settings change in the
+app waits for a second or two.
+
+Setup:
+
+1. Install the PostgreSQL client (`psql`), e.g. `sudo apt install postgresql-client` or
+   `brew install libpq`.
+2. Create `.env.test.local` (git-ignored by the `.env*` rule) with the connection string of the
+   **session pooler** or the direct connection (Supabase dashboard → Connect), user `postgres`:
+   ```bash
+   TEST_DATABASE_URL=postgresql://postgres.<project-ref>:<db-password>@aws-0-<region>.pooler.supabase.com:5432/postgres
+   ```
+   `TEST_DATABASE_URL` set in the environment takes precedence over the file.
+
+Writing a test: `supabase/tests/helpers.sql` is loaded first and documents the helpers, all in
+`pg_temp`.
+
+- Fixtures: `pg_temp.create_user(role)`, `create_student`, `create_group(name, members)`,
+  `create_season`, `create_location`, `add_uni_entry`, `add_group_entry`, `add_exception`,
+  `set_settings`, plus `facility_id()` / `uni_id()`. Name an id with `pg_temp.remember('ada', …)`
+  and use it as `pg_temp.fx('ada')` (or `pg_temp.fx_ids('ada', 'ben')` for a list), also inside
+  query strings.
+- Acting as a user: `act_as_anon()`, `act_as_pending()`, `act_as_student_role()` (not linked to a
+  Student), `act_as_staff()` and `act_as_admin()` each create a fresh user and return their id.
+  `act_as(user_id)` switches to an existing one, `act_as_owner()` goes back to creating fixtures.
+- Assertions: `assert(ok, name)`, `assert_eq(actual, expected, name)`,
+  `assert_rows(actual_sql, expected_sql, name)` (same rows, any order) and
+  `assert_raises(sql, name, sqlstate)`.
+
+The hosted database holds real data, so limit queries to your fixtures.
+
 ## Layout
 
 | Path | Purpose |
 |---|---|
 | `supabase/migrations/` | Schema, RLS policies and the `board_at()` resolution function |
+| `supabase/tests/` | SQL tests of the database API (`pnpm test:db`) |
 | `app/[lang]/(app)/page.tsx` | Live board (grouped by location, time slider, auto-refresh) |
 | `app/[lang]/(app)/students`, `groups`, `locations`, `settings` | Editing screens |
 | `lib/auth.ts` | `requireStaff()` / `requireAdmin()`, called by every page and Server Action |
