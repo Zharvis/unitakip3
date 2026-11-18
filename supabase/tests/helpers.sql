@@ -306,3 +306,16 @@ as $$
     holiday_mode     = coalesce(p_holiday_mode, holiday_mode)
   where id
 $$;
+
+-- A Student account: a User with the `student` role, linked to `p_student`. Returns the user's id.
+create function pg_temp.create_student_account(p_student bigint)
+returns uuid
+language plpgsql
+as $$
+declare
+  v_user uuid := pg_temp.create_user('student');
+begin
+  update public.profiles set student_id = p_student where id = v_user;
+  return v_user;
+end;
+$$;

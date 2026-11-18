@@ -268,16 +268,20 @@
     "signedUp": "Signed up {date}",
     "approve": "Approve as staff",
     "usersTitle": "Users",
-    "usersNote": "Staff and admins can use the app; only admins can change settings and roles. Students have no access yet. Anyone can sign up with Google and starts out awaiting approval.",
+    "usersNote": "Staff and admins can use the app; only admins can change settings and roles. A student account needs a linked Student to see its own week. Anyone can sign up with Google and starts out awaiting approval.",
     "role": "Role",
-    "you": "you"
+    "you": "you",
+    "linkedStudent": "Linked Student",
+    "noStudent": "No Student linked",
+    "notLinked": "not linked",
+    "linkedTo": "Linked to {name}"
   },
   "waiting": {
     "title": "Awaiting approval",
     "heading": "Your account is awaiting approval",
     "body": "Thanks for signing up. An admin needs to approve your account before you can use unitakip. Check back later.",
-    "studentHeading": "Student access is coming soon",
-    "studentBody": "Your account is set up as a student. Student features aren’t available yet.",
+    "studentHeading": "Your student account isn’t set up yet",
+    "studentBody": "An admin still needs to link your account to your student record. Check back later.",
     "signedInAs": "Signed in as {email}",
     "checkAgain": "Check again"
   },
@@ -302,7 +306,9 @@
     "noStudentsInList": "Paste at least one student.",
     "tooManyStudents": "Add at most {max} students at once.",
     "pickStudents": "Select at least one student.",
-    "pickGroup": "Choose a group."
+    "pickGroup": "Choose a group.",
+    "studentAlreadyLinked": "This student is already linked to another account.",
+    "studentInactive": "Only an active student can be linked to an account."
   },
   "history": {
     "title": "History",
@@ -430,5 +436,13 @@
         }
       }
     }
+  },
+  "myWeek": {
+    "title": "My week",
+    "until": "until {time}",
+    "from": "from {time}",
+    "fromTomorrow": "tomorrow from {time}",
+    "pausedHoliday": "Holiday mode is on: your uni plan is paused, so uni classes don’t show up.",
+    "pausedOutside": "Your uni plan is paused for you, so uni classes don’t show up. Ask staff if this is wrong."
   }
 }

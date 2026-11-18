@@ -44,7 +44,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
     await supabase
       .from("students")
       .select(
-        "*, group_members(group_id), student_schedule_entries(id, weekday, start_time, end_time, title)",
+        "id, first_name, last_name, is_active, outside_paused, group_members(group_id), student_schedule_entries(id, weekday, start_time, end_time, title)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -57,7 +57,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   const since = new Date(now.getTime() - HIDE_AFTER_DAYS * 24 * 3600 * 1000);
 
   const locationsPromise = getLocations(supabase);
-  const [locations, groups, exceptions, current, nextById] = await Promise.all([
+  const [locations, groups, exceptions, current, nextById, { data: notes }] = await Promise.all([
     locationsPromise,
     supabase.from("groups").select("id, name, color").order("name").then(check),
     supabase
@@ -69,6 +69,8 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       .then(check),
     supabase.rpc("board_at", { p_at: now.toISOString() }).eq("student_id", id).maybeSingle().then(check),
     getNextBlocks(supabase, now, locationsPromise, id),
+    // Staff notes aren't readable from the table (students must not see them).
+    supabase.rpc("student_notes", { p_student: id }).then(check),
   ]);
   const currentLocation = locations.find((l) => l.id === current.data?.location_id);
 
@@ -251,7 +253,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
                 </div>
                 <label className={label}>
                   {t("students.details.notes")}
-                  <textarea name="notes" rows={2} defaultValue={student.notes ?? ""} className={input} />
+                  <textarea name="notes" rows={2} defaultValue={notes ?? ""} className={input} />
                 </label>
                 <label className="inline-flex items-center gap-2 text-sm">
                   <input type="checkbox" name="is_active" defaultChecked={student.is_active} />
@@ -279,7 +281,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
           ) : (
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="text-mute">{t("students.details.notes")}</dt>
-              <dd>{student.notes ?? "—"}</dd>
+              <dd>{notes ?? "—"}</dd>
             </dl>
           )}
         </Card>

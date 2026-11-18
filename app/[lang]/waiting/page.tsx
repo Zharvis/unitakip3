@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Hourglass, LogOut, RefreshCw } from "lucide-react";
-import { hasAppAccess, requireUser } from "@/lib/auth";
+import { homePath, requireUser } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { signOut } from "@/app/[lang]/login/actions";
 import { btn } from "@/components/ui";
@@ -11,8 +11,9 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 export const generateMetadata = pageTitle("waiting.title");
 
 /**
- * Waiting room for signed-in users without app access: new accounts (`pending`) until an admin
- * approves them, and students (no student features yet). requireStaff() sends them here.
+ * Waiting room for signed-in users without access: new accounts (`pending`) until an admin
+ * approves them, and student-role users without a linked, active Student. requireStaff() and
+ * requireStudent() send them here.
  */
 export default function WaitingPage() {
   return (
@@ -31,7 +32,8 @@ export default function WaitingPage() {
 
 async function WaitingRoom() {
   const [{ user }, { t }] = await Promise.all([requireUser(), getI18n()]);
-  if (hasAppAccess(user.role)) redirect("/");
+  const home = homePath(user);
+  if (home !== "/waiting") redirect(home);
   const student = user.role === "student";
 
   return (

@@ -268,16 +268,20 @@
     "signedUp": "Kayıt: {date}",
     "approve": "Personel olarak onayla",
     "usersTitle": "Kullanıcılar",
-    "usersNote": "Personel ve yöneticiler uygulamayı kullanabilir; ayarları ve rolleri yalnızca yöneticiler değiştirebilir. Öğrencilerin henüz erişimi yok. Herkes Google ile kayıt olabilir ve onay bekleyerek başlar.",
+    "usersNote": "Personel ve yöneticiler uygulamayı kullanabilir; ayarları ve rolleri yalnızca yöneticiler değiştirebilir. Bir öğrenci hesabının kendi haftasını görmesi için bir öğrenciye bağlanması gerekir. Herkes Google ile kayıt olabilir ve onay bekleyerek başlar.",
     "role": "Rol",
-    "you": "siz"
+    "you": "siz",
+    "linkedStudent": "Bağlı öğrenci",
+    "noStudent": "Bağlı öğrenci yok",
+    "notLinked": "bağlı değil",
+    "linkedTo": "{name} ile bağlı"
   },
   "waiting": {
     "title": "Onay bekleniyor",
     "heading": "Hesabınız onay bekliyor",
     "body": "Kayıt olduğunuz için teşekkürler. unitakip’i kullanabilmeniz için bir yöneticinin hesabınızı onaylaması gerekiyor. Daha sonra tekrar kontrol edin.",
-    "studentHeading": "Öğrenci erişimi yakında",
-    "studentBody": "Hesabınız öğrenci olarak tanımlandı. Öğrenci özellikleri henüz kullanılamıyor.",
+    "studentHeading": "Öğrenci hesabınız henüz hazır değil",
+    "studentBody": "Bir yöneticinin hesabınızı öğrenci kaydınıza bağlaması gerekiyor. Daha sonra tekrar kontrol edin.",
     "signedInAs": "{email} olarak giriş yapıldı",
     "checkAgain": "Tekrar kontrol et"
   },
@@ -302,7 +306,9 @@
     "noStudentsInList": "En az bir öğrenci yapıştırın.",
     "tooManyStudents": "Tek seferde en fazla {max} öğrenci ekleyin.",
     "pickStudents": "En az bir öğrenci seçin.",
-    "pickGroup": "Bir grup seçin."
+    "pickGroup": "Bir grup seçin.",
+    "studentAlreadyLinked": "Bu öğrenci zaten başka bir hesaba bağlı.",
+    "studentInactive": "Yalnızca aktif bir öğrenci bir hesaba bağlanabilir."
   },
   "history": {
     "title": "Geçmiş",
@@ -430,5 +436,13 @@
         }
       }
     }
+  },
+  "myWeek": {
+    "title": "Haftam",
+    "until": "{time} saatine kadar",
+    "from": "{time} saatinden itibaren",
+    "fromTomorrow": "yarın {time} saatinden itibaren",
+    "pausedHoliday": "Tatil modu açık: üniversite planınız duraklatıldı, bu yüzden dersler gösterilmiyor.",
+    "pausedOutside": "Üniversite planınız sizin için duraklatıldı, bu yüzden dersler gösterilmiyor. Bir yanlışlık varsa personele sorun."
   }
 }

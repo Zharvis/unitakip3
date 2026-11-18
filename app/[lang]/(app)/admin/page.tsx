@@ -1,12 +1,13 @@
 import { Suspense } from "react";
-import { Check, Save } from "lucide-react";
+import { Check } from "lucide-react";
 import { ROLES, requireStaff, type Role } from "@/lib/auth";
 import { check } from "@/lib/action";
 import { getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Badge, Card, Empty, PageHeader, input } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { setRole } from "./actions";
+import { RoleForm, type LinkableStudent } from "./role-form";
 
 export const generateMetadata = pageTitle("admin.title");
 
@@ -33,11 +34,25 @@ async function AdminConsole() {
   const [{ supabase, staff }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
   if (staff.role !== "admin") return <Empty>{t("errors.adminOnly")}</Empty>;
 
-  const [settings, { data: users }] = await Promise.all([
+  const [settings, { data: users }, { data: students }] = await Promise.all([
     getSettings(supabase),
-    supabase.from("profiles").select("id, full_name, email, role, created_at").order("created_at").then(check),
+    supabase.from("profiles").select("id, full_name, email, role, student_id, created_at").order("created_at").then(check),
+    supabase.from("students").select("id, first_name, last_name, is_active").order("last_name").order("first_name").then(check),
   ]);
   const pending = users.filter((u) => u.role === "pending").reverse(); // newest first
+
+  // A Student account can be linked to an active Student nobody else is linked to.
+  const studentName = (s: (typeof students)[number]) => t("common.sortName", { first: s.first_name, last: s.last_name });
+  const studentById = new Map(students.map((s) => [s.id, s]));
+  const linked = new Set(users.map((u) => u.student_id).filter((id) => id !== null));
+  const unlinked: LinkableStudent[] = students
+    .filter((s) => s.is_active && !linked.has(s.id))
+    .map((s) => ({ id: s.id, name: studentName(s) }));
+  const linkedStudent = (u: (typeof users)[number]) => (u.student_id !== null ? studentById.get(u.student_id) : undefined);
+  const linkOptions = (u: (typeof users)[number]) => {
+    const current = linkedStudent(u);
+    return current ? [{ id: current.id, name: studentName(current) }, ...unlinked] : unlinked;
+  };
 
   const who = (u: (typeof users)[number]) => (
     <span className="flex min-w-0 flex-col">
@@ -86,32 +101,31 @@ async function AdminConsole() {
             <li key={u.id} className="flex flex-wrap items-center gap-3 py-2">
               {who(u)}
               <Badge tone={ROLE_TONE[u.role]}>{t(`roles.${u.role}`)}</Badge>
-              <ActionForm action={setRole} className="ms-auto flex items-center gap-2">
-                <input type="hidden" name="id" value={u.id} />
-                <select
-                  name="role"
-                  defaultValue={u.role}
-                  aria-label={t("admin.role")}
-                  disabled={u.id === staff.id}
-                  className={input}
-                >
-                  {ROLES.map((r) => (
-                    <option key={r} value={r}>
-                      {t(`roles.${r}`)}
-                    </option>
-                  ))}
-                </select>
-                {u.id !== staff.id && (
-                  <SubmitButton variant="secondary">
-                    <Save aria-hidden />
-                    {t("common.save")}
-                  </SubmitButton>
-                )}
-              </ActionForm>
+              {u.role === "student" && <StudentLink student={linkedStudent(u)} />}
+              <RoleForm
+                userId={u.id}
+                role={u.role}
+                studentId={u.student_id}
+                roles={ROLES}
+                students={linkOptions(u)}
+                disabled={u.id === staff.id}
+              />
             </li>
           ))}
         </ul>
       </Card>
     </div>
+  );
+}
+
+/** The Student a student-role User is linked to, or a warning that they're not linked. */
+async function StudentLink({ student }: { student: { first_name: string; last_name: string; is_active: boolean } | undefined }) {
+  const { t } = await getI18n();
+  if (!student) return <Badge tone="amber">{t("admin.notLinked")}</Badge>;
+  return (
+    <span className="flex items-center gap-1.5 text-xs text-mute">
+      {t("admin.linkedTo", { name: t("common.fullName", { first: student.first_name, last: student.last_name }) })}
+      {!student.is_active && <Badge>{t("common.inactive")}</Badge>}
+    </span>
   );
 }

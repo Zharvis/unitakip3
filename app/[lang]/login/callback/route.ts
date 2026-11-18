@@ -2,22 +2,27 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { publicOrigin } from "@/lib/origin";
+import { homePath, linkedStudentId } from "@/lib/auth";
 
 /**
  * OAuth redirect target. Exchanges the one-time `code` from Supabase for a session (stored in
- * cookies), then sends the user to the board. Lives under /login so the proxy lets signed-out
- * users through.
+ * cookies), then sends the user home: staff to the board, Student accounts to My week, everyone
+ * else to the waiting room. Lives under /login so the proxy lets signed-out users through.
  */
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   // Build redirects from the public origin, not request.url (see lib/origin.ts).
   const origin = await publicOrigin();
-  const home = new URL("/", origin);
   const failed = new URL("/login?error=oauth", origin);
 
   if (!code) return NextResponse.redirect(failed);
 
   const supabase = createClient(await cookies());
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
-  return NextResponse.redirect(error ? failed : home);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  if (error) return NextResponse.redirect(failed);
+
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
+  if (!profile) return NextResponse.redirect(new URL("/login?error=no-profile", origin));
+  const studentId = await linkedStudentId(supabase, profile.role);
+  return NextResponse.redirect(new URL(homePath({ role: profile.role, studentId }), origin));
 }

@@ -257,6 +257,7 @@ export type Database = {
           full_name: string
           id: string
           role: Database["public"]["Enums"]["app_role"]
+          student_id: number | null
         }
         Insert: {
           created_at?: string
@@ -264,6 +265,7 @@ export type Database = {
           full_name?: string
           id: string
           role?: Database["public"]["Enums"]["app_role"]
+          student_id?: number | null
         }
         Update: {
           created_at?: string
@@ -271,8 +273,17 @@ export type Database = {
           full_name?: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          student_id?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       seasons: {
         Row: {
@@ -490,8 +501,10 @@ export type Database = {
           title: string
         }[]
       }
+      current_student_id: { Args: never; Returns: number | null }
       is_admin: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
+      student_notes: { Args: { p_student: number }; Returns: string }
     }
     Enums: {
       app_role: "pending" | "student" | "staff" | "admin"

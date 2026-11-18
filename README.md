@@ -57,7 +57,7 @@ Writing a test: `supabase/tests/helpers.sql` is loaded first and documents the h
 
 - Fixtures: `pg_temp.create_user(role)`, `create_student`, `create_group(name, members)`,
   `create_season`, `create_location`, `add_uni_entry`, `add_group_entry`, `add_exception`,
-  `set_settings`, plus `facility_id()` / `uni_id()`. Name an id with `pg_temp.remember('ada', …)`
+  `set_settings`, `create_student_account(student)` (a linked Student account), plus `facility_id()` / `uni_id()`. Name an id with `pg_temp.remember('ada', …)`
   and use it as `pg_temp.fx('ada')` (or `pg_temp.fx_ids('ada', 'ben')` for a list), also inside
   query strings.
 - Acting as a user: `act_as_anon()`, `act_as_pending()`, `act_as_student_role()` (not linked to a
@@ -77,7 +77,8 @@ The hosted database holds real data, so limit queries to your fixtures.
 | `supabase/tests/` | SQL tests of the database API (`pnpm test:db`) |
 | `app/[lang]/(app)/page.tsx` | Live board (grouped by location, time slider, auto-refresh) |
 | `app/[lang]/(app)/students`, `groups`, `locations`, `settings` | Editing screens |
-| `lib/auth.ts` | `requireStaff()` / `requireAdmin()`, called by every page and Server Action |
+| `app/[lang]/my-week` | My week: what a Student account sees (now / coming up next) |
+| `lib/auth.ts` | `requireStaff()` / `requireAdmin()` / `requireStudent()`, called by every page and Server Action |
 | `lib/time.ts` | Facility time-zone helpers, date/time patterns |
 | `locales/` | Languages: one folder per locale (see below) |
 | `lib/i18n/` | Translation and formatting runtime |
