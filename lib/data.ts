@@ -19,6 +19,12 @@ export async function getLocations(supabase: Client) {
   return data;
 }
 
+/** The Uni system location: where a student is during their Uni plan. */
+export async function getUniLocation(supabase: Client) {
+  const { data } = check(await supabase.from("locations").select("name, color").eq("role", "uni").single());
+  return data;
+}
+
 export async function getSeasons(supabase: Client) {
   const { data } = check(await supabase.from("seasons").select("*").order("sort_order").order("name"));
   return data;
@@ -49,22 +55,4 @@ export async function getNextBlocks(
       return [n.student_id, { ...block, at: n.change_at, endsAt: block.source === "default" ? null : n.ends_at }];
     }),
   );
-}
-
-/**
- * When each of these Uni plan submissions was withdrawn, by id. A withdrawal has no column of its
- * own, so the time comes from the audit log; ids without a logged withdrawal are left out.
- */
-export async function getWithdrawalTimes(supabase: Client, ids: number[]): Promise<Map<number, string>> {
-  if (ids.length === 0) return new Map();
-  const { data } = check(
-    await supabase
-      .from("audit_log")
-      .select("row_id, changed_at")
-      .eq("table_name", "uni_plan_submissions")
-      .eq("action", "update")
-      .eq("new_data->>status", "withdrawn")
-      .in("row_id", ids),
-  );
-  return new Map(data.map((w) => [w.row_id, w.changed_at]));
 }

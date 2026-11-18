@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { PencilLine, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
+import { latestFor } from "@/lib/uni-plan-submission";
 import { blockDescriber, type Block, type BlockRow } from "@/lib/block";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -39,7 +40,7 @@ async function MyWeek() {
     current,
     next,
     { data: week },
-    { data: latest },
+    latest,
   ] = await Promise.all([
       supabase.from("students").select("first_name, last_name, outside_paused").eq("id", studentId).single().then(check),
       supabase.from("app_settings").select("timezone, holiday_mode").single().then(check),
@@ -51,15 +52,7 @@ async function MyWeek() {
       // The facility-local week (Monday to Sunday), one block per change, split at midnight.
       supabase.rpc("board_week", { p_at: at }).then(check),
       // The latest submission: pending, or how staff decided it.
-      supabase
-        .from("uni_plan_submissions")
-        .select("id, status, submitted_at, reviewed_at, reason")
-        .eq("student_id", studentId)
-        .order("submitted_at", { ascending: false })
-        .order("id", { ascending: false })
-        .limit(1)
-        .maybeSingle()
-        .then(check),
+      latestFor(supabase, studentId),
     ]);
   const tz = settings.timezone;
   const describe = blockDescriber({ locations, groups });

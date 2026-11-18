@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRight } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { check } from "@/lib/action";
 import { getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
+import { pendingQueue } from "@/lib/uni-plan-submission";
 import { Card, Empty, PageHeader } from "@/components/ui";
 
 export const generateMetadata = pageTitle("submissions.title");
@@ -24,16 +24,7 @@ export default async function SubmissionsPage() {
 
 async function PendingSubmissions() {
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
-  const [settings, { data: submissions }] = await Promise.all([
-    getSettings(supabase),
-    supabase
-      .from("uni_plan_submissions")
-      .select("id, submitted_at, student:students(first_name, last_name), entries:uni_plan_submission_entries(count)")
-      .eq("status", "pending")
-      .order("submitted_at")
-      .order("id")
-      .then(check),
-  ]);
+  const [settings, submissions] = await Promise.all([getSettings(supabase), pendingQueue(supabase)]);
 
   return (
     <Card>
@@ -54,7 +45,7 @@ async function PendingSubmissions() {
                 <span className="text-mute">
                   {t("submissions.submittedAt", { time: f.dateTime(s.submitted_at, settings.timezone) })}
                 </span>
-                <span className="text-mute">{t("submissions.entryCount", { count: s.entries[0]?.count ?? 0 })}</span>
+                <span className="text-mute">{t("submissions.entryCount", { count: s.entryCount })}</span>
                 <span className="ms-auto inline-flex items-center gap-1 font-semibold text-pine">
                   {t("submissions.review")}
                   <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />

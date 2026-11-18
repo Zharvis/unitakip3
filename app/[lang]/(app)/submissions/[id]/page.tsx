@@ -3,12 +3,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { check, parseId } from "@/lib/action";
-import { getSettings } from "@/lib/data";
+import { parseId } from "@/lib/action";
+import { getSettings, getUniLocation } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
-import { planEntryFromRow, type PlanEntry } from "@/lib/plan-entry";
-import { diffUniPlan } from "@/lib/uni-plan-diff";
-import { MAX_REASON_LENGTH, STATUS_TONE } from "@/lib/uni-plan-submission";
+import type { PlanEntry } from "@/lib/plan-entry";
+import { MAX_REASON_LENGTH, STATUS_TONE, forReview } from "@/lib/uni-plan-submission";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, backLink, btn, input, label } from "@/components/ui";
 import { WeekView } from "@/components/weekly-plan";
@@ -36,30 +35,18 @@ async function Submission({ params }: Pick<Props, "params">) {
   if (id === null) notFound();
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
 
-  const { data: submission } = check(
-    await supabase
-      .from("uni_plan_submissions")
-      .select(
-        "id, status, submitted_at, reviewed_at, reason, entries:uni_plan_submission_entries(id, weekday, start_time, end_time, title), reviewer:profiles!uni_plan_submissions_reviewed_by_fkey(full_name, email), student:students(id, first_name, last_name, student_schedule_entries(id, weekday, start_time, end_time, title))",
-      )
-      .eq("id", id)
-      .maybeSingle(),
-  );
-  if (!submission?.student) notFound();
-  const { student } = submission;
-
-  const [settings, { data: uni }] = await Promise.all([
+  const [submission, settings, uni] = await Promise.all([
+    forReview(supabase, id),
     getSettings(supabase),
-    supabase.from("locations").select("name, color").eq("role", "uni").maybeSingle(),
+    getUniLocation(supabase),
   ]);
+  if (!submission) notFound();
+  const { student, submitted, diff, reviewer } = submission;
+
   const tz = settings.timezone;
   const name = t("common.fullName", { first: student.first_name, last: student.last_name });
   const pending = submission.status === "pending";
-  const current = student.student_schedule_entries.map(planEntryFromRow);
-  const submitted = submission.entries.map(planEntryFromRow);
-  const diff = diffUniPlan(current, submitted);
   const hasChanges = diff.added.length + diff.removed.length + diff.changed.length > 0;
-  const reviewer = submission.reviewer?.full_name || submission.reviewer?.email;
 
   const describe = (e: PlanEntry) => (
     <>
@@ -138,7 +125,7 @@ async function Submission({ params }: Pick<Props, "params">) {
       </Card>
 
       <Card title={t("submissions.submittedPlan")}>
-        {submission.entries.length === 0 ? (
+        {submitted.length === 0 ? (
           <Empty>{t("submissions.emptyPlan")}</Empty>
         ) : (
           <WeekView entries={submitted} fixedLocation={uni} />

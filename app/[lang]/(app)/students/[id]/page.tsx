@@ -5,10 +5,10 @@ import { ArrowLeft, ArrowRight, History, Pencil, Plus, Save, Trash2 } from "luci
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { blockDescriber } from "@/lib/block";
-import { getLocations, getNextBlocks, getSettings, getWithdrawalTimes } from "@/lib/data";
+import { getLocations, getNextBlocks, getSettings } from "@/lib/data";
 import { planEntryFromRow } from "@/lib/plan-entry";
 import { dateToLocal } from "@/lib/time";
-import { STATUS_TONE } from "@/lib/uni-plan-submission";
+import * as submissions from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ComingUpNext } from "@/components/coming-up-next";
@@ -46,18 +46,19 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   const [{ supabase, staff }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
   const isAdmin = staff.role === "admin";
 
-  const { data: student } = check(
-    await supabase
+  const [{ data: student }, settings] = await Promise.all([
+    supabase
       .from("students")
       .select(
         "id, first_name, last_name, is_active, outside_paused, group_members(group_id), student_schedule_entries(id, weekday, start_time, end_time, title)",
       )
       .eq("id", id)
-      .maybeSingle(),
-  );
+      .maybeSingle()
+      .then(check),
+    getSettings(supabase),
+  ]);
   if (!student) notFound();
 
-  const settings = await getSettings(supabase);
   const tz = settings.timezone;
   const now = new Date();
   const since = new Date(now.getTime() - HIDE_AFTER_DAYS * 24 * 3600 * 1000);
@@ -75,9 +76,9 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
     current,
     nextById,
     { data: notes },
-    { data: submission },
+    submission,
     { data: account },
-    { data: decided },
+    decided,
   ] = await Promise.all([
     locationsPromise,
     describePromise,
@@ -93,27 +94,10 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
     getNextBlocks(supabase, now, describePromise, id),
     // Staff notes aren't readable from the table (students must not see them).
     supabase.rpc("student_notes", { p_student: id }).then(check),
-    supabase
-      .from("uni_plan_submissions")
-      .select("id, submitted_at")
-      .eq("student_id", id)
-      .eq("status", "pending")
-      .maybeSingle()
-      .then(check),
+    submissions.pendingFor(supabase, id),
     supabase.from("profiles").select("email").eq("student_id", id).maybeSingle().then(check),
-    supabase
-      .from("uni_plan_submissions")
-      .select("id, status, submitted_at, reviewed_at, reason, reviewer:profiles!uni_plan_submissions_reviewed_by_fkey(full_name, email)")
-      .eq("student_id", id)
-      .neq("status", "pending")
-      .order("submitted_at", { ascending: false })
-      .limit(HISTORY_LIMIT)
-      .then(check),
+    submissions.historyFor(supabase, id, { limit: HISTORY_LIMIT }),
   ]);
-  const withdrawnAt = await getWithdrawalTimes(
-    supabase,
-    decided.filter((s) => s.status === "withdrawn").map((s) => s.id),
-  );
   const nowBlock = current.data ? describeBlock(current.data) : null;
 
   const memberOf = new Set(student.group_members.map((m) => m.group_id));
@@ -215,24 +199,22 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
         ) : (
           <ul className="flex flex-col divide-y divide-line text-sm">
             {decided.map((s) => {
-              const reviewer = s.reviewer?.full_name || s.reviewer?.email || "—";
-              const withdrawn = withdrawnAt.get(s.id);
               return (
                 <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                  <Badge tone={STATUS_TONE[s.status]}>{t(`submissions.status.${s.status}`)}</Badge>
+                  <Badge tone={submissions.STATUS_TONE[s.status]}>{t(`submissions.status.${s.status}`)}</Badge>
                   <span className="text-xs text-mute tabular-nums">
                     {t("submissions.submittedAt", { time: f.dateTime(s.submitted_at, tz) })}
                   </span>
                   {s.reviewed_at && (
                     <span>
                       {t(s.status === "rejected" ? "submissions.rejectedBy" : "submissions.confirmedBy", {
-                        name: reviewer,
+                        name: s.reviewer ?? "—",
                         time: f.dateTime(s.reviewed_at, tz),
                       })}
                     </span>
                   )}
-                  {s.status === "withdrawn" && withdrawn && (
-                    <span>{t("students.account.withdrawnAt", { time: f.dateTime(withdrawn, tz) })}</span>
+                  {s.withdrawnAt && (
+                    <span>{t("students.account.withdrawnAt", { time: f.dateTime(s.withdrawnAt, tz) })}</span>
                   )}
                   {s.reason && <span className="text-mute">{t("submissions.reasonIs", { reason: s.reason })}</span>}
                   <Link href={`/submissions/${s.id}`} className="ms-auto inline-flex items-center gap-1 text-xs underline">

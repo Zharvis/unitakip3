@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ArrowLeft, Check, Eraser, Pause, Play } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
-import { getSettings } from "@/lib/data";
+import { getSettings, getUniLocation } from "@/lib/data";
 import { planEntryFromRow } from "@/lib/plan-entry";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -39,10 +39,7 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
   );
   if (!student) notFound();
 
-  const [settings, { data: uni }] = await Promise.all([
-    getSettings(supabase),
-    supabase.from("locations").select("name, color").eq("role", "uni").maybeSingle(),
-  ]);
+  const [settings, uni] = await Promise.all([getSettings(supabase), getUniLocation(supabase)]);
   const entries = student.student_schedule_entries.map(planEntryFromRow);
 
   return (

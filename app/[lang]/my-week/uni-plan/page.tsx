@@ -3,7 +3,9 @@ import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
+import { getUniLocation } from "@/lib/data";
 import { planEntryFromRow } from "@/lib/plan-entry";
+import { pendingFor } from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { Card, Notice, backLink } from "@/components/ui";
 import { UniPlanDraft } from "@/components/uni-plan-draft";
@@ -27,7 +29,7 @@ export default function ChangeUniPlanPage() {
 async function ChangeUniPlan() {
   const [{ supabase, studentId }, { t, f }] = await Promise.all([requireStudent(), getI18n()]);
 
-  const [{ data: student }, { data: settings }, { data: entries }, { data: uniLocation }, { data: pending }] = await Promise.all([
+  const [{ data: student }, { data: settings }, { data: entries }, uniLocation, pending] = await Promise.all([
     supabase.from("students").select("first_name, last_name").eq("id", studentId).single().then(check),
     supabase.from("app_settings").select("timezone").single().then(check),
     supabase
@@ -37,14 +39,8 @@ async function ChangeUniPlan() {
       .order("weekday")
       .order("start_time")
       .then(check),
-    supabase.from("locations").select("name, color").eq("role", "uni").maybeSingle().then(check),
-    supabase
-      .from("uni_plan_submissions")
-      .select("submitted_at")
-      .eq("student_id", studentId)
-      .eq("status", "pending")
-      .maybeSingle()
-      .then(check),
+    getUniLocation(supabase),
+    pendingFor(supabase, studentId),
   ]);
 
   return (

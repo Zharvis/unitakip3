@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
 import { AppNav, NavLinks } from "@/components/app-nav";
 import { UserMenu } from "@/components/user-menu";
+import { pendingCount } from "@/lib/uni-plan-submission";
 
 export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
   return (
@@ -35,8 +36,8 @@ export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
 async function SessionNav() {
   const { supabase, staff } = await requireStaff();
   const isAdmin = staff.role === "admin";
-  const [{ count: submissions }, { count: pendingUsers }] = await Promise.all([
-    supabase.from("uni_plan_submissions").select("id", { count: "exact", head: true }).eq("status", "pending"),
+  const [submissions, { count: pendingUsers }] = await Promise.all([
+    pendingCount(supabase),
     isAdmin
       ? supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "pending")
       : { count: null },
