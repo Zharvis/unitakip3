@@ -10,6 +10,9 @@ export type SubmissionEntry = { weekday: number; start_time: string; end_time: s
 /** Same limit as submit_uni_plan(). */
 export const MAX_SUBMISSION_ENTRIES = 100;
 
+/** Longest reason staff can give when rejecting a submission (as in reject_uni_plan_submission()). */
+export const MAX_REASON_LENGTH = 500;
+
 /** Parses and validates the `entries` JSON. Throws a UserError for anything the editor can't produce. */
 export function parseSubmissionEntries(json: string): SubmissionEntry[] {
   let raw: unknown;

@@ -12,14 +12,18 @@ export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
           <Link href="/" className="text-xl font-bold tracking-[-0.01em] text-pine">
             unitakip
           </Link>
-          <Suspense fallback={<NavLinks />}>
-            <AppNav />
+          <Suspense
+            fallback={
+              <>
+                <NavLinks />
+                <div className="ms-auto flex items-center">
+                  <div aria-hidden className="size-9 rounded-full bg-sunken" />
+                </div>
+              </>
+            }
+          >
+            <SessionNav />
           </Suspense>
-          <div className="ms-auto flex items-center">
-            <Suspense fallback={<div aria-hidden className="size-9 rounded-full bg-sunken" />}>
-              <CurrentUser />
-            </Suspense>
-          </div>
         </div>
       </header>
       <main className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-5 sm:px-6 lg:px-7">{children}</main>
@@ -27,11 +31,22 @@ export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
   );
 }
 
-async function CurrentUser() {
+/** The nav and the account menu, with their counts: pending submissions for staff, pending users for admins. */
+async function SessionNav() {
   const { supabase, staff } = await requireStaff();
   const isAdmin = staff.role === "admin";
-  const { count: pending } = isAdmin
-    ? await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "pending")
-    : { count: null };
-  return <UserMenu name={staff.fullName} email={staff.email} isAdmin={isAdmin} pending={pending ?? 0} />;
+  const [{ count: submissions }, { count: pendingUsers }] = await Promise.all([
+    supabase.from("uni_plan_submissions").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    isAdmin
+      ? supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "pending")
+      : { count: null },
+  ]);
+  return (
+    <>
+      <AppNav pendingSubmissions={submissions ?? 0} />
+      <div className="ms-auto flex items-center">
+        <UserMenu name={staff.fullName} email={staff.email} isAdmin={isAdmin} pending={pendingUsers ?? 0} />
+      </div>
+    </>
+  );
 }

@@ -41,7 +41,9 @@
     "history": "Geçmiş",
     "account": "{name} hesap menüsü",
     "more": "Diğer",
-    "roleAdmin": "Yönetici"
+    "roleAdmin": "Yönetici",
+    "submissions": "Gönderimler",
+    "pendingSubmissions": "{count, plural, one {İncelenecek # üniversite planı} other {İncelenecek # üniversite planı}}"
   },
   "login": {
     "title": "Giriş yap",
@@ -167,7 +169,8 @@
       "removedFromGroup": "{count, plural, =0 {Seçilen öğrencilerin hiçbiri {group} grubunda değildi.} other {# öğrenci {group} grubundan çıkarıldı.}}",
       "activated": "{count, plural, other {# öğrenci aktif yapıldı.}}",
       "deactivated": "{count, plural, other {# öğrenci pasif yapıldı.}}"
-    }
+    },
+    "pendingSubmission": "Bu öğrenci {time} tarihinde yeni bir üniversite planı gönderdi. İnceleme bekliyor."
   },
   "groups": {
     "title": "Etkinlik grupları",
@@ -311,7 +314,9 @@
     "studentInactive": "Yalnızca aktif bir öğrenci bir hesaba bağlanabilir.",
     "invalidPlan": "Üniversite planı okunamadı. Sayfayı yenileyip tekrar deneyin.",
     "tooManyEntries": "Bir üniversite planında en fazla {max} kayıt olabilir.",
-    "noPendingSubmission": "Geri çekilecek bekleyen bir gönderim yok."
+    "noPendingSubmission": "Geri çekilecek bekleyen bir gönderim yok.",
+    "submissionNotPending": "Bu gönderim artık beklemede değil: biri inceledi ya da öğrenci geri çekti veya yenisini gönderdi.",
+    "reasonTooLong": "Gerekçe en fazla {max} karakter olabilir."
   },
   "history": {
     "title": "Geçmiş",
@@ -458,7 +463,10 @@
       "pending": "Beklemede",
       "pendingNote": "{time} tarihinde yeni bir üniversite planı gönderdiniz. Personel henüz incelemedi.",
       "withdraw": "Geri çek",
-      "withdrawConfirm": "Gönderdiğiniz üniversite planı geri çekilsin mi? Mevcut üniversite planınız olduğu gibi kalır."
+      "withdrawConfirm": "Gönderdiğiniz üniversite planı geri çekilsin mi? Mevcut üniversite planınız olduğu gibi kalır.",
+      "confirmed": "{sent} tarihinde gönderdiğiniz üniversite planını personel onayladı ({time}). Artık üniversite planınız bu.",
+      "rejected": "{sent} tarihinde gönderdiğiniz üniversite planını personel reddetti ({time}). Üniversite planınız olduğu gibi kaldı.",
+      "rejectedReason": "Gerekçe: {reason}"
     },
     "edit": {
       "title": "Üniversite planımı değiştir",
@@ -467,5 +475,41 @@
       "emptyNote": "Kayıt yok: bu, personele üniversitede dersiniz olmadığını bildirir.",
       "submit": "Personele gönder"
     }
+  },
+  "submissions": {
+    "title": "Gönderimler",
+    "note": "Öğrencilerin gönderdiği üniversite planları, en eskisi önce. Birini onaylamak öğrencinin tüm üniversite planının yerine geçer.",
+    "none": "İnceleme bekleyen gönderim yok.",
+    "submittedAt": "Gönderildi: {time}",
+    "entryCount": "{count, plural, =0 {kayıt yok} one {# kayıt} other {# kayıt}}",
+    "review": "İncele",
+    "studentPage": "Öğrenci sayfası",
+    "status": {
+      "pending": "Beklemede",
+      "confirmed": "Onaylandı",
+      "rejected": "Reddedildi",
+      "withdrawn": "Geri çekildi"
+    },
+    "confirmedBy": "{name} tarafından {time} tarihinde onaylandı.",
+    "rejectedBy": "{name} tarafından {time} tarihinde reddedildi.",
+    "reasonIs": "Gerekçe: {reason}",
+    "changes": "Üniversite planındaki değişiklikler",
+    "changesNow": "Mevcut üniversite planından farklar",
+    "changesNote": "Öğrencinin şu anki üniversite planıyla karşılaştırılır.",
+    "noChanges": "Mevcut üniversite planıyla aynı.",
+    "added": "Eklendi",
+    "changed": "Değişti",
+    "removed": "Kaldırıldı",
+    "becomes": "şuna dönüşür",
+    "untitled": "Başlık yok",
+    "unchangedCount": "{count, plural, one {# kayıt aynı kalıyor.} other {# kayıt aynı kalıyor.}}",
+    "submittedPlan": "Gönderilen üniversite planı",
+    "emptyPlan": "Kayıt yok: öğrenci üniversitede dersi olmadığını bildiriyor.",
+    "decision": "Karar",
+    "decisionNote": "Onaylarsanız öğrencinin üniversite planı tam olarak gönderildiği gibi bununla değiştirilir. Duraklatılmış bir üniversite planı duraklatılmış kalır. Kayıtların değişmesi gerekiyorsa gerekçe yazarak reddedin; öğrenci yeniden gönderebilir.",
+    "confirmPrompt": "{name} adlı öğrencinin üniversite planı gönderilenle değiştirilsin mi?",
+    "confirm": "Onayla",
+    "reason": "Reddetme gerekçesi",
+    "reject": "Reddet"
   }
 }

@@ -10,7 +10,7 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ComingUpNext } from "@/components/coming-up-next";
 import { DateTimeInput } from "@/components/date-time-inputs";
-import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
+import { Badge, Card, Dot, Empty, Notice, backLink, btn, input, label } from "@/components/ui";
 import { WeekView } from "@/components/weekly-plan";
 import {
   addException,
@@ -57,7 +57,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   const since = new Date(now.getTime() - HIDE_AFTER_DAYS * 24 * 3600 * 1000);
 
   const locationsPromise = getLocations(supabase);
-  const [locations, groups, exceptions, current, nextById, { data: notes }] = await Promise.all([
+  const [locations, groups, exceptions, current, nextById, { data: notes }, { data: submission }] = await Promise.all([
     locationsPromise,
     supabase.from("groups").select("id, name, color").order("name").then(check),
     supabase
@@ -71,6 +71,13 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
     getNextBlocks(supabase, now, locationsPromise, id),
     // Staff notes aren't readable from the table (students must not see them).
     supabase.rpc("student_notes", { p_student: id }).then(check),
+    supabase
+      .from("uni_plan_submissions")
+      .select("id, submitted_at")
+      .eq("student_id", id)
+      .eq("status", "pending")
+      .maybeSingle()
+      .then(check),
   ]);
   const currentLocation = locations.find((l) => l.id === current.data?.location_id);
 
@@ -95,6 +102,16 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
           {t("nav.history")}
         </Link>
       </div>
+
+      {submission && (
+        <Notice tone="amber">
+          {t("students.pendingSubmission", { time: f.dateTime(submission.submitted_at, tz) })}{" "}
+          <Link href={`/submissions/${submission.id}`} className="inline-flex items-center gap-1 underline">
+            {t("submissions.review")}
+            <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
+          </Link>
+        </Notice>
+      )}
 
       {student.is_active && (
         <div

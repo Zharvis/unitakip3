@@ -257,7 +257,7 @@ A quiet sage-tinted neutral field with a single deep pine accent, kept low in co
 
 ### Status
 - **Danger / Danger Wash** (`danger`, `danger-soft`): errors (Notice red), the danger buttons' text and hover fill, the "one-off" badge.
-- **Warn / Warn Wash** (`warn`, `warn-soft`): paused and waiting states (Notice amber, "paused" badge, the pending-users count on the admin pill, the holiday-mode badge).
+- **Warn / Warn Wash** (`warn`, `warn-soft`): paused and waiting states (Notice amber, "paused" badge, the pending-users count on the admin pill, the pending-submissions count on the Submissions tab, the pending-submission notice on a student page, the holiday-mode badge).
 - **Ok** (`ok`): success text. Defined as a token; use it for positive confirmation only.
 
 ### Location colour (data, not tokens)
@@ -306,7 +306,7 @@ Weights in use: 400 for running text; 500 for the primary item in a list or tabl
 
 ## Layout
 
-- **Shell:** a sticky top bar (Surface at 90%, medium backdrop blur, the bar shadow and no border) with the wordmark, the pill nav (Live board, Students, Groups) and the account avatar pushed to the end. From 640px it is one row (16px gaps, 24px from 1280px). Everything else (Locations, History, Settings, Admin, language, sign-out) lives in the account menu. Content sits in `main` below it. Student accounts (My week) get a narrower variant (max 42rem): the wordmark, the student's name, the language switcher and an icon-only sign-out, with no nav and no account menu.
+- **Shell:** a sticky top bar (Surface at 90%, medium backdrop blur, the bar shadow and no border) with the wordmark, the pill nav (Live board, Students, Groups, Submissions; Submissions carries the pending count as a small Warn Wash pill, inverted on the current tab) and the account avatar pushed to the end. From 640px it is one row (16px gaps, 24px from 1280px). Everything else (Locations, History, Settings, Admin, language, sign-out) lives in the account menu. Content sits in `main` below it. Student accounts (My week) get a narrower variant (max 42rem): the wordmark, the student's name, the language switcher and an icon-only sign-out, with no nav and no account menu.
 - **Width:** both bar and content are centred at a maximum of 90rem.
 - **Gutters:** 16px on phones, 24px from 640px, 28px from 1024px. Content has 20px top and bottom padding.
 - **Page header:** title and actions on one wrapping row, 24px below it to the content.

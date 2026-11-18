@@ -603,9 +603,14 @@ export type Database = {
           title: string
         }[]
       }
+      confirm_uni_plan_submission: { Args: { p_id: number }; Returns: undefined }
       current_student_id: { Args: never; Returns: number }
       is_admin: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
+      reject_uni_plan_submission: {
+        Args: { p_id: number; p_reason?: string }
+        Returns: undefined
+      }
       student_notes: { Args: { p_student: number }; Returns: string }
       submit_uni_plan: { Args: { p_entries: Json }; Returns: number }
       withdraw_uni_plan_submission: { Args: { p_id: number }; Returns: undefined }

@@ -41,7 +41,9 @@
     "history": "History",
     "account": "Account menu for {name}",
     "more": "More",
-    "roleAdmin": "Admin"
+    "roleAdmin": "Admin",
+    "submissions": "Submissions",
+    "pendingSubmissions": "{count, plural, one {# uni plan submission to review} other {# uni plan submissions to review}}"
   },
   "login": {
     "title": "Sign in",
@@ -167,7 +169,8 @@
       "removedFromGroup": "{count, plural, =0 {None of the selected students were in {group}.} one {Removed # student from {group}.} other {Removed # students from {group}.}}",
       "activated": "{count, plural, one {Marked # student active.} other {Marked # students active.}}",
       "deactivated": "{count, plural, one {Marked # student inactive.} other {Marked # students inactive.}}"
-    }
+    },
+    "pendingSubmission": "This student sent a new uni plan on {time}. It’s waiting for review."
   },
   "groups": {
     "title": "Activity groups",
@@ -311,7 +314,9 @@
     "studentInactive": "Only an active student can be linked to an account.",
     "invalidPlan": "The uni plan couldn’t be read. Reload the page and try again.",
     "tooManyEntries": "A uni plan can have at most {max} entries.",
-    "noPendingSubmission": "There’s no pending submission to withdraw."
+    "noPendingSubmission": "There’s no pending submission to withdraw.",
+    "submissionNotPending": "This submission is no longer pending: someone has reviewed it, or the student withdrew or replaced it.",
+    "reasonTooLong": "The reason can be at most {max} characters."
   },
   "history": {
     "title": "History",
@@ -458,7 +463,10 @@
       "pending": "Pending",
       "pendingNote": "You sent a new uni plan on {time}. Staff haven’t reviewed it yet.",
       "withdraw": "Withdraw",
-      "withdrawConfirm": "Withdraw your submitted uni plan? Your current uni plan stays as it is."
+      "withdrawConfirm": "Withdraw your submitted uni plan? Your current uni plan stays as it is.",
+      "confirmed": "Staff confirmed the uni plan you sent on {sent} ({time}). It’s your uni plan now.",
+      "rejected": "Staff rejected the uni plan you sent on {sent} ({time}). Your uni plan stayed as it was.",
+      "rejectedReason": "Reason: {reason}"
     },
     "edit": {
       "title": "Change my uni plan",
@@ -467,5 +475,41 @@
       "emptyNote": "No entries: this tells staff you have no uni classes.",
       "submit": "Send to staff"
     }
+  },
+  "submissions": {
+    "title": "Submissions",
+    "note": "Uni plans that students sent, oldest first. Confirming one replaces the student’s whole uni plan.",
+    "none": "No submissions waiting for review.",
+    "submittedAt": "Sent {time}",
+    "entryCount": "{count, plural, =0 {no entries} one {# entry} other {# entries}}",
+    "review": "Review",
+    "studentPage": "Student page",
+    "status": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "confirmedBy": "Confirmed by {name} on {time}.",
+    "rejectedBy": "Rejected by {name} on {time}.",
+    "reasonIs": "Reason: {reason}",
+    "changes": "Changes to the uni plan",
+    "changesNow": "Differences from the current uni plan",
+    "changesNote": "Compared with the student’s uni plan as it is now.",
+    "noChanges": "Same as the current uni plan.",
+    "added": "Added",
+    "changed": "Changed",
+    "removed": "Removed",
+    "becomes": "becomes",
+    "untitled": "No title",
+    "unchangedCount": "{count, plural, one {# entry stays the same.} other {# entries stay the same.}}",
+    "submittedPlan": "Submitted uni plan",
+    "emptyPlan": "No entries: the student says they have no uni classes.",
+    "decision": "Decision",
+    "decisionNote": "Confirm to replace the student’s uni plan with this one, exactly as sent. A paused uni plan stays paused. To change entries, reject it with a reason so the student can send it again.",
+    "confirmPrompt": "Replace {name}’s uni plan with the submitted one?",
+    "confirm": "Confirm",
+    "reason": "Reason for rejecting",
+    "reject": "Reject"
   }
 }

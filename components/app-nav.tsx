@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Layers, LayoutDashboard, Users } from "lucide-react";
+import { Inbox, Layers, LayoutDashboard, Users } from "lucide-react";
 import { locales } from "@/lib/i18n/config";
 import { useI18n } from "@/lib/i18n/client";
 
@@ -10,18 +10,27 @@ const NAV = [
   { href: "/", label: "nav.board", icon: LayoutDashboard },
   { href: "/students", label: "nav.students", icon: Users },
   { href: "/groups", label: "nav.groups", icon: Layers },
+  { href: "/submissions", label: "nav.submissions", icon: Inbox },
 ] as const;
 
-/** Main navigation as pill tabs (the three daily sections; the rest live in UserMenu); the current one is filled pine. Wrap in <Suspense> with <NavLinks />. */
-export function AppNav() {
+/**
+ * Main navigation as pill tabs (the daily sections; the rest live in UserMenu); the current one is
+ * filled pine. `pendingSubmissions` shows as a count on Submissions. Wrap in <Suspense> with <NavLinks />.
+ */
+export function AppNav({ pendingSubmissions }: { pendingSubmissions: number }) {
   const raw = usePathname();
   // URLs normally carry no locale, but strip one in case the rewritten path leaks through.
   const first = raw.split("/")[1];
-  return <NavLinks path={locales.includes(first) ? raw.slice(first.length + 1) || "/" : raw} />;
+  return (
+    <NavLinks
+      path={locales.includes(first) ? raw.slice(first.length + 1) || "/" : raw}
+      pendingSubmissions={pendingSubmissions}
+    />
+  );
 }
 
-/** The nav without a current item: the prerendered shell, until the path is known. */
-export function NavLinks({ path }: { path?: string }) {
+/** The nav without a current item or counts: the prerendered shell, until they are known. */
+export function NavLinks({ path, pendingSubmissions = 0 }: { path?: string; pendingSubmissions?: number }) {
   const { t } = useI18n();
   const isCurrent = (href: string) =>
     path !== undefined && (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
@@ -41,6 +50,15 @@ export function NavLinks({ path }: { path?: string }) {
           >
             <n.icon aria-hidden />
             {t(n.label)}
+            {n.href === "/submissions" && pendingSubmissions > 0 && (
+              <span
+                className={`rounded-full px-1.5 text-xs font-bold ${current ? "bg-on-pine text-pine" : "bg-warn-soft text-warn"}`}
+                title={t("nav.pendingSubmissions", { count: pendingSubmissions })}
+              >
+                {pendingSubmissions}
+                <span className="sr-only"> · {t("nav.pendingSubmissions", { count: pendingSubmissions })}</span>
+              </span>
+            )}
           </Link>
         );
       })}

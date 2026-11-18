@@ -57,7 +57,7 @@ async function MyWeek() {
     current,
     next,
     { data: week },
-    { data: pending },
+    { data: latest },
   ] = await Promise.all([
       supabase.from("students").select("first_name, last_name, outside_paused").eq("id", studentId).single().then(check),
       supabase.from("app_settings").select("timezone, holiday_mode").single().then(check),
@@ -68,11 +68,14 @@ async function MyWeek() {
       supabase.rpc("board_next", { p_at: at }).maybeSingle().then(check),
       // The facility-local week (Monday to Sunday), one block per change, split at midnight.
       supabase.rpc("board_week", { p_at: at }).then(check),
+      // The latest submission: pending, or how staff decided it.
       supabase
         .from("uni_plan_submissions")
-        .select("id, submitted_at")
+        .select("id, status, submitted_at, reviewed_at, reason")
         .eq("student_id", studentId)
-        .eq("status", "pending")
+        .order("submitted_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(1)
         .maybeSingle()
         .then(check),
     ]);
@@ -95,6 +98,16 @@ async function MyWeek() {
       oneOff: b.source === "exception",
     };
   }
+
+  const pending = latest?.status === "pending" ? latest : null;
+  // Only confirmed and rejected submissions have a review time.
+  const decision = latest?.reviewed_at
+    ? {
+        status: latest.status,
+        values: { sent: f.dateTime(latest.submitted_at, tz), time: f.dateTime(latest.reviewed_at, tz) },
+        reason: latest.reason,
+      }
+    : null;
 
   const name = t("common.fullName", { first: student.first_name, last: student.last_name });
   const paused = settings.holiday_mode ? "myWeek.pausedHoliday" : student.outside_paused ? "myWeek.pausedOutside" : null;
@@ -157,7 +170,18 @@ async function MyWeek() {
             </ActionForm>
           </div>
         ) : (
-          <p className="text-sm text-mute">{t("myWeek.uniPlan.note")}</p>
+          <div className="flex flex-col gap-2">
+            {decision?.status === "confirmed" && (
+              <p className="text-sm font-semibold text-ok">{t("myWeek.uniPlan.confirmed", decision.values)}</p>
+            )}
+            {decision?.status === "rejected" && (
+              <p className="text-sm font-semibold">
+                {t("myWeek.uniPlan.rejected", decision.values)}
+                {decision.reason && <> {t("myWeek.uniPlan.rejectedReason", { reason: decision.reason })}</>}
+              </p>
+            )}
+            <p className="text-sm text-mute">{t("myWeek.uniPlan.note")}</p>
+          </div>
         )}
       </Card>
 
