@@ -67,3 +67,21 @@ export async function getNextBlocks(
     }),
   );
 }
+
+/**
+ * When each of these Uni plan submissions was withdrawn, by id. A withdrawal has no column of its
+ * own, so the time comes from the audit log; ids without a logged withdrawal are left out.
+ */
+export async function getWithdrawalTimes(supabase: Client, ids: number[]): Promise<Map<number, string>> {
+  if (ids.length === 0) return new Map();
+  const { data } = check(
+    await supabase
+      .from("audit_log")
+      .select("row_id, changed_at")
+      .eq("table_name", "uni_plan_submissions")
+      .eq("action", "update")
+      .eq("new_data->>status", "withdrawn")
+      .in("row_id", ids),
+  );
+  return new Map(data.map((w) => [w.row_id, w.changed_at]));
+}

@@ -170,7 +170,16 @@
       "activated": "{count, plural, other {# öğrenci aktif yapıldı.}}",
       "deactivated": "{count, plural, other {# öğrenci pasif yapıldı.}}"
     },
-    "pendingSubmission": "Bu öğrenci {time} tarihinde yeni bir üniversite planı gönderdi. İnceleme bekliyor."
+    "pendingSubmission": "Bu öğrenci {time} tarihinde yeni bir üniversite planı gönderdi. İnceleme bekliyor.",
+    "account": {
+      "title": "Hesap ve gönderimler",
+      "linked": "Bağlı hesap:",
+      "none": "Hesap yok. Bir yönetici, yönetim panelinden bir hesap bağlayabilir.",
+      "history": "Geçmiş üniversite planı gönderimleri",
+      "noHistory": "Henüz karara bağlanmış gönderim yok.",
+      "withdrawnAt": "{time} tarihinde geri çekildi.",
+      "view": "Görüntüle"
+    }
   },
   "groups": {
     "title": "Etkinlik grupları",

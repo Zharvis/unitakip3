@@ -170,7 +170,16 @@
       "activated": "{count, plural, one {Marked # student active.} other {Marked # students active.}}",
       "deactivated": "{count, plural, one {Marked # student inactive.} other {Marked # students inactive.}}"
     },
-    "pendingSubmission": "This student sent a new uni plan on {time}. It’s waiting for review."
+    "pendingSubmission": "This student sent a new uni plan on {time}. It’s waiting for review.",
+    "account": {
+      "title": "Account and submissions",
+      "linked": "Account linked:",
+      "none": "No account. An admin can link one in the admin console.",
+      "history": "Past uni plan submissions",
+      "noHistory": "No decided submissions yet.",
+      "withdrawnAt": "Withdrawn on {time}.",
+      "view": "View"
+    }
   },
   "groups": {
     "title": "Activity groups",

@@ -4,8 +4,9 @@ import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, History, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
-import { getLocations, getNextBlocks, getSettings } from "@/lib/data";
+import { getLocations, getNextBlocks, getSettings, getWithdrawalTimes } from "@/lib/data";
 import { dateToLocal } from "@/lib/time";
+import { STATUS_TONE } from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ComingUpNext } from "@/components/coming-up-next";
@@ -24,6 +25,9 @@ export const generateMetadata = pageTitle("students.pageTitle");
 
 /** One-off entries that ended longer ago than this are hidden. */
 const HIDE_AFTER_DAYS = 7;
+
+/** How many decided Uni plan submissions the student page lists. */
+const HISTORY_LIMIT = 10;
 
 export default async function StudentPage({ params }: PageProps<"/[lang]/students/[id]">) {
   const { t } = await getI18n();
@@ -57,7 +61,17 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   const since = new Date(now.getTime() - HIDE_AFTER_DAYS * 24 * 3600 * 1000);
 
   const locationsPromise = getLocations(supabase);
-  const [locations, groups, exceptions, current, nextById, { data: notes }, { data: submission }] = await Promise.all([
+  const [
+    locations,
+    groups,
+    exceptions,
+    current,
+    nextById,
+    { data: notes },
+    { data: submission },
+    { data: account },
+    { data: decided },
+  ] = await Promise.all([
     locationsPromise,
     supabase.from("groups").select("id, name, color").order("name").then(check),
     supabase
@@ -78,7 +92,20 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       .eq("status", "pending")
       .maybeSingle()
       .then(check),
+    supabase.from("profiles").select("email").eq("student_id", id).maybeSingle().then(check),
+    supabase
+      .from("uni_plan_submissions")
+      .select("id, status, submitted_at, reviewed_at, reason, reviewer:profiles!uni_plan_submissions_reviewed_by_fkey(full_name, email)")
+      .eq("student_id", id)
+      .neq("status", "pending")
+      .order("submitted_at", { ascending: false })
+      .limit(HISTORY_LIMIT)
+      .then(check),
   ]);
+  const withdrawnAt = await getWithdrawalTimes(
+    supabase,
+    decided.filter((s) => s.status === "withdrawn").map((s) => s.id),
+  );
   const currentLocation = locations.find((l) => l.id === current.data?.location_id);
 
   const memberOf = new Set(student.group_members.map((m) => m.group_id));
@@ -155,6 +182,54 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
           <Empty>{t("students.noUniEntries")}</Empty>
         ) : (
           <WeekView entries={student.student_schedule_entries} fixedLocation={locations.find((l) => l.role === "uni")} />
+        )}
+      </Card>
+
+      <Card title={t("students.account.title")}>
+        <p className="mb-3 text-sm">
+          {account ? (
+            <>
+              <span className="font-semibold">{t("students.account.linked")}</span>{" "}
+              <span className="text-mute">{account.email}</span>
+            </>
+          ) : (
+            <span className="text-mute">{t("students.account.none")}</span>
+          )}
+        </p>
+        <h3 className="mb-1 text-xs font-bold text-mute">{t("students.account.history")}</h3>
+        {decided.length === 0 ? (
+          <Empty>{t("students.account.noHistory")}</Empty>
+        ) : (
+          <ul className="flex flex-col divide-y divide-line text-sm">
+            {decided.map((s) => {
+              const reviewer = s.reviewer?.full_name || s.reviewer?.email || "—";
+              const withdrawn = withdrawnAt.get(s.id);
+              return (
+                <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                  <Badge tone={STATUS_TONE[s.status]}>{t(`submissions.status.${s.status}`)}</Badge>
+                  <span className="text-xs text-mute tabular-nums">
+                    {t("submissions.submittedAt", { time: f.dateTime(s.submitted_at, tz) })}
+                  </span>
+                  {s.reviewed_at && (
+                    <span>
+                      {t(s.status === "rejected" ? "submissions.rejectedBy" : "submissions.confirmedBy", {
+                        name: reviewer,
+                        time: f.dateTime(s.reviewed_at, tz),
+                      })}
+                    </span>
+                  )}
+                  {s.status === "withdrawn" && withdrawn && (
+                    <span>{t("students.account.withdrawnAt", { time: f.dateTime(withdrawn, tz) })}</span>
+                  )}
+                  {s.reason && <span className="text-mute">{t("submissions.reasonIs", { reason: s.reason })}</span>}
+                  <Link href={`/submissions/${s.id}`} className="ms-auto inline-flex items-center gap-1 text-xs underline">
+                    {t("students.account.view")}
+                    <ArrowRight className="size-3 rtl:rotate-180" aria-hidden />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </Card>
 

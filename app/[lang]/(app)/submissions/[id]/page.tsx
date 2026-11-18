@@ -7,7 +7,7 @@ import { check, parseId } from "@/lib/action";
 import { getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { diffUniPlan, type DiffEntry } from "@/lib/uni-plan-diff";
-import { MAX_REASON_LENGTH } from "@/lib/uni-plan-submission";
+import { MAX_REASON_LENGTH, STATUS_TONE } from "@/lib/uni-plan-submission";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, backLink, btn, input, label } from "@/components/ui";
 import { WeekView } from "@/components/weekly-plan";
@@ -25,8 +25,6 @@ export default async function SubmissionPage({ params }: Props) {
     </Suspense>
   );
 }
-
-const STATUS_TONE = { pending: "amber", confirmed: "blue", rejected: "red", withdrawn: "slate" } as const;
 
 /**
  * One Uni plan submission: what confirming it would change in the student's Uni plan as it is

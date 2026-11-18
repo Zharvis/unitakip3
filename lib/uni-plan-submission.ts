@@ -13,6 +13,9 @@ export const MAX_SUBMISSION_ENTRIES = 100;
 /** Longest reason staff can give when rejecting a submission (as in reject_uni_plan_submission()). */
 export const MAX_REASON_LENGTH = 500;
 
+/** Badge tone for each submission status. */
+export const STATUS_TONE = { pending: "amber", confirmed: "blue", rejected: "red", withdrawn: "slate" } as const;
+
 /** Parses and validates the `entries` JSON. Throws a UserError for anything the editor can't produce. */
 export function parseSubmissionEntries(json: string): SubmissionEntry[] {
   let raw: unknown;
