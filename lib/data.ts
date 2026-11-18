@@ -1,6 +1,7 @@
 import "server-only";
 import type { getSupabase } from "@/lib/auth";
 import { check } from "@/lib/action";
+import type { Block, DescribeBlock } from "@/lib/block";
 
 type Client = Awaited<ReturnType<typeof getSupabase>>;
 
@@ -24,46 +25,28 @@ export async function getSeasons(supabase: Client) {
 }
 
 /** What a student moves on to next (see `board_next()`), ready for display. */
-export type NextBlock = {
+export type NextBlock = Block & {
   /** When the student moves on. */
   at: string;
-  /** What they move on to: the entry title, or the location name when there is none. */
-  label: string;
-  /** Shown separately when it isn't already the label. */
-  locationName: string | null;
-  locationColor: string | null;
   /** End of the next block (null when they return to the facility). */
   endsAt: string | null;
 };
-
-type Locations = { id: number; name: string; color: string | null }[];
 
 /** Each active student's next block after `instant`, keyed by student id. */
 export async function getNextBlocks(
   supabase: Client,
   instant: Date,
-  /** All locations (or a pending fetch of them, so both queries run in parallel). */
-  locations: Locations | Promise<Locations>,
+  /** Labels the blocks (or a pending one, so the queries run in parallel). */
+  describeBlock: DescribeBlock | Promise<DescribeBlock>,
   studentId?: number,
 ) {
   let query = supabase.rpc("board_next", { p_at: instant.toISOString() });
   if (studentId !== undefined) query = query.eq("student_id", studentId);
-  const [{ data }, locs] = await Promise.all([query.then(check), locations]);
-  const locationById = new Map(locs.map((l) => [l.id, l]));
+  const [{ data }, describe] = await Promise.all([query.then(check), describeBlock]);
   return new Map<number, NextBlock>(
     data.map((n) => {
-      const loc = locationById.get(n.location_id);
-      const label = n.title ?? loc?.name ?? "";
-      return [
-        n.student_id,
-        {
-          at: n.change_at,
-          label,
-          locationName: loc && loc.name !== label ? loc.name : null,
-          locationColor: loc?.color ?? null,
-          endsAt: n.source === "default" ? null : n.ends_at,
-        },
-      ];
+      const block = describe(n);
+      return [n.student_id, { ...block, at: n.change_at, endsAt: block.source === "default" ? null : n.ends_at }];
     }),
   );
 }

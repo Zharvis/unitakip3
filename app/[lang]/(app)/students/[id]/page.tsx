@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, History, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
+import { blockDescriber } from "@/lib/block";
 import { getLocations, getNextBlocks, getSettings, getWithdrawalTimes } from "@/lib/data";
 import { planEntryFromRow } from "@/lib/plan-entry";
 import { dateToLocal } from "@/lib/time";
@@ -62,8 +63,13 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   const since = new Date(now.getTime() - HIDE_AFTER_DAYS * 24 * 3600 * 1000);
 
   const locationsPromise = getLocations(supabase);
+  const groupsPromise = supabase.from("groups").select("id, name, color").order("name").then(check).then((r) => r.data);
+  const describePromise = Promise.all([locationsPromise, groupsPromise]).then(([locations, groups]) =>
+    blockDescriber({ locations, groups }),
+  );
   const [
     locations,
+    describeBlock,
     groups,
     exceptions,
     current,
@@ -74,7 +80,8 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
     { data: decided },
   ] = await Promise.all([
     locationsPromise,
-    supabase.from("groups").select("id, name, color").order("name").then(check),
+    describePromise,
+    groupsPromise,
     supabase
       .from("student_exceptions")
       .select("*, location:locations(name, color), creator:profiles!student_exceptions_created_by_fkey(full_name, email)")
@@ -83,7 +90,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       .order("starts_at")
       .then(check),
     supabase.rpc("board_at", { p_at: now.toISOString() }).eq("student_id", id).maybeSingle().then(check),
-    getNextBlocks(supabase, now, locationsPromise, id),
+    getNextBlocks(supabase, now, describePromise, id),
     // Staff notes aren't readable from the table (students must not see them).
     supabase.rpc("student_notes", { p_student: id }).then(check),
     supabase
@@ -107,7 +114,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
     supabase,
     decided.filter((s) => s.status === "withdrawn").map((s) => s.id),
   );
-  const currentLocation = locations.find((l) => l.id === current.data?.location_id);
+  const nowBlock = current.data ? describeBlock(current.data) : null;
 
   const memberOf = new Set(student.group_members.map((m) => m.group_id));
   const startDefault = dateToLocal(now, tz).slice(0, 11) + "09:00";
@@ -144,14 +151,19 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       {student.is_active && (
         <div
           className="room flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm"
-          style={{ "--c": currentLocation?.color ?? undefined } as React.CSSProperties}
+          style={{ "--c": nowBlock?.color ?? undefined } as React.CSSProperties}
         >
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <span className="font-bold text-mute">{t("next.now")}</span>
-            <Dot color={currentLocation?.color} />
-            <span className="room-ink font-bold">{current.data?.title ?? currentLocation?.name}</span>
-            {current.data?.title && currentLocation && current.data.title !== currentLocation.name && (
-              <span className="text-mute">{currentLocation.name}</span>
+            <Dot color={nowBlock?.color} />
+            <span className="room-ink font-bold">{nowBlock?.label}</span>
+            {nowBlock?.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
+            {nowBlock?.detail && <span className="text-mute">{nowBlock.detail}</span>}
+            {nowBlock?.place && (
+              <span className="inline-flex items-center gap-1 text-mute">
+                <Dot color={nowBlock.place.color} />
+                {nowBlock.place.name}
+              </span>
             )}
             {current.data?.ends_at && (
               <span className="text-mute">{t("board.until", { time: f.time(current.data.ends_at, tz) })}</span>
@@ -305,13 +317,13 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card title={t("students.groups.title")}>
-          {groups.data.length === 0 ? (
+          {groups.length === 0 ? (
             <Empty>{t("students.groups.none")}</Empty>
           ) : (
             <ActionForm action={setStudentGroups} className="flex flex-col gap-3">
               <input type="hidden" name="student_id" value={student.id} />
               <div className="flex flex-wrap gap-3 text-sm">
-                {groups.data.map((g) => (
+                {groups.map((g) => (
                   <label key={g.id} className="inline-flex items-center gap-1.5">
                     <input type="checkbox" name="group_id" value={g.id} defaultChecked={memberOf.has(g.id)} />
                     <Dot color={g.color} />

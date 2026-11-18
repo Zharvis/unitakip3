@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
+import { blockDescriber } from "@/lib/block";
 import { getLocations, getNextBlocks, getSettings } from "@/lib/data";
 import { dateToLocal, localToDate } from "@/lib/time";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -34,31 +35,30 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]">["sea
   }
 
   const locationsPromise = getLocations(supabase);
-  const [board, students, locations, groups, nextById] = await Promise.all([
+  const groupsPromise = supabase.from("groups").select("id, name, color").then(check).then((r) => r.data);
+  const describePromise = Promise.all([locationsPromise, groupsPromise]).then(([locations, groups]) =>
+    blockDescriber({ locations, groups }),
+  );
+  const [board, students, locations, describeBlock, nextById] = await Promise.all([
     supabase.rpc("board_at", { p_at: instant.toISOString() }).then(check),
     supabase.from("students").select("id, first_name, last_name, outside_paused").eq("is_active", true).then(check),
     locationsPromise,
-    supabase.from("groups").select("id, name, color").then(check),
-    getNextBlocks(supabase, instant, locationsPromise),
+    describePromise,
+    getNextBlocks(supabase, instant, describePromise),
   ]);
 
   const studentById = new Map(students.data.map((s) => [s.id, s]));
-  const groupById = new Map(groups.data.map((g) => [g.id, g]));
 
   const rows: BoardStudent[] = board.data.flatMap((b) => {
     const s = studentById.get(b.student_id);
     if (!s) return [];
-    const group = b.group_id ? groupById.get(b.group_id) : undefined;
     return [
       {
         id: s.id,
         name: t("common.fullName", { first: s.first_name, last: s.last_name }),
         outsidePaused: s.outside_paused,
         locationId: b.location_id ?? null,
-        title: b.title ?? null,
-        source: b.source as BoardStudent["source"],
-        groupName: group?.name ?? null,
-        groupColor: group?.color ?? null,
+        block: describeBlock(b),
         startsAt: b.starts_at ?? null,
         endsAt: b.ends_at ?? null,
         next: nextById.get(s.id),

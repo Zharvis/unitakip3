@@ -25,10 +25,11 @@ export function ComingUpNext({ next, from, timezone }: { next: NextBlock | undef
           b: (chunks) => <strong className="font-semibold">{chunks}</strong>,
         })}
       </span>
-      {next.locationName && (
+      {next.detail && <span className="text-mute">{next.detail}</span>}
+      {next.place && (
         <span className="inline-flex items-center gap-1 text-mute">
-          <Dot color={next.locationColor} />
-          {next.locationName}
+          <Dot color={next.place.color} />
+          {next.place.name}
         </span>
       )}
       {next.endsAt && <span className="text-mute">{t("board.until", { time: f.time(next.endsAt, timezone) })}</span>}

@@ -8,6 +8,7 @@ import { Badge, Dot, Notice, btn, input } from "@/components/ui";
 import { DateInput } from "@/components/date-time-inputs";
 import { NameCard } from "@/components/name-card";
 import { ComingUpNext } from "@/components/coming-up-next";
+import type { Block } from "@/lib/block";
 import type { NextBlock } from "@/lib/data";
 import { useI18n } from "@/lib/i18n/client";
 
@@ -16,10 +17,8 @@ export type BoardStudent = {
   name: string;
   outsidePaused: boolean;
   locationId: number | null;
-  title: string | null;
-  source: "exception" | "uni_plan" | "group" | "default";
-  groupName: string | null;
-  groupColor: string | null;
+  /** What the board shows for where they are now. */
+  block: Block;
   startsAt: string | null;
   endsAt: string | null;
   /** Where they go next; undefined when nothing changes before the end of tomorrow. */
@@ -219,19 +218,24 @@ function RoomView({ room, timezone, instant }: { room: Room; timezone: string; i
   );
 }
 
-/** Why the student is where they are: one-off title, group, or uni plan. Empty at the default location. */
+/**
+ * Why the student is where they are: the block's label and detail. The card already sits in the
+ * block's location, so the place is left out, and the default block shows nothing.
+ */
 function Reason({ s }: { s: BoardStudent }) {
-  const { t } = useI18n();
-  if (s.source === "default") return null;
-  if (s.source === "group")
-    return (
-      <>
-        <Dot color={s.groupColor} />
-        <span className="truncate">{s.title && s.title !== s.groupName ? `${s.groupName} · ${s.title}` : s.groupName}</span>
-      </>
-    );
-  if (s.source === "uni_plan") return <span className="truncate">{s.title ?? t("students.uniPlan")}</span>;
-  return <span className="truncate">{s.title}</span>;
+  const { block } = s;
+  if (block.source === "default") return null;
+  return (
+    <>
+      {block.source === "group" && <Dot color={block.color} />}
+      <span className="truncate">{labelWithDetail(block)}</span>
+    </>
+  );
+}
+
+/** "Football · Training": a one-line label. */
+function labelWithDetail(block: Block) {
+  return block.detail ? `${block.label} · ${block.detail}` : block.label;
 }
 
 function NextLine({ next, timezone, instant }: { next: NextBlock | undefined; timezone: string; instant: string }) {
@@ -241,9 +245,9 @@ function NextLine({ next, timezone, instant }: { next: NextBlock | undefined; ti
   return (
     <>
       <span className="sr-only">{t("next.title")}:</span>
-      <Dot color={next.locationColor} />
+      <Dot color={next.color} />
       <span className="truncate">
-        {t(tomorrow ? "next.shortTomorrow" : "next.short", { time: f.time(next.at, timezone), what: next.label })}
+        {t(tomorrow ? "next.shortTomorrow" : "next.short", { time: f.time(next.at, timezone), what: labelWithDetail(next) })}
       </span>
     </>
   );
@@ -253,7 +257,7 @@ function Tags({ s }: { s: BoardStudent }) {
   const { t } = useI18n();
   return (
     <>
-      {s.source === "exception" && <Badge tone="red">{t("board.oneOff")}</Badge>}
+      {s.block.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
       {s.outsidePaused && <Badge tone="amber">{t("common.paused")}</Badge>}
     </>
   );

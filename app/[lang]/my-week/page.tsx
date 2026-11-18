@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { PencilLine, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
+import { blockDescriber, type Block, type BlockRow } from "@/lib/block";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
@@ -25,25 +26,6 @@ export default function MyWeekPage() {
   );
 }
 
-type Block = {
-  location_id: number;
-  title: string | null;
-  source: string; // 'exception' | 'uni_plan' | 'group' | 'default' (see board_at())
-  group_id: number | null;
-  ends_at: string | null;
-};
-
-type DescribedBlock = {
-  /** The source: Uni, the group's name, the Exception's title, or Facility. */
-  label: string;
-  /** The entry's title, when it isn't the label. */
-  detail: string | null;
-  color: string | null;
-  /** The location, when the label doesn't already name it. */
-  place: { name: string; color: string | null } | null;
-  oneOff: boolean;
-};
-
 async function MyWeek() {
   const [{ supabase, studentId }, { t, f }] = await Promise.all([requireStudent(), getI18n()]);
   const now = new Date();
@@ -61,7 +43,7 @@ async function MyWeek() {
   ] = await Promise.all([
       supabase.from("students").select("first_name, last_name, outside_paused").eq("id", studentId).single().then(check),
       supabase.from("app_settings").select("timezone, holiday_mode").single().then(check),
-      supabase.from("locations").select("id, name, color, role").then(check),
+      supabase.from("locations").select("id, name, color").then(check),
       // Only the student's own groups are readable.
       supabase.from("groups").select("id, name, color").then(check),
       supabase.rpc("board_at", { p_at: at }).maybeSingle().then(check),
@@ -80,24 +62,7 @@ async function MyWeek() {
         .then(check),
     ]);
   const tz = settings.timezone;
-  const locationById = new Map(locations.map((l) => [l.id, l]));
-  const groupById = new Map(groups.map((g) => [g.id, g]));
-
-  /** The block's source label (Uni, the group's name, the Exception's title, Facility) and details. */
-  function describe(b: Block): DescribedBlock {
-    const location = locationById.get(b.location_id);
-    const group = b.group_id !== null ? groupById.get(b.group_id) : undefined;
-    const label =
-      b.source === "group" ? (group?.name ?? b.title ?? "") : b.source === "exception" ? (b.title ?? "") : (location?.name ?? "");
-    const detail = b.title && b.title !== label ? b.title : null;
-    return {
-      label,
-      detail,
-      color: (b.source === "group" ? group?.color : null) ?? location?.color ?? null,
-      place: location && location.name !== label ? location : null,
-      oneOff: b.source === "exception",
-    };
-  }
+  const describe = blockDescriber({ locations, groups });
 
   const pending = latest?.status === "pending" ? latest : null;
   // Only confirmed and rejected submissions have a review time.
@@ -213,7 +178,7 @@ async function MyWeek() {
                   </span>
                   <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                     <Dot color={d.color} />
-                    <span className={b.source === "default" ? "text-mute" : "font-semibold"}>{d.label}</span>
+                    <span className={d.source === "default" ? "text-mute" : "font-semibold"}>{d.label}</span>
                     {d.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
                     {d.detail && <span className="text-mute">{d.detail}</span>}
                     {d.place && (
@@ -233,7 +198,7 @@ async function MyWeek() {
   );
 }
 
-type WeekBlock = Block & { starts_at: string; ends_at: string };
+type WeekBlock = BlockRow & { starts_at: string; ends_at: string };
 
 /**
  * Groups board_week() rows into facility-local days. The rows come ordered by start, and every
@@ -256,7 +221,7 @@ function BlockCard({
   oneOffLabel,
 }: {
   heading: string;
-  block: DescribedBlock;
+  block: Block;
   when: string | null;
   oneOffLabel: string;
 }) {
