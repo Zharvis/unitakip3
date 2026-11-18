@@ -306,7 +306,7 @@ Weights in use: 400 for running text; 500 for the primary item in a list or tabl
 
 ## Layout
 
-- **Shell:** a sticky top bar (Surface at 90%, medium backdrop blur, the bar shadow and no border) with the wordmark, the pill nav (Live board, Students, Groups, Submissions; Submissions carries the pending count as a small Warn Wash pill, inverted on the current tab) and the account avatar pushed to the end. From 640px it is one row (16px gaps, 24px from 1280px). Everything else (Locations, History, Settings, Admin, language, sign-out) lives in the account menu. Content sits in `main` below it. Student accounts (My week) get a narrower variant (max 42rem): the wordmark, the student's name, the language switcher and an icon-only sign-out, with no nav and no account menu.
+- **Shell:** a sticky top bar (Surface at 90%, medium backdrop blur, the bar shadow and no border) with the wordmark, the pill nav (Live board, Students, Groups, Submissions; Submissions carries the pending count as a small Warn Wash pill, inverted on the current tab) and the account avatar pushed to the end. From 640px it is one row (16px gaps, 24px from 1280px); below 640px the nav moves to a bottom tab bar (see Responsive). Everything else (Locations, History, Settings, Admin, language, sign-out) lives in the account menu. Content sits in `main` below it. Student accounts (My week) get a narrower variant (max 42rem): the wordmark, the student's name, the language switcher and an icon-only sign-out, with no nav and no account menu.
 - **Width:** both bar and content are centred at a maximum of 90rem.
 - **Gutters:** 16px on phones, 24px from 640px, 28px from 1024px. Content has 20px top and bottom padding.
 - **Page header:** title and actions on one wrapping row, 24px below it to the content.
@@ -319,7 +319,7 @@ Weights in use: 400 for running text; 500 for the primary item in a list or tabl
 - **Breakpoints:** Tailwind defaults (640, 768, 1024, 1280, 1536px). No custom breakpoints.
 
 ### Phone behaviour
-- Below 640px the top bar is two rows: the wordmark and the account avatar, then the nav on its own full-bleed row (horizontal scroll with a hidden scrollbar as a fallback); from 640px it sits inline.
+- Below 640px the top bar holds only the wordmark and the account avatar, and the nav becomes a bottom tab bar: sticky to the viewport bottom (so the legal footer still shows beneath it at the end of a page), Surface at 90% with the same backdrop blur and the upward bar shadow (`--shadow-bar-up`), padded for the safe area. Four equal columns, each a 20px icon in a 56 by 32px pill over a 0.75rem 600 label; the current tab fills the icon pill Pine and turns its label Pine, others are Mute with a Sunken pill on hover. The Submissions count sits as a small Warn Wash pill on the icon's top end corner. From 640px the nav sits inline in the top bar.
 - Shell labels shed by width: the admin label is screen-reader only below 640px, the sign-out label below 1280px (icons remain), and the user's name is hidden below 1536px.
 - The board search goes full width below 1024px (16rem above). Time controls wrap.
 - Below 1024px rooms stack in one column, in this order: occupied rooms by headcount, then the fullest room, then empty rooms (two-up from 640px). Name cards flow at a 9.25rem minimum, which gives two columns on phones from 360px wide.
@@ -338,7 +338,7 @@ Soft and low: depth is carried by tone (tinted rooms on an off-white ground, whi
 All three are `:root` variables in `app/globals.css` with separate dark values (a light ring at 6 to 9% white and deeper black spreads). Use them through the arbitrary shadow utility with the variable name, for example `shadow-[var(--shadow-card)]`; never hand-write a shadow.
 - **Card** (`--shadow-card`): ring plus a 1px drop plus a 10px diffuse shadow. The resting edge of name cards, Cards, secondary buttons, inputs and selects, the range thumb, the season chip, the no-match message and the login and waiting panels. It replaces a border.
 - **Lift** (`--shadow-lift`): ring plus a wider 20px diffuse shadow. Hover on a linked name card, secondary buttons and inputs.
-- **Bar** (`--shadow-bar`): a near-invisible 1px underline plus a long, soft falloff. The sticky top bar only.
+- **Bar** (`--shadow-bar`, `--shadow-bar-up`): a near-invisible 1px underline plus a long, soft falloff. The sticky top bar, and cast upwards for the phone bottom tab bar.
 - **Room hover**: a linked room (group list tile) gains the Card shadow on hover.
 
 ### Named Rules
@@ -398,7 +398,7 @@ Pills, Tag style, 1px by 8px, no wrapping. Tones (prop names kept from the earli
 `Notice`: a 16px-radius block, 12px by 16px, Body size weight 600. Red (Danger Wash/Danger, `role="alert"`) for errors; amber (Warn Wash/Warn, `role="status"`) for warnings that belong to the page rather than a single field. `Empty` is plain Mute Body text for empty states.
 
 ### Navigation
-`AppNav`: pill tabs with a 16px lucide icon and label in the Action style, 4px apart. Current section (`aria-current="page"`) is a Pine fill with On Pine text; others are Mute with a Sunken hover. Phone behaviour as in Layout.
+`AppNav`: pill tabs with a 16px lucide icon and label in the Action style, 4px apart. Current section (`aria-current="page"`) is a Pine fill with On Pine text; others are Mute with a Sunken hover. `variant="tabs"` is the top-bar row (from 640px); `variant="bar"` is the phone bottom tab bar described under Responsive.
 
 `LanguageSwitcher`: a ghost pill (10px by 6px, Action style, Mute, Sunken and Ink on hover) holding the Languages icon and the uppercase language code. A native select is laid invisibly over it, so the open menu lists full language names; focus shows the pine outline on the pill. In the account menu it renders as a full-width row (`variant="row"`) with the current language name on the end.
 

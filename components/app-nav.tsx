@@ -13,16 +13,20 @@ const NAV = [
   { href: "/submissions", label: "nav.submissions", icon: Inbox },
 ] as const;
 
+type Variant = "tabs" | "bar";
+
 /**
- * Main navigation as pill tabs (the daily sections; the rest live in UserMenu); the current one is
- * filled pine. `pendingSubmissions` shows as a count on Submissions. Wrap in <Suspense> with <NavLinks />.
+ * Main navigation (the daily sections; the rest live in UserMenu). `tabs`: pill tabs in the top bar
+ * from 640px, the current one filled pine. `bar`: a bottom tab bar below 640px, the current icon in
+ * a pine pill. `pendingSubmissions` shows as a count on Submissions. Wrap in <Suspense> with <NavLinks />.
  */
-export function AppNav({ pendingSubmissions }: { pendingSubmissions: number }) {
+export function AppNav({ variant, pendingSubmissions }: { variant: Variant; pendingSubmissions: number }) {
   const raw = usePathname();
   // URLs normally carry no locale, but strip one in case the rewritten path leaks through.
   const first = raw.split("/")[1];
   return (
     <NavLinks
+      variant={variant}
       path={locales.includes(first) ? raw.slice(first.length + 1) || "/" : raw}
       pendingSubmissions={pendingSubmissions}
     />
@@ -30,13 +34,65 @@ export function AppNav({ pendingSubmissions }: { pendingSubmissions: number }) {
 }
 
 /** The nav without a current item or counts: the prerendered shell, until they are known. */
-export function NavLinks({ path, pendingSubmissions = 0 }: { path?: string; pendingSubmissions?: number }) {
+export function NavLinks({
+  variant,
+  path,
+  pendingSubmissions = 0,
+}: {
+  variant: Variant;
+  path?: string;
+  pendingSubmissions?: number;
+}) {
   const { t } = useI18n();
   const isCurrent = (href: string) =>
     path !== undefined && (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
+  const pendingLabel = t("nav.pendingSubmissions", { count: pendingSubmissions });
+  const count = (current: boolean, extra = "") =>
+    pendingSubmissions > 0 && (
+      <span
+        className={`rounded-full px-1.5 text-xs font-bold ${current ? "bg-on-pine text-pine" : "bg-warn-soft text-warn"} ${extra}`}
+        title={pendingLabel}
+      >
+        {pendingSubmissions}
+        <span className="sr-only"> · {pendingLabel}</span>
+      </span>
+    );
+
+  if (variant === "bar") {
+    return (
+      <nav className="sticky bottom-0 z-30 bg-surface/90 pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-bar-up)] backdrop-blur-md sm:hidden">
+        <div className="grid grid-cols-4 px-1">
+          {NAV.map((n) => {
+            const current = isCurrent(n.href);
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={current ? "page" : undefined}
+                className={`group flex min-w-0 flex-col items-center gap-1 px-0.5 pt-2 pb-2.5 text-xs font-semibold transition-colors ${
+                  current ? "text-pine" : "text-mute hover:text-ink"
+                }`}
+              >
+                <span
+                  className={`relative inline-flex h-8 w-14 items-center justify-center rounded-full transition-colors [&_svg]:size-5 ${
+                    current ? "bg-pine text-on-pine" : "group-hover:bg-sunken"
+                  }`}
+                >
+                  <n.icon aria-hidden />
+                  {n.href === "/submissions" &&
+                    count(false, "absolute -top-1 start-[calc(50%+0.375rem)] leading-4 ring-2 ring-surface")}
+                </span>
+                <span className="max-w-full truncate">{t(n.label)}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    );
+  }
 
   return (
-    <nav className="-mx-4 order-last flex w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:order-none sm:mx-0 sm:w-auto sm:overflow-visible sm:p-0">
+    <nav className="hidden gap-1 sm:flex">
       {NAV.map((n) => {
         const current = isCurrent(n.href);
         return (
@@ -50,15 +106,7 @@ export function NavLinks({ path, pendingSubmissions = 0 }: { path?: string; pend
           >
             <n.icon aria-hidden />
             {t(n.label)}
-            {n.href === "/submissions" && pendingSubmissions > 0 && (
-              <span
-                className={`rounded-full px-1.5 text-xs font-bold ${current ? "bg-on-pine text-pine" : "bg-warn-soft text-warn"}`}
-                title={t("nav.pendingSubmissions", { count: pendingSubmissions })}
-              >
-                {pendingSubmissions}
-                <span className="sr-only"> · {t("nav.pendingSubmissions", { count: pendingSubmissions })}</span>
-              </span>
-            )}
+            {n.href === "/submissions" && count(current)}
           </Link>
         );
       })}
