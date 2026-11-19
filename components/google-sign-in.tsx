@@ -2,7 +2,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { getI18n } from "@/lib/i18n/server";
 import { signInWithGoogle } from "@/app/[lang]/login/actions";
 
-/** The "Sign in with Google" button, shared by the landing and login pages. */
+/** The "Sign in with Google" button on the login page. */
 export async function GoogleSignIn() {
   const { t } = await getI18n();
   return (
