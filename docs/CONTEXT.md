@@ -10,6 +10,7 @@ schedules we have on file.
 |---|---|
 | **User** | Anyone who signed in with Google. Has a `role`: `pending` (new, awaiting approval), `student`, `staff` or `admin`. Staff and admins use the app; a student user with a linked Student sees only their own week; everyone else sees the waiting room. |
 | **Student account** | A User with the `student` role who is linked to exactly one Student (and a Student to at most one User). An admin sets the link when assigning the role. Without a link, or while the Student is inactive, the account sees the waiting room. Deleting the Student or changing the User's role clears the link; losing access withdraws any pending submission. |
+| **Landing page** | The public welcome a signed-out visitor sees first. It describes unitakip only in general terms, as a platform for managing the facility for students and staff, and offers sign-in. It never names the facility. Signed-in users never see it; they go straight to their home (the board, My week or the waiting room). |
 | **Staff** | A user with the `staff` or `admin` role. |
 | **Student** | A boarder who studies at university. Has one uni plan, belongs to zero or more groups. |
 | **Location** | A managed place (e.g. "Sports hall", "Doctor", "Home"). Its `kind` is `external` (outside the facility) or `internal`. Two of them are **system locations** (see below). All others are custom locations, used by group plans and exceptions. |

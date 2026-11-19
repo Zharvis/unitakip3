@@ -2,23 +2,18 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/server";
-import { Constants, type Database } from "@/lib/database.types";
-import { UserError, check } from "@/lib/action";
+import { Constants } from "@/lib/database.types";
+import { UserError } from "@/lib/action";
+import { type Role, hasAppAccess, homePath, linkedStudentId } from "@/lib/access";
 
-export type Role = Database["public"]["Enums"]["app_role"];
+export type { Role };
 
 /** Every role, in the order the admin console lists them. */
 export const ROLES = Constants.public.Enums.app_role;
 
 export function isRole(value: unknown): value is Role {
   return (ROLES as readonly unknown[]).includes(value);
-}
-
-/** Roles that may use the staff app. `pending` waits for approval; students get My week instead. */
-export function hasAppAccess(role: Role) {
-  return role === "staff" || role === "admin";
 }
 
 export type User = {
@@ -30,13 +25,6 @@ export type User = {
   studentId: number | null;
 };
 
-/** Where a user belongs: staff on the board, Student accounts on My week, everyone else waits. */
-export function homePath(user: Pick<User, "role" | "studentId">) {
-  if (hasAppAccess(user.role)) return "/";
-  if (user.studentId !== null) return "/my-week";
-  return "/waiting";
-}
-
 /**
  * Supabase client bound to the current request's session (RLS applies).
  *
@@ -47,15 +35,6 @@ export function homePath(user: Pick<User, "role" | "studentId">) {
 export async function getSupabase() {
   await connection();
   return createClient(await cookies());
-}
-
-/**
- * The linked, active Student of a `student`-role user (`current_student_id()`), else null:
- * unlinked accounts and those whose Student is inactive get null too.
- */
-export async function linkedStudentId(supabase: SupabaseClient<Database>, role: Role) {
-  if (role !== "student") return null;
-  return check(await supabase.rpc("current_student_id")).data ?? null;
 }
 
 /** Returns the signed-in user with any role (including `pending`), or redirects to /login. */

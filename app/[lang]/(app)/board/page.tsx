@@ -9,7 +9,7 @@ import { BoardView, type BoardStudent } from "./board-view";
 
 export const generateMetadata = pageTitle("nav.board");
 
-export default async function BoardPage({ searchParams }: PageProps<"/[lang]">) {
+export default async function BoardPage({ searchParams }: PageProps<"/[lang]/board">) {
   const { t } = await getI18n();
   return (
     <Suspense fallback={<p className="text-sm text-mute">{t("board.loading")}</p>}>
@@ -18,7 +18,7 @@ export default async function BoardPage({ searchParams }: PageProps<"/[lang]">) 
   );
 }
 
-async function Board({ searchParams }: { searchParams: PageProps<"/[lang]">["searchParams"] }) {
+async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board">["searchParams"] }) {
   const [{ supabase }, { t }] = await Promise.all([requireStaff(), getI18n()]);
   const { at } = await searchParams;
   const settings = await getSettings(supabase);

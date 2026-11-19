@@ -344,7 +344,7 @@ function TimeControls({ localValue, isLive }: Props) {
   }, [isLive, router]);
 
   const go = (nextDate: string, nextMinutes: number) => {
-    startTransition(() => router.replace(`/?at=${nextDate}T${fromMinutes(nextMinutes)}`, { scroll: false }));
+    startTransition(() => router.replace(`/board?at=${nextDate}T${fromMinutes(nextMinutes)}`, { scroll: false }));
   };
 
   return (
@@ -360,7 +360,7 @@ function TimeControls({ localValue, isLive }: Props) {
       </div>
       <button
         type="button"
-        onClick={() => startTransition(() => router.replace("/", { scroll: false }))}
+        onClick={() => startTransition(() => router.replace("/board", { scroll: false }))}
         className={isLive ? btn.primary : btn.secondary}
         aria-pressed={isLive}
       >

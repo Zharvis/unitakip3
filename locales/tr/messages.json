@@ -55,6 +55,12 @@
       "noProfile": "Hesabınız henüz personel olarak tanımlanmamış. Erişim için bir yöneticiye başvurun."
     }
   },
+  "landing": {
+    "title": "Hoş geldiniz",
+    "heading": "Yurdunuz tek bir yerde",
+    "body": "unitakip, yurdunuzu öğrencilerle ve personelle birlikte yönetmenizi sağlayan platformdur.",
+    "description": "Öğrenciler ve personel için yurt yönetim platformu."
+  },
   "location": {
     "kind": {
       "internal": "iç",

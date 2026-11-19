@@ -15,7 +15,7 @@ Staff at a boarding school for university students: teachers on duty and admins.
 
 One facility has fewer than about 50 students, so the whole board can fit in one view.
 
-Students do not use the app. The `student` role is reserved and has no access. New Google sign-ins wait as `pending` until an admin approves them.
+Students use the app only through **My week**: a Student account linked by an admin sees its own week and can submit a replacement uni plan. It never sees the board or other students. New Google sign-ins wait as `pending` until an admin approves them.
 
 ## Product Purpose
 

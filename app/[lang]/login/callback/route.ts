@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { publicOrigin } from "@/lib/origin";
-import { homePath, linkedStudentId } from "@/lib/auth";
+import { homePath, linkedStudentId } from "@/lib/access";
 
 /**
  * OAuth redirect target. Exchanges the one-time `code` from Supabase for a session (stored in

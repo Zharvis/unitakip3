@@ -1,13 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { homePath, isPublicPath, linkedStudentId } from "@/lib/access";
+import type { Database } from "@/lib/database.types";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-const publicPaths = ["/login", "/privacy", "/terms"];
-
 /**
- * Refreshes the Supabase session and sends signed-out users to /login.
+ * Refreshes the Supabase session, sends signed-out users to /login and signed-in users past the
+ * landing page.
  * `next` builds the pass-through response (the proxy uses it to rewrite to the locale route).
  */
 export async function updateSession(
@@ -16,7 +18,7 @@ export async function updateSession(
 ) {
     let supabaseResponse = next();
 
-    const supabase = createServerClient(
+    const supabase = createServerClient<Database>(
         supabaseUrl!,
         supabaseKey!,
         {
@@ -40,13 +42,20 @@ export async function updateSession(
     // writing the new auth cookies via setAll() above.
     const { data } = await supabase.auth.getClaims();
 
-    // Send signed-out users to the login page (the legal pages stay public). Copy the
-    // refreshed auth cookies onto the redirect so the session stays in sync.
-    const isPublic = publicPaths.some((p) => request.nextUrl.pathname.startsWith(p));
-    if (!data?.claims && !isPublic) {
-        const url = request.nextUrl.clone();
+    // Signed-out users go to the login page (the landing, login and legal pages stay public).
+    // Signed-in users skip the landing page and go straight to their home; old board links keep
+    // their ?at=. Copy the refreshed auth cookies onto the redirect so the session stays in sync.
+    const { pathname } = request.nextUrl;
+    const isPageLoad = request.method === "GET" || request.method === "HEAD";
+    const url = request.nextUrl.clone();
+    if (!data?.claims && !isPublicPath(pathname)) {
         url.pathname = "/login";
         url.search = "";
+    } else if (data?.claims && pathname === "/" && isPageLoad) {
+        url.pathname = await signedInHome(supabase, data.claims.sub);
+        if (url.pathname !== "/board") url.search = "";
+    }
+    if (url.pathname !== pathname) {
         const redirect = NextResponse.redirect(url);
         supabaseResponse.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
         return redirect;
@@ -55,4 +64,18 @@ export async function updateSession(
     // IMPORTANT: return supabaseResponse as-is. If you create a new response,
     // copy its cookies over, or the browser and server sessions will go out of sync.
     return supabaseResponse;
+}
+
+/**
+ * The home of a signed-in user (see homePath), resolved here so "/" redirects once, on the
+ * server. A missing profile, or an error, falls back to the board, whose requireStaff() sorts it out.
+ */
+async function signedInHome(supabase: SupabaseClient<Database>, userId: string) {
+    try {
+        const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
+        if (!profile) return "/board";
+        return homePath({ role: profile.role, studentId: await linkedStudentId(supabase, profile.role) });
+    } catch {
+        return "/board";
+    }
 }

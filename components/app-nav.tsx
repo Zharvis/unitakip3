@@ -7,7 +7,7 @@ import { locales } from "@/lib/i18n/config";
 import { useI18n } from "@/lib/i18n/client";
 
 const NAV = [
-  { href: "/", label: "nav.board", icon: LayoutDashboard },
+  { href: "/board", label: "nav.board", icon: LayoutDashboard },
   { href: "/students", label: "nav.students", icon: Users },
   { href: "/groups", label: "nav.groups", icon: Layers },
   { href: "/submissions", label: "nav.submissions", icon: Inbox },
@@ -45,7 +45,7 @@ export function NavLinks({
 }) {
   const { t } = useI18n();
   const isCurrent = (href: string) =>
-    path !== undefined && (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
+    path !== undefined && (path === href || path.startsWith(`${href}/`));
   const pendingLabel = t("nav.pendingSubmissions", { count: pendingSubmissions });
   const count = (current: boolean, extra = "") =>
     pendingSubmissions > 0 && (

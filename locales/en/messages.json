@@ -55,6 +55,12 @@
       "noProfile": "Your account isn't set up as staff yet. Ask an admin for access."
     }
   },
+  "landing": {
+    "title": "Welcome",
+    "heading": "Your facility, in one place",
+    "body": "unitakip is the platform for managing your facility, for students and staff alike.",
+    "description": "The platform for managing your facility, for students and staff."
+  },
   "location": {
     "kind": {
       "internal": "internal",
