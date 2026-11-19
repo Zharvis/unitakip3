@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { PencilLine, Undo2 } from "lucide-react";
+import { Send, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
 import { latestFor } from "@/lib/uni-plan-submission";
@@ -9,19 +9,20 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
 import { localDayKey, localWeekday } from "@/lib/time";
-import { MyWeekShell } from "./shell";
 import { withdrawUniPlanSubmission } from "./actions";
 
 export const generateMetadata = pageTitle("myWeek.title");
 
 /**
- * My week: what a Student account sees (see docs/CONTEXT.md). Lives outside the staff layout,
- * with its own minimal header (./shell.tsx). RLS scopes every query to the student's own data, so board_at(),
- * board_next() and board_week() return only their rows.
+ * My week: the home page of a Student account (see docs/CONTEXT.md), in the student shell
+ * (./layout.tsx). RLS scopes every query to the student's own data, so board_at(), board_next()
+ * and board_week() return only their rows. The prompt to send a uni plan shows only while the
+ * student has none; otherwise the plan lives on its own tab (./uni-plan).
  */
-export default function MyWeekPage() {
+export default async function MyWeekPage() {
+  const { t } = await getI18n();
   return (
-    <Suspense fallback={<MyWeekShell />}>
+    <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
       <MyWeek />
     </Suspense>
   );
@@ -41,8 +42,9 @@ async function MyWeek() {
     next,
     { data: week },
     latest,
+    { count: entryCount },
   ] = await Promise.all([
-      supabase.from("students").select("first_name, last_name, outside_paused").eq("id", studentId).single().then(check),
+      supabase.from("students").select("outside_paused").eq("id", studentId).single().then(check),
       supabase.from("app_settings").select("timezone, holiday_mode").single().then(check),
       supabase.from("locations").select("id, name, color").then(check),
       // Only the student's own groups are readable.
@@ -53,6 +55,11 @@ async function MyWeek() {
       supabase.rpc("board_week", { p_at: at }).then(check),
       // The latest submission: pending, or how staff decided it.
       latestFor(supabase, studentId),
+      supabase
+        .from("student_schedule_entries")
+        .select("id", { count: "exact", head: true })
+        .eq("student_id", studentId)
+        .then(check),
     ]);
   const tz = settings.timezone;
   const describe = blockDescriber({ locations, groups });
@@ -67,127 +74,131 @@ async function MyWeek() {
       }
     : null;
 
-  const name = t("common.fullName", { first: student.first_name, last: student.last_name });
+  // A confirmed submission with no entries means "no uni classes": don't ask again.
+  const askForUniPlan = (entryCount ?? 0) === 0 && latest?.status !== "confirmed";
   const paused = settings.holiday_mode ? "myWeek.pausedHoliday" : student.outside_paused ? "myWeek.pausedOutside" : null;
 
   return (
-    <MyWeekShell name={name}>
+    <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold tracking-[-0.01em]">{t("myWeek.title")}</h1>
 
       {paused && <Notice tone="amber">{t(paused)}</Notice>}
 
-      {current.data && (
-        <BlockCard
-          heading={t("next.now")}
-          block={describe(current.data)}
-          when={current.data.ends_at && t("myWeek.until", { time: f.time(current.data.ends_at, tz) })}
-          oneOffLabel={t("board.oneOff")}
-        />
-      )}
-
-      {next.data ? (
-        <BlockCard
-          heading={t("next.title")}
-          block={describe(next.data)}
-          when={t(f.date(next.data.change_at, tz) !== f.date(at, tz) ? "myWeek.fromTomorrow" : "myWeek.from", {
-            time: f.time(next.data.change_at, tz),
-          })}
-          oneOffLabel={t("board.oneOff")}
-        />
-      ) : (
-        <Card title={t("next.title")}>
-          <Empty>{t("next.none")}</Empty>
-        </Card>
-      )}
-
-      <Card
-        title={
-          <span className="flex items-center gap-2">
-            {t("myWeek.uniPlan.title")}
-            {pending && <Badge tone="amber">{t("myWeek.uniPlan.pending")}</Badge>}
-          </span>
-        }
-        actions={
-          <Link href="/my-week/uni-plan" className={btn.secondary}>
-            <PencilLine aria-hidden />
-            {t("myWeek.uniPlan.change")}
-          </Link>
-        }
-      >
-        {pending ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="text-sm">
-              {t("myWeek.uniPlan.pendingNote", { time: f.dateTime(pending.submitted_at, tz) })}
-            </p>
-            <ActionForm action={withdrawUniPlanSubmission} confirm={t("myWeek.uniPlan.withdrawConfirm")}>
-              <input type="hidden" name="id" value={pending.id} />
-              <SubmitButton variant="danger">
-                <Undo2 aria-hidden />
-                {t("myWeek.uniPlan.withdraw")}
-              </SubmitButton>
-            </ActionForm>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {decision?.status === "confirmed" && (
-              <p className="text-sm font-semibold text-ok">{t("myWeek.uniPlan.confirmed", decision.values)}</p>
-            )}
-            {decision?.status === "rejected" && (
-              <p className="text-sm font-semibold">
-                {t("myWeek.uniPlan.rejected", decision.values)}
-                {decision.reason && <> {t("myWeek.uniPlan.rejectedReason", { reason: decision.reason })}</>}
-              </p>
-            )}
-            <p className="text-sm text-mute">{t("myWeek.uniPlan.note")}</p>
-          </div>
-        )}
-      </Card>
-
-      <h2 className="mt-2 text-base font-bold">{t("myWeek.week")}</h2>
-      {weekDays(week, tz).map((day) => (
+      {askForUniPlan && (
         <Card
-          key={day.key}
           title={
             <span className="flex items-center gap-2">
-              {t("myWeek.dayHeading", { weekday: f.weekday(day.weekday, "long"), date: f.date(day.blocks[0].starts_at, tz) })}
-              {day.key === localDayKey(now, tz) && <Badge tone="blue">{t("myWeek.today")}</Badge>}
+              {t("myWeek.uniPlan.missingTitle")}
+              {pending && <Badge tone="amber">{t("myWeek.uniPlan.pending")}</Badge>}
             </span>
           }
         >
-          <ol className="-mx-2 flex flex-col">
-            {day.blocks.map((b) => {
-              const d = describe(b);
-              const isNow = Date.parse(b.starts_at) <= now.getTime() && now.getTime() < Date.parse(b.ends_at);
-              return (
-                <li
-                  key={b.starts_at}
-                  aria-current={isNow ? "time" : undefined}
-                  className={`flex items-baseline gap-3 border-t border-line px-2 py-2 text-sm first:border-t-0 ${
-                    isNow ? "rounded-[0.75rem] bg-pine-soft" : ""
-                  }`}
-                >
-                  <span className={`${f.is12h ? "w-[9.5rem]" : "w-[6.5rem]"} shrink-0 tabular-nums text-mute`}>
-                    {t("myWeek.timeRange", { start: f.time(b.starts_at, tz), end: f.time(b.ends_at, tz) })}
-                  </span>
-                  <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <Dot color={d.color} />
-                    <span className={d.source === "default" ? "text-mute" : "font-semibold"}>{d.label}</span>
-                    {d.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
-                    {d.detail && <span className="text-mute">{d.detail}</span>}
-                    {d.place && (
-                      <span className="inline-flex items-center gap-1 text-mute">
-                        <Dot color={d.place.color} />
-                        {d.place.name}
-                      </span>
-                    )}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+          {pending ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p className="text-sm">
+                {t("myWeek.uniPlan.pendingNote", { time: f.dateTime(pending.submitted_at, tz) })}
+              </p>
+              <ActionForm action={withdrawUniPlanSubmission} confirm={t("myWeek.uniPlan.withdrawConfirm")}>
+                <input type="hidden" name="id" value={pending.id} />
+                <SubmitButton variant="danger">
+                  <Undo2 aria-hidden />
+                  {t("myWeek.uniPlan.withdraw")}
+                </SubmitButton>
+              </ActionForm>
+            </div>
+          ) : (
+            <div className="flex flex-col items-start gap-3">
+              {decision?.status === "rejected" && (
+                <p className="text-sm font-semibold">
+                  {t("myWeek.uniPlan.rejected", decision.values)}
+                  {decision.reason && <> {t("myWeek.uniPlan.rejectedReason", { reason: decision.reason })}</>}
+                </p>
+              )}
+              <p className="text-sm text-mute">{t("myWeek.uniPlan.missingNote")}</p>
+              <Link href="/my-week/uni-plan/edit" className={btn.primary}>
+                <Send aria-hidden />
+                {t("myWeek.uniPlan.send")}
+              </Link>
+            </div>
+          )}
         </Card>
-      ))}
-    </MyWeekShell>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {current.data && (
+          <BlockCard
+            heading={t("next.now")}
+            block={describe(current.data)}
+            when={current.data.ends_at && t("myWeek.until", { time: f.time(current.data.ends_at, tz) })}
+            oneOffLabel={t("board.oneOff")}
+          />
+        )}
+
+        {next.data ? (
+          <BlockCard
+            heading={t("next.title")}
+            block={describe(next.data)}
+            when={t(f.date(next.data.change_at, tz) !== f.date(at, tz) ? "myWeek.fromTomorrow" : "myWeek.from", {
+              time: f.time(next.data.change_at, tz),
+            })}
+            oneOffLabel={t("board.oneOff")}
+          />
+        ) : (
+          <Card title={t("next.title")}>
+            <Empty>{t("next.none")}</Empty>
+          </Card>
+        )}
+      </div>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-base font-bold">{t("myWeek.week")}</h2>
+        <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {weekDays(week, tz).map((day) => (
+            <Card
+              key={day.key}
+              title={
+                <span className="flex items-center gap-2">
+                  {t("myWeek.dayHeading", { weekday: f.weekday(day.weekday, "long"), date: f.date(day.blocks[0].starts_at, tz) })}
+                  {day.key === localDayKey(now, tz) && <Badge tone="blue">{t("myWeek.today")}</Badge>}
+                </span>
+              }
+            >
+              <ol className="-mx-2 flex flex-col">
+                {day.blocks.map((b) => {
+                  const d = describe(b);
+                  const isNow = Date.parse(b.starts_at) <= now.getTime() && now.getTime() < Date.parse(b.ends_at);
+                  return (
+                    <li
+                      key={b.starts_at}
+                      aria-current={isNow ? "time" : undefined}
+                      className={`flex items-baseline gap-3 border-t border-line px-2 py-2 text-sm first:border-t-0 ${
+                        isNow ? "rounded-[0.75rem] bg-pine-soft" : ""
+                      }`}
+                    >
+                      <span className={`${f.is12h ? "w-[9.5rem]" : "w-[6.5rem]"} shrink-0 tabular-nums text-mute`}>
+                        {t("myWeek.timeRange", { start: f.time(b.starts_at, tz), end: f.time(b.ends_at, tz) })}
+                      </span>
+                      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <Dot color={d.color} />
+                        <span className={d.source === "default" ? "text-mute" : "font-semibold"}>{d.label}</span>
+                        {d.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
+                        {d.detail && <span className="text-mute">{d.detail}</span>}
+                        {d.place && (
+                          <span className="inline-flex items-center gap-1 text-mute">
+                            <Dot color={d.place.color} />
+                            {d.place.name}
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </Card>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }
 

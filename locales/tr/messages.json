@@ -43,7 +43,9 @@
     "more": "Diğer",
     "roleAdmin": "Yönetici",
     "submissions": "Gönderimler",
-    "pendingSubmissions": "{count, plural, one {İncelenecek # üniversite planı} other {İncelenecek # üniversite planı}}"
+    "pendingSubmissions": "{count, plural, one {İncelenecek # üniversite planı} other {İncelenecek # üniversite planı}}",
+    "myWeek": "Haftam",
+    "uniPlan": "Üniversite planı"
   },
   "login": {
     "title": "Giriş yap",
@@ -481,7 +483,18 @@
       "withdrawConfirm": "Gönderdiğiniz üniversite planı geri çekilsin mi? Mevcut üniversite planınız olduğu gibi kalır.",
       "confirmed": "{sent} tarihinde gönderdiğiniz üniversite planını personel onayladı ({time}). Artık üniversite planınız bu.",
       "rejected": "{sent} tarihinde gönderdiğiniz üniversite planını personel reddetti ({time}). Üniversite planınız olduğu gibi kaldı.",
-      "rejectedReason": "Gerekçe: {reason}"
+      "rejectedReason": "Gerekçe: {reason}",
+      "missingTitle": "Üniversite planınızı gönderin",
+      "missingNote": "Personelde henüz üniversite ders programınız yok. Panonun ne zaman üniversitede olduğunuzu bilmesi için gönderin.",
+      "send": "Üniversite planımı gönder",
+      "empty": "Henüz üniversite planı kaydı yok.",
+      "history": "Gönderdiğiniz üniversite planları"
+    },
+    "exceptions": {
+      "hint": "Bunları personel tek seferlik durumlar için ekler. Tatil modunda bile kendi zaman aralıkları için diğer her şeyin önüne geçer. {days, plural, other {# günden}} daha önce sona eren kayıtlar gizlenir."
+    },
+    "groups": {
+      "none": "Hiçbir grupta değilsiniz."
     },
     "edit": {
       "title": "Üniversite planımı değiştir",

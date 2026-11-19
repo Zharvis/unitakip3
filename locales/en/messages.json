@@ -43,7 +43,9 @@
     "more": "More",
     "roleAdmin": "Admin",
     "submissions": "Submissions",
-    "pendingSubmissions": "{count, plural, one {# uni plan submission to review} other {# uni plan submissions to review}}"
+    "pendingSubmissions": "{count, plural, one {# uni plan submission to review} other {# uni plan submissions to review}}",
+    "myWeek": "My week",
+    "uniPlan": "Uni plan"
   },
   "login": {
     "title": "Sign in",
@@ -481,7 +483,18 @@
       "withdrawConfirm": "Withdraw your submitted uni plan? Your current uni plan stays as it is.",
       "confirmed": "Staff confirmed the uni plan you sent on {sent} ({time}). It’s your uni plan now.",
       "rejected": "Staff rejected the uni plan you sent on {sent} ({time}). Your uni plan stayed as it was.",
-      "rejectedReason": "Reason: {reason}"
+      "rejectedReason": "Reason: {reason}",
+      "missingTitle": "Send your uni plan",
+      "missingNote": "Staff don’t have your university timetable yet. Send it so the board knows when you’re at uni.",
+      "send": "Send my uni plan",
+      "empty": "No uni plan entries yet.",
+      "history": "Uni plans you sent"
+    },
+    "exceptions": {
+      "hint": "Staff add these for single occasions. They override everything else for their time window, even in holiday mode. Entries that ended more than {days, plural, one {# day} other {# days}} ago are hidden."
+    },
+    "groups": {
+      "none": "You’re not in any group."
     },
     "edit": {
       "title": "Change my uni plan",

@@ -11,7 +11,8 @@ import { dateToLocal } from "@/lib/time";
 import * as submissions from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { ComingUpNext } from "@/components/coming-up-next";
+import { NowNextStrip } from "@/components/now-next-strip";
+import { SubmissionHistory } from "@/components/submission-history";
 import { DateTimeInput } from "@/components/date-time-inputs";
 import { Badge, Card, Dot, Empty, Notice, backLink, btn, input, label } from "@/components/ui";
 import { WeekView } from "@/components/weekly-plan";
@@ -133,31 +134,13 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       )}
 
       {student.is_active && (
-        <div
-          className="room flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm"
-          style={{ "--c": nowBlock?.color ?? undefined } as React.CSSProperties}
-        >
-          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <span className="font-bold text-mute">{t("next.now")}</span>
-            <Dot color={nowBlock?.color} />
-            <span className="room-ink font-bold">{nowBlock?.label}</span>
-            {nowBlock?.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
-            {nowBlock?.detail && <span className="text-mute">{nowBlock.detail}</span>}
-            {nowBlock?.place && (
-              <span className="inline-flex items-center gap-1 text-mute">
-                <Dot color={nowBlock.place.color} />
-                {nowBlock.place.name}
-              </span>
-            )}
-            {current.data?.ends_at && (
-              <span className="text-mute">{t("board.until", { time: f.time(current.data.ends_at, tz) })}</span>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <span className="font-bold text-mute">{t("next.title")}</span>
-            <ComingUpNext next={nextById.get(student.id)} from={now.toISOString()} timezone={tz} />
-          </div>
-        </div>
+        <NowNextStrip
+          now={nowBlock}
+          until={current.data?.ends_at}
+          next={nextById.get(student.id)}
+          from={now.toISOString()}
+          timezone={tz}
+        />
       )}
 
       <Card
@@ -194,38 +177,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
           )}
         </p>
         <h3 className="mb-1 text-xs font-bold text-mute">{t("students.account.history")}</h3>
-        {decided.length === 0 ? (
-          <Empty>{t("students.account.noHistory")}</Empty>
-        ) : (
-          <ul className="flex flex-col divide-y divide-line text-sm">
-            {decided.map((s) => {
-              return (
-                <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                  <Badge tone={submissions.STATUS_TONE[s.status]}>{t(`submissions.status.${s.status}`)}</Badge>
-                  <span className="text-xs text-mute tabular-nums">
-                    {t("submissions.submittedAt", { time: f.dateTime(s.submitted_at, tz) })}
-                  </span>
-                  {s.reviewed_at && (
-                    <span>
-                      {t(s.status === "rejected" ? "submissions.rejectedBy" : "submissions.confirmedBy", {
-                        name: s.reviewer ?? "—",
-                        time: f.dateTime(s.reviewed_at, tz),
-                      })}
-                    </span>
-                  )}
-                  {s.withdrawnAt && (
-                    <span>{t("students.account.withdrawnAt", { time: f.dateTime(s.withdrawnAt, tz) })}</span>
-                  )}
-                  {s.reason && <span className="text-mute">{t("submissions.reasonIs", { reason: s.reason })}</span>}
-                  <Link href={`/submissions/${s.id}`} className="ms-auto inline-flex items-center gap-1 text-xs underline">
-                    {t("students.account.view")}
-                    <ArrowRight className="size-3 rtl:rotate-180" aria-hidden />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        <SubmissionHistory items={decided} timezone={tz} linked />
       </Card>
 
       <Card title={t("students.exceptions.title")}>

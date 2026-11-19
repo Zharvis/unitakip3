@@ -31,17 +31,21 @@ function initials(name: string, email: string, locale: string) {
 /**
  * The account avatar in the top bar: a pill with the user's initials. Hovering (or tapping, or
  * pressing Enter) opens a panel with the email, the secondary sections, language and sign-out.
+ * Student accounts (`sections={false}`) get only their name, email, language and sign-out.
  */
 export function UserMenu({
   name,
   email,
-  isAdmin,
-  pending,
+  isAdmin = false,
+  pending = 0,
+  sections = true,
 }: {
   name: string;
   email: string;
-  isAdmin: boolean;
-  pending: number;
+  isAdmin?: boolean;
+  pending?: number;
+  /** The staff-only sections (Locations, History, Settings, Admin). */
+  sections?: boolean;
 }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
@@ -137,43 +141,45 @@ export function UserMenu({
             )}
           </div>
 
-          <nav className="border-t border-line pt-1.5" aria-label={t("nav.more")}>
-            {LINKS.map((l) => {
-              const current = isCurrent(l.href);
-              return (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  aria-current={current ? "page" : undefined}
-                  onClick={() => setOpen(false)}
-                  className={`${row} ${current ? "bg-pine-soft text-pine" : "text-ink hover:bg-sunken"}`}
-                >
-                  <l.icon aria-hidden className={current ? "" : "text-mute"} />
-                  {t(l.label)}
-                </Link>
-              );
-            })}
-            {isAdmin && (
-              <Link
-                href="/admin"
-                aria-current={isCurrent("/admin") ? "page" : undefined}
-                onClick={() => setOpen(false)}
-                className={`${row} ${isCurrent("/admin") ? "bg-pine-soft text-pine" : "text-ink hover:bg-sunken"}`}
-              >
-                <ShieldCheck aria-hidden className={isCurrent("/admin") ? "" : "text-mute"} />
-                {t("nav.admin")}
-                {!!pending && (
-                  <span
-                    className="ms-auto rounded-full bg-warn-soft px-1.5 text-xs font-bold text-warn"
-                    title={pendingLabel}
+          {sections && (
+            <nav className="border-t border-line pt-1.5" aria-label={t("nav.more")}>
+              {LINKS.map((l) => {
+                const current = isCurrent(l.href);
+                return (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    aria-current={current ? "page" : undefined}
+                    onClick={() => setOpen(false)}
+                    className={`${row} ${current ? "bg-pine-soft text-pine" : "text-ink hover:bg-sunken"}`}
                   >
-                    {pending}
-                    <span className="sr-only"> · {pendingLabel}</span>
-                  </span>
-                )}
-              </Link>
-            )}
-          </nav>
+                    <l.icon aria-hidden className={current ? "" : "text-mute"} />
+                    {t(l.label)}
+                  </Link>
+                );
+              })}
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  aria-current={isCurrent("/admin") ? "page" : undefined}
+                  onClick={() => setOpen(false)}
+                  className={`${row} ${isCurrent("/admin") ? "bg-pine-soft text-pine" : "text-ink hover:bg-sunken"}`}
+                >
+                  <ShieldCheck aria-hidden className={isCurrent("/admin") ? "" : "text-mute"} />
+                  {t("nav.admin")}
+                  {!!pending && (
+                    <span
+                      className="ms-auto rounded-full bg-warn-soft px-1.5 text-xs font-bold text-warn"
+                      title={pendingLabel}
+                    >
+                      {pending}
+                      <span className="sr-only"> · {pendingLabel}</span>
+                    </span>
+                  )}
+                </Link>
+              )}
+            </nav>
+          )}
 
           <div className="mt-1.5 border-t border-line pt-1.5">
             <LanguageSwitcher variant="row" />

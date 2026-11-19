@@ -13,7 +13,7 @@ export async function submitUniPlan(_p: ActionState, form: FormData): Promise<Ac
     await submissions.submit(supabase, str(form, "entries"));
   });
   if (res?.error) return res;
-  redirect("/my-week");
+  redirect("/my-week/uni-plan");
 }
 
 /** Withdraws the student's own pending submission. */
