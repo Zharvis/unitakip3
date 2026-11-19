@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-17T18:00:00.000Z",
+  "generatedAt": "2026-11-19T12:00:00.000Z",
   "title": "Design System: unitakip",
   "extensions": {
     "colorMeta": {
@@ -225,6 +225,24 @@
           "#edefec"
         ]
       },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Scrim",
+        "canonical": "rgb(19 23 20 / 0.18)",
+        "cssVar": "--scrim",
+        "dark": "rgb(0 0 0 / 0.45)",
+        "purpose": "Translucent backdrop behind the plan editor drawer. Dims only; the weekly plan stays readable behind it. Never an opaque fill.",
+        "tonalRamp": [
+          "#0b0d0c",
+          "#131714",
+          "#2a2f2b",
+          "#474d48",
+          "#686e69",
+          "#8d928e",
+          "#b8bbb8",
+          "#e9eae9"
+        ]
+      },
       "room-default": {
         "role": "neutral",
         "displayName": "Room Default",
@@ -407,7 +425,14 @@
         "cssVar": "--shadow-bar",
         "value": "0 1px 0 rgb(43 49 45 / 0.04), 0 6px 18px -12px rgb(43 49 45 / 0.18)",
         "dark": "0 1px 0 rgb(255 255 255 / 0.04), 0 6px 18px -12px rgb(0 0 0 / 0.6)",
-        "purpose": "The sticky top bar only; replaces its bottom border."
+        "purpose": "The sticky top bar; replaces its bottom border."
+      },
+      {
+        "name": "bar-up",
+        "cssVar": "--shadow-bar-up",
+        "value": "0 -1px 0 rgb(43 49 45 / 0.04), 0 -6px 18px -12px rgb(43 49 45 / 0.18)",
+        "dark": "0 -1px 0 rgb(255 255 255 / 0.04), 0 -6px 18px -12px rgb(0 0 0 / 0.6)",
+        "purpose": "The Bar shadow cast upwards, for the phone bottom tab bar only."
       }
     ],
     "focus": {
@@ -418,7 +443,7 @@
       {
         "name": "color-transition",
         "value": "Tailwind transition-colors (150ms, cubic-bezier(0.4, 0, 0.2, 1))",
-        "purpose": "Tabs, the language picker."
+        "purpose": "Tabs, the bottom tab bar, account menu rows, the language picker."
       },
       {
         "name": "button-transition",
@@ -439,6 +464,16 @@
         "name": "range-thumb",
         "value": "transform 0.15s ease-out, scale(1.12) while active",
         "purpose": "Range thumb while dragged."
+      },
+      {
+        "name": "menu-settle",
+        "value": "opacity, translate (-4px to 0) and scale (0.98 to 1), 150ms ease-out from the top-right; none under prefers-reduced-motion",
+        "purpose": "Account menu panel opening and closing."
+      },
+      {
+        "name": "menu-leave-delay",
+        "value": "180ms",
+        "purpose": "Delay before the hover-opened account menu closes after the pointer leaves, so a diagonal move toward the panel doesn't drop it."
       }
     ],
     "breakpoints": [
@@ -538,17 +573,33 @@
       "name": "Pill Nav",
       "kind": "nav",
       "refersTo": "nav-tab",
-      "description": "Main navigation; current section filled pine.",
-      "html": "<nav class=\"ds-nav\"><a class=\"ds-tab ds-tab-current\" aria-current=\"page\" href=\"#\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/></svg>Pano</a><a class=\"ds-tab\" href=\"#\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/></svg>Öğrenciler</a></nav>",
-      "css": ".ds-nav{display:flex;gap:4px;}.ds-tab{display:inline-flex;align-items:center;gap:6px;border-radius:9999px;padding:6px 14px;font:600 .875rem/1.25rem var(--font-nunito-sans),system-ui,sans-serif;color:var(--mute);text-decoration:none;white-space:nowrap;transition:background-color .15s,color .15s;}.ds-tab:hover{background:var(--sunken);color:var(--ink);}.ds-tab-current,.ds-tab-current:hover{background:var(--pine);color:var(--on-pine);}.ds-tab:focus-visible{outline:2px solid var(--pine);outline-offset:2px;}"
+      "description": "Main navigation in the top bar from 640px (variant tabs); current section filled pine. Submissions carries the pending count as a Warn Wash pill, inverted on the current tab.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-tab ds-tab-current\" aria-current=\"page\" href=\"#\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/></svg>Canlı pano</a><a class=\"ds-tab\" href=\"#\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/></svg>Öğrenciler</a><a class=\"ds-tab\" href=\"#\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z\"/><path d=\"m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65\"/><path d=\"m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65\"/></svg>Gruplar</a><a class=\"ds-tab\" href=\"#\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"/><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"/></svg>Gönderimler<span class=\"ds-tab-count\" title=\"İncelenecek 2 üniversite planı\">2</span></a></nav>",
+      "css": ".ds-nav{display:flex;gap:4px;}.ds-tab{display:inline-flex;align-items:center;gap:6px;border-radius:9999px;padding:6px 14px;font:600 .875rem/1.25rem var(--font-nunito-sans),system-ui,sans-serif;color:var(--mute);text-decoration:none;white-space:nowrap;transition:background-color .15s,color .15s;}.ds-tab:hover{background:var(--sunken);color:var(--ink);}.ds-tab-current,.ds-tab-current:hover{background:var(--pine);color:var(--on-pine);}.ds-tab:focus-visible{outline:2px solid var(--pine);outline-offset:2px;}.ds-tab-count{border-radius:9999px;padding:0 6px;font-size:.75rem;line-height:1rem;font-weight:700;background:var(--warn-soft);color:var(--warn);}.ds-tab-current .ds-tab-count{background:var(--on-pine);color:var(--pine);}"
     },
     {
       "name": "Language Picker",
       "kind": "custom",
       "refersTo": "button-ghost",
-      "description": "Ghost pill with the Languages icon and the language code; an invisible native select over it lists full names.",
+      "description": "Ghost pill with the Languages icon and the language code; an invisible native select over it lists full names. Inside the account menu it renders as a full-width row with the current language name on the end.",
       "html": "<label class=\"ds-lang\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 8 6 6\"/><path d=\"m4 14 6-6 2-3\"/><path d=\"M2 5h12\"/><path d=\"M7 2h1\"/><path d=\"m22 22-5-10-5 10\"/><path d=\"M14 18h6\"/></svg><span aria-hidden=\"true\">TR</span><select aria-label=\"Dil\"><option>Türkçe</option><option>English</option></select></label>",
       "css": ".ds-lang{position:relative;display:inline-flex;align-items:center;gap:6px;border-radius:9999px;padding:6px 10px;font:600 .875rem/1.25rem var(--font-nunito-sans),system-ui,sans-serif;color:var(--mute);cursor:pointer;transition:color .15s,background-color .15s;}.ds-lang:hover{background:var(--sunken);color:var(--ink);}.ds-lang:focus-within{outline:2px solid var(--pine);}.ds-lang select{position:absolute;inset:0;opacity:0;appearance:none;cursor:pointer;}"
+    },
+    {
+      "name": "Bottom Tab Bar",
+      "kind": "nav",
+      "refersTo": "nav-tab",
+      "description": "Phone navigation below 640px (variant bar): fixed to the viewport bottom, Surface at 90% with backdrop blur and the upward bar shadow, padded for the safe area. Four equal columns; the current icon sits in a Pine pill and its label turns Pine.",
+      "html": "<nav class=\"ds-bottom\"><div class=\"ds-bottom-grid\"><a class=\"ds-bt ds-bt-current\" aria-current=\"page\" href=\"#\"><span class=\"ds-bt-pill\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/></svg></span><span class=\"ds-bt-label\">Canlı pano</span></a><a class=\"ds-bt\" href=\"#\"><span class=\"ds-bt-pill\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/></svg></span><span class=\"ds-bt-label\">Öğrenciler</span></a><a class=\"ds-bt\" href=\"#\"><span class=\"ds-bt-pill\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z\"/><path d=\"m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65\"/><path d=\"m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65\"/></svg></span><span class=\"ds-bt-label\">Gruplar</span></a><a class=\"ds-bt\" href=\"#\"><span class=\"ds-bt-pill\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"/><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"/></svg><span class=\"ds-bt-count\" title=\"İncelenecek 2 üniversite planı\">2</span></span><span class=\"ds-bt-label\">Gönderimler</span></a></div></nav>",
+      "css": ".ds-bottom{background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(12px);box-shadow:var(--shadow-bar-up);padding-bottom:env(safe-area-inset-bottom);max-width:390px;}.ds-bottom-grid{display:grid;grid-template-columns:repeat(4,1fr);padding:0 4px;}.ds-bt{display:flex;min-width:0;flex-direction:column;align-items:center;gap:4px;padding:8px 2px 10px;font:600 .75rem/1rem var(--font-nunito-sans),system-ui,sans-serif;color:var(--mute);text-decoration:none;transition:color .15s;}.ds-bt:hover{color:var(--ink);}.ds-bt-pill{position:relative;display:inline-flex;height:32px;width:56px;align-items:center;justify-content:center;border-radius:9999px;transition:background-color .15s,color .15s;}.ds-bt:hover .ds-bt-pill{background:var(--sunken);}.ds-bt-current,.ds-bt-current:hover{color:var(--pine);}.ds-bt-current .ds-bt-pill,.ds-bt-current:hover .ds-bt-pill{background:var(--pine);color:var(--on-pine);}.ds-bt:focus-visible{outline:2px solid var(--pine);outline-offset:-2px;border-radius:12px;}.ds-bt-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.ds-bt-count{position:absolute;top:-4px;inset-inline-start:calc(50% + 6px);border-radius:9999px;padding:0 6px;font-size:.75rem;line-height:1rem;font-weight:700;background:var(--warn-soft);color:var(--warn);box-shadow:0 0 0 2px var(--surface);}"
+    },
+    {
+      "name": "Account Menu",
+      "kind": "custom",
+      "refersTo": "user-menu",
+      "description": "Initials avatar (Pine Wash, Pine text; filled Pine while open; Warn dot for admins with pending users) opening a 288px Surface sheet with the Lift shadow: name and email, Admin tag, secondary sections as rows, then language and sign-out.",
+      "html": "<div class=\"ds-um\"><button class=\"ds-um-avatar ds-um-open\" type=\"button\" aria-expanded=\"true\" aria-label=\"Ayşe Demir hesap menüsü\"><span aria-hidden=\"true\">AD</span><span class=\"ds-um-dot\" aria-hidden=\"true\"></span></button><div class=\"ds-um-panel\"><div class=\"ds-um-head\"><p class=\"ds-um-name\">Ayşe Demir</p><p class=\"ds-um-email\">ayse@example.org</p><p class=\"ds-um-tag\">Yönetici</p></div><nav class=\"ds-um-sec\" aria-label=\"Diğer\"><a class=\"ds-um-row ds-um-current\" href=\"#\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/></svg><span>Konumlar</span></a><a class=\"ds-um-row \" href=\"#\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/></svg><span>Geçmiş</span></a><a class=\"ds-um-row \" href=\"#\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/></svg><span>Yönetim</span><span class=\"ds-um-count\">3</span></a></nav><div class=\"ds-um-sec\"><button class=\"ds-um-row ds-um-danger\" type=\"button\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/><polyline points=\"16 17 21 12 16 7\"/><line x1=\"21\" x2=\"9\" y1=\"12\" y2=\"12\"/></svg><span>Çıkış yap</span></button></div></div></div>",
+      "css": ".ds-um{display:flex;flex-direction:column;align-items:flex-end;gap:8px;width:288px;}.ds-um-avatar{position:relative;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:9999px;font:700 .8125rem/1 var(--font-nunito-sans),system-ui,sans-serif;letter-spacing:.02em;background:var(--pine-soft);color:var(--pine);cursor:pointer;transition:background-color .15s,color .15s,box-shadow .15s;}.ds-um-avatar:hover{box-shadow:var(--shadow-card);}.ds-um-open,.ds-um-open:hover{background:var(--pine);color:var(--on-pine);}.ds-um-avatar:focus-visible{outline:2px solid var(--pine);outline-offset:2px;}.ds-um-dot{position:absolute;top:-2px;inset-inline-end:-2px;width:12px;height:12px;border-radius:9999px;background:var(--warn);box-shadow:0 0 0 2px var(--surface);}.ds-um-panel{width:100%;border-radius:16px;background:var(--surface);padding:6px;box-shadow:var(--shadow-lift);}.ds-um-head{padding:8px 10px 10px;font-family:var(--font-nunito-sans),system-ui,sans-serif;}.ds-um-name{margin:0;font-size:.875rem;line-height:1.25rem;font-weight:600;color:var(--ink);}.ds-um-email{margin:0;font-size:.875rem;line-height:1.25rem;color:var(--mute);}.ds-um-tag{display:inline-flex;margin:6px 0 0;border-radius:9999px;padding:0 8px;font-size:.75rem;line-height:1rem;font-weight:700;background:var(--pine-soft);color:var(--pine);}.ds-um-sec{border-top:1px solid var(--line);margin-top:6px;padding-top:6px;}.ds-um-head+.ds-um-sec{margin-top:0;}.ds-um-row{display:flex;width:100%;align-items:center;gap:10px;border:0;border-radius:10px;padding:8px 10px;background:none;font:600 .875rem/1.25rem var(--font-nunito-sans),system-ui,sans-serif;color:var(--ink);text-decoration:none;cursor:pointer;transition:background-color .15s,color .15s;}.ds-um-row svg{flex-shrink:0;color:var(--mute);}.ds-um-row:hover{background:var(--sunken);}.ds-um-row:focus-visible{outline:2px solid var(--pine);outline-offset:-2px;}.ds-um-current,.ds-um-current:hover{background:var(--pine-soft);color:var(--pine);}.ds-um-current svg{color:currentColor;}.ds-um-count{margin-inline-start:auto;border-radius:9999px;padding:0 6px;font-size:.75rem;line-height:1rem;font-weight:700;background:var(--warn-soft);color:var(--warn);}.ds-um-danger:hover,.ds-um-danger:hover svg{background:var(--danger-soft);color:var(--danger);}.ds-um-danger:hover svg{background:none;}"
     },
     {
       "name": "Badge",
