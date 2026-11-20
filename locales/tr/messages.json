@@ -81,6 +81,8 @@
     "summaryAt": "{count, plural, other {# öğrenci}}",
     "notLive": "Şu an değil: {when} gösteriliyor.",
     "backToNow": "Şimdiye dön",
+    "stale": "Pano {time} saatinden beri güncellenmedi. Bağlantını kontrol et.",
+    "retry": "Yenile",
     "searchPlaceholder": "Öğrenci ara…",
     "searchLabel": "Öğrenci ara",
     "noFacility": "Yurt konumu tanımlanmamış: {count, plural, other {# öğrenci}} yerleştirilemiyor. <link>Konumları kontrol et</link>.",

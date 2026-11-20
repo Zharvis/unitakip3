@@ -241,7 +241,7 @@ A quiet sage-tinted neutral field with a single deep pine accent, kept low in co
 - **Pine Hover** (`pine-hover`): hover state of anything filled pine.
 - **On Pine** (`on-pine`): text and icons on a pine fill.
 - **Pine Wash** (`pine-soft`): pale pine for the "pine" badge tone, the sticky bulk-selection bar and selected rows on the student table, and checked options in the plan editor.
-- **Live Signal** (`live`): only the pulsing dot inside the "Now" button while the board is live. Bright in light mode; a deep green in dark mode, so the dot still shows on the light-sage pine fill.
+- **Live Signal** (`live`): only the dot inside the "Now" button while the board is live; it pulses while the board is current and holds still once a live board has gone stale. Bright in light mode; a deep green in dark mode, so the dot still shows on the light-sage pine fill.
 
 ### Neutral
 - **Ground** (`ground`): the page background behind everything (set on `html` and `body`).
@@ -257,7 +257,7 @@ A quiet sage-tinted neutral field with a single deep pine accent, kept low in co
 
 ### Status
 - **Danger / Danger Wash** (`danger`, `danger-soft`): errors (Notice red), the danger buttons' text and hover fill, the "one-off" badge.
-- **Warn / Warn Wash** (`warn`, `warn-soft`): paused and waiting states (Notice amber, "paused" badge, the pending-users count on the admin pill, the pending-submissions count on the Submissions tab, the pending-submission notice on a student page, the holiday-mode badge, the board's not-live notice).
+- **Warn / Warn Wash** (`warn`, `warn-soft`): paused and waiting states (Notice amber, "paused" badge, the pending-users count on the admin pill, the pending-submissions count on the Submissions tab, the pending-submission notice on a student page, the holiday-mode badge, the board's not-live and stale notices).
 - **Ok** (`ok`): success text. Defined as a token; use it for positive confirmation only.
 
 ### Location colour (data, not tokens)
@@ -321,7 +321,7 @@ Weights in use: 400 for running text; 500 for the primary item in a list or tabl
 ### Phone behaviour
 - Below 640px the top bar holds only the wordmark and the account avatar, and the nav becomes a bottom tab bar: fixed to the viewport bottom, with the body padded by its height so the page and the legal footer end above it, Surface at 90% with the same backdrop blur and the upward bar shadow (`--shadow-bar-up`), padded for the safe area. Four equal columns, each a 20px icon in a 56 by 32px pill over a 0.75rem 600 label; the current tab fills the icon pill Pine and turns its label Pine, others are Mute with a Sunken pill on hover. The Submissions count sits as a small Warn Wash pill on the icon's top end corner. From 640px the nav sits inline in the top bar.
 - Shell labels shed by width: the admin label is screen-reader only below 640px, the sign-out label below 1280px (icons remain), and the user's name is hidden below 1536px.
-- The board search goes full width below 1024px (16rem above). Time controls wrap.
+- The board search goes full width below 1024px (16rem above) and comes first, above the clock and time controls, which wrap below it.
 - Below 1024px rooms stack in one column, in this order: occupied rooms by headcount, then the fullest room, then empty rooms (two-up from 640px). Name cards flow at a 9.25rem minimum, which gives two columns on phones from 360px wide.
 - A search that matches exactly one student shows the Answer panel: the student, where, why, until, and what's next, in that student's room tint.
 

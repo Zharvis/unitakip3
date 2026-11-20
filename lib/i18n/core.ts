@@ -132,7 +132,5 @@ function createFormatters(s: LocaleSettings) {
     number: (n: number) => numbers.format(n),
     /** Locale-aware string comparison for sorting names (e.g. Turkish ç, ğ, ı, ö, ş, ü). */
     compare: collator.compare,
-    /** Locale-aware lower-casing for search (Turkish "I" -> "ı"). */
-    lower: (text: string) => text.toLocaleLowerCase(code),
   };
 }

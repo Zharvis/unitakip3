@@ -11,6 +11,7 @@ import { ComingUpNext } from "@/components/coming-up-next";
 import type { Block } from "@/lib/block";
 import type { NextBlock } from "@/lib/data";
 import { useI18n } from "@/lib/i18n/client";
+import { foldForSearch } from "@/lib/search";
 
 export type BoardStudent = {
   id: number;
@@ -48,15 +49,18 @@ type Props = {
 type Room = { location: BoardLocation; students: BoardStudent[] };
 
 const REFRESH_MS = 60_000;
+/** A live board that has not updated for this long says so: two missed refreshes and some slack. */
+const STALE_MS = 150_000;
 
 export function BoardView(props: Props) {
   const { students, locations, timezone, instant, isLive, holidayMode, seasonName } = props;
   const { t, f } = useI18n();
+  const router = useRouter();
   const [query, setQuery] = useState("");
 
   const board = useMemo(() => {
-    const q = f.lower(query.trim());
-    const visible = q ? students.filter((s) => f.lower(s.name).includes(q)) : students;
+    const q = foldForSearch(query);
+    const visible = q ? students.filter((s) => foldForSearch(s.name).includes(q)) : students;
 
     const byLocation = new Map<number | "none", BoardStudent[]>();
     for (const s of visible) {
@@ -87,13 +91,15 @@ export function BoardView(props: Props) {
   }, [students, locations, query, f]);
 
   const single = board.q && board.visible.length === 1 ? board.visible[0] : undefined;
-  const travel = useTimeTravel(props.localValue, isLive);
+  const travel = useTimeTravel(props.localValue);
+  const live = useLiveRefresh(isLive, instant);
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <TimeControls travel={travel} isLive={isLive} />
-        <label className="relative w-full lg:w-64">
+        <TimeControls travel={travel} isLive={isLive} stale={live.stale} />
+        {/* Phones search first: finding one student is the corridor job. */}
+        <label className="relative order-first w-full lg:order-none lg:w-64">
           <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-faint" aria-hidden />
           <input
             type="search"
@@ -101,10 +107,31 @@ export function BoardView(props: Props) {
             aria-label={t("board.searchLabel")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && query) {
+                e.preventDefault();
+                setQuery("");
+              } else if (e.key === "Enter" && single) {
+                e.preventDefault();
+                router.push(`/students/${single.id}`);
+              }
+            }}
+            enterKeyHint="go"
             className={`${input} w-full rounded-full ps-9`}
           />
         </label>
       </div>
+
+      {live.stale && (
+        <Notice tone="amber">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            {t("board.stale", { time: f.time(instant, timezone) })}
+            <button type="button" onClick={live.retry} className={btn.secondary}>
+              {t("board.retry")}
+            </button>
+          </span>
+        </Notice>
+      )}
 
       {!isLive && (
         <Notice tone="amber">
@@ -337,10 +364,9 @@ type TimeTravel = ReturnType<typeof useTimeTravel>;
 
 /**
  * The shown time: the date and slider position, navigation to another instant, and whether the
- * rooms are behind the clock (the slider moved, or the new instant is still loading). Live mode
- * auto-refreshes every minute.
+ * rooms are behind the clock (the slider moved, or the new instant is still loading).
  */
-function useTimeTravel(localValue: string, isLive: boolean) {
+function useTimeTravel(localValue: string) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [date, time] = localValue.split("T");
@@ -353,17 +379,6 @@ function useTimeTravel(localValue: string, isLive: boolean) {
     setPrevLocal(localValue);
     setMinutes(toMinutes(time));
   }
-
-  useEffect(() => {
-    if (!isLive) return;
-    const id = setInterval(() => router.refresh(), REFRESH_MS);
-    const onFocus = () => router.refresh();
-    window.addEventListener("focus", onFocus);
-    return () => {
-      clearInterval(id);
-      window.removeEventListener("focus", onFocus);
-    };
-  }, [isLive, router]);
 
   const go = (nextDate: string, nextMinutes: number) => {
     startTransition(() => router.replace(`/board?at=${nextDate}T${fromMinutes(nextMinutes)}`, { scroll: false }));
@@ -387,8 +402,40 @@ function useTimeTravel(localValue: string, isLive: boolean) {
   };
 }
 
+/**
+ * Keeps a live board current: refreshes every minute and whenever the page comes back into view
+ * or back online. `stale` turns on when no refresh has landed for STALE_MS, measured on this
+ * device's clock from when the current instant arrived, so server/phone clock skew can't trip it.
+ */
+function useLiveRefresh(isLive: boolean, instant: string) {
+  const router = useRouter();
+  // The instant that went stale; a newer one arriving clears the warning by itself.
+  const [staleInstant, setStaleInstant] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isLive) return;
+    const arrived = Date.now();
+    const refresh = () => router.refresh();
+    const onVisible = () => document.visibilityState === "visible" && refresh();
+    const refreshId = setInterval(refresh, REFRESH_MS);
+    const checkId = setInterval(() => Date.now() - arrived > STALE_MS && setStaleInstant(instant), 15_000);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
+    return () => {
+      clearInterval(refreshId);
+      clearInterval(checkId);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
+    };
+  }, [isLive, instant, router]);
+
+  return { stale: isLive && staleInstant === instant, retry: () => router.refresh() };
+}
+
 /** Clock, Now, date picker and time-of-day slider. */
-function TimeControls({ travel, isLive }: { travel: TimeTravel; isLive: boolean }) {
+function TimeControls({ travel, isLive, stale }: { travel: TimeTravel; isLive: boolean; stale: boolean }) {
   const { t, f } = useI18n();
   const { date, minutes, pending } = travel;
 
@@ -404,7 +451,11 @@ function TimeControls({ travel, isLive }: { travel: TimeTravel; isLive: boolean 
         </p>
       </div>
       <button type="button" onClick={travel.goLive} className={isLive ? btn.primary : btn.secondary} aria-pressed={isLive}>
-        <span className={`size-2 rounded-full ${isLive ? "animate-pulse bg-live" : "bg-faint"}`} aria-hidden />
+        {/* The pulse means "current"; a stale live board stops pulsing. */}
+        <span
+          className={`size-2 rounded-full ${isLive ? (stale ? "bg-live" : "animate-pulse bg-live") : "bg-faint"}`}
+          aria-hidden
+        />
         {t("board.now")}
       </button>
       <DateInput
