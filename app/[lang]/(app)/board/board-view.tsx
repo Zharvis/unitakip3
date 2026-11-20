@@ -123,25 +123,15 @@ export function BoardView(props: Props) {
       </div>
 
       {live.stale && (
-        <Notice tone="amber">
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            {t("board.stale", { time: f.time(instant, timezone) })}
-            <button type="button" onClick={live.retry} className={btn.secondary}>
-              {t("board.retry")}
-            </button>
-          </span>
-        </Notice>
+        <TimeNotice action={t("board.retry")} onAction={live.retry} pending={live.retrying}>
+          {t("board.stale", { time: f.time(instant, timezone) })}
+        </TimeNotice>
       )}
 
       {!isLive && (
-        <Notice tone="amber">
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            {t("board.notLive", { when: f.dateTime(instant, timezone) })}
-            <button type="button" onClick={travel.goLive} className={btn.secondary}>
-              {t("board.backToNow")}
-            </button>
-          </span>
-        </Notice>
+        <TimeNotice action={t("board.backToNow")} onAction={travel.goLive}>
+          {t("board.notLive", { when: f.dateTime(instant, timezone) })}
+        </TimeNotice>
       )}
 
       <div className="flex flex-wrap items-center gap-2 text-sm text-mute">
@@ -150,7 +140,7 @@ export function BoardView(props: Props) {
           {t("board.season", { name: seasonName ?? t("common.none") })}
         </span>
         <span>
-          {isLive
+          {isLive && !live.stale
             ? t("board.summaryLive", { count: board.visible.length, time: f.time(instant, timezone) })
             : t("board.summaryAt", { count: board.visible.length })}
         </span>
@@ -219,6 +209,31 @@ export function BoardView(props: Props) {
         )}
       </div>
     </div>
+  );
+}
+
+/** An amber notice about the shown time, with the one action that fixes it. */
+function TimeNotice({
+  children,
+  action,
+  onAction,
+  pending = false,
+}: {
+  children: React.ReactNode;
+  action: string;
+  onAction: () => void;
+  pending?: boolean;
+}) {
+  return (
+    <Notice tone="amber">
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {children}
+        <button type="button" onClick={onAction} className={btn.secondary}>
+          {pending && <LoaderCircle className="motion-safe:animate-spin" aria-hidden />}
+          {action}
+        </button>
+      </span>
+    </Notice>
   );
 }
 
@@ -409,6 +424,7 @@ function useTimeTravel(localValue: string) {
  */
 function useLiveRefresh(isLive: boolean, instant: string) {
   const router = useRouter();
+  const [retrying, startRetry] = useTransition();
   // The instant that went stale; a newer one arriving clears the warning by itself.
   const [staleInstant, setStaleInstant] = useState<string | null>(null);
 
@@ -431,7 +447,11 @@ function useLiveRefresh(isLive: boolean, instant: string) {
     };
   }, [isLive, instant, router]);
 
-  return { stale: isLive && staleInstant === instant, retry: () => router.refresh() };
+  return {
+    stale: isLive && staleInstant === instant,
+    retrying,
+    retry: () => startRetry(() => router.refresh()),
+  };
 }
 
 /** Clock, Now, date picker and time-of-day slider. */
@@ -447,13 +467,13 @@ function TimeControls({ travel, isLive, stale }: { travel: TimeTravel; isLive: b
         </p>
         <p className="mt-1 flex items-center gap-1.5 text-[0.8125rem] font-semibold text-mute">
           {f.weekday(isoWeekday(date), "long")}, {f.isoDate(date)}
-          {pending && <LoaderCircle className="size-3.5 animate-spin" aria-label={t("board.updating")} />}
+          {pending && <LoaderCircle className="size-3.5 motion-safe:animate-spin" aria-label={t("board.updating")} />}
         </p>
       </div>
       <button type="button" onClick={travel.goLive} className={isLive ? btn.primary : btn.secondary} aria-pressed={isLive}>
         {/* The pulse means "current"; a stale live board stops pulsing. */}
         <span
-          className={`size-2 rounded-full ${isLive ? (stale ? "bg-live" : "animate-pulse bg-live") : "bg-faint"}`}
+          className={`size-2 rounded-full ${isLive ? (stale ? "bg-live" : "bg-live motion-safe:animate-pulse") : "bg-faint"}`}
           aria-hidden
         />
         {t("board.now")}
