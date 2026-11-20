@@ -87,11 +87,12 @@ export function BoardView(props: Props) {
   }, [students, locations, query, f]);
 
   const single = board.q && board.visible.length === 1 ? board.visible[0] : undefined;
+  const travel = useTimeTravel(props.localValue, isLive);
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <TimeControls {...props} />
+        <TimeControls travel={travel} isLive={isLive} />
         <label className="relative w-full lg:w-64">
           <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-faint" aria-hidden />
           <input
@@ -105,75 +106,91 @@ export function BoardView(props: Props) {
         </label>
       </div>
 
+      {!isLive && (
+        <Notice tone="amber">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            {t("board.notLive", { when: f.dateTime(instant, timezone) })}
+            <button type="button" onClick={travel.goLive} className={btn.secondary}>
+              {t("board.backToNow")}
+            </button>
+          </span>
+        </Notice>
+      )}
+
       <div className="flex flex-wrap items-center gap-2 text-sm text-mute">
         {holidayMode && <Badge tone="amber">{t("board.holidayMode")}</Badge>}
         <span className="rounded-full bg-surface px-2.5 py-0.5 font-bold text-ink shadow-[var(--shadow-card)]">
           {t("board.season", { name: seasonName ?? t("common.none") })}
         </span>
         <span>
-          {t("board.summary", {
-            count: board.visible.length,
-            when: isLive ? t("board.live") : f.dateTime(instant, timezone),
-          })}
+          {isLive
+            ? t("board.summaryLive", { count: board.visible.length, time: f.time(instant, timezone) })
+            : t("board.summaryAt", { count: board.visible.length })}
         </span>
       </div>
 
-      {board.unplaced && (
-        <Notice>
-          {t.rich("board.noFacility", {
-            count: board.unplaced.length,
-            link: (chunks) => (
-              <Link href="/locations" className="underline">
-                {chunks}
-              </Link>
-            ),
-          })}
-        </Notice>
-      )}
+      {/* While a new time loads, the rooms still show the old one: dim them until it arrives. */}
+      <div
+        className={`flex flex-col gap-4 transition-opacity duration-200 ${travel.busy ? "opacity-50" : ""}`}
+        aria-busy={travel.busy}
+      >
+        {board.unplaced && (
+          <Notice>
+            {t.rich("board.noFacility", {
+              count: board.unplaced.length,
+              link: (chunks) => (
+                <Link href="/locations" className="underline">
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </Notice>
+        )}
 
-      {single && (
-        <Answer
-          s={single}
-          location={locations.find((l) => l.id === single.locationId)}
-          timezone={timezone}
-          instant={instant}
-        />
-      )}
+        {single && (
+          <Answer
+            s={single}
+            location={locations.find((l) => l.id === single.locationId)}
+            timezone={timezone}
+            instant={instant}
+          />
+        )}
 
-      {board.q && board.visible.length === 0 && (
-        <p className="rounded-[var(--radius-room)] bg-surface px-4 py-6 text-center text-sm text-mute shadow-[var(--shadow-card)]">
-          {t("board.noMatch", { query: query.trim() })}
-        </p>
-      )}
+        {board.q && board.visible.length === 0 && (
+          <p className="rounded-[var(--radius-room)] bg-surface px-4 py-6 text-center text-sm text-mute shadow-[var(--shadow-card)]">
+            {t("board.noMatch", { query: query.trim() })}
+          </p>
+        )}
 
-      {board.main && (
-        // Phone: occupied rooms, then the fullest room, then empty rooms.
-        // From lg: the fullest room on the left; on the right, occupied rooms full-width by
-        // headcount, then empty rooms as a quiet two-up group.
-        <div
-          className={`grid items-start gap-4 ${board.side.length || board.empty.length ? "lg:grid-cols-[1.55fr_1fr]" : ""}`}
-        >
-          {(board.side.length > 0 || board.empty.length > 0) && (
-            <div className="contents lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-4">
-              {board.side.map((r) => (
-                <div key={r.location.id} className="order-1 lg:order-none">
-                  <RoomView room={r} timezone={timezone} instant={instant} />
-                </div>
-              ))}
-              {board.empty.length > 0 && (
-                <div className="order-3 grid gap-2 sm:grid-cols-2 lg:order-none">
-                  {board.empty.map((r) => (
-                    <RoomView key={r.location.id} room={r} timezone={timezone} instant={instant} />
-                  ))}
-                </div>
-              )}
+        {board.main && (
+          // Phone: occupied rooms, then the fullest room, then empty rooms.
+          // From lg: the fullest room on the left; on the right, occupied rooms full-width by
+          // headcount, then empty rooms as a quiet two-up group.
+          <div
+            className={`grid items-start gap-4 ${board.side.length || board.empty.length ? "lg:grid-cols-[1.55fr_1fr]" : ""}`}
+          >
+            {(board.side.length > 0 || board.empty.length > 0) && (
+              <div className="contents lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-4">
+                {board.side.map((r) => (
+                  <div key={r.location.id} className="order-1 lg:order-none">
+                    <RoomView room={r} timezone={timezone} instant={instant} />
+                  </div>
+                ))}
+                {board.empty.length > 0 && (
+                  <div className="order-3 grid gap-2 sm:grid-cols-2 lg:order-none">
+                    {board.empty.map((r) => (
+                      <RoomView key={r.location.id} room={r} timezone={timezone} instant={instant} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="order-2 lg:order-none lg:col-start-1 lg:row-start-1">
+              <RoomView room={board.main} timezone={timezone} instant={instant} />
             </div>
-          )}
-          <div className="order-2 lg:order-none lg:col-start-1 lg:row-start-1">
-            <RoomView room={board.main} timezone={timezone} instant={instant} />
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -316,9 +333,14 @@ function Answer({
   );
 }
 
-/** Clock, Now, date picker and time-of-day slider. Live mode auto-refreshes every minute. */
-function TimeControls({ localValue, isLive }: Props) {
-  const { t, f } = useI18n();
+type TimeTravel = ReturnType<typeof useTimeTravel>;
+
+/**
+ * The shown time: the date and slider position, navigation to another instant, and whether the
+ * rooms are behind the clock (the slider moved, or the new instant is still loading). Live mode
+ * auto-refreshes every minute.
+ */
+function useTimeTravel(localValue: string, isLive: boolean) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [date, time] = localValue.split("T");
@@ -347,6 +369,29 @@ function TimeControls({ localValue, isLive }: Props) {
     startTransition(() => router.replace(`/board?at=${nextDate}T${fromMinutes(nextMinutes)}`, { scroll: false }));
   };
 
+  return {
+    date,
+    minutes,
+    pending,
+    busy: pending || minutes !== toMinutes(time),
+    scrub: (m: number) => {
+      setMinutes(m);
+      clearTimeout(debounce.current);
+      debounce.current = setTimeout(() => go(date, m), 250);
+    },
+    pickDate: (iso: string) => iso !== date && go(iso, minutes),
+    goLive: () => {
+      clearTimeout(debounce.current);
+      startTransition(() => router.replace("/board", { scroll: false }));
+    },
+  };
+}
+
+/** Clock, Now, date picker and time-of-day slider. */
+function TimeControls({ travel, isLive }: { travel: TimeTravel; isLive: boolean }) {
+  const { t, f } = useI18n();
+  const { date, minutes, pending } = travel;
+
   return (
     <div className="flex min-w-0 flex-[1_1_36rem] flex-wrap items-center gap-x-4 gap-y-3">
       <div className="min-w-0">
@@ -358,18 +403,13 @@ function TimeControls({ localValue, isLive }: Props) {
           {pending && <LoaderCircle className="size-3.5 animate-spin" aria-label={t("board.updating")} />}
         </p>
       </div>
-      <button
-        type="button"
-        onClick={() => startTransition(() => router.replace("/board", { scroll: false }))}
-        className={isLive ? btn.primary : btn.secondary}
-        aria-pressed={isLive}
-      >
+      <button type="button" onClick={travel.goLive} className={isLive ? btn.primary : btn.secondary} aria-pressed={isLive}>
         <span className={`size-2 rounded-full ${isLive ? "animate-pulse bg-live" : "bg-faint"}`} aria-hidden />
         {t("board.now")}
       </button>
       <DateInput
         value={date}
-        onValue={(iso) => iso && iso !== date && go(iso, minutes)}
+        onValue={(iso) => iso && travel.pickDate(iso)}
         className={input}
         aria-label={t("board.date")}
       />
@@ -379,12 +419,7 @@ function TimeControls({ localValue, isLive }: Props) {
         max={24 * 60 - 15}
         step={15}
         value={minutes}
-        onChange={(e) => {
-          const m = Number(e.target.value);
-          setMinutes(m);
-          clearTimeout(debounce.current);
-          debounce.current = setTimeout(() => go(date, m), 250);
-        }}
+        onChange={(e) => travel.scrub(Number(e.target.value))}
         className="range min-w-40 flex-1"
         style={{ "--fill": `${(minutes / (24 * 60 - 15)) * 100}%` } as React.CSSProperties}
         aria-label={t("board.timeOfDay")}

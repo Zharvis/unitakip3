@@ -257,7 +257,7 @@ A quiet sage-tinted neutral field with a single deep pine accent, kept low in co
 
 ### Status
 - **Danger / Danger Wash** (`danger`, `danger-soft`): errors (Notice red), the danger buttons' text and hover fill, the "one-off" badge.
-- **Warn / Warn Wash** (`warn`, `warn-soft`): paused and waiting states (Notice amber, "paused" badge, the pending-users count on the admin pill, the pending-submissions count on the Submissions tab, the pending-submission notice on a student page, the holiday-mode badge).
+- **Warn / Warn Wash** (`warn`, `warn-soft`): paused and waiting states (Notice amber, "paused" badge, the pending-users count on the admin pill, the pending-submissions count on the Submissions tab, the pending-submission notice on a student page, the holiday-mode badge, the board's not-live notice).
 - **Ok** (`ok`): success text. Defined as a token; use it for positive confirmation only.
 
 ### Location colour (data, not tokens)
