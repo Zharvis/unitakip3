@@ -6,6 +6,7 @@ import { createClient } from "@/utils/supabase/server";
 import { str, type ActionState } from "@/lib/action";
 import { isLocalSupabase } from "@/lib/dev-auth";
 import { publicOrigin } from "@/lib/origin";
+import { homePath, linkedStudentId } from "@/lib/access";
 
 /**
  * Starts the Google OAuth flow. Supabase stores the PKCE code verifier in a cookie and returns
@@ -24,22 +25,23 @@ export async function signInWithGoogle(): Promise<ActionState> {
 }
 
 /**
- * Dev only: emails a magic link for any address (a seeded dev login from supabase/seed.sql, or a
- * new one, which starts as `pending`). Works only against the local stack, where the email lands
- * in Mailpit; the link then goes through the same /login/callback as Google.
+ * Dev only: email + password sign-in for the seeded dev logins (supabase/seed.sql). Works only
+ * against the local stack. On success the session cookie is set and the user goes home, like after
+ * the OAuth callback.
  */
-export async function signInWithEmailDev(_prev: ActionState, form: FormData): Promise<ActionState> {
+export async function signInWithPasswordDev(_prev: ActionState, form: FormData): Promise<ActionState> {
   if (!isLocalSupabase()) return { error: { key: "errors.forbidden" } };
   const email = str(form, "email");
-  if (!email) return { error: { key: "login.dev.missingEmail" } };
+  const password = String(form.get("password") ?? "");
+  if (!email || !password) return { error: { key: "login.dev.missing" } };
   const supabase = createClient(await cookies());
-  const origin = await publicOrigin();
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: `${origin}/login/callback` },
-  });
-  if (error) return { error: { text: error.message } };
-  return { ok: true, notice: { key: "login.dev.sent", values: { email } } };
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return { error: { key: "login.dev.invalid" } };
+
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
+  if (!profile) redirect("/login?error=no-profile");
+  const studentId = await linkedStudentId(supabase, profile.role);
+  redirect(homePath({ role: profile.role, studentId }));
 }
 
 export async function signOut() {

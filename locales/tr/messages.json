@@ -59,10 +59,10 @@
     "dev": {
       "heading": "Yalnızca geliştirme · yerel Supabase",
       "email": "E-posta",
-      "submit": "Giriş bağlantısı gönder",
-      "inbox": "Yerel gelen kutusunu aç (Mailpit)",
-      "sent": "Bağlantı {email} adresine gönderildi. Mailpit'te açın.",
-      "missingEmail": "Bir e-posta adresi girin."
+      "password": "Şifre",
+      "submit": "Giriş yap",
+      "missing": "E-posta ve şifreyi girin.",
+      "invalid": "E-posta veya şifre yanlış."
     }
   },
   "landing": {

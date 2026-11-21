@@ -59,10 +59,10 @@
     "dev": {
       "heading": "Dev only · local Supabase",
       "email": "Email",
-      "submit": "Send magic link",
-      "inbox": "Open the local inbox (Mailpit)",
-      "sent": "Link sent to {email}. Open it in Mailpit.",
-      "missingEmail": "Enter an email address."
+      "password": "Password",
+      "submit": "Sign in",
+      "missing": "Enter email and password.",
+      "invalid": "Wrong email or password."
     }
   },
   "landing": {

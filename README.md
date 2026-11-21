@@ -18,7 +18,7 @@ Needs Docker and the PostgreSQL client (`psql`).
    ```bash
    pnpm db:start
    ```
-   Studio: http://127.0.0.1:54323 · Mailpit (local inbox for Auth emails): http://127.0.0.1:54324
+   Studio: http://127.0.0.1:54323
 2. Create `.env.development.local` with the local values (`pnpm dlx supabase status -o env` prints
    them):
    ```bash
@@ -31,16 +31,14 @@ Needs Docker and the PostgreSQL client (`psql`).
    start` loads it too on the first run. It only ever resets the local database: it refuses
    `--remote` and every other flag except `--no-seed` (see `scripts/db-reset.mjs`).
 4. `pnpm dev` and open http://localhost:3000. Google sign-in isn't configured locally; use the
-   **Dev only** email form on `/login` (shown only when the app talks to the local stack). The magic
-   link arrives in Mailpit. Seeded logins:
+   **Dev only** email + password form on `/login` (shown only when the app talks to the local
+   stack). Seeded logins:
 
-   | Email | Role |
-   |---|---|
-   | `admin@example.test` | admin |
-   | `staff@example.test` | staff |
-   | `student@example.test` | student account, linked to Mia Hoffmann |
-
-   Any other address signs up as a new `pending` user.
+   | Email | Password | Role |
+   |---|---|---|
+   | `admin@example.test` | `admin` | admin |
+   | `staff@example.test` | `staff` | staff |
+   | `student@example.test` | `student` | student account, linked to Mia Hoffmann |
 
 `pnpm db:stop` stops the stack (data is kept until the next reset).
 

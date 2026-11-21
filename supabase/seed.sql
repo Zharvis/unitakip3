@@ -6,24 +6,26 @@
 -- the day of the reset, in the app's time zone, so the board always has something to show.
 
 -- ─────────────────────────────────────────────────────────────
--- Dev logins (sign in with the "Dev only" email form on /login; the link arrives in Mailpit)
---   admin@example.test    admin
---   staff@example.test    staff
---   student@example.test  student account, linked to Mia Hoffmann
+-- Dev logins (the "Dev only" form on /login), email / password:
+--   admin@example.test    / admin     admin
+--   staff@example.test    / staff     staff
+--   student@example.test  / student   student account, linked to Mia Hoffmann
+-- The passwords are shorter than Auth's minimum length; that only applies when setting one.
 -- ─────────────────────────────────────────────────────────────
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
   confirmation_token, recovery_token, email_change_token_new, email_change
 )
-select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authenticated', u.email, '', now(),
+select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authenticated', u.email,
+       extensions.crypt(u.password, extensions.gen_salt('bf')), now(),
        '{"provider": "email", "providers": ["email"]}', jsonb_build_object('full_name', u.full_name), now(), now(),
        '', '', '', ''
 from (values
-  ('00000000-0000-0000-0000-00000000a001'::uuid, 'admin@example.test',   'Dev Admin'),
-  ('00000000-0000-0000-0000-00000000a002'::uuid, 'staff@example.test',   'Dev Staff'),
-  ('00000000-0000-0000-0000-00000000a003'::uuid, 'student@example.test', 'Mia Hoffmann')
-) as u(id, email, full_name);
+  ('00000000-0000-0000-0000-00000000a001'::uuid, 'admin@example.test',   'admin',   'Dev Admin'),
+  ('00000000-0000-0000-0000-00000000a002'::uuid, 'staff@example.test',   'staff',   'Dev Staff'),
+  ('00000000-0000-0000-0000-00000000a003'::uuid, 'student@example.test', 'student', 'Mia Hoffmann')
+) as u(id, email, password, full_name);
 
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
 select gen_random_uuid(), id, id::text, 'email',
