@@ -294,7 +294,7 @@
   },
   "admin": {
     "title": "Yönetim paneli",
-    "pendingTitle": "Onay bekleyenler ({count})",
+    "pendingTitle": "Onay bekleyenler",
     "noPending": "Onay bekleyen kimse yok.",
     "signedUp": "Kayıt: {date}",
     "approve": "Personel olarak onayla",
@@ -312,15 +312,39 @@
     "linkedStudent": "Bağlı öğrenci",
     "pickStudent": "Öğrenci seçin…",
     "noLinkable": "Tüm aktif öğrencilerin zaten bağlı bir hesabı var.",
-    "saved": "Kaydedildi",
     "ownRole": "Kendi rolünüzü değiştiremezsiniz.",
     "revoke": "Erişimi kaldır",
-    "revokeHint": "Hesap yeniden onay bekler.",
-    "confirmRevoke": "{name} için erişim kaldırılsın mı? Hesap yeniden onay bekleyecek.",
+    "confirmRevoke": "{name} için erişim kaldırılsın mı? Hesap yeniden onay bekleyecek; incelenmeyi bekleyen bir üniversite planı gönderdiyse geri çekilecek.",
     "confirmMakeAdmin": "{name} yönetici yapılsın mı? Ayarları ve rolleri değiştirebilecek.",
     "confirmRemoveAdmin": "{name} için yönetici yetkisi kaldırılsın mı? Artık ayarları ve rolleri değiştiremeyecek.",
     "notLinked": "bağlı değil",
-    "linkedTo": "{name} ile bağlı"
+    "linkedTo": "{name} ile bağlı",
+    "approveFor": "{name} adlı kişiyi personel olarak onayla",
+    "approveStudentFor": "{name} adlı kişiyi öğrenci olarak onayla…",
+    "match": "Eşleşen öğrenci: {name}",
+    "selectAll": "Onay bekleyenlerin hepsini seç",
+    "select": "{name} adlı kişiyi seç",
+    "selection": {
+      "count": "{count} seçili",
+      "approveStaff": "Personel olarak onayla",
+      "approveMatched": "{count, plural, one {Eşleşen # kişiyi öğrenci olarak onayla} other {Eşleşen # kişiyi öğrenci olarak onayla}}",
+      "clear": "Seçimi temizle"
+    },
+    "search": "Kullanıcı ara",
+    "searchPlaceholder": "Ad veya e-posta",
+    "noResults": "“{query}” ile eşleşen kullanıcı yok.",
+    "linked": "bağlı",
+    "toast": {
+      "approvedStaff": "{name} personel olarak onaylandı",
+      "approvedStaffMany": "{count, plural, one {# kişi personel olarak onaylandı} other {# kişi personel olarak onaylandı}}",
+      "approvedStudent": "{name} öğrenci olarak onaylandı ({student})",
+      "approvedStudentMany": "{count, plural, one {# kişi öğrenci olarak onaylandı} other {# kişi öğrenci olarak onaylandı}}",
+      "roleChanged": "Yeni rol: {role} ({name})",
+      "revoked": "{name} artık erişemiyor",
+      "undo": "Geri al",
+      "undone": "Geri alındı",
+      "dismiss": "Kapat"
+    }
   },
   "waiting": {
     "title": "Onay bekleniyor",

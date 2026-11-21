@@ -78,9 +78,13 @@ export function UserMenu({
 
   useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
 
+  // Set when hover opened the menu, so the click that usually follows the hover keeps it open
+  // instead of toggling it shut again.
+  const openedByHover = useRef(false);
   const hoverOpen = (e: React.PointerEvent) => {
     if (e.pointerType !== "mouse") return;
     window.clearTimeout(leaveTimer.current);
+    if (!open) openedByHover.current = true;
     setOpen(true);
   };
   const hoverClose = (e: React.PointerEvent) => {
@@ -112,7 +116,12 @@ export function UserMenu({
         aria-controls="user-menu"
         aria-label={t("nav.account", { name: displayName })}
         title={pendingLabel}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          if (openedByHover.current) {
+            openedByHover.current = false;
+            setOpen(true);
+          } else setOpen((o) => !o);
+        }}
         className={`relative grid size-9 place-items-center rounded-full text-[0.8125rem] font-bold tracking-[0.02em] transition-[background-color,color,box-shadow] ${
           open ? "bg-pine text-on-pine" : "bg-pine-soft text-pine hover:shadow-[var(--shadow-card)]"
         }`}

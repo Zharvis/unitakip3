@@ -1,19 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Check, CircleCheck, GraduationCap, Pencil, UserX } from "lucide-react";
-import type { Database } from "@/lib/database.types";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Check, GraduationCap, LoaderCircle, Pencil, Search, UserX, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
-import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Badge, Card, Empty, btn, input, label } from "@/components/ui";
-import { setRole } from "./actions";
+import { foldForSearch } from "@/lib/search";
+import { Badge, Empty, btn, input, label } from "@/components/ui";
+import { Toast, type ToastState } from "@/components/toast";
+import { setRoles } from "./actions";
+import type { Role, RoleChange } from "./role-change";
 
-type Role = Database["public"]["Enums"]["app_role"];
 /** The roles an admin picks between. Waiting for approval is not a role you give; it's what "Remove access" does. */
 const CHOICES = ["staff", "admin", "student"] as const satisfies readonly Role[];
 type Choice = (typeof CHOICES)[number];
 
 const ROLE_TONE: Record<Role, "slate" | "amber" | "blue"> = { pending: "amber", student: "slate", staff: "slate", admin: "blue" };
+
+/** Show the users search once the list is longer than one glance. */
+const SEARCH_FROM = 8;
 
 export type LinkableStudent = { id: number; name: string };
 
@@ -27,13 +30,36 @@ export type AdminUser = {
   studentId: number | null;
   /** The linked Student, for student accounts. */
   student: { name: string; active: boolean } | null;
+  /** For a waiting account: the free Student it most likely belongs to (lib/account-match). */
+  match: { id: number; name: string } | null;
   /** Formatted sign-up time, for the waiting list. */
   signedUp: string;
 };
 
+const without = <T,>(set: Set<T>, ids: T[]) => {
+  const next = new Set(set);
+  for (const id of ids) next.delete(id);
+  return next;
+};
+const toPending = (ids: string[]): RoleChange[] => ids.map((id) => ({ id, role: "pending", studentId: null }));
+
+type Apply = {
+  changes: RoleChange[];
+  /** What the toast says once the changes went through. */
+  message: string;
+  /** The changes that put things back, for the toast's Undo. */
+  undo: RoleChange[];
+  /** Waiting rows to take off the list straight away (approvals). */
+  hide?: string[];
+  /** Id of the element to focus once the changes went through and the list has caught up. */
+  focusAfter?: string;
+};
+
 /**
- * The admin console's two lists. Rows are read-only; "Change role" opens one editor at a time
- * under its row, so a half-edited row can never be mistaken for a saved one.
+ * The admin console: the waiting list (oldest first, with checkboxes for approving a term's worth
+ * of sign-ins at once) and everyone with access. Every change shows a toast with Undo instead of
+ * asking first; only admin rights and removing access still confirm, because those are the ones
+ * that can't be taken lightly.
  */
 export function UsersConsole({
   pending,
@@ -49,17 +75,156 @@ export function UsersConsole({
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState<string | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  // Waiting rows already approved here; they leave the list before the server confirms.
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState<Set<string>>(new Set());
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [query, setQuery] = useState("");
+  const [, startTransition] = useTransition();
+  const toastId = useRef(0);
+  const pendingHeading = useRef<HTMLHeadingElement>(null);
+  // An element id to focus once the server list has caught up (a row that moves lists arrives later).
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    const el = focusNext.current && document.getElementById(focusNext.current);
+    if (!el) return;
+    focusNext.current = null;
+    el.focus();
+  }, [pending, users]);
+  /** Focus `id` now if it's there, or as soon as the next server list renders it. */
+  const focusWhenReady = (id: string) => {
+    focusNext.current = id;
+    requestAnimationFrame(() => {
+      const el = focusNext.current === id && document.getElementById(id);
+      if (!el) return;
+      focusNext.current = null;
+      el.focus();
+    });
+  };
+
+  // Forget hidden rows once the server list no longer has them (or has them back, after an undo elsewhere).
+  const [seen, setSeen] = useState(pending);
+  if (seen !== pending) {
+    setSeen(pending);
+    setHidden((h) => new Set([...h].filter((id) => pending.some((u) => u.id === id))));
+  }
+
+  const waiting = pending.filter((u) => !hidden.has(u.id));
+  const selected = waiting.filter((u) => picked.has(u.id));
+  const matched = selected.filter((u) => u.match);
+  const allPicked = waiting.length > 0 && selected.length === waiting.length;
+
+  const q = foldForSearch(query);
+  const shown = q
+    ? users.filter((u) => [u.name, u.email ?? "", u.student?.name ?? ""].some((s) => foldForSearch(s).includes(q)))
+    : users;
+
+  const say = (tone: ToastState["tone"], text: string, onUndo?: () => void) =>
+    setToast({ id: ++toastId.current, tone, text, onUndo });
 
   const toggleId = (id: string) => `role-toggle-${id}`;
-  const close = (id: string) => {
+  const studentToggleId = (id: string) => `student-toggle-${id}`;
+  const approveId = (id: string) => `approve-${id}`;
+
+  /** Focus the next waiting row's approve button (or the heading), before `ids` leave the list. */
+  const focusPast = (ids: string[]) => {
+    const rest = waiting.filter((u) => !ids.includes(u.id));
+    const at = waiting.findIndex((u) => ids.includes(u.id));
+    const next = rest[Math.min(Math.max(at, 0), rest.length - 1)];
+    (next ? document.getElementById(approveId(next.id)) : pendingHeading.current)?.focus();
+  };
+
+  const undo = (changes: RoleChange[]) => {
+    const ids = changes.map((c) => c.id);
+    startTransition(async () => {
+      const res = await setRoles(changes);
+      setHidden((h) => without(h, res.done));
+      if (res.error) say("error", t.message(res.error));
+      else say("ok", t("admin.toast.undone"));
+      // Undo was pressed in the toast, which is gone now: land on the row that came back.
+      pendingHeading.current?.focus();
+      focusWhenReady(changes[0].role === "pending" ? approveId(ids[0]) : toggleId(ids[0]));
+    });
+  };
+
+  const apply = ({ changes, message, undo: back, hide = [], focusAfter }: Apply) => {
+    const ids = changes.map((c) => c.id);
+    setBusy((b) => new Set([...b, ...ids]));
+    // Close the editor now, not when the row reports back: a row whose role changes may move to
+    // the other list in the same render that delivers the result, and its editor must not follow it.
+    setOpen((cur) => (cur && ids.includes(cur) ? null : cur));
+    if (hide.length > 0) {
+      focusPast(hide);
+      setHidden((h) => new Set([...h, ...hide]));
+      // A batch clears the whole selection, so the next bulk button can't catch leftovers by accident.
+      setPicked((p) => (hide.length > 1 ? new Set() : without(p, hide)));
+    }
+    startTransition(async () => {
+      const res = await setRoles(changes);
+      setBusy((b) => without(b, ids));
+      const failed = ids.filter((id) => !res.done.includes(id));
+      if (failed.length > 0) setHidden((h) => without(h, failed));
+      const backDone = back.filter((c) => res.done.includes(c.id));
+      const undoDone = backDone.length > 0 ? () => undo(backDone) : undefined;
+      if (res.error) {
+        say("error", t.message(res.error), undoDone);
+        return;
+      }
+      say("ok", message, undoDone);
+      if (focusAfter) focusWhenReady(focusAfter);
+    });
+  };
+
+  const approveStaff = (list: AdminUser[]) =>
+    apply({
+      changes: list.map((u) => ({ id: u.id, role: "staff", studentId: null })),
+      message:
+        list.length === 1 ? t("admin.toast.approvedStaff", { name: list[0].name }) : t("admin.toast.approvedStaffMany", { count: list.length }),
+      undo: toPending(list.map((u) => u.id)),
+      hide: list.map((u) => u.id),
+    });
+
+  const approveMatched = (list: AdminUser[]) =>
+    apply({
+      changes: list.map((u) => ({ id: u.id, role: "student", studentId: u.match!.id })),
+      message:
+        list.length === 1
+          ? t("admin.toast.approvedStudent", { name: list[0].name, student: list[0].match!.name })
+          : t("admin.toast.approvedStudentMany", { count: list.length }),
+      undo: toPending(list.map((u) => u.id)),
+      hide: list.map((u) => u.id),
+    });
+
+  /** Saves the role editor of `u`. */
+  const save = (u: AdminUser, role: Role, studentId: number | null) => {
+    const student = studentId === null ? undefined : [...unlinked, ...(u.student ? [{ id: u.studentId!, name: u.student.name }] : [])].find((s) => s.id === studentId);
+    const message =
+      u.role === "pending"
+        ? role === "student"
+          ? t("admin.toast.approvedStudent", { name: u.name, student: student?.name ?? "" })
+          : role === "staff"
+            ? t("admin.toast.approvedStaff", { name: u.name })
+            : t("admin.toast.roleChanged", { name: u.name, role: t(`roles.${role}`) })
+        : role === "pending"
+          ? t("admin.toast.revoked", { name: u.name })
+          : t("admin.toast.roleChanged", { name: u.name, role: t(`roles.${role}`) });
+    apply({
+      changes: [{ id: u.id, role, studentId }],
+      message,
+      undo: [{ id: u.id, role: u.role, studentId: u.studentId }],
+      hide: u.role === "pending" ? [u.id] : [],
+      // Someone whose access was removed is back on the waiting list; follow them there.
+      focusAfter: role === "pending" ? approveId(u.id) : undefined,
+    });
+    if (u.role !== "pending") requestAnimationFrame(() => document.getElementById(toggleId(u.id))?.focus());
+  };
+
+  const closeEditor = (u: AdminUser) => {
     setOpen(null);
-    requestAnimationFrame(() => document.getElementById(toggleId(id))?.focus());
+    requestAnimationFrame(() => document.getElementById(u.role === "pending" ? studentToggleId(u.id) : toggleId(u.id))?.focus());
   };
-  const edit = (id: string) => {
-    setSaved(null);
-    setOpen((cur) => (cur === id ? null : id));
-  };
+
   // Students this account may be linked to: the free ones plus its current one.
   const options = (u: AdminUser) =>
     u.student && u.studentId !== null ? [{ id: u.studentId, name: u.student.name }, ...unlinked] : unlinked;
@@ -68,94 +233,192 @@ export function UsersConsole({
     <RoleEditor
       user={u}
       initial={initial}
-      students={options(u)}
-      canRevoke={u.role !== "pending"}
-      onCancel={() => close(u.id)}
-      onSaved={() => {
-        setSaved(u.id);
-        close(u.id);
-      }}
+      initialStudent={u.studentId ?? u.match?.id ?? null}
+      students={u.match && u.role === "pending" ? sortFirst(options(u), u.match.id) : options(u)}
+      busy={busy.has(u.id)}
+      onCancel={() => closeEditor(u)}
+      onSave={(role, studentId) => save(u, role, studentId)}
     />
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card title={t("admin.pendingTitle", { count: pending.length })}>
-        {pending.length === 0 ? (
+    // Capped well below the page width, so a row's actions stay within reach of its name.
+    <div className="flex max-w-5xl flex-col gap-4">
+      <section aria-labelledby="pending-heading" className="rounded-[var(--radius-room)] bg-surface p-4 shadow-[var(--shadow-card)]">
+        {selected.length > 0 && (
+          <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex flex-wrap items-center gap-2 rounded-t-[var(--radius-room)] border-b border-line bg-pine-soft px-4 py-2">
+            <span className="me-2 text-sm font-bold">{t("admin.selection.count", { count: selected.length })}</span>
+            <button type="button" onClick={() => approveStaff(selected)} className={btn.secondary}>
+              <Check aria-hidden />
+              {t("admin.selection.approveStaff")}
+            </button>
+            {matched.length > 0 && (
+              <button type="button" onClick={() => approveMatched(matched)} className={btn.secondary}>
+                <GraduationCap aria-hidden />
+                {t("admin.selection.approveMatched", { count: matched.length })}
+              </button>
+            )}
+            <button type="button" onClick={() => setPicked(new Set())} className={`${btn.ghost} ms-auto`}>
+              <X aria-hidden />
+              {t("admin.selection.clear")}
+            </button>
+          </div>
+        )}
+
+        <header className="mb-2 flex items-center gap-3">
+          {waiting.length > 1 && (
+            <Pick
+              label={t("admin.selectAll")}
+              checked={allPicked}
+              mixed={selected.length > 0 && !allPicked}
+              onChange={() => setPicked(allPicked ? new Set() : new Set(waiting.map((u) => u.id)))}
+            />
+          )}
+          <h2 id="pending-heading" ref={pendingHeading} tabIndex={-1} className="flex items-center gap-2 text-base font-bold focus:outline-none">
+            {t("admin.pendingTitle")}
+            {waiting.length > 0 && <Badge tone="amber">{waiting.length}</Badge>}
+          </h2>
+        </header>
+
+        {waiting.length === 0 ? (
           <Empty>{t("admin.noPending")}</Empty>
         ) : (
           <ul className="flex flex-col divide-y divide-line text-sm">
-            {pending.map((u) => (
-              <li key={u.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-                <Who user={u} />
-                <span className="text-xs text-mute">{t("admin.signedUp", { date: u.signedUp })}</span>
-                <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
-                  <ActionForm action={setRole}>
-                    <input type="hidden" name="id" value={u.id} />
-                    <input type="hidden" name="role" value="staff" />
-                    <SubmitButton variant="secondary">
-                      <Check aria-hidden />
-                      {t("admin.approve")}
-                    </SubmitButton>
-                  </ActionForm>
+            {waiting.map((u) => (
+              <li
+                key={u.id}
+                className={`-mx-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto] ${picked.has(u.id) ? "bg-pine-soft" : ""}`}
+              >
+                <Pick
+                  label={t("admin.select", { name: u.name })}
+                  checked={picked.has(u.id)}
+                  onChange={() => setPicked((p) => (p.has(u.id) ? without(p, [u.id]) : new Set([...p, u.id])))}
+                />
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <Who user={u} />
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-mute">
+                    {t("admin.signedUp", { date: u.signedUp })}
+                    {u.match && <Badge tone="blue">{t("admin.match", { name: u.match.name })}</Badge>}
+                  </span>
+                </span>
+                <span className="col-start-2 flex flex-wrap items-center gap-2 sm:col-start-3 sm:justify-end">
                   <button
                     type="button"
-                    id={toggleId(u.id)}
+                    id={approveId(u.id)}
+                    disabled={busy.has(u.id)}
+                    aria-label={t("admin.approveFor", { name: u.name })}
+                    onClick={() => approveStaff([u])}
+                    className={`${btn.secondary} max-sm:min-h-10`}
+                  >
+                    {busy.has(u.id) ? <LoaderCircle aria-hidden className="animate-spin" /> : <Check aria-hidden />}
+                    <span className="sm:hidden">{t("roles.staff")}</span>
+                    <span className="max-sm:hidden">{t("admin.approve")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    id={studentToggleId(u.id)}
+                    aria-label={t("admin.approveStudentFor", { name: u.name })}
                     aria-expanded={open === u.id}
                     aria-controls={open === u.id ? `role-editor-${u.id}` : undefined}
-                    onClick={() => edit(u.id)}
-                    className={btn.ghost}
+                    onClick={() => setOpen((cur) => (cur === u.id ? null : u.id))}
+                    className={`${btn.ghost} max-sm:min-h-10 ${open === u.id ? "bg-sunken text-ink" : ""}`}
                   >
                     <GraduationCap aria-hidden />
-                    {t("admin.approveStudent")}
+                    <span className="sm:hidden">{t("roles.student")}…</span>
+                    <span className="max-sm:hidden">{t("admin.approveStudent")}</span>
                   </button>
-                </div>
+                </span>
                 {open === u.id && editor(u, "student")}
               </li>
             ))}
           </ul>
         )}
-      </Card>
+      </section>
 
-      <Card title={t("admin.usersTitle")}>
-        <ul className="flex flex-col divide-y divide-line text-sm">
-          {users.map((u) => (
-            <li key={u.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-              <Who user={u} self={u.id === selfId} />
-              <span className="flex flex-wrap items-center gap-1.5">
-                <Badge tone={ROLE_TONE[u.role]}>{t(`roles.${u.role}`)}</Badge>
-                {u.role === "student" && <StudentLink student={u.student} />}
-              </span>
-              <span className="ms-auto flex items-center gap-2">
-                {saved === u.id && (
-                  <span role="status" className="flex items-center gap-1 text-xs font-semibold text-ok">
-                    <CircleCheck aria-hidden className="size-3.5" />
-                    {t("admin.saved")}
-                  </span>
-                )}
-                {u.id === selfId ? (
-                  <span className="text-xs text-mute">{t("admin.ownRole")}</span>
-                ) : (
-                  <button
-                    type="button"
-                    id={toggleId(u.id)}
-                    aria-expanded={open === u.id}
-                    aria-controls={open === u.id ? `role-editor-${u.id}` : undefined}
-                    aria-label={t("admin.changeRoleFor", { name: u.name })}
-                    onClick={() => edit(u.id)}
-                    className={`${btn.ghost} ${open === u.id ? "bg-sunken text-ink" : ""}`}
-                  >
-                    <Pencil aria-hidden />
-                    {t("admin.changeRole")}
-                  </button>
-                )}
-              </span>
-              {open === u.id && editor(u, u.role === "pending" ? "staff" : u.role)}
-            </li>
-          ))}
-        </ul>
-      </Card>
+      <section aria-labelledby="users-heading" className="rounded-[var(--radius-room)] bg-surface p-4 shadow-[var(--shadow-card)]">
+        <header className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 id="users-heading" className="text-base font-bold">
+            {t("admin.usersTitle")}
+          </h2>
+          {users.length > SEARCH_FROM && (
+            <label className="relative w-full sm:w-64">
+              <span className="sr-only">{t("admin.search")}</span>
+              <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("admin.searchPlaceholder")}
+                className={`${input} w-full !rounded-full ps-9`}
+              />
+            </label>
+          )}
+        </header>
+        {shown.length === 0 ? (
+          <Empty>{t("admin.noResults", { query: query.trim() })}</Empty>
+        ) : (
+          <ul className="flex flex-col divide-y divide-line text-sm">
+            {shown.map((u) => (
+              <li
+                key={u.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 py-2.5 sm:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_auto]"
+              >
+                <Who user={u} self={u.id === selfId} />
+                <span className="col-span-full row-start-2 flex flex-wrap items-center gap-1.5 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+                  <Badge tone={ROLE_TONE[u.role]}>{t(`roles.${u.role}`)}</Badge>
+                  {u.role === "student" && <StudentLink user={u} />}
+                </span>
+                <span className="col-start-2 row-start-1 flex justify-end sm:col-start-3">
+                  {u.id === selfId ? (
+                    <span className="max-w-48 text-end text-xs text-mute max-sm:sr-only">{t("admin.ownRole")}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      id={toggleId(u.id)}
+                      aria-busy={busy.has(u.id) || undefined}
+                      aria-expanded={open === u.id}
+                      aria-controls={open === u.id ? `role-editor-${u.id}` : undefined}
+                      aria-label={t("admin.changeRoleFor", { name: u.name })}
+                      onClick={() => !busy.has(u.id) && setOpen((cur) => (cur === u.id ? null : u.id))}
+                      className={`${btn.ghost} ${open === u.id ? "bg-sunken text-ink" : ""}`}
+                    >
+                      {busy.has(u.id) ? <LoaderCircle aria-hidden className="animate-spin" /> : <Pencil aria-hidden />}
+                      <span className="max-sm:sr-only">{t("admin.changeRole")}</span>
+                    </button>
+                  )}
+                </span>
+                {open === u.id && editor(u, u.role === "pending" ? "staff" : u.role)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
+  );
+}
+
+/** Puts the suggested Student at the top of the picker. */
+function sortFirst(students: LinkableStudent[], id: number) {
+  return [...students.filter((s) => s.id === id), ...students.filter((s) => s.id !== id)];
+}
+
+/** A row checkbox with a hit area larger than the box. */
+function Pick({ label: text, checked, mixed, onChange }: { label: string; checked: boolean; mixed?: boolean; onChange: () => void }) {
+  return (
+    <label className="-m-2 flex cursor-pointer p-2">
+      <input
+        type="checkbox"
+        aria-label={text}
+        checked={checked}
+        ref={(el) => {
+          if (el) el.indeterminate = !!mixed;
+        }}
+        onChange={onChange}
+        className="size-4 cursor-pointer"
+      />
+    </label>
   );
 }
 
@@ -163,7 +426,7 @@ function Who({ user, self }: { user: AdminUser; self?: boolean }) {
   const { t } = useI18n();
   return (
     <span className="flex min-w-0 flex-col">
-      <span className="flex items-center gap-2 font-medium">
+      <span className="flex min-w-0 items-center gap-2 font-medium">
         <span className="truncate">{user.name}</span>
         {self && <Badge>{t("admin.you")}</Badge>}
       </span>
@@ -172,12 +435,15 @@ function Who({ user, self }: { user: AdminUser; self?: boolean }) {
   );
 }
 
-function StudentLink({ student }: { student: AdminUser["student"] }) {
+/** The linked Student, named only when it differs from the account's own name. */
+function StudentLink({ user }: { user: AdminUser }) {
   const { t } = useI18n();
+  const { student } = user;
   if (!student) return <Badge tone="amber">{t("admin.notLinked")}</Badge>;
+  const same = foldForSearch(student.name) === foldForSearch(user.name);
   return (
-    <span className="flex items-center gap-1.5 text-xs text-mute">
-      {t("admin.linkedTo", { name: student.name })}
+    <span className="flex min-w-0 items-center gap-1.5 text-xs text-mute">
+      <span className="truncate">{same ? t("admin.linked") : t("admin.linkedTo", { name: student.name })}</span>
       {!student.active && <Badge>{t("common.inactive")}</Badge>}
     </span>
   );
@@ -187,22 +453,25 @@ function StudentLink({ student }: { student: AdminUser["student"] }) {
 function RoleEditor({
   user,
   initial,
+  initialStudent,
   students,
-  canRevoke,
+  busy,
   onCancel,
-  onSaved,
+  onSave,
 }: {
   user: AdminUser;
   /** The choice the editor opens on; differs from the saved role when approving as a student. */
   initial: Choice;
+  /** The Student preselected: the linked one, or the suggested match. */
+  initialStudent: number | null;
   students: LinkableStudent[];
-  canRevoke: boolean;
+  busy: boolean;
   onCancel: () => void;
-  onSaved: () => void;
+  onSave: (role: Role, studentId: number | null) => void;
 }) {
   const { t } = useI18n();
   const [role, setRoleChoice] = useState<Choice>(initial);
-  const [studentId, setStudentId] = useState(user.studentId !== null ? String(user.studentId) : "");
+  const [studentId, setStudentId] = useState(initialStudent !== null ? String(initialStudent) : "");
   const ref = useRef<HTMLDivElement>(null);
 
   // Move focus into the editor on open, so keyboard users land on the choice they came to make.
@@ -229,16 +498,23 @@ function RoleEditor({
           onCancel();
         }
       }}
-      className="flex basis-full flex-col gap-3 rounded-[var(--radius-room)] bg-ground p-3"
+      className="col-span-full flex max-w-2xl flex-col gap-3 pt-1 pb-1 sm:col-start-2"
     >
-      <ActionForm action={setRole} confirm={confirm} onSuccess={onSaved} className="flex flex-col gap-3">
-        <input type="hidden" name="id" value={user.id} />
-        <fieldset className="flex flex-col gap-1">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!changed || !complete || busy) return;
+          if (confirm && !window.confirm(confirm)) return;
+          onSave(role, role === "student" ? Number(studentId) : null);
+        }}
+        className="flex flex-col gap-3"
+      >
+        <fieldset className="flex flex-col gap-0.5">
           <legend className="sr-only">{t("admin.roleFor", { name: user.name })}</legend>
           {CHOICES.map((r) => (
             <label
               key={r}
-              className="flex cursor-pointer items-start gap-2.5 rounded-[0.75rem] bg-surface px-3 py-2 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-lift)] has-checked:bg-pine-soft has-checked:shadow-none has-focus-visible:ring-2 has-focus-visible:ring-pine/40"
+              className="flex cursor-pointer items-start gap-2.5 rounded-[0.75rem] px-3 py-2 transition-colors hover:bg-sunken has-checked:bg-pine-soft has-focus-visible:ring-2 has-focus-visible:ring-pine/40"
             >
               <input
                 type="radio"
@@ -258,9 +534,9 @@ function RoleEditor({
 
         {role === "student" &&
           (students.length === 0 ? (
-            <p className="text-xs font-semibold text-warn">{t("admin.noLinkable")}</p>
+            <p className="ps-3 text-xs font-semibold text-warn">{t("admin.noLinkable")}</p>
           ) : (
-            <label className={`${label} max-w-sm`}>
+            <label className={`${label} max-w-sm ps-3`}>
               {t("admin.linkedStudent")}
               <select
                 name="student_id"
@@ -282,32 +558,28 @@ function RoleEditor({
           ))}
 
         <div className="flex flex-wrap items-center justify-end gap-2">
+          {user.role !== "pending" && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                if (window.confirm(t("admin.confirmRevoke", { name: user.name }))) onSave("pending", null);
+              }}
+              className={`${btn.danger} me-auto`}
+            >
+              <UserX aria-hidden />
+              {t("admin.revoke")}
+            </button>
+          )}
           <button type="button" onClick={onCancel} className={btn.ghost}>
             {t("common.cancel")}
           </button>
-          <SubmitButton disabled={!changed || !complete}>
-            <Check aria-hidden />
+          <button type="submit" disabled={!changed || !complete || busy} className={btn.primary}>
+            {busy ? <LoaderCircle aria-hidden className="animate-spin" /> : <Check aria-hidden />}
             {t("common.save")}
-          </SubmitButton>
+          </button>
         </div>
-      </ActionForm>
-
-      {canRevoke && (
-        <ActionForm
-          action={setRole}
-          confirm={t("admin.confirmRevoke", { name: user.name })}
-          onSuccess={onSaved}
-          className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-3"
-        >
-          <input type="hidden" name="id" value={user.id} />
-          <input type="hidden" name="role" value="pending" />
-          <SubmitButton variant="danger">
-            <UserX aria-hidden />
-            {t("admin.revoke")}
-          </SubmitButton>
-          <span className="text-xs text-mute">{t("admin.revokeHint")}</span>
-        </ActionForm>
-      )}
+      </form>
     </div>
   );
 }

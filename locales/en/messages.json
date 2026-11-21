@@ -294,7 +294,7 @@
   },
   "admin": {
     "title": "Admin console",
-    "pendingTitle": "Awaiting approval ({count})",
+    "pendingTitle": "Awaiting approval",
     "noPending": "Nobody is waiting for approval.",
     "signedUp": "Signed up {date}",
     "approve": "Approve as staff",
@@ -312,15 +312,39 @@
     "linkedStudent": "Linked student",
     "pickStudent": "Choose a student…",
     "noLinkable": "Every active student already has an account linked.",
-    "saved": "Saved",
     "ownRole": "You can't change your own role.",
     "revoke": "Remove access",
-    "revokeHint": "They go back to waiting for approval.",
-    "confirmRevoke": "Remove {name}'s access? They will go back to waiting for approval.",
+    "confirmRevoke": "Remove {name}'s access? They go back to waiting for approval, and a uni plan they submitted that is still awaiting review is withdrawn.",
     "confirmMakeAdmin": "Make {name} an admin? They will be able to change settings and roles.",
     "confirmRemoveAdmin": "Remove admin rights from {name}? They will no longer be able to change settings and roles.",
     "notLinked": "not linked",
-    "linkedTo": "Linked to {name}"
+    "linkedTo": "Linked to {name}",
+    "approveFor": "Approve {name} as staff",
+    "approveStudentFor": "Approve {name} as a student…",
+    "match": "Matches {name}",
+    "selectAll": "Select everyone awaiting approval",
+    "select": "Select {name}",
+    "selection": {
+      "count": "{count} selected",
+      "approveStaff": "Approve as staff",
+      "approveMatched": "{count, plural, one {Approve # match as student} other {Approve # matches as students}}",
+      "clear": "Clear selection"
+    },
+    "search": "Search users",
+    "searchPlaceholder": "Name or email",
+    "noResults": "No user matches “{query}”.",
+    "linked": "linked",
+    "toast": {
+      "approvedStaff": "{name} approved as staff",
+      "approvedStaffMany": "{count, plural, one {# person approved as staff} other {# people approved as staff}}",
+      "approvedStudent": "{name} approved as a student, linked to {student}",
+      "approvedStudentMany": "{count, plural, one {# person approved as a student} other {# people approved as students}}",
+      "roleChanged": "Role of {name} changed to {role}",
+      "revoked": "{name} no longer has access",
+      "undo": "Undo",
+      "undone": "Undone",
+      "dismiss": "Dismiss"
+    }
   },
   "waiting": {
     "title": "Awaiting approval",

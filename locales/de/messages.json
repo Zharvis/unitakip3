@@ -294,7 +294,7 @@
   },
   "admin": {
     "title": "Admin-Konsole",
-    "pendingTitle": "Wartet auf Freigabe ({count})",
+    "pendingTitle": "Wartet auf Freigabe",
     "noPending": "Niemand wartet auf Freigabe.",
     "signedUp": "Registriert am {date}",
     "approve": "Als Mitarbeiter freigeben",
@@ -312,15 +312,39 @@
     "linkedStudent": "Verknüpfter Student",
     "pickStudent": "Student wählen…",
     "noLinkable": "Jeder aktive Student hat bereits ein verknüpftes Konto.",
-    "saved": "Gespeichert",
     "ownRole": "Du kannst deine eigene Rolle nicht ändern.",
     "revoke": "Zugang entziehen",
-    "revokeHint": "Die Person wartet dann wieder auf Freigabe.",
-    "confirmRevoke": "{name} den Zugang entziehen? Die Person wartet dann wieder auf Freigabe.",
+    "confirmRevoke": "{name} den Zugang entziehen? Die Person wartet dann wieder auf Freigabe, und ein eingereichter Uni-Plan, der noch geprüft werden muss, wird zurückgezogen.",
     "confirmMakeAdmin": "{name} zum Admin machen? Die Person kann dann Einstellungen und Rollen ändern.",
     "confirmRemoveAdmin": "{name} die Admin-Rechte entziehen? Die Person kann dann keine Einstellungen und Rollen mehr ändern.",
     "notLinked": "nicht verknüpft",
-    "linkedTo": "Verknüpft mit {name}"
+    "linkedTo": "Verknüpft mit {name}",
+    "approveFor": "{name} als Mitarbeiter freigeben",
+    "approveStudentFor": "{name} als Student freigeben…",
+    "match": "Passt zu {name}",
+    "selectAll": "Alle Wartenden auswählen",
+    "select": "{name} auswählen",
+    "selection": {
+      "count": "{count} ausgewählt",
+      "approveStaff": "Als Mitarbeiter freigeben",
+      "approveMatched": "{count, plural, one {# Treffer als Student freigeben} other {# Treffer als Studenten freigeben}}",
+      "clear": "Auswahl aufheben"
+    },
+    "search": "Benutzer suchen",
+    "searchPlaceholder": "Name oder E-Mail",
+    "noResults": "Kein Benutzer passt zu „{query}“.",
+    "linked": "verknüpft",
+    "toast": {
+      "approvedStaff": "{name} als Mitarbeiter freigegeben",
+      "approvedStaffMany": "{count, plural, one {# Person als Mitarbeiter freigegeben} other {# Personen als Mitarbeiter freigegeben}}",
+      "approvedStudent": "{name} als Student freigegeben, verknüpft mit {student}",
+      "approvedStudentMany": "{count, plural, one {# Person als Student freigegeben} other {# Personen als Studenten freigegeben}}",
+      "roleChanged": "Rolle von {name} ist jetzt {role}",
+      "revoked": "{name} hat keinen Zugang mehr",
+      "undo": "Rückgängig",
+      "undone": "Rückgängig gemacht",
+      "dismiss": "Schließen"
+    }
   },
   "waiting": {
     "title": "Wartet auf Freigabe",
