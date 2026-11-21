@@ -7,6 +7,7 @@ import { getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import type { I18n } from "@/lib/i18n/core";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
+import { ListSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("history.title");
 
@@ -48,7 +49,7 @@ export default async function HistoryPage({ searchParams }: Props) {
   return (
     <>
       <PageHeader title={t("history.title")} />
-      <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+      <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={10} />}>
         <History searchParams={searchParams} />
       </Suspense>
     </>

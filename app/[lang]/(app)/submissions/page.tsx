@@ -6,6 +6,7 @@ import { getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { pendingQueue } from "@/lib/uni-plan-submission";
 import { Card, Empty, PageHeader } from "@/components/ui";
+import { ListSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("submissions.title");
 
@@ -15,7 +16,7 @@ export default async function SubmissionsPage() {
   return (
     <>
       <PageHeader title={t("submissions.title")} />
-      <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+      <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={5} />}>
         <PendingSubmissions />
       </Suspense>
     </>

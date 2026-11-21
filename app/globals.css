@@ -220,6 +220,65 @@
   .room-ink {
     color: color-mix(in oklab, var(--c) 68%, var(--ink));
   }
+
+  /*
+   * Loading placeholders. A bone is a translucent ink wash, so it sits correctly on Ground,
+   * Surface and any room tint in both modes. The glint is fixed to the viewport, so one soft
+   * band of light passes over the whole page at once instead of every bone flickering on its
+   * own (iOS ignores fixed backgrounds; there each bone sweeps by itself at the same pace).
+   */
+  .skeleton {
+    animation: skeleton-in 240ms ease-out 120ms both;
+  }
+  .bone {
+    border-radius: 999px;
+    background-color: var(--bone);
+    background-image: linear-gradient(100deg, transparent 0%, var(--bone-glint) 50%, transparent 100%);
+    background-size: 28rem 100%;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    background-position: -28rem 0;
+    animation: bone-sweep 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bone {
+      background-image: none;
+      animation: bone-breathe 2.4s ease-in-out infinite;
+    }
+  }
+}
+
+:root {
+  --bone: color-mix(in oklab, var(--ink) 7%, transparent);
+  --bone-glint: rgb(255 255 255 / 0.75);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bone: color-mix(in oklab, var(--ink) 8%, transparent);
+    --bone-glint: rgb(255 255 255 / 0.06);
+  }
+}
+
+/* A short delay before placeholders appear, so a fast load never flashes them. */
+@keyframes skeleton-in {
+  from {
+    opacity: 0;
+  }
+}
+/* The glint crosses the viewport, then rests off-screen for the last third of the cycle. */
+@keyframes bone-sweep {
+  0% {
+    background-position: -28rem 0;
+  }
+  65%,
+  100% {
+    background-position: calc(100vw + 28rem) 0;
+  }
+}
+@keyframes bone-breathe {
+  50% {
+    opacity: 0.55;
+  }
 }
 
 /* Phones: the bottom tab bar is fixed, so the page (legal footer included) ends above it. */

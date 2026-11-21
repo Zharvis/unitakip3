@@ -7,9 +7,10 @@ import { getUniLocation } from "@/lib/data";
 import { planEntryFromRow } from "@/lib/plan-entry";
 import { pendingFor } from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
-import { Card, Empty, Notice, backLink } from "@/components/ui";
+import { Card, Notice, backLink } from "@/components/ui";
 import { UniPlanDraft } from "@/components/uni-plan-draft";
 import { submitUniPlan } from "../../actions";
+import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("myWeek.edit.title");
 
@@ -20,7 +21,7 @@ export const generateMetadata = pageTitle("myWeek.edit.title");
 export default async function ChangeUniPlanPage() {
   const { t } = await getI18n();
   return (
-    <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+    <Suspense fallback={<DetailSkeleton label={t("common.loading")} header={false} />}>
       <ChangeUniPlan />
     </Suspense>
   );

@@ -8,9 +8,10 @@ import { getSettings, getUniLocation } from "@/lib/data";
 import { planEntryFromRow } from "@/lib/plan-entry";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Badge, Card, Empty, backLink, btn } from "@/components/ui";
+import { Badge, Card, backLink, btn } from "@/components/ui";
 import { PlanEditor } from "@/components/plan-editor";
 import { addPlanEntries, clearPlan, deletePlanEntry, setOutsidePaused, updatePlanEntry } from "../../actions";
+import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("students.plan.title");
 
@@ -19,7 +20,7 @@ type Props = PageProps<"/[lang]/students/[id]/plan">;
 export default async function EditUniPlanPage({ params }: Props) {
   const { t } = await getI18n();
   return (
-    <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+    <Suspense fallback={<DetailSkeleton label={t("common.loading")} />}>
       <EditUniPlan params={params} />
     </Suspense>
   );

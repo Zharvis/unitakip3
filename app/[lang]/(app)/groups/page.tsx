@@ -7,6 +7,7 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, Dot, Empty, PageHeader, input, label } from "@/components/ui";
 import { createGroup } from "./actions";
+import { TilesSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("groups.navTitle");
 
@@ -15,7 +16,7 @@ export default async function GroupsPage() {
   return (
     <>
       <PageHeader title={t("groups.title")} />
-      <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+      <Suspense fallback={<TilesSkeleton label={t("common.loading")} />}>
         <GroupList />
       </Suspense>
     </>

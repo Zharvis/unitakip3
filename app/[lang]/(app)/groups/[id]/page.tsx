@@ -13,6 +13,7 @@ import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/componen
 import { WeekView } from "@/components/weekly-plan";
 import { SeasonTabs, resolveSeason } from "../season-tabs";
 import { addMember, deleteGroup, removeMember, updateGroup } from "../actions";
+import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("groups.pageTitle");
 
@@ -21,7 +22,7 @@ type Props = PageProps<"/[lang]/groups/[id]">;
 export default async function GroupPage({ params, searchParams }: Props) {
   const { t } = await getI18n();
   return (
-    <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+    <Suspense fallback={<DetailSkeleton label={t("common.loading")} />}>
       <Group params={params} searchParams={searchParams} />
     </Suspense>
   );

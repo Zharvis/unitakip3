@@ -23,6 +23,7 @@ import {
   setStudentGroups,
   updateStudent,
 } from "../actions";
+import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("students.pageTitle");
 
@@ -35,7 +36,7 @@ const HISTORY_LIMIT = 10;
 export default async function StudentPage({ params }: PageProps<"/[lang]/students/[id]">) {
   const { t } = await getI18n();
   return (
-    <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+    <Suspense fallback={<DetailSkeleton label={t("common.loading")} />}>
       <Student params={params} />
     </Suspense>
   );

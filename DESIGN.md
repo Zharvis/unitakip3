@@ -404,6 +404,14 @@ Pills, Tag style, 1px by 8px, no wrapping. Tones (prop names kept from the earli
 
 `UserMenu` (`components/user-menu.tsx`): a 36px round avatar with the user's initials (first and last name, uppercased in the UI locale), Pine Wash fill and Pine text, filled Pine while open; for admins a 12px Warn dot with a Surface ring marks pending users. Hover opens it (180ms leave delay); click or tap toggles; Escape and outside clicks close it. The panel is a 288px Surface sheet with a 16px radius, the Lift shadow and 6px padding, settling in over 150ms from the top-right. It holds the name and email, an Admin tag for admins, a hairline, the secondary sections as 10px-radius rows (16px Mute icon, Action style, Sunken hover, the current one in Pine Wash and Pine), Admin with its pending count, a hairline, then language and sign-out (Danger Wash on hover).
 
+### Loading placeholders
+`components/skeleton.tsx` is every Suspense fallback. A placeholder keeps the page's real shape so nothing jumps when data lands: white things stay white with the Card shadow, rooms stay tinted (in Room Default), name cards keep their exact box, and only the text becomes bones.
+- **Bone** (`.bone`): a pill of translucent Ink (7% light, 8% dark), so it sits correctly on Ground, Surface and any room tint. Sized to the text it replaces: about the cap height of that line, at varied fixed widths.
+- **Shimmer:** one soft band of light (`--bone-glint`) fixed to the viewport, so it crosses the whole page at once rather than each bone flickering on its own. It sweeps every 2.2s and rests off-screen for the last third of each cycle. With reduced motion there is no sweep, only a slow opacity breathe.
+- **Delay:** the placeholder fades in after 120ms, so a fast load never flashes it.
+- **Layouts:** `BoardSkeleton` (controls, season line, the fullest room and the others), `ListSkeleton` (a Card of rows), `TilesSkeleton` (group tiles), `DetailSkeleton` (header, a room strip, the week). Each announces the loading message once as a `role="status"` and hides its shapes from assistive tech.
+- Never show a bare "Loading…" line for page content, and never use a spinner for a whole page.
+
 ### Dot
 A 10px circle in a location or group's raw colour (Room Default when unset). Decorative (`aria-hidden`); the name next to it carries the meaning.
 

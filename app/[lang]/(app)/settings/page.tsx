@@ -6,6 +6,7 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, PageHeader, input, label } from "@/components/ui";
 import { createSeason, deleteSeason, setActiveSeason, setHolidayMode, setTimezone } from "./actions";
+import { ListSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("settings.title");
 
@@ -14,7 +15,7 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader title={t("settings.title")} />
-      <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+      <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={4} />}>
         <Settings />
       </Suspense>
     </>

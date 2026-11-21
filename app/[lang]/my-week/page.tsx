@@ -10,6 +10,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
 import { localDayKey, localWeekday } from "@/lib/time";
 import { withdrawUniPlanSubmission } from "./actions";
+import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("myWeek.title");
 
@@ -22,7 +23,7 @@ export const generateMetadata = pageTitle("myWeek.title");
 export default async function MyWeekPage() {
   const { t } = await getI18n();
   return (
-    <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+    <Suspense fallback={<DetailSkeleton label={t("common.loading")} header={false} />}>
       <MyWeek />
     </Suspense>
   );

@@ -9,6 +9,7 @@ import { nameKey } from "@/lib/student-list";
 import { createStudent } from "./actions";
 import { BulkAddStudents } from "./bulk-add";
 import { StudentTable } from "./student-table";
+import { ListSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("students.title");
 
@@ -17,7 +18,7 @@ export default async function StudentsPage() {
   return (
     <>
       <PageHeader title={t("students.title")} />
-      <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+      <Suspense fallback={<ListSkeleton label={t("common.loading")} />}>
         <StudentList />
       </Suspense>
     </>

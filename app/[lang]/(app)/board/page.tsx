@@ -6,13 +6,14 @@ import { getLocations, getNextBlocks, getSettings } from "@/lib/data";
 import { dateToLocal, localToDate } from "@/lib/time";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { BoardView, type BoardStudent } from "./board-view";
+import { BoardSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("nav.board");
 
 export default async function BoardPage({ searchParams }: PageProps<"/[lang]/board">) {
   const { t } = await getI18n();
   return (
-    <Suspense fallback={<p className="text-sm text-mute">{t("board.loading")}</p>}>
+    <Suspense fallback={<BoardSkeleton label={t("board.loading")} />}>
       <Board searchParams={searchParams} />
     </Suspense>
   );

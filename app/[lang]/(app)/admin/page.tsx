@@ -5,6 +5,7 @@ import { getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { Empty, PageHeader } from "@/components/ui";
 import { UsersConsole, type AdminUser, type LinkableStudent } from "./users-console";
+import { ListSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("admin.title");
 
@@ -13,7 +14,7 @@ export default async function AdminPage() {
   return (
     <>
       <PageHeader title={t("admin.title")} />
-      <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+      <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={6} />}>
         <AdminConsole />
       </Suspense>
     </>

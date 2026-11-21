@@ -14,6 +14,7 @@ import { SubmissionHistory } from "@/components/submission-history";
 import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
 import { WeekView } from "@/components/weekly-plan";
 import { withdrawUniPlanSubmission } from "../actions";
+import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("myWeek.uniPlan.title");
 
@@ -31,7 +32,7 @@ const HISTORY_LIMIT = 10;
 export default async function MyUniPlanPage() {
   const { t } = await getI18n();
   return (
-    <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+    <Suspense fallback={<DetailSkeleton label={t("common.loading")} header={false} />}>
       <MyUniPlan />
     </Suspense>
   );

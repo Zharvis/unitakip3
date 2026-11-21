@@ -12,6 +12,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, backLink, btn, input, label } from "@/components/ui";
 import { WeekView } from "@/components/weekly-plan";
 import { confirmSubmission, rejectSubmission } from "../actions";
+import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("submissions.review");
 
@@ -20,7 +21,7 @@ type Props = PageProps<"/[lang]/submissions/[id]">;
 export default async function SubmissionPage({ params }: Props) {
   const { t } = await getI18n();
   return (
-    <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+    <Suspense fallback={<DetailSkeleton label={t("common.loading")} />}>
       <Submission params={params} />
     </Suspense>
   );

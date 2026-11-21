@@ -7,6 +7,7 @@ import type { I18n } from "@/lib/i18n/core";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, PageHeader, input, label } from "@/components/ui";
 import { createLocation, deleteLocation, updateLocation } from "./actions";
+import { ListSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("locations.title");
 
@@ -15,7 +16,7 @@ export default async function LocationsPage() {
   return (
     <>
       <PageHeader title={t("locations.title")} />
-      <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+      <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={5} />}>
         <LocationList />
       </Suspense>
     </>

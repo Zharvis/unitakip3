@@ -9,6 +9,7 @@ import { planEntryFromRow } from "@/lib/plan-entry";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { Card, Dot, Empty, backLink, btn } from "@/components/ui";
 import { PlanEditor } from "@/components/plan-editor";
+import { DetailSkeleton } from "@/components/skeleton";
 import { addGroupEntries, deleteGroupEntry, updateGroupEntry } from "../../actions";
 import { SeasonTabs, resolveSeason } from "../../season-tabs";
 
@@ -19,7 +20,7 @@ type Props = PageProps<"/[lang]/groups/[id]/plan">;
 export default async function EditGroupPlanPage({ params, searchParams }: Props) {
   const { t } = await getI18n();
   return (
-    <Suspense fallback={<Empty>{t("common.loading")}</Empty>}>
+    <Suspense fallback={<DetailSkeleton label={t("common.loading")} />}>
       <EditGroupPlan params={params} searchParams={searchParams} />
     </Suspense>
   );
