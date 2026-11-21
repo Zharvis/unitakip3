@@ -391,6 +391,13 @@ The student, as a place card. Use `NameCard` for every student shown as an item:
 - Line 3 (Meta, Mute): what comes next, a Dot plus time and place.
 - Everything truncates; the card never grows taller to fit long text.
 
+### Day preview (board)
+`DayPreview` (`app/[lang]/(app)/board/day-preview.tsx`) shows a board card's whole shown day without leaving the board. The card stays as dense as before; the preview carries the extra detail.
+- Opens 350ms after a mouse rests on a card, or at once when keyboard focus reaches the card's link. For 400ms after one closes, the next card opens at once, so moving along a room flows. Touch never opens it: a tap still opens the student.
+- A 20rem Surface sheet at the 16px radius with the Lift shadow and 6px padding, placed 6px under the card on its start edge (above it when the space below is short). It settles 4px toward the card over 150ms with an exponential ease-out (no movement with reduced motion). It ignores the pointer and closes on leave, click, scroll, resize and Escape.
+- Contents: "Day schedule" in Label style with the short weekday and date at the end, then one row per block from `board_week()`, filtered to the board's shown day: start time (Meta), a Dot, the label (0.8125rem) and the detail and place in Mute. Blocks are contiguous, so start times alone are complete. Past rows are Faint/Mute, upcoming rows are Ink at 600, and the current row is a small room (its block's tint, 10px radius) with its label in room ink at 700.
+- The day streams in as a promise after the board renders and never delays it. While it loads, the sheet shows bones; if loading fails, it says so in one Mute line.
+
 ### Badges and chips
 Pills, Tag style, 1px by 8px, no wrapping. Tones (prop names kept from the earlier look): `slate` = Sunken/Mute (neutral), `blue` = Pine Wash/Pine, `amber` = Warn Wash/Warn (paused, waiting, holiday), `red` = Danger Wash/Danger (one-off). The board's season chip is a Surface pill with the Card shadow, weight 700 Ink.
 

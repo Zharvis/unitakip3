@@ -100,7 +100,10 @@
     "timeOfDay": "Saat",
     "updating": "Güncelleniyor",
     "untilTime": "bitiş {time}",
-    "noMatch": "“{query}” ile eşleşen öğrenci yok"
+    "noMatch": "“{query}” ile eşleşen öğrenci yok",
+    "daySchedule": "Günün programı",
+    "dayNow": "şu an",
+    "dayError": "Günün programı yüklenemedi."
   },
   "next": {
     "title": "Sıradaki",

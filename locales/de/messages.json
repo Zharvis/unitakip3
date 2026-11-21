@@ -100,7 +100,10 @@
     "timeOfDay": "Uhrzeit",
     "updating": "Wird aktualisiert",
     "untilTime": "bis {time}",
-    "noMatch": "Kein Student passt zu „{query}“"
+    "noMatch": "Kein Student passt zu „{query}“",
+    "daySchedule": "Tagesplan",
+    "dayNow": "jetzt",
+    "dayError": "Der Tagesplan konnte nicht geladen werden."
   },
   "next": {
     "title": "Als Nächstes",

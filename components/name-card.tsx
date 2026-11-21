@@ -7,6 +7,7 @@ import Link from "next/link";
  * - `tags`: Badges after the name (one-off, paused).
  * - `detail` / `time`: the reason line; `time` sits tight against the card edge in ink.
  * - `footer`: a third line, e.g. what comes next.
+ * - `describedBy`: ids of extra description for the link (the board's day preview).
  */
 export function NameCard({
   name,
@@ -15,6 +16,7 @@ export function NameCard({
   detail,
   time,
   footer,
+  describedBy,
   className = "",
 }: {
   name: React.ReactNode;
@@ -23,6 +25,7 @@ export function NameCard({
   detail?: React.ReactNode;
   time?: React.ReactNode;
   footer?: React.ReactNode;
+  describedBy?: string;
   className?: string;
 }) {
   return (
@@ -33,6 +36,7 @@ export function NameCard({
         {href ? (
           <Link
             href={href}
+            aria-describedby={describedBy}
             className="truncate text-[0.84375rem] font-semibold after:absolute after:inset-0 after:rounded-[var(--radius-card)] hover:underline"
           >
             {name}

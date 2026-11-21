@@ -12,6 +12,7 @@ import type { Block } from "@/lib/block";
 import type { NextBlock } from "@/lib/data";
 import { useI18n } from "@/lib/i18n/client";
 import { arrangeRooms, type LocationRole, type Room } from "@/lib/board-rooms";
+import { DayPreview, DayPreviewProvider, type BoardDays } from "./day-preview";
 
 export type BoardStudent = {
   id: number;
@@ -43,6 +44,8 @@ type Props = {
   isLive: boolean;
   holidayMode: boolean;
   seasonName: string | null;
+  /** Every student's blocks on the shown day, streamed after the board for the card previews. */
+  days: Promise<BoardDays>;
 };
 
 type BoardRoom = Room<BoardLocation, BoardStudent>;
@@ -52,7 +55,7 @@ const REFRESH_MS = 60_000;
 const STALE_MS = 150_000;
 
 export function BoardView(props: Props) {
-  const { students, locations, timezone, instant, isLive, holidayMode, seasonName } = props;
+  const { students, locations, timezone, instant, isLive, holidayMode, seasonName, days } = props;
   const { t, f } = useI18n();
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -65,8 +68,10 @@ export function BoardView(props: Props) {
   const single = board.searching && board.visible.length === 1 ? board.visible[0] : undefined;
   const travel = useTimeTravel(props.localValue);
   const live = useLiveRefresh(isLive, instant);
+  const preview = useMemo(() => ({ days, timezone, instant }), [days, timezone, instant]);
 
   return (
+    <DayPreviewProvider value={preview}>
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <TimeControls travel={travel} isLive={isLive} stale={live.stale} />
@@ -181,6 +186,7 @@ export function BoardView(props: Props) {
         )}
       </div>
     </div>
+    </DayPreviewProvider>
   );
 }
 
@@ -294,14 +300,19 @@ function Tags({ s }: { s: BoardStudent }) {
 function StudentCard({ s, timezone, instant }: { s: BoardStudent; timezone: string; instant: string }) {
   const { t, f } = useI18n();
   return (
-    <NameCard
-      name={s.name}
-      href={`/students/${s.id}`}
-      tags={<Tags s={s} />}
-      detail={<Reason s={s} />}
-      time={s.endsAt ? t("board.untilTime", { time: f.time(s.endsAt, timezone) }) : undefined}
-      footer={<NextLine next={s.next} timezone={timezone} instant={instant} />}
-    />
+    <DayPreview studentId={s.id}>
+      {(describedBy) => (
+        <NameCard
+          name={s.name}
+          href={`/students/${s.id}`}
+          describedBy={describedBy}
+          tags={<Tags s={s} />}
+          detail={<Reason s={s} />}
+          time={s.endsAt ? t("board.untilTime", { time: f.time(s.endsAt, timezone) }) : undefined}
+          footer={<NextLine next={s.next} timezone={timezone} instant={instant} />}
+        />
+      )}
+    </DayPreview>
   );
 }
 

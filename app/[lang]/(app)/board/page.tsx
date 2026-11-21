@@ -3,9 +3,10 @@ import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
 import { blockDescriber } from "@/lib/block";
 import { getLocations, getNextBlocks, getSettings } from "@/lib/data";
-import { dateToLocal, localToDate } from "@/lib/time";
+import { dateToLocal, localDayKey, localToDate } from "@/lib/time";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { BoardView, type BoardStudent } from "./board-view";
+import type { BoardDays, DayBlock } from "./day-preview";
 import { BoardSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("nav.board");
@@ -40,6 +41,23 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
   const describePromise = Promise.all([locationsPromise, groupsPromise]).then(([locations, groups]) =>
     blockDescriber({ locations, groups }),
   );
+  // The shown day for every student, for the card previews. Not awaited: it streams in after
+  // the board, and a failure only means the previews say so.
+  const day = localDayKey(instant, tz);
+  const days: Promise<BoardDays> = Promise.all([
+    supabase.rpc("board_week", { p_at: instant.toISOString() }).then(check),
+    describePromise,
+  ])
+    .then(([{ data }, describe]) => {
+      const byStudent: Record<number, DayBlock[]> = {};
+      for (const r of data) {
+        if (localDayKey(r.starts_at, tz) !== day) continue;
+        (byStudent[r.student_id] ??= []).push({ startsAt: r.starts_at, endsAt: r.ends_at, block: describe(r) });
+      }
+      return byStudent;
+    })
+    .catch(() => null);
+
   const [board, students, locations, describeBlock, nextById] = await Promise.all([
     supabase.rpc("board_at", { p_at: instant.toISOString() }).then(check),
     supabase.from("students").select("id, first_name, last_name, outside_paused").eq("is_active", true).then(check),
@@ -82,6 +100,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
       isLive={isLive}
       holidayMode={settings.holiday_mode}
       seasonName={settings.active_season?.name ?? null}
+      days={days}
     />
   );
 }

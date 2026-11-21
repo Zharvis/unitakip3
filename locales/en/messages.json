@@ -100,7 +100,10 @@
     "timeOfDay": "Time of day",
     "updating": "Updating",
     "untilTime": "until {time}",
-    "noMatch": "No student matches “{query}”"
+    "noMatch": "No student matches “{query}”",
+    "daySchedule": "Day schedule",
+    "dayNow": "now",
+    "dayError": "Couldn't load the day schedule."
   },
   "next": {
     "title": "Coming up next",
