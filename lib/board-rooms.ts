@@ -1,0 +1,69 @@
+import { foldForSearch } from "@/lib/search";
+
+/** What the arrangement needs to know about a location. */
+export type RoomLocation = { id: number; name: string; kind: "internal" | "external"; isFacility: boolean };
+/** What the arrangement needs to know about a student. */
+export type RoomStudent = { name: string; locationId: number | null };
+
+export type Room<L extends RoomLocation, S extends RoomStudent> = { location: L; students: S[] };
+
+export type RoomArrangement<L extends RoomLocation, S extends RoomStudent> = {
+  /** The fullest room, which gets the big column. Undefined when no room is shown. */
+  main: Room<L, S> | undefined;
+  /** Other occupied rooms, by headcount descending. */
+  side: Room<L, S>[];
+  /** Rooms with nobody in them, in base order. Never present while searching. */
+  empty: Room<L, S>[];
+  /** Students with no location; undefined when there are none. */
+  unplaced: S[] | undefined;
+  /** The students matching the search (all of them without one). */
+  visible: S[];
+};
+
+/**
+ * Arranges the board's rooms: who is in which room, which room gets the main column, and which
+ * rooms go to the side or the empty list. Students in a room are sorted by name with `compare`.
+ */
+export function arrangeRooms<L extends RoomLocation, S extends RoomStudent>({
+  locations,
+  students,
+  query,
+  compare,
+}: {
+  locations: L[];
+  students: S[];
+  query: string;
+  /** Locale-aware name comparer. */
+  compare: (a: string, b: string) => number;
+}): RoomArrangement<L, S> {
+  const q = foldForSearch(query);
+  const visible = q ? students.filter((s) => foldForSearch(s.name).includes(q)) : students;
+
+  const byLocation = new Map<number | "none", S[]>();
+  for (const s of visible) {
+    const key = s.locationId ?? "none";
+    byLocation.set(key, [...(byLocation.get(key) ?? []), s]);
+  }
+  for (const list of byLocation.values()) list.sort((a, b) => compare(a.name, b.name));
+
+  // External places first, then internal, the facility last.
+  const order = (l: L) => (l.isFacility ? 2 : l.kind === "external" ? 0 : 1);
+  const rooms: Room<L, S>[] = [...locations]
+    .sort((a, b) => order(a) - order(b) || compare(a.name, b.name))
+    .map((l) => ({ location: l, students: byLocation.get(l.id) ?? [] }))
+    // While searching only rooms with a match stay; otherwise every room shows, empty ones quietly.
+    .filter((r) => r.students.length > 0 || !q);
+
+  // The fullest room gets the big column, so room size follows headcount.
+  const main = rooms.reduce<Room<L, S> | undefined>(
+    (a, r) => (!a || r.students.length > a.students.length ? r : a),
+    undefined,
+  );
+  return {
+    main,
+    side: rooms.filter((r) => r !== main && r.students.length > 0).sort((a, b) => b.students.length - a.students.length),
+    empty: rooms.filter((r) => r !== main && r.students.length === 0),
+    unplaced: byLocation.get("none"),
+    visible,
+  };
+}
