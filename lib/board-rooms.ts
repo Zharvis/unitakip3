@@ -1,7 +1,7 @@
 import { foldForSearch } from "@/lib/search";
 
 /** What the arrangement needs to know about a location. */
-export type RoomLocation = { id: number; name: string; kind: "internal" | "external"; isFacility: boolean };
+export type RoomLocation = { id: number; name: string; role: "facility" | "uni" | null };
 /** What the arrangement needs to know about a student. */
 export type RoomStudent = { name: string; locationId: number | null };
 
@@ -46,8 +46,8 @@ export function arrangeRooms<L extends RoomLocation, S extends RoomStudent>({
   }
   for (const list of byLocation.values()) list.sort((a, b) => compare(a.name, b.name));
 
-  // External places first, then internal, the facility last.
-  const order = (l: L) => (l.isFacility ? 2 : l.kind === "external" ? 0 : 1);
+  // The Facility first, then Uni, then custom locations by name.
+  const order = (l: L) => (l.role === "facility" ? 0 : l.role === "uni" ? 1 : 2);
   const rooms: Room<L, S>[] = [...locations]
     .sort((a, b) => order(a) - order(b) || compare(a.name, b.name))
     .map((l) => ({ location: l, students: byLocation.get(l.id) ?? [] }))

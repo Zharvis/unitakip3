@@ -30,9 +30,8 @@ export type BoardStudent = {
 type BoardLocation = {
   id: number;
   name: string;
-  kind: "internal" | "external";
   color: string | null;
-  isFacility: boolean;
+  role: "facility" | "uni" | null;
 };
 
 type Props = {
@@ -236,9 +235,6 @@ function RoomView({ room, timezone, instant }: { room: Room; timezone: string; i
     >
       <header className="flex items-baseline gap-2 px-1 pb-3">
         <h2 className="room-ink truncate text-base font-bold">{location.name}</h2>
-        <span className="shrink-0 text-xs font-semibold text-mute">
-          {location.isFacility ? t("location.role.facility") : t(`location.kind.${location.kind}`)}
-        </span>
         <span className="room-ink ms-auto text-[1.625rem] leading-none font-bold">{f.number(students.length)}</span>
       </header>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-2">

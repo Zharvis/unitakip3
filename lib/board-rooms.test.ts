@@ -3,12 +3,14 @@ import { arrangeRooms, type RoomLocation } from "@/lib/board-rooms";
 
 const compare = new Intl.Collator("en").compare;
 
-const FACILITY: RoomLocation = { id: 1, name: "Facility", kind: "internal", isFacility: true };
-const UNI: RoomLocation = { id: 2, name: "Uni", kind: "external", isFacility: false };
-const PITCH: RoomLocation = { id: 3, name: "Pitch", kind: "external", isFacility: false };
-const GYM: RoomLocation = { id: 4, name: "Gym", kind: "internal", isFacility: false };
-const ATTIC: RoomLocation = { id: 5, name: "Attic", kind: "internal", isFacility: false };
-const LOCATIONS = [FACILITY, UNI, PITCH, GYM, ATTIC];
+const FACILITY: RoomLocation = { id: 1, name: "Facility", role: "facility" };
+const UNI: RoomLocation = { id: 2, name: "Uni", role: "uni" };
+const PITCH: RoomLocation = { id: 3, name: "Pitch", role: null };
+const GYM: RoomLocation = { id: 4, name: "Gym", role: null };
+const ATTIC: RoomLocation = { id: 5, name: "Attic", role: null };
+const ZEN: RoomLocation = { id: 6, name: "Zen garden", role: null };
+// Deliberately not in base order, and with custom names sorting before "Facility" and "Uni".
+const LOCATIONS = [PITCH, ZEN, GYM, UNI, ATTIC, FACILITY];
 
 let nextId = 100;
 const student = (name: string, location: RoomLocation | null) => ({
@@ -20,11 +22,24 @@ const student = (name: string, location: RoomLocation | null) => ({
 const names = (rooms: { location: RoomLocation }[]) => rooms.map((r) => r.location.name);
 
 describe("arrangeRooms", () => {
-  it("lists empty rooms external first, then internal, then the Facility, ties by name", () => {
+  it("lists empty rooms Facility first, then Uni, then custom locations by name", () => {
     const { main, empty } = arrangeRooms({ locations: LOCATIONS, students: [], query: "", compare });
     // With nobody anywhere, the first room in base order takes the main column.
-    expect(main?.location.name).toBe("Pitch");
-    expect(names(empty)).toEqual(["Uni", "Attic", "Gym", "Facility"]);
+    expect(main?.location.name).toBe("Facility");
+    expect(names(empty)).toEqual(["Uni", "Attic", "Gym", "Pitch", "Zen garden"]);
+  });
+
+  it("orders custom locations by name with the given locale-aware comparer", () => {
+    const CAY: RoomLocation = { id: 7, name: "Çay bahçesi", role: null };
+    const DOCTOR: RoomLocation = { id: 8, name: "Doktor", role: null };
+    const BAHCE: RoomLocation = { id: 9, name: "Bahçe", role: null };
+    const { empty } = arrangeRooms({
+      locations: [DOCTOR, CAY, BAHCE, FACILITY],
+      students: [],
+      query: "",
+      compare: new Intl.Collator("tr").compare,
+    });
+    expect(names(empty)).toEqual(["Bahçe", "Çay bahçesi", "Doktor"]);
   });
 
   it("gives the main column to the fullest room, whatever its place in base order", () => {
@@ -34,11 +49,18 @@ describe("arrangeRooms", () => {
     expect(names(side)).toEqual(["Pitch"]);
   });
 
-  it("breaks a tie for the main column in favour of the earlier room in base order", () => {
-    const students = [student("Ada", FACILITY), student("Ben", GYM), student("Cem", UNI)];
+  it("gives the main column to the Facility when it ties for the highest headcount", () => {
+    const students = [student("Ada", ATTIC), student("Ben", GYM), student("Cem", UNI), student("Deniz", FACILITY)];
+    const { main, side } = arrangeRooms({ locations: LOCATIONS, students, query: "", compare });
+    expect(main?.location.name).toBe("Facility");
+    expect(names(side)).toEqual(["Uni", "Attic", "Gym"]);
+  });
+
+  it("breaks a tie for the main column in favour of Uni over custom locations", () => {
+    const students = [student("Ada", ATTIC), student("Ben", UNI)];
     const { main, side } = arrangeRooms({ locations: LOCATIONS, students, query: "", compare });
     expect(main?.location.name).toBe("Uni");
-    expect(names(side)).toEqual(["Gym", "Facility"]);
+    expect(names(side)).toEqual(["Attic"]);
   });
 
   it("orders side rooms by headcount descending, keeping base order on ties, and lists empty rooms apart", () => {
@@ -54,7 +76,7 @@ describe("arrangeRooms", () => {
     const { main, side, empty } = arrangeRooms({ locations: LOCATIONS, students, query: "", compare });
     expect(main?.location.name).toBe("Pitch");
     expect(names(side)).toEqual(["Facility", "Attic", "Gym"]);
-    expect(names(empty)).toEqual(["Uni"]);
+    expect(names(empty)).toEqual(["Uni", "Zen garden"]);
   });
 
   it("sorts the students in a room by name", () => {
@@ -67,8 +89,8 @@ describe("arrangeRooms", () => {
     const students = [student("Şükrü", PITCH), student("Sukran", GYM), student("Ada", FACILITY)];
     const { main, side, empty, visible } = arrangeRooms({ locations: LOCATIONS, students, query: "suk", compare });
     expect(visible.map((s) => s.name)).toEqual(["Şükrü", "Sukran"]);
-    expect(main?.location.name).toBe("Pitch");
-    expect(names(side)).toEqual(["Gym"]);
+    expect(main?.location.name).toBe("Gym");
+    expect(names(side)).toEqual(["Pitch"]);
     expect(empty).toEqual([]);
   });
 

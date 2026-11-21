@@ -73,9 +73,8 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
       locations={locations.map((l) => ({
         id: l.id,
         name: l.name,
-        kind: l.kind,
         color: l.color,
-        isFacility: l.role === "facility",
+        role: l.role,
       }))}
       timezone={tz}
       instant={instant.toISOString()}
