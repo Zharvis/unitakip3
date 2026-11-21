@@ -74,10 +74,6 @@
     "description": "Die Plattform zur Verwaltung deiner Einrichtung, für Studenten und Mitarbeiter."
   },
   "location": {
-    "kind": {
-      "internal": "intern",
-      "external": "extern"
-    },
     "role": {
       "facility": "Einrichtung",
       "uni": "Uni"
@@ -230,11 +226,6 @@
   "locations": {
     "title": "Orte",
     "addTitle": "Ort hinzufügen",
-    "type": "Typ",
-    "typeOption": {
-      "external": "Extern",
-      "internal": "Intern"
-    },
     "intro": "Zwei Systemorte gibt es immer. Studenten sind in der <b>Einrichtung</b>, wenn nichts geplant ist, und an der <b>Uni</b> während ihres Uni-Plans. Sie können umbenannt, aber nicht gelöscht werden. Alle anderen Orte sind für Gruppenpläne und einmalige Einträge.",
     "empty": "Noch keine Orte.",
     "deleteConfirm": "„{name}“ löschen?",
@@ -368,7 +359,6 @@
     "pickWeekday": "Wähle mindestens einen Wochentag.",
     "pickOneWeekday": "Wähle genau einen Wochentag.",
     "invalidGroup": "Ungültige Gruppe.",
-    "invalidLocationType": "Ungültiger Ortstyp.",
     "pickStudent": "Wähle einen Studenten.",
     "invalidRole": "Ungültige Rolle.",
     "ownAdminRole": "Du kannst dir deine eigene Admin-Rolle nicht entziehen.",

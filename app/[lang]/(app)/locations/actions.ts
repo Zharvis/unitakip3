@@ -2,17 +2,11 @@
 
 import { refresh } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { UserError, check, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
-import type { Database } from "@/lib/database.types";
-
-type Kind = Database["public"]["Enums"]["location_kind"];
+import { check, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
 
 function fields(form: FormData) {
-  const kind = str(form, "kind");
-  if (kind !== "internal" && kind !== "external") throw new UserError("errors.invalidLocationType");
   return {
     name: str(form, "name"),
-    kind: kind as Kind,
     color: optStr(form, "color"),
   };
 }

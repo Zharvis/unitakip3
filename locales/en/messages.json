@@ -74,10 +74,6 @@
     "description": "The platform for managing your facility, for students and staff."
   },
   "location": {
-    "kind": {
-      "internal": "internal",
-      "external": "external"
-    },
     "role": {
       "facility": "facility",
       "uni": "uni"
@@ -230,11 +226,6 @@
   "locations": {
     "title": "Locations",
     "addTitle": "Add location",
-    "type": "Type",
-    "typeOption": {
-      "external": "External",
-      "internal": "Internal"
-    },
     "intro": "Two system locations always exist. Students are at the <b>facility</b> when nothing is scheduled, and at <b>uni</b> during their uni plan. They can be renamed but not deleted. All other locations are for group plans and one-off entries.",
     "empty": "No locations yet.",
     "deleteConfirm": "Delete “{name}”?",
@@ -368,7 +359,6 @@
     "pickWeekday": "Pick at least one weekday.",
     "pickOneWeekday": "Pick exactly one weekday.",
     "invalidGroup": "Invalid group.",
-    "invalidLocationType": "Invalid location type.",
     "pickStudent": "Pick a student.",
     "invalidRole": "Invalid role.",
     "ownAdminRole": "You can't remove your own admin role.",

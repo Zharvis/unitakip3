@@ -207,14 +207,11 @@ returns bigint
 language sql
 as $$ select id from public.locations where role = 'uni' $$;
 
-create function pg_temp.create_location(
-  p_name text default 'Location',
-  p_kind public.location_kind default 'internal'
-)
+create function pg_temp.create_location(p_name text default 'Location')
 returns bigint
 language sql
 as $$
-  insert into public.locations (name, kind) values (pg_temp.unique_name(p_name), p_kind)
+  insert into public.locations (name) values (pg_temp.unique_name(p_name))
   returning id
 $$;
 
