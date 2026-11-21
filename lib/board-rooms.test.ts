@@ -43,10 +43,11 @@ describe("arrangeRooms", () => {
   });
 
   it("gives the main column to the fullest room, whatever its place in base order", () => {
-    const students = [student("Ada", FACILITY), student("Ben", FACILITY), student("Cem", PITCH)];
+    // Zen garden is last in base order, yet the fullest room.
+    const students = [student("Ada", ZEN), student("Ben", ZEN), student("Cem", FACILITY), student("Deniz", PITCH)];
     const { main, side } = arrangeRooms({ locations: LOCATIONS, students, query: "", compare });
-    expect(main?.location.name).toBe("Facility");
-    expect(names(side)).toEqual(["Pitch"]);
+    expect(main?.location.name).toBe("Zen garden");
+    expect(names(side)).toEqual(["Facility", "Pitch"]);
   });
 
   it("gives the main column to the Facility when it ties for the highest headcount", () => {
@@ -101,6 +102,13 @@ describe("arrangeRooms", () => {
     expect(main).toBeUndefined();
     expect(side).toEqual([]);
     expect(empty).toEqual([]);
+  });
+
+  it("reports a search only when the query has something to match", () => {
+    const students = [student("Ada", FACILITY)];
+    expect(arrangeRooms({ locations: LOCATIONS, students, query: "ad", compare }).searching).toBe(true);
+    expect(arrangeRooms({ locations: LOCATIONS, students, query: "  ", compare }).searching).toBe(false);
+    expect(arrangeRooms({ locations: LOCATIONS, students, query: "", compare }).searching).toBe(false);
   });
 
   it("puts students with no location in unplaced, and nowhere else", () => {

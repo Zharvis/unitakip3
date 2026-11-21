@@ -1,7 +1,11 @@
+import type { Database } from "@/lib/database.types";
 import { foldForSearch } from "@/lib/search";
 
+/** A location's system role; null for custom locations. */
+export type LocationRole = Database["public"]["Enums"]["location_role"] | null;
+
 /** What the arrangement needs to know about a location. */
-export type RoomLocation = { id: number; name: string; role: "facility" | "uni" | null };
+export type RoomLocation = { id: number; name: string; role: LocationRole };
 /** What the arrangement needs to know about a student. */
 export type RoomStudent = { name: string; locationId: number | null };
 
@@ -18,6 +22,8 @@ export type RoomArrangement<L extends RoomLocation, S extends RoomStudent> = {
   unplaced: S[] | undefined;
   /** The students matching the search (all of them without one). */
   visible: S[];
+  /** Whether the query has anything to search for once folded (blank or whitespace does not). */
+  searching: boolean;
 };
 
 /**
@@ -46,7 +52,8 @@ export function arrangeRooms<L extends RoomLocation, S extends RoomStudent>({
   }
   for (const list of byLocation.values()) list.sort((a, b) => compare(a.name, b.name));
 
-  // The Facility first, then Uni, then custom locations by name.
+  // The Facility first, then Uni, then custom locations by name. Keep in step with the SQL order
+  // in `getLocations` (lib/data.ts).
   const order = (l: L) => (l.role === "facility" ? 0 : l.role === "uni" ? 1 : 2);
   const rooms: Room<L, S>[] = [...locations]
     .sort((a, b) => order(a) - order(b) || compare(a.name, b.name))
@@ -65,5 +72,6 @@ export function arrangeRooms<L extends RoomLocation, S extends RoomStudent>({
     empty: rooms.filter((r) => r !== main && r.students.length === 0),
     unplaced: byLocation.get("none"),
     visible,
+    searching: !!q,
   };
 }

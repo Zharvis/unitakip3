@@ -295,7 +295,7 @@ Dark follows `prefers-color-scheme` only; there is no in-app toggle. Every neutr
 - **Label** (700, 0.75rem, mute): form field labels and table headers, in sentence case.
 - **Tag** (700, 0.6875rem): badges.
 
-Weights in use: 400 for running text; 500 for the primary item in a list or table row (a location, a season, a student name in the table, an author in history); 600 for actions and supporting emphasis (buttons, nav tabs, the name and "until" time on a name card, the board's date line, notices, room kind, back links, bold fragments inside "next" text); 700 for headings, counts, labels, badges, the season chip and the selection count. Nothing is heavier than 700.
+Weights in use: 400 for running text; 500 for the primary item in a list or table row (a location, a season, a student name in the table, an author in history); 600 for actions and supporting emphasis (buttons, nav tabs, the name and "until" time on a name card, the board's date line, notices, back links, bold fragments inside "next" text); 700 for headings, counts, labels, badges, the season chip and the selection count. Nothing is heavier than 700.
 
 ### Named Rules
 **The Weight Ranks Rule.** Rank by weight before size. Stay on the sizes above; if something needs more importance, step its weight up, not its size, and never past 700.

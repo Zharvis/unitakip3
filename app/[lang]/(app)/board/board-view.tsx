@@ -11,8 +11,7 @@ import { ComingUpNext } from "@/components/coming-up-next";
 import type { Block } from "@/lib/block";
 import type { NextBlock } from "@/lib/data";
 import { useI18n } from "@/lib/i18n/client";
-import { arrangeRooms, type Room as ArrangedRoom } from "@/lib/board-rooms";
-import { foldForSearch } from "@/lib/search";
+import { arrangeRooms, type LocationRole, type Room } from "@/lib/board-rooms";
 
 export type BoardStudent = {
   id: number;
@@ -31,7 +30,7 @@ type BoardLocation = {
   id: number;
   name: string;
   color: string | null;
-  role: "facility" | "uni" | null;
+  role: LocationRole;
 };
 
 type Props = {
@@ -46,7 +45,7 @@ type Props = {
   seasonName: string | null;
 };
 
-type Room = ArrangedRoom<BoardLocation, BoardStudent>;
+type BoardRoom = Room<BoardLocation, BoardStudent>;
 
 const REFRESH_MS = 60_000;
 /** A live board that has not updated for this long says so: two missed refreshes and some slack. */
@@ -58,13 +57,12 @@ export function BoardView(props: Props) {
   const router = useRouter();
   const [query, setQuery] = useState("");
 
-  const q = foldForSearch(query);
   const board = useMemo(
     () => arrangeRooms({ locations, students, query, compare: f.compare }),
     [students, locations, query, f],
   );
 
-  const single = q && board.visible.length === 1 ? board.visible[0] : undefined;
+  const single = board.searching && board.visible.length === 1 ? board.visible[0] : undefined;
   const travel = useTimeTravel(props.localValue);
   const live = useLiveRefresh(isLive, instant);
 
@@ -147,7 +145,7 @@ export function BoardView(props: Props) {
           />
         )}
 
-        {q && board.visible.length === 0 && (
+        {board.searching && board.visible.length === 0 && (
           <p className="rounded-[var(--radius-room)] bg-surface px-4 py-6 text-center text-sm text-mute shadow-[var(--shadow-card)]">
             {t("board.noMatch", { query: query.trim() })}
           </p>
@@ -211,7 +209,7 @@ function TimeNotice({
   );
 }
 
-function RoomView({ room, timezone, instant }: { room: Room; timezone: string; instant: string }) {
+function RoomView({ room, timezone, instant }: { room: BoardRoom; timezone: string; instant: string }) {
   const { t, f } = useI18n();
   const { location, students } = room;
   if (students.length === 0)
