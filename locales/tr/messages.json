@@ -235,7 +235,6 @@
       "external": "Dış",
       "internal": "İç"
     },
-    "address": "Adres",
     "intro": "İki sistem konumu her zaman vardır. Planlanmış bir şey yoksa öğrenciler <b>yurtta</b>, üniversite planları sırasında ise <b>üniversitede</b> görünür. Bu konumlar yeniden adlandırılabilir ama silinemez. Diğer tüm konumlar grup planları ve tek seferlik kayıtlar içindir.",
     "empty": "Henüz konum yok.",
     "deleteConfirm": "“{name}” silinsin mi?",

@@ -222,7 +222,6 @@ export type Database = {
       }
       locations: {
         Row: {
-          address: string | null
           color: string | null
           created_at: string
           id: number
@@ -231,7 +230,6 @@ export type Database = {
           role: Database["public"]["Enums"]["location_role"] | null
         }
         Insert: {
-          address?: string | null
           color?: string | null
           created_at?: string
           id?: never
@@ -240,7 +238,6 @@ export type Database = {
           role?: Database["public"]["Enums"]["location_role"] | null
         }
         Update: {
-          address?: string | null
           color?: string | null
           created_at?: string
           id?: never

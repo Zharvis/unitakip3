@@ -235,7 +235,6 @@
       "external": "Extern",
       "internal": "Intern"
     },
-    "address": "Adresse",
     "intro": "Zwei Systemorte gibt es immer. Studenten sind in der <b>Einrichtung</b>, wenn nichts geplant ist, und an der <b>Uni</b> während ihres Uni-Plans. Sie können umbenannt, aber nicht gelöscht werden. Alle anderen Orte sind für Gruppenpläne und einmalige Einträge.",
     "empty": "Noch keine Orte.",
     "deleteConfirm": "„{name}“ löschen?",

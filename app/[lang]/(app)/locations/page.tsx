@@ -28,7 +28,7 @@ function LocationFields({
   l,
 }: {
   t: I18n["t"];
-  l?: { name: string; kind: string; address: string | null; color: string | null };
+  l?: { name: string; kind: string; color: string | null };
 }) {
   return (
     <>
@@ -42,10 +42,6 @@ function LocationFields({
           <option value="external">{t("locations.typeOption.external")}</option>
           <option value="internal">{t("locations.typeOption.internal")}</option>
         </select>
-      </label>
-      <label className={label}>
-        {t("locations.address")}
-        <input name="address" defaultValue={l?.address ?? ""} placeholder={t("common.optional")} className={input} />
       </label>
       <label className={label}>
         {t("common.colour")}
@@ -109,7 +105,6 @@ async function LocationList() {
                   <Dot color={l.color} />
                   <span className="font-medium">{l.name}</span>
                   <span className="text-mute">{t(`location.kind.${l.kind}`)}</span>
-                  {l.address && <span className="text-mute">· {l.address}</span>}
                   {l.role && <Badge tone="blue">{t(`location.role.${l.role}`)}</Badge>}
                 </li>
               ),

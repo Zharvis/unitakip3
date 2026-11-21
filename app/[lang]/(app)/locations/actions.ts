@@ -13,7 +13,6 @@ function fields(form: FormData) {
   return {
     name: str(form, "name"),
     kind: kind as Kind,
-    address: optStr(form, "address"),
     color: optStr(form, "color"),
   };
 }

@@ -40,15 +40,15 @@ update public.profiles set role = 'staff' where id = '00000000-0000-0000-0000-00
 -- Locations
 -- ─────────────────────────────────────────────────────────────
 update public.locations set color = '#64748b' where role = 'facility';
-update public.locations set color = '#2563eb', address = 'Universitätsplatz 1' where role = 'uni';
+update public.locations set color = '#2563eb' where role = 'uni';
 
-insert into public.locations (id, name, kind, address, color) overriding system value values
-  (3, 'Sports hall',   'internal', null,               '#16a34a'),
-  (4, 'Study room',    'internal', null,               '#ea580c'),
-  (5, 'Music room',    'internal', null,               '#db2777'),
-  (6, 'Swimming pool', 'external', 'Badstraße 12',     '#0891b2'),
-  (7, 'Doctor',        'external', null,               '#dc2626'),
-  (8, 'Home',          'external', null,               '#7c3aed');
+insert into public.locations (id, name, kind, color) overriding system value values
+  (3, 'Sports hall',   'internal', '#16a34a'),
+  (4, 'Study room',    'internal', '#ea580c'),
+  (5, 'Music room',    'internal', '#db2777'),
+  (6, 'Swimming pool', 'external', '#0891b2'),
+  (7, 'Doctor',        'external', '#dc2626'),
+  (8, 'Home',          'external', '#7c3aed');
 
 -- ─────────────────────────────────────────────────────────────
 -- Seasons and settings
