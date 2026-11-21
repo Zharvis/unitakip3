@@ -17,7 +17,7 @@ select pg_temp.set_settings(p_timezone => 'Europe/Berlin', p_active_season => pg
                             p_holiday_mode => false);
 select pg_temp.remember('sports_hall', pg_temp.create_location('Sports hall'));
 select pg_temp.remember('study_room', pg_temp.create_location('Study room'));
-select pg_temp.remember('doctor', pg_temp.create_location('Doctor', 'external'));
+select pg_temp.remember('doctor', pg_temp.create_location('Doctor'));
 
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Exception'));
 select pg_temp.remember('ben', pg_temp.create_student('Ben', 'Uni'));

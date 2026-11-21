@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import { arrangeRooms, type RoomLocation } from "@/lib/board-rooms";
+
+const compare = new Intl.Collator("en").compare;
+
+const FACILITY: RoomLocation = { id: 1, name: "Facility", role: "facility" };
+const UNI: RoomLocation = { id: 2, name: "Uni", role: "uni" };
+const PITCH: RoomLocation = { id: 3, name: "Pitch", role: null };
+const GYM: RoomLocation = { id: 4, name: "Gym", role: null };
+const ATTIC: RoomLocation = { id: 5, name: "Attic", role: null };
+const ZEN: RoomLocation = { id: 6, name: "Zen garden", role: null };
+// Deliberately not in base order, and with custom names sorting before "Facility" and "Uni".
+const LOCATIONS = [PITCH, ZEN, GYM, UNI, ATTIC, FACILITY];
+
+let nextId = 100;
+const student = (name: string, location: RoomLocation | null) => ({
+  id: nextId++,
+  name,
+  locationId: location?.id ?? null,
+});
+
+const names = (rooms: { location: RoomLocation }[]) => rooms.map((r) => r.location.name);
+
+describe("arrangeRooms", () => {
+  it("lists empty rooms Facility first, then Uni, then custom locations by name", () => {
+    const { main, empty } = arrangeRooms({ locations: LOCATIONS, students: [], query: "", compare });
+    // With nobody anywhere, the first room in base order takes the main column.
+    expect(main?.location.name).toBe("Facility");
+    expect(names(empty)).toEqual(["Uni", "Attic", "Gym", "Pitch", "Zen garden"]);
+  });
+
+  it("orders custom locations by name with the given locale-aware comparer", () => {
+    const CAY: RoomLocation = { id: 7, name: "Çay bahçesi", role: null };
+    const DOCTOR: RoomLocation = { id: 8, name: "Doktor", role: null };
+    const BAHCE: RoomLocation = { id: 9, name: "Bahçe", role: null };
+    const { empty } = arrangeRooms({
+      locations: [DOCTOR, CAY, BAHCE, FACILITY],
+      students: [],
+      query: "",
+      compare: new Intl.Collator("tr").compare,
+    });
+    expect(names(empty)).toEqual(["Bahçe", "Çay bahçesi", "Doktor"]);
+  });
+
+  it("gives the main column to the fullest room, whatever its place in base order", () => {
+    // Zen garden is last in base order, yet the fullest room.
+    const students = [student("Ada", ZEN), student("Ben", ZEN), student("Cem", FACILITY), student("Deniz", PITCH)];
+    const { main, side } = arrangeRooms({ locations: LOCATIONS, students, query: "", compare });
+    expect(main?.location.name).toBe("Zen garden");
+    expect(names(side)).toEqual(["Facility", "Pitch"]);
+  });
+
+  it("gives the main column to the Facility when it ties for the highest headcount", () => {
+    const students = [student("Ada", ATTIC), student("Ben", GYM), student("Cem", UNI), student("Deniz", FACILITY)];
+    const { main, side } = arrangeRooms({ locations: LOCATIONS, students, query: "", compare });
+    expect(main?.location.name).toBe("Facility");
+    expect(names(side)).toEqual(["Uni", "Attic", "Gym"]);
+  });
+
+  it("breaks a tie for the main column in favour of Uni over custom locations", () => {
+    const students = [student("Ada", ATTIC), student("Ben", UNI)];
+    const { main, side } = arrangeRooms({ locations: LOCATIONS, students, query: "", compare });
+    expect(main?.location.name).toBe("Uni");
+    expect(names(side)).toEqual(["Attic"]);
+  });
+
+  it("orders side rooms by headcount descending, keeping base order on ties, and lists empty rooms apart", () => {
+    const students = [
+      student("Ada", PITCH),
+      student("Ben", PITCH),
+      student("Cem", PITCH),
+      student("Deniz", ATTIC),
+      student("Ece", FACILITY),
+      student("Fatma", FACILITY),
+      student("Gül", GYM),
+    ];
+    const { main, side, empty } = arrangeRooms({ locations: LOCATIONS, students, query: "", compare });
+    expect(main?.location.name).toBe("Pitch");
+    expect(names(side)).toEqual(["Facility", "Attic", "Gym"]);
+    expect(names(empty)).toEqual(["Uni", "Zen garden"]);
+  });
+
+  it("sorts the students in a room by name", () => {
+    const students = [student("Zeynep", GYM), student("Ada", GYM), student("Mert", GYM)];
+    const { main } = arrangeRooms({ locations: LOCATIONS, students, query: "", compare });
+    expect(main?.students.map((s) => s.name)).toEqual(["Ada", "Mert", "Zeynep"]);
+  });
+
+  it("keeps only rooms with a match while searching", () => {
+    const students = [student("Şükrü", PITCH), student("Sukran", GYM), student("Ada", FACILITY)];
+    const { main, side, empty, visible } = arrangeRooms({ locations: LOCATIONS, students, query: "suk", compare });
+    expect(visible.map((s) => s.name)).toEqual(["Şükrü", "Sukran"]);
+    expect(main?.location.name).toBe("Gym");
+    expect(names(side)).toEqual(["Pitch"]);
+    expect(empty).toEqual([]);
+  });
+
+  it("shows no room when nothing matches the search", () => {
+    const students = [student("Ada", FACILITY)];
+    const { main, side, empty, visible } = arrangeRooms({ locations: LOCATIONS, students, query: "zz", compare });
+    expect(visible).toEqual([]);
+    expect(main).toBeUndefined();
+    expect(side).toEqual([]);
+    expect(empty).toEqual([]);
+  });
+
+  it("reports a search only when the query has something to match", () => {
+    const students = [student("Ada", FACILITY)];
+    expect(arrangeRooms({ locations: LOCATIONS, students, query: "ad", compare }).searching).toBe(true);
+    expect(arrangeRooms({ locations: LOCATIONS, students, query: "  ", compare }).searching).toBe(false);
+    expect(arrangeRooms({ locations: LOCATIONS, students, query: "", compare }).searching).toBe(false);
+  });
+
+  it("puts students with no location in unplaced, and nowhere else", () => {
+    const students = [student("Ada", null), student("Ben", FACILITY)];
+    const { main, side, unplaced } = arrangeRooms({ locations: LOCATIONS, students, query: "", compare });
+    expect(unplaced?.map((s) => s.name)).toEqual(["Ada"]);
+    expect([main, ...side].flatMap((r) => r?.students.map((s) => s.name) ?? [])).toEqual(["Ben"]);
+  });
+
+  it("has no unplaced list when everyone has a location", () => {
+    const { unplaced } = arrangeRooms({ locations: LOCATIONS, students: [student("Ada", GYM)], query: "", compare });
+    expect(unplaced).toBeUndefined();
+  });
+});

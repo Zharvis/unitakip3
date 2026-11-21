@@ -11,7 +11,7 @@ import { ComingUpNext } from "@/components/coming-up-next";
 import type { Block } from "@/lib/block";
 import type { NextBlock } from "@/lib/data";
 import { useI18n } from "@/lib/i18n/client";
-import { foldForSearch } from "@/lib/search";
+import { arrangeRooms, type LocationRole, type Room } from "@/lib/board-rooms";
 
 export type BoardStudent = {
   id: number;
@@ -29,9 +29,8 @@ export type BoardStudent = {
 type BoardLocation = {
   id: number;
   name: string;
-  kind: "internal" | "external";
   color: string | null;
-  isFacility: boolean;
+  role: LocationRole;
 };
 
 type Props = {
@@ -46,7 +45,7 @@ type Props = {
   seasonName: string | null;
 };
 
-type Room = { location: BoardLocation; students: BoardStudent[] };
+type BoardRoom = Room<BoardLocation, BoardStudent>;
 
 const REFRESH_MS = 60_000;
 /** A live board that has not updated for this long says so: two missed refreshes and some slack. */
@@ -58,39 +57,12 @@ export function BoardView(props: Props) {
   const router = useRouter();
   const [query, setQuery] = useState("");
 
-  const board = useMemo(() => {
-    const q = foldForSearch(query);
-    const visible = q ? students.filter((s) => foldForSearch(s.name).includes(q)) : students;
+  const board = useMemo(
+    () => arrangeRooms({ locations, students, query, compare: f.compare }),
+    [students, locations, query, f],
+  );
 
-    const byLocation = new Map<number | "none", BoardStudent[]>();
-    for (const s of visible) {
-      const key = s.locationId ?? "none";
-      byLocation.set(key, [...(byLocation.get(key) ?? []), s]);
-    }
-    for (const list of byLocation.values()) list.sort((a, b) => f.compare(a.name, b.name));
-
-    // External places first, then internal, the facility last.
-    const order = (l: BoardLocation) => (l.isFacility ? 2 : l.kind === "external" ? 0 : 1);
-    const rooms: Room[] = [...locations]
-      .sort((a, b) => order(a) - order(b) || f.compare(a.name, b.name))
-      .map((l) => ({ location: l, students: byLocation.get(l.id) ?? [] }))
-      // While searching only rooms with a match stay; otherwise every room shows, empty ones quietly.
-      .filter((r) => r.students.length > 0 || !q);
-
-    // The fullest room gets the big column, so room size follows headcount.
-    const main = rooms.reduce<Room | undefined>((a, r) => (!a || r.students.length > a.students.length ? r : a), undefined);
-    return {
-      main,
-      // Occupied rooms by headcount, then empty ones.
-      side: rooms.filter((r) => r !== main && r.students.length > 0).sort((a, b) => b.students.length - a.students.length),
-      empty: rooms.filter((r) => r !== main && r.students.length === 0),
-      unplaced: byLocation.get("none"),
-      visible,
-      q,
-    };
-  }, [students, locations, query, f]);
-
-  const single = board.q && board.visible.length === 1 ? board.visible[0] : undefined;
+  const single = board.searching && board.visible.length === 1 ? board.visible[0] : undefined;
   const travel = useTimeTravel(props.localValue);
   const live = useLiveRefresh(isLive, instant);
 
@@ -173,7 +145,7 @@ export function BoardView(props: Props) {
           />
         )}
 
-        {board.q && board.visible.length === 0 && (
+        {board.searching && board.visible.length === 0 && (
           <p className="rounded-[var(--radius-room)] bg-surface px-4 py-6 text-center text-sm text-mute shadow-[var(--shadow-card)]">
             {t("board.noMatch", { query: query.trim() })}
           </p>
@@ -237,7 +209,7 @@ function TimeNotice({
   );
 }
 
-function RoomView({ room, timezone, instant }: { room: Room; timezone: string; instant: string }) {
+function RoomView({ room, timezone, instant }: { room: BoardRoom; timezone: string; instant: string }) {
   const { t, f } = useI18n();
   const { location, students } = room;
   if (students.length === 0)
@@ -261,9 +233,6 @@ function RoomView({ room, timezone, instant }: { room: Room; timezone: string; i
     >
       <header className="flex items-baseline gap-2 px-1 pb-3">
         <h2 className="room-ink truncate text-base font-bold">{location.name}</h2>
-        <span className="shrink-0 text-xs font-semibold text-mute">
-          {location.isFacility ? t("location.role.facility") : t(`location.kind.${location.kind}`)}
-        </span>
         <span className="room-ink ms-auto text-[1.625rem] leading-none font-bold">{f.number(students.length)}</span>
       </header>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-2">

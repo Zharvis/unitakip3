@@ -222,29 +222,23 @@ export type Database = {
       }
       locations: {
         Row: {
-          address: string | null
           color: string | null
           created_at: string
           id: number
-          kind: Database["public"]["Enums"]["location_kind"]
           name: string
           role: Database["public"]["Enums"]["location_role"] | null
         }
         Insert: {
-          address?: string | null
           color?: string | null
           created_at?: string
           id?: never
-          kind: Database["public"]["Enums"]["location_kind"]
           name: string
           role?: Database["public"]["Enums"]["location_role"] | null
         }
         Update: {
-          address?: string | null
           color?: string | null
           created_at?: string
           id?: never
-          kind?: Database["public"]["Enums"]["location_kind"]
           name?: string
           role?: Database["public"]["Enums"]["location_role"] | null
         }
@@ -617,7 +611,6 @@ export type Database = {
     }
     Enums: {
       app_role: "pending" | "student" | "staff" | "admin"
-      location_kind: "internal" | "external"
       location_role: "facility" | "uni"
       uni_plan_submission_status: "pending" | "confirmed" | "rejected" | "withdrawn"
     }
@@ -748,7 +741,6 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["pending", "student", "staff", "admin"],
-      location_kind: ["internal", "external"],
       location_role: ["facility", "uni"],
       uni_plan_submission_status: ["pending", "confirmed", "rejected", "withdrawn"],
     },

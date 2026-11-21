@@ -45,7 +45,9 @@
     "submissions": "Gönderimler",
     "pendingSubmissions": "{count, plural, one {İncelenecek # üniversite planı} other {İncelenecek # üniversite planı}}",
     "myWeek": "Haftam",
-    "uniPlan": "Üniversite planı"
+    "uniPlan": "Üniversite planı",
+    "installApp": "Uygulamayı yükle",
+    "installHintIos": "Paylaş'a, ardından “Ana Ekrana Ekle”ye dokunun."
   },
   "login": {
     "title": "Giriş yap",
@@ -72,10 +74,6 @@
     "description": "Öğrenciler ve personel için yurt yönetim platformu."
   },
   "location": {
-    "kind": {
-      "internal": "iç",
-      "external": "dış"
-    },
     "role": {
       "facility": "yurt",
       "uni": "üniversite"
@@ -228,12 +226,6 @@
   "locations": {
     "title": "Konumlar",
     "addTitle": "Konum ekle",
-    "type": "Tür",
-    "typeOption": {
-      "external": "Dış",
-      "internal": "İç"
-    },
-    "address": "Adres",
     "intro": "İki sistem konumu her zaman vardır. Planlanmış bir şey yoksa öğrenciler <b>yurtta</b>, üniversite planları sırasında ise <b>üniversitede</b> görünür. Bu konumlar yeniden adlandırılabilir ama silinemez. Diğer tüm konumlar grup planları ve tek seferlik kayıtlar içindir.",
     "empty": "Henüz konum yok.",
     "deleteConfirm": "“{name}” silinsin mi?",
@@ -367,7 +359,6 @@
     "pickWeekday": "En az bir gün seçin.",
     "pickOneWeekday": "Tam olarak bir gün seçin.",
     "invalidGroup": "Geçersiz grup.",
-    "invalidLocationType": "Geçersiz konum türü.",
     "pickStudent": "Bir öğrenci seçin.",
     "invalidRole": "Geçersiz rol.",
     "ownAdminRole": "Kendi yönetici rolünüzü kaldıramazsınız.",

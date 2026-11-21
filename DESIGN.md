@@ -295,7 +295,7 @@ Dark follows `prefers-color-scheme` only; there is no in-app toggle. Every neutr
 - **Label** (700, 0.75rem, mute): form field labels and table headers, in sentence case.
 - **Tag** (700, 0.6875rem): badges.
 
-Weights in use: 400 for running text; 500 for the primary item in a list or table row (a location, a season, a student name in the table, an author in history); 600 for actions and supporting emphasis (buttons, nav tabs, the name and "until" time on a name card, the board's date line, notices, room kind, back links, bold fragments inside "next" text); 700 for headings, counts, labels, badges, the season chip and the selection count. Nothing is heavier than 700.
+Weights in use: 400 for running text; 500 for the primary item in a list or table row (a location, a season, a student name in the table, an author in history); 600 for actions and supporting emphasis (buttons, nav tabs, the name and "until" time on a name card, the board's date line, notices, back links, bold fragments inside "next" text); 700 for headings, counts, labels, badges, the season chip and the selection count. Nothing is heavier than 700.
 
 ### Named Rules
 **The Weight Ranks Rule.** Rank by weight before size. Stay on the sizes above; if something needs more importance, step its weight up, not its size, and never past 700.
@@ -379,7 +379,7 @@ Pills in the Action style (0.875rem, 600), 6px by 14px, icon gap 6px, icons fixe
 
 ### Cards / Containers
 - **Card:** Surface, 20px radius, 16px padding, Card shadow. Optional header with a Title heading and actions, 12px below. Never nest a Card in a Card.
-- **Room:** the `.room` class with `--c` set to the location or group colour; 14px padding on the board, 16px for group tiles. Room heading: name in room ink at Title size, a 600 Mute kind label, and the headcount at Count size pushed to the end. Use a room wherever a location or group visually groups people or plan facts (board, group list tiles, group member grid, a student's current-location strip, `NowNextStrip`, shared by the staff student page and the student's Uni plan tab).
+- **Room:** the `.room` class with `--c` set to the location or group colour; 14px padding on the board, 16px for group tiles. Room heading: name in room ink at Title size and the headcount at Count size pushed to the end. Use a room wherever a location or group visually groups people or plan facts (board, group list tiles, group member grid, a student's current-location strip, `NowNextStrip`, shared by the staff student page and the student's Uni plan tab).
 - **Empty room:** `.room room-quiet`, one line at 10px by 16px with 8px gaps: a Dot, the name in Ink at 0.875rem 700, "nobody here" in Meta Mute, and the count at 1rem 700 in Faint at the end.
 - **Lists inside a Card:** rows separated by Line dividers, Body size, row name at 500.
 

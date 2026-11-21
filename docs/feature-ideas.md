@@ -26,7 +26,7 @@ revisit that list before building them.
 
 5. **Coming up next.** For each student, show where they go next and when ("→ Football at
    16:00").
-6. **Filters.** By group, by location kind (who is outside the building right now), by paused or
+6. **Filters.** By group, by location, by paused or
    one-off students.
 7. **A day timeline view.** One row per student, hours across the top, colored blocks for each
    source. Useful for night staff and planning.

@@ -13,8 +13,10 @@ export async function getSettings(supabase: Client) {
 }
 
 export async function getLocations(supabase: Client) {
+  // Facility, then Uni, then custom locations by name; the board re-sorts in this order in
+  // `arrangeRooms` (lib/board-rooms.ts), so keep the two in step.
   const { data } = check(
-    await supabase.from("locations").select("*").order("role", { nullsFirst: false }).order("kind").order("name"),
+    await supabase.from("locations").select("*").order("role", { nullsFirst: false }).order("name"),
   );
   return data;
 }
