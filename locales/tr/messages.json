@@ -239,6 +239,7 @@
     "off": "kapalı",
     "onBadge": "AÇIK",
     "timezone": "Saat dilimi",
+    "version": "Sürüm",
     "adminOnly": "Bu ayarları yalnızca yöneticiler değiştirebilir.",
     "holidayNote": "Açıkken tüm öğrencilerin üniversite planları duraklatılır; öğrenciler grup etkinliklerinde veya yurtta görünür. Tek seferlik kayıtlar yine geçerlidir.",
     "startHoliday": "Tatil modunu başlat",

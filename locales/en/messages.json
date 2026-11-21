@@ -239,6 +239,7 @@
     "off": "off",
     "onBadge": "ON",
     "timezone": "Time zone",
+    "version": "Version",
     "adminOnly": "Only admins can change these settings.",
     "holidayNote": "While on, every student’s uni plan is paused, so students show at group activities or at the facility. One-off entries still apply.",
     "startHoliday": "Start holiday mode",

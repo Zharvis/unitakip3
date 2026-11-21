@@ -18,6 +18,9 @@ export default async function SettingsPage() {
       <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={4} />}>
         <Settings />
       </Suspense>
+      <p className="mt-6 text-sm text-mute">
+        {t("settings.version")} {process.env.APP_VERSION}
+      </p>
     </>
   );
 }

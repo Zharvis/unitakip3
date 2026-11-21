@@ -239,6 +239,7 @@
     "off": "aus",
     "onBadge": "AN",
     "timezone": "Zeitzone",
+    "version": "Version",
     "adminOnly": "Nur Admins können diese Einstellungen ändern.",
     "holidayNote": "Solange er an ist, ist der Uni-Plan jedes Studenten pausiert, sodass Studenten bei Gruppenaktivitäten oder in der Einrichtung angezeigt werden. Einmalige Einträge gelten weiterhin.",
     "startHoliday": "Ferienmodus starten",
