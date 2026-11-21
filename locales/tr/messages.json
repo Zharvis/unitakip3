@@ -45,7 +45,9 @@
     "submissions": "Gönderimler",
     "pendingSubmissions": "{count, plural, one {İncelenecek # üniversite planı} other {İncelenecek # üniversite planı}}",
     "myWeek": "Haftam",
-    "uniPlan": "Üniversite planı"
+    "uniPlan": "Üniversite planı",
+    "installApp": "Uygulamayı yükle",
+    "installHintIos": "Paylaş'a, ardından “Ana Ekrana Ekle”ye dokunun."
   },
   "login": {
     "title": "Giriş yap",

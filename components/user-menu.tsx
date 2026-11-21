@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { History, LogOut, MapPin, Settings, ShieldCheck } from "lucide-react";
+import { Download, History, LogOut, MapPin, Settings, ShieldCheck } from "lucide-react";
 import { locales } from "@/lib/i18n/config";
 import { useI18n } from "@/lib/i18n/client";
 import { signOut } from "@/app/[lang]/login/actions";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { promptInstall, useInstallMode } from "@/lib/install-prompt";
 
 const LINKS = [
   { href: "/locations", label: "nav.locations", icon: MapPin },
@@ -191,6 +192,7 @@ export function UserMenu({
           )}
 
           <div className="mt-1.5 border-t border-line pt-1.5">
+            <InstallRow onPrompt={() => setOpen(false)} />
             <LanguageSwitcher variant="row" />
             <form action={signOut}>
               <button type="submit" className={`${row} group text-ink hover:bg-danger-soft hover:text-danger`}>
@@ -202,5 +204,41 @@ export function UserMenu({
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * "Install app": on Chromium it opens the browser's install dialog; on iOS, which has none, it
+ * reveals how to add the app from the Share sheet. Hidden when running as the installed app or
+ * when the browser can't install it.
+ */
+function InstallRow({ onPrompt }: { onPrompt: () => void }) {
+  const { t } = useI18n();
+  const mode = useInstallMode();
+  const [showHint, setShowHint] = useState(false);
+  if (mode === "none") return null;
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={mode === "ios" ? showHint : undefined}
+        aria-controls={mode === "ios" ? "install-hint" : undefined}
+        onClick={() => {
+          if (mode === "ios") return setShowHint((s) => !s);
+          onPrompt();
+          void promptInstall();
+        }}
+        className={`${row} text-ink hover:bg-sunken`}
+      >
+        <Download aria-hidden className="text-mute" />
+        {t("nav.installApp")}
+      </button>
+      {mode === "ios" && showHint && (
+        <p id="install-hint" className="pe-2.5 pb-2 ps-9 text-sm text-mute">
+          {t("nav.installHintIos")}
+        </p>
+      )}
+    </>
   );
 }

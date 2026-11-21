@@ -45,7 +45,9 @@
     "submissions": "Einreichungen",
     "pendingSubmissions": "{count, plural, one {# Uni-Plan-Einreichung zu prüfen} other {# Uni-Plan-Einreichungen zu prüfen}}",
     "myWeek": "Meine Woche",
-    "uniPlan": "Uni-Plan"
+    "uniPlan": "Uni-Plan",
+    "installApp": "App installieren",
+    "installHintIos": "Tippe auf Teilen und dann auf „Zum Home-Bildschirm“."
   },
   "login": {
     "title": "Anmelden",

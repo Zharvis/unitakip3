@@ -45,7 +45,9 @@
     "submissions": "Submissions",
     "pendingSubmissions": "{count, plural, one {# uni plan submission to review} other {# uni plan submissions to review}}",
     "myWeek": "My week",
-    "uniPlan": "Uni plan"
+    "uniPlan": "Uni plan",
+    "installApp": "Install app",
+    "installHintIos": "Tap Share, then “Add to Home Screen”."
   },
   "login": {
     "title": "Sign in",
