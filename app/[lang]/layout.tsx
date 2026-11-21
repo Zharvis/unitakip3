@@ -21,6 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: "unitakip", template: "%s · unitakip" },
     description: t("meta.description"),
+    appleWebApp: { title: "unitakip" },
   };
 }
 

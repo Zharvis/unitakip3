@@ -32,9 +32,9 @@ export const config = {
          * Match all request paths except:
          * - _next/static (static files)
          * - _next/image (image optimization files)
-         * - favicon.ico (favicon file)
-         * - image files (svg, png, jpg, jpeg, gif, webp)
+         * - favicon.ico, manifest.json (favicon, web app manifest)
+         * - image files (svg, png, jpg, jpeg, gif, webp, ico)
          */
-        "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+        "/((?!_next/static|_next/image|favicon.ico|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
     ],
 };
