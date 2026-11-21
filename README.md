@@ -6,28 +6,81 @@ each student's uni plan, one-off entries and the internal activity groups. Domai
 
 Stack: Next.js 16 (App Router, Cache Components) · Supabase (Postgres, Auth, RLS) · Tailwind 4 · pnpm.
 
-## Setup
+## Local development
 
-1. `cp .env.example .env.local` and fill in the Supabase URL and publishable key.
-2. Apply the database migrations to the linked project:
+Production runs on the hosted Supabase project. Development runs against a **local copy** of it: the
+Supabase stack in Docker (`supabase start`), with the schema from `supabase/migrations/` and the
+sample data in `supabase/seed.sql`. Nothing you do in `pnpm dev` or `pnpm test:db` touches production.
+
+Needs Docker and the PostgreSQL client (`psql`).
+
+1. Start the local stack (first run pulls the images):
+   ```bash
+   pnpm db:start
+   ```
+   Studio: http://127.0.0.1:54323 · Mailpit (local inbox for Auth emails): http://127.0.0.1:54324
+2. Create `.env.development.local` with the local values (`pnpm dlx supabase status -o env` prints
+   them):
+   ```bash
+   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY>
+   ```
+3. `pnpm db:reset` rebuilds the local database from the migrations and loads `supabase/seed.sql`:
+   12 Students with different uni plans (one without a plan, one paused), four activity groups,
+   locations, two seasons and a few one-off entries placed around the day of the reset. `supabase
+   start` loads it too on the first run. It only ever resets the local database: it refuses
+   `--remote` and every other flag except `--no-seed` (see `scripts/db-reset.mjs`).
+4. `pnpm dev` and open http://localhost:3000. Google sign-in isn't configured locally; use the
+   **Dev only** email form on `/login` (shown only when the app talks to the local stack). The magic
+   link arrives in Mailpit. Seeded logins:
+
+   | Email | Role |
+   |---|---|
+   | `admin@example.test` | admin |
+   | `staff@example.test` | staff |
+   | `student@example.test` | student account, linked to Mia Hoffmann |
+
+   Any other address signs up as a new `pending` user.
+
+`pnpm db:stop` stops the stack (data is kept until the next reset).
+
+### Env files
+
+| File | Used by | Points at |
+|---|---|---|
+| `.env.development.local` | `pnpm dev` | local stack |
+| `.env.production.local` | `pnpm build` / `pnpm start` on your machine | production |
+| `.env.test.local` | `pnpm test:db` | local stack |
+
+The Docker image gets the production values as build secrets (see `Dockerfile`).
+
+### Schema changes
+
+1. Write a migration: `pnpm dlx supabase migration new <name>`, then edit the new file in
+   `supabase/migrations/`.
+2. Apply it locally from scratch and test: `pnpm db:reset`, then `pnpm test:db`. Extend
+   `supabase/seed.sql` when the change needs sample data.
+3. Regenerate the types from the local database: `pnpm db:types`.
+4. When it's ready, apply it to production:
    ```bash
    pnpm dlx supabase db push --remote
    ```
-3. (Dev only) load sample data: `pnpm dlx supabase db query --remote -f supabase/seed.sql`
-4. Sign in once with Google (you land in the waiting room), then make yourself the first admin in
-   the SQL editor:
-   ```sql
-   update public.profiles set role = 'admin' where email = 'you@example.com';
-   ```
-   Sign-up stays open: every new account starts as `pending` and waits until an admin assigns a
-   role in the admin console (`/admin`).
-5. `pnpm dev` and open http://localhost:3000.
+   Check first that production hasn't drifted from the migrations (e.g. edits in the dashboard):
+   `pnpm dlx supabase db diff --remote --schema public` should report no changes.
 
-After changing the schema, regenerate the types:
+Never edit production's schema in the dashboard: every change goes through a migration.
 
-```bash
-pnpm dlx supabase gen types typescript --remote > lib/database.types.ts
+### Production setup (once)
+
+Apply the migrations with `pnpm dlx supabase db push --remote`, sign in once with Google, then make
+yourself the first admin in the dashboard's SQL editor:
+
+```sql
+update public.profiles set role = 'admin' where email = 'you@example.com';
 ```
+
+Never run `supabase/seed.sql` against production. Sign-up stays open: every new account
+starts as `pending` and waits until an admin assigns a role in the admin console (`/admin`).
 
 ## Tests
 
@@ -36,9 +89,9 @@ modules through their interface, such as `lib/plan-entry.ts`; they need no datab
 
 ## Database tests
 
-`pnpm test:db` runs the SQL tests in `supabase/tests/*.test.sql` with `psql` against the hosted
-project. Add a name filter to run one file: `pnpm test:db board`. The run stops at the first failed
-assertion, prints the file and the assertion name, and exits non-zero.
+`pnpm test:db` runs the SQL tests in `supabase/tests/*.test.sql` with `psql` against the local
+stack (`pnpm db:start`). It refuses any other host unless `TEST_DB_ALLOW_REMOTE=1` is set. Add a name filter to run
+one file: `pnpm test:db board`. The run stops at the first failed assertion, prints the file and the assertion name, and exits non-zero.
 
 Each file runs in a single transaction that always rolls back, so tests leave no data behind, also
 when an assertion fails. A test that commits or ends the transaction itself fails. Tests never
@@ -46,16 +99,15 @@ reset the database. Fixtures (users, Students, groups, plans, settings) are crea
 transaction. While a test runs, it holds a lock on the `app_settings` row, so a settings change in the
 app waits for a second or two.
 
-Setup:
+Setup: install the PostgreSQL client (`psql`), e.g. `sudo apt install postgresql-client` or
+`brew install libpq`, and create `.env.test.local` (git-ignored by the `.env*` rule) with the local
+database:
 
-1. Install the PostgreSQL client (`psql`), e.g. `sudo apt install postgresql-client` or
-   `brew install libpq`.
-2. Create `.env.test.local` (git-ignored by the `.env*` rule) with the connection string of the
-   **session pooler** or the direct connection (Supabase dashboard → Connect), user `postgres`:
-   ```bash
-   TEST_DATABASE_URL=postgresql://postgres.<project-ref>:<db-password>@aws-0-<region>.pooler.supabase.com:5432/postgres
-   ```
-   `TEST_DATABASE_URL` set in the environment takes precedence over the file.
+```bash
+TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+```
+
+`TEST_DATABASE_URL` set in the environment takes precedence over the file.
 
 Writing a test: `supabase/tests/helpers.sql` is loaded first and documents the helpers, all in
 `pg_temp`.
@@ -72,7 +124,7 @@ Writing a test: `supabase/tests/helpers.sql` is loaded first and documents the h
   `assert_rows(actual_sql, expected_sql, name)` (same rows, any order) and
   `assert_raises(sql, name, sqlstate)`.
 
-The hosted database holds real data, so limit queries to your fixtures.
+The local database also holds the seed data, so limit queries to your fixtures.
 
 ## Layout
 

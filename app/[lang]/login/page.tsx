@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { GoogleSignIn } from "@/components/google-sign-in";
+import { DevEmailSignIn } from "@/components/dev-email-sign-in";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Notice } from "@/components/ui";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -30,6 +31,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/[lang]/log
         </Suspense>
 
         <GoogleSignIn />
+        <DevEmailSignIn />
       </div>
 
       <div className="text-sm">

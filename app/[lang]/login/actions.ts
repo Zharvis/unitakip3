@@ -3,7 +3,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
-import type { ActionState } from "@/lib/action";
+import { str, type ActionState } from "@/lib/action";
+import { isLocalSupabase } from "@/lib/dev-auth";
 import { publicOrigin } from "@/lib/origin";
 
 /**
@@ -20,6 +21,25 @@ export async function signInWithGoogle(): Promise<ActionState> {
   });
   if (error || !data.url) return { error: error ? { text: error.message } : { key: "errors.generic" } };
   redirect(data.url);
+}
+
+/**
+ * Dev only: emails a magic link for any address (a seeded dev login from supabase/seed.sql, or a
+ * new one, which starts as `pending`). Works only against the local stack, where the email lands
+ * in Mailpit; the link then goes through the same /login/callback as Google.
+ */
+export async function signInWithEmailDev(_prev: ActionState, form: FormData): Promise<ActionState> {
+  if (!isLocalSupabase()) return { error: { key: "errors.forbidden" } };
+  const email = str(form, "email");
+  if (!email) return { error: { key: "login.dev.missingEmail" } };
+  const supabase = createClient(await cookies());
+  const origin = await publicOrigin();
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { emailRedirectTo: `${origin}/login/callback` },
+  });
+  if (error) return { error: { text: error.message } };
+  return { ok: true, notice: { key: "login.dev.sent", values: { email } } };
 }
 
 export async function signOut() {

@@ -55,6 +55,14 @@
     "errors": {
       "oauth": "Google ile giriş başarısız oldu. Lütfen tekrar deneyin.",
       "noProfile": "Hesabınız henüz personel olarak tanımlanmamış. Erişim için bir yöneticiye başvurun."
+    },
+    "dev": {
+      "heading": "Yalnızca geliştirme · yerel Supabase",
+      "email": "E-posta",
+      "submit": "Giriş bağlantısı gönder",
+      "inbox": "Yerel gelen kutusunu aç (Mailpit)",
+      "sent": "Bağlantı {email} adresine gönderildi. Mailpit'te açın.",
+      "missingEmail": "Bir e-posta adresi girin."
     }
   },
   "landing": {

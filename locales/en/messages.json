@@ -55,6 +55,14 @@
     "errors": {
       "oauth": "Google sign-in failed. Please try again.",
       "noProfile": "Your account isn't set up as staff yet. Ask an admin for access."
+    },
+    "dev": {
+      "heading": "Dev only · local Supabase",
+      "email": "Email",
+      "submit": "Send magic link",
+      "inbox": "Open the local inbox (Mailpit)",
+      "sent": "Link sent to {email}. Open it in Mailpit.",
+      "missingEmail": "Enter an email address."
     }
   },
   "landing": {

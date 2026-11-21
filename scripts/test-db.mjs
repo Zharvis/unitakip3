@@ -27,6 +27,13 @@ if (!process.env.TEST_DATABASE_URL) {
   process.exit(2);
 }
 
+// Production is live: run against the local stack (pnpm db:start) unless explicitly told otherwise.
+const testHost = new URL(process.env.TEST_DATABASE_URL).hostname;
+if (testHost !== "127.0.0.1" && testHost !== "localhost" && process.env.TEST_DB_ALLOW_REMOTE !== "1") {
+  console.error(`TEST_DATABASE_URL points at ${testHost}, not the local stack. Set TEST_DB_ALLOW_REMOTE=1 to run there anyway.`);
+  process.exit(2);
+}
+
 // Hand the connection to psql through libpq's environment variables, so the password doesn't
 // show up in the process list.
 function connectionEnv(connectionString) {
