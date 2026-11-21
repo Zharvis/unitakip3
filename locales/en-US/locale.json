@@ -1,8 +1,0 @@
-{
-  "name": "English (US)",
-  "fallback": "en",
-  "dateFormat": "MM/DD/YYYY",
-  "timeFormat": "h:mm a",
-  "timePlaceholder": "h:mm AM",
-  "weekStart": 7
-}

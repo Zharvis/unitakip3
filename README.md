@@ -146,11 +146,11 @@ locale code (BCP 47: `de`, `pt-BR`, …). Nothing in the code lists languages.
 
 ```
 locales/
-  config.json          { "defaultLocale": "en" }
+  config.json          { "defaultLocale": "tr" }
   en/locale.json       name + formats (l10n)
   en/messages.json     UI strings (i18n), the source language: every key lives here first
-  tr/…
-  en-US/locale.json    regional variant: only formats, messages come from "en"
+  tr/…                 the default language
+  de/…
 ```
 
 ### Adding a language

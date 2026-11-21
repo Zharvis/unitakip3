@@ -1,0 +1,569 @@
+{
+  "meta": {
+    "description": "Live-Übersicht, wo jeder Student gerade sein sollte."
+  },
+  "common": {
+    "loading": "Wird geladen…",
+    "add": "Hinzufügen",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "edit": "Bearbeiten",
+    "done": "Fertig",
+    "close": "Schließen",
+    "optional": "optional",
+    "none": "keine",
+    "noneFound": "Keine.",
+    "name": "Name",
+    "colour": "Farbe",
+    "description": "Beschreibung",
+    "title": "Titel",
+    "from": "Von",
+    "to": "Bis",
+    "location": "Ort",
+    "paused": "pausiert",
+    "inactive": "inaktiv",
+    "holidayModeOn": "Ferienmodus ist an",
+    "fullName": "{first} {last}",
+    "sortName": "{last}, {first}",
+    "language": "Sprache"
+  },
+  "nav": {
+    "board": "Live-Tafel",
+    "students": "Studenten",
+    "groups": "Gruppen",
+    "locations": "Orte",
+    "settings": "Einstellungen",
+    "signOut": "Abmelden",
+    "adminUser": "{name} · Admin",
+    "admin": "Admin",
+    "pendingUsers": "{count, plural, one {# Benutzer wartet auf Freigabe} other {# Benutzer warten auf Freigabe}}",
+    "history": "Verlauf",
+    "account": "Kontomenü für {name}",
+    "more": "Mehr",
+    "roleAdmin": "Admin",
+    "submissions": "Einreichungen",
+    "pendingSubmissions": "{count, plural, one {# Uni-Plan-Einreichung zu prüfen} other {# Uni-Plan-Einreichungen zu prüfen}}",
+    "myWeek": "Meine Woche",
+    "uniPlan": "Uni-Plan"
+  },
+  "login": {
+    "title": "Anmelden",
+    "welcome": "Willkommen zurück",
+    "subtitle": "Melde dich mit deinem Google-Konto an",
+    "google": "Mit Google anmelden",
+    "errors": {
+      "oauth": "Die Google-Anmeldung ist fehlgeschlagen. Bitte versuche es erneut.",
+      "noProfile": "Dein Konto ist noch nicht als Mitarbeiterkonto eingerichtet. Bitte einen Admin um Zugang."
+    },
+    "dev": {
+      "heading": "Nur Entwicklung · lokales Supabase",
+      "email": "E-Mail",
+      "password": "Passwort",
+      "submit": "Anmelden",
+      "missing": "E-Mail und Passwort eingeben.",
+      "invalid": "E-Mail oder Passwort ist falsch."
+    }
+  },
+  "landing": {
+    "title": "Willkommen",
+    "heading": "Deine Einrichtung an einem Ort",
+    "body": "unitakip bündelt den Alltag deiner Einrichtung an einem Ort. Mitarbeiter halten Pläne und Zeiten aktuell und behalten den Tag im Blick. Studenten sehen ihre eigene Woche und halten ihre Pläne auf dem neuesten Stand.",
+    "description": "Die Plattform zur Verwaltung deiner Einrichtung, für Studenten und Mitarbeiter."
+  },
+  "location": {
+    "kind": {
+      "internal": "intern",
+      "external": "extern"
+    },
+    "role": {
+      "facility": "Einrichtung",
+      "uni": "Uni"
+    }
+  },
+  "board": {
+    "loading": "Tafel wird geladen…",
+    "holidayMode": "Ferienmodus: Uni-Pläne pausiert",
+    "season": "Saison: {name}",
+    "summaryLive": "{count, plural, one {# Student} other {# Studenten}} · live · aktualisiert {time}",
+    "summaryAt": "{count, plural, one {# Student} other {# Studenten}}",
+    "notLive": "Nicht live: Anzeige für {when}.",
+    "backToNow": "Zurück zu jetzt",
+    "stale": "Die Tafel wurde seit {time} nicht aktualisiert. Prüfe deine Verbindung.",
+    "retry": "Aktualisieren",
+    "searchPlaceholder": "Student suchen…",
+    "searchLabel": "Student suchen",
+    "noFacility": "Kein Einrichtungsort konfiguriert: {count, plural, one {# Student kann} other {# Studenten können}} nicht zugeordnet werden. <link>Orte prüfen</link>.",
+    "nobodyHere": "Niemand hier",
+    "oneOff": "einmalig",
+    "until": "· bis {time}",
+    "now": "Jetzt",
+    "date": "Datum",
+    "timeOfDay": "Uhrzeit",
+    "updating": "Wird aktualisiert",
+    "untilTime": "bis {time}",
+    "noMatch": "Kein Student passt zu „{query}“"
+  },
+  "next": {
+    "title": "Als Nächstes",
+    "now": "Jetzt",
+    "at": "<b>{what}</b> um {time}",
+    "atTomorrow": "<b>{what}</b> morgen um {time}",
+    "none": "Bis morgen Abend sind keine Änderungen geplant",
+    "short": "{time} · {what}",
+    "shortTomorrow": "Morgen {time} · {what}"
+  },
+  "students": {
+    "title": "Studenten",
+    "pageTitle": "Student",
+    "addTitle": "Student hinzufügen",
+    "firstName": "Vorname",
+    "lastName": "Nachname",
+    "empty": "Noch keine Studenten.",
+    "columns": {
+      "name": "Name",
+      "groups": "Gruppen",
+      "uniEntries": "Uni-Plan-Einträge",
+      "status": "Status"
+    },
+    "planPaused": "Plan pausiert",
+    "uniPlan": "Uni-Plan",
+    "pausedNote": "Dieser Plan ist pausiert. Die Tafel ignoriert ihn, bis er fortgesetzt wird.",
+    "uniPlanNote": "Der wöchentliche Uni-Stundenplan des Studenten. In diesen Zeiten zeigt die Tafel ihn an der Uni.",
+    "noUniEntries": "Noch keine Uni-Plan-Einträge.",
+    "exceptions": {
+      "title": "Einmalige Einträge",
+      "range": "bis",
+      "remove": "Eintrag entfernen",
+      "titlePlaceholder": "z. B. Arzt",
+      "hint": "Diese haben in ihrem Zeitraum Vorrang vor allem anderen, auch im Ferienmodus. Einträge, die vor mehr als {days, plural, one {# Tag} other {# Tagen}} endeten, werden ausgeblendet.",
+      "addedBy": "hinzugefügt von {name}",
+      "note": "Notiz"
+    },
+    "groups": {
+      "title": "Gruppen",
+      "none": "Es gibt noch keine Gruppen.",
+      "save": "Gruppen speichern"
+    },
+    "details": {
+      "title": "Details",
+      "notes": "Notizen",
+      "active": "Aktiv (auf der Tafel angezeigt)",
+      "save": "Details speichern",
+      "deleteConfirm": "Diesen Studenten und alle seine Pläne löschen? Das kann nicht rückgängig gemacht werden.",
+      "delete": "Student löschen"
+    },
+    "plan": {
+      "title": "Uni-Plan bearbeiten",
+      "card": "Wöchentlicher Uni-Stundenplan",
+      "resume": "Plan fortsetzen",
+      "pause": "Plan pausieren",
+      "clearConfirm": "Alle Uni-Plan-Einträge dieses Studenten entfernen?",
+      "clear": "Plan leeren",
+      "note": "In diesen Zeiten zeigt die Tafel den Studenten an der Uni. Der Titel ist optional, z. B. ein Kursname.",
+      "titlePlaceholder": "z. B. Mathe-Vorlesung"
+    },
+    "bulk": {
+      "title": "Liste einfügen, um mehrere Studenten hinzuzufügen",
+      "label": "Studenten, einer pro Zeile",
+      "placeholder": "Ada Lovelace\nTuring, Alan\nGrace\tHopper",
+      "hint": "Schreibe „Vorname Nachname“ (das letzte Wort ist der Nachname), „Nachname, Vorname“ oder füge zwei Spalten (Vorname, Nachname) aus einer Tabelle ein. Bereits vorhandene Namen werden übersprungen.",
+      "line": "Zeile",
+      "exists": "existiert bereits",
+      "submit": "{count, plural, =0 {Studenten hinzufügen} one {# Student hinzufügen} other {# Studenten hinzufügen}}",
+      "willSkip": "{count, plural, one {# Duplikat wird übersprungen} other {# Duplikate werden übersprungen}}",
+      "added": "{added, plural, one {# Student hinzugefügt} other {# Studenten hinzugefügt}}{skipped, plural, =0 {.} one {, # Duplikat übersprungen.} other {, # Duplikate übersprungen.}}"
+    },
+    "selection": {
+      "all": "Alle Studenten auswählen",
+      "select": "{name} auswählen",
+      "count": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
+      "group": "Gruppe",
+      "pickGroup": "Gruppe wählen…",
+      "addToGroup": "Zur Gruppe hinzufügen",
+      "removeFromGroup": "Aus Gruppe entfernen",
+      "activate": "Als aktiv markieren",
+      "deactivate": "Als inaktiv markieren",
+      "clear": "Auswahl aufheben",
+      "addedToGroup": "{count, plural, =0 {Die ausgewählten Studenten waren bereits in {group}.} one {# Student zu {group} hinzugefügt.} other {# Studenten zu {group} hinzugefügt.}}",
+      "removedFromGroup": "{count, plural, =0 {Keiner der ausgewählten Studenten war in {group}.} one {# Student aus {group} entfernt.} other {# Studenten aus {group} entfernt.}}",
+      "activated": "{count, plural, one {# Student als aktiv markiert.} other {# Studenten als aktiv markiert.}}",
+      "deactivated": "{count, plural, one {# Student als inaktiv markiert.} other {# Studenten als inaktiv markiert.}}"
+    },
+    "pendingSubmission": "Dieser Student hat am {time} einen neuen Uni-Plan geschickt. Er wartet auf Prüfung.",
+    "account": {
+      "title": "Konto und Einreichungen",
+      "linked": "Verknüpftes Konto:",
+      "none": "Kein Konto. Ein Admin kann eines in der Admin-Konsole verknüpfen.",
+      "history": "Frühere Uni-Plan-Einreichungen",
+      "noHistory": "Noch keine entschiedenen Einreichungen.",
+      "withdrawnAt": "Zurückgezogen am {time}.",
+      "view": "Ansehen"
+    }
+  },
+  "groups": {
+    "title": "Aktivitätsgruppen",
+    "navTitle": "Gruppen",
+    "pageTitle": "Gruppe",
+    "addTitle": "Gruppe hinzufügen",
+    "empty": "Noch keine Gruppen.",
+    "summary": "{members, plural, one {# Mitglied} other {# Mitglieder}} · Pläne für {seasons, plural, one {# Saison} other {# Saisons}}",
+    "activeTab": "(aktiv)",
+    "weeklyPlan": "Wochenplan pro Saison",
+    "noSeasons": "Noch keine Saisons. Ein Admin kann sie in den <link>Einstellungen</link> hinzufügen.",
+    "inactiveSeason": "Diese Saison ist nicht aktiv. Die Tafel nutzt sie erst, wenn die Saison eingeschaltet wird.",
+    "noEntries": "Noch keine Einträge für diese Saison.",
+    "members": "Mitglieder",
+    "noMembers": "Noch keine Mitglieder.",
+    "removeMember": "Mitglied entfernen",
+    "addStudent": "Student hinzufügen…",
+    "details": "Details",
+    "deleteConfirm": "Diese Gruppe mit allen Saisonplänen löschen?",
+    "delete": "Gruppe löschen",
+    "plan": {
+      "title": "Gruppenplan bearbeiten",
+      "inactiveSeason": "Du bearbeitest eine Saison, die nicht aktiv ist. Die Tafel nutzt sie erst, wenn die Saison eingeschaltet wird."
+    }
+  },
+  "locations": {
+    "title": "Orte",
+    "addTitle": "Ort hinzufügen",
+    "type": "Typ",
+    "typeOption": {
+      "external": "Extern",
+      "internal": "Intern"
+    },
+    "address": "Adresse",
+    "intro": "Zwei Systemorte gibt es immer. Studenten sind in der <b>Einrichtung</b>, wenn nichts geplant ist, und an der <b>Uni</b> während ihres Uni-Plans. Sie können umbenannt, aber nicht gelöscht werden. Alle anderen Orte sind für Gruppenpläne und einmalige Einträge.",
+    "empty": "Noch keine Orte.",
+    "deleteConfirm": "„{name}“ löschen?",
+    "delete": "Ort löschen"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "activeSeason": "Aktive Saison",
+    "holidayMode": "Ferienmodus",
+    "on": "an",
+    "off": "aus",
+    "onBadge": "AN",
+    "timezone": "Zeitzone",
+    "adminOnly": "Nur Admins können diese Einstellungen ändern.",
+    "holidayNote": "Solange er an ist, ist der Uni-Plan jedes Studenten pausiert, sodass Studenten bei Gruppenaktivitäten oder in der Einrichtung angezeigt werden. Einmalige Einträge gelten weiterhin.",
+    "startHoliday": "Ferienmodus starten",
+    "endHoliday": "Ferienmodus beenden",
+    "activeSeasonNote": "Die Gruppenpläne der aktiven Saison werden auf der Tafel angezeigt.",
+    "noneOption": "— keine —",
+    "switch": "Wechseln",
+    "seasons": "Saisons",
+    "noSeasons": "Noch keine Saisons.",
+    "active": "aktiv",
+    "deleteSeasonConfirm": "Saison „{name}“ und alle zugehörigen Gruppenpläne löschen?",
+    "deleteSeason": "Saison löschen",
+    "seasonPlaceholder": "z. B. Frühling",
+    "order": "Reihenfolge",
+    "addSeason": "Saison hinzufügen",
+    "ianaTimezone": "IANA-Zeitzone"
+  },
+  "plan": {
+    "needLocation": "Füge zuerst einen Ort hinzu, bevor du Planeinträge anlegst.",
+    "hint": "Klicke auf einen freien Platz, um dort einen Eintrag hinzuzufügen, oder auf einen Eintrag, um ihn zu bearbeiten.",
+    "addEntry": "Eintrag hinzufügen",
+    "addEntries": "{count, plural, one {Eintrag hinzufügen} other {# Einträge hinzufügen}}",
+    "editEntry": "Eintrag bearbeiten",
+    "newEntry": "Neuer Eintrag",
+    "day": "Tag",
+    "days": "Tage",
+    "workdays": "Werktage",
+    "everyDay": "Jeden Tag",
+    "noDays": "Keine",
+    "endAfterStart": "Das Ende muss nach dem Beginn liegen.",
+    "deleteConfirm": "Diesen Eintrag löschen?"
+  },
+  "input": {
+    "invalidDate": "Gib ein Datum als {format} ein.",
+    "invalidTime": "Gib eine Uhrzeit als {format} ein.",
+    "openCalendar": "Kalender öffnen",
+    "dateOf": "{label} Datum",
+    "timeOf": "{label} Uhrzeit"
+  },
+  "roles": {
+    "pending": "Wartet auf Freigabe",
+    "student": "Student",
+    "staff": "Mitarbeiter",
+    "admin": "Admin"
+  },
+  "admin": {
+    "title": "Admin-Konsole",
+    "pendingTitle": "Wartet auf Freigabe ({count})",
+    "noPending": "Niemand wartet auf Freigabe.",
+    "signedUp": "Registriert am {date}",
+    "approve": "Als Mitarbeiter freigeben",
+    "approveStudent": "Als Student freigeben…",
+    "usersTitle": "Benutzer",
+    "you": "du",
+    "changeRole": "Rolle ändern",
+    "changeRoleFor": "Rolle für {name} ändern",
+    "roleFor": "Rolle für {name}",
+    "roleHint": {
+      "staff": "Sieht die Tafel und jeden Studenten und hält Pläne und Ausnahmen aktuell.",
+      "admin": "Alles, was Mitarbeiter können, dazu Studenten, Orte, Gruppen und Saisons hinzufügen und löschen sowie Einstellungen und Rollen.",
+      "student": "Sieht nur die Woche des verknüpften Studenten und kann einen Uni-Plan einreichen."
+    },
+    "linkedStudent": "Verknüpfter Student",
+    "pickStudent": "Student wählen…",
+    "noLinkable": "Jeder aktive Student hat bereits ein verknüpftes Konto.",
+    "saved": "Gespeichert",
+    "ownRole": "Du kannst deine eigene Rolle nicht ändern.",
+    "revoke": "Zugang entziehen",
+    "revokeHint": "Die Person wartet dann wieder auf Freigabe.",
+    "confirmRevoke": "{name} den Zugang entziehen? Die Person wartet dann wieder auf Freigabe.",
+    "confirmMakeAdmin": "{name} zum Admin machen? Die Person kann dann Einstellungen und Rollen ändern.",
+    "confirmRemoveAdmin": "{name} die Admin-Rechte entziehen? Die Person kann dann keine Einstellungen und Rollen mehr ändern.",
+    "notLinked": "nicht verknüpft",
+    "linkedTo": "Verknüpft mit {name}"
+  },
+  "waiting": {
+    "title": "Wartet auf Freigabe",
+    "heading": "Dein Konto wartet auf Freigabe",
+    "body": "Danke für deine Registrierung. Ein Admin muss dein Konto freigeben, bevor du unitakip nutzen kannst. Schau später wieder vorbei.",
+    "studentHeading": "Dein Studentenkonto ist noch nicht eingerichtet",
+    "studentBody": "Ein Admin muss dein Konto noch mit deinem Studenteneintrag verknüpfen. Schau später wieder vorbei.",
+    "signedInAs": "Angemeldet als {email}",
+    "checkAgain": "Erneut prüfen"
+  },
+  "errors": {
+    "generic": "Etwas ist schiefgelaufen.",
+    "exists": "Das existiert bereits.",
+    "inUse": "Das wird noch verwendet und kann nicht entfernt werden.",
+    "forbidden": "Du hast keine Berechtigung dafür.",
+    "adminOnly": "Nur Admins können das tun.",
+    "invalidSelection": "Ungültige oder fehlende Auswahl.",
+    "invalidTimes": "Gib eine gültige Start- und Endzeit ein.",
+    "endAfterStart": "Die Endzeit muss nach der Startzeit liegen.",
+    "pickWeekday": "Wähle mindestens einen Wochentag.",
+    "pickOneWeekday": "Wähle genau einen Wochentag.",
+    "invalidGroup": "Ungültige Gruppe.",
+    "invalidLocationType": "Ungültiger Ortstyp.",
+    "pickStudent": "Wähle einen Studenten.",
+    "invalidRole": "Ungültige Rolle.",
+    "ownAdminRole": "Du kannst dir deine eigene Admin-Rolle nicht entziehen.",
+    "invalidDateTime": "Gib ein gültiges Datum und eine gültige Uhrzeit ein.",
+    "unreadableLines": "In Zeile(n) {lines} konnte kein Vor- und Nachname gelesen werden.",
+    "noStudentsInList": "Füge mindestens einen Studenten ein.",
+    "tooManyStudents": "Füge höchstens {max} Studenten auf einmal hinzu.",
+    "pickStudents": "Wähle mindestens einen Studenten aus.",
+    "pickGroup": "Wähle eine Gruppe.",
+    "studentAlreadyLinked": "Dieser Student ist bereits mit einem anderen Konto verknüpft.",
+    "studentInactive": "Nur ein aktiver Student kann mit einem Konto verknüpft werden.",
+    "invalidPlan": "Der Uni-Plan konnte nicht gelesen werden. Lade die Seite neu und versuche es erneut.",
+    "tooManyEntries": "Ein Uni-Plan kann höchstens {max} Einträge haben.",
+    "noPendingSubmission": "Es gibt keine offene Einreichung zum Zurückziehen.",
+    "submissionNotPending": "Diese Einreichung ist nicht mehr offen: Jemand hat sie geprüft, oder der Student hat sie zurückgezogen oder ersetzt.",
+    "reasonTooLong": "Die Begründung darf höchstens {max} Zeichen lang sein."
+  },
+  "history": {
+    "title": "Verlauf",
+    "note": "Jede Änderung an einmaligen Einträgen, Uni-Plänen und Gruppenplänen, neueste zuerst.",
+    "filterLabel": "Änderungen anzeigen für",
+    "kinds": {
+      "all": "Alle",
+      "exceptions": "Einmalige Einträge",
+      "uni": "Uni-Pläne",
+      "group": "Gruppenpläne"
+    },
+    "forStudent": "Änderungen für {name}",
+    "forGroup": "Änderungen für {name}",
+    "clearFilter": "Alle anzeigen",
+    "actions": {
+      "insert": "hinzugefügt",
+      "update": "geändert",
+      "delete": "entfernt"
+    },
+    "tables": {
+      "student_exceptions": "einmaliger Eintrag",
+      "student_schedule_entries": "Uni-Plan-Eintrag",
+      "group_schedule_entries": "Gruppenplan-Eintrag"
+    },
+    "fields": {
+      "student_id": "Student",
+      "group_id": "Gruppe",
+      "season_id": "Saison",
+      "weekday": "Tag",
+      "start_time": "Beginn",
+      "end_time": "Ende",
+      "starts_at": "Von",
+      "ends_at": "Bis",
+      "location_id": "Ort",
+      "title": "Titel",
+      "note": "Notiz"
+    },
+    "changedTo": "geändert zu",
+    "season": "Saison {name}",
+    "system": "System",
+    "deletedStudent": "Gelöschter Student #{id}",
+    "deletedGroup": "Gelöschte Gruppe #{id}",
+    "deletedItem": "gelöscht #{id}",
+    "empty": "Noch keine Änderungen aufgezeichnet.",
+    "noMore": "Keine älteren Änderungen.",
+    "newer": "Neuer",
+    "older": "Älter"
+  },
+  "legal": {
+    "footer": {
+      "privacy": "Datenschutz",
+      "terms": "Nutzungsbedingungen"
+    },
+    "updated": "Zuletzt aktualisiert: {date}",
+    "back": "Zurück",
+    "privacy": {
+      "title": "Datenschutzerklärung",
+      "intro": "unitakip ist ein internes Werkzeug, mit dem ein Wohnheim seinen Mitarbeitern zeigt, wo jeder Student laut Plan sein sollte. Diese Erklärung beschreibt, welche Daten die App verarbeitet und warum.",
+      "sections": {
+        "collect": {
+          "heading": "Was wir erfassen",
+          "body": "Wenn du dich mit Google anmeldest, erhalten wir deinen Namen und deine E-Mail-Adresse. Wir speichern sie mit deinem Konto und der Rolle, die dir ein Administrator gibt.\n\nMitarbeiter erfassen Daten über Studenten: Namen, Uni-Stundenpläne, Gruppenzugehörigkeiten und datierte Ausnahmen wie Termine oder Heimfahrten. Die App führt außerdem einen Änderungsverlauf, der festhält, wer was wann geändert hat."
+        },
+        "use": {
+          "heading": "Wie wir sie nutzen",
+          "body": "Die Daten werden nur für den Betrieb der App verwendet: um dich anzumelden, um zu entscheiden, was du sehen und ändern darfst, und um anzuzeigen, wo Studenten sein sollten. Wir nutzen sie nicht für Werbung, wir verkaufen sie nicht und wir erstellen daraus keine Profile."
+        },
+        "sharing": {
+          "heading": "Wer sie sehen kann",
+          "body": "Nur freigegebene Mitarbeiter der Einrichtung können Studentendaten sehen. Dein Name und deine E-Mail-Adresse sind für andere Mitarbeiter sichtbar, zum Beispiel im Änderungsverlauf. Wir geben keine Daten an Dritte weiter, abgesehen von den unten genannten Dienstleistern, die die App hosten und betreiben."
+        },
+        "storage": {
+          "heading": "Wo sie gespeichert werden",
+          "body": "Die Daten werden in einer von Supabase gehosteten Datenbank gespeichert. Die Anmeldung läuft über Google. Beide verarbeiten Daten in unserem Auftrag und nur, soweit es für ihren Dienst nötig ist."
+        },
+        "cookies": {
+          "heading": "Cookies",
+          "body": "Wir verwenden nur die Cookies, die die App zum Funktionieren braucht: eines, damit du angemeldet bleibst, und eines, das sich deine Sprache merkt. Es gibt keine Tracking- oder Analyse-Cookies."
+        },
+        "retention": {
+          "heading": "Wie lange wir sie aufbewahren",
+          "body": "Wir bewahren Daten auf, solange sie für die Pläne der Einrichtung benötigt werden. Ein Administrator kann Studenteneinträge und Benutzerkonten jederzeit löschen. Der Änderungsverlauf bleibt erhalten, damit frühere Änderungen nachvollziehbar bleiben."
+        },
+        "rights": {
+          "heading": "Deine Rechte",
+          "body": "Du kannst Auskunft über die personenbezogenen Daten verlangen, die wir über dich oder einen Studenten, für den du verantwortlich bist, gespeichert haben, und sie berichtigen oder löschen lassen. Wende dich dazu an die Verwaltung der Einrichtung."
+        },
+        "changes": {
+          "heading": "Änderungen",
+          "body": "Wir können diese Erklärung aktualisieren. Das Datum oben zeigt, wann sie zuletzt geändert wurde."
+        }
+      }
+    },
+    "terms": {
+      "title": "Nutzungsbedingungen",
+      "intro": "Diese Bedingungen gelten für alle, die unitakip nutzen. Mit der Anmeldung stimmst du ihnen zu.",
+      "sections": {
+        "access": {
+          "heading": "Wer sie nutzen darf",
+          "body": "unitakip ist für die Mitarbeiter der Einrichtung. Die Anmeldung mit Google legt ein Konto an, Zugang gibt es aber erst nach Freigabe durch einen Administrator. Administratoren können den Zugang jederzeit ändern oder entziehen."
+        },
+        "use": {
+          "heading": "Zulässige Nutzung",
+          "body": "Nutze die App nur für deine Arbeit in der Einrichtung. Behandle Studentendaten vertraulich, teile dein Konto nicht und versuche nicht, auf Daten oder Funktionen zuzugreifen, für die du keinen Zugang hast."
+        },
+        "data": {
+          "heading": "Richtigkeit",
+          "body": "Die Tafel zeigt, wo Studenten laut den hinterlegten Plänen sein sollten. Sie verfolgt nicht den tatsächlichen Aufenthaltsort. Wer einen Plan einträgt, ist dafür verantwortlich, dass er stimmt."
+        },
+        "availability": {
+          "heading": "Verfügbarkeit",
+          "body": "Wir bemühen uns, die App am Laufen zu halten, können aber nicht garantieren, dass sie immer verfügbar oder fehlerfrei ist. Wir können Funktionen ändern oder einstellen."
+        },
+        "liability": {
+          "heading": "Haftung",
+          "body": "Die App wird so bereitgestellt, wie sie ist. Soweit gesetzlich zulässig, haften wir nicht für Schäden, die dadurch entstehen, dass man sich auf sie verlässt, durch Ausfallzeiten oder durch falsche Daten."
+        },
+        "privacy": {
+          "heading": "Datenschutz",
+          "body": "Wie wir mit personenbezogenen Daten umgehen, steht in der Datenschutzerklärung."
+        },
+        "changes": {
+          "heading": "Änderungen",
+          "body": "Wir können diese Bedingungen aktualisieren. Das Datum oben zeigt, wann sie zuletzt geändert wurden. Wer die App weiter nutzt, akzeptiert die aktualisierten Bedingungen."
+        }
+      }
+    }
+  },
+  "myWeek": {
+    "title": "Meine Woche",
+    "until": "bis {time}",
+    "from": "ab {time}",
+    "fromTomorrow": "morgen ab {time}",
+    "pausedHoliday": "Der Ferienmodus ist an: Dein Uni-Plan ist pausiert, daher werden keine Uni-Kurse angezeigt.",
+    "pausedOutside": "Dein Uni-Plan ist für dich pausiert, daher werden keine Uni-Kurse angezeigt. Frag die Mitarbeiter, falls das nicht stimmt.",
+    "week": "Diese Woche",
+    "today": "Heute",
+    "dayHeading": "{weekday}, {date}",
+    "timeRange": "{start}–{end}",
+    "uniPlan": {
+      "title": "Mein Uni-Plan",
+      "change": "Meinen Uni-Plan ändern",
+      "note": "Hat sich dein Uni-Stundenplan geändert? Schick den Mitarbeitern deinen neuen Uni-Plan.",
+      "pending": "Offen",
+      "pendingNote": "Du hast am {time} einen neuen Uni-Plan geschickt. Die Mitarbeiter haben ihn noch nicht geprüft.",
+      "withdraw": "Zurückziehen",
+      "withdrawConfirm": "Deinen eingereichten Uni-Plan zurückziehen? Dein aktueller Uni-Plan bleibt, wie er ist.",
+      "confirmed": "Die Mitarbeiter haben den Uni-Plan bestätigt, den du am {sent} geschickt hast ({time}). Er ist jetzt dein Uni-Plan.",
+      "rejected": "Die Mitarbeiter haben den Uni-Plan abgelehnt, den du am {sent} geschickt hast ({time}). Dein Uni-Plan ist unverändert geblieben.",
+      "rejectedReason": "Begründung: {reason}",
+      "missingTitle": "Schick deinen Uni-Plan",
+      "missingNote": "Die Mitarbeiter haben deinen Uni-Stundenplan noch nicht. Schick ihn, damit die Tafel weiß, wann du an der Uni bist.",
+      "send": "Meinen Uni-Plan schicken",
+      "empty": "Noch keine Uni-Plan-Einträge.",
+      "history": "Von dir geschickte Uni-Pläne"
+    },
+    "exceptions": {
+      "hint": "Mitarbeiter fügen diese für einzelne Anlässe hinzu. Sie haben in ihrem Zeitraum Vorrang vor allem anderen, auch im Ferienmodus. Einträge, die vor mehr als {days, plural, one {# Tag} other {# Tagen}} endeten, werden ausgeblendet."
+    },
+    "groups": {
+      "none": "Du bist in keiner Gruppe."
+    },
+    "edit": {
+      "title": "Meinen Uni-Plan ändern",
+      "note": "Passe die Einträge an deinen neuen Stundenplan an und schick ihn dann an die Mitarbeiter. Dein aktueller Uni-Plan bleibt, wie er ist, bis die Mitarbeiter die Änderung bestätigen.",
+      "replacesPending": "Du hast am {time} bereits einen Uni-Plan geschickt. Wenn du diesen schickst, ersetzt er ihn.",
+      "emptyNote": "Keine Einträge: Damit teilst du den Mitarbeitern mit, dass du keine Uni-Kurse hast.",
+      "submit": "An Mitarbeiter schicken"
+    }
+  },
+  "submissions": {
+    "title": "Einreichungen",
+    "note": "Von Studenten geschickte Uni-Pläne, älteste zuerst. Eine Bestätigung ersetzt den gesamten Uni-Plan des Studenten.",
+    "none": "Keine Einreichungen warten auf Prüfung.",
+    "submittedAt": "Geschickt {time}",
+    "entryCount": "{count, plural, =0 {keine Einträge} one {# Eintrag} other {# Einträge}}",
+    "review": "Prüfen",
+    "studentPage": "Studentenseite",
+    "status": {
+      "pending": "Offen",
+      "confirmed": "Bestätigt",
+      "rejected": "Abgelehnt",
+      "withdrawn": "Zurückgezogen"
+    },
+    "confirmedBy": "Bestätigt von {name} am {time}.",
+    "rejectedBy": "Abgelehnt von {name} am {time}.",
+    "reasonIs": "Begründung: {reason}",
+    "changes": "Änderungen am Uni-Plan",
+    "changesNow": "Unterschiede zum aktuellen Uni-Plan",
+    "changesNote": "Verglichen mit dem aktuellen Uni-Plan des Studenten.",
+    "noChanges": "Gleich wie der aktuelle Uni-Plan.",
+    "added": "Hinzugefügt",
+    "changed": "Geändert",
+    "removed": "Entfernt",
+    "becomes": "wird zu",
+    "untitled": "Kein Titel",
+    "unchangedCount": "{count, plural, one {# Eintrag bleibt gleich.} other {# Einträge bleiben gleich.}}",
+    "submittedPlan": "Eingereichter Uni-Plan",
+    "emptyPlan": "Keine Einträge: Der Student gibt an, keine Uni-Kurse zu haben.",
+    "decision": "Entscheidung",
+    "decisionNote": "Bestätige, um den Uni-Plan des Studenten durch diesen zu ersetzen, genau wie geschickt. Ein pausierter Uni-Plan bleibt pausiert. Um Einträge zu ändern, lehne ihn mit einer Begründung ab, damit der Student ihn erneut schicken kann.",
+    "confirmPrompt": "Den Uni-Plan von {name} durch den eingereichten ersetzen?",
+    "confirm": "Bestätigen",
+    "reason": "Grund für die Ablehnung",
+    "reject": "Ablehnen"
+  }
+}

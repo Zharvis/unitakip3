@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 import { fallbackChain, isLocale, localeSettings } from "./config";
 import { createI18n, type MessageKey, type Messages } from "./core";
 
-/** locales/<code>/messages.json, or {} for locales that only override settings (e.g. "en-US"). */
+/** locales/<code>/messages.json, or {} for locales that only override settings (e.g. a regional variant). */
 async function readMessages(code: string): Promise<Messages> {
   try {
     return (await import(`../../locales/${code}/messages.json`)).default;

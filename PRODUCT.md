@@ -39,7 +39,7 @@ unitakip is not an attendance tracker. Nobody checks in or out. The board is a d
 - Stack: Next.js 16 (App Router, Cache Components), Supabase (Postgres, Auth with Google only, RLS), Tailwind 4, pnpm.
 - Permissions: all staff can read everything. Staff and admins edit schedule data. Only admins create or delete students, locations, groups and seasons, change settings, and assign roles.
 - Two system locations, **Facility** and **Uni**, can be renamed and recoloured but not deleted. Locations have user-chosen colours.
-- Fully localized. Every UI string lives in `locales/<code>/messages.json` and every date/time format in `locale.json`. **Turkish is the primary working language**, with English (the default/source locale) and en-US also shipped. Layouts must handle Turkish string lengths and casing (dotted/dotless i). Name order comes from messages (`common.fullName` / `common.sortName`). User data is never translated.
+- Fully localized. Every UI string lives in `locales/<code>/messages.json` and every date/time format in `locale.json`. **Turkish is the primary working language and the default locale**, with English (the source locale for message keys) and German also shipped. Layouts must handle Turkish string lengths and casing (dotted/dotless i). Name order comes from messages (`common.fullName` / `common.sortName`). User data is never translated.
 - Icons: `lucide-react` only.
 - Out of scope for v1: check-in/attendance, plan versioning, entries that run past midnight, calendar import, per-group exceptions.
 
