@@ -22,6 +22,7 @@ schedules we have on file.
 | **My week** | What a Student account sees: the resolution rule applied to them alone for the current week (Exceptions, Uni, group activities, Facility), each block labelled by its source, plus "now / coming up next" and a note when their Uni plan is paused. No board, other students, member lists or staff notes. |
 | **Exception** | A one-off, dated entry for one student at any location (doctor, exam, a trip home over the holidays). It overrides everything else for its time window. |
 | **Group** | An internal activity group (e.g. "Football", "Study hall B") with fixed members. |
+| **Group filter** | Narrows the board to the current members of one Group, wherever they are at the shown time. Every room stays on the board, and the other students are hidden. Not the same as the board's **search**, which narrows by name and hides rooms with no match. It filters by membership, not by the source of a student's Block. |
 | **Season** | A named period such as "Winter" or "Summer". Seasons are reused every year. |
 | **Group plan** | A group's weekly timetable *for one season*. A group can have one plan per season, and these plans are kept. |
 | **Active season** | The single season currently in effect for the whole facility. An admin switches it by hand. |
