@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import { ArrowRight, Pencil, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
-import { blockDescriber } from "@/lib/block";
-import { getGroups, getLocations, getNextBlocks, getSettings } from "@/lib/data";
+import * as board from "@/lib/board";
+import { getGroups, getLocations, getSettings } from "@/lib/data";
 import { planEntryFromRow } from "@/lib/plan-entry";
 import * as submissions from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -43,22 +43,14 @@ async function MyUniPlan() {
   const now = new Date();
   const since = new Date(now.getTime() - HIDE_AFTER_DAYS * 24 * 3600 * 1000);
 
-  const locationsPromise = getLocations(supabase);
-  // Only the student's own Group and Clubs are readable.
-  const groupsPromise = getGroups(supabase);
-  const describePromise = Promise.all([locationsPromise, groupsPromise]).then(([locations, groups]) =>
-    blockDescriber({ locations, groups }),
-  );
-
   const [
     { data: student },
     settings,
     locations,
-    describeBlock,
     groups,
     { data: exceptions },
-    current,
-    nextById,
+    nowBlock,
+    nextBlock,
     latest,
     decided,
   ] = await Promise.all([
@@ -69,9 +61,9 @@ async function MyUniPlan() {
       .single()
       .then(check),
     getSettings(supabase),
-    locationsPromise,
-    describePromise,
-    groupsPromise,
+    getLocations(supabase),
+    // Only the student's own Group and Clubs are readable.
+    getGroups(supabase),
     supabase
       .from("student_exceptions")
       .select("id, starts_at, ends_at, title, note, location:locations(name, color)")
@@ -79,8 +71,8 @@ async function MyUniPlan() {
       .gte("ends_at", since.toISOString())
       .order("starts_at")
       .then(check),
-    supabase.rpc("board_at", { p_at: now.toISOString() }).maybeSingle().then(check),
-    getNextBlocks(supabase, now, describePromise, studentId),
+    board.now(supabase, now, studentId),
+    board.next(supabase, now, studentId),
     submissions.latestFor(supabase, studentId),
     submissions.historyFor(supabase, studentId, { limit: HISTORY_LIMIT }),
   ]);
@@ -106,9 +98,8 @@ async function MyUniPlan() {
       )}
 
       <NowNextStrip
-        now={current.data ? describeBlock(current.data) : null}
-        until={current.data?.ends_at}
-        next={nextById.get(student.id)}
+        now={nowBlock}
+        next={nextBlock}
         from={now.toISOString()}
         timezone={tz}
       />

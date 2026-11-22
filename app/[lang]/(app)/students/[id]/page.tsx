@@ -4,9 +4,9 @@ import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, History, Inbox, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
-import { blockDescriber } from "@/lib/block";
+import * as board from "@/lib/board";
 import { kindSections } from "@/lib/group-kind";
-import { getGroups, getLocations, getNextBlocks, getSettings } from "@/lib/data";
+import { getGroups, getLocations, getSettings } from "@/lib/data";
 import { planEntryFromRow } from "@/lib/plan-entry";
 import { dateToLocal } from "@/lib/time";
 import * as submissions from "@/lib/uni-plan-submission";
@@ -69,26 +69,19 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   const now = new Date();
   const since = new Date(now.getTime() - HIDE_AFTER_DAYS * 24 * 3600 * 1000);
 
-  const locationsPromise = getLocations(supabase);
-  const groupsPromise = getGroups(supabase);
-  const describePromise = Promise.all([locationsPromise, groupsPromise]).then(([locations, groups]) =>
-    blockDescriber({ locations, groups }),
-  );
   const [
     locations,
-    describeBlock,
     groups,
     exceptions,
-    current,
-    nextById,
+    nowBlock,
+    nextBlock,
     { data: notes },
     submission,
     { data: account },
     decided,
   ] = await Promise.all([
-    locationsPromise,
-    describePromise,
-    groupsPromise,
+    getLocations(supabase),
+    getGroups(supabase),
     supabase
       .from("student_exceptions")
       .select("*, location:locations(name, color), creator:profiles!student_exceptions_created_by_fkey(full_name, email)")
@@ -96,8 +89,8 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       .gte("ends_at", since.toISOString())
       .order("starts_at")
       .then(check),
-    supabase.rpc("board_at", { p_at: now.toISOString() }).eq("student_id", id).maybeSingle().then(check),
-    getNextBlocks(supabase, now, describePromise, id),
+    board.now(supabase, now, id),
+    board.next(supabase, now, id),
     // Staff notes aren't readable from the table (students must not see them).
     supabase.rpc("student_notes", { p_student: id }).then(check),
     // A pending Uni plan submission, ready to review right here.
@@ -105,7 +98,6 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
     supabase.from("profiles").select("email").eq("student_id", id).maybeSingle().then(check),
     submissions.historyFor(supabase, id, { limit: HISTORY_LIMIT }),
   ]);
-  const nowBlock = current.data ? describeBlock(current.data) : null;
 
   const name = t("common.fullName", { first: student.first_name, last: student.last_name });
   const memberOf = new Set(student.group_members.map((m) => m.group_id));
@@ -162,8 +154,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       {student.is_active && (
         <NowNextStrip
           now={nowBlock}
-          until={current.data?.ends_at}
-          next={nextById.get(student.id)}
+          next={nextBlock}
           from={now.toISOString()}
           timezone={tz}
         />

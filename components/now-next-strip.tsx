@@ -2,8 +2,7 @@
 
 import { ComingUpNext } from "@/components/coming-up-next";
 import { Badge, Dot } from "@/components/ui";
-import type { Block } from "@/lib/block";
-import type { NextBlock } from "@/lib/data";
+import type { TimedBlock } from "@/lib/board";
 import { useI18n } from "@/lib/i18n/client";
 
 /**
@@ -11,21 +10,21 @@ import { useI18n } from "@/lib/i18n/client";
  * staff student page and the student's own uni plan page, so both read the same.
  */
 export function NowNextStrip({
-  now,
-  until,
+  now: current,
   next,
   from,
   timezone,
 }: {
-  now: Block | null;
-  /** When the current block ends, if it does. */
-  until: string | null | undefined;
-  next: NextBlock | undefined;
+  now: TimedBlock | null;
+  /** Coming up next (`board.next`): it always has a start. */
+  next: (TimedBlock & { startsAt: string }) | null;
   /** The instant shown (ISO). */
   from: string;
   timezone: string;
 }) {
   const { t, f } = useI18n();
+  const now = current?.block;
+  const until = current?.endsAt;
   return (
     <div
       className="room flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm"
@@ -48,7 +47,12 @@ export function NowNextStrip({
       </div>
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
         <span className="font-bold text-mute">{t("next.title")}</span>
-        <ComingUpNext next={next} from={from} timezone={timezone} />
+        {/* ComingUpNext still takes the board's flattened next Block until the board reads through lib/board. */}
+        <ComingUpNext
+          next={next ? { ...next.block, at: next.startsAt, endsAt: next.endsAt } : undefined}
+          from={from}
+          timezone={timezone}
+        />
       </div>
     </div>
   );
