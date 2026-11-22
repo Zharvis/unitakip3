@@ -46,6 +46,17 @@ const describer = async (supabase: Client) => {
   return blockDescriber({ locations, groups });
 };
 
+/**
+ * One board_*() function's rows at `at` (only `studentId`'s, when given), with the describer for
+ * them, read in parallel.
+ */
+async function read(supabase: Client, fn: "board_at" | "board_next" | "board_week", at: Date, studentId: number | undefined) {
+  let query = supabase.rpc(fn, { p_at: at.toISOString() });
+  if (studentId !== undefined) query = query.eq("student_id", studentId);
+  const [{ data }, describe] = await Promise.all([query.then(check), describer(supabase)]);
+  return [data as BoardRow[], describe] as const;
+}
+
 /** Postgres' timestamptz text as `Date.toISOString()` gives it, so times compare as strings. */
 function instant<S extends string | null>(value: S): S {
   return (value === null ? null : new Date(value).toISOString()) as S;
@@ -58,9 +69,7 @@ function instant<S extends string | null>(value: S): S {
 export function now(supabase: Client, at: Date): Promise<Map<number, TimedBlock>>;
 export function now(supabase: Client, at: Date, studentId: number): Promise<TimedBlock | null>;
 export async function now(supabase: Client, at: Date, studentId?: number) {
-  let query = supabase.rpc("board_at", { p_at: at.toISOString() });
-  if (studentId !== undefined) query = query.eq("student_id", studentId);
-  const [{ data }, describe] = await Promise.all([query.then(check), describer(supabase)]);
+  const [data, describe] = await read(supabase, "board_at", at, studentId);
   const byStudent = new Map<number, TimedBlock>();
   for (const row of data as BoardRow[]) {
     const block = describe(row);
@@ -79,9 +88,7 @@ export async function now(supabase: Client, at: Date, studentId?: number) {
 export function next(supabase: Client, at: Date): Promise<Map<number, TimedBlock & { startsAt: string }>>;
 export function next(supabase: Client, at: Date, studentId: number): Promise<(TimedBlock & { startsAt: string }) | null>;
 export async function next(supabase: Client, at: Date, studentId?: number) {
-  let query = supabase.rpc("board_next", { p_at: at.toISOString() });
-  if (studentId !== undefined) query = query.eq("student_id", studentId);
-  const [{ data }, describe] = await Promise.all([query.then(check), describer(supabase)]);
+  const [data, describe] = await read(supabase, "board_next", at, studentId);
   const byStudent = new Map<number, TimedBlock & { startsAt: string }>();
   for (const row of data as (BoardRow & { change_at: string })[]) {
     const block = describe(row);
@@ -136,9 +143,7 @@ export async function day(supabase: Client, at: Date, studentId?: number) {
 }
 
 async function weeks(supabase: Client, at: Date, studentId: number | undefined) {
-  let query = supabase.rpc("board_week", { p_at: at.toISOString() });
-  if (studentId !== undefined) query = query.eq("student_id", studentId);
-  const [{ data }, describe, { timezone }] = await Promise.all([query.then(check), describer(supabase), getSettings(supabase)]);
+  const [[data, describe], { timezone }] = await Promise.all([read(supabase, "board_week", at, studentId), getSettings(supabase)]);
   const template = weekDays(at, timezone);
   const days = () => template.map((d): WeekDay => ({ ...d, blocks: [] }));
   const byStudent = new Map<number, WeekDay[]>();
