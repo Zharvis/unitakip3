@@ -156,6 +156,11 @@
       "none": "No groups exist yet.",
       "save": "Save groups"
     },
+    "clubs": {
+      "title": "Clubs",
+      "none": "No clubs exist yet.",
+      "save": "Save clubs"
+    },
     "details": {
       "title": "Details",
       "notes": "Notes",

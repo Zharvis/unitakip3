@@ -26,6 +26,7 @@ import {
   updateStudent,
 } from "../actions";
 import { DetailSkeleton } from "@/components/skeleton";
+import type { GroupKind } from "../../groups/kind";
 
 export const generateMetadata = pageTitle("students.pageTitle");
 
@@ -68,7 +69,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   const since = new Date(now.getTime() - HIDE_AFTER_DAYS * 24 * 3600 * 1000);
 
   const locationsPromise = getLocations(supabase);
-  const groupsPromise = supabase.from("groups").select("id, name, color").order("name").then(check).then((r) => r.data);
+  const groupsPromise = supabase.from("groups").select("id, name, color, kind").order("name").then(check).then((r) => r.data);
   const describePromise = Promise.all([locationsPromise, groupsPromise]).then(([locations, groups]) =>
     blockDescriber({ locations, groups }),
   );
@@ -274,30 +275,18 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       </Card>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card title={t("students.groups.title")}>
-          {groups.length === 0 ? (
-            <Empty>{t("students.groups.none")}</Empty>
-          ) : (
-            <ActionForm action={setStudentGroups} className="flex flex-col gap-3">
-              <input type="hidden" name="student_id" value={student.id} />
-              <div className="flex flex-wrap gap-3 text-sm">
-                {groups.map((g) => (
-                  <label key={g.id} className="inline-flex items-center gap-1.5">
-                    <input type="checkbox" name="group_id" value={g.id} defaultChecked={memberOf.has(g.id)} />
-                    <Dot color={g.color} />
-                    {g.name}
-                  </label>
-                ))}
-              </div>
-              <div>
-                <SubmitButton variant="secondary">
-                  <Save aria-hidden />
-                  {t("students.groups.save")}
-                </SubmitButton>
-              </div>
-            </ActionForm>
-          )}
-        </Card>
+        <MembershipCard
+          kind="group"
+          studentId={student.id}
+          options={groups.filter((g) => g.kind === "group")}
+          memberOf={memberOf}
+        />
+        <MembershipCard
+          kind="club"
+          studentId={student.id}
+          options={groups.filter((g) => g.kind === "club")}
+          memberOf={memberOf}
+        />
 
         <Card title={t("students.details.title")}>
           {isAdmin ? (
@@ -350,5 +339,50 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
         </Card>
       </div>
     </div>
+  );
+}
+
+/**
+ * The student's memberships of one kind: the Groups or the Clubs section. Each offers only its own
+ * kind and saving it leaves the other kind's memberships alone.
+ */
+async function MembershipCard({
+  kind,
+  studentId,
+  options,
+  memberOf,
+}: {
+  kind: GroupKind;
+  studentId: number;
+  options: { id: number; name: string; color: string | null }[];
+  memberOf: Set<number>;
+}) {
+  const { t } = await getI18n();
+  const ns = kind === "group" ? "students.groups" : "students.clubs";
+  return (
+    <Card title={t(`${ns}.title`)}>
+      {options.length === 0 ? (
+        <Empty>{t(`${ns}.none`)}</Empty>
+      ) : (
+        <ActionForm action={setStudentGroups.bind(null, kind)} className="flex flex-col gap-3">
+          <input type="hidden" name="student_id" value={studentId} />
+          <div className="flex flex-wrap gap-3 text-sm">
+            {options.map((g) => (
+              <label key={g.id} className="inline-flex items-center gap-1.5">
+                <input type="checkbox" name="group_id" value={g.id} defaultChecked={memberOf.has(g.id)} />
+                <Dot color={g.color} />
+                {g.name}
+              </label>
+            ))}
+          </div>
+          <div>
+            <SubmitButton variant="secondary">
+              <Save aria-hidden />
+              {t(`${ns}.save`)}
+            </SubmitButton>
+          </div>
+        </ActionForm>
+      )}
+    </Card>
   );
 }
