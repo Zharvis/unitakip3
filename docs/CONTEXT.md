@@ -12,19 +12,21 @@ schedules we have on file.
 | **Student account** | A User with the `student` role who is linked to exactly one Student (and a Student to at most one User). An admin sets the link when assigning the role. Without a link, or while the Student is inactive, the account sees the waiting room. Deleting the Student or changing the User's role clears the link; losing access withdraws any pending submission. |
 | **Landing page** | The public welcome a signed-out visitor sees first. It describes unitakip only in general terms, as a platform for managing the facility for students and staff, and offers sign-in. It never names the facility. Signed-in users never see it; they go straight to their home (the board, My week or the waiting room). |
 | **Staff** | A user with the `staff` or `admin` role. |
-| **Student** | A boarder who studies at university. Has one uni plan, belongs to zero or more groups. |
+| **Student** | A boarder who studies at university. Has one uni plan, belongs to at most one Group and to any number of Clubs. |
 | **Location** | A managed place (e.g. "Sports hall", "Doctor", "Home"), with a name and a colour. The app doesn't record whether a place is inside or outside the facility; staff know. Two of them are **system locations** (see below). All others are custom locations, used by group plans and exceptions. |
 | **System location** | A location with a fixed `role`. There are exactly two, and they can be renamed and recoloured but not deleted, and their role can't move. **Facility** (`role = facility`): where a student is when nothing else applies. **Uni** (`role = uni`): where a student is during their uni plan. |
 | **Plan entry** | One weekly slot: weekday (1 Mon – 7 Sun), start and end time (`HH:mm`, start before end, same day) and an optional title. Uni plans, Group plans (which add a location) and Uni plan submissions are all made of plan entries. |
 | **Uni plan** | A student's weekly university timetable: a set of plan entries (the optional title is e.g. a course name). Entries have **no location**: during an entry the student is at Uni. It has **no validity period**: editing it overwrites it. (Stored in `student_schedule_entries`. Formerly "student plan".) |
-| **Uni plan submission** | A student's proposed replacement for their whole Uni plan. Its status is `pending`, `confirmed`, `rejected` (with an optional reason) or `withdrawn`. A student has at most one pending submission; submitting again replaces it. Any staff member can **confirm** it (overwrites the whole Uni plan with the submitted entries) or **reject** it, as submitted, without editing. Decided submissions are kept as a record of requests. Students can't submit group plans or Exceptions. "Confirm" is used only for submissions; "approve" is used only for granting a User access. (`lib/uni-plan-submission.ts`) |
-| **Block** | A stretch of time in which the resolution rule gives a student one answer: a location, plus the source (Exception, Uni plan, group, default) and the entry's title. Every screen labels a block by its source: an Exception by its title, a group block by the group's name, a Uni plan block by "Uni", the default block by "Facility". The entry's title is shown next to the label when it differs, and the location when the label doesn't already name it. (`lib/block.ts`) |
-| **My week** | What a Student account sees: the resolution rule applied to them alone for the current week (Exceptions, Uni, group activities, Facility), each block labelled by its source, plus "now / coming up next" and a note when their Uni plan is paused. No board, other students, member lists or staff notes. |
+| **Uni plan submission** | A student's proposed replacement for their whole Uni plan. Its status is `pending`, `confirmed`, `rejected` (with an optional reason) or `withdrawn`. A student has at most one pending submission; submitting again replaces it. Any staff member can **confirm** it (overwrites the whole Uni plan with the submitted entries) or **reject** it, as submitted, without editing. Decided submissions are kept as a record of requests. Students can't submit Group plans, Club plans or Exceptions. "Confirm" is used only for submissions; "approve" is used only for granting a User access. (`lib/uni-plan-submission.ts`) |
+| **Block** | A stretch of time in which the resolution rule gives a student one answer: a location, plus the source (Exception, Uni plan, group, default) and the entry's title. Every screen labels a block by its source: an Exception by its title, a Group or Club block by its name (a Club block is marked as a Club), a Uni plan block by "Uni", the default block by "Facility". The entry's title is shown next to the label when it differs, and the location when the label doesn't already name it. (`lib/block.ts`) |
+| **My week** | What a Student account sees: the resolution rule applied to them alone for the current week (Exceptions, Uni, Group and Club activities, Facility), each block labelled by its source, plus "now / coming up next" and a note when their Uni plan is paused. No board, other students, member lists or staff notes. |
 | **Exception** | A one-off, dated entry for one student at any location (doctor, exam, a trip home over the holidays). It overrides everything else for its time window. |
-| **Group** | An internal activity group (e.g. "Football", "Study hall B") with fixed members. |
-| **Group filter** | Narrows the board to the current members of one Group, wherever they are at the shown time. Every room stays on the board, and the other students are hidden. Not the same as the board's **search**, which narrows by name and hides rooms with no match. It filters by membership, not by the source of a student's Block. |
+| **Group** | A stable grouping that defines a student, like a class at school (e.g. "Study hall B"). Membership rarely changes. A student belongs to at most one Group; putting them in another Group moves them, like changing class. Some features look only at Groups. |
+| **Club** | A changeable activity students join (e.g. "Football", "Chess"). It works like a Group (members, a Club plan per Season, Blocks labelled by its name), but it is a separate thing: Clubs never count as Groups, and features that look at Groups ignore Clubs. Membership changes more often, and a student can be in any number of Clubs. Whether something is a Group or a Club is fixed when it is created; switching means recreating it. |
+| **Group filter** | Narrows the board to the current members of one Group or one Club (one at a time), wherever they are at the shown time. Every room stays on the board, and the other students are hidden. Not the same as the board's **search**, which narrows by name and hides rooms with no match. It filters by membership, not by the source of a student's Block. |
 | **Season** | A named period such as "Winter" or "Summer". Seasons are reused every year. |
 | **Group plan** | A group's weekly timetable *for one season*. A group can have one plan per season, and these plans are kept. |
+| **Club plan** | A Club's weekly timetable *for one season*, exactly like a Group plan. |
 | **Active season** | The single season currently in effect for the whole facility. An admin switches it by hand. |
 | **Holiday mode** | A global manual switch. While it's on, all uni plans are paused. |
 | **Outside paused** | A per-student manual switch. While it's on, that student's uni plan is paused. |
@@ -37,8 +39,9 @@ order, and the first match wins:
 1. **Exception** of S covering T. Applies even in holiday mode or when S is paused.
 2. **Uni plan** entry of S for T's weekday/time: S is at **Uni**. Skipped when holiday mode is
    on or S is *outside paused*.
-3. **Group plan** entry (active season) of any group S belongs to. If two groups overlap, the
-   entry that started earliest wins (ties are broken by group name).
+3. **Group plan** or **Club plan** entry (active season) of any Group or Club S belongs to. In
+   practice these don't overlap; if they do, the entry that started earliest wins (ties are
+   broken by name).
 4. **Facility**.
 
 The uni plan always beats the group schedule. The database function
@@ -59,31 +62,31 @@ block, so a block never spans midnight and always agrees with the board.
 
 - All staff can **read** everything.
 - Staff and admins can edit **schedule data**: uni plans, exceptions, the per-student
-  pause switch, group memberships and group plans.
+  pause switch, Group and Club memberships, and Group and Club plans.
 - Student accounts read only their own My week and their own submissions. They create, replace
   and withdraw their own pending Uni plan submission; submitted entries follow the same rules as
   the staff plan editor. They can't edit any schedule data directly.
 - Staff and admins confirm or reject Uni plan submissions.
-- Admins only: link a Student account to its Student; create or delete students, custom locations, groups and seasons; rename system locations; change app settings
+- Admins only: link a Student account to its Student; create or delete students, custom locations, Groups, Clubs and seasons; rename system locations; change app settings
   (active season, holiday mode, time zone); assign user roles and delete pending Users (admin console).
 
 ## UI conventions
 
-- Detail pages (student, group) show plans **read-only**. Plans are edited on a dedicated page
-  (`/students/[id]/plan`, `/groups/[id]/plan`), reached through an **Edit** button. Adding or
+- Detail pages (student, Group, Club) show plans **read-only**. Plans are edited on a dedicated page
+  (`/students/[id]/plan`, `/groups/[id]/plan`, `/clubs/[id]/plan`), reached through an **Edit** button. Adding or
   removing entries, pausing/resuming and clearing a plan happen only there.
-- Exceptions and group memberships stay editable inline on the student page, since staff add
+- Groups and Clubs have separate pages and nav entries. Exceptions, Group and Club memberships stay editable inline on the student page (Groups and Clubs in separate sections), since staff add
   them ad hoc.
 - Icons: `lucide-react` is the app's icon library. Don't add a second one.
 - Languages: every UI string comes from `locales/<code>/messages.json` and every date/time format
-  from `locales/<code>/locale.json` (see the README). User data (student, group, location and season
+  from `locales/<code>/locale.json` (see the README). User data (student, Group, Club, location and season
   names) is not translated. Names are shown through the `common.fullName` / `common.sortName`
   messages, so each language controls the name order.
 - IDs: every app table uses a `bigint generated always as identity` primary key, so URLs stay
   short (`/students/42`, `/groups/7/plan?season=2`). Only `profiles` keeps a uuid, because it
   mirrors `auth.users`. Parse route params and form fields with `parseId` / `idField` from
   `lib/action.ts`. A malformed route ID gives a 404.
-- Authorship: exceptions and plan entries (uni and group) carry `created_by` / `updated_by` /
+- Authorship: exceptions and plan entries (uni, Group and Club) carry `created_by` / `updated_by` /
   `updated_at`, and every insert, update and delete on them is appended to `audit_log` with
   before/after snapshots. Triggers fill both from `auth.uid()`, so server actions don't (and
   can't) set them. `audit_log` is read-only for staff and has no foreign keys, so entries outlive
