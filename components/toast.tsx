@@ -17,7 +17,7 @@ export type ToastState = {
 const SHOW_MS = 8000;
 
 /**
- * One transient confirmation at the bottom of the screen (above the phone tab bar), with an
+ * One transient confirmation at the bottom of the screen, with an
  * optional Undo. It stays while hovered or focused and leaves on its own after 8s otherwise.
  * The live region is always mounted, so screen readers announce each new message.
  */
@@ -26,7 +26,7 @@ export function Toast({ toast, onClose }: { toast: ToastState | null; onClose: (
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 sm:bottom-6"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4"
     >
       {toast && <ToastCard key={toast.id} toast={toast} onClose={onClose} />}
     </div>

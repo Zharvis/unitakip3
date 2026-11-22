@@ -1,21 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Download, History, LogOut, MapPin, Palette, Settings, ShieldCheck } from "lucide-react";
-import { locales } from "@/lib/i18n/config";
+import { Download, LogOut, Palette } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { signOut } from "@/app/[lang]/login/actions";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemePicker } from "@/components/theme-picker";
 import { promptInstall, useInstallMode } from "@/lib/install-prompt";
-
-const LINKS = [
-  { href: "/locations", label: "nav.locations", icon: MapPin },
-  { href: "/history", label: "nav.history", icon: History },
-  { href: "/settings", label: "nav.settings", icon: Settings },
-] as const;
 
 /** Close delay after the pointer leaves, so a diagonal move toward the menu doesn't drop it. */
 const LEAVE_DELAY = 180;
@@ -32,33 +23,23 @@ function initials(name: string, email: string, locale: string) {
 
 /**
  * The account avatar in the top bar: a pill with the user's initials. Hovering (or tapping, or
- * pressing Enter) opens a panel with the email, the secondary sections, language, theme and sign-out.
- * Student accounts (`sections={false}`) get only their name, email, language, theme and sign-out.
+ * pressing Enter) opens a panel with the name, email, install, language, theme and sign-out.
+ * The sections themselves live in the guide (AppShell).
  */
 export function UserMenu({
   name,
   email,
   isAdmin = false,
-  pending = 0,
-  sections = true,
 }: {
   name: string;
   email: string;
   isAdmin?: boolean;
-  pending?: number;
-  /** The staff-only sections (Locations, History, Settings, Admin). */
-  sections?: boolean;
 }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const leaveTimer = useRef<number | undefined>(undefined);
-
-  const raw = usePathname();
-  const first = raw.split("/")[1];
-  const path = locales.includes(first) ? raw.slice(first.length + 1) || "/" : raw;
-  const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`);
 
   useEffect(() => {
     if (!open) return;
@@ -99,7 +80,6 @@ export function UserMenu({
   };
 
   const displayName = name || email;
-  const pendingLabel = pending ? t("nav.pendingUsers", { count: pending }) : undefined;
 
   return (
     <div
@@ -117,7 +97,6 @@ export function UserMenu({
         aria-expanded={open}
         aria-controls="user-menu"
         aria-label={t("nav.account", { name: displayName })}
-        title={pendingLabel}
         onClick={() => {
           if (openedByHover.current) {
             openedByHover.current = false;
@@ -129,9 +108,6 @@ export function UserMenu({
         }`}
       >
         <span aria-hidden>{initials(name, email, locale)}</span>
-        {isAdmin && !!pending && (
-          <span aria-hidden className="absolute -end-0.5 -top-0.5 size-3 rounded-full bg-warn ring-2 ring-surface" />
-        )}
       </button>
 
       {/* pt-2 instead of a margin keeps the hover area continuous between avatar and panel. */}
@@ -151,46 +127,6 @@ export function UserMenu({
               </p>
             )}
           </div>
-
-          {sections && (
-            <nav className="border-t border-line pt-1.5" aria-label={t("nav.more")}>
-              {LINKS.map((l) => {
-                const current = isCurrent(l.href);
-                return (
-                  <Link
-                    key={l.href}
-                    href={l.href}
-                    aria-current={current ? "page" : undefined}
-                    onClick={() => setOpen(false)}
-                    className={`${row} ${current ? "bg-pine-soft text-pine" : "text-ink hover:bg-sunken"}`}
-                  >
-                    <l.icon aria-hidden className={current ? "" : "text-mute"} />
-                    {t(l.label)}
-                  </Link>
-                );
-              })}
-              {isAdmin && (
-                <Link
-                  href="/admin"
-                  aria-current={isCurrent("/admin") ? "page" : undefined}
-                  onClick={() => setOpen(false)}
-                  className={`${row} ${isCurrent("/admin") ? "bg-pine-soft text-pine" : "text-ink hover:bg-sunken"}`}
-                >
-                  <ShieldCheck aria-hidden className={isCurrent("/admin") ? "" : "text-mute"} />
-                  {t("nav.admin")}
-                  {!!pending && (
-                    <span
-                      className="ms-auto rounded-full bg-warn-soft px-1.5 text-xs font-bold text-warn"
-                      title={pendingLabel}
-                    >
-                      {pending}
-                      <span className="sr-only"> · {pendingLabel}</span>
-                    </span>
-                  )}
-                </Link>
-              )}
-            </nav>
-          )}
 
           <div className="mt-1.5 border-t border-line pt-1.5">
             <InstallRow onPrompt={() => setOpen(false)} />

@@ -47,7 +47,9 @@
     "myWeek": "Haftam",
     "uniPlan": "Üniversite planı",
     "installApp": "Uygulamayı yükle",
-    "installHintIos": "Paylaş'a, ardından “Ana Ekrana Ekle”ye dokunun."
+    "installHintIos": "Paylaş'a, ardından “Ana Ekrana Ekle”ye dokunun.",
+    "menu": "Menü",
+    "main": "Bölümler"
   },
   "login": {
     "title": "Giriş yap",
@@ -103,7 +105,8 @@
     "noMatch": "“{query}” ile eşleşen öğrenci yok",
     "daySchedule": "Günün programı",
     "dayNow": "şu an",
-    "dayError": "Günün programı yüklenemedi."
+    "dayError": "Günün programı yüklenemedi.",
+    "clearSearch": "Aramayı temizle"
   },
   "next": {
     "title": "Sıradaki",

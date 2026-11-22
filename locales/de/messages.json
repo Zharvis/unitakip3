@@ -47,7 +47,9 @@
     "myWeek": "Meine Woche",
     "uniPlan": "Uni-Plan",
     "installApp": "App installieren",
-    "installHintIos": "Tippe auf Teilen und dann auf „Zum Home-Bildschirm“."
+    "installHintIos": "Tippe auf Teilen und dann auf „Zum Home-Bildschirm“.",
+    "menu": "Menü",
+    "main": "Bereiche"
   },
   "login": {
     "title": "Anmelden",
@@ -103,7 +105,8 @@
     "noMatch": "Kein Student passt zu „{query}“",
     "daySchedule": "Tagesplan",
     "dayNow": "jetzt",
-    "dayError": "Der Tagesplan konnte nicht geladen werden."
+    "dayError": "Der Tagesplan konnte nicht geladen werden.",
+    "clearSearch": "Suche löschen"
   },
   "next": {
     "title": "Als Nächstes",

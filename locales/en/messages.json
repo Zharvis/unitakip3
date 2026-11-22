@@ -47,7 +47,9 @@
     "myWeek": "My week",
     "uniPlan": "Uni plan",
     "installApp": "Install app",
-    "installHintIos": "Tap Share, then “Add to Home Screen”."
+    "installHintIos": "Tap Share, then “Add to Home Screen”.",
+    "menu": "Menu",
+    "main": "Sections"
   },
   "login": {
     "title": "Sign in",
@@ -103,7 +105,8 @@
     "noMatch": "No student matches “{query}”",
     "daySchedule": "Day schedule",
     "dayNow": "now",
-    "dayError": "Couldn't load the day schedule."
+    "dayError": "Couldn't load the day schedule.",
+    "clearSearch": "Clear search"
   },
   "next": {
     "title": "Coming up next",

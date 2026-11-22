@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { LoaderCircle, Search } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { Badge, Dot, Notice, btn, input } from "@/components/ui";
 import { DateInput } from "@/components/date-time-inputs";
 import { NameCard } from "@/components/name-card";
@@ -11,6 +11,7 @@ import { ComingUpNext } from "@/components/coming-up-next";
 import type { Block } from "@/lib/block";
 import type { NextBlock } from "@/lib/data";
 import { useI18n } from "@/lib/i18n/client";
+import { useShellSearch } from "@/components/app-shell";
 import { arrangeRooms, type LocationRole, type Room } from "@/lib/board-rooms";
 import { DayPreview, DayPreviewProvider, type BoardDays } from "./day-preview";
 
@@ -58,7 +59,8 @@ export function BoardView(props: Props) {
   const { students, locations, timezone, instant, isLive, holidayMode, seasonName, days } = props;
   const { t, f } = useI18n();
   const router = useRouter();
-  const [query, setQuery] = useState("");
+  // The search lives in the top bar; the board filters by it and owns what Enter does.
+  const { query, registerSubmit } = useShellSearch();
 
   const board = useMemo(
     () => arrangeRooms({ locations, students, query, compare: f.compare }),
@@ -66,6 +68,13 @@ export function BoardView(props: Props) {
   );
 
   const single = board.searching && board.visible.length === 1 ? board.visible[0] : undefined;
+  useEffect(
+    () =>
+      registerSubmit(() => {
+        if (single) router.push(`/students/${single.id}`);
+      }),
+    [registerSubmit, single, router],
+  );
   const travel = useTimeTravel(props.localValue);
   const live = useLiveRefresh(isLive, instant);
   const preview = useMemo(() => ({ days, timezone, instant }), [days, timezone, instant]);
@@ -75,28 +84,6 @@ export function BoardView(props: Props) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <TimeControls travel={travel} isLive={isLive} stale={live.stale} />
-        {/* Phones search first: finding one student is the corridor job. */}
-        <label className="relative order-first w-full lg:order-none lg:w-64">
-          <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-faint" aria-hidden />
-          <input
-            type="search"
-            placeholder={t("board.searchPlaceholder")}
-            aria-label={t("board.searchLabel")}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape" && query) {
-                e.preventDefault();
-                setQuery("");
-              } else if (e.key === "Enter" && single) {
-                e.preventDefault();
-                router.push(`/students/${single.id}`);
-              }
-            }}
-            enterKeyHint="go"
-            className={`${input} w-full rounded-full ps-9`}
-          />
-        </label>
       </div>
 
       {live.stale && (
@@ -171,7 +158,8 @@ export function BoardView(props: Props) {
                   </div>
                 ))}
                 {board.empty.length > 0 && (
-                  <div className="order-3 grid gap-2 sm:grid-cols-2 lg:order-none">
+                  // As many columns as fit at a width that keeps the room name whole.
+                  <div className="order-3 grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2 lg:order-none">
                     {board.empty.map((r) => (
                       <RoomView key={r.location.id} room={r} timezone={timezone} instant={instant} />
                     ))}
@@ -221,13 +209,14 @@ function RoomView({ room, timezone, instant }: { room: BoardRoom; timezone: stri
   if (students.length === 0)
     return (
       <section
-        className="room room-quiet flex items-center gap-2 px-4 py-2.5"
+        className="room room-quiet @container flex items-center gap-2 px-4 py-2.5"
         style={{ "--c": location.color ?? undefined } as React.CSSProperties}
         aria-label={location.name}
       >
         <Dot color={location.color} />
         <h2 className="truncate text-sm font-bold">{location.name}</h2>
-        <span className="truncate text-xs text-mute">{t("board.nobodyHere")}</span>
+        {/* The name comes first: "nobody here" only shows where there is room beside it. */}
+        <span className="hidden min-w-0 truncate text-xs text-mute @[17rem]:inline">{t("board.nobodyHere")}</span>
         <span className="ms-auto text-base leading-none font-bold text-faint">{f.number(0)}</span>
       </section>
     );

@@ -45,8 +45,6 @@
   --shadow-card: 0 0 0 1px rgb(43 49 45 / 0.07), 0 1px 2px rgb(43 49 45 / 0.07), 0 3px 10px -3px rgb(43 49 45 / 0.12);
   --shadow-lift: 0 0 0 1px rgb(43 49 45 / 0.06), 0 2px 4px rgb(43 49 45 / 0.06), 0 8px 20px -6px rgb(43 49 45 / 0.16);
   --shadow-bar: 0 1px 0 rgb(43 49 45 / 0.04), 0 6px 18px -12px rgb(43 49 45 / 0.18);
-  /* The same bar shadow cast upwards, for the phone tab bar at the bottom. */
-  --shadow-bar-up: 0 -1px 0 rgb(43 49 45 / 0.04), 0 -6px 18px -12px rgb(43 49 45 / 0.18);
 
   color-scheme: light;
 }
@@ -80,7 +78,6 @@
   --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.3), 0 3px 10px -2px rgb(0 0 0 / 0.3);
   --shadow-lift: 0 0 0 1px rgb(255 255 255 / 0.09), 0 2px 4px rgb(0 0 0 / 0.3), 0 8px 20px -6px rgb(0 0 0 / 0.5);
   --shadow-bar: 0 1px 0 rgb(255 255 255 / 0.04), 0 6px 18px -12px rgb(0 0 0 / 0.6);
-  --shadow-bar-up: 0 -1px 0 rgb(255 255 255 / 0.04), 0 -6px 18px -12px rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }
 
@@ -276,12 +273,5 @@
 @keyframes bone-breathe {
   50% {
     opacity: 0.55;
-  }
-}
-
-/* Phones: the bottom tab bar is fixed, so the page (legal footer included) ends above it. */
-@media (width < 40rem) {
-  body:has([data-bottom-nav]) {
-    padding-bottom: calc(4.375rem + env(safe-area-inset-bottom));
   }
 }
