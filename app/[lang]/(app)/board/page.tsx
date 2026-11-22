@@ -106,7 +106,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
         color: l.color,
         role: l.role,
       }))}
-      groups={groups.map((g) => ({ id: g.id, name: g.name, color: g.color }))}
+      groups={groups}
       groupId={groupId}
       timezone={tz}
       instant={instant.toISOString()}

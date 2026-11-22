@@ -111,7 +111,7 @@
     "clearSearch": "Aramayı temizle",
     "groupFilter": "Grup",
     "allStudents": "Tüm öğrenciler",
-    "groupAll": "{label}: {name}",
+    "groupFilterValue": "{label}: {name}",
     "clearGroup": "Tüm öğrencileri göster ({name} filtresini kaldır)"
   },
   "next": {

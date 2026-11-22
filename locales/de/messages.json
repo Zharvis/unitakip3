@@ -111,7 +111,7 @@
     "clearSearch": "Suche löschen",
     "groupFilter": "Gruppe",
     "allStudents": "Alle Studenten",
-    "groupAll": "{label}: {name}",
+    "groupFilterValue": "{label}: {name}",
     "clearGroup": "Alle Studenten zeigen ({name} entfernen)"
   },
   "next": {

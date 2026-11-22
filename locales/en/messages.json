@@ -111,7 +111,7 @@
     "clearSearch": "Clear search",
     "groupFilter": "Group",
     "allStudents": "All students",
-    "groupAll": "{label}: {name}",
+    "groupFilterValue": "{label}: {name}",
     "clearGroup": "Show all students (clear {name})"
   },
   "next": {

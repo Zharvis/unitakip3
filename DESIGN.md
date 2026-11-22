@@ -240,7 +240,7 @@ A quiet sage-tinted neutral field with a single deep pine accent, kept low in co
 - **Pine** (`pine`): the one shell accent. The current nav tab, the primary button, the live "Now" button, the wordmark, the focus outline and input focus ring, the caret, text selection (22% mix), the filled part and thumb ring of the `.range` slider, and the native accent of checkboxes and radios.
 - **Pine Hover** (`pine-hover`): hover state of anything filled pine.
 - **On Pine** (`on-pine`): text and icons on a pine fill.
-- **Pine Wash** (`pine-soft`): pale pine for the "pine" badge tone, the sticky bulk-selection bar and selected rows on the student table, and checked options in the plan editor.
+- **Pine Wash** (`pine-soft`): pale pine for the "pine" badge tone, the sticky bulk-selection bar and selected rows on the student table, checked options in the plan editor, and the board's active Group chip.
 - **Live Signal** (`live`): only the dot inside the "Now" button while the board is live; it pulses while the board is current and holds still once a live board has gone stale. Bright in light mode; a deep green in dark mode, so the dot still shows on the light-sage pine fill.
 
 ### Neutral
@@ -401,6 +401,8 @@ The student, as a place card. Use `NameCard` for every student shown as an item:
 
 ### Badges and chips
 Pills, Tag style, 1px by 8px, no wrapping. Tones (prop names kept from the earlier look): `slate` = Sunken/Mute (neutral), `blue` = Pine Wash/Pine, `amber` = Warn Wash/Warn (paused, waiting, holiday), `red` = Danger Wash/Danger (one-off). The board's season chip is a Surface pill with the Card shadow, weight 700 Ink.
+
+The board's Group filter sits beside the season chip. With no Group picked it looks like the season chip ("Group: All students" and a Mute chevron) with an invisible native select over it, so the options are the platform's own list (plain names, no dots). With a Group picked it becomes the active Group chip: Pine Wash fill, Pine text at 700, the Group's Dot, then its name (which still opens the select) and a ✕ that clears the filter, each half taking a 10% Pine hover. It uses Pine Wash, the "selected" tone, not solid Pine, which stays with the one primary action. Keyboard focus on the hidden select draws the usual 2px Pine outline at a 2px offset around the half it covers, and the ✕ takes the standard focus outline.
 
 ### Notices
 `Notice`: a 16px-radius block, 12px by 16px, Body size weight 600. Red (Danger Wash/Danger, `role="alert"`) for errors; amber (Warn Wash/Warn, `role="status"`) for warnings that belong to the page rather than a single field. `Empty` is plain Mute Body text for empty states.

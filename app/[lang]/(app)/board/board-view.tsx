@@ -21,7 +21,7 @@ export type BoardStudent = {
   outsidePaused: boolean;
   locationId: number | null;
   /** The Groups the student is currently a member of, for the Group filter. */
-  groupIds: number[];
+  groupIds: readonly number[];
   /** What the board shows for where they are now. */
   block: Block;
   startsAt: string | null;
@@ -76,11 +76,11 @@ export function BoardView(props: Props) {
   // The search lives in the top bar; the board filters by it and owns what Enter does.
   const { query, registerSubmit } = useShellSearch();
 
-  const filter = useGroupFilter(props.groupId, isLive ? null : props.localValue);
+  const url = useBoardUrl(props.localValue, isLive, props.groupId);
 
   const board = useMemo(
-    () => arrangeRooms({ locations, students, query, groupId: filter.groupId, compare: f.compare }),
-    [students, locations, query, filter.groupId, f],
+    () => arrangeRooms({ locations, students, query, groupId: url.groupId, compare: f.compare }),
+    [students, locations, query, url.groupId, f],
   );
 
   const single = board.searching && board.visible.length === 1 ? board.visible[0] : undefined;
@@ -91,7 +91,6 @@ export function BoardView(props: Props) {
       }),
     [registerSubmit, single, router],
   );
-  const travel = useTimeTravel(props.localValue, filter.groupId);
   const live = useLiveRefresh(isLive, instant);
   const preview = useMemo(() => ({ days, timezone, instant }), [days, timezone, instant]);
 
@@ -99,7 +98,7 @@ export function BoardView(props: Props) {
     <DayPreviewProvider value={preview}>
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <TimeControls travel={travel} isLive={isLive} stale={live.stale} />
+        <TimeControls travel={url} isLive={isLive} stale={live.stale} />
       </div>
 
       {live.stale && (
@@ -109,7 +108,7 @@ export function BoardView(props: Props) {
       )}
 
       {!isLive && (
-        <TimeNotice action={t("board.backToNow")} onAction={travel.goLive}>
+        <TimeNotice action={t("board.backToNow")} onAction={url.goLive}>
           {t("board.notLive", { when: f.dateTime(instant, timezone) })}
         </TimeNotice>
       )}
@@ -119,7 +118,7 @@ export function BoardView(props: Props) {
         <span className="rounded-full bg-surface px-2.5 py-0.5 font-bold text-ink shadow-[var(--shadow-card)]">
           {t("board.season", { name: seasonName ?? t("common.none") })}
         </span>
-        <GroupFilter groups={groups} filter={filter} />
+        <GroupFilter groups={groups} url={url} />
         <span>
           {isLive && !live.stale
             ? t("board.summaryLive", { count: board.visible.length, time: f.time(instant, timezone) })
@@ -129,8 +128,8 @@ export function BoardView(props: Props) {
 
       {/* While a new time loads, the rooms still show the old one: dim them until it arrives. */}
       <div
-        className={`flex flex-col gap-4 transition-opacity duration-200 ${travel.busy ? "opacity-50" : ""}`}
-        aria-busy={travel.busy}
+        className={`flex flex-col gap-4 transition-opacity duration-200 ${url.busy ? "opacity-50" : ""}`}
+        aria-busy={url.busy}
       >
         {board.unplaced && (
           <Notice>
@@ -175,12 +174,7 @@ export function BoardView(props: Props) {
                   </div>
                 ))}
                 {board.empty.length > 0 && (
-                  // As many columns as fit at a width that keeps the room name whole.
-                  <div className="order-3 grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2 lg:order-none">
-                    {board.empty.map((r) => (
-                      <RoomView key={r.location.id} room={r} timezone={timezone} instant={instant} />
-                    ))}
-                  </div>
+                  <EmptyRooms rooms={board.empty} className="order-3 lg:order-none" timezone={timezone} instant={instant} />
                 )}
               </div>
             )}
@@ -188,6 +182,11 @@ export function BoardView(props: Props) {
               <RoomView room={board.main} timezone={timezone} instant={instant} />
             </div>
           </div>
+        )}
+
+        {/* A Group with nobody in any room: no room takes the main column, all of them stay quiet. */}
+        {!board.main && board.empty.length > 0 && (
+          <EmptyRooms rooms={board.empty} timezone={timezone} instant={instant} />
         )}
       </div>
     </div>
@@ -217,6 +216,27 @@ function TimeNotice({
         </button>
       </span>
     </Notice>
+  );
+}
+
+/** Rooms with nobody in them: as many columns as fit at a width that keeps the room name whole. */
+function EmptyRooms({
+  rooms,
+  className = "",
+  timezone,
+  instant,
+}: {
+  rooms: BoardRoom[];
+  className?: string;
+  timezone: string;
+  instant: string;
+}) {
+  return (
+    <div className={`grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2 ${className}`}>
+      {rooms.map((r) => (
+        <RoomView key={r.location.id} room={r} timezone={timezone} instant={instant} />
+      ))}
+    </div>
   );
 }
 
@@ -361,18 +381,28 @@ function Answer({
   );
 }
 
-type TimeTravel = ReturnType<typeof useTimeTravel>;
+type BoardUrl = ReturnType<typeof useBoardUrl>;
 
 /**
- * The shown time: the date and slider position, navigation to another instant, and whether the
- * rooms are behind the clock (the slider moved, or the new instant is still loading).
+ * The board's URL: the shown time (`at`, absent when live) and the Group filter (`group`). Every
+ * change (slider, date, "Now", Group) goes through here and builds the URL from the latest values
+ * asked for, so one change never drops another that hasn't landed yet: a slider move still in its
+ * debounce, or a Group picked a moment ago.
+ *
+ * Also the shown date and slider position, and whether the rooms are behind the clock (the slider
+ * moved, or the new instant is still loading). A Group narrows the board at once; its URL follows
+ * in the background without dimming the rooms.
  */
-function useTimeTravel(localValue: string, groupId: number | null) {
+function useBoardUrl(localValue: string, isLive: boolean, groupId: number | null) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [timePending, startTime] = useTransition();
+  const [groupPending, startGroup] = useTransition();
   const [date, time] = localValue.split("T");
   const [minutes, setMinutes] = useState(toMinutes(time));
+  const [group, setGroup] = useOptimistic(groupId);
   const debounce = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // What the URL should say: the last values asked for, which may not have landed yet.
+  const wanted = useRef({ at: isLive ? null : localValue, group: groupId });
 
   // Keep the slider in sync when the server-rendered instant changes (e.g. live refresh).
   const [prevLocal, setPrevLocal] = useState(localValue);
@@ -381,94 +411,112 @@ function useTimeTravel(localValue: string, groupId: number | null) {
     setMinutes(toMinutes(time));
   }
 
-  const go = (nextDate: string, nextMinutes: number) => {
-    startTransition(() => router.replace(boardHref(`${nextDate}T${fromMinutes(nextMinutes)}`, groupId), { scroll: false }));
+  // Once nothing of ours is in flight, follow the URL the page shows, so navigation from
+  // elsewhere (the guide's board link, back and forward) is not undone by the next change here.
+  const shownAt = isLive ? null : localValue;
+  useEffect(() => {
+    if (timePending || groupPending || debounce.current) return;
+    wanted.current = { at: shownAt, group: groupId };
+  }, [shownAt, groupId, timePending, groupPending]);
+
+  const cancelScrub = () => {
+    clearTimeout(debounce.current);
+    debounce.current = undefined;
   };
+  /** Records the change and returns the URL with it and everything else asked for. */
+  const hrefWith = (change: Partial<typeof wanted.current>) => {
+    wanted.current = { ...wanted.current, ...change };
+    return boardHref(wanted.current.at, wanted.current.group);
+  };
+  const goTo = (at: string | null) => {
+    cancelScrub();
+    const href = hrefWith({ at });
+    startTime(() => router.replace(href, { scroll: false }));
+  };
+  // The date asked for last: a picked date may not have landed when the slider moves.
+  const wantedDate = () => (wanted.current.at ?? localValue).split("T")[0];
 
   return {
     date,
     minutes,
-    pending,
-    busy: pending || minutes !== toMinutes(time),
+    pending: timePending,
+    busy: timePending || minutes !== toMinutes(time),
+    groupId: group,
     scrub: (m: number) => {
       setMinutes(m);
+      const at = `${wantedDate()}T${fromMinutes(m)}`;
+      // Recorded now, so a Group picked during the debounce keeps this position.
+      wanted.current = { ...wanted.current, at };
       clearTimeout(debounce.current);
-      debounce.current = setTimeout(() => go(date, m), 250);
+      debounce.current = setTimeout(() => goTo(at), 250);
     },
-    pickDate: (iso: string) => iso !== date && go(iso, minutes),
-    goLive: () => {
-      clearTimeout(debounce.current);
-      startTransition(() => router.replace(boardHref(null, groupId), { scroll: false }));
+    pickDate: (iso: string) => iso !== wantedDate() && goTo(`${iso}T${fromMinutes(minutes)}`),
+    goLive: () => goTo(null),
+    selectGroup: (id: number | null) => {
+      // The URL carries any waiting slider position along, so the debounce has nothing left to send.
+      cancelScrub();
+      const href = hrefWith({ group: id });
+      startGroup(() => {
+        setGroup(id);
+        router.replace(href, { scroll: false });
+      });
     },
-  };
-}
-
-type GroupFilterState = ReturnType<typeof useGroupFilter>;
-
-/**
- * The Group filter: the selected Group, kept in the URL next to the shown time (`at`, null when
- * live). The board narrows at once; the URL follows in the background.
- */
-function useGroupFilter(groupId: number | null, at: string | null) {
-  const router = useRouter();
-  const [, startTransition] = useTransition();
-  const [selected, setSelected] = useOptimistic(groupId);
-  return {
-    groupId: selected,
-    select: (id: number | null) =>
-      startTransition(() => {
-        setSelected(id);
-        router.replace(boardHref(at, id), { scroll: false });
-      }),
   };
 }
 
 /**
  * The Group select in the status row: "All students" plus every Group. While a Group is picked it
  * shows as an active chip whose ✕ clears it; the name still opens the select to switch Group.
+ * The options are plain text, as a native option can't hold markup: the colour dot shows on the
+ * chip only.
  */
-function GroupFilter({ groups, filter }: { groups: BoardGroup[]; filter: GroupFilterState }) {
+function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
   const { t, f } = useI18n();
   const sorted = useMemo(() => [...groups].sort((a, b) => f.compare(a.name, b.name)), [groups, f]);
-  const current = groups.find((g) => g.id === filter.groupId);
+  const current = groups.find((g) => g.id === url.groupId);
 
   const select = (
     <select
       value={current ? String(current.id) : ""}
-      onChange={(e) => filter.select(e.target.value ? Number(e.target.value) : null)}
+      onChange={(e) => url.selectGroup(e.target.value ? Number(e.target.value) : null)}
       aria-label={t("board.groupFilter")}
       className="absolute inset-0 cursor-pointer appearance-none opacity-0"
     >
       <option value="">{t("board.allStudents")}</option>
       {sorted.map((g) => (
         <option key={g.id} value={String(g.id)}>
-          <Dot color={g.color} />
           {g.name}
         </option>
       ))}
     </select>
   );
+  // The select itself is invisible, so its keyboard focus outlines the part of the chip it covers.
+  const focusRing = "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-pine";
 
   if (!current)
     return (
-      <span className="relative inline-flex items-center gap-1 rounded-full bg-surface py-0.5 ps-2.5 pe-2 font-bold text-ink shadow-[var(--shadow-card)] focus-within:outline-2 focus-within:outline-pine hover:shadow-[var(--shadow-lift)]">
-        {t("board.groupAll", { label: t("board.groupFilter"), name: t("board.allStudents") })}
+      <span
+        className={`relative inline-flex items-center gap-1 rounded-full bg-surface py-0.5 ps-2.5 pe-2 font-bold text-ink shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-lift)] ${focusRing}`}
+      >
+        {t("board.groupFilterValue", { label: t("board.groupFilter"), name: t("board.allStudents") })}
         <ChevronDown className="size-3.5 text-mute" aria-hidden />
         {select}
       </span>
     );
 
   return (
-    <span className="inline-flex items-center rounded-full bg-pine text-on-pine font-bold">
-      <span className="relative inline-flex items-center gap-1.5 rounded-s-full py-0.5 ps-2.5 pe-1 focus-within:outline-2 focus-within:outline-pine">
+    <span className="inline-flex items-center rounded-full bg-pine-soft font-bold text-pine">
+      <span
+        className={`relative inline-flex items-center gap-1.5 rounded-s-full py-0.5 ps-2.5 pe-1 hover:bg-pine/10 ${focusRing}`}
+      >
         <Dot color={current.color} />
         {current.name}
         {select}
       </span>
       <button
         type="button"
-        onClick={() => filter.select(null)}
-        className="inline-flex cursor-pointer items-center rounded-e-full py-0.5 ps-1 pe-2 hover:bg-pine-hover"
+        onClick={() => url.selectGroup(null)}
+        className="inline-flex cursor-pointer items-center rounded-e-full py-0.5 ps-1 pe-2 hover:bg-pine/10"
         aria-label={t("board.clearGroup", { name: current.name })}
         title={t("board.clearGroup", { name: current.name })}
       >
@@ -516,7 +564,7 @@ function useLiveRefresh(isLive: boolean, instant: string) {
 }
 
 /** Clock, Now, date picker and time-of-day slider. */
-function TimeControls({ travel, isLive, stale }: { travel: TimeTravel; isLive: boolean; stale: boolean }) {
+function TimeControls({ travel, isLive, stale }: { travel: BoardUrl; isLive: boolean; stale: boolean }) {
   const { t, f } = useI18n();
   const { date, minutes, pending } = travel;
 
