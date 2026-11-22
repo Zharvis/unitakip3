@@ -22,11 +22,11 @@ import {
   addException,
   deleteException,
   deleteStudent,
-  setStudentGroups,
+  setStudentClubs,
+  setStudentGroup,
   updateStudent,
 } from "../actions";
 import { DetailSkeleton } from "@/components/skeleton";
-import type { GroupKind } from "../../groups/kind";
 
 export const generateMetadata = pageTitle("students.pageTitle");
 
@@ -275,18 +275,8 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       </Card>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <MembershipCard
-          kind="group"
-          studentId={student.id}
-          options={groups.filter((g) => g.kind === "group")}
-          memberOf={memberOf}
-        />
-        <MembershipCard
-          kind="club"
-          studentId={student.id}
-          options={groups.filter((g) => g.kind === "club")}
-          memberOf={memberOf}
-        />
+        <GroupCard studentId={student.id} options={groups.filter((g) => g.kind === "group")} memberOf={memberOf} />
+        <ClubsCard studentId={student.id} options={groups.filter((g) => g.kind === "club")} memberOf={memberOf} />
 
         <Card title={t("students.details.title")}>
           {isAdmin ? (
@@ -342,29 +332,71 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   );
 }
 
-/**
- * The student's memberships of one kind: the Groups or the Clubs section. Each offers only its own
- * kind and saving it leaves the other kind's memberships alone.
- */
-async function MembershipCard({
-  kind,
+type MembershipOption = { id: number; name: string; color: string | null };
+
+/** The student's one Group, as a picker: picking another Group moves them, "No group" clears it. */
+async function GroupCard({
   studentId,
   options,
   memberOf,
 }: {
-  kind: GroupKind;
   studentId: number;
-  options: { id: number; name: string; color: string | null }[];
+  options: MembershipOption[];
   memberOf: Set<number>;
 }) {
   const { t } = await getI18n();
-  const ns = kind === "group" ? "students.groups" : "students.clubs";
+  const current = options.find((g) => memberOf.has(g.id));
   return (
-    <Card title={t(`${ns}.title`)}>
+    <Card title={t("students.groups.title")}>
       {options.length === 0 ? (
-        <Empty>{t(`${ns}.none`)}</Empty>
+        <Empty>{t("students.groups.none")}</Empty>
       ) : (
-        <ActionForm action={setStudentGroups.bind(null, kind)} className="flex flex-col gap-3">
+        <ActionForm action={setStudentGroup} className="flex flex-col gap-3">
+          <input type="hidden" name="student_id" value={studentId} />
+          <p className="text-sm text-mute">{t("students.groups.hint")}</p>
+          <label className={label}>
+            {t("students.groups.group")}
+            <span className="inline-flex items-center gap-2">
+              <Dot color={current?.color} />
+              <select name="group_id" defaultValue={current?.id ?? ""} className={`${input} flex-1`}>
+                <option value="">{t("students.groups.noGroup")}</option>
+                {options.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </label>
+          <div>
+            <SubmitButton variant="secondary">
+              <Save aria-hidden />
+              {t("students.groups.save")}
+            </SubmitButton>
+          </div>
+        </ActionForm>
+      )}
+    </Card>
+  );
+}
+
+/** The student's Clubs: any number of them, saved together. Their Group is left alone. */
+async function ClubsCard({
+  studentId,
+  options,
+  memberOf,
+}: {
+  studentId: number;
+  options: MembershipOption[];
+  memberOf: Set<number>;
+}) {
+  const { t } = await getI18n();
+  return (
+    <Card title={t("students.clubs.title")}>
+      {options.length === 0 ? (
+        <Empty>{t("students.clubs.none")}</Empty>
+      ) : (
+        <ActionForm action={setStudentClubs} className="flex flex-col gap-3">
           <input type="hidden" name="student_id" value={studentId} />
           <div className="flex flex-wrap gap-3 text-sm">
             {options.map((g) => (
@@ -378,7 +410,7 @@ async function MembershipCard({
           <div>
             <SubmitButton variant="secondary">
               <Save aria-hidden />
-              {t(`${ns}.save`)}
+              {t("students.clubs.save")}
             </SubmitButton>
           </div>
         </ActionForm>

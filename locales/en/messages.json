@@ -157,7 +157,10 @@
     "groups": {
       "title": "Groups",
       "none": "No groups exist yet.",
-      "save": "Save groups"
+      "hint": "A student is in one group. Picking another group moves them out of their current one.",
+      "group": "Group",
+      "noGroup": "No group",
+      "save": "Save group"
     },
     "clubs": {
       "title": "Clubs",
@@ -197,8 +200,8 @@
       "all": "Select all students",
       "select": "Select {name}",
       "count": "{count, plural, one {# selected} other {# selected}}",
-      "group": "Group",
-      "pickGroup": "Choose a group…",
+      "group": "Group or club",
+      "pickGroup": "Choose a group or club…",
       "addToGroup": "Add to group",
       "removeFromGroup": "Remove from group",
       "activate": "Mark active",

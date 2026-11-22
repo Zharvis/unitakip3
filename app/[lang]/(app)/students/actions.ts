@@ -3,13 +3,12 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
-import { UserError, check, idArg, idField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
+import { UserError, check, idArg, idField, optIdField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
 import { parsePlanEntries, parsePlanEntry, type PlanEntry } from "@/lib/plan-entry";
 import { getSettings } from "@/lib/data";
 import { localToDate } from "@/lib/time";
 import type { Message } from "@/lib/i18n/core";
 import { membershipChange } from "@/lib/membership";
-import type { GroupKind } from "../groups/kind";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
 
 export async function createStudent(_p: ActionState, form: FormData): Promise<ActionState> {
@@ -103,7 +102,8 @@ export async function deleteStudent(_p: ActionState, form: FormData): Promise<Ac
 
 /**
  * Applies one action (the submit button's `op`) to every checked `student_id`:
- * add_group / remove_group (staff, needs `group_id`), activate / deactivate (admins).
+ * add_group / remove_group (staff, needs `group_id`; adding to a Group moves the student out of
+ * their old Group), activate / deactivate (admins).
  */
 export async function bulkUpdateStudents(_p: ActionState, form: FormData): Promise<ActionState> {
   let notice: Message | undefined;
@@ -124,17 +124,27 @@ export async function bulkUpdateStudents(_p: ActionState, form: FormData): Promi
       const { supabase } = await requireStaff();
       if (!str(form, "group_id")) throw new UserError("errors.pickGroup");
       const groupId = idField(form, "group_id");
-      const { data: group } = check(await supabase.from("groups").select("name").eq("id", groupId).single());
-      const { data: changed } = check(
-        op === "add_group"
-          ? await supabase
-              .from("group_members")
-              .upsert(ids.map((student_id) => ({ group_id: groupId, student_id })), { ignoreDuplicates: true })
-              .select("student_id")
-          : await supabase.from("group_members").delete().eq("group_id", groupId).in("student_id", ids).select("student_id"),
-      );
+      const { data: group } = check(await supabase.from("groups").select("name, kind").eq("id", groupId).single());
+      let count: number;
+      if (op === "add_group" && group.kind === "group") {
+        // A student has at most one Group, so adding them to a Group moves them out of their old one.
+        const moved = await Promise.all(
+          ids.map((p_student) => supabase.rpc("set_student_group", { p_student, p_group: groupId }).then(check)),
+        );
+        count = moved.filter((r) => r.data).length;
+      } else {
+        const { data: changed } = check(
+          op === "add_group"
+            ? await supabase
+                .from("group_members")
+                .upsert(ids.map((student_id) => ({ group_id: groupId, student_id })), { ignoreDuplicates: true })
+                .select("student_id")
+            : await supabase.from("group_members").delete().eq("group_id", groupId).in("student_id", ids).select("student_id"),
+        );
+        count = changed.length;
+      }
       const key = op === "add_group" ? "students.selection.addedToGroup" : "students.selection.removedFromGroup";
-      notice = { key, values: { count: changed.length, group: group.name } };
+      notice = { key, values: { count, group: group.name } };
     } else if (op === "activate" || op === "deactivate") {
       const { supabase } = await requireAdmin();
       const { data: changed } = check(
@@ -226,13 +236,24 @@ export async function deleteException(_p: ActionState, form: FormData): Promise<
   });
 }
 
-// ── Group membership ──────────────────────────────────────────
+// ── Group and Club membership ─────────────────────────────────
 
-/**
- * Saves one membership section of the student page: `kind` is the section (Groups or Clubs, bound on
- * the page). Memberships of the other kind are left alone.
- */
-export async function setStudentGroups(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {
+/** Sets the student's one Group (moving them out of the old one), or clears it when none is picked. */
+export async function setStudentGroup(_p: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    check(
+      await supabase.rpc("set_student_group", {
+        p_student: idField(form, "student_id"),
+        p_group: optIdField(form, "group_id"),
+      }),
+    );
+    refresh();
+  });
+}
+
+/** Saves the Clubs section of the student page. Group memberships are left alone. */
+export async function setStudentClubs(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
     const studentId = idField(form, "student_id");
@@ -243,7 +264,7 @@ export async function setStudentGroups(kind: GroupKind, _p: ActionState, form: F
     });
 
     const [{ data: offered }, { data: current }] = await Promise.all([
-      supabase.from("groups").select("id").eq("kind", kind).then(check),
+      supabase.from("groups").select("id").eq("kind", "club").then(check),
       supabase.from("group_members").select("group_id").eq("student_id", studentId).then(check),
     ]);
     const { add, remove } = membershipChange({
