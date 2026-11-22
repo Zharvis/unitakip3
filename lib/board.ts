@@ -105,23 +105,51 @@ export type WeekDay = {
 };
 
 /**
- * The facility-local week (Monday to Sunday) containing `at`, as seven days with the Student's
- * Blocks. board_week() splits Blocks at facility-local midnight, so no Block spans two days. Days
- * are empty when the Student isn't on the board (or not readable).
+ * The facility-local week (Monday to Sunday) containing `at`, as seven days with each active
+ * Student's Blocks, keyed by Student id. board_week() splits Blocks at facility-local midnight, so
+ * no Block spans two days. For one Student: its seven days, empty when the Student isn't on the
+ * board (or not readable).
  */
-export async function week(supabase: Client, at: Date, studentId: number): Promise<WeekDay[]> {
-  const [{ data }, describe, { timezone }] = await Promise.all([
-    supabase.rpc("board_week", { p_at: at.toISOString() }).eq("student_id", studentId).then(check),
-    describer(supabase),
-    getSettings(supabase),
-  ]);
-  const days = weekDays(at, timezone);
-  const byDate = new Map(days.map((d) => [d.date, d]));
+export function week(supabase: Client, at: Date): Promise<Map<number, WeekDay[]>>;
+export function week(supabase: Client, at: Date, studentId: number): Promise<WeekDay[]>;
+export async function week(supabase: Client, at: Date, studentId?: number) {
+  const { days, byStudent } = await weeks(supabase, at, studentId);
+  return scoped(byStudent, studentId, days());
+}
+
+/**
+ * The day narrowing of `week`: each active Student's Blocks on the facility-local day containing
+ * `at`, in time order, keyed by Student id. For one Student: its Blocks that day, none when the
+ * Student isn't on the board (or not readable).
+ */
+export function day(supabase: Client, at: Date): Promise<Map<number, WeekBlock[]>>;
+export function day(supabase: Client, at: Date, studentId: number): Promise<WeekBlock[]>;
+export async function day(supabase: Client, at: Date, studentId?: number) {
+  const { byStudent, timezone } = await weeks(supabase, at, studentId);
+  const date = localDayKey(at, timezone);
+  const onDay = new Map([...byStudent].map(([id, days]) => [id, days.find((d) => d.date === date)!.blocks]));
+  return scoped(onDay, studentId, []);
+}
+
+async function weeks(supabase: Client, at: Date, studentId: number | undefined) {
+  let query = supabase.rpc("board_week", { p_at: at.toISOString() });
+  if (studentId !== undefined) query = query.eq("student_id", studentId);
+  const [{ data }, describe, { timezone }] = await Promise.all([query.then(check), describer(supabase), getSettings(supabase)]);
+  const template = weekDays(at, timezone);
+  const days = () => template.map((d): WeekDay => ({ ...d, blocks: [] }));
+  const byStudent = new Map<number, WeekDay[]>();
+  const byDate = new Map<number, Map<string, WeekDay>>();
   // board_week() orders by Student, then start: one Student's rows are in time order.
   for (const row of data as (BoardRow & { starts_at: string; ends_at: string })[]) {
-    byDate.get(localDayKey(row.starts_at, timezone))?.blocks.push(timed(row, describe(row), row.starts_at, row.ends_at));
+    let dates = byDate.get(row.student_id);
+    if (!dates) {
+      const own = days();
+      byStudent.set(row.student_id, own);
+      byDate.set(row.student_id, (dates = new Map(own.map((d) => [d.date, d]))));
+    }
+    dates.get(localDayKey(row.starts_at, timezone))?.blocks.push(timed(row, describe(row), row.starts_at, row.ends_at));
   }
-  return days;
+  return { days, byStudent, timezone };
 }
 
 /** The seven facility-local days, Monday to Sunday, of the week containing `at`, without Blocks. */

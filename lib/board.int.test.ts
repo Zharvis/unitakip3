@@ -114,6 +114,32 @@ describe("a Student account", () => {
 });
 
 describe("for everyone", () => {
+  test("the day narrowing is each Student's Blocks that start on the instant's facility-local day", async () => {
+    const { student: ada } = await studentWithPlans();
+    // Ben swims on Monday 10:00–12:00 and Tuesday 09:00–11:00.
+    const ben = await fx.student({ firstName: "Ben" });
+    const pool = await fx.location("Pool");
+    const swimming = await fx.group("Swimming", [ben.id]);
+    for (const [weekday, start, end] of [[1, "10:00", "12:00"], [2, "09:00", "11:00"]] as const) {
+      await fx.groupEntry(swimming.id, { seasonId, weekday, locationId: pool.id, start, end });
+    }
+    const tuesdayAt = (hhmm: string) => localToDate(`2026-11-17T${hhmm}`, timezone);
+
+    const [monday, bensTuesday] = await Promise.all([board.day(staff, at("13:00")), board.day(staff, tuesdayAt("23:30"), ben.id)]);
+
+    for (const id of [ada.id, ben.id]) {
+      const blocks = monday.get(id)!;
+      expect(blocks.length).toBeGreaterThan(0);
+      expect(blocks.every((b) => b.studentId === id && localDayKey(b.startsAt, timezone) === MONDAY)).toBe(true);
+    }
+    expect(monday.get(ben.id)).toContainEqual(expect.objectContaining({ locationId: pool.id, startsAt: iso("10:00") }));
+    expect(bensTuesday.map((b) => [b.locationId, b.startsAt, b.endsAt])).toEqual([
+      [expect.any(Number), tuesdayAt("00:00").toISOString(), tuesdayAt("09:00").toISOString()],
+      [pool.id, tuesdayAt("09:00").toISOString(), tuesdayAt("11:00").toISOString()],
+      [expect.any(Number), tuesdayAt("11:00").toISOString(), localToDate("2026-11-18T00:00", timezone).toISOString()],
+    ]);
+  });
+
   test("now and next are one entry per active Student, keyed by id, for staff", async () => {
     const { student: ada, group } = await studentWithPlans();
     const { student: ben, club } = await studentWithPlans("Ben");
@@ -178,6 +204,19 @@ describe("week", () => {
     } finally {
       process.env.TZ = saved;
     }
+  });
+
+  test("for everyone, is keyed by Student id", async () => {
+    const { student: ada, group } = await studentWithPlans();
+    const { student: ben } = await studentWithPlans("Ben");
+
+    const week = await board.week(staff, at("13:00"));
+
+    for (const id of [ada.id, ben.id]) {
+      expect(week.get(id)?.map((d) => d.date)).toEqual((await board.week(staff, at("13:00"), id)).map((d) => d.date));
+      expect(week.get(id)?.flatMap((d) => d.blocks).every((b) => b.studentId === id)).toBe(true);
+    }
+    expect(week.get(ada.id)?.[0].blocks).toContainEqual(expect.objectContaining({ block: expect.objectContaining({ label: group.name }) }));
   });
 
   test("a Student account gets its own week, and an empty week for another Student", async () => {
