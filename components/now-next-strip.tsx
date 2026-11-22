@@ -10,7 +10,7 @@ import { useI18n } from "@/lib/i18n/client";
  * staff student page and the student's own uni plan page, so both read the same.
  */
 export function NowNextStrip({
-  now: current,
+  now,
   next,
   from,
   timezone,
@@ -23,24 +23,24 @@ export function NowNextStrip({
   timezone: string;
 }) {
   const { t, f } = useI18n();
-  const now = current?.block;
-  const until = current?.endsAt;
+  const block = now?.block;
+  const until = now?.endsAt;
   return (
     <div
       className="room flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm"
-      style={{ "--c": now?.color ?? undefined } as React.CSSProperties}
+      style={{ "--c": block?.color ?? undefined } as React.CSSProperties}
     >
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
         <span className="font-bold text-mute">{t("next.now")}</span>
-        <Dot color={now?.color} />
-        <span className="room-ink font-bold">{now?.label}</span>
-        {now?.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
-        {now?.club && <Badge>{t("board.club")}</Badge>}
-        {now?.detail && <span className="text-mute">{now.detail}</span>}
-        {now?.place && (
+        <Dot color={block?.color} />
+        <span className="room-ink font-bold">{block?.label}</span>
+        {block?.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
+        {block?.club && <Badge>{t("board.club")}</Badge>}
+        {block?.detail && <span className="text-mute">{block.detail}</span>}
+        {block?.place && (
           <span className="inline-flex items-center gap-1 text-mute">
-            <Dot color={now.place.color} />
-            {now.place.name}
+            <Dot color={block.place.color} />
+            {block.place.name}
           </span>
         )}
         {until && <span className="text-mute">{t("board.until", { time: f.time(until, timezone) })}</span>}
