@@ -9,7 +9,7 @@ import { DateInput } from "@/components/date-time-inputs";
 import { NameCard } from "@/components/name-card";
 import { ComingUpNext } from "@/components/coming-up-next";
 import type { Block } from "@/lib/block";
-import type { NextBlock } from "@/lib/data";
+import type { TimedBlock } from "@/lib/board";
 import { kindSections, type GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import { useShellSearch } from "@/components/app-shell";
@@ -21,17 +21,16 @@ export type BoardStudent = {
   id: number;
   name: string;
   outsidePaused: boolean;
+  /** Where they are now (`now.locationId`), which room lists them; null for none. */
   locationId: number | null;
   /** The Groups and Clubs the student is currently a member of, for the Group filter. */
   groupIds: readonly number[];
   /** The student's Group (Clubs don't count), which their room lists them under; null for none. */
   groupId: number | null;
-  /** What the board shows for where they are now. */
-  block: Block;
-  startsAt: string | null;
-  endsAt: string | null;
-  /** Where they go next; undefined when nothing changes before the end of tomorrow. */
-  next: NextBlock | undefined;
+  /** Where they are now (`board.now`). */
+  now: TimedBlock;
+  /** Where they go next (`board.next`); null when nothing changes before the end of tomorrow. */
+  next: (TimedBlock & { startsAt: string }) | null;
 };
 
 type BoardLocation = {
@@ -317,7 +316,7 @@ function RoomView({
  * block's location, so the place is left out, and the default block shows nothing.
  */
 function Reason({ s }: { s: BoardStudent }) {
-  const { block } = s;
+  const { block } = s.now;
   if (block.source === "default") return null;
   return (
     <>
@@ -332,16 +331,19 @@ function labelWithDetail(block: Block) {
   return block.detail ? `${block.label} · ${block.detail}` : block.label;
 }
 
-function NextLine({ next, timezone, instant }: { next: NextBlock | undefined; timezone: string; instant: string }) {
+function NextLine({ next, timezone, instant }: { next: BoardStudent["next"]; timezone: string; instant: string }) {
   const { t, f } = useI18n();
   if (!next) return null;
-  const tomorrow = f.date(next.at, timezone) !== f.date(instant, timezone);
+  const tomorrow = f.date(next.startsAt, timezone) !== f.date(instant, timezone);
   return (
     <>
       <span className="sr-only">{t("next.title")}:</span>
-      <Dot color={next.color} />
+      <Dot color={next.block.color} />
       <span className="truncate">
-        {t(tomorrow ? "next.shortTomorrow" : "next.short", { time: f.time(next.at, timezone), what: labelWithDetail(next) })}
+        {t(tomorrow ? "next.shortTomorrow" : "next.short", {
+          time: f.time(next.startsAt, timezone),
+          what: labelWithDetail(next.block),
+        })}
       </span>
     </>
   );
@@ -351,8 +353,8 @@ function Tags({ s }: { s: BoardStudent }) {
   const { t } = useI18n();
   return (
     <>
-      {s.block.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
-      {s.block.club && <Badge>{t("board.club")}</Badge>}
+      {s.now.block.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
+      {s.now.block.club && <Badge>{t("board.club")}</Badge>}
       {s.outsidePaused && <Badge tone="amber">{t("common.paused")}</Badge>}
     </>
   );
@@ -369,7 +371,7 @@ function StudentCard({ s, timezone, instant }: { s: BoardStudent; timezone: stri
           describedBy={describedBy}
           tags={<Tags s={s} />}
           detail={<Reason s={s} />}
-          time={s.endsAt ? t("board.untilTime", { time: f.time(s.endsAt, timezone) }) : undefined}
+          time={s.now.endsAt ? t("board.untilTime", { time: f.time(s.now.endsAt, timezone) }) : undefined}
           footer={<NextLine next={s.next} timezone={timezone} instant={instant} />}
         />
       )}
@@ -407,7 +409,9 @@ function Answer({
         <span className="flex min-w-0 items-center gap-1.5">
           <Reason s={s} />
         </span>
-        {s.endsAt && <span className="font-bold text-ink">{t("board.untilTime", { time: f.time(s.endsAt, timezone) })}</span>}
+        {s.now.endsAt && (
+          <span className="font-bold text-ink">{t("board.untilTime", { time: f.time(s.now.endsAt, timezone) })}</span>
+        )}
       </div>
       <div className="text-sm">
         <ComingUpNext next={s.next} from={instant} timezone={timezone} />

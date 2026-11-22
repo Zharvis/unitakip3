@@ -47,12 +47,7 @@ export function NowNextStrip({
       </div>
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
         <span className="font-bold text-mute">{t("next.title")}</span>
-        {/* ComingUpNext still takes the board's flattened next Block until the board reads through lib/board. */}
-        <ComingUpNext
-          next={next ? { ...next.block, at: next.startsAt, endsAt: next.endsAt } : undefined}
-          from={from}
-          timezone={timezone}
-        />
+        <ComingUpNext next={next} from={from} timezone={timezone} />
       </div>
     </div>
   );

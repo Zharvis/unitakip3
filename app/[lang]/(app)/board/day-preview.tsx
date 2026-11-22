@@ -3,15 +3,12 @@
 import { createContext, Suspense, use, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Badge, Dot } from "@/components/ui";
-import type { Block } from "@/lib/block";
+import type { WeekBlock } from "@/lib/board";
 import { useI18n } from "@/lib/i18n/client";
 import { localWeekday } from "@/lib/time";
 
-/** One stretch of a student's day, as board_week() resolves it. */
-export type DayBlock = { startsAt: string; endsAt: string; block: Block };
-
-/** Each student's blocks on the board's shown day, by student id; null when loading failed. */
-export type BoardDays = Record<number, DayBlock[]> | null;
+/** Each student's Blocks on the board's shown day (`board.day`), by student id; null when loading failed. */
+export type BoardDays = Record<number, WeekBlock[]> | null;
 
 type DayContext = { days: Promise<BoardDays>; timezone: string; instant: string };
 

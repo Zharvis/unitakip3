@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
-import { blockDescriber } from "@/lib/block";
-import { getGroups, getLocations, getNextBlocks, getSettings } from "@/lib/data";
-import { dateToLocal, localDayKey, localToDate } from "@/lib/time";
+import * as board from "@/lib/board";
+import { getGroups, getLocations, getSettings } from "@/lib/data";
+import { dateToLocal, localToDate } from "@/lib/time";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { BoardView, type BoardStudent } from "./board-view";
-import type { BoardDays, DayBlock } from "./day-preview";
+import type { BoardDays } from "./day-preview";
 import { BoardSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("nav.board");
@@ -36,30 +36,16 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
     }
   }
 
-  const locationsPromise = getLocations(supabase);
-  const groupsPromise = getGroups(supabase);
-  const describePromise = Promise.all([locationsPromise, groupsPromise]).then(([locations, groups]) =>
-    blockDescriber({ locations, groups }),
-  );
   // The shown day for every student, for the card previews. Not awaited: it streams in after
   // the board, and a failure only means the previews say so.
-  const day = localDayKey(instant, tz);
-  const days: Promise<BoardDays> = Promise.all([
-    supabase.rpc("board_week", { p_at: instant.toISOString() }).then(check),
-    describePromise,
-  ])
-    .then(([{ data }, describe]) => {
-      const byStudent: Record<number, DayBlock[]> = {};
-      for (const r of data) {
-        if (localDayKey(r.starts_at, tz) !== day) continue;
-        (byStudent[r.student_id] ??= []).push({ startsAt: r.starts_at, endsAt: r.ends_at, block: describe(r) });
-      }
-      return byStudent;
-    })
+  const days: Promise<BoardDays> = board
+    .day(supabase, instant)
+    .then((byStudent) => Object.fromEntries(byStudent))
     .catch(() => null);
 
-  const [board, students, locations, groups, describeBlock, nextById] = await Promise.all([
-    supabase.rpc("board_at", { p_at: instant.toISOString() }).then(check),
+  const [nowById, nextById, students, locations, groups] = await Promise.all([
+    board.now(supabase, instant),
+    board.next(supabase, instant),
     // Membership (Groups and Clubs) is current, not dated: the Group filter uses today's members at
     // any shown instant.
     supabase
@@ -67,10 +53,8 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
       .select("id, first_name, last_name, outside_paused, group_members(group_id)")
       .eq("is_active", true)
       .then(check),
-    locationsPromise,
-    groupsPromise,
-    describePromise,
-    getNextBlocks(supabase, instant, describePromise),
+    getLocations(supabase),
+    getGroups(supabase),
   ]);
 
   // The Group filter, for a Group or a Club (one id space). A malformed id, or one that no longer
@@ -82,8 +66,8 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
   // Groups only: a student is in at most one, and Clubs don't split a room.
   const groupIds = new Set(groups.filter((g) => g.kind === "group").map((g) => g.id));
 
-  const rows: BoardStudent[] = board.data.flatMap((b) => {
-    const s = studentById.get(b.student_id);
+  const rows: BoardStudent[] = [...nowById.values()].flatMap((now) => {
+    const s = studentById.get(now.studentId);
     if (!s) return [];
     return [
       {
@@ -92,11 +76,9 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
         outsidePaused: s.outside_paused,
         groupIds: s.group_members.map((m) => m.group_id),
         groupId: s.group_members.find((m) => groupIds.has(m.group_id))?.group_id ?? null,
-        locationId: b.location_id ?? null,
-        block: describeBlock(b),
-        startsAt: b.starts_at ?? null,
-        endsAt: b.ends_at ?? null,
-        next: nextById.get(s.id),
+        locationId: now.locationId,
+        now,
+        next: nextById.get(s.id) ?? null,
       },
     ];
   });
