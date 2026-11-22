@@ -53,4 +53,29 @@ describe("now", () => {
       endsAt: iso("12:00"),
     });
   });
+
+  test("now at Facility has no start and no end", async () => {
+    const { student } = await studentWithPlans();
+    const facility = await fx.systemLocation("facility");
+
+    const now = await board.now(staff, at("13:00"), student.id);
+
+    expect(now).toMatchObject({ locationId: facility.id, block: { source: "default" }, startsAt: null, endsAt: null });
+  });
+});
+
+describe("next", () => {
+  test("a Club Block is labelled with the Club's name and marked as a Club", async () => {
+    const { student, hall, club } = await studentWithPlans();
+
+    const next = await board.next(staff, at("13:00"), student.id);
+
+    expect(next).toMatchObject({
+      studentId: student.id,
+      locationId: hall.id,
+      block: { source: "club", label: club.name, club: true },
+      startsAt: iso("14:00"),
+      endsAt: iso("15:00"),
+    });
+  });
 });

@@ -41,7 +41,10 @@ const describer = async (supabase: Client) => {
   return blockDescriber({ locations, groups });
 };
 
-const instant = (value: string | null) => (value === null ? null : new Date(value).toISOString());
+/** Postgres' timestamptz text as `Date.toISOString()` gives it, so times compare as strings. */
+function instant<S extends string | null>(value: S): S {
+  return (value === null ? null : new Date(value).toISOString()) as S;
+}
 
 /** The Block the Student is in at `at`, or null when the Student isn't on the board (or not readable). */
 export async function now(supabase: Client, at: Date, studentId: number): Promise<TimedBlock | null> {
@@ -53,11 +56,35 @@ export async function now(supabase: Client, at: Date, studentId: number): Promis
   if (!row) return null;
   const block = describe(row);
   const atFacility = block.source === "default";
+  return timed(row, block, atFacility ? null : row.starts_at, atFacility ? null : row.ends_at);
+}
+
+/**
+ * Coming up next: the Block the Student moves on to after `at` (up to the end of the next
+ * facility-local day), starting when they move on. Null when nothing changes in that window, or
+ * when the Student isn't on the board (or not readable).
+ */
+export async function next(
+  supabase: Client,
+  at: Date,
+  studentId: number,
+): Promise<(TimedBlock & { startsAt: string }) | null> {
+  const [{ data }, describe] = await Promise.all([
+    supabase.rpc("board_next", { p_at: at.toISOString() }).eq("student_id", studentId).maybeSingle().then(check),
+    describer(supabase),
+  ]);
+  const row = data as (BoardRow & { change_at: string }) | null;
+  if (!row) return null;
+  const block = describe(row);
+  return timed(row, block, row.change_at, block.source === "default" ? null : row.ends_at);
+}
+
+function timed<S extends string | null>(row: BoardRow, block: Block, startsAt: S, endsAt: string | null) {
   return {
     studentId: row.student_id,
     locationId: row.location_id,
     block,
-    startsAt: atFacility ? null : instant(row.starts_at),
-    endsAt: atFacility ? null : instant(row.ends_at),
+    startsAt: instant(startsAt),
+    endsAt: instant(endsAt),
   };
 }
