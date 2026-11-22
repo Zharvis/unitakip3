@@ -104,7 +104,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   const [students, groups, locations, seasons, actors] = await Promise.all([
     supabase.from("students").select("id, first_name, last_name").in("id", ids("student_id", studentId)).then(check).then(byId),
     // Every Group and Club, from the read the shell shares (a deleted one is missing, as before).
-    getGroups(supabase).then((data) => byId({ data })),
+    getGroups(supabase).then((all) => new Map(all.map((g) => [g.id, g]))),
     supabase.from("locations").select("id, name").in("id", ids("location_id")).then(check).then(byId),
     supabase.from("seasons").select("id, name").in("id", ids("season_id")).then(check).then(byId),
     supabase.from("profiles").select("id, full_name, email").in("id", actorIds).then(check).then(byId),
