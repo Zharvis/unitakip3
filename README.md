@@ -110,7 +110,7 @@ TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
 Writing a test: `supabase/tests/helpers.sql` is loaded first and documents the helpers, all in
 `pg_temp`.
 
-- Fixtures: `pg_temp.create_user(role)`, `create_student`, `create_group(name, members)`,
+- Fixtures: `pg_temp.create_user(role)`, `create_student`, `create_group(name, members)`, `create_club(name, members)` (Club plan entries go through `add_group_entry`),
   `create_season`, `create_location`, `add_uni_entry`, `add_group_entry`, `add_exception`,
   `set_settings`, `create_student_account(student)` (a linked Student account), plus `facility_id()` / `uni_id()`. Name an id with `pg_temp.remember('ada', …)`
   and use it as `pg_temp.fx('ada')` (or `pg_temp.fx_ids('ada', 'ben')` for a list), also inside
