@@ -47,37 +47,48 @@ function instant<S extends string | null>(value: S): S {
   return (value === null ? null : new Date(value).toISOString()) as S;
 }
 
-/** The Block the Student is in at `at`, or null when the Student isn't on the board (or not readable). */
-export async function now(supabase: Client, at: Date, studentId: number): Promise<TimedBlock | null> {
-  const [{ data }, describe] = await Promise.all([
-    supabase.rpc("board_at", { p_at: at.toISOString() }).eq("student_id", studentId).maybeSingle().then(check),
-    describer(supabase),
-  ]);
-  const row = data as BoardRow | null;
-  if (!row) return null;
-  const block = describe(row);
-  const atFacility = block.source === "default";
-  return timed(row, block, atFacility ? null : row.starts_at, atFacility ? null : row.ends_at);
+/**
+ * The Block each active Student is in at `at`, keyed by Student id. For one Student: its Block,
+ * or null when the Student isn't on the board (or not readable).
+ */
+export function now(supabase: Client, at: Date): Promise<Map<number, TimedBlock>>;
+export function now(supabase: Client, at: Date, studentId: number): Promise<TimedBlock | null>;
+export async function now(supabase: Client, at: Date, studentId?: number) {
+  let query = supabase.rpc("board_at", { p_at: at.toISOString() });
+  if (studentId !== undefined) query = query.eq("student_id", studentId);
+  const [{ data }, describe] = await Promise.all([query.then(check), describer(supabase)]);
+  const byStudent = new Map<number, TimedBlock>();
+  for (const row of data as BoardRow[]) {
+    const block = describe(row);
+    const atFacility = block.source === "default";
+    byStudent.set(row.student_id, timed(row, block, atFacility ? null : row.starts_at, atFacility ? null : row.ends_at));
+  }
+  return scoped(byStudent, studentId, null);
 }
 
 /**
- * Coming up next: the Block the Student moves on to after `at` (up to the end of the next
- * facility-local day), starting when they move on. Null when nothing changes in that window, or
- * when the Student isn't on the board (or not readable).
+ * Coming up next: the Block each active Student moves on to after `at` (up to the end of the next
+ * facility-local day), starting when they move on, keyed by Student id. A Student whose Block
+ * doesn't change in that window has no entry. For one Student: its next Block, or null (also when
+ * the Student isn't on the board, or not readable).
  */
-export async function next(
-  supabase: Client,
-  at: Date,
-  studentId: number,
-): Promise<(TimedBlock & { startsAt: string }) | null> {
-  const [{ data }, describe] = await Promise.all([
-    supabase.rpc("board_next", { p_at: at.toISOString() }).eq("student_id", studentId).maybeSingle().then(check),
-    describer(supabase),
-  ]);
-  const row = data as (BoardRow & { change_at: string }) | null;
-  if (!row) return null;
-  const block = describe(row);
-  return timed(row, block, row.change_at, block.source === "default" ? null : row.ends_at);
+export function next(supabase: Client, at: Date): Promise<Map<number, TimedBlock & { startsAt: string }>>;
+export function next(supabase: Client, at: Date, studentId: number): Promise<(TimedBlock & { startsAt: string }) | null>;
+export async function next(supabase: Client, at: Date, studentId?: number) {
+  let query = supabase.rpc("board_next", { p_at: at.toISOString() });
+  if (studentId !== undefined) query = query.eq("student_id", studentId);
+  const [{ data }, describe] = await Promise.all([query.then(check), describer(supabase)]);
+  const byStudent = new Map<number, TimedBlock & { startsAt: string }>();
+  for (const row of data as (BoardRow & { change_at: string })[]) {
+    const block = describe(row);
+    byStudent.set(row.student_id, timed(row, block, row.change_at, block.source === "default" ? null : row.ends_at));
+  }
+  return scoped(byStudent, studentId, null);
+}
+
+/** Every Student's answer, keyed by id; for one Student, its answer or `none`. */
+function scoped<T, N>(byStudent: Map<number, T>, studentId: number | undefined, none: N): Map<number, T> | T | N {
+  return studentId === undefined ? byStudent : (byStudent.get(studentId) ?? none);
 }
 
 /** A Block in a week: it always has both times. */

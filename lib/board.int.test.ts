@@ -113,6 +113,24 @@ describe("a Student account", () => {
   });
 });
 
+describe("for everyone", () => {
+  test("now and next are one entry per active Student, keyed by id, for staff", async () => {
+    const { student: ada, group } = await studentWithPlans();
+    const { student: ben, club } = await studentWithPlans("Ben");
+    const away = await fx.student({ firstName: "Cem", isActive: false });
+
+    const [now, next] = await Promise.all([board.now(staff, at("10:30")), board.next(staff, at("13:00"))]);
+
+    expect(now.get(ada.id)).toMatchObject({ studentId: ada.id, block: { source: "group", label: group.name } });
+    expect(now.get(ben.id)).toMatchObject({ studentId: ben.id, block: { source: "group" } });
+    expect(next.get(ada.id)).toMatchObject({ studentId: ada.id, startsAt: iso("14:00") });
+    expect(next.get(ben.id)).toMatchObject({ studentId: ben.id, block: { label: club.name } });
+    expect(now.has(away.id)).toBe(false);
+    expect(next.has(away.id)).toBe(false);
+    for (const [id, block] of [...now, ...next]) expect(block.studentId).toBe(id);
+  });
+});
+
 describe("week", () => {
   test("is seven facility-local days, Monday to Sunday, with the Student's Blocks in time order", async () => {
     const { student, hall, group, club } = await studentWithPlans();
