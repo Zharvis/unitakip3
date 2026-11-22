@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, GraduationCap, Inbox, Layers, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
+import { CalendarDays, GraduationCap, Layers, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
 import { locales } from "@/lib/i18n/config";
 import { useI18n } from "@/lib/i18n/client";
 
@@ -10,7 +10,6 @@ type Label =
   | "nav.board"
   | "nav.students"
   | "nav.groups"
-  | "nav.submissions"
   | "nav.myWeek"
   | "nav.uniPlan";
 
@@ -30,9 +29,10 @@ type Section = "staff" | "student";
 const MAIN: Record<Section, readonly NavItem[]> = {
   staff: [
     { href: "/board", label: "nav.board", icon: LayoutDashboard },
-    { href: "/students", label: "nav.students", icon: Users },
+    // Uni plan submissions are reviewed on each student's page, so Students carries their count.
+    // The full list of submissions lives behind Settings.
+    { href: "/students", label: "nav.students", icon: Users, count: "submissions" },
     { href: "/groups", label: "nav.groups", icon: Layers },
-    { href: "/submissions", label: "nav.submissions", icon: Inbox, count: "submissions" },
   ],
   // Student accounts: My week, and their own uni plan.
   student: [
@@ -122,7 +122,7 @@ function GuideList({ section, counts, path }: { section: Section; counts: NavCou
 
 /**
  * The mini rail (from 768px when the guide is not open): the daily sections as an icon over a small
- * label. The current one sits in a pine-wash pill; Submissions carries its count on the icon.
+ * label. The current one sits in a pine-wash pill; Students carries the pending submissions count on the icon.
  */
 export function MiniGuideNav({
   section = "staff",

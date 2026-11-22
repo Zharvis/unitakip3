@@ -42,7 +42,6 @@
     "account": "Kontomenü für {name}",
     "more": "Mehr",
     "roleAdmin": "Admin",
-    "submissions": "Einreichungen",
     "pendingSubmissions": "{count, plural, one {# Uni-Plan-Einreichung zu prüfen} other {# Uni-Plan-Einreichungen zu prüfen}}",
     "myWeek": "Meine Woche",
     "uniPlan": "Uni-Plan",
@@ -194,7 +193,6 @@
       "activated": "{count, plural, one {# Student als aktiv markiert.} other {# Studenten als aktiv markiert.}}",
       "deactivated": "{count, plural, one {# Student als inaktiv markiert.} other {# Studenten als inaktiv markiert.}}"
     },
-    "pendingSubmission": "Dieser Student hat am {time} einen neuen Uni-Plan geschickt. Er wartet auf Prüfung.",
     "account": {
       "title": "Konto und Einreichungen",
       "linked": "Verknüpftes Konto:",
@@ -203,6 +201,13 @@
       "noHistory": "Noch keine entschiedenen Einreichungen.",
       "withdrawnAt": "Zurückgezogen am {time}.",
       "view": "Ansehen"
+    },
+    "pending": {
+      "title": "Hat einen neuen Uni-Plan geschickt",
+      "fullView": "Detailansicht",
+      "note": "Bestätige, um den Uni-Plan des Studenten durch diesen zu ersetzen, genau wie geschickt. Um Einträge zu ändern, lehne ihn mit einer Begründung ab, damit der Student ihn erneut schicken kann.",
+      "badge": "Neuer Plan",
+      "listNote": "{count, plural, one {Wartet mit einem neuen Uni-Plan:} other {# Studenten warten mit einem neuen Uni-Plan:}}"
     }
   },
   "groups": {
@@ -263,7 +268,10 @@
     "addSeason": "Saison hinzufügen",
     "ianaTimezone": "IANA-Zeitzone",
     "appearance": "Darstellung",
-    "appearanceNote": "Hell, dunkel oder wie dein Gerät. Wird auf diesem Gerät gespeichert."
+    "appearanceNote": "Hell, dunkel oder wie dein Gerät. Wird auf diesem Gerät gespeichert.",
+    "submissions": "Uni-Plan-Einreichungen",
+    "submissionsNote": "Einreichungen werden auf der Seite des jeweiligen Studenten geprüft. Alle offenen stehen hier zusätzlich in einer Liste.",
+    "openSubmissions": "Alle Einreichungen"
   },
   "plan": {
     "needLocation": "Füge zuerst einen Ort hinzu, bevor du Planeinträge anlegst.",
@@ -593,7 +601,8 @@
     "confirmPrompt": "Den Uni-Plan von {name} durch den eingereichten ersetzen?",
     "confirm": "Bestätigen",
     "reason": "Grund für die Ablehnung",
-    "reject": "Ablehnen"
+    "reject": "Ablehnen",
+    "allLink": "Alle Einreichungen"
   },
   "theme": {
     "label": "Design",

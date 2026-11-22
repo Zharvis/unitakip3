@@ -42,7 +42,6 @@
     "account": "Account menu for {name}",
     "more": "More",
     "roleAdmin": "Admin",
-    "submissions": "Submissions",
     "pendingSubmissions": "{count, plural, one {# uni plan submission to review} other {# uni plan submissions to review}}",
     "myWeek": "My week",
     "uniPlan": "Uni plan",
@@ -194,7 +193,6 @@
       "activated": "{count, plural, one {Marked # student active.} other {Marked # students active.}}",
       "deactivated": "{count, plural, one {Marked # student inactive.} other {Marked # students inactive.}}"
     },
-    "pendingSubmission": "This student sent a new uni plan on {time}. It’s waiting for review.",
     "account": {
       "title": "Account and submissions",
       "linked": "Account linked:",
@@ -203,6 +201,13 @@
       "noHistory": "No decided submissions yet.",
       "withdrawnAt": "Withdrawn on {time}.",
       "view": "View"
+    },
+    "pending": {
+      "title": "Sent a new uni plan",
+      "fullView": "Detailed view",
+      "note": "Confirm to replace the student’s uni plan with this one, exactly as sent. To change entries, reject it with a reason so the student can send it again.",
+      "badge": "New plan",
+      "listNote": "{count, plural, one {Waiting with a new uni plan:} other {# students waiting with a new uni plan:}}"
     }
   },
   "groups": {
@@ -263,7 +268,10 @@
     "addSeason": "Add season",
     "ianaTimezone": "IANA time zone",
     "appearance": "Appearance",
-    "appearanceNote": "Light, dark, or follow your device. Saved on this device."
+    "appearanceNote": "Light, dark, or follow your device. Saved on this device.",
+    "submissions": "Uni plan submissions",
+    "submissionsNote": "Submissions are reviewed on each student’s own page. All pending ones are also listed here in one place.",
+    "openSubmissions": "All submissions"
   },
   "plan": {
     "needLocation": "Add a location first before creating plan entries.",
@@ -593,7 +601,8 @@
     "confirmPrompt": "Replace {name}’s uni plan with the submitted one?",
     "confirm": "Confirm",
     "reason": "Reason for rejecting",
-    "reject": "Reject"
+    "reject": "Reject",
+    "allLink": "All submissions"
   },
   "theme": {
     "label": "Theme",

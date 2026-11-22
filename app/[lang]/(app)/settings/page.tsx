@@ -1,10 +1,12 @@
 import { Suspense } from "react";
-import { Plus, Save, Sun, SunDim, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Inbox, Plus, Save, Sun, SunDim, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { getSeasons, getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Badge, Card, Empty, PageHeader, input, label } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, btn, input, label } from "@/components/ui";
+import { pendingCount } from "@/lib/uni-plan-submission";
 import { createSeason, deleteSeason, setActiveSeason, setHolidayMode, setTimezone } from "./actions";
 import { ListSkeleton } from "@/components/skeleton";
 import { ThemePicker } from "@/components/theme-picker";
@@ -36,7 +38,29 @@ async function Settings() {
       <ThemePicker />
     </Card>
   );
-  const [settings, seasons] = await Promise.all([getSettings(supabase), getSeasons(supabase)]);
+  const [settings, seasons, pending] = await Promise.all([
+    getSettings(supabase),
+    getSeasons(supabase),
+    pendingCount(supabase),
+  ]);
+  // Submissions are reviewed on each student's page; the whole list stays reachable from here.
+  const submissionList = (
+    <Card title={t("settings.submissions")}>
+      <p className="mb-3 text-sm text-mute">{t("settings.submissionsNote")}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href="/submissions" className={btn.secondary}>
+          <Inbox aria-hidden />
+          {t("settings.openSubmissions")}
+          <ArrowRight className="rtl:rotate-180" aria-hidden />
+        </Link>
+        {pending > 0 ? (
+          <Badge tone="amber">{t("nav.pendingSubmissions", { count: pending })}</Badge>
+        ) : (
+          <span className="text-sm text-mute">{t("submissions.none")}</span>
+        )}
+      </div>
+    </Card>
+  );
 
   if (!isAdmin) {
     return (
@@ -53,6 +77,7 @@ async function Settings() {
           <p className="mt-4 text-sm text-mute">{t("settings.adminOnly")}</p>
         </Card>
         {appearance}
+        {submissionList}
         <LocationsSection supabase={supabase} isAdmin={false} t={t} className="md:col-span-2" />
       </div>
     );
@@ -140,6 +165,8 @@ async function Settings() {
       </Card>
 
       {appearance}
+
+      {submissionList}
 
       <LocationsSection supabase={supabase} isAdmin t={t} className="md:col-span-2" />
     </div>

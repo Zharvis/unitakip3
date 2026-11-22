@@ -1,20 +1,27 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { pendingQueue } from "@/lib/uni-plan-submission";
-import { Card, Empty, PageHeader } from "@/components/ui";
+import { Card, Empty, PageHeader, backLink } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("submissions.title");
 
-/** Pending Uni plan submissions, oldest first, for staff to review (see docs/CONTEXT.md). */
+/**
+ * Pending Uni plan submissions, oldest first (see docs/CONTEXT.md). Staff usually review them on
+ * the student's page; this list is reached from Settings.
+ */
 export default async function SubmissionsPage() {
   const { t } = await getI18n();
   return (
     <>
+      <Link href="/settings" className={`${backLink} mb-3`}>
+        <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+        {t("settings.title")}
+      </Link>
       <PageHeader title={t("submissions.title")} />
       <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={5} />}>
         <PendingSubmissions />

@@ -42,7 +42,6 @@
     "account": "{name} hesap menüsü",
     "more": "Diğer",
     "roleAdmin": "Yönetici",
-    "submissions": "Gönderimler",
     "pendingSubmissions": "{count, plural, one {İncelenecek # üniversite planı} other {İncelenecek # üniversite planı}}",
     "myWeek": "Haftam",
     "uniPlan": "Üniversite planı",
@@ -194,7 +193,6 @@
       "activated": "{count, plural, other {# öğrenci aktif yapıldı.}}",
       "deactivated": "{count, plural, other {# öğrenci pasif yapıldı.}}"
     },
-    "pendingSubmission": "Bu öğrenci {time} tarihinde yeni bir üniversite planı gönderdi. İnceleme bekliyor.",
     "account": {
       "title": "Hesap ve gönderimler",
       "linked": "Bağlı hesap:",
@@ -203,6 +201,13 @@
       "noHistory": "Henüz karara bağlanmış gönderim yok.",
       "withdrawnAt": "{time} tarihinde geri çekildi.",
       "view": "Görüntüle"
+    },
+    "pending": {
+      "title": "Yeni üniversite planı gönderdi",
+      "fullView": "Ayrıntılı görünüm",
+      "note": "Onaylarsanız öğrencinin üniversite planı tam olarak gönderildiği gibi bununla değiştirilir. Kayıtların değişmesi gerekiyorsa gerekçe yazarak reddedin; öğrenci yeniden gönderebilir.",
+      "badge": "Yeni plan",
+      "listNote": "{count, plural, one {Yeni üniversite planı bekleyen öğrenci:} other {Yeni üniversite planı bekleyen # öğrenci:}}"
     }
   },
   "groups": {
@@ -263,7 +268,10 @@
     "addSeason": "Dönem ekle",
     "ianaTimezone": "IANA saat dilimi",
     "appearance": "Görünüm",
-    "appearanceNote": "Açık, koyu ya da cihazınızla aynı. Bu cihazda kaydedilir."
+    "appearanceNote": "Açık, koyu ya da cihazınızla aynı. Bu cihazda kaydedilir.",
+    "submissions": "Üniversite planı gönderimleri",
+    "submissionsNote": "Gönderimler her öğrencinin kendi sayfasında incelenir. Bekleyenlerin tümünü burada tek listede görebilirsiniz.",
+    "openSubmissions": "Tüm gönderimler"
   },
   "plan": {
     "needLocation": "Plan kaydı oluşturmadan önce bir konum ekleyin.",
@@ -593,7 +601,8 @@
     "confirmPrompt": "{name} adlı öğrencinin üniversite planı gönderilenle değiştirilsin mi?",
     "confirm": "Onayla",
     "reason": "Reddetme gerekçesi",
-    "reject": "Reddet"
+    "reject": "Reddet",
+    "allLink": "Tüm gönderimler"
   },
   "theme": {
     "label": "Tema",

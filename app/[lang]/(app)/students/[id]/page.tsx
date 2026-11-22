@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, ArrowRight, History, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, History, Inbox, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { blockDescriber } from "@/lib/block";
@@ -12,9 +12,11 @@ import * as submissions from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { NowNextStrip } from "@/components/now-next-strip";
+import { SubmissionDecision } from "@/components/submission-decision";
+import { SubmissionDiff } from "@/components/submission-diff";
 import { SubmissionHistory } from "@/components/submission-history";
 import { DateTimeInput } from "@/components/date-time-inputs";
-import { Badge, Card, Dot, Empty, Notice, backLink, btn, input, label } from "@/components/ui";
+import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
 import { WeekView } from "@/components/weekly-plan";
 import {
   addException,
@@ -96,12 +98,14 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
     getNextBlocks(supabase, now, describePromise, id),
     // Staff notes aren't readable from the table (students must not see them).
     supabase.rpc("student_notes", { p_student: id }).then(check),
-    submissions.pendingFor(supabase, id),
+    // A pending Uni plan submission, ready to review right here.
+    submissions.pendingFor(supabase, id).then((p) => (p ? submissions.forReview(supabase, p.id) : null)),
     supabase.from("profiles").select("email").eq("student_id", id).maybeSingle().then(check),
     submissions.historyFor(supabase, id, { limit: HISTORY_LIMIT }),
   ]);
   const nowBlock = current.data ? describeBlock(current.data) : null;
 
+  const name = t("common.fullName", { first: student.first_name, last: student.last_name });
   const memberOf = new Set(student.group_members.map((m) => m.group_id));
   const startDefault = dateToLocal(now, tz).slice(0, 11) + "09:00";
   const endDefault = dateToLocal(now, tz).slice(0, 11) + "10:00";
@@ -113,9 +117,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
           <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
           {t("nav.students")}
         </Link>
-        <h1 className="text-2xl font-bold tracking-[-0.01em]">
-          {t("common.fullName", { first: student.first_name, last: student.last_name })}
-        </h1>
+        <h1 className="text-2xl font-bold tracking-[-0.01em]">{name}</h1>
         {!student.is_active && <Badge>{t("common.inactive")}</Badge>}
         {settings.holiday_mode && <Badge tone="amber">{t("common.holidayModeOn")}</Badge>}
         <Link href={`/history?student=${student.id}`} className={`${btn.secondary} ms-auto`}>
@@ -125,13 +127,34 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       </div>
 
       {submission && (
-        <Notice tone="amber">
-          {t("students.pendingSubmission", { time: f.dateTime(submission.submitted_at, tz) })}{" "}
-          <Link href={`/submissions/${submission.id}`} className="inline-flex items-center gap-1 underline">
-            {t("submissions.review")}
-            <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
-          </Link>
-        </Notice>
+        <section
+          aria-labelledby="pending-submission"
+          className="flex flex-col gap-3 rounded-[var(--radius-room)] bg-warn-soft p-4 text-warn"
+        >
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Inbox className="size-5 shrink-0" aria-hidden />
+            <h2 id="pending-submission" className="text-base font-bold">
+              {t("students.pending.title")}
+            </h2>
+            <span className="text-sm">{t("submissions.submittedAt", { time: f.dateTime(submission.submitted_at, tz) })}</span>
+            <Link
+              href={`/submissions/${submission.id}`}
+              className="ms-auto inline-flex items-center gap-1 text-sm font-semibold hover:underline"
+            >
+              {t("students.pending.fullView")}
+              <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
+            </Link>
+          </div>
+          <div className="rounded-[var(--radius-card)] bg-surface px-3 py-0.5 text-ink shadow-[var(--shadow-card)]">
+            {submission.submitted.length === 0 ? (
+              <p className="py-2 text-sm text-mute">{t("submissions.emptyPlan")}</p>
+            ) : (
+              <SubmissionDiff diff={submission.diff} />
+            )}
+          </div>
+          <p className="text-sm">{t("students.pending.note")}</p>
+          <SubmissionDecision id={submission.id} name={name} />
+        </section>
       )}
 
       {student.is_active && (
@@ -243,7 +266,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
             {t("students.exceptions.note")}
             <input name="note" placeholder={t("common.optional")} className={input} />
           </label>
-          <SubmitButton>
+          <SubmitButton variant={submission ? "secondary" : "primary"}>
             <Plus aria-hidden />
             {t("common.add")}
           </SubmitButton>

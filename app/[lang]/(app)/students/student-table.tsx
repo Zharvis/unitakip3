@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { CircleCheck, CircleOff, UserMinus, UserPlus, X } from "lucide-react";
+import { CircleCheck, CircleOff, Inbox, UserMinus, UserPlus, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Dot, btn, input } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
@@ -16,6 +16,8 @@ export type StudentRow = {
   outside_paused: boolean;
   groups: { id: number; name: string; color: string | null }[];
   uniEntries: number;
+  /** Sent a new Uni plan that waits for review (on their student page). */
+  pendingSubmission: boolean;
 };
 
 /** The student list with checkboxes; selected students can be added to or removed from a group at once. */
@@ -33,6 +35,7 @@ export function StudentTable({
   // Ignore ids of students that are no longer listed (e.g. deleted in another tab).
   const selected = students.filter((s) => picked.has(s.id)).map((s) => s.id);
   const all = selected.length === students.length;
+  const waiting = students.filter((s) => s.pendingSubmission);
 
   const toggle = (id: number) =>
     setPicked((prev) => {
@@ -93,6 +96,21 @@ export function StudentTable({
         </ActionForm>
       )}
 
+      {waiting.length > 0 && (
+        <p role="status" className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-warn-soft px-4 py-3 text-sm font-semibold text-warn">
+          <Inbox className="size-4 shrink-0" aria-hidden />
+          <span>{t("students.pending.listNote", { count: waiting.length })}</span>
+          {waiting.map((s, i) => (
+            <span key={s.id}>
+              <Link href={`/students/${s.id}`} className="underline underline-offset-2 hover:no-underline">
+                {t("common.fullName", { first: s.first_name, last: s.last_name })}
+              </Link>
+              {i < waiting.length - 1 && ","}
+            </span>
+          ))}
+        </p>
+      )}
+
       <table className="w-full text-sm">
         <thead className="text-start text-xs text-mute">
           <tr>
@@ -147,6 +165,7 @@ export function StudentTable({
                 <td className={`py-2 ${dim}`}>{s.uniEntries}</td>
                 <td className={`py-2 ${dim}`}>
                   <div className="flex gap-1">
+                    {s.pendingSubmission && <Badge tone="amber">{t("students.pending.badge")}</Badge>}
                     {!s.is_active && <Badge>{t("common.inactive")}</Badge>}
                     {s.outside_paused && <Badge tone="amber">{t("students.planPaused")}</Badge>}
                   </div>

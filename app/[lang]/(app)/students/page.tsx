@@ -30,7 +30,10 @@ async function StudentList() {
   const [{ data: students }, { data: groups }] = await Promise.all([
     supabase
       .from("students")
-      .select("id, first_name, last_name, is_active, outside_paused, group_members(groups(id, name, color)), student_schedule_entries(count)")
+      .select(
+        "id, first_name, last_name, is_active, outside_paused, group_members(groups(id, name, color)), student_schedule_entries(count), uni_plan_submissions(id, status)",
+      )
+      .eq("uni_plan_submissions.status", "pending")
       .order("is_active", { ascending: false })
       .order("last_name")
       .order("first_name")
@@ -82,6 +85,7 @@ async function StudentList() {
               outside_paused: s.outside_paused,
               groups: s.group_members.flatMap((m) => (m.groups ? [m.groups] : [])),
               uniEntries: s.student_schedule_entries[0]?.count ?? 0,
+              pendingSubmission: s.uni_plan_submissions.length > 0,
             }))}
           />
         )}
