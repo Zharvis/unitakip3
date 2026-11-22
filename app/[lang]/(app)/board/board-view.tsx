@@ -14,6 +14,7 @@ import { kindSections, type GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import { useShellSearch } from "@/components/app-shell";
 import { arrangeRooms, type LocationRole, type Room } from "@/lib/board-rooms";
+import { groupSections } from "@/lib/group-sections";
 import { DayPreview, DayPreviewProvider, type BoardDays } from "./day-preview";
 
 export type BoardStudent = {
@@ -23,6 +24,8 @@ export type BoardStudent = {
   locationId: number | null;
   /** The Groups and Clubs the student is currently a member of, for the Group filter. */
   groupIds: readonly number[];
+  /** The student's Group (Clubs don't count), which their room lists them under; null for none. */
+  groupId: number | null;
   /** What the board shows for where they are now. */
   block: Block;
   startsAt: string | null;
@@ -94,6 +97,8 @@ export function BoardView(props: Props) {
   );
   const live = useLiveRefresh(isLive, instant);
   const preview = useMemo(() => ({ days, timezone, instant }), [days, timezone, instant]);
+  // The Groups a room splits its students by; Clubs don't.
+  const roomGroups = useMemo(() => groups.filter((g) => g.kind === "group"), [groups]);
 
   return (
     <DayPreviewProvider value={preview}>
@@ -171,23 +176,23 @@ export function BoardView(props: Props) {
               <div className="contents lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-4">
                 {board.side.map((r) => (
                   <div key={r.location.id} className="order-1 lg:order-none">
-                    <RoomView room={r} timezone={timezone} instant={instant} />
+                    <RoomView room={r} groups={roomGroups} timezone={timezone} instant={instant} />
                   </div>
                 ))}
                 {board.empty.length > 0 && (
-                  <EmptyRooms rooms={board.empty} className="order-3 lg:order-none" timezone={timezone} instant={instant} />
+                  <EmptyRooms rooms={board.empty} className="order-3 lg:order-none" />
                 )}
               </div>
             )}
             <div className="order-2 lg:order-none lg:col-start-1 lg:row-start-1">
-              <RoomView room={board.main} timezone={timezone} instant={instant} />
+              <RoomView room={board.main} groups={roomGroups} timezone={timezone} instant={instant} />
             </div>
           </div>
         )}
 
         {/* A Group with nobody in any room: no room takes the main column, all of them stay quiet. */}
         {!board.main && board.empty.length > 0 && (
-          <EmptyRooms rooms={board.empty} timezone={timezone} instant={instant} />
+          <EmptyRooms rooms={board.empty} />
         )}
       </div>
     </div>
@@ -221,43 +226,55 @@ function TimeNotice({
 }
 
 /** Rooms with nobody in them: as many columns as fit at a width that keeps the room name whole. */
-function EmptyRooms({
-  rooms,
-  className = "",
-  timezone,
-  instant,
-}: {
-  rooms: BoardRoom[];
-  className?: string;
-  timezone: string;
-  instant: string;
-}) {
+function EmptyRooms({ rooms, className = "" }: { rooms: BoardRoom[]; className?: string }) {
   return (
     <div className={`grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2 ${className}`}>
       {rooms.map((r) => (
-        <RoomView key={r.location.id} room={r} timezone={timezone} instant={instant} />
+        <QuietRoom key={r.location.id} location={r.location} />
       ))}
     </div>
   );
 }
 
-function RoomView({ room, timezone, instant }: { room: BoardRoom; timezone: string; instant: string }) {
+/** A room with nobody in it: one quiet line. */
+function QuietRoom({ location }: { location: BoardLocation }) {
+  const { t, f } = useI18n();
+  return (
+    <section
+      className="room room-quiet @container flex items-center gap-2 px-4 py-2.5"
+      style={{ "--c": location.color ?? undefined } as React.CSSProperties}
+      aria-label={location.name}
+    >
+      <Dot color={location.color} />
+      <h2 className="truncate text-sm font-bold">{location.name}</h2>
+      {/* The name comes first: "nobody here" only shows where there is room beside it. */}
+      <span className="hidden min-w-0 truncate text-xs text-mute @[17rem]:inline">{t("board.nobodyHere")}</span>
+      <span className="ms-auto text-base leading-none font-bold text-faint">{f.number(0)}</span>
+    </section>
+  );
+}
+
+/**
+ * An occupied room: its students under a heading per Group present in it (Groups A–Z, then "No
+ * group"). A Group with nobody in the room gets no heading, and a room where nobody has a Group gets
+ * none at all.
+ */
+function RoomView({
+  room,
+  groups,
+  timezone,
+  instant,
+}: {
+  room: BoardRoom;
+  groups: readonly BoardGroup[];
+  timezone: string;
+  instant: string;
+}) {
   const { t, f } = useI18n();
   const { location, students } = room;
-  if (students.length === 0)
-    return (
-      <section
-        className="room room-quiet @container flex items-center gap-2 px-4 py-2.5"
-        style={{ "--c": location.color ?? undefined } as React.CSSProperties}
-        aria-label={location.name}
-      >
-        <Dot color={location.color} />
-        <h2 className="truncate text-sm font-bold">{location.name}</h2>
-        {/* The name comes first: "nobody here" only shows where there is room beside it. */}
-        <span className="hidden min-w-0 truncate text-xs text-mute @[17rem]:inline">{t("board.nobodyHere")}</span>
-        <span className="ms-auto text-base leading-none font-bold text-faint">{f.number(0)}</span>
-      </section>
-    );
+  if (students.length === 0) return <QuietRoom location={location} />;
+  const sections = groupSections(students, groups, f.compare);
+  const headed = sections.some((s) => s.group);
   return (
     <section
       className="room p-3.5"
@@ -268,13 +285,29 @@ function RoomView({ room, timezone, instant }: { room: BoardRoom; timezone: stri
         <h2 className="room-ink truncate text-base font-bold">{location.name}</h2>
         <span className="room-ink ms-auto text-[1.625rem] leading-none font-bold">{f.number(students.length)}</span>
       </header>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-2">
-        {students.map((s) => (
-          <li key={s.id} className="grid">
-            <StudentCard s={s} timezone={timezone} instant={instant} />
-          </li>
-        ))}
-      </ul>
+      <div className="flex flex-col gap-3">
+        {sections.map(({ group, students }) => {
+          const name = group?.name ?? t("students.groups.noGroup");
+          return (
+            <section key={group?.id ?? "none"} aria-label={headed ? name : undefined}>
+              {headed && (
+                <h3 className="flex items-center gap-1.5 px-1 pb-1.5 text-xs font-bold text-mute">
+                  {group && <Dot color={group.color} />}
+                  <span className="truncate">{name}</span>
+                  <span className="text-faint">{f.number(students.length)}</span>
+                </h3>
+              )}
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-2">
+                {students.map((s) => (
+                  <li key={s.id} className="grid">
+                    <StudentCard s={s} timezone={timezone} instant={instant} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
     </section>
   );
 }

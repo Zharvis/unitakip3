@@ -79,6 +79,8 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
   const groupId = groups.some((g) => g.id === wanted) ? wanted : null;
 
   const studentById = new Map(students.data.map((s) => [s.id, s]));
+  // Groups only: a student is in at most one, and Clubs don't split a room.
+  const groupIds = new Set(groups.filter((g) => g.kind === "group").map((g) => g.id));
 
   const rows: BoardStudent[] = board.data.flatMap((b) => {
     const s = studentById.get(b.student_id);
@@ -89,6 +91,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
         name: t("common.fullName", { first: s.first_name, last: s.last_name }),
         outsidePaused: s.outside_paused,
         groupIds: s.group_members.map((m) => m.group_id),
+        groupId: s.group_members.find((m) => groupIds.has(m.group_id))?.group_id ?? null,
         locationId: b.location_id ?? null,
         block: describeBlock(b),
         startsAt: b.starts_at ?? null,

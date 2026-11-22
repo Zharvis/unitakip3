@@ -8,7 +8,7 @@ import { pendingCount } from "@/lib/uni-plan-submission";
 import { check } from "@/lib/action";
 import { getI18n } from "@/lib/i18n/server";
 import { kindSections, type GroupKind } from "@/lib/group-kind";
-import { guideStudentSections } from "@/lib/guide-students";
+import { groupSections } from "@/lib/group-sections";
 
 /**
  * The staff shell: top bar with search and account, the guide (full, mini rail or drawer by width).
@@ -84,7 +84,7 @@ async function loadGuideEntries(): Promise<GuideEntries> {
       .sort((a, b) => collator.compare(a.name, b.name));
   const groupList = ofKind("group");
   return {
-    students: guideStudentSections(
+    students: groupSections(
       students.map((s) => ({
         id: s.id,
         name: t("common.fullName", { first: s.first_name, last: s.last_name }),
