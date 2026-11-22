@@ -5,8 +5,10 @@ const FACILITY = { id: 1, name: "Facility", color: "#111" };
 const UNI = { id: 2, name: "Uni", color: "#222" };
 const PITCH = { id: 3, name: "Pitch", color: "#333" };
 const FOOTBALL = { id: 10, name: "Football", color: "#f00" };
+const CHESS = { id: 11, name: "Chess", color: "#0f0" };
 
-const describeBlock = blockDescriber({ locations: [FACILITY, UNI, PITCH], groups: [FOOTBALL] });
+// Groups and Clubs share one id space, so the describer gets them in one list.
+const describeBlock = blockDescriber({ locations: [FACILITY, UNI, PITCH], groups: [FOOTBALL, CHESS] });
 const row = (source: string, location_id: number, title: string | null = null, group_id: number | null = null) => ({
   source,
   location_id,
@@ -23,6 +25,7 @@ describe("describeBlock", () => {
       place: null,
       color: "#111",
       oneOff: false,
+      club: false,
     });
   });
 
@@ -39,11 +42,35 @@ describe("describeBlock", () => {
       place: { name: "Pitch", color: "#333" },
       color: "#f00",
       oneOff: false,
+      club: false,
     });
     expect(describeBlock(row("group", PITCH.id, "Training", FOOTBALL.id))).toMatchObject({
       label: "Football",
       detail: "Training",
     });
+  });
+
+  it("labels a Club block by the Club's name, coloured by the Club and marked as a Club", () => {
+    expect(describeBlock(row("club", PITCH.id, null, CHESS.id))).toEqual({
+      source: "club",
+      label: "Chess",
+      detail: null,
+      place: { name: "Pitch", color: "#333" },
+      color: "#0f0",
+      oneOff: false,
+      club: true,
+    });
+    expect(describeBlock(row("club", PITCH.id, "Openings", CHESS.id))).toMatchObject({
+      label: "Chess",
+      detail: "Openings",
+    });
+  });
+
+  it("doesn't mark other blocks as Clubs", () => {
+    for (const source of ["default", "uni_plan", "exception"]) {
+      expect(describeBlock(row(source, PITCH.id, "Title")).club).toBe(false);
+    }
+    expect(describeBlock(row("group", PITCH.id, null, FOOTBALL.id)).club).toBe(false);
   });
 
   it("labels an Exception by its title and marks it one-off", () => {
@@ -54,6 +81,7 @@ describe("describeBlock", () => {
       place: { name: "Pitch", color: "#333" },
       color: "#333",
       oneOff: true,
+      club: false,
     });
   });
 
@@ -68,6 +96,11 @@ describe("describeBlock", () => {
 
   it("falls back when the group or location is unknown (not readable)", () => {
     expect(describeBlock(row("group", PITCH.id, "Training", 99))).toMatchObject({ label: "Training", color: "#333" });
+    expect(describeBlock(row("club", PITCH.id, "Openings", 99))).toMatchObject({
+      label: "Openings",
+      color: "#333",
+      club: true,
+    });
     expect(describeBlock(row("default", 99))).toMatchObject({ label: "", place: null, color: null });
   });
 
