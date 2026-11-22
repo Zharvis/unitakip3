@@ -111,8 +111,10 @@
     "dayNow": "şu an",
     "dayError": "Günün programı yüklenemedi.",
     "clearSearch": "Aramayı temizle",
-    "groupFilter": "Grup",
+    "groupFilter": "Grup veya kulüp",
     "allStudents": "Tüm öğrenciler",
+    "groupsSection": "Gruplar",
+    "clubsSection": "Kulüpler",
     "groupFilterValue": "{label}: {name}",
     "clearGroup": "Tüm öğrencileri göster ({name} filtresini kaldır)"
   },

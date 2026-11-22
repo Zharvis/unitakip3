@@ -111,8 +111,10 @@
     "dayNow": "jetzt",
     "dayError": "Der Tagesplan konnte nicht geladen werden.",
     "clearSearch": "Suche löschen",
-    "groupFilter": "Gruppe",
+    "groupFilter": "Gruppe oder Club",
     "allStudents": "Alle Studenten",
+    "groupsSection": "Gruppen",
+    "clubsSection": "Clubs",
     "groupFilterValue": "{label}: {name}",
     "clearGroup": "Alle Studenten zeigen ({name} entfernen)"
   },
