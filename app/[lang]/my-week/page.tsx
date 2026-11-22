@@ -132,6 +132,7 @@ async function MyWeek() {
             block={describe(current.data)}
             when={current.data.ends_at && t("myWeek.until", { time: f.time(current.data.ends_at, tz) })}
             oneOffLabel={t("board.oneOff")}
+            clubLabel={t("board.club")}
           />
         )}
 
@@ -143,6 +144,7 @@ async function MyWeek() {
               time: f.time(next.data.change_at, tz),
             })}
             oneOffLabel={t("board.oneOff")}
+            clubLabel={t("board.club")}
           />
         ) : (
           <Card title={t("next.title")}>
@@ -183,6 +185,7 @@ async function MyWeek() {
                         <Dot color={d.color} />
                         <span className={d.source === "default" ? "text-mute" : "font-semibold"}>{d.label}</span>
                         {d.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
+                        {d.club && <Badge>{t("board.club")}</Badge>}
                         {d.detail && <span className="text-mute">{d.detail}</span>}
                         {d.place && (
                           <span className="inline-flex items-center gap-1 text-mute">
@@ -224,11 +227,13 @@ function BlockCard({
   block,
   when,
   oneOffLabel,
+  clubLabel,
 }: {
   heading: string;
   block: Block;
   when: string | null;
   oneOffLabel: string;
+  clubLabel: string;
 }) {
   return (
     <section
@@ -240,6 +245,7 @@ function BlockCard({
         <Dot color={block.color} />
         <span className="room-ink text-xl font-bold">{block.label}</span>
         {block.oneOff && <Badge tone="red">{oneOffLabel}</Badge>}
+        {block.club && <Badge>{clubLabel}</Badge>}
       </p>
       {(block.detail || block.place) && (
         <p className="flex flex-wrap items-center gap-x-2 text-sm text-mute">

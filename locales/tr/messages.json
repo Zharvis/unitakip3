@@ -99,6 +99,7 @@
     "noFacility": "Yurt konumu tanımlanmamış: {count, plural, other {# öğrenci}} yerleştirilemiyor. <link>Konumları kontrol et</link>.",
     "nobodyHere": "Burada kimse yok",
     "oneOff": "tek seferlik",
+    "club": "kulüp",
     "until": "· {time} saatine kadar",
     "now": "Şimdi",
     "date": "Tarih",
