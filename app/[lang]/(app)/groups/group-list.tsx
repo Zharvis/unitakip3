@@ -8,7 +8,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, Dot, Empty, PageHeader, input, label } from "@/components/ui";
 import { TilesSkeleton } from "@/components/skeleton";
 import { createGroup } from "./actions";
-import { KIND, type GroupKind } from "./kind";
+import { KIND, type GroupKind } from "@/lib/group-kind";
 
 /** The list page of Groups (`/groups`) or Clubs (`/clubs`). */
 export async function GroupListPage({ kind }: { kind: GroupKind }) {

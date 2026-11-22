@@ -113,8 +113,6 @@
     "clearSearch": "Aramayı temizle",
     "groupFilter": "Grup veya kulüp",
     "allStudents": "Tüm öğrenciler",
-    "groupsSection": "Gruplar",
-    "clubsSection": "Kulüpler",
     "groupFilterValue": "{label}: {name}",
     "clearGroup": "Tüm öğrencileri göster ({name} filtresini kaldır)"
   },
@@ -136,7 +134,6 @@
     "empty": "Henüz öğrenci yok.",
     "columns": {
       "name": "Ad",
-      "groups": "Gruplar",
       "uniEntries": "Üniversite planı kayıtları",
       "status": "Durum"
     },
@@ -410,6 +407,7 @@
     "pickWeekday": "En az bir gün seçin.",
     "pickOneWeekday": "Tam olarak bir gün seçin.",
     "invalidGroup": "Geçersiz grup.",
+    "invalidClub": "Geçersiz kulüp.",
     "pickStudent": "Bir öğrenci seçin.",
     "invalidRole": "Geçersiz rol.",
     "ownAdminRole": "Kendi yönetici rolünüzü kaldıramazsınız.",
@@ -420,7 +418,7 @@
     "noStudentsInList": "En az bir öğrenci yapıştırın.",
     "tooManyStudents": "Tek seferde en fazla {max} öğrenci ekleyin.",
     "pickStudents": "En az bir öğrenci seçin.",
-    "pickGroup": "Bir grup seçin.",
+    "pickGroup": "Bir grup veya kulüp seçin.",
     "studentAlreadyLinked": "Bu öğrenci zaten başka bir hesaba bağlı.",
     "studentInactive": "Yalnızca aktif bir öğrenci bir hesaba bağlanabilir.",
     "invalidPlan": "Üniversite planı okunamadı. Sayfayı yenileyip tekrar deneyin.",
@@ -440,7 +438,8 @@
       "group": "Grup ve kulüp planları"
     },
     "forStudent": "{name} için değişiklikler",
-    "forGroup": "{name} için değişiklikler",
+    "forGroup": "{name} grubu için değişiklikler",
+    "forClub": "{name} kulübü için değişiklikler",
     "clearFilter": "Herkesi göster",
     "actions": {
       "insert": "ekledi",
@@ -471,6 +470,7 @@
     "system": "Sistem",
     "deletedStudent": "Silinmiş öğrenci #{id}",
     "deletedGroup": "Silinmiş grup #{id}",
+    "deletedClub": "Silinmiş kulüp #{id}",
     "deletedItem": "silinmiş #{id}",
     "empty": "Henüz kaydedilmiş değişiklik yok.",
     "noMore": "Daha eski değişiklik yok.",

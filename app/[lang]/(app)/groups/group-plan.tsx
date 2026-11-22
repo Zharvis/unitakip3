@@ -12,7 +12,7 @@ import { PlanEditor } from "@/components/plan-editor";
 import { DetailSkeleton } from "@/components/skeleton";
 import { addGroupEntries, deleteGroupEntry, updateGroupEntry } from "./actions";
 import { SeasonTabs, resolveSeason } from "./season-tabs";
-import { KIND, type GroupKind } from "./kind";
+import { KIND, type GroupKind } from "@/lib/group-kind";
 
 type Props = {
   kind: GroupKind;

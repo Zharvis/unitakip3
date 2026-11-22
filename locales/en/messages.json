@@ -113,8 +113,6 @@
     "clearSearch": "Clear search",
     "groupFilter": "Group or Club",
     "allStudents": "All students",
-    "groupsSection": "Groups",
-    "clubsSection": "Clubs",
     "groupFilterValue": "{label}: {name}",
     "clearGroup": "Show all students (clear {name})"
   },
@@ -136,7 +134,6 @@
     "empty": "No students yet.",
     "columns": {
       "name": "Name",
-      "groups": "Groups",
       "uniEntries": "Uni plan entries",
       "status": "Status"
     },
@@ -410,6 +407,7 @@
     "pickWeekday": "Pick at least one weekday.",
     "pickOneWeekday": "Pick exactly one weekday.",
     "invalidGroup": "Invalid group.",
+    "invalidClub": "Invalid club.",
     "pickStudent": "Pick a student.",
     "invalidRole": "Invalid role.",
     "ownAdminRole": "You can't remove your own admin role.",
@@ -420,7 +418,7 @@
     "noStudentsInList": "Paste at least one student.",
     "tooManyStudents": "Add at most {max} students at once.",
     "pickStudents": "Select at least one student.",
-    "pickGroup": "Choose a group.",
+    "pickGroup": "Choose a group or club.",
     "studentAlreadyLinked": "This student is already linked to another account.",
     "studentInactive": "Only an active student can be linked to an account.",
     "invalidPlan": "The uni plan couldn’t be read. Reload the page and try again.",
@@ -440,7 +438,8 @@
       "group": "Group and club plans"
     },
     "forStudent": "Changes for {name}",
-    "forGroup": "Changes for {name}",
+    "forGroup": "Changes for group {name}",
+    "forClub": "Changes for club {name}",
     "clearFilter": "Show everyone",
     "actions": {
       "insert": "added",
@@ -471,6 +470,7 @@
     "system": "System",
     "deletedStudent": "Deleted student #{id}",
     "deletedGroup": "Deleted group #{id}",
+    "deletedClub": "Deleted club #{id}",
     "deletedItem": "deleted #{id}",
     "empty": "No changes recorded yet.",
     "noMore": "No older changes.",

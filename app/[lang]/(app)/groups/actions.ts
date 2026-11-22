@@ -5,12 +5,12 @@ import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
 import { UserError, check, idArg, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
 import { parsePlanEntries, parsePlanEntry, type PlanEntry } from "@/lib/plan-entry";
-import { KIND, type GroupKind } from "./kind";
+import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
 
 // Shared by the Group and Club pages: the page binds the kind it shows. The kind comes from the
 // client, so it is checked again here.
 function kindArg(kind: unknown): GroupKind {
-  if (kind !== "group" && kind !== "club") throw new Error("Invalid kind");
+  if (!isGroupKind(kind)) throw new Error("Invalid kind");
   return kind;
 }
 
