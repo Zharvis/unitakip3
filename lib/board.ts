@@ -15,7 +15,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { check } from "@/lib/action";
 import { type Block, type BlockRow, blockDescriber } from "@/lib/block";
 import type { Database } from "@/lib/database.types";
-import { getGroups, getLocations } from "@/lib/data";
+import { getGroups, getLocations, getSettings } from "@/lib/data";
+import { localDayKey, localToDate, localWeekday } from "@/lib/time";
 
 type Client = SupabaseClient<Database>;
 
@@ -79,7 +80,50 @@ export async function next(
   return timed(row, block, row.change_at, block.source === "default" ? null : row.ends_at);
 }
 
-function timed<S extends string | null>(row: BoardRow, block: Block, startsAt: S, endsAt: string | null) {
+/** A Block in a week: it always has both times. */
+export type WeekBlock = TimedBlock & { startsAt: string; endsAt: string };
+
+/** One facility-local day of a week, starting at facility-local midnight. */
+export type WeekDay = {
+  /** Facility-local date, "YYYY-MM-DD". */
+  date: string;
+  /** Facility-local midnight, as an instant. */
+  startsAt: string;
+  /** The Student's Blocks that day, in time order. */
+  blocks: WeekBlock[];
+};
+
+/**
+ * The facility-local week (Monday to Sunday) containing `at`, as seven days with the Student's
+ * Blocks. board_week() splits Blocks at facility-local midnight, so no Block spans two days. Days
+ * are empty when the Student isn't on the board (or not readable).
+ */
+export async function week(supabase: Client, at: Date, studentId: number): Promise<WeekDay[]> {
+  const [{ data }, describe, { timezone }] = await Promise.all([
+    supabase.rpc("board_week", { p_at: at.toISOString() }).eq("student_id", studentId).then(check),
+    describer(supabase),
+    getSettings(supabase),
+  ]);
+  const days = weekDays(at, timezone);
+  const byDate = new Map(days.map((d) => [d.date, d]));
+  // board_week() orders by Student, then start: one Student's rows are in time order.
+  for (const row of data as (BoardRow & { starts_at: string; ends_at: string })[]) {
+    byDate.get(localDayKey(row.starts_at, timezone))?.blocks.push(timed(row, describe(row), row.starts_at, row.ends_at));
+  }
+  return days;
+}
+
+/** The seven facility-local days, Monday to Sunday, of the week containing `at`, without Blocks. */
+function weekDays(at: Date, timezone: string): WeekDay[] {
+  const [y, m, d] = localDayKey(at, timezone).split("-").map(Number);
+  const monday = Date.UTC(y, m - 1, d - (localWeekday(at, timezone) - 1));
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(monday + i * 86_400_000).toISOString().slice(0, 10);
+    return { date, startsAt: localToDate(`${date}T00:00`, timezone).toISOString(), blocks: [] };
+  });
+}
+
+function timed<S extends string | null, E extends string | null>(row: BoardRow, block: Block, startsAt: S, endsAt: E) {
   return {
     studentId: row.student_id,
     locationId: row.location_id,

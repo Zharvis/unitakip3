@@ -113,3 +113,33 @@ describe("a Student account", () => {
   });
 });
 
+describe("week", () => {
+  test("is seven facility-local days, Monday to Sunday, with the Student's Blocks in time order", async () => {
+    const { student, hall, group, club } = await studentWithPlans();
+    const facility = await fx.systemLocation("facility");
+
+    const week = await board.week(staff, at("13:00"), student.id);
+
+    expect(week.map((d) => d.date)).toEqual([
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+    ]);
+    expect(week[0].blocks).toMatchObject([
+      { studentId: student.id, locationId: facility.id, block: { source: "default" }, startsAt: iso("00:00"), endsAt: iso("10:00") },
+      { locationId: hall.id, block: { source: "group", label: group.name }, startsAt: iso("10:00"), endsAt: iso("12:00") },
+      { locationId: facility.id, block: { source: "default" }, startsAt: iso("12:00"), endsAt: iso("14:00") },
+      { locationId: hall.id, block: { source: "club", label: club.name, club: true }, startsAt: iso("14:00"), endsAt: iso("15:00") },
+      { locationId: facility.id, block: { source: "default" }, startsAt: iso("15:00"), endsAt: week[1].startsAt },
+    ]);
+    // No plans on the other days: Facility all day.
+    for (const day of week.slice(1)) {
+      expect(day.blocks).toMatchObject([{ block: { source: "default" } }]);
+    }
+  });
+});
+
