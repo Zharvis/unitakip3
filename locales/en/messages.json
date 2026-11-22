@@ -108,7 +108,11 @@
     "daySchedule": "Day schedule",
     "dayNow": "now",
     "dayError": "Couldn't load the day schedule.",
-    "clearSearch": "Clear search"
+    "clearSearch": "Clear search",
+    "groupFilter": "Group",
+    "allStudents": "All students",
+    "groupAll": "{label}: {name}",
+    "clearGroup": "Show all students (clear {name})"
   },
   "next": {
     "title": "Coming up next",

@@ -108,7 +108,11 @@
     "daySchedule": "Tagesplan",
     "dayNow": "jetzt",
     "dayError": "Der Tagesplan konnte nicht geladen werden.",
-    "clearSearch": "Suche löschen"
+    "clearSearch": "Suche löschen",
+    "groupFilter": "Gruppe",
+    "allStudents": "Alle Studenten",
+    "groupAll": "{label}: {name}",
+    "clearGroup": "Alle Studenten zeigen ({name} entfernen)"
   },
   "next": {
     "title": "Als Nächstes",

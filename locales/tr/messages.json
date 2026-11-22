@@ -108,7 +108,11 @@
     "daySchedule": "Günün programı",
     "dayNow": "şu an",
     "dayError": "Günün programı yüklenemedi.",
-    "clearSearch": "Aramayı temizle"
+    "clearSearch": "Aramayı temizle",
+    "groupFilter": "Grup",
+    "allStudents": "Tüm öğrenciler",
+    "groupAll": "{label}: {name}",
+    "clearGroup": "Tüm öğrencileri göster ({name} filtresini kaldır)"
   },
   "next": {
     "title": "Sıradaki",

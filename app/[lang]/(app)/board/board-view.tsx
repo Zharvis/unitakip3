@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { LoaderCircle } from "lucide-react";
+import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
+import { ChevronDown, LoaderCircle, X } from "lucide-react";
 import { Badge, Dot, Notice, btn, input } from "@/components/ui";
 import { DateInput } from "@/components/date-time-inputs";
 import { NameCard } from "@/components/name-card";
@@ -20,6 +20,8 @@ export type BoardStudent = {
   name: string;
   outsidePaused: boolean;
   locationId: number | null;
+  /** The Groups the student is currently a member of, for the Group filter. */
+  groupIds: number[];
   /** What the board shows for where they are now. */
   block: Block;
   startsAt: string | null;
@@ -35,9 +37,15 @@ type BoardLocation = {
   role: LocationRole;
 };
 
+type BoardGroup = { id: number; name: string; color: string | null };
+
 type Props = {
   students: BoardStudent[];
   locations: BoardLocation[];
+  /** Every Group, for the Group filter's select. */
+  groups: BoardGroup[];
+  /** The Group filter from the URL; null shows every student. */
+  groupId: number | null;
   timezone: string;
   instant: string;
   /** Facility-local "YYYY-MM-DDTHH:mm" of the shown instant. */
@@ -55,16 +63,24 @@ const REFRESH_MS = 60_000;
 /** A live board that has not updated for this long says so: two missed refreshes and some slack. */
 const STALE_MS = 150_000;
 
+/** The board's URL for a shown time (null: live) and a Group filter (null: everyone). */
+function boardHref(at: string | null, group: number | null) {
+  const params = [at && `at=${at}`, group !== null && `group=${group}`].filter(Boolean);
+  return params.length ? `/board?${params.join("&")}` : "/board";
+}
+
 export function BoardView(props: Props) {
-  const { students, locations, timezone, instant, isLive, holidayMode, seasonName, days } = props;
+  const { students, locations, groups, timezone, instant, isLive, holidayMode, seasonName, days } = props;
   const { t, f } = useI18n();
   const router = useRouter();
   // The search lives in the top bar; the board filters by it and owns what Enter does.
   const { query, registerSubmit } = useShellSearch();
 
+  const filter = useGroupFilter(props.groupId, isLive ? null : props.localValue);
+
   const board = useMemo(
-    () => arrangeRooms({ locations, students, query, compare: f.compare }),
-    [students, locations, query, f],
+    () => arrangeRooms({ locations, students, query, groupId: filter.groupId, compare: f.compare }),
+    [students, locations, query, filter.groupId, f],
   );
 
   const single = board.searching && board.visible.length === 1 ? board.visible[0] : undefined;
@@ -75,7 +91,7 @@ export function BoardView(props: Props) {
       }),
     [registerSubmit, single, router],
   );
-  const travel = useTimeTravel(props.localValue);
+  const travel = useTimeTravel(props.localValue, filter.groupId);
   const live = useLiveRefresh(isLive, instant);
   const preview = useMemo(() => ({ days, timezone, instant }), [days, timezone, instant]);
 
@@ -103,6 +119,7 @@ export function BoardView(props: Props) {
         <span className="rounded-full bg-surface px-2.5 py-0.5 font-bold text-ink shadow-[var(--shadow-card)]">
           {t("board.season", { name: seasonName ?? t("common.none") })}
         </span>
+        <GroupFilter groups={groups} filter={filter} />
         <span>
           {isLive && !live.stale
             ? t("board.summaryLive", { count: board.visible.length, time: f.time(instant, timezone) })
@@ -350,7 +367,7 @@ type TimeTravel = ReturnType<typeof useTimeTravel>;
  * The shown time: the date and slider position, navigation to another instant, and whether the
  * rooms are behind the clock (the slider moved, or the new instant is still loading).
  */
-function useTimeTravel(localValue: string) {
+function useTimeTravel(localValue: string, groupId: number | null) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [date, time] = localValue.split("T");
@@ -365,7 +382,7 @@ function useTimeTravel(localValue: string) {
   }
 
   const go = (nextDate: string, nextMinutes: number) => {
-    startTransition(() => router.replace(`/board?at=${nextDate}T${fromMinutes(nextMinutes)}`, { scroll: false }));
+    startTransition(() => router.replace(boardHref(`${nextDate}T${fromMinutes(nextMinutes)}`, groupId), { scroll: false }));
   };
 
   return {
@@ -381,9 +398,84 @@ function useTimeTravel(localValue: string) {
     pickDate: (iso: string) => iso !== date && go(iso, minutes),
     goLive: () => {
       clearTimeout(debounce.current);
-      startTransition(() => router.replace("/board", { scroll: false }));
+      startTransition(() => router.replace(boardHref(null, groupId), { scroll: false }));
     },
   };
+}
+
+type GroupFilterState = ReturnType<typeof useGroupFilter>;
+
+/**
+ * The Group filter: the selected Group, kept in the URL next to the shown time (`at`, null when
+ * live). The board narrows at once; the URL follows in the background.
+ */
+function useGroupFilter(groupId: number | null, at: string | null) {
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [selected, setSelected] = useOptimistic(groupId);
+  return {
+    groupId: selected,
+    select: (id: number | null) =>
+      startTransition(() => {
+        setSelected(id);
+        router.replace(boardHref(at, id), { scroll: false });
+      }),
+  };
+}
+
+/**
+ * The Group select in the status row: "All students" plus every Group. While a Group is picked it
+ * shows as an active chip whose ✕ clears it; the name still opens the select to switch Group.
+ */
+function GroupFilter({ groups, filter }: { groups: BoardGroup[]; filter: GroupFilterState }) {
+  const { t, f } = useI18n();
+  const sorted = useMemo(() => [...groups].sort((a, b) => f.compare(a.name, b.name)), [groups, f]);
+  const current = groups.find((g) => g.id === filter.groupId);
+
+  const select = (
+    <select
+      value={current ? String(current.id) : ""}
+      onChange={(e) => filter.select(e.target.value ? Number(e.target.value) : null)}
+      aria-label={t("board.groupFilter")}
+      className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+    >
+      <option value="">{t("board.allStudents")}</option>
+      {sorted.map((g) => (
+        <option key={g.id} value={String(g.id)}>
+          <Dot color={g.color} />
+          {g.name}
+        </option>
+      ))}
+    </select>
+  );
+
+  if (!current)
+    return (
+      <span className="relative inline-flex items-center gap-1 rounded-full bg-surface py-0.5 ps-2.5 pe-2 font-bold text-ink shadow-[var(--shadow-card)] focus-within:outline-2 focus-within:outline-pine hover:shadow-[var(--shadow-lift)]">
+        {t("board.groupAll", { label: t("board.groupFilter"), name: t("board.allStudents") })}
+        <ChevronDown className="size-3.5 text-mute" aria-hidden />
+        {select}
+      </span>
+    );
+
+  return (
+    <span className="inline-flex items-center rounded-full bg-pine text-on-pine font-bold">
+      <span className="relative inline-flex items-center gap-1.5 rounded-s-full py-0.5 ps-2.5 pe-1 focus-within:outline-2 focus-within:outline-pine">
+        <Dot color={current.color} />
+        {current.name}
+        {select}
+      </span>
+      <button
+        type="button"
+        onClick={() => filter.select(null)}
+        className="inline-flex cursor-pointer items-center rounded-e-full py-0.5 ps-1 pe-2 hover:bg-pine-hover"
+        aria-label={t("board.clearGroup", { name: current.name })}
+        title={t("board.clearGroup", { name: current.name })}
+      >
+        <X className="size-3.5" aria-hidden />
+      </button>
+    </span>
+  );
 }
 
 /**
