@@ -8,6 +8,7 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import type { I18n } from "@/lib/i18n/core";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeleton";
+import { KIND, type GroupKind } from "../groups/kind";
 
 export const generateMetadata = pageTitle("history.title");
 
@@ -102,7 +103,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   const byId = <T extends { id: number | string }>({ data }: { data: T[] }) => new Map<T["id"], T>(data.map((x) => [x.id, x]));
   const [students, groups, locations, seasons, actors] = await Promise.all([
     supabase.from("students").select("id, first_name, last_name").in("id", ids("student_id", studentId)).then(check).then(byId),
-    supabase.from("groups").select("id, name, color").in("id", ids("group_id", groupId)).then(check).then(byId),
+    supabase.from("groups").select("id, name, color, kind").in("id", ids("group_id", groupId)).then(check).then(byId),
     supabase.from("locations").select("id, name").in("id", ids("location_id")).then(check).then(byId),
     supabase.from("seasons").select("id, name").in("id", ids("season_id")).then(check).then(byId),
     supabase.from("profiles").select("id, full_name, email").in("id", actorIds).then(check).then(byId),
@@ -215,7 +216,12 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
                       </span>
                       <span className="font-medium">{who}</span>
                       <Badge tone={ACTION_TONE[r.action]}>{t(`history.actions.${r.action}`)}</Badge>
-                      <span className="text-mute">{t(`history.tables.${r.table}`)}</span>
+                      <span className="text-mute">
+                        {/* Club plan entries share the group table; a deleted Club reads as a group plan entry. */}
+                        {r.table === "group_schedule_entries" && groups.get(Number(d.group_id))?.kind === "club"
+                          ? t("history.clubEntry")
+                          : t(`history.tables.${r.table}`)}
+                      </span>
                       <Subject table={r.table} d={d} studentName={studentName} groupName={groupName} students={students} groups={groups} />
                     </div>
                     <p className="text-mute">
@@ -263,7 +269,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   );
 }
 
-/** Link to the student or group the change belongs to (plain text once it's been deleted). */
+/** Link to the student, Group or Club the change belongs to (plain text once it's been deleted). */
 function Subject({
   table,
   d,
@@ -277,13 +283,13 @@ function Subject({
   studentName: (id: number) => string;
   groupName: (id: number) => string;
   students: Map<number, unknown>;
-  groups: Map<number, { name: string; color: string | null }>;
+  groups: Map<number, { name: string; color: string | null; kind: GroupKind }>;
 }) {
   if (table === "group_schedule_entries") {
     const id = Number(d.group_id);
     const g = groups.get(id);
     return g ? (
-      <Link href={`/groups/${id}`} className="inline-flex items-center gap-1 hover:underline">
+      <Link href={`${KIND[g.kind].path}/${id}`} className="inline-flex items-center gap-1 hover:underline">
         <Dot color={g.color} />
         {g.name}
       </Link>
