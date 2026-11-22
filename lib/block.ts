@@ -4,9 +4,9 @@
 // label a block the same way.
 
 /** Which rule of the resolution rule produced the block. */
-export type BlockSource = "exception" | "uni_plan" | "group" | "default";
+export type BlockSource = "exception" | "uni_plan" | "group" | "club" | "default";
 
-/** A location or group, as far as labelling needs it. */
+/** A location, Group or Club, as far as labelling needs it. */
 export type Named = { id: number; name: string; color: string | null };
 
 /** A board_at() / board_next() / board_week() row. */
@@ -15,30 +15,35 @@ export type BlockRow = {
   /** The entry's title; null for the default block and untitled entries. */
   title: string | null;
   source: string;
-  /** Set when source = 'group'. */
+  /** The Group's or Club's id; set when source = 'group' or 'club'. */
   group_id: number | null;
 };
 
 export type Block = {
   source: BlockSource;
   /**
-   * Labelled by its source: an Exception by its title, a group block by the group's name, a Uni
-   * plan or default block by its location (Uni, Facility).
+   * Labelled by its source: an Exception by its title, a Group or Club block by the Group's or
+   * Club's name, a Uni plan or default block by its location (Uni, Facility).
    */
   label: string;
   /** The entry's title, when it isn't the label. */
   detail: string | null;
   /** The location, when the label doesn't already name it. */
   place: { name: string; color: string | null } | null;
-  /** The group's colour for group blocks, otherwise the location's. */
+  /** The Group's or Club's colour for their blocks, otherwise the location's. */
   color: string | null;
   /** An Exception. */
   oneOff: boolean;
+  /** A Club block, so screens can tell it from a Group block. */
+  club: boolean;
 };
 
-const SOURCES: readonly string[] = ["exception", "uni_plan", "group", "default"] satisfies BlockSource[];
+const SOURCES: readonly string[] = ["exception", "uni_plan", "group", "club", "default"] satisfies BlockSource[];
 
-/** Describes rows using these locations and groups (rows naming unknown ones still get a label). */
+/**
+ * Describes rows using these locations and groups. `groups` holds Groups and Clubs alike (they
+ * share one id space). Rows naming unknown ones still get a label.
+ */
 export function blockDescriber({ locations, groups }: { locations: Named[]; groups: Named[] }) {
   const locationById = new Map(locations.map((l) => [l.id, l]));
   const groupById = new Map(groups.map((g) => [g.id, g]));
@@ -48,10 +53,11 @@ export function blockDescriber({ locations, groups }: { locations: Named[]; grou
     const source = row.source as BlockSource;
     const title = row.title || null;
     const location = locationById.get(row.location_id);
-    const group = source === "group" && row.group_id !== null ? groupById.get(row.group_id) : undefined;
+    const fromGroup = source === "group" || source === "club";
+    const group = fromGroup && row.group_id !== null ? groupById.get(row.group_id) : undefined;
 
     const label =
-      (source === "exception" ? title : source === "group" ? (group?.name ?? title) : null) ?? location?.name ?? "";
+      (source === "exception" ? title : fromGroup ? (group?.name ?? title) : null) ?? location?.name ?? "";
     return {
       source,
       label,
@@ -59,6 +65,7 @@ export function blockDescriber({ locations, groups }: { locations: Named[]; grou
       place: location && location.name !== label ? { name: location.name, color: location.color } : null,
       color: group?.color ?? location?.color ?? null,
       oneOff: source === "exception",
+      club: source === "club",
     };
   };
 }

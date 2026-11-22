@@ -288,7 +288,7 @@ function Reason({ s }: { s: BoardStudent }) {
   if (block.source === "default") return null;
   return (
     <>
-      {block.source === "group" && <Dot color={block.color} />}
+      {(block.source === "group" || block.source === "club") && <Dot color={block.color} />}
       <span className="truncate">{labelWithDetail(block)}</span>
     </>
   );
@@ -319,6 +319,7 @@ function Tags({ s }: { s: BoardStudent }) {
   return (
     <>
       {s.block.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
+      {s.block.club && <Badge>{t("board.club")}</Badge>}
       {s.outsidePaused && <Badge tone="amber">{t("common.paused")}</Badge>}
     </>
   );

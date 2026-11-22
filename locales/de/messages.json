@@ -99,6 +99,7 @@
     "noFacility": "Kein Einrichtungsort konfiguriert: {count, plural, one {# Student kann} other {# Studenten können}} nicht zugeordnet werden. <link>Orte prüfen</link>.",
     "nobodyHere": "Niemand hier",
     "oneOff": "einmalig",
+    "club": "Club",
     "until": "· bis {time}",
     "now": "Jetzt",
     "date": "Datum",
