@@ -36,6 +36,7 @@ export function NowNextStrip({
         <Dot color={now?.color} />
         <span className="room-ink font-bold">{now?.label}</span>
         {now?.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
+        {now?.club && <Badge>{t("board.club")}</Badge>}
         {now?.detail && <span className="text-mute">{now.detail}</span>}
         {now?.place && (
           <span className="inline-flex items-center gap-1 text-mute">

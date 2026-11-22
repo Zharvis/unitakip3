@@ -66,7 +66,7 @@ export function Dot({ color }: { color: string | null | undefined }) {
   );
 }
 
-/** Small pill tag. `red` marks one-off entries, `amber` paused or waiting states. */
+/** Small pill tag. `red` marks one-off entries, `amber` paused or waiting states, `slate` Club blocks. */
 export function Badge({ children, tone = "slate" }: { children: React.ReactNode; tone?: "slate" | "amber" | "blue" | "red" }) {
   const tones = {
     slate: "bg-sunken text-mute",

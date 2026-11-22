@@ -99,6 +99,7 @@
     "noFacility": "No facility location is configured: {count, plural, one {# student} other {# students}} can’t be placed. <link>Check locations</link>.",
     "nobodyHere": "Nobody here",
     "oneOff": "one-off",
+    "club": "club",
     "until": "· until {time}",
     "now": "Now",
     "date": "Date",

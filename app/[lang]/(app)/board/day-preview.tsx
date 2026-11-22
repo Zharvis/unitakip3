@@ -188,6 +188,7 @@ function DaySchedule({
                     {extra && <span className="font-normal text-mute"> · {extra}</span>}
                   </span>
                   {block.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
+                  {block.club && <Badge>{t("board.club")}</Badge>}
                   {current && <span className="sr-only">({t("board.dayNow")})</span>}
                 </span>
               </li>

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import { Dot } from "@/components/ui";
+import { Badge, Dot } from "@/components/ui";
 import type { NextBlock } from "@/lib/data";
 import { useI18n } from "@/lib/i18n/client";
 
@@ -25,6 +25,7 @@ export function ComingUpNext({ next, from, timezone }: { next: NextBlock | undef
           b: (chunks) => <strong className="font-semibold">{chunks}</strong>,
         })}
       </span>
+      {next.club && <Badge>{t("board.club")}</Badge>}
       {next.detail && <span className="text-mute">{next.detail}</span>}
       {next.place && (
         <span className="inline-flex items-center gap-1 text-mute">
