@@ -4,7 +4,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import * as board from "@/lib/board";
-import { localToDate } from "@/lib/time";
+import { dateToLocal, localDayKey, localToDate } from "@/lib/time";
 
 const fx = setupFixtures();
 
@@ -140,6 +140,38 @@ describe("week", () => {
     for (const day of week.slice(1)) {
       expect(day.blocks).toMatchObject([{ block: { source: "default" } }]);
     }
+  });
+
+  test("a day starts at facility-local midnight, whatever the time zone of the process", async () => {
+    const { student } = await studentWithPlans();
+    // Just after midnight on MONDAY at the facility, it is still Sunday in one of these zones.
+    const instant = at("00:30");
+    const processZone = ["Pacific/Pago_Pago", "Pacific/Kiritimati"].find((z) => localDayKey(instant, z) !== MONDAY)!;
+    const saved = process.env.TZ;
+    process.env.TZ = processZone;
+    try {
+      const week = await board.week(staff, instant, student.id);
+
+      expect(week[0].date).toBe(MONDAY);
+      for (const day of week) {
+        expect(dateToLocal(new Date(day.startsAt), timezone)).toBe(`${day.date}T00:00`);
+        expect(day.blocks[0].startsAt).toBe(day.startsAt);
+      }
+    } finally {
+      process.env.TZ = saved;
+    }
+  });
+
+  test("a Student account gets its own week, and an empty week for another Student", async () => {
+    const { student, group } = await studentWithPlans();
+    const { student: other } = await studentWithPlans("Ben");
+    const db = await signIn(await fx.studentAccount(student.id));
+
+    const [own, others] = await Promise.all([board.week(db, at("13:00"), student.id), board.week(db, at("13:00"), other.id)]);
+
+    expect(own[0].blocks).toContainEqual(expect.objectContaining({ block: expect.objectContaining({ label: group.name }) }));
+    expect(others.map((d) => d.date)).toEqual(own.map((d) => d.date));
+    expect(others.every((d) => d.blocks.length === 0)).toBe(true);
   });
 });
 
