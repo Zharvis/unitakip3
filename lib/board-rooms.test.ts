@@ -13,11 +13,15 @@ const ZEN: RoomLocation = { id: 6, name: "Zen garden", role: null };
 const LOCATIONS = [PITCH, ZEN, GYM, UNI, ATTIC, FACILITY];
 
 let nextId = 100;
-const student = (name: string, location: RoomLocation | null) => ({
+const student = (name: string, location: RoomLocation | null, groupIds: number[] = []) => ({
   id: nextId++,
   name,
   locationId: location?.id ?? null,
+  groupIds,
 });
+
+const FOOTBALL = 10;
+const CHESS = 11;
 
 const names = (rooms: { location: RoomLocation }[]) => rooms.map((r) => r.location.name);
 
@@ -121,5 +125,113 @@ describe("arrangeRooms", () => {
   it("has no unplaced list when everyone has a location", () => {
     const { unplaced } = arrangeRooms({ locations: LOCATIONS, students: [student("Ada", GYM)], query: "", compare });
     expect(unplaced).toBeUndefined();
+  });
+
+  describe("with a group selected", () => {
+    it("places only the group's members, hiding everyone else from rooms, visible and unplaced", () => {
+      const students = [
+        student("Ada", GYM, [FOOTBALL]),
+        student("Ben", GYM, [CHESS]),
+        student("Cem", null, [FOOTBALL]),
+        student("Deniz", null),
+      ];
+      const { main, side, unplaced, visible } = arrangeRooms({
+        locations: LOCATIONS,
+        students,
+        query: "",
+        groupId: FOOTBALL,
+        compare,
+      });
+      expect(main?.location.name).toBe("Gym");
+      expect(main?.students.map((s) => s.name)).toEqual(["Ada"]);
+      expect(side).toEqual([]);
+      expect(unplaced?.map((s) => s.name)).toEqual(["Cem"]);
+      expect(visible.map((s) => s.name)).toEqual(["Ada", "Cem"]);
+    });
+
+    it("keeps every room, sending rooms without members to the empty list", () => {
+      const students = [student("Ada", PITCH, [FOOTBALL]), student("Ben", GYM, [CHESS]), student("Cem", FACILITY)];
+      const { main, side, empty } = arrangeRooms({
+        locations: LOCATIONS,
+        students,
+        query: "",
+        groupId: FOOTBALL,
+        compare,
+      });
+      expect(main?.location.name).toBe("Pitch");
+      expect(side).toEqual([]);
+      expect(names(empty)).toEqual(["Facility", "Uni", "Attic", "Gym", "Zen garden"]);
+      expect(empty.every((r) => r.students.length === 0)).toBe(true);
+    });
+
+    it("gives the main column and side order by the members' headcount, not everyone's", () => {
+      const students = [
+        // Facility is fullest overall, but holds only one member.
+        student("Ada", FACILITY, [FOOTBALL]),
+        student("Ben", FACILITY),
+        student("Cem", FACILITY),
+        student("Deniz", FACILITY),
+        student("Ece", ZEN, [FOOTBALL]),
+        student("Fatma", ZEN, [FOOTBALL]),
+        student("Gül", ZEN, [FOOTBALL]),
+        student("Hakan", ATTIC, [FOOTBALL]),
+        student("Irmak", ATTIC, [FOOTBALL]),
+        student("Jale", ATTIC),
+        student("Kaan", ATTIC),
+        student("Lale", ATTIC),
+      ];
+      const { main, side } = arrangeRooms({ locations: LOCATIONS, students, query: "", groupId: FOOTBALL, compare });
+      expect(main?.location.name).toBe("Zen garden");
+      expect(names(side)).toEqual(["Attic", "Facility"]);
+      expect(side.map((r) => r.students.length)).toEqual([2, 1]);
+    });
+
+    it("combines with the search: only members matching the query, and rooms with no match hide", () => {
+      const students = [
+        student("Ada", PITCH, [FOOTBALL]),
+        student("Adem", GYM),
+        student("Ben", FACILITY, [FOOTBALL]),
+        student("Adil", UNI, [FOOTBALL]),
+      ];
+      const { main, side, empty, visible, searching } = arrangeRooms({
+        locations: LOCATIONS,
+        students,
+        query: "ad",
+        groupId: FOOTBALL,
+        compare,
+      });
+      expect(searching).toBe(true);
+      expect(visible.map((s) => s.name)).toEqual(["Ada", "Adil"]);
+      expect(main?.location.name).toBe("Uni");
+      expect(names(side)).toEqual(["Pitch"]);
+      expect(empty).toEqual([]);
+    });
+
+    it("shows every room empty when the group has no members", () => {
+      const students = [student("Ada", PITCH, [CHESS]), student("Ben", null)];
+      const { main, side, empty, unplaced, visible } = arrangeRooms({
+        locations: LOCATIONS,
+        students,
+        query: "",
+        groupId: FOOTBALL,
+        compare,
+      });
+      expect(visible).toEqual([]);
+      expect(unplaced).toBeUndefined();
+      expect(main?.location.name).toBe("Facility");
+      expect(main?.students).toEqual([]);
+      expect(side).toEqual([]);
+      expect(names(empty)).toEqual(["Uni", "Attic", "Gym", "Pitch", "Zen garden"]);
+    });
+
+    it("shows a student in several groups once when either group is selected", () => {
+      const students = [student("Ada", GYM, [CHESS, FOOTBALL]), student("Ben", GYM)];
+      for (const groupId of [FOOTBALL, CHESS]) {
+        const { main, visible } = arrangeRooms({ locations: LOCATIONS, students, query: "", groupId, compare });
+        expect(visible.map((s) => s.name)).toEqual(["Ada"]);
+        expect(main?.location.name).toBe("Gym");
+        expect(main?.students.map((s) => s.name)).toEqual(["Ada"]);
+      }
+    });
   });
 });

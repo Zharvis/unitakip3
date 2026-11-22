@@ -7,7 +7,12 @@ export type LocationRole = Database["public"]["Enums"]["location_role"] | null;
 /** What the arrangement needs to know about a location. */
 export type RoomLocation = { id: number; name: string; role: LocationRole };
 /** What the arrangement needs to know about a student. */
-export type RoomStudent = { name: string; locationId: number | null };
+export type RoomStudent = {
+  name: string;
+  locationId: number | null;
+  /** The Groups the student is currently a member of. */
+  groupIds: readonly number[];
+};
 
 export type Room<L extends RoomLocation, S extends RoomStudent> = { location: L; students: S[] };
 
@@ -20,7 +25,7 @@ export type RoomArrangement<L extends RoomLocation, S extends RoomStudent> = {
   empty: Room<L, S>[];
   /** Students with no location; undefined when there are none. */
   unplaced: S[] | undefined;
-  /** The students matching the search (all of them without one). */
+  /** The students matching the Group filter and the search (all of them without either). */
   visible: S[];
   /** Whether the query has anything to search for once folded (blank or whitespace does not). */
   searching: boolean;
@@ -34,16 +39,20 @@ export function arrangeRooms<L extends RoomLocation, S extends RoomStudent>({
   locations,
   students,
   query,
+  groupId = null,
   compare,
 }: {
   locations: L[];
   students: S[];
   query: string;
+  /** The Group filter: only this Group's members are placed. Null or omitted shows everyone. */
+  groupId?: number | null;
   /** Locale-aware name comparer. */
   compare: (a: string, b: string) => number;
 }): RoomArrangement<L, S> {
   const q = foldForSearch(query);
-  const visible = q ? students.filter((s) => foldForSearch(s.name).includes(q)) : students;
+  const members = groupId === null ? students : students.filter((s) => s.groupIds.includes(groupId));
+  const visible = q ? members.filter((s) => foldForSearch(s.name).includes(q)) : members;
 
   const byLocation = new Map<number | "none", S[]>();
   for (const s of visible) {
