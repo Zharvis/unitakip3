@@ -10,7 +10,7 @@ export type RoomLocation = { id: number; name: string; role: LocationRole };
 export type RoomStudent = {
   name: string;
   locationId: number | null;
-  /** The Groups the student is currently a member of. */
+  /** The Groups and Clubs the student is currently a member of (one id space). */
   groupIds: readonly number[];
 };
 
@@ -48,7 +48,10 @@ export function arrangeRooms<L extends RoomLocation, S extends RoomStudent>({
   locations: L[];
   students: S[];
   query: string;
-  /** The Group filter: only this Group's members are placed. Null or omitted shows everyone. */
+  /**
+   * The Group filter: only this Group's or Club's members are placed. Null or omitted shows
+   * everyone.
+   */
   groupId?: number | null;
   /** Locale-aware name comparer. */
   compare: (a: string, b: string) => number;
