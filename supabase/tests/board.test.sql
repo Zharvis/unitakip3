@@ -33,7 +33,7 @@ select pg_temp.add_uni_entry(pg_temp.fx('ben'), 1, '08:00', '12:00');
 select pg_temp.add_uni_entry(pg_temp.fx('eva'), 1, '08:00', '12:00');
 select pg_temp.add_uni_entry(pg_temp.fx('finn'), 1, '08:00', '12:00');
 
-select pg_temp.remember('football', pg_temp.create_group('Football', array[pg_temp.fx('ben'), pg_temp.fx('cleo')]));
+select pg_temp.remember('football', pg_temp.create_club('Football', array[pg_temp.fx('ben'), pg_temp.fx('cleo')]));
 select pg_temp.remember('study_hall', pg_temp.create_group('Study hall', array[pg_temp.fx('cleo')]));
 select pg_temp.add_group_entry(pg_temp.fx('football'), pg_temp.fx('season'), 1, '09:00', '11:00',
                                pg_temp.fx('sports_hall'));
@@ -53,7 +53,7 @@ select pg_temp.assert_rows(
      (pg_temp.fx('ben'),  pg_temp.uni_id(),          null, 'uni_plan', null,
       '2026-11-16 08:00 Europe/Berlin', '2026-11-16 12:00 Europe/Berlin'),
      (pg_temp.fx('cleo'), pg_temp.fx('sports_hall'),
-      (select name from public.groups where id = pg_temp.fx('football')), 'group', pg_temp.fx('football'),
+      (select name from public.groups where id = pg_temp.fx('football')), 'club', pg_temp.fx('football'),
       '2026-11-16 09:00 Europe/Berlin', '2026-11-16 11:00 Europe/Berlin'),
      (pg_temp.fx('dan'),  pg_temp.facility_id(),     null, 'default', null, null, null),
      (pg_temp.fx('eva'),  pg_temp.facility_id(),     null, 'default', null, null, null) $$,
