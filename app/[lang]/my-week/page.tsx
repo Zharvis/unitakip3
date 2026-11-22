@@ -10,7 +10,7 @@ import type { Block } from "@/lib/block";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
-import { localDayKey } from "@/lib/time";
+import { localDayKey, localWeekday } from "@/lib/time";
 import { withdrawUniPlanSubmission } from "./actions";
 import { DetailSkeleton } from "@/components/skeleton";
 
@@ -151,12 +151,12 @@ async function MyWeek() {
       <section className="flex flex-col gap-3">
         <h2 className="text-base font-bold">{t("myWeek.week")}</h2>
         <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {week.map((day, i) => (
+          {week.map((day) => (
             <Card
               key={day.date}
               title={
                 <span className="flex items-center gap-2">
-                  {t("myWeek.dayHeading", { weekday: f.weekday(i + 1, "long"), date: f.date(day.startsAt, tz) })}
+                  {t("myWeek.dayHeading", { weekday: f.weekday(localWeekday(day.startsAt, tz), "long"), date: f.date(day.startsAt, tz) })}
                   {day.date === localDayKey(now, tz) && <Badge tone="blue">{t("myWeek.today")}</Badge>}
                 </span>
               }
