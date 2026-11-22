@@ -258,7 +258,9 @@
     "seasonPlaceholder": "z. B. Frühling",
     "order": "Reihenfolge",
     "addSeason": "Saison hinzufügen",
-    "ianaTimezone": "IANA-Zeitzone"
+    "ianaTimezone": "IANA-Zeitzone",
+    "appearance": "Darstellung",
+    "appearanceNote": "Hell, dunkel oder wie dein Gerät. Wird auf diesem Gerät gespeichert."
   },
   "plan": {
     "needLocation": "Füge zuerst einen Ort hinzu, bevor du Planeinträge anlegst.",
@@ -584,5 +586,11 @@
     "confirm": "Bestätigen",
     "reason": "Grund für die Ablehnung",
     "reject": "Ablehnen"
+  },
+  "theme": {
+    "label": "Design",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "system": "System"
   }
 }

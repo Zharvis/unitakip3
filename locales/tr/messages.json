@@ -258,7 +258,9 @@
     "seasonPlaceholder": "örn. Bahar",
     "order": "Sıra",
     "addSeason": "Dönem ekle",
-    "ianaTimezone": "IANA saat dilimi"
+    "ianaTimezone": "IANA saat dilimi",
+    "appearance": "Görünüm",
+    "appearanceNote": "Açık, koyu ya da cihazınızla aynı. Bu cihazda kaydedilir."
   },
   "plan": {
     "needLocation": "Plan kaydı oluşturmadan önce bir konum ekleyin.",
@@ -584,5 +586,11 @@
     "confirm": "Onayla",
     "reason": "Reddetme gerekçesi",
     "reject": "Reddet"
+  },
+  "theme": {
+    "label": "Tema",
+    "light": "Açık",
+    "dark": "Koyu",
+    "system": "Sistem"
   }
 }

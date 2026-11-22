@@ -7,6 +7,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, PageHeader, input, label } from "@/components/ui";
 import { createSeason, deleteSeason, setActiveSeason, setHolidayMode, setTimezone } from "./actions";
 import { ListSkeleton } from "@/components/skeleton";
+import { ThemePicker } from "@/components/theme-picker";
 
 export const generateMetadata = pageTitle("settings.title");
 
@@ -28,21 +29,30 @@ export default async function SettingsPage() {
 async function Settings() {
   const [{ supabase, staff }, { t }] = await Promise.all([requireStaff(), getI18n()]);
   const isAdmin = staff.role === "admin";
+  const appearance = (
+    <Card title={t("settings.appearance")}>
+      <p className="mb-3 text-sm text-mute">{t("settings.appearanceNote")}</p>
+      <ThemePicker />
+    </Card>
+  );
   const [settings, seasons] = await Promise.all([getSettings(supabase), getSeasons(supabase)]);
 
   if (!isAdmin) {
     return (
-      <Card>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-          <dt className="text-mute">{t("settings.activeSeason")}</dt>
-          <dd>{settings.active_season?.name ?? t("common.none")}</dd>
-          <dt className="text-mute">{t("settings.holidayMode")}</dt>
-          <dd>{settings.holiday_mode ? t("settings.on") : t("settings.off")}</dd>
-          <dt className="text-mute">{t("settings.timezone")}</dt>
-          <dd>{settings.timezone}</dd>
-        </dl>
-        <p className="mt-4 text-sm text-mute">{t("settings.adminOnly")}</p>
-      </Card>
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+            <dt className="text-mute">{t("settings.activeSeason")}</dt>
+            <dd>{settings.active_season?.name ?? t("common.none")}</dd>
+            <dt className="text-mute">{t("settings.holidayMode")}</dt>
+            <dd>{settings.holiday_mode ? t("settings.on") : t("settings.off")}</dd>
+            <dt className="text-mute">{t("settings.timezone")}</dt>
+            <dd>{settings.timezone}</dd>
+          </dl>
+          <p className="mt-4 text-sm text-mute">{t("settings.adminOnly")}</p>
+        </Card>
+        {appearance}
+      </div>
     );
   }
 
@@ -127,6 +137,7 @@ async function Settings() {
         </ActionForm>
       </Card>
 
+      {appearance}
     </div>
   );
 }

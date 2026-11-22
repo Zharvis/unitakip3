@@ -7,7 +7,9 @@
 
 /*
  * unitakip design tokens ("Yer kartları": the house as a seating plan).
- * Light first; dark follows the system. See DESIGN.md before adding colours.
+ * Light first. Dark applies when <html> has data-theme="dark", which the theme script in the
+ * root layout sets from the user's choice or, for "system", from prefers-color-scheme.
+ * See DESIGN.md before adding colours.
  */
 :root {
   --ground: #f4f5f2;
@@ -49,39 +51,37 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ground: #131714;
-    --surface: #222924;
-    --sunken: #343d36;
-    --ink: #dfe4df;
-    --mute: #a4aca5;
-    --faint: #848c85;
-    --line: #283029;
-    --line-strong: #353d36;
-    --scrim: rgb(0 0 0 / 0.45);
+:root[data-theme="dark"] {
+  --ground: #131714;
+  --surface: #222924;
+  --sunken: #343d36;
+  --ink: #dfe4df;
+  --mute: #a4aca5;
+  --faint: #848c85;
+  --line: #283029;
+  --line-strong: #353d36;
+  --scrim: rgb(0 0 0 / 0.45);
 
-    --pine: #9cc8b3;
-    --pine-hover: #b3d6c5;
-    --on-pine: #10201a;
-    --pine-soft: #24362d;
-    --live: #1b6b42;
+  --pine: #9cc8b3;
+  --pine-hover: #b3d6c5;
+  --on-pine: #10201a;
+  --pine-soft: #24362d;
+  --live: #1b6b42;
 
-    --danger: #f0897f;
-    --danger-soft: #3b201d;
-    --warn: #e8c56c;
-    --warn-soft: #342a12;
-    --ok: #82d3a3;
+  --danger: #f0897f;
+  --danger-soft: #3b201d;
+  --warn: #e8c56c;
+  --warn-soft: #342a12;
+  --ok: #82d3a3;
 
-    --room-tint: 18%;
-    --room-tint-quiet: 8%;
-    --room-base: var(--ground);
-    --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.3), 0 3px 10px -2px rgb(0 0 0 / 0.3);
-    --shadow-lift: 0 0 0 1px rgb(255 255 255 / 0.09), 0 2px 4px rgb(0 0 0 / 0.3), 0 8px 20px -6px rgb(0 0 0 / 0.5);
-    --shadow-bar: 0 1px 0 rgb(255 255 255 / 0.04), 0 6px 18px -12px rgb(0 0 0 / 0.6);
-    --shadow-bar-up: 0 -1px 0 rgb(255 255 255 / 0.04), 0 -6px 18px -12px rgb(0 0 0 / 0.6);
-    color-scheme: dark;
-  }
+  --room-tint: 18%;
+  --room-tint-quiet: 8%;
+  --room-base: var(--ground);
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.3), 0 3px 10px -2px rgb(0 0 0 / 0.3);
+  --shadow-lift: 0 0 0 1px rgb(255 255 255 / 0.09), 0 2px 4px rgb(0 0 0 / 0.3), 0 8px 20px -6px rgb(0 0 0 / 0.5);
+  --shadow-bar: 0 1px 0 rgb(255 255 255 / 0.04), 0 6px 18px -12px rgb(0 0 0 / 0.6);
+  --shadow-bar-up: 0 -1px 0 rgb(255 255 255 / 0.04), 0 -6px 18px -12px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -252,11 +252,9 @@
   --bone: color-mix(in oklab, var(--ink) 7%, transparent);
   --bone-glint: rgb(255 255 255 / 0.75);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bone: color-mix(in oklab, var(--ink) 8%, transparent);
-    --bone-glint: rgb(255 255 255 / 0.06);
-  }
+:root[data-theme="dark"] {
+  --bone: color-mix(in oklab, var(--ink) 8%, transparent);
+  --bone-glint: rgb(255 255 255 / 0.06);
 }
 
 /* A short delay before placeholders appear, so a fast load never flashes them. */

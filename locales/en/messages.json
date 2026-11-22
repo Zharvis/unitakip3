@@ -258,7 +258,9 @@
     "seasonPlaceholder": "e.g. Spring",
     "order": "Order",
     "addSeason": "Add season",
-    "ianaTimezone": "IANA time zone"
+    "ianaTimezone": "IANA time zone",
+    "appearance": "Appearance",
+    "appearanceNote": "Light, dark, or follow your device. Saved on this device."
   },
   "plan": {
     "needLocation": "Add a location first before creating plan entries.",
@@ -584,5 +586,11 @@
     "confirm": "Confirm",
     "reason": "Reason for rejecting",
     "reject": "Reject"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
   }
 }

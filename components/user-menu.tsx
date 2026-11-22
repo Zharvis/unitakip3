@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Download, History, LogOut, MapPin, Settings, ShieldCheck } from "lucide-react";
+import { Download, History, LogOut, MapPin, Palette, Settings, ShieldCheck } from "lucide-react";
 import { locales } from "@/lib/i18n/config";
 import { useI18n } from "@/lib/i18n/client";
 import { signOut } from "@/app/[lang]/login/actions";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { ThemePicker } from "@/components/theme-picker";
 import { promptInstall, useInstallMode } from "@/lib/install-prompt";
 
 const LINKS = [
@@ -31,8 +32,8 @@ function initials(name: string, email: string, locale: string) {
 
 /**
  * The account avatar in the top bar: a pill with the user's initials. Hovering (or tapping, or
- * pressing Enter) opens a panel with the email, the secondary sections, language and sign-out.
- * Student accounts (`sections={false}`) get only their name, email, language and sign-out.
+ * pressing Enter) opens a panel with the email, the secondary sections, language, theme and sign-out.
+ * Student accounts (`sections={false}`) get only their name, email, language, theme and sign-out.
  */
 export function UserMenu({
   name,
@@ -194,6 +195,11 @@ export function UserMenu({
           <div className="mt-1.5 border-t border-line pt-1.5">
             <InstallRow onPrompt={() => setOpen(false)} />
             <LanguageSwitcher variant="row" />
+            <div className={`${row} py-1 text-ink`}>
+              <Palette aria-hidden className="text-mute" />
+              {t("theme.label")}
+              <ThemePicker className="ms-auto" />
+            </div>
             <form action={signOut}>
               <button type="submit" className={`${row} group text-ink hover:bg-danger-soft hover:text-danger`}>
                 <LogOut aria-hidden className="text-mute group-hover:text-danger" />
