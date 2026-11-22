@@ -3,13 +3,14 @@ import { Suspense } from "react";
 import { Send, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
-import { getGroups, getLocations, getSettings } from "@/lib/data";
+import * as board from "@/lib/board";
+import { getSettings } from "@/lib/data";
 import { latestFor } from "@/lib/uni-plan-submission";
-import { blockDescriber, type Block, type BlockRow } from "@/lib/block";
+import type { Block } from "@/lib/block";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
-import { localDayKey, localWeekday } from "@/lib/time";
+import { localDayKey } from "@/lib/time";
 import { withdrawUniPlanSubmission } from "./actions";
 import { DetailSkeleton } from "@/components/skeleton";
 
@@ -17,8 +18,8 @@ export const generateMetadata = pageTitle("myWeek.title");
 
 /**
  * My week: the home page of a Student account (see docs/CONTEXT.md), in the student shell
- * (./layout.tsx). RLS scopes every query to the student's own data, so board_at(), board_next()
- * and board_week() return only their rows. The prompt to send a uni plan shows only while the
+ * (./layout.tsx). RLS scopes every query to the student's own data; the board-read module
+ * (lib/board.ts) answers now, next and the week. The prompt to send a uni plan shows only while the
  * student has none; otherwise the plan lives on its own tab (./uni-plan).
  */
 export default async function MyWeekPage() {
@@ -33,28 +34,22 @@ export default async function MyWeekPage() {
 async function MyWeek() {
   const [{ supabase, studentId }, { t, f }] = await Promise.all([requireStudent(), getI18n()]);
   const now = new Date();
-  const at = now.toISOString();
 
   const [
     { data: student },
     settings,
-    locations,
-    groups,
     current,
     next,
-    { data: week },
+    week,
     latest,
     { count: entryCount },
   ] = await Promise.all([
       supabase.from("students").select("outside_paused").eq("id", studentId).single().then(check),
       getSettings(supabase),
-      getLocations(supabase),
-      // Only the student's own Group and Clubs are readable.
-      getGroups(supabase),
-      supabase.rpc("board_at", { p_at: at }).maybeSingle().then(check),
-      supabase.rpc("board_next", { p_at: at }).maybeSingle().then(check),
-      // The facility-local week (Monday to Sunday), one block per change, split at midnight.
-      supabase.rpc("board_week", { p_at: at }).then(check),
+      board.now(supabase, now, studentId),
+      board.next(supabase, now, studentId),
+      // The facility-local week (Monday to Sunday).
+      board.week(supabase, now, studentId),
       // The latest submission: pending, or how staff decided it.
       latestFor(supabase, studentId),
       supabase
@@ -64,7 +59,6 @@ async function MyWeek() {
         .then(check),
     ]);
   const tz = settings.timezone;
-  const describe = blockDescriber({ locations, groups });
 
   const pending = latest?.status === "pending" ? latest : null;
   // Only confirmed and rejected submissions have a review time.
@@ -127,22 +121,22 @@ async function MyWeek() {
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        {current.data && (
+        {current && (
           <BlockCard
             heading={t("next.now")}
-            block={describe(current.data)}
-            when={current.data.ends_at && t("myWeek.until", { time: f.time(current.data.ends_at, tz) })}
+            block={current.block}
+            when={current.endsAt && t("myWeek.until", { time: f.time(current.endsAt, tz) })}
             oneOffLabel={t("board.oneOff")}
             clubLabel={t("board.club")}
           />
         )}
 
-        {next.data ? (
+        {next ? (
           <BlockCard
             heading={t("next.title")}
-            block={describe(next.data)}
-            when={t(f.date(next.data.change_at, tz) !== f.date(at, tz) ? "myWeek.fromTomorrow" : "myWeek.from", {
-              time: f.time(next.data.change_at, tz),
+            block={next.block}
+            when={t(f.date(next.startsAt, tz) !== f.date(now, tz) ? "myWeek.fromTomorrow" : "myWeek.from", {
+              time: f.time(next.startsAt, tz),
             })}
             oneOffLabel={t("board.oneOff")}
             clubLabel={t("board.club")}
@@ -157,30 +151,29 @@ async function MyWeek() {
       <section className="flex flex-col gap-3">
         <h2 className="text-base font-bold">{t("myWeek.week")}</h2>
         <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {weekDays(week, tz).map((day) => (
+          {week.map((day, i) => (
             <Card
-              key={day.key}
+              key={day.date}
               title={
                 <span className="flex items-center gap-2">
-                  {t("myWeek.dayHeading", { weekday: f.weekday(day.weekday, "long"), date: f.date(day.blocks[0].starts_at, tz) })}
-                  {day.key === localDayKey(now, tz) && <Badge tone="blue">{t("myWeek.today")}</Badge>}
+                  {t("myWeek.dayHeading", { weekday: f.weekday(i + 1, "long"), date: f.date(day.startsAt, tz) })}
+                  {day.date === localDayKey(now, tz) && <Badge tone="blue">{t("myWeek.today")}</Badge>}
                 </span>
               }
             >
               <ol className="-mx-2 flex flex-col">
-                {day.blocks.map((b) => {
-                  const d = describe(b);
-                  const isNow = Date.parse(b.starts_at) <= now.getTime() && now.getTime() < Date.parse(b.ends_at);
+                {day.blocks.map(({ block: d, startsAt, endsAt }) => {
+                  const isNow = Date.parse(startsAt) <= now.getTime() && now.getTime() < Date.parse(endsAt);
                   return (
                     <li
-                      key={b.starts_at}
+                      key={startsAt}
                       aria-current={isNow ? "time" : undefined}
                       className={`flex items-baseline gap-3 border-t border-line px-2 py-2 text-sm first:border-t-0 ${
                         isNow ? "rounded-[0.75rem] bg-pine-soft" : ""
                       }`}
                     >
                       <span className={`${f.is12h ? "w-[9.5rem]" : "w-[6.5rem]"} shrink-0 tabular-nums text-mute`}>
-                        {t("myWeek.timeRange", { start: f.time(b.starts_at, tz), end: f.time(b.ends_at, tz) })}
+                        {t("myWeek.timeRange", { start: f.time(startsAt, tz), end: f.time(endsAt, tz) })}
                       </span>
                       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                         <Dot color={d.color} />
@@ -205,22 +198,6 @@ async function MyWeek() {
       </section>
     </div>
   );
-}
-
-type WeekBlock = BlockRow & { starts_at: string; ends_at: string };
-
-/**
- * Groups board_week() rows into facility-local days. The rows come ordered by start, and every
- * day starts with a block at midnight, since board_week() splits blocks there.
- */
-function weekDays(blocks: WeekBlock[], tz: string) {
-  const days: { key: string; weekday: number; blocks: WeekBlock[] }[] = [];
-  for (const b of blocks) {
-    const key = localDayKey(b.starts_at, tz);
-    if (days.at(-1)?.key !== key) days.push({ key, weekday: localWeekday(b.starts_at, tz), blocks: [] });
-    days.at(-1)!.blocks.push(b);
-  }
-  return days;
 }
 
 function BlockCard({
