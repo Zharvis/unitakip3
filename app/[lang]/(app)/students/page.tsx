@@ -31,7 +31,7 @@ async function StudentList() {
     supabase
       .from("students")
       .select(
-        "id, first_name, last_name, is_active, outside_paused, group_members(groups(id, name, color)), student_schedule_entries(count), uni_plan_submissions(id, status)",
+        "id, first_name, last_name, is_active, outside_paused, group_members(groups(id, name, color, kind)), student_schedule_entries(count), uni_plan_submissions(id, status)",
       )
       .eq("uni_plan_submissions.status", "pending")
       .order("is_active", { ascending: false })

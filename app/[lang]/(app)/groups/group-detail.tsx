@@ -14,7 +14,7 @@ import { WeekView } from "@/components/weekly-plan";
 import { DetailSkeleton } from "@/components/skeleton";
 import { SeasonTabs, resolveSeason } from "./season-tabs";
 import { addMember, deleteGroup, removeMember, updateGroup } from "./actions";
-import { KIND, type GroupKind } from "./kind";
+import { KIND, type GroupKind } from "@/lib/group-kind";
 
 type Props = {
   kind: GroupKind;
