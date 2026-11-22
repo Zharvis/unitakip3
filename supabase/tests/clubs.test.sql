@@ -112,3 +112,15 @@ select pg_temp.assert(
   not exists (select 1 from public.group_members where group_id = :football),
   'deleting a Club removes its memberships'
 );
+
+-- History still knows a deleted Club is a Club: the audit log keeps the deleted row, kind included.
+select pg_temp.assert_eq(
+  (select old_data->>'kind' from public.audit_log where table_name = 'groups' and action = 'delete' and row_id = :football),
+  'club',
+  'the audit log keeps a deleted Club with its kind'
+);
+select pg_temp.act_as_staff();
+select pg_temp.assert(
+  exists (select 1 from public.audit_log where table_name = 'groups' and row_id = :football),
+  'staff can read a deleted Club''s audit row'
+);

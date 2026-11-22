@@ -90,7 +90,8 @@ block, so a block never spans midnight and always agrees with the board.
   `updated_at`, and every insert, update and delete on them is appended to `audit_log` with
   before/after snapshots. Triggers fill both from `auth.uid()`, so server actions don't (and
   can't) set them. `audit_log` is read-only for staff and has no foreign keys, so entries outlive
-  the deleted row or user.
+  the deleted row or user. Deleting a Group or Club is logged too (its last row, kind included),
+  so History still shows a deleted Club's plan entries as Club changes.
 
 ## Out of scope for v1
 
