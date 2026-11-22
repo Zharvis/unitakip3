@@ -1,9 +1,42 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-// Pure-logic tests only (no DOM): modules are tested through their interface. The database
-// side is tested by `pnpm test:db`.
+// Two projects, both without a DOM; modules are tested through their interface.
+// - unit (`pnpm test`): pure-logic tests, `lib/**/*.test.ts`. They need no database.
+// - integration (`pnpm test:int`): `**/*.int.test.ts`, run against the local Supabase stack
+//   (`pnpm db:start`) as real signed-in users, so RLS applies. Connection details come from
+//   `.env.test.local`; `integration/global-setup.ts` checks them and the stack before any test runs.
+//   Fixtures and sign-in helpers are in `integration/fixtures.ts`.
+// The SQL side is tested by `pnpm test:db`.
+const alias = { "@": fileURLToPath(new URL(".", import.meta.url)) };
+
 export default defineConfig({
-  resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
-  test: { environment: "node", include: ["lib/**/*.test.ts"] },
+  test: {
+    projects: [
+      {
+        resolve: { alias },
+        test: {
+          name: "unit",
+          environment: "node",
+          include: ["lib/**/*.test.ts"],
+          exclude: ["**/*.int.test.ts"],
+        },
+      },
+      {
+        // Server modules (`import "server-only"`) run here in plain Node.
+        resolve: { alias: { ...alias, "server-only": fileURLToPath(new URL("integration/server-only.ts", import.meta.url)) } },
+        test: {
+          name: "integration",
+          environment: "node",
+          include: ["**/*.int.test.ts"],
+          exclude: ["node_modules/**", ".claude/**"],
+          globalSetup: ["integration/global-setup.ts"],
+          // Files share one database: run them one after another, with time for network calls.
+          fileParallelism: false,
+          testTimeout: 20_000,
+          hookTimeout: 30_000,
+        },
+      },
+    ],
+  },
 });

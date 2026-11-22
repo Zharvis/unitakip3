@@ -1,0 +1,248 @@
+// Fixtures and sign-in for the integration tests (`pnpm test:int`, see vitest.config.mts).
+//
+// Fixtures are written with a service-role client, so RLS doesn't get in the way. Names get a
+// random suffix: the local stack is shared with the seed, `pnpm dev` and other test runs, so tests
+// compare through the ids they get back, never through names or row counts.
+//
+//   const fx = setupFixtures();          // at the top of a test file
+//   const ada = await fx.student({ firstName: "Ada" });
+//   const db = await signIn(await fx.studentAccount(ada.id));
+//
+// setupFixtures() deletes everything it created after the file's last test, also when a test
+// fails. Tests never reset the database.
+import { randomUUID } from "node:crypto";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { afterAll, inject } from "vitest";
+import type { Database } from "@/lib/database.types";
+
+type Tables = Database["public"]["Tables"];
+type Row<T extends keyof Tables> = Tables[T]["Row"];
+type Role = Database["public"]["Enums"]["app_role"];
+
+/** A signed-in client: requests run as that user, so RLS applies. */
+export type UserClient = SupabaseClient<Database>;
+
+/** A seeded login. */
+export type TestUser = { id: string; email: string; password: string };
+
+const clientOptions = { auth: { persistSession: false, autoRefreshToken: false } };
+
+function serviceClient() {
+  const { url, secretKey } = inject("supabase");
+  return createClient<Database>(url, secretKey, clientOptions);
+}
+
+/** Signs in with email and password as `user`, like the app's Dev only login. */
+export async function signIn(user: TestUser): Promise<UserClient> {
+  const { url, publishableKey } = inject("supabase");
+  const client = createClient<Database>(url, publishableKey, clientOptions);
+  const { error } = await client.auth.signInWithPassword({ email: user.email, password: user.password });
+  if (error) throw new Error(`Sign-in as ${user.email} failed: ${error.message}`);
+  return client;
+}
+
+/** A name with a random suffix, as in supabase/tests/helpers.sql. */
+export const uniqueName = (name: string) => `${name} #${randomUUID().slice(0, 8)}`;
+
+function must<T>(result: { data: T; error: { message: string } | null }, what: string): NonNullable<T> {
+  if (result.error || result.data == null) {
+    throw new Error(`Fixture ${what} failed: ${result.error?.message ?? "no data"}`);
+  }
+  return result.data as NonNullable<T>;
+}
+
+/**
+ * Seeding helpers for one test file. Call once, at the top level of the file: it registers an
+ * `afterAll` that deletes every fixture created through it.
+ */
+export function setupFixtures() {
+  const db = serviceClient();
+  const created = {
+    users: [] as string[],
+    students: [] as number[],
+    groups: [] as number[],
+    locations: [] as number[],
+    seasons: [] as number[],
+  };
+
+  afterAll(async () => {
+    // Children go with their parents (members, plan entries, Exceptions, profiles cascade).
+    // Locations are restricted by plan entries and Exceptions, so they go last.
+    const errors: string[] = [];
+    const note = (what: string) => ({ error }: { error: { message: string } | null }) => {
+      if (error) errors.push(`${what}: ${error.message}`);
+    };
+    for (const id of created.users) note(`user ${id}`)(await db.auth.admin.deleteUser(id));
+    if (created.students.length) note("students")(await db.from("students").delete().in("id", created.students));
+    if (created.groups.length) note("groups")(await db.from("groups").delete().in("id", created.groups));
+    if (created.seasons.length) note("seasons")(await db.from("seasons").delete().in("id", created.seasons));
+    if (created.locations.length) note("locations")(await db.from("locations").delete().in("id", created.locations));
+    if (errors.length) throw new Error(`Fixture cleanup failed:\n${errors.join("\n")}`);
+  });
+
+  async function group(kind: "group" | "club", name: string, members: number[]) {
+    const row = must(
+      await db.from("groups").insert({ name: uniqueName(name), kind }).select().single(),
+      `${kind} ${name}`,
+    );
+    created.groups.push(row.id);
+    if (members.length) {
+      must(
+        await db.from("group_members").insert(members.map((student_id) => ({ group_id: row.id, student_id }))).select(),
+        `${kind} ${name} members`,
+      );
+    }
+    return row;
+  }
+
+  async function user(role: Role, studentId: number | null = null): Promise<TestUser> {
+    const email = `int-${randomUUID()}@example.test`;
+    const password = randomUUID();
+    const { data, error } = await db.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: `Test ${role}` },
+    });
+    if (error || !data.user) throw new Error(`Fixture user failed: ${error?.message ?? "no user"}`);
+    created.users.push(data.user.id);
+    must(
+      await db.from("profiles").update({ role, student_id: studentId }).eq("id", data.user.id).select().single(),
+      `${role} profile`,
+    );
+    return { id: data.user.id, email, password };
+  }
+
+  return {
+    /** The service-role client, for fixtures these helpers don't cover. Bypasses RLS. */
+    db,
+
+    /** A Student. The last name gets a random suffix. */
+    async student({
+      firstName = "Test",
+      lastName = "Student",
+      isActive = true,
+      outsidePaused = false,
+    }: { firstName?: string; lastName?: string; isActive?: boolean; outsidePaused?: boolean } = {}): Promise<
+      Row<"students">
+    > {
+      const row = must(
+        await db
+          .from("students")
+          .insert({
+            first_name: firstName,
+            last_name: uniqueName(lastName),
+            is_active: isActive,
+            outside_paused: outsidePaused,
+          })
+          .select()
+          .single(),
+        `student ${firstName}`,
+      );
+      created.students.push(row.id);
+      return row;
+    },
+
+    /** A Group (kind `group`), optionally with members. A Student is in at most one Group. */
+    group: (name = "Group", members: number[] = []): Promise<Row<"groups">> => group("group", name, members),
+
+    /** A Club (a group with kind `club`, see docs/CONTEXT.md), optionally with members. */
+    club: (name = "Club", members: number[] = []): Promise<Row<"groups">> => group("club", name, members),
+
+    async location(name = "Location"): Promise<Row<"locations">> {
+      const row = must(await db.from("locations").insert({ name: uniqueName(name) }).select().single(), `location ${name}`);
+      created.locations.push(row.id);
+      return row;
+    },
+
+    /** A system location (`facility` or `uni`), from the seed. */
+    async systemLocation(role: "facility" | "uni"): Promise<Row<"locations">> {
+      return must(await db.from("locations").select().eq("role", role).single(), `${role} location`);
+    },
+
+    async season(name = "Season"): Promise<Row<"seasons">> {
+      const row = must(await db.from("seasons").insert({ name: uniqueName(name) }).select().single(), `season ${name}`);
+      created.seasons.push(row.id);
+      return row;
+    },
+
+    /**
+     * The current settings (time zone, active season, holiday mode). Read-only on purpose: the
+     * settings are shared with every other run, so tests adapt to them instead of changing them.
+     */
+    async settings(): Promise<Row<"app_settings">> {
+      return must(await db.from("app_settings").select().single(), "settings");
+    },
+
+    /** A Uni plan entry. Weekday: 1 = Monday … 7 = Sunday, times ("HH:MM") in facility time. */
+    async uniEntry(
+      studentId: number,
+      { weekday, start, end, title = null }: { weekday: number; start: string; end: string; title?: string | null },
+    ): Promise<Row<"student_schedule_entries">> {
+      return must(
+        await db
+          .from("student_schedule_entries")
+          .insert({ student_id: studentId, weekday, start_time: start, end_time: end, title })
+          .select()
+          .single(),
+        "Uni plan entry",
+      );
+    },
+
+    /** A plan entry of a Group or Club in a season. Times ("HH:MM") in facility time. */
+    async groupEntry(
+      groupId: number,
+      {
+        seasonId,
+        weekday,
+        start,
+        end,
+        locationId,
+        title = null,
+      }: { seasonId: number; weekday: number; start: string; end: string; locationId: number; title?: string | null },
+    ): Promise<Row<"group_schedule_entries">> {
+      return must(
+        await db
+          .from("group_schedule_entries")
+          .insert({
+            group_id: groupId,
+            season_id: seasonId,
+            weekday,
+            start_time: start,
+            end_time: end,
+            location_id: locationId,
+            title,
+          })
+          .select()
+          .single(),
+        "group plan entry",
+      );
+    },
+
+    /** An Exception: a one-off Block for one Student. Instants as ISO strings. */
+    async exception(
+      studentId: number,
+      { startsAt, endsAt, locationId, title = "Exception" }: {
+        startsAt: string;
+        endsAt: string;
+        locationId: number;
+        title?: string;
+      },
+    ): Promise<Row<"student_exceptions">> {
+      return must(
+        await db
+          .from("student_exceptions")
+          .insert({ student_id: studentId, starts_at: startsAt, ends_at: endsAt, location_id: locationId, title })
+          .select()
+          .single(),
+        "Exception",
+      );
+    },
+
+    /** A staff User. Sign in with `signIn`. */
+    staff: (): Promise<TestUser> => user("staff"),
+
+    /** A Student account: a User with the `student` role, linked to an active Student. */
+    studentAccount: (studentId: number): Promise<TestUser> => user("student", studentId),
+  };
+}
