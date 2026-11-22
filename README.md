@@ -48,7 +48,7 @@ Needs Docker and the PostgreSQL client (`psql`).
 |---|---|---|
 | `.env.development.local` | `pnpm dev` | local stack |
 | `.env.production.local` | `pnpm build` / `pnpm start` on your machine | production |
-| `.env.test.local` | `pnpm test:db` | local stack |
+| `.env.test.local` | `pnpm test:db`, `pnpm test:int` | local stack |
 
 The Docker image gets the production values as build secrets (see `Dockerfile`).
 
@@ -82,8 +82,46 @@ starts as `pending` and waits until an admin assigns a role in the admin console
 
 ## Tests
 
-`pnpm test` runs the TypeScript tests (`lib/**/*.test.ts`, Vitest). They are pure-logic tests of
-modules through their interface, such as `lib/plan-entry.ts`; they need no database.
+The TypeScript tests run with Vitest in two projects (see `vitest.config.mts`):
+
+- `pnpm test` runs the unit tests (`lib/**/*.test.ts`). They are pure-logic tests of modules
+  through their interface, such as `lib/plan-entry.ts`; they need no database.
+- `pnpm test:int` runs the integration tests (`**/*.int.test.ts`) against the local stack, see
+  "Integration tests" below.
+
+## Integration tests
+
+`pnpm test:int` tests TypeScript modules against the local stack (`pnpm db:start`) as real
+signed-in users, so RLS is part of what's tested. Files run one after another. Before any test
+runs, the setup checks the connection details and that the stack answers; when something is
+missing it stops with a message and exits non-zero, like `pnpm test:db`. It refuses any host but
+the local stack.
+
+Setup: add the local API URL and keys to `.env.test.local`, next to `TEST_DATABASE_URL`
+(`pnpm dlx supabase status -o env` prints them as `API_URL`, `PUBLISHABLE_KEY` and `SECRET_KEY`):
+
+```bash
+TEST_SUPABASE_URL=http://127.0.0.1:54321
+TEST_SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY>
+TEST_SUPABASE_SECRET_KEY=<SECRET_KEY>
+```
+
+Variables set in the environment take precedence over the file.
+
+Writing a test: name it `*.int.test.ts` and use the helpers in `integration/fixtures.ts`.
+
+- `const fx = setupFixtures()` at the top level of the file. Its helpers seed fixtures with a
+  service-role client: `student`, `group(name, members)`, `club(name, members)`, `location`,
+  `season`, `uniEntry`, `groupEntry`, `exception`, `staff()` and `studentAccount(studentId)` (a
+  linked Student account), plus the read-only `systemLocation(role)` and `settings()`. Names get a
+  random suffix. Everything created is deleted after the file's last test, also when a test fails.
+  Tests never reset the database or change the settings, since other runs share them.
+- `await signIn(user)` signs in with email and password as a seeded user and returns a client
+  that RLS applies to, typed like the app's own.
+
+The local database also holds the seed data and other runs' fixtures, so compare through the
+fixtures' ids, never through names or row counts. Modules that `import "server-only"` work: the
+import is stubbed in this project.
 
 ## Database tests
 
@@ -130,6 +168,7 @@ The local database also holds the seed data, so limit queries to your fixtures.
 |---|---|
 | `supabase/migrations/` | Schema, RLS policies and the `board_at()` resolution function |
 | `supabase/tests/` | SQL tests of the database API (`pnpm test:db`) |
+| `integration/` | Setup, fixtures and sign-in for the TypeScript integration tests (`pnpm test:int`) |
 | `app/[lang]/(app)/page.tsx` | Live board (grouped by location, time slider, auto-refresh) |
 | `app/[lang]/(app)/students`, `groups`, `locations`, `settings` | Editing screens |
 | `app/[lang]/(app)/submissions` | The list of pending Uni plan submissions (reached from Settings) and the detailed review page. Day-to-day review happens on the student page |
