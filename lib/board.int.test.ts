@@ -78,4 +78,38 @@ describe("next", () => {
       endsAt: iso("15:00"),
     });
   });
+
+  test("a next Block returning to Facility has a start but no end", async () => {
+    const { student } = await studentWithPlans();
+    const facility = await fx.systemLocation("facility");
+
+    const next = await board.next(staff, at("10:30"), student.id);
+
+    expect(next).toMatchObject({ locationId: facility.id, block: { source: "default" }, startsAt: iso("12:00"), endsAt: null });
+  });
 });
+
+describe("a Student account", () => {
+  test("gets its own now and next", async () => {
+    const { student, group, club } = await studentWithPlans();
+    const db = await signIn(await fx.studentAccount(student.id));
+
+    const [now, next] = await Promise.all([board.now(db, at("10:30"), student.id), board.next(db, at("13:00"), student.id)]);
+
+    // Labelled by name, though the account reads only its own Group and Clubs.
+    expect(now).toMatchObject({ studentId: student.id, block: { label: group.name } });
+    expect(next).toMatchObject({ studentId: student.id, block: { label: club.name, club: true } });
+  });
+
+  test("asking about another Student returns null", async () => {
+    const { student } = await studentWithPlans();
+    const { student: other } = await studentWithPlans("Ben");
+    const db = await signIn(await fx.studentAccount(student.id));
+
+    const [now, next] = await Promise.all([board.now(db, at("10:30"), other.id), board.next(db, at("13:00"), other.id)]);
+
+    expect(now).toBeNull();
+    expect(next).toBeNull();
+  });
+});
+
