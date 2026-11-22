@@ -599,6 +599,7 @@ export type Database = {
       }
       confirm_uni_plan_submission: { Args: { p_id: number }; Returns: undefined }
       current_student_id: { Args: never; Returns: number }
+      delete_pending_user: { Args: { p_id: string }; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
       reject_uni_plan_submission: {

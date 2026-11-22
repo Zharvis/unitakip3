@@ -8,7 +8,7 @@ schedules we have on file.
 
 | Term | Meaning |
 |---|---|
-| **User** | Anyone who signed in with Google. Has a `role`: `pending` (new, awaiting approval), `student`, `staff` or `admin`. Staff and admins use the app; a student user with a linked Student sees only their own week; everyone else sees the waiting room. |
+| **User** | Anyone who signed in with Google. Has a `role`: `pending` (new, awaiting approval), `student`, `staff` or `admin`. Staff and admins use the app; a student user with a linked Student sees only their own week; everyone else sees the waiting room. An admin can **delete** a `pending` User (one with access must lose it first): the account is erased entirely, and if that person signs in again they start over as a new `pending` User. "Delete" is not "reject": rejecting is only for Uni plan submissions. |
 | **Student account** | A User with the `student` role who is linked to exactly one Student (and a Student to at most one User). An admin sets the link when assigning the role. Without a link, or while the Student is inactive, the account sees the waiting room. Deleting the Student or changing the User's role clears the link; losing access withdraws any pending submission. |
 | **Landing page** | The public welcome a signed-out visitor sees first. It describes unitakip only in general terms, as a platform for managing the facility for students and staff, and offers sign-in. It never names the facility. Signed-in users never see it; they go straight to their home (the board, My week or the waiting room). |
 | **Staff** | A user with the `staff` or `admin` role. |
@@ -64,7 +64,7 @@ block, so a block never spans midnight and always agrees with the board.
   the staff plan editor. They can't edit any schedule data directly.
 - Staff and admins confirm or reject Uni plan submissions.
 - Admins only: link a Student account to its Student; create or delete students, custom locations, groups and seasons; rename system locations; change app settings
-  (active season, holiday mode, time zone); assign user roles (admin console).
+  (active season, holiday mode, time zone); assign user roles and delete pending Users (admin console).
 
 ## UI conventions
 

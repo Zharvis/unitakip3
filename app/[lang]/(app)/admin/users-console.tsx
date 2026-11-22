@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Check, GraduationCap, LoaderCircle, Pencil, Search, UserX, X } from "lucide-react";
+import { Check, GraduationCap, LoaderCircle, Pencil, Search, Trash2, UserX, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { foldForSearch } from "@/lib/search";
 import { Badge, Empty, btn, input, label } from "@/components/ui";
 import { Toast, type ToastState } from "@/components/toast";
-import { setRoles } from "./actions";
+import { deletePendingUser, setRoles } from "./actions";
 import type { Role, RoleChange } from "./role-change";
 
 /** The roles an admin picks between. Waiting for approval is not a role you give; it's what "Remove access" does. */
@@ -196,6 +196,26 @@ export function UsersConsole({
       hide: list.map((u) => u.id),
     });
 
+  /** Deletes the pending User `u` entirely, after a confirm. There's no undo: the account is gone. */
+  const deletePending = (u: AdminUser) => {
+    if (!window.confirm(t("admin.confirmDelete", { name: u.name }))) return;
+    setBusy((b) => new Set([...b, u.id]));
+    setOpen((cur) => (cur === u.id ? null : cur));
+    focusPast([u.id]);
+    setHidden((h) => new Set([...h, u.id]));
+    setPicked((p) => without(p, [u.id]));
+    startTransition(async () => {
+      const res = await deletePendingUser(u.id);
+      setBusy((b) => without(b, [u.id]));
+      if (res.error) {
+        setHidden((h) => without(h, [u.id]));
+        say("error", t.message(res.error));
+        return;
+      }
+      say("ok", t("admin.toast.deleted", { name: u.name }));
+    });
+  };
+
   /** Saves the role editor of `u`. */
   const save = (u: AdminUser, role: Role, studentId: number | null) => {
     const student = studentId === null ? undefined : [...unlinked, ...(u.student ? [{ id: u.studentId!, name: u.student.name }] : [])].find((s) => s.id === studentId);
@@ -326,6 +346,16 @@ export function UsersConsole({
                     <GraduationCap aria-hidden />
                     <span className="sm:hidden">{t("roles.student")}…</span>
                     <span className="max-sm:hidden">{t("admin.approveStudent")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy.has(u.id)}
+                    aria-label={t("admin.deleteFor", { name: u.name })}
+                    title={t("common.delete")}
+                    onClick={() => deletePending(u)}
+                    className={`${btn.dangerIcon} max-sm:min-h-10 max-sm:min-w-10`}
+                  >
+                    <Trash2 aria-hidden />
                   </button>
                 </span>
                 {open === u.id && editor(u, "student")}

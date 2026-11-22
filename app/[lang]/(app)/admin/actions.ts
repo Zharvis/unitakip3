@@ -11,6 +11,10 @@ export type RolesResult = { done: string[]; error?: Message };
 const MAX_CHANGES = 200;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function toMessage(e: unknown): Message {
+  return e instanceof UserError ? { key: e.key, values: e.values } : e instanceof Error && e.message ? { text: e.message } : { key: "errors.generic" };
+}
+
 /** Validates one untrusted change from the client. */
 function parseChange(value: unknown): RoleChange {
   if (!value || typeof value !== "object") throw new UserError("errors.invalidRole");
@@ -45,10 +49,31 @@ export async function setRoles(changes: unknown): Promise<RolesResult> {
     return { done };
   } catch (e) {
     if (e && typeof e === "object" && "digest" in e) throw e;
-    const error: Message =
-      e instanceof UserError ? { key: e.key, values: e.values } : e instanceof Error && e.message ? { text: e.message } : { key: "errors.generic" };
-    return { done, error };
+    return { done, error: toMessage(e) };
   } finally {
     if (done.length > 0) refresh();
+  }
+}
+
+export type DeleteResult = { error?: Message };
+
+/**
+ * Deletes a pending User entirely (their sign-in record and profile); see delete_pending_user().
+ * If they sign in again they start over as a new pending User. There is no undo.
+ */
+export async function deletePendingUser(id: unknown): Promise<DeleteResult> {
+  try {
+    const { supabase } = await requireAdmin();
+    if (typeof id !== "string" || !UUID.test(id)) throw new UserError("errors.invalidSelection");
+    const res = await supabase.rpc("delete_pending_user", { p_id: id });
+    // Also after "already deleted" or "not pending": the list must catch up with the other admin.
+    refresh();
+    if (res.error?.code === "P0002") throw new UserError("errors.userAlreadyDeleted");
+    if (res.error?.code === "55000") throw new UserError("errors.userNotPending");
+    check(res);
+    return {};
+  } catch (e) {
+    if (e && typeof e === "object" && "digest" in e) throw e;
+    return { error: toMessage(e) };
   }
 }
