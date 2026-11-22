@@ -8,7 +8,7 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import type { I18n } from "@/lib/i18n/core";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeleton";
-import { KIND, type GroupKind } from "../groups/kind";
+import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
 
 export const generateMetadata = pageTitle("history.title");
 
@@ -109,11 +109,28 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
     supabase.from("profiles").select("id, full_name, email").in("id", actorIds).then(check).then(byId),
   ]);
 
+  // A deleted Group or Club is gone from `groups`, but the audit log keeps its last row, so its
+  // plan entries still read as Group or Club changes. (Groups deleted before that was logged have
+  // no row and read as Groups.)
+  const gone = ids("group_id", groupId).filter((id) => !groups.has(id));
+  const deletedKinds = new Map<number, GroupKind>();
+  if (gone.length) {
+    const { data: deleted } = check(
+      await supabase.from("audit_log").select("row_id, old_data").eq("table_name", "groups").eq("action", "delete").in("row_id", gone),
+    );
+    for (const r of deleted) {
+      const kind = (r.old_data as RowData | null)?.kind;
+      if (isGroupKind(kind)) deletedKinds.set(r.row_id, kind);
+    }
+  }
+  const kindOf = (id: number): GroupKind => groups.get(id)?.kind ?? deletedKinds.get(id) ?? "group";
+
   const studentName = (id: number) => {
     const s = students.get(id);
     return s ? t("common.fullName", { first: s.first_name, last: s.last_name }) : t("history.deletedStudent", { id });
   };
-  const groupName = (id: number) => groups.get(id)?.name ?? t("history.deletedGroup", { id });
+  const groupName = (id: number) =>
+    groups.get(id)?.name ?? t(kindOf(id) === "club" ? "history.deletedClub" : "history.deletedGroup", { id });
   const locationName = (id: number) => locations.get(id)?.name ?? t("history.deletedItem", { id });
   const seasonName = (id: number) => seasons.get(id)?.name ?? t("history.deletedItem", { id });
 
@@ -172,7 +189,10 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
       <div className="flex flex-wrap items-center gap-2">
         {filterName && (
           <span className="inline-flex items-center gap-1 rounded-[0.75rem] bg-sunken py-1 ps-2.5 pe-1 text-sm">
-            {t(studentId !== null ? "history.forStudent" : "history.forGroup", { name: filterName })}
+            {t(
+              studentId !== null ? "history.forStudent" : kindOf(groupId!) === "club" ? "history.forClub" : "history.forGroup",
+              { name: filterName },
+            )}
             <Link href="/history" className={`${btn.ghost} !px-1 !py-0.5`} title={t("history.clearFilter")}>
               <X aria-hidden />
             </Link>
@@ -217,8 +237,8 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
                       <span className="font-medium">{who}</span>
                       <Badge tone={ACTION_TONE[r.action]}>{t(`history.actions.${r.action}`)}</Badge>
                       <span className="text-mute">
-                        {/* Club plan entries share the group table; a deleted Club reads as a group plan entry. */}
-                        {r.table === "group_schedule_entries" && groups.get(Number(d.group_id))?.kind === "club"
+                        {/* Club plan entries share the group table. */}
+                        {r.table === "group_schedule_entries" && kindOf(Number(d.group_id)) === "club"
                           ? t("history.clubEntry")
                           : t(`history.tables.${r.table}`)}
                       </span>

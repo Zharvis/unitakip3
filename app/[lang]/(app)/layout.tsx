@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { pendingCount } from "@/lib/uni-plan-submission";
 import { check } from "@/lib/action";
 import { getI18n } from "@/lib/i18n/server";
+import { kindSections, type GroupKind } from "@/lib/group-kind";
 
 /**
  * The staff shell: top bar with search and account, the guide (full, mini rail or drawer by width).
@@ -71,10 +72,11 @@ async function loadGuideEntries(): Promise<GuideEntries> {
   ]);
   const collator = new Intl.Collator(locale);
   const initial = (s: string) => s.trim().charAt(0);
-  const ofKind = (kind: "group" | "club") =>
-    groups
-      .filter((g) => g.kind === kind)
-      .map((g) => ({ id: g.id, name: g.name, color: g.color }))
+  const sections = kindSections(groups);
+  const ofKind = (kind: GroupKind) =>
+    sections
+      .find((s) => s.kind === kind)!
+      .items.map((g) => ({ id: g.id, name: g.name, color: g.color }))
       .sort((a, b) => collator.compare(a.name, b.name));
   return {
     students: students

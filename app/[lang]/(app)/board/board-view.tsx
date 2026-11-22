@@ -10,7 +10,7 @@ import { NameCard } from "@/components/name-card";
 import { ComingUpNext } from "@/components/coming-up-next";
 import type { Block } from "@/lib/block";
 import type { NextBlock } from "@/lib/data";
-import type { GroupKind } from "../groups/kind";
+import { kindSections, type GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import { useShellSearch } from "@/components/app-shell";
 import { arrangeRooms, type LocationRole, type Room } from "@/lib/board-rooms";
@@ -477,11 +477,8 @@ function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
   const { t, f } = useI18n();
   const sections = useMemo(() => {
     const sorted = [...groups].sort((a, b) => f.compare(a.name, b.name));
-    return [
-      { kind: "group", label: t("board.groupsSection"), items: sorted.filter((g) => g.kind === "group") },
-      { kind: "club", label: t("board.clubsSection"), items: sorted.filter((g) => g.kind === "club") },
-    ].filter((s) => s.items.length > 0);
-  }, [groups, f, t]);
+    return kindSections(sorted).filter((s) => s.items.length > 0);
+  }, [groups, f]);
   const current = groups.find((g) => g.id === url.groupId);
 
   const select = (
@@ -493,7 +490,7 @@ function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
     >
       <option value="">{t("board.allStudents")}</option>
       {sections.map((s) => (
-        <optgroup key={s.kind} label={s.label}>
+        <optgroup key={s.kind} label={t(s.label)}>
           {s.items.map((g) => (
             <option key={g.id} value={String(g.id)}>
               {g.name}

@@ -6,7 +6,7 @@ import { CircleCheck, CircleOff, Inbox, UserMinus, UserPlus, X } from "lucide-re
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Dot, btn, input } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
-import type { GroupKind } from "../groups/kind";
+import { kindSections, type GroupKind } from "@/lib/group-kind";
 import { bulkUpdateStudents } from "./actions";
 
 export type StudentRow = {
@@ -15,7 +15,8 @@ export type StudentRow = {
   last_name: string;
   is_active: boolean;
   outside_paused: boolean;
-  groups: { id: number; name: string; color: string | null }[];
+  /** The student's Group and Clubs; the table shows them in a column per kind. */
+  groups: { id: number; name: string; color: string | null; kind: GroupKind }[];
   uniEntries: number;
   /** Sent a new Uni plan that waits for review (on their student page). */
   pendingSubmission: boolean;
@@ -40,13 +41,7 @@ export function StudentTable({
   const selected = students.filter((s) => picked.has(s.id)).map((s) => s.id);
   const all = selected.length === students.length;
   const waiting = students.filter((s) => s.pendingSubmission);
-  const sections = (["group", "club"] as const)
-    .map((kind) => ({
-      kind,
-      label: t(kind === "group" ? "students.groups.title" : "students.clubs.title"),
-      items: groups.filter((g) => g.kind === kind),
-    }))
-    .filter((s) => s.items.length > 0);
+  const sections = kindSections(groups).filter((s) => s.items.length > 0);
 
   const toggle = (id: number) =>
     setPicked((prev) => {
@@ -73,7 +68,7 @@ export function StudentTable({
                   {t("students.selection.pickGroup")}
                 </option>
                 {sections.map((s) => (
-                  <optgroup key={s.kind} label={s.label}>
+                  <optgroup key={s.kind} label={t(s.label)}>
                     {s.items.map((g) => (
                       <option key={g.id} value={g.id}>
                         {g.name}
@@ -142,7 +137,11 @@ export function StudentTable({
               />
             </th>
             <th className="pb-2 font-bold">{t("students.columns.name")}</th>
-            <th className="pb-2 font-bold">{t("students.columns.groups")}</th>
+            {kindSections([]).map((s) => (
+              <th key={s.kind} className="pb-2 font-bold">
+                {t(s.label)}
+              </th>
+            ))}
             <th className="pb-2 font-bold">{t("students.columns.uniEntries")}</th>
             <th className="pb-2 font-bold">{t("students.columns.status")}</th>
           </tr>
@@ -167,16 +166,18 @@ export function StudentTable({
                     {name}
                   </Link>
                 </td>
-                <td className={`py-2 ${dim}`}>
-                  <div className="flex flex-wrap gap-2">
-                    {s.groups.map((g) => (
-                      <span key={g.id} className="inline-flex items-center gap-1">
-                        <Dot color={g.color} />
-                        {g.name}
-                      </span>
-                    ))}
-                  </div>
-                </td>
+                {kindSections(s.groups).map((section) => (
+                  <td key={section.kind} className={`py-2 ${dim}`}>
+                    <div className="flex flex-wrap gap-2">
+                      {section.items.map((g) => (
+                        <span key={g.id} className="inline-flex items-center gap-1">
+                          <Dot color={g.color} />
+                          {g.name}
+                        </span>
+                      ))}
+                    </div>
+                  </td>
+                ))}
                 <td className={`py-2 ${dim}`}>{s.uniEntries}</td>
                 <td className={`py-2 ${dim}`}>
                   <div className="flex gap-1">

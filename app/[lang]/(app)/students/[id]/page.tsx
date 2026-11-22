@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, History, Inbox, Pencil, Plus, Save, Trash2 } fro
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { blockDescriber } from "@/lib/block";
+import { kindSections } from "@/lib/group-kind";
 import { getLocations, getNextBlocks, getSettings } from "@/lib/data";
 import { planEntryFromRow } from "@/lib/plan-entry";
 import { dateToLocal } from "@/lib/time";
@@ -275,8 +276,13 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       </Card>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <GroupCard studentId={student.id} options={groups.filter((g) => g.kind === "group")} memberOf={memberOf} />
-        <ClubsCard studentId={student.id} options={groups.filter((g) => g.kind === "club")} memberOf={memberOf} />
+        {kindSections(groups).map(({ kind, items }) =>
+          kind === "group" ? (
+            <GroupCard key={kind} studentId={student.id} options={items} memberOf={memberOf} />
+          ) : (
+            <ClubsCard key={kind} studentId={student.id} options={items} memberOf={memberOf} />
+          ),
+        )}
 
         <Card title={t("students.details.title")}>
           {isAdmin ? (

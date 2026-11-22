@@ -113,8 +113,6 @@
     "clearSearch": "Suche löschen",
     "groupFilter": "Gruppe oder Club",
     "allStudents": "Alle Studenten",
-    "groupsSection": "Gruppen",
-    "clubsSection": "Clubs",
     "groupFilterValue": "{label}: {name}",
     "clearGroup": "Alle Studenten zeigen ({name} entfernen)"
   },
@@ -136,7 +134,6 @@
     "empty": "Noch keine Studenten.",
     "columns": {
       "name": "Name",
-      "groups": "Gruppen",
       "uniEntries": "Uni-Plan-Einträge",
       "status": "Status"
     },
@@ -410,6 +407,7 @@
     "pickWeekday": "Wähle mindestens einen Wochentag.",
     "pickOneWeekday": "Wähle genau einen Wochentag.",
     "invalidGroup": "Ungültige Gruppe.",
+    "invalidClub": "Ungültiger Club.",
     "pickStudent": "Wähle einen Studenten.",
     "invalidRole": "Ungültige Rolle.",
     "ownAdminRole": "Du kannst dir deine eigene Admin-Rolle nicht entziehen.",
@@ -420,7 +418,7 @@
     "noStudentsInList": "Füge mindestens einen Studenten ein.",
     "tooManyStudents": "Füge höchstens {max} Studenten auf einmal hinzu.",
     "pickStudents": "Wähle mindestens einen Studenten aus.",
-    "pickGroup": "Wähle eine Gruppe.",
+    "pickGroup": "Wähle eine Gruppe oder einen Club.",
     "studentAlreadyLinked": "Dieser Student ist bereits mit einem anderen Konto verknüpft.",
     "studentInactive": "Nur ein aktiver Student kann mit einem Konto verknüpft werden.",
     "invalidPlan": "Der Uni-Plan konnte nicht gelesen werden. Lade die Seite neu und versuche es erneut.",
@@ -440,7 +438,8 @@
       "group": "Gruppen- und Clubpläne"
     },
     "forStudent": "Änderungen für {name}",
-    "forGroup": "Änderungen für {name}",
+    "forGroup": "Änderungen für Gruppe {name}",
+    "forClub": "Änderungen für Club {name}",
     "clearFilter": "Alle anzeigen",
     "actions": {
       "insert": "hinzugefügt",
@@ -471,6 +470,7 @@
     "system": "System",
     "deletedStudent": "Gelöschter Student #{id}",
     "deletedGroup": "Gelöschte Gruppe #{id}",
+    "deletedClub": "Gelöschter Club #{id}",
     "deletedItem": "gelöscht #{id}",
     "empty": "Noch keine Änderungen aufgezeichnet.",
     "noMore": "Keine älteren Änderungen.",
