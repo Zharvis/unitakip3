@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -26,16 +27,19 @@ export type User = {
 };
 
 /**
- * Supabase client bound to the current request's session (RLS applies).
+ * Supabase client bound to the current request's session (RLS applies). One client per request:
+ * the layout, the page and any module share it, so memoised reads (lib/data.ts) share too.
+ * `cache()` memoises only within a render; a Server Action gets a fresh client per call, which
+ * can still write the refreshed auth cookies.
  *
  * `connection()` defers everything below to request time. Without it, Next's
  * runtime prefetch (where cookies are available but the clock is not) fails,
  * because supabase-js checks the session expiry with `Date.now()`.
  */
-export async function getSupabase() {
+export const getSupabase = cache(async () => {
   await connection();
   return createClient(await cookies());
-}
+});
 
 /** Returns the signed-in user with any role (including `pending`), or redirects to /login. */
 export async function requireUser() {

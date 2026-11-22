@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Plus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
+import { getGroups } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, Empty, PageHeader, input, label } from "@/components/ui";
@@ -27,7 +28,7 @@ export default async function StudentsPage() {
 
 async function StudentList() {
   const [{ supabase, staff }, { t }] = await Promise.all([requireStaff(), getI18n()]);
-  const [{ data: students }, { data: groups }] = await Promise.all([
+  const [{ data: students }, groups] = await Promise.all([
     supabase
       .from("students")
       .select(
@@ -38,7 +39,7 @@ async function StudentList() {
       .order("last_name")
       .order("first_name")
       .then(check),
-    supabase.from("groups").select("id, name, kind").order("name").then(check),
+    getGroups(supabase),
   ]);
 
   return (

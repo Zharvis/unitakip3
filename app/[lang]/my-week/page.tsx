@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Send, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
+import { getGroups, getLocations, getSettings } from "@/lib/data";
 import { latestFor } from "@/lib/uni-plan-submission";
 import { blockDescriber, type Block, type BlockRow } from "@/lib/block";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -36,9 +37,9 @@ async function MyWeek() {
 
   const [
     { data: student },
-    { data: settings },
-    { data: locations },
-    { data: groups },
+    settings,
+    locations,
+    groups,
     current,
     next,
     { data: week },
@@ -46,10 +47,10 @@ async function MyWeek() {
     { count: entryCount },
   ] = await Promise.all([
       supabase.from("students").select("outside_paused").eq("id", studentId).single().then(check),
-      supabase.from("app_settings").select("timezone, holiday_mode").single().then(check),
-      supabase.from("locations").select("id, name, color").then(check),
-      // Only the student's own groups are readable.
-      supabase.from("groups").select("id, name, color").then(check),
+      getSettings(supabase),
+      getLocations(supabase),
+      // Only the student's own Group and Clubs are readable.
+      getGroups(supabase),
       supabase.rpc("board_at", { p_at: at }).maybeSingle().then(check),
       supabase.rpc("board_next", { p_at: at }).maybeSingle().then(check),
       // The facility-local week (Monday to Sunday), one block per change, split at midnight.

@@ -6,6 +6,7 @@ import { UserMenu } from "@/components/user-menu";
 import { SiteFooter } from "@/components/site-footer";
 import { pendingCount } from "@/lib/uni-plan-submission";
 import { check } from "@/lib/action";
+import { getGroups } from "@/lib/data";
 import { getI18n } from "@/lib/i18n/server";
 import { kindSections, type GroupKind } from "@/lib/group-kind";
 import { groupSections } from "@/lib/group-sections";
@@ -65,14 +66,14 @@ const loadSession = cache(async () => {
  */
 async function loadGuideEntries(): Promise<GuideEntries> {
   const [{ supabase }, { t, locale }] = await Promise.all([requireStaff(), getI18n()]);
-  const [{ data: students }, { data: groups }] = await Promise.all([
+  const [{ data: students }, groups] = await Promise.all([
     supabase
       .from("students")
       .select("id, first_name, last_name, uni_plan_submissions(id, status), group_members(groups(id, kind))")
       .eq("is_active", true)
       .eq("uni_plan_submissions.status", "pending")
       .then(check),
-    supabase.from("groups").select("id, name, color, kind").then(check),
+    getGroups(supabase),
   ]);
   const collator = new Intl.Collator(locale);
   const initial = (s: string) => s.trim().charAt(0);
