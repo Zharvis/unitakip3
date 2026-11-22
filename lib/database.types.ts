@@ -202,6 +202,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: number
+          kind: Database["public"]["Enums"]["group_kind"]
           name: string
         }
         Insert: {
@@ -209,6 +210,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: never
+          kind?: Database["public"]["Enums"]["group_kind"]
           name: string
         }
         Update: {
@@ -216,6 +218,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: never
+          kind?: Database["public"]["Enums"]["group_kind"]
           name?: string
         }
         Relationships: []
@@ -612,6 +615,7 @@ export type Database = {
     }
     Enums: {
       app_role: "pending" | "student" | "staff" | "admin"
+      group_kind: "group" | "club"
       location_role: "facility" | "uni"
       uni_plan_submission_status: "pending" | "confirmed" | "rejected" | "withdrawn"
     }
@@ -742,6 +746,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["pending", "student", "staff", "admin"],
+      group_kind: ["group", "club"],
       location_role: ["facility", "uni"],
       uni_plan_submission_status: ["pending", "confirmed", "rejected", "withdrawn"],
     },

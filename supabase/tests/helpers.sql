@@ -236,7 +236,7 @@ as $$
   insert into public.seasons (name) values (pg_temp.unique_name(p_name)) returning id
 $$;
 
--- A group, optionally with members.
+-- A Group (kind = 'group'), optionally with members.
 create function pg_temp.create_group(p_name text default 'Group', p_members bigint[] default '{}')
 returns bigint
 language plpgsql
@@ -245,6 +245,21 @@ declare
   v_id bigint;
 begin
   insert into public.groups (name) values (pg_temp.unique_name(p_name)) returning id into v_id;
+  insert into public.group_members (group_id, student_id) select v_id, unnest(p_members);
+  return v_id;
+end;
+$$;
+
+-- A Club (a group with kind = 'club', see docs/CONTEXT.md), optionally with members. Add Club
+-- plan entries with pg_temp.add_group_entry: Groups and Clubs share the plan-entry table.
+create function pg_temp.create_club(p_name text default 'Club', p_members bigint[] default '{}')
+returns bigint
+language plpgsql
+as $$
+declare
+  v_id bigint;
+begin
+  insert into public.groups (name, kind) values (pg_temp.unique_name(p_name), 'club') returning id into v_id;
   insert into public.group_members (group_id, student_id) select v_id, unnest(p_members);
   return v_id;
 end;
