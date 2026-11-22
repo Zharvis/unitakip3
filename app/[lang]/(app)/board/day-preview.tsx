@@ -7,7 +7,7 @@ import type { WeekBlock } from "@/lib/board";
 import { useI18n } from "@/lib/i18n/client";
 import { localWeekday } from "@/lib/time";
 
-/** Each student's Blocks on the board's shown day (`board.day`), by student id; null when loading failed. */
+/** Each Student's Blocks on the board's shown day (`board.day`), by Student id; null when loading failed. */
 export type BoardDays = Record<number, WeekBlock[]> | null;
 
 type DayContext = { days: Promise<BoardDays>; timezone: string; instant: string };
@@ -32,7 +32,7 @@ type Place = { left: number; width: number; maxHeight: number } & ({ top: number
 
 /**
  * Wraps a board name card: hovering it with a mouse (or reaching its link by keyboard) shows the
- * student's whole day under the card. Touch has no hover, so a tap still just opens the student.
+ * Student's whole day under the card. Touch has no hover, so a tap still just opens the Student.
  */
 export function DayPreview({ studentId, children }: { studentId: number; children: (describedBy?: string) => React.ReactNode }) {
   const ctx = use(DayPreviewContext);
