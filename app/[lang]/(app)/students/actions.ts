@@ -8,7 +8,7 @@ import { parsePlanEntries, parsePlanEntry, type PlanEntry } from "@/lib/plan-ent
 import { getSettings } from "@/lib/data";
 import { localToDate } from "@/lib/time";
 import type { Message } from "@/lib/i18n/core";
-import { membershipChange } from "@/lib/membership";
+import { addToGroup, membershipChange } from "@/lib/membership";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
 
 export async function createStudent(_p: ActionState, form: FormData): Promise<ActionState> {
@@ -124,22 +124,20 @@ export async function bulkUpdateStudents(_p: ActionState, form: FormData): Promi
       const { supabase } = await requireStaff();
       if (!str(form, "group_id")) throw new UserError("errors.pickGroup");
       const groupId = idField(form, "group_id");
-      const { data: group } = check(await supabase.from("groups").select("name, kind").eq("id", groupId).single());
+      const { data: group } = check(await supabase.from("groups").select("id, name, kind").eq("id", groupId).single());
       let count: number;
-      if (op === "add_group" && group.kind === "group") {
-        // A student has at most one Group, so adding them to a Group moves them out of their old one.
-        const moved = await Promise.all(
-          ids.map((p_student) => supabase.rpc("set_student_group", { p_student, p_group: groupId }).then(check)),
-        );
-        count = moved.filter((r) => r.data).length;
+      if (op === "add_group") {
+        // Adding to a Group moves each student out of their old one, one student at a time. If one
+        // fails, those moved so far stay moved: refresh so the list shows them, and report the error.
+        try {
+          count = await addToGroup(supabase, group, ids);
+        } catch (e) {
+          refresh();
+          throw e;
+        }
       } else {
         const { data: changed } = check(
-          op === "add_group"
-            ? await supabase
-                .from("group_members")
-                .upsert(ids.map((student_id) => ({ group_id: groupId, student_id })), { ignoreDuplicates: true })
-                .select("student_id")
-            : await supabase.from("group_members").delete().eq("group_id", groupId).in("student_id", ids).select("student_id"),
+          await supabase.from("group_members").delete().eq("group_id", groupId).in("student_id", ids).select("student_id"),
         );
         count = changed.length;
       }
@@ -259,7 +257,7 @@ export async function setStudentClubs(_p: ActionState, form: FormData): Promise<
     const studentId = idField(form, "student_id");
     const wanted = form.getAll("group_id").map((v) => {
       const id = parseId(v);
-      if (id === null) throw new UserError("errors.invalidGroup");
+      if (id === null) throw new UserError("errors.invalidClub");
       return id;
     });
 

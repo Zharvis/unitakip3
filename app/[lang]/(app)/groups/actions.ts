@@ -6,6 +6,7 @@ import { requireAdmin, requireStaff } from "@/lib/auth";
 import { UserError, check, idArg, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
 import { parsePlanEntries, parsePlanEntry, type PlanEntry } from "@/lib/plan-entry";
 import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
+import { addToGroup } from "@/lib/membership";
 
 // Shared by the Group and Club pages: the page binds the kind it shows. The kind comes from the
 // client, so it is checked again here.
@@ -33,15 +34,19 @@ export async function createGroup(kind: GroupKind, _p: ActionState, form: FormDa
 }
 
 export async function updateGroup(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {
+  kind = kindArg(kind);
   return runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(
+    const { data } = check(
       await supabase
         .from("groups")
         .update({ name: str(form, "name"), color: optStr(form, "color"), description: optStr(form, "description") })
         .eq("id", idField(form, "id"))
-        .eq("kind", kindArg(kind)),
+        .eq("kind", kind)
+        .select("id"),
     );
+    // No row: the id is unknown or of the other kind (a Club through the Group page, or the other way round).
+    if (data.length === 0) throw new UserError(KIND[kind].invalid);
     refresh();
   });
 }
@@ -50,7 +55,8 @@ export async function deleteGroup(kind: GroupKind, _p: ActionState, form: FormDa
   kind = kindArg(kind);
   const res = await runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(await supabase.from("groups").delete().eq("id", idField(form, "id")).eq("kind", kind));
+    const { data } = check(await supabase.from("groups").delete().eq("id", idField(form, "id")).eq("kind", kind).select("id"));
+    if (data.length === 0) throw new UserError(KIND[kind].invalid);
   });
   if (res?.error) return res;
   redirect(KIND[kind].path);
@@ -62,13 +68,9 @@ export async function addMember(_p: ActionState, form: FormData): Promise<Action
     if (!str(form, "student_id")) throw new UserError("errors.pickStudent");
     const studentId = idField(form, "student_id");
     const groupId = idField(form, "group_id");
-    const { data: group } = check(await supabase.from("groups").select("kind").eq("id", groupId).single());
-    check(
-      group.kind === "group"
-        ? // A student has at most one Group: joining this one moves them out of their old one.
-          await supabase.rpc("set_student_group", { p_student: studentId, p_group: groupId })
-        : await supabase.from("group_members").insert({ group_id: groupId, student_id: studentId }),
-    );
+    const { data: group } = check(await supabase.from("groups").select("id, kind").eq("id", groupId).single());
+    // Joining a Group moves the student out of their old one.
+    await addToGroup(supabase, group, [studentId]);
     refresh();
   });
 }
