@@ -45,7 +45,9 @@ order, and the first match wins:
 4. **Facility**.
 
 The uni plan always beats the group schedule. The database function
-`board_at(timestamptz)` implements this rule, so every client gets the same answer.
+`board_at(timestamptz)` implements this rule, so every client gets the same answer. Screens read
+it through the board-read module (`lib/board.ts`), which returns described Blocks with their
+times in one shape.
 
 **Coming up next** is the first moment after T where this rule gives S a different block (other
 location, title, source or group), and that block. `board_next(timestamptz)` finds it by
