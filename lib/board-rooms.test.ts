@@ -235,12 +235,12 @@ describe("arrangeRooms", () => {
     });
   });
 
-  describe("with a club selected", () => {
+  describe("with a Club selected", () => {
     // Groups and Clubs share one id space; a student has at most one Group and any number of Clubs.
     const STUDY_HALL = 20;
     const DRAMA = 21;
 
-    it("places only the club's members wherever they are, keeping every room", () => {
+    it("places only the Club's members wherever they are, keeping every room", () => {
       const students = [
         student("Ada", GYM, [STUDY_HALL, CHESS]),
         student("Ben", PITCH, [STUDY_HALL]),
@@ -262,14 +262,14 @@ describe("arrangeRooms", () => {
       expect(empty.every((r) => r.students.length === 0)).toBe(true);
     });
 
-    it("leaves out members of the student's Group who are not in the club", () => {
+    it("leaves out members of the student's Group who are not in the Club", () => {
       const students = [student("Ada", GYM, [STUDY_HALL, CHESS]), student("Ben", GYM, [STUDY_HALL])];
       const { main, visible } = arrangeRooms({ locations: LOCATIONS, students, query: "", groupId: CHESS, compare });
       expect(visible.map((s) => s.name)).toEqual(["Ada"]);
       expect(main?.students.map((s) => s.name)).toEqual(["Ada"]);
     });
 
-    it("shows every room empty when the club has no members", () => {
+    it("shows every room empty when the Club has no members", () => {
       const students = [student("Ada", PITCH, [STUDY_HALL])];
       const { main, side, empty, visible } = arrangeRooms({
         locations: LOCATIONS,
