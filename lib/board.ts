@@ -5,6 +5,10 @@
 //
 //   import * as board from "@/lib/board";
 //   const [now, next] = await Promise.all([board.now(supabase, instant, id), board.next(supabase, instant, id)]);
+//   const everyone = await board.now(supabase, instant); // Map keyed by Student id
+//
+// now, next, week and day (week narrowed to the instant's facility-local day) each answer for one
+// Student when given its id, or for every readable active Student as a Map keyed by Student id.
 //
 // Every question takes the caller's Supabase client and does no role checks: RLS scopes the rows
 // (staff read every Student, a Student account only itself and its own Groups and Clubs). It reads

@@ -47,7 +47,7 @@ order, and the first match wins:
 The uni plan always beats the group schedule. The database function
 `board_at(timestamptz)` implements this rule, so every client gets the same answer. Screens read
 it through the board-read module (`lib/board.ts`), which returns described Blocks with their
-times in one shape.
+times in one shape, for one Student or (keyed by Student id) for everyone.
 
 **Coming up next** is the first moment after T where this rule gives S a different block (other
 location, title, source or group), and that block. `board_next(timestamptz)` finds it by
@@ -58,7 +58,8 @@ in a popup on hover/focus of a student's name, the student page permanently at t
 **My week**'s calendar comes from `board_week(timestamptz)`: the facility-local week (Monday to
 Sunday) containing T, as blocks per student. It evaluates `board_at()` at every plan-entry and
 exception boundary in the week and at every local midnight, and merges samples that give the same
-block, so a block never spans midnight and always agrees with the board.
+block, so a block never spans midnight and always agrees with the board. The board's card previews
+show one facility-local day of it (the board-read module's day narrowing).
 
 ## Permissions (v1)
 

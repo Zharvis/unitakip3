@@ -120,8 +120,10 @@ Writing a test: name it `*.int.test.ts` and use the helpers in `integration/fixt
   that RLS applies to, typed like the app's own.
 
 The local database also holds the seed data and other runs' fixtures, so compare through the
-fixtures' ids, never through names or row counts. Modules that `import "server-only"` work: the
-import is stubbed in this project.
+fixtures' ids, never through names or row counts: a read for every Student (such as
+`board.now(staff, at)`) also returns seeded Students, so assert on your fixtures' entries. Modules
+that `import "server-only"` work: the import is stubbed in this project. `lib/board.int.test.ts`
+(the board-read module) is an example.
 
 ## Database tests
 
@@ -169,7 +171,8 @@ The local database also holds the seed data, so limit queries to your fixtures.
 | `supabase/migrations/` | Schema, RLS policies and the `board_at()` resolution function |
 | `supabase/tests/` | SQL tests of the database API (`pnpm test:db`) |
 | `integration/` | Setup, fixtures and sign-in for the TypeScript integration tests (`pnpm test:int`) |
-| `app/[lang]/(app)/page.tsx` | Live board (grouped by location, time slider, auto-refresh) |
+| `app/[lang]/(app)/board` | Live board (grouped by location, time slider, auto-refresh, day previews) |
+| `lib/board.ts` | The board-read module: now, coming up next, the week and its day, for one Student or everyone. Every screen reads the board through it |
 | `app/[lang]/(app)/students`, `groups`, `locations`, `settings` | Editing screens |
 | `app/[lang]/(app)/submissions` | The list of pending Uni plan submissions (reached from Settings) and the detailed review page. Day-to-day review happens on the student page |
 | `app/[lang]/my-week` | The Student account app, with its own shell (`layout.tsx`). My week: now / coming up next and the week's blocks, plus a prompt to send a uni plan while the student has none. Uni plan (`uni-plan/`): the student's own read-only record, laid out like the staff student page. "Change my uni plan" (`uni-plan/edit/`) sends a Uni plan submission |
