@@ -67,7 +67,10 @@ export type GuideEntry = {
   flagged?: boolean;
 };
 
-export type GuideEntries = { students: GuideEntry[]; groups: GuideEntry[]; clubs: GuideEntry[] };
+/** Students: one Group with its students, already sorted; `group` is null for those with no Group. */
+export type GuideStudentSection = { group: { id: number; name: string } | null; students: GuideEntry[] };
+
+export type GuideEntries = { students: GuideStudentSection[]; groups: GuideEntry[]; clubs: GuideEntry[] };
 
 type EntryKind = keyof GuideEntries;
 
@@ -175,7 +178,8 @@ function GuideList({
     <div className="flex flex-col">
       {MAIN.staff.map((item, i) => {
         const kind = ENTRY_KIND[item.href] ?? null;
-        const list = kind ? entries?.[kind] : undefined;
+        const sections = kind === "students" ? entries?.students : undefined;
+        const list = kind === "students" ? sections?.flatMap((s) => s.students) : kind ? entries?.[kind] : undefined;
         const currentIndex = list && path ? list.findIndex((e) => isCurrent(path, { href: entryHref(kind!, e) })) : -1;
         // The section row is current on its own pages, but hands the highlight to a listed member.
         const current = isCurrent(path, item) && currentIndex === -1;
@@ -185,7 +189,7 @@ function GuideList({
             <ul className="flex flex-col gap-0.5">
               {row(item, current)}
               {kind && list && list.length > 0 && (
-                <EntryRows kind={kind} list={list} currentIndex={currentIndex} />
+                <EntryRows kind={kind} list={list} sections={sections} currentIndex={currentIndex} />
               )}
             </ul>
             {/* Until the session's members arrive, bones hold their rows so nothing below jumps. */}
@@ -230,15 +234,20 @@ const entryHref = (kind: EntryKind, e: GuideEntry) => `/${kind}/${e.id}`;
 
 /**
  * The members under a section row: a 24px round mark in the icon's column and the name in the
- * label's. Folded to the first few behind "Show more"; the current member always shows.
+ * label's. Students come under a heading per Group (`sections`), unless none of them has a Group.
+ * Folded to the first few behind "Show more" (one fold across the headings); the current member
+ * always shows.
  */
 function EntryRows({
   kind,
   list,
+  sections,
   currentIndex,
 }: {
   kind: EntryKind;
   list: GuideEntry[];
+  /** Students: `list` split by Group, in the same order. */
+  sections?: GuideStudentSection[];
   currentIndex: number;
 }) {
   const { t, locale } = useI18n();
@@ -247,44 +256,61 @@ function EntryRows({
   const foldable = list.length > fold + 1;
   const shown = !foldable || open || currentIndex >= fold ? list : list.slice(0, fold);
   const MoreIcon = open ? ChevronUp : ChevronDown;
+  // Where each Group's heading goes: before the index of its first student in `list`.
+  const headings = new Map<number, string>();
+  if (sections && sections.some((s) => s.group)) {
+    let at = 0;
+    for (const s of sections) {
+      headings.set(at, s.group?.name ?? t("students.groups.noGroup"));
+      at += s.students.length;
+    }
+  }
 
   return (
     <>
       {shown.map((e, i) => {
         const current = i === currentIndex;
+        const heading = headings.get(i);
         return (
-          <li key={e.id}>
-            <Link
-              href={entryHref(kind, e)}
-              aria-current={current ? "page" : undefined}
-              className={`${rowBase} gap-3.5 ps-2.5 pe-3 ${rowTone(current)}`}
-            >
-              {kind !== "students" ? (
-                <span
-                  aria-hidden
-                  className="room room-ink grid size-6 shrink-0 place-items-center rounded-full! text-xs font-bold"
-                  style={{ "--c": e.color ?? undefined } as React.CSSProperties}
-                >
-                  {e.name.trim().charAt(0).toLocaleUpperCase(locale)}
-                </span>
-              ) : (
-                <span
-                  aria-hidden
-                  className={`grid size-6 shrink-0 place-items-center rounded-full text-[0.625rem] font-bold tracking-[0.02em] ${
-                    current ? "bg-surface text-pine" : "bg-line-strong text-ink/70"
-                  }`}
-                >
-                  {e.initials}
-                </span>
-              )}
-              <span className="min-w-0 flex-1 truncate">{e.name}</span>
-              {e.flagged && (
-                <span title={t("nav.pendingSubmission")} className="size-1.5 shrink-0 rounded-full bg-warn">
-                  <span className="sr-only">{t("nav.pendingSubmission")}</span>
-                </span>
-              )}
-            </Link>
-          </li>
+          <Fragment key={e.id}>
+            {heading !== undefined && (
+              <li className={`truncate ps-12 pe-3 pb-1 text-xs font-bold text-mute ${i > 0 ? "pt-3" : "pt-2"}`}>
+                {heading}
+              </li>
+            )}
+            <li>
+              <Link
+                href={entryHref(kind, e)}
+                aria-current={current ? "page" : undefined}
+                className={`${rowBase} gap-3.5 ps-2.5 pe-3 ${rowTone(current)}`}
+              >
+                {kind !== "students" ? (
+                  <span
+                    aria-hidden
+                    className="room room-ink grid size-6 shrink-0 place-items-center rounded-full! text-xs font-bold"
+                    style={{ "--c": e.color ?? undefined } as React.CSSProperties}
+                  >
+                    {e.name.trim().charAt(0).toLocaleUpperCase(locale)}
+                  </span>
+                ) : (
+                  <span
+                    aria-hidden
+                    className={`grid size-6 shrink-0 place-items-center rounded-full text-[0.625rem] font-bold tracking-[0.02em] ${
+                      current ? "bg-surface text-pine" : "bg-line-strong text-ink/70"
+                    }`}
+                  >
+                    {e.initials}
+                  </span>
+                )}
+                <span className="min-w-0 flex-1 truncate">{e.name}</span>
+                {e.flagged && (
+                  <span title={t("nav.pendingSubmission")} className="size-1.5 shrink-0 rounded-full bg-warn">
+                    <span className="sr-only">{t("nav.pendingSubmission")}</span>
+                  </span>
+                )}
+              </Link>
+            </li>
+          </Fragment>
         );
       })}
       {foldable && currentIndex < fold && (

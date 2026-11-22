@@ -8,6 +8,7 @@ import { pendingCount } from "@/lib/uni-plan-submission";
 import { check } from "@/lib/action";
 import { getI18n } from "@/lib/i18n/server";
 import { kindSections, type GroupKind } from "@/lib/group-kind";
+import { guideStudentSections } from "@/lib/guide-students";
 
 /**
  * The staff shell: top bar with search and account, the guide (full, mini rail or drawer by width).
@@ -58,13 +59,16 @@ const loadSession = cache(async () => {
   return { staff, isAdmin, pendingUsers: pendingUsers ?? 0, counts: { submissions: submissions ?? 0 } };
 });
 
-/** The active students, the Groups and the Clubs, named and sorted as the guide lists them. */
+/**
+ * The active students (under their Group, Groups A–Z, students A–Z), the Groups and the Clubs,
+ * named and sorted as the guide lists them.
+ */
 async function loadGuideEntries(): Promise<GuideEntries> {
   const [{ supabase }, { t, locale }] = await Promise.all([requireStaff(), getI18n()]);
   const [{ data: students }, { data: groups }] = await Promise.all([
     supabase
       .from("students")
-      .select("id, first_name, last_name, uni_plan_submissions(id, status)")
+      .select("id, first_name, last_name, uni_plan_submissions(id, status), group_members(groups(id, kind))")
       .eq("is_active", true)
       .eq("uni_plan_submissions.status", "pending")
       .then(check),
@@ -78,16 +82,21 @@ async function loadGuideEntries(): Promise<GuideEntries> {
       .find((s) => s.kind === kind)!
       .items.map((g) => ({ id: g.id, name: g.name, color: g.color }))
       .sort((a, b) => collator.compare(a.name, b.name));
+  const groupList = ofKind("group");
   return {
-    students: students
-      .map((s) => ({
+    students: guideStudentSections(
+      students.map((s) => ({
         id: s.id,
         name: t("common.fullName", { first: s.first_name, last: s.last_name }),
         initials: (initial(s.first_name) + initial(s.last_name)).toLocaleUpperCase(locale),
         flagged: s.uni_plan_submissions.length > 0,
-      }))
-      .sort((a, b) => collator.compare(a.name, b.name)),
-    groups: ofKind("group"),
+        // At most one Group; Clubs don't count.
+        groupId: s.group_members.find((m) => m.groups?.kind === "group")?.groups?.id ?? null,
+      })),
+      groupList,
+      collator.compare,
+    ),
+    groups: groupList,
     clubs: ofKind("club"),
   };
 }
