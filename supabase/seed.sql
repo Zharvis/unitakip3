@@ -141,13 +141,14 @@ insert into public.student_schedule_entries (student_id, weekday, start_time, en
   (12, 5, '09:30', '13:00', 'Business');
 
 -- ─────────────────────────────────────────────────────────────
--- Activity groups and their Winter plans
+-- Groups and Clubs and their Winter plans. A student is in at most one Group (Study hall) and
+-- any number of Clubs.
 -- ─────────────────────────────────────────────────────────────
-insert into public.groups (id, name, color, description) overriding system value values
-  (1, 'Football',   '#16a34a', 'Training twice a week in the sports hall.'),
-  (2, 'Study hall', '#ea580c', 'Supervised homework time.'),
-  (3, 'Choir',      '#db2777', null),
-  (4, 'Swimming',   '#0891b2', 'At the public pool.');
+insert into public.groups (id, name, color, description, kind) overriding system value values
+  (1, 'Football',   '#16a34a', 'Training twice a week in the sports hall.', 'club'),
+  (2, 'Study hall', '#ea580c', 'Supervised homework time.',                 'group'),
+  (3, 'Choir',      '#db2777', null,                                        'club'),
+  (4, 'Swimming',   '#0891b2', 'At the public pool.',                       'club');
 
 insert into public.group_members (group_id, student_id) values
   (1, 2), (1, 4), (1, 6), (1, 10),

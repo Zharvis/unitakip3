@@ -157,7 +157,10 @@
     "groups": {
       "title": "Gruplar",
       "none": "Henüz grup yok.",
-      "save": "Grupları kaydet"
+      "hint": "Bir öğrenci tek bir gruptadır. Başka bir grup seçmek onu mevcut grubundan çıkarır.",
+      "group": "Grup",
+      "noGroup": "Grup yok",
+      "save": "Grubu kaydet"
     },
     "clubs": {
       "title": "Kulüpler",
@@ -197,8 +200,8 @@
       "all": "Tüm öğrencileri seç",
       "select": "{name} öğrencisini seç",
       "count": "{count, plural, other {# seçildi}}",
-      "group": "Grup",
-      "pickGroup": "Bir grup seçin…",
+      "group": "Grup veya kulüp",
+      "pickGroup": "Bir grup veya kulüp seçin…",
       "addToGroup": "Gruba ekle",
       "removeFromGroup": "Gruptan çıkar",
       "activate": "Aktif yap",

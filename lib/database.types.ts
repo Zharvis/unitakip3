@@ -86,25 +86,28 @@ export type Database = {
         Row: {
           created_at: string
           group_id: number
+          group_kind: Database["public"]["Enums"]["group_kind"]
           student_id: number
         }
         Insert: {
           created_at?: string
           group_id: number
+          group_kind?: Database["public"]["Enums"]["group_kind"]
           student_id: number
         }
         Update: {
           created_at?: string
           group_id?: number
+          group_kind?: Database["public"]["Enums"]["group_kind"]
           student_id?: number
         }
         Relationships: [
           {
-            foreignKeyName: "group_members_group_id_fkey"
-            columns: ["group_id"]
+            foreignKeyName: "group_members_group_kind_fkey"
+            columns: ["group_id", "group_kind"]
             isOneToOne: false
             referencedRelation: "groups"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "kind"]
           },
           {
             foreignKeyName: "group_members_student_id_fkey"
@@ -608,6 +611,10 @@ export type Database = {
       reject_uni_plan_submission: {
         Args: { p_id: number; p_reason?: string }
         Returns: undefined
+      }
+      set_student_group: {
+        Args: { p_group: number | null; p_student: number }
+        Returns: boolean
       }
       student_notes: { Args: { p_student: number }; Returns: string }
       submit_uni_plan: { Args: { p_entries: Json }; Returns: number }

@@ -6,6 +6,7 @@ import { CircleCheck, CircleOff, Inbox, UserMinus, UserPlus, X } from "lucide-re
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Dot, btn, input } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
+import type { GroupKind } from "../groups/kind";
 import { bulkUpdateStudents } from "./actions";
 
 export type StudentRow = {
@@ -20,14 +21,17 @@ export type StudentRow = {
   pendingSubmission: boolean;
 };
 
-/** The student list with checkboxes; selected students can be added to or removed from a group at once. */
+/**
+ * The student list with checkboxes; selected students can be added to or removed from a Group or a
+ * Club at once. Adding to a Group moves them out of their old Group.
+ */
 export function StudentTable({
   students,
   groups,
   isAdmin,
 }: {
   students: StudentRow[];
-  groups: { id: number; name: string }[];
+  groups: { id: number; name: string; kind: GroupKind }[];
   isAdmin: boolean;
 }) {
   const { t } = useI18n();
@@ -36,6 +40,13 @@ export function StudentTable({
   const selected = students.filter((s) => picked.has(s.id)).map((s) => s.id);
   const all = selected.length === students.length;
   const waiting = students.filter((s) => s.pendingSubmission);
+  const sections = (["group", "club"] as const)
+    .map((kind) => ({
+      kind,
+      label: t(kind === "group" ? "students.groups.title" : "students.clubs.title"),
+      items: groups.filter((g) => g.kind === kind),
+    }))
+    .filter((s) => s.items.length > 0);
 
   const toggle = (id: number) =>
     setPicked((prev) => {
@@ -61,10 +72,14 @@ export function StudentTable({
                 <option value="" disabled>
                   {t("students.selection.pickGroup")}
                 </option>
-                {groups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
+                {sections.map((s) => (
+                  <optgroup key={s.kind} label={s.label}>
+                    {s.items.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
               <SubmitButton variant="secondary" name="op" value="add_group">

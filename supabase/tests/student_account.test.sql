@@ -25,7 +25,7 @@ select pg_temp.remember('ben_exc', pg_temp.add_exception(pg_temp.fx('ben'),
   '2026-11-16 12:00 Europe/Berlin', '2026-11-16 13:00 Europe/Berlin', pg_temp.fx('doctor'), 'Dentist'));
 
 select pg_temp.remember('football', pg_temp.create_group('Football', array[pg_temp.fx('ada'), pg_temp.fx('ben')]));
-select pg_temp.remember('chess', pg_temp.create_group('Chess', array[pg_temp.fx('ben')]));
+select pg_temp.remember('chess', pg_temp.create_club('Chess', array[pg_temp.fx('ben')]));
 select pg_temp.remember('football_entry', pg_temp.add_group_entry(pg_temp.fx('football'), pg_temp.fx('season'),
   1, '14:00', '16:00', pg_temp.fx('sports_hall')));
 select pg_temp.remember('chess_entry', pg_temp.add_group_entry(pg_temp.fx('chess'), pg_temp.fx('season'),

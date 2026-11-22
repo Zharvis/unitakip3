@@ -61,7 +61,14 @@ export async function addMember(_p: ActionState, form: FormData): Promise<Action
     const { supabase } = await requireStaff();
     if (!str(form, "student_id")) throw new UserError("errors.pickStudent");
     const studentId = idField(form, "student_id");
-    check(await supabase.from("group_members").insert({ group_id: idField(form, "group_id"), student_id: studentId }));
+    const groupId = idField(form, "group_id");
+    const { data: group } = check(await supabase.from("groups").select("kind").eq("id", groupId).single());
+    check(
+      group.kind === "group"
+        ? // A student has at most one Group: joining this one moves them out of their old one.
+          await supabase.rpc("set_student_group", { p_student: studentId, p_group: groupId })
+        : await supabase.from("group_members").insert({ group_id: groupId, student_id: studentId }),
+    );
     refresh();
   });
 }

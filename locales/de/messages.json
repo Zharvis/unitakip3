@@ -157,7 +157,10 @@
     "groups": {
       "title": "Gruppen",
       "none": "Es gibt noch keine Gruppen.",
-      "save": "Gruppen speichern"
+      "hint": "Ein Student ist in einer Gruppe. Bei Wahl einer anderen Gruppe verlässt er seine bisherige.",
+      "group": "Gruppe",
+      "noGroup": "Keine Gruppe",
+      "save": "Gruppe speichern"
     },
     "clubs": {
       "title": "Clubs",
@@ -197,8 +200,8 @@
       "all": "Alle Studenten auswählen",
       "select": "{name} auswählen",
       "count": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
-      "group": "Gruppe",
-      "pickGroup": "Gruppe wählen…",
+      "group": "Gruppe oder Club",
+      "pickGroup": "Gruppe oder Club wählen…",
       "addToGroup": "Zur Gruppe hinzufügen",
       "removeFromGroup": "Aus Gruppe entfernen",
       "activate": "Als aktiv markieren",
