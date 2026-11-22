@@ -48,7 +48,10 @@
     "installApp": "Install app",
     "installHintIos": "Tap Share, then “Add to Home Screen”.",
     "menu": "Menu",
-    "main": "Sections"
+    "main": "Sections",
+    "showMore": "Show more",
+    "showFewer": "Show fewer",
+    "pendingSubmission": "Uni plan to review"
   },
   "login": {
     "title": "Sign in",

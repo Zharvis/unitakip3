@@ -48,7 +48,10 @@
     "installApp": "App installieren",
     "installHintIos": "Tippe auf Teilen und dann auf „Zum Home-Bildschirm“.",
     "menu": "Menü",
-    "main": "Bereiche"
+    "main": "Bereiche",
+    "showMore": "Mehr anzeigen",
+    "showFewer": "Weniger anzeigen",
+    "pendingSubmission": "Uni-Plan zu prüfen"
   },
   "login": {
     "title": "Anmelden",

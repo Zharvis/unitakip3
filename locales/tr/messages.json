@@ -48,7 +48,10 @@
     "installApp": "Uygulamayı yükle",
     "installHintIos": "Paylaş'a, ardından “Ana Ekrana Ekle”ye dokunun.",
     "menu": "Menü",
-    "main": "Bölümler"
+    "main": "Bölümler",
+    "showMore": "Daha fazla göster",
+    "showFewer": "Daha az göster",
+    "pendingSubmission": "İncelenecek üniversite planı"
   },
   "login": {
     "title": "Giriş yap",

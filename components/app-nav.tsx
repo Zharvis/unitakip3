@@ -2,8 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, GraduationCap, Layers, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
+import { Fragment, useState } from "react";
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronUp,
+  GraduationCap,
+  Layers,
+  LayoutDashboard,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { locales } from "@/lib/i18n/config";
+import { Bone, Skeleton } from "@/components/skeleton";
 import { useI18n } from "@/lib/i18n/client";
 
 type Label =
@@ -41,6 +52,20 @@ const MAIN: Record<Section, readonly NavItem[]> = {
   ],
 };
 
+/** One student or group listed in the guide, already named and sorted for display. */
+export type GuideEntry = {
+  id: number;
+  name: string;
+  /** Students: the avatar's letters. */
+  initials?: string;
+  /** Groups: the mark's colour. */
+  color?: string | null;
+  /** Students: a Uni plan submission waits for review. */
+  flagged?: boolean;
+};
+
+export type GuideEntries = { students: GuideEntry[]; groups: GuideEntry[] };
+
 export type NavCounts = {
   /** Uni plan submissions waiting for review. */
   submissions?: number;
@@ -53,7 +78,7 @@ export function useAppPath() {
   return locales.includes(first) ? raw.slice(first.length + 1) || "/" : raw;
 }
 
-const isCurrent = (path: string | undefined, { href, exact }: NavItem) =>
+const isCurrent = (path: string | undefined, { href, exact }: Pick<NavItem, "href" | "exact">) =>
   path !== undefined && (path === href || (!exact && path.startsWith(`${href}/`)));
 
 function useCount(counts: NavCounts) {
@@ -66,43 +91,58 @@ function useCount(counts: NavCounts) {
 }
 
 /**
- * The full guide: the daily sections. (Admin sits in the top bar; History and Settings, with
+ * The full guide: the daily sections, Students and Groups each followed by their members, with
+ * hairlines between the sections. (Admin sits in the top bar; History and Settings, with
  * Locations inside it, in the account menu.) The current row is a pine wash with pine text. Rendered without `path` or counts as the
  * prerendered shell until the session is known.
  */
 export function GuideNav({
   section = "staff",
   counts = {},
+  entries,
   live = true,
 }: {
   section?: Section;
   counts?: NavCounts;
+  /** Staff: the students and groups listed under their section rows. */
+  entries?: GuideEntries;
   /** false: the prerendered fallback, with no current row (it never reads the path). */
   live?: boolean;
 }) {
-  if (live) return <GuideNavAt section={section} counts={counts} />;
-  return <GuideList section={section} counts={counts} />;
+  if (live) return <GuideNavAt section={section} counts={counts} entries={entries} />;
+  return <GuideList section={section} counts={counts} entries={entries} />;
 }
 
-function GuideNavAt(props: { section: Section; counts: NavCounts }) {
+function GuideNavAt(props: { section: Section; counts: NavCounts; entries?: GuideEntries }) {
   return <GuideList {...props} path={useAppPath()} />;
 }
 
-function GuideList({ section, counts, path }: { section: Section; counts: NavCounts; path?: string }) {
+const rowBase = "flex h-10 items-center rounded-[0.625rem] text-sm transition-colors";
+const rowTone = (current: boolean) =>
+  current ? "bg-pine-soft font-bold text-pine" : "font-semibold text-ink hover:bg-sunken";
+
+function GuideList({
+  section,
+  counts,
+  entries,
+  path,
+}: {
+  section: Section;
+  counts: NavCounts;
+  entries?: GuideEntries;
+  path?: string;
+}) {
   const { t } = useI18n();
   const count = useCount(counts);
 
-  const row = (item: NavItem) => {
-    const current = isCurrent(path, item);
+  const row = (item: NavItem, current: boolean) => {
     const c = count(item);
     return (
       <li key={item.href}>
         <Link
           href={item.href}
           aria-current={current ? "page" : undefined}
-          className={`flex h-10 items-center gap-4 rounded-[0.625rem] px-3 text-sm transition-colors [&_svg]:size-5 [&_svg]:shrink-0 ${
-            current ? "bg-pine-soft font-bold text-pine" : "font-semibold text-ink hover:bg-sunken"
-          }`}
+          className={`${rowBase} gap-4 px-3 [&_svg]:size-5 [&_svg]:shrink-0 ${rowTone(current)}`}
         >
           <item.icon aria-hidden strokeWidth={current ? 2.4 : 2} className={current ? "" : "text-mute"} />
           <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>
@@ -117,7 +157,140 @@ function GuideList({ section, counts, path }: { section: Section; counts: NavCou
     );
   };
 
-  return <ul className="flex flex-col gap-0.5">{MAIN[section].map(row)}</ul>;
+  // Student accounts: one short list. Staff: each daily section in its own block between hairlines,
+  // Students and Groups each followed by their members, like a video site's subscriptions.
+  if (section === "student") {
+    return <ul className="flex flex-col gap-0.5">{MAIN.student.map((item) => row(item, isCurrent(path, item)))}</ul>;
+  }
+
+  return (
+    <div className="flex flex-col">
+      {MAIN.staff.map((item, i) => {
+        const kind = item.href === "/students" ? "students" : item.href === "/groups" ? "groups" : null;
+        const list = kind ? entries?.[kind] : undefined;
+        const currentIndex = list && path ? list.findIndex((e) => isCurrent(path, { href: entryHref(kind!, e) })) : -1;
+        // The section row is current on its own pages, but hands the highlight to a listed member.
+        const current = isCurrent(path, item) && currentIndex === -1;
+        return (
+          <Fragment key={item.href}>
+            {i > 0 && <hr className="my-3 border-line" />}
+            <ul className="flex flex-col gap-0.5">
+              {row(item, current)}
+              {kind && list && list.length > 0 && (
+                <EntryRows kind={kind} list={list} currentIndex={currentIndex} />
+              )}
+            </ul>
+            {/* Until the session's members arrive, bones hold their rows so nothing below jumps. */}
+            {kind && !entries && <SkeletonEntryRows kind={kind} />}
+          </Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+// Fixed widths, so the bones read as varied names without changing between renders.
+const BONE_W = ["w-24", "w-20", "w-28", "w-[5.5rem]", "w-[4.5rem]", "w-[6.5rem]", "w-[5rem]"];
+
+/** A section's folded member list as bones: the same 40px rows, then the "Show more" row for Students. */
+function SkeletonEntryRows({ kind }: { kind: "students" | "groups" }) {
+  const { t } = useI18n();
+  const rows = FOLD[kind] + (kind === "students" ? 1 : 0);
+  return (
+    <Skeleton label={t("common.loading")} className="mt-0.5 flex flex-col gap-0.5">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex h-10 items-center gap-3.5 ps-2.5 pe-3">
+          {i === FOLD[kind] ? (
+            <Bone className="mx-0.5 size-5 rounded-md" />
+          ) : (
+            <Bone className="size-6" />
+          )}
+          <Bone className={`h-2.5 ${BONE_W[(i + (kind === "groups" ? 3 : 0)) % BONE_W.length]}`} />
+        </div>
+      ))}
+    </Skeleton>
+  );
+}
+
+/** How many members a section shows before "Show more". */
+const FOLD = { students: 7, groups: 5 } as const;
+
+const entryHref = (kind: "students" | "groups", e: GuideEntry) => `/${kind}/${e.id}`;
+
+/**
+ * The members under a section row: a 24px round mark in the icon's column and the name in the
+ * label's. Folded to the first few behind "Show more"; the current member always shows.
+ */
+function EntryRows({
+  kind,
+  list,
+  currentIndex,
+}: {
+  kind: "students" | "groups";
+  list: GuideEntry[];
+  currentIndex: number;
+}) {
+  const { t, locale } = useI18n();
+  const [open, setOpen] = useState(false);
+  const fold = FOLD[kind];
+  const foldable = list.length > fold + 1;
+  const shown = !foldable || open || currentIndex >= fold ? list : list.slice(0, fold);
+  const MoreIcon = open ? ChevronUp : ChevronDown;
+
+  return (
+    <>
+      {shown.map((e, i) => {
+        const current = i === currentIndex;
+        return (
+          <li key={e.id}>
+            <Link
+              href={entryHref(kind, e)}
+              aria-current={current ? "page" : undefined}
+              className={`${rowBase} gap-3.5 ps-2.5 pe-3 ${rowTone(current)}`}
+            >
+              {kind === "groups" ? (
+                <span
+                  aria-hidden
+                  className="room room-ink grid size-6 shrink-0 place-items-center rounded-full! text-xs font-bold"
+                  style={{ "--c": e.color ?? undefined } as React.CSSProperties}
+                >
+                  {e.name.trim().charAt(0).toLocaleUpperCase(locale)}
+                </span>
+              ) : (
+                <span
+                  aria-hidden
+                  className={`grid size-6 shrink-0 place-items-center rounded-full text-[0.625rem] font-bold tracking-[0.02em] ${
+                    current ? "bg-surface text-pine" : "bg-line-strong text-ink/70"
+                  }`}
+                >
+                  {e.initials}
+                </span>
+              )}
+              <span className="min-w-0 flex-1 truncate">{e.name}</span>
+              {e.flagged && (
+                <span title={t("nav.pendingSubmission")} className="size-1.5 shrink-0 rounded-full bg-warn">
+                  <span className="sr-only">{t("nav.pendingSubmission")}</span>
+                </span>
+              )}
+            </Link>
+          </li>
+        );
+      })}
+      {foldable && currentIndex < fold && (
+        <li>
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            className={`${rowBase} w-full gap-4 px-3 text-start [&_svg]:size-5 [&_svg]:shrink-0 ${rowTone(false)}`}
+          >
+            <MoreIcon aria-hidden className="text-mute" />
+            <span className="min-w-0 flex-1 truncate">{t(open ? "nav.showFewer" : "nav.showMore")}</span>
+          </button>
+        </li>
+      )}
+    </>
+  );
 }
 
 /**

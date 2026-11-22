@@ -1,10 +1,12 @@
 import { Suspense, cache } from "react";
 import { requireStaff } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
-import { AdminLink, GuideNav, MiniGuideNav } from "@/components/app-nav";
+import { AdminLink, GuideNav, MiniGuideNav, type GuideEntries } from "@/components/app-nav";
 import { UserMenu } from "@/components/user-menu";
 import { SiteFooter } from "@/components/site-footer";
 import { pendingCount } from "@/lib/uni-plan-submission";
+import { check } from "@/lib/action";
+import { getI18n } from "@/lib/i18n/server";
 
 /**
  * The staff shell: top bar with search and account, the guide (full, mini rail or drawer by width).
@@ -55,9 +57,38 @@ const loadSession = cache(async () => {
   return { staff, isAdmin, pendingUsers: pendingUsers ?? 0, counts: { submissions: submissions ?? 0 } };
 });
 
+/** The active students and the groups, named and sorted as the guide lists them. */
+async function loadGuideEntries(): Promise<GuideEntries> {
+  const [{ supabase }, { t, locale }] = await Promise.all([requireStaff(), getI18n()]);
+  const [{ data: students }, { data: groups }] = await Promise.all([
+    supabase
+      .from("students")
+      .select("id, first_name, last_name, uni_plan_submissions(id, status)")
+      .eq("is_active", true)
+      .eq("uni_plan_submissions.status", "pending")
+      .then(check),
+    supabase.from("groups").select("id, name, color").then(check),
+  ]);
+  const collator = new Intl.Collator(locale);
+  const initial = (s: string) => s.trim().charAt(0);
+  return {
+    students: students
+      .map((s) => ({
+        id: s.id,
+        name: t("common.fullName", { first: s.first_name, last: s.last_name }),
+        initials: (initial(s.first_name) + initial(s.last_name)).toLocaleUpperCase(locale),
+        flagged: s.uni_plan_submissions.length > 0,
+      }))
+      .sort((a, b) => collator.compare(a.name, b.name)),
+    groups: groups
+      .map((g) => ({ id: g.id, name: g.name, color: g.color }))
+      .sort((a, b) => collator.compare(a.name, b.name)),
+  };
+}
+
 async function SessionGuide() {
-  const { counts } = await loadSession();
-  return <GuideNav counts={counts} />;
+  const [{ counts }, entries] = await Promise.all([loadSession(), loadGuideEntries()]);
+  return <GuideNav counts={counts} entries={entries} />;
 }
 
 async function SessionMiniGuide() {
