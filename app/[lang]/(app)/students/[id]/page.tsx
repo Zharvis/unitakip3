@@ -6,7 +6,7 @@ import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { blockDescriber } from "@/lib/block";
 import { kindSections } from "@/lib/group-kind";
-import { getLocations, getNextBlocks, getSettings } from "@/lib/data";
+import { getGroups, getLocations, getNextBlocks, getSettings } from "@/lib/data";
 import { planEntryFromRow } from "@/lib/plan-entry";
 import { dateToLocal } from "@/lib/time";
 import * as submissions from "@/lib/uni-plan-submission";
@@ -70,7 +70,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   const since = new Date(now.getTime() - HIDE_AFTER_DAYS * 24 * 3600 * 1000);
 
   const locationsPromise = getLocations(supabase);
-  const groupsPromise = supabase.from("groups").select("id, name, color, kind").order("name").then(check).then((r) => r.data);
+  const groupsPromise = getGroups(supabase);
   const describePromise = Promise.all([locationsPromise, groupsPromise]).then(([locations, groups]) =>
     blockDescriber({ locations, groups }),
   );

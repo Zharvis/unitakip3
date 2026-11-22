@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
-import { getSettings } from "@/lib/data";
+import { getGroups, getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import type { I18n } from "@/lib/i18n/core";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
@@ -103,7 +103,8 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   const byId = <T extends { id: number | string }>({ data }: { data: T[] }) => new Map<T["id"], T>(data.map((x) => [x.id, x]));
   const [students, groups, locations, seasons, actors] = await Promise.all([
     supabase.from("students").select("id, first_name, last_name").in("id", ids("student_id", studentId)).then(check).then(byId),
-    supabase.from("groups").select("id, name, color, kind").in("id", ids("group_id", groupId)).then(check).then(byId),
+    // Every Group and Club, from the read the shell shares (a deleted one is missing, as before).
+    getGroups(supabase).then((data) => byId({ data })),
     supabase.from("locations").select("id, name").in("id", ids("location_id")).then(check).then(byId),
     supabase.from("seasons").select("id, name").in("id", ids("season_id")).then(check).then(byId),
     supabase.from("profiles").select("id, full_name, email").in("id", actorIds).then(check).then(byId),

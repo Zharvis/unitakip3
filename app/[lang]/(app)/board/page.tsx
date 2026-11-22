@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { blockDescriber } from "@/lib/block";
-import { getLocations, getNextBlocks, getSettings } from "@/lib/data";
+import { getGroups, getLocations, getNextBlocks, getSettings } from "@/lib/data";
 import { dateToLocal, localDayKey, localToDate } from "@/lib/time";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { BoardView, type BoardStudent } from "./board-view";
@@ -37,7 +37,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
   }
 
   const locationsPromise = getLocations(supabase);
-  const groupsPromise = supabase.from("groups").select("id, name, color, kind").then(check).then((r) => r.data);
+  const groupsPromise = getGroups(supabase);
   const describePromise = Promise.all([locationsPromise, groupsPromise]).then(([locations, groups]) =>
     blockDescriber({ locations, groups }),
   );

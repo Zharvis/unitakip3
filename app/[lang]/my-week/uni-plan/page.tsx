@@ -4,7 +4,7 @@ import { ArrowRight, Pencil, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
 import { blockDescriber } from "@/lib/block";
-import { getLocations, getNextBlocks, getSettings } from "@/lib/data";
+import { getGroups, getLocations, getNextBlocks, getSettings } from "@/lib/data";
 import { planEntryFromRow } from "@/lib/plan-entry";
 import * as submissions from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -44,8 +44,8 @@ async function MyUniPlan() {
   const since = new Date(now.getTime() - HIDE_AFTER_DAYS * 24 * 3600 * 1000);
 
   const locationsPromise = getLocations(supabase);
-  // Only the student's own groups are readable.
-  const groupsPromise = supabase.from("groups").select("id, name, color").order("name").then(check).then((r) => r.data);
+  // Only the student's own Group and Clubs are readable.
+  const groupsPromise = getGroups(supabase);
   const describePromise = Promise.all([locationsPromise, groupsPromise]).then(([locations, groups]) =>
     blockDescriber({ locations, groups }),
   );
