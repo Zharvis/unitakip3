@@ -32,6 +32,7 @@
     "board": "Canlı pano",
     "students": "Öğrenciler",
     "groups": "Gruplar",
+    "clubs": "Kulüpler",
     "locations": "Konumlar",
     "settings": "Ayarlar",
     "signOut": "Çıkış yap",
@@ -218,7 +219,7 @@
     }
   },
   "groups": {
-    "title": "Etkinlik grupları",
+    "title": "Gruplar",
     "navTitle": "Gruplar",
     "pageTitle": "Grup",
     "addTitle": "Grup ekle",
@@ -239,6 +240,18 @@
     "plan": {
       "title": "Grup planını düzenle",
       "inactiveSeason": "Aktif olmayan bir dönemi düzenliyorsunuz. Bu dönem açılana kadar pano bu planı kullanmaz."
+    }
+  },
+  "clubs": {
+    "title": "Kulüpler",
+    "navTitle": "Kulüpler",
+    "pageTitle": "Kulüp",
+    "addTitle": "Kulüp ekle",
+    "empty": "Henüz kulüp yok.",
+    "deleteConfirm": "Bu kulüp tüm dönem planlarıyla birlikte silinsin mi?",
+    "delete": "Kulübü sil",
+    "plan": {
+      "title": "Kulüp planını düzenle"
     }
   },
   "locations": {
@@ -407,13 +420,13 @@
   },
   "history": {
     "title": "Geçmiş",
-    "note": "Tek seferlik kayıtlarda, üniversite planlarında ve grup planlarında yapılan tüm değişiklikler, en yenisi üstte.",
+    "note": "Tek seferlik kayıtlarda, üniversite planlarında, grup planlarında ve kulüp planlarında yapılan tüm değişiklikler, en yenisi üstte.",
     "filterLabel": "Değişiklikleri göster",
     "kinds": {
       "all": "Tümü",
       "exceptions": "Tek seferlik kayıtlar",
       "uni": "Üniversite planları",
-      "group": "Grup planları"
+      "group": "Grup ve kulüp planları"
     },
     "forStudent": "{name} için değişiklikler",
     "forGroup": "{name} için değişiklikler",
@@ -428,6 +441,7 @@
       "student_schedule_entries": "üniversite planı kaydı",
       "group_schedule_entries": "grup planı kaydı"
     },
+    "clubEntry": "kulüp planı kaydı",
     "fields": {
       "student_id": "Öğrenci",
       "group_id": "Grup",

@@ -32,6 +32,7 @@
     "board": "Live-Tafel",
     "students": "Studenten",
     "groups": "Gruppen",
+    "clubs": "Clubs",
     "locations": "Orte",
     "settings": "Einstellungen",
     "signOut": "Abmelden",
@@ -218,7 +219,7 @@
     }
   },
   "groups": {
-    "title": "Aktivitätsgruppen",
+    "title": "Gruppen",
     "navTitle": "Gruppen",
     "pageTitle": "Gruppe",
     "addTitle": "Gruppe hinzufügen",
@@ -239,6 +240,18 @@
     "plan": {
       "title": "Gruppenplan bearbeiten",
       "inactiveSeason": "Du bearbeitest eine Saison, die nicht aktiv ist. Die Tafel nutzt sie erst, wenn die Saison eingeschaltet wird."
+    }
+  },
+  "clubs": {
+    "title": "Clubs",
+    "navTitle": "Clubs",
+    "pageTitle": "Club",
+    "addTitle": "Club hinzufügen",
+    "empty": "Noch keine Clubs.",
+    "deleteConfirm": "Diesen Club mit allen Saisonplänen löschen?",
+    "delete": "Club löschen",
+    "plan": {
+      "title": "Clubplan bearbeiten"
     }
   },
   "locations": {
@@ -407,13 +420,13 @@
   },
   "history": {
     "title": "Verlauf",
-    "note": "Jede Änderung an einmaligen Einträgen, Uni-Plänen und Gruppenplänen, neueste zuerst.",
+    "note": "Jede Änderung an einmaligen Einträgen, Uni-Plänen, Gruppenplänen und Clubplänen, neueste zuerst.",
     "filterLabel": "Änderungen anzeigen für",
     "kinds": {
       "all": "Alle",
       "exceptions": "Einmalige Einträge",
       "uni": "Uni-Pläne",
-      "group": "Gruppenpläne"
+      "group": "Gruppen- und Clubpläne"
     },
     "forStudent": "Änderungen für {name}",
     "forGroup": "Änderungen für {name}",
@@ -428,6 +441,7 @@
       "student_schedule_entries": "Uni-Plan-Eintrag",
       "group_schedule_entries": "Gruppenplan-Eintrag"
     },
+    "clubEntry": "Clubplan-Eintrag",
     "fields": {
       "student_id": "Student",
       "group_id": "Gruppe",

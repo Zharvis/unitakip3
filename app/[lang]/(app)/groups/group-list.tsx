@@ -3,40 +3,42 @@ import { Suspense } from "react";
 import { Plus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
-import { getI18n, pageTitle } from "@/lib/i18n/server";
+import { getI18n } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, Dot, Empty, PageHeader, input, label } from "@/components/ui";
-import { createGroup } from "./actions";
 import { TilesSkeleton } from "@/components/skeleton";
+import { createGroup } from "./actions";
+import { KIND, type GroupKind } from "./kind";
 
-export const generateMetadata = pageTitle("groups.navTitle");
-
-export default async function GroupsPage() {
+/** The list page of Groups (`/groups`) or Clubs (`/clubs`). */
+export async function GroupListPage({ kind }: { kind: GroupKind }) {
   const { t } = await getI18n();
   return (
     <>
-      <PageHeader title={t("groups.title")} />
+      <PageHeader title={t(`${KIND[kind].ns}.title`)} />
       <Suspense fallback={<TilesSkeleton label={t("common.loading")} />}>
-        <GroupList />
+        <GroupList kind={kind} />
       </Suspense>
     </>
   );
 }
 
-async function GroupList() {
+async function GroupList({ kind }: { kind: GroupKind }) {
+  const { path, ns } = KIND[kind];
   const [{ supabase, staff }, { t }] = await Promise.all([requireStaff(), getI18n()]);
   const { data: groups } = check(
     await supabase
       .from("groups")
       .select("id, name, color, description, group_members(count), group_schedule_entries(season_id)")
+      .eq("kind", kind)
       .order("name"),
   );
 
   return (
     <div className="flex flex-col gap-6">
       {staff.role === "admin" && (
-        <Card title={t("groups.addTitle")}>
-          <ActionForm action={createGroup} className="flex flex-wrap items-end gap-3">
+        <Card title={t(`${ns}.addTitle`)}>
+          <ActionForm action={createGroup.bind(null, kind)} className="flex flex-wrap items-end gap-3">
             <label className={label}>
               {t("common.name")}
               <input name="name" required className={input} />
@@ -58,7 +60,7 @@ async function GroupList() {
       )}
 
       {groups.length === 0 ? (
-        <Empty>{t("groups.empty")}</Empty>
+        <Empty>{t(`${ns}.empty`)}</Empty>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {groups.map((g) => {
@@ -66,7 +68,7 @@ async function GroupList() {
             return (
               <Link
                 key={g.id}
-                href={`/groups/${g.id}`}
+                href={`${path}/${g.id}`}
                 className="room block p-4 transition-shadow hover:shadow-[var(--shadow-card)]"
                 style={{ "--c": g.color ?? undefined } as React.CSSProperties}
               >

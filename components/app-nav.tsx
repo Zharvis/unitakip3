@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Layers,
   LayoutDashboard,
+  Shapes,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -21,6 +22,7 @@ type Label =
   | "nav.board"
   | "nav.students"
   | "nav.groups"
+  | "nav.clubs"
   | "nav.myWeek"
   | "nav.uniPlan";
 
@@ -44,6 +46,7 @@ const MAIN: Record<Section, readonly NavItem[]> = {
     // The full list of submissions lives behind Settings.
     { href: "/students", label: "nav.students", icon: Users, count: "submissions" },
     { href: "/groups", label: "nav.groups", icon: Layers },
+    { href: "/clubs", label: "nav.clubs", icon: Shapes },
   ],
   // Student accounts: My week, and their own uni plan.
   student: [
@@ -52,19 +55,24 @@ const MAIN: Record<Section, readonly NavItem[]> = {
   ],
 };
 
-/** One student or group listed in the guide, already named and sorted for display. */
+/** One student, Group or Club listed in the guide, already named and sorted for display. */
 export type GuideEntry = {
   id: number;
   name: string;
   /** Students: the avatar's letters. */
   initials?: string;
-  /** Groups: the mark's colour. */
+  /** Groups and Clubs: the mark's colour. */
   color?: string | null;
   /** Students: a Uni plan submission waits for review. */
   flagged?: boolean;
 };
 
-export type GuideEntries = { students: GuideEntry[]; groups: GuideEntry[] };
+export type GuideEntries = { students: GuideEntry[]; groups: GuideEntry[]; clubs: GuideEntry[] };
+
+type EntryKind = keyof GuideEntries;
+
+/** The sections whose members are listed under their row. */
+const ENTRY_KIND: Record<string, EntryKind | undefined> = { "/students": "students", "/groups": "groups", "/clubs": "clubs" };
 
 export type NavCounts = {
   /** Uni plan submissions waiting for review. */
@@ -166,7 +174,7 @@ function GuideList({
   return (
     <div className="flex flex-col">
       {MAIN.staff.map((item, i) => {
-        const kind = item.href === "/students" ? "students" : item.href === "/groups" ? "groups" : null;
+        const kind = ENTRY_KIND[item.href] ?? null;
         const list = kind ? entries?.[kind] : undefined;
         const currentIndex = list && path ? list.findIndex((e) => isCurrent(path, { href: entryHref(kind!, e) })) : -1;
         // The section row is current on its own pages, but hands the highlight to a listed member.
@@ -193,7 +201,7 @@ function GuideList({
 const BONE_W = ["w-24", "w-20", "w-28", "w-[5.5rem]", "w-[4.5rem]", "w-[6.5rem]", "w-[5rem]"];
 
 /** A section's folded member list as bones: the same 40px rows, then the "Show more" row for Students. */
-function SkeletonEntryRows({ kind }: { kind: "students" | "groups" }) {
+function SkeletonEntryRows({ kind }: { kind: EntryKind }) {
   const { t } = useI18n();
   const rows = FOLD[kind] + (kind === "students" ? 1 : 0);
   return (
@@ -205,7 +213,7 @@ function SkeletonEntryRows({ kind }: { kind: "students" | "groups" }) {
           ) : (
             <Bone className="size-6" />
           )}
-          <Bone className={`h-2.5 ${BONE_W[(i + (kind === "groups" ? 3 : 0)) % BONE_W.length]}`} />
+          <Bone className={`h-2.5 ${BONE_W[(i + BONE_SHIFT[kind]) % BONE_W.length]}`} />
         </div>
       ))}
     </Skeleton>
@@ -213,9 +221,12 @@ function SkeletonEntryRows({ kind }: { kind: "students" | "groups" }) {
 }
 
 /** How many members a section shows before "Show more". */
-const FOLD = { students: 7, groups: 5 } as const;
+const FOLD = { students: 7, groups: 5, clubs: 5 } as const;
 
-const entryHref = (kind: "students" | "groups", e: GuideEntry) => `/${kind}/${e.id}`;
+/** Where each section starts in BONE_W, so neighbouring sections don't repeat the same widths. */
+const BONE_SHIFT = { students: 0, groups: 3, clubs: 5 } as const;
+
+const entryHref = (kind: EntryKind, e: GuideEntry) => `/${kind}/${e.id}`;
 
 /**
  * The members under a section row: a 24px round mark in the icon's column and the name in the
@@ -226,7 +237,7 @@ function EntryRows({
   list,
   currentIndex,
 }: {
-  kind: "students" | "groups";
+  kind: EntryKind;
   list: GuideEntry[];
   currentIndex: number;
 }) {
@@ -248,7 +259,7 @@ function EntryRows({
               aria-current={current ? "page" : undefined}
               className={`${rowBase} gap-3.5 ps-2.5 pe-3 ${rowTone(current)}`}
             >
-              {kind === "groups" ? (
+              {kind !== "students" ? (
                 <span
                   aria-hidden
                   className="room room-ink grid size-6 shrink-0 place-items-center rounded-full! text-xs font-bold"

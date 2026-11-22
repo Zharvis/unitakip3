@@ -6,29 +6,34 @@ import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getSeasons, getSettings } from "@/lib/data";
 import { planEntryFromRow } from "@/lib/plan-entry";
-import { getI18n, pageTitle } from "@/lib/i18n/server";
+import { getI18n } from "@/lib/i18n/server";
 import { NameCard } from "@/components/name-card";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
 import { WeekView } from "@/components/weekly-plan";
-import { SeasonTabs, resolveSeason } from "../season-tabs";
-import { addMember, deleteGroup, removeMember, updateGroup } from "../actions";
 import { DetailSkeleton } from "@/components/skeleton";
+import { SeasonTabs, resolveSeason } from "./season-tabs";
+import { addMember, deleteGroup, removeMember, updateGroup } from "./actions";
+import { KIND, type GroupKind } from "./kind";
 
-export const generateMetadata = pageTitle("groups.pageTitle");
+type Props = {
+  kind: GroupKind;
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
-type Props = PageProps<"/[lang]/groups/[id]">;
-
-export default async function GroupPage({ params, searchParams }: Props) {
+/** The detail page of a Group (`/groups/[id]`) or a Club (`/clubs/[id]`): members and its plan per Season, read-only. */
+export async function GroupDetailPage(props: Props) {
   const { t } = await getI18n();
   return (
     <Suspense fallback={<DetailSkeleton label={t("common.loading")} />}>
-      <Group params={params} searchParams={searchParams} />
+      <Group {...props} />
     </Suspense>
   );
 }
 
-async function Group({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
+async function Group({ kind, params, searchParams }: Props) {
+  const { path, ns, nav } = KIND[kind];
   const id = parseId((await params).id);
   if (id === null) notFound();
   const { season: seasonParam } = await searchParams;
@@ -40,6 +45,7 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
       .from("groups")
       .select("*, group_members(student:students(id, first_name, last_name))")
       .eq("id", id)
+      .eq("kind", kind)
       .maybeSingle(),
   );
   if (!group) notFound();
@@ -71,9 +77,9 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/groups" className={backLink}>
+        <Link href={path} className={backLink}>
           <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
-          {t("nav.groups")}
+          {t(nav)}
         </Link>
         <h1 className="flex items-center gap-2 text-2xl font-bold tracking-[-0.01em]">
           <Dot color={group.color} />
@@ -89,7 +95,7 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
         title={t("groups.weeklyPlan")}
         actions={
           seasonId && (
-            <Link href={`/groups/${id}/plan?season=${seasonId}`} className={btn.secondary}>
+            <Link href={`${path}/${id}/plan?season=${seasonId}`} className={btn.secondary}>
               <Pencil aria-hidden />
               {t("common.edit")}
             </Link>
@@ -108,7 +114,7 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
           </Empty>
         ) : (
           <>
-            <SeasonTabs seasons={seasons} current={seasonId} activeId={settings.active_season_id} basePath={`/groups/${id}`} />
+            <SeasonTabs seasons={seasons} current={seasonId} activeId={settings.active_season_id} basePath={`${path}/${id}`} />
             {seasonId !== settings.active_season_id && (
               <p className="mb-3 text-sm text-mute">{t("groups.inactiveSeason")}</p>
             )}
@@ -168,7 +174,7 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
 
         {isAdmin && (
           <Card title={t("groups.details")}>
-            <ActionForm action={updateGroup} className="flex flex-wrap items-end gap-3">
+            <ActionForm action={updateGroup.bind(null, kind)} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="id" value={id} />
               <label className={label}>
                 {t("common.name")}
@@ -188,14 +194,14 @@ async function Group({ params, searchParams }: Pick<Props, "params" | "searchPar
               </SubmitButton>
             </ActionForm>
             <ActionForm
-              action={deleteGroup}
-              confirm={t("groups.deleteConfirm")}
+              action={deleteGroup.bind(null, kind)}
+              confirm={t(`${ns}.deleteConfirm`)}
               className="mt-4 border-t border-line pt-4"
             >
               <input type="hidden" name="id" value={id} />
               <SubmitButton variant="danger">
                 <Trash2 aria-hidden />
-                {t("groups.delete")}
+                {t(`${ns}.delete`)}
               </SubmitButton>
             </ActionForm>
           </Card>

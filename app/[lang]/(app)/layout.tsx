@@ -57,7 +57,7 @@ const loadSession = cache(async () => {
   return { staff, isAdmin, pendingUsers: pendingUsers ?? 0, counts: { submissions: submissions ?? 0 } };
 });
 
-/** The active students and the groups, named and sorted as the guide lists them. */
+/** The active students, the Groups and the Clubs, named and sorted as the guide lists them. */
 async function loadGuideEntries(): Promise<GuideEntries> {
   const [{ supabase }, { t, locale }] = await Promise.all([requireStaff(), getI18n()]);
   const [{ data: students }, { data: groups }] = await Promise.all([
@@ -67,10 +67,15 @@ async function loadGuideEntries(): Promise<GuideEntries> {
       .eq("is_active", true)
       .eq("uni_plan_submissions.status", "pending")
       .then(check),
-    supabase.from("groups").select("id, name, color").then(check),
+    supabase.from("groups").select("id, name, color, kind").then(check),
   ]);
   const collator = new Intl.Collator(locale);
   const initial = (s: string) => s.trim().charAt(0);
+  const ofKind = (kind: "group" | "club") =>
+    groups
+      .filter((g) => g.kind === kind)
+      .map((g) => ({ id: g.id, name: g.name, color: g.color }))
+      .sort((a, b) => collator.compare(a.name, b.name));
   return {
     students: students
       .map((s) => ({
@@ -80,9 +85,8 @@ async function loadGuideEntries(): Promise<GuideEntries> {
         flagged: s.uni_plan_submissions.length > 0,
       }))
       .sort((a, b) => collator.compare(a.name, b.name)),
-    groups: groups
-      .map((g) => ({ id: g.id, name: g.name, color: g.color }))
-      .sort((a, b) => collator.compare(a.name, b.name)),
+    groups: ofKind("group"),
+    clubs: ofKind("club"),
   };
 }
 

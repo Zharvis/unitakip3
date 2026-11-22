@@ -6,33 +6,38 @@ import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getLocations, getSeasons, getSettings } from "@/lib/data";
 import { planEntryFromRow } from "@/lib/plan-entry";
-import { getI18n, pageTitle } from "@/lib/i18n/server";
+import { getI18n } from "@/lib/i18n/server";
 import { Card, Dot, Empty, backLink, btn } from "@/components/ui";
 import { PlanEditor } from "@/components/plan-editor";
 import { DetailSkeleton } from "@/components/skeleton";
-import { addGroupEntries, deleteGroupEntry, updateGroupEntry } from "../../actions";
-import { SeasonTabs, resolveSeason } from "../../season-tabs";
+import { addGroupEntries, deleteGroupEntry, updateGroupEntry } from "./actions";
+import { SeasonTabs, resolveSeason } from "./season-tabs";
+import { KIND, type GroupKind } from "./kind";
 
-export const generateMetadata = pageTitle("groups.plan.title");
+type Props = {
+  kind: GroupKind;
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
-type Props = PageProps<"/[lang]/groups/[id]/plan">;
-
-export default async function EditGroupPlanPage({ params, searchParams }: Props) {
+/** The plan editor of a Group (`/groups/[id]/plan`) or a Club (`/clubs/[id]/plan`). */
+export async function GroupPlanPage(props: Props) {
   const { t } = await getI18n();
   return (
     <Suspense fallback={<DetailSkeleton label={t("common.loading")} />}>
-      <EditGroupPlan params={params} searchParams={searchParams} />
+      <EditGroupPlan {...props} />
     </Suspense>
   );
 }
 
-async function EditGroupPlan({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
+async function EditGroupPlan({ kind, params, searchParams }: Props) {
+  const { path, ns } = KIND[kind];
   const id = parseId((await params).id);
   if (id === null) notFound();
   const { season: seasonParam } = await searchParams;
   const [{ supabase }, { t }] = await Promise.all([requireStaff(), getI18n()]);
 
-  const { data: group } = check(await supabase.from("groups").select("id, name, color").eq("id", id).maybeSingle());
+  const { data: group } = check(await supabase.from("groups").select("id, name, color").eq("id", id).eq("kind", kind).maybeSingle());
   if (!group) notFound();
 
   const [settings, seasons, locations] = await Promise.all([
@@ -52,7 +57,7 @@ async function EditGroupPlan({ params, searchParams }: Pick<Props, "params" | "s
       )
     : { data: [] };
 
-  const backHref = seasonId ? `/groups/${id}?season=${seasonId}` : `/groups/${id}`;
+  const backHref = seasonId ? `${path}/${id}?season=${seasonId}` : `${path}/${id}`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -62,7 +67,7 @@ async function EditGroupPlan({ params, searchParams }: Pick<Props, "params" | "s
           <Dot color={group.color} />
           {group.name}
         </Link>
-        <h1 className="text-2xl font-bold tracking-[-0.01em]">{t("groups.plan.title")}</h1>
+        <h1 className="text-2xl font-bold tracking-[-0.01em]">{t(`${ns}.plan.title`)}</h1>
         <Link href={backHref} className={`${btn.primary} ms-auto`}>
           <Check aria-hidden />
           {t("common.done")}
@@ -86,7 +91,7 @@ async function EditGroupPlan({ params, searchParams }: Pick<Props, "params" | "s
               seasons={seasons}
               current={seasonId}
               activeId={settings.active_season_id}
-              basePath={`/groups/${id}/plan`}
+              basePath={`${path}/${id}/plan`}
             />
             {seasonId !== settings.active_season_id && (
               <p className="mb-3 text-sm text-mute">{t("groups.plan.inactiveSeason")}</p>
