@@ -32,6 +32,7 @@
     "board": "Live board",
     "students": "Students",
     "groups": "Groups",
+    "clubs": "Clubs",
     "locations": "Locations",
     "settings": "Settings",
     "signOut": "Sign out",
@@ -218,7 +219,7 @@
     }
   },
   "groups": {
-    "title": "Activity groups",
+    "title": "Groups",
     "navTitle": "Groups",
     "pageTitle": "Group",
     "addTitle": "Add group",
@@ -239,6 +240,18 @@
     "plan": {
       "title": "Edit group plan",
       "inactiveSeason": "You’re editing a season that isn’t active. The board won’t use it until that season is switched on."
+    }
+  },
+  "clubs": {
+    "title": "Clubs",
+    "navTitle": "Clubs",
+    "pageTitle": "Club",
+    "addTitle": "Add club",
+    "empty": "No clubs yet.",
+    "deleteConfirm": "Delete this club with all its seasonal plans?",
+    "delete": "Delete club",
+    "plan": {
+      "title": "Edit club plan"
     }
   },
   "locations": {
@@ -407,13 +420,13 @@
   },
   "history": {
     "title": "History",
-    "note": "Every change to one-off entries, uni plans and group plans, newest first.",
+    "note": "Every change to one-off entries, uni plans, group plans and club plans, newest first.",
     "filterLabel": "Show changes to",
     "kinds": {
       "all": "All",
       "exceptions": "One-off entries",
       "uni": "Uni plans",
-      "group": "Group plans"
+      "group": "Group and club plans"
     },
     "forStudent": "Changes for {name}",
     "forGroup": "Changes for {name}",
@@ -428,6 +441,7 @@
       "student_schedule_entries": "uni plan entry",
       "group_schedule_entries": "group plan entry"
     },
+    "clubEntry": "club plan entry",
     "fields": {
       "student_id": "Student",
       "group_id": "Group",

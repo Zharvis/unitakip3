@@ -5,44 +5,55 @@ import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
 import { UserError, check, idArg, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
 import { parsePlanEntries, parsePlanEntry, type PlanEntry } from "@/lib/plan-entry";
+import { KIND, type GroupKind } from "./kind";
 
-export async function createGroup(_p: ActionState, form: FormData): Promise<ActionState> {
+// Shared by the Group and Club pages: the page binds the kind it shows. The kind comes from the
+// client, so it is checked again here.
+function kindArg(kind: unknown): GroupKind {
+  if (kind !== "group" && kind !== "club") throw new Error("Invalid kind");
+  return kind;
+}
+
+export async function createGroup(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {
+  kind = kindArg(kind);
   let id = 0;
   const res = await runAction(async () => {
     const { supabase } = await requireAdmin();
     const { data } = check(
       await supabase
         .from("groups")
-        .insert({ name: str(form, "name"), color: optStr(form, "color"), description: optStr(form, "description") })
+        .insert({ kind, name: str(form, "name"), color: optStr(form, "color"), description: optStr(form, "description") })
         .select("id")
         .single(),
     );
     id = data.id;
   });
   if (res?.error) return res;
-  redirect(`/groups/${id}`);
+  redirect(`${KIND[kind].path}/${id}`);
 }
 
-export async function updateGroup(_p: ActionState, form: FormData): Promise<ActionState> {
+export async function updateGroup(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();
     check(
       await supabase
         .from("groups")
         .update({ name: str(form, "name"), color: optStr(form, "color"), description: optStr(form, "description") })
-        .eq("id", idField(form, "id")),
+        .eq("id", idField(form, "id"))
+        .eq("kind", kindArg(kind)),
     );
     refresh();
   });
 }
 
-export async function deleteGroup(_p: ActionState, form: FormData): Promise<ActionState> {
+export async function deleteGroup(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {
+  kind = kindArg(kind);
   const res = await runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(await supabase.from("groups").delete().eq("id", idField(form, "id")));
+    check(await supabase.from("groups").delete().eq("id", idField(form, "id")).eq("kind", kind));
   });
   if (res?.error) return res;
-  redirect("/groups");
+  redirect(KIND[kind].path);
 }
 
 export async function addMember(_p: ActionState, form: FormData): Promise<ActionState> {
@@ -70,7 +81,8 @@ export async function removeMember(_p: ActionState, form: FormData): Promise<Act
 }
 
 // Called by PlanEditor with typed arguments (the owner bound on the page). Arguments come from the
-// client, so they are validated again here.
+// client, so they are validated again here. Group and Club plans share these: both are rows of
+// group_schedule_entries.
 
 export async function addGroupEntries(
   groupId: number,
