@@ -1,7 +1,7 @@
 import { Suspense, cache } from "react";
 import { requireStaff } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
-import { GuideNav, MiniGuideNav } from "@/components/app-nav";
+import { AdminLink, GuideNav, MiniGuideNav } from "@/components/app-nav";
 import { UserMenu } from "@/components/user-menu";
 import { SiteFooter } from "@/components/site-footer";
 import { pendingCount } from "@/lib/uni-plan-submission";
@@ -30,9 +30,9 @@ export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
           <SessionMenu />
         </Suspense>
       }
-      menuBadge={
+      actions={
         <Suspense fallback={null}>
-          <PendingUsersDot />
+          <SessionAdminLink />
         </Suspense>
       }
       footer={<SiteFooter variant="guide" />}
@@ -52,7 +52,7 @@ const loadSession = cache(async () => {
       ? supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "pending")
       : { count: null },
   ]);
-  return { staff, isAdmin, counts: { submissions: submissions ?? 0, users: pendingUsers ?? 0, isAdmin } };
+  return { staff, isAdmin, pendingUsers: pendingUsers ?? 0, counts: { submissions: submissions ?? 0 } };
 });
 
 async function SessionGuide() {
@@ -67,12 +67,11 @@ async function SessionMiniGuide() {
 
 async function SessionMenu() {
   const { staff, isAdmin } = await loadSession();
-  return <UserMenu name={staff.fullName} email={staff.email} isAdmin={isAdmin} />;
+  return <UserMenu name={staff.fullName} email={staff.email} isAdmin={isAdmin} sections />;
 }
 
-/** Admins: sign-ins waiting for approval mark the menu button, since Admin lives in the guide. */
-async function PendingUsersDot() {
-  const { counts } = await loadSession();
-  if (!counts.users) return null;
-  return <span aria-hidden className="absolute end-1.5 top-1.5 size-2.5 rounded-full bg-warn ring-2 ring-ground" />;
+/** Admin in the top bar, for admins, with the sign-ins waiting for approval. */
+async function SessionAdminLink() {
+  const { isAdmin, pendingUsers } = await loadSession();
+  return isAdmin ? <AdminLink pending={pendingUsers} /> : null;
 }

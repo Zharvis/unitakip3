@@ -2,18 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  CalendarDays,
-  GraduationCap,
-  History,
-  Inbox,
-  Layers,
-  LayoutDashboard,
-  MapPin,
-  Settings,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
+import { CalendarDays, GraduationCap, Inbox, Layers, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
 import { locales } from "@/lib/i18n/config";
 import { useI18n } from "@/lib/i18n/client";
 
@@ -23,11 +12,7 @@ type Label =
   | "nav.groups"
   | "nav.submissions"
   | "nav.myWeek"
-  | "nav.uniPlan"
-  | "nav.locations"
-  | "nav.history"
-  | "nav.settings"
-  | "nav.admin";
+  | "nav.uniPlan";
 
 type NavItem = {
   href: string;
@@ -36,8 +21,7 @@ type NavItem = {
   /** Current only on this exact path, not below it (a section whose sibling lives under it). */
   exact?: boolean;
   /** Which count, if any, this item carries. */
-  count?: "submissions" | "users";
-  adminOnly?: boolean;
+  count?: "submissions";
 };
 
 type Section = "staff" | "student";
@@ -57,20 +41,9 @@ const MAIN: Record<Section, readonly NavItem[]> = {
   ],
 };
 
-/** The upkeep sections, below the divider in the full guide only. */
-const MORE: readonly NavItem[] = [
-  { href: "/locations", label: "nav.locations", icon: MapPin },
-  { href: "/history", label: "nav.history", icon: History },
-  { href: "/settings", label: "nav.settings", icon: Settings },
-  { href: "/admin", label: "nav.admin", icon: ShieldCheck, adminOnly: true, count: "users" },
-];
-
 export type NavCounts = {
   /** Uni plan submissions waiting for review. */
   submissions?: number;
-  /** Sign-ins waiting for an admin. */
-  users?: number;
-  isAdmin?: boolean;
 };
 
 /** The current path without a locale prefix (URLs normally carry none, but a rewrite can leak one). */
@@ -86,17 +59,15 @@ const isCurrent = (path: string | undefined, { href, exact }: NavItem) =>
 function useCount(counts: NavCounts) {
   const { t } = useI18n();
   return (item: NavItem) => {
-    const n = item.count === "submissions" ? counts.submissions : item.count === "users" ? counts.users : 0;
+    const n = item.count === "submissions" ? counts.submissions : 0;
     if (!n) return null;
-    const label =
-      item.count === "submissions" ? t("nav.pendingSubmissions", { count: n }) : t("nav.pendingUsers", { count: n });
-    return { n, label };
+    return { n, label: t("nav.pendingSubmissions", { count: n }) };
   };
 }
 
 /**
- * The full guide: the daily sections, a divider, then the upkeep sections (admins also get Admin).
- * The current row is a pine wash with pine text. Rendered without `path` or counts as the
+ * The full guide: the daily sections. (Admin sits in the top bar; History and Settings, with
+ * Locations inside it, in the account menu.) The current row is a pine wash with pine text. Rendered without `path` or counts as the
  * prerendered shell until the session is known.
  */
 export function GuideNav({
@@ -120,7 +91,6 @@ function GuideNavAt(props: { section: Section; counts: NavCounts }) {
 function GuideList({ section, counts, path }: { section: Section; counts: NavCounts; path?: string }) {
   const { t } = useI18n();
   const count = useCount(counts);
-  const more = section === "staff" ? MORE.filter((m) => !m.adminOnly || counts.isAdmin) : [];
 
   const row = (item: NavItem) => {
     const current = isCurrent(path, item);
@@ -147,17 +117,7 @@ function GuideList({ section, counts, path }: { section: Section; counts: NavCou
     );
   };
 
-  return (
-    <>
-      <ul className="flex flex-col gap-0.5">{MAIN[section].map(row)}</ul>
-      {more.length > 0 && (
-        <div className="mt-3 border-t border-line pt-3">
-          <h2 className="px-3 pb-1.5 text-base font-bold text-ink">{t("nav.more")}</h2>
-          <ul className="flex flex-col gap-0.5">{more.map(row)}</ul>
-        </div>
-      )}
-    </>
-  );
+  return <ul className="flex flex-col gap-0.5">{MAIN[section].map(row)}</ul>;
 }
 
 /**
@@ -222,5 +182,35 @@ function MiniList({ section, counts, path }: { section: Section; counts: NavCoun
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * Admin, in the top bar just before the avatar (admins only): a Sunken pill with the shield icon and
+ * label (icon only below 640px), the pending sign-ins as a Warn Wash count, Pine Wash while current.
+ */
+export function AdminLink({ pending = 0 }: { pending?: number }) {
+  const { t } = useI18n();
+  const path = useAppPath();
+  const current = path === "/admin" || path.startsWith("/admin/");
+  const pendingLabel = pending ? t("nav.pendingUsers", { count: pending }) : undefined;
+  return (
+    <Link
+      href="/admin"
+      aria-current={current ? "page" : undefined}
+      title={pendingLabel}
+      className={`relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm transition-colors sm:px-3.5 [&_svg]:size-5 ${
+        current ? "bg-pine-soft font-bold text-pine" : "bg-sunken font-semibold text-ink hover:bg-line-strong"
+      }`}
+    >
+      <ShieldCheck aria-hidden strokeWidth={current ? 2.4 : 2} />
+      <span className="sr-only sm:not-sr-only">{t("nav.admin")}</span>
+      {!!pending && (
+        <span className="rounded-full bg-warn-soft px-1.5 text-xs font-bold text-warn max-sm:absolute max-sm:-end-1 max-sm:-top-1 max-sm:ring-2 max-sm:ring-ground">
+          {pending}
+          <span className="sr-only"> · {pendingLabel}</span>
+        </span>
+      )}
+    </Link>
   );
 }

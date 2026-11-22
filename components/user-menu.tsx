@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Download, LogOut, Palette } from "lucide-react";
+import { Download, History, LogOut, Palette, Settings } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
+import { useAppPath } from "@/components/app-nav";
 import { signOut } from "@/app/[lang]/login/actions";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemePicker } from "@/components/theme-picker";
@@ -10,6 +12,12 @@ import { promptInstall, useInstallMode } from "@/lib/install-prompt";
 
 /** Close delay after the pointer leaves, so a diagonal move toward the menu doesn't drop it. */
 const LEAVE_DELAY = 180;
+
+/** Staff only: the less frequent sections (Settings holds Locations too). */
+const LINKS = [
+  { href: "/history", label: "nav.history", icon: History },
+  { href: "/settings", label: "nav.settings", icon: Settings },
+] as const;
 
 const row =
   "flex w-full items-center gap-2.5 rounded-[0.625rem] px-2.5 py-2 text-sm font-semibold transition-colors [&_svg]:size-4 [&_svg]:shrink-0";
@@ -23,19 +31,25 @@ function initials(name: string, email: string, locale: string) {
 
 /**
  * The account avatar in the top bar: a pill with the user's initials. Hovering (or tapping, or
- * pressing Enter) opens a panel with the name, email, install, language, theme and sign-out.
- * The sections themselves live in the guide (AppShell).
+ * pressing Enter) opens a panel with the name and email, then (staff, `sections`) History and
+ * Settings, then install, language, theme and sign-out. The daily sections live in the guide and
+ * Admin in the top bar (AppShell).
  */
 export function UserMenu({
   name,
   email,
   isAdmin = false,
+  sections = false,
 }: {
   name: string;
   email: string;
   isAdmin?: boolean;
+  /** Staff: show History and Settings. */
+  sections?: boolean;
 }) {
   const { t, locale } = useI18n();
+  const path = useAppPath();
+  const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`);
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -127,6 +141,26 @@ export function UserMenu({
               </p>
             )}
           </div>
+
+          {sections && (
+            <nav className="border-t border-line pt-1.5" aria-label={t("nav.more")}>
+              {LINKS.map((l) => {
+                const current = isCurrent(l.href);
+                return (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    aria-current={current ? "page" : undefined}
+                    onClick={() => setOpen(false)}
+                    className={`${row} ${current ? "bg-pine-soft text-pine" : "text-ink hover:bg-sunken"}`}
+                  >
+                    <l.icon aria-hidden className={current ? "" : "text-mute"} />
+                    {t(l.label)}
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
 
           <div className="mt-1.5 border-t border-line pt-1.5">
             <InstallRow onPrompt={() => setOpen(false)} />

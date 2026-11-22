@@ -120,7 +120,7 @@ export function BoardView(props: Props) {
             {t.rich("board.noFacility", {
               count: board.unplaced.length,
               link: (chunks) => (
-                <Link href="/locations" className="underline">
+                <Link href="/settings#locations" className="underline">
                   {chunks}
                 </Link>
               ),

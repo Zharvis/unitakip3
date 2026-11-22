@@ -81,7 +81,7 @@ const useWide = () =>
 
 /**
  * The app frame, laid out like a video site: a top bar (menu button, wordmark, centred search,
- * account), a guide down the start side and the page beside it.
+ * Admin, account), a guide down the start side and the page beside it.
  *
  * - From 1280px the full guide (240px) sits beside the content; the menu button folds it to the
  *   mini rail and back, remembered per device.
@@ -96,7 +96,7 @@ export function AppShell({
   guide,
   mini,
   account,
-  menuBadge,
+  actions,
   footer,
   children,
 }: {
@@ -109,8 +109,8 @@ export function AppShell({
   /** The mini rail's nav, likewise. */
   mini: React.ReactNode;
   account: React.ReactNode;
-  /** A small dot on the menu button for something waiting in the guide (pending sign-ins). */
-  menuBadge?: React.ReactNode;
+  /** Top-bar links just before the avatar (Admin, for admins). */
+  actions?: React.ReactNode;
   /** Legal links at the foot of the guide. */
   footer: React.ReactNode;
   children: React.ReactNode;
@@ -177,7 +177,7 @@ export function AppShell({
           home={home}
           search={search}
           menuButton={menuButton}
-          menuBadge={menuBadge}
+          actions={actions}
           menuExpanded={wide ? !collapsed : drawerOpen}
           onMenu={toggleGuide}
           account={account}
@@ -258,7 +258,7 @@ function TopBar({
   home,
   search,
   menuButton,
-  menuBadge,
+  actions,
   menuExpanded,
   onMenu,
   account,
@@ -266,7 +266,7 @@ function TopBar({
   home: string;
   search: boolean;
   menuButton: React.RefObject<HTMLButtonElement | null>;
-  menuBadge?: React.ReactNode;
+  actions?: React.ReactNode;
   menuExpanded: boolean;
   onMenu: () => void;
   account: React.ReactNode;
@@ -312,7 +312,6 @@ function TopBar({
               className={iconButton}
             >
               <Menu aria-hidden />
-              {menuBadge}
             </button>
             <Wordmark href={home} />
           </div>
@@ -322,7 +321,7 @@ function TopBar({
               <div className="hidden min-w-0 flex-1 justify-center md:flex">
                 <SearchField />
               </div>
-              <div className="ms-auto flex items-center gap-1 md:ms-0 md:w-56 md:justify-end">
+              <div className="ms-auto flex items-center gap-1.5 md:ms-0 md:w-56 md:justify-end">
                 <button
                   type="button"
                   onClick={() => setSearching(true)}
@@ -331,11 +330,15 @@ function TopBar({
                 >
                   <Search aria-hidden />
                 </button>
+                {actions}
                 {account}
               </div>
             </>
           ) : (
-            <div className="ms-auto flex items-center">{account}</div>
+            <div className="ms-auto flex items-center gap-1">
+              {actions}
+              {account}
+            </div>
           )}
         </>
       )}

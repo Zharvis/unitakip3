@@ -8,6 +8,7 @@ import { Badge, Card, Empty, PageHeader, input, label } from "@/components/ui";
 import { createSeason, deleteSeason, setActiveSeason, setHolidayMode, setTimezone } from "./actions";
 import { ListSkeleton } from "@/components/skeleton";
 import { ThemePicker } from "@/components/theme-picker";
+import { LocationsSection } from "./locations";
 
 export const generateMetadata = pageTitle("settings.title");
 
@@ -52,6 +53,7 @@ async function Settings() {
           <p className="mt-4 text-sm text-mute">{t("settings.adminOnly")}</p>
         </Card>
         {appearance}
+        <LocationsSection supabase={supabase} isAdmin={false} t={t} className="md:col-span-2" />
       </div>
     );
   }
@@ -138,6 +140,8 @@ async function Settings() {
       </Card>
 
       {appearance}
+
+      <LocationsSection supabase={supabase} isAdmin t={t} className="md:col-span-2" />
     </div>
   );
 }
