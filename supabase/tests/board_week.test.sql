@@ -27,7 +27,7 @@ select pg_temp.add_exception(pg_temp.fx('ada'), '2026-11-16 09:30 Europe/Berlin'
 select pg_temp.add_uni_entry(pg_temp.fx('ben'), 3, '10:00', '12:00');
 select pg_temp.add_uni_entry(pg_temp.fx('cem'), 7, '01:00', '02:30');
 
-select pg_temp.remember('football', pg_temp.create_group('Football', array[pg_temp.fx('ada'), pg_temp.fx('ben')]));
+select pg_temp.remember('football', pg_temp.create_club('Football', array[pg_temp.fx('ada'), pg_temp.fx('ben')]));
 select pg_temp.remember('study_hall', pg_temp.create_group('Study hall', array[pg_temp.fx('ben')]));
 select pg_temp.add_group_entry(pg_temp.fx('football'), pg_temp.fx('season'), 1, '11:00', '13:00',
                                pg_temp.fx('sports_hall'));
@@ -57,14 +57,14 @@ select pg_temp.assert_rows(
       pg_temp.uni_id(), 'Lecture', 'uni_plan', null),
      (pg_temp.fx('ada'), '2026-11-16 12:00 Europe/Berlin', '2026-11-16 13:00 Europe/Berlin',
       pg_temp.fx('sports_hall'), (select name from public.groups where id = pg_temp.fx('football')),
-      'group', pg_temp.fx('football')),
+      'club', pg_temp.fx('football')),
      (pg_temp.fx('ada'), '2026-11-16 13:00 Europe/Berlin', '2026-11-17 00:00 Europe/Berlin',
       pg_temp.facility_id(), null, 'default', null),
      (pg_temp.fx('ben'), '2026-11-16 00:00 Europe/Berlin', '2026-11-16 11:00 Europe/Berlin',
       pg_temp.facility_id(), null, 'default', null),
      (pg_temp.fx('ben'), '2026-11-16 11:00 Europe/Berlin', '2026-11-16 13:00 Europe/Berlin',
       pg_temp.fx('sports_hall'), (select name from public.groups where id = pg_temp.fx('football')),
-      'group', pg_temp.fx('football')),
+      'club', pg_temp.fx('football')),
      (pg_temp.fx('ben'), '2026-11-16 13:00 Europe/Berlin', '2026-11-16 14:00 Europe/Berlin',
       pg_temp.fx('study_room'), 'Homework', 'group', pg_temp.fx('study_hall')),
      (pg_temp.fx('ben'), '2026-11-16 14:00 Europe/Berlin', '2026-11-17 00:00 Europe/Berlin',
@@ -198,7 +198,7 @@ select pg_temp.assert_rows(
       'default'::text, null::text),
      ('2026-11-16 09:30 Europe/Berlin', '2026-11-16 10:30 Europe/Berlin', 'exception', 'Doctor'),
      ('2026-11-16 10:30 Europe/Berlin', '2026-11-16 11:00 Europe/Berlin', 'default', null),
-     ('2026-11-16 11:00 Europe/Berlin', '2026-11-16 13:00 Europe/Berlin', 'group',
+     ('2026-11-16 11:00 Europe/Berlin', '2026-11-16 13:00 Europe/Berlin', 'club',
       (select name from public.groups where id = pg_temp.fx('football'))),
      ('2026-11-16 13:00 Europe/Berlin', '2026-11-17 00:00 Europe/Berlin', 'default', null) $$,
   'board_week in holiday mode: no Uni, the Exception stays, the group fills in'
