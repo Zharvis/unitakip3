@@ -37,7 +37,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
   }
 
   const locationsPromise = getLocations(supabase);
-  const groupsPromise = supabase.from("groups").select("id, name, color").then(check).then((r) => r.data);
+  const groupsPromise = supabase.from("groups").select("id, name, color, kind").then(check).then((r) => r.data);
   const describePromise = Promise.all([locationsPromise, groupsPromise]).then(([locations, groups]) =>
     blockDescriber({ locations, groups }),
   );
@@ -60,7 +60,8 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
 
   const [board, students, locations, groups, describeBlock, nextById] = await Promise.all([
     supabase.rpc("board_at", { p_at: instant.toISOString() }).then(check),
-    // Membership is current, not dated: the Group filter uses today's members at any shown instant.
+    // Membership (Groups and Clubs) is current, not dated: the Group filter uses today's members at
+    // any shown instant.
     supabase
       .from("students")
       .select("id, first_name, last_name, outside_paused, group_members(group_id)")
@@ -72,8 +73,8 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
     getNextBlocks(supabase, instant, describePromise),
   ]);
 
-  // The Group filter. A malformed id, or a group that no longer exists (an old bookmark), shows
-  // the whole board.
+  // The Group filter, for a Group or a Club (one id space). A malformed id, or one that no longer
+  // exists (an old bookmark), shows the whole board.
   const wanted = parseId(Array.isArray(group) ? group[0] : group);
   const groupId = groups.some((g) => g.id === wanted) ? wanted : null;
 

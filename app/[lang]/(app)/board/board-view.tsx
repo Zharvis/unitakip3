@@ -10,6 +10,7 @@ import { NameCard } from "@/components/name-card";
 import { ComingUpNext } from "@/components/coming-up-next";
 import type { Block } from "@/lib/block";
 import type { NextBlock } from "@/lib/data";
+import type { GroupKind } from "../groups/kind";
 import { useI18n } from "@/lib/i18n/client";
 import { useShellSearch } from "@/components/app-shell";
 import { arrangeRooms, type LocationRole, type Room } from "@/lib/board-rooms";
@@ -20,7 +21,7 @@ export type BoardStudent = {
   name: string;
   outsidePaused: boolean;
   locationId: number | null;
-  /** The Groups the student is currently a member of, for the Group filter. */
+  /** The Groups and Clubs the student is currently a member of, for the Group filter. */
   groupIds: readonly number[];
   /** What the board shows for where they are now. */
   block: Block;
@@ -37,14 +38,14 @@ type BoardLocation = {
   role: LocationRole;
 };
 
-type BoardGroup = { id: number; name: string; color: string | null };
+type BoardGroup = { id: number; name: string; color: string | null; kind: GroupKind };
 
 type Props = {
   students: BoardStudent[];
   locations: BoardLocation[];
-  /** Every Group, for the Group filter's select. */
+  /** Every Group and Club, for the Group filter's select. */
   groups: BoardGroup[];
-  /** The Group filter from the URL; null shows every student. */
+  /** The Group filter (a Group or Club id) from the URL; null shows every student. */
   groupId: number | null;
   timezone: string;
   instant: string;
@@ -466,14 +467,21 @@ function useBoardUrl(localValue: string, isLive: boolean, groupId: number | null
 }
 
 /**
- * The Group select in the status row: "All students" plus every Group. While a Group is picked it
- * shows as an active chip whose ✕ clears it; the name still opens the select to switch Group.
+ * The Group select in the status row: "All students", then every Group and every Club in two
+ * labelled sections; one Group or Club at a time. While one is picked it shows as an active chip
+ * whose ✕ clears it; the name still opens the select to switch.
  * The options are plain text, as a native option can't hold markup: the colour dot shows on the
  * chip only.
  */
 function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
   const { t, f } = useI18n();
-  const sorted = useMemo(() => [...groups].sort((a, b) => f.compare(a.name, b.name)), [groups, f]);
+  const sections = useMemo(() => {
+    const sorted = [...groups].sort((a, b) => f.compare(a.name, b.name));
+    return [
+      { kind: "group", label: t("board.groupsSection"), items: sorted.filter((g) => g.kind === "group") },
+      { kind: "club", label: t("board.clubsSection"), items: sorted.filter((g) => g.kind === "club") },
+    ].filter((s) => s.items.length > 0);
+  }, [groups, f, t]);
   const current = groups.find((g) => g.id === url.groupId);
 
   const select = (
@@ -484,10 +492,14 @@ function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
       className="absolute inset-0 cursor-pointer appearance-none opacity-0"
     >
       <option value="">{t("board.allStudents")}</option>
-      {sorted.map((g) => (
-        <option key={g.id} value={String(g.id)}>
-          {g.name}
-        </option>
+      {sections.map((s) => (
+        <optgroup key={s.kind} label={s.label}>
+          {s.items.map((g) => (
+            <option key={g.id} value={String(g.id)}>
+              {g.name}
+            </option>
+          ))}
+        </optgroup>
       ))}
     </select>
   );

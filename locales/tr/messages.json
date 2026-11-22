@@ -111,8 +111,10 @@
     "dayNow": "şu an",
     "dayError": "Günün programı yüklenemedi.",
     "clearSearch": "Aramayı temizle",
-    "groupFilter": "Grup",
+    "groupFilter": "Grup veya kulüp",
     "allStudents": "Tüm öğrenciler",
+    "groupsSection": "Gruplar",
+    "clubsSection": "Kulüpler",
     "groupFilterValue": "{label}: {name}",
     "clearGroup": "Tüm öğrencileri göster ({name} filtresini kaldır)"
   },
@@ -156,6 +158,11 @@
       "title": "Gruplar",
       "none": "Henüz grup yok.",
       "save": "Grupları kaydet"
+    },
+    "clubs": {
+      "title": "Kulüpler",
+      "none": "Henüz kulüp yok.",
+      "save": "Kulüpleri kaydet"
     },
     "details": {
       "title": "Ayrıntılar",

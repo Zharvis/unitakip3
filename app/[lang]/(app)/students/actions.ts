@@ -8,6 +8,8 @@ import { parsePlanEntries, parsePlanEntry, type PlanEntry } from "@/lib/plan-ent
 import { getSettings } from "@/lib/data";
 import { localToDate } from "@/lib/time";
 import type { Message } from "@/lib/i18n/core";
+import { membershipChange } from "@/lib/membership";
+import type { GroupKind } from "../groups/kind";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
 
 export async function createStudent(_p: ActionState, form: FormData): Promise<ActionState> {
@@ -226,33 +228,35 @@ export async function deleteException(_p: ActionState, form: FormData): Promise<
 
 // ── Group membership ──────────────────────────────────────────
 
-export async function setStudentGroups(_p: ActionState, form: FormData): Promise<ActionState> {
+/**
+ * Saves one membership section of the student page: `kind` is the section (Groups or Clubs, bound on
+ * the page). Memberships of the other kind are left alone.
+ */
+export async function setStudentGroups(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
     const studentId = idField(form, "student_id");
-    const wanted = new Set(
-      form.getAll("group_id").map((v) => {
-        const id = parseId(v);
-        if (id === null) throw new UserError("errors.invalidGroup");
-        return id;
-      }),
-    );
+    const wanted = form.getAll("group_id").map((v) => {
+      const id = parseId(v);
+      if (id === null) throw new UserError("errors.invalidGroup");
+      return id;
+    });
 
-    const { data: current } = check(
-      await supabase.from("group_members").select("group_id").eq("student_id", studentId),
-    );
-    const have = new Set(current.map((r) => r.group_id));
+    const [{ data: offered }, { data: current }] = await Promise.all([
+      supabase.from("groups").select("id").eq("kind", kind).then(check),
+      supabase.from("group_members").select("group_id").eq("student_id", studentId).then(check),
+    ]);
+    const { add, remove } = membershipChange({
+      offered: offered.map((g) => g.id),
+      have: current.map((r) => r.group_id),
+      wanted,
+    });
 
-    const toAdd = [...wanted].filter((g) => !have.has(g));
-    const toRemove = [...have].filter((g) => !wanted.has(g));
-
-    if (toAdd.length) {
-      check(await supabase.from("group_members").insert(toAdd.map((group_id) => ({ group_id, student_id: studentId }))));
+    if (add.length) {
+      check(await supabase.from("group_members").insert(add.map((group_id) => ({ group_id, student_id: studentId }))));
     }
-    if (toRemove.length) {
-      check(
-        await supabase.from("group_members").delete().eq("student_id", studentId).in("group_id", toRemove),
-      );
+    if (remove.length) {
+      check(await supabase.from("group_members").delete().eq("student_id", studentId).in("group_id", remove));
     }
     refresh();
   });
