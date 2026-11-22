@@ -58,7 +58,7 @@ async function read(supabase: Client, fn: "board_at" | "board_next" | "board_wee
 }
 
 /** Postgres' timestamptz text as `Date.toISOString()` gives it, so times compare as strings. */
-function instant<S extends string | null>(value: S): S {
+function toIso<S extends string | null>(value: S): S {
   return (value === null ? null : new Date(value).toISOString()) as S;
 }
 
@@ -176,7 +176,7 @@ function timed<S extends string | null, E extends string | null>(row: BoardRow, 
     studentId: row.student_id,
     locationId: row.location_id,
     block,
-    startsAt: instant(startsAt),
-    endsAt: instant(endsAt),
+    startsAt: toIso(startsAt),
+    endsAt: toIso(endsAt),
   };
 }
