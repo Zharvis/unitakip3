@@ -162,7 +162,7 @@ async function MyWeek() {
               }
             >
               <ol className="-mx-2 flex flex-col">
-                {day.blocks.map(({ block: d, startsAt, endsAt }) => {
+                {day.blocks.map(({ block, startsAt, endsAt }) => {
                   const isNow = Date.parse(startsAt) <= now.getTime() && now.getTime() < Date.parse(endsAt);
                   return (
                     <li
@@ -176,15 +176,15 @@ async function MyWeek() {
                         {t("myWeek.timeRange", { start: f.time(startsAt, tz), end: f.time(endsAt, tz) })}
                       </span>
                       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <Dot color={d.color} />
-                        <span className={d.source === "default" ? "text-mute" : "font-semibold"}>{d.label}</span>
-                        {d.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
-                        {d.club && <Badge>{t("board.club")}</Badge>}
-                        {d.detail && <span className="text-mute">{d.detail}</span>}
-                        {d.place && (
+                        <Dot color={block.color} />
+                        <span className={block.source === "default" ? "text-mute" : "font-semibold"}>{block.label}</span>
+                        {block.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
+                        {block.club && <Badge>{t("board.club")}</Badge>}
+                        {block.detail && <span className="text-mute">{block.detail}</span>}
+                        {block.place && (
                           <span className="inline-flex items-center gap-1 text-mute">
-                            <Dot color={d.place.color} />
-                            {d.place.name}
+                            <Dot color={block.place.color} />
+                            {block.place.name}
                           </span>
                         )}
                       </span>
