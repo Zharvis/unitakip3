@@ -156,6 +156,11 @@
       "none": "Henüz grup yok.",
       "save": "Grupları kaydet"
     },
+    "clubs": {
+      "title": "Kulüpler",
+      "none": "Henüz kulüp yok.",
+      "save": "Kulüpleri kaydet"
+    },
     "details": {
       "title": "Ayrıntılar",
       "notes": "Notlar",
