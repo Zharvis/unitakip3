@@ -157,6 +157,11 @@
       "none": "Es gibt noch keine Gruppen.",
       "save": "Gruppen speichern"
     },
+    "clubs": {
+      "title": "Clubs",
+      "none": "Es gibt noch keine Clubs.",
+      "save": "Clubs speichern"
+    },
     "details": {
       "title": "Details",
       "notes": "Notizen",
