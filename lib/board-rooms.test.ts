@@ -207,7 +207,7 @@ describe("arrangeRooms", () => {
       expect(empty).toEqual([]);
     });
 
-    it("shows every room empty when the group has no members", () => {
+    it("shows every room empty when the group has no members, with none in the main column", () => {
       const students = [student("Ada", PITCH, [CHESS]), student("Ben", null)];
       const { main, side, empty, unplaced, visible } = arrangeRooms({
         locations: LOCATIONS,
@@ -218,10 +218,10 @@ describe("arrangeRooms", () => {
       });
       expect(visible).toEqual([]);
       expect(unplaced).toBeUndefined();
-      expect(main?.location.name).toBe("Facility");
-      expect(main?.students).toEqual([]);
+      expect(main).toBeUndefined();
       expect(side).toEqual([]);
-      expect(names(empty)).toEqual(["Uni", "Attic", "Gym", "Pitch", "Zen garden"]);
+      expect(names(empty)).toEqual(["Facility", "Uni", "Attic", "Gym", "Pitch", "Zen garden"]);
+      expect(empty.every((r) => r.students.length === 0)).toBe(true);
     });
 
     it("shows a student in several groups once when either group is selected", () => {

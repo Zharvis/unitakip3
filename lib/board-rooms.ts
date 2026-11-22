@@ -17,7 +17,10 @@ export type RoomStudent = {
 export type Room<L extends RoomLocation, S extends RoomStudent> = { location: L; students: S[] };
 
 export type RoomArrangement<L extends RoomLocation, S extends RoomStudent> = {
-  /** The fullest room, which gets the big column. Undefined when no room is shown. */
+  /**
+   * The fullest room, which gets the big column. Undefined when no room is shown, or when a Group
+   * filter leaves every room empty (they all go to `empty`).
+   */
   main: Room<L, S> | undefined;
   /** Other occupied rooms, by headcount descending. */
   side: Room<L, S>[];
@@ -70,11 +73,13 @@ export function arrangeRooms<L extends RoomLocation, S extends RoomStudent>({
     // While searching only rooms with a match stay; otherwise every room shows, empty ones quietly.
     .filter((r) => r.students.length > 0 || !q);
 
-  // The fullest room gets the big column, so room size follows headcount.
-  const main = rooms.reduce<Room<L, S> | undefined>(
+  // The fullest room gets the big column, so room size follows headcount. A Group filter with
+  // nobody in any room gives it to none: every room stays quiet.
+  const fullest = rooms.reduce<Room<L, S> | undefined>(
     (a, r) => (!a || r.students.length > a.students.length ? r : a),
     undefined,
   );
+  const main = groupId !== null && !fullest?.students.length ? undefined : fullest;
   return {
     main,
     side: rooms.filter((r) => r !== main && r.students.length > 0).sort((a, b) => b.students.length - a.students.length),
