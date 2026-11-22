@@ -38,7 +38,7 @@ async function StudentList() {
       .order("last_name")
       .order("first_name")
       .then(check),
-    supabase.from("groups").select("id, name").order("name").then(check),
+    supabase.from("groups").select("id, name, kind").order("name").then(check),
   ]);
 
   return (
