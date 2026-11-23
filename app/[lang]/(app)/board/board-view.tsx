@@ -17,7 +17,7 @@ import type { TimedBlock } from "@/lib/board";
 import { kindSections, type GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import { useShellSearch } from "@/components/app-shell";
-import { arrangeRooms, type LocationRole, type Room } from "@/lib/board-rooms";
+import { arrangeRooms, countHeads, type LocationRole, type Room } from "@/lib/board-rooms";
 import { groupSections } from "@/lib/group-sections";
 import { DayPreview, DayPreviewProvider, type BoardDays } from "./day-preview";
 
@@ -92,6 +92,11 @@ export function BoardView(props: Props) {
     () => arrangeRooms({ locations, students, query, groupId: url.groupId, compare: f.compare }),
     [students, locations, query, url.groupId, f],
   );
+  // The headcount ignores the search, so typing a name doesn't change the totals.
+  const heads = useMemo(
+    () => countHeads({ locations, students, query: "", groupId: url.groupId, compare: f.compare }),
+    [students, locations, url.groupId, f],
+  );
 
   const single = board.searching && board.visible.length === 1 ? board.visible[0] : undefined;
   useEffect(
@@ -131,10 +136,17 @@ export function BoardView(props: Props) {
           {t("board.season", { name: seasonName ?? t("common.none") })}
         </span>
         <GroupFilter groups={groups} url={url} />
-        <span>
-          {isLive && !live.stale
-            ? t("board.summaryLive", { count: board.visible.length, time: f.time(instant) })
-            : t("board.summaryAt", { count: board.visible.length })}
+        {/* Each part stays whole, so at phone width the row wraps between parts, not inside one. */}
+        <span className="flex flex-wrap gap-x-1.5">
+          <span className="whitespace-nowrap">
+            {t("board.headcount", { facility: heads.facility, uni: heads.uni, elsewhere: heads.elsewhere })}
+          </span>
+          {heads.noUniPlan > 0 && (
+            <span className="whitespace-nowrap">· {t("board.headcountNoUniPlan", { count: heads.noUniPlan })}</span>
+          )}
+          {isLive && !live.stale && (
+            <span className="whitespace-nowrap">· {t("board.liveUpdated", { time: f.time(instant) })}</span>
+          )}
         </span>
       </div>
 
