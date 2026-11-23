@@ -350,6 +350,15 @@ describe("inPeriod", () => {
     expect(await studentsIn(2 ** 52)).toEqual([]);
   });
 
+  test("a Group or Club with no members narrows it to nobody", async () => {
+    const student = await fx.student();
+    const empty = await fx.group("Empty hall", []);
+    const doctor = await fx.location("Doctor");
+    await fx.exception(student.id, { startsAt: iso("2026-12-11T09:00"), endsAt: iso("2026-12-11T10:00"), locationId: doctor.id });
+
+    expect(await exceptions.inPeriod(staff, { from: NOW, until: UNTIL, groupId: empty.id })).toEqual([]);
+  });
+
   test("a Student account sees only its own", async () => {
     const own = await fx.student();
     const other = await fx.student();
@@ -373,7 +382,9 @@ describe("a Student account", () => {
     await exceptions.add(staff, other.id, fields);
     const db = await signIn(await fx.studentAccount(own.id));
 
-    expect(await exceptions.recentOf(db, own.id, BEFORE)).toMatchObject([{ id: mine, title: "Dentist" }]);
+    // Staff profiles aren't readable to a Student account: who added it is unknown, not an error.
+    expect(await exceptions.recentOf(db, own.id, BEFORE)).toMatchObject([{ id: mine, title: "Dentist", creator: null }]);
+    expect(await exceptions.recentOf(staff, own.id, BEFORE)).toMatchObject([{ id: mine, creator: { name: expect.any(String) } }]);
     expect(await exceptions.recentOf(db, other.id, BEFORE)).toEqual([]);
 
     await expect(exceptions.add(db, own.id, fields)).rejects.toMatchObject({ key: "errors.forbidden" });

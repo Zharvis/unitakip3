@@ -126,13 +126,14 @@ export async function remove(supabase: Client, exceptionId: number): Promise<voi
 
 /** Exceptions that ended longer ago than this are no longer listed as a Student's recent ones. */
 export const HIDE_AFTER_DAYS = 7;
+const DAY_MS = 24 * 60 * 60_000;
 
 /**
  * The Student's recent Exceptions, by start: running, upcoming, and those that ended less than
  * HIDE_AFTER_DAYS before `now` (they can still be corrected). Empty when the caller can't read them.
  */
 export async function recentOf(supabase: Client, studentId: number, now: Date): Promise<Exception[]> {
-  const since = new Date(now.getTime() - HIDE_AFTER_DAYS * 24 * 3600 * 1000);
+  const since = new Date(now.getTime() - HIDE_AFTER_DAYS * DAY_MS);
   const { data } = check(
     await supabase
       .from("student_exceptions")
@@ -165,6 +166,7 @@ export async function inPeriod(
     .lt("starts_at", until.toISOString());
   if (groupId !== null) {
     const { data: members } = check(await supabase.from("group_members").select("student_id").eq("group_id", groupId));
+    if (members.length === 0) return [];
     query = query.in(
       "student_id",
       members.map((m) => m.student_id),
