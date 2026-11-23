@@ -6,7 +6,8 @@ import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import * as board from "@/lib/board";
 import { kindSections } from "@/lib/group-kind";
-import { getGroups, getLocations, getSettings } from "@/lib/data";
+import { getGroups, getLocations } from "@/lib/data";
+import { holidayBadge } from "@/lib/holiday-period";
 import { groupOf } from "@/lib/membership";
 import * as exceptions from "@/lib/exceptions";
 import { todayExceptionTimes } from "@/lib/exception-times";
@@ -49,10 +50,11 @@ export default async function StudentPage({ params }: PageProps<"/[lang]/student
 async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">["params"] }) {
   const id = parseId((await params).id);
   if (id === null) notFound();
-  const [{ supabase, staff }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
+  const [{ supabase, staff }, i18n] = await Promise.all([requireStaff(), getI18n()]);
+  const { t, f } = i18n;
   const isAdmin = staff.role === "admin";
 
-  const [{ data: student }, plan, settings] = await Promise.all([
+  const [{ data: student }, plan] = await Promise.all([
     supabase
       .from("students")
       .select("id, first_name, last_name, is_active, group_members(group_id, group_kind)")
@@ -60,7 +62,6 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       .maybeSingle()
       .then(check),
     uniPlan.of(supabase, id),
-    getSettings(supabase),
   ]);
   if (!student || !plan) notFound();
 
@@ -102,7 +103,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
         </Link>
         <h1 className="text-2xl font-bold tracking-[-0.01em]">{name}</h1>
         {!student.is_active && <Badge>{t("common.inactive")}</Badge>}
-        {settings.holiday_mode && <Badge tone="amber">{t("common.holidayModeOn")}</Badge>}
+        {plan.holiday && <Badge tone="amber">{holidayBadge(i18n, plan.holiday)}</Badge>}
         <Link href={`/history?student=${student.id}`} className={`${btn.secondary} ms-auto`}>
           <History aria-hidden />
           {t("nav.history")}

@@ -4,6 +4,7 @@
 // the commands and scoping.
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
+import * as holiday from "@/lib/holiday";
 import * as uniPlan from "@/lib/uni-plan";
 
 const fx = setupFixtures();
@@ -12,9 +13,9 @@ let staff: UserClient;
 let holidayMode: boolean;
 
 beforeAll(async () => {
-  // Settings are shared with other runs: adapt to holiday mode, never change it.
-  holidayMode = (await fx.settings()).holiday_mode;
+  // Settings and Holiday periods are shared with other runs: adapt to Holiday mode, never change it.
   staff = await signIn(await fx.staff());
+  holidayMode = (await holiday.at(staff)) !== null;
 });
 
 describe("of", () => {

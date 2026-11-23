@@ -60,6 +60,15 @@ describe("historySummary", () => {
     );
   });
 
+  test("a Holiday period reads as its name and days, or just its days", () => {
+    expect(
+      historySummary("holiday_periods", { id: 1, first_day: "2026-12-21", last_day: "2027-01-03", name: "Christmas" }, i18n, names),
+    ).toBe("Christmas, 2026-12-21 – 2027-01-03");
+    expect(historySummary("holiday_periods", { id: 2, first_day: "2026-12-08", last_day: "2026-12-08", name: null }, i18n, names)).toBe(
+      "2026-12-08",
+    );
+  });
+
   test("a Membership entry names the student and the Group it is about", () => {
     expect(historySummary("group_members", { student_id: 4, group_id: 3, group_kind: "group" }, i18n, names)).toBe(
       "Student 4 · Group: Group 3",
@@ -96,8 +105,8 @@ describe("historyValue", () => {
 });
 
 describe("KINDS", () => {
-  test("settings entries have their own kind and are part of the full list", () => {
-    expect(KINDS.settings).toEqual(["app_settings"]);
+  test("settings and Holiday period entries share the settings kind", () => {
+    expect(KINDS.settings).toEqual(["app_settings", "holiday_periods"]);
     expect(Object.values(KINDS).flat()).toContain("app_settings");
   });
 
@@ -119,6 +128,7 @@ describe("KINDS", () => {
 describe("historySubject", () => {
   test("settings entries belong to no student, Group or Club", () => {
     expect(historySubject("app_settings", { holiday_mode: true, active_season_id: null })).toBeNull();
+    expect(historySubject("holiday_periods", { id: 1, first_day: "2026-12-21", last_day: "2027-01-03" })).toBeNull();
   });
 
   test("plan and student entries name what they belong to", () => {

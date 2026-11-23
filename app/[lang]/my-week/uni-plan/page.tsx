@@ -5,7 +5,8 @@ import { Pencil, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
 import * as board from "@/lib/board";
-import { getGroups, getSettings } from "@/lib/data";
+import { getGroups } from "@/lib/data";
+import { holidayBadge } from "@/lib/holiday-period";
 import * as exceptions from "@/lib/exceptions";
 import * as uniPlan from "@/lib/uni-plan";
 import * as submissions from "@/lib/uni-plan-submission";
@@ -17,7 +18,7 @@ import { SubmissionHistory } from "@/components/submission-history";
 import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
 import { WeekView } from "@/components/weekly-plan";
 import { withdrawUniPlanSubmission } from "../actions";
-import { PAUSED_NOTE } from "../paused-note";
+import { pausedNote } from "../paused-note";
 import { DetailSkeleton } from "@/components/skeleton";
 import { TravelTime } from "@/components/travel-time";
 
@@ -41,13 +42,13 @@ export default async function MyUniPlanPage() {
 }
 
 async function MyUniPlan() {
-  const [{ supabase, studentId }, { t, f }] = await Promise.all([requireStudent(), getI18n()]);
+  const [{ supabase, studentId }, i18n] = await Promise.all([requireStudent(), getI18n()]);
+  const { t, f } = i18n;
   const now = new Date();
 
   const [
     { data: student },
     plan,
-    settings,
     groups,
     recent,
     nowBlock,
@@ -62,7 +63,6 @@ async function MyUniPlan() {
       .single()
       .then(check),
     uniPlan.of(supabase, studentId),
-    getSettings(supabase),
     // Only the student's own Group and Clubs are readable.
     getGroups(supabase),
     exceptions.recentOf(supabase, studentId, now),
@@ -82,7 +82,7 @@ async function MyUniPlan() {
         <h1 className="text-2xl font-bold tracking-[-0.01em]">
           {t("common.fullName", { first: student.first_name, last: student.last_name })}
         </h1>
-        {settings.holiday_mode && <Badge tone="amber">{t("common.holidayModeOn")}</Badge>}
+        {plan.holiday && <Badge tone="amber">{holidayBadge(i18n, plan.holiday)}</Badge>}
       </div>
 
       {pending && (
@@ -118,7 +118,7 @@ async function MyUniPlan() {
           </div>
         }
       >
-        <p className="mb-3 text-sm text-mute">{plan.paused ? t(PAUSED_NOTE[plan.paused]) : t("myWeek.uniPlan.note")}</p>
+        <p className="mb-3 text-sm text-mute">{pausedNote(i18n, plan) ?? t("myWeek.uniPlan.note")}</p>
         <TravelTime minutes={plan.travelMinutes} t={t} />
         {entries.length === 0 ? (
           <Empty>{t("myWeek.uniPlan.empty")}</Empty>

@@ -12,7 +12,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
 import { localDayKey, localWeekday } from "@/lib/time";
 import { withdrawUniPlanSubmission } from "./actions";
-import { PAUSED_NOTE } from "./paused-note";
+import { pausedNote } from "./paused-note";
 import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("myWeek.title");
@@ -33,7 +33,8 @@ export default async function MyWeekPage() {
 }
 
 async function MyWeek() {
-  const [{ supabase, studentId }, { t, f }] = await Promise.all([requireStudent(), getI18n()]);
+  const [{ supabase, studentId }, i18n] = await Promise.all([requireStudent(), getI18n()]);
+  const { t, f } = i18n;
   const now = new Date();
 
   const [plan, current, next, week, latest] = await Promise.all([
@@ -64,7 +65,7 @@ async function MyWeek() {
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold tracking-[-0.01em]">{t("myWeek.title")}</h1>
 
-      {plan.paused && <Notice tone="amber">{t(PAUSED_NOTE[plan.paused])}</Notice>}
+      {plan.paused && <Notice tone="amber">{pausedNote(i18n, plan)}</Notice>}
 
       {askForUniPlan && (
         <Card

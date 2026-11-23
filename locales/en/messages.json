@@ -26,7 +26,8 @@
     "holidayModeOn": "Holiday mode is on",
     "fullName": "{first} {last}",
     "sortName": "{last}, {first}",
-    "language": "Language"
+    "language": "Language",
+    "holidayPeriodOn": "Holiday mode: {period}"
   },
   "nav": {
     "board": "Live board",
@@ -129,7 +130,8 @@
     "changingSoon": {
       "title": "Changing soon",
       "count": "{count, plural, one {# student} other {# students}} in the next hour"
-    }
+    },
+    "holidayPeriod": "Holiday mode ({period}): uni plans paused"
   },
   "next": {
     "title": "Coming up next",
@@ -308,7 +310,7 @@
     "onBadge": "ON",
     "version": "Version",
     "adminOnly": "Only admins can change these settings.",
-    "holidayNote": "While on, every student’s uni plan is paused, so students show at group activities or at the facility. One-off entries still apply.",
+    "holidayNote": "Turn it on for an unplanned closure; planned holidays go in Holiday periods below. While on, every student’s uni plan is paused, so students show at group activities or at the facility. One-off entries still apply.",
     "startHoliday": "Start holiday mode",
     "endHoliday": "End holiday mode",
     "activeSeasonNote": "Group plans of the active season are shown on the board.",
@@ -326,7 +328,19 @@
     "appearanceNote": "Light, dark, or follow your device. Saved on this device.",
     "submissions": "Uni plan submissions",
     "submissionsNote": "Submissions are reviewed on each student’s own page. All pending ones are also listed here in one place.",
-    "openSubmissions": "All submissions"
+    "openSubmissions": "All submissions",
+    "holidayPeriods": {
+      "title": "Holiday periods",
+      "note": "Holiday mode is in effect from the start of a period’s first day to the end of its last day, without anyone switching it on. One-off entries still apply.",
+      "empty": "No holiday periods yet.",
+      "firstDay": "First day",
+      "lastDay": "Last day",
+      "addTitle": "Add holiday period",
+      "delete": "Delete holiday period",
+      "deleteConfirm": "Delete the holiday period {period}?",
+      "inEffect": "in effect",
+      "over": "over"
+    }
   },
   "plan": {
     "needLocation": "Add a location first before creating plan entries.",
@@ -456,7 +470,9 @@
     "reasonTooLong": "The reason can be at most {max} characters.",
     "invalidTravelTime": "Travel time must be a whole number of minutes from {min} to {max}, or empty.",
     "titleRequired": "Enter a title.",
-    "exceptionGone": "This one-off entry no longer exists, or you can’t change it."
+    "exceptionGone": "This one-off entry no longer exists, or you can’t change it.",
+    "invalidDays": "Enter a valid first and last day.",
+    "holidayPeriodOrder": "The last day can’t be before the first day."
   },
   "history": {
     "title": "History",
@@ -493,7 +509,8 @@
       "student_travel_time": "travel time",
       "app_settings": "settings",
       "students": "student",
-      "group_members": "group membership"
+      "group_members": "group membership",
+      "holiday_periods": "holiday period"
     },
     "clubEntry": "club plan entry",
     "clubMembership": "club membership",
@@ -520,7 +537,10 @@
       "last_name": "Last name",
       "is_active": "Status",
       "outside_paused": "Uni plan paused",
-      "notes": "Notes"
+      "notes": "Notes",
+      "first_day": "First day",
+      "last_day": "Last day",
+      "name": "Name"
     },
     "changedTo": "changed to",
     "season": "season {name}",
@@ -660,7 +680,8 @@
       "replacesPending": "You already sent a uni plan on {time}. Sending this one replaces it.",
       "emptyNote": "No entries: this tells staff you have no uni classes.",
       "submit": "Send to staff"
-    }
+    },
+    "pausedHolidayPeriod": "It’s the holidays ({period}): your uni plan is paused, so uni classes don’t show up."
   },
   "exceptionsOverview": {
     "title": "Upcoming one-off entries",
@@ -713,5 +734,9 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System"
+  },
+  "holiday": {
+    "days": "{from} – {to}",
+    "named": "{name}, {days}"
   }
 }

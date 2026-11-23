@@ -63,6 +63,7 @@ export function setupFixtures() {
     groups: [] as number[],
     locations: [] as number[],
     seasons: [] as number[],
+    holidayPeriods: [] as number[],
   };
 
   afterAll(async () => {
@@ -75,6 +76,7 @@ export function setupFixtures() {
     for (const id of created.users) note(`user ${id}`)(await db.auth.admin.deleteUser(id));
     if (created.students.length) note("students")(await db.from("students").delete().in("id", created.students));
     if (created.groups.length) note("groups")(await db.from("groups").delete().in("id", created.groups));
+    if (created.holidayPeriods.length) note("holiday periods")(await db.from("holiday_periods").delete().in("id", created.holidayPeriods));
     if (created.seasons.length) note("seasons")(await db.from("seasons").delete().in("id", created.seasons));
     if (created.locations.length) note("locations")(await db.from("locations").delete().in("id", created.locations));
     if (errors.length) throw new Error(`Fixture cleanup failed:\n${errors.join("\n")}`);
@@ -180,6 +182,19 @@ export function setupFixtures() {
       return must(await db.from("app_settings").select().single(), "settings");
     },
 
+    /**
+     * A Holiday period, days as "YYYY-MM-DD". Periods are shared with every other run and put
+     * Holiday mode in effect, so tests use days far from today.
+     */
+    async holidayPeriod(firstDay: string, lastDay: string, name: string | null = null): Promise<Row<"holiday_periods">> {
+      const row = must(
+        await db.from("holiday_periods").insert({ first_day: firstDay, last_day: lastDay, name }).select().single(),
+        "holiday period",
+      );
+      created.holidayPeriods.push(row.id);
+      return row;
+    },
+
     /** A Uni plan entry. Weekday: 1 = Monday … 7 = Sunday, times ("HH:MM") in facility time. */
     async uniEntry(
       studentId: number,
@@ -247,6 +262,9 @@ export function setupFixtures() {
 
     /** A staff User. Sign in with `signIn`. */
     staff: (): Promise<TestUser> => user("staff"),
+
+    /** An admin User. Sign in with `signIn`. */
+    admin: (): Promise<TestUser> => user("admin"),
 
     /** A Student account: a User with the `student` role, linked to an active Student. */
     studentAccount: (studentId: number): Promise<TestUser> => user("student", studentId),

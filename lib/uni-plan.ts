@@ -12,7 +12,9 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { check, idArg, throwFor, UserError } from "@/lib/action";
 import type { Database } from "@/lib/database.types";
-import { getLocations, getSettings } from "@/lib/data";
+import { getLocations } from "@/lib/data";
+import * as holiday from "@/lib/holiday";
+import type { HolidayMode } from "@/lib/holiday-period";
 import { type PlanEntry, parsePlanEntries, parsePlanEntry, planEntryFromRow } from "@/lib/plan-entry";
 
 type Client = SupabaseClient<Database>;
@@ -27,10 +29,12 @@ export type UniPlan = {
   /** The Uni system location: where the Student is during every entry. */
   location: Location;
   /**
-   * Why the plan is paused, if it is: holiday mode (for everyone) wins over the Student's own
+   * Why the plan is paused now, if it is: Holiday mode (for everyone) wins over the Student's own
    * outside-paused switch. A paused plan puts the Student nowhere.
    */
   paused: "holiday" | "outside" | null;
+  /** Whether Holiday mode is in effect now, and why (the period, or the manual switch). */
+  holiday: HolidayMode;
   /** The Student's outside-paused switch, whatever holiday mode says. */
   outsidePaused: boolean;
   /** The Student's Travel time in whole minutes (1–180), null when not set. */
@@ -91,7 +95,7 @@ function travelMinutesArg(value: unknown): number | null {
 
 /** The Student's Uni plan, or null when there is no such Student or the caller can't read it. */
 export async function of(supabase: Client, studentId: number): Promise<UniPlan | null> {
-  const [{ data: student, error }, settings, locations] = await Promise.all([
+  const [{ data: student, error }, holidayMode, locations] = await Promise.all([
     supabase
       .from("students")
       .select("outside_paused, travel_minutes, student_schedule_entries(id, weekday, start_time, end_time, title)")
@@ -99,7 +103,7 @@ export async function of(supabase: Client, studentId: number): Promise<UniPlan |
       .order("weekday", { referencedTable: "student_schedule_entries" })
       .order("start_time", { referencedTable: "student_schedule_entries" })
       .maybeSingle(),
-    getSettings(supabase),
+    holiday.at(supabase),
     getLocations(supabase),
   ]);
   // Not check(): that would type a missing Student as present.
@@ -110,7 +114,8 @@ export async function of(supabase: Client, studentId: number): Promise<UniPlan |
   return {
     entries: student.student_schedule_entries.map(planEntryFromRow),
     location,
-    paused: settings.holiday_mode ? "holiday" : student.outside_paused ? "outside" : null,
+    paused: holidayMode ? "holiday" : student.outside_paused ? "outside" : null,
+    holiday: holidayMode,
     outsidePaused: student.outside_paused,
     travelMinutes: student.travel_minutes,
   };
@@ -118,17 +123,17 @@ export async function of(supabase: Client, studentId: number): Promise<UniPlan |
 
 /**
  * The ids of the readable Students whose Uni plan is missing: empty and not paused, so it can't
- * say whether they are at Uni. None while holiday mode pauses every plan.
+ * say whether they are at Uni. None while Holiday mode pauses every plan at `instant` (default: now).
  */
-export async function missing(supabase: Client): Promise<Set<number>> {
-  const [settings, { data: students }] = await Promise.all([
-    getSettings(supabase),
+export async function missing(supabase: Client, instant: Date = new Date()): Promise<Set<number>> {
+  const [holidayMode, { data: students }] = await Promise.all([
+    holiday.at(supabase, instant),
     supabase
       .from("students")
       .select("id, student_schedule_entries(count)")
       .eq("outside_paused", false)
       .then(check),
   ]);
-  if (settings.holiday_mode) return new Set();
+  if (holidayMode) return new Set();
   return new Set(students.filter((s) => s.student_schedule_entries[0]?.count === 0).map((s) => s.id));
 }

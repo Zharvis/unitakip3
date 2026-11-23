@@ -10,6 +10,7 @@ import { pendingCount } from "@/lib/uni-plan-submission";
 import { createSeason, deleteSeason, setActiveSeason, setHolidayMode } from "./actions";
 import { ListSkeleton } from "@/components/skeleton";
 import { ThemePicker } from "@/components/theme-picker";
+import { HolidayPeriodsSection } from "./holiday-periods";
 import { LocationsSection } from "./locations";
 
 export const generateMetadata = pageTitle("settings.title");
@@ -30,7 +31,8 @@ export default async function SettingsPage() {
 }
 
 async function Settings() {
-  const [{ supabase, staff }, { t }] = await Promise.all([requireStaff(), getI18n()]);
+  const [{ supabase, staff }, i18n] = await Promise.all([requireStaff(), getI18n()]);
+  const { t } = i18n;
   const isAdmin = staff.role === "admin";
   const appearance = (
     <Card title={t("settings.appearance")}>
@@ -76,6 +78,7 @@ async function Settings() {
         </Card>
         {appearance}
         {submissionList}
+        <HolidayPeriodsSection supabase={supabase} isAdmin={false} i18n={i18n} className="md:col-span-2" />
         <LocationsSection supabase={supabase} isAdmin={false} t={t} className="md:col-span-2" />
       </div>
     );
@@ -152,6 +155,8 @@ async function Settings() {
       {appearance}
 
       {submissionList}
+
+      <HolidayPeriodsSection supabase={supabase} isAdmin i18n={i18n} className="md:col-span-2" />
 
       <LocationsSection supabase={supabase} isAdmin t={t} className="md:col-span-2" />
     </div>

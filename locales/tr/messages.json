@@ -26,7 +26,8 @@
     "holidayModeOn": "Tatil modu açık",
     "fullName": "{first} {last}",
     "sortName": "{last}, {first}",
-    "language": "Dil"
+    "language": "Dil",
+    "holidayPeriodOn": "Tatil modu: {period}"
   },
   "nav": {
     "board": "Canlı pano",
@@ -129,7 +130,8 @@
     "changingSoon": {
       "title": "Yakında değişenler",
       "count": "Önümüzdeki saatte {count, plural, other {# öğrenci}}"
-    }
+    },
+    "holidayPeriod": "Tatil modu ({period}): üniversite planları duraklatıldı"
   },
   "next": {
     "title": "Sıradaki",
@@ -308,7 +310,7 @@
     "onBadge": "AÇIK",
     "version": "Sürüm",
     "adminOnly": "Bu ayarları yalnızca yöneticiler değiştirebilir.",
-    "holidayNote": "Açıkken tüm öğrencilerin üniversite planları duraklatılır; öğrenciler grup etkinliklerinde veya yurtta görünür. Tek seferlik kayıtlar yine geçerlidir.",
+    "holidayNote": "Plansız bir kapanış için açın; planlı tatiller aşağıdaki tatil dönemlerine girilir. Açıkken tüm öğrencilerin üniversite planları duraklatılır; öğrenciler grup etkinliklerinde veya yurtta görünür. Tek seferlik kayıtlar yine geçerlidir.",
     "startHoliday": "Tatil modunu başlat",
     "endHoliday": "Tatil modunu bitir",
     "activeSeasonNote": "Panoda aktif dönemin grup planları gösterilir.",
@@ -326,7 +328,19 @@
     "appearanceNote": "Açık, koyu ya da cihazınızla aynı. Bu cihazda kaydedilir.",
     "submissions": "Üniversite planı gönderimleri",
     "submissionsNote": "Gönderimler her öğrencinin kendi sayfasında incelenir. Bekleyenlerin tümünü burada tek listede görebilirsiniz.",
-    "openSubmissions": "Tüm gönderimler"
+    "openSubmissions": "Tüm gönderimler",
+    "holidayPeriods": {
+      "title": "Tatil dönemleri",
+      "note": "Tatil modu, bir dönemin ilk gününün başından son gününün sonuna kadar, kimsenin açmasına gerek kalmadan geçerlidir. Tek seferlik kayıtlar yine geçerlidir.",
+      "empty": "Henüz tatil dönemi yok.",
+      "firstDay": "İlk gün",
+      "lastDay": "Son gün",
+      "addTitle": "Tatil dönemi ekle",
+      "delete": "Tatil dönemini sil",
+      "deleteConfirm": "{period} tatil dönemi silinsin mi?",
+      "inEffect": "şu an geçerli",
+      "over": "bitti"
+    }
   },
   "plan": {
     "needLocation": "Plan kaydı oluşturmadan önce bir konum ekleyin.",
@@ -456,7 +470,9 @@
     "reasonTooLong": "Gerekçe en fazla {max} karakter olabilir.",
     "invalidTravelTime": "Yol süresi {min} ile {max} arasında tam dakika olmalı ya da boş bırakılmalı.",
     "titleRequired": "Bir başlık girin.",
-    "exceptionGone": "Bu tek seferlik kayıt artık yok ya da onu değiştiremezsiniz."
+    "exceptionGone": "Bu tek seferlik kayıt artık yok ya da onu değiştiremezsiniz.",
+    "invalidDays": "Geçerli bir ilk ve son gün girin.",
+    "holidayPeriodOrder": "Son gün ilk günden önce olamaz."
   },
   "history": {
     "title": "Geçmiş",
@@ -493,7 +509,8 @@
       "student_travel_time": "yol süresi",
       "app_settings": "ayarlar",
       "students": "öğrenci",
-      "group_members": "grup üyeliği"
+      "group_members": "grup üyeliği",
+      "holiday_periods": "tatil dönemi"
     },
     "clubEntry": "kulüp planı kaydı",
     "clubMembership": "kulüp üyeliği",
@@ -520,7 +537,10 @@
       "last_name": "Soyad",
       "is_active": "Durum",
       "outside_paused": "Üniversite planı duraklatıldı",
-      "notes": "Notlar"
+      "notes": "Notlar",
+      "first_day": "İlk gün",
+      "last_day": "Son gün",
+      "name": "Ad"
     },
     "changedTo": "yeni değer",
     "season": "{name} dönemi",
@@ -660,7 +680,8 @@
       "replacesPending": "{time} tarihinde zaten bir üniversite planı gönderdiniz. Bunu gönderirseniz öncekinin yerine geçer.",
       "emptyNote": "Kayıt yok: bu, personele üniversitede dersiniz olmadığını bildirir.",
       "submit": "Personele gönder"
-    }
+    },
+    "pausedHolidayPeriod": "Tatildesiniz ({period}): üniversite planınız duraklatıldı, bu yüzden dersler gösterilmiyor."
   },
   "exceptionsOverview": {
     "title": "Yaklaşan tek seferlik kayıtlar",
@@ -713,5 +734,9 @@
     "light": "Açık",
     "dark": "Koyu",
     "system": "Sistem"
+  },
+  "holiday": {
+    "days": "{from} – {to}",
+    "named": "{name}, {days}"
   }
 }

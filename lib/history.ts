@@ -1,11 +1,13 @@
 // History (app/[lang]/(app)/history): which audit_log tables it lists, and how an entry reads.
 import type { I18n } from "@/lib/i18n/core";
 import { isGroupKind, type GroupKind } from "@/lib/group-kind";
+import { holidayPeriodLabel } from "@/lib/holiday-period";
 
 /**
  * URL value of the kind filter -> audited tables. Travel times are logged under
  * `student_travel_time` (only `student_id` and `travel_minutes`) and listed with the Uni plans.
- * Settings are logged under `app_settings` (only `holiday_mode` and `active_season_id`).
+ * Settings are logged under `app_settings` (only `holiday_mode` and `active_season_id`), Holiday
+ * periods under `holiday_periods`; both are listed as Settings.
  * A Student's own record is logged under `students` (its fields under `student_id`, without Travel time).
  * Memberships are logged under `group_members` (inserts and deletes only, a change in place as both; `student_id`, `group_id`
  * and `group_kind`, with the student's id as the row id).
@@ -14,7 +16,7 @@ export const KINDS = {
   exceptions: ["student_exceptions"],
   uni: ["student_schedule_entries", "student_travel_time"],
   group: ["group_schedule_entries"],
-  settings: ["app_settings"],
+  settings: ["app_settings", "holiday_periods"],
   students: ["students"],
   memberships: ["group_members"],
 } as const;
@@ -49,6 +51,9 @@ export const FIELDS = [
   "travel_minutes",
   "holiday_mode",
   "active_season_id",
+  "first_day",
+  "last_day",
+  "name",
 ] as const;
 export type Field = (typeof FIELDS)[number];
 
@@ -86,6 +91,7 @@ export function historySubject(table: Table, data: RowData): Subject {
     case "students":
       return { type: "student", id: Number(data.student_id) };
     case "app_settings":
+    case "holiday_periods":
       return null;
     case "group_members":
       return { type: "membership", student: Number(data.student_id), group: Number(data.group_id), kind: membershipKind(data) };
@@ -123,6 +129,9 @@ export function historyValue({ t, f }: I18n, names: Names, field: Field, v: unkn
     case "starts_at":
     case "ends_at":
       return f.dateTime(String(v));
+    case "first_day":
+    case "last_day":
+      return f.isoDate(String(v));
     case "location_id":
       return names.location(Number(v));
     case "season_id":
@@ -163,6 +172,12 @@ export function historySummary(table: Table, data: RowData, i18n: I18n, names: N
       return join([slot(), value("location_id", data.location_id), title, t("history.season", { name: names.season(Number(data.season_id)) })]);
     case "app_settings":
       return join([labelled("holiday_mode"), labelled("active_season_id")]);
+    case "holiday_periods":
+      return holidayPeriodLabel(i18n, {
+        firstDay: String(data.first_day),
+        lastDay: String(data.last_day),
+        name: typeof data.name === "string" ? data.name : null,
+      });
     case "students":
       // From the snapshot, so a deleted Student's entries keep their name.
       return join([
