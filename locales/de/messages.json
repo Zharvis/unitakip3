@@ -294,7 +294,11 @@
     "delete": "Gruppe löschen",
     "plan": {
       "title": "Gruppenplan bearbeiten",
-      "inactiveSeason": "Du bearbeitest eine Saison, die nicht aktiv ist. Die Tafel nutzt sie erst, wenn die Saison eingeschaltet wird."
+      "inactiveSeason": "Du bearbeitest eine Saison, die nicht aktiv ist. Die Tafel nutzt sie erst, wenn die Saison eingeschaltet wird.",
+      "copyIntro": "Der Plan dieser Saison ist leer. Du kannst mit dem Plan einer anderen Saison beginnen und ihn danach ändern.",
+      "copyFrom": "Kopieren aus…",
+      "copySource": "{name} ({count, plural, one {# Eintrag} other {# Einträge}})",
+      "copy": "Plan kopieren"
     }
   },
   "clubs": {
@@ -349,7 +353,11 @@
     "uniPlansExpectedFromNote": "Wenn ein neues Semester beginnt, trag seinen ersten Tag ein. Uni-Pläne, die sich seitdem nicht geändert haben, werden als veraltet markiert, und diese Studenten werden unter Meine Woche gebeten, einen neuen zu schicken. Die Tafel nutzt ihre Pläne weiter. Lösch das Datum, damit niemand markiert wird.",
     "notSet": "nicht gesetzt",
     "save": "Speichern",
-    "clearDate": "Löschen"
+    "clearDate": "Löschen",
+    "seasonName": "Name der Saison",
+    "moveSeasonUp": "Nach oben",
+    "moveSeasonDown": "Nach unten",
+    "seasonsNote": "Saison-Reiter und Auswahllisten folgen überall dieser Reihenfolge."
   },
   "plan": {
     "needLocation": "Füge zuerst einen Ort hinzu, bevor du Planeinträge anlegst.",
@@ -480,7 +488,11 @@
     "invalidTravelTime": "Die Wegzeit muss eine ganze Zahl von {min} bis {max} Minuten sein, oder leer.",
     "titleRequired": "Gib einen Titel ein.",
     "exceptionGone": "Diesen einmaligen Eintrag gibt es nicht mehr, oder du darfst ihn nicht ändern.",
-    "invalidDate": "Gib ein gültiges Datum ein."
+    "invalidDate": "Gib ein gültiges Datum ein.",
+    "planNotEmpty": "Diese Saison hat schon einen Plan. Kopiert wird nur in einen leeren Plan.",
+    "sameSeason": "Wähle eine andere Saison zum Kopieren.",
+    "nameRequired": "Gib einen Namen ein.",
+    "seasonNameTaken": "Eine andere Saison hat bereits diesen Namen."
   },
   "history": {
     "title": "Verlauf",

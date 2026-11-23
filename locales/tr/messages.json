@@ -294,7 +294,11 @@
     "delete": "Grubu sil",
     "plan": {
       "title": "Grup planını düzenle",
-      "inactiveSeason": "Aktif olmayan bir dönemi düzenliyorsunuz. Bu dönem açılana kadar pano bu planı kullanmaz."
+      "inactiveSeason": "Aktif olmayan bir dönemi düzenliyorsunuz. Bu dönem açılana kadar pano bu planı kullanmaz.",
+      "copyIntro": "Bu dönemin planı boş. Başka bir dönemin planıyla başlayıp sonra değiştirebilirsiniz.",
+      "copyFrom": "Şuradan kopyala…",
+      "copySource": "{name} ({count} kayıt)",
+      "copy": "Planı kopyala"
     }
   },
   "clubs": {
@@ -349,7 +353,11 @@
     "uniPlansExpectedFromNote": "Yeni bir dönem başladığında ilk gününü girin. O günden beri değişmeyen üniversite planları güncel değil olarak işaretlenir ve bu öğrencilerden Haftam sayfasında yeni bir plan göndermeleri istenir. Pano planlarını kullanmaya devam eder. Kimsenin işaretlenmemesi için tarihi silin.",
     "notSet": "ayarlanmadı",
     "save": "Kaydet",
-    "clearDate": "Sil"
+    "clearDate": "Sil",
+    "seasonName": "Dönem adı",
+    "moveSeasonUp": "Yukarı taşı",
+    "moveSeasonDown": "Aşağı taşı",
+    "seasonsNote": "Dönem sekmeleri ve listeler her yerde bu sırayı izler."
   },
   "plan": {
     "needLocation": "Plan kaydı oluşturmadan önce bir konum ekleyin.",
@@ -480,7 +488,11 @@
     "invalidTravelTime": "Yol süresi {min} ile {max} arasında tam dakika olmalı ya da boş bırakılmalı.",
     "titleRequired": "Bir başlık girin.",
     "exceptionGone": "Bu tek seferlik kayıt artık yok ya da onu değiştiremezsiniz.",
-    "invalidDate": "Geçerli bir tarih girin."
+    "invalidDate": "Geçerli bir tarih girin.",
+    "planNotEmpty": "Bu dönemin zaten bir planı var. Kopyalama yalnızca boş bir planı doldurur.",
+    "sameSeason": "Kopyalamak için farklı bir dönem seçin.",
+    "nameRequired": "Bir ad girin.",
+    "seasonNameTaken": "Bu ada sahip başka bir dönem zaten var."
   },
   "history": {
     "title": "Geçmiş",
