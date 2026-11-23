@@ -8,7 +8,20 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeleton";
 import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
-import { FIELDS, KINDS, historySummary, historyValue, type Action, type Field, type Kind, type Names, type RowData, type Table } from "@/lib/history";
+import {
+  FIELDS,
+  KINDS,
+  STUDENT_KINDS,
+  historySubject,
+  historySummary,
+  historyValue,
+  type Action,
+  type Field,
+  type Kind,
+  type Names,
+  type RowData,
+  type Table,
+} from "@/lib/history";
 
 export const generateMetadata = pageTitle("history.title");
 
@@ -37,8 +50,10 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   const groupId = studentId === null ? parseId(one(sp.group) ?? "") : null;
   const kindParam = one(sp.kind);
   // A student filter only matches student tables; a group filter only matches group plans.
+  // Settings belong to neither, so they only show without one.
+  const kindTabs: (Kind | null)[] = [null, ...(studentId !== null ? STUDENT_KINDS : (Object.keys(KINDS) as Kind[]))];
   const kind: Kind | null =
-    groupId !== null ? "group" : kindParam && kindParam in KINDS && !(studentId !== null && kindParam === "group") ? (kindParam as Kind) : null;
+    groupId !== null ? "group" : kindTabs.find((k) => k !== null && k === kindParam) ?? null;
   const page = Math.max(1, Number.parseInt(one(sp.page) ?? "1", 10) || 1);
 
   const [{ supabase }, i18n] = await Promise.all([requireStaff(), getI18n()]);
@@ -66,9 +81,10 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   }));
 
   // Resolve every id mentioned in this page (and the filter target) in one query per table.
-  const ids = (key: string, extra?: number | null) => {
+  const ids = (keys: string | string[], extra?: number | null) => {
     const set = new Set<number>(extra != null ? [extra] : []);
-    for (const r of rows) for (const d of [r.old, r.new]) if (typeof d?.[key] === "number") set.add(d[key] as number);
+    for (const r of rows)
+      for (const d of [r.old, r.new]) for (const key of [keys].flat()) if (typeof d?.[key] === "number") set.add(d[key] as number);
     return [...set];
   };
   const actorIds = [...new Set(rows.flatMap((r) => (r.actor_id ? [r.actor_id] : [])))];
@@ -78,7 +94,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
     // Every Group and Club, from the read the shell shares (a deleted one is missing, as before).
     getGroups(supabase).then((all) => new Map(all.map((g) => [g.id, g]))),
     supabase.from("locations").select("id, name").in("id", ids("location_id")).then(check).then(byId),
-    supabase.from("seasons").select("id, name").in("id", ids("season_id")).then(check).then(byId),
+    supabase.from("seasons").select("id, name").in("id", ids(["season_id", "active_season_id"])).then(check).then(byId),
     supabase.from("profiles").select("id, full_name, email").in("id", actorIds).then(check).then(byId),
   ]);
 
@@ -131,8 +147,6 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
     if (days.at(-1)?.day !== day) days.push({ day, rows: [] });
     days.at(-1)!.rows.push(r);
   }
-
-  const kindTabs: (Kind | null)[] = studentId !== null ? [null, "exceptions", "uni"] : [null, "exceptions", "uni", "group"];
 
   return (
     <div className="flex flex-col gap-4">
@@ -241,7 +255,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   );
 }
 
-/** Link to the student, Group or Club the change belongs to (plain text once it's been deleted). */
+/** Link to the student, Group or Club the change belongs to (plain text once it's been deleted; nothing for settings). */
 function Subject({
   table,
   d,
@@ -257,8 +271,10 @@ function Subject({
   students: Map<number, unknown>;
   groups: Map<number, { name: string; color: string | null; kind: GroupKind }>;
 }) {
-  if (table === "group_schedule_entries") {
-    const id = Number(d.group_id);
+  const subject = historySubject(table, d);
+  if (subject === null) return null;
+  const { id } = subject;
+  if (subject.type === "group") {
     const g = groups.get(id);
     return g ? (
       <Link href={`${KIND[g.kind].path}/${id}`} className="inline-flex items-center gap-1 hover:underline">
@@ -269,7 +285,6 @@ function Subject({
       <span>{groupName(id)}</span>
     );
   }
-  const id = Number(d.student_id);
   return students.has(id) ? (
     <Link href={`/students/${id}`} className="hover:underline">
       {studentName(id)}

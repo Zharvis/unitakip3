@@ -453,13 +453,14 @@
   },
   "history": {
     "title": "Geçmiş",
-    "note": "Tek seferlik kayıtlarda, üniversite planlarında, yol sürelerinde, grup planlarında ve kulüp planlarında yapılan tüm değişiklikler, en yenisi üstte.",
+    "note": "Tek seferlik kayıtlarda, üniversite planlarında, yol sürelerinde, grup planlarında, kulüp planlarında ve ayarlarda yapılan tüm değişiklikler, en yenisi üstte.",
     "filterLabel": "Değişiklikleri göster",
     "kinds": {
       "all": "Tümü",
       "exceptions": "Tek seferlik kayıtlar",
       "uni": "Üniversite planları",
-      "group": "Grup ve kulüp planları"
+      "group": "Grup ve kulüp planları",
+      "settings": "Ayarlar"
     },
     "forStudent": "{name} için değişiklikler",
     "forGroup": "{name} grubu için değişiklikler",
@@ -474,7 +475,8 @@
       "student_exceptions": "tek seferlik kayıt",
       "student_schedule_entries": "üniversite planı kaydı",
       "group_schedule_entries": "grup planı kaydı",
-      "student_travel_time": "yol süresi"
+      "student_travel_time": "yol süresi",
+      "app_settings": "ayarlar"
     },
     "clubEntry": "kulüp planı kaydı",
     "fields": {
@@ -489,10 +491,15 @@
       "location_id": "Konum",
       "title": "Başlık",
       "note": "Not",
-      "travel_minutes": "Yol süresi"
+      "travel_minutes": "Yol süresi",
+      "holiday_mode": "Tatil modu",
+      "active_season_id": "Aktif dönem"
     },
     "changedTo": "yeni değer",
     "season": "{name} dönemi",
+    "noSeason": "yok",
+    "on": "açık",
+    "off": "kapalı",
     "system": "Sistem",
     "deletedStudent": "Silinmiş öğrenci #{id}",
     "deletedGroup": "Silinmiş grup #{id}",

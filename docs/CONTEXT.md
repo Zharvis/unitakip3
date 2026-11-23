@@ -111,7 +111,10 @@ show one facility-local day of it (the board-read module's day narrowing).
   the deleted row or user. Deleting a Group or Club is logged too (its last row, kind included),
   so History still shows a deleted Club's plan entries as Club changes. Changes to a Student's
   Travel time are logged in `audit_log` the same way (under `student_travel_time`), so History
-  shows them.
+  shows them. Settings are audited too: turning Holiday mode on or off and switching the Active
+  season are logged under `app_settings` (just those two settings, before and after); an update
+  that changes neither writes no entry. History lists them under its "Settings" kind, never under
+  a student, Group or Club.
 
 ## Out of scope for v1
 

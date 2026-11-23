@@ -453,13 +453,14 @@
   },
   "history": {
     "title": "History",
-    "note": "Every change to one-off entries, uni plans, travel times, group plans and club plans, newest first.",
+    "note": "Every change to one-off entries, uni plans, travel times, group plans, club plans and settings, newest first.",
     "filterLabel": "Show changes to",
     "kinds": {
       "all": "All",
       "exceptions": "One-off entries",
       "uni": "Uni plans",
-      "group": "Group and club plans"
+      "group": "Group and club plans",
+      "settings": "Settings"
     },
     "forStudent": "Changes for {name}",
     "forGroup": "Changes for group {name}",
@@ -474,7 +475,8 @@
       "student_exceptions": "one-off entry",
       "student_schedule_entries": "uni plan entry",
       "group_schedule_entries": "group plan entry",
-      "student_travel_time": "travel time"
+      "student_travel_time": "travel time",
+      "app_settings": "settings"
     },
     "clubEntry": "club plan entry",
     "fields": {
@@ -489,10 +491,15 @@
       "location_id": "Location",
       "title": "Title",
       "note": "Note",
-      "travel_minutes": "Travel time"
+      "travel_minutes": "Travel time",
+      "holiday_mode": "Holiday mode",
+      "active_season_id": "Active season"
     },
     "changedTo": "changed to",
     "season": "season {name}",
+    "noSeason": "none",
+    "on": "on",
+    "off": "off",
     "system": "System",
     "deletedStudent": "Deleted student #{id}",
     "deletedGroup": "Deleted group #{id}",

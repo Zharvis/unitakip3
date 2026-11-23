@@ -1,6 +1,6 @@
-// The History module (lib/history.ts): the one-line summary of an audit entry.
+// The History module (lib/history.ts): its kinds, and how an audit entry reads.
 import { describe, expect, test } from "vitest";
-import { historySummary, type Names } from "@/lib/history";
+import { KINDS, STUDENT_KINDS, historySubject, historySummary, historyValue, type Names, type Table } from "@/lib/history";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
@@ -31,5 +31,60 @@ describe("historySummary", () => {
         names,
       ),
     ).toBe("Monday 08:15–09:45 · Analysis");
+  });
+
+  test("a settings entry reads as Holiday mode and the Active season", () => {
+    expect(historySummary("app_settings", { holiday_mode: true, active_season_id: 7 }, i18n, names)).toBe(
+      "Holiday mode: on · Active season: Season 7",
+    );
+  });
+
+  test("a settings entry without an Active season says none", () => {
+    expect(historySummary("app_settings", { holiday_mode: false, active_season_id: null }, i18n, names)).toBe(
+      "Holiday mode: off · Active season: none",
+    );
+  });
+
+  test("an unknown table fails loudly", () => {
+    expect(() => historySummary("nope" as Table, {}, i18n, names)).toThrow(/nope/);
+  });
+});
+
+describe("historyValue", () => {
+  test("Holiday mode reads as on or off", () => {
+    expect(historyValue(i18n, names, "holiday_mode", true)).toBe("on");
+    expect(historyValue(i18n, names, "holiday_mode", false)).toBe("off");
+  });
+
+  test("the Active season reads as its Season's name, or its fallback once deleted", () => {
+    const withDeleted: Names = { ...names, season: (id) => (id === 9 ? "deleted #9" : `Season ${id}`) };
+    expect(historyValue(i18n, withDeleted, "active_season_id", 7)).toBe("Season 7");
+    expect(historyValue(i18n, withDeleted, "active_season_id", 9)).toBe("deleted #9");
+  });
+
+  test("no Active season reads as none, not a blank", () => {
+    expect(historyValue(i18n, names, "active_season_id", null)).toBe("none");
+  });
+});
+
+describe("KINDS", () => {
+  test("settings entries have their own kind and are part of the full list", () => {
+    expect(KINDS.settings).toEqual(["app_settings"]);
+    expect(Object.values(KINDS).flat()).toContain("app_settings");
+  });
+
+  test("a student filter doesn't offer settings", () => {
+    expect(STUDENT_KINDS).not.toContain("settings");
+  });
+});
+
+describe("historySubject", () => {
+  test("settings entries belong to no student, Group or Club", () => {
+    expect(historySubject("app_settings", { holiday_mode: true, active_season_id: null })).toBeNull();
+  });
+
+  test("plan and student entries name what they belong to", () => {
+    expect(historySubject("group_schedule_entries", { group_id: 3 })).toEqual({ type: "group", id: 3 });
+    expect(historySubject("student_exceptions", { student_id: 4 })).toEqual({ type: "student", id: 4 });
   });
 });
