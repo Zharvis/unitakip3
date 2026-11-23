@@ -453,14 +453,15 @@
   },
   "history": {
     "title": "History",
-    "note": "Every change to one-off entries, uni plans, travel times, group plans, club plans and settings, newest first.",
+    "note": "Every change to one-off entries, uni plans, travel times, group plans, club plans, memberships and settings, newest first.",
     "filterLabel": "Show changes to",
     "kinds": {
       "all": "All",
       "exceptions": "One-off entries",
       "uni": "Uni plans",
       "group": "Group and club plans",
-      "settings": "Settings"
+      "settings": "Settings",
+      "memberships": "Memberships"
     },
     "forStudent": "Changes for {name}",
     "forGroup": "Changes for group {name}",
@@ -476,9 +477,15 @@
       "student_schedule_entries": "uni plan entry",
       "group_schedule_entries": "group plan entry",
       "student_travel_time": "travel time",
-      "app_settings": "settings"
+      "app_settings": "settings",
+      "group_members": "group membership"
     },
     "clubEntry": "club plan entry",
+    "clubMembership": "club membership",
+    "membership": {
+      "group": "Group",
+      "club": "Club"
+    },
     "fields": {
       "student_id": "Student",
       "group_id": "Group",

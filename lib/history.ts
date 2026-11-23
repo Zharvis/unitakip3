@@ -1,23 +1,30 @@
 // History (app/[lang]/(app)/history): which audit_log tables it lists, and how an entry reads.
 import type { I18n } from "@/lib/i18n/core";
+import { isGroupKind, type GroupKind } from "@/lib/group-kind";
 
 /**
  * URL value of the kind filter -> audited tables. Travel times are logged under
  * `student_travel_time` (only `student_id` and `travel_minutes`) and listed with the Uni plans.
  * Settings are logged under `app_settings` (only `holiday_mode` and `active_season_id`).
+ * Memberships are logged under `group_members` (inserts and deletes only; `student_id`, `group_id`
+ * and `group_kind`, with the student's id as the row id).
  */
 export const KINDS = {
   exceptions: ["student_exceptions"],
   uni: ["student_schedule_entries", "student_travel_time"],
   group: ["group_schedule_entries"],
   settings: ["app_settings"],
+  memberships: ["group_members"],
 } as const;
 export type Kind = keyof typeof KINDS;
 export type Table = (typeof KINDS)[Kind][number];
 export type Action = "insert" | "update" | "delete";
 
 /** The kinds a student filter offers: those whose entries can belong to a student. */
-export const STUDENT_KINDS = ["exceptions", "uni"] as const satisfies readonly Kind[];
+export const STUDENT_KINDS = ["exceptions", "uni", "memberships"] as const satisfies readonly Kind[];
+
+/** The kinds a Group or Club filter lists together: its plan entries and its Membership changes. */
+export const GROUP_KINDS = ["group", "memberships"] as const satisfies readonly Kind[];
 
 /** Fields shown in the "what changed" list, in display order. Bookkeeping columns (updated_at …) are left out. */
 export const FIELDS = [
@@ -49,8 +56,15 @@ export type Names = {
   season: (id: number) => string;
 };
 
-/** What an entry belongs to, for linking it and for the student / Group filters; null for app-wide settings. */
-export type Subject = { type: "student" | "group"; id: number } | null;
+/**
+ * What an entry belongs to, for linking it and for the student / Group filters; null for app-wide
+ * settings. A Membership belongs to both its student and its Group or Club (kind from the entry,
+ * so it is known after the Group or Club was deleted).
+ */
+export type Subject =
+  | { type: "student" | "group"; id: number }
+  | { type: "membership"; student: number; group: number; kind: GroupKind }
+  | null;
 
 export function historySubject(table: Table, d: RowData): Subject {
   switch (table) {
@@ -62,9 +76,16 @@ export function historySubject(table: Table, d: RowData): Subject {
       return { type: "student", id: Number(d.student_id) };
     case "app_settings":
       return null;
+    case "group_members":
+      return { type: "membership", student: Number(d.student_id), group: Number(d.group_id), kind: membershipKind(d) };
     default:
       return unknownTable(table);
   }
+}
+
+/** A Membership entry's kind, from its own snapshot (which always carries it). */
+export function membershipKind(d: RowData): GroupKind {
+  return isGroupKind(d.group_kind) ? d.group_kind : "group";
 }
 
 /** One field's value as shown to the user. */
@@ -118,6 +139,8 @@ export function historySummary(table: Table, d: RowData, i18n: I18n, names: Name
       return join([slot(), value("location_id", d.location_id), title, t("history.season", { name: names.season(Number(d.season_id)) })]);
     case "app_settings":
       return join([labelled("holiday_mode"), labelled("active_season_id")]);
+    case "group_members":
+      return join([value("student_id", d.student_id), `${t(`history.membership.${membershipKind(d)}`)}: ${value("group_id", d.group_id)}`]);
     default:
       return unknownTable(table);
   }

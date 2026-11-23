@@ -453,14 +453,15 @@
   },
   "history": {
     "title": "Geçmiş",
-    "note": "Tek seferlik kayıtlarda, üniversite planlarında, yol sürelerinde, grup planlarında, kulüp planlarında ve ayarlarda yapılan tüm değişiklikler, en yenisi üstte.",
+    "note": "Tek seferlik kayıtlarda, üniversite planlarında, yol sürelerinde, grup planlarında, kulüp planlarında, üyeliklerde ve ayarlarda yapılan tüm değişiklikler, en yenisi üstte.",
     "filterLabel": "Değişiklikleri göster",
     "kinds": {
       "all": "Tümü",
       "exceptions": "Tek seferlik kayıtlar",
       "uni": "Üniversite planları",
       "group": "Grup ve kulüp planları",
-      "settings": "Ayarlar"
+      "settings": "Ayarlar",
+      "memberships": "Üyelikler"
     },
     "forStudent": "{name} için değişiklikler",
     "forGroup": "{name} grubu için değişiklikler",
@@ -476,9 +477,15 @@
       "student_schedule_entries": "üniversite planı kaydı",
       "group_schedule_entries": "grup planı kaydı",
       "student_travel_time": "yol süresi",
-      "app_settings": "ayarlar"
+      "app_settings": "ayarlar",
+      "group_members": "grup üyeliği"
     },
     "clubEntry": "kulüp planı kaydı",
+    "clubMembership": "kulüp üyeliği",
+    "membership": {
+      "group": "Grup",
+      "club": "Kulüp"
+    },
     "fields": {
       "student_id": "Öğrenci",
       "group_id": "Grup",

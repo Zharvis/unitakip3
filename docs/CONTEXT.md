@@ -114,7 +114,13 @@ show one facility-local day of it (the board-read module's day narrowing).
   shows them. Settings are audited too: turning Holiday mode on or off and switching the Active
   season are logged under `app_settings` (just those two settings, before and after); an update
   that changes neither writes no entry. History lists them under its "Settings" kind, never under
-  a student, Group or Club.
+  a student, Group or Club. Memberships are audited as well: each time a student joins or leaves
+  a Group or Club, one entry is logged under `group_members`, with the student's id as its row id
+  (a Membership has no id) and the student, the Group or Club and its kind as the snapshot, so a
+  deleted Club's Memberships still read as Club changes. Moving to another Group is a leave and a
+  join; a bulk change is one entry per student; deleting a Student or a Group logs each Membership
+  ending, attributed to whoever deleted it. History lists them under its "Memberships" kind, and
+  in both the student's and the Group's or Club's History.
 
 ## Out of scope for v1
 
