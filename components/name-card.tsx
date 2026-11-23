@@ -8,11 +8,14 @@ import Link from "next/link";
  * - `detail` / `time`: the reason line; `time` sits tight against the card edge in ink.
  * - `footer`: a third line, e.g. what comes next.
  * - `describedBy`: ids of extra description for the link (the board's day preview).
+ * - `action`: a secondary control at the end of the name line, above the link's card-wide hit
+ *   area (the board's day control on touch).
  */
 export function NameCard({
   name,
   href,
   tags,
+  action,
   detail,
   time,
   footer,
@@ -22,6 +25,7 @@ export function NameCard({
   name: React.ReactNode;
   href?: string;
   tags?: React.ReactNode;
+  action?: React.ReactNode;
   detail?: React.ReactNode;
   time?: React.ReactNode;
   footer?: React.ReactNode;
@@ -45,6 +49,7 @@ export function NameCard({
           <span className="truncate text-[0.84375rem] font-semibold">{name}</span>
         )}
         {tags}
+        {action}
       </div>
       {(detail || time) && (
         <div className="flex min-w-0 items-baseline gap-2 text-xs text-mute">

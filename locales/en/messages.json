@@ -118,6 +118,8 @@
     "daySchedule": "Day schedule",
     "dayNow": "now",
     "dayError": "Couldn't load the day schedule.",
+    "dayFor": "Day schedule for {name}",
+    "openStudent": "Open student page",
     "clearSearch": "Clear search",
     "groupFilter": "Group or Club",
     "allStudents": "All students",

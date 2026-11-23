@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockDescriber } from "@/lib/block";
+import { blockDescriber, blockPhase } from "@/lib/block";
 
 const FACILITY = { id: 1, name: "Facility", color: "#111" };
 const UNI = { id: 2, name: "Uni", color: "#222" };
@@ -126,5 +126,26 @@ describe("describeBlock", () => {
 
   it("rejects an unknown source", () => {
     expect(() => describeBlock(row("holiday", FACILITY.id))).toThrow(/Unknown block source/);
+  });
+});
+
+describe("blockPhase", () => {
+  const span = { startsAt: "2026-03-02T09:00:00Z", endsAt: "2026-03-02T10:30:00Z" };
+
+  it("is now from the block's start up to, not including, its end", () => {
+    expect(blockPhase(span, "2026-03-02T09:00:00Z")).toBe("now");
+    expect(blockPhase(span, "2026-03-02T10:29:59Z")).toBe("now");
+  });
+
+  it("is past once the block has ended", () => {
+    expect(blockPhase(span, "2026-03-02T10:30:00Z")).toBe("past");
+  });
+
+  it("is later before the block starts", () => {
+    expect(blockPhase(span, "2026-03-02T08:59:59Z")).toBe("later");
+  });
+
+  it("compares instants, not strings, across offsets", () => {
+    expect(blockPhase(span, "2026-03-02T10:15:00+01:00")).toBe("now");
   });
 });

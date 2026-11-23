@@ -118,6 +118,8 @@
     "daySchedule": "Günün programı",
     "dayNow": "şu an",
     "dayError": "Günün programı yüklenemedi.",
+    "dayFor": "{name} için günün programı",
+    "openStudent": "Öğrenci sayfasını aç",
     "clearSearch": "Aramayı temizle",
     "groupFilter": "Grup veya kulüp",
     "allStudents": "Tüm öğrenciler",

@@ -107,3 +107,13 @@ export function blockDescriber({
 }
 
 export type DescribeBlock = ReturnType<typeof blockDescriber>;
+
+/**
+ * Where a timed Block stands at `instant`: "now" from its start up to (not including) its end,
+ * "past" once it has ended, "later" before it starts. A day list marks and shades its rows by it.
+ */
+export function blockPhase(block: { startsAt: string; endsAt: string }, instant: string): "past" | "now" | "later" {
+  const at = Date.parse(instant);
+  if (Date.parse(block.endsAt) <= at) return "past";
+  return Date.parse(block.startsAt) <= at ? "now" : "later";
+}

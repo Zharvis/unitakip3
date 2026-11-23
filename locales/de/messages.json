@@ -118,6 +118,8 @@
     "daySchedule": "Tagesplan",
     "dayNow": "jetzt",
     "dayError": "Der Tagesplan konnte nicht geladen werden.",
+    "dayFor": "Tagesplan von {name}",
+    "openStudent": "Studentenseite öffnen",
     "clearSearch": "Suche löschen",
     "groupFilter": "Gruppe oder Club",
     "allStudents": "Alle Studenten",

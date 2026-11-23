@@ -396,12 +396,13 @@ function Tags({ s }: { s: BoardStudent }) {
 function StudentCard({ s, instant }: { s: BoardStudent; instant: string }) {
   const { t, f } = useI18n();
   return (
-    <DayPreview studentId={s.id}>
-      {(describedBy) => (
+    <DayPreview studentId={s.id} name={s.name} href={`/students/${s.id}`}>
+      {(describedBy, action) => (
         <NameCard
           name={s.name}
           href={`/students/${s.id}`}
           describedBy={describedBy}
+          action={action}
           tags={<Tags s={s} />}
           detail={<Reason s={s} />}
           time={s.now.endsAt ? t("board.untilTime", { time: f.time(s.now.endsAt) }) : undefined}

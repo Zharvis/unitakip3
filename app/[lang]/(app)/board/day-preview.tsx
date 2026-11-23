@@ -1,8 +1,12 @@
 "use client";
 
-import { createContext, Suspense, use, useEffect, useId, useRef, useState } from "react";
+import { createContext, Suspense, use, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { Badge, Dot } from "@/components/ui";
+import Link from "next/link";
+import { CalendarClock } from "lucide-react";
+import { Dialog } from "@/components/dialog";
+import { Badge, btn, Dot } from "@/components/ui";
+import { blockPhase } from "@/lib/block";
 import type { WeekBlock } from "@/lib/board";
 import { useI18n } from "@/lib/i18n/client";
 import { localWeekday } from "@/lib/time";
@@ -30,16 +34,45 @@ const EDGE = 8;
 
 type Place = { left: number; width: number; maxHeight: number } & ({ top: number } | { bottom: number });
 
+const COARSE = "(pointer: coarse)";
+function subscribeCoarse(cb: () => void) {
+  const mq = window.matchMedia(COARSE);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+/** Whether the primary pointer is coarse (a finger); false while server rendering. */
+const useCoarsePointer = () =>
+  useSyncExternalStore(
+    subscribeCoarse,
+    () => window.matchMedia(COARSE).matches,
+    () => false,
+  );
+
 /**
  * Wraps a board name card: hovering it with a mouse (or reaching its link by keyboard) shows the
- * Student's whole day under the card. Touch has no hover, so a tap still just opens the Student.
+ * Student's whole day under the card. Touch has no hover, so where the primary pointer is coarse
+ * the card also gets a day control (passed to `children` as `action`, for beside the name) that
+ * opens the same day in a sheet; a tap on the name still opens the Student.
  */
-export function DayPreview({ studentId, children }: { studentId: number; children: (describedBy?: string) => React.ReactNode }) {
+export function DayPreview({
+  studentId,
+  name,
+  href,
+  children,
+}: {
+  studentId: number;
+  name: string;
+  href: string;
+  children: (describedBy?: string, action?: React.ReactNode) => React.ReactNode;
+}) {
   const ctx = use(DayPreviewContext);
+  const { t } = useI18n();
   const id = useId();
+  const coarse = useCoarsePointer();
   const anchor = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [place, setPlace] = useState<Place | null>(null);
+  const [sheet, setSheet] = useState(false);
 
   const open = (delay: number) => {
     clearTimeout(timer.current);
@@ -77,35 +110,68 @@ export function DayPreview({ studentId, children }: { studentId: number; childre
 
   if (!ctx) return children();
 
-  return (
-    <div
-      ref={anchor}
-      className="grid"
-      onPointerEnter={(e) => e.pointerType === "mouse" && open(Date.now() < warmUntil ? 0 : OPEN_DELAY)}
-      onPointerLeave={(e) => e.pointerType === "mouse" && close(CLOSE_DELAY)}
-      // A click navigates away; don't leave the preview hanging over the transition.
-      onPointerDown={() => close()}
-      onFocus={(e) => e.target.matches(":focus-visible") && open(0)}
-      onBlur={() => close()}
+  const dayLabel = t("board.dayFor", { name });
+  // 44px to hit with a thumb, laid over the card's top end corner so the card stays as dense;
+  // above the name link's full-card hit area. Its focus isn't the link's, so it opens no preview.
+  const action = coarse ? (
+    <button
+      type="button"
+      aria-label={dayLabel}
+      aria-haspopup="dialog"
+      title={dayLabel}
+      onClick={() => setSheet(true)}
+      onFocus={(e) => e.stopPropagation()}
+      className="relative z-[1] -mt-2 -mb-4 -me-3 ms-auto flex size-11 shrink-0 cursor-pointer items-start justify-center pt-2.5 rounded-[var(--radius-card)] text-mute hover:text-ink [&_svg]:size-4"
     >
-      {children(isOpen ? id : undefined)}
-      {place &&
-        createPortal(
-          <div
-            id={id}
-            role="tooltip"
-            className={`pointer-events-none fixed z-50 overflow-hidden rounded-[1rem] bg-surface p-1.5 shadow-[var(--shadow-lift)] transition-[opacity,translate] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] starting:opacity-0 motion-reduce:transition-none ${
-              "top" in place ? "starting:-translate-y-1" : "starting:translate-y-1"
-            }`}
-            style={place}
-          >
+      <CalendarClock aria-hidden />
+    </button>
+  ) : undefined;
+
+  return (
+    <>
+      <div
+        ref={anchor}
+        className="grid"
+        onPointerEnter={(e) => e.pointerType === "mouse" && open(Date.now() < warmUntil ? 0 : OPEN_DELAY)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && close(CLOSE_DELAY)}
+        // A click navigates away; don't leave the preview hanging over the transition.
+        onPointerDown={() => close()}
+        onFocus={(e) => e.target.matches(":focus-visible") && open(0)}
+        onBlur={() => close()}
+      >
+        {children(isOpen ? id : undefined, action)}
+        {place &&
+          createPortal(
+            <div
+              id={id}
+              role="tooltip"
+              className={`pointer-events-none fixed z-50 overflow-hidden rounded-[1rem] bg-surface p-1.5 shadow-[var(--shadow-lift)] transition-[opacity,translate] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] starting:opacity-0 motion-reduce:transition-none ${
+                "top" in place ? "starting:-translate-y-1" : "starting:translate-y-1"
+              }`}
+              style={place}
+            >
+              <Suspense fallback={<DayBones />}>
+                <DaySchedule studentId={studentId} days={ctx.days} instant={ctx.instant} />
+              </Suspense>
+            </div>,
+            document.body,
+          )}
+      </div>
+      {/* Outside the card's wrapper: React events bubble out of portals, and focus moving into the
+          sheet mustn't open the hover preview behind it. */}
+      {sheet && (
+        <Dialog title={name} onClose={() => setSheet(false)}>
+          <div className="-mx-2 -mt-2">
             <Suspense fallback={<DayBones />}>
               <DaySchedule studentId={studentId} days={ctx.days} instant={ctx.instant} />
             </Suspense>
-          </div>,
-          document.body,
-        )}
-    </div>
+          </div>
+          <Link href={href} className={`${btn.secondary} self-start`}>
+            {t("board.openStudent")}
+          </Link>
+        </Dialog>
+      )}
+    </>
   );
 }
 
@@ -124,6 +190,7 @@ function placeBelow(el: HTMLElement): Place {
     : { left, width, top: r.bottom + GAP, maxHeight: below };
 }
 
+/** The Student's day as a list, current block marked: the one list both the preview and the sheet show. */
 function DaySchedule({
   studentId,
   days,
@@ -136,7 +203,6 @@ function DaySchedule({
   const { t, f } = useI18n();
   const all = use(days);
   const blocks = all?.[studentId];
-  const now = Date.parse(instant);
 
   return (
     <>
@@ -153,8 +219,9 @@ function DaySchedule({
       ) : (
         <ol className="flex flex-col">
           {blocks.map((d) => {
-            const current = Date.parse(d.startsAt) <= now && now < Date.parse(d.endsAt);
-            const past = Date.parse(d.endsAt) <= now;
+            const phase = blockPhase(d, instant);
+            const current = phase === "now";
+            const past = phase === "past";
             const { block } = d;
             const extra = [block.detail, block.place?.name].filter(Boolean).join(" · ");
             return (
