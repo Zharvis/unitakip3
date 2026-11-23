@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowRight, Pencil, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
 import * as board from "@/lib/board";
-import { getGroups, getLocations, getSettings } from "@/lib/data";
-import { planEntryFromRow } from "@/lib/plan-entry";
+import { getGroups, getSettings } from "@/lib/data";
+import * as uniPlan from "@/lib/uni-plan";
 import * as submissions from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -14,6 +15,7 @@ import { SubmissionHistory } from "@/components/submission-history";
 import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
 import { WeekView } from "@/components/weekly-plan";
 import { withdrawUniPlanSubmission } from "../actions";
+import { PAUSED_NOTE } from "../paused-note";
 import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("myWeek.uniPlan.title");
@@ -45,8 +47,8 @@ async function MyUniPlan() {
 
   const [
     { data: student },
+    plan,
     settings,
-    locations,
     groups,
     { data: exceptions },
     nowBlock,
@@ -56,12 +58,12 @@ async function MyUniPlan() {
   ] = await Promise.all([
     supabase
       .from("students")
-      .select("id, first_name, last_name, outside_paused, student_schedule_entries(id, weekday, start_time, end_time, title)")
+      .select("id, first_name, last_name")
       .eq("id", studentId)
       .single()
       .then(check),
+    uniPlan.of(supabase, studentId),
     getSettings(supabase),
-    getLocations(supabase),
     // Only the student's own Group and Clubs are readable.
     getGroups(supabase),
     supabase
@@ -77,10 +79,10 @@ async function MyUniPlan() {
     submissions.historyFor(supabase, studentId, { limit: HISTORY_LIMIT }),
   ]);
 
+  if (!plan) notFound();
   const tz = settings.timezone;
   const pending = latest?.status === "pending" ? latest : null;
-  const entries = student.student_schedule_entries.map(planEntryFromRow);
-  const paused = settings.holiday_mode ? "myWeek.pausedHoliday" : student.outside_paused ? "myWeek.pausedOutside" : null;
+  const { entries } = plan;
 
   return (
     <div className="flex flex-col gap-6">
@@ -108,7 +110,7 @@ async function MyUniPlan() {
         title={t("myWeek.uniPlan.title")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {student.outside_paused && <Badge tone="amber">{t("common.paused")}</Badge>}
+            {plan.outsidePaused && <Badge tone="amber">{t("common.paused")}</Badge>}
             {pending && (
               <ActionForm action={withdrawUniPlanSubmission} confirm={t("myWeek.uniPlan.withdrawConfirm")}>
                 <input type="hidden" name="id" value={pending.id} />
@@ -125,11 +127,11 @@ async function MyUniPlan() {
           </div>
         }
       >
-        <p className="mb-3 text-sm text-mute">{paused ? t(paused) : t("myWeek.uniPlan.note")}</p>
+        <p className="mb-3 text-sm text-mute">{plan.paused ? t(PAUSED_NOTE[plan.paused]) : t("myWeek.uniPlan.note")}</p>
         {entries.length === 0 ? (
           <Empty>{t("myWeek.uniPlan.empty")}</Empty>
         ) : (
-          <WeekView entries={entries} fixedLocation={locations.find((l) => l.role === "uni")} />
+          <WeekView entries={entries} fixedLocation={plan.location} />
         )}
       </Card>
 

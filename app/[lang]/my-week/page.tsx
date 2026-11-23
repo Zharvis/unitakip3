@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Send, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
-import { check } from "@/lib/action";
 import * as board from "@/lib/board";
 import { getSettings } from "@/lib/data";
+import * as uniPlan from "@/lib/uni-plan";
 import { latestFor } from "@/lib/uni-plan-submission";
 import type { Block } from "@/lib/block";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -12,6 +13,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
 import { localDayKey, localWeekday } from "@/lib/time";
 import { withdrawUniPlanSubmission } from "./actions";
+import { PAUSED_NOTE } from "./paused-note";
 import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("myWeek.title");
@@ -35,16 +37,8 @@ async function MyWeek() {
   const [{ supabase, studentId }, { t, f }] = await Promise.all([requireStudent(), getI18n()]);
   const now = new Date();
 
-  const [
-    { data: student },
-    settings,
-    current,
-    next,
-    week,
-    latest,
-    { count: entryCount },
-  ] = await Promise.all([
-      supabase.from("students").select("outside_paused").eq("id", studentId).single().then(check),
+  const [plan, settings, current, next, week, latest] = await Promise.all([
+      uniPlan.of(supabase, studentId),
       getSettings(supabase),
       board.now(supabase, now, studentId),
       board.next(supabase, now, studentId),
@@ -52,12 +46,8 @@ async function MyWeek() {
       board.week(supabase, now, studentId),
       // The latest submission: pending, or how staff decided it.
       latestFor(supabase, studentId),
-      supabase
-        .from("student_schedule_entries")
-        .select("id", { count: "exact", head: true })
-        .eq("student_id", studentId)
-        .then(check),
     ]);
+  if (!plan) notFound();
   const tz = settings.timezone;
 
   const pending = latest?.status === "pending" ? latest : null;
@@ -71,14 +61,13 @@ async function MyWeek() {
     : null;
 
   // A confirmed submission with no entries means "no uni classes": don't ask again.
-  const askForUniPlan = (entryCount ?? 0) === 0 && latest?.status !== "confirmed";
-  const paused = settings.holiday_mode ? "myWeek.pausedHoliday" : student.outside_paused ? "myWeek.pausedOutside" : null;
+  const askForUniPlan = plan.entries.length === 0 && latest?.status !== "confirmed";
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold tracking-[-0.01em]">{t("myWeek.title")}</h1>
 
-      {paused && <Notice tone="amber">{t(paused)}</Notice>}
+      {plan.paused && <Notice tone="amber">{t(PAUSED_NOTE[plan.paused])}</Notice>}
 
       {askForUniPlan && (
         <Card
