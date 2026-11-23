@@ -615,6 +615,10 @@ export type Database = {
         Args: { p_id: number }
         Returns: undefined
       }
+      copy_group_plan: {
+        Args: { p_from: number; p_group: number; p_to: number }
+        Returns: number
+      }
       current_student_id: { Args: Record<PropertyKey, never>; Returns: number }
       delete_pending_user: { Args: { p_id: string }; Returns: undefined }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }

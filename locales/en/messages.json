@@ -276,7 +276,11 @@
     "delete": "Delete group",
     "plan": {
       "title": "Edit group plan",
-      "inactiveSeason": "You’re editing a season that isn’t active. The board won’t use it until that season is switched on."
+      "inactiveSeason": "You’re editing a season that isn’t active. The board won’t use it until that season is switched on.",
+      "copyIntro": "This season’s plan is empty. You can start from the plan of another season and change it afterwards.",
+      "copyFrom": "Copy from…",
+      "copySource": "{name} ({count, plural, one {# entry} other {# entries}})",
+      "copy": "Copy plan"
     }
   },
   "clubs": {
@@ -456,7 +460,9 @@
     "reasonTooLong": "The reason can be at most {max} characters.",
     "invalidTravelTime": "Travel time must be a whole number of minutes from {min} to {max}, or empty.",
     "titleRequired": "Enter a title.",
-    "exceptionGone": "This one-off entry no longer exists, or you can’t change it."
+    "exceptionGone": "This one-off entry no longer exists, or you can’t change it.",
+    "planNotEmpty": "This season already has a plan. Copying only fills an empty plan.",
+    "sameSeason": "Pick a different season to copy from."
   },
   "history": {
     "title": "History",

@@ -28,7 +28,7 @@ schedules we have on file.
 | **Membership** | A Student's place in a Group or a Club. Joining a Group moves the Student out of their old one, like changing class; joining a Club adds to their Clubs. Setting a Student's Group or Clubs, or moving a selection into a Group, is all or nothing. (`lib/membership.ts`) |
 | **Group filter** | Narrows the board to the current members of one Group or one Club (one at a time), wherever they are at the shown time. The student list and the Upcoming Exceptions overview have the same filter, in their URL too. Every room stays on the board, and the other students are hidden. Not the same as the board's **search**, which narrows by name and hides rooms with no match. It filters by membership, not by the source of a student's Block. |
 | **Season** | A named period such as "Winter" or "Summer". Seasons are reused every year. |
-| **Group plan** | A group's weekly timetable *for one season*. A group can have one plan per season, and these plans are kept. |
+| **Group plan** | A group's weekly timetable *for one season*. A group can have one plan per season, and these plans are kept. Staff can start an empty plan as a copy of the group's plan in another season; the copies are normal entries by whoever copied them. A plan that has entries is never copied into or merged. |
 | **Club plan** | A Club's weekly timetable *for one season*, exactly like a Group plan. |
 | **Active season** | The single season currently in effect for the whole facility. An admin switches it by hand. |
 | **Holiday mode** | A global manual switch. While it's on, all uni plans are paused. |
