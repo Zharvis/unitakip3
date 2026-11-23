@@ -29,6 +29,7 @@ import {
   updateStudent,
 } from "../actions";
 import { DetailSkeleton } from "@/components/skeleton";
+import { TravelTime } from "@/components/travel-time";
 
 export const generateMetadata = pageTitle("students.pageTitle");
 
@@ -173,14 +174,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
         <p className="mb-3 text-sm text-mute">
           {plan.outsidePaused ? t("students.pausedNote") : t("students.uniPlanNote")}
         </p>
-        <p className="mb-3 text-sm">
-          <span className="font-semibold">{t("students.travelTime.label")}:</span>{" "}
-          {plan.travelMinutes === null ? (
-            <span className="text-mute">{t("students.travelTime.notSet")}</span>
-          ) : (
-            t("students.travelTime.minutes", { minutes: plan.travelMinutes })
-          )}
-        </p>
+        <TravelTime minutes={plan.travelMinutes} t={t} />
         {plan.entries.length === 0 ? (
           <Empty>{t("students.noUniEntries")}</Empty>
         ) : (
