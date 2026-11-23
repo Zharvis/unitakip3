@@ -65,11 +65,10 @@
     },
     "dev": {
       "heading": "Dev only · local Supabase",
-      "email": "Email",
-      "password": "Password",
+      "login": "Dev login",
       "submit": "Sign in",
-      "missing": "Enter email and password.",
-      "invalid": "Wrong email or password."
+      "missing": "Pick a dev login.",
+      "invalid": "Sign-in failed. Was the database seeded (pnpm db:reset)?"
     }
   },
   "landing": {

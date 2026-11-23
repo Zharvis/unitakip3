@@ -6,7 +6,7 @@
 -- the day of the reset, in Berlin time (the facility's time), so the board always has something to show.
 
 -- ─────────────────────────────────────────────────────────────
--- Dev logins (the "Dev only" form on /login), email / password:
+-- Dev logins (the "Dev only" dropdown on /login, listed in lib/dev-auth.ts), email / password:
 --   admin@example.test    / admin     admin
 --   staff@example.test    / staff     staff
 --   student@example.test  / student   student account, linked to Mia Hoffmann

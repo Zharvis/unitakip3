@@ -65,11 +65,10 @@
     },
     "dev": {
       "heading": "Yalnızca geliştirme · yerel Supabase",
-      "email": "E-posta",
-      "password": "Şifre",
+      "login": "Geliştirici girişi",
       "submit": "Giriş yap",
-      "missing": "E-posta ve şifreyi girin.",
-      "invalid": "E-posta veya şifre yanlış."
+      "missing": "Bir geliştirici girişi seçin.",
+      "invalid": "Giriş başarısız. Veritabanı seed edildi mi (pnpm db:reset)?"
     }
   },
   "landing": {

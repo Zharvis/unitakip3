@@ -65,11 +65,10 @@
     },
     "dev": {
       "heading": "Nur Entwicklung · lokales Supabase",
-      "email": "E-Mail",
-      "password": "Passwort",
+      "login": "Dev-Login",
       "submit": "Anmelden",
-      "missing": "E-Mail und Passwort eingeben.",
-      "invalid": "E-Mail oder Passwort ist falsch."
+      "missing": "Dev-Login auswählen.",
+      "invalid": "Anmeldung fehlgeschlagen. Ist die Datenbank geseedet (pnpm db:reset)?"
     }
   },
   "landing": {

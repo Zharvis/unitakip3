@@ -2,12 +2,12 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { input, label } from "@/components/ui";
 import { getI18n } from "@/lib/i18n/server";
 import { signInWithPasswordDev } from "@/app/[lang]/login/actions";
-import { isLocalSupabase } from "@/lib/dev-auth";
+import { devLogins, isLocalSupabase } from "@/lib/dev-auth";
 
 /**
- * Dev-only email + password sign-in, shown only against the local Supabase stack (see
- * lib/dev-auth.ts). Google OAuth isn't configured locally; this signs in the seeded dev logins
- * (supabase/seed.sql).
+ * Dev-only sign-in, shown only against the local Supabase stack (see lib/dev-auth.ts). Google OAuth
+ * isn't configured locally; pick one of the seeded dev logins (supabase/seed.sql) from a dropdown,
+ * signed in by email + password under the hood.
  */
 export async function DevEmailSignIn() {
   if (!isLocalSupabase()) return null;
@@ -17,12 +17,14 @@ export async function DevEmailSignIn() {
       <p className="mb-3 text-xs font-bold uppercase tracking-wide text-warn">{t("login.dev.heading")}</p>
       <ActionForm action={signInWithPasswordDev} className="flex flex-col gap-2">
         <label className={label}>
-          {t("login.dev.email")}
-          <input type="email" name="email" required autoComplete="username" className={input} />
-        </label>
-        <label className={label}>
-          {t("login.dev.password")}
-          <input type="password" name="password" required autoComplete="current-password" className={input} />
+          {t("login.dev.login")}
+          <select name="login" required defaultValue={devLogins[0].key} className={input}>
+            {devLogins.map((l) => (
+              <option key={l.key} value={l.key}>
+                {l.label}
+              </option>
+            ))}
+          </select>
         </label>
         <SubmitButton variant="secondary" className="h-10 w-full text-sm">
           {t("login.dev.submit")}

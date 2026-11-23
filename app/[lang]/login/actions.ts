@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { str, type ActionState } from "@/lib/action";
-import { isLocalSupabase } from "@/lib/dev-auth";
+import { devLoginCredentials, isLocalSupabase } from "@/lib/dev-auth";
 import { publicOrigin } from "@/lib/origin";
 import { homePath, linkedStudentId } from "@/lib/access";
 
@@ -25,17 +25,16 @@ export async function signInWithGoogle(): Promise<ActionState> {
 }
 
 /**
- * Dev only: email + password sign-in for the seeded dev logins (supabase/seed.sql). Works only
- * against the local stack. On success the session cookie is set and the user goes home, like after
- * the OAuth callback.
+ * Dev only: signs in the seeded dev login picked from the dropdown (lib/dev-auth.ts,
+ * supabase/seed.sql). Works only against the local stack. On success the session cookie is set and
+ * the user goes home, like after the OAuth callback.
  */
 export async function signInWithPasswordDev(_prev: ActionState, form: FormData): Promise<ActionState> {
   if (!isLocalSupabase()) return { error: { key: "errors.forbidden" } };
-  const email = str(form, "email");
-  const password = String(form.get("password") ?? "");
-  if (!email || !password) return { error: { key: "login.dev.missing" } };
+  const credentials = devLoginCredentials(str(form, "login"));
+  if (!credentials) return { error: { key: "login.dev.missing" } };
   const supabase = createClient(await cookies());
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword(credentials);
   if (error) return { error: { key: "login.dev.invalid" } };
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
