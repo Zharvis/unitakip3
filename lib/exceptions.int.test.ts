@@ -212,6 +212,88 @@ describe("recentOf", () => {
   });
 });
 
+describe("inPeriod", () => {
+  const NOW = localToDate("2026-12-10T12:00");
+  const UNTIL = localToDate("2026-12-25T00:00");
+
+  test("is everyone's running and upcoming Exceptions by start, with the Student, without ended or later ones", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const ben = await fx.student({ firstName: "Ben" });
+    const doctor = await fx.location("Doctor");
+    const on = (studentId: number, from: string, to: string, title: string) =>
+      fx.exception(studentId, { startsAt: iso(from), endsAt: iso(to), locationId: doctor.id, title });
+    const upcomingBen = await on(ben.id, "2026-12-12T09:00", "2026-12-12T10:00", "Exam");
+    const running = await on(ada.id, "2026-12-09T09:00", "2026-12-11T10:00", "Trip");
+    const upcomingAda = await on(ada.id, "2026-12-11T08:00", "2026-12-11T09:00", "Dentist");
+    const lastMinute = await on(ben.id, "2026-12-24T23:30", "2026-12-26T10:00", "Christmas");
+    await on(ada.id, "2026-12-09T09:00", "2026-12-10T12:00", "Ended just now");
+    await on(ben.id, "2026-12-25T00:00", "2026-12-25T10:00", "After the period");
+    const mine = new Set([ada.id, ben.id]);
+
+    const listed = (await exceptions.inPeriod(staff, { from: NOW, until: UNTIL })).filter((e) => mine.has(e.studentId));
+
+    expect(listed.map((e) => e.id)).toEqual([running.id, upcomingAda.id, upcomingBen.id, lastMinute.id]);
+    expect(listed[0]).toMatchObject({
+      studentId: ada.id,
+      student: { firstName: "Ada", lastName: ada.last_name },
+      startsAt: iso("2026-12-09T09:00"),
+      endsAt: iso("2026-12-11T10:00"),
+      title: "Trip",
+      location: { id: doctor.id, name: doctor.name },
+    });
+  });
+
+  test("leaves out inactive Students' Exceptions", async () => {
+    const active = await fx.student();
+    const inactive = await fx.student({ isActive: false });
+    const doctor = await fx.location("Doctor");
+    const shown = await fx.exception(active.id, { startsAt: iso("2026-12-11T09:00"), endsAt: iso("2026-12-11T10:00"), locationId: doctor.id });
+    const hidden = await fx.exception(inactive.id, { startsAt: iso("2026-12-11T09:00"), endsAt: iso("2026-12-11T10:00"), locationId: doctor.id });
+
+    const ids = (await exceptions.inPeriod(staff, { from: NOW, until: UNTIL })).map((e) => e.id);
+
+    expect(ids).toContain(shown.id);
+    expect(ids).not.toContain(hidden.id);
+  });
+
+  test("a Group or Club filter narrows it to the current members", async () => {
+    const inGroup = await fx.student();
+    const inClub = await fx.student();
+    const inBoth = await fx.student();
+    const outside = await fx.student();
+    const group = await fx.group("Study hall", [inGroup.id, inBoth.id]);
+    const club = await fx.club("Football", [inClub.id, inBoth.id]);
+    const doctor = await fx.location("Doctor");
+    const byStudent = new Map<number, number>();
+    for (const s of [inGroup, inClub, inBoth, outside]) {
+      const e = await fx.exception(s.id, { startsAt: iso("2026-12-11T09:00"), endsAt: iso("2026-12-11T10:00"), locationId: doctor.id });
+      byStudent.set(e.id, s.id);
+    }
+    const studentsIn = async (groupId: number | null) =>
+      (await exceptions.inPeriod(staff, { from: NOW, until: UNTIL, groupId }))
+        .filter((e) => byStudent.has(e.id))
+        .map((e) => e.studentId)
+        .sort();
+
+    expect(await studentsIn(group.id)).toEqual([inGroup.id, inBoth.id].sort());
+    expect(await studentsIn(club.id)).toEqual([inClub.id, inBoth.id].sort());
+    expect(await studentsIn(null)).toEqual([inGroup.id, inClub.id, inBoth.id, outside.id].sort());
+    expect(await studentsIn(2 ** 52)).toEqual([]);
+  });
+
+  test("a Student account sees only its own", async () => {
+    const own = await fx.student();
+    const other = await fx.student();
+    const doctor = await fx.location("Doctor");
+    const fields = { startsAt: iso("2026-12-11T09:00"), endsAt: iso("2026-12-11T10:00"), locationId: doctor.id };
+    const mine = await fx.exception(own.id, fields);
+    await fx.exception(other.id, fields);
+    const db = await signIn(await fx.studentAccount(own.id));
+
+    expect((await exceptions.inPeriod(db, { from: NOW, until: UNTIL })).map((e) => e.id)).toEqual([mine.id]);
+  });
+});
+
 describe("a Student account", () => {
   test("reads its own Exceptions only and is refused every write", async () => {
     const own = await fx.student();

@@ -96,15 +96,62 @@ export async function recentOf(supabase: Client, studentId: number, now: Date): 
   const { data } = check(
     await supabase
       .from("student_exceptions")
-      .select(
-        "id, student_id, starts_at, ends_at, title, note, created_at, location:locations(id, name, color), creator:profiles!student_exceptions_created_by_fkey(full_name, email)",
-      )
+      .select(COLUMNS)
       .eq("student_id", studentId)
       .gte("ends_at", since.toISOString())
       .order("starts_at")
       .order("id"),
   );
+  return data.map(fromRow);
+}
+
+/** An Exception in everyone's list, with its Student's name. */
+export type PeriodException = Exception & { student: { firstName: string; lastName: string } };
+
+/**
+ * Everyone's Exceptions in a period, by start: those of active Students that end after `from` and
+ * start before `until`, so running ones too. `groupId` narrows them to the current members of one
+ * Group or Club, like the board's Group filter. Only what the caller may read.
+ */
+export async function inPeriod(
+  supabase: Client,
+  { from, until, groupId = null }: { from: Date; until: Date; groupId?: number | null },
+): Promise<PeriodException[]> {
+  let query = supabase
+    .from("student_exceptions")
+    .select(`${COLUMNS}, student:students!inner(first_name, last_name)`)
+    .eq("student.is_active", true)
+    .gt("ends_at", from.toISOString())
+    .lt("starts_at", until.toISOString());
+  if (groupId !== null) {
+    const { data: members } = check(await supabase.from("group_members").select("student_id").eq("group_id", groupId));
+    query = query.in(
+      "student_id",
+      members.map((m) => m.student_id),
+    );
+  }
+  const { data } = check(await query.order("starts_at").order("id"));
   return data.map((e) => ({
+    ...fromRow(e),
+    student: { firstName: e.student.first_name, lastName: e.student.last_name },
+  }));
+}
+
+const COLUMNS =
+  "id, student_id, starts_at, ends_at, title, note, created_at, location:locations(id, name, color), creator:profiles!student_exceptions_created_by_fkey(full_name, email)" as const;
+
+function fromRow(e: {
+  id: number;
+  student_id: number;
+  starts_at: string;
+  ends_at: string;
+  title: string;
+  note: string | null;
+  created_at: string;
+  location: Exception["location"];
+  creator: { full_name: string | null; email: string } | null;
+}): Exception {
+  return {
     id: e.id,
     studentId: e.student_id,
     startsAt: new Date(e.starts_at).toISOString(),
@@ -114,7 +161,7 @@ export async function recentOf(supabase: Client, studentId: number, now: Date): 
     location: e.location,
     createdAt: e.created_at,
     creator: e.creator ? { name: e.creator.full_name || e.creator.email } : null,
-  }));
+  };
 }
 
 // ── Input ────────────────────────────────────────────────────
