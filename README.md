@@ -173,7 +173,7 @@ The local database also holds the seed data, so limit queries to your fixtures.
 | `integration/` | Setup, fixtures and sign-in for the TypeScript integration tests (`pnpm test:int`) |
 | `app/[lang]/(app)/board` | Live board (grouped by location, time slider, auto-refresh, day previews) |
 | `lib/board.ts` | The board-read module: now, coming up next, the week and its day, for one Student or everyone. Every screen reads the board through it |
-| `lib/exceptions.ts` | The Exceptions module: the one place that reads and changes Exceptions (add, edit, remove, a Student's recent ones). `components/exception-form.tsx` is the one form for adding and editing them |
+| `lib/exceptions.ts` | The Exceptions module: the one place that reads and changes Exceptions (add for one or several Students, edit, remove, a Student's recent ones). `components/exception-form.tsx` is the one form for adding and editing them |
 | `app/[lang]/(app)/students`, `groups`, `locations`, `settings` | Editing screens |
 | `app/[lang]/(app)/submissions` | The list of pending Uni plan submissions (reached from Settings) and the detailed review page. Day-to-day review happens on the student page |
 | `app/[lang]/my-week` | The Student account app, with its own shell (`layout.tsx`). My week: now / coming up next and the week's blocks, plus a prompt to send a uni plan while the student has none. Uni plan (`uni-plan/`): the student's own read-only record, laid out like the staff student page. "Change my uni plan" (`uni-plan/edit/`) sends a Uni plan submission |

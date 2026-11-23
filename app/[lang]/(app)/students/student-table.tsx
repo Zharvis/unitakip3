@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { CircleCheck, CircleOff, Inbox, UserMinus, UserPlus, X } from "lucide-react";
+import { CalendarPlus, CircleCheck, CircleOff, Inbox, UserMinus, UserPlus, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { ExceptionForm, type ExceptionFormProps } from "@/components/exception-form";
 import { Badge, Dot, btn, input } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { kindSections, type GroupKind } from "@/lib/group-kind";
-import { bulkUpdateStudents } from "./actions";
+import { addExceptionForStudents, bulkUpdateStudents } from "./actions";
 
 export type StudentRow = {
   id: number;
@@ -24,19 +25,27 @@ export type StudentRow = {
 
 /**
  * The student list with checkboxes; selected students can be added to or removed from a Group or a
- * Club at once. Adding to a Group moves them out of their old Group.
+ * Club at once (adding to a Group moves them out of their old Group), or each get their own
+ * Exception from one exception form.
  */
 export function StudentTable({
   students,
   groups,
   isAdmin,
+  locations,
+  exceptionDefaults,
 }: {
   students: StudentRow[];
   groups: { id: number; name: string; kind: GroupKind }[];
   isAdmin: boolean;
+  /** For the exception form. */
+  locations: ExceptionFormProps["locations"];
+  /** Facility-local start and end the exception form starts with. */
+  exceptionDefaults: { startsAt: string; endsAt: string };
 }) {
   const { t } = useI18n();
   const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [addingException, setAddingException] = useState(false);
   // Ignore ids of students that are no longer listed (e.g. deleted in another tab).
   const selected = students.filter((s) => picked.has(s.id)).map((s) => s.id);
   const all = selected.length === students.length;
@@ -87,6 +96,15 @@ export function StudentTable({
               </SubmitButton>
             </>
           )}
+          <button
+            type="button"
+            onClick={() => setAddingException(true)}
+            aria-expanded={addingException}
+            className={btn.secondary}
+          >
+            <CalendarPlus aria-hidden />
+            {t("students.selection.exception.add")}
+          </button>
           {isAdmin && (
             <>
               <SubmitButton variant="ghost" name="op" value="activate">
@@ -104,6 +122,20 @@ export function StudentTable({
             {t("students.selection.clear")}
           </button>
         </ActionForm>
+      )}
+
+      {selected.length > 0 && addingException && (
+        <div className="mb-3 rounded-2xl border border-line px-4 py-3">
+          <p className="mb-3 text-sm text-mute">{t("students.selection.exception.hint")}</p>
+          <ExceptionForm
+            action={addExceptionForStudents}
+            locations={locations}
+            initial={exceptionDefaults}
+            hidden={{ student_ids: selected.join(",") }}
+            onCancel={() => setAddingException(false)}
+            resetOnSuccess
+          />
+        </div>
       )}
 
       {waiting.length > 0 && (

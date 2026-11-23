@@ -211,7 +211,12 @@
       "addedToGroup": "{count, plural, =0 {Seçilen öğrenciler zaten {group} grubundaydı.} other {# öğrenci {group} grubuna eklendi.}}",
       "removedFromGroup": "{count, plural, =0 {Seçilen öğrencilerin hiçbiri {group} grubunda değildi.} other {# öğrenci {group} grubundan çıkarıldı.}}",
       "activated": "{count, plural, other {# öğrenci aktif yapıldı.}}",
-      "deactivated": "{count, plural, other {# öğrenci pasif yapıldı.}}"
+      "deactivated": "{count, plural, other {# öğrenci pasif yapıldı.}}",
+      "exception": {
+        "add": "Tek seferlik kayıt ekle",
+        "hint": "Seçilen her öğrenci, kendi sayfasında eklenmiş gibi kendi kaydını alır. Aktif olmayan öğrenciler atlanır.",
+        "added": "{added, plural, =0 {Tek seferlik kayıt eklenmedi} other {Tek seferlik kayıt # öğrenciye eklendi}}{skipped, plural, =0 {.} other {, aktif olmayan # öğrenci atlandı.}}"
+      }
     },
     "account": {
       "title": "Hesap ve gönderimler",
@@ -427,6 +432,7 @@
     "noStudentsInList": "En az bir öğrenci yapıştırın.",
     "tooManyStudents": "Tek seferde en fazla {max} öğrenci ekleyin.",
     "pickStudents": "En az bir öğrenci seçin.",
+    "tooManySelected": "Tek seferde en fazla {max} öğrenci seçin.",
     "pickGroup": "Bir grup veya kulüp seçin.",
     "studentAlreadyLinked": "Bu öğrenci zaten başka bir hesaba bağlı.",
     "studentInactive": "Yalnızca aktif bir öğrenci bir hesaba bağlanabilir.",

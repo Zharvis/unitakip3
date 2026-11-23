@@ -92,6 +92,75 @@ describe("add", () => {
   });
 });
 
+describe("add for several students", () => {
+  test("gives each active Student their own Exception, independent afterwards", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const ben = await fx.student({ firstName: "Ben" });
+    const trip = await fx.location("Museum");
+    const fields = { startsAt: START, endsAt: END, locationId: trip.id, title: "Class trip", note: null };
+
+    const result = await exceptions.add(staff, [ada.id, ben.id, ada.id], fields);
+
+    expect(result).toMatchObject({ added: 2, skipped: 0 });
+    const [adas] = await exceptions.recentOf(staff, ada.id, BEFORE);
+    const [bens] = await exceptions.recentOf(staff, ben.id, BEFORE);
+    expect(result.ids.toSorted()).toEqual([adas.id, bens.id].toSorted());
+    expect(bens).toMatchObject({ studentId: ben.id, title: "Class trip", location: { id: trip.id } });
+
+    await exceptions.edit(staff, adas.id, { ...fields, title: "Exam" });
+    await exceptions.remove(staff, bens.id);
+    expect(await exceptions.recentOf(staff, ada.id, BEFORE)).toMatchObject([{ id: adas.id, title: "Exam" }]);
+    expect(await exceptions.recentOf(staff, ben.id, BEFORE)).toEqual([]);
+  });
+
+  test("skips inactive Students and counts them", async () => {
+    const active = await fx.student();
+    const inactive = await fx.student({ isActive: false });
+    const trip = await fx.location("Museum");
+    const fields = { startsAt: START, endsAt: END, locationId: trip.id, title: "Class trip", note: null };
+
+    expect(await exceptions.add(staff, [active.id, inactive.id], fields)).toMatchObject({ added: 1, skipped: 1 });
+
+    expect(await exceptions.recentOf(staff, active.id, BEFORE)).toHaveLength(1);
+    expect(await exceptions.recentOf(staff, inactive.id, BEFORE)).toEqual([]);
+  });
+
+  test("adds for nobody when anything fails, such as an unknown location or Student", async () => {
+    const ada = await fx.student();
+    const ben = await fx.student();
+    const trip = await fx.location("Museum");
+    const fields = { startsAt: START, endsAt: END, locationId: trip.id, title: "Class trip", note: null };
+
+    await expect(exceptions.add(staff, [ada.id, ben.id], { ...fields, locationId: 2 ** 52 })).rejects.toMatchObject({
+      key: "errors.invalidSelection",
+    });
+    await expect(exceptions.add(staff, [ada.id, 2 ** 52], fields)).rejects.toMatchObject({
+      key: "errors.invalidSelection",
+    });
+    await expect(exceptions.add(staff, [ada.id, "x"], fields)).rejects.toMatchObject({
+      key: "errors.invalidSelection",
+    });
+
+    expect(await exceptions.recentOf(staff, ada.id, BEFORE)).toEqual([]);
+    expect(await exceptions.recentOf(staff, ben.id, BEFORE)).toEqual([]);
+  });
+
+  test("rejects an empty selection and more than MAX_STUDENTS Students", async () => {
+    const ada = await fx.student();
+    const trip = await fx.location("Museum");
+    const fields = { startsAt: START, endsAt: END, locationId: trip.id, title: "Class trip", note: null };
+    const tooMany = [ada.id, ...Array.from({ length: exceptions.MAX_STUDENTS }, (_, i) => 2 ** 52 - i)];
+
+    await expect(exceptions.add(staff, [], fields)).rejects.toMatchObject({ key: "errors.pickStudents" });
+    await expect(exceptions.add(staff, tooMany, fields)).rejects.toMatchObject({
+      key: "errors.tooManySelected",
+      values: { max: 100 },
+    });
+
+    expect(await exceptions.recentOf(staff, ada.id, BEFORE)).toEqual([]);
+  });
+});
+
 describe("edit", () => {
   test("changes start, end, location, title and note in place; the Student stays", async () => {
     const student = await fx.student();

@@ -211,7 +211,12 @@
       "addedToGroup": "{count, plural, =0 {Die ausgewählten Studenten waren bereits in {group}.} one {# Student zu {group} hinzugefügt.} other {# Studenten zu {group} hinzugefügt.}}",
       "removedFromGroup": "{count, plural, =0 {Keiner der ausgewählten Studenten war in {group}.} one {# Student aus {group} entfernt.} other {# Studenten aus {group} entfernt.}}",
       "activated": "{count, plural, one {# Student als aktiv markiert.} other {# Studenten als aktiv markiert.}}",
-      "deactivated": "{count, plural, one {# Student als inaktiv markiert.} other {# Studenten als inaktiv markiert.}}"
+      "deactivated": "{count, plural, one {# Student als inaktiv markiert.} other {# Studenten als inaktiv markiert.}}",
+      "exception": {
+        "add": "Einmaligen Eintrag hinzufügen",
+        "hint": "Jeder ausgewählte Student bekommt einen eigenen Eintrag, als wäre er auf seiner Seite hinzugefügt worden. Inaktive Studenten werden übersprungen.",
+        "added": "{added, plural, =0 {Kein einmaliger Eintrag hinzugefügt} one {Einmaligen Eintrag für # Studenten hinzugefügt} other {Einmaligen Eintrag für # Studenten hinzugefügt}}{skipped, plural, =0 {.} one {, # inaktiven Studenten übersprungen.} other {, # inaktive Studenten übersprungen.}}"
+      }
     },
     "account": {
       "title": "Konto und Einreichungen",
@@ -427,6 +432,7 @@
     "noStudentsInList": "Füge mindestens einen Studenten ein.",
     "tooManyStudents": "Füge höchstens {max} Studenten auf einmal hinzu.",
     "pickStudents": "Wähle mindestens einen Studenten aus.",
+    "tooManySelected": "Wähle höchstens {max} Studenten auf einmal aus.",
     "pickGroup": "Wähle eine Gruppe oder einen Club.",
     "studentAlreadyLinked": "Dieser Student ist bereits mit einem anderen Konto verknüpft.",
     "studentInactive": "Nur ein aktiver Student kann mit einem Konto verknüpft werden.",

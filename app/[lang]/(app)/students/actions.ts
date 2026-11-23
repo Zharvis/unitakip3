@@ -202,6 +202,26 @@ export async function addException(_p: ActionState, form: FormData): Promise<Act
   });
 }
 
+/**
+ * Gives each Student in the form's `student_ids` (comma-separated, from the student list's
+ * selection) their own Exception; inactive ones are skipped.
+ */
+export async function addExceptionForStudents(_p: ActionState, form: FormData): Promise<ActionState> {
+  let notice: Message | undefined;
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    // A malformed id goes through as text, for the module to reject.
+    const ids = str(form, "student_ids")
+      .split(",")
+      .filter(Boolean)
+      .map((v) => parseId(v.trim()) ?? v);
+    const { added, skipped } = await exceptions.add(supabase, ids, exceptions.fieldsFromForm(form));
+    notice = { key: "students.selection.exception.added", values: { added, skipped } };
+    refresh();
+  });
+  return res?.error ? res : { ok: true, notice };
+}
+
 /** Changes the Exception with the form's `id`. */
 export async function editException(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
