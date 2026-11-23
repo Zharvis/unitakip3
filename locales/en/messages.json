@@ -453,14 +453,15 @@
   },
   "history": {
     "title": "History",
-    "note": "Every change to one-off entries, uni plans, travel times, group plans, club plans and settings, newest first.",
+    "note": "Every change to students, one-off entries, uni plans, travel times, group plans, club plans and settings, newest first.",
     "filterLabel": "Show changes to",
     "kinds": {
       "all": "All",
       "exceptions": "One-off entries",
       "uni": "Uni plans",
       "group": "Group and club plans",
-      "settings": "Settings"
+      "settings": "Settings",
+      "students": "Students"
     },
     "forStudent": "Changes for {name}",
     "forGroup": "Changes for group {name}",
@@ -469,14 +470,20 @@
     "actions": {
       "insert": "added",
       "update": "changed",
-      "delete": "removed"
+      "delete": "removed",
+      "paused": "paused",
+      "resumed": "resumed",
+      "deactivated": "deactivated",
+      "reactivated": "reactivated",
+      "renamed": "renamed"
     },
     "tables": {
       "student_exceptions": "one-off entry",
       "student_schedule_entries": "uni plan entry",
       "group_schedule_entries": "group plan entry",
       "student_travel_time": "travel time",
-      "app_settings": "settings"
+      "app_settings": "settings",
+      "students": "student"
     },
     "clubEntry": "club plan entry",
     "fields": {
@@ -493,13 +500,20 @@
       "note": "Note",
       "travel_minutes": "Travel time",
       "holiday_mode": "Holiday mode",
-      "active_season_id": "Active season"
+      "active_season_id": "Active season",
+      "first_name": "First name",
+      "last_name": "Last name",
+      "is_active": "Status",
+      "outside_paused": "Uni plan paused",
+      "notes": "Notes"
     },
     "changedTo": "changed to",
     "season": "season {name}",
     "noSeason": "none",
     "on": "on",
     "off": "off",
+    "active": "active",
+    "planPaused": "uni plan paused",
     "system": "System",
     "deletedStudent": "Deleted student #{id}",
     "deletedGroup": "Deleted group #{id}",

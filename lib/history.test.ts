@@ -1,6 +1,18 @@
 // The History module (lib/history.ts): its kinds, and how an audit entry reads.
 import { describe, expect, test } from "vitest";
-import { KINDS, STUDENT_KINDS, historySubject, historySummary, historyValue, type Names, type Table } from "@/lib/history";
+import {
+  KINDS,
+  STUDENT_KINDS,
+  historyActionLabel,
+  historyChanges,
+  historySubject,
+  historySummary,
+  historyValue,
+  type Action,
+  type Names,
+  type RowData,
+  type Table,
+} from "@/lib/history";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
@@ -86,5 +98,70 @@ describe("historySubject", () => {
   test("plan and student entries name what they belong to", () => {
     expect(historySubject("group_schedule_entries", { group_id: 3 })).toEqual({ type: "group", id: 3 });
     expect(historySubject("student_exceptions", { student_id: 4 })).toEqual({ type: "student", id: 4 });
+  });
+});
+
+describe("Student record entries", () => {
+  const ada = { student_id: 5, first_name: "Ada", last_name: "Lovelace", notes: null, is_active: true, outside_paused: false };
+  const label = (action: Action, old: RowData | null, now: RowData | null) => historyActionLabel(i18n, "students", action, old, now);
+
+  test("have their own kind, which a student filter offers", () => {
+    expect(KINDS.students).toEqual(["students"]);
+    expect(STUDENT_KINDS).toContain("students");
+  });
+
+  test("belong to their student", () => {
+    expect(historySubject("students", ada)).toEqual({ type: "student", id: 5 });
+  });
+
+  test("read as the student's name from the snapshot, so a deleted student still has one", () => {
+    expect(historySummary("students", ada, i18n, names)).toBe("Ada Lovelace");
+  });
+
+  test("mark an inactive or paused student", () => {
+    expect(historySummary("students", { ...ada, is_active: false, outside_paused: true }, i18n, names)).toBe(
+      "Ada Lovelace · inactive · uni plan paused",
+    );
+  });
+
+  test("turning Outside paused on or off reads as paused / resumed", () => {
+    expect(label("update", ada, { ...ada, outside_paused: true })).toBe("paused");
+    expect(label("update", { ...ada, outside_paused: true }, ada)).toBe("resumed");
+  });
+
+  test("deactivating and reactivating read as such", () => {
+    expect(label("update", ada, { ...ada, is_active: false })).toBe("deactivated");
+    expect(label("update", { ...ada, is_active: false }, ada)).toBe("reactivated");
+  });
+
+  test("a name change reads as renamed", () => {
+    expect(label("update", ada, { ...ada, first_name: "Adele" })).toBe("renamed");
+    expect(label("update", ada, { ...ada, first_name: "Adele", last_name: "King" })).toBe("renamed");
+  });
+
+  test("a notes change, or several kinds of change at once, read as changed", () => {
+    expect(label("update", ada, { ...ada, notes: "Likes maths" })).toBe("changed");
+    expect(label("update", ada, { ...ada, first_name: "Adele", is_active: false })).toBe("changed");
+  });
+
+  test("creating and deleting read as added / removed", () => {
+    expect(label("insert", null, ada)).toBe("added");
+    expect(label("delete", ada, null)).toBe("removed");
+  });
+
+  test("other tables keep the plain action", () => {
+    expect(historyActionLabel(i18n, "student_exceptions", "update", { note: "a" }, { note: "b" })).toBe("changed");
+  });
+
+  test("a notes change is listed with before and after", () => {
+    expect(historyChanges(ada, { ...ada, notes: "Likes maths" })).toEqual(["notes"]);
+    expect(historyValue(i18n, names, "notes", null)).toBe("—");
+    expect(historyValue(i18n, names, "notes", "Likes maths")).toBe("Likes maths");
+  });
+
+  test("active and Outside paused read as words", () => {
+    expect(historyValue(i18n, names, "is_active", false)).toBe("inactive");
+    expect(historyValue(i18n, names, "is_active", true)).toBe("active");
+    expect(historyValue(i18n, names, "outside_paused", true)).toBe("on");
   });
 });

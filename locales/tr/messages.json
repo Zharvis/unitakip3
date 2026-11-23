@@ -453,14 +453,15 @@
   },
   "history": {
     "title": "Geçmiş",
-    "note": "Tek seferlik kayıtlarda, üniversite planlarında, yol sürelerinde, grup planlarında, kulüp planlarında ve ayarlarda yapılan tüm değişiklikler, en yenisi üstte.",
+    "note": "Öğrencilerde, tek seferlik kayıtlarda, üniversite planlarında, yol sürelerinde, grup planlarında, kulüp planlarında ve ayarlarda yapılan tüm değişiklikler, en yenisi üstte.",
     "filterLabel": "Değişiklikleri göster",
     "kinds": {
       "all": "Tümü",
       "exceptions": "Tek seferlik kayıtlar",
       "uni": "Üniversite planları",
       "group": "Grup ve kulüp planları",
-      "settings": "Ayarlar"
+      "settings": "Ayarlar",
+      "students": "Öğrenciler"
     },
     "forStudent": "{name} için değişiklikler",
     "forGroup": "{name} grubu için değişiklikler",
@@ -469,14 +470,20 @@
     "actions": {
       "insert": "ekledi",
       "update": "değiştirdi",
-      "delete": "kaldırdı"
+      "delete": "kaldırdı",
+      "paused": "duraklatıldı",
+      "resumed": "devam ettirildi",
+      "deactivated": "pasif yapıldı",
+      "reactivated": "yeniden aktif yapıldı",
+      "renamed": "yeniden adlandırıldı"
     },
     "tables": {
       "student_exceptions": "tek seferlik kayıt",
       "student_schedule_entries": "üniversite planı kaydı",
       "group_schedule_entries": "grup planı kaydı",
       "student_travel_time": "yol süresi",
-      "app_settings": "ayarlar"
+      "app_settings": "ayarlar",
+      "students": "öğrenci"
     },
     "clubEntry": "kulüp planı kaydı",
     "fields": {
@@ -493,13 +500,20 @@
       "note": "Not",
       "travel_minutes": "Yol süresi",
       "holiday_mode": "Tatil modu",
-      "active_season_id": "Aktif dönem"
+      "active_season_id": "Aktif dönem",
+      "first_name": "Ad",
+      "last_name": "Soyad",
+      "is_active": "Durum",
+      "outside_paused": "Üniversite planı duraklatıldı",
+      "notes": "Notlar"
     },
     "changedTo": "yeni değer",
     "season": "{name} dönemi",
     "noSeason": "yok",
     "on": "açık",
     "off": "kapalı",
+    "active": "aktif",
+    "planPaused": "üniversite planı duraklatıldı",
     "system": "Sistem",
     "deletedStudent": "Silinmiş öğrenci #{id}",
     "deletedGroup": "Silinmiş grup #{id}",

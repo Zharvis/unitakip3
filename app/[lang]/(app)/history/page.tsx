@@ -9,9 +9,10 @@ import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeleton";
 import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
 import {
-  FIELDS,
   KINDS,
   STUDENT_KINDS,
+  historyActionLabel,
+  historyChanges,
   historySubject,
   historySummary,
   historyValue,
@@ -114,8 +115,23 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   }
   const kindOf = (id: number): GroupKind => groups.get(id)?.kind ?? deletedKinds.get(id) ?? "group";
 
+  // Likewise a deleted Student keeps the name from their record's delete entry. (Students deleted
+  // before that was logged read as a deleted student.)
+  const goneStudents = ids("student_id", studentId).filter((id) => !students.has(id));
+  const deletedStudents = new Map<number, { first_name: string; last_name: string }>();
+  if (goneStudents.length) {
+    const { data: deleted } = check(
+      await supabase.from("audit_log").select("row_id, old_data").eq("table_name", "students").eq("action", "delete").in("row_id", goneStudents),
+    );
+    for (const r of deleted) {
+      const d = r.old_data as RowData | null;
+      if (typeof d?.first_name === "string" && typeof d.last_name === "string")
+        deletedStudents.set(r.row_id, { first_name: d.first_name, last_name: d.last_name });
+    }
+  }
+
   const studentName = (id: number) => {
-    const s = students.get(id);
+    const s = students.get(id) ?? deletedStudents.get(id);
     return s ? t("common.fullName", { first: s.first_name, last: s.last_name }) : t("history.deletedStudent", { id });
   };
   const groupName = (id: number) =>
@@ -190,10 +206,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
                 const d = (r.new ?? r.old ?? {}) as RowData;
                 const actor = r.actor_id ? actors.get(r.actor_id) : undefined;
                 const who = actor?.full_name || actor?.email || r.actor_email || t("history.system");
-                const changes =
-                  r.action === "update" && r.old && r.new
-                    ? FIELDS.filter((k) => JSON.stringify(r.old![k]) !== JSON.stringify(r.new![k]))
-                    : [];
+                const changes = r.action === "update" && r.old && r.new ? historyChanges(r.old, r.new) : [];
                 return (
                   <li key={r.id} className="flex flex-col gap-1 py-2">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -201,7 +214,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
                         {f.time(r.changed_at)}
                       </span>
                       <span className="font-medium">{who}</span>
-                      <Badge tone={ACTION_TONE[r.action]}>{t(`history.actions.${r.action}`)}</Badge>
+                      <Badge tone={ACTION_TONE[r.action]}>{historyActionLabel(i18n, r.table, r.action, r.old, r.new)}</Badge>
                       <span className="text-mute">
                         {/* Club plan entries share the group table. */}
                         {r.table === "group_schedule_entries" && kindOf(Number(d.group_id)) === "club"

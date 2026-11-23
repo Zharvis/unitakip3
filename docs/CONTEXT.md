@@ -114,7 +114,13 @@ show one facility-local day of it (the board-read module's day narrowing).
   shows them. Settings are audited too: turning Holiday mode on or off and switching the Active
   season are logged under `app_settings` (just those two settings, before and after); an update
   that changes neither writes no entry. History lists them under its "Settings" kind, never under
-  a student, Group or Club.
+  a student, Group or Club. A Student's own record is audited under `students`: creating,
+  renaming, deactivating or reactivating, turning *outside paused* on or off (History reads it as
+  paused / resumed), changing the notes and deleting each write one entry (a bulk paste one per
+  Student). Its snapshots leave out Travel time, which keeps its own entry, so an update that only
+  changed Travel time or bookkeeping columns writes nothing here. History lists these under its
+  "Students" kind and with the student's other entries on their filter; a deleted Student's
+  entries keep the name from the snapshot.
 
 ## Out of scope for v1
 

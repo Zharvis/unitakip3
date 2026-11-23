@@ -5,23 +5,30 @@ import type { I18n } from "@/lib/i18n/core";
  * URL value of the kind filter -> audited tables. Travel times are logged under
  * `student_travel_time` (only `student_id` and `travel_minutes`) and listed with the Uni plans.
  * Settings are logged under `app_settings` (only `holiday_mode` and `active_season_id`).
+ * A Student's own record is logged under `students` (its fields under `student_id`, without Travel time).
  */
 export const KINDS = {
   exceptions: ["student_exceptions"],
   uni: ["student_schedule_entries", "student_travel_time"],
   group: ["group_schedule_entries"],
   settings: ["app_settings"],
+  students: ["students"],
 } as const;
 export type Kind = keyof typeof KINDS;
 export type Table = (typeof KINDS)[Kind][number];
 export type Action = "insert" | "update" | "delete";
 
 /** The kinds a student filter offers: those whose entries can belong to a student. */
-export const STUDENT_KINDS = ["exceptions", "uni"] as const satisfies readonly Kind[];
+export const STUDENT_KINDS = ["exceptions", "uni", "students"] as const satisfies readonly Kind[];
 
 /** Fields shown in the "what changed" list, in display order. Bookkeeping columns (updated_at …) are left out. */
 export const FIELDS = [
   "student_id",
+  "first_name",
+  "last_name",
+  "is_active",
+  "outside_paused",
+  "notes",
   "group_id",
   "season_id",
   "weekday",
@@ -59,6 +66,7 @@ export function historySubject(table: Table, d: RowData): Subject {
     case "student_exceptions":
     case "student_schedule_entries":
     case "student_travel_time":
+    case "students":
       return { type: "student", id: Number(d.student_id) };
     case "app_settings":
       return null;
@@ -93,7 +101,10 @@ export function historyValue({ t, f }: I18n, names: Names, field: Field, v: unkn
     case "travel_minutes":
       return t("students.travelTime.minutes", { minutes: Number(v) });
     case "holiday_mode":
+    case "outside_paused":
       return t(v ? "history.on" : "history.off");
+    case "is_active":
+      return t(v ? "history.active" : "common.inactive");
     default:
       return String(v);
   }
@@ -118,9 +129,37 @@ export function historySummary(table: Table, d: RowData, i18n: I18n, names: Name
       return join([slot(), value("location_id", d.location_id), title, t("history.season", { name: names.season(Number(d.season_id)) })]);
     case "app_settings":
       return join([labelled("holiday_mode"), labelled("active_season_id")]);
+    case "students":
+      // From the snapshot, so a deleted Student's entries keep their name.
+      return join([
+        t("common.fullName", { first: String(d.first_name), last: String(d.last_name) }),
+        d.is_active === false && t("common.inactive"),
+        d.outside_paused === true && t("history.planPaused"),
+      ]);
     default:
       return unknownTable(table);
   }
+}
+
+/** The fields an update changed, in display order. */
+export function historyChanges(old: RowData, now: RowData): Field[] {
+  return FIELDS.filter((k) => JSON.stringify(old[k]) !== JSON.stringify(now[k]));
+}
+
+/**
+ * The entry's action as shown in its badge. An update to a Student's own record that changed one
+ * thing says what it was (paused, resumed, deactivated, reactivated, renamed); anything else says
+ * added, changed or removed.
+ */
+export function historyActionLabel({ t }: I18n, table: Table, action: Action, old: RowData | null, now: RowData | null): string {
+  if (table === "students" && action === "update" && old && now) {
+    const changed = historyChanges(old, now);
+    const only = (...fields: Field[]) => changed.length > 0 && changed.every((k) => fields.includes(k));
+    if (only("outside_paused")) return t(now.outside_paused ? "history.actions.paused" : "history.actions.resumed");
+    if (only("is_active")) return t(now.is_active ? "history.actions.reactivated" : "history.actions.deactivated");
+    if (only("first_name", "last_name")) return t("history.actions.renamed");
+  }
+  return t(`history.actions.${action}`);
 }
 
 function unknownTable(table: never): never {
