@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.18"
-  }
   public: {
     Tables: {
       app_settings: {
@@ -21,6 +16,7 @@ export type Database = {
           id: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active_season_id?: number | null
           holiday_mode?: boolean
@@ -55,6 +51,7 @@ export type Database = {
           row_id: number
           table_name: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_email?: string | null
@@ -86,10 +83,11 @@ export type Database = {
           group_kind: Database["public"]["Enums"]["group_kind"]
           student_id: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           group_id: number
-          group_kind?: Database["public"]["Enums"]["group_kind"]
+          group_kind: Database["public"]["Enums"]["group_kind"]
           student_id: number
         }
         Update: {
@@ -130,6 +128,7 @@ export type Database = {
           updated_by: string | null
           weekday: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -205,6 +204,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["group_kind"]
           name: string
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -231,6 +231,7 @@ export type Database = {
           name: string
           role: Database["public"]["Enums"]["location_role"] | null
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -256,6 +257,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           student_id: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string
@@ -289,6 +291,7 @@ export type Database = {
           name: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: never
@@ -317,6 +320,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -387,6 +391,7 @@ export type Database = {
           updated_by: string | null
           weekday: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -447,6 +452,7 @@ export type Database = {
           travel_minutes: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           first_name: string
@@ -480,6 +486,7 @@ export type Database = {
           title: string | null
           weekday: number
         }
+        ComputedFields: never
         Insert: {
           end_time: string
           id?: never
@@ -517,6 +524,7 @@ export type Database = {
           submitted_at: string
           submitted_by: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: never
           reason?: string | null
@@ -603,43 +611,57 @@ export type Database = {
           title: string
         }[]
       }
-      confirm_uni_plan_submission: { Args: { p_id: number }; Returns: undefined }
-      current_student_id: { Args: never; Returns: number }
+      confirm_uni_plan_submission: {
+        Args: { p_id: number }
+        Returns: undefined
+      }
+      current_student_id: { Args: Record<PropertyKey, never>; Returns: number }
       delete_pending_user: { Args: { p_id: string }; Returns: undefined }
-      is_admin: { Args: never; Returns: boolean }
-      is_staff: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       reject_uni_plan_submission: {
         Args: { p_id: number; p_reason?: string }
         Returns: undefined
       }
       set_student_clubs: {
-        Args: { p_clubs: number[] | null; p_student: number }
+        Args: { p_clubs: number[]; p_student: number }
         Returns: boolean
       }
       set_student_group: {
-        Args: { p_group: number | null; p_students: number[] }
+        Args: { p_group: number; p_students: number[] }
         Returns: number
       }
       student_notes: { Args: { p_student: number }; Returns: string }
       submit_uni_plan: { Args: { p_entries: Json }; Returns: number }
       travel_windows: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
-          from_uni_until: unknown
+          from_uni_until: string
           student_id: number
-          to_uni_from: unknown
-          uni_day_from: unknown
-          uni_day_until: unknown
+          to_uni_from: string
+          uni_day_from: string
+          uni_day_until: string
           weekday: number
         }[]
       }
-      withdraw_uni_plan_submission: { Args: { p_id: number }; Returns: undefined }
+      withdraw_pending_uni_plan_submission: {
+        Args: { p_student: number }
+        Returns: undefined
+      }
+      withdraw_uni_plan_submission: {
+        Args: { p_id: number }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "pending" | "student" | "staff" | "admin"
       group_kind: "group" | "club"
       location_role: "facility" | "uni"
-      uni_plan_submission_status: "pending" | "confirmed" | "rejected" | "withdrawn"
+      uni_plan_submission_status:
+        | "pending"
+        | "confirmed"
+        | "rejected"
+        | "withdrawn"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -655,12 +677,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -684,11 +706,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -709,11 +731,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -734,11 +756,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -751,11 +773,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+    : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -770,7 +792,12 @@ export const Constants = {
       app_role: ["pending", "student", "staff", "admin"],
       group_kind: ["group", "club"],
       location_role: ["facility", "uni"],
-      uni_plan_submission_status: ["pending", "confirmed", "rejected", "withdrawn"],
+      uni_plan_submission_status: [
+        "pending",
+        "confirmed",
+        "rejected",
+        "withdrawn",
+      ],
     },
   },
 } as const

@@ -88,7 +88,7 @@ export function setupFixtures() {
     created.groups.push(row.id);
     if (members.length) {
       must(
-        await db.from("group_members").insert(members.map((student_id) => ({ group_id: row.id, student_id }))).select(),
+        await db.from("group_members").insert(members.map((student_id) => ({ group_id: row.id, group_kind: kind, student_id }))).select(),
         `${kind} ${name} members`,
       );
     }

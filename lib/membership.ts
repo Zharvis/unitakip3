@@ -34,7 +34,11 @@ export async function join(supabase: Client, group: { id: number; kind: GroupKin
   if (group.kind === "group") return setGroupOf(supabase, studentIds, group.id);
   const { data, error } = await supabase
     .from("group_members")
-    .upsert(studentIds.map((student_id) => ({ group_id: group.id, student_id })), { ignoreDuplicates: true })
+    // group_kind is filled in by a trigger from the group; it is passed only because the generated
+    // types can't see that trigger and mark the column required.
+    .upsert(studentIds.map((student_id) => ({ group_id: group.id, group_kind: group.kind, student_id })), {
+      ignoreDuplicates: true,
+    })
     .select("student_id");
   throwFor(error, UNKNOWN_STUDENT);
   return data!.length;
@@ -61,7 +65,12 @@ export async function setClubs(supabase: Client, studentId: number, clubIds: num
 }
 
 async function setGroupOf(supabase: Client, studentIds: number[], groupId: number | null): Promise<number> {
-  const { data, error } = await supabase.rpc("set_student_group", { p_students: studentIds, p_group: groupId });
+  // set_student_group takes null to only leave the old Group; generated RPC argument types are
+  // never nullable, so the null is cast through.
+  const { data, error } = await supabase.rpc("set_student_group", {
+    p_students: studentIds,
+    p_group: groupId as number,
+  });
   throwFor(error, { "22023": "errors.invalidGroup", ...UNKNOWN_STUDENT });
   return data!;
 }
