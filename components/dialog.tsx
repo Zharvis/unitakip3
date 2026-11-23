@@ -4,6 +4,7 @@ import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
+import { btn } from "@/components/ui";
 
 /**
  * A modal dialog: render it while it is open (client-side, e.g. after a click) and it opens on
@@ -60,7 +61,7 @@ export function Dialog({
             onClick={onClose}
             aria-label={t("common.close")}
             title={t("common.close")}
-            className="-me-2 grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-mute transition-colors hover:bg-sunken hover:text-ink [&_svg]:size-5"
+            className={`${btn.ghostIcon} -me-1.5`}
           >
             <X aria-hidden />
           </button>

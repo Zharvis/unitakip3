@@ -9,7 +9,7 @@ import { kindSections } from "@/lib/group-kind";
 import { getGroups, getLocations, getSettings } from "@/lib/data";
 import { groupOf } from "@/lib/membership";
 import * as exceptions from "@/lib/exceptions";
-import { dateToLocal } from "@/lib/time";
+import { todayExceptionTimes } from "@/lib/exception-times";
 import * as uniPlan from "@/lib/uni-plan";
 import * as submissions from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -19,12 +19,11 @@ import { SubmissionDecision } from "@/components/submission-decision";
 import { SubmissionDiff } from "@/components/submission-diff";
 import { SubmissionHistory } from "@/components/submission-history";
 import { EditableException, ExceptionForm } from "@/components/exception-form";
+import { ExceptionRow, ExceptionSummary } from "@/components/exception-row";
 import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
 import { WeekView } from "@/components/weekly-plan";
+import { addException } from "../../exceptions/actions";
 import {
-  addException,
-  deleteException,
-  editException,
   deleteStudent,
   setStudentClubs,
   setStudentGroup,
@@ -93,8 +92,6 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
 
   const name = t("common.fullName", { first: student.first_name, last: student.last_name });
   const memberOf = new Set(student.group_members.map((m) => m.group_id));
-  const startDefault = dateToLocal(now).slice(0, 11) + "09:00";
-  const endDefault = dateToLocal(now).slice(0, 11) + "10:00";
 
   return (
     <div className="flex flex-col gap-6">
@@ -196,45 +193,11 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
         ) : (
           <ul className="mb-4 flex flex-col divide-y divide-line text-sm">
             {recent.map((e) => (
-              <li key={e.id} className={`flex flex-wrap items-center gap-3 py-2 ${new Date(e.endsAt) < now ? "opacity-50" : ""}`}>
-                <EditableException
-                  action={editException}
-                  locations={locations}
-                  id={e.id}
-                  values={{
-                    startsAt: dateToLocal(new Date(e.startsAt)),
-                    endsAt: dateToLocal(new Date(e.endsAt)),
-                    locationId: e.location.id,
-                    title: e.title,
-                    note: e.note,
-                  }}
-                  controls={
-                    <ActionForm action={deleteException}>
-                      <input type="hidden" name="id" value={e.id} />
-                      <SubmitButton variant="dangerIcon" title={t("students.exceptions.remove")}>
-                        <Trash2 aria-hidden />
-                      </SubmitButton>
-                    </ActionForm>
-                  }
-                >
-                  <span className="text-xs tabular-nums">
-                    {f.dateTime(e.startsAt)}
-                    <ArrowRight className="mx-1 inline size-3 rtl:rotate-180" aria-label={t("students.exceptions.range")} />
-                    {f.dateTime(e.endsAt)}
-                  </span>
-                  <span className="font-medium">{e.title}</span>
-                  <span className="inline-flex items-center gap-1">
-                    <Dot color={e.location.color} />
-                    {e.location.name}
-                  </span>
-                  {e.note && <span className="text-mute">{e.note}</span>}
-                  {e.creator && (
-                    <span className="text-xs text-faint" title={f.dateTime(e.createdAt)}>
-                      {t("students.exceptions.addedBy", { name: e.creator.name })}
-                    </span>
-                  )}
+              <ExceptionRow key={e.id} ended={new Date(e.endsAt) < now}>
+                <EditableException exception={e} locations={locations}>
+                  <ExceptionSummary exception={e} t={t} f={f} />
                 </EditableException>
-              </li>
+              </ExceptionRow>
             ))}
           </ul>
         )}
@@ -242,7 +205,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
           <ExceptionForm
             action={addException}
             locations={locations}
-            initial={{ startsAt: startDefault, endsAt: endDefault }}
+            initial={todayExceptionTimes(now)}
             hidden={{ student_id: student.id }}
             resetOnSuccess
             secondary={!!submission}

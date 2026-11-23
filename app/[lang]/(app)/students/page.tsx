@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
 import { getGroups, getLocations } from "@/lib/data";
-import { dateToLocal } from "@/lib/time";
+import { todayExceptionTimes } from "@/lib/exception-times";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, Empty, PageHeader, input, label } from "@/components/ui";
@@ -43,8 +43,6 @@ async function StudentList() {
     getGroups(supabase),
     getLocations(supabase),
   ]);
-  // The exception form starts today 09:00 to 10:00, as on the student page.
-  const today = dateToLocal(new Date()).slice(0, 11);
 
   return (
     <div className="flex flex-col gap-6">
@@ -83,7 +81,7 @@ async function StudentList() {
             isAdmin={staff.role === "admin"}
             groups={groups}
             locations={locations}
-            exceptionDefaults={{ startsAt: today + "09:00", endsAt: today + "10:00" }}
+            exceptionDefaults={todayExceptionTimes(new Date())}
             students={students.map((s) => ({
               id: s.id,
               first_name: s.first_name,

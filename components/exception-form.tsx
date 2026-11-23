@@ -1,21 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Plus, Save } from "lucide-react";
+import { Pencil, Plus, Save, Trash2 } from "lucide-react";
 import type { ActionState } from "@/lib/action";
+import type { ExceptionFields } from "@/lib/exception-times";
 import { useI18n } from "@/lib/i18n/client";
+import { dateToLocal } from "@/lib/time";
+import { deleteException, editException } from "@/app/[lang]/(app)/exceptions/actions";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { DateTimeInput } from "@/components/date-time-inputs";
 import { btn, input, label } from "@/components/ui";
-
-/** What the form starts with. Times are facility-local "YYYY-MM-DDTHH:mm". */
-export type ExceptionFormValues = {
-  startsAt: string;
-  endsAt: string;
-  locationId: number;
-  title: string;
-  note: string | null;
-};
 
 export type ExceptionFormProps = {
   /**
@@ -25,8 +19,8 @@ export type ExceptionFormProps = {
   action: (prev: ActionState, form: FormData) => Promise<ActionState>;
   /** The locations to pick from, in display order. */
   locations: readonly { id: number; name: string }[];
-  /** Prefilled values; anything missing starts empty (the location: the first one). */
-  initial?: Partial<ExceptionFormValues>;
+  /** Prefilled values (times facility-local "YYYY-MM-DDTHH:mm"); anything missing starts empty (the location: the first one). */
+  initial?: Partial<ExceptionFields>;
   /** Extra fields sent with the form, such as `{ student_id }` to add or `{ id }` to edit. */
   hidden?: Record<string, string | number>;
   /** The submit button: "add" (default) or "save". */
@@ -110,25 +104,19 @@ export function ExceptionForm({
 }
 
 /**
- * A listed Exception with an Edit control: shows `children` (the Exception as listed) and, at the
- * end of the row, Edit and `controls` (such as Remove), until Edit opens the exception form with
- * its current values. Saving or cancelling closes the form again.
+ * A listed Exception with Edit and Remove controls: shows `children` (the Exception as listed, such
+ * as an ExceptionSummary) and, at the end of the row, Edit and Remove, until Edit opens the
+ * exception form with its current values. Saving or cancelling closes the form again.
  */
 export function EditableException({
   children,
-  controls,
-  action,
+  exception: e,
   locations,
-  id,
-  values,
 }: {
   children: React.ReactNode;
-  controls?: React.ReactNode;
-  /** The edit Server Action; it gets the Exception's `id` with the form. */
-  action: ExceptionFormProps["action"];
+  /** The Exception as read; its instants are ISO strings. */
+  exception: { id: number; startsAt: string; endsAt: string; title: string; note: string | null; location: { id: number } };
   locations: ExceptionFormProps["locations"];
-  id: number;
-  values: ExceptionFormValues;
 }) {
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
@@ -136,10 +124,16 @@ export function EditableException({
     return (
       <div className="basis-full">
         <ExceptionForm
-          action={action}
+          action={editException}
           locations={locations}
-          initial={values}
-          hidden={{ id }}
+          initial={{
+            startsAt: dateToLocal(new Date(e.startsAt)),
+            endsAt: dateToLocal(new Date(e.endsAt)),
+            locationId: e.location.id,
+            title: e.title,
+            note: e.note,
+          }}
+          hidden={{ id: e.id }}
           submit="save"
           onCancel={() => setEditing(false)}
           onSuccess={() => setEditing(false)}
@@ -156,11 +150,16 @@ export function EditableException({
           onClick={() => setEditing(true)}
           title={t("students.exceptions.edit")}
           aria-label={t("students.exceptions.edit")}
-          className={`${btn.ghost} !px-1.5`}
+          className={btn.ghostIcon}
         >
           <Pencil aria-hidden />
         </button>
-        {controls}
+        <ActionForm action={deleteException}>
+          <input type="hidden" name="id" value={e.id} />
+          <SubmitButton variant="dangerIcon" title={t("students.exceptions.remove")}>
+            <Trash2 aria-hidden />
+          </SubmitButton>
+        </ActionForm>
       </span>
     </>
   );

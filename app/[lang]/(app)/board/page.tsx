@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
-import { check, parseId } from "@/lib/action";
+import { check } from "@/lib/action";
 import * as board from "@/lib/board";
 import { getGroups, getLocations, getSettings } from "@/lib/data";
+import { groupFilter } from "@/lib/group-kind";
 import { groupOf } from "@/lib/membership";
 import * as uniPlan from "@/lib/uni-plan";
 import { dateToLocal, localToDate } from "@/lib/time";
@@ -60,10 +61,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
     uniPlan.missing(supabase),
   ]);
 
-  // The Group filter, for a Group or a Club (one id space). A malformed id, or one that no longer
-  // exists (an old bookmark), shows the whole board.
-  const wanted = parseId(Array.isArray(group) ? group[0] : group);
-  const groupId = groups.some((g) => g.id === wanted) ? wanted : null;
+  const groupId = groupFilter(group, groups);
 
   const studentById = new Map(students.data.map((s) => [s.id, s]));
 

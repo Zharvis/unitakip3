@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowRight, Pencil, Undo2 } from "lucide-react";
+import { Pencil, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
 import * as board from "@/lib/board";
@@ -11,6 +11,7 @@ import * as uniPlan from "@/lib/uni-plan";
 import * as submissions from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { ExceptionRow, ExceptionSummary } from "@/components/exception-row";
 import { NowNextStrip } from "@/components/now-next-strip";
 import { SubmissionHistory } from "@/components/submission-history";
 import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
@@ -138,19 +139,9 @@ async function MyUniPlan() {
           ) : (
             <ul className="flex flex-col divide-y divide-line text-sm">
               {recent.map((e) => (
-                <li key={e.id} className={`flex flex-wrap items-center gap-3 py-2 ${new Date(e.endsAt) < now ? "opacity-50" : ""}`}>
-                  <span className="text-xs tabular-nums">
-                    {f.dateTime(e.startsAt)}
-                    <ArrowRight className="mx-1 inline size-3 rtl:rotate-180" aria-label={t("students.exceptions.range")} />
-                    {f.dateTime(e.endsAt)}
-                  </span>
-                  <span className="font-medium">{e.title}</span>
-                  <span className="inline-flex items-center gap-1">
-                    <Dot color={e.location.color} />
-                    {e.location.name}
-                  </span>
-                  {e.note && <span className="text-mute">{e.note}</span>}
-                </li>
+                <ExceptionRow key={e.id} ended={new Date(e.endsAt) < now}>
+                  <ExceptionSummary exception={e} t={t} f={f} showCreator={false} />
+                </ExceptionRow>
               ))}
             </ul>
           )}

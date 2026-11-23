@@ -9,9 +9,9 @@ import { DateInput } from "@/components/date-time-inputs";
 import { NameCard } from "@/components/name-card";
 import { ComingUpNext } from "@/components/coming-up-next";
 import { Dialog } from "@/components/dialog";
-import { ExceptionForm, type ExceptionFormValues } from "@/components/exception-form";
-import { defaultExceptionTimes } from "@/lib/exception-times";
-import { addException } from "../students/actions";
+import { ExceptionForm } from "@/components/exception-form";
+import { defaultExceptionTimes, type ExceptionFields } from "@/lib/exception-times";
+import { addException } from "../exceptions/actions";
 import type { Block } from "@/lib/block";
 import type { TimedBlock } from "@/lib/board";
 import { kindSections, type GroupKind } from "@/lib/group-kind";
@@ -414,7 +414,7 @@ function StudentCard({ s, instant }: { s: BoardStudent; instant: string }) {
 
 /**
  * A search that narrows to one student answers in full: where, why, until, and what's next. It
- * also offers "Add exception": the exception form in a dialog, starting at the shown instant.
+ * also offers "Add one-off entry": the exception form in a dialog, starting at the shown instant.
  * Saving refreshes the board, which then shows the student by the new Exception.
  */
 function Answer({
@@ -430,7 +430,7 @@ function Answer({
 }) {
   const { t, f } = useI18n();
   // The form's start and end, fixed when it opens: a live refresh moves the instant meanwhile.
-  const [adding, setAdding] = useState<Partial<ExceptionFormValues> | null>(null);
+  const [adding, setAdding] = useState<Partial<ExceptionFields> | null>(null);
   return (
     <section
       className="room flex flex-col gap-2 p-4 sm:p-5"

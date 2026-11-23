@@ -14,21 +14,10 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { check, idArg, parseId, throwFor, UserError } from "@/lib/action";
 import type { Database } from "@/lib/database.types";
+import type { ExceptionFields } from "@/lib/exception-times";
 import { localToDate } from "@/lib/time";
 
 type Client = SupabaseClient<Database>;
-
-/**
- * What staff enter for an Exception, as the exception form sends it. Times are facility-local
- * "YYYY-MM-DDTHH:mm"; an empty note is none.
- */
-export type ExceptionFields = {
-  startsAt: string;
-  endsAt: string;
-  locationId: number;
-  title: string;
-  note: string | null;
-};
 
 /** An Exception as read. */
 export type Exception = {

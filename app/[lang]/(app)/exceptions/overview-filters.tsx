@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { kindSections, type GroupKind } from "@/lib/group-kind";
+import type { GroupKind } from "@/lib/group-kind";
 import { DEFAULT_DAYS } from "@/lib/exception-days";
 import { useI18n } from "@/lib/i18n/client";
+import { GroupFilterSelect } from "@/components/group-filter-select";
 import { input, label } from "@/components/ui";
 
 /** The periods to pick from, in days after today. */
@@ -30,7 +31,7 @@ export function OverviewFilters({
 }: {
   days: number;
   groupId: number | null;
-  /** Every Group and Club, by name. */
+  /** Every Group and Club. */
   groups: readonly { id: number; name: string; kind: GroupKind }[];
 }) {
   const { t } = useI18n();
@@ -52,27 +53,7 @@ export function OverviewFilters({
           ))}
         </select>
       </label>
-      <label className={label}>
-        {t("board.groupFilter")}
-        <select
-          value={groupId ?? ""}
-          onChange={(e) => go(days, e.target.value ? Number(e.target.value) : null)}
-          className={input}
-        >
-          <option value="">{t("board.allStudents")}</option>
-          {kindSections(groups)
-            .filter((s) => s.items.length > 0)
-            .map((s) => (
-              <optgroup key={s.kind} label={t(s.label)}>
-                {s.items.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-        </select>
-      </label>
+      <GroupFilterSelect value={groupId} groups={groups} onChange={(g) => go(days, g)} />
     </div>
   );
 }

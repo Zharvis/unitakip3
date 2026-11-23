@@ -8,7 +8,8 @@ import { ExceptionForm, type ExceptionFormProps } from "@/components/exception-f
 import { Badge, Dot, btn, input } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { kindSections, type GroupKind } from "@/lib/group-kind";
-import { addExceptionForStudents, bulkUpdateStudents } from "./actions";
+import { addExceptionForStudents } from "../exceptions/actions";
+import { bulkUpdateStudents } from "./actions";
 
 export type StudentRow = {
   id: number;
