@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, ArrowRight, History, Inbox, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, History, Inbox, Pencil, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import * as board from "@/lib/board";
 import { kindSections } from "@/lib/group-kind";
 import { getGroups, getLocations, getSettings } from "@/lib/data";
 import { groupOf } from "@/lib/membership";
-import { dateToLocal } from "@/lib/time";
+import * as exceptions from "@/lib/exceptions";
+import { todayExceptionTimes } from "@/lib/exception-times";
 import * as uniPlan from "@/lib/uni-plan";
 import * as submissions from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -17,12 +18,12 @@ import { NowNextStrip } from "@/components/now-next-strip";
 import { SubmissionDecision } from "@/components/submission-decision";
 import { SubmissionDiff } from "@/components/submission-diff";
 import { SubmissionHistory } from "@/components/submission-history";
-import { DateTimeInput } from "@/components/date-time-inputs";
+import { EditableException, ExceptionForm } from "@/components/exception-form";
+import { ExceptionRow, ExceptionSummary } from "@/components/exception-row";
 import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
 import { WeekView } from "@/components/weekly-plan";
+import { addException } from "../../exceptions/actions";
 import {
-  addException,
-  deleteException,
   deleteStudent,
   setStudentClubs,
   setStudentGroup,
@@ -32,9 +33,6 @@ import { DetailSkeleton } from "@/components/skeleton";
 import { TravelTime } from "@/components/travel-time";
 
 export const generateMetadata = pageTitle("students.pageTitle");
-
-/** One-off entries that ended longer ago than this are hidden. */
-const HIDE_AFTER_DAYS = 7;
 
 /** How many decided Uni plan submissions the student page lists. */
 const HISTORY_LIMIT = 10;
@@ -67,12 +65,11 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   if (!student || !plan) notFound();
 
   const now = new Date();
-  const since = new Date(now.getTime() - HIDE_AFTER_DAYS * 24 * 3600 * 1000);
 
   const [
     locations,
     groups,
-    exceptions,
+    recent,
     nowBlock,
     nextBlock,
     { data: notes },
@@ -82,13 +79,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   ] = await Promise.all([
     getLocations(supabase),
     getGroups(supabase),
-    supabase
-      .from("student_exceptions")
-      .select("*, location:locations(name, color), creator:profiles!student_exceptions_created_by_fkey(full_name, email)")
-      .eq("student_id", id)
-      .gte("ends_at", since.toISOString())
-      .order("starts_at")
-      .then(check),
+    exceptions.recentOf(supabase, id, now),
     board.now(supabase, t, now, id),
     board.next(supabase, t, now, id),
     // Staff notes aren't readable from the table (students must not see them).
@@ -101,8 +92,6 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
 
   const name = t("common.fullName", { first: student.first_name, last: student.last_name });
   const memberOf = new Set(student.group_members.map((m) => m.group_id));
-  const startDefault = dateToLocal(now).slice(0, 11) + "09:00";
-  const endDefault = dateToLocal(now).slice(0, 11) + "10:00";
 
   return (
     <div className="flex flex-col gap-6">
@@ -198,72 +187,30 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       </Card>
 
       <Card title={t("students.exceptions.title")}>
-        <p className="mb-3 text-sm text-mute">{t("students.exceptions.hint", { days: HIDE_AFTER_DAYS })}</p>
-        {exceptions.data.length === 0 ? (
+        <p className="mb-3 text-sm text-mute">{t("students.exceptions.hint", { days: exceptions.HIDE_AFTER_DAYS })}</p>
+        {recent.length === 0 ? (
           <Empty>{t("common.noneFound")}</Empty>
         ) : (
           <ul className="mb-4 flex flex-col divide-y divide-line text-sm">
-            {exceptions.data.map((e) => (
-              <li key={e.id} className={`flex flex-wrap items-center gap-3 py-2 ${new Date(e.ends_at) < now ? "opacity-50" : ""}`}>
-                <span className="text-xs tabular-nums">
-                  {f.dateTime(e.starts_at)}
-                  <ArrowRight className="mx-1 inline size-3 rtl:rotate-180" aria-label={t("students.exceptions.range")} />
-                  {f.dateTime(e.ends_at)}
-                </span>
-                <span className="font-medium">{e.title}</span>
-                <span className="inline-flex items-center gap-1">
-                  <Dot color={e.location?.color} />
-                  {e.location?.name}
-                </span>
-                {e.note && <span className="text-mute">{e.note}</span>}
-                {e.creator && (
-                  <span className="text-xs text-faint" title={f.dateTime(e.created_at)}>
-                    {t("students.exceptions.addedBy", { name: e.creator.full_name || e.creator.email })}
-                  </span>
-                )}
-                <ActionForm action={deleteException} className="ms-auto">
-                  <input type="hidden" name="id" value={e.id} />
-                  <SubmitButton variant="dangerIcon" title={t("students.exceptions.remove")}>
-                    <Trash2 aria-hidden />
-                  </SubmitButton>
-                </ActionForm>
-              </li>
+            {recent.map((e) => (
+              <ExceptionRow key={e.id} ended={new Date(e.endsAt) < now}>
+                <EditableException exception={e} locations={locations}>
+                  <ExceptionSummary exception={e} t={t} f={f} />
+                </EditableException>
+              </ExceptionRow>
             ))}
           </ul>
         )}
-        <ActionForm action={addException} resetOnSuccess className="mt-4 flex flex-wrap items-end gap-3">
-          <input type="hidden" name="student_id" value={student.id} />
-          <label className={label}>
-            {t("common.from")}
-            <DateTimeInput name="starts_at" required defaultValue={startDefault} className={input} aria-label={t("common.from")} />
-          </label>
-          <label className={label}>
-            {t("common.to")}
-            <DateTimeInput name="ends_at" required defaultValue={endDefault} className={input} aria-label={t("common.to")} />
-          </label>
-          <label className={label}>
-            {t("common.location")}
-            <select name="location_id" required className={input}>
-              {locations.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={label}>
-            {t("common.title")}
-            <input name="title" required placeholder={t("students.exceptions.titlePlaceholder")} className={`${input} w-36`} />
-          </label>
-          <label className={label}>
-            {t("students.exceptions.note")}
-            <input name="note" placeholder={t("common.optional")} className={input} />
-          </label>
-          <SubmitButton variant={submission ? "secondary" : "primary"}>
-            <Plus aria-hidden />
-            {t("common.add")}
-          </SubmitButton>
-        </ActionForm>
+        <div className="mt-4">
+          <ExceptionForm
+            action={addException}
+            locations={locations}
+            initial={todayExceptionTimes(now)}
+            hidden={{ student_id: student.id }}
+            resetOnSuccess
+            secondary={!!submission}
+          />
+        </div>
       </Card>
 
       <div className="grid gap-6 md:grid-cols-2">

@@ -21,8 +21,27 @@ type Props = {
 
 export function ActionForm({ action, children, className, resetOnSuccess, confirm, onSuccess }: Props) {
   const { t } = useI18n();
-  const [state, formAction] = useActionState(action, null);
+  // Whether the last submit succeeded. React resets a form after every action, also a failed one;
+  // a failed one keeps what was entered instead, so it can be corrected.
+  const keep = useRef(false);
+  const [state, formAction] = useActionState(async (prev: ActionState, form: FormData) => {
+    keep.current = true;
+    const next = await action(prev, form);
+    keep.current = !next?.ok;
+    return next;
+  }, null);
   const ref = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    const form = ref.current;
+    if (!form) return;
+    // Capture runs before the fields' own reset listeners, which skip a cancelled reset.
+    const onReset = (e: Event) => {
+      if (keep.current) e.preventDefault();
+    };
+    form.addEventListener("reset", onReset, { capture: true });
+    return () => form.removeEventListener("reset", onReset, { capture: true });
+  }, []);
 
   const succeeded = useEffectEvent(() => {
     if (resetOnSuccess) ref.current?.reset();

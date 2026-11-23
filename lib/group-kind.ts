@@ -1,3 +1,4 @@
+import { parseId } from "@/lib/action";
 import type { Database } from "@/lib/database.types";
 
 /**
@@ -37,4 +38,14 @@ export type KindSection<T> = { kind: GroupKind; label: (typeof KIND)[GroupKind][
  */
 export function kindSections<T extends { kind: GroupKind }>(groups: readonly T[]): KindSection<T>[] {
   return KINDS.map((kind) => ({ kind, label: KIND[kind].label, items: groups.filter((g) => g.kind === kind) }));
+}
+
+/**
+ * The Group filter (a Group or a Club, one id space) from a page's `?group=`: the board, the
+ * student list and the Upcoming Exceptions overview. A malformed id, or one that no longer exists
+ * (an old bookmark), is none, so the page shows everyone.
+ */
+export function groupFilter(value: string | string[] | undefined, groups: readonly { id: number }[]): number | null {
+  const wanted = parseId(Array.isArray(value) ? value[0] : value);
+  return groups.some((g) => g.id === wanted) ? wanted : null;
 }

@@ -3,11 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
-import { ChevronDown, LoaderCircle, X } from "lucide-react";
+import { CalendarPlus, ChevronDown, LoaderCircle, X } from "lucide-react";
 import { Badge, Dot, Notice, btn, input } from "@/components/ui";
 import { DateInput } from "@/components/date-time-inputs";
 import { NameCard } from "@/components/name-card";
 import { ComingUpNext } from "@/components/coming-up-next";
+import { Dialog } from "@/components/dialog";
+import { ExceptionForm } from "@/components/exception-form";
+import { defaultExceptionTimes, type ExceptionFields } from "@/lib/exception-times";
+import { addException } from "../exceptions/actions";
 import type { Block } from "@/lib/block";
 import type { TimedBlock } from "@/lib/board";
 import { kindSections, type GroupKind } from "@/lib/group-kind";
@@ -156,6 +160,7 @@ export function BoardView(props: Props) {
           <Answer
             s={single}
             location={locations.find((l) => l.id === single.locationId)}
+            locations={locations}
             instant={instant}
           />
         )}
@@ -407,17 +412,25 @@ function StudentCard({ s, instant }: { s: BoardStudent; instant: string }) {
   );
 }
 
-/** A search that narrows to one student answers in full: where, why, until, and what's next. */
+/**
+ * A search that narrows to one student answers in full: where, why, until, and what's next. It
+ * also offers "Add one-off entry": the exception form in a dialog, starting at the shown instant.
+ * Saving refreshes the board, which then shows the student by the new Exception.
+ */
 function Answer({
   s,
   location,
+  locations,
   instant,
 }: {
   s: BoardStudent;
   location: BoardLocation | undefined;
+  locations: readonly BoardLocation[];
   instant: string;
 }) {
   const { t, f } = useI18n();
+  // The form's start and end, fixed when it opens: a live refresh moves the instant meanwhile.
+  const [adding, setAdding] = useState<Partial<ExceptionFields> | null>(null);
   return (
     <section
       className="room flex flex-col gap-2 p-4 sm:p-5"
@@ -442,6 +455,24 @@ function Answer({
       <div className="text-sm">
         <ComingUpNext next={s.next} from={instant} />
       </div>
+      <div>
+        <button type="button" onClick={() => setAdding(defaultExceptionTimes(instant))} className={btn.secondary}>
+          <CalendarPlus aria-hidden />
+          {t("board.addException.open")}
+        </button>
+      </div>
+      {adding && (
+        <Dialog title={t("board.addException.title", { name: s.name })} onClose={() => setAdding(null)}>
+          <ExceptionForm
+            action={addException}
+            locations={locations}
+            initial={adding}
+            hidden={{ student_id: s.id }}
+            onCancel={() => setAdding(null)}
+            onSuccess={() => setAdding(null)}
+          />
+        </Dialog>
+      )}
     </section>
   );
 }

@@ -33,6 +33,7 @@
     "students": "Studenten",
     "groups": "Gruppen",
     "clubs": "Clubs",
+    "exceptions": "Einmalige Einträge",
     "locations": "Orte",
     "settings": "Einstellungen",
     "signOut": "Abmelden",
@@ -87,6 +88,10 @@
     "loading": "Tafel wird geladen…",
     "holidayMode": "Ferienmodus: Uni-Pläne pausiert",
     "season": "Saison: {name}",
+    "addException": {
+      "open": "Einmaligen Eintrag hinzufügen",
+      "title": "Einmaliger Eintrag für {name}"
+    },
     "summaryLive": "{count, plural, one {# Student} other {# Studenten}} · live · aktualisiert {time}",
     "summaryAt": "{count, plural, one {# Student} other {# Studenten}}",
     "notLive": "Nicht live: Anzeige für {when}.",
@@ -135,6 +140,7 @@
     "firstName": "Vorname",
     "lastName": "Nachname",
     "empty": "Noch keine Studenten.",
+    "groupFilterEmpty": "Keine Studenten in dieser Gruppe oder diesem Club.",
     "columns": {
       "name": "Name",
       "uniEntries": "Uni-Plan-Einträge",
@@ -149,6 +155,7 @@
       "title": "Einmalige Einträge",
       "range": "bis",
       "remove": "Eintrag entfernen",
+      "edit": "Eintrag bearbeiten",
       "titlePlaceholder": "z. B. Arzt",
       "hint": "Diese haben in ihrem Zeitraum Vorrang vor allem anderen, auch im Ferienmodus. Einträge, die vor mehr als {days, plural, one {# Tag} other {# Tagen}} endeten, werden ausgeblendet.",
       "addedBy": "hinzugefügt von {name}",
@@ -210,7 +217,12 @@
       "addedToGroup": "{count, plural, =0 {Die ausgewählten Studenten waren bereits in {group}.} one {# Student zu {group} hinzugefügt.} other {# Studenten zu {group} hinzugefügt.}}",
       "removedFromGroup": "{count, plural, =0 {Keiner der ausgewählten Studenten war in {group}.} one {# Student aus {group} entfernt.} other {# Studenten aus {group} entfernt.}}",
       "activated": "{count, plural, one {# Student als aktiv markiert.} other {# Studenten als aktiv markiert.}}",
-      "deactivated": "{count, plural, one {# Student als inaktiv markiert.} other {# Studenten als inaktiv markiert.}}"
+      "deactivated": "{count, plural, one {# Student als inaktiv markiert.} other {# Studenten als inaktiv markiert.}}",
+      "exception": {
+        "add": "Einmaligen Eintrag hinzufügen",
+        "hint": "Jeder ausgewählte Student bekommt einen eigenen Eintrag, als wäre er auf seiner Seite hinzugefügt worden. Inaktive Studenten werden übersprungen.",
+        "added": "{added, plural, =0 {Kein einmaliger Eintrag hinzugefügt} one {Einmaligen Eintrag für # Studenten hinzugefügt} other {Einmaligen Eintrag für # Studenten hinzugefügt}}{skipped, plural, =0 {.} one {, # inaktiven Studenten übersprungen.} other {, # inaktive Studenten übersprungen.}}"
+      }
     },
     "account": {
       "title": "Konto und Einreichungen",
@@ -426,6 +438,7 @@
     "noStudentsInList": "Füge mindestens einen Studenten ein.",
     "tooManyStudents": "Füge höchstens {max} Studenten auf einmal hinzu.",
     "pickStudents": "Wähle mindestens einen Studenten aus.",
+    "tooManySelected": "Wähle höchstens {max} Studenten auf einmal aus.",
     "pickGroup": "Wähle eine Gruppe oder einen Club.",
     "studentAlreadyLinked": "Dieser Student ist bereits mit einem anderen Konto verknüpft.",
     "studentInactive": "Nur ein aktiver Student kann mit einem Konto verknüpft werden.",
@@ -434,7 +447,9 @@
     "noPendingSubmission": "Es gibt keine offene Einreichung zum Zurückziehen.",
     "submissionNotPending": "Diese Einreichung ist nicht mehr offen: Jemand hat sie geprüft, oder der Student hat sie zurückgezogen oder ersetzt.",
     "reasonTooLong": "Die Begründung darf höchstens {max} Zeichen lang sein.",
-    "invalidTravelTime": "Die Wegzeit muss eine ganze Zahl von {min} bis {max} Minuten sein, oder leer."
+    "invalidTravelTime": "Die Wegzeit muss eine ganze Zahl von {min} bis {max} Minuten sein, oder leer.",
+    "titleRequired": "Gib einen Titel ein.",
+    "exceptionGone": "Diesen einmaligen Eintrag gibt es nicht mehr, oder du darfst ihn nicht ändern."
   },
   "history": {
     "title": "Verlauf",
@@ -609,6 +624,15 @@
       "emptyNote": "Keine Einträge: Damit teilst du den Mitarbeitern mit, dass du keine Uni-Kurse hast.",
       "submit": "An Mitarbeiter schicken"
     }
+  },
+  "exceptionsOverview": {
+    "title": "Anstehende einmalige Einträge",
+    "note": "Laufende und anstehende einmalige Einträge aller aktiven Studenten, nach Beginn.",
+    "now": "Jetzt",
+    "day": "{weekday}, {date}",
+    "period": "Zeitraum",
+    "periodOption": "{count, plural, =1 {Heute und morgen} other {Heute und die nächsten # Tage}}",
+    "empty": "In diesem Zeitraum hat niemand einen einmaligen Eintrag."
   },
   "submissions": {
     "title": "Einreichungen",

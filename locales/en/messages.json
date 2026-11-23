@@ -33,6 +33,7 @@
     "students": "Students",
     "groups": "Groups",
     "clubs": "Clubs",
+    "exceptions": "One-off entries",
     "locations": "Locations",
     "settings": "Settings",
     "signOut": "Sign out",
@@ -87,6 +88,10 @@
     "loading": "Loading board…",
     "holidayMode": "Holiday mode: uni plans paused",
     "season": "Season: {name}",
+    "addException": {
+      "open": "Add one-off entry",
+      "title": "One-off entry for {name}"
+    },
     "summaryLive": "{count, plural, one {# student} other {# students}} · live · updated {time}",
     "summaryAt": "{count, plural, one {# student} other {# students}}",
     "notLive": "Not live: showing {when}.",
@@ -135,6 +140,7 @@
     "firstName": "First name",
     "lastName": "Last name",
     "empty": "No students yet.",
+    "groupFilterEmpty": "No students in this Group or Club.",
     "columns": {
       "name": "Name",
       "uniEntries": "Uni plan entries",
@@ -149,6 +155,7 @@
       "title": "One-off entries",
       "range": "to",
       "remove": "Remove entry",
+      "edit": "Edit entry",
       "titlePlaceholder": "e.g. Doctor",
       "hint": "These override everything else for their time window, even in holiday mode. Entries that ended more than {days, plural, one {# day} other {# days}} ago are hidden.",
       "addedBy": "added by {name}",
@@ -210,7 +217,12 @@
       "addedToGroup": "{count, plural, =0 {The selected students were already in {group}.} one {Added # student to {group}.} other {Added # students to {group}.}}",
       "removedFromGroup": "{count, plural, =0 {None of the selected students were in {group}.} one {Removed # student from {group}.} other {Removed # students from {group}.}}",
       "activated": "{count, plural, one {Marked # student active.} other {Marked # students active.}}",
-      "deactivated": "{count, plural, one {Marked # student inactive.} other {Marked # students inactive.}}"
+      "deactivated": "{count, plural, one {Marked # student inactive.} other {Marked # students inactive.}}",
+      "exception": {
+        "add": "Add one-off entry",
+        "hint": "Each selected student gets their own entry, as if it were added on their page. Inactive students are skipped.",
+        "added": "{added, plural, =0 {No one-off entry added} one {Added the one-off entry for # student} other {Added the one-off entry for # students}}{skipped, plural, =0 {.} one {, skipped # inactive student.} other {, skipped # inactive students.}}"
+      }
     },
     "account": {
       "title": "Account and submissions",
@@ -426,6 +438,7 @@
     "noStudentsInList": "Paste at least one student.",
     "tooManyStudents": "Add at most {max} students at once.",
     "pickStudents": "Select at least one student.",
+    "tooManySelected": "Select at most {max} students at once.",
     "pickGroup": "Choose a group or club.",
     "studentAlreadyLinked": "This student is already linked to another account.",
     "studentInactive": "Only an active student can be linked to an account.",
@@ -434,7 +447,9 @@
     "noPendingSubmission": "There’s no pending submission to withdraw.",
     "submissionNotPending": "This submission is no longer pending: someone has reviewed it, or the student withdrew or replaced it.",
     "reasonTooLong": "The reason can be at most {max} characters.",
-    "invalidTravelTime": "Travel time must be a whole number of minutes from {min} to {max}, or empty."
+    "invalidTravelTime": "Travel time must be a whole number of minutes from {min} to {max}, or empty.",
+    "titleRequired": "Enter a title.",
+    "exceptionGone": "This one-off entry no longer exists, or you can’t change it."
   },
   "history": {
     "title": "History",
@@ -609,6 +624,15 @@
       "emptyNote": "No entries: this tells staff you have no uni classes.",
       "submit": "Send to staff"
     }
+  },
+  "exceptionsOverview": {
+    "title": "Upcoming one-off entries",
+    "note": "Running and upcoming one-off entries of every active student, by start.",
+    "now": "Now",
+    "day": "{weekday}, {date}",
+    "period": "Period",
+    "periodOption": "{count, plural, =1 {Today and tomorrow} other {Today and the next # days}}",
+    "empty": "Nobody has a one-off entry in this period."
   },
   "submissions": {
     "title": "Submissions",

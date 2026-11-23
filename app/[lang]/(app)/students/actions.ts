@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
 import { UserError, check, idField, optIdField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
 import type { PlanEntry } from "@/lib/plan-entry";
-import { localToDate } from "@/lib/time";
 import type { Message } from "@/lib/i18n/core";
 import * as membership from "@/lib/membership";
 import * as uniPlan from "@/lib/uni-plan";
@@ -185,42 +184,6 @@ export async function clearPlan(_p: ActionState, form: FormData): Promise<Action
   return runAction(async () => {
     const { supabase } = await requireStaff();
     await uniPlan.clear(supabase, idField(form, "student_id"));
-    refresh();
-  });
-}
-
-// ── One-off exceptions ────────────────────────────────────────
-
-export async function addException(_p: ActionState, form: FormData): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStaff();
-    let startsAt: Date, endsAt: Date;
-    try {
-      startsAt = localToDate(str(form, "starts_at"));
-      endsAt = localToDate(str(form, "ends_at"));
-    } catch {
-      throw new UserError("errors.invalidDateTime");
-    }
-    if (startsAt >= endsAt) throw new UserError("errors.endAfterStart");
-
-    check(
-      await supabase.from("student_exceptions").insert({
-        student_id: idField(form, "student_id"),
-        starts_at: startsAt.toISOString(),
-        ends_at: endsAt.toISOString(),
-        location_id: idField(form, "location_id"),
-        title: str(form, "title"),
-        note: optStr(form, "note"),
-      }),
-    );
-    refresh();
-  });
-}
-
-export async function deleteException(_p: ActionState, form: FormData): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStaff();
-    check(await supabase.from("student_exceptions").delete().eq("id", idField(form, "id")));
     refresh();
   });
 }

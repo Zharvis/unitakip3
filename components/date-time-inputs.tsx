@@ -54,11 +54,14 @@ function useMaskedField(
     onValueRef.current?.(parsed ?? "");
   }, [parsed]);
 
-  // <form>.reset() doesn't touch React state, so restore the default ourselves.
+  // <form>.reset() doesn't touch React state, so restore the default ourselves (unless the reset
+  // was cancelled, as ActionForm does after a failed submit).
   useEffect(() => {
     const form = ref.current?.form;
     if (!form) return;
-    const onReset = () => setText(format(defaultValue));
+    const onReset = (e: Event) => {
+      if (!e.defaultPrevented) setText(format(defaultValue));
+    };
     form.addEventListener("reset", onReset);
     return () => form.removeEventListener("reset", onReset);
   }, [defaultValue, format]);
