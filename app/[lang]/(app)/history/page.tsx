@@ -14,14 +14,17 @@ export const generateMetadata = pageTitle("history.title");
 
 const PAGE_SIZE = 50;
 
-/** URL value of the kind filter -> audited table. */
+/**
+ * URL value of the kind filter -> audited tables. Travel times are logged under `students` (only
+ * `student_id` and `travel_minutes`) and listed with the Uni plans.
+ */
 const KINDS = {
-  exceptions: "student_exceptions",
-  uni: "student_schedule_entries",
-  group: "group_schedule_entries",
+  exceptions: ["student_exceptions"],
+  uni: ["student_schedule_entries", "students"],
+  group: ["group_schedule_entries"],
 } as const;
 type Kind = keyof typeof KINDS;
-type Table = (typeof KINDS)[Kind];
+type Table = (typeof KINDS)[Kind][number];
 type Action = "insert" | "update" | "delete";
 
 const ACTION_TONE = { insert: "blue", update: "amber", delete: "red" } as const;
@@ -39,6 +42,7 @@ const FIELDS = [
   "location_id",
   "title",
   "note",
+  "travel_minutes",
 ] as const;
 type Field = (typeof FIELDS)[number];
 
@@ -78,7 +82,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
     .order("id", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE); // one extra row tells us whether there's a next page
   // Other audited tables (e.g. Uni plan submissions) aren't shown here.
-  query = kind ? query.eq("table_name", KINDS[kind]) : query.in("table_name", Object.values(KINDS));
+  query = query.in("table_name", kind ? KINDS[kind] : Object.values(KINDS).flat());
   if (studentId !== null) query = query.or(`new_data->>student_id.eq.${studentId},old_data->>student_id.eq.${studentId}`);
   if (groupId !== null) query = query.or(`new_data->>group_id.eq.${groupId},old_data->>group_id.eq.${groupId}`);
 
@@ -153,6 +157,8 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
         return studentName(Number(v));
       case "group_id":
         return groupName(Number(v));
+      case "travel_minutes":
+        return t("students.travelTime.minutes", { minutes: Number(v) });
       default:
         return String(v);
     }
@@ -352,6 +358,9 @@ function Summary({
     );
   }
   const slot = `${f.weekday(Number(d.weekday), "long")} ${f.clock(String(d.start_time))}–${f.clock(String(d.end_time))}`;
+  if (table === "students") {
+    return <>{value("travel_minutes", d.travel_minutes)}</>;
+  }
   if (table === "student_schedule_entries") return <>{[slot, title].filter(Boolean).join(" · ")}</>;
   return (
     <>

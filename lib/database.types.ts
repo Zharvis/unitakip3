@@ -444,6 +444,7 @@ export type Database = {
           last_name: string
           notes: string | null
           outside_paused: boolean
+          travel_minutes: number | null
           updated_at: string
         }
         Insert: {
@@ -454,6 +455,7 @@ export type Database = {
           last_name: string
           notes?: string | null
           outside_paused?: boolean
+          travel_minutes?: number | null
           updated_at?: string
         }
         Update: {
@@ -464,6 +466,7 @@ export type Database = {
           last_name?: string
           notes?: string | null
           outside_paused?: boolean
+          travel_minutes?: number | null
           updated_at?: string
         }
         Relationships: []

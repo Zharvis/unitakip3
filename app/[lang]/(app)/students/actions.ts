@@ -84,6 +84,18 @@ export async function setOutsidePaused(_p: ActionState, form: FormData): Promise
   });
 }
 
+/** Sets the Student's Travel time from the `travel_minutes` field; empty clears it. */
+export async function setTravelTime(_p: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    const raw = str(form, "travel_minutes");
+    // Anything but whole digits goes through as text, for the module to reject.
+    const minutes = raw === "" ? null : /^\d+$/.test(raw) ? Number(raw) : raw;
+    await uniPlan.setTravelTime(supabase, idField(form, "id"), minutes);
+    refresh();
+  });
+}
+
 export async function deleteStudent(_p: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
     const { supabase } = await requireAdmin();

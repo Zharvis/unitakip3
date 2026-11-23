@@ -225,6 +225,13 @@
       "note": "Confirm to replace the student’s uni plan with this one, exactly as sent. To change entries, reject it with a reason so the student can send it again.",
       "badge": "New plan",
       "listNote": "{count, plural, one {Waiting with a new uni plan:} other {# students waiting with a new uni plan:}}"
+    },
+    "travelTime": {
+      "label": "Travel time",
+      "minutes": "{minutes, plural, one {# minute} other {# minutes}}",
+      "notSet": "not set yet",
+      "hint": "How long the student takes between the facility and Uni, each way, in minutes ({min}–{max}). Leave it empty if you don’t know it yet.",
+      "unit": "min"
     }
   },
   "groups": {
@@ -424,11 +431,12 @@
     "tooManyEntries": "A uni plan can have at most {max} entries.",
     "noPendingSubmission": "There’s no pending submission to withdraw.",
     "submissionNotPending": "This submission is no longer pending: someone has reviewed it, or the student withdrew or replaced it.",
-    "reasonTooLong": "The reason can be at most {max} characters."
+    "reasonTooLong": "The reason can be at most {max} characters.",
+    "invalidTravelTime": "Travel time must be a whole number of minutes from {min} to {max}, or empty."
   },
   "history": {
     "title": "History",
-    "note": "Every change to one-off entries, uni plans, group plans and club plans, newest first.",
+    "note": "Every change to one-off entries, uni plans, travel times, group plans and club plans, newest first.",
     "filterLabel": "Show changes to",
     "kinds": {
       "all": "All",
@@ -448,7 +456,8 @@
     "tables": {
       "student_exceptions": "one-off entry",
       "student_schedule_entries": "uni plan entry",
-      "group_schedule_entries": "group plan entry"
+      "group_schedule_entries": "group plan entry",
+      "students": "travel time"
     },
     "clubEntry": "club plan entry",
     "fields": {
@@ -462,7 +471,8 @@
       "ends_at": "To",
       "location_id": "Location",
       "title": "Title",
-      "note": "Note"
+      "note": "Note",
+      "travel_minutes": "Travel time"
     },
     "changedTo": "changed to",
     "season": "season {name}",

@@ -225,6 +225,13 @@
       "note": "Onaylarsanız öğrencinin üniversite planı tam olarak gönderildiği gibi bununla değiştirilir. Kayıtların değişmesi gerekiyorsa gerekçe yazarak reddedin; öğrenci yeniden gönderebilir.",
       "badge": "Yeni plan",
       "listNote": "{count, plural, one {Yeni üniversite planı bekleyen öğrenci:} other {Yeni üniversite planı bekleyen # öğrenci:}}"
+    },
+    "travelTime": {
+      "label": "Yol süresi",
+      "minutes": "{minutes, plural, one {# dakika} other {# dakika}}",
+      "notSet": "henüz girilmedi",
+      "hint": "Öğrencinin yurt ile üniversite arasındaki yolu tek yönde ne kadar sürede aldığı, dakika olarak ({min}–{max}). Henüz bilinmiyorsa boş bırakın.",
+      "unit": "dk"
     }
   },
   "groups": {
@@ -424,11 +431,12 @@
     "tooManyEntries": "Bir üniversite planında en fazla {max} kayıt olabilir.",
     "noPendingSubmission": "Geri çekilecek bekleyen bir gönderim yok.",
     "submissionNotPending": "Bu gönderim artık beklemede değil: biri inceledi ya da öğrenci geri çekti veya yenisini gönderdi.",
-    "reasonTooLong": "Gerekçe en fazla {max} karakter olabilir."
+    "reasonTooLong": "Gerekçe en fazla {max} karakter olabilir.",
+    "invalidTravelTime": "Yol süresi {min} ile {max} arasında tam dakika olmalı ya da boş bırakılmalı."
   },
   "history": {
     "title": "Geçmiş",
-    "note": "Tek seferlik kayıtlarda, üniversite planlarında, grup planlarında ve kulüp planlarında yapılan tüm değişiklikler, en yenisi üstte.",
+    "note": "Tek seferlik kayıtlarda, üniversite planlarında, yol sürelerinde, grup planlarında ve kulüp planlarında yapılan tüm değişiklikler, en yenisi üstte.",
     "filterLabel": "Değişiklikleri göster",
     "kinds": {
       "all": "Tümü",
@@ -448,7 +456,8 @@
     "tables": {
       "student_exceptions": "tek seferlik kayıt",
       "student_schedule_entries": "üniversite planı kaydı",
-      "group_schedule_entries": "grup planı kaydı"
+      "group_schedule_entries": "grup planı kaydı",
+      "students": "yol süresi"
     },
     "clubEntry": "kulüp planı kaydı",
     "fields": {
@@ -462,7 +471,8 @@
       "ends_at": "Bitiş",
       "location_id": "Konum",
       "title": "Başlık",
-      "note": "Not"
+      "note": "Not",
+      "travel_minutes": "Yol süresi"
     },
     "changedTo": "yeni değer",
     "season": "{name} dönemi",

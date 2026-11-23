@@ -10,7 +10,7 @@
 // Confirming a Uni plan submission replaces the plan in SQL (lib/uni-plan-submission.ts).
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { check, idArg, throwFor } from "@/lib/action";
+import { check, idArg, throwFor, UserError } from "@/lib/action";
 import type { Database } from "@/lib/database.types";
 import { getLocations, getSettings } from "@/lib/data";
 import { type PlanEntry, parsePlanEntries, parsePlanEntry, planEntryFromRow } from "@/lib/plan-entry";
@@ -33,10 +33,15 @@ export type UniPlan = {
   paused: "holiday" | "outside" | null;
   /** The Student's outside-paused switch, whatever holiday mode says. */
   outsidePaused: boolean;
+  /** The Student's Travel time in whole minutes (1–180), null when not set. */
+  travelMinutes: number | null;
 };
 
 /** Most entries one add may have: the plan editor adds one per ticked weekday. */
 const MAX_ADD = 7;
+
+/** The range of a Travel time, in whole minutes. */
+export const TRAVEL_MINUTES = { min: 1, max: 180 } as const;
 
 // ── Commands ─────────────────────────────────────────────────
 // Ids and entries may come straight from a client (Server Action arguments): they are checked here.
@@ -68,6 +73,20 @@ export async function setOutsidePaused(supabase: Client, studentId: number, on: 
   check(await supabase.from("students").update({ outside_paused: on }).eq("id", idArg(studentId)));
 }
 
+/** Sets the Student's Travel time in whole minutes (1–180), or clears it with null. */
+export async function setTravelTime(supabase: Client, studentId: number, minutes: unknown): Promise<void> {
+  const travel_minutes = travelMinutesArg(minutes);
+  check(await supabase.from("students").update({ travel_minutes }).eq("id", idArg(studentId)));
+}
+
+function travelMinutesArg(value: unknown): number | null {
+  if (value === null) return null;
+  if (typeof value === "number" && Number.isInteger(value) && value >= TRAVEL_MINUTES.min && value <= TRAVEL_MINUTES.max) {
+    return value;
+  }
+  throw new UserError("errors.invalidTravelTime", { ...TRAVEL_MINUTES });
+}
+
 // ── Queries ──────────────────────────────────────────────────
 
 /** The Student's Uni plan, or null when there is no such Student or the caller can't read it. */
@@ -75,7 +94,7 @@ export async function of(supabase: Client, studentId: number): Promise<UniPlan |
   const [{ data: student, error }, settings, locations] = await Promise.all([
     supabase
       .from("students")
-      .select("outside_paused, student_schedule_entries(id, weekday, start_time, end_time, title)")
+      .select("outside_paused, travel_minutes, student_schedule_entries(id, weekday, start_time, end_time, title)")
       .eq("id", studentId)
       .order("weekday", { referencedTable: "student_schedule_entries" })
       .order("start_time", { referencedTable: "student_schedule_entries" })
@@ -93,6 +112,7 @@ export async function of(supabase: Client, studentId: number): Promise<UniPlan |
     location,
     paused: settings.holiday_mode ? "holiday" : student.outside_paused ? "outside" : null,
     outsidePaused: student.outside_paused,
+    travelMinutes: student.travel_minutes,
   };
 }
 

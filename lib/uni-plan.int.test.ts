@@ -53,6 +53,15 @@ describe("of", () => {
     expect(r).toMatchObject({ paused: holidayMode ? "holiday" : null, outsidePaused: false });
   });
 
+  test("has the Student's Travel time in minutes, null when not set", async () => {
+    const student = await fx.student();
+
+    expect((await uniPlan.of(staff, student.id))?.travelMinutes).toBeNull();
+
+    await uniPlan.setTravelTime(staff, student.id, 45);
+    expect((await uniPlan.of(staff, student.id))?.travelMinutes).toBe(45);
+  });
+
   test("a Student account reads its own Uni plan, and null for another Student", async () => {
     const own = await fx.student();
     const other = await fx.student();
@@ -133,6 +142,37 @@ describe("commands", () => {
 
     await uniPlan.setOutsidePaused(staff, student.id, false);
     expect((await uniPlan.of(staff, student.id))?.outsidePaused).toBe(false);
+  });
+
+  test("setTravelTime sets or clears the Student's Travel time, 1 to 180 whole minutes", async () => {
+    const student = await fx.student();
+
+    await uniPlan.setTravelTime(staff, student.id, 1);
+    expect((await uniPlan.of(staff, student.id))?.travelMinutes).toBe(1);
+    await uniPlan.setTravelTime(staff, student.id, 180);
+    expect((await uniPlan.of(staff, student.id))?.travelMinutes).toBe(180);
+
+    for (const bad of [0, 181, -5, 12.5, "30", Number.NaN]) {
+      await expect(uniPlan.setTravelTime(staff, student.id, bad)).rejects.toMatchObject({
+        key: "errors.invalidTravelTime",
+      });
+    }
+    expect((await uniPlan.of(staff, student.id))?.travelMinutes).toBe(180);
+
+    await uniPlan.setTravelTime(staff, student.id, null);
+    expect((await uniPlan.of(staff, student.id))?.travelMinutes).toBeNull();
+  });
+
+  test("a Student account reads its own Travel time but can't change it", async () => {
+    const student = await fx.student();
+    await uniPlan.setTravelTime(staff, student.id, 30);
+    const db = await signIn(await fx.studentAccount(student.id));
+
+    expect((await uniPlan.of(db, student.id))?.travelMinutes).toBe(30);
+    await uniPlan.setTravelTime(db, student.id, 90).catch(() => {});
+    await uniPlan.setTravelTime(db, student.id, null).catch(() => {});
+
+    expect((await uniPlan.of(staff, student.id))?.travelMinutes).toBe(30);
   });
 
   test("a Student account can't change its own Uni plan", async () => {

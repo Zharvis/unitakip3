@@ -126,6 +126,14 @@ async function MyUniPlan() {
         }
       >
         <p className="mb-3 text-sm text-mute">{plan.paused ? t(PAUSED_NOTE[plan.paused]) : t("myWeek.uniPlan.note")}</p>
+        <p className="mb-3 text-sm">
+          <span className="font-semibold">{t("students.travelTime.label")}:</span>{" "}
+          {plan.travelMinutes === null ? (
+            <span className="text-mute">{t("students.travelTime.notSet")}</span>
+          ) : (
+            t("students.travelTime.minutes", { minutes: plan.travelMinutes })
+          )}
+        </p>
         {entries.length === 0 ? (
           <Empty>{t("myWeek.uniPlan.empty")}</Empty>
         ) : (
