@@ -3,9 +3,10 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
-import { UserError, check, idArg, idField, optStr, runAction, str, throwFor, type ActionState } from "@/lib/action";
+import { UserError, check, idArg, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
 import { parsePlanEntries, parsePlanEntry, type PlanEntry } from "@/lib/plan-entry";
 import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
+import * as groupPlan from "@/lib/group-plan";
 import * as membership from "@/lib/membership";
 
 // Shared by the Group and Club pages: the page binds the kind it shows. The kind comes from the
@@ -131,12 +132,7 @@ export async function deleteGroupEntry(id: number): Promise<ActionState> {
 export async function copyGroupPlan(groupId: number, toSeason: number, _p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    const { error } = await supabase.rpc("copy_group_plan", {
-      p_group: idArg(groupId),
-      p_from: idField(form, "from_season"),
-      p_to: idArg(toSeason),
-    });
-    throwFor(error, { "55000": "errors.planNotEmpty", "22023": "errors.sameSeason", "23503": "errors.invalidSelection" });
+    await groupPlan.copy(supabase, groupId, idField(form, "from_season"), toSeason);
     refresh();
   });
 }

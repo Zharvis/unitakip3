@@ -4,8 +4,7 @@ import { Suspense } from "react";
 import { Send, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import * as board from "@/lib/board";
-import { getSettings } from "@/lib/data";
-import { isOutOfDate } from "@/lib/needs-attention";
+import { lacksUniPlan } from "@/lib/needs-attention";
 import * as uniPlan from "@/lib/uni-plan";
 import { latestFor } from "@/lib/uni-plan-submission";
 import type { Block } from "@/lib/block";
@@ -40,7 +39,7 @@ async function MyWeek() {
   const { t, f } = i18n;
   const now = new Date();
 
-  const [plan, current, next, week, latest, settings, planChangedAt] = await Promise.all([
+  const [plan, current, next, week, latest, freshness] = await Promise.all([
       uniPlan.of(supabase, studentId),
       board.now(supabase, t, now, studentId),
       board.next(supabase, t, now, studentId),
@@ -48,8 +47,7 @@ async function MyWeek() {
       board.week(supabase, t, now, studentId),
       // The latest submission: pending, or how staff decided it.
       latestFor(supabase, studentId),
-      getSettings(supabase),
-      uniPlan.lastChanged(supabase, studentId),
+      uniPlan.outOfDate(supabase, studentId),
     ]);
   if (!plan) notFound();
 
@@ -63,19 +61,19 @@ async function MyWeek() {
       }
     : null;
 
-  // A confirmed submission with no entries means "no uni classes": don't ask again.
-  const missing = plan.entries.length === 0 && latest?.status !== "confirmed";
+  const missing = lacksUniPlan(plan.entries.length, latest?.status ?? null);
   // A new semester: a plan not changed since "Uni plans expected from" is asked for again, paused
   // or not, until they send one (a pending submission) or it changes.
-  const expectedFrom = settings.uni_plans_expected_from;
-  const outOfDate = !missing && !pending && isOutOfDate(expectedFrom, planChangedAt);
+  const { expectedFrom } = freshness;
+  const outOfDate = !missing && !pending && freshness.outOfDate;
   const askForUniPlan = missing || outOfDate;
+  const paused = pausedNote(i18n, plan);
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold tracking-[-0.01em]">{t("myWeek.title")}</h1>
 
-      {plan.paused && <Notice tone="amber">{pausedNote(i18n, plan)}</Notice>}
+      {paused && <Notice tone="amber">{paused}</Notice>}
 
       {askForUniPlan && (
         <Card

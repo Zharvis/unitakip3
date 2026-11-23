@@ -35,14 +35,14 @@ function form(fields: Record<string, string>) {
 }
 
 describe("at", () => {
-  test("names the period an instant falls in, and is the manual switch (or nothing) outside it", async () => {
+  test("names the period an instant falls in and whether the switch is on, and is the switch (or nothing) outside it", async () => {
     const period = await fx.holidayPeriod("2099-03-02", "2099-03-06", "Spring break");
 
     expect(await holiday.at(staff, berlin("2099-03-04T12:00"))).toEqual({
-      reason: "period",
       period: { id: period.id, name: "Spring break", firstDay: "2099-03-02", lastDay: "2099-03-06" },
+      manual,
     });
-    expect(await holiday.at(staff, berlin("2099-03-07T00:00"))).toEqual(manual ? { reason: "manual" } : null);
+    expect(await holiday.at(staff, berlin("2099-03-07T00:00"))).toEqual(manual ? { period: null, manual: true } : null);
   });
 
   test("a Student account reads it too", async () => {
@@ -50,7 +50,7 @@ describe("at", () => {
     const student = await fx.student();
     const db = await signIn(await fx.studentAccount(student.id));
 
-    expect(await holiday.at(db, berlin("2099-04-06T09:00"))).toMatchObject({ reason: "period", period: { id: period.id, name: null } });
+    expect(await holiday.at(db, berlin("2099-04-06T09:00"))).toMatchObject({ period: { id: period.id, name: null } });
   });
 });
 

@@ -11,7 +11,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { check, idArg } from "@/lib/action";
 import type { Database } from "@/lib/database.types";
-import { type HolidayMode, type HolidayPeriod, holidayModeFromRow, holidayPeriodFromForm } from "@/lib/holiday-period";
+import { type HolidayAtRow, type HolidayMode, type HolidayPeriod, holidayModeFromRow, holidayPeriodFromForm } from "@/lib/holiday-period";
 
 type Client = SupabaseClient<Database>;
 
@@ -19,9 +19,7 @@ type Client = SupabaseClient<Database>;
 export async function at(supabase: Client, instant: Date = new Date()): Promise<HolidayMode> {
   const { data } = check(await supabase.rpc("holiday_at", { p_at: instant.toISOString() }));
   // The generated types call every column non-null; the period columns are null outside a period.
-  const row = data[0] as
-    | { manual: boolean; period_id: number | null; period_name: string | null; first_day: string | null; last_day: string | null }
-    | undefined;
+  const row = data[0] as HolidayAtRow | undefined;
   return row ? holidayModeFromRow(row) : null;
 }
 

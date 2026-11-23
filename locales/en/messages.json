@@ -27,7 +27,8 @@
     "fullName": "{first} {last}",
     "sortName": "{last}, {first}",
     "language": "Language",
-    "holidayPeriodOn": "Holiday mode: {period}"
+    "holidayPeriodOn": "Holiday mode: {period}",
+    "holidayPeriodAndModeOn": "Holiday mode: {period}, also switched on"
   },
   "nav": {
     "board": "Live board",
@@ -131,7 +132,8 @@
       "title": "Changing soon",
       "count": "{count, plural, one {# student} other {# students}} in the next hour"
     },
-    "holidayPeriod": "Holiday mode ({period}): uni plans paused"
+    "holidayPeriod": "Holiday mode ({period}): uni plans paused",
+    "holidayPeriodAndMode": "Holiday mode ({period}, also switched on): uni plans paused"
   },
   "next": {
     "title": "Coming up next",
@@ -363,14 +365,13 @@
     "holidayPeriods": {
       "title": "Holiday periods",
       "note": "Holiday mode is in effect from the start of a period’s first day to the end of its last day, without anyone switching it on. One-off entries still apply.",
-      "empty": "No holiday periods yet.",
+      "empty": "No current or upcoming holiday periods.",
       "firstDay": "First day",
       "lastDay": "Last day",
       "addTitle": "Add holiday period",
       "delete": "Delete holiday period",
       "deleteConfirm": "Delete the holiday period {period}?",
-      "inEffect": "in effect",
-      "over": "over"
+      "inEffect": "in effect"
     }
   },
   "plan": {
@@ -721,7 +722,8 @@
       "emptyNote": "No entries: this tells staff you have no uni classes.",
       "submit": "Send to staff"
     },
-    "pausedHolidayPeriod": "It’s the holidays ({period}): your uni plan is paused, so uni classes don’t show up."
+    "pausedHolidayPeriod": "It’s the holidays ({period}): your uni plan is paused, so uni classes don’t show up.",
+    "pausedHolidayPeriodAndMode": "It’s the holidays ({period}) and Holiday mode is switched on: your uni plan is paused, so uni classes don’t show up."
   },
   "exceptionsOverview": {
     "title": "Upcoming one-off entries",

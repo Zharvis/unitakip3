@@ -27,7 +27,8 @@
     "fullName": "{first} {last}",
     "sortName": "{last}, {first}",
     "language": "Dil",
-    "holidayPeriodOn": "Tatil modu: {period}"
+    "holidayPeriodOn": "Tatil modu: {period}",
+    "holidayPeriodAndModeOn": "Tatil modu: {period}, ayrıca açık"
   },
   "nav": {
     "board": "Canlı pano",
@@ -131,7 +132,8 @@
       "title": "Yakında değişenler",
       "count": "Önümüzdeki saatte {count, plural, other {# öğrenci}}"
     },
-    "holidayPeriod": "Tatil modu ({period}): üniversite planları duraklatıldı"
+    "holidayPeriod": "Tatil modu ({period}): üniversite planları duraklatıldı",
+    "holidayPeriodAndMode": "Tatil modu ({period}, ayrıca açık): üniversite planları duraklatıldı"
   },
   "next": {
     "title": "Sıradaki",
@@ -363,14 +365,13 @@
     "holidayPeriods": {
       "title": "Tatil dönemleri",
       "note": "Tatil modu, bir dönemin ilk gününün başından son gününün sonuna kadar, kimsenin açmasına gerek kalmadan geçerlidir. Tek seferlik kayıtlar yine geçerlidir.",
-      "empty": "Henüz tatil dönemi yok.",
+      "empty": "Geçerli veya yaklaşan tatil dönemi yok.",
       "firstDay": "İlk gün",
       "lastDay": "Son gün",
       "addTitle": "Tatil dönemi ekle",
       "delete": "Tatil dönemini sil",
       "deleteConfirm": "{period} tatil dönemi silinsin mi?",
-      "inEffect": "şu an geçerli",
-      "over": "bitti"
+      "inEffect": "şu an geçerli"
     }
   },
   "plan": {
@@ -721,7 +722,8 @@
       "emptyNote": "Kayıt yok: bu, personele üniversitede dersiniz olmadığını bildirir.",
       "submit": "Personele gönder"
     },
-    "pausedHolidayPeriod": "Tatildesiniz ({period}): üniversite planınız duraklatıldı, bu yüzden dersler gösterilmiyor."
+    "pausedHolidayPeriod": "Tatildesiniz ({period}): üniversite planınız duraklatıldı, bu yüzden dersler gösterilmiyor.",
+    "pausedHolidayPeriodAndMode": "Tatildesiniz ({period}) ve tatil modu açık: üniversite planınız duraklatıldı, bu yüzden dersler gösterilmiyor."
   },
   "exceptionsOverview": {
     "title": "Yaklaşan tek seferlik kayıtlar",

@@ -27,7 +27,8 @@
     "fullName": "{first} {last}",
     "sortName": "{last}, {first}",
     "language": "Sprache",
-    "holidayPeriodOn": "Ferienmodus: {period}"
+    "holidayPeriodOn": "Ferienmodus: {period}",
+    "holidayPeriodAndModeOn": "Ferienmodus: {period}, zusätzlich eingeschaltet"
   },
   "nav": {
     "board": "Live-Tafel",
@@ -131,7 +132,8 @@
       "title": "Gleich im Wechsel",
       "count": "{count, plural, one {# Student} other {# Studenten}} in der nächsten Stunde"
     },
-    "holidayPeriod": "Ferienmodus ({period}): Uni-Pläne pausiert"
+    "holidayPeriod": "Ferienmodus ({period}): Uni-Pläne pausiert",
+    "holidayPeriodAndMode": "Ferienmodus ({period}, zusätzlich eingeschaltet): Uni-Pläne pausiert"
   },
   "next": {
     "title": "Als Nächstes",
@@ -363,14 +365,13 @@
     "holidayPeriods": {
       "title": "Ferienzeiträume",
       "note": "Der Ferienmodus gilt vom Beginn des ersten Tages eines Zeitraums bis zum Ende seines letzten Tages, ohne dass ihn jemand einschalten muss. Einmalige Einträge gelten weiterhin.",
-      "empty": "Noch keine Ferienzeiträume.",
+      "empty": "Keine aktuellen oder kommenden Ferienzeiträume.",
       "firstDay": "Erster Tag",
       "lastDay": "Letzter Tag",
       "addTitle": "Ferienzeitraum hinzufügen",
       "delete": "Ferienzeitraum löschen",
       "deleteConfirm": "Den Ferienzeitraum {period} löschen?",
-      "inEffect": "gilt gerade",
-      "over": "vorbei"
+      "inEffect": "gilt gerade"
     }
   },
   "plan": {
@@ -721,7 +722,8 @@
       "emptyNote": "Keine Einträge: Damit teilst du den Mitarbeitern mit, dass du keine Uni-Kurse hast.",
       "submit": "An Mitarbeiter schicken"
     },
-    "pausedHolidayPeriod": "Es sind Ferien ({period}): Dein Uni-Plan ist pausiert, daher werden keine Uni-Kurse angezeigt."
+    "pausedHolidayPeriod": "Es sind Ferien ({period}): Dein Uni-Plan ist pausiert, daher werden keine Uni-Kurse angezeigt.",
+    "pausedHolidayPeriodAndMode": "Es sind Ferien ({period}) und der Ferienmodus ist eingeschaltet: Dein Uni-Plan ist pausiert, daher werden keine Uni-Kurse angezeigt."
   },
   "exceptionsOverview": {
     "title": "Anstehende einmalige Einträge",

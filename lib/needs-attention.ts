@@ -31,14 +31,23 @@ export type AttentionStudent = {
 };
 
 /**
- * The flags of one Student; none for an inactive Student, who doesn't affect the board. An empty
- * Uni plan counts as missing unless the latest submission was confirmed, as My week reads it (a
- * confirmed empty submission means "no uni classes"). Clubs never count as a Group.
+ * Whether a Student has no Uni plan on file (the "No Uni plan" flag, and what My week asks them
+ * to send): it is empty and their latest submission wasn't confirmed, since a confirmed empty
+ * submission means "no uni classes". Not the board's `uniPlan.missing()`, which reads an empty plan
+ * that isn't paused as unknown whereabouts.
+ */
+export function lacksUniPlan(uniEntries: number, latestSubmission: SubmissionStatus | null): boolean {
+  return uniEntries === 0 && latestSubmission !== "confirmed";
+}
+
+/**
+ * The flags of one Student; none for an inactive Student, who doesn't affect the board. Clubs
+ * never count as a Group.
  */
 export function needsAttention(s: AttentionStudent): Set<AttentionFlag> {
   const flags = new Set<AttentionFlag>();
   if (!s.isActive) return flags;
-  if (s.uniEntries === 0 && s.latestSubmission !== "confirmed") flags.add("noUniPlan");
+  if (lacksUniPlan(s.uniEntries, s.latestSubmission)) flags.add("noUniPlan");
   if (s.travelMinutes === null) flags.add("noTravelTime");
   if (!s.groupKinds.includes("group")) flags.add("noGroup");
   if (!s.hasAccount) flags.add("noAccount");
@@ -50,13 +59,15 @@ export function needsAttention(s: AttentionStudent): Set<AttentionFlag> {
 /**
  * Whether a Uni plan is out of date (docs/CONTEXT.md): "Uni plans expected from" is set and the
  * plan last changed before the start of that day in facility time, or never. With no date set,
- * nothing is. A flag only: the resolution rule ignores it.
+ * nothing is, and an inactive Student's never is. A flag only: the resolution rule ignores it.
+ * Read through lib/uni-plan.ts (`outOfDate`, `outOfDateAll`).
  *
  * @param expectedFrom The app setting, as "YYYY-MM-DD"; null when not set.
  * @param lastChanged When the plan last changed (an ISO timestamp); null for never.
+ * @param isActive Whether the Student is active.
  */
-export function isOutOfDate(expectedFrom: string | null, lastChanged: string | null): boolean {
-  if (expectedFrom === null) return false;
+export function isOutOfDate(expectedFrom: string | null, lastChanged: string | null, isActive: boolean): boolean {
+  if (expectedFrom === null || !isActive) return false;
   // Both are facility-local "YYYY-MM-DD", so they compare as strings.
   return lastChanged === null || localDayKey(lastChanged) < expectedFrom;
 }

@@ -1,6 +1,6 @@
 import { Plus, Save, Trash2 } from "lucide-react";
 import * as holiday from "@/lib/holiday";
-import { type HolidayPeriod, holidayPeriodLabel } from "@/lib/holiday-period";
+import { type HolidayPeriod, currentAndUpcoming, holidayPeriodLabel } from "@/lib/holiday-period";
 import type { I18n } from "@/lib/i18n/core";
 import { localDayKey } from "@/lib/time";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -9,8 +9,9 @@ import { Badge, Card, Empty, input, label } from "@/components/ui";
 import { createHolidayPeriod, deleteHolidayPeriod, updateHolidayPeriod } from "./holiday-period-actions";
 
 /**
- * The Holiday periods section of Settings: every period by first day, the one in effect today
- * marked. Admins edit, delete and add them; other staff see them read-only.
+ * The Holiday periods section of Settings: the current and upcoming periods by first day, those in
+ * effect today marked; past ones are left out (History keeps them). Admins edit, delete and add
+ * them; other staff see them read-only.
  */
 export async function HolidayPeriodsSection({
   supabase,
@@ -24,14 +25,10 @@ export async function HolidayPeriodsSection({
   className?: string;
 }) {
   const { t } = i18n;
-  const periods = await holiday.list(supabase);
   const today = localDayKey(new Date());
+  const periods = currentAndUpcoming(await holiday.list(supabase), today);
   const status = (p: HolidayPeriod) =>
-    p.firstDay <= today && today <= p.lastDay ? (
-      <Badge tone="amber">{t("settings.holidayPeriods.inEffect")}</Badge>
-    ) : p.lastDay < today ? (
-      <Badge>{t("settings.holidayPeriods.over")}</Badge>
-    ) : null;
+    p.firstDay <= today ? <Badge tone="amber">{t("settings.holidayPeriods.inEffect")}</Badge> : null;
 
   return (
     <div className={className}>

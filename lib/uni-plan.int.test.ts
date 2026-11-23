@@ -1,6 +1,6 @@
 // The Uni plan module (lib/uni-plan.ts) through its interface, against the local stack, signed in
 // as staff and as Student accounts, so RLS applies. Plan entry validation itself is covered by
-// lib/plan-entry.test.ts; these cover what the module adds: the read's shape, the pause reason,
+// lib/plan-entry.test.ts; these cover what the module adds: the read's shape, what pauses it,
 // the commands, when the plan last changed, and scoping.
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
@@ -45,14 +45,15 @@ describe("of", () => {
     expect(await uniPlan.of(staff, 2 ** 52)).toBeNull();
   });
 
-  test("is paused by holiday mode first, then by the Student's outside-paused switch", async () => {
+  test("has Holiday mode now and the Student's outside-paused switch", async () => {
     const paused = await fx.student({ outsidePaused: true });
     const running = await fx.student();
 
     const [p, r] = await Promise.all([uniPlan.of(staff, paused.id), uniPlan.of(staff, running.id)]);
 
-    expect(p).toMatchObject({ paused: holidayMode ? "holiday" : "outside", outsidePaused: true });
-    expect(r).toMatchObject({ paused: holidayMode ? "holiday" : null, outsidePaused: false });
+    expect(p).toMatchObject({ holiday: await holiday.at(staff), outsidePaused: true });
+    expect(r).toMatchObject({ outsidePaused: false });
+    expect(r?.holiday !== null).toBe(holidayMode);
   });
 
   test("has the Student's Travel time in minutes, null when not set", async () => {

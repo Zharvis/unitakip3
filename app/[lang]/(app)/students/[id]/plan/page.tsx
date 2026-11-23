@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ArrowLeft, Check, Eraser, Pause, Play, Save } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
-import { holidayBadge } from "@/lib/holiday-period";
+import { holidayModeText } from "@/lib/holiday-period";
 import * as uniPlan from "@/lib/uni-plan";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -47,7 +47,7 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
           {t("common.fullName", { first: student.first_name, last: student.last_name })}
         </Link>
         <h1 className="text-2xl font-bold tracking-[-0.01em]">{t("students.plan.title")}</h1>
-        {plan.holiday && <Badge tone="amber">{holidayBadge(i18n, plan.holiday)}</Badge>}
+        {plan.holiday && <Badge tone="amber">{holidayModeText(i18n, plan.holiday, "badge")}</Badge>}
         <Link href={`/students/${student.id}`} className={`${btn.primary} ms-auto`}>
           <Check aria-hidden />
           {t("common.done")}

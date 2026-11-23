@@ -5,6 +5,7 @@ import { ArrowLeft, Check, Copy } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getLocations, getSeasons, getSettings } from "@/lib/data";
+import * as groupPlan from "@/lib/group-plan";
 import { planEntryFromRow } from "@/lib/plan-entry";
 import { getI18n } from "@/lib/i18n/server";
 import { Card, Dot, Empty, backLink, btn, input } from "@/components/ui";
@@ -60,7 +61,7 @@ async function EditGroupPlan({ kind, params, searchParams }: Props) {
 
   // An empty plan can be started from this Group's plan in another Season: the Seasons that have
   // one, in Season order, with their entry counts.
-  const copySources = seasonId && entries.length === 0 ? await planSeasons(supabase, id, seasons) : [];
+  const copySources = seasonId && entries.length === 0 ? await groupPlan.seasonsWithPlan(supabase, id, seasons) : [];
 
   const backHref = seasonId ? `${path}/${id}?season=${seasonId}` : `${path}/${id}`;
 
@@ -136,16 +137,4 @@ async function EditGroupPlan({ kind, params, searchParams }: Props) {
       </Card>
     </div>
   );
-}
-
-/** The Seasons in which the Group or Club has plan entries, in `seasons` order, with their counts. */
-async function planSeasons(
-  supabase: Awaited<ReturnType<typeof requireStaff>>["supabase"],
-  groupId: number,
-  seasons: { id: number; name: string }[],
-) {
-  const { data } = check(await supabase.from("group_schedule_entries").select("season_id").eq("group_id", groupId));
-  const counts = new Map<number, number>();
-  for (const { season_id } of data) counts.set(season_id, (counts.get(season_id) ?? 0) + 1);
-  return seasons.flatMap((s) => (counts.has(s.id) ? [{ ...s, count: counts.get(s.id)! }] : []));
 }

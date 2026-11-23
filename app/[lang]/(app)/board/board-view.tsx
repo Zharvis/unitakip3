@@ -14,7 +14,7 @@ import { defaultExceptionTimes, type ExceptionFields } from "@/lib/exception-tim
 import { addException } from "../exceptions/actions";
 import type { Block } from "@/lib/block";
 import type { TimedBlock } from "@/lib/board";
-import { type HolidayMode, holidayPeriodLabel } from "@/lib/holiday-period";
+import { type HolidayMode, holidayModeText } from "@/lib/holiday-period";
 import { kindSections, type GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import { useShellSearch } from "@/components/app-shell";
@@ -135,13 +135,7 @@ export function BoardView(props: Props) {
       )}
 
       <div className="flex flex-wrap items-center gap-2 text-sm text-mute">
-        {holidayMode && (
-          <Badge tone="amber">
-            {holidayMode.reason === "period"
-              ? t("board.holidayPeriod", { period: holidayPeriodLabel({ t, f }, holidayMode.period) })
-              : t("board.holidayMode")}
-          </Badge>
-        )}
+        {holidayMode && <Badge tone="amber">{holidayModeText({ t, f }, holidayMode, "board")}</Badge>}
         <span className="rounded-full bg-surface px-2.5 py-0.5 font-bold text-ink shadow-[var(--shadow-card)]">
           {t("board.season", { name: seasonName ?? t("common.none") })}
         </span>

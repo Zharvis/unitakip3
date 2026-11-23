@@ -6,12 +6,11 @@ import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import * as board from "@/lib/board";
 import { kindSections } from "@/lib/group-kind";
-import { getGroups, getLocations, getSettings } from "@/lib/data";
-import { holidayBadge } from "@/lib/holiday-period";
+import { getGroups, getLocations } from "@/lib/data";
+import { holidayModeText } from "@/lib/holiday-period";
 import { groupOf } from "@/lib/membership";
 import * as exceptions from "@/lib/exceptions";
 import { todayExceptionTimes } from "@/lib/exception-times";
-import { isOutOfDate } from "@/lib/needs-attention";
 import * as uniPlan from "@/lib/uni-plan";
 import * as submissions from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -55,7 +54,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   const { t, f } = i18n;
   const isAdmin = staff.role === "admin";
 
-  const [{ data: student }, plan, settings, planChangedAt] = await Promise.all([
+  const [{ data: student }, plan, { expectedFrom, lastChanged: planChangedAt, outOfDate }] = await Promise.all([
     supabase
       .from("students")
       .select("id, first_name, last_name, is_active, group_members(group_id, group_kind)")
@@ -63,8 +62,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       .maybeSingle()
       .then(check),
     uniPlan.of(supabase, id),
-    getSettings(supabase),
-    uniPlan.lastChanged(supabase, id),
+    uniPlan.outOfDate(supabase, id),
   ]);
   if (!student || !plan) notFound();
 
@@ -94,8 +92,6 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
     submissions.historyFor(supabase, id, { limit: HISTORY_LIMIT }),
   ]);
 
-  const expectedFrom = settings.uni_plans_expected_from;
-  const outOfDate = isOutOfDate(expectedFrom, planChangedAt);
   const name = t("common.fullName", { first: student.first_name, last: student.last_name });
   const memberOf = new Set(student.group_members.map((m) => m.group_id));
 
@@ -108,7 +104,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
         </Link>
         <h1 className="text-2xl font-bold tracking-[-0.01em]">{name}</h1>
         {!student.is_active && <Badge>{t("common.inactive")}</Badge>}
-        {plan.holiday && <Badge tone="amber">{holidayBadge(i18n, plan.holiday)}</Badge>}
+        {plan.holiday && <Badge tone="amber">{holidayModeText(i18n, plan.holiday, "badge")}</Badge>}
         <Link href={`/history?student=${student.id}`} className={`${btn.secondary} ms-auto`}>
           <History aria-hidden />
           {t("nav.history")}

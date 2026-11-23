@@ -12,9 +12,11 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { check, idArg, throwFor, UserError } from "@/lib/action";
 import type { Database } from "@/lib/database.types";
-import { getLocations } from "@/lib/data";
+import { getLocations, getSettings } from "@/lib/data";
 import * as holiday from "@/lib/holiday";
 import type { HolidayMode } from "@/lib/holiday-period";
+import { isOutOfDate } from "@/lib/needs-attention";
+import { isDayKey } from "@/lib/time";
 import { type PlanEntry, parsePlanEntries, parsePlanEntry, planEntryFromRow } from "@/lib/plan-entry";
 
 type Client = SupabaseClient<Database>;
@@ -29,13 +31,11 @@ export type UniPlan = {
   /** The Uni system location: where the Student is during every entry. */
   location: Location;
   /**
-   * Why the plan is paused now, if it is: Holiday mode (for everyone) wins over the Student's own
-   * outside-paused switch. A paused plan puts the Student nowhere.
+   * Whether Holiday mode is in effect now, and why (the period, the manual switch, or both). While
+   * it is, it pauses the plan, whatever `outsidePaused` says. A paused plan puts the Student nowhere.
    */
-  paused: "holiday" | "outside" | null;
-  /** Whether Holiday mode is in effect now, and why (the period, or the manual switch). */
   holiday: HolidayMode;
-  /** The Student's outside-paused switch, whatever holiday mode says. */
+  /** The Student's outside-paused switch, which pauses the plan too, whatever Holiday mode says. */
   outsidePaused: boolean;
   /** The Student's Travel time in whole minutes (1–180), null when not set. */
   travelMinutes: number | null;
@@ -114,7 +114,6 @@ export async function of(supabase: Client, studentId: number): Promise<UniPlan |
   return {
     entries: student.student_schedule_entries.map(planEntryFromRow),
     location,
-    paused: holidayMode ? "holiday" : student.outside_paused ? "outside" : null,
     holiday: holidayMode,
     outsidePaused: student.outside_paused,
     travelMinutes: student.travel_minutes,
@@ -142,9 +141,60 @@ export async function lastChangedAll(supabase: Client): Promise<Map<number, stri
   return new Map(data.map((r) => [r.student_id, r.changed_at as string | null]));
 }
 
+/** "Uni plans expected from" (as "YYYY-MM-DD", null when not set), as `outOfDate` reads it against. */
+type Freshness = { expectedFrom: string | null };
+
+/**
+ * Whether the Student's Uni plan is out of date (`isOutOfDate` in lib/needs-attention.ts), with
+ * when it last changed; false for an inactive Student, or when there is no such Student.
+ */
+export async function outOfDate(
+  supabase: Client,
+  studentId: number,
+): Promise<Freshness & { lastChanged: string | null; outOfDate: boolean }> {
+  const [settings, changed, { data: student }] = await Promise.all([
+    getSettings(supabase),
+    lastChanged(supabase, studentId),
+    supabase.from("students").select("is_active").eq("id", idArg(studentId)).maybeSingle().then(check),
+  ]);
+  const expectedFrom = settings.uni_plans_expected_from;
+  return {
+    expectedFrom,
+    lastChanged: changed,
+    outOfDate: isOutOfDate(expectedFrom, changed, student?.is_active ?? false),
+  };
+}
+
+/**
+ * `outOfDate` for every readable Student: when each plan last changed (null: never) and the ids of
+ * the out-of-date ones.
+ */
+export async function outOfDateAll(
+  supabase: Client,
+): Promise<Freshness & { lastChanged: Map<number, string | null>; outOfDate: Set<number> }> {
+  const [settings, changed, { data: students }] = await Promise.all([
+    getSettings(supabase),
+    lastChangedAll(supabase),
+    supabase.from("students").select("id, is_active").then(check),
+  ]);
+  const expectedFrom = settings.uni_plans_expected_from;
+  const stale = students.filter((s) => isOutOfDate(expectedFrom, changed.get(s.id) ?? null, s.is_active));
+  return { expectedFrom, lastChanged: changed, outOfDate: new Set(stale.map((s) => s.id)) };
+}
+
+/**
+ * Sets "Uni plans expected from" (admins; a "YYYY-MM-DD" day), or clears it with "" or null:
+ * Uni plans not changed since that day are out of date.
+ */
+export async function setExpectedFrom(supabase: Client, day: string | null): Promise<void> {
+  if (day && !isDayKey(day)) throw new UserError("errors.invalidDate");
+  check(await supabase.from("app_settings").update({ uni_plans_expected_from: day || null }).eq("id", true));
+}
+
 /**
  * The ids of the readable Students whose Uni plan is missing: empty and not paused, so it can't
  * say whether they are at Uni. None while Holiday mode pauses every plan at `instant` (default: now).
+ * The board's reading; the student list's "No Uni plan" flag is `lacksUniPlan` (lib/needs-attention.ts).
  */
 export async function missing(supabase: Client, instant: Date = new Date()): Promise<Set<number>> {
   const [holidayMode, { data: students }] = await Promise.all([

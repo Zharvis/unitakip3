@@ -6,7 +6,7 @@ import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
 import * as board from "@/lib/board";
 import { getGroups } from "@/lib/data";
-import { holidayBadge } from "@/lib/holiday-period";
+import { holidayModeText } from "@/lib/holiday-period";
 import * as exceptions from "@/lib/exceptions";
 import * as uniPlan from "@/lib/uni-plan";
 import * as submissions from "@/lib/uni-plan-submission";
@@ -82,7 +82,7 @@ async function MyUniPlan() {
         <h1 className="text-2xl font-bold tracking-[-0.01em]">
           {t("common.fullName", { first: student.first_name, last: student.last_name })}
         </h1>
-        {plan.holiday && <Badge tone="amber">{holidayBadge(i18n, plan.holiday)}</Badge>}
+        {plan.holiday && <Badge tone="amber">{holidayModeText(i18n, plan.holiday, "badge")}</Badge>}
       </div>
 
       {pending && (
