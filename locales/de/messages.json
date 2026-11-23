@@ -33,6 +33,7 @@
     "students": "Studenten",
     "groups": "Gruppen",
     "clubs": "Clubs",
+    "exceptions": "Einmalige Einträge",
     "locations": "Orte",
     "settings": "Einstellungen",
     "signOut": "Abmelden",
@@ -612,6 +613,15 @@
       "emptyNote": "Keine Einträge: Damit teilst du den Mitarbeitern mit, dass du keine Uni-Kurse hast.",
       "submit": "An Mitarbeiter schicken"
     }
+  },
+  "exceptionsOverview": {
+    "title": "Anstehende einmalige Einträge",
+    "note": "Laufende und anstehende einmalige Einträge aller aktiven Studenten, nach Beginn.",
+    "now": "Jetzt",
+    "day": "{weekday}, {date}",
+    "period": "Zeitraum",
+    "periodOption": "{count, plural, one {Nächster # Tag} other {Nächste # Tage}}",
+    "empty": "In diesem Zeitraum hat niemand einen einmaligen Eintrag."
   },
   "submissions": {
     "title": "Einreichungen",

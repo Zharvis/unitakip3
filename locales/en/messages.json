@@ -33,6 +33,7 @@
     "students": "Students",
     "groups": "Groups",
     "clubs": "Clubs",
+    "exceptions": "One-off entries",
     "locations": "Locations",
     "settings": "Settings",
     "signOut": "Sign out",
@@ -612,6 +613,15 @@
       "emptyNote": "No entries: this tells staff you have no uni classes.",
       "submit": "Send to staff"
     }
+  },
+  "exceptionsOverview": {
+    "title": "Upcoming one-off entries",
+    "note": "Running and upcoming one-off entries of every active student, by start.",
+    "now": "Now",
+    "day": "{weekday}, {date}",
+    "period": "Period",
+    "periodOption": "{count, plural, one {Next # day} other {Next # days}}",
+    "empty": "Nobody has a one-off entry in this period."
   },
   "submissions": {
     "title": "Submissions",

@@ -33,6 +33,7 @@
     "students": "Öğrenciler",
     "groups": "Gruplar",
     "clubs": "Kulüpler",
+    "exceptions": "Tek seferlik kayıtlar",
     "locations": "Konumlar",
     "settings": "Ayarlar",
     "signOut": "Çıkış yap",
@@ -612,6 +613,15 @@
       "emptyNote": "Kayıt yok: bu, personele üniversitede dersiniz olmadığını bildirir.",
       "submit": "Personele gönder"
     }
+  },
+  "exceptionsOverview": {
+    "title": "Yaklaşan tek seferlik kayıtlar",
+    "note": "Tüm aktif öğrencilerin süren ve yaklaşan tek seferlik kayıtları, başlangıca göre.",
+    "now": "Şimdi",
+    "day": "{date} {weekday}",
+    "period": "Zaman aralığı",
+    "periodOption": "{count, plural, other {Sonraki # gün}}",
+    "empty": "Bu zaman aralığında kimsenin tek seferlik kaydı yok."
   },
   "submissions": {
     "title": "Gönderimler",
