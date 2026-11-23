@@ -92,8 +92,9 @@
       "open": "Add one-off entry",
       "title": "One-off entry for {name}"
     },
-    "summaryLive": "{count, plural, one {# student} other {# students}} · live · updated {time}",
-    "summaryAt": "{count, plural, one {# student} other {# students}}",
+    "headcount": "Facility {facility} · Uni {uni} · elsewhere {elsewhere}",
+    "headcountNoUniPlan": "No Uni plan {count}",
+    "liveUpdated": "live · updated {time}",
     "notLive": "Not live: showing {when}.",
     "backToNow": "Back to now",
     "stale": "The board hasn’t updated since {time}. Check your connection.",
