@@ -124,3 +124,48 @@ select pg_temp.assert(
   exists (select 1 from public.audit_log where table_name = 'groups' and row_id = :football),
   'staff can read a deleted Club''s audit row'
 );
+
+-- public.set_student_clubs(student, clubs) sets a student's Clubs to exactly those, all or nothing,
+-- and leaves their Group alone.
+select pg_temp.act_as_owner();
+select pg_temp.create_student('Cem', 'Club') as cem \gset
+select pg_temp.create_group('Study hall', array[:cem]::bigint[]) as cem_hall \gset
+select pg_temp.create_club('Chess') as chess \gset
+select pg_temp.create_club('Tennis') as tennis \gset
+select pg_temp.create_club('Choir') as choir \gset
+
+select pg_temp.act_as_staff();
+select pg_temp.assert_eq(public.set_student_clubs(:cem, array[:chess, :tennis]::bigint[]), true, 'joining Clubs reports a change');
+select pg_temp.assert_eq(public.set_student_clubs(:cem, array[:tennis, :choir, :choir]::bigint[]), true, 'swapping Clubs reports a change');
+select pg_temp.assert_eq(public.set_student_clubs(:cem, array[:choir, :tennis]::bigint[]), false, 'the same Clubs change nothing');
+select pg_temp.act_as_owner();
+select pg_temp.assert_rows(
+  format('select group_id from public.group_members where student_id = %s', :cem),
+  format('select unnest(array[%s, %s, %s]::bigint[])', :cem_hall, :tennis, :choir),
+  'set_student_clubs sets exactly the Clubs and keeps the Group'
+);
+
+select pg_temp.act_as_staff();
+select pg_temp.assert_raises(
+  format('select public.set_student_clubs(%s, array[%s, %s]::bigint[])', :cem, :chess, :cem_hall),
+  'set_student_clubs refuses a Group', '22023'
+);
+select pg_temp.assert_eq(public.set_student_clubs(:cem, null), true, 'no Clubs clears them');
+select pg_temp.act_as_owner();
+select pg_temp.assert_rows(
+  format('select group_id from public.group_members where student_id = %s', :cem),
+  format('select %s::bigint', :cem_hall),
+  'clearing the Clubs keeps the Group'
+);
+
+select pg_temp.create_student_account(:cem) as cem_user \gset
+select pg_temp.act_as(:'cem_user');
+select pg_temp.assert_raises(
+  format('select public.set_student_clubs(%s, array[%s]::bigint[])', :cem, :chess),
+  'a student cannot set their Clubs', '42501'
+);
+select pg_temp.act_as_anon();
+select pg_temp.assert_raises(
+  format('select public.set_student_clubs(%s, array[%s]::bigint[])', :cem, :chess),
+  'anon cannot set Clubs', '42501'
+);

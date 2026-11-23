@@ -30,11 +30,8 @@ export function membershipChange({
 
 /**
  * Adds students to a Group or a Club and returns how many of them changed. A student has at most
- * one Group, so adding them to a Group moves them out of their old one (`set_student_group`, one
- * call per student); a Club just gains the members it didn't have.
- *
- * Moving into a Group is not atomic across students: if one call fails, the others still run, the
- * students moved so far stay moved, and the first error is thrown, so the caller reports a failure.
+ * one Group, so adding them to a Group moves them out of their old one (`set_student_group`, all
+ * or nothing); a Club just gains the members it didn't have.
  */
 export async function addToGroup(
   supabase: SupabaseClient<Database>,
@@ -50,10 +47,6 @@ export async function addToGroup(
     );
     return data.length;
   }
-  const results = await Promise.allSettled(
-    studentIds.map((p_student) => supabase.rpc("set_student_group", { p_student, p_group: group.id }).then(check)),
-  );
-  const failed = results.find((r) => r.status === "rejected");
-  if (failed) throw failed.reason;
-  return results.filter((r) => r.status === "fulfilled" && r.value.data).length;
+  const { data } = check(await supabase.rpc("set_student_group", { p_students: studentIds, p_group: group.id }));
+  return data;
 }

@@ -612,9 +612,13 @@ export type Database = {
         Args: { p_id: number; p_reason?: string }
         Returns: undefined
       }
-      set_student_group: {
-        Args: { p_group: number | null; p_student: number }
+      set_student_clubs: {
+        Args: { p_clubs: number[] | null; p_student: number }
         Returns: boolean
+      }
+      set_student_group: {
+        Args: { p_group: number | null; p_students: number[] }
+        Returns: number
       }
       student_notes: { Args: { p_student: number }; Returns: string }
       submit_uni_plan: { Args: { p_entries: Json }; Returns: number }

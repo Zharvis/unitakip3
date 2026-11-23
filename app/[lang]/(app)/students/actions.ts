@@ -242,7 +242,7 @@ export async function setStudentGroup(_p: ActionState, form: FormData): Promise<
     const { supabase } = await requireStaff();
     check(
       await supabase.rpc("set_student_group", {
-        p_student: idField(form, "student_id"),
+        p_students: [idField(form, "student_id")],
         p_group: optIdField(form, "group_id"),
       }),
     );
