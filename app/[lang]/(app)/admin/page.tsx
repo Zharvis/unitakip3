@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
-import { getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { Empty, PageHeader } from "@/components/ui";
 import { UsersConsole, type AdminUser, type LinkableStudent } from "./users-console";
@@ -30,8 +29,7 @@ async function AdminConsole() {
   const [{ supabase, staff }, { t, f, locale }] = await Promise.all([requireStaff(), getI18n()]);
   if (staff.role !== "admin") return <Empty>{t("errors.adminOnly")}</Empty>;
 
-  const [settings, { data: profiles }, { data: students }] = await Promise.all([
-    getSettings(supabase),
+  const [{ data: profiles }, { data: students }] = await Promise.all([
     supabase.from("profiles").select("id, full_name, email, role, student_id, created_at").order("created_at").order("id").then(check),
     supabase.from("students").select("id, first_name, last_name, is_active").order("last_name").order("first_name").then(check),
   ]);
@@ -57,7 +55,7 @@ async function AdminConsole() {
       studentId: u.student_id,
       student: s ? { name: t("common.fullName", { first: s.first_name, last: s.last_name }), active: s.is_active } : null,
       match: match ? { id: match.id, name: t("common.fullName", { first: match.first_name, last: match.last_name }) } : null,
-      signedUp: f.dateTime(u.created_at, settings.timezone),
+      signedUp: f.dateTime(u.created_at),
     };
   });
   const byName = new Intl.Collator(locale);

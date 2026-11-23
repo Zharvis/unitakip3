@@ -167,7 +167,7 @@ export function setupFixtures() {
     },
 
     /**
-     * The current settings (time zone, active season, holiday mode). Read-only on purpose: the
+     * The current settings (active season, holiday mode). Read-only on purpose: the
      * settings are shared with every other run, so tests adapt to them instead of changing them.
      */
     async settings(): Promise<Row<"app_settings">> {

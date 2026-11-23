@@ -12,18 +12,16 @@ import { useI18n } from "@/lib/i18n/client";
 export function ComingUpNext({
   next,
   from,
-  timezone,
 }: {
   next: (TimedBlock & { startsAt: string }) | null;
   from: string;
-  timezone: string;
 }) {
   const { t, f } = useI18n();
   if (!next) return <span className="text-mute">{t("next.none")}</span>;
 
   const { block, startsAt, endsAt } = next;
-  const time = f.time(startsAt, timezone);
-  const tomorrow = f.date(startsAt, timezone) !== f.date(from, timezone);
+  const time = f.time(startsAt);
+  const tomorrow = f.date(startsAt) !== f.date(from);
   return (
     <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
       <ArrowRight className="size-3.5 shrink-0 text-faint rtl:rotate-180" aria-hidden />
@@ -42,7 +40,7 @@ export function ComingUpNext({
           {block.place.name}
         </span>
       )}
-      {endsAt && <span className="text-mute">{t("board.until", { time: f.time(endsAt, timezone) })}</span>}
+      {endsAt && <span className="text-mute">{t("board.until", { time: f.time(endsAt) })}</span>}
     </span>
   );
 }

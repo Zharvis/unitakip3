@@ -101,12 +101,12 @@ function createFormatters(s: LocaleSettings) {
     return m ? formatDatePattern(+m[1], +m[2], +m[3], s.dateFormat) : "";
   };
   const pad2 = (n: number) => String(n).padStart(2, "0");
-  const date = (iso: string | Date, timeZone: string) => {
-    const p = zonedParts(iso, timeZone);
+  const date = (iso: string | Date) => {
+    const p = zonedParts(iso);
     return formatDatePattern(p.year, p.month, p.day, s.dateFormat);
   };
-  const time = (iso: string | Date, timeZone: string) => {
-    const p = zonedParts(iso, timeZone);
+  const time = (iso: string | Date) => {
+    const p = zonedParts(iso);
     return clock(`${pad2(p.hour)}:${pad2(p.minute)}`);
   };
 
@@ -115,7 +115,7 @@ function createFormatters(s: LocaleSettings) {
     date,
     /** Absolute instant -> facility-local time, e.g. "14:05" or "2:05 PM". */
     time,
-    dateTime: (iso: string | Date, timeZone: string) => `${date(iso, timeZone)} ${time(iso, timeZone)}`,
+    dateTime: (iso: string | Date) => `${date(iso)} ${time(iso)}`,
     /** Wall-clock "HH:mm" (or "HH:mm:ss") -> display format ("" stays ""). */
     clock: (time: string) => (time ? clock(time.slice(0, 5)) : ""),
     /** "YYYY-MM-DD" -> display format ("" if malformed). */

@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
-import { getSettings } from "@/lib/data";
 import * as uniPlan from "@/lib/uni-plan";
 import { pendingFor } from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -30,8 +29,7 @@ export default async function ChangeUniPlanPage() {
 async function ChangeUniPlan() {
   const [{ supabase, studentId }, { t, f }] = await Promise.all([requireStudent(), getI18n()]);
 
-  const [settings, plan, pending] = await Promise.all([
-    getSettings(supabase),
+  const [plan, pending] = await Promise.all([
     uniPlan.of(supabase, studentId),
     pendingFor(supabase, studentId),
   ]);
@@ -49,7 +47,7 @@ async function ChangeUniPlan() {
 
       {pending && (
         <Notice tone="amber">
-          {t("myWeek.edit.replacesPending", { time: f.dateTime(pending.submitted_at, settings.timezone) })}
+          {t("myWeek.edit.replacesPending", { time: f.dateTime(pending.submitted_at) })}
         </Notice>
       )}
 

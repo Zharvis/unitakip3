@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { pendingQueue } from "@/lib/uni-plan-submission";
 import { Card, Empty, PageHeader, backLink } from "@/components/ui";
@@ -32,7 +31,7 @@ export default async function SubmissionsPage() {
 
 async function PendingSubmissions() {
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
-  const [settings, submissions] = await Promise.all([getSettings(supabase), pendingQueue(supabase)]);
+  const submissions = await pendingQueue(supabase);
 
   return (
     <Card>
@@ -51,7 +50,7 @@ async function PendingSubmissions() {
                   {s.student && t("common.sortName", { first: s.student.first_name, last: s.student.last_name })}
                 </span>
                 <span className="text-mute">
-                  {t("submissions.submittedAt", { time: f.dateTime(s.submitted_at, settings.timezone) })}
+                  {t("submissions.submittedAt", { time: f.dateTime(s.submitted_at) })}
                 </span>
                 <span className="text-mute">{t("submissions.entryCount", { count: s.entryCount })}</span>
                 <span className="ms-auto inline-flex items-center gap-1 font-semibold text-pine">

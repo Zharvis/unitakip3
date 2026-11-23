@@ -238,7 +238,7 @@ sets the cookie and redirects to `/students`, so you can share a link in a given
 - Client Components: `const { t, f } = useI18n()` from `@/lib/i18n/client`.
 - `t("key", values)` returns a string. `t.rich("key", { link: (chunks) => <Link…>{chunks}</Link> })`
   renders tags. Keys are type-checked against `locales/en/messages.json`.
-- `f` formats in the facility time zone and the user's language: `f.date`, `f.time`, `f.dateTime`,
+- `f` formats in Berlin time (the facility's time) and the user's language: `f.date`, `f.time`, `f.dateTime`,
   `f.clock("08:00")`, `f.weekday(1, "short")`, `f.week` (weekday order), `f.compare` (sorting),
   `f.lower` (search), `f.number`.
 - Server Actions don't know the locale. They throw `new UserError("errors.someKey")` (from

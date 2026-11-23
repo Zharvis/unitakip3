@@ -26,13 +26,12 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
   const [{ supabase }, { t }] = await Promise.all([requireStaff(), getI18n()]);
   const { at, group } = await searchParams;
   const settings = await getSettings(supabase);
-  const tz = settings.timezone;
 
   const isLive = typeof at !== "string" || at === "";
   let instant = new Date();
   if (!isLive) {
     try {
-      instant = localToDate(at, tz);
+      instant = localToDate(at);
     } catch {
       // Invalid ?at= value: fall back to now.
     }
@@ -99,9 +98,8 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
       }))}
       groups={groups}
       groupId={groupId}
-      timezone={tz}
       instant={instant.toISOString()}
-      localValue={dateToLocal(instant, tz)}
+      localValue={dateToLocal(instant)}
       isLive={isLive}
       holidayMode={settings.holiday_mode}
       seasonName={settings.active_season?.name ?? null}

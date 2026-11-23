@@ -13,14 +13,12 @@ export function NowNextStrip({
   now,
   next,
   from,
-  timezone,
 }: {
   now: TimedBlock | null;
   /** Coming up next (`board.next`): it always has a start. */
   next: (TimedBlock & { startsAt: string }) | null;
   /** The instant shown (ISO). */
   from: string;
-  timezone: string;
 }) {
   const { t, f } = useI18n();
   const block = now?.block;
@@ -43,11 +41,11 @@ export function NowNextStrip({
             {block.place.name}
           </span>
         )}
-        {until && <span className="text-mute">{t("board.until", { time: f.time(until, timezone) })}</span>}
+        {until && <span className="text-mute">{t("board.until", { time: f.time(until) })}</span>}
       </div>
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
         <span className="font-bold text-mute">{t("next.title")}</span>
-        <ComingUpNext next={next} from={from} timezone={timezone} />
+        <ComingUpNext next={next} from={from} />
       </div>
     </div>
   );

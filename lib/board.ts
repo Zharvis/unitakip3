@@ -19,7 +19,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { check } from "@/lib/action";
 import { type Block, type BlockRow, blockDescriber } from "@/lib/block";
 import type { Database } from "@/lib/database.types";
-import { getGroups, getLocations, getSettings } from "@/lib/data";
+import { getGroups, getLocations } from "@/lib/data";
 import { localDayKey, localToDate, localWeekday } from "@/lib/time";
 
 type Client = SupabaseClient<Database>;
@@ -136,15 +136,15 @@ export async function week(supabase: Client, at: Date, studentId?: number) {
 export function day(supabase: Client, at: Date): Promise<Map<number, WeekBlock[]>>;
 export function day(supabase: Client, at: Date, studentId: number): Promise<WeekBlock[]>;
 export async function day(supabase: Client, at: Date, studentId?: number) {
-  const { byStudent, timezone } = await weeks(supabase, at, studentId);
-  const date = localDayKey(at, timezone);
+  const { byStudent } = await weeks(supabase, at, studentId);
+  const date = localDayKey(at);
   const onDay = new Map([...byStudent].map(([id, days]) => [id, days.find((d) => d.date === date)!.blocks]));
   return scoped(onDay, studentId, []);
 }
 
 async function weeks(supabase: Client, at: Date, studentId: number | undefined) {
-  const [[data, describe], { timezone }] = await Promise.all([read(supabase, "board_week", at, studentId), getSettings(supabase)]);
-  const template = weekDays(at, timezone);
+  const [data, describe] = await read(supabase, "board_week", at, studentId);
+  const template = weekDays(at);
   const days = () => template.map((d): WeekDay => ({ ...d, blocks: [] }));
   const byStudent = new Map<number, WeekDay[]>();
   const byDate = new Map<number, Map<string, WeekDay>>();
@@ -156,18 +156,18 @@ async function weeks(supabase: Client, at: Date, studentId: number | undefined) 
       byStudent.set(row.student_id, own);
       byDate.set(row.student_id, (dates = new Map(own.map((d) => [d.date, d]))));
     }
-    dates.get(localDayKey(row.starts_at, timezone))?.blocks.push(timed(row, describe(row), row.starts_at, row.ends_at));
+    dates.get(localDayKey(row.starts_at))?.blocks.push(timed(row, describe(row), row.starts_at, row.ends_at));
   }
-  return { days, byStudent, timezone };
+  return { days, byStudent };
 }
 
 /** The seven facility-local days, Monday to Sunday, of the week containing `at`, without Blocks. */
-function weekDays(at: Date, timezone: string): WeekDay[] {
-  const [y, m, d] = localDayKey(at, timezone).split("-").map(Number);
-  const monday = Date.UTC(y, m - 1, d - (localWeekday(at, timezone) - 1));
+function weekDays(at: Date): WeekDay[] {
+  const [y, m, d] = localDayKey(at).split("-").map(Number);
+  const monday = Date.UTC(y, m - 1, d - (localWeekday(at) - 1));
   return Array.from({ length: 7 }, (_, i) => {
     const date = new Date(monday + i * 86_400_000).toISOString().slice(0, 10);
-    return { date, startsAt: localToDate(`${date}T00:00`, timezone).toISOString(), blocks: [] };
+    return { date, startsAt: localToDate(`${date}T00:00`).toISOString(), blocks: [] };
   });
 }
 

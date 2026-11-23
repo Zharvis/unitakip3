@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
-import { getGroups, getSettings } from "@/lib/data";
+import { getGroups } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import type { I18n } from "@/lib/i18n/core";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
@@ -70,7 +70,6 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
 
   const [{ supabase }, i18n] = await Promise.all([requireStaff(), getI18n()]);
   const { t, f } = i18n;
-  const { timezone: tz } = await getSettings(supabase);
 
   let query = supabase
     .from("audit_log")
@@ -145,7 +144,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
         return f.clock(String(v));
       case "starts_at":
       case "ends_at":
-        return f.dateTime(String(v), tz);
+        return f.dateTime(String(v));
       case "location_id":
         return locationName(Number(v));
       case "season_id":
@@ -176,7 +175,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   // Group rows under one heading per facility-local day.
   const days: { day: string; rows: typeof rows }[] = [];
   for (const r of rows) {
-    const day = f.date(r.changed_at, tz);
+    const day = f.date(r.changed_at);
     if (days.at(-1)?.day !== day) days.push({ day, rows: [] });
     days.at(-1)!.rows.push(r);
   }
@@ -232,8 +231,8 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
                 return (
                   <li key={r.id} className="flex flex-col gap-1 py-2">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="text-xs tabular-nums text-mute" title={f.dateTime(r.changed_at, tz)}>
-                        {f.time(r.changed_at, tz)}
+                      <span className="text-xs tabular-nums text-mute" title={f.dateTime(r.changed_at)}>
+                        {f.time(r.changed_at)}
                       </span>
                       <span className="font-medium">{who}</span>
                       <Badge tone={ACTION_TONE[r.action]}>{t(`history.actions.${r.action}`)}</Badge>

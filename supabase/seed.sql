@@ -3,7 +3,7 @@
 --
 -- Ids are explicit so dev URLs are predictable. Facility (1) and Uni (2) and the app_settings row
 -- come from the migrations. Weekdays: 1 = Mon … 7 = Sun. One-off entries are placed relative to
--- the day of the reset, in the app's time zone, so the board always has something to show.
+-- the day of the reset, in Berlin time (the facility's time), so the board always has something to show.
 
 -- ─────────────────────────────────────────────────────────────
 -- Dev logins (the "Dev only" form on /login), email / password:
@@ -172,14 +172,14 @@ insert into public.group_schedule_entries (group_id, season_id, weekday, start_t
   (1, 2, 4, '18:00', '19:30', 3, 'Football training');
 
 -- ─────────────────────────────────────────────────────────────
--- One-off entries, relative to today in the app's time zone
+-- One-off entries, relative to today in Berlin time
 -- ─────────────────────────────────────────────────────────────
 insert into public.student_exceptions (student_id, starts_at, ends_at, location_id, title, note)
 select e.student_id,
-       (today + e.start_offset) at time zone tz,
-       (today + e.end_offset) at time zone tz,
+       (today + e.start_offset) at time zone 'Europe/Berlin',
+       (today + e.end_offset) at time zone 'Europe/Berlin',
        e.location_id, e.title, e.note
-from (select timezone as tz, date_trunc('day', now() at time zone timezone) as today from public.app_settings) s
+from (select date_trunc('day', now() at time zone 'Europe/Berlin') as today) s
 cross join (values
   -- Lea at the doctor this morning
   (3,  interval '10 hours',          interval '11 hours 30 minutes', 7, 'Doctor',       'Dentist appointment'),

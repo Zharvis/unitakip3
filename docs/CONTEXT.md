@@ -34,8 +34,8 @@ schedules we have on file.
 
 ## Resolution rule: where should student S be at time T?
 
-Times are read in the facility's time zone (`app_settings.timezone`). The rules are checked in
-order, and the first match wins:
+Times are read in Berlin time (`Europe/Berlin`): the facility is in Germany, so the time zone is
+fixed, not a setting. The rules are checked in order, and the first match wins:
 
 1. **Exception** of S covering T. Applies even in holiday mode or when S is paused.
 2. **Uni plan** entry of S for T's weekday/time: S is at **Uni**. Skipped when holiday mode is
@@ -72,7 +72,7 @@ show one facility-local day of it (the board-read module's day narrowing).
   the staff plan editor. They can't edit any schedule data directly.
 - Staff and admins confirm or reject Uni plan submissions.
 - Admins only: link a Student account to its Student; create or delete students, custom locations, Groups, Clubs and seasons; rename system locations; change app settings
-  (active season, holiday mode, time zone); assign user roles and delete pending Users (admin console).
+  (active season, holiday mode); assign user roles and delete pending Users (admin console).
 
 ## UI conventions
 

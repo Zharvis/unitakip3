@@ -10,7 +10,7 @@ import { localWeekday } from "@/lib/time";
 /** Each Student's Blocks on the board's shown day (`board.day`), by Student id; null when loading failed. */
 export type BoardDays = Record<number, WeekBlock[]> | null;
 
-type DayContext = { days: Promise<BoardDays>; timezone: string; instant: string };
+type DayContext = { days: Promise<BoardDays>; instant: string };
 
 const DayPreviewContext = createContext<DayContext | null>(null);
 
@@ -100,7 +100,7 @@ export function DayPreview({ studentId, children }: { studentId: number; childre
             style={place}
           >
             <Suspense fallback={<DayBones />}>
-              <DaySchedule studentId={studentId} days={ctx.days} timezone={ctx.timezone} instant={ctx.instant} />
+              <DaySchedule studentId={studentId} days={ctx.days} instant={ctx.instant} />
             </Suspense>
           </div>,
           document.body,
@@ -127,12 +127,10 @@ function placeBelow(el: HTMLElement): Place {
 function DaySchedule({
   studentId,
   days,
-  timezone,
   instant,
 }: {
   studentId: number;
   days: Promise<BoardDays>;
-  timezone: string;
   instant: string;
 }) {
   const { t, f } = useI18n();
@@ -146,7 +144,7 @@ function DaySchedule({
         {t("board.daySchedule")}
         {blocks?.[0] && (
           <span className="ms-auto font-semibold">
-            {f.weekday(localWeekday(blocks[0].startsAt, timezone), "short")} {f.date(blocks[0].startsAt, timezone)}
+            {f.weekday(localWeekday(blocks[0].startsAt), "short")} {f.date(blocks[0].startsAt)}
           </span>
         )}
       </p>
@@ -172,7 +170,7 @@ function DaySchedule({
                   dateTime={d.startsAt}
                   className={current ? "font-bold text-ink" : past ? "text-faint" : "font-semibold text-mute"}
                 >
-                  {f.time(d.startsAt, timezone)}
+                  {f.time(d.startsAt)}
                 </time>
                 <span className="flex min-w-0 items-center gap-1.5">
                   <Dot color={block.color} />

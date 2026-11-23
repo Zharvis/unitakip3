@@ -65,7 +65,6 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   ]);
   if (!student || !plan) notFound();
 
-  const tz = settings.timezone;
   const now = new Date();
   const since = new Date(now.getTime() - HIDE_AFTER_DAYS * 24 * 3600 * 1000);
 
@@ -101,8 +100,8 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
 
   const name = t("common.fullName", { first: student.first_name, last: student.last_name });
   const memberOf = new Set(student.group_members.map((m) => m.group_id));
-  const startDefault = dateToLocal(now, tz).slice(0, 11) + "09:00";
-  const endDefault = dateToLocal(now, tz).slice(0, 11) + "10:00";
+  const startDefault = dateToLocal(now).slice(0, 11) + "09:00";
+  const endDefault = dateToLocal(now).slice(0, 11) + "10:00";
 
   return (
     <div className="flex flex-col gap-6">
@@ -130,7 +129,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
             <h2 id="pending-submission" className="text-base font-bold">
               {t("students.pending.title")}
             </h2>
-            <span className="text-sm">{t("submissions.submittedAt", { time: f.dateTime(submission.submitted_at, tz) })}</span>
+            <span className="text-sm">{t("submissions.submittedAt", { time: f.dateTime(submission.submitted_at) })}</span>
             <Link
               href={`/submissions/${submission.id}`}
               className="ms-auto inline-flex items-center gap-1 text-sm font-semibold hover:underline"
@@ -156,7 +155,6 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
           now={nowBlock}
           next={nextBlock}
           from={now.toISOString()}
-          timezone={tz}
         />
       )}
 
@@ -194,7 +192,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
           )}
         </p>
         <h3 className="mb-1 text-xs font-bold text-mute">{t("students.account.history")}</h3>
-        <SubmissionHistory items={decided} timezone={tz} linked />
+        <SubmissionHistory items={decided} linked />
       </Card>
 
       <Card title={t("students.exceptions.title")}>
@@ -206,9 +204,9 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
             {exceptions.data.map((e) => (
               <li key={e.id} className={`flex flex-wrap items-center gap-3 py-2 ${new Date(e.ends_at) < now ? "opacity-50" : ""}`}>
                 <span className="text-xs tabular-nums">
-                  {f.dateTime(e.starts_at, tz)}
+                  {f.dateTime(e.starts_at)}
                   <ArrowRight className="mx-1 inline size-3 rtl:rotate-180" aria-label={t("students.exceptions.range")} />
-                  {f.dateTime(e.ends_at, tz)}
+                  {f.dateTime(e.ends_at)}
                 </span>
                 <span className="font-medium">{e.title}</span>
                 <span className="inline-flex items-center gap-1">
@@ -217,7 +215,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
                 </span>
                 {e.note && <span className="text-mute">{e.note}</span>}
                 {e.creator && (
-                  <span className="text-xs text-faint" title={f.dateTime(e.created_at, tz)}>
+                  <span className="text-xs text-faint" title={f.dateTime(e.created_at)}>
                     {t("students.exceptions.addedBy", { name: e.creator.full_name || e.creator.email })}
                   </span>
                 )}

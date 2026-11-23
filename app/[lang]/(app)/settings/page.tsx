@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight, Inbox, Plus, Save, Sun, SunDim, Trash2 } from "lucide-react";
+import { ArrowRight, Inbox, Plus, Sun, SunDim, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { getSeasons, getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, PageHeader, btn, input, label } from "@/components/ui";
 import { pendingCount } from "@/lib/uni-plan-submission";
-import { createSeason, deleteSeason, setActiveSeason, setHolidayMode, setTimezone } from "./actions";
+import { createSeason, deleteSeason, setActiveSeason, setHolidayMode } from "./actions";
 import { ListSkeleton } from "@/components/skeleton";
 import { ThemePicker } from "@/components/theme-picker";
 import { LocationsSection } from "./locations";
@@ -71,8 +71,6 @@ async function Settings() {
             <dd>{settings.active_season?.name ?? t("common.none")}</dd>
             <dt className="text-mute">{t("settings.holidayMode")}</dt>
             <dd>{settings.holiday_mode ? t("settings.on") : t("settings.off")}</dd>
-            <dt className="text-mute">{t("settings.timezone")}</dt>
-            <dd>{settings.timezone}</dd>
           </dl>
           <p className="mt-4 text-sm text-mute">{t("settings.adminOnly")}</p>
         </Card>
@@ -147,19 +145,6 @@ async function Settings() {
           <SubmitButton>
             <Plus aria-hidden />
             {t("settings.addSeason")}
-          </SubmitButton>
-        </ActionForm>
-      </Card>
-
-      <Card title={t("settings.timezone")}>
-        <ActionForm action={setTimezone} className="flex flex-wrap items-end gap-3">
-          <label className={label}>
-            {t("settings.ianaTimezone")}
-            <input name="timezone" required defaultValue={settings.timezone} className={input} />
-          </label>
-          <SubmitButton variant="secondary">
-            <Save aria-hidden />
-            {t("common.save")}
           </SubmitButton>
         </ActionForm>
       </Card>

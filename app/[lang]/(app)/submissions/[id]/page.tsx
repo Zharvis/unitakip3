@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { parseId } from "@/lib/action";
-import { getLocations, getSettings } from "@/lib/data";
+import { getLocations } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { STATUS_TONE, forReview } from "@/lib/uni-plan-submission";
 import { Badge, Card, Empty, backLink } from "@/components/ui";
@@ -35,15 +35,13 @@ async function Submission({ params }: Pick<Props, "params">) {
   if (id === null) notFound();
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
 
-  const [submission, settings, locations] = await Promise.all([
+  const [submission, locations] = await Promise.all([
     forReview(supabase, id),
-    getSettings(supabase),
     getLocations(supabase),
   ]);
   if (!submission) notFound();
   const { student, submitted, diff, reviewer } = submission;
 
-  const tz = settings.timezone;
   const name = t("common.fullName", { first: student.first_name, last: student.last_name });
   const pending = submission.status === "pending";
 
@@ -62,12 +60,12 @@ async function Submission({ params }: Pick<Props, "params">) {
       </div>
 
       <div className="-mt-3 flex flex-col gap-1 text-sm">
-        <p className="text-mute">{t("submissions.submittedAt", { time: f.dateTime(submission.submitted_at, tz) })}</p>
+        <p className="text-mute">{t("submissions.submittedAt", { time: f.dateTime(submission.submitted_at) })}</p>
         {submission.reviewed_at && (
           <p className="font-semibold">
             {t(submission.status === "rejected" ? "submissions.rejectedBy" : "submissions.confirmedBy", {
               name: reviewer ?? "—",
-              time: f.dateTime(submission.reviewed_at, tz),
+              time: f.dateTime(submission.reviewed_at),
             })}
             {submission.reason && <> {t("submissions.reasonIs", { reason: submission.reason })}</>}
           </p>

@@ -53,7 +53,6 @@ type Props = {
   groups: BoardGroup[];
   /** The Group filter (a Group or Club id) from the URL; null shows every student. */
   groupId: number | null;
-  timezone: string;
   instant: string;
   /** Facility-local "YYYY-MM-DDTHH:mm" of the shown instant. */
   localValue: string;
@@ -77,7 +76,7 @@ function boardHref(at: string | null, group: number | null) {
 }
 
 export function BoardView(props: Props) {
-  const { students, locations, groups, timezone, instant, isLive, holidayMode, seasonName, days } = props;
+  const { students, locations, groups, instant, isLive, holidayMode, seasonName, days } = props;
   const { t, f } = useI18n();
   const router = useRouter();
   // The search lives in the top bar; the board filters by it and owns what Enter does.
@@ -99,7 +98,7 @@ export function BoardView(props: Props) {
     [registerSubmit, single, router],
   );
   const live = useLiveRefresh(isLive, instant);
-  const preview = useMemo(() => ({ days, timezone, instant }), [days, timezone, instant]);
+  const preview = useMemo(() => ({ days, instant }), [days, instant]);
   // The Groups a room splits its students by; Clubs don't.
   const roomGroups = useMemo(() => groups.filter((g) => g.kind === "group"), [groups]);
 
@@ -112,13 +111,13 @@ export function BoardView(props: Props) {
 
       {live.stale && (
         <TimeNotice action={t("board.retry")} onAction={live.retry} pending={live.retrying}>
-          {t("board.stale", { time: f.time(instant, timezone) })}
+          {t("board.stale", { time: f.time(instant) })}
         </TimeNotice>
       )}
 
       {!isLive && (
         <TimeNotice action={t("board.backToNow")} onAction={url.goLive}>
-          {t("board.notLive", { when: f.dateTime(instant, timezone) })}
+          {t("board.notLive", { when: f.dateTime(instant) })}
         </TimeNotice>
       )}
 
@@ -130,7 +129,7 @@ export function BoardView(props: Props) {
         <GroupFilter groups={groups} url={url} />
         <span>
           {isLive && !live.stale
-            ? t("board.summaryLive", { count: board.visible.length, time: f.time(instant, timezone) })
+            ? t("board.summaryLive", { count: board.visible.length, time: f.time(instant) })
             : t("board.summaryAt", { count: board.visible.length })}
         </span>
       </div>
@@ -157,7 +156,6 @@ export function BoardView(props: Props) {
           <Answer
             s={single}
             location={locations.find((l) => l.id === single.locationId)}
-            timezone={timezone}
             instant={instant}
           />
         )}
@@ -179,7 +177,7 @@ export function BoardView(props: Props) {
               <div className="contents lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-4">
                 {board.side.map((r) => (
                   <div key={r.location.id} className="order-1 lg:order-none">
-                    <RoomView room={r} groups={roomGroups} timezone={timezone} instant={instant} />
+                    <RoomView room={r} groups={roomGroups} instant={instant} />
                   </div>
                 ))}
                 {board.empty.length > 0 && (
@@ -188,7 +186,7 @@ export function BoardView(props: Props) {
               </div>
             )}
             <div className="order-2 lg:order-none lg:col-start-1 lg:row-start-1">
-              <RoomView room={board.main} groups={roomGroups} timezone={timezone} instant={instant} />
+              <RoomView room={board.main} groups={roomGroups} instant={instant} />
             </div>
           </div>
         )}
@@ -199,7 +197,7 @@ export function BoardView(props: Props) {
         )}
 
         {board.noUniPlan.length > 0 && (
-          <NoUniPlan students={board.noUniPlan} timezone={timezone} instant={instant} />
+          <NoUniPlan students={board.noUniPlan} instant={instant} />
         )}
       </div>
     </div>
@@ -269,12 +267,10 @@ function QuietRoom({ location }: { location: BoardLocation }) {
 function RoomView({
   room,
   groups,
-  timezone,
   instant,
 }: {
   room: BoardRoom;
   groups: readonly BoardGroup[];
-  timezone: string;
   instant: string;
 }) {
   const { t, f } = useI18n();
@@ -307,7 +303,7 @@ function RoomView({
               <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-2">
                 {students.map((s) => (
                   <li key={s.id} className="grid">
-                    <StudentCard s={s} timezone={timezone} instant={instant} />
+                    <StudentCard s={s} instant={instant} />
                   </li>
                 ))}
               </ul>
@@ -323,7 +319,7 @@ function RoomView({
  * Students in the Facility by default with no Uni plan on file: listed apart from every room, as
  * the board can't tell whether they are at Uni.
  */
-function NoUniPlan({ students, timezone, instant }: { students: BoardStudent[]; timezone: string; instant: string }) {
+function NoUniPlan({ students, instant }: { students: BoardStudent[]; instant: string }) {
   const { t, f } = useI18n();
   return (
     <section className="room room-quiet p-3.5" aria-label={t("board.noUniPlan")}>
@@ -335,7 +331,7 @@ function NoUniPlan({ students, timezone, instant }: { students: BoardStudent[]; 
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-2">
         {students.map((s) => (
           <li key={s.id} className="grid">
-            <StudentCard s={s} timezone={timezone} instant={instant} />
+            <StudentCard s={s} instant={instant} />
           </li>
         ))}
       </ul>
@@ -363,17 +359,17 @@ function labelWithDetail(block: Block) {
   return block.detail ? `${block.label} · ${block.detail}` : block.label;
 }
 
-function NextLine({ next, timezone, instant }: { next: BoardStudent["next"]; timezone: string; instant: string }) {
+function NextLine({ next, instant }: { next: BoardStudent["next"]; instant: string }) {
   const { t, f } = useI18n();
   if (!next) return null;
-  const tomorrow = f.date(next.startsAt, timezone) !== f.date(instant, timezone);
+  const tomorrow = f.date(next.startsAt) !== f.date(instant);
   return (
     <>
       <span className="sr-only">{t("next.title")}:</span>
       <Dot color={next.block.color} />
       <span className="truncate">
         {t(tomorrow ? "next.shortTomorrow" : "next.short", {
-          time: f.time(next.startsAt, timezone),
+          time: f.time(next.startsAt),
           what: labelWithDetail(next.block),
         })}
       </span>
@@ -392,7 +388,7 @@ function Tags({ s }: { s: BoardStudent }) {
   );
 }
 
-function StudentCard({ s, timezone, instant }: { s: BoardStudent; timezone: string; instant: string }) {
+function StudentCard({ s, instant }: { s: BoardStudent; instant: string }) {
   const { t, f } = useI18n();
   return (
     <DayPreview studentId={s.id}>
@@ -403,8 +399,8 @@ function StudentCard({ s, timezone, instant }: { s: BoardStudent; timezone: stri
           describedBy={describedBy}
           tags={<Tags s={s} />}
           detail={<Reason s={s} />}
-          time={s.now.endsAt ? t("board.untilTime", { time: f.time(s.now.endsAt, timezone) }) : undefined}
-          footer={<NextLine next={s.next} timezone={timezone} instant={instant} />}
+          time={s.now.endsAt ? t("board.untilTime", { time: f.time(s.now.endsAt) }) : undefined}
+          footer={<NextLine next={s.next} instant={instant} />}
         />
       )}
     </DayPreview>
@@ -415,12 +411,10 @@ function StudentCard({ s, timezone, instant }: { s: BoardStudent; timezone: stri
 function Answer({
   s,
   location,
-  timezone,
   instant,
 }: {
   s: BoardStudent;
   location: BoardLocation | undefined;
-  timezone: string;
   instant: string;
 }) {
   const { t, f } = useI18n();
@@ -442,11 +436,11 @@ function Answer({
           <Reason s={s} />
         </span>
         {s.now.endsAt && (
-          <span className="font-bold text-ink">{t("board.untilTime", { time: f.time(s.now.endsAt, timezone) })}</span>
+          <span className="font-bold text-ink">{t("board.untilTime", { time: f.time(s.now.endsAt) })}</span>
         )}
       </div>
       <div className="text-sm">
-        <ComingUpNext next={s.next} from={instant} timezone={timezone} />
+        <ComingUpNext next={s.next} from={instant} />
       </div>
     </section>
   );

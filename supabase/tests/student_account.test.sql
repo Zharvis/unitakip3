@@ -7,8 +7,7 @@
 --   Football: 14:00–16:00 at the sports hall. Chess (ben only): 16:00–17:00.
 
 select pg_temp.remember('season', pg_temp.create_season('Winter'));
-select pg_temp.set_settings(p_timezone => 'Europe/Berlin', p_active_season => pg_temp.fx('season'),
-                            p_holiday_mode => false);
+select pg_temp.set_settings(p_active_season => pg_temp.fx('season'), p_holiday_mode => false);
 select pg_temp.remember('sports_hall', pg_temp.create_location('Sports hall'));
 select pg_temp.remember('doctor', pg_temp.create_location('Doctor'));
 

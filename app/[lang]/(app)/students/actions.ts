@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
 import { UserError, check, idField, optIdField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
 import type { PlanEntry } from "@/lib/plan-entry";
-import { getSettings } from "@/lib/data";
 import { localToDate } from "@/lib/time";
 import type { Message } from "@/lib/i18n/core";
 import * as membership from "@/lib/membership";
@@ -183,11 +182,10 @@ export async function clearPlan(_p: ActionState, form: FormData): Promise<Action
 export async function addException(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    const { timezone } = await getSettings(supabase);
     let startsAt: Date, endsAt: Date;
     try {
-      startsAt = localToDate(str(form, "starts_at"), timezone);
-      endsAt = localToDate(str(form, "ends_at"), timezone);
+      startsAt = localToDate(str(form, "starts_at"));
+      endsAt = localToDate(str(form, "ends_at"));
     } catch {
       throw new UserError("errors.invalidDateTime");
     }

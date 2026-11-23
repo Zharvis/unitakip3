@@ -305,7 +305,6 @@ $$;
 -- Global settings for this test. Pass only what the test depends on; null keeps the current value.
 -- The singleton row stays locked until the test's transaction ends.
 create function pg_temp.set_settings(
-  p_timezone text default null,
   p_active_season bigint default null,
   p_holiday_mode boolean default null
 )
@@ -313,7 +312,6 @@ returns void
 language sql
 as $$
   update public.app_settings set
-    timezone         = coalesce(p_timezone, timezone),
     active_season_id = coalesce(p_active_season, active_season_id),
     holiday_mode     = coalesce(p_holiday_mode, holiday_mode)
   where id

@@ -1,5 +1,8 @@
-// Time helpers. Schedules are stored in facility-local wall time (app_settings.timezone);
-// exceptions are stored as absolute instants (timestamptz).
+// Time helpers. Schedules are stored in facility-local wall time; exceptions are stored as
+// absolute instants (timestamptz). The facility is in Germany, so local time is always Berlin time.
+
+/** The facility's time zone. The database functions use the same one. */
+export const FACILITY_TIME_ZONE = "Europe/Berlin";
 
 /** Weekday numbers as stored in plans: 1 = Monday … 7 = Sunday. */
 export const WEEKDAY_NUMBERS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -9,9 +12,9 @@ export function hhmm(time: string) {
   return time.slice(0, 5);
 }
 
-function parts(date: Date, timeZone: string) {
+function parts(date: Date) {
   const fmt = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
+    timeZone: FACILITY_TIME_ZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -31,27 +34,27 @@ function parts(date: Date, timeZone: string) {
   };
 }
 
-/** Offset of `timeZone` from UTC at instant `date`, in milliseconds. */
-function offsetMs(date: Date, timeZone: string) {
-  const p = parts(date, timeZone);
+/** Offset of facility-local time from UTC at instant `date`, in milliseconds. */
+function offsetMs(date: Date) {
+  const p = parts(date);
   const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
   return asUtc - Math.floor(date.getTime() / 1000) * 1000;
 }
 
 /** Facility-local "YYYY-MM-DDTHH:mm" (datetime-local value) -> absolute Date. */
-export function localToDate(local: string, timeZone: string): Date {
+export function localToDate(local: string): Date {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(local);
   if (!m) throw new Error(`Invalid local date-time: ${local}`);
   const guess = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
   // Two passes handle DST transitions correctly.
-  let result = guess - offsetMs(new Date(guess), timeZone);
-  result = guess - offsetMs(new Date(result), timeZone);
+  let result = guess - offsetMs(new Date(guess));
+  result = guess - offsetMs(new Date(result));
   return new Date(result);
 }
 
 /** Absolute Date -> facility-local "YYYY-MM-DDTHH:mm". */
-export function dateToLocal(date: Date, timeZone: string): string {
-  const p = parts(date, timeZone);
+export function dateToLocal(date: Date): string {
+  const p = parts(date);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}`;
 }
@@ -59,19 +62,19 @@ export function dateToLocal(date: Date, timeZone: string): string {
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 /** Facility-local date/time parts of an instant (exported for the locale formatters). */
-export function zonedParts(iso: string | Date, timeZone: string) {
-  return parts(new Date(iso), timeZone);
+export function zonedParts(iso: string | Date) {
+  return parts(new Date(iso));
 }
 
 /** Facility-local calendar day of an instant, as "YYYY-MM-DD". */
-export function localDayKey(iso: string | Date, timeZone: string) {
-  const p = parts(new Date(iso), timeZone);
+export function localDayKey(iso: string | Date) {
+  const p = parts(new Date(iso));
   return `${p.year}-${pad2(p.month)}-${pad2(p.day)}`;
 }
 
 /** Facility-local weekday of an instant, numbered as in plans (1 = Monday … 7 = Sunday). */
-export function localWeekday(iso: string | Date, timeZone: string) {
-  const p = parts(new Date(iso), timeZone);
+export function localWeekday(iso: string | Date) {
+  const p = parts(new Date(iso));
   return ((new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay() + 6) % 7) + 1;
 }
 

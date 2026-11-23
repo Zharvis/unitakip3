@@ -19,21 +19,18 @@ export type Database = {
           active_season_id: number | null
           holiday_mode: boolean
           id: boolean
-          timezone: string
           updated_at: string
         }
         Insert: {
           active_season_id?: number | null
           holiday_mode?: boolean
           id?: boolean
-          timezone?: string
           updated_at?: string
         }
         Update: {
           active_season_id?: number | null
           holiday_mode?: boolean
           id?: boolean
-          timezone?: string
           updated_at?: string
         }
         Relationships: [

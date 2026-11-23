@@ -10,10 +10,9 @@ const fx = setupFixtures();
 
 // A Monday. Plan entries are on weekday 1; times are facility-local.
 const MONDAY = "2026-11-16";
-let timezone: string;
 let seasonId: number;
 /** The instant at `hhmm` facility time on MONDAY. */
-const at = (hhmm: string) => localToDate(`${MONDAY}T${hhmm}`, timezone);
+const at = (hhmm: string) => localToDate(`${MONDAY}T${hhmm}`);
 const iso = (hhmm: string) => at(hhmm).toISOString();
 
 let staff: UserClient;
@@ -22,7 +21,6 @@ beforeAll(async () => {
   // Settings are shared with other runs: adapt to them, never change them.
   const settings = await fx.settings();
   if (settings.active_season_id === null) throw new Error("These tests need an active season.");
-  timezone = settings.timezone;
   seasonId = settings.active_season_id;
   staff = await signIn(await fx.staff());
 });
@@ -123,20 +121,20 @@ describe("for everyone", () => {
     for (const [weekday, start, end] of [[1, "10:00", "12:00"], [2, "09:00", "11:00"]] as const) {
       await fx.groupEntry(swimming.id, { seasonId, weekday, locationId: pool.id, start, end });
     }
-    const tuesdayAt = (hhmm: string) => localToDate(`2026-11-17T${hhmm}`, timezone);
+    const tuesdayAt = (hhmm: string) => localToDate(`2026-11-17T${hhmm}`);
 
     const [monday, bensTuesday] = await Promise.all([board.day(staff, at("13:00")), board.day(staff, tuesdayAt("23:30"), ben.id)]);
 
     for (const id of [ada.id, ben.id]) {
       const blocks = monday.get(id)!;
       expect(blocks.length).toBeGreaterThan(0);
-      expect(blocks.every((b) => b.studentId === id && localDayKey(b.startsAt, timezone) === MONDAY)).toBe(true);
+      expect(blocks.every((b) => b.studentId === id && localDayKey(b.startsAt) === MONDAY)).toBe(true);
     }
     expect(monday.get(ben.id)).toContainEqual(expect.objectContaining({ locationId: pool.id, startsAt: iso("10:00") }));
     expect(bensTuesday.map((b) => [b.locationId, b.startsAt, b.endsAt])).toEqual([
       [expect.any(Number), tuesdayAt("00:00").toISOString(), tuesdayAt("09:00").toISOString()],
       [pool.id, tuesdayAt("09:00").toISOString(), tuesdayAt("11:00").toISOString()],
-      [expect.any(Number), tuesdayAt("11:00").toISOString(), localToDate("2026-11-18T00:00", timezone).toISOString()],
+      [expect.any(Number), tuesdayAt("11:00").toISOString(), localToDate("2026-11-18T00:00").toISOString()],
     ]);
   });
 
@@ -190,7 +188,7 @@ describe("week", () => {
     const { student } = await studentWithPlans();
     // Just after midnight on MONDAY at the facility, it is still Sunday in one of these zones.
     const instant = at("00:30");
-    const processZone = ["Pacific/Pago_Pago", "Pacific/Kiritimati"].find((z) => localDayKey(instant, z) !== MONDAY)!;
+    const processZone = ["Pacific/Pago_Pago", "Pacific/Kiritimati"].find((z) => new Intl.DateTimeFormat("en-CA", { timeZone: z }).format(instant) !== MONDAY)!;
     const saved = process.env.TZ;
     process.env.TZ = processZone;
     try {
@@ -198,7 +196,7 @@ describe("week", () => {
 
       expect(week[0].date).toBe(MONDAY);
       for (const day of week) {
-        expect(dateToLocal(new Date(day.startsAt), timezone)).toBe(`${day.date}T00:00`);
+        expect(dateToLocal(new Date(day.startsAt))).toBe(`${day.date}T00:00`);
         expect(day.blocks[0].startsAt).toBe(day.startsAt);
       }
     } finally {

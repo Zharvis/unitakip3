@@ -80,7 +80,6 @@ async function MyUniPlan() {
   ]);
 
   if (!plan) notFound();
-  const tz = settings.timezone;
   const pending = latest?.status === "pending" ? latest : null;
   const { entries } = plan;
 
@@ -95,7 +94,7 @@ async function MyUniPlan() {
 
       {pending && (
         <Notice tone="amber">
-          {t("myWeek.uniPlan.pendingNote", { time: f.dateTime(pending.submitted_at, tz) })}
+          {t("myWeek.uniPlan.pendingNote", { time: f.dateTime(pending.submitted_at) })}
         </Notice>
       )}
 
@@ -103,7 +102,6 @@ async function MyUniPlan() {
         now={nowBlock}
         next={nextBlock}
         from={now.toISOString()}
-        timezone={tz}
       />
 
       <Card
@@ -136,7 +134,7 @@ async function MyUniPlan() {
       </Card>
 
       <Card title={t("myWeek.uniPlan.history")}>
-        <SubmissionHistory items={decided} timezone={tz} />
+        <SubmissionHistory items={decided} />
       </Card>
 
       <div className="grid items-start gap-6 md:grid-cols-2">
@@ -149,9 +147,9 @@ async function MyUniPlan() {
               {exceptions.map((e) => (
                 <li key={e.id} className={`flex flex-wrap items-center gap-3 py-2 ${new Date(e.ends_at) < now ? "opacity-50" : ""}`}>
                   <span className="text-xs tabular-nums">
-                    {f.dateTime(e.starts_at, tz)}
+                    {f.dateTime(e.starts_at)}
                     <ArrowRight className="mx-1 inline size-3 rtl:rotate-180" aria-label={t("students.exceptions.range")} />
-                    {f.dateTime(e.ends_at, tz)}
+                    {f.dateTime(e.ends_at)}
                   </span>
                   <span className="font-medium">{e.title}</span>
                   <span className="inline-flex items-center gap-1">

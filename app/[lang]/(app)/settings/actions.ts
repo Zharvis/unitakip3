@@ -20,14 +20,6 @@ export async function setHolidayMode(_p: ActionState, form: FormData): Promise<A
   });
 }
 
-export async function setTimezone(_p: ActionState, form: FormData): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireAdmin();
-    check(await supabase.from("app_settings").update({ timezone: str(form, "timezone") }).eq("id", true));
-    refresh();
-  });
-}
-
 export async function createSeason(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();

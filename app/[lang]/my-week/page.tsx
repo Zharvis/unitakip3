@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { Send, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import * as board from "@/lib/board";
-import { getSettings } from "@/lib/data";
 import * as uniPlan from "@/lib/uni-plan";
 import { latestFor } from "@/lib/uni-plan-submission";
 import type { Block } from "@/lib/block";
@@ -37,9 +36,8 @@ async function MyWeek() {
   const [{ supabase, studentId }, { t, f }] = await Promise.all([requireStudent(), getI18n()]);
   const now = new Date();
 
-  const [plan, settings, current, next, week, latest] = await Promise.all([
+  const [plan, current, next, week, latest] = await Promise.all([
       uniPlan.of(supabase, studentId),
-      getSettings(supabase),
       board.now(supabase, now, studentId),
       board.next(supabase, now, studentId),
       // The facility-local week (Monday to Sunday).
@@ -48,14 +46,13 @@ async function MyWeek() {
       latestFor(supabase, studentId),
     ]);
   if (!plan) notFound();
-  const tz = settings.timezone;
 
   const pending = latest?.status === "pending" ? latest : null;
   // Only confirmed and rejected submissions have a review time.
   const decision = latest?.reviewed_at
     ? {
         status: latest.status,
-        values: { sent: f.dateTime(latest.submitted_at, tz), time: f.dateTime(latest.reviewed_at, tz) },
+        values: { sent: f.dateTime(latest.submitted_at), time: f.dateTime(latest.reviewed_at) },
         reason: latest.reason,
       }
     : null;
@@ -81,7 +78,7 @@ async function MyWeek() {
           {pending ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <p className="text-sm">
-                {t("myWeek.uniPlan.pendingNote", { time: f.dateTime(pending.submitted_at, tz) })}
+                {t("myWeek.uniPlan.pendingNote", { time: f.dateTime(pending.submitted_at) })}
               </p>
               <ActionForm action={withdrawUniPlanSubmission} confirm={t("myWeek.uniPlan.withdrawConfirm")}>
                 <input type="hidden" name="id" value={pending.id} />
@@ -114,7 +111,7 @@ async function MyWeek() {
           <BlockCard
             heading={t("next.now")}
             block={current.block}
-            when={current.endsAt && t("myWeek.until", { time: f.time(current.endsAt, tz) })}
+            when={current.endsAt && t("myWeek.until", { time: f.time(current.endsAt) })}
             oneOffLabel={t("board.oneOff")}
             clubLabel={t("board.club")}
           />
@@ -124,8 +121,8 @@ async function MyWeek() {
           <BlockCard
             heading={t("next.title")}
             block={next.block}
-            when={t(f.date(next.startsAt, tz) !== f.date(now, tz) ? "myWeek.fromTomorrow" : "myWeek.from", {
-              time: f.time(next.startsAt, tz),
+            when={t(f.date(next.startsAt) !== f.date(now) ? "myWeek.fromTomorrow" : "myWeek.from", {
+              time: f.time(next.startsAt),
             })}
             oneOffLabel={t("board.oneOff")}
             clubLabel={t("board.club")}
@@ -145,8 +142,8 @@ async function MyWeek() {
               key={day.date}
               title={
                 <span className="flex items-center gap-2">
-                  {t("myWeek.dayHeading", { weekday: f.weekday(localWeekday(day.startsAt, tz), "long"), date: f.date(day.startsAt, tz) })}
-                  {day.date === localDayKey(now, tz) && <Badge tone="blue">{t("myWeek.today")}</Badge>}
+                  {t("myWeek.dayHeading", { weekday: f.weekday(localWeekday(day.startsAt), "long"), date: f.date(day.startsAt) })}
+                  {day.date === localDayKey(now) && <Badge tone="blue">{t("myWeek.today")}</Badge>}
                 </span>
               }
             >
@@ -162,7 +159,7 @@ async function MyWeek() {
                       }`}
                     >
                       <span className={`${f.is12h ? "w-[9.5rem]" : "w-[6.5rem]"} shrink-0 tabular-nums text-mute`}>
-                        {t("myWeek.timeRange", { start: f.time(startsAt, tz), end: f.time(endsAt, tz) })}
+                        {t("myWeek.timeRange", { start: f.time(startsAt), end: f.time(endsAt) })}
                       </span>
                       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                         <Dot color={block.color} />
