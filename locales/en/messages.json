@@ -92,8 +92,9 @@
       "open": "Add one-off entry",
       "title": "One-off entry for {name}"
     },
-    "summaryLive": "{count, plural, one {# student} other {# students}} · live · updated {time}",
-    "summaryAt": "{count, plural, one {# student} other {# students}}",
+    "headcount": "Facility {facility} · Uni {uni} · elsewhere {elsewhere}",
+    "headcountNoUniPlan": "No Uni plan {count}",
+    "liveUpdated": "live · updated {time}",
     "notLive": "Not live: showing {when}.",
     "backToNow": "Back to now",
     "stale": "The board hasn’t updated since {time}. Check your connection.",
@@ -118,11 +119,17 @@
     "daySchedule": "Day schedule",
     "dayNow": "now",
     "dayError": "Couldn't load the day schedule.",
+    "dayFor": "Day schedule for {name}",
+    "openStudent": "Open student page",
     "clearSearch": "Clear search",
     "groupFilter": "Group or Club",
     "allStudents": "All students",
     "groupFilterValue": "{label}: {name}",
-    "clearGroup": "Show all students (clear {name})"
+    "clearGroup": "Show all students (clear {name})",
+    "changingSoon": {
+      "title": "Changing soon",
+      "count": "{count, plural, one {# student} other {# students}} in the next hour"
+    }
   },
   "next": {
     "title": "Coming up next",

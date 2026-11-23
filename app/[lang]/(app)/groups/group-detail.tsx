@@ -8,6 +8,7 @@ import { getSeasons, getSettings } from "@/lib/data";
 import { planEntryFromRow } from "@/lib/plan-entry";
 import { getI18n } from "@/lib/i18n/server";
 import { NameCard } from "@/components/name-card";
+import { studentHref } from "@/lib/routes";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
 import { WeekView } from "@/components/weekly-plan";
@@ -136,7 +137,7 @@ async function Group({ kind, params, searchParams }: Props) {
                 <li key={m.id} className="grid">
                   <NameCard
                     name={t("common.sortName", { first: m.first_name, last: m.last_name })}
-                    href={`/students/${m.id}`}
+                    href={studentHref(m.id)}
                     tags={
                       <ActionForm action={removeMember} className="relative z-10 ms-auto -me-1.5">
                         <input type="hidden" name="group_id" value={id} />

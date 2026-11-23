@@ -92,8 +92,9 @@
       "open": "Einmaligen Eintrag hinzufügen",
       "title": "Einmaliger Eintrag für {name}"
     },
-    "summaryLive": "{count, plural, one {# Student} other {# Studenten}} · live · aktualisiert {time}",
-    "summaryAt": "{count, plural, one {# Student} other {# Studenten}}",
+    "headcount": "Einrichtung {facility} · Uni {uni} · anderswo {elsewhere}",
+    "headcountNoUniPlan": "Kein Uni-Plan {count}",
+    "liveUpdated": "live · aktualisiert {time}",
     "notLive": "Nicht live: Anzeige für {when}.",
     "backToNow": "Zurück zu jetzt",
     "stale": "Die Tafel wurde seit {time} nicht aktualisiert. Prüfe deine Verbindung.",
@@ -118,11 +119,17 @@
     "daySchedule": "Tagesplan",
     "dayNow": "jetzt",
     "dayError": "Der Tagesplan konnte nicht geladen werden.",
+    "dayFor": "Tagesplan von {name}",
+    "openStudent": "Studentenseite öffnen",
     "clearSearch": "Suche löschen",
     "groupFilter": "Gruppe oder Club",
     "allStudents": "Alle Studenten",
     "groupFilterValue": "{label}: {name}",
-    "clearGroup": "Alle Studenten zeigen ({name} entfernen)"
+    "clearGroup": "Alle Studenten zeigen ({name} entfernen)",
+    "changingSoon": {
+      "title": "Gleich im Wechsel",
+      "count": "{count, plural, one {# Student} other {# Studenten}} in der nächsten Stunde"
+    }
   },
   "next": {
     "title": "Als Nächstes",

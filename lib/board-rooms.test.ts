@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrangeRooms, type RoomLocation } from "@/lib/board-rooms";
+import { arrangeRooms, countHeads, type RoomLocation } from "@/lib/board-rooms";
 
 const compare = new Intl.Collator("en").compare;
 
@@ -311,6 +311,94 @@ describe("arrangeRooms", () => {
       expect(main).toBeUndefined();
       expect(side).toEqual([]);
       expect(names(empty)).toEqual(["Facility", "Uni", "Attic", "Gym", "Pitch", "Zen garden"]);
+    });
+  });
+});
+
+describe("countHeads", () => {
+  it("counts the Facility, Uni and every other room as elsewhere", () => {
+    const students = [
+      student("Ada", FACILITY),
+      student("Ben", FACILITY),
+      student("Cem", UNI),
+      student("Deniz", PITCH),
+      student("Ece", GYM),
+      student("Fil", ZEN),
+    ];
+    expect(countHeads({ locations: LOCATIONS, students, compare })).toEqual({
+      facility: 2,
+      uni: 1,
+      elsewhere: 3,
+      noUniPlan: 0,
+    });
+  });
+
+  it("counts students under No Uni plan apart, not as Facility", () => {
+    const students = [student("Ada", FACILITY), withoutUniPlan("Ben"), withoutUniPlan("Cem")];
+    const { facility, noUniPlan } = countHeads({ locations: LOCATIONS, students, compare });
+    expect({ facility, noUniPlan }).toEqual({ facility: 1, noUniPlan: 2 });
+  });
+
+  it("counts travelling students with Uni, as travel blocks are at the Uni location", () => {
+    // On the way to Uni: placed in the Uni room, though not there yet.
+    const students = [student("Ada", UNI), student("Ben", UNI)];
+    expect(countHeads({ locations: LOCATIONS, students, compare }).uni).toBe(2);
+  });
+
+  it("counts students with no location as elsewhere, so the totals still add up", () => {
+    const students = [student("Ada", null), student("Ben", UNI)];
+    const { facility, uni, elsewhere, noUniPlan } = countHeads({ locations: [UNI, PITCH], students, compare });
+    expect(elsewhere).toBe(1);
+    expect(facility + uni + elsewhere + noUniPlan).toBe(2);
+  });
+
+  it("counts only the selected Group's members", () => {
+    const students = [
+      student("Ada", FACILITY, [FOOTBALL]),
+      student("Ben", FACILITY, [CHESS]),
+      student("Cem", UNI, [FOOTBALL]),
+      student("Deniz", PITCH, [CHESS]),
+      withoutUniPlan("Ece", [FOOTBALL]),
+    ];
+    expect(countHeads({ locations: LOCATIONS, students, groupId: FOOTBALL, compare })).toEqual({
+      facility: 1,
+      uni: 1,
+      elsewhere: 0,
+      noUniPlan: 1,
+    });
+  });
+
+  it("counts the students a name search would hide", () => {
+    const students = [student("Ada", FACILITY), student("Ben", UNI), student("Cem", PITCH), withoutUniPlan("Deniz")];
+    expect(arrangeRooms({ locations: LOCATIONS, students, query: "ada", compare }).visible).toHaveLength(1);
+    expect(countHeads({ locations: LOCATIONS, students, compare })).toEqual({
+      facility: 1,
+      uni: 1,
+      elsewhere: 1,
+      noUniPlan: 1,
+    });
+  });
+
+  it("adds up to the students after the Group filter", () => {
+    const students = [
+      student("Ada", FACILITY, [FOOTBALL]),
+      student("Ben", GYM, [FOOTBALL]),
+      student("Cem", ATTIC, [FOOTBALL]),
+      student("Deniz", UNI, [CHESS]),
+      student("Ece", null, [FOOTBALL]),
+      withoutUniPlan("Fil", [FOOTBALL]),
+    ];
+    const args = { locations: LOCATIONS, students, groupId: FOOTBALL, compare };
+    const { facility, uni, elsewhere, noUniPlan } = countHeads(args);
+    expect(facility + uni + elsewhere + noUniPlan).toBe(5);
+  });
+
+  it("counts zero everywhere on an empty board", () => {
+    expect(countHeads({ locations: LOCATIONS, students: [], compare })).toEqual({
+      facility: 0,
+      uni: 0,
+      elsewhere: 0,
+      noUniPlan: 0,
     });
   });
 });

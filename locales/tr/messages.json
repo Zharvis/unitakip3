@@ -92,8 +92,9 @@
       "open": "Tek seferlik kayıt ekle",
       "title": "{name} için tek seferlik kayıt"
     },
-    "summaryLive": "{count, plural, other {# öğrenci}} · canlı · son güncelleme {time}",
-    "summaryAt": "{count, plural, other {# öğrenci}}",
+    "headcount": "Yurt {facility} · Üniversite {uni} · başka yerde {elsewhere}",
+    "headcountNoUniPlan": "Üniversite planı yok {count}",
+    "liveUpdated": "canlı · son güncelleme {time}",
     "notLive": "Şu an değil: {when} gösteriliyor.",
     "backToNow": "Şimdiye dön",
     "stale": "Pano {time} saatinden beri güncellenmedi. Bağlantını kontrol et.",
@@ -118,11 +119,17 @@
     "daySchedule": "Günün programı",
     "dayNow": "şu an",
     "dayError": "Günün programı yüklenemedi.",
+    "dayFor": "{name} için günün programı",
+    "openStudent": "Öğrenci sayfasını aç",
     "clearSearch": "Aramayı temizle",
     "groupFilter": "Grup veya kulüp",
     "allStudents": "Tüm öğrenciler",
     "groupFilterValue": "{label}: {name}",
-    "clearGroup": "Tüm öğrencileri göster ({name} filtresini kaldır)"
+    "clearGroup": "Tüm öğrencileri göster ({name} filtresini kaldır)",
+    "changingSoon": {
+      "title": "Yakında değişenler",
+      "count": "Önümüzdeki saatte {count, plural, other {# öğrenci}}"
+    }
   },
   "next": {
     "title": "Sıradaki",

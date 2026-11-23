@@ -30,14 +30,14 @@ export function Card({
   actions,
   children,
   className = "",
-}: {
+  ...props
+}: Omit<React.ComponentProps<"section">, "title"> & {
   title?: React.ReactNode;
   actions?: React.ReactNode;
   children: React.ReactNode;
-  className?: string;
 }) {
   return (
-    <section className={`rounded-[var(--radius-room)] bg-surface p-4 shadow-[var(--shadow-card)] ${className}`}>
+    <section {...props} className={`rounded-[var(--radius-room)] bg-surface p-4 shadow-[var(--shadow-card)] ${className}`}>
       {(title || actions) && (
         <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
           {title && <h2 className="text-base font-bold">{title}</h2>}

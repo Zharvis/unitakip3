@@ -17,9 +17,11 @@ import type { TimedBlock } from "@/lib/board";
 import { kindSections, type GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import { useShellSearch } from "@/components/app-shell";
-import { arrangeRooms, type LocationRole, type Room } from "@/lib/board-rooms";
+import { arrangeRooms, countHeads, type LocationRole, type Room } from "@/lib/board-rooms";
 import { groupSections } from "@/lib/group-sections";
+import { studentHref } from "@/lib/routes";
 import { DayPreview, DayPreviewProvider, type BoardDays } from "./day-preview";
+import { ChangingSoon } from "./changing-soon";
 
 export type BoardStudent = {
   id: number;
@@ -92,12 +94,17 @@ export function BoardView(props: Props) {
     () => arrangeRooms({ locations, students, query, groupId: url.groupId, compare: f.compare }),
     [students, locations, query, url.groupId, f],
   );
+  // The headcount ignores the search, so typing a name doesn't change the totals.
+  const heads = useMemo(
+    () => countHeads({ locations, students, groupId: url.groupId, compare: f.compare }),
+    [students, locations, url.groupId, f],
+  );
 
   const single = board.searching && board.visible.length === 1 ? board.visible[0] : undefined;
   useEffect(
     () =>
       registerSubmit(() => {
-        if (single) router.push(`/students/${single.id}`);
+        if (single) router.push(studentHref(single.id));
       }),
     [registerSubmit, single, router],
   );
@@ -131,10 +138,17 @@ export function BoardView(props: Props) {
           {t("board.season", { name: seasonName ?? t("common.none") })}
         </span>
         <GroupFilter groups={groups} url={url} />
-        <span>
-          {isLive && !live.stale
-            ? t("board.summaryLive", { count: board.visible.length, time: f.time(instant) })
-            : t("board.summaryAt", { count: board.visible.length })}
+        {/* Each part stays whole, so at phone width the row wraps between parts, not inside one. */}
+        <span className="flex flex-wrap gap-x-1.5">
+          <span className="whitespace-nowrap">
+            {t("board.headcount", { facility: heads.facility, uni: heads.uni, elsewhere: heads.elsewhere })}
+          </span>
+          {heads.noUniPlan > 0 && (
+            <span className="whitespace-nowrap">· {t("board.headcountNoUniPlan", { count: heads.noUniPlan })}</span>
+          )}
+          {isLive && !live.stale && (
+            <span className="whitespace-nowrap">· {t("board.liveUpdated", { time: f.time(instant) })}</span>
+          )}
         </span>
       </div>
 
@@ -143,6 +157,8 @@ export function BoardView(props: Props) {
         className={`flex flex-col gap-4 transition-opacity duration-200 ${url.busy ? "opacity-50" : ""}`}
         aria-busy={url.busy}
       >
+        <ChangingSoon students={board.visible} locations={locations} instant={instant} />
+
         {board.unplaced && (
           <Notice>
             {t.rich("board.noFacility", {
@@ -396,12 +412,13 @@ function Tags({ s }: { s: BoardStudent }) {
 function StudentCard({ s, instant }: { s: BoardStudent; instant: string }) {
   const { t, f } = useI18n();
   return (
-    <DayPreview studentId={s.id}>
-      {(describedBy) => (
+    <DayPreview studentId={s.id} name={s.name}>
+      {(describedBy, action) => (
         <NameCard
           name={s.name}
-          href={`/students/${s.id}`}
+          href={studentHref(s.id)}
           describedBy={describedBy}
+          action={action}
           tags={<Tags s={s} />}
           detail={<Reason s={s} />}
           time={s.now.endsAt ? t("board.untilTime", { time: f.time(s.now.endsAt) }) : undefined}
@@ -438,7 +455,7 @@ function Answer({
       aria-live="polite"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Link href={`/students/${s.id}`} className="text-xl font-bold hover:underline">
+        <Link href={studentHref(s.id)} className="text-xl font-bold hover:underline">
           {s.name}
         </Link>
         <Tags s={s} />
