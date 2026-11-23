@@ -17,8 +17,10 @@ schedules we have on file.
 | **System location** | A location with a fixed `role`. There are exactly two, and they can be renamed and recoloured but not deleted, and their role can't move. **Facility** (`role = facility`): where a student is when nothing else applies. **Uni** (`role = uni`): where a student is during their uni plan. |
 | **Plan entry** | One weekly slot: weekday (1 Mon – 7 Sun), start and end time (`HH:mm`, start before end, same day) and an optional title. Uni plans, Group plans (which add a location) and Uni plan submissions are all made of plan entries. |
 | **Uni plan** | A student's weekly university timetable: a set of plan entries (the optional title is e.g. a course name). Entries have **no location**: during an entry the student is at Uni. It has **no validity period**: editing it overwrites it. (Stored in `student_schedule_entries`, read and changed through `lib/uni-plan.ts`. Formerly "student plan".) |
+| **Uni day** | On one weekday, the stretch from the start of a student's first Uni plan entry to the end of their last. The whole stretch counts as Uni, including the gaps between entries, however long they are. If a student leaves Uni during a gap, staff record an Exception. |
+| **Travel time** | How long a student takes to get between the Facility and Uni, as one duration per student that applies both ways. Before a Uni day, the student is on the way to Uni for that long; after it, they are on the way back. It is set in whole minutes, from 1 to 180, and it is optional: a student without one has no travel before or after their Uni day. Travel never crosses midnight; it is cut off at the start or end of the day. Only staff set it; it is not part of a Uni plan submission. Holiday mode and *outside paused* pause it along with the Uni plan. |
 | **Uni plan submission** | A student's proposed replacement for their whole Uni plan. Its status is `pending`, `confirmed`, `rejected` (with an optional reason) or `withdrawn`. A student has at most one pending submission; submitting again replaces it. Any staff member can **confirm** it (overwrites the whole Uni plan with the submitted entries) or **reject** it, as submitted, without editing. Decided submissions are kept as a record of requests. Students can't submit Group plans, Club plans or Exceptions. "Confirm" is used only for submissions; "approve" is used only for granting a User access. (`lib/uni-plan-submission.ts`) |
-| **Block** | A stretch of time in which the resolution rule gives a student one answer: a location, plus the source (Exception, Uni plan, group, default) and the entry's title. Every screen labels a block by its source: an Exception by its title, a Group or Club block by its name (a Club block is marked as a Club), a Uni plan block by "Uni", the default block by "Facility". The entry's title is shown next to the label when it differs, and the location when the label doesn't already name it. (`lib/block.ts`) |
+| **Block** | A stretch of time in which the resolution rule gives a student one answer: a location, plus the source (Exception, Uni plan, group, default) and the entry's title. Every screen labels a block by its source: an Exception by its title, a Group or Club block by its name (a Club block is marked as a Club), a Uni plan block by "Uni" (a gap in the Uni day too, with no entry title), a Travel time block by "To Uni" or "From Uni", the default block by "Facility". The entry's title is shown next to the label when it differs, and the location when the label doesn't already name it. (`lib/block.ts`) |
 | **My week** | What a Student account sees: the resolution rule applied to them alone for the current week (Exceptions, Uni, Group and Club activities, Facility), each block labelled by its source, plus "now / coming up next" and a note when their Uni plan is paused. No board, other students, member lists or staff notes. |
 | **Exception** | A one-off, dated entry for one student at any location (doctor, exam, a trip home over the holidays). It overrides everything else for its time window. |
 | **Group** | A stable grouping that defines a student, like a class at school (e.g. "Study hall B"). Membership rarely changes. A student belongs to at most one Group; putting them in another Group moves them, like changing class. Some features look only at Groups. |
@@ -38,14 +40,16 @@ Times are read in Berlin time (`Europe/Berlin`): the facility is in Germany, so 
 fixed, not a setting. The rules are checked in order, and the first match wins:
 
 1. **Exception** of S covering T. Applies even in holiday mode or when S is paused.
-2. **Uni plan** entry of S for T's weekday/time: S is at **Uni**. Skipped when holiday mode is
+2. **Uni day** of S for T's weekday: S is at **Uni**, during an entry or in a gap between entries.
+   Within S's Travel time before the Uni day, S is on the way to Uni; within it after the Uni day,
+   S is on the way back. Both travel blocks are at the Uni location. Skipped when holiday mode is
    on or S is *outside paused*.
 3. **Group plan** or **Club plan** entry (active season) of any Group or Club S belongs to. In
    practice these don't overlap; if they do, the entry that started earliest wins (ties are
    broken by name).
 4. **Facility**.
 
-The uni plan always beats the group schedule. The database function
+The uni plan always beats the group schedule, and so do its gaps and travel. An Exception covers only its own window: there's no travel around it, and S is back at Uni before and after it. The database function
 `board_at(timestamptz)` implements this rule, so every client gets the same answer. Screens read
 it through the board-read module (`lib/board.ts`), which returns described Blocks with their
 times in one shape, for one Student or (keyed by Student id) for everyone.
@@ -65,9 +69,9 @@ show one facility-local day of it (the board-read module's day narrowing).
 ## Permissions (v1)
 
 - All staff can **read** everything.
-- Staff and admins can edit **schedule data**: uni plans, exceptions, the per-student
+- Staff and admins can edit **schedule data**: uni plans, travel times, exceptions, the per-student
   pause switch, Group and Club memberships, and Group and Club plans.
-- Student accounts read only their own My week and their own submissions. They create, replace
+- Student accounts read only their own My week, their own submissions and their own travel time. They create, replace
   and withdraw their own pending Uni plan submission; submitted entries follow the same rules as
   the staff plan editor. They can't edit any schedule data directly.
 - Staff and admins confirm or reject Uni plan submissions.
@@ -95,7 +99,7 @@ show one facility-local day of it (the board-read module's day narrowing).
   short (`/students/42`, `/groups/7/plan?season=2`). Only `profiles` keeps a uuid, because it
   mirrors `auth.users`. Parse route params and form fields with `parseId` / `idField` from
   `lib/action.ts`. A malformed route ID gives a 404.
-- Authorship: exceptions and plan entries (uni, Group and Club) carry `created_by` / `updated_by` /
+- Authorship: travel time changes are appended to `audit_log` too, so History shows them. Exceptions and plan entries (uni, Group and Club) carry `created_by` / `updated_by` /
   `updated_at`, and every insert, update and delete on them is appended to `audit_log` with
   before/after snapshots. Triggers fill both from `auth.uid()`, so server actions don't (and
   can't) set them. `audit_log` is read-only for staff and has no foreign keys, so entries outlive
