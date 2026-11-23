@@ -62,6 +62,26 @@ describe("now", () => {
   });
 });
 
+describe("a gap in the Uni day", () => {
+  test("is labelled Uni with no detail, at the Uni location, with the gap's start and end", async () => {
+    const student = await fx.student();
+    const uni = await fx.systemLocation("uni");
+    await fx.uniEntry(student.id, { weekday: 1, start: "08:15", end: "09:45", title: "Analysis" });
+    await fx.uniEntry(student.id, { weekday: 1, start: "12:15", end: "13:45", title: "Physics" });
+
+    const [now, next] = await Promise.all([board.now(staff, at("11:00"), student.id), board.next(staff, at("09:00"), student.id)]);
+
+    for (const block of [now, next]) {
+      expect(block).toMatchObject({
+        locationId: uni.id,
+        block: { source: "uni_plan", label: "Uni", detail: null },
+        startsAt: iso("09:45"),
+        endsAt: iso("12:15"),
+      });
+    }
+  });
+});
+
 describe("next", () => {
   test("a Club Block is labelled with the Club's name and marked as a Club", async () => {
     const { student, hall, club } = await studentWithPlans();
