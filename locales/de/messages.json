@@ -122,7 +122,12 @@
     "groupFilter": "Gruppe oder Club",
     "allStudents": "Alle Studenten",
     "groupFilterValue": "{label}: {name}",
-    "clearGroup": "Alle Studenten zeigen ({name} entfernen)"
+    "clearGroup": "Alle Studenten zeigen ({name} entfernen)",
+    "changingSoon": {
+      "title": "Gleich im Wechsel",
+      "count": "{count, plural, one {# Student} other {# Studenten}} in der nächsten Stunde",
+      "tomorrow": "Morgen {time}"
+    }
   },
   "next": {
     "title": "Als Nächstes",

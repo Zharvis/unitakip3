@@ -20,6 +20,7 @@ import { useShellSearch } from "@/components/app-shell";
 import { arrangeRooms, type LocationRole, type Room } from "@/lib/board-rooms";
 import { groupSections } from "@/lib/group-sections";
 import { DayPreview, DayPreviewProvider, type BoardDays } from "./day-preview";
+import { ChangingSoon } from "./changing-soon";
 
 export type BoardStudent = {
   id: number;
@@ -143,6 +144,8 @@ export function BoardView(props: Props) {
         className={`flex flex-col gap-4 transition-opacity duration-200 ${url.busy ? "opacity-50" : ""}`}
         aria-busy={url.busy}
       >
+        <ChangingSoon students={board.visible} locations={locations} instant={instant} />
+
         {board.unplaced && (
           <Notice>
             {t.rich("board.noFacility", {
