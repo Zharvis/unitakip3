@@ -54,7 +54,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   const { t, f } = i18n;
   const isAdmin = staff.role === "admin";
 
-  const [{ data: student }, plan] = await Promise.all([
+  const [{ data: student }, plan, planChangedAt] = await Promise.all([
     supabase
       .from("students")
       .select("id, first_name, last_name, is_active, group_members(group_id, group_kind)")
@@ -62,6 +62,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       .maybeSingle()
       .then(check),
     uniPlan.of(supabase, id),
+    uniPlan.lastChanged(supabase, id),
   ]);
   if (!student || !plan) notFound();
 
@@ -165,6 +166,14 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
           {plan.outsidePaused ? t("students.pausedNote") : t("students.uniPlanNote")}
         </p>
         <TravelTime minutes={plan.travelMinutes} t={t} />
+        <p className="mb-3 text-sm">
+          <span className="font-semibold">{t("students.uniPlanChanged.label")}:</span>{" "}
+          {planChangedAt === null ? (
+            <span className="text-mute">{t("students.uniPlanChanged.never")}</span>
+          ) : (
+            <time dateTime={planChangedAt}>{f.dateTime(planChangedAt)}</time>
+          )}
+        </p>
         {plan.entries.length === 0 ? (
           <Empty>{t("students.noUniEntries")}</Empty>
         ) : (

@@ -150,9 +150,20 @@
     "lastName": "Nachname",
     "empty": "Noch keine Studenten.",
     "groupFilterEmpty": "Keine Studenten in dieser Gruppe oder diesem Club.",
+    "attention": {
+      "title": "Braucht Aufmerksamkeit",
+      "noUniPlan": "Kein Uni-Plan",
+      "noTravelTime": "Keine Wegzeit",
+      "noGroup": "Keine Gruppe",
+      "noAccount": "Kein Studentenkonto",
+      "paused": "Uni-Plan pausiert",
+      "clear": "Filter aufheben",
+      "empty": "Keine aktiven Studenten passen zu diesem Filter."
+    },
     "columns": {
       "name": "Name",
       "uniEntries": "Uni-Plan-Einträge",
+      "uniPlanChanged": "Uni-Plan geändert",
       "status": "Status"
     },
     "planPaused": "Plan pausiert",
@@ -249,6 +260,10 @@
       "badge": "Neuer Plan",
       "listNote": "{count, plural, one {Wartet mit einem neuen Uni-Plan:} other {# Studenten warten mit einem neuen Uni-Plan:}}"
     },
+    "uniPlanChanged": {
+      "label": "Zuletzt geändert",
+      "never": "nie"
+    },
     "travelTime": {
       "label": "Wegzeit",
       "minutes": "{minutes, plural, one {# Minute} other {# Minuten}}",
@@ -278,7 +293,11 @@
     "delete": "Gruppe löschen",
     "plan": {
       "title": "Gruppenplan bearbeiten",
-      "inactiveSeason": "Du bearbeitest eine Saison, die nicht aktiv ist. Die Tafel nutzt sie erst, wenn die Saison eingeschaltet wird."
+      "inactiveSeason": "Du bearbeitest eine Saison, die nicht aktiv ist. Die Tafel nutzt sie erst, wenn die Saison eingeschaltet wird.",
+      "copyIntro": "Der Plan dieser Saison ist leer. Du kannst mit dem Plan einer anderen Saison beginnen und ihn danach ändern.",
+      "copyFrom": "Kopieren aus…",
+      "copySource": "{name} ({count, plural, one {# Eintrag} other {# Einträge}})",
+      "copy": "Plan kopieren"
     }
   },
   "clubs": {
@@ -329,6 +348,10 @@
     "submissions": "Uni-Plan-Einreichungen",
     "submissionsNote": "Einreichungen werden auf der Seite des jeweiligen Studenten geprüft. Alle offenen stehen hier zusätzlich in einer Liste.",
     "openSubmissions": "Alle Einreichungen",
+    "seasonName": "Name der Saison",
+    "moveSeasonUp": "Nach oben",
+    "moveSeasonDown": "Nach unten",
+    "seasonsNote": "Saison-Reiter und Auswahllisten folgen überall dieser Reihenfolge.",
     "holidayPeriods": {
       "title": "Ferienzeiträume",
       "note": "Der Ferienmodus gilt vom Beginn des ersten Tages eines Zeitraums bis zum Ende seines letzten Tages, ohne dass ihn jemand einschalten muss. Einmalige Einträge gelten weiterhin.",
@@ -471,6 +494,10 @@
     "invalidTravelTime": "Die Wegzeit muss eine ganze Zahl von {min} bis {max} Minuten sein, oder leer.",
     "titleRequired": "Gib einen Titel ein.",
     "exceptionGone": "Diesen einmaligen Eintrag gibt es nicht mehr, oder du darfst ihn nicht ändern.",
+    "planNotEmpty": "Diese Saison hat schon einen Plan. Kopiert wird nur in einen leeren Plan.",
+    "sameSeason": "Wähle eine andere Saison zum Kopieren.",
+    "nameRequired": "Gib einen Namen ein.",
+    "seasonNameTaken": "Eine andere Saison hat bereits diesen Namen.",
     "invalidDays": "Gib einen gültigen ersten und letzten Tag ein.",
     "holidayPeriodOrder": "Der letzte Tag darf nicht vor dem ersten Tag liegen."
   },

@@ -150,9 +150,20 @@
     "lastName": "Last name",
     "empty": "No students yet.",
     "groupFilterEmpty": "No students in this Group or Club.",
+    "attention": {
+      "title": "Needs attention",
+      "noUniPlan": "No Uni plan",
+      "noTravelTime": "No Travel time",
+      "noGroup": "No Group",
+      "noAccount": "No Student account",
+      "paused": "Uni plan paused",
+      "clear": "Clear filter",
+      "empty": "No active students match this filter."
+    },
     "columns": {
       "name": "Name",
       "uniEntries": "Uni plan entries",
+      "uniPlanChanged": "Uni plan changed",
       "status": "Status"
     },
     "planPaused": "plan paused",
@@ -249,6 +260,10 @@
       "badge": "New plan",
       "listNote": "{count, plural, one {Waiting with a new uni plan:} other {# students waiting with a new uni plan:}}"
     },
+    "uniPlanChanged": {
+      "label": "Last changed",
+      "never": "never"
+    },
     "travelTime": {
       "label": "Travel time",
       "minutes": "{minutes, plural, one {# minute} other {# minutes}}",
@@ -278,7 +293,11 @@
     "delete": "Delete group",
     "plan": {
       "title": "Edit group plan",
-      "inactiveSeason": "You’re editing a season that isn’t active. The board won’t use it until that season is switched on."
+      "inactiveSeason": "You’re editing a season that isn’t active. The board won’t use it until that season is switched on.",
+      "copyIntro": "This season’s plan is empty. You can start from the plan of another season and change it afterwards.",
+      "copyFrom": "Copy from…",
+      "copySource": "{name} ({count, plural, one {# entry} other {# entries}})",
+      "copy": "Copy plan"
     }
   },
   "clubs": {
@@ -329,6 +348,10 @@
     "submissions": "Uni plan submissions",
     "submissionsNote": "Submissions are reviewed on each student’s own page. All pending ones are also listed here in one place.",
     "openSubmissions": "All submissions",
+    "seasonName": "Season name",
+    "moveSeasonUp": "Move up",
+    "moveSeasonDown": "Move down",
+    "seasonsNote": "Season tabs and lists everywhere follow this order.",
     "holidayPeriods": {
       "title": "Holiday periods",
       "note": "Holiday mode is in effect from the start of a period’s first day to the end of its last day, without anyone switching it on. One-off entries still apply.",
@@ -471,6 +494,10 @@
     "invalidTravelTime": "Travel time must be a whole number of minutes from {min} to {max}, or empty.",
     "titleRequired": "Enter a title.",
     "exceptionGone": "This one-off entry no longer exists, or you can’t change it.",
+    "planNotEmpty": "This season already has a plan. Copying only fills an empty plan.",
+    "sameSeason": "Pick a different season to copy from.",
+    "nameRequired": "Enter a name.",
+    "seasonNameTaken": "Another season already has this name.",
     "invalidDays": "Enter a valid first and last day.",
     "holidayPeriodOrder": "The last day can’t be before the first day."
   },

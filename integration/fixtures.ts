@@ -268,5 +268,8 @@ export function setupFixtures() {
 
     /** A Student account: a User with the `student` role, linked to an active Student. */
     studentAccount: (studentId: number): Promise<TestUser> => user("student", studentId),
+
+    /** A User still waiting for access: the `pending` role, no linked Student. */
+    pendingUser: (): Promise<TestUser> => user("pending"),
   };
 }

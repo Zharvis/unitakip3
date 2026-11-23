@@ -664,6 +664,10 @@ export type Database = {
         Args: { p_id: number }
         Returns: undefined
       }
+      copy_group_plan: {
+        Args: { p_from: number; p_group: number; p_to: number }
+        Returns: number
+      }
       current_student_id: { Args: Record<PropertyKey, never>; Returns: number }
       delete_pending_user: { Args: { p_id: string }; Returns: undefined }
       holiday_at: {
@@ -678,6 +682,10 @@ export type Database = {
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      move_season: {
+        Args: { p_season: number; p_up: boolean }
+        Returns: boolean
+      }
       reject_uni_plan_submission: {
         Args: { p_id: number; p_reason?: string }
         Returns: undefined
@@ -701,6 +709,13 @@ export type Database = {
           uni_day_from: string
           uni_day_until: string
           weekday: number
+        }[]
+      }
+      uni_plan_last_changed: {
+        Args: { p_student?: number }
+        Returns: {
+          changed_at: string
+          student_id: number
         }[]
       }
       withdraw_pending_uni_plan_submission: {

@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight, Inbox, Plus, Sun, SunDim, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, Inbox, Plus, Save, Sun, SunDim, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { getSeasons, getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, PageHeader, btn, input, label } from "@/components/ui";
 import { pendingCount } from "@/lib/uni-plan-submission";
-import { createSeason, deleteSeason, setActiveSeason, setHolidayMode } from "./actions";
+import { createSeason, deleteSeason, moveSeason, renameSeason, setActiveSeason, setHolidayMode } from "./actions";
 import { ListSkeleton } from "@/components/skeleton";
 import { ThemePicker } from "@/components/theme-picker";
 import { HolidayPeriodsSection } from "./holiday-periods";
@@ -76,6 +76,20 @@ async function Settings() {
           </dl>
           <p className="mt-4 text-sm text-mute">{t("settings.adminOnly")}</p>
         </Card>
+        <Card title={t("settings.seasons")}>
+          {seasons.length === 0 ? (
+            <Empty>{t("settings.noSeasons")}</Empty>
+          ) : (
+            <ol className="flex flex-col divide-y divide-line text-sm">
+              {seasons.map((s) => (
+                <li key={s.id} className="flex items-center gap-2 py-1.5">
+                  <span className="font-medium">{s.name}</span>
+                  {s.id === settings.active_season_id && <Badge tone="blue">{t("settings.active")}</Badge>}
+                </li>
+              ))}
+            </ol>
+          )}
+        </Card>
         {appearance}
         {submissionList}
         <HolidayPeriodsSection supabase={supabase} isAdmin={false} i18n={i18n} className="md:col-span-2" />
@@ -114,19 +128,44 @@ async function Settings() {
       </Card>
 
       <Card title={t("settings.seasons")}>
+        <p className="mb-3 text-sm text-mute">{t("settings.seasonsNote")}</p>
         {seasons.length === 0 ? (
           <Empty>{t("settings.noSeasons")}</Empty>
         ) : (
           <ul className="mb-4 flex flex-col divide-y divide-line text-sm">
-            {seasons.map((s) => (
-              <li key={s.id} className="flex items-center gap-2 py-1.5">
-                <span className="font-medium">{s.name}</span>
+            {seasons.map((s, i) => (
+              <li key={s.id} className="flex flex-wrap items-center gap-2 py-1.5">
+                {/* Keyed by name so a rename elsewhere resets the field. */}
+                <ActionForm key={s.name} action={renameSeason} className="flex min-w-0 items-center gap-1">
+                  <input type="hidden" name="id" value={s.id} />
+                  <input
+                    name="name"
+                    required
+                    defaultValue={s.name}
+                    aria-label={t("settings.seasonName")}
+                    className={`${input} w-40 min-w-0 font-medium`}
+                  />
+                  <SubmitButton variant="ghostIcon" title={t("common.save")}>
+                    <Save aria-hidden />
+                  </SubmitButton>
+                </ActionForm>
                 {s.id === settings.active_season_id && <Badge tone="blue">{t("settings.active")}</Badge>}
-                <ActionForm
-                  action={deleteSeason}
-                  confirm={t("settings.deleteSeasonConfirm", { name: s.name })}
-                  className="ms-auto"
-                >
+                <ActionForm action={moveSeason} className="ms-auto flex items-center">
+                  <input type="hidden" name="id" value={s.id} />
+                  <SubmitButton name="direction" value="up" variant="ghostIcon" title={t("settings.moveSeasonUp")} disabled={i === 0}>
+                    <ArrowUp aria-hidden />
+                  </SubmitButton>
+                  <SubmitButton
+                    name="direction"
+                    value="down"
+                    variant="ghostIcon"
+                    title={t("settings.moveSeasonDown")}
+                    disabled={i === seasons.length - 1}
+                  >
+                    <ArrowDown aria-hidden />
+                  </SubmitButton>
+                </ActionForm>
+                <ActionForm action={deleteSeason} confirm={t("settings.deleteSeasonConfirm", { name: s.name })}>
                   <input type="hidden" name="id" value={s.id} />
                   <SubmitButton variant="dangerIcon" title={t("settings.deleteSeason")}>
                     <Trash2 aria-hidden />
