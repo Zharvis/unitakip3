@@ -476,7 +476,8 @@
       "resumed": "devam ettirildi",
       "deactivated": "pasif yapıldı",
       "reactivated": "yeniden aktif yapıldı",
-      "renamed": "yeniden adlandırıldı"
+      "renamed": "yeniden adlandırıldı",
+      "notesChanged": "notlar değiştirildi"
     },
     "tables": {
       "student_exceptions": "tek seferlik kayıt",
@@ -520,6 +521,7 @@
     "on": "açık",
     "off": "kapalı",
     "active": "aktif",
+    "inactive": "pasif",
     "planPaused": "üniversite planı duraklatıldı",
     "system": "Sistem",
     "deletedStudent": "Silinmiş öğrenci #{id}",

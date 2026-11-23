@@ -8,7 +8,9 @@ import {
   historyChanges,
   historySubject,
   historySummary,
+  historyTableLabel,
   historyValue,
+  membershipKind,
   type Action,
   type Names,
   type RowData,
@@ -136,7 +138,8 @@ describe("historySubject", () => {
 
 describe("Student record entries", () => {
   const ada = { student_id: 5, first_name: "Ada", last_name: "Lovelace", notes: null, is_active: true, outside_paused: false };
-  const label = (action: Action, old: RowData | null, now: RowData | null) => historyActionLabel(i18n, "students", action, old, now);
+  const label = (action: Action, before: RowData | null, after: RowData | null) =>
+    historyActionLabel(i18n, { table: "students", action, before, after });
 
   test("have their own kind, which a student filter offers", () => {
     expect(KINDS.students).toEqual(["students"]);
@@ -172,9 +175,13 @@ describe("Student record entries", () => {
     expect(label("update", ada, { ...ada, first_name: "Adele", last_name: "King" })).toBe("renamed");
   });
 
-  test("a notes change, or several kinds of change at once, read as changed", () => {
-    expect(label("update", ada, { ...ada, notes: "Likes maths" })).toBe("changed");
+  test("a notes change reads as notes changed", () => {
+    expect(label("update", ada, { ...ada, notes: "Likes maths" })).toBe("notes changed");
+  });
+
+  test("several kinds of change at once read as changed", () => {
     expect(label("update", ada, { ...ada, first_name: "Adele", is_active: false })).toBe("changed");
+    expect(label("update", ada, { ...ada, notes: "Likes maths", outside_paused: true })).toBe("changed");
   });
 
   test("creating and deleting read as added / removed", () => {
@@ -183,11 +190,15 @@ describe("Student record entries", () => {
   });
 
   test("other tables keep the plain action", () => {
-    expect(historyActionLabel(i18n, "student_exceptions", "update", { note: "a" }, { note: "b" })).toBe("changed");
+    expect(historyActionLabel(i18n, { table: "student_exceptions", action: "update", before: { note: "a" }, after: { note: "b" } })).toBe(
+      "changed",
+    );
   });
 
   test("a notes change is listed with before and after", () => {
-    expect(historyChanges(ada, { ...ada, notes: "Likes maths" })).toEqual(["notes"]);
+    expect(historyChanges({ table: "students", action: "update", before: ada, after: { ...ada, notes: "Likes maths" } })).toEqual([
+      "notes",
+    ]);
     expect(historyValue(i18n, names, "notes", null)).toBe("—");
     expect(historyValue(i18n, names, "notes", "Likes maths")).toBe("Likes maths");
   });
@@ -196,5 +207,48 @@ describe("Student record entries", () => {
     expect(historyValue(i18n, names, "is_active", false)).toBe("inactive");
     expect(historyValue(i18n, names, "is_active", true)).toBe("active");
     expect(historyValue(i18n, names, "outside_paused", true)).toBe("on");
+  });
+});
+
+describe("historyChanges", () => {
+  test("only an update lists changed fields; an added or removed entry lists none", () => {
+    const ada = { student_id: 5, first_name: "Ada" };
+    expect(historyChanges({ table: "students", action: "insert", before: null, after: ada })).toEqual([]);
+    expect(historyChanges({ table: "students", action: "delete", before: ada, after: null })).toEqual([]);
+  });
+});
+
+describe("historyTableLabel", () => {
+  const kindOf = (id: number) => (id === 8 ? "club" : "group");
+  const entry = (table: Table, data: RowData) => ({ table, action: "insert" as const, before: null, after: data });
+
+  test("names the kind of thing that changed", () => {
+    expect(historyTableLabel(i18n, entry("student_exceptions", { student_id: 1 }), kindOf)).toBe("one-off entry");
+    expect(historyTableLabel(i18n, entry("app_settings", { holiday_mode: true }), kindOf)).toBe("settings");
+  });
+
+  test("a plan entry of a Club reads as a club plan entry, by its Group's kind", () => {
+    expect(historyTableLabel(i18n, entry("group_schedule_entries", { group_id: 3 }), kindOf)).toBe("group plan entry");
+    expect(historyTableLabel(i18n, entry("group_schedule_entries", { group_id: 8 }), kindOf)).toBe("club plan entry");
+  });
+
+  test("a Club Membership reads as a club membership, by its own snapshot", () => {
+    const removed = { table: "group_members" as const, action: "delete" as const, after: null };
+    expect(historyTableLabel(i18n, { ...removed, before: { student_id: 1, group_id: 3, group_kind: "group" } }, kindOf)).toBe(
+      "group membership",
+    );
+    expect(historyTableLabel(i18n, { ...removed, before: { student_id: 1, group_id: 3, group_kind: "club" } }, kindOf)).toBe(
+      "club membership",
+    );
+  });
+});
+
+describe("membershipKind", () => {
+  test("is read from the snapshot", () => {
+    expect(membershipKind({ group_kind: "club" })).toBe("club");
+  });
+
+  test("a snapshot without a kind fails loudly", () => {
+    expect(() => membershipKind({ student_id: 1, group_id: 3 })).toThrow(/kind/);
   });
 });

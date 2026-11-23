@@ -476,7 +476,8 @@
       "resumed": "resumed",
       "deactivated": "deactivated",
       "reactivated": "reactivated",
-      "renamed": "renamed"
+      "renamed": "renamed",
+      "notesChanged": "notes changed"
     },
     "tables": {
       "student_exceptions": "one-off entry",
@@ -520,6 +521,7 @@
     "on": "on",
     "off": "off",
     "active": "active",
+    "inactive": "inactive",
     "planPaused": "uni plan paused",
     "system": "System",
     "deletedStudent": "Deleted student #{id}",
