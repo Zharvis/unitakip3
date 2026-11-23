@@ -111,7 +111,22 @@ show one facility-local day of it (the board-read module's day narrowing).
   the deleted row or user. Deleting a Group or Club is logged too (its last row, kind included),
   so History still shows a deleted Club's plan entries as Club changes. Changes to a Student's
   Travel time are logged in `audit_log` the same way (under `student_travel_time`), so History
-  shows them.
+  shows them. Settings are audited too: turning Holiday mode on or off and switching the Active
+  season are logged under `app_settings` (just those two settings, before and after); an update
+  that changes neither writes no entry. History lists them under its "Settings" kind, never under
+  a student, Group or Club. A Student's own record is audited under `students`: creating,
+  renaming, deactivating or reactivating, turning *outside paused* on or off (History reads it as
+  paused / resumed), changing the notes and deleting each write one entry (a bulk paste one per
+  Student). Its snapshots leave out Travel time, which keeps its own entry, so an update that only
+  changed Travel time or bookkeeping columns writes nothing here. History lists these under its
+  "Students" kind and with the student's other entries on their filter; a deleted Student's
+  entries keep the name from the snapshot. Memberships are audited as well: each time a student
+  joins or leaves a Group or Club, one entry is logged under `group_members`, with the student's id as its row id
+  (a Membership has no id) and the student, the Group or Club and its kind as the snapshot, so a
+  deleted Club's Memberships still read as Club changes. Moving to another Group is a leave and a
+  join, also when a Membership's Group is changed in place; a bulk change is one entry per student; deleting a Student or a Group logs each Membership
+  ending, attributed to whoever deleted it. History lists them under its "Memberships" kind, and
+  in both the student's and the Group's or Club's History.
 
 ## Out of scope for v1
 

@@ -1,14 +1,34 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
+import type { Database } from "@/lib/database.types";
 import { getGroups } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeleton";
 import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
-import { FIELDS, KINDS, historySummary, historyValue, type Action, type Field, type Kind, type Names, type RowData, type Table } from "@/lib/history";
+import {
+  GROUP_KINDS,
+  KINDS,
+  STUDENT_KINDS,
+  historyActionLabel,
+  historyChanges,
+  historySubject,
+  historySummary,
+  historyTableLabel,
+  historyValue,
+  membershipKind,
+  type Action,
+  type Field,
+  type HistoryEntry,
+  type Kind,
+  type Names,
+  type RowData,
+  type Table,
+} from "@/lib/history";
 
 export const generateMetadata = pageTitle("history.title");
 
@@ -36,9 +56,11 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   const studentId = parseId(one(sp.student) ?? "");
   const groupId = studentId === null ? parseId(one(sp.group) ?? "") : null;
   const kindParam = one(sp.kind);
-  // A student filter only matches student tables; a group filter only matches group plans.
-  const kind: Kind | null =
-    groupId !== null ? "group" : kindParam && kindParam in KINDS && !(studentId !== null && kindParam === "group") ? (kindParam as Kind) : null;
+  // A student filter only matches student tables; a group filter matches its plans and its
+  // Memberships (and offers no kinds). Settings belong to neither, so they only show without one.
+  const kindTabs: (Kind | null)[] = [null, ...(studentId !== null ? STUDENT_KINDS : (Object.keys(KINDS) as Kind[]))];
+  const kind: Kind | null = groupId !== null ? null : kindTabs.find((k) => k !== null && k === kindParam) ?? null;
+  const tables: readonly Table[] = groupId !== null ? GROUP_KINDS.flatMap((k) => KINDS[k]) : kind ? KINDS[kind] : Object.values(KINDS).flat();
   const page = Math.max(1, Number.parseInt(one(sp.page) ?? "1", 10) || 1);
 
   const [{ supabase }, i18n] = await Promise.all([requireStaff(), getI18n()]);
@@ -51,55 +73,67 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
     .order("id", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE); // one extra row tells us whether there's a next page
   // Other audited tables (e.g. Uni plan submissions) aren't shown here.
-  query = query.in("table_name", kind ? KINDS[kind] : Object.values(KINDS).flat());
+  query = query.in("table_name", tables);
   if (studentId !== null) query = query.or(`new_data->>student_id.eq.${studentId},old_data->>student_id.eq.${studentId}`);
   if (groupId !== null) query = query.or(`new_data->>group_id.eq.${groupId},old_data->>group_id.eq.${groupId}`);
 
   const { data } = check(await query);
   const hasNext = data.length > PAGE_SIZE;
-  const rows = data.slice(0, PAGE_SIZE).map((r) => ({
-    ...r,
-    table: r.table_name as Table,
-    action: r.action as Action,
-    old: r.old_data as RowData | null,
-    new: r.new_data as RowData | null,
-  }));
+  const rows = data.slice(0, PAGE_SIZE).map((r) => {
+    const entry: HistoryEntry = {
+      table: r.table_name as Table,
+      action: r.action as Action,
+      before: r.old_data as RowData | null,
+      after: r.new_data as RowData | null,
+    };
+    return { ...r, entry };
+  });
 
   // Resolve every id mentioned in this page (and the filter target) in one query per table.
-  const ids = (key: string, extra?: number | null) => {
-    const set = new Set<number>(extra != null ? [extra] : []);
-    for (const r of rows) for (const d of [r.old, r.new]) if (typeof d?.[key] === "number") set.add(d[key] as number);
-    return [...set];
+  const ids = (keys: Field[], extra?: number | null) => {
+    const found = new Set<number>(extra != null ? [extra] : []);
+    for (const { entry } of rows)
+      for (const data of [entry.before, entry.after])
+        for (const key of keys) if (typeof data?.[key] === "number") found.add(data[key] as number);
+    return [...found];
   };
   const actorIds = [...new Set(rows.flatMap((r) => (r.actor_id ? [r.actor_id] : [])))];
   const byId = <T extends { id: number | string }>({ data }: { data: T[] }) => new Map<T["id"], T>(data.map((x) => [x.id, x]));
   const [students, groups, locations, seasons, actors] = await Promise.all([
-    supabase.from("students").select("id, first_name, last_name").in("id", ids("student_id", studentId)).then(check).then(byId),
+    supabase.from("students").select("id, first_name, last_name").in("id", ids(["student_id"], studentId)).then(check).then(byId),
     // Every Group and Club, from the read the shell shares (a deleted one is missing, as before).
     getGroups(supabase).then((all) => new Map(all.map((g) => [g.id, g]))),
-    supabase.from("locations").select("id, name").in("id", ids("location_id")).then(check).then(byId),
-    supabase.from("seasons").select("id, name").in("id", ids("season_id")).then(check).then(byId),
+    supabase.from("locations").select("id, name").in("id", ids(["location_id"])).then(check).then(byId),
+    supabase.from("seasons").select("id, name").in("id", ids(["season_id", "active_season_id"])).then(check).then(byId),
     supabase.from("profiles").select("id, full_name, email").in("id", actorIds).then(check).then(byId),
   ]);
 
   // A deleted Group or Club is gone from `groups`, but the audit log keeps its last row, so its
   // plan entries still read as Group or Club changes. (Groups deleted before that was logged have
   // no row and read as Groups.)
-  const gone = ids("group_id", groupId).filter((id) => !groups.has(id));
+  // Membership entries carry their Group's or Club's kind themselves.
   const deletedKinds = new Map<number, GroupKind>();
-  if (gone.length) {
-    const { data: deleted } = check(
-      await supabase.from("audit_log").select("row_id, old_data").eq("table_name", "groups").eq("action", "delete").in("row_id", gone),
-    );
-    for (const r of deleted) {
-      const kind = (r.old_data as RowData | null)?.kind;
-      if (isGroupKind(kind)) deletedKinds.set(r.row_id, kind);
-    }
-  }
+  for (const { entry } of rows)
+    if (entry.table === "group_members")
+      for (const data of [entry.before, entry.after])
+        if (data && !groups.has(Number(data.group_id))) deletedKinds.set(Number(data.group_id), membershipKind(data));
+  // Likewise a deleted Student keeps the name from their record's delete entry. (Students deleted
+  // before that was logged read as a deleted student.)
+  const [deletedGroups, deletedStudents] = await Promise.all([
+    lastDeleted(supabase, "groups", ids(["group_id"], groupId).filter((id) => !groups.has(id) && !deletedKinds.has(id))),
+    lastDeleted(supabase, "students", ids(["student_id"], studentId).filter((id) => !students.has(id))),
+  ]);
+  for (const [id, data] of deletedGroups) if (isGroupKind(data.kind)) deletedKinds.set(id, data.kind);
   const kindOf = (id: number): GroupKind => groups.get(id)?.kind ?? deletedKinds.get(id) ?? "group";
+  const deletedName = (id: number) => {
+    const data = deletedStudents.get(id);
+    return typeof data?.first_name === "string" && typeof data.last_name === "string"
+      ? { first_name: data.first_name, last_name: data.last_name }
+      : undefined;
+  };
 
   const studentName = (id: number) => {
-    const s = students.get(id);
+    const s = students.get(id) ?? deletedName(id);
     return s ? t("common.fullName", { first: s.first_name, last: s.last_name }) : t("history.deletedStudent", { id });
   };
   const groupName = (id: number) =>
@@ -131,8 +165,6 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
     if (days.at(-1)?.day !== day) days.push({ day, rows: [] });
     days.at(-1)!.rows.push(r);
   }
-
-  const kindTabs: (Kind | null)[] = studentId !== null ? [null, "exceptions", "uni"] : [null, "exceptions", "uni", "group"];
 
   return (
     <div className="flex flex-col gap-4">
@@ -173,13 +205,11 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
           <Card key={day} title={day}>
             <ul className="flex flex-col divide-y divide-line text-sm">
               {rows.map((r) => {
-                const d = (r.new ?? r.old ?? {}) as RowData;
+                const { entry } = r;
+                const snapshot = entry.after ?? entry.before ?? {};
                 const actor = r.actor_id ? actors.get(r.actor_id) : undefined;
                 const who = actor?.full_name || actor?.email || r.actor_email || t("history.system");
-                const changes =
-                  r.action === "update" && r.old && r.new
-                    ? FIELDS.filter((k) => JSON.stringify(r.old![k]) !== JSON.stringify(r.new![k]))
-                    : [];
+                const changes = historyChanges(entry);
                 return (
                   <li key={r.id} className="flex flex-col gap-1 py-2">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -187,26 +217,21 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
                         {f.time(r.changed_at)}
                       </span>
                       <span className="font-medium">{who}</span>
-                      <Badge tone={ACTION_TONE[r.action]}>{t(`history.actions.${r.action}`)}</Badge>
-                      <span className="text-mute">
-                        {/* Club plan entries share the group table. */}
-                        {r.table === "group_schedule_entries" && kindOf(Number(d.group_id)) === "club"
-                          ? t("history.clubEntry")
-                          : t(`history.tables.${r.table}`)}
-                      </span>
-                      <Subject table={r.table} d={d} studentName={studentName} groupName={groupName} students={students} groups={groups} />
+                      <Badge tone={ACTION_TONE[entry.action]}>{historyActionLabel(i18n, entry)}</Badge>
+                      <span className="text-mute">{historyTableLabel(i18n, entry, kindOf)}</span>
+                      <Subject table={entry.table} data={snapshot} studentName={studentName} groupName={groupName} students={students} groups={groups} />
                     </div>
                     <p className="text-mute">
-                      {historySummary(r.table, d, i18n, names)}
+                      {historySummary(entry.table, snapshot, i18n, names)}
                     </p>
                     {changes.length > 0 && (
                       <ul className="flex flex-col gap-0.5 text-xs">
                         {changes.map((k) => (
                           <li key={k} className="flex flex-wrap items-center gap-1">
                             <span className="text-mute">{t(`history.fields.${k}`)}:</span>
-                            <span className="line-through decoration-faint">{value(k, r.old![k])}</span>
+                            <span className="line-through decoration-faint">{value(k, entry.before![k])}</span>
                             <ArrowRight className="size-3 rtl:rotate-180" aria-label={t("history.changedTo")} />
-                            <span className="font-medium">{value(k, r.new![k])}</span>
+                            <span className="font-medium">{value(k, entry.after![k])}</span>
                           </li>
                         ))}
                       </ul>
@@ -241,24 +266,48 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   );
 }
 
-/** Link to the student, Group or Club the change belongs to (plain text once it's been deleted). */
+/**
+ * Link to the student, Group or Club the change belongs to, or to both for a Membership (plain
+ * text once it's been deleted; nothing for settings).
+ */
+/**
+ * The last snapshot before a delete, per id, of rows in an audited table that are gone now (a
+ * deleted Group's kind, a deleted Student's name). Ids deleted before that was logged are missing.
+ */
+async function lastDeleted(supabase: SupabaseClient<Database>, table: "groups" | "students", ids: number[]) {
+  const found = new Map<number, RowData>();
+  if (ids.length === 0) return found;
+  const { data } = check(
+    await supabase
+      .from("audit_log")
+      .select("row_id, old_data")
+      .eq("table_name", table)
+      .eq("action", "delete")
+      .in("row_id", ids)
+      .order("changed_at"),
+  );
+  for (const r of data) if (r.old_data) found.set(r.row_id, r.old_data as RowData);
+  return found;
+}
+
 function Subject({
   table,
-  d,
+  data,
   studentName,
   groupName,
   students,
   groups,
 }: {
   table: Table;
-  d: RowData;
+  data: RowData;
   studentName: (id: number) => string;
   groupName: (id: number) => string;
   students: Map<number, unknown>;
   groups: Map<number, { name: string; color: string | null; kind: GroupKind }>;
 }) {
-  if (table === "group_schedule_entries") {
-    const id = Number(d.group_id);
+  const subject = historySubject(table, data);
+  if (subject === null) return null;
+  const groupLink = (id: number) => {
     const g = groups.get(id);
     return g ? (
       <Link href={`${KIND[g.kind].path}/${id}`} className="inline-flex items-center gap-1 hover:underline">
@@ -268,13 +317,23 @@ function Subject({
     ) : (
       <span>{groupName(id)}</span>
     );
-  }
-  const id = Number(d.student_id);
-  return students.has(id) ? (
-    <Link href={`/students/${id}`} className="hover:underline">
-      {studentName(id)}
-    </Link>
-  ) : (
-    <span>{studentName(id)}</span>
-  );
+  };
+  const studentLink = (id: number) =>
+    students.has(id) ? (
+      <Link href={`/students/${id}`} className="hover:underline">
+        {studentName(id)}
+      </Link>
+    ) : (
+      <span>{studentName(id)}</span>
+    );
+  if (subject.type === "membership")
+    return (
+      <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+        {studentLink(subject.student)}
+        {groupLink(subject.group)}
+      </span>
+    );
+  const { id } = subject;
+  if (subject.type === "group") return groupLink(id);
+  return studentLink(id);
 }

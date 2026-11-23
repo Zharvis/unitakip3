@@ -453,13 +453,16 @@
   },
   "history": {
     "title": "Verlauf",
-    "note": "Jede Änderung an einmaligen Einträgen, Uni-Plänen, Wegzeiten, Gruppenplänen und Clubplänen, neueste zuerst.",
+    "note": "Jede Änderung an Studenten, einmaligen Einträgen, Uni-Plänen, Wegzeiten, Gruppenplänen, Clubplänen, Mitgliedschaften und Einstellungen, neueste zuerst.",
     "filterLabel": "Änderungen anzeigen für",
     "kinds": {
       "all": "Alle",
       "exceptions": "Einmalige Einträge",
       "uni": "Uni-Pläne",
-      "group": "Gruppen- und Clubpläne"
+      "group": "Gruppen- und Clubpläne",
+      "settings": "Einstellungen",
+      "students": "Studenten",
+      "memberships": "Mitgliedschaften"
     },
     "forStudent": "Änderungen für {name}",
     "forGroup": "Änderungen für Gruppe {name}",
@@ -468,15 +471,29 @@
     "actions": {
       "insert": "hinzugefügt",
       "update": "geändert",
-      "delete": "entfernt"
+      "delete": "entfernt",
+      "paused": "pausiert",
+      "resumed": "fortgesetzt",
+      "deactivated": "deaktiviert",
+      "reactivated": "reaktiviert",
+      "renamed": "umbenannt",
+      "notesChanged": "Notizen geändert"
     },
     "tables": {
       "student_exceptions": "einmaliger Eintrag",
       "student_schedule_entries": "Uni-Plan-Eintrag",
       "group_schedule_entries": "Gruppenplan-Eintrag",
-      "student_travel_time": "Wegzeit"
+      "student_travel_time": "Wegzeit",
+      "app_settings": "Einstellungen",
+      "students": "Student",
+      "group_members": "Gruppenmitgliedschaft"
     },
     "clubEntry": "Clubplan-Eintrag",
+    "clubMembership": "Clubmitgliedschaft",
+    "membership": {
+      "group": "Gruppe",
+      "club": "Club"
+    },
     "fields": {
       "student_id": "Student",
       "group_id": "Gruppe",
@@ -489,10 +506,23 @@
       "location_id": "Ort",
       "title": "Titel",
       "note": "Notiz",
-      "travel_minutes": "Wegzeit"
+      "travel_minutes": "Wegzeit",
+      "holiday_mode": "Ferienmodus",
+      "active_season_id": "Aktive Saison",
+      "first_name": "Vorname",
+      "last_name": "Nachname",
+      "is_active": "Status",
+      "outside_paused": "Uni-Plan pausiert",
+      "notes": "Notizen"
     },
     "changedTo": "geändert zu",
     "season": "Saison {name}",
+    "noSeason": "keine",
+    "on": "an",
+    "off": "aus",
+    "active": "aktiv",
+    "inactive": "inaktiv",
+    "planPaused": "Uni-Plan pausiert",
     "system": "System",
     "deletedStudent": "Gelöschter Student #{id}",
     "deletedGroup": "Gelöschte Gruppe #{id}",
