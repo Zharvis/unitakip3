@@ -4,8 +4,7 @@ import { Suspense } from "react";
 import { ArrowLeft, Check, Eraser, Pause, Play } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
-import { getSettings, getUniLocation } from "@/lib/data";
-import { planEntryFromRow } from "@/lib/plan-entry";
+import * as uniPlan from "@/lib/uni-plan";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, backLink, btn } from "@/components/ui";
@@ -31,17 +30,12 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
   if (id === null) notFound();
   const [{ supabase }, { t }] = await Promise.all([requireStaff(), getI18n()]);
 
-  const { data: student } = check(
-    await supabase
-      .from("students")
-      .select("id, first_name, last_name, outside_paused, student_schedule_entries(id, weekday, start_time, end_time, title)")
-      .eq("id", id)
-      .maybeSingle(),
-  );
-  if (!student) notFound();
-
-  const [settings, uni] = await Promise.all([getSettings(supabase), getUniLocation(supabase)]);
-  const entries = student.student_schedule_entries.map(planEntryFromRow);
+  const [{ data: student }, plan] = await Promise.all([
+    supabase.from("students").select("id, first_name, last_name").eq("id", id).maybeSingle().then(check),
+    uniPlan.of(supabase, id),
+  ]);
+  if (!student || !plan) notFound();
+  const { entries } = plan;
 
   return (
     <div className="flex flex-col gap-6">
@@ -51,7 +45,7 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
           {t("common.fullName", { first: student.first_name, last: student.last_name })}
         </Link>
         <h1 className="text-2xl font-bold tracking-[-0.01em]">{t("students.plan.title")}</h1>
-        {settings.holiday_mode && <Badge tone="amber">{t("common.holidayModeOn")}</Badge>}
+        {plan.paused === "holiday" && <Badge tone="amber">{t("common.holidayModeOn")}</Badge>}
         <Link href={`/students/${student.id}`} className={`${btn.primary} ms-auto`}>
           <Check aria-hidden />
           {t("common.done")}
@@ -64,10 +58,10 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
           <div className="flex items-center gap-2">
             <ActionForm action={setOutsidePaused}>
               <input type="hidden" name="id" value={student.id} />
-              <input type="hidden" name="paused" value={String(!student.outside_paused)} />
-              <SubmitButton variant={student.outside_paused ? "primary" : "secondary"}>
-                {student.outside_paused ? <Play aria-hidden /> : <Pause aria-hidden />}
-                {student.outside_paused ? t("students.plan.resume") : t("students.plan.pause")}
+              <input type="hidden" name="paused" value={String(!plan.outsidePaused)} />
+              <SubmitButton variant={plan.outsidePaused ? "primary" : "secondary"}>
+                {plan.outsidePaused ? <Play aria-hidden /> : <Pause aria-hidden />}
+                {plan.outsidePaused ? t("students.plan.resume") : t("students.plan.pause")}
               </SubmitButton>
             </ActionForm>
             {entries.length > 0 && (
@@ -83,11 +77,11 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
         }
       >
         <p className="mb-3 text-sm text-mute">
-          {student.outside_paused ? t("students.pausedNote") : t("students.plan.note")}
+          {plan.outsidePaused ? t("students.pausedNote") : t("students.plan.note")}
         </p>
         <PlanEditor
           entries={entries}
-          fixedLocation={uni}
+          fixedLocation={plan.location}
           actions={{
             add: addPlanEntries.bind(null, student.id),
             update: updatePlanEntry,
