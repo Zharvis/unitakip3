@@ -10,6 +10,8 @@ import { GroupFilterSelect } from "@/components/group-filter-select";
 import { Badge, Dot, Empty, btn, input } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { kindSections, type GroupKind } from "@/lib/group-kind";
+import { ATTENTION_FLAGS, type AttentionFlag } from "@/lib/needs-attention";
+import { studentsHref } from "@/lib/routes";
 import { addExceptionForStudents } from "../exceptions/actions";
 import { bulkUpdateStudents } from "./actions";
 
@@ -32,21 +34,28 @@ export type StudentRow = {
  * The student list with checkboxes; selected students can be added to or removed from a Group or a
  * Club at once (adding to a Group moves them out of their old Group), or each get their own
  * Exception from one exception form. The Group filter narrows the list to one Group's or Club's
- * members (in the URL's `group`), so select-all picks exactly them.
+ * members (in the URL's `group`), and a Needs attention filter to the active students with one flag
+ * (in the URL's `attention`), so select-all picks exactly them.
  */
 export function StudentTable({
   students,
   groups,
   groupId,
+  attention,
+  attentionCounts,
   isAdmin,
   locations,
   exceptionDefaults,
 }: {
-  /** The listed students: everyone, or the Group filter's members. */
+  /** The listed students: everyone, or those the Group filter and Needs attention filter keep. */
   students: StudentRow[];
   groups: { id: number; name: string; kind: GroupKind }[];
   /** The Group filter (a Group or Club id) from the URL; null lists everyone. */
   groupId: number | null;
+  /** The Needs attention filter from the URL; null for none. */
+  attention: AttentionFlag | null;
+  /** How many students (within the Group filter) have each flag. */
+  attentionCounts: Record<AttentionFlag, number>;
   isAdmin: boolean;
   /** For the exception form. */
   locations: ExceptionFormProps["locations"];
@@ -155,15 +164,44 @@ export function StudentTable({
         </div>
       )}
 
-      {groups.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-end gap-3" aria-busy={filtering}>
+      <div className="mb-3 flex flex-wrap items-end gap-x-6 gap-y-3" aria-busy={filtering}>
+        {groups.length > 0 && (
           <GroupFilterSelect
             value={groupId}
             groups={groups}
-            onChange={(g) => startFilter(() => router.push(g === null ? "/students" : `/students?group=${g}`))}
+            onChange={(g) => startFilter(() => router.push(studentsHref({ group: g, attention })))}
           />
+        )}
+        <div role="group" aria-labelledby="attention-label" className="flex flex-col gap-1">
+          <span id="attention-label" className="text-xs font-bold text-mute">
+            {t("students.attention.title")}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {ATTENTION_FLAGS.map((flag) => {
+              const on = attention === flag;
+              const count = attentionCounts[flag];
+              return (
+                <Link
+                  key={flag}
+                  // Picking the active filter again clears it.
+                  href={studentsHref({ group: groupId, attention: on ? null : flag })}
+                  aria-current={on ? "true" : undefined}
+                  className={on ? `${btn.secondary} !bg-pine-soft font-bold text-pine` : btn.secondary}
+                >
+                  {t(`students.attention.${flag}`)}
+                  <span className={count === 0 ? "text-faint" : on ? "" : "text-mute"}>{f.number(count)}</span>
+                </Link>
+              );
+            })}
+            {attention !== null && (
+              <Link href={studentsHref({ group: groupId, attention: null })} className={btn.ghost}>
+                <X aria-hidden />
+                {t("students.attention.clear")}
+              </Link>
+            )}
+          </div>
         </div>
-      )}
+      </div>
 
       {waiting.length > 0 && (
         <p role="status" className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-warn-soft px-4 py-3 text-sm font-semibold text-warn">
@@ -181,7 +219,7 @@ export function StudentTable({
       )}
 
       {students.length === 0 ? (
-        <Empty>{t("students.groupFilterEmpty")}</Empty>
+        <Empty>{t(attention === null ? "students.groupFilterEmpty" : "students.attention.empty")}</Empty>
       ) : (
         <table className="w-full text-sm">
           <thead className="text-start text-xs text-mute">

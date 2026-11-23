@@ -148,6 +148,16 @@
     "lastName": "Last name",
     "empty": "No students yet.",
     "groupFilterEmpty": "No students in this Group or Club.",
+    "attention": {
+      "title": "Needs attention",
+      "noUniPlan": "No Uni plan",
+      "noTravelTime": "No Travel time",
+      "noGroup": "No Group",
+      "noAccount": "No Student account",
+      "paused": "Uni plan paused",
+      "clear": "Clear filter",
+      "empty": "No active students match this filter."
+    },
     "columns": {
       "name": "Name",
       "uniEntries": "Uni plan entries",
