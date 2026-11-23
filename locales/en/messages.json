@@ -326,7 +326,11 @@
     "appearanceNote": "Light, dark, or follow your device. Saved on this device.",
     "submissions": "Uni plan submissions",
     "submissionsNote": "Submissions are reviewed on each student’s own page. All pending ones are also listed here in one place.",
-    "openSubmissions": "All submissions"
+    "openSubmissions": "All submissions",
+    "seasonName": "Season name",
+    "moveSeasonUp": "Move up",
+    "moveSeasonDown": "Move down",
+    "seasonsNote": "Season tabs and lists everywhere follow this order."
   },
   "plan": {
     "needLocation": "Add a location first before creating plan entries.",
@@ -456,7 +460,9 @@
     "reasonTooLong": "The reason can be at most {max} characters.",
     "invalidTravelTime": "Travel time must be a whole number of minutes from {min} to {max}, or empty.",
     "titleRequired": "Enter a title.",
-    "exceptionGone": "This one-off entry no longer exists, or you can’t change it."
+    "exceptionGone": "This one-off entry no longer exists, or you can’t change it.",
+    "nameRequired": "Enter a name.",
+    "seasonNameTaken": "Another season already has this name."
   },
   "history": {
     "title": "History",

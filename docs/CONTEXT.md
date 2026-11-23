@@ -27,7 +27,7 @@ schedules we have on file.
 | **Club** | A changeable activity students join (e.g. "Football", "Chess"). It works like a Group (members, a Club plan per Season, Blocks labelled by its name), but it is a separate thing: Clubs never count as Groups, and features that look at Groups ignore Clubs. Membership changes more often, and a student can be in any number of Clubs. Whether something is a Group or a Club is fixed when it is created; switching means recreating it. |
 | **Membership** | A Student's place in a Group or a Club. Joining a Group moves the Student out of their old one, like changing class; joining a Club adds to their Clubs. Setting a Student's Group or Clubs, or moving a selection into a Group, is all or nothing. (`lib/membership.ts`) |
 | **Group filter** | Narrows the board to the current members of one Group or one Club (one at a time), wherever they are at the shown time. The student list and the Upcoming Exceptions overview have the same filter, in their URL too. Every room stays on the board, and the other students are hidden. Not the same as the board's **search**, which narrows by name and hides rooms with no match. It filters by membership, not by the source of a student's Block. |
-| **Season** | A named period such as "Winter" or "Summer". Seasons are reused every year. |
+| **Season** | A named period such as "Winter" or "Summer". Seasons are reused every year. Admins can rename a Season (its plans and its place as Active season stay) and change the order of Seasons; Season tabs and selects everywhere follow that order. |
 | **Group plan** | A group's weekly timetable *for one season*. A group can have one plan per season, and these plans are kept. |
 | **Club plan** | A Club's weekly timetable *for one season*, exactly like a Group plan. |
 | **Active season** | The single season currently in effect for the whole facility. An admin switches it by hand. |
@@ -75,7 +75,7 @@ show one facility-local day of it (the board-read module's day narrowing).
   and withdraw their own pending Uni plan submission; submitted entries follow the same rules as
   the staff plan editor. They can't edit any schedule data directly.
 - Staff and admins confirm or reject Uni plan submissions.
-- Admins only: link a Student account to its Student; create or delete students, custom locations, Groups, Clubs and seasons; rename system locations; change app settings
+- Admins only: link a Student account to its Student; create or delete students, custom locations, Groups, Clubs and seasons; rename and reorder seasons; rename system locations; change app settings
   (active season, holiday mode); assign user roles and delete pending Users (admin console).
 
 ## UI conventions
