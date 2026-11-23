@@ -9,6 +9,24 @@
 -- changes none of the snapshot fields (only Travel time or updated_at) writes no entry, so no
 -- change is listed twice. A bulk paste inserts one row per Student, so it writes one entry each.
 -- ─────────────────────────────────────────────────────────────
+-- A Student's snapshot as History shows it (see above). It lives in its own schema, which the API
+-- doesn't expose: a public function taking a students row would be served as a computed column.
+create schema audit;
+revoke all on schema audit from public;
+
+create function audit.student_data(p_student public.students)
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  select jsonb_build_object('student_id', p_student.id, 'first_name', p_student.first_name,
+    'last_name', p_student.last_name, 'notes', p_student.notes, 'is_active', p_student.is_active,
+    'outside_paused', p_student.outside_paused)
+$$;
+
+revoke execute on function audit.student_data(public.students) from public, anon, authenticated;
+
 create function public.write_student_audit()
 returns trigger
 language plpgsql
@@ -21,12 +39,10 @@ declare
   v_new   jsonb;
 begin
   if tg_op in ('UPDATE', 'DELETE') then
-    v_old := jsonb_build_object('student_id', old.id, 'first_name', old.first_name, 'last_name', old.last_name,
-      'notes', old.notes, 'is_active', old.is_active, 'outside_paused', old.outside_paused);
+    v_old := audit.student_data(old);
   end if;
   if tg_op in ('INSERT', 'UPDATE') then
-    v_new := jsonb_build_object('student_id', new.id, 'first_name', new.first_name, 'last_name', new.last_name,
-      'notes', new.notes, 'is_active', new.is_active, 'outside_paused', new.outside_paused);
+    v_new := audit.student_data(new);
   end if;
   if tg_op = 'UPDATE' and v_old = v_new then
     return null;

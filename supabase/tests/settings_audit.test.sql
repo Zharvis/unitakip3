@@ -52,3 +52,26 @@ select pg_temp.assert_eq((select count(*) from public.audit_log where table_name
 select pg_temp.act_as(:'ada_user');
 select pg_temp.assert_eq((select count(*) from public.audit_log where table_name = 'app_settings'), 0::bigint,
   'student: reads no settings entries');
+
+-- ─────────────────────────────────────────────────────────────
+-- Deleting the Active season's Season clears the Active season (on delete set null); that is
+-- logged too, credited to whoever deleted the Season.
+-- ─────────────────────────────────────────────────────────────
+select pg_temp.act_as_owner();
+select pg_temp.remember('winter', pg_temp.create_season('Winter'));
+select pg_temp.set_settings(p_active_season => pg_temp.fx('winter'));
+delete from public.audit_log where table_name = 'app_settings';
+
+select pg_temp.act_as_admin() as season_deleter \gset
+delete from public.seasons where id = pg_temp.fx('winter');
+
+select pg_temp.act_as_owner();
+select pg_temp.assert_rows(
+  $$ select row_id, action, actor_id, old_data, new_data from public.audit_log where table_name = 'app_settings' $$,
+  format($$ values
+    (1::bigint, 'update'::text, %1$L::uuid,
+      jsonb_build_object('holiday_mode', true, 'active_season_id', %2$s),
+      jsonb_build_object('holiday_mode', true, 'active_season_id', null)) $$,
+    :'season_deleter', pg_temp.fx('winter')),
+  'cascade: deleting the Active season''s Season logs clearing it, by the deleting user'
+);

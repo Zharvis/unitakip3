@@ -124,7 +124,7 @@ show one facility-local day of it (the board-read module's day narrowing).
   joins or leaves a Group or Club, one entry is logged under `group_members`, with the student's id as its row id
   (a Membership has no id) and the student, the Group or Club and its kind as the snapshot, so a
   deleted Club's Memberships still read as Club changes. Moving to another Group is a leave and a
-  join; a bulk change is one entry per student; deleting a Student or a Group logs each Membership
+  join, also when a Membership's Group is changed in place; a bulk change is one entry per student; deleting a Student or a Group logs each Membership
   ending, attributed to whoever deleted it. History lists them under its "Memberships" kind, and
   in both the student's and the Group's or Club's History.
 
