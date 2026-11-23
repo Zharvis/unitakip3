@@ -149,6 +149,7 @@
       "title": "One-off entries",
       "range": "to",
       "remove": "Remove entry",
+      "edit": "Edit entry",
       "titlePlaceholder": "e.g. Doctor",
       "hint": "These override everything else for their time window, even in holiday mode. Entries that ended more than {days, plural, one {# day} other {# days}} ago are hidden.",
       "addedBy": "added by {name}",
@@ -434,7 +435,9 @@
     "noPendingSubmission": "There’s no pending submission to withdraw.",
     "submissionNotPending": "This submission is no longer pending: someone has reviewed it, or the student withdrew or replaced it.",
     "reasonTooLong": "The reason can be at most {max} characters.",
-    "invalidTravelTime": "Travel time must be a whole number of minutes from {min} to {max}, or empty."
+    "invalidTravelTime": "Travel time must be a whole number of minutes from {min} to {max}, or empty.",
+    "titleRequired": "Enter a title.",
+    "exceptionGone": "This one-off entry no longer exists, or you can’t change it."
   },
   "history": {
     "title": "History",

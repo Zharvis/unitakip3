@@ -4,8 +4,8 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
 import { UserError, check, idField, optIdField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
+import * as exceptions from "@/lib/exceptions";
 import type { PlanEntry } from "@/lib/plan-entry";
-import { localToDate } from "@/lib/time";
 import type { Message } from "@/lib/i18n/core";
 import * as membership from "@/lib/membership";
 import * as uniPlan from "@/lib/uni-plan";
@@ -191,28 +191,22 @@ export async function clearPlan(_p: ActionState, form: FormData): Promise<Action
 
 // ── One-off exceptions ────────────────────────────────────────
 
+// The exception form's fields go to the Exceptions module, which checks them.
+
+/** Adds an Exception for the form's `student_id`. */
 export async function addException(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    let startsAt: Date, endsAt: Date;
-    try {
-      startsAt = localToDate(str(form, "starts_at"));
-      endsAt = localToDate(str(form, "ends_at"));
-    } catch {
-      throw new UserError("errors.invalidDateTime");
-    }
-    if (startsAt >= endsAt) throw new UserError("errors.endAfterStart");
+    await exceptions.add(supabase, idField(form, "student_id"), exceptions.fieldsFromForm(form));
+    refresh();
+  });
+}
 
-    check(
-      await supabase.from("student_exceptions").insert({
-        student_id: idField(form, "student_id"),
-        starts_at: startsAt.toISOString(),
-        ends_at: endsAt.toISOString(),
-        location_id: idField(form, "location_id"),
-        title: str(form, "title"),
-        note: optStr(form, "note"),
-      }),
-    );
+/** Changes the Exception with the form's `id`. */
+export async function editException(_p: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    await exceptions.edit(supabase, idField(form, "id"), exceptions.fieldsFromForm(form));
     refresh();
   });
 }
@@ -220,7 +214,7 @@ export async function addException(_p: ActionState, form: FormData): Promise<Act
 export async function deleteException(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    check(await supabase.from("student_exceptions").delete().eq("id", idField(form, "id")));
+    await exceptions.remove(supabase, idField(form, "id"));
     refresh();
   });
 }

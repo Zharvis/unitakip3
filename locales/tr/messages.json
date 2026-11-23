@@ -152,6 +152,7 @@
       "note": "Not",
       "range": "ile",
       "remove": "Kaydı kaldır",
+      "edit": "Kaydı düzenle",
       "titlePlaceholder": "örn. Doktor"
     },
     "groups": {
@@ -434,7 +435,9 @@
     "noPendingSubmission": "Geri çekilecek bekleyen bir gönderim yok.",
     "submissionNotPending": "Bu gönderim artık beklemede değil: biri inceledi ya da öğrenci geri çekti veya yenisini gönderdi.",
     "reasonTooLong": "Gerekçe en fazla {max} karakter olabilir.",
-    "invalidTravelTime": "Yol süresi {min} ile {max} arasında tam dakika olmalı ya da boş bırakılmalı."
+    "invalidTravelTime": "Yol süresi {min} ile {max} arasında tam dakika olmalı ya da boş bırakılmalı.",
+    "titleRequired": "Bir başlık girin.",
+    "exceptionGone": "Bu tek seferlik kayıt artık yok ya da onu değiştiremezsiniz."
   },
   "history": {
     "title": "Geçmiş",

@@ -149,6 +149,7 @@
       "title": "Einmalige Einträge",
       "range": "bis",
       "remove": "Eintrag entfernen",
+      "edit": "Eintrag bearbeiten",
       "titlePlaceholder": "z. B. Arzt",
       "hint": "Diese haben in ihrem Zeitraum Vorrang vor allem anderen, auch im Ferienmodus. Einträge, die vor mehr als {days, plural, one {# Tag} other {# Tagen}} endeten, werden ausgeblendet.",
       "addedBy": "hinzugefügt von {name}",
@@ -434,7 +435,9 @@
     "noPendingSubmission": "Es gibt keine offene Einreichung zum Zurückziehen.",
     "submissionNotPending": "Diese Einreichung ist nicht mehr offen: Jemand hat sie geprüft, oder der Student hat sie zurückgezogen oder ersetzt.",
     "reasonTooLong": "Die Begründung darf höchstens {max} Zeichen lang sein.",
-    "invalidTravelTime": "Die Wegzeit muss eine ganze Zahl von {min} bis {max} Minuten sein, oder leer."
+    "invalidTravelTime": "Die Wegzeit muss eine ganze Zahl von {min} bis {max} Minuten sein, oder leer.",
+    "titleRequired": "Gib einen Titel ein.",
+    "exceptionGone": "Diesen einmaligen Eintrag gibt es nicht mehr, oder du darfst ihn nicht ändern."
   },
   "history": {
     "title": "Verlauf",

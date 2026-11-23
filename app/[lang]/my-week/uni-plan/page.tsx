@@ -6,6 +6,7 @@ import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
 import * as board from "@/lib/board";
 import { getGroups, getSettings } from "@/lib/data";
+import * as exceptions from "@/lib/exceptions";
 import * as uniPlan from "@/lib/uni-plan";
 import * as submissions from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -20,9 +21,6 @@ import { DetailSkeleton } from "@/components/skeleton";
 import { TravelTime } from "@/components/travel-time";
 
 export const generateMetadata = pageTitle("myWeek.uniPlan.title");
-
-/** One-off entries that ended longer ago than this are hidden (as on the staff student page). */
-const HIDE_AFTER_DAYS = 7;
 
 /** How many decided submissions the page lists. */
 const HISTORY_LIMIT = 10;
@@ -44,14 +42,13 @@ export default async function MyUniPlanPage() {
 async function MyUniPlan() {
   const [{ supabase, studentId }, { t, f }] = await Promise.all([requireStudent(), getI18n()]);
   const now = new Date();
-  const since = new Date(now.getTime() - HIDE_AFTER_DAYS * 24 * 3600 * 1000);
 
   const [
     { data: student },
     plan,
     settings,
     groups,
-    { data: exceptions },
+    recent,
     nowBlock,
     nextBlock,
     latest,
@@ -67,13 +64,7 @@ async function MyUniPlan() {
     getSettings(supabase),
     // Only the student's own Group and Clubs are readable.
     getGroups(supabase),
-    supabase
-      .from("student_exceptions")
-      .select("id, starts_at, ends_at, title, note, location:locations(name, color)")
-      .eq("student_id", studentId)
-      .gte("ends_at", since.toISOString())
-      .order("starts_at")
-      .then(check),
+    exceptions.recentOf(supabase, studentId, now),
     board.now(supabase, t, now, studentId),
     board.next(supabase, t, now, studentId),
     submissions.latestFor(supabase, studentId),
@@ -141,22 +132,22 @@ async function MyUniPlan() {
 
       <div className="grid items-start gap-6 md:grid-cols-2">
         <Card title={t("students.exceptions.title")}>
-          <p className="mb-3 text-sm text-mute">{t("myWeek.exceptions.hint", { days: HIDE_AFTER_DAYS })}</p>
-          {exceptions.length === 0 ? (
+          <p className="mb-3 text-sm text-mute">{t("myWeek.exceptions.hint", { days: exceptions.HIDE_AFTER_DAYS })}</p>
+          {recent.length === 0 ? (
             <Empty>{t("common.noneFound")}</Empty>
           ) : (
             <ul className="flex flex-col divide-y divide-line text-sm">
-              {exceptions.map((e) => (
-                <li key={e.id} className={`flex flex-wrap items-center gap-3 py-2 ${new Date(e.ends_at) < now ? "opacity-50" : ""}`}>
+              {recent.map((e) => (
+                <li key={e.id} className={`flex flex-wrap items-center gap-3 py-2 ${new Date(e.endsAt) < now ? "opacity-50" : ""}`}>
                   <span className="text-xs tabular-nums">
-                    {f.dateTime(e.starts_at)}
+                    {f.dateTime(e.startsAt)}
                     <ArrowRight className="mx-1 inline size-3 rtl:rotate-180" aria-label={t("students.exceptions.range")} />
-                    {f.dateTime(e.ends_at)}
+                    {f.dateTime(e.endsAt)}
                   </span>
                   <span className="font-medium">{e.title}</span>
                   <span className="inline-flex items-center gap-1">
-                    <Dot color={e.location?.color} />
-                    {e.location?.name}
+                    <Dot color={e.location.color} />
+                    {e.location.name}
                   </span>
                   {e.note && <span className="text-mute">{e.note}</span>}
                 </li>

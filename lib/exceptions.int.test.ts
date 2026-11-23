@@ -1,0 +1,236 @@
+// The Exceptions module (lib/exceptions.ts) through its interface, against the local stack, signed
+// in as staff and as Student accounts, so RLS applies.
+import { beforeAll, describe, expect, test } from "vitest";
+import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
+import * as board from "@/lib/board";
+import * as exceptions from "@/lib/exceptions";
+import { localeSettings } from "@/lib/i18n/config";
+import { createI18n } from "@/lib/i18n/core";
+import { localToDate } from "@/lib/time";
+import en from "@/locales/en/messages.json";
+
+const fx = setupFixtures();
+const { t } = createI18n(localeSettings("en"), en);
+
+let staff: UserClient;
+
+beforeAll(async () => {
+  staff = await signIn(await fx.staff());
+});
+
+/** Facility-local input times, as the exception form sends them, and their instants. */
+const START = "2026-12-01T09:00";
+const END = "2026-12-01T10:30";
+const iso = (local: string) => localToDate(local).toISOString();
+/** A "now" before every Exception here, so none is hidden for having ended. */
+const BEFORE = localToDate("2026-11-30T12:00");
+
+describe("add", () => {
+  test("adds an Exception for the Student, listed with its location", async () => {
+    const student = await fx.student();
+    const doctor = await fx.location("Doctor");
+
+    const id = await exceptions.add(staff, student.id, {
+      startsAt: START,
+      endsAt: END,
+      locationId: doctor.id,
+      title: " Dentist ",
+      note: "Bring the card",
+    });
+
+    expect(await exceptions.recentOf(staff, student.id, BEFORE)).toMatchObject([
+      {
+        id,
+        studentId: student.id,
+        startsAt: iso(START),
+        endsAt: iso(END),
+        title: "Dentist",
+        note: "Bring the card",
+        location: { id: doctor.id, name: doctor.name, color: doctor.color },
+      },
+    ]);
+  });
+
+  test("rejects an end before or at the start, an unreadable date and an empty title, adding nothing", async () => {
+    const student = await fx.student();
+    const doctor = await fx.location("Doctor");
+    const fields = { startsAt: START, endsAt: END, locationId: doctor.id, title: "Dentist", note: null };
+
+    const rejected = [
+      [{ ...fields, endsAt: "2026-12-01T08:00" }, "errors.endAfterStart"],
+      [{ ...fields, endsAt: START }, "errors.endAfterStart"],
+      [{ ...fields, startsAt: "" }, "errors.invalidDateTime"],
+      [{ ...fields, startsAt: "tomorrow" }, "errors.invalidDateTime"],
+      [{ ...fields, endsAt: "2026-13-01T10:00" }, "errors.invalidDateTime"],
+      [{ ...fields, endsAt: "2026-02-30T10:00" }, "errors.invalidDateTime"],
+      [{ ...fields, endsAt: "2026-12-01T24:30" }, "errors.invalidDateTime"],
+      [{ ...fields, title: "   " }, "errors.titleRequired"],
+      [{ ...fields, title: undefined }, "errors.titleRequired"],
+      [{ ...fields, locationId: "x" }, "errors.invalidSelection"],
+      [{ ...fields, note: 5 }, "errors.invalidSelection"],
+      [null, "errors.invalidSelection"],
+    ] as const;
+    for (const [bad, key] of rejected) {
+      await expect(exceptions.add(staff, student.id, bad), key).rejects.toMatchObject({ key });
+    }
+
+    expect(await exceptions.recentOf(staff, student.id, BEFORE)).toEqual([]);
+  });
+
+  test("an empty note is none; an unknown location or Student is an invalid selection", async () => {
+    const student = await fx.student();
+    const doctor = await fx.location("Doctor");
+    const fields = { startsAt: START, endsAt: END, locationId: doctor.id, title: "Dentist", note: "  " };
+
+    await exceptions.add(staff, student.id, fields);
+
+    expect(await exceptions.recentOf(staff, student.id, BEFORE)).toMatchObject([{ note: null }]);
+    await expect(exceptions.add(staff, student.id, { ...fields, locationId: 2 ** 52 })).rejects.toMatchObject({
+      key: "errors.invalidSelection",
+    });
+    await expect(exceptions.add(staff, 2 ** 52, fields)).rejects.toMatchObject({ key: "errors.invalidSelection" });
+  });
+});
+
+describe("edit", () => {
+  test("changes start, end, location, title and note in place; the Student stays", async () => {
+    const student = await fx.student();
+    const other = await fx.student();
+    const doctor = await fx.location("Doctor");
+    const exam = await fx.location("Exam hall");
+    const id = await exceptions.add(staff, student.id, {
+      startsAt: START,
+      endsAt: END,
+      locationId: doctor.id,
+      title: "Dentist",
+      note: "Bring the card",
+    });
+
+    await exceptions.edit(staff, id, {
+      startsAt: "2026-12-02T13:15",
+      endsAt: "2026-12-02T17:00",
+      locationId: exam.id,
+      title: "Exam",
+      note: "",
+      // Not an editable field: ignored.
+      studentId: other.id,
+    });
+
+    expect(await exceptions.recentOf(staff, student.id, BEFORE)).toMatchObject([
+      {
+        id,
+        studentId: student.id,
+        startsAt: iso("2026-12-02T13:15"),
+        endsAt: iso("2026-12-02T17:00"),
+        title: "Exam",
+        note: null,
+        location: { id: exam.id },
+      },
+    ]);
+    expect(await exceptions.recentOf(staff, other.id, BEFORE)).toEqual([]);
+  });
+
+  test("rejects what add rejects and leaves the Exception as it was", async () => {
+    const student = await fx.student();
+    const doctor = await fx.location("Doctor");
+    const fields = { startsAt: START, endsAt: END, locationId: doctor.id, title: "Dentist", note: null };
+    const id = await exceptions.add(staff, student.id, fields);
+
+    await expect(exceptions.edit(staff, id, { ...fields, endsAt: "2026-12-01T08:00" })).rejects.toMatchObject({
+      key: "errors.endAfterStart",
+    });
+    await expect(exceptions.edit(staff, id, { ...fields, startsAt: "2026-12-01" })).rejects.toMatchObject({
+      key: "errors.invalidDateTime",
+    });
+    await expect(exceptions.edit(staff, id, { ...fields, title: "" })).rejects.toMatchObject({
+      key: "errors.titleRequired",
+    });
+
+    expect(await exceptions.recentOf(staff, student.id, BEFORE)).toMatchObject([
+      { id, startsAt: iso(START), endsAt: iso(END), title: "Dentist" },
+    ]);
+  });
+
+  test("the board follows an edit: the Exception is the Block inside its new window, not outside it", async () => {
+    const student = await fx.student();
+    const doctor = await fx.location("Doctor");
+    const fields = { startsAt: START, endsAt: END, locationId: doctor.id, title: "Dentist", note: null };
+    const id = await exceptions.add(staff, student.id, fields);
+
+    await exceptions.edit(staff, id, { ...fields, startsAt: "2026-12-01T14:00", endsAt: "2026-12-01T15:00" });
+
+    const at = (local: string) => board.now(staff, t, localToDate(local), student.id);
+    expect(await at("2026-12-01T14:30")).toMatchObject({
+      locationId: doctor.id,
+      block: { source: "exception", label: "Dentist" },
+      startsAt: iso("2026-12-01T14:00"),
+      endsAt: iso("2026-12-01T15:00"),
+    });
+    expect((await at("2026-12-01T09:30"))?.block.source).not.toBe("exception");
+  });
+
+  test("an Exception that no longer exists can't be edited", async () => {
+    const doctor = await fx.location("Doctor");
+    const fields = { startsAt: START, endsAt: END, locationId: doctor.id, title: "Dentist", note: null };
+
+    await expect(exceptions.edit(staff, 2 ** 52, fields)).rejects.toMatchObject({ key: "errors.exceptionGone" });
+  });
+});
+
+describe("remove", () => {
+  test("deletes one Exception; one that no longer exists can't be removed", async () => {
+    const student = await fx.student();
+    const doctor = await fx.location("Doctor");
+    const fields = { startsAt: START, endsAt: END, locationId: doctor.id, title: "Dentist", note: null };
+    const gone = await exceptions.add(staff, student.id, fields);
+    const kept = await exceptions.add(staff, student.id, { ...fields, title: "Exam" });
+
+    await exceptions.remove(staff, gone);
+
+    expect(await exceptions.recentOf(staff, student.id, BEFORE)).toMatchObject([{ id: kept }]);
+    await expect(exceptions.remove(staff, gone)).rejects.toMatchObject({ key: "errors.exceptionGone" });
+  });
+});
+
+describe("recentOf", () => {
+  test("is the Student's Exceptions by start, without those that ended more than a week ago", async () => {
+    const student = await fx.student();
+    const other = await fx.student();
+    const doctor = await fx.location("Doctor");
+    const now = localToDate("2026-12-10T12:00");
+    const on = (from: string, to: string, title: string) =>
+      fx.exception(student.id, { startsAt: iso(from), endsAt: iso(to), locationId: doctor.id, title });
+    const upcoming = await on("2026-12-11T09:00", "2026-12-11T10:00", "Upcoming");
+    const running = await on("2026-12-09T09:00", "2026-12-12T10:00", "Running");
+    const endedRecently = await on("2026-12-03T09:00", "2026-12-03T13:00", "Ended six days ago");
+    await on("2026-12-01T09:00", "2026-12-03T11:00", "Ended over a week ago");
+    await fx.exception(other.id, { startsAt: iso(START), endsAt: iso(END), locationId: doctor.id });
+
+    const listed = await exceptions.recentOf(staff, student.id, now);
+
+    expect(listed.map((e) => e.id)).toEqual([endedRecently.id, running.id, upcoming.id]);
+  });
+});
+
+describe("a Student account", () => {
+  test("reads its own Exceptions only and is refused every write", async () => {
+    const own = await fx.student();
+    const other = await fx.student();
+    const doctor = await fx.location("Doctor");
+    const fields = { startsAt: START, endsAt: END, locationId: doctor.id, title: "Dentist", note: null };
+    const mine = await exceptions.add(staff, own.id, fields);
+    await exceptions.add(staff, other.id, fields);
+    const db = await signIn(await fx.studentAccount(own.id));
+
+    expect(await exceptions.recentOf(db, own.id, BEFORE)).toMatchObject([{ id: mine, title: "Dentist" }]);
+    expect(await exceptions.recentOf(db, other.id, BEFORE)).toEqual([]);
+
+    await expect(exceptions.add(db, own.id, fields)).rejects.toMatchObject({ key: "errors.forbidden" });
+    await expect(exceptions.edit(db, mine, { ...fields, title: "Free day" })).rejects.toMatchObject({
+      key: "errors.exceptionGone",
+    });
+    await expect(exceptions.remove(db, mine)).rejects.toMatchObject({ key: "errors.exceptionGone" });
+
+    expect(await exceptions.recentOf(staff, own.id, BEFORE)).toMatchObject([{ id: mine, title: "Dentist" }]);
+  });
+});
