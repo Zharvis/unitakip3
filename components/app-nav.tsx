@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useState } from "react";
 import {
+  CalendarClock,
   CalendarDays,
   ChevronDown,
   ChevronUp,
@@ -20,6 +21,7 @@ import { useI18n } from "@/lib/i18n/client";
 
 type Label =
   | "nav.board"
+  | "nav.exceptions"
   | "nav.students"
   | "nav.groups"
   | "nav.clubs"
@@ -42,6 +44,8 @@ type Section = "staff" | "student";
 const MAIN: Record<Section, readonly NavItem[]> = {
   staff: [
     { href: "/board", label: "nav.board", icon: LayoutDashboard },
+    // Everyone's running and upcoming Exceptions, for a shift handover.
+    { href: "/exceptions", label: "nav.exceptions", icon: CalendarClock },
     // Uni plan submissions are reviewed on each student's page, so Students carries their count.
     // The full list of submissions lives behind Settings.
     { href: "/students", label: "nav.students", icon: Users, count: "submissions" },

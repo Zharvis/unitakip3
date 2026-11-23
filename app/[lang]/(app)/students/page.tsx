@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { Plus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
-import { getGroups } from "@/lib/data";
+import { getGroups, getLocations } from "@/lib/data";
+import { dateToLocal } from "@/lib/time";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, Empty, PageHeader, input, label } from "@/components/ui";
@@ -28,7 +29,7 @@ export default async function StudentsPage() {
 
 async function StudentList() {
   const [{ supabase, staff }, { t }] = await Promise.all([requireStaff(), getI18n()]);
-  const [{ data: students }, groups] = await Promise.all([
+  const [{ data: students }, groups, locations] = await Promise.all([
     supabase
       .from("students")
       .select(
@@ -40,7 +41,10 @@ async function StudentList() {
       .order("first_name")
       .then(check),
     getGroups(supabase),
+    getLocations(supabase),
   ]);
+  // The exception form starts today 09:00 to 10:00, as on the student page.
+  const today = dateToLocal(new Date()).slice(0, 11);
 
   return (
     <div className="flex flex-col gap-6">
@@ -78,6 +82,8 @@ async function StudentList() {
           <StudentTable
             isAdmin={staff.role === "admin"}
             groups={groups}
+            locations={locations}
+            exceptionDefaults={{ startsAt: today + "09:00", endsAt: today + "10:00" }}
             students={students.map((s) => ({
               id: s.id,
               first_name: s.first_name,
