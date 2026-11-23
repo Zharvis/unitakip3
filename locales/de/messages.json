@@ -101,6 +101,8 @@
     "nobodyHere": "Niemand hier",
     "oneOff": "einmalig",
     "club": "Club",
+    "toUni": "Zur Uni",
+    "fromUni": "Von der Uni",
     "until": "· bis {time}",
     "now": "Jetzt",
     "date": "Datum",

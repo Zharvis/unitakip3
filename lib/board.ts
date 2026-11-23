@@ -4,25 +4,29 @@
 // construction.
 //
 //   import * as board from "@/lib/board";
-//   const [now, next] = await Promise.all([board.now(supabase, instant, id), board.next(supabase, instant, id)]);
-//   const everyone = await board.now(supabase, instant); // Map keyed by Student id
+//   const { t } = await getI18n();
+//   const [now, next] = await Promise.all([board.now(supabase, t, instant, id), board.next(supabase, t, instant, id)]);
+//   const everyone = await board.now(supabase, t, instant); // Map keyed by Student id
 //
 // now, next, week and day (week narrowed to the instant's facility-local day) each answer for one
 // Student when given its id, or for every readable active Student as a Map keyed by Student id.
 //
-// Every question takes the caller's Supabase client and does no role checks: RLS scopes the rows
+// Every question takes the caller's translator, for the labels the module writes itself (travel:
+// "To Uni", "From Uni"), and the caller's Supabase client. It does no role checks: RLS scopes the rows
 // (staff read every Student, a Student account only itself and its own Groups and Clubs). It reads
 // locations and Groups itself (memoised per request, lib/data.ts) in parallel with the board
 // read, and rejects on a database error.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { check } from "@/lib/action";
-import { type Block, type BlockRow, blockDescriber } from "@/lib/block";
+import { type Block, type BlockRow, type TravelLabelKey, blockDescriber } from "@/lib/block";
 import type { Database } from "@/lib/database.types";
 import { getGroups, getLocations } from "@/lib/data";
 import { localDayKey, localToDate, localWeekday } from "@/lib/time";
 
 type Client = SupabaseClient<Database>;
+/** The caller's translator (getI18n().t), or anything that translates the travel labels. */
+type Translate = (key: TravelLabelKey) => string;
 
 /**
  * A described Block of one Student, with its times (ISO instants).
@@ -41,19 +45,25 @@ export type TimedBlock = {
 /** A board_*() row. The generated types mark the nullable columns non-null. */
 type BoardRow = BlockRow & { student_id: number; starts_at: string | null; ends_at: string | null };
 
-const describer = async (supabase: Client) => {
+const describer = async (supabase: Client, t: Translate) => {
   const [locations, groups] = await Promise.all([getLocations(supabase), getGroups(supabase)]);
-  return blockDescriber({ locations, groups });
+  return blockDescriber({ locations, groups, t });
 };
 
 /**
  * One board_*() function's rows at `at` (only `studentId`'s, when given), with the describer for
  * them, read in parallel.
  */
-async function read(supabase: Client, fn: "board_at" | "board_next" | "board_week", at: Date, studentId: number | undefined) {
+async function read(
+  supabase: Client,
+  t: Translate,
+  fn: "board_at" | "board_next" | "board_week",
+  at: Date,
+  studentId: number | undefined,
+) {
   let query = supabase.rpc(fn, { p_at: at.toISOString() });
   if (studentId !== undefined) query = query.eq("student_id", studentId);
-  const [{ data }, describe] = await Promise.all([query.then(check), describer(supabase)]);
+  const [{ data }, describe] = await Promise.all([query.then(check), describer(supabase, t)]);
   return [data as BoardRow[], describe] as const;
 }
 
@@ -66,10 +76,10 @@ function toIso<S extends string | null>(value: S): S {
  * The Block each active Student is in at `at`, keyed by Student id. For one Student: its Block,
  * or null when the Student isn't on the board (or not readable).
  */
-export function now(supabase: Client, at: Date): Promise<Map<number, TimedBlock>>;
-export function now(supabase: Client, at: Date, studentId: number): Promise<TimedBlock | null>;
-export async function now(supabase: Client, at: Date, studentId?: number) {
-  const [data, describe] = await read(supabase, "board_at", at, studentId);
+export function now(supabase: Client, t: Translate, at: Date): Promise<Map<number, TimedBlock>>;
+export function now(supabase: Client, t: Translate, at: Date, studentId: number): Promise<TimedBlock | null>;
+export async function now(supabase: Client, t: Translate, at: Date, studentId?: number) {
+  const [data, describe] = await read(supabase, t, "board_at", at, studentId);
   const byStudent = new Map<number, TimedBlock>();
   for (const row of data as BoardRow[]) {
     const block = describe(row);
@@ -85,10 +95,10 @@ export async function now(supabase: Client, at: Date, studentId?: number) {
  * doesn't change in that window has no entry. For one Student: its next Block, or null (also when
  * the Student isn't on the board, or not readable).
  */
-export function next(supabase: Client, at: Date): Promise<Map<number, TimedBlock & { startsAt: string }>>;
-export function next(supabase: Client, at: Date, studentId: number): Promise<(TimedBlock & { startsAt: string }) | null>;
-export async function next(supabase: Client, at: Date, studentId?: number) {
-  const [data, describe] = await read(supabase, "board_next", at, studentId);
+export function next(supabase: Client, t: Translate, at: Date): Promise<Map<number, TimedBlock & { startsAt: string }>>;
+export function next(supabase: Client, t: Translate, at: Date, studentId: number): Promise<(TimedBlock & { startsAt: string }) | null>;
+export async function next(supabase: Client, t: Translate, at: Date, studentId?: number) {
+  const [data, describe] = await read(supabase, t, "board_next", at, studentId);
   const byStudent = new Map<number, TimedBlock & { startsAt: string }>();
   for (const row of data as (BoardRow & { change_at: string })[]) {
     const block = describe(row);
@@ -121,10 +131,10 @@ export type WeekDay = {
  * no Block spans two days. For one Student: its seven days, empty when the Student isn't on the
  * board (or not readable).
  */
-export function week(supabase: Client, at: Date): Promise<Map<number, WeekDay[]>>;
-export function week(supabase: Client, at: Date, studentId: number): Promise<WeekDay[]>;
-export async function week(supabase: Client, at: Date, studentId?: number) {
-  const { days, byStudent } = await weeks(supabase, at, studentId);
+export function week(supabase: Client, t: Translate, at: Date): Promise<Map<number, WeekDay[]>>;
+export function week(supabase: Client, t: Translate, at: Date, studentId: number): Promise<WeekDay[]>;
+export async function week(supabase: Client, t: Translate, at: Date, studentId?: number) {
+  const { days, byStudent } = await weeks(supabase, t, at, studentId);
   return scoped(byStudent, studentId, days());
 }
 
@@ -133,17 +143,17 @@ export async function week(supabase: Client, at: Date, studentId?: number) {
  * `at`, in time order, keyed by Student id. For one Student: its Blocks that day, none when the
  * Student isn't on the board (or not readable).
  */
-export function day(supabase: Client, at: Date): Promise<Map<number, WeekBlock[]>>;
-export function day(supabase: Client, at: Date, studentId: number): Promise<WeekBlock[]>;
-export async function day(supabase: Client, at: Date, studentId?: number) {
-  const { byStudent } = await weeks(supabase, at, studentId);
+export function day(supabase: Client, t: Translate, at: Date): Promise<Map<number, WeekBlock[]>>;
+export function day(supabase: Client, t: Translate, at: Date, studentId: number): Promise<WeekBlock[]>;
+export async function day(supabase: Client, t: Translate, at: Date, studentId?: number) {
+  const { byStudent } = await weeks(supabase, t, at, studentId);
   const date = localDayKey(at);
   const onDay = new Map([...byStudent].map(([id, days]) => [id, days.find((d) => d.date === date)!.blocks]));
   return scoped(onDay, studentId, []);
 }
 
-async function weeks(supabase: Client, at: Date, studentId: number | undefined) {
-  const [data, describe] = await read(supabase, "board_week", at, studentId);
+async function weeks(supabase: Client, t: Translate, at: Date, studentId: number | undefined) {
+  const [data, describe] = await read(supabase, t, "board_week", at, studentId);
   const template = weekDays(at);
   const days = () => template.map((d): WeekDay => ({ ...d, blocks: [] }));
   const byStudent = new Map<number, WeekDay[]>();

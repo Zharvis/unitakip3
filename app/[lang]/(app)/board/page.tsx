@@ -40,13 +40,13 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
   // The shown day for every student, for the card previews. Not awaited: it streams in after
   // the board, and a failure only means the previews say so.
   const days: Promise<BoardDays> = board
-    .day(supabase, instant)
+    .day(supabase, t, instant)
     .then((byStudent) => Object.fromEntries(byStudent))
     .catch(() => null);
 
   const [nowById, nextById, students, locations, groups, uniPlanMissing] = await Promise.all([
-    board.now(supabase, instant),
-    board.next(supabase, instant),
+    board.now(supabase, t, instant),
+    board.next(supabase, t, instant),
     // Membership (Groups and Clubs) is current, not dated: the Group filter uses today's members at
     // any shown instant.
     supabase

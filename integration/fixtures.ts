@@ -123,9 +123,14 @@ export function setupFixtures() {
       lastName = "Student",
       isActive = true,
       outsidePaused = false,
-    }: { firstName?: string; lastName?: string; isActive?: boolean; outsidePaused?: boolean } = {}): Promise<
-      Row<"students">
-    > {
+      travelMinutes = null,
+    }: {
+      firstName?: string;
+      lastName?: string;
+      isActive?: boolean;
+      outsidePaused?: boolean;
+      travelMinutes?: number | null;
+    } = {}): Promise<Row<"students">> {
       const row = must(
         await db
           .from("students")
@@ -134,6 +139,7 @@ export function setupFixtures() {
             last_name: uniqueName(lastName),
             is_active: isActive,
             outside_paused: outsidePaused,
+            travel_minutes: travelMinutes,
           })
           .select()
           .single(),

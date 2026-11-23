@@ -88,8 +88,8 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       .gte("ends_at", since.toISOString())
       .order("starts_at")
       .then(check),
-    board.now(supabase, now, id),
-    board.next(supabase, now, id),
+    board.now(supabase, t, now, id),
+    board.next(supabase, t, now, id),
     // Staff notes aren't readable from the table (students must not see them).
     supabase.rpc("student_notes", { p_student: id }).then(check),
     // A pending Uni plan submission, ready to review right here.

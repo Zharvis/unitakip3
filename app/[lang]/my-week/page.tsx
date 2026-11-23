@@ -38,10 +38,10 @@ async function MyWeek() {
 
   const [plan, current, next, week, latest] = await Promise.all([
       uniPlan.of(supabase, studentId),
-      board.now(supabase, now, studentId),
-      board.next(supabase, now, studentId),
+      board.now(supabase, t, now, studentId),
+      board.next(supabase, t, now, studentId),
       // The facility-local week (Monday to Sunday).
-      board.week(supabase, now, studentId),
+      board.week(supabase, t, now, studentId),
       // The latest submission: pending, or how staff decided it.
       latestFor(supabase, studentId),
     ]);

@@ -4,7 +4,14 @@
 // label a block the same way.
 
 /** Which rule of the resolution rule produced the block. */
-export type BlockSource = "exception" | "uni_plan" | "group" | "club" | "default";
+export type BlockSource =
+  | "exception"
+  | "uni_plan"
+  | "travel_to_uni"
+  | "travel_from_uni"
+  | "group"
+  | "club"
+  | "default";
 
 /** A location, Group or Club, as far as labelling needs it. */
 export type Named = { id: number; name: string; color: string | null };
@@ -23,7 +30,8 @@ export type Block = {
   source: BlockSource;
   /**
    * Labelled by its source: an Exception by its title, a Group or Club block by the Group's or
-   * Club's name, a Uni plan or default block by its location (Uni, Facility).
+   * Club's name, a travel block "To Uni" / "From Uni" (translated), a Uni plan or default block
+   * by its location (Uni, Facility).
    */
   label: string;
   /** The entry's title, when it isn't the label. */
@@ -38,13 +46,37 @@ export type Block = {
   club: boolean;
 };
 
-const SOURCES: readonly string[] = ["exception", "uni_plan", "group", "club", "default"] satisfies BlockSource[];
+const SOURCES: readonly string[] = [
+  "exception",
+  "uni_plan",
+  "travel_to_uni",
+  "travel_from_uni",
+  "group",
+  "club",
+  "default",
+] satisfies BlockSource[];
+
+/** The messages the describer labels travel blocks with. */
+export type TravelLabelKey = "board.toUni" | "board.fromUni";
+const TRAVEL_LABEL: Partial<Record<BlockSource, TravelLabelKey>> = {
+  travel_to_uni: "board.toUni",
+  travel_from_uni: "board.fromUni",
+};
 
 /**
  * Describes rows using these locations and groups. `groups` holds Groups and Clubs alike (they
- * share one id space). Rows naming unknown ones still get a label.
+ * share one id space). Rows naming unknown ones still get a label. `t` translates the travel
+ * labels (the caller's translator, e.g. getI18n().t).
  */
-export function blockDescriber({ locations, groups }: { locations: Named[]; groups: Named[] }) {
+export function blockDescriber({
+  locations,
+  groups,
+  t,
+}: {
+  locations: Named[];
+  groups: Named[];
+  t: (key: TravelLabelKey) => string;
+}) {
   const locationById = new Map(locations.map((l) => [l.id, l]));
   const groupById = new Map(groups.map((g) => [g.id, g]));
 
@@ -56,8 +88,12 @@ export function blockDescriber({ locations, groups }: { locations: Named[]; grou
     const fromGroup = source === "group" || source === "club";
     const group = fromGroup && row.group_id !== null ? groupById.get(row.group_id) : undefined;
 
+    const travel = TRAVEL_LABEL[source];
+
     const label =
-      (source === "exception" ? title : fromGroup ? (group?.name ?? title) : null) ?? location?.name ?? "";
+      (travel ? t(travel) : source === "exception" ? title : fromGroup ? (group?.name ?? title) : null) ??
+      location?.name ??
+      "";
     return {
       source,
       label,

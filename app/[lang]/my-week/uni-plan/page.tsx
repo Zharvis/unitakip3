@@ -73,8 +73,8 @@ async function MyUniPlan() {
       .gte("ends_at", since.toISOString())
       .order("starts_at")
       .then(check),
-    board.now(supabase, now, studentId),
-    board.next(supabase, now, studentId),
+    board.now(supabase, t, now, studentId),
+    board.next(supabase, t, now, studentId),
     submissions.latestFor(supabase, studentId),
     submissions.historyFor(supabase, studentId, { limit: HISTORY_LIMIT }),
   ]);

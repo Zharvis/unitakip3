@@ -8,7 +8,9 @@ const FOOTBALL = { id: 10, name: "Football", color: "#f00" };
 const CHESS = { id: 11, name: "Chess", color: "#0f0" };
 
 // Groups and Clubs share one id space, so the describer gets them in one list.
-const describeBlock = blockDescriber({ locations: [FACILITY, UNI, PITCH], groups: [FOOTBALL, CHESS] });
+// Travel labels come translated from the caller; here they're tagged so the test sees which one.
+const t = (key: string) => `<${key}>`;
+const describeBlock = blockDescriber({ locations: [FACILITY, UNI, PITCH], groups: [FOOTBALL, CHESS], t });
 const row = (source: string, location_id: number, title: string | null = null, group_id: number | null = null) => ({
   source,
   location_id,
@@ -32,6 +34,24 @@ describe("describeBlock", () => {
   it("labels a Uni plan block by its location, with the title as detail", () => {
     expect(describeBlock(row("uni_plan", UNI.id, "Maths"))).toMatchObject({ label: "Uni", detail: "Maths", place: null });
     expect(describeBlock(row("uni_plan", UNI.id))).toMatchObject({ label: "Uni", detail: null });
+  });
+
+  it("labels travel blocks To Uni / From Uni, at the Uni location", () => {
+    expect(describeBlock(row("travel_to_uni", UNI.id))).toEqual({
+      source: "travel_to_uni",
+      label: "<board.toUni>",
+      detail: null,
+      place: { name: "Uni", color: "#222" },
+      color: "#222",
+      oneOff: false,
+      club: false,
+    });
+    expect(describeBlock(row("travel_from_uni", UNI.id))).toMatchObject({
+      source: "travel_from_uni",
+      label: "<board.fromUni>",
+      detail: null,
+      place: { name: "Uni", color: "#222" },
+    });
   });
 
   it("labels a group block by the group's name, also without a title", () => {
@@ -67,7 +87,7 @@ describe("describeBlock", () => {
   });
 
   it("doesn't mark other blocks as Clubs", () => {
-    for (const source of ["default", "uni_plan", "exception"]) {
+    for (const source of ["default", "uni_plan", "exception", "travel_to_uni", "travel_from_uni"]) {
       expect(describeBlock(row(source, PITCH.id, "Title")).club).toBe(false);
     }
     expect(describeBlock(row("group", PITCH.id, null, FOOTBALL.id)).club).toBe(false);

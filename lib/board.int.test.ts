@@ -4,9 +4,14 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import * as board from "@/lib/board";
+import { localeSettings } from "@/lib/i18n/config";
+import { createI18n } from "@/lib/i18n/core";
 import { dateToLocal, localDayKey, localToDate } from "@/lib/time";
+import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
+// Labels in English, as the screens pass their request's translator.
+const { t } = createI18n(localeSettings("en"), en);
 
 // A Monday. Plan entries are on weekday 1; times are facility-local.
 const MONDAY = "2026-11-16";
@@ -41,7 +46,7 @@ describe("now", () => {
   test("a Group Block is labelled with the Group's name, with its start and end", async () => {
     const { student, hall, group } = await studentWithPlans();
 
-    const now = await board.now(staff, at("10:30"), student.id);
+    const now = await board.now(staff, t, at("10:30"), student.id);
 
     expect(now).toMatchObject({
       studentId: student.id,
@@ -56,7 +61,7 @@ describe("now", () => {
     const { student } = await studentWithPlans();
     const facility = await fx.systemLocation("facility");
 
-    const now = await board.now(staff, at("13:00"), student.id);
+    const now = await board.now(staff, t, at("13:00"), student.id);
 
     expect(now).toMatchObject({ locationId: facility.id, block: { source: "default" }, startsAt: null, endsAt: null });
   });
@@ -69,7 +74,7 @@ describe("a gap in the Uni day", () => {
     await fx.uniEntry(student.id, { weekday: 1, start: "08:15", end: "09:45", title: "Analysis" });
     await fx.uniEntry(student.id, { weekday: 1, start: "12:15", end: "13:45", title: "Physics" });
 
-    const [now, next] = await Promise.all([board.now(staff, at("11:00"), student.id), board.next(staff, at("09:00"), student.id)]);
+    const [now, next] = await Promise.all([board.now(staff, t, at("11:00"), student.id), board.next(staff, t, at("09:00"), student.id)]);
 
     for (const block of [now, next]) {
       expect(block).toMatchObject({
@@ -82,11 +87,48 @@ describe("a gap in the Uni day", () => {
   });
 });
 
+describe("travel", () => {
+  test("is labelled To Uni / From Uni, at the Uni location, now, next and in the week", async () => {
+    const student = await fx.student({ travelMinutes: 30 });
+    const [uni, facility] = await Promise.all([fx.systemLocation("uni"), fx.systemLocation("facility")]);
+    await fx.uniEntry(student.id, { weekday: 1, start: "08:15", end: "09:45", title: "Analysis" });
+    await fx.uniEntry(student.id, { weekday: 1, start: "12:15", end: "13:45", title: "Physics" });
+    const toUni = { locationId: uni.id, startsAt: iso("07:45"), endsAt: iso("08:15") };
+    const toUniBlock = { source: "travel_to_uni", label: "To Uni", detail: null, place: { name: uni.name } };
+    const fromUni = { locationId: uni.id, startsAt: iso("13:45"), endsAt: iso("14:15") };
+    const fromUniBlock = { source: "travel_from_uni", label: "From Uni", detail: null, place: { name: uni.name } };
+
+    const [nowTo, nextTo, nowFrom, nextFrom, day] = await Promise.all([
+      board.now(staff, t, at("08:00"), student.id),
+      board.next(staff, t, at("07:00"), student.id),
+      board.now(staff, t, at("14:00"), student.id),
+      board.next(staff, t, at("13:00"), student.id),
+      board.day(staff, t, at("12:00"), student.id),
+    ]);
+
+    expect(nowTo).toMatchObject({ ...toUni, block: toUniBlock });
+    expect(nextTo).toMatchObject({ ...toUni, block: toUniBlock });
+    expect(nowFrom).toMatchObject({ ...fromUni, block: fromUniBlock });
+    expect(nextFrom).toMatchObject({ ...fromUni, block: fromUniBlock });
+    expect(day.map((b) => b.block.label)).toEqual([
+      facility.name,
+      "To Uni",
+      uni.name,
+      uni.name,
+      uni.name,
+      "From Uni",
+      facility.name,
+    ]);
+    expect(day[1]).toMatchObject({ ...toUni, block: toUniBlock });
+    expect(day[5]).toMatchObject({ ...fromUni, block: fromUniBlock });
+  });
+});
+
 describe("next", () => {
   test("a Club Block is labelled with the Club's name and marked as a Club", async () => {
     const { student, hall, club } = await studentWithPlans();
 
-    const next = await board.next(staff, at("13:00"), student.id);
+    const next = await board.next(staff, t, at("13:00"), student.id);
 
     expect(next).toMatchObject({
       studentId: student.id,
@@ -101,7 +143,7 @@ describe("next", () => {
     const { student } = await studentWithPlans();
     const facility = await fx.systemLocation("facility");
 
-    const next = await board.next(staff, at("10:30"), student.id);
+    const next = await board.next(staff, t, at("10:30"), student.id);
 
     expect(next).toMatchObject({ locationId: facility.id, block: { source: "default" }, startsAt: iso("12:00"), endsAt: null });
   });
@@ -112,7 +154,7 @@ describe("a Student account", () => {
     const { student, group, club } = await studentWithPlans();
     const db = await signIn(await fx.studentAccount(student.id));
 
-    const [now, next] = await Promise.all([board.now(db, at("10:30"), student.id), board.next(db, at("13:00"), student.id)]);
+    const [now, next] = await Promise.all([board.now(db, t, at("10:30"), student.id), board.next(db, t, at("13:00"), student.id)]);
 
     // Labelled by name, though the account reads only its own Group and Clubs.
     expect(now).toMatchObject({ studentId: student.id, block: { label: group.name } });
@@ -124,7 +166,7 @@ describe("a Student account", () => {
     const { student: other } = await studentWithPlans("Ben");
     const db = await signIn(await fx.studentAccount(student.id));
 
-    const [now, next] = await Promise.all([board.now(db, at("10:30"), other.id), board.next(db, at("13:00"), other.id)]);
+    const [now, next] = await Promise.all([board.now(db, t, at("10:30"), other.id), board.next(db, t, at("13:00"), other.id)]);
 
     expect(now).toBeNull();
     expect(next).toBeNull();
@@ -143,7 +185,7 @@ describe("for everyone", () => {
     }
     const tuesdayAt = (hhmm: string) => localToDate(`2026-11-17T${hhmm}`);
 
-    const [monday, bensTuesday] = await Promise.all([board.day(staff, at("13:00")), board.day(staff, tuesdayAt("23:30"), ben.id)]);
+    const [monday, bensTuesday] = await Promise.all([board.day(staff, t, at("13:00")), board.day(staff, t, tuesdayAt("23:30"), ben.id)]);
 
     for (const id of [ada.id, ben.id]) {
       const blocks = monday.get(id)!;
@@ -163,7 +205,7 @@ describe("for everyone", () => {
     const { student: ben, club } = await studentWithPlans("Ben");
     const away = await fx.student({ firstName: "Cem", isActive: false });
 
-    const [now, next] = await Promise.all([board.now(staff, at("10:30")), board.next(staff, at("13:00"))]);
+    const [now, next] = await Promise.all([board.now(staff, t, at("10:30")), board.next(staff, t, at("13:00"))]);
 
     expect(now.get(ada.id)).toMatchObject({ studentId: ada.id, block: { source: "group", label: group.name } });
     expect(now.get(ben.id)).toMatchObject({ studentId: ben.id, block: { source: "group" } });
@@ -180,7 +222,7 @@ describe("week", () => {
     const { student, hall, group, club } = await studentWithPlans();
     const facility = await fx.systemLocation("facility");
 
-    const week = await board.week(staff, at("13:00"), student.id);
+    const week = await board.week(staff, t, at("13:00"), student.id);
 
     expect(week.map((d) => d.date)).toEqual([
       "2026-11-16",
@@ -212,7 +254,7 @@ describe("week", () => {
     const saved = process.env.TZ;
     process.env.TZ = processZone;
     try {
-      const week = await board.week(staff, instant, student.id);
+      const week = await board.week(staff, t, instant, student.id);
 
       expect(week[0].date).toBe(MONDAY);
       for (const day of week) {
@@ -228,10 +270,10 @@ describe("week", () => {
     const { student: ada, group } = await studentWithPlans();
     const { student: ben } = await studentWithPlans("Ben");
 
-    const week = await board.week(staff, at("13:00"));
+    const week = await board.week(staff, t, at("13:00"));
 
     for (const id of [ada.id, ben.id]) {
-      expect(week.get(id)?.map((d) => d.date)).toEqual((await board.week(staff, at("13:00"), id)).map((d) => d.date));
+      expect(week.get(id)?.map((d) => d.date)).toEqual((await board.week(staff, t, at("13:00"), id)).map((d) => d.date));
       expect(week.get(id)?.flatMap((d) => d.blocks).every((b) => b.studentId === id)).toBe(true);
     }
     expect(week.get(ada.id)?.[0].blocks).toContainEqual(expect.objectContaining({ block: expect.objectContaining({ label: group.name }) }));
@@ -242,7 +284,7 @@ describe("week", () => {
     const { student: other } = await studentWithPlans("Ben");
     const db = await signIn(await fx.studentAccount(student.id));
 
-    const [own, others] = await Promise.all([board.week(db, at("13:00"), student.id), board.week(db, at("13:00"), other.id)]);
+    const [own, others] = await Promise.all([board.week(db, t, at("13:00"), student.id), board.week(db, t, at("13:00"), other.id)]);
 
     expect(own[0].blocks).toContainEqual(expect.objectContaining({ block: expect.objectContaining({ label: group.name }) }));
     expect(others.map((d) => d.date)).toEqual(own.map((d) => d.date));

@@ -101,6 +101,8 @@
     "nobodyHere": "Burada kimse yok",
     "oneOff": "tek seferlik",
     "club": "kulüp",
+    "toUni": "Üniversite yolunda",
+    "fromUni": "Üniversiteden dönüş",
     "until": "· {time} saatine kadar",
     "now": "Şimdi",
     "date": "Tarih",
