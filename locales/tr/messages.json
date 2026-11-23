@@ -345,7 +345,11 @@
     "appearanceNote": "Açık, koyu ya da cihazınızla aynı. Bu cihazda kaydedilir.",
     "submissions": "Üniversite planı gönderimleri",
     "submissionsNote": "Gönderimler her öğrencinin kendi sayfasında incelenir. Bekleyenlerin tümünü burada tek listede görebilirsiniz.",
-    "openSubmissions": "Tüm gönderimler"
+    "openSubmissions": "Tüm gönderimler",
+    "seasonName": "Dönem adı",
+    "moveSeasonUp": "Yukarı taşı",
+    "moveSeasonDown": "Aşağı taşı",
+    "seasonsNote": "Dönem sekmeleri ve listeler her yerde bu sırayı izler."
   },
   "plan": {
     "needLocation": "Plan kaydı oluşturmadan önce bir konum ekleyin.",
@@ -477,7 +481,9 @@
     "titleRequired": "Bir başlık girin.",
     "exceptionGone": "Bu tek seferlik kayıt artık yok ya da onu değiştiremezsiniz.",
     "planNotEmpty": "Bu dönemin zaten bir planı var. Kopyalama yalnızca boş bir planı doldurur.",
-    "sameSeason": "Kopyalamak için farklı bir dönem seçin."
+    "sameSeason": "Kopyalamak için farklı bir dönem seçin.",
+    "nameRequired": "Bir ad girin.",
+    "seasonNameTaken": "Bu ada sahip başka bir dönem zaten var."
   },
   "history": {
     "title": "Geçmiş",

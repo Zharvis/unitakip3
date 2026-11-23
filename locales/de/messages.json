@@ -345,7 +345,11 @@
     "appearanceNote": "Hell, dunkel oder wie dein Gerät. Wird auf diesem Gerät gespeichert.",
     "submissions": "Uni-Plan-Einreichungen",
     "submissionsNote": "Einreichungen werden auf der Seite des jeweiligen Studenten geprüft. Alle offenen stehen hier zusätzlich in einer Liste.",
-    "openSubmissions": "Alle Einreichungen"
+    "openSubmissions": "Alle Einreichungen",
+    "seasonName": "Name der Saison",
+    "moveSeasonUp": "Nach oben",
+    "moveSeasonDown": "Nach unten",
+    "seasonsNote": "Saison-Reiter und Auswahllisten folgen überall dieser Reihenfolge."
   },
   "plan": {
     "needLocation": "Füge zuerst einen Ort hinzu, bevor du Planeinträge anlegst.",
@@ -477,7 +481,9 @@
     "titleRequired": "Gib einen Titel ein.",
     "exceptionGone": "Diesen einmaligen Eintrag gibt es nicht mehr, oder du darfst ihn nicht ändern.",
     "planNotEmpty": "Diese Saison hat schon einen Plan. Kopiert wird nur in einen leeren Plan.",
-    "sameSeason": "Wähle eine andere Saison zum Kopieren."
+    "sameSeason": "Wähle eine andere Saison zum Kopieren.",
+    "nameRequired": "Gib einen Namen ein.",
+    "seasonNameTaken": "Eine andere Saison hat bereits diesen Namen."
   },
   "history": {
     "title": "Verlauf",

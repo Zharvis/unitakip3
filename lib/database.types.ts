@@ -623,6 +623,10 @@ export type Database = {
       delete_pending_user: { Args: { p_id: string }; Returns: undefined }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      move_season: {
+        Args: { p_season: number; p_up: boolean }
+        Returns: boolean
+      }
       reject_uni_plan_submission: {
         Args: { p_id: number; p_reason?: string }
         Returns: undefined
