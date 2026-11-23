@@ -9,7 +9,6 @@ import { getSettings } from "@/lib/data";
 import { localToDate } from "@/lib/time";
 import type { Message } from "@/lib/i18n/core";
 import * as membership from "@/lib/membership";
-import { addToGroup } from "@/lib/membership";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
 
 export async function createStudent(_p: ActionState, form: FormData): Promise<ActionState> {
@@ -126,22 +125,9 @@ export async function bulkUpdateStudents(_p: ActionState, form: FormData): Promi
       if (!str(form, "group_id")) throw new UserError("errors.pickGroup");
       const groupId = idField(form, "group_id");
       const { data: group } = check(await supabase.from("groups").select("id, name, kind").eq("id", groupId).single());
-      let count: number;
-      if (op === "add_group") {
-        // Adding to a Group moves each student out of their old one, one student at a time. If one
-        // fails, those moved so far stay moved: refresh so the list shows them, and report the error.
-        try {
-          count = await addToGroup(supabase, group, ids);
-        } catch (e) {
-          refresh();
-          throw e;
-        }
-      } else {
-        const { data: changed } = check(
-          await supabase.from("group_members").delete().eq("group_id", groupId).in("student_id", ids).select("student_id"),
-        );
-        count = changed.length;
-      }
+      // Adding to a Group moves each student out of their old one, all or nothing.
+      const count =
+        op === "add_group" ? await membership.join(supabase, group, ids) : await membership.leave(supabase, groupId, ids);
       const key = op === "add_group" ? "students.selection.addedToGroup" : "students.selection.removedFromGroup";
       notice = { key, values: { count, group: group.name } };
     } else if (op === "activate" || op === "deactivate") {
