@@ -1,10 +1,10 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
-import { check } from "@/lib/action";
-import { getUniLocation } from "@/lib/data";
-import { planEntryFromRow } from "@/lib/plan-entry";
+import { getSettings } from "@/lib/data";
+import * as uniPlan from "@/lib/uni-plan";
 import { pendingFor } from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { Card, Notice, backLink } from "@/components/ui";
@@ -30,18 +30,12 @@ export default async function ChangeUniPlanPage() {
 async function ChangeUniPlan() {
   const [{ supabase, studentId }, { t, f }] = await Promise.all([requireStudent(), getI18n()]);
 
-  const [{ data: settings }, { data: entries }, uniLocation, pending] = await Promise.all([
-    supabase.from("app_settings").select("timezone").single().then(check),
-    supabase
-      .from("student_schedule_entries")
-      .select("weekday, start_time, end_time, title")
-      .eq("student_id", studentId)
-      .order("weekday")
-      .order("start_time")
-      .then(check),
-    getUniLocation(supabase),
+  const [settings, plan, pending] = await Promise.all([
+    getSettings(supabase),
+    uniPlan.of(supabase, studentId),
     pendingFor(supabase, studentId),
   ]);
+  if (!plan) notFound();
 
   return (
     <div className="flex flex-col gap-6">
@@ -61,7 +55,7 @@ async function ChangeUniPlan() {
 
       <Card title={t("students.plan.card")}>
         <p className="mb-3 text-sm text-mute">{t("myWeek.edit.note")}</p>
-        <UniPlanDraft initial={entries.map(planEntryFromRow)} fixedLocation={uniLocation} submitAction={submitUniPlan} />
+        <UniPlanDraft initial={plan.entries} fixedLocation={plan.location} submitAction={submitUniPlan} />
       </Card>
     </div>
   );
