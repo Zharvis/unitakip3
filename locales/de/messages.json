@@ -97,6 +97,8 @@
     "searchPlaceholder": "Student suchen…",
     "searchLabel": "Student suchen",
     "noFacility": "Kein Einrichtungsort konfiguriert: {count, plural, one {# Student kann} other {# Studenten können}} nicht zugeordnet werden. <link>Orte prüfen</link>.",
+    "noUniPlan": "Kein Uni-Plan",
+    "noUniPlanNote": "Nur in der Einrichtung, weil nichts hinterlegt ist: Ohne Uni-Plan können sie auch an der Uni sein.",
     "nobodyHere": "Niemand hier",
     "oneOff": "einmalig",
     "club": "Club",

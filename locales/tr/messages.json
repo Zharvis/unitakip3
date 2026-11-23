@@ -97,6 +97,8 @@
     "searchPlaceholder": "Öğrenci ara…",
     "searchLabel": "Öğrenci ara",
     "noFacility": "Yurt konumu tanımlanmamış: {count, plural, other {# öğrenci}} yerleştirilemiyor. <link>Konumları kontrol et</link>.",
+    "noUniPlan": "Üniversite planı yok",
+    "noUniPlanNote": "Kayıtlı bir plan olmadığı için yurtta görünüyorlar: üniversite planı olmadan üniversitede de olabilirler.",
     "nobodyHere": "Burada kimse yok",
     "oneOff": "tek seferlik",
     "club": "kulüp",

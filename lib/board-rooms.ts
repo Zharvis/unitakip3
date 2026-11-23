@@ -12,6 +12,10 @@ export type RoomStudent = {
   locationId: number | null;
   /** The Groups and Clubs the student is currently a member of (one id space). */
   groupIds: readonly number[];
+  /** Placed by the default block (step 4 of the resolution rule): nothing else applies. */
+  byDefault: boolean;
+  /** Their Uni plan is empty and not paused, so it can't say whether they are at Uni. */
+  uniPlanMissing: boolean;
 };
 
 export type Room<L extends RoomLocation, S extends RoomStudent> = { location: L; students: S[] };
@@ -28,6 +32,11 @@ export type RoomArrangement<L extends RoomLocation, S extends RoomStudent> = {
   empty: Room<L, S>[];
   /** Students with no location; undefined when there are none. */
   unplaced: S[] | undefined;
+  /**
+   * Students in the Facility by default only because they have no Uni plan, sorted by name: kept
+   * out of the Facility room, as they may well be at Uni.
+   */
+  noUniPlan: S[];
   /** The students matching the Group filter and the search (all of them without either). */
   visible: S[];
   /** Whether the query has anything to search for once folded (blank or whitespace does not). */
@@ -60,9 +69,9 @@ export function arrangeRooms<L extends RoomLocation, S extends RoomStudent>({
   const members = groupId === null ? students : students.filter((s) => s.groupIds.includes(groupId));
   const visible = q ? members.filter((s) => foldForSearch(s.name).includes(q)) : members;
 
-  const byLocation = new Map<number | "none", S[]>();
+  const byLocation = new Map<number | "none" | "noUniPlan", S[]>();
   for (const s of visible) {
-    const key = s.locationId ?? "none";
+    const key = s.byDefault && s.uniPlanMissing ? "noUniPlan" : (s.locationId ?? "none");
     byLocation.set(key, [...(byLocation.get(key) ?? []), s]);
   }
   for (const list of byLocation.values()) list.sort((a, b) => compare(a.name, b.name));
@@ -88,6 +97,7 @@ export function arrangeRooms<L extends RoomLocation, S extends RoomStudent>({
     side: rooms.filter((r) => r !== main && r.students.length > 0).sort((a, b) => b.students.length - a.students.length),
     empty: rooms.filter((r) => r !== main && r.students.length === 0),
     unplaced: byLocation.get("none"),
+    noUniPlan: byLocation.get("noUniPlan") ?? [],
     visible,
     searching: !!q,
   };

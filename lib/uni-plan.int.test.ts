@@ -65,6 +65,22 @@ describe("of", () => {
   });
 });
 
+describe("missing", () => {
+  test("is the Students whose Uni plan is empty and not paused", async () => {
+    const empty = await fx.student();
+    const planned = await fx.student();
+    await fx.uniEntry(planned.id, { weekday: 1, start: "09:00", end: "10:00" });
+    const paused = await fx.student({ outsidePaused: true });
+
+    const missing = await uniPlan.missing(staff);
+
+    // In holiday mode every Uni plan is paused, so none is missing.
+    expect(missing.has(empty.id)).toBe(!holidayMode);
+    expect(missing.has(planned.id)).toBe(false);
+    expect(missing.has(paused.id)).toBe(false);
+  });
+});
+
 describe("commands", () => {
   const nine = { weekday: 1, start_time: "09:00", end_time: "10:00", title: null };
 

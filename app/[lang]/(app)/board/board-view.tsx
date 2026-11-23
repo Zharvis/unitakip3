@@ -27,6 +27,10 @@ export type BoardStudent = {
   groupIds: readonly number[];
   /** The student's Group (Clubs don't count), which their room lists them under; null for none. */
   groupId: number | null;
+  /** In the default block: nothing else places them. */
+  byDefault: boolean;
+  /** Their Uni plan is empty and not paused (`uniPlan.missing`). */
+  uniPlanMissing: boolean;
   /** Where they are now (`board.now`). */
   now: TimedBlock;
   /** Where they go next (`board.next`); null when nothing changes before the end of tomorrow. */
@@ -193,6 +197,10 @@ export function BoardView(props: Props) {
         {!board.main && board.empty.length > 0 && (
           <EmptyRooms rooms={board.empty} />
         )}
+
+        {board.noUniPlan.length > 0 && (
+          <NoUniPlan students={board.noUniPlan} timezone={timezone} instant={instant} />
+        )}
       </div>
     </div>
     </DayPreviewProvider>
@@ -307,6 +315,30 @@ function RoomView({
           );
         })}
       </div>
+    </section>
+  );
+}
+
+/**
+ * Students in the Facility by default with no Uni plan on file: listed apart from every room, as
+ * the board can't tell whether they are at Uni.
+ */
+function NoUniPlan({ students, timezone, instant }: { students: BoardStudent[]; timezone: string; instant: string }) {
+  const { t, f } = useI18n();
+  return (
+    <section className="room room-quiet p-3.5" aria-label={t("board.noUniPlan")}>
+      <header className="flex items-baseline gap-2 px-1 pb-1">
+        <h2 className="truncate text-base font-bold">{t("board.noUniPlan")}</h2>
+        <span className="ms-auto text-[1.625rem] leading-none font-bold text-mute">{f.number(students.length)}</span>
+      </header>
+      <p className="px-1 pb-3 text-xs text-mute">{t("board.noUniPlanNote")}</p>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-2">
+        {students.map((s) => (
+          <li key={s.id} className="grid">
+            <StudentCard s={s} timezone={timezone} instant={instant} />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

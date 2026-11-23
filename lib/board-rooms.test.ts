@@ -13,12 +13,22 @@ const ZEN: RoomLocation = { id: 6, name: "Zen garden", role: null };
 const LOCATIONS = [PITCH, ZEN, GYM, UNI, ATTIC, FACILITY];
 
 let nextId = 100;
-const student = (name: string, location: RoomLocation | null, groupIds: number[] = []) => ({
+const student = (
+  name: string,
+  location: RoomLocation | null,
+  groupIds: number[] = [],
+  { byDefault = false, uniPlanMissing = false } = {},
+) => ({
   id: nextId++,
   name,
   locationId: location?.id ?? null,
   groupIds,
+  byDefault,
+  uniPlanMissing,
 });
+/** In the Facility only because nothing else applies, with no Uni plan that could say otherwise. */
+const withoutUniPlan = (name: string, groupIds: number[] = []) =>
+  student(name, FACILITY, groupIds, { byDefault: true, uniPlanMissing: true });
 
 const FOOTBALL = 10;
 const CHESS = 11;
@@ -125,6 +135,25 @@ describe("arrangeRooms", () => {
   it("has no unplaced list when everyone has a location", () => {
     const { unplaced } = arrangeRooms({ locations: LOCATIONS, students: [student("Ada", GYM)], query: "", compare });
     expect(unplaced).toBeUndefined();
+  });
+
+  it("lists students in the Facility by default with a missing Uni plan apart, not in the Facility", () => {
+    const students = [withoutUniPlan("Zeynep"), withoutUniPlan("Ada"), student("Ben", FACILITY, [], { byDefault: true })];
+    const { main, noUniPlan } = arrangeRooms({ locations: LOCATIONS, students, query: "", compare });
+    expect(main?.location.name).toBe("Facility");
+    expect(main?.students.map((s) => s.name)).toEqual(["Ben"]);
+    expect(noUniPlan.map((s) => s.name)).toEqual(["Ada", "Zeynep"]);
+  });
+
+  it("keeps a student with a missing Uni plan in their room when something else places them", () => {
+    // An Exception at the Facility, or a Group plan at the Pitch: they are known to be there.
+    const students = [
+      student("Ada", FACILITY, [], { uniPlanMissing: true }),
+      student("Ben", PITCH, [], { uniPlanMissing: true }),
+    ];
+    const { main, side, noUniPlan } = arrangeRooms({ locations: LOCATIONS, students, query: "", compare });
+    expect([main, ...side].flatMap((r) => r?.students.map((s) => s.name) ?? [])).toEqual(["Ada", "Ben"]);
+    expect(noUniPlan).toEqual([]);
   });
 
   describe("with a group selected", () => {

@@ -95,3 +95,20 @@ export async function of(supabase: Client, studentId: number): Promise<UniPlan |
     outsidePaused: student.outside_paused,
   };
 }
+
+/**
+ * The ids of the readable Students whose Uni plan is missing: empty and not paused, so it can't
+ * say whether they are at Uni. None while holiday mode pauses every plan.
+ */
+export async function missing(supabase: Client): Promise<Set<number>> {
+  const [settings, { data: students }] = await Promise.all([
+    getSettings(supabase),
+    supabase
+      .from("students")
+      .select("id, student_schedule_entries(count)")
+      .eq("outside_paused", false)
+      .then(check),
+  ]);
+  if (settings.holiday_mode) return new Set();
+  return new Set(students.filter((s) => s.student_schedule_entries[0]?.count === 0).map((s) => s.id));
+}

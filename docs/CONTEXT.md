@@ -81,6 +81,11 @@ show one facility-local day of it (the board-read module's day narrowing).
   removing entries, pausing/resuming and clearing a plan happen only there.
 - Groups and Clubs have separate pages and nav entries. Exceptions, Group and Club memberships stay editable inline on the student page (Groups and Clubs in separate sections), since staff add
   them ad hoc.
+- **No Uni plan** on the board: a student in the Facility by default (nothing else applies) whose
+  Uni plan is empty and not paused is listed apart from every room, as the board can't tell whether
+  they are at Uni. An Exception, Group or Club block still places them in that room; while holiday
+  mode or their outside-paused switch pauses the plan, they stay in the Facility.
+  (`uniPlan.missing`, `arrangeRooms`)
 - Icons: `lucide-react` is the app's icon library. Don't add a second one.
 - Languages: every UI string comes from `locales/<code>/messages.json` and every date/time format
   from `locales/<code>/locale.json` (see the README). User data (student, Group, Club, location and season

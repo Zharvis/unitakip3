@@ -4,6 +4,7 @@ import { check, parseId } from "@/lib/action";
 import * as board from "@/lib/board";
 import { getGroups, getLocations, getSettings } from "@/lib/data";
 import { groupOf } from "@/lib/membership";
+import * as uniPlan from "@/lib/uni-plan";
 import { dateToLocal, localToDate } from "@/lib/time";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { BoardView, type BoardStudent } from "./board-view";
@@ -44,7 +45,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
     .then((byStudent) => Object.fromEntries(byStudent))
     .catch(() => null);
 
-  const [nowById, nextById, students, locations, groups] = await Promise.all([
+  const [nowById, nextById, students, locations, groups, uniPlanMissing] = await Promise.all([
     board.now(supabase, instant),
     board.next(supabase, instant),
     // Membership (Groups and Clubs) is current, not dated: the Group filter uses today's members at
@@ -56,6 +57,8 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
       .then(check),
     getLocations(supabase),
     getGroups(supabase),
+    // Current, like membership: whether a Uni plan is on file now, at any shown instant.
+    uniPlan.missing(supabase),
   ]);
 
   // The Group filter, for a Group or a Club (one id space). A malformed id, or one that no longer
@@ -77,6 +80,8 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
         // Clubs don't split a room.
         groupId: groupOf(s.group_members),
         locationId: now.locationId,
+        byDefault: now.block.source === "default",
+        uniPlanMissing: uniPlanMissing.has(s.id),
         now,
         next: nextById.get(s.id) ?? null,
       },
