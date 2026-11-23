@@ -10,6 +10,7 @@ import { getGroups } from "@/lib/data";
 import { getI18n } from "@/lib/i18n/server";
 import { kindSections, type GroupKind } from "@/lib/group-kind";
 import { groupSections } from "@/lib/group-sections";
+import { groupOf } from "@/lib/membership";
 
 /**
  * The staff shell: top bar with search and account, the guide (full, mini rail or drawer by width).
@@ -69,7 +70,7 @@ async function loadGuideEntries(): Promise<GuideEntries> {
   const [{ data: students }, groups] = await Promise.all([
     supabase
       .from("students")
-      .select("id, first_name, last_name, uni_plan_submissions(id, status), group_members(groups(id, kind))")
+      .select("id, first_name, last_name, uni_plan_submissions(id, status), group_members(group_id, group_kind)")
       .eq("is_active", true)
       .eq("uni_plan_submissions.status", "pending")
       .then(check),
@@ -91,8 +92,7 @@ async function loadGuideEntries(): Promise<GuideEntries> {
         name: t("common.fullName", { first: s.first_name, last: s.last_name }),
         initials: (initial(s.first_name) + initial(s.last_name)).toLocaleUpperCase(locale),
         flagged: s.uni_plan_submissions.length > 0,
-        // At most one Group; Clubs don't count.
-        groupId: s.group_members.find((m) => m.groups?.kind === "group")?.groups?.id ?? null,
+        groupId: groupOf(s.group_members),
       })),
       groupList,
       collator.compare,

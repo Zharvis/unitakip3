@@ -7,6 +7,7 @@ import { check, parseId } from "@/lib/action";
 import * as board from "@/lib/board";
 import { kindSections } from "@/lib/group-kind";
 import { getGroups, getLocations, getSettings } from "@/lib/data";
+import { groupOf } from "@/lib/membership";
 import { planEntryFromRow } from "@/lib/plan-entry";
 import { dateToLocal } from "@/lib/time";
 import * as submissions from "@/lib/uni-plan-submission";
@@ -56,7 +57,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
     supabase
       .from("students")
       .select(
-        "id, first_name, last_name, is_active, outside_paused, group_members(group_id), student_schedule_entries(id, weekday, start_time, end_time, title)",
+        "id, first_name, last_name, is_active, outside_paused, group_members(group_id, group_kind), student_schedule_entries(id, weekday, start_time, end_time, title)",
       )
       .eq("id", id)
       .maybeSingle()
@@ -269,7 +270,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       <div className="grid gap-6 md:grid-cols-2">
         {kindSections(groups).map(({ kind, items }) =>
           kind === "group" ? (
-            <GroupCard key={kind} studentId={student.id} options={items} memberOf={memberOf} />
+            <GroupCard key={kind} studentId={student.id} options={items} groupId={groupOf(student.group_members)} />
           ) : (
             <ClubsCard key={kind} studentId={student.id} options={items} memberOf={memberOf} />
           ),
@@ -335,14 +336,14 @@ type MembershipOption = { id: number; name: string; color: string | null };
 async function GroupCard({
   studentId,
   options,
-  memberOf,
+  groupId,
 }: {
   studentId: number;
   options: MembershipOption[];
-  memberOf: Set<number>;
+  groupId: number | null;
 }) {
   const { t } = await getI18n();
-  const current = options.find((g) => memberOf.has(g.id));
+  const current = options.find((g) => g.id === groupId);
   return (
     <Card title={t("students.groups.title")}>
       {options.length === 0 ? (

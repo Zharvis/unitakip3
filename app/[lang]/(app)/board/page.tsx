@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import * as board from "@/lib/board";
 import { getGroups, getLocations, getSettings } from "@/lib/data";
+import { groupOf } from "@/lib/membership";
 import { dateToLocal, localToDate } from "@/lib/time";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { BoardView, type BoardStudent } from "./board-view";
@@ -50,7 +51,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
     // any shown instant.
     supabase
       .from("students")
-      .select("id, first_name, last_name, outside_paused, group_members(group_id)")
+      .select("id, first_name, last_name, outside_paused, group_members(group_id, group_kind)")
       .eq("is_active", true)
       .then(check),
     getLocations(supabase),
@@ -63,8 +64,6 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
   const groupId = groups.some((g) => g.id === wanted) ? wanted : null;
 
   const studentById = new Map(students.data.map((s) => [s.id, s]));
-  // Groups only: a student is in at most one, and Clubs don't split a room.
-  const groupIds = new Set(groups.filter((g) => g.kind === "group").map((g) => g.id));
 
   const rows: BoardStudent[] = [...nowById.values()].flatMap((now) => {
     const s = studentById.get(now.studentId);
@@ -75,7 +74,8 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
         name: t("common.fullName", { first: s.first_name, last: s.last_name }),
         outsidePaused: s.outside_paused,
         groupIds: s.group_members.map((m) => m.group_id),
-        groupId: s.group_members.find((m) => groupIds.has(m.group_id))?.group_id ?? null,
+        // Clubs don't split a room.
+        groupId: groupOf(s.group_members),
         locationId: now.locationId,
         now,
         next: nextById.get(s.id) ?? null,
