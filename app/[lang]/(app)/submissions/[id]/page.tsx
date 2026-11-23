@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { parseId } from "@/lib/action";
-import { getSettings, getUniLocation } from "@/lib/data";
+import { getLocations, getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { STATUS_TONE, forReview } from "@/lib/uni-plan-submission";
 import { Badge, Card, Empty, backLink } from "@/components/ui";
@@ -35,10 +35,10 @@ async function Submission({ params }: Pick<Props, "params">) {
   if (id === null) notFound();
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
 
-  const [submission, settings, uni] = await Promise.all([
+  const [submission, settings, locations] = await Promise.all([
     forReview(supabase, id),
     getSettings(supabase),
-    getUniLocation(supabase),
+    getLocations(supabase),
   ]);
   if (!submission) notFound();
   const { student, submitted, diff, reviewer } = submission;
@@ -83,7 +83,7 @@ async function Submission({ params }: Pick<Props, "params">) {
         {submitted.length === 0 ? (
           <Empty>{t("submissions.emptyPlan")}</Empty>
         ) : (
-          <WeekView entries={submitted} fixedLocation={uni} />
+          <WeekView entries={submitted} fixedLocation={locations.find((l) => l.role === "uni")} />
         )}
       </Card>
 

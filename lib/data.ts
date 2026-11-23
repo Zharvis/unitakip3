@@ -34,12 +34,6 @@ export const getGroups = cache(async (supabase: Client) => {
   return data;
 });
 
-/** The Uni system location: where a student is during their Uni plan. */
-export async function getUniLocation(supabase: Client) {
-  const { data } = check(await supabase.from("locations").select("name, color").eq("role", "uni").single());
-  return data;
-}
-
 export async function getSeasons(supabase: Client) {
   const { data } = check(await supabase.from("seasons").select("*").order("sort_order").order("name"));
   return data;
