@@ -4,6 +4,7 @@
 //
 //   import * as exceptions from "@/lib/exceptions";
 //   await exceptions.add(supabase, studentId, exceptions.fieldsFromForm(form));
+//   const { added, skipped } = await exceptions.add(supabase, studentIds, fields);
 //
 // Every function takes the caller's Supabase client and does no role checks: RLS decides (staff
 // and admins write every Exception, a Student account only reads its own). Commands check their
@@ -50,17 +51,56 @@ const UNKNOWN = { "23503": "errors.invalidSelection" } as const;
 // ── Commands ─────────────────────────────────────────────────
 // Ids and fields may come straight from a client: they are checked here.
 
-/** Adds an Exception for one Student and returns its id. */
-export async function add(supabase: Client, studentId: number, fields: unknown): Promise<number> {
-  const student_id = idArg(studentId);
+/** At most this many Students get an Exception in one add. */
+export const MAX_STUDENTS = 100;
+
+/** What an add for several Students did. */
+export type AddResult = {
+  /** The new Exceptions' ids, one per Student that got one. */
+  ids: number[];
+  added: number;
+  /** Inactive Students in the selection, who got none. */
+  skipped: number;
+};
+
+/**
+ * Adds an Exception for one Student and returns its id; or, given a list of Students, gives each
+ * active one their own Exception with the same fields, as if added one by one. Inactive Students
+ * are skipped and repeated ids count once. All Exceptions are inserted in one statement, so either
+ * every Student gets one or none does. Afterwards nothing links them.
+ */
+export async function add(supabase: Client, studentId: number, fields: unknown): Promise<number>;
+export async function add(supabase: Client, studentIds: readonly unknown[], fields: unknown): Promise<AddResult>;
+export async function add(supabase: Client, students: unknown, fields: unknown): Promise<number | AddResult> {
+  if (!Array.isArray(students)) {
+    const student_id = idArg(students);
+    const row = toRow(fields);
+    const { data, error } = await supabase
+      .from("student_exceptions")
+      .insert({ student_id, ...row })
+      .select("id")
+      .single();
+    throwFor(error, UNKNOWN);
+    return data!.id;
+  }
+
+  const ids = [...new Set(students.map(idArg))];
+  if (ids.length === 0) throw new UserError("errors.pickStudents");
+  if (ids.length > MAX_STUDENTS) throw new UserError("errors.tooManySelected", { max: MAX_STUDENTS });
   const row = toRow(fields);
-  const { data, error } = await supabase
-    .from("student_exceptions")
-    .insert({ student_id, ...row })
-    .select("id")
-    .single();
-  throwFor(error, UNKNOWN);
-  return data!.id;
+  const { data: found } = check(await supabase.from("students").select("id, is_active").in("id", ids));
+  if (found.length < ids.length) throw new UserError("errors.invalidSelection");
+  const active = found.filter((s) => s.is_active).map((s) => s.id);
+  let created: number[] = [];
+  if (active.length) {
+    const { data, error } = await supabase
+      .from("student_exceptions")
+      .insert(active.map((student_id) => ({ student_id, ...row })))
+      .select("id");
+    throwFor(error, UNKNOWN);
+    created = data!.map((e) => e.id);
+  }
+  return { ids: created, added: created.length, skipped: ids.length - active.length };
 }
 
 /**
