@@ -291,7 +291,11 @@
     "delete": "Grubu sil",
     "plan": {
       "title": "Grup planını düzenle",
-      "inactiveSeason": "Aktif olmayan bir dönemi düzenliyorsunuz. Bu dönem açılana kadar pano bu planı kullanmaz."
+      "inactiveSeason": "Aktif olmayan bir dönemi düzenliyorsunuz. Bu dönem açılana kadar pano bu planı kullanmaz.",
+      "copyIntro": "Bu dönemin planı boş. Başka bir dönemin planıyla başlayıp sonra değiştirebilirsiniz.",
+      "copyFrom": "Şuradan kopyala…",
+      "copySource": "{name} ({count} kayıt)",
+      "copy": "Planı kopyala"
     }
   },
   "clubs": {
@@ -471,7 +475,9 @@
     "reasonTooLong": "Gerekçe en fazla {max} karakter olabilir.",
     "invalidTravelTime": "Yol süresi {min} ile {max} arasında tam dakika olmalı ya da boş bırakılmalı.",
     "titleRequired": "Bir başlık girin.",
-    "exceptionGone": "Bu tek seferlik kayıt artık yok ya da onu değiştiremezsiniz."
+    "exceptionGone": "Bu tek seferlik kayıt artık yok ya da onu değiştiremezsiniz.",
+    "planNotEmpty": "Bu dönemin zaten bir planı var. Kopyalama yalnızca boş bir planı doldurur.",
+    "sameSeason": "Kopyalamak için farklı bir dönem seçin."
   },
   "history": {
     "title": "Geçmiş",

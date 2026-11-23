@@ -291,7 +291,11 @@
     "delete": "Gruppe löschen",
     "plan": {
       "title": "Gruppenplan bearbeiten",
-      "inactiveSeason": "Du bearbeitest eine Saison, die nicht aktiv ist. Die Tafel nutzt sie erst, wenn die Saison eingeschaltet wird."
+      "inactiveSeason": "Du bearbeitest eine Saison, die nicht aktiv ist. Die Tafel nutzt sie erst, wenn die Saison eingeschaltet wird.",
+      "copyIntro": "Der Plan dieser Saison ist leer. Du kannst mit dem Plan einer anderen Saison beginnen und ihn danach ändern.",
+      "copyFrom": "Kopieren aus…",
+      "copySource": "{name} ({count, plural, one {# Eintrag} other {# Einträge}})",
+      "copy": "Plan kopieren"
     }
   },
   "clubs": {
@@ -471,7 +475,9 @@
     "reasonTooLong": "Die Begründung darf höchstens {max} Zeichen lang sein.",
     "invalidTravelTime": "Die Wegzeit muss eine ganze Zahl von {min} bis {max} Minuten sein, oder leer.",
     "titleRequired": "Gib einen Titel ein.",
-    "exceptionGone": "Diesen einmaligen Eintrag gibt es nicht mehr, oder du darfst ihn nicht ändern."
+    "exceptionGone": "Diesen einmaligen Eintrag gibt es nicht mehr, oder du darfst ihn nicht ändern.",
+    "planNotEmpty": "Diese Saison hat schon einen Plan. Kopiert wird nur in einen leeren Plan.",
+    "sameSeason": "Wähle eine andere Saison zum Kopieren."
   },
   "history": {
     "title": "Verlauf",

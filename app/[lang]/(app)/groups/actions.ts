@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
-import { UserError, check, idArg, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
+import { UserError, check, idArg, idField, optStr, runAction, str, throwFor, type ActionState } from "@/lib/action";
 import { parsePlanEntries, parsePlanEntry, type PlanEntry } from "@/lib/plan-entry";
 import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
 import * as membership from "@/lib/membership";
@@ -119,6 +119,24 @@ export async function deleteGroupEntry(id: number): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
     check(await supabase.from("group_schedule_entries").delete().eq("id", idArg(id)));
+    refresh();
+  });
+}
+
+/**
+ * Fills the empty plan of a Group or Club for `toSeason` with a copy of its plan in the Season
+ * picked in the form (`from_season`). All or nothing; the database refuses a target that already
+ * has entries and the same Season as source and target (see copy_group_plan).
+ */
+export async function copyGroupPlan(groupId: number, toSeason: number, _p: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    const { error } = await supabase.rpc("copy_group_plan", {
+      p_group: idArg(groupId),
+      p_from: idField(form, "from_season"),
+      p_to: idArg(toSeason),
+    });
+    throwFor(error, { "55000": "errors.planNotEmpty", "22023": "errors.sameSeason", "23503": "errors.invalidSelection" });
     refresh();
   });
 }
