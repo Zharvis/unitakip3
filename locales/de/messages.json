@@ -453,7 +453,7 @@
   },
   "history": {
     "title": "Verlauf",
-    "note": "Jede Änderung an Studenten, einmaligen Einträgen, Uni-Plänen, Wegzeiten, Gruppenplänen, Clubplänen und Einstellungen, neueste zuerst.",
+    "note": "Jede Änderung an Studenten, einmaligen Einträgen, Uni-Plänen, Wegzeiten, Gruppenplänen, Clubplänen, Mitgliedschaften und Einstellungen, neueste zuerst.",
     "filterLabel": "Änderungen anzeigen für",
     "kinds": {
       "all": "Alle",
@@ -461,7 +461,8 @@
       "uni": "Uni-Pläne",
       "group": "Gruppen- und Clubpläne",
       "settings": "Einstellungen",
-      "students": "Studenten"
+      "students": "Studenten",
+      "memberships": "Mitgliedschaften"
     },
     "forStudent": "Änderungen für {name}",
     "forGroup": "Änderungen für Gruppe {name}",
@@ -483,9 +484,15 @@
       "group_schedule_entries": "Gruppenplan-Eintrag",
       "student_travel_time": "Wegzeit",
       "app_settings": "Einstellungen",
-      "students": "Student"
+      "students": "Student",
+      "group_members": "Gruppenmitgliedschaft"
     },
     "clubEntry": "Clubplan-Eintrag",
+    "clubMembership": "Clubmitgliedschaft",
+    "membership": {
+      "group": "Gruppe",
+      "club": "Club"
+    },
     "fields": {
       "student_id": "Student",
       "group_id": "Gruppe",

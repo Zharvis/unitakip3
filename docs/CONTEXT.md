@@ -120,7 +120,13 @@ show one facility-local day of it (the board-read module's day narrowing).
   Student). Its snapshots leave out Travel time, which keeps its own entry, so an update that only
   changed Travel time or bookkeeping columns writes nothing here. History lists these under its
   "Students" kind and with the student's other entries on their filter; a deleted Student's
-  entries keep the name from the snapshot.
+  entries keep the name from the snapshot. Memberships are audited as well: each time a student
+  joins or leaves a Group or Club, one entry is logged under `group_members`, with the student's id as its row id
+  (a Membership has no id) and the student, the Group or Club and its kind as the snapshot, so a
+  deleted Club's Memberships still read as Club changes. Moving to another Group is a leave and a
+  join; a bulk change is one entry per student; deleting a Student or a Group logs each Membership
+  ending, attributed to whoever deleted it. History lists them under its "Memberships" kind, and
+  in both the student's and the Group's or Club's History.
 
 ## Out of scope for v1
 

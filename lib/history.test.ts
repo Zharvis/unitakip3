@@ -1,6 +1,7 @@
 // The History module (lib/history.ts): its kinds, and how an audit entry reads.
 import { describe, expect, test } from "vitest";
 import {
+  GROUP_KINDS,
   KINDS,
   STUDENT_KINDS,
   historyActionLabel,
@@ -57,6 +58,19 @@ describe("historySummary", () => {
     );
   });
 
+  test("a Membership entry names the student and the Group it is about", () => {
+    expect(historySummary("group_members", { student_id: 4, group_id: 3, group_kind: "group" }, i18n, names)).toBe(
+      "Student 4 · Group: Group 3",
+    );
+  });
+
+  test("a Membership entry of a deleted Club still says Club, from its own snapshot", () => {
+    const withDeleted: Names = { ...names, group: (id) => `Deleted #${id}` };
+    expect(historySummary("group_members", { student_id: 4, group_id: 5, group_kind: "club" }, i18n, withDeleted)).toBe(
+      "Student 4 · Club: Deleted #5",
+    );
+  });
+
   test("an unknown table fails loudly", () => {
     expect(() => historySummary("nope" as Table, {}, i18n, names)).toThrow(/nope/);
   });
@@ -85,6 +99,16 @@ describe("KINDS", () => {
     expect(Object.values(KINDS).flat()).toContain("app_settings");
   });
 
+  test("Membership entries have their own kind, which a student filter offers", () => {
+    expect(KINDS.memberships).toEqual(["group_members"]);
+    expect(Object.values(KINDS).flat()).toContain("group_members");
+    expect(STUDENT_KINDS).toContain("memberships");
+  });
+
+  test("a Group or Club filter lists its plan entries and its Membership changes", () => {
+    expect(GROUP_KINDS.flatMap((k) => KINDS[k])).toEqual(["group_schedule_entries", "group_members"]);
+  });
+
   test("a student filter doesn't offer settings", () => {
     expect(STUDENT_KINDS).not.toContain("settings");
   });
@@ -98,6 +122,15 @@ describe("historySubject", () => {
   test("plan and student entries name what they belong to", () => {
     expect(historySubject("group_schedule_entries", { group_id: 3 })).toEqual({ type: "group", id: 3 });
     expect(historySubject("student_exceptions", { student_id: 4 })).toEqual({ type: "student", id: 4 });
+  });
+
+  test("a Membership entry belongs to both its student and its Group or Club, kind included", () => {
+    expect(historySubject("group_members", { student_id: 4, group_id: 5, group_kind: "club" })).toEqual({
+      type: "membership",
+      student: 4,
+      group: 5,
+      kind: "club",
+    });
   });
 });
 
