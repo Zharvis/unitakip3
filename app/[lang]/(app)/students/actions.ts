@@ -3,12 +3,13 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
-import { UserError, check, idArg, idField, optIdField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
-import { parsePlanEntries, parsePlanEntry, type PlanEntry } from "@/lib/plan-entry";
+import { UserError, check, idField, optIdField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
+import type { PlanEntry } from "@/lib/plan-entry";
 import { getSettings } from "@/lib/data";
 import { localToDate } from "@/lib/time";
 import type { Message } from "@/lib/i18n/core";
 import * as membership from "@/lib/membership";
+import * as uniPlan from "@/lib/uni-plan";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
 
 export async function createStudent(_p: ActionState, form: FormData): Promise<ActionState> {
@@ -79,12 +80,7 @@ export async function updateStudent(_p: ActionState, form: FormData): Promise<Ac
 export async function setOutsidePaused(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    check(
-      await supabase
-        .from("students")
-        .update({ outside_paused: form.get("paused") === "true" })
-        .eq("id", idField(form, "id")),
-    );
+    await uniPlan.setOutsidePaused(supabase, idField(form, "id"), form.get("paused") === "true");
     refresh();
   });
 }
@@ -148,14 +144,12 @@ export async function bulkUpdateStudents(_p: ActionState, form: FormData): Promi
 // ── Uni plan (entries are always at the Uni location) ─────────
 
 // Called by PlanEditor with typed arguments (the owner bound on the page). Arguments come from the
-// client, so they are validated again here.
+// client: the Uni plan module checks them.
 
 export async function addPlanEntries(studentId: number, entries: PlanEntry[]): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    const student_id = idArg(studentId);
-    entries = parsePlanEntries(entries, { max: 7 });
-    check(await supabase.from("student_schedule_entries").insert(entries.map((e) => ({ student_id, ...e }))));
+    await uniPlan.add(supabase, studentId, entries);
     refresh();
   });
 }
@@ -163,7 +157,7 @@ export async function addPlanEntries(studentId: number, entries: PlanEntry[]): P
 export async function updatePlanEntry(id: number, entry: PlanEntry): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    check(await supabase.from("student_schedule_entries").update(parsePlanEntry(entry)).eq("id", idArg(id)));
+    await uniPlan.update(supabase, id, entry);
     refresh();
   });
 }
@@ -171,7 +165,7 @@ export async function updatePlanEntry(id: number, entry: PlanEntry): Promise<Act
 export async function deletePlanEntry(id: number): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    check(await supabase.from("student_schedule_entries").delete().eq("id", idArg(id)));
+    await uniPlan.remove(supabase, id);
     refresh();
   });
 }
@@ -179,7 +173,7 @@ export async function deletePlanEntry(id: number): Promise<ActionState> {
 export async function clearPlan(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    check(await supabase.from("student_schedule_entries").delete().eq("student_id", idField(form, "student_id")));
+    await uniPlan.clear(supabase, idField(form, "student_id"));
     refresh();
   });
 }
