@@ -6,11 +6,12 @@ import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import * as board from "@/lib/board";
 import { kindSections } from "@/lib/group-kind";
-import { getGroups, getLocations } from "@/lib/data";
+import { getGroups, getLocations, getSettings } from "@/lib/data";
 import { holidayBadge } from "@/lib/holiday-period";
 import { groupOf } from "@/lib/membership";
 import * as exceptions from "@/lib/exceptions";
 import { todayExceptionTimes } from "@/lib/exception-times";
+import { isOutOfDate } from "@/lib/needs-attention";
 import * as uniPlan from "@/lib/uni-plan";
 import * as submissions from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -54,7 +55,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   const { t, f } = i18n;
   const isAdmin = staff.role === "admin";
 
-  const [{ data: student }, plan, planChangedAt] = await Promise.all([
+  const [{ data: student }, plan, settings, planChangedAt] = await Promise.all([
     supabase
       .from("students")
       .select("id, first_name, last_name, is_active, group_members(group_id, group_kind)")
@@ -62,6 +63,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       .maybeSingle()
       .then(check),
     uniPlan.of(supabase, id),
+    getSettings(supabase),
     uniPlan.lastChanged(supabase, id),
   ]);
   if (!student || !plan) notFound();
@@ -92,6 +94,8 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
     submissions.historyFor(supabase, id, { limit: HISTORY_LIMIT }),
   ]);
 
+  const expectedFrom = settings.uni_plans_expected_from;
+  const outOfDate = isOutOfDate(expectedFrom, planChangedAt);
   const name = t("common.fullName", { first: student.first_name, last: student.last_name });
   const memberOf = new Set(student.group_members.map((m) => m.group_id));
 
@@ -154,6 +158,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
         title={t("students.uniPlan")}
         actions={
           <div className="flex items-center gap-2">
+            {outOfDate && <Badge tone="amber">{t("students.outOfDate")}</Badge>}
             {plan.outsidePaused && <Badge tone="amber">{t("common.paused")}</Badge>}
             <Link href={`/students/${student.id}/plan`} className={btn.secondary}>
               <Pencil aria-hidden />
@@ -174,6 +179,11 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
             <time dateTime={planChangedAt}>{f.dateTime(planChangedAt)}</time>
           )}
         </p>
+        {outOfDate && expectedFrom && (
+          <p className="mb-3 text-sm font-semibold text-warn">
+            {t("students.outOfDateNote", { date: f.isoDate(expectedFrom) })}
+          </p>
+        )}
         {plan.entries.length === 0 ? (
           <Empty>{t("students.noUniEntries")}</Empty>
         ) : (

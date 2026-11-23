@@ -158,7 +158,8 @@
       "noAccount": "Kein Studentenkonto",
       "paused": "Uni-Plan pausiert",
       "clear": "Filter aufheben",
-      "empty": "Keine aktiven Studenten passen zu diesem Filter."
+      "empty": "Keine aktiven Studenten passen zu diesem Filter.",
+      "outOfDate": "Veraltet"
     },
     "columns": {
       "name": "Name",
@@ -270,7 +271,9 @@
       "notSet": "noch nicht festgelegt",
       "hint": "Wie lange der Student zwischen Einrichtung und Uni braucht, je Richtung, in Minuten ({min}–{max}). Leer lassen, wenn sie noch unbekannt ist.",
       "unit": "Min."
-    }
+    },
+    "outOfDate": "Veraltet",
+    "outOfDateNote": "Dieser Uni-Plan wurde zuletzt vor dem {date} geändert, ab dem neue Uni-Pläne erwartet werden. Auf der Tafel gilt er weiter."
   },
   "groups": {
     "title": "Gruppen",
@@ -348,6 +351,11 @@
     "submissions": "Uni-Plan-Einreichungen",
     "submissionsNote": "Einreichungen werden auf der Seite des jeweiligen Studenten geprüft. Alle offenen stehen hier zusätzlich in einer Liste.",
     "openSubmissions": "Alle Einreichungen",
+    "uniPlansExpectedFrom": "Uni-Pläne erwartet ab",
+    "uniPlansExpectedFromNote": "Wenn ein neues Semester beginnt, trag seinen ersten Tag ein. Uni-Pläne, die sich seitdem nicht geändert haben, werden als veraltet markiert, und diese Studenten werden unter Meine Woche gebeten, einen neuen zu schicken. Die Tafel nutzt ihre Pläne weiter. Lösch das Datum, damit niemand markiert wird.",
+    "notSet": "nicht gesetzt",
+    "save": "Speichern",
+    "clearDate": "Löschen",
     "seasonName": "Name der Saison",
     "moveSeasonUp": "Nach oben",
     "moveSeasonDown": "Nach unten",
@@ -494,6 +502,7 @@
     "invalidTravelTime": "Die Wegzeit muss eine ganze Zahl von {min} bis {max} Minuten sein, oder leer.",
     "titleRequired": "Gib einen Titel ein.",
     "exceptionGone": "Diesen einmaligen Eintrag gibt es nicht mehr, oder du darfst ihn nicht ändern.",
+    "invalidDate": "Gib ein gültiges Datum ein.",
     "planNotEmpty": "Diese Saison hat schon einen Plan. Kopiert wird nur in einen leeren Plan.",
     "sameSeason": "Wähle eine andere Saison zum Kopieren.",
     "nameRequired": "Gib einen Namen ein.",
@@ -567,7 +576,8 @@
       "notes": "Notizen",
       "first_day": "Erster Tag",
       "last_day": "Letzter Tag",
-      "name": "Name"
+      "name": "Name",
+      "uni_plans_expected_from": "Uni-Pläne erwartet ab"
     },
     "changedTo": "geändert zu",
     "season": "Saison {name}",
@@ -585,7 +595,8 @@
     "empty": "Noch keine Änderungen aufgezeichnet.",
     "noMore": "Keine älteren Änderungen.",
     "newer": "Neuer",
-    "older": "Älter"
+    "older": "Älter",
+    "noDate": "keins"
   },
   "legal": {
     "footer": {
@@ -693,7 +704,9 @@
       "missingNote": "Die Mitarbeiter haben deinen Uni-Stundenplan noch nicht. Schick ihn, damit die Tafel weiß, wann du an der Uni bist.",
       "send": "Meinen Uni-Plan schicken",
       "empty": "Noch keine Uni-Plan-Einträge.",
-      "history": "Von dir geschickte Uni-Pläne"
+      "history": "Von dir geschickte Uni-Pläne",
+      "expectedTitle": "Schick deinen neuen Uni-Plan",
+      "expectedNote": "Ab dem {date} wird ein neuer Uni-Plan erwartet. Schick deinen aktuellen Stundenplan, auch wenn sich nichts geändert hat."
     },
     "exceptions": {
       "hint": "Mitarbeiter fügen diese für einzelne Anlässe hinzu. Sie haben in ihrem Zeitraum Vorrang vor allem anderen, auch im Ferienmodus. Einträge, die vor mehr als {days, plural, one {# Tag} other {# Tagen}} endeten, werden ausgeblendet."

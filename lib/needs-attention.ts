@@ -2,11 +2,12 @@
 // student list can filter and count them. Pure, so the list and its tests read it the same way.
 import type { Database } from "@/lib/database.types";
 import type { GroupKind } from "@/lib/group-kind";
+import { localDayKey } from "@/lib/time";
 
 type SubmissionStatus = Database["public"]["Enums"]["uni_plan_submission_status"];
 
 /** The flags, in the order the student list offers them. */
-export const ATTENTION_FLAGS = ["noUniPlan", "noTravelTime", "noGroup", "noAccount", "paused"] as const;
+export const ATTENTION_FLAGS = ["noUniPlan", "outOfDate", "noTravelTime", "noGroup", "noAccount", "paused"] as const;
 
 export type AttentionFlag = (typeof ATTENTION_FLAGS)[number];
 
@@ -25,6 +26,8 @@ export type AttentionStudent = {
   hasAccount: boolean;
   /** Their outside-paused switch. */
   outsidePaused: boolean;
+  /** Their Uni plan is out of date (`isOutOfDate`). */
+  uniPlanOutOfDate: boolean;
 };
 
 /**
@@ -40,7 +43,22 @@ export function needsAttention(s: AttentionStudent): Set<AttentionFlag> {
   if (!s.groupKinds.includes("group")) flags.add("noGroup");
   if (!s.hasAccount) flags.add("noAccount");
   if (s.outsidePaused) flags.add("paused");
+  if (s.uniPlanOutOfDate) flags.add("outOfDate");
   return flags;
+}
+
+/**
+ * Whether a Uni plan is out of date (docs/CONTEXT.md): "Uni plans expected from" is set and the
+ * plan last changed before the start of that day in facility time, or never. With no date set,
+ * nothing is. A flag only: the resolution rule ignores it.
+ *
+ * @param expectedFrom The app setting, as "YYYY-MM-DD"; null when not set.
+ * @param lastChanged When the plan last changed (an ISO timestamp); null for never.
+ */
+export function isOutOfDate(expectedFrom: string | null, lastChanged: string | null): boolean {
+  if (expectedFrom === null) return false;
+  // Both are facility-local "YYYY-MM-DD", so they compare as strings.
+  return lastChanged === null || localDayKey(lastChanged) < expectedFrom;
 }
 
 /** How many of the given flag sets have each flag. */

@@ -6,8 +6,8 @@ import { holidayPeriodLabel } from "@/lib/holiday-period";
 /**
  * URL value of the kind filter -> audited tables. Travel times are logged under
  * `student_travel_time` (only `student_id` and `travel_minutes`) and listed with the Uni plans.
- * Settings are logged under `app_settings` (only `holiday_mode` and `active_season_id`), Holiday
- * periods under `holiday_periods`; both are listed as Settings.
+ * Settings are logged under `app_settings` (only `holiday_mode`, `active_season_id` and, since it
+ * exists, `uni_plans_expected_from`), Holiday periods under `holiday_periods`; both are listed as Settings.
  * A Student's own record is logged under `students` (its fields under `student_id`, without Travel time).
  * Memberships are logged under `group_members` (inserts and deletes only, a change in place as both; `student_id`, `group_id`
  * and `group_kind`, with the student's id as the row id).
@@ -54,6 +54,7 @@ export const FIELDS = [
   "first_day",
   "last_day",
   "name",
+  "uni_plans_expected_from",
 ] as const;
 export type Field = (typeof FIELDS)[number];
 
@@ -119,6 +120,8 @@ export function historyTableLabel({ t }: I18n, entry: HistoryEntry, groupKind: (
 export function historyValue({ t, f }: I18n, names: Names, field: Field, v: unknown): string {
   // No Active season is a state of its own, not a missing value.
   if (field === "active_season_id" && (v === null || v === undefined)) return t("history.noSeason");
+  // Neither is clearing "Uni plans expected from": it flags nobody.
+  if (field === "uni_plans_expected_from" && (v === null || v === undefined)) return t("history.noDate");
   if (v === null || v === undefined || v === "") return "—";
   switch (field) {
     case "weekday":
@@ -141,6 +144,8 @@ export function historyValue({ t, f }: I18n, names: Names, field: Field, v: unkn
       return names.student(Number(v));
     case "group_id":
       return names.group(Number(v));
+    case "uni_plans_expected_from":
+      return f.isoDate(String(v));
     case "travel_minutes":
       return t("students.travelTime.minutes", { minutes: Number(v) });
     case "holiday_mode":
@@ -171,7 +176,12 @@ export function historySummary(table: Table, data: RowData, i18n: I18n, names: N
     case "group_schedule_entries":
       return join([slot(), value("location_id", data.location_id), title, t("history.season", { name: names.season(Number(data.season_id)) })]);
     case "app_settings":
-      return join([labelled("holiday_mode"), labelled("active_season_id")]);
+      // Entries from before "Uni plans expected from" existed don't carry it.
+      return join([
+        labelled("holiday_mode"),
+        labelled("active_season_id"),
+        "uni_plans_expected_from" in data && labelled("uni_plans_expected_from"),
+      ]);
     case "holiday_periods":
       return holidayPeriodLabel(i18n, {
         firstDay: String(data.first_day),

@@ -158,7 +158,8 @@
       "noAccount": "Öğrenci hesabı yok",
       "paused": "Üniversite planı duraklatıldı",
       "clear": "Filtreyi kaldır",
-      "empty": "Bu filtreye uyan aktif öğrenci yok."
+      "empty": "Bu filtreye uyan aktif öğrenci yok.",
+      "outOfDate": "Güncel değil"
     },
     "columns": {
       "name": "Ad",
@@ -270,7 +271,9 @@
       "notSet": "henüz girilmedi",
       "hint": "Öğrencinin yurt ile üniversite arasındaki yolu tek yönde ne kadar sürede aldığı, dakika olarak ({min}–{max}). Henüz bilinmiyorsa boş bırakın.",
       "unit": "dk"
-    }
+    },
+    "outOfDate": "Güncel değil",
+    "outOfDateNote": "Bu üniversite planı en son, yeni planların beklendiği {date} tarihinden önce değişti. Panoda geçerli olmaya devam eder."
   },
   "groups": {
     "title": "Gruplar",
@@ -348,6 +351,11 @@
     "submissions": "Üniversite planı gönderimleri",
     "submissionsNote": "Gönderimler her öğrencinin kendi sayfasında incelenir. Bekleyenlerin tümünü burada tek listede görebilirsiniz.",
     "openSubmissions": "Tüm gönderimler",
+    "uniPlansExpectedFrom": "Üniversite planlarının beklendiği tarih",
+    "uniPlansExpectedFromNote": "Yeni bir dönem başladığında ilk gününü girin. O günden beri değişmeyen üniversite planları güncel değil olarak işaretlenir ve bu öğrencilerden Haftam sayfasında yeni bir plan göndermeleri istenir. Pano planlarını kullanmaya devam eder. Kimsenin işaretlenmemesi için tarihi silin.",
+    "notSet": "ayarlanmadı",
+    "save": "Kaydet",
+    "clearDate": "Sil",
     "seasonName": "Dönem adı",
     "moveSeasonUp": "Yukarı taşı",
     "moveSeasonDown": "Aşağı taşı",
@@ -494,6 +502,7 @@
     "invalidTravelTime": "Yol süresi {min} ile {max} arasında tam dakika olmalı ya da boş bırakılmalı.",
     "titleRequired": "Bir başlık girin.",
     "exceptionGone": "Bu tek seferlik kayıt artık yok ya da onu değiştiremezsiniz.",
+    "invalidDate": "Geçerli bir tarih girin.",
     "planNotEmpty": "Bu dönemin zaten bir planı var. Kopyalama yalnızca boş bir planı doldurur.",
     "sameSeason": "Kopyalamak için farklı bir dönem seçin.",
     "nameRequired": "Bir ad girin.",
@@ -567,7 +576,8 @@
       "notes": "Notlar",
       "first_day": "İlk gün",
       "last_day": "Son gün",
-      "name": "Ad"
+      "name": "Ad",
+      "uni_plans_expected_from": "Üniversite planlarının beklendiği tarih"
     },
     "changedTo": "yeni değer",
     "season": "{name} dönemi",
@@ -585,7 +595,8 @@
     "empty": "Henüz kaydedilmiş değişiklik yok.",
     "noMore": "Daha eski değişiklik yok.",
     "newer": "Daha yeni",
-    "older": "Daha eski"
+    "older": "Daha eski",
+    "noDate": "yok"
   },
   "legal": {
     "footer": {
@@ -693,7 +704,9 @@
       "missingNote": "Personelde henüz üniversite ders programınız yok. Panonun ne zaman üniversitede olduğunuzu bilmesi için gönderin.",
       "send": "Üniversite planımı gönder",
       "empty": "Henüz üniversite planı kaydı yok.",
-      "history": "Gönderdiğiniz üniversite planları"
+      "history": "Gönderdiğiniz üniversite planları",
+      "expectedTitle": "Yeni üniversite planınızı gönderin",
+      "expectedNote": "{date} tarihinden itibaren yeni bir üniversite planı bekleniyor. Hiçbir şey değişmemiş olsa bile güncel ders programınızı gönderin."
     },
     "exceptions": {
       "hint": "Bunları personel tek seferlik durumlar için ekler. Tatil modunda bile kendi zaman aralıkları için diğer her şeyin önüne geçer. {days, plural, other {# günden}} daha önce sona eren kayıtlar gizlenir."

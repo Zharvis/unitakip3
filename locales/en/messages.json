@@ -158,7 +158,8 @@
       "noAccount": "No Student account",
       "paused": "Uni plan paused",
       "clear": "Clear filter",
-      "empty": "No active students match this filter."
+      "empty": "No active students match this filter.",
+      "outOfDate": "Out of date"
     },
     "columns": {
       "name": "Name",
@@ -270,7 +271,9 @@
       "notSet": "not set yet",
       "hint": "How long the student takes between the facility and Uni, each way, in minutes ({min}–{max}). Leave it empty if you don’t know it yet.",
       "unit": "min"
-    }
+    },
+    "outOfDate": "Out of date",
+    "outOfDateNote": "This Uni plan last changed before {date}, when new Uni plans were expected. It still counts on the board."
   },
   "groups": {
     "title": "Groups",
@@ -348,6 +351,11 @@
     "submissions": "Uni plan submissions",
     "submissionsNote": "Submissions are reviewed on each student’s own page. All pending ones are also listed here in one place.",
     "openSubmissions": "All submissions",
+    "uniPlansExpectedFrom": "Uni plans expected from",
+    "uniPlansExpectedFromNote": "When a new semester starts, set its first day. Uni plans that haven’t changed since then are marked out of date, and those students are asked on My week to send a new one. The board keeps using their plans. Clear the date to flag nobody.",
+    "notSet": "not set",
+    "save": "Save",
+    "clearDate": "Clear",
     "seasonName": "Season name",
     "moveSeasonUp": "Move up",
     "moveSeasonDown": "Move down",
@@ -494,6 +502,7 @@
     "invalidTravelTime": "Travel time must be a whole number of minutes from {min} to {max}, or empty.",
     "titleRequired": "Enter a title.",
     "exceptionGone": "This one-off entry no longer exists, or you can’t change it.",
+    "invalidDate": "Enter a valid date.",
     "planNotEmpty": "This season already has a plan. Copying only fills an empty plan.",
     "sameSeason": "Pick a different season to copy from.",
     "nameRequired": "Enter a name.",
@@ -567,7 +576,8 @@
       "notes": "Notes",
       "first_day": "First day",
       "last_day": "Last day",
-      "name": "Name"
+      "name": "Name",
+      "uni_plans_expected_from": "Uni plans expected from"
     },
     "changedTo": "changed to",
     "season": "season {name}",
@@ -585,7 +595,8 @@
     "empty": "No changes recorded yet.",
     "noMore": "No older changes.",
     "newer": "Newer",
-    "older": "Older"
+    "older": "Older",
+    "noDate": "none"
   },
   "legal": {
     "footer": {
@@ -693,7 +704,9 @@
       "missingNote": "Staff don’t have your university timetable yet. Send it so the board knows when you’re at uni.",
       "send": "Send my uni plan",
       "empty": "No uni plan entries yet.",
-      "history": "Uni plans you sent"
+      "history": "Uni plans you sent",
+      "expectedTitle": "Send your new uni plan",
+      "expectedNote": "A new uni plan is expected from {date}. Send your current timetable, even if nothing changed."
     },
     "exceptions": {
       "hint": "Staff add these for single occasions. They override everything else for their time window, even in holiday mode. Entries that ended more than {days, plural, one {# day} other {# days}} ago are hidden."

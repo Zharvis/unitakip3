@@ -2,14 +2,14 @@ import { Suspense } from "react";
 import { Plus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
-import { getGroups, getLocations } from "@/lib/data";
+import { getGroups, getLocations, getSettings } from "@/lib/data";
 import { todayExceptionTimes } from "@/lib/exception-times";
 import { groupFilter } from "@/lib/group-kind";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, Empty, PageHeader, input, label } from "@/components/ui";
 import { nameKey } from "@/lib/student-list";
-import { attentionFilter, countAttention, needsAttention } from "@/lib/needs-attention";
+import { attentionFilter, countAttention, isOutOfDate, needsAttention } from "@/lib/needs-attention";
 import * as uniPlan from "@/lib/uni-plan";
 import { createStudent } from "./actions";
 import { BulkAddStudents } from "./bulk-add";
@@ -38,7 +38,7 @@ export default async function StudentsPage({ searchParams }: Props) {
 
 async function StudentList({ searchParams }: Pick<Props, "searchParams">) {
   const [{ supabase, staff }, { t }, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
-  const [{ data: students }, groups, locations, planChanged] = await Promise.all([
+  const [{ data: students }, groups, locations, planChanged, settings] = await Promise.all([
     supabase
       .from("students")
       .select(
@@ -56,7 +56,10 @@ async function StudentList({ searchParams }: Pick<Props, "searchParams">) {
     getGroups(supabase),
     getLocations(supabase),
     uniPlan.lastChangedAll(supabase),
+    getSettings(supabase),
   ]);
+  const expectedFrom = settings.uni_plans_expected_from;
+  const outOfDate = (id: number) => isOutOfDate(expectedFrom, planChanged.get(id) ?? null);
   const groupId = groupFilter(sp.group, groups);
   const attention = attentionFilter(sp.attention);
   // Narrowed to the Group's or Club's current members, so the counts and select-all follow it.
@@ -72,6 +75,7 @@ async function StudentList({ searchParams }: Pick<Props, "searchParams">) {
       groupKinds: s.group_members.flatMap((m) => (m.groups ? [m.groups.kind] : [])),
       hasAccount: s.account !== null,
       outsidePaused: s.outside_paused,
+      uniPlanOutOfDate: outOfDate(s.id),
     }),
   }));
   const counts = countAttention(inGroup.map((r) => r.flags));
@@ -120,6 +124,8 @@ async function StudentList({ searchParams }: Pick<Props, "searchParams">) {
             groupId={groupId}
             attention={attention}
             attentionCounts={counts}
+            // Without "Uni plans expected from", nobody is out of date: no filter to offer.
+            offerOutOfDate={expectedFrom !== null}
             exceptionDefaults={todayExceptionTimes(new Date())}
             students={listed.map((s) => ({
               id: s.id,
@@ -130,6 +136,7 @@ async function StudentList({ searchParams }: Pick<Props, "searchParams">) {
               groups: s.group_members.flatMap((m) => (m.groups ? [m.groups] : [])),
               uniEntries: s.student_schedule_entries[0]?.count ?? 0,
               uniPlanChangedAt: planChanged.get(s.id) ?? null,
+              uniPlanOutOfDate: outOfDate(s.id),
               pendingSubmission: s.uni_plan_submissions.length > 0,
             }))}
           />

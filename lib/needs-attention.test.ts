@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attentionFilter, countAttention, needsAttention, type AttentionStudent } from "@/lib/needs-attention";
+import { attentionFilter, countAttention, isOutOfDate, needsAttention, type AttentionStudent } from "@/lib/needs-attention";
 
 /** An active student with nothing missing: a Uni plan, Travel time, a Group and an account. */
 const complete: AttentionStudent = {
@@ -10,6 +10,7 @@ const complete: AttentionStudent = {
   groupKinds: ["group"],
   hasAccount: true,
   outsidePaused: false,
+  uniPlanOutOfDate: false,
 };
 
 const flags = (s: Partial<AttentionStudent>) => [...needsAttention({ ...complete, ...s })].sort();
@@ -81,11 +82,48 @@ describe("countAttention", () => {
     ];
     expect(countAttention(students.map(needsAttention))).toEqual({
       noUniPlan: 1,
+      outOfDate: 0,
       noTravelTime: 2,
       noGroup: 0,
       noAccount: 0,
       paused: 0,
     });
+  });
+});
+
+describe("isOutOfDate", () => {
+  it("flags nothing while no date is set, even a plan that was never entered", () => {
+    expect(isOutOfDate(null, null)).toBe(false);
+    expect(isOutOfDate(null, "2020-01-01T10:00:00Z")).toBe(false);
+  });
+
+  it("flags a plan that was never entered once a date is set", () => {
+    expect(isOutOfDate("2026-10-01", null)).toBe(true);
+  });
+
+  it("flags a plan last changed on an earlier day, not one changed on or after the day", () => {
+    expect(isOutOfDate("2026-10-01", "2026-09-15T12:00:00Z")).toBe(true);
+    expect(isOutOfDate("2026-10-01", "2026-10-01T12:00:00Z")).toBe(false);
+    expect(isOutOfDate("2026-10-01", "2026-11-02T08:00:00Z")).toBe(false);
+  });
+
+  it("starts the day at midnight in facility time, not UTC", () => {
+    // 1 October 00:00 in Berlin (summer time) is 30 September 22:00 UTC.
+    expect(isOutOfDate("2026-10-01", "2026-09-30T21:59:59Z")).toBe(true);
+    expect(isOutOfDate("2026-10-01", "2026-09-30T22:00:00Z")).toBe(false);
+    // 1 March 00:00 in Berlin (winter time) is 28 February 23:00 UTC.
+    expect(isOutOfDate("2027-03-01", "2027-02-28T22:59:59Z")).toBe(true);
+    expect(isOutOfDate("2027-03-01", "2027-02-28T23:00:00Z")).toBe(false);
+  });
+});
+
+describe("needsAttention: out of date", () => {
+  it("flags an out-of-date Uni plan", () => {
+    expect(flags({ uniPlanOutOfDate: true })).toEqual(["outOfDate"]);
+  });
+
+  it("doesn't flag an inactive student's out-of-date plan", () => {
+    expect(flags({ isActive: false, uniPlanOutOfDate: true })).toEqual([]);
   });
 });
 
