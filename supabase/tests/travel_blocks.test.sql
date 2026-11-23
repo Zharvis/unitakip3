@@ -12,6 +12,7 @@
 --   dee    Travel time 30, Exception at the doctor 07:30–08:00                 → Exception, then To Uni
 --   eli    Travel time 30, outside paused                                      → no travel blocks
 --   fay    Travel time 60, Uni entries 00:30–01:30 and 23:00–23:30              → travel cut off at midnight
+--   gil    Travel time 30, Exception at the dentist 13:55–14:05                → From Uni, Exception, From Uni
 --
 -- Holiday mode is switched on at the end, which pauses every travel block.
 
@@ -21,6 +22,7 @@ select pg_temp.set_settings(p_active_season => pg_temp.fx('season'), p_holiday_m
 select pg_temp.remember('study_room', pg_temp.create_location('Study room'));
 select pg_temp.remember('chess_room', pg_temp.create_location('Chess room'));
 select pg_temp.remember('doctor', pg_temp.create_location('Doctor'));
+select pg_temp.remember('dentist', pg_temp.create_location('Dentist'));
 
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Travel'));
 select pg_temp.remember('bo', pg_temp.create_student('Bo', 'Travel'));
@@ -28,13 +30,14 @@ select pg_temp.remember('cy', pg_temp.create_student('Cy', 'Travel'));
 select pg_temp.remember('dee', pg_temp.create_student('Dee', 'Travel'));
 select pg_temp.remember('eli', pg_temp.create_student('Eli', 'Travel', p_outside_paused => true));
 select pg_temp.remember('fay', pg_temp.create_student('Fay', 'Travel'));
+select pg_temp.remember('gil', pg_temp.create_student('Gil', 'Travel'));
 
-update public.students set travel_minutes = 30 where id = any(pg_temp.fx_ids('ada', 'cy', 'dee', 'eli'));
+update public.students set travel_minutes = 30 where id = any(pg_temp.fx_ids('ada', 'cy', 'dee', 'eli', 'gil'));
 update public.students set travel_minutes = 60 where id = pg_temp.fx('fay');
 
 select pg_temp.add_uni_entry(s, 1, '08:15', '09:45', 'Analysis'),
        pg_temp.add_uni_entry(s, 1, '12:15', '13:45', 'Physics')
-from unnest(pg_temp.fx_ids('ada', 'bo', 'cy', 'dee', 'eli')) s;
+from unnest(pg_temp.fx_ids('ada', 'bo', 'cy', 'dee', 'eli', 'gil')) s;
 select pg_temp.add_uni_entry(pg_temp.fx('fay'), 1, '00:30', '01:30', 'Early'),
        pg_temp.add_uni_entry(pg_temp.fx('fay'), 1, '23:00', '23:30', 'Late');
 
@@ -46,6 +49,8 @@ select pg_temp.add_group_entry(pg_temp.fx('chess'), pg_temp.fx('season'), 1, '14
                                pg_temp.fx('chess_room'), 'Openings');
 select pg_temp.add_exception(pg_temp.fx('dee'), '2026-11-16 07:30 Europe/Berlin', '2026-11-16 08:00 Europe/Berlin',
                              pg_temp.fx('doctor'), 'Doctor');
+select pg_temp.add_exception(pg_temp.fx('gil'), '2026-11-16 13:55 Europe/Berlin', '2026-11-16 14:05 Europe/Berlin',
+                             pg_temp.fx('dentist'), 'Dentist');
 
 -- A travel block at Uni for a student, with its block times (facility-local, on Monday unless given).
 create function pg_temp.travel(p_student bigint, p_source text, p_from text, p_to text) returns table (
@@ -99,6 +104,21 @@ select pg_temp.assert_rows(
 );
 
 select pg_temp.assert_rows(
+  $$ select * from public.board_at('2026-11-16 13:50 Europe/Berlin') where student_id = pg_temp.fx('gil')
+     union all
+     select * from public.board_at('2026-11-16 14:00 Europe/Berlin') where student_id = pg_temp.fx('gil')
+     union all
+     select * from public.board_at('2026-11-16 14:10 Europe/Berlin') where student_id = pg_temp.fx('gil') $$,
+  $$ select * from pg_temp.travel(pg_temp.fx('gil'), 'travel_from_uni', '13:45', '14:15')
+     union all
+     values (pg_temp.fx('gil'), pg_temp.fx('dentist'), 'Dentist'::text, 'exception'::text, null::bigint,
+             '2026-11-16 13:55 Europe/Berlin'::timestamptz, '2026-11-16 14:05 Europe/Berlin'::timestamptz)
+     union all
+     select * from pg_temp.travel(pg_temp.fx('gil'), 'travel_from_uni', '13:45', '14:15') $$,
+  'board_at: an Exception inside From Uni wins for its own window only; From Uni is on both sides'
+);
+
+select pg_temp.assert_rows(
   $$ select * from public.board_at('2026-11-16 00:10 Europe/Berlin') where student_id = pg_temp.fx('fay')
      union all
      select * from public.board_at('2026-11-16 23:45 Europe/Berlin') where student_id = pg_temp.fx('fay') $$,
@@ -138,12 +158,12 @@ select pg_temp.assert_rows(
   'board_next: To Uni starts Travel time before the first entry; From Uni after the last, then the Facility'
 );
 
--- The week: To Uni, the Uni day, From Uni; dee's To Uni starts when the Exception ends; fay's
--- travel stops at midnight.
+-- The week: To Uni, the Uni day, From Uni; dee's To Uni starts when the Exception ends; gil's
+-- From Uni goes on around the Exception; fay's travel stops at midnight.
 select pg_temp.assert_rows(
   $$ select student_id, starts_at, ends_at, location_id, title, source, group_id
      from public.board_week('2026-11-18 12:00 Europe/Berlin')
-     where student_id = any(pg_temp.fx_ids('ada', 'dee', 'fay')) and starts_at < '2026-11-17 00:00 Europe/Berlin' $$,
+     where student_id = any(pg_temp.fx_ids('ada', 'dee', 'fay', 'gil')) and starts_at < '2026-11-17 00:00 Europe/Berlin' $$,
   $$ with b(student, starts, ends, location, title, source) as (values
        ('ada', '00:00', '07:45', pg_temp.facility_id(), null, 'default'),
        ('ada', '07:45', '08:15', pg_temp.uni_id(), null, 'travel_to_uni'),
@@ -164,11 +184,20 @@ select pg_temp.assert_rows(
        ('fay', '00:30', '01:30', pg_temp.uni_id(), 'Early', 'uni_plan'),
        ('fay', '01:30', '23:00', pg_temp.uni_id(), null, 'uni_plan'),
        ('fay', '23:00', '23:30', pg_temp.uni_id(), 'Late', 'uni_plan'),
-       ('fay', '23:30', '24:00', pg_temp.uni_id(), null, 'travel_from_uni'))
+       ('fay', '23:30', '24:00', pg_temp.uni_id(), null, 'travel_from_uni'),
+       ('gil', '00:00', '07:45', pg_temp.facility_id(), null, 'default'),
+       ('gil', '07:45', '08:15', pg_temp.uni_id(), null, 'travel_to_uni'),
+       ('gil', '08:15', '09:45', pg_temp.uni_id(), 'Analysis', 'uni_plan'),
+       ('gil', '09:45', '12:15', pg_temp.uni_id(), null, 'uni_plan'),
+       ('gil', '12:15', '13:45', pg_temp.uni_id(), 'Physics', 'uni_plan'),
+       ('gil', '13:45', '13:55', pg_temp.uni_id(), null, 'travel_from_uni'),
+       ('gil', '13:55', '14:05', pg_temp.fx('dentist'), 'Dentist', 'exception'),
+       ('gil', '14:05', '14:15', pg_temp.uni_id(), null, 'travel_from_uni'),
+       ('gil', '14:15', '24:00', pg_temp.facility_id(), null, 'default'))
      select pg_temp.fx(student), ('2026-11-16 ' || starts || ' Europe/Berlin')::timestamptz,
             ('2026-11-16 ' || ends || ' Europe/Berlin')::timestamptz, location, title, source, null::bigint
      from b $$,
-  'board_week: To Uni, the Uni day and From Uni, split by an Exception and cut off at midnight'
+  'board_week: To Uni, the Uni day and From Uni, split by Exceptions and cut off at midnight'
 );
 
 -- Holiday mode pauses travel along with the Uni plan.

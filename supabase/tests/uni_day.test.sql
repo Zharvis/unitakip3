@@ -113,36 +113,40 @@ select pg_temp.assert_rows(
   'board_next: in the gap, the next block is the lecture after it'
 );
 
--- The week: Analysis, gap, Physics, and the gap split around an Exception.
+-- The week: Analysis, gap, Physics; ben's Group entry inside the gap leaves it whole, and dan's
+-- Exception splits it.
 select pg_temp.assert_rows(
   $$ select student_id, starts_at, ends_at, location_id, title, source, group_id
      from public.board_week('2026-11-18 12:00 Europe/Berlin')
-     where student_id = any(pg_temp.fx_ids('ada', 'dan')) and starts_at < '2026-11-17 00:00 Europe/Berlin' $$,
+     where student_id = any(pg_temp.fx_ids('ada', 'ben', 'dan')) and starts_at < '2026-11-17 00:00 Europe/Berlin' $$,
   $$ select s, '2026-11-16 00:00 Europe/Berlin'::timestamptz, '2026-11-16 08:15 Europe/Berlin'::timestamptz,
             pg_temp.facility_id(), null::text, 'default'::text, null::bigint
-     from unnest(pg_temp.fx_ids('ada', 'dan')) s
+     from unnest(pg_temp.fx_ids('ada', 'ben', 'dan')) s
      union all
      select s, '2026-11-16 08:15 Europe/Berlin', '2026-11-16 09:45 Europe/Berlin',
             pg_temp.uni_id(), 'Analysis', 'uni_plan', null
-     from unnest(pg_temp.fx_ids('ada', 'dan')) s
+     from unnest(pg_temp.fx_ids('ada', 'ben', 'dan')) s
      union all
      select s, '2026-11-16 12:15 Europe/Berlin', '2026-11-16 13:45 Europe/Berlin',
             pg_temp.uni_id(), 'Physics', 'uni_plan', null
-     from unnest(pg_temp.fx_ids('ada', 'dan')) s
+     from unnest(pg_temp.fx_ids('ada', 'ben', 'dan')) s
      union all
      select s, '2026-11-16 13:45 Europe/Berlin', '2026-11-17 00:00 Europe/Berlin',
             pg_temp.facility_id(), null, 'default', null
-     from unnest(pg_temp.fx_ids('ada', 'dan')) s
+     from unnest(pg_temp.fx_ids('ada', 'ben', 'dan')) s
      union all values
      (pg_temp.fx('ada'), '2026-11-16 09:45 Europe/Berlin'::timestamptz, '2026-11-16 12:15 Europe/Berlin'::timestamptz,
       pg_temp.uni_id(), null::text, 'uni_plan'::text, null::bigint),
+     (pg_temp.fx('ben'), '2026-11-16 09:45 Europe/Berlin', '2026-11-16 12:15 Europe/Berlin',
+      pg_temp.uni_id(), null, 'uni_plan', null),
      (pg_temp.fx('dan'), '2026-11-16 09:45 Europe/Berlin', '2026-11-16 10:30 Europe/Berlin',
       pg_temp.uni_id(), null, 'uni_plan', null),
      (pg_temp.fx('dan'), '2026-11-16 10:30 Europe/Berlin', '2026-11-16 11:30 Europe/Berlin',
       pg_temp.fx('doctor'), 'Doctor', 'exception', null),
      (pg_temp.fx('dan'), '2026-11-16 11:30 Europe/Berlin', '2026-11-16 12:15 Europe/Berlin',
       pg_temp.uni_id(), null, 'uni_plan', null) $$,
-  'board_week: the gap is its own block between the lectures, and an Exception splits it'
+  'board_week: the gap is its own block between the lectures, a Group entry inside it doesn''t split it, '
+  'and an Exception does'
 );
 
 -- Holiday mode pauses the gap along with the Uni plan.

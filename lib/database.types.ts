@@ -622,6 +622,17 @@ export type Database = {
       }
       student_notes: { Args: { p_student: number }; Returns: string }
       submit_uni_plan: { Args: { p_entries: Json }; Returns: number }
+      travel_windows: {
+        Args: never
+        Returns: {
+          from_uni_until: unknown
+          student_id: number
+          to_uni_from: unknown
+          uni_day_from: unknown
+          uni_day_until: unknown
+          weekday: number
+        }[]
+      }
       withdraw_uni_plan_submission: { Args: { p_id: number }; Returns: undefined }
     }
     Enums: {

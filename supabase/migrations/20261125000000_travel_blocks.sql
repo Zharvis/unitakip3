@@ -8,8 +8,42 @@
 -- pause with the Uni plan; an Exception wins for its own window only.
 --
 -- Travel edges are not entry edges, so board_next() and board_week() sample them too, so Coming
--- up next and the week calendar follow board_at().
+-- up next and the week calendar follow board_at(). All three read the windows from
+-- travel_windows().
 -- ─────────────────────────────────────────────────────────────
+-- Each student's travel windows per weekday, as offsets from midnight: To Uni from
+-- to_uni_from to the first entry start (uni_day_from), From Uni from the last entry end
+-- (uni_day_until) to from_uni_until. The travel ends are cut off at midnight on both sides.
+-- Pauses (holiday mode, outside paused) are left to the caller.
+create function public.travel_windows()
+returns table (
+  student_id      bigint,
+  weekday         smallint,
+  to_uni_from     interval,
+  uni_day_from    interval,
+  uni_day_until   interval,
+  from_uni_until  interval
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select e.student_id,
+         e.weekday,
+         greatest(min(e.start_time)::interval - make_interval(mins => s.travel_minutes), interval '0'),
+         min(e.start_time)::interval,
+         max(e.end_time)::interval,
+         least(max(e.end_time)::interval + make_interval(mins => s.travel_minutes), interval '24 hours')
+  from public.student_schedule_entries e
+  join public.students s on s.id = e.student_id
+  where s.travel_minutes is not null
+  group by e.student_id, e.weekday, s.travel_minutes;
+$$;
+
+revoke execute on function public.travel_windows() from public, anon;
+grant execute on function public.travel_windows() to authenticated;
+
 create or replace function public.board_at(p_at timestamptz default now())
 returns table (
   student_id   bigint,
@@ -43,24 +77,20 @@ as $$
     from settings st
   ),
   travel as (
-    -- Today's travel windows of every student with a Travel time and an unpaused Uni day,
-    -- as facility-local timestamps, cut off at the day's midnights.
-    select e.student_id,
-           greatest(l.local_date + min(e.start_time) - make_interval(mins => s.travel_minutes),
-                    l.local_date::timestamp)                                         as to_from,
-           l.local_date + min(e.start_time)                                          as to_until,
-           l.local_date + max(e.end_time)                                            as back_from,
-           least(l.local_date + max(e.end_time) + make_interval(mins => s.travel_minutes),
-                 (l.local_date + 1)::timestamp)                                      as back_until,
+    -- Today's travel windows of every student with an unpaused Uni day, as facility-local
+    -- timestamps.
+    select w.student_id,
+           l.local_date + w.to_uni_from    as to_from,
+           l.local_date + w.uni_day_from   as to_until,
+           l.local_date + w.uni_day_until  as back_from,
+           l.local_date + w.from_uni_until as back_until,
            l.local_ts
-    from public.student_schedule_entries e
-    join public.students s on s.id = e.student_id
+    from public.travel_windows() w
+    join public.students s on s.id = w.student_id
     cross join local l
     where not l.holiday_mode
       and not s.outside_paused
-      and s.travel_minutes is not null
-      and e.weekday = l.local_dow
-    group by e.student_id, s.travel_minutes, l.local_date, l.local_ts
+      and w.weekday = l.local_dow
   ),
   candidates as (
     -- 1. one-off exceptions
@@ -159,6 +189,9 @@ as $$
   order by s.id, c.prio nulls last, c.starts_at, c.tiebreak;
 $$;
 
+revoke execute on function public.board_at(timestamptz) from public, anon;
+grant execute on function public.board_at(timestamptz) to authenticated;
+
 create or replace function public.board_next(p_at timestamptz default now())
 returns table (
   student_id   bigint,
@@ -186,22 +219,10 @@ as $$
   ),
   horizon as (select min(horizon) as until from days),
   travel_edges as (
-    -- Where travel starts and ends on each weekday, as an offset from midnight, cut off at the
-    -- day's midnights (which then become boundaries too).
-    select x.weekday, x.offset_from_midnight
-    from (
-      select e.weekday,
-             min(e.start_time)::interval - make_interval(mins => s.travel_minutes) as to_uni,
-             max(e.end_time)::interval   + make_interval(mins => s.travel_minutes) as from_uni
-      from public.student_schedule_entries e
-      join public.students s on s.id = e.student_id
-      where s.travel_minutes is not null
-      group by e.student_id, e.weekday, s.travel_minutes
-    ) t
-    cross join lateral (values
-      (t.weekday, greatest(t.to_uni, interval '0')),
-      (t.weekday, least(t.from_uni, interval '24 hours'))
-    ) as x(weekday, offset_from_midnight)
+    -- Where travel starts and ends on each weekday, as an offset from midnight.
+    select w.weekday, x.offset_from_midnight
+    from public.travel_windows() w
+    cross join lateral (values (w.to_uni_from), (w.from_uni_until)) as x(offset_from_midnight)
   ),
   boundaries as (
     -- Weekly entries: start and end, today and tomorrow. Group entries outside the active
@@ -274,22 +295,10 @@ as $$
     ) d
   ),
   travel_edges as (
-    -- Where travel starts and ends on each weekday, as an offset from midnight, cut off at the
-    -- day's midnights (which then become boundaries too).
-    select x.weekday, x.offset_from_midnight
-    from (
-      select e.weekday,
-             min(e.start_time)::interval - make_interval(mins => s.travel_minutes) as to_uni,
-             max(e.end_time)::interval   + make_interval(mins => s.travel_minutes) as from_uni
-      from public.student_schedule_entries e
-      join public.students s on s.id = e.student_id
-      where s.travel_minutes is not null
-      group by e.student_id, e.weekday, s.travel_minutes
-    ) t
-    cross join lateral (values
-      (t.weekday, greatest(t.to_uni, interval '0')),
-      (t.weekday, least(t.from_uni, interval '24 hours'))
-    ) as x(weekday, offset_from_midnight)
+    -- Where travel starts and ends on each weekday, as an offset from midnight.
+    select w.weekday, x.offset_from_midnight
+    from public.travel_windows() w
+    cross join lateral (values (w.to_uni_from), (w.from_uni_until)) as x(offset_from_midnight)
   ),
   wall_clock as (
     -- Every local midnight, and the start and end of every weekly entry on its weekday. Group
