@@ -6,7 +6,7 @@ import { requireAdmin, requireStaff } from "@/lib/auth";
 import { UserError, check, idArg, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
 import { parsePlanEntries, parsePlanEntry, type PlanEntry } from "@/lib/plan-entry";
 import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
-import { addToGroup } from "@/lib/membership";
+import * as membership from "@/lib/membership";
 
 // Shared by the Group and Club pages: the page binds the kind it shows. The kind comes from the
 // client, so it is checked again here.
@@ -70,7 +70,7 @@ export async function addMember(_p: ActionState, form: FormData): Promise<Action
     const groupId = idField(form, "group_id");
     const { data: group } = check(await supabase.from("groups").select("id, kind").eq("id", groupId).single());
     // Joining a Group moves the student out of their old one.
-    await addToGroup(supabase, group, [studentId]);
+    await membership.join(supabase, group, [studentId]);
     refresh();
   });
 }
@@ -78,13 +78,7 @@ export async function addMember(_p: ActionState, form: FormData): Promise<Action
 export async function removeMember(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    check(
-      await supabase
-        .from("group_members")
-        .delete()
-        .eq("group_id", idField(form, "group_id"))
-        .eq("student_id", idField(form, "student_id")),
-    );
+    await membership.leave(supabase, idField(form, "group_id"), [idField(form, "student_id")]);
     refresh();
   });
 }
