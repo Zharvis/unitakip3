@@ -459,7 +459,7 @@
       "student_exceptions": "einmaliger Eintrag",
       "student_schedule_entries": "Uni-Plan-Eintrag",
       "group_schedule_entries": "Gruppenplan-Eintrag",
-      "students": "Wegzeit"
+      "student_travel_time": "Wegzeit"
     },
     "clubEntry": "Clubplan-Eintrag",
     "fields": {

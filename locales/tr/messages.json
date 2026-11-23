@@ -101,7 +101,7 @@
     "nobodyHere": "Burada kimse yok",
     "oneOff": "tek seferlik",
     "club": "kulüp",
-    "toUni": "Üniversite yolunda",
+    "toUni": "Üniversiteye gidiş",
     "fromUni": "Üniversiteden dönüş",
     "until": "· {time} saatine kadar",
     "now": "Şimdi",
@@ -459,7 +459,7 @@
       "student_exceptions": "tek seferlik kayıt",
       "student_schedule_entries": "üniversite planı kaydı",
       "group_schedule_entries": "grup planı kaydı",
-      "students": "yol süresi"
+      "student_travel_time": "yol süresi"
     },
     "clubEntry": "kulüp planı kaydı",
     "fields": {

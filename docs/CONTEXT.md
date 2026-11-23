@@ -99,12 +99,14 @@ show one facility-local day of it (the board-read module's day narrowing).
   short (`/students/42`, `/groups/7/plan?season=2`). Only `profiles` keeps a uuid, because it
   mirrors `auth.users`. Parse route params and form fields with `parseId` / `idField` from
   `lib/action.ts`. A malformed route ID gives a 404.
-- Authorship: travel time changes are appended to `audit_log` too, so History shows them. Exceptions and plan entries (uni, Group and Club) carry `created_by` / `updated_by` /
+- Authorship: exceptions and plan entries (uni, Group and Club) carry `created_by` / `updated_by` /
   `updated_at`, and every insert, update and delete on them is appended to `audit_log` with
   before/after snapshots. Triggers fill both from `auth.uid()`, so server actions don't (and
   can't) set them. `audit_log` is read-only for staff and has no foreign keys, so entries outlive
   the deleted row or user. Deleting a Group or Club is logged too (its last row, kind included),
-  so History still shows a deleted Club's plan entries as Club changes.
+  so History still shows a deleted Club's plan entries as Club changes. Changes to a Student's
+  Travel time are logged in `audit_log` the same way (under `student_travel_time`), so History
+  shows them.
 
 ## Out of scope for v1
 

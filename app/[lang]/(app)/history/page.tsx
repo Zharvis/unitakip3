@@ -5,48 +5,17 @@ import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getGroups } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
-import type { I18n } from "@/lib/i18n/core";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeleton";
 import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
+import { FIELDS, KINDS, historySummary, historyValue, type Action, type Field, type Kind, type Names, type RowData, type Table } from "@/lib/history";
 
 export const generateMetadata = pageTitle("history.title");
 
 const PAGE_SIZE = 50;
 
-/**
- * URL value of the kind filter -> audited tables. Travel times are logged under `students` (only
- * `student_id` and `travel_minutes`) and listed with the Uni plans.
- */
-const KINDS = {
-  exceptions: ["student_exceptions"],
-  uni: ["student_schedule_entries", "students"],
-  group: ["group_schedule_entries"],
-} as const;
-type Kind = keyof typeof KINDS;
-type Table = (typeof KINDS)[Kind][number];
-type Action = "insert" | "update" | "delete";
-
 const ACTION_TONE = { insert: "blue", update: "amber", delete: "red" } as const;
 
-/** Fields shown in the "what changed" list, in display order. Bookkeeping columns (updated_at …) are left out. */
-const FIELDS = [
-  "student_id",
-  "group_id",
-  "season_id",
-  "weekday",
-  "start_time",
-  "end_time",
-  "starts_at",
-  "ends_at",
-  "location_id",
-  "title",
-  "note",
-  "travel_minutes",
-] as const;
-type Field = (typeof FIELDS)[number];
-
-type RowData = Record<string, unknown>;
 type Props = PageProps<"/[lang]/history">;
 
 export default async function HistoryPage({ searchParams }: Props) {
@@ -138,31 +107,8 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   const locationName = (id: number) => locations.get(id)?.name ?? t("history.deletedItem", { id });
   const seasonName = (id: number) => seasons.get(id)?.name ?? t("history.deletedItem", { id });
 
-  const value = (field: Field, v: unknown): string => {
-    if (v === null || v === undefined || v === "") return "—";
-    switch (field) {
-      case "weekday":
-        return f.weekday(Number(v), "long");
-      case "start_time":
-      case "end_time":
-        return f.clock(String(v));
-      case "starts_at":
-      case "ends_at":
-        return f.dateTime(String(v));
-      case "location_id":
-        return locationName(Number(v));
-      case "season_id":
-        return seasonName(Number(v));
-      case "student_id":
-        return studentName(Number(v));
-      case "group_id":
-        return groupName(Number(v));
-      case "travel_minutes":
-        return t("students.travelTime.minutes", { minutes: Number(v) });
-      default:
-        return String(v);
-    }
-  };
+  const names: Names = { student: studentName, group: groupName, location: locationName, season: seasonName };
+  const value = (field: Field, v: unknown) => historyValue(i18n, names, field, v);
 
   const filterName =
     studentId !== null ? studentName(studentId) : groupId !== null ? groupName(groupId) : null;
@@ -251,7 +197,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
                       <Subject table={r.table} d={d} studentName={studentName} groupName={groupName} students={students} groups={groups} />
                     </div>
                     <p className="text-mute">
-                      <Summary table={r.table} d={d} value={value} i18n={i18n} seasonName={seasonName} />
+                      {historySummary(r.table, d, i18n, names)}
                     </p>
                     {changes.length > 0 && (
                       <ul className="flex flex-col gap-0.5 text-xs">
@@ -330,43 +276,5 @@ function Subject({
     </Link>
   ) : (
     <span>{studentName(id)}</span>
-  );
-}
-
-/** One line describing the entry itself (its state after the change, or before a delete). */
-function Summary({
-  table,
-  d,
-  value,
-  i18n: { t, f },
-  seasonName,
-}: {
-  table: Table;
-  d: RowData;
-  value: (field: Field, v: unknown) => string;
-  i18n: I18n;
-  seasonName: (id: number) => string;
-}) {
-  const title = typeof d.title === "string" && d.title ? d.title : null;
-  if (table === "student_exceptions") {
-    return (
-      <>
-        {[title, `${value("starts_at", d.starts_at)} → ${value("ends_at", d.ends_at)}`, value("location_id", d.location_id), d.note]
-          .filter(Boolean)
-          .join(" · ")}
-      </>
-    );
-  }
-  const slot = `${f.weekday(Number(d.weekday), "long")} ${f.clock(String(d.start_time))}–${f.clock(String(d.end_time))}`;
-  if (table === "students") {
-    return <>{value("travel_minutes", d.travel_minutes)}</>;
-  }
-  if (table === "student_schedule_entries") return <>{[slot, title].filter(Boolean).join(" · ")}</>;
-  return (
-    <>
-      {[slot, value("location_id", d.location_id), title, t("history.season", { name: seasonName(Number(d.season_id)) })]
-        .filter(Boolean)
-        .join(" · ")}
-    </>
   );
 }

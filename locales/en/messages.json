@@ -459,7 +459,7 @@
       "student_exceptions": "one-off entry",
       "student_schedule_entries": "uni plan entry",
       "group_schedule_entries": "group plan entry",
-      "students": "travel time"
+      "student_travel_time": "travel time"
     },
     "clubEntry": "club plan entry",
     "fields": {
