@@ -8,6 +8,7 @@ import { parsePlanEntries, parsePlanEntry, type PlanEntry } from "@/lib/plan-ent
 import { getSettings } from "@/lib/data";
 import { localToDate } from "@/lib/time";
 import type { Message } from "@/lib/i18n/core";
+import * as membership from "@/lib/membership";
 import { addToGroup, membershipChange } from "@/lib/membership";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
 
@@ -240,12 +241,7 @@ export async function deleteException(_p: ActionState, form: FormData): Promise<
 export async function setStudentGroup(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    check(
-      await supabase.rpc("set_student_group", {
-        p_students: [idField(form, "student_id")],
-        p_group: optIdField(form, "group_id"),
-      }),
-    );
+    await membership.setGroup(supabase, idField(form, "student_id"), optIdField(form, "group_id"));
     refresh();
   });
 }
