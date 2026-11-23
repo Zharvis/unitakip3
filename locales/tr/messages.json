@@ -151,6 +151,7 @@
     "columns": {
       "name": "Ad",
       "uniEntries": "Üniversite planı kayıtları",
+      "uniPlanChanged": "Üniversite planı değişikliği",
       "status": "Durum"
     },
     "planPaused": "plan duraklatıldı",
@@ -246,6 +247,10 @@
       "note": "Onaylarsanız öğrencinin üniversite planı tam olarak gönderildiği gibi bununla değiştirilir. Kayıtların değişmesi gerekiyorsa gerekçe yazarak reddedin; öğrenci yeniden gönderebilir.",
       "badge": "Yeni plan",
       "listNote": "{count, plural, one {Yeni üniversite planı bekleyen öğrenci:} other {Yeni üniversite planı bekleyen # öğrenci:}}"
+    },
+    "uniPlanChanged": {
+      "label": "Son değişiklik",
+      "never": "hiçbir zaman"
     },
     "travelTime": {
       "label": "Yol süresi",

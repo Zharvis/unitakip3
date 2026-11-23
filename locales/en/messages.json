@@ -151,6 +151,7 @@
     "columns": {
       "name": "Name",
       "uniEntries": "Uni plan entries",
+      "uniPlanChanged": "Uni plan changed",
       "status": "Status"
     },
     "planPaused": "plan paused",
@@ -246,6 +247,10 @@
       "note": "Confirm to replace the student’s uni plan with this one, exactly as sent. To change entries, reject it with a reason so the student can send it again.",
       "badge": "New plan",
       "listNote": "{count, plural, one {Waiting with a new uni plan:} other {# students waiting with a new uni plan:}}"
+    },
+    "uniPlanChanged": {
+      "label": "Last changed",
+      "never": "never"
     },
     "travelTime": {
       "label": "Travel time",

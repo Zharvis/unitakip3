@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { CalendarPlus, CircleCheck, CircleOff, Inbox, UserMinus, UserPlus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, CalendarPlus, CircleCheck, CircleOff, Inbox, UserMinus, UserPlus, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ExceptionForm, type ExceptionFormProps } from "@/components/exception-form";
 import { GroupFilterSelect } from "@/components/group-filter-select";
@@ -22,6 +22,8 @@ export type StudentRow = {
   /** The student's Group and Clubs; the table shows them in a column per kind. */
   groups: { id: number; name: string; color: string | null; kind: GroupKind }[];
   uniEntries: number;
+  /** When the Uni plan last changed (ISO timestamp), null when it was never entered. */
+  uniPlanChangedAt: string | null;
   /** Sent a new Uni plan that waits for review (on their student page). */
   pendingSubmission: boolean;
 };
@@ -51,10 +53,12 @@ export function StudentTable({
   /** Facility-local start and end the exception form starts with. */
   exceptionDefaults: { startsAt: string; endsAt: string };
 }) {
-  const { t } = useI18n();
+  const { t, f } = useI18n();
   const router = useRouter();
   const [filtering, startFilter] = useTransition();
   const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [sort, setSort] = useState<Sort>(null);
+  const rows = sortRows(students, sort);
   const [addingException, setAddingException] = useState(false);
   // Ignore ids of students that are no longer listed (e.g. deleted in another tab).
   const selected = students.filter((s) => picked.has(s.id)).map((s) => s.id);
@@ -194,18 +198,34 @@ export function StudentTable({
                   className="cursor-pointer"
                 />
               </th>
-              <th className="pb-2 font-bold">{t("students.columns.name")}</th>
+              <th className="pb-2 font-bold" aria-sort={sort === null ? "ascending" : undefined}>
+                <SortButton active={sort === null} dir="asc" onClick={() => setSort(null)}>
+                  {t("students.columns.name")}
+                </SortButton>
+              </th>
               {kindSections([]).map((s) => (
                 <th key={s.kind} className="pb-2 font-bold">
                   {t(s.label)}
                 </th>
               ))}
               <th className="pb-2 font-bold">{t("students.columns.uniEntries")}</th>
+              <th
+                className="pb-2 font-bold"
+                aria-sort={sort === null ? undefined : sort === "asc" ? "ascending" : "descending"}
+              >
+                <SortButton
+                  active={sort !== null}
+                  dir={sort ?? "asc"}
+                  onClick={() => setSort(sort === "asc" ? "desc" : "asc")}
+                >
+                  {t("students.columns.uniPlanChanged")}
+                </SortButton>
+              </th>
               <th className="pb-2 font-bold">{t("students.columns.status")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {students.map((s) => {
+            {rows.map((s) => {
               const name = t("common.sortName", { first: s.first_name, last: s.last_name });
               const dim = s.is_active ? "" : "opacity-50";
               return (
@@ -238,6 +258,13 @@ export function StudentTable({
                   ))}
                   <td className={`py-2 ${dim}`}>{s.uniEntries}</td>
                   <td className={`py-2 ${dim}`}>
+                    {s.uniPlanChangedAt === null ? (
+                      <span className="text-mute">{t("students.uniPlanChanged.never")}</span>
+                    ) : (
+                      <time dateTime={s.uniPlanChangedAt}>{f.date(s.uniPlanChangedAt)}</time>
+                    )}
+                  </td>
+                  <td className={`py-2 ${dim}`}>
                     <div className="flex gap-1">
                       {s.pendingSubmission && <Badge tone="amber">{t("students.pending.badge")}</Badge>}
                       {!s.is_active && <Badge>{t("common.inactive")}</Badge>}
@@ -251,5 +278,47 @@ export function StudentTable({
         </table>
       )}
     </>
+  );
+}
+
+/** By when the Uni plan last changed, oldest first ("asc") or newest first; null: by name. */
+type Sort = "asc" | "desc" | null;
+
+/**
+ * The rows in the chosen order. By name is the order they come in (active first, then by name).
+ * By Uni plan change, a plan that was never entered counts as the oldest; ties keep name order.
+ */
+function sortRows(rows: StudentRow[], sort: Sort): StudentRow[] {
+  if (sort === null) return rows;
+  const at = (r: StudentRow) => (r.uniPlanChangedAt === null ? -Infinity : Date.parse(r.uniPlanChangedAt));
+  const sign = sort === "asc" ? 1 : -1;
+  return rows.toSorted((a, b) => {
+    const d = at(a) - at(b);
+    return d === 0 || Number.isNaN(d) ? 0 : sign * Math.sign(d);
+  });
+}
+
+/** A column header that sorts the table, with an arrow on the column it is sorted by. */
+function SortButton({
+  active,
+  dir,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  dir: "asc" | "desc";
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  const Icon = !active ? ArrowUpDown : dir === "asc" ? ArrowUp : ArrowDown;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex cursor-pointer items-center gap-1 font-bold hover:text-ink ${active ? "text-ink" : ""}`}
+    >
+      {children}
+      <Icon className={`size-3.5 ${active ? "" : "opacity-50"}`} aria-hidden />
+    </button>
   );
 }

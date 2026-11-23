@@ -644,6 +644,13 @@ export type Database = {
           weekday: number
         }[]
       }
+      uni_plan_last_changed: {
+        Args: { p_student?: number }
+        Returns: {
+          changed_at: string
+          student_id: number
+        }[]
+      }
       withdraw_pending_uni_plan_submission: {
         Args: { p_student: number }
         Returns: undefined

@@ -151,6 +151,7 @@
     "columns": {
       "name": "Name",
       "uniEntries": "Uni-Plan-Einträge",
+      "uniPlanChanged": "Uni-Plan geändert",
       "status": "Status"
     },
     "planPaused": "Plan pausiert",
@@ -246,6 +247,10 @@
       "note": "Bestätige, um den Uni-Plan des Studenten durch diesen zu ersetzen, genau wie geschickt. Um Einträge zu ändern, lehne ihn mit einer Begründung ab, damit der Student ihn erneut schicken kann.",
       "badge": "Neuer Plan",
       "listNote": "{count, plural, one {Wartet mit einem neuen Uni-Plan:} other {# Studenten warten mit einem neuen Uni-Plan:}}"
+    },
+    "uniPlanChanged": {
+      "label": "Zuletzt geändert",
+      "never": "nie"
     },
     "travelTime": {
       "label": "Wegzeit",

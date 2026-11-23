@@ -9,6 +9,7 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, Empty, PageHeader, input, label } from "@/components/ui";
 import { nameKey } from "@/lib/student-list";
+import * as uniPlan from "@/lib/uni-plan";
 import { createStudent } from "./actions";
 import { BulkAddStudents } from "./bulk-add";
 import { StudentTable } from "./student-table";
@@ -33,7 +34,7 @@ export default async function StudentsPage({ searchParams }: Props) {
 
 async function StudentList({ searchParams }: Pick<Props, "searchParams">) {
   const [{ supabase, staff }, { t }, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
-  const [{ data: students }, groups, locations] = await Promise.all([
+  const [{ data: students }, groups, locations, planChanged] = await Promise.all([
     supabase
       .from("students")
       .select(
@@ -46,6 +47,7 @@ async function StudentList({ searchParams }: Pick<Props, "searchParams">) {
       .then(check),
     getGroups(supabase),
     getLocations(supabase),
+    uniPlan.lastChangedAll(supabase),
   ]);
   const groupId = groupFilter(sp.group, groups);
   // Narrowed to the Group's or Club's current members, so select-all picks exactly them.
@@ -101,6 +103,7 @@ async function StudentList({ searchParams }: Pick<Props, "searchParams">) {
               outside_paused: s.outside_paused,
               groups: s.group_members.flatMap((m) => (m.groups ? [m.groups] : [])),
               uniEntries: s.student_schedule_entries[0]?.count ?? 0,
+              uniPlanChangedAt: planChanged.get(s.id) ?? null,
               pendingSubmission: s.uni_plan_submissions.length > 0,
             }))}
           />

@@ -117,6 +117,27 @@ export async function of(supabase: Client, studentId: number): Promise<UniPlan |
 }
 
 /**
+ * When the Student's Uni plan last changed (an ISO timestamp), or null when it was never entered
+ * or there is no such Student. Adding, editing and removing entries count, and so does confirming
+ * a Uni plan submission, even one identical to the plan; Travel time and pausing don't. Staff may
+ * read any Student's, a Student account only its own (refused with errors.forbidden otherwise).
+ */
+export async function lastChanged(supabase: Client, studentId: number): Promise<string | null> {
+  const { data } = check(await supabase.rpc("uni_plan_last_changed", { p_student: idArg(studentId) }));
+  return (data[0]?.changed_at as string | null | undefined) ?? null;
+}
+
+/**
+ * When each readable Student's Uni plan last changed, by Student id (null: never). Staff get
+ * every Student, a Student account only itself.
+ */
+export async function lastChangedAll(supabase: Client): Promise<Map<number, string | null>> {
+  const { data } = check(await supabase.rpc("uni_plan_last_changed"));
+  // The generated type can't see that the left join leaves changed_at null for "never".
+  return new Map(data.map((r) => [r.student_id, r.changed_at as string | null]));
+}
+
+/**
  * The ids of the readable Students whose Uni plan is missing: empty and not paused, so it can't
  * say whether they are at Uni. None while holiday mode pauses every plan.
  */
