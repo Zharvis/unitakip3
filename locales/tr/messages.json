@@ -87,6 +87,10 @@
     "loading": "Pano yükleniyor…",
     "holidayMode": "Tatil modu: üniversite planları duraklatıldı",
     "season": "Dönem: {name}",
+    "addException": {
+      "open": "Tek seferlik kayıt ekle",
+      "title": "{name} için tek seferlik kayıt"
+    },
     "summaryLive": "{count, plural, other {# öğrenci}} · canlı · son güncelleme {time}",
     "summaryAt": "{count, plural, other {# öğrenci}}",
     "notLive": "Şu an değil: {when} gösteriliyor.",

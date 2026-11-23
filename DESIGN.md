@@ -324,7 +324,7 @@ Weights in use: 400 for running text; 500 for the primary item in a list or tabl
 - Phones get no bottom tab bar: the sections live in the drawer behind the menu button, and search behind the search icon (see Guide by width).
 - The board has no search of its own; the clock and time controls lead the page and wrap on narrow screens.
 - Below 1024px rooms stack in one column, in this order: occupied rooms by headcount, then the fullest room, then empty rooms (as many 12rem columns as fit). Name cards flow at a 9.25rem minimum, which gives two columns on phones from 360px wide.
-- A search that matches exactly one student shows the Answer panel: the student, where, why, until, and what's next, in that student's room tint.
+- A search that matches exactly one student shows the Answer panel: the student, where, why, until, and what's next, in that student's room tint. A secondary "Add one-off entry" ends it and opens the exception form in a Dialog, starting at the shown time rounded down to the quarter hour and ending an hour later.
 
 ### Named Rules
 **The Whole House Rule.** Density must not drop: a typical house fits one desktop screen. Don't add padding, larger cards or extra lines to name cards to "breathe".
@@ -423,6 +423,9 @@ The Students list marks the student with a Warn "New plan" badge and opens with 
 
 ### Toast
 `Toast` (`components/toast.tsx`): one transient confirmation, used where a change takes effect at once and can be taken back (the admin console's approvals and role changes). A Surface sheet at the Notice radius with the Lift shadow, Action-weight Ink text after a 16px icon (CircleCheck in Ok, or CircleAlert in Danger for errors), an optional ghost "Undo" in Pine and an icon-only dismiss. It sits centred at the bottom, rises 8px into place over 200ms (no movement with reduced motion), stays while hovered or focused and leaves after 8s otherwise. Its live region is always mounted. Prefer it to a confirm dialog when undo is possible; keep confirms for changes that can't be cleanly undone.
+
+### Dialog
+`Dialog` (`components/dialog.tsx`): a native modal `<dialog>` for a short form over the page (the board's "Add one-off entry"). A Surface sheet with the Lift shadow over the Scrim: on phones it spans the width along the bottom edge with only its top corners at the Room radius, within thumb reach; from 640px it is centred, 32rem wide at most, fully rounded. A Title-style heading and an icon-only close button lead it. Escape, a tap on the Scrim and the close button close it; focus stays inside while open and returns to the control that opened it.
 
 ### Loading placeholders
 `components/skeleton.tsx` is every Suspense fallback. A placeholder keeps the page's real shape so nothing jumps when data lands: white things stay white with the Card shadow, rooms stay tinted (in Room Default), name cards keep their exact box, and only the text becomes bones.

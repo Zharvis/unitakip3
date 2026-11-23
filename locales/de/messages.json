@@ -87,6 +87,10 @@
     "loading": "Tafel wird geladen…",
     "holidayMode": "Ferienmodus: Uni-Pläne pausiert",
     "season": "Saison: {name}",
+    "addException": {
+      "open": "Einmaligen Eintrag hinzufügen",
+      "title": "Einmaliger Eintrag für {name}"
+    },
     "summaryLive": "{count, plural, one {# Student} other {# Studenten}} · live · aktualisiert {time}",
     "summaryAt": "{count, plural, one {# Student} other {# Studenten}}",
     "notLive": "Nicht live: Anzeige für {when}.",

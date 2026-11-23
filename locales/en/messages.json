@@ -87,6 +87,10 @@
     "loading": "Loading board…",
     "holidayMode": "Holiday mode: uni plans paused",
     "season": "Season: {name}",
+    "addException": {
+      "open": "Add one-off entry",
+      "title": "One-off entry for {name}"
+    },
     "summaryLive": "{count, plural, one {# student} other {# students}} · live · updated {time}",
     "summaryAt": "{count, plural, one {# student} other {# students}}",
     "notLive": "Not live: showing {when}.",
