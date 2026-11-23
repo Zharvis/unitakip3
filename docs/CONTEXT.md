@@ -31,7 +31,8 @@ schedules we have on file.
 | **Group plan** | A group's weekly timetable *for one season*. A group can have one plan per season, and these plans are kept. |
 | **Club plan** | A Club's weekly timetable *for one season*, exactly like a Group plan. |
 | **Active season** | The single season currently in effect for the whole facility. An admin switches it by hand. |
-| **Holiday mode** | A global manual switch. While it's on, all uni plans are paused. |
+| **Holiday mode** | In effect at time T while the global manual switch is on, or when T falls inside a Holiday period. While it's in effect, all Uni plans (and Travel time) are paused; Exceptions still apply. It depends on T, so the board's time slider shows a future holiday as paused (ADR 0002). Screens that say Holiday mode is in effect name the Holiday period, or the manual switch when no period applies. The switch stays for unplanned closures. (`holiday_at(timestamptz)`, `lib/holiday.ts`) |
+| **Holiday period** | A range of days, from a first to a last day (both included), with an optional name, during which Holiday mode is in effect by itself. It runs from facility midnight at the start of its first day to facility midnight after its last day, also across a daylight-saving change. A period that ends before it starts is rejected; periods may overlap. Admins add, edit and delete them on the Settings page; staff and Student accounts read them. Every change shows in History under Settings. |
 | **Outside paused** | A per-student manual switch. While it's on, that student's uni plan is paused. |
 
 ## Resolution rule: where should student S be at time T?
@@ -42,8 +43,9 @@ fixed, not a setting. The rules are checked in order, and the first match wins:
 1. **Exception** of S covering T. Applies even in holiday mode or when S is paused.
 2. **Uni day** of S for T's weekday: S is at **Uni**, during an entry or in a gap between entries.
    Within S's Travel time before the Uni day, S is on the way to Uni; within it after the Uni day,
-   S is on the way back. Both travel blocks are at the Uni location. Skipped when holiday mode is
-   on or S is *outside paused*.
+   S is on the way back. Both travel blocks are at the Uni location. Skipped when Holiday mode is
+   in effect at T (the manual switch is on, or T falls inside a Holiday period, in facility time)
+   or S is *outside paused*.
 3. **Group plan** or **Club plan** entry (active season) of any Group or Club S belongs to. In
    practice these don't overlap; if they do, the entry that started earliest wins (ties are
    broken by name).
@@ -56,14 +58,14 @@ times in one shape, for one Student or (keyed by Student id) for everyone.
 
 **Coming up next** is the first moment after T where this rule gives S a different block (other
 location, title, source or group), and that block. `board_next(timestamptz)` finds it by
-evaluating `board_at()` at every plan-entry and exception boundary up to the end of the next
-facility-local day; a student with no change in that window has no next block. The board shows it
+evaluating `board_at()` at every plan-entry, travel, exception and Holiday period boundary up to
+the end of the next facility-local day; a student with no change in that window has no next block. The board shows it
 in a popup on hover/focus of a student's name, the student page permanently at the top.
 
 **My week**'s calendar comes from `board_week(timestamptz)`: the facility-local week (Monday to
 Sunday) containing T, as blocks per student. It evaluates `board_at()` at every plan-entry and
-exception boundary in the week and at every local midnight, and merges samples that give the same
-block, so a block never spans midnight and always agrees with the board. The board's card previews
+exception boundary in the week and at every local midnight (where every Holiday period starts and
+ends), and merges samples that give the same block, so a block never spans midnight and always agrees with the board. The board's card previews
 show one facility-local day of it (the board-read module's day narrowing).
 
 ## Permissions (v1)
@@ -76,7 +78,8 @@ show one facility-local day of it (the board-read module's day narrowing).
   the staff plan editor. They can't edit any schedule data directly.
 - Staff and admins confirm or reject Uni plan submissions.
 - Admins only: link a Student account to its Student; create or delete students, custom locations, Groups, Clubs and seasons; rename system locations; change app settings
-  (active season, holiday mode); assign user roles and delete pending Users (admin console).
+  (active season, holiday mode) and Holiday periods; assign user roles and delete pending Users (admin console).
+- Holiday periods are readable by staff and Student accounts (My week depends on them).
 
 ## UI conventions
 
@@ -113,7 +116,8 @@ show one facility-local day of it (the board-read module's day narrowing).
   Travel time are logged in `audit_log` the same way (under `student_travel_time`), so History
   shows them. Settings are audited too: turning Holiday mode on or off and switching the Active
   season are logged under `app_settings` (just those two settings, before and after); an update
-  that changes neither writes no entry. History lists them under its "Settings" kind, never under
+  that changes neither writes no entry. Adding, editing and deleting a Holiday period is logged
+  under `holiday_periods` (with authorship on the row, like plan entries). History lists both under its "Settings" kind, never under
   a student, Group or Club. A Student's own record is audited under `students`: creating,
   renaming, deactivating or reactivating, turning *outside paused* on or off (History reads it as
   paused / resumed), changing the notes and deleting each write one entry (a bulk paste one per

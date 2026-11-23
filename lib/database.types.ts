@@ -223,6 +223,55 @@ export type Database = {
         }
         Relationships: []
       }
+      holiday_periods: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          first_day: string
+          id: number
+          last_day: string
+          name: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          first_day: string
+          id?: never
+          last_day: string
+          name?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          first_day?: string
+          id?: never
+          last_day?: string
+          name?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "holiday_periods_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "holiday_periods_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       locations: {
         Row: {
           color: string | null
@@ -617,6 +666,16 @@ export type Database = {
       }
       current_student_id: { Args: Record<PropertyKey, never>; Returns: number }
       delete_pending_user: { Args: { p_id: string }; Returns: undefined }
+      holiday_at: {
+        Args: { p_at?: string }
+        Returns: {
+          first_day: string
+          last_day: string
+          manual: boolean
+          period_id: number
+          period_name: string
+        }[]
+      }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       reject_uni_plan_submission: {
