@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { UserError } from "@/lib/action";
-import { membershipChange } from "@/lib/membership";
+import { groupOf, membershipChange } from "@/lib/membership";
 
 // The student page saves its Clubs section as a set of checkboxes (its Group is a separate single
 // picker). The section offers only Clubs, so saving it must leave the student's Group alone.
@@ -22,5 +22,22 @@ describe("membershipChange", () => {
 
   it("changes nothing when the checked set is unchanged", () => {
     expect(membershipChange({ offered: [1, 2], have: [2, 9], wanted: [2] })).toEqual({ add: [], remove: [] });
+  });
+});
+
+describe("groupOf", () => {
+  it("is the student's Group, whatever Clubs come before it", () => {
+    expect(
+      groupOf([
+        { group_id: 4, group_kind: "club" },
+        { group_id: 7, group_kind: "group" },
+        { group_id: 9, group_kind: "club" },
+      ]),
+    ).toBe(7);
+  });
+
+  it("is null when the student is only in Clubs, or in nothing", () => {
+    expect(groupOf([{ group_id: 4, group_kind: "club" }])).toBeNull();
+    expect(groupOf([])).toBeNull();
   });
 });

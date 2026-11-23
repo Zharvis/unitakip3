@@ -42,6 +42,16 @@ export function check<T extends SupabaseResult>(res: T): T & { data: NonNullable
   return res as T & { data: NonNullable<T["data"]>; error: null };
 }
 
+/**
+ * Throws the UserError that `errors` maps the error's SQLSTATE to, or whatever check() makes of
+ * it. For modules that turn a database function's error contract into user-facing errors.
+ */
+export function throwFor(error: { message: string; code?: string } | null, errors: Record<string, UserError["key"]>) {
+  const key = error?.code ? errors[error.code] : undefined;
+  if (key) throw new UserError(key);
+  check({ data: null, error });
+}
+
 export function str(form: FormData, key: string) {
   return String(form.get(key) ?? "").trim();
 }

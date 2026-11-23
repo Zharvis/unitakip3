@@ -9,7 +9,7 @@
 // Every function takes the caller's Supabase client: RLS decides what it may read and do.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { UserError, check } from "@/lib/action";
+import { UserError, check, throwFor } from "@/lib/action";
 import type { Database } from "@/lib/database.types";
 import { planEntriesFromJson, planEntryFromRow } from "@/lib/plan-entry";
 import { diffUniPlan } from "@/lib/uni-plan-diff";
@@ -190,13 +190,6 @@ function reviewerName(reviewer: { full_name: string | null; email: string | null
 }
 
 const reasonTooLong = () => new UserError("errors.reasonTooLong", { max: MAX_REASON_LENGTH });
-
-/** Throws the UserError mapped to the error's SQLSTATE, or whatever check() makes of it. */
-function throwFor(error: { message: string; code?: string } | null, errors: Record<string, UserError["key"]>) {
-  const key = error?.code ? errors[error.code] : undefined;
-  if (key) throw new UserError(key);
-  check({ data: null, error });
-}
 
 /**
  * When each submission was withdrawn. A withdrawal has no column of its own, so the time comes
