@@ -9,7 +9,7 @@ import { getSettings } from "@/lib/data";
 import { localToDate } from "@/lib/time";
 import type { Message } from "@/lib/i18n/core";
 import * as membership from "@/lib/membership";
-import { addToGroup, membershipChange } from "@/lib/membership";
+import { addToGroup } from "@/lib/membership";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
 
 export async function createStudent(_p: ActionState, form: FormData): Promise<ActionState> {
@@ -250,29 +250,12 @@ export async function setStudentGroup(_p: ActionState, form: FormData): Promise<
 export async function setStudentClubs(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    const studentId = idField(form, "student_id");
-    const wanted = form.getAll("group_id").map((v) => {
+    const clubIds = form.getAll("group_id").map((v) => {
       const id = parseId(v);
       if (id === null) throw new UserError("errors.invalidClub");
       return id;
     });
-
-    const [{ data: offered }, { data: current }] = await Promise.all([
-      supabase.from("groups").select("id").eq("kind", "club").then(check),
-      supabase.from("group_members").select("group_id").eq("student_id", studentId).then(check),
-    ]);
-    const { add, remove } = membershipChange({
-      offered: offered.map((g) => g.id),
-      have: current.map((r) => r.group_id),
-      wanted,
-    });
-
-    if (add.length) {
-      check(await supabase.from("group_members").insert(add.map((group_id) => ({ group_id, student_id: studentId }))));
-    }
-    if (remove.length) {
-      check(await supabase.from("group_members").delete().eq("student_id", studentId).in("group_id", remove));
-    }
+    await membership.setClubs(supabase, idField(form, "student_id"), clubIds);
     refresh();
   });
 }
