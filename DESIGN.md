@@ -240,7 +240,7 @@ A quiet sage-tinted neutral field with a single deep pine accent, kept low in co
 - **Pine** (`pine`): the one shell accent. The current nav tab, the primary button, the live "Now" button, the wordmark, the focus outline and input focus ring, the caret, text selection (22% mix), the filled part and thumb ring of the `.range` slider, and the native accent of checkboxes and radios.
 - **Pine Hover** (`pine-hover`): hover state of anything filled pine.
 - **On Pine** (`on-pine`): text and icons on a pine fill.
-- **Pine Wash** (`pine-soft`): pale pine for the "pine" badge tone, the sticky bulk-selection bar and selected rows on the student table, checked options in the plan editor, and the board's active Group chip.
+- **Pine Wash** (`pine-soft`): pale pine for the "pine" badge tone, the sticky bulk-selection bar, its one-off entry panel (Room radius, 16px padding) and selected rows on the student table, checked options in the plan editor, and the board's active Group chip.
 - **Live Signal** (`live`): only the dot inside the "Now" button while the board is live; it pulses while the board is current and holds still once a live board has gone stale. Bright in light mode; a deep green in dark mode, so the dot still shows on the light-sage pine fill.
 
 ### Neutral
@@ -365,7 +365,7 @@ All shared pieces live in `components/ui.tsx` (`btn`, `input`, `label`, `backLin
 Pills in the Action style (0.875rem, 600), 6px by 14px, icon gap 6px, icons fixed at 16px. Background, colour and shadow transitions only. Disabled: 50% opacity and a not-allowed cursor.
 - **Primary:** Pine fill, On Pine text, Pine Hover on hover. One per view, for the main action. The board's "Now" button is primary while live, secondary otherwise.
 - **Secondary:** Surface with the Card shadow and no border, Ink text; the Lift shadow on hover.
-- **Ghost:** no fill, Mute text; Sunken fill and Ink text on hover. Shell actions (admin, sign out) and low-weight actions.
+- **Ghost:** no fill, Mute text; Sunken fill and Ink text on hover. Shell actions (admin, sign out) and low-weight actions. **Ghost icon** is the same at 6px horizontal padding for icon-only controls (edit a row, close a dialog); give it a `title`.
 - **Danger:** no fill, Danger text, Danger Wash on hover. **Danger icon** is the same at 6px horizontal padding for remove-row buttons; give it a `title`.
 - **Back link:** a 600-weight Mute text link with an arrow above detail pages; Ink and underline on hover.
 - **Focus:** the global 2px pine outline, 2px offset.
@@ -425,7 +425,7 @@ The Students list marks the student with a Warn "New plan" badge and opens with 
 `Toast` (`components/toast.tsx`): one transient confirmation, used where a change takes effect at once and can be taken back (the admin console's approvals and role changes). A Surface sheet at the Notice radius with the Lift shadow, Action-weight Ink text after a 16px icon (CircleCheck in Ok, or CircleAlert in Danger for errors), an optional ghost "Undo" in Pine and an icon-only dismiss. It sits centred at the bottom, rises 8px into place over 200ms (no movement with reduced motion), stays while hovered or focused and leaves after 8s otherwise. Its live region is always mounted. Prefer it to a confirm dialog when undo is possible; keep confirms for changes that can't be cleanly undone.
 
 ### Dialog
-`Dialog` (`components/dialog.tsx`): a native modal `<dialog>` for a short form over the page (the board's "Add one-off entry"). A Surface sheet with the Lift shadow over the Scrim: on phones it spans the width along the bottom edge with only its top corners at the Room radius, within thumb reach; from 640px it is centred, 32rem wide at most, fully rounded. A Title-style heading and an icon-only close button lead it. Escape, a tap on the Scrim and the close button close it; focus stays inside while open and returns to the control that opened it.
+`Dialog` (`components/dialog.tsx`): a native modal `<dialog>` for a short form over the page (the board's "Add one-off entry"). A Surface sheet with the Lift shadow over the Scrim: on phones it spans the width along the bottom edge with only its top corners at the Room radius, within thumb reach; from 640px it is centred, 32rem wide at most, fully rounded. A Title-style heading and a Ghost icon close button lead it. Escape, a tap on the Scrim and the close button close it; focus stays inside while open and returns to the control that opened it.
 
 ### Loading placeholders
 `components/skeleton.tsx` is every Suspense fallback. A placeholder keeps the page's real shape so nothing jumps when data lands: white things stay white with the Card shadow, rooms stay tinted (in Room Default), name cards keep their exact box, and only the text becomes bones.

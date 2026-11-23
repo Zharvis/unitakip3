@@ -26,7 +26,7 @@ schedules we have on file.
 | **Group** | A stable grouping that defines a student, like a class at school (e.g. "Study hall B"). Membership rarely changes. A student belongs to at most one Group; putting them in another Group moves them, like changing class. Some features look only at Groups. |
 | **Club** | A changeable activity students join (e.g. "Football", "Chess"). It works like a Group (members, a Club plan per Season, Blocks labelled by its name), but it is a separate thing: Clubs never count as Groups, and features that look at Groups ignore Clubs. Membership changes more often, and a student can be in any number of Clubs. Whether something is a Group or a Club is fixed when it is created; switching means recreating it. |
 | **Membership** | A Student's place in a Group or a Club. Joining a Group moves the Student out of their old one, like changing class; joining a Club adds to their Clubs. Setting a Student's Group or Clubs, or moving a selection into a Group, is all or nothing. (`lib/membership.ts`) |
-| **Group filter** | Narrows the board to the current members of one Group or one Club (one at a time), wherever they are at the shown time. Every room stays on the board, and the other students are hidden. Not the same as the board's **search**, which narrows by name and hides rooms with no match. It filters by membership, not by the source of a student's Block. |
+| **Group filter** | Narrows the board to the current members of one Group or one Club (one at a time), wherever they are at the shown time. The student list and the Upcoming Exceptions overview have the same filter, in their URL too. Every room stays on the board, and the other students are hidden. Not the same as the board's **search**, which narrows by name and hides rooms with no match. It filters by membership, not by the source of a student's Block. |
 | **Season** | A named period such as "Winter" or "Summer". Seasons are reused every year. |
 | **Group plan** | A group's weekly timetable *for one season*. A group can have one plan per season, and these plans are kept. |
 | **Club plan** | A Club's weekly timetable *for one season*, exactly like a Group plan. |
@@ -83,8 +83,13 @@ show one facility-local day of it (the board-read module's day narrowing).
 - Detail pages (student, Group, Club) show plans **read-only**. Plans are edited on a dedicated page
   (`/students/[id]/plan`, `/groups/[id]/plan`, `/clubs/[id]/plan`), reached through an **Edit** button. Adding or
   removing entries, pausing/resuming and clearing a plan happen only there.
-- Groups and Clubs have separate pages and nav entries. Exceptions, Group and Club memberships stay editable inline on the student page (Groups and Clubs in separate sections), since staff add
+- Groups and Clubs have separate pages and nav entries. Group and Club memberships stay editable inline on the student page (Groups and Clubs in separate sections), since staff add
   them ad hoc.
+- Exceptions are added and changed in four places, all with the one exception form: inline on the
+  student page (add, edit, remove), from the student list's selection (one for each selected
+  student; the list's Group filter narrows it to one Group or Club first), on the Upcoming
+  Exceptions overview (`/exceptions`: edit, remove) and from the board's answer for a single
+  student (add, in a dialog).
 - **No Uni plan** on the board: a student in the Facility by default (nothing else applies) whose
   Uni plan is empty and not paused is listed apart from every room, as the board can't tell whether
   they are at Uni. An Exception, Group or Club block still places them in that room; while holiday

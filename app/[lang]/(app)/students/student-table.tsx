@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { CalendarPlus, CircleCheck, CircleOff, Inbox, UserMinus, UserPlus, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ExceptionForm, type ExceptionFormProps } from "@/components/exception-form";
-import { Badge, Dot, btn, input } from "@/components/ui";
+import { GroupFilterSelect } from "@/components/group-filter-select";
+import { Badge, Dot, Empty, btn, input } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { kindSections, type GroupKind } from "@/lib/group-kind";
 import { addExceptionForStudents } from "../exceptions/actions";
@@ -27,17 +29,22 @@ export type StudentRow = {
 /**
  * The student list with checkboxes; selected students can be added to or removed from a Group or a
  * Club at once (adding to a Group moves them out of their old Group), or each get their own
- * Exception from one exception form.
+ * Exception from one exception form. The Group filter narrows the list to one Group's or Club's
+ * members (in the URL's `group`), so select-all picks exactly them.
  */
 export function StudentTable({
   students,
   groups,
+  groupId,
   isAdmin,
   locations,
   exceptionDefaults,
 }: {
+  /** The listed students: everyone, or the Group filter's members. */
   students: StudentRow[];
   groups: { id: number; name: string; kind: GroupKind }[];
+  /** The Group filter (a Group or Club id) from the URL; null lists everyone. */
+  groupId: number | null;
   isAdmin: boolean;
   /** For the exception form. */
   locations: ExceptionFormProps["locations"];
@@ -45,11 +52,15 @@ export function StudentTable({
   exceptionDefaults: { startsAt: string; endsAt: string };
 }) {
   const { t } = useI18n();
+  const router = useRouter();
+  const [filtering, startFilter] = useTransition();
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [addingException, setAddingException] = useState(false);
   // Ignore ids of students that are no longer listed (e.g. deleted in another tab).
   const selected = students.filter((s) => picked.has(s.id)).map((s) => s.id);
-  const all = selected.length === students.length;
+  // With nobody selected, the exception form closes, so the next selection starts without it.
+  if (selected.length === 0 && addingException) setAddingException(false);
+  const all = students.length > 0 && selected.length === students.length;
   const waiting = students.filter((s) => s.pendingSubmission);
   const sections = kindSections(groups).filter((s) => s.items.length > 0);
 
@@ -126,7 +137,7 @@ export function StudentTable({
       )}
 
       {selected.length > 0 && addingException && (
-        <div className="mb-3 rounded-2xl border border-line px-4 py-3">
+        <div className="mb-3 rounded-[var(--radius-room)] bg-pine-soft p-4">
           <p className="mb-3 text-sm text-mute">{t("students.selection.exception.hint")}</p>
           <ExceptionForm
             action={addExceptionForStudents}
@@ -135,6 +146,17 @@ export function StudentTable({
             hidden={{ student_ids: selected.join(",") }}
             onCancel={() => setAddingException(false)}
             resetOnSuccess
+            secondary
+          />
+        </div>
+      )}
+
+      {groups.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-end gap-3" aria-busy={filtering}>
+          <GroupFilterSelect
+            value={groupId}
+            groups={groups}
+            onChange={(g) => startFilter(() => router.push(g === null ? "/students" : `/students?group=${g}`))}
           />
         </div>
       )}
@@ -154,76 +176,80 @@ export function StudentTable({
         </p>
       )}
 
-      <table className="w-full text-sm">
-        <thead className="text-start text-xs text-mute">
-          <tr>
-            <th className="w-8 pb-2">
-              <input
-                type="checkbox"
-                aria-label={t("students.selection.all")}
-                checked={all}
-                ref={(el) => {
-                  if (el) el.indeterminate = selected.length > 0 && !all;
-                }}
-                onChange={() => setPicked(all ? new Set() : new Set(students.map((s) => s.id)))}
-                className="cursor-pointer"
-              />
-            </th>
-            <th className="pb-2 font-bold">{t("students.columns.name")}</th>
-            {kindSections([]).map((s) => (
-              <th key={s.kind} className="pb-2 font-bold">
-                {t(s.label)}
+      {students.length === 0 ? (
+        <Empty>{t("students.groupFilterEmpty")}</Empty>
+      ) : (
+        <table className="w-full text-sm">
+          <thead className="text-start text-xs text-mute">
+            <tr>
+              <th className="w-8 pb-2">
+                <input
+                  type="checkbox"
+                  aria-label={t("students.selection.all")}
+                  checked={all}
+                  ref={(el) => {
+                    if (el) el.indeterminate = selected.length > 0 && !all;
+                  }}
+                  onChange={() => setPicked(all ? new Set() : new Set(students.map((s) => s.id)))}
+                  className="cursor-pointer"
+                />
               </th>
-            ))}
-            <th className="pb-2 font-bold">{t("students.columns.uniEntries")}</th>
-            <th className="pb-2 font-bold">{t("students.columns.status")}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {students.map((s) => {
-            const name = t("common.sortName", { first: s.first_name, last: s.last_name });
-            const dim = s.is_active ? "" : "opacity-50";
-            return (
-              <tr key={s.id} className={picked.has(s.id) ? "bg-pine-soft" : ""}>
-                <td className="py-2">
-                  <input
-                    type="checkbox"
-                    aria-label={t("students.selection.select", { name })}
-                    checked={picked.has(s.id)}
-                    onChange={() => toggle(s.id)}
-                    className="cursor-pointer"
-                  />
-                </td>
-                <td className={`py-2 ${dim}`}>
-                  <Link href={`/students/${s.id}`} className="font-medium hover:underline">
-                    {name}
-                  </Link>
-                </td>
-                {kindSections(s.groups).map((section) => (
-                  <td key={section.kind} className={`py-2 ${dim}`}>
-                    <div className="flex flex-wrap gap-2">
-                      {section.items.map((g) => (
-                        <span key={g.id} className="inline-flex items-center gap-1">
-                          <Dot color={g.color} />
-                          {g.name}
-                        </span>
-                      ))}
+              <th className="pb-2 font-bold">{t("students.columns.name")}</th>
+              {kindSections([]).map((s) => (
+                <th key={s.kind} className="pb-2 font-bold">
+                  {t(s.label)}
+                </th>
+              ))}
+              <th className="pb-2 font-bold">{t("students.columns.uniEntries")}</th>
+              <th className="pb-2 font-bold">{t("students.columns.status")}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {students.map((s) => {
+              const name = t("common.sortName", { first: s.first_name, last: s.last_name });
+              const dim = s.is_active ? "" : "opacity-50";
+              return (
+                <tr key={s.id} className={picked.has(s.id) ? "bg-pine-soft" : ""}>
+                  <td className="py-2">
+                    <input
+                      type="checkbox"
+                      aria-label={t("students.selection.select", { name })}
+                      checked={picked.has(s.id)}
+                      onChange={() => toggle(s.id)}
+                      className="cursor-pointer"
+                    />
+                  </td>
+                  <td className={`py-2 ${dim}`}>
+                    <Link href={`/students/${s.id}`} className="font-medium hover:underline">
+                      {name}
+                    </Link>
+                  </td>
+                  {kindSections(s.groups).map((section) => (
+                    <td key={section.kind} className={`py-2 ${dim}`}>
+                      <div className="flex flex-wrap gap-2">
+                        {section.items.map((g) => (
+                          <span key={g.id} className="inline-flex items-center gap-1">
+                            <Dot color={g.color} />
+                            {g.name}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                  ))}
+                  <td className={`py-2 ${dim}`}>{s.uniEntries}</td>
+                  <td className={`py-2 ${dim}`}>
+                    <div className="flex gap-1">
+                      {s.pendingSubmission && <Badge tone="amber">{t("students.pending.badge")}</Badge>}
+                      {!s.is_active && <Badge>{t("common.inactive")}</Badge>}
+                      {s.outside_paused && <Badge tone="amber">{t("students.planPaused")}</Badge>}
                     </div>
                   </td>
-                ))}
-                <td className={`py-2 ${dim}`}>{s.uniEntries}</td>
-                <td className={`py-2 ${dim}`}>
-                  <div className="flex gap-1">
-                    {s.pendingSubmission && <Badge tone="amber">{t("students.pending.badge")}</Badge>}
-                    {!s.is_active && <Badge>{t("common.inactive")}</Badge>}
-                    {s.outside_paused && <Badge tone="amber">{t("students.planPaused")}</Badge>}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
     </>
   );
 }

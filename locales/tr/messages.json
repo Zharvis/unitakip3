@@ -140,6 +140,7 @@
     "firstName": "Ad",
     "lastName": "Soyad",
     "empty": "Henüz öğrenci yok.",
+    "groupFilterEmpty": "Bu grupta veya kulüpte öğrenci yok.",
     "columns": {
       "name": "Ad",
       "uniEntries": "Üniversite planı kayıtları",
@@ -630,7 +631,7 @@
     "now": "Şimdi",
     "day": "{date} {weekday}",
     "period": "Zaman aralığı",
-    "periodOption": "{count, plural, other {Sonraki # gün}}",
+    "periodOption": "{count, plural, =1 {Bugün ve yarın} other {Bugün ve sonraki # gün}}",
     "empty": "Bu zaman aralığında kimsenin tek seferlik kaydı yok."
   },
   "submissions": {

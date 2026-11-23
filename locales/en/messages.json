@@ -140,6 +140,7 @@
     "firstName": "First name",
     "lastName": "Last name",
     "empty": "No students yet.",
+    "groupFilterEmpty": "No students in this Group or Club.",
     "columns": {
       "name": "Name",
       "uniEntries": "Uni plan entries",
@@ -630,7 +631,7 @@
     "now": "Now",
     "day": "{weekday}, {date}",
     "period": "Period",
-    "periodOption": "{count, plural, one {Next # day} other {Next # days}}",
+    "periodOption": "{count, plural, =1 {Today and tomorrow} other {Today and the next # days}}",
     "empty": "Nobody has a one-off entry in this period."
   },
   "submissions": {

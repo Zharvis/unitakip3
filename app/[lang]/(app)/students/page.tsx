@@ -4,6 +4,7 @@ import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
 import { getGroups, getLocations } from "@/lib/data";
 import { todayExceptionTimes } from "@/lib/exception-times";
+import { groupFilter } from "@/lib/group-kind";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, Empty, PageHeader, input, label } from "@/components/ui";
@@ -15,20 +16,23 @@ import { ListSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("students.title");
 
-export default async function StudentsPage() {
+type Props = PageProps<"/[lang]/students">;
+
+/** The student list; `?group=` narrows it to one Group or Club, like the board's Group filter. */
+export default async function StudentsPage({ searchParams }: Props) {
   const { t } = await getI18n();
   return (
     <>
       <PageHeader title={t("students.title")} />
       <Suspense fallback={<ListSkeleton label={t("common.loading")} />}>
-        <StudentList />
+        <StudentList searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function StudentList() {
-  const [{ supabase, staff }, { t }] = await Promise.all([requireStaff(), getI18n()]);
+async function StudentList({ searchParams }: Pick<Props, "searchParams">) {
+  const [{ supabase, staff }, { t }, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
   const [{ data: students }, groups, locations] = await Promise.all([
     supabase
       .from("students")
@@ -43,6 +47,10 @@ async function StudentList() {
     getGroups(supabase),
     getLocations(supabase),
   ]);
+  const groupId = groupFilter(sp.group, groups);
+  // Narrowed to the Group's or Club's current members, so select-all picks exactly them.
+  const listed =
+    groupId === null ? students : students.filter((s) => s.group_members.some((m) => m.groups?.id === groupId));
 
   return (
     <div className="flex flex-col gap-6">
@@ -81,8 +89,11 @@ async function StudentList() {
             isAdmin={staff.role === "admin"}
             groups={groups}
             locations={locations}
+            // A new filter starts a new selection.
+            key={groupId ?? "all"}
+            groupId={groupId}
             exceptionDefaults={todayExceptionTimes(new Date())}
-            students={students.map((s) => ({
+            students={listed.map((s) => ({
               id: s.id,
               first_name: s.first_name,
               last_name: s.last_name,
