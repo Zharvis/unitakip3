@@ -64,3 +64,75 @@ describe("of", () => {
     expect(await uniPlan.of(db, other.id)).toBeNull();
   });
 });
+
+describe("commands", () => {
+  const nine = { weekday: 1, start_time: "09:00", end_time: "10:00", title: null };
+
+  test("add puts entries in the Student's Uni plan, checked, at most one per weekday", async () => {
+    const student = await fx.student();
+
+    await uniPlan.add(staff, student.id, [nine, { ...nine, weekday: 3, title: " Physics " }]);
+
+    expect((await uniPlan.of(staff, student.id))?.entries).toMatchObject([nine, { ...nine, weekday: 3, title: "Physics" }]);
+    await expect(uniPlan.add(staff, student.id, [{ ...nine, end_time: "08:00" }])).rejects.toMatchObject({
+      key: "errors.endAfterStart",
+    });
+    await expect(uniPlan.add(staff, student.id, Array(8).fill(nine))).rejects.toMatchObject({
+      key: "errors.tooManyEntries",
+    });
+  });
+
+  test("update changes one entry, checked", async () => {
+    const student = await fx.student();
+    const entry = await fx.uniEntry(student.id, { weekday: 1, start: "09:00", end: "10:00" });
+
+    await uniPlan.update(staff, entry.id, { ...nine, weekday: 2, title: "Algebra" });
+
+    expect((await uniPlan.of(staff, student.id))?.entries).toEqual([{ ...nine, id: entry.id, weekday: 2, title: "Algebra" }]);
+    await expect(uniPlan.update(staff, entry.id, { ...nine, weekday: 8 })).rejects.toMatchObject({
+      key: "errors.pickWeekday",
+    });
+  });
+
+  test("remove deletes one entry; clear deletes the whole Uni plan of one Student", async () => {
+    const student = await fx.student();
+    const other = await fx.student();
+    const gone = await fx.uniEntry(student.id, { weekday: 1, start: "09:00", end: "10:00" });
+    await fx.uniEntry(student.id, { weekday: 2, start: "09:00", end: "10:00" });
+    await fx.uniEntry(other.id, { weekday: 1, start: "09:00", end: "10:00" });
+
+    await uniPlan.remove(staff, gone.id);
+    expect((await uniPlan.of(staff, student.id))?.entries).toMatchObject([{ weekday: 2 }]);
+
+    await uniPlan.clear(staff, student.id);
+    expect((await uniPlan.of(staff, student.id))?.entries).toEqual([]);
+    expect((await uniPlan.of(staff, other.id))?.entries).toHaveLength(1);
+  });
+
+  test("setOutsidePaused switches the Student's pause", async () => {
+    const student = await fx.student();
+
+    await uniPlan.setOutsidePaused(staff, student.id, true);
+    expect((await uniPlan.of(staff, student.id))?.outsidePaused).toBe(true);
+
+    await uniPlan.setOutsidePaused(staff, student.id, false);
+    expect((await uniPlan.of(staff, student.id))?.outsidePaused).toBe(false);
+  });
+
+  test("a Student account can't change its own Uni plan", async () => {
+    const student = await fx.student();
+    const entry = await fx.uniEntry(student.id, { weekday: 1, start: "09:00", end: "10:00" });
+    const db = await signIn(await fx.studentAccount(student.id));
+
+    await expect(uniPlan.add(db, student.id, [nine])).rejects.toMatchObject({ key: "errors.forbidden" });
+    await uniPlan.update(db, entry.id, { ...nine, weekday: 2 }).catch(() => {});
+    await uniPlan.remove(db, entry.id).catch(() => {});
+    await uniPlan.clear(db, student.id).catch(() => {});
+    await uniPlan.setOutsidePaused(db, student.id, true).catch(() => {});
+
+    expect(await uniPlan.of(staff, student.id)).toMatchObject({
+      entries: [{ id: entry.id, weekday: 1 }],
+      outsidePaused: false,
+    });
+  });
+});

@@ -10,10 +10,10 @@
 // Confirming a Uni plan submission replaces the plan in SQL (lib/uni-plan-submission.ts).
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { throwFor } from "@/lib/action";
+import { check, idArg, throwFor } from "@/lib/action";
 import type { Database } from "@/lib/database.types";
 import { getLocations, getSettings } from "@/lib/data";
-import { type PlanEntry, planEntryFromRow } from "@/lib/plan-entry";
+import { type PlanEntry, parsePlanEntries, parsePlanEntry, planEntryFromRow } from "@/lib/plan-entry";
 
 type Client = SupabaseClient<Database>;
 type Location = Database["public"]["Tables"]["locations"]["Row"];
@@ -34,6 +34,39 @@ export type UniPlan = {
   /** The Student's outside-paused switch, whatever holiday mode says. */
   outsidePaused: boolean;
 };
+
+/** Most entries one add may have: the plan editor adds one per ticked weekday. */
+const MAX_ADD = 7;
+
+// ── Commands ─────────────────────────────────────────────────
+// Ids and entries may come straight from a client (Server Action arguments): they are checked here.
+
+/** Adds entries to the Student's Uni plan, at most one per weekday. */
+export async function add(supabase: Client, studentId: number, entries: unknown): Promise<void> {
+  const student_id = idArg(studentId);
+  const rows = parsePlanEntries(entries, { max: MAX_ADD }).map((e) => ({ student_id, ...e }));
+  check(await supabase.from("student_schedule_entries").insert(rows));
+}
+
+/** Replaces one Uni plan entry. */
+export async function update(supabase: Client, entryId: number, entry: unknown): Promise<void> {
+  check(await supabase.from("student_schedule_entries").update(parsePlanEntry(entry)).eq("id", idArg(entryId)));
+}
+
+/** Deletes one Uni plan entry. */
+export async function remove(supabase: Client, entryId: number): Promise<void> {
+  check(await supabase.from("student_schedule_entries").delete().eq("id", idArg(entryId)));
+}
+
+/** Deletes every entry of the Student's Uni plan. */
+export async function clear(supabase: Client, studentId: number): Promise<void> {
+  check(await supabase.from("student_schedule_entries").delete().eq("student_id", idArg(studentId)));
+}
+
+/** Pauses or resumes the Student's Uni plan with their outside-paused switch. */
+export async function setOutsidePaused(supabase: Client, studentId: number, on: boolean): Promise<void> {
+  check(await supabase.from("students").update({ outside_paused: on }).eq("id", idArg(studentId)));
+}
 
 // ── Queries ──────────────────────────────────────────────────
 
