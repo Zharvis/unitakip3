@@ -112,16 +112,15 @@ export type Headcount = {
   elsewhere: number;
   /** Listed under "No Uni plan": kept apart, not counted as Facility. */
   noUniPlan: number;
-  /** All of the above: the students after the Group filter. */
-  total: number;
 };
 
 /**
- * Counts the rooms the board arranges for these arguments. The name search is ignored, so typing a
- * name doesn't change the totals; the Group filter applies.
+ * Counts the rooms the board arranges for these arguments without the name search, so typing a
+ * name doesn't change the totals; the Group filter applies. The four numbers add up to the students
+ * after the Group filter.
  */
 export function countHeads<L extends RoomLocation, S extends RoomStudent>(
-  args: Parameters<typeof arrangeRooms<L, S>>[0],
+  args: Omit<Parameters<typeof arrangeRooms<L, S>>[0], "query">,
 ): Headcount {
   const { main, side, empty, unplaced, noUniPlan } = arrangeRooms({ ...args, query: "" });
   const count = { facility: 0, uni: 0, elsewhere: unplaced?.length ?? 0, noUniPlan: noUniPlan.length };
@@ -130,5 +129,5 @@ export function countHeads<L extends RoomLocation, S extends RoomStudent>(
     const role = room.location.role;
     count[role === "facility" ? "facility" : role === "uni" ? "uni" : "elsewhere"] += room.students.length;
   }
-  return { ...count, total: count.facility + count.uni + count.elsewhere + count.noUniPlan };
+  return count;
 }

@@ -19,6 +19,7 @@ import { useI18n } from "@/lib/i18n/client";
 import { useShellSearch } from "@/components/app-shell";
 import { arrangeRooms, countHeads, type LocationRole, type Room } from "@/lib/board-rooms";
 import { groupSections } from "@/lib/group-sections";
+import { studentHref } from "@/lib/routes";
 import { DayPreview, DayPreviewProvider, type BoardDays } from "./day-preview";
 import { ChangingSoon } from "./changing-soon";
 
@@ -95,7 +96,7 @@ export function BoardView(props: Props) {
   );
   // The headcount ignores the search, so typing a name doesn't change the totals.
   const heads = useMemo(
-    () => countHeads({ locations, students, query: "", groupId: url.groupId, compare: f.compare }),
+    () => countHeads({ locations, students, groupId: url.groupId, compare: f.compare }),
     [students, locations, url.groupId, f],
   );
 
@@ -103,7 +104,7 @@ export function BoardView(props: Props) {
   useEffect(
     () =>
       registerSubmit(() => {
-        if (single) router.push(`/students/${single.id}`);
+        if (single) router.push(studentHref(single.id));
       }),
     [registerSubmit, single, router],
   );
@@ -411,11 +412,11 @@ function Tags({ s }: { s: BoardStudent }) {
 function StudentCard({ s, instant }: { s: BoardStudent; instant: string }) {
   const { t, f } = useI18n();
   return (
-    <DayPreview studentId={s.id} name={s.name} href={`/students/${s.id}`}>
+    <DayPreview studentId={s.id} name={s.name}>
       {(describedBy, action) => (
         <NameCard
           name={s.name}
-          href={`/students/${s.id}`}
+          href={studentHref(s.id)}
           describedBy={describedBy}
           action={action}
           tags={<Tags s={s} />}
@@ -454,7 +455,7 @@ function Answer({
       aria-live="polite"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Link href={`/students/${s.id}`} className="text-xl font-bold hover:underline">
+        <Link href={studentHref(s.id)} className="text-xl font-bold hover:underline">
           {s.name}
         </Link>
         <Tags s={s} />

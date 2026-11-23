@@ -128,8 +128,7 @@
     "clearGroup": "Alle Studenten zeigen ({name} entfernen)",
     "changingSoon": {
       "title": "Gleich im Wechsel",
-      "count": "{count, plural, one {# Student} other {# Studenten}} in der nächsten Stunde",
-      "tomorrow": "Morgen {time}"
+      "count": "{count, plural, one {# Student} other {# Studenten}} in der nächsten Stunde"
     }
   },
   "next": {

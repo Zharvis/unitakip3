@@ -85,11 +85,15 @@ describe("changingSoon", () => {
     ]);
   });
 
-  it("leaves out tomorrow's changes", () => {
-    // 15:00 today; tomorrow at 08:00 is the next block the database returned.
-    const students = [student("Ada", { in: 17 * 60, to: UNI, label: "To Uni" }), student("Ben", { in: 5, to: HALL, label: "Football" })];
-    expect(read(changingSoon({ students, locations: LOCATIONS, instant: INSTANT, compare }))).toEqual([
-      `${after(5)} Sports hall · Football: Ben`,
+  it("leaves out tomorrow's changes, even within the hour", () => {
+    // 23:30 Berlin (CET): 23:59 is still today, 00:15 is already tomorrow.
+    const lateEvening = "2026-11-23T22:30:00.000Z";
+    const students = [
+      { id: 1, name: "Ada", next: { startsAt: "2026-11-23T23:15:00.000Z", locationId: UNI.id, block: { label: "To Uni" } } },
+      { id: 2, name: "Ben", next: { startsAt: "2026-11-23T22:59:00.000Z", locationId: HALL.id, block: { label: "Football" } } },
+    ];
+    expect(read(changingSoon({ students, locations: LOCATIONS, instant: lateEvening, compare }))).toEqual([
+      "2026-11-23T22:59:00.000Z Sports hall · Football: Ben",
     ]);
   });
 

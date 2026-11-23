@@ -1,14 +1,16 @@
 "use client";
 
-import { createContext, Suspense, use, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, Suspense, use, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import { Dialog } from "@/components/dialog";
 import { Badge, btn, Dot } from "@/components/ui";
 import { blockPhase } from "@/lib/block";
+import { COARSE_POINTER, useMediaQuery } from "@/lib/device";
 import type { WeekBlock } from "@/lib/board";
 import { useI18n } from "@/lib/i18n/client";
+import { studentHref } from "@/lib/routes";
 import { localWeekday } from "@/lib/time";
 
 /** Each Student's Blocks on the board's shown day (`board.day`), by Student id; null when loading failed. */
@@ -34,20 +36,6 @@ const EDGE = 8;
 
 type Place = { left: number; width: number; maxHeight: number } & ({ top: number } | { bottom: number });
 
-const COARSE = "(pointer: coarse)";
-function subscribeCoarse(cb: () => void) {
-  const mq = window.matchMedia(COARSE);
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-}
-/** Whether the primary pointer is coarse (a finger); false while server rendering. */
-const useCoarsePointer = () =>
-  useSyncExternalStore(
-    subscribeCoarse,
-    () => window.matchMedia(COARSE).matches,
-    () => false,
-  );
-
 /**
  * Wraps a board name card: hovering it with a mouse (or reaching its link by keyboard) shows the
  * Student's whole day under the card. Touch has no hover, so where the primary pointer is coarse
@@ -57,18 +45,16 @@ const useCoarsePointer = () =>
 export function DayPreview({
   studentId,
   name,
-  href,
   children,
 }: {
   studentId: number;
   name: string;
-  href: string;
   children: (describedBy?: string, action?: React.ReactNode) => React.ReactNode;
 }) {
   const ctx = use(DayPreviewContext);
   const { t } = useI18n();
   const id = useId();
-  const coarse = useCoarsePointer();
+  const coarse = useMediaQuery(COARSE_POINTER);
   const anchor = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [place, setPlace] = useState<Place | null>(null);
@@ -160,13 +146,13 @@ export function DayPreview({
       {/* Outside the card's wrapper: React events bubble out of portals, and focus moving into the
           sheet mustn't open the hover preview behind it. */}
       {sheet && (
-        <Dialog title={name} onClose={() => setSheet(false)}>
+        <Dialog title={name} onClose={() => setSheet(false)} swipeToClose>
           <div className="-mx-2 -mt-2">
             <Suspense fallback={<DayBones />}>
               <DaySchedule studentId={studentId} days={ctx.days} instant={ctx.instant} />
             </Suspense>
           </div>
-          <Link href={href} className={`${btn.secondary} self-start`}>
+          <Link href={studentHref(studentId)} className={`${btn.secondary} self-start`}>
             {t("board.openStudent")}
           </Link>
         </Dialog>

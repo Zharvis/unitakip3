@@ -128,8 +128,7 @@
     "clearGroup": "Tüm öğrencileri göster ({name} filtresini kaldır)",
     "changingSoon": {
       "title": "Yakında değişenler",
-      "count": "Önümüzdeki saatte {count, plural, other {# öğrenci}}",
-      "tomorrow": "Yarın {time}"
+      "count": "Önümüzdeki saatte {count, plural, other {# öğrenci}}"
     }
   },
   "next": {

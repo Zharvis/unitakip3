@@ -128,8 +128,7 @@
     "clearGroup": "Show all students (clear {name})",
     "changingSoon": {
       "title": "Changing soon",
-      "count": "{count, plural, one {# student} other {# students}} in the next hour",
-      "tomorrow": "Tomorrow {time}"
+      "count": "{count, plural, one {# student} other {# students}} in the next hour"
     }
   },
   "next": {

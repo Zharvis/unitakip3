@@ -1,3 +1,5 @@
+import { localDayKey } from "@/lib/time";
+
 /** How far ahead of the shown instant Changing soon looks. */
 export const CHANGING_SOON_MINUTES = 60;
 
@@ -20,8 +22,8 @@ export type ChangeGroup<S extends SoonStudent> = {
 };
 
 /**
- * Changing soon: the students whose block changes within CHANGING_SOON_MINUTES after `instant`, grouped
- * by when and where they go.
+ * Changing soon: the students whose block changes within CHANGING_SOON_MINUTES after `instant` and on
+ * the same facility-local day, grouped by when and where they go.
  */
 export function changingSoon<S extends SoonStudent>({
   students,
@@ -37,11 +39,13 @@ export function changingSoon<S extends SoonStudent>({
   const names = new Map(locations.map((l) => [l.id, l.name]));
   const from = Date.parse(instant);
   const until = from + CHANGING_SOON_MINUTES * 60_000;
+  const today = localDayKey(instant);
   const groups = new Map<string, ChangeGroup<S>>();
   for (const s of students) {
     if (!s.next) continue;
     const at = Date.parse(s.next.startsAt);
-    if (at < from || at > until) continue;
+    // Within the hour, but only until the shown day's midnight: tomorrow's changes are left out.
+    if (at < from || at > until || localDayKey(s.next.startsAt) !== today) continue;
     const { startsAt, locationId, block } = s.next;
     const key = JSON.stringify([startsAt, locationId, block.label]);
     const group = groups.get(key) ?? {

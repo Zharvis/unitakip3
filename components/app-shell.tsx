@@ -11,16 +11,16 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { ArrowLeft, Menu, Search, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { useAppPath } from "@/components/app-nav";
+import { BREAKPOINT, matchesMedia, storedBoolean, useMediaQuery, useStoredBoolean } from "@/lib/device";
 
 /** From here the guide sits beside the content; below it opens as a drawer over the page. */
-const WIDE = "(width >= 80rem)";
+const WIDE = BREAKPOINT.xl;
 /** Remembers, per device, that someone folded the guide down to the mini rail. */
-const COLLAPSED_KEY = "unitakip.guide-collapsed";
+const collapsedStore = storedBoolean("unitakip.guide-collapsed");
 
 type SearchState = {
   query: string;
@@ -41,43 +41,6 @@ export function useShellSearch() {
   if (!ctx) throw new Error("useShellSearch() needs an <AppShell search> above it.");
   return ctx;
 }
-
-function subscribeWide(cb: () => void) {
-  const mq = window.matchMedia(WIDE);
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-}
-/** The folded-guide preference: localStorage when it works, memory when it doesn't. */
-let collapsedMemory = false;
-const collapsedListeners = new Set<() => void>();
-function readCollapsed() {
-  try {
-    return localStorage.getItem(COLLAPSED_KEY) === "1";
-  } catch {
-    return collapsedMemory;
-  }
-}
-function writeCollapsed(next: boolean) {
-  collapsedMemory = next;
-  try {
-    localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0");
-  } catch {}
-  collapsedListeners.forEach((l) => l());
-}
-function subscribeCollapsed(cb: () => void) {
-  collapsedListeners.add(cb);
-  return () => {
-    collapsedListeners.delete(cb);
-  };
-}
-const useCollapsed = () => useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
-
-const useWide = () =>
-  useSyncExternalStore(
-    subscribeWide,
-    () => window.matchMedia(WIDE).matches,
-    () => false,
-  );
 
 /**
  * The app frame, laid out like a video site: a top bar (menu button, wordmark, centred search,
@@ -116,8 +79,8 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const { t } = useI18n();
-  const wide = useWide();
-  const collapsed = useCollapsed();
+  const wide = useMediaQuery(WIDE);
+  const collapsed = useStoredBoolean(collapsedStore, false) ?? false;
   const [drawerWanted, setDrawerOpen] = useState(false);
   // Once wide, the guide is in place (or folded on purpose): a drawer opened while narrow ends.
   const drawerOpen = drawerWanted && !wide;
@@ -152,7 +115,7 @@ export function AppShell({
   }, [drawerOpen]);
 
   const toggleGuide = () => {
-    if (window.matchMedia(WIDE).matches) writeCollapsed(!collapsed);
+    if (matchesMedia(WIDE)) collapsedStore.write(!collapsed);
     else setDrawerOpen((o) => !o);
   };
 
