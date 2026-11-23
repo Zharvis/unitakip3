@@ -148,6 +148,16 @@
     "lastName": "Soyad",
     "empty": "Henüz öğrenci yok.",
     "groupFilterEmpty": "Bu grupta veya kulüpte öğrenci yok.",
+    "attention": {
+      "title": "İlgi gerektirenler",
+      "noUniPlan": "Üniversite planı yok",
+      "noTravelTime": "Yol süresi yok",
+      "noGroup": "Grubu yok",
+      "noAccount": "Öğrenci hesabı yok",
+      "paused": "Üniversite planı duraklatıldı",
+      "clear": "Filtreyi kaldır",
+      "empty": "Bu filtreye uyan aktif öğrenci yok."
+    },
     "columns": {
       "name": "Ad",
       "uniEntries": "Üniversite planı kayıtları",
