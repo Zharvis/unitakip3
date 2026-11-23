@@ -8,8 +8,8 @@ import * as board from "@/lib/board";
 import { kindSections } from "@/lib/group-kind";
 import { getGroups, getLocations, getSettings } from "@/lib/data";
 import { groupOf } from "@/lib/membership";
-import { planEntryFromRow } from "@/lib/plan-entry";
 import { dateToLocal } from "@/lib/time";
+import * as uniPlan from "@/lib/uni-plan";
 import * as submissions from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -53,18 +53,17 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   const [{ supabase, staff }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
   const isAdmin = staff.role === "admin";
 
-  const [{ data: student }, settings] = await Promise.all([
+  const [{ data: student }, plan, settings] = await Promise.all([
     supabase
       .from("students")
-      .select(
-        "id, first_name, last_name, is_active, outside_paused, group_members(group_id, group_kind), student_schedule_entries(id, weekday, start_time, end_time, title)",
-      )
+      .select("id, first_name, last_name, is_active, group_members(group_id, group_kind)")
       .eq("id", id)
       .maybeSingle()
       .then(check),
+    uniPlan.of(supabase, id),
     getSettings(supabase),
   ]);
-  if (!student) notFound();
+  if (!student || !plan) notFound();
 
   const tz = settings.timezone;
   const now = new Date();
@@ -165,7 +164,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
         title={t("students.uniPlan")}
         actions={
           <div className="flex items-center gap-2">
-            {student.outside_paused && <Badge tone="amber">{t("common.paused")}</Badge>}
+            {plan.outsidePaused && <Badge tone="amber">{t("common.paused")}</Badge>}
             <Link href={`/students/${student.id}/plan`} className={btn.secondary}>
               <Pencil aria-hidden />
               {t("common.edit")}
@@ -174,12 +173,12 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
         }
       >
         <p className="mb-3 text-sm text-mute">
-          {student.outside_paused ? t("students.pausedNote") : t("students.uniPlanNote")}
+          {plan.outsidePaused ? t("students.pausedNote") : t("students.uniPlanNote")}
         </p>
-        {student.student_schedule_entries.length === 0 ? (
+        {plan.entries.length === 0 ? (
           <Empty>{t("students.noUniEntries")}</Empty>
         ) : (
-          <WeekView entries={student.student_schedule_entries.map(planEntryFromRow)} fixedLocation={locations.find((l) => l.role === "uni")} />
+          <WeekView entries={plan.entries} fixedLocation={plan.location} />
         )}
       </Card>
 
