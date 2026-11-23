@@ -26,6 +26,8 @@ export type StudentRow = {
   uniEntries: number;
   /** When the Uni plan last changed (ISO timestamp), null when it was never entered. */
   uniPlanChangedAt: string | null;
+  /** The Uni plan is out of date (lib/needs-attention.ts, `isOutOfDate`). */
+  uniPlanOutOfDate: boolean;
   /** Sent a new Uni plan that waits for review (on their student page). */
   pendingSubmission: boolean;
 };
@@ -43,6 +45,7 @@ export function StudentTable({
   groupId,
   attention,
   attentionCounts,
+  offerOutOfDate,
   isAdmin,
   locations,
   exceptionDefaults,
@@ -56,6 +59,8 @@ export function StudentTable({
   attention: AttentionFlag | null;
   /** How many students (within the Group filter) have each flag. */
   attentionCounts: Record<AttentionFlag, number>;
+  /** Offer the Out of date filter: only while "Uni plans expected from" is set. */
+  offerOutOfDate: boolean;
   isAdmin: boolean;
   /** For the exception form. */
   locations: ExceptionFormProps["locations"];
@@ -177,7 +182,7 @@ export function StudentTable({
             {t("students.attention.title")}
           </span>
           <div className="flex flex-wrap items-center gap-2">
-            {ATTENTION_FLAGS.map((flag) => {
+            {ATTENTION_FLAGS.filter((flag) => flag !== "outOfDate" || offerOutOfDate || attention === flag).map((flag) => {
               const on = attention === flag;
               const count = attentionCounts[flag];
               return (
@@ -305,6 +310,7 @@ export function StudentTable({
                   <td className={`py-2 ${dim}`}>
                     <div className="flex gap-1">
                       {s.pendingSubmission && <Badge tone="amber">{t("students.pending.badge")}</Badge>}
+                      {s.uniPlanOutOfDate && <Badge tone="amber">{t("students.outOfDate")}</Badge>}
                       {!s.is_active && <Badge>{t("common.inactive")}</Badge>}
                       {s.outside_paused && <Badge tone="amber">{t("students.planPaused")}</Badge>}
                     </div>

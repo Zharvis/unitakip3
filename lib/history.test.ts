@@ -60,6 +60,21 @@ describe("historySummary", () => {
     );
   });
 
+  test("a settings entry with Uni plans expected from reads it as a date, or none", () => {
+    const dotted = createI18n({ ...localeSettings("en"), dateFormat: "DD.MM.YYYY" }, en);
+    expect(
+      historySummary(
+        "app_settings",
+        { holiday_mode: false, active_season_id: 7, uni_plans_expected_from: "2026-10-01" },
+        dotted,
+        names,
+      ),
+    ).toBe("Holiday mode: off · Active season: Season 7 · Uni plans expected from: 01.10.2026");
+    expect(
+      historySummary("app_settings", { holiday_mode: false, active_season_id: 7, uni_plans_expected_from: null }, i18n, names),
+    ).toBe("Holiday mode: off · Active season: Season 7 · Uni plans expected from: none");
+  });
+
   test("a Membership entry names the student and the Group it is about", () => {
     expect(historySummary("group_members", { student_id: 4, group_id: 3, group_kind: "group" }, i18n, names)).toBe(
       "Student 4 · Group: Group 3",

@@ -1,6 +1,7 @@
 -- Settings in History (see docs/CONTEXT.md, "Authorship"): turning Holiday mode on or off and
 -- switching the Active season each leave one audit entry with who and before/after; an update
 -- that changes nothing leaves none. Staff read the entries, a Student account can't.
+-- ("Uni plans expected from" is logged the same way: uni_plans_expected_from.test.sql.)
 
 select pg_temp.remember('autumn', pg_temp.create_season('Autumn'));
 select pg_temp.remember('spring', pg_temp.create_season('Spring'));
@@ -30,14 +31,14 @@ select pg_temp.assert_rows(
   $$ select row_id, action, actor_id, old_data, new_data from public.audit_log where table_name = 'app_settings' $$,
   format($$ values
     (1::bigint, 'update'::text, %1$L::uuid,
-      jsonb_build_object('holiday_mode', false, 'active_season_id', %3$s),
-      jsonb_build_object('holiday_mode', true,  'active_season_id', %3$s)),
+      jsonb_build_object('holiday_mode', false, 'active_season_id', %3$s, 'uni_plans_expected_from', null),
+      jsonb_build_object('holiday_mode', true,  'active_season_id', %3$s, 'uni_plans_expected_from', null)),
     (1::bigint, 'update'::text, %2$L::uuid,
-      jsonb_build_object('holiday_mode', true, 'active_season_id', %3$s),
-      jsonb_build_object('holiday_mode', true, 'active_season_id', %4$s)),
+      jsonb_build_object('holiday_mode', true, 'active_season_id', %3$s, 'uni_plans_expected_from', null),
+      jsonb_build_object('holiday_mode', true, 'active_season_id', %4$s, 'uni_plans_expected_from', null)),
     (1::bigint, 'update'::text, %2$L::uuid,
-      jsonb_build_object('holiday_mode', true, 'active_season_id', %4$s),
-      jsonb_build_object('holiday_mode', true, 'active_season_id', null)) $$,
+      jsonb_build_object('holiday_mode', true, 'active_season_id', %4$s, 'uni_plans_expected_from', null),
+      jsonb_build_object('holiday_mode', true, 'active_season_id', null, 'uni_plans_expected_from', null)) $$,
     :'holiday_admin', :'season_admin', pg_temp.fx('autumn'), pg_temp.fx('spring')),
   'audit: each settings change is logged once under app_settings, with its actor and before/after; no-ops are not'
 );
@@ -70,8 +71,8 @@ select pg_temp.assert_rows(
   $$ select row_id, action, actor_id, old_data, new_data from public.audit_log where table_name = 'app_settings' $$,
   format($$ values
     (1::bigint, 'update'::text, %1$L::uuid,
-      jsonb_build_object('holiday_mode', true, 'active_season_id', %2$s),
-      jsonb_build_object('holiday_mode', true, 'active_season_id', null)) $$,
+      jsonb_build_object('holiday_mode', true, 'active_season_id', %2$s, 'uni_plans_expected_from', null),
+      jsonb_build_object('holiday_mode', true, 'active_season_id', null, 'uni_plans_expected_from', null)) $$,
     :'season_deleter', pg_temp.fx('winter')),
   'cascade: deleting the Active season''s Season logs clearing it, by the deleting user'
 );

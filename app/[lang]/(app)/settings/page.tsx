@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight, Inbox, Plus, Sun, SunDim, Trash2 } from "lucide-react";
+import { ArrowRight, CalendarClock, Inbox, Plus, Save, Sun, SunDim, Trash2, X } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { getSeasons, getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, PageHeader, btn, input, label } from "@/components/ui";
 import { pendingCount } from "@/lib/uni-plan-submission";
-import { createSeason, deleteSeason, setActiveSeason, setHolidayMode } from "./actions";
+import { DateInput } from "@/components/date-time-inputs";
+import { createSeason, deleteSeason, setActiveSeason, setHolidayMode, setUniPlansExpectedFrom } from "./actions";
 import { ListSkeleton } from "@/components/skeleton";
 import { ThemePicker } from "@/components/theme-picker";
 import { LocationsSection } from "./locations";
@@ -30,7 +31,7 @@ export default async function SettingsPage() {
 }
 
 async function Settings() {
-  const [{ supabase, staff }, { t }] = await Promise.all([requireStaff(), getI18n()]);
+  const [{ supabase, staff }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
   const isAdmin = staff.role === "admin";
   const appearance = (
     <Card title={t("settings.appearance")}>
@@ -62,6 +63,8 @@ async function Settings() {
     </Card>
   );
 
+  const expectedFrom = settings.uni_plans_expected_from;
+
   if (!isAdmin) {
     return (
       <div className="grid gap-6 md:grid-cols-2">
@@ -71,6 +74,8 @@ async function Settings() {
             <dd>{settings.active_season?.name ?? t("common.none")}</dd>
             <dt className="text-mute">{t("settings.holidayMode")}</dt>
             <dd>{settings.holiday_mode ? t("settings.on") : t("settings.off")}</dd>
+            <dt className="text-mute">{t("settings.uniPlansExpectedFrom")}</dt>
+            <dd>{expectedFrom ? f.isoDate(expectedFrom) : t("settings.notSet")}</dd>
           </dl>
           <p className="mt-4 text-sm text-mute">{t("settings.adminOnly")}</p>
         </Card>
@@ -108,6 +113,40 @@ async function Settings() {
           </select>
           <SubmitButton variant="secondary">{t("settings.switch")}</SubmitButton>
         </ActionForm>
+      </Card>
+
+      <Card title={t("settings.uniPlansExpectedFrom")}>
+        <p className="mb-3 text-sm text-mute">{t("settings.uniPlansExpectedFromNote")}</p>
+        <div className="flex flex-wrap items-end gap-3">
+          {/* Keyed by the saved date, so the field shows it again after a save or a clear. */}
+          <ActionForm key={expectedFrom ?? ""} action={setUniPlansExpectedFrom} className="flex flex-wrap items-end gap-3">
+            <DateInput
+              name="date"
+              required
+              defaultValue={expectedFrom ?? ""}
+              aria-label={t("settings.uniPlansExpectedFrom")}
+              className={input}
+            />
+            <SubmitButton variant="secondary">
+              <Save aria-hidden />
+              {t("settings.save")}
+            </SubmitButton>
+          </ActionForm>
+          {expectedFrom ? (
+            <ActionForm action={setUniPlansExpectedFrom}>
+              <input type="hidden" name="date" value="" />
+              <SubmitButton variant="ghost">
+                <X aria-hidden />
+                {t("settings.clearDate")}
+              </SubmitButton>
+            </ActionForm>
+          ) : (
+            <span className="inline-flex items-center gap-1 self-center text-sm text-mute">
+              <CalendarClock className="size-4" aria-hidden />
+              {t("settings.notSet")}
+            </span>
+          )}
+        </div>
       </Card>
 
       <Card title={t("settings.seasons")}>

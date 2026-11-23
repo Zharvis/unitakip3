@@ -10,6 +10,7 @@ import { getGroups, getLocations, getSettings } from "@/lib/data";
 import { groupOf } from "@/lib/membership";
 import * as exceptions from "@/lib/exceptions";
 import { todayExceptionTimes } from "@/lib/exception-times";
+import { isOutOfDate } from "@/lib/needs-attention";
 import * as uniPlan from "@/lib/uni-plan";
 import * as submissions from "@/lib/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -91,6 +92,8 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
     submissions.historyFor(supabase, id, { limit: HISTORY_LIMIT }),
   ]);
 
+  const expectedFrom = settings.uni_plans_expected_from;
+  const outOfDate = isOutOfDate(expectedFrom, planChangedAt);
   const name = t("common.fullName", { first: student.first_name, last: student.last_name });
   const memberOf = new Set(student.group_members.map((m) => m.group_id));
 
@@ -153,6 +156,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
         title={t("students.uniPlan")}
         actions={
           <div className="flex items-center gap-2">
+            {outOfDate && <Badge tone="amber">{t("students.outOfDate")}</Badge>}
             {plan.outsidePaused && <Badge tone="amber">{t("common.paused")}</Badge>}
             <Link href={`/students/${student.id}/plan`} className={btn.secondary}>
               <Pencil aria-hidden />
@@ -173,6 +177,11 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
             <time dateTime={planChangedAt}>{f.dateTime(planChangedAt)}</time>
           )}
         </p>
+        {outOfDate && expectedFrom && (
+          <p className="mb-3 text-sm font-semibold text-warn">
+            {t("students.outOfDateNote", { date: f.isoDate(expectedFrom) })}
+          </p>
+        )}
         {plan.entries.length === 0 ? (
           <Empty>{t("students.noUniEntries")}</Empty>
         ) : (

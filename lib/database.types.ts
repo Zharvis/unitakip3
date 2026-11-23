@@ -14,6 +14,7 @@ export type Database = {
           active_season_id: number | null
           holiday_mode: boolean
           id: boolean
+          uni_plans_expected_from: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -21,12 +22,14 @@ export type Database = {
           active_season_id?: number | null
           holiday_mode?: boolean
           id?: boolean
+          uni_plans_expected_from?: string | null
           updated_at?: string
         }
         Update: {
           active_season_id?: number | null
           holiday_mode?: boolean
           id?: boolean
+          uni_plans_expected_from?: string | null
           updated_at?: string
         }
         Relationships: [
