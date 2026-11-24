@@ -283,6 +283,54 @@ export type Database = {
         }
         Relationships: []
       }
+      notifications: {
+        Row: {
+          created_at: string
+          id: number
+          kind: string
+          link: string
+          module: string
+          params: NonNullable<Json>
+          read_at: string | null
+          settle_key: string | null
+          settled_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          kind: string
+          link: string
+          module: string
+          params?: NonNullable<Json>
+          read_at?: string | null
+          settle_key?: string | null
+          settled_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          kind?: string
+          link?: string
+          module?: string
+          params?: NonNullable<Json>
+          read_at?: string | null
+          settle_key?: string | null
+          settled_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -1034,9 +1082,55 @@ export type Database = {
         Args: { p_season: number; p_up: boolean }
         Returns: boolean
       }
+      purge_old_notifications: {
+        Args: { p_older_than?: string }
+        Returns: number
+      }
       reject_uni_plan_submission: {
         Args: { p_id: number; p_reason?: string }
         Returns: undefined
+      }
+      resolve_notification_audience: {
+        Args: {
+          p_audience: Database["public"]["Enums"]["notification_audience"]
+          p_entity_id?: number
+          p_exclude_user_id?: string
+          p_user_id?: string
+        }
+        Returns: {
+          user_id: string
+        }[]
+      }
+      send_notifications: {
+        Args: {
+          p_audience: Database["public"]["Enums"]["notification_audience"]
+          p_audience_entity_id?: number
+          p_audience_user_id?: string
+          p_exclude_user_id?: string
+          p_kind: string
+          p_link?: string
+          p_module: string
+          p_params?: Json
+          p_settle_key?: string
+        }
+        Returns: {
+          created_at: string
+          id: number
+          kind: string
+          link: string
+          module: string
+          params: NonNullable<Json>
+          read_at: string | null
+          settle_key: string | null
+          settled_at: string | null
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "notifications"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       set_student_clubs: {
         Args: { p_clubs: number[]; p_student: number }
@@ -1044,6 +1138,10 @@ export type Database = {
       }
       set_student_group: {
         Args: { p_group: number; p_students: number[] }
+        Returns: number
+      }
+      settle_notifications: {
+        Args: { p_module: string; p_settle_key: string }
         Returns: number
       }
       start_roll_call: {
@@ -1088,6 +1186,7 @@ export type Database = {
       app_role: "pending" | "student" | "staff" | "admin"
       group_kind: "group" | "club"
       location_role: "facility" | "uni"
+      notification_audience: "user" | "all_staff" | "student" | "group"
       uni_plan_submission_status:
         | "pending"
         | "confirmed"
@@ -1223,6 +1322,7 @@ export const Constants = {
       app_role: ["pending", "student", "staff", "admin"],
       group_kind: ["group", "club"],
       location_role: ["facility", "uni"],
+      notification_audience: ["user", "all_staff", "student", "group"],
       uni_plan_submission_status: [
         "pending",
         "confirmed",

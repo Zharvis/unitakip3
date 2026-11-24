@@ -25,6 +25,22 @@ export type GuideSection = {
   shortcut?: boolean;
 };
 
+/** A Notification kind a Module declares in its manifest (client-safe metadata). */
+export type NotificationKindMeta = {
+  /** Unique within its Module (e.g. "uni_plan_submission_waiting"). */
+  id: string;
+  /** Which shell sees this kind in notification settings. */
+  shell: Shell;
+  label: MessageKey;
+  description: MessageKey;
+  /** Whether Web Push is enabled by default for this kind before the User overrides it. */
+  pushEnabled: boolean;
+  /** Personal-data-free push notification title message key (rendered with no params). */
+  pushTitle: MessageKey;
+  /** Personal-data-free push notification body message key (rendered with no params). */
+  pushBody: MessageKey;
+};
+
 /** What a Module declares about itself for the guide and Home. Serialisable, so client-safe. */
 export type ModuleManifest = {
   /** Lower case; names its folder, migrations, SQL tests, cache tags and messages. */
@@ -35,6 +51,8 @@ export type ModuleManifest = {
   prefixes: readonly string[];
   /** Its guide sections per shell, in order; none for a shell the Module doesn't appear in. */
   sections: Record<Shell, readonly GuideSection[]>;
+  /** Notification kinds this Module sends, in display order; empty/omitted if none. */
+  notifications?: readonly NotificationKindMeta[];
 };
 
 /** One member listed under a guide row (a student, Group or Club), already named and sorted. */

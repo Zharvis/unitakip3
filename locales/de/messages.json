@@ -973,5 +973,23 @@
       "empty": "Noch in keiner Anwesenheitskontrolle.",
       "open": "Anwesenheitskontrollen von {name}"
     }
+  },
+  "inbox": {
+    "title": "Posteingang",
+    "filterLabel": "Benachrichtigungen filtern",
+    "filterAll": "Alle",
+    "filterUnread": "Ungelesen",
+    "markAllRead": "Alle als gelesen markieren",
+    "markRead": "Als gelesen markieren",
+    "markUnread": "Als ungelesen markieren",
+    "handled": "Erledigt",
+    "unread": "Ungelesen",
+    "emptyAll": "Noch keine Benachrichtigungen.",
+    "emptyUnread": "Alles gelesen.",
+    "noMore": "Keine weiteren Benachrichtigungen.",
+    "newer": "Neuer",
+    "older": "Älter",
+    "unknownNotification": "Benachrichtigung",
+    "coreModule": "Allgemein"
   }
 }
