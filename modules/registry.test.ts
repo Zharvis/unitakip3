@@ -2,7 +2,7 @@
 // a page belongs to, what the guide lists there, and which Modules have a Settings section.
 import { describe, expect, it } from "vitest";
 import { guideSections, landingPath, manifests, moduleAt, settingsSections } from "@/modules/registry";
-import { isCurrent, shortcuts } from "@/lib/module-manifest";
+import { currentSection, shortcuts } from "@/lib/module-manifest";
 
 const hrefs = (shell: "staff" | "student", path: string) => guideSections(shell, path).map((s) => s.href);
 
@@ -62,10 +62,30 @@ describe("guideSections", () => {
     expect(hrefs("staff", "/attendance/report")).toEqual(["/attendance", "/attendance/report"]);
   });
 
-  it("marks only the Report as current on the report, and Roll calls on the overview", () => {
-    const current = (path: string) => guideSections("staff", path).filter((s) => isCurrent(path, s)).map((s) => s.href);
-    expect(current("/attendance/report")).toEqual(["/attendance/report"]);
-    expect(current("/attendance")).toEqual(["/attendance"]);
+  describe("the current row: the one whose href is the longest prefix of the page", () => {
+    const current = (shell: "staff" | "student", path: string) => currentSection(path, guideSections(shell, path));
+
+    it("is the Report on the report, and Roll calls on every other Attendance page", () => {
+      expect(current("staff", "/attendance/report")).toBe("/attendance/report");
+      for (const path of ["/attendance", "/attendance/new", "/attendance/12", "/attendance/students/5"]) {
+        expect(current("staff", path), path).toBe("/attendance");
+      }
+    });
+
+    it("is Schedules' section at it or below it", () => {
+      expect(current("staff", "/board")).toBe("/board");
+      expect(current("staff", "/students/12/plan")).toBe("/students");
+      expect(current("staff", "/groups/3")).toBe("/groups");
+      expect(current("student", "/me/week")).toBe("/me/week");
+      expect(current("student", "/me/week/uni-plan")).toBe("/me/week/uni-plan");
+      expect(current("student", "/me/week/uni-plan/edit")).toBe("/me/week/uni-plan");
+    });
+
+    it("is none on a Core page, a prefix of a segment, or before the path is known", () => {
+      expect(current("staff", "/history")).toBeNull();
+      expect(currentSection("/boards", guideSections("staff", "/board"))).toBeNull();
+      expect(currentSection(undefined, guideSections("staff", "/board"))).toBeNull();
+    });
   });
 
   it("lists one link per Module, to its first section, on a Core page", () => {

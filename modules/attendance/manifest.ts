@@ -11,9 +11,9 @@ export const manifest = {
   icon: createElement(ClipboardCheck),
   prefixes: ["/attendance"],
   sections: {
-    // Roll calls is exact: the Report lives under it and is current on its own.
+    // The Report lives under Roll calls; the guide makes the longest matching row current.
     staff: [
-      { href: "/attendance", label: "attendance.nav.rollCalls", icon: createElement(ListChecks), exact: true, shortcut: true },
+      { href: "/attendance", label: "attendance.nav.rollCalls", icon: createElement(ListChecks), shortcut: true },
       { href: "/attendance/report", label: "attendance.nav.report", icon: createElement(ChartColumn), shortcut: true },
     ],
     student: [],
