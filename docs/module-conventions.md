@@ -66,8 +66,12 @@ lower case (`schedules`, `attendance`, …).
 
 - `modules/<id>/manifest.ts` is client-safe: id, name message key, icon, the URL prefixes the
   Module owns and its guide sections per shell (`ModuleManifest` in `lib/module-manifest.ts`).
-  Icons are elements of components re-exported from a `"use client"` file (Schedules:
-  `modules/schedules/icons.ts`), so the manifest passes from the shell layout to the client guide.
+  Icons are elements of components defined in a `"use client"` file (Schedules:
+  `modules/schedules/icons.tsx`), so the manifest passes from the shell layout to the client guide.
+  Define each icon there as a small component wrapping the lucide one; don't re-export it
+  (`export { X } from "lucide-react"`). In dev, a client reference to a re-export can resolve to
+  undefined in a tab left open across a server restart, and React fails with "Element type is
+  invalid".
   A Module with no sections for a shell (Attendance has none for Student accounts) gets no guide
   row and no tile on Home in that shell.
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
