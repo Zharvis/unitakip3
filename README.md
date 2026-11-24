@@ -80,6 +80,38 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
 Never run `supabase/seed.sql` against production. Sign-up stays open: every new account
 starts as `pending` and waits until an admin assigns a role in the admin console (`/admin`).
 
+#### Notifications, Web Push, and Scheduled Delivery (once)
+
+1. Generate a VAPID key pair for Web Push:
+   ```bash
+   pnpm dlx web-push generate-vapid-keys
+   ```
+2. Generate a random shared secret for the scheduled-notifications cron endpoint:
+   ```bash
+   openssl rand -hex 32
+   ```
+3. Configure these server-only runtime environment variables on the Next.js container (never bake
+   them into Docker image build layers):
+   - `SUPABASE_SECRET_KEY`: the hosted project's secret key (Project Settings -> API).
+   - `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`: from step 1 (`VAPID_PUBLIC_KEY` is passed from
+     Server Components to notification settings at runtime).
+   - `VAPID_SUBJECT`: contact URI, e.g. `mailto:admin@example.org` or `https://your-domain.example`.
+   - `CRON_SECRET`: from step 2.
+   If VAPID keys are omitted (for example in local dev or CI), the in-app inbox continues to work
+   normally while Web Push stays a no-op and settings report push as unavailable.
+4. Store the app's public HTTPS base URL and the same `CRON_SECRET` in Supabase Vault (SQL editor
+   in the Supabase dashboard) so the 5-minute `pg_cron` + `pg_net` job can call
+   `POST /api/cron/notifications`:
+   ```sql
+   select vault.create_secret('https://your-domain.example', 'notifications_app_url');
+   select vault.create_secret('<CRON_SECRET>', 'notifications_cron_secret');
+   ```
+   When these Vault secrets are absent (such as local development), the `pg_cron` wrapper cleanly
+   does nothing.
+5. **Supabase Free-tier note:** Supabase Free projects automatically pause after 7 days of
+   inactivity, and `pg_cron` jobs (both the 5-minute scheduled delivery job and the daily 90-day
+   retention purge) do not run while a project is paused.
+
 ## Tests
 
 The TypeScript tests run with Vitest in two projects (see `vitest.config.mts`):
