@@ -805,7 +805,12 @@
       "rollCalls": "Anwesenheitskontrollen"
     },
     "hub": {
-      "placeholder": "Anwesenheitskontrollen für das ganze Haus"
+      "open": "{count, plural, one {# Anwesenheitskontrolle offen} other {# Anwesenheitskontrollen offen}}",
+      "continue": "{title} fortsetzen ({when})",
+      "none": "Noch keine Anwesenheitskontrollen",
+      "lastSaved": "{title} gespeichert {when}: {counts}",
+      "lastSavedEmpty": "{title} gespeichert {when}",
+      "markCount": "{name} {count}"
     },
     "overview": {
       "title": "Anwesenheitskontrollen",

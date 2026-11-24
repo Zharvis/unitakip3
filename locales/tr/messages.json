@@ -805,7 +805,12 @@
       "rollCalls": "Yoklamalar"
     },
     "hub": {
-      "placeholder": "Tüm yurt için yoklamalar"
+      "open": "{count, plural, one {# açık yoklama} other {# açık yoklama}}",
+      "continue": "Devam et: {title} ({when})",
+      "none": "Henüz yoklama yok",
+      "lastSaved": "{title}, {when} kaydedildi: {counts}",
+      "lastSavedEmpty": "{title}, {when} kaydedildi",
+      "markCount": "{name} {count}"
     },
     "overview": {
       "title": "Yoklamalar",

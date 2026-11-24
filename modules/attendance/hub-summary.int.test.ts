@@ -1,11 +1,15 @@
-// Attendance's tile on Home (its registry entry's hubSummary), against the local stack: staff get
-// a line, and a Student account or a user without access gets null, which hides the tile.
-import { expect, test } from "vitest";
-import { setupFixtures, signIn, type TestUser } from "@/integration/fixtures";
+// Attendance's tile on Home and its count in the guide (its registry entry's hubSummary and
+// guideExtras), against the local stack. Staff see the open Roll calls with a link into each, or,
+// when none is open, the latest saved one with its counts per mark; a Student account or a user
+// without access gets null, which hides the tile. Roll calls here start under this file's own
+// titles; the tests run in order, the one with none open first.
+import { beforeAll, describe, expect, test } from "vitest";
+import { setupFixtures, signIn, type TestUser, type UserClient } from "@/integration/fixtures";
 import type { User } from "@/lib/auth";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import { registry } from "@/modules/registry";
+import * as rollCalls from "@/modules/attendance/roll-calls";
 import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
@@ -20,20 +24,83 @@ const viewer = (user: TestUser, role: User["role"], studentId: number | null = n
   studentId,
 });
 
-test("staff get a line", async () => {
+let staff: UserClient;
+let staffViewer: User;
+
+beforeAll(async () => {
   const user = await fx.staff();
-
-  const summary = await attendance.hubSummary(await signIn(user), i18n, viewer(user, "staff"));
-
-  expect(summary?.line).toBeTruthy();
-  expect(summary?.tone).toBeUndefined();
+  staff = await signIn(user);
+  staffViewer = viewer(user, "staff");
 });
 
-test("is null for a Student account", async () => {
-  const student = await fx.student();
-  const user = await fx.studentAccount(student.id);
+const NEW = { label: "New roll call", href: "/attendance/new" };
 
-  expect(await attendance.hubSummary(await signIn(user), i18n, viewer(user, "student", student.id))).toBeNull();
+/** Starts a Roll call under a new title of this file for `n` new students; returns it and them. */
+async function startRollCall(name: string, n: number) {
+  const title = await fx.rollCallTitle(name);
+  const students = await Promise.all(Array.from({ length: n }, () => fx.student()));
+  const id = await rollCalls.start(staff, { titleId: title.id, scope: { kind: "selection" }, studentIds: students.map((s) => s.id) });
+  return { id, title: title.name, students };
+}
+
+const openCount = async (client: UserClient) => (await attendance.guideExtras!.counts!(client, i18n))["/attendance"]?.n ?? 0;
+
+describe("for staff", () => {
+  test("with none open: the latest saved Roll call, its title and counts per mark, and a link to start one", async () => {
+    const marks = await fx.seededMarks();
+    const { id, title, students } = await startRollCall("Morning roll call", 4);
+    await rollCalls.setMark(staff, id, students[0].id, marks.present.id);
+    await rollCalls.setMark(staff, id, students[1].id, marks.present.id);
+    await rollCalls.setMark(staff, id, students[2].id, marks.absent.id);
+    await rollCalls.save(staff, id);
+
+    const summary = await attendance.hubSummary(staff, i18n, staffViewer);
+
+    expect(summary?.line).toMatch(new RegExp(`^${title} saved .+: Present 2, Absent 1, 1 unmarked$`));
+    expect(summary?.tone).toBeUndefined();
+    expect(summary?.links).toEqual([NEW]);
+  });
+
+  test("the guide shows no count while none is open", async () => {
+    expect(await attendance.guideExtras!.counts!(staff, i18n)).toEqual({});
+  });
+
+  test("with open ones: how many, a link into each, then one to start another", async () => {
+    const first = await startRollCall("Evening roll call", 1);
+    const second = await startRollCall("Lunch roll call", 1);
+
+    const summary = await attendance.hubSummary(staff, i18n, staffViewer);
+
+    expect(summary?.line).toBe("2 roll calls open");
+    expect(summary?.tone).toBeUndefined();
+    expect(summary?.links?.map((l) => l.href)).toEqual([`/attendance/${second.id}`, `/attendance/${first.id}`, NEW.href]);
+    expect(summary?.links?.[0].label).toMatch(new RegExp(`^Continue ${second.title} \\(.+\\)$`));
+    expect(summary?.links?.at(-1)).toEqual(NEW);
+  });
+
+  test("the guide counts the open Roll calls, and the count goes when they are saved", async () => {
+    const before = await openCount(staff);
+    const { id } = await startRollCall("Night roll call", 1);
+
+    const counts = await attendance.guideExtras!.counts!(staff, i18n);
+    const n = before + 1;
+    expect(counts["/attendance"]).toEqual({ n, label: n === 1 ? "1 roll call open" : `${n} roll calls open` });
+
+    await rollCalls.save(staff, id);
+    expect(await openCount(staff)).toBe(before);
+  });
+});
+
+describe("a Student account", () => {
+  test("gets no tile and no guide count", async () => {
+    await startRollCall("Seen by staff only", 1);
+    const student = await fx.student();
+    const user = await fx.studentAccount(student.id);
+    const client = await signIn(user);
+
+    expect(await attendance.hubSummary(client, i18n, viewer(user, "student", student.id))).toBeNull();
+    expect(await attendance.guideExtras!.counts!(client, i18n)).toEqual({});
+  });
 });
 
 test("is null for a user without access", async () => {

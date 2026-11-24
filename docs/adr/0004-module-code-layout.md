@@ -19,10 +19,11 @@ so a new Module copies Schedules' shape and the Core/Module rules are checked by
 - **Registry.** `modules/registry.ts` is the one composition root allowed to import every Module,
   in display order. Core pages under `app/` (Home, the guide, History, Settings) read it; each
   entry contributes `hubSummary(supabase, t, viewer)` (a short translated line, an optional
-  attention tone, or `null` to hide the tile) and, optionally, History describers for its audit
+  attention tone, optional links (label and href) that Home shows before the manifest's
+  shortcuts, or `null` to hide the tile) and, optionally, History describers for its audit
   kinds, guide extras and a Settings section. Home renders each summary in its own `<Suspense>`;
   a failing one shows the tile without a summary. The shell layout loads every Module's guide
-  extras (only Schedules has any) and the client guide shows the current Module's.
+  extras and the client guide shows the current Module's.
 - **Routes.** Staff pages sit under `app/[lang]/(staff)/` with one route group per Module, all
   under the one `[lang]` root layout. New Modules get a URL prefix (`/attendance`, `/laundry`,
   …); Schedules keeps `/board`, `/students`, `/groups`, `/clubs`, `/exceptions`. Staff Home is
