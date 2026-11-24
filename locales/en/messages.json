@@ -802,7 +802,8 @@
   "attendance": {
     "name": "Attendance",
     "nav": {
-      "rollCalls": "Roll calls"
+      "rollCalls": "Roll calls",
+      "report": "Report"
     },
     "hub": {
       "placeholder": "Roll calls for the whole house"
@@ -813,6 +814,18 @@
       "new": "New roll call",
       "startedBy": "by {name}",
       "unmarked": "{count} unmarked"
+    },
+    "report": {
+      "title": "Attendance report",
+      "note": "Counts from saved roll calls started in the period. Open roll calls don't count.",
+      "titleFilter": "Roll call title",
+      "allTitles": "All titles",
+      "retiredTitle": "{name} (retired)",
+      "empty": "No saved roll calls match these filters.",
+      "caption": "Attendance from {from} to {to}",
+      "student": "Student",
+      "unmarked": "Unmarked",
+      "rollCalls": "Roll calls"
     },
     "settings": {
       "titles": "Roll call titles",

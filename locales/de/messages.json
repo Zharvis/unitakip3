@@ -802,7 +802,8 @@
   "attendance": {
     "name": "Anwesenheit",
     "nav": {
-      "rollCalls": "Anwesenheitskontrollen"
+      "rollCalls": "Anwesenheitskontrollen",
+      "report": "Bericht"
     },
     "hub": {
       "placeholder": "Anwesenheitskontrollen für das ganze Haus"
@@ -813,6 +814,18 @@
       "new": "Neue Anwesenheitskontrolle",
       "startedBy": "von {name}",
       "unmarked": "{count} ohne Markierung"
+    },
+    "report": {
+      "title": "Anwesenheitsbericht",
+      "note": "Gezählt werden gespeicherte Anwesenheitskontrollen, die im Zeitraum gestartet wurden. Offene zählen nicht.",
+      "titleFilter": "Kontrolltitel",
+      "allTitles": "Alle Titel",
+      "retiredTitle": "{name} (ausgemustert)",
+      "empty": "Keine gespeicherte Anwesenheitskontrolle passt zu diesen Filtern.",
+      "caption": "Anwesenheit vom {from} bis {to}",
+      "student": "Student",
+      "unmarked": "Ohne Markierung",
+      "rollCalls": "Kontrollen"
     },
     "settings": {
       "titles": "Titel für Anwesenheitskontrollen",
