@@ -361,7 +361,7 @@ export async function overview(
   if (range.from) query = query.gte("started_at", range.from);
   if (range.before) query = query.lt("started_at", range.before);
   const { data } = check(await query);
-  return { rollCalls: data.slice(0, OVERVIEW_PAGE_SIZE).map(summary), hasNext: data.length > OVERVIEW_PAGE_SIZE };
+  return { rollCalls: data.slice(0, OVERVIEW_PAGE_SIZE).map(summaryFromRow), hasNext: data.length > OVERVIEW_PAGE_SIZE };
 }
 
 /** The columns of roll_call_summaries a Summary is read from. */
@@ -386,7 +386,7 @@ type SummaryRow = {
 };
 
 /** A row of roll_call_summaries (a view, so every column reads as nullable). */
-export function summary(row: SummaryRow): Summary {
+export function summaryFromRow(row: SummaryRow): Summary {
   return {
     id: row.id!,
     titleId: row.title_id!,

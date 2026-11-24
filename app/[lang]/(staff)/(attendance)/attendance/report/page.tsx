@@ -8,7 +8,7 @@ import { firstParam } from "@/lib/search-params";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as lists from "@/modules/attendance/lists";
 import * as report from "@/modules/attendance/report";
-import { columns, period as periodOf } from "@/modules/attendance/reporting";
+import { columns, period as periodOf } from "@/modules/attendance/report-period";
 import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Dot, Empty, PageHeader } from "@/components/ui";
 import { ReportFilters } from "./report-filters";

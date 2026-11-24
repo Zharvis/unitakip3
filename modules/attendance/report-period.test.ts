@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columns, period, periodBounds } from "./reporting";
+import { columns, period, periodBounds } from "./report-period";
 
 const mark = (id: number, retired = false) => ({ id, retiredAt: retired ? "2026-01-01T00:00:00Z" : null });
 

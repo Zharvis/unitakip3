@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
-import type { Period } from "@/modules/attendance/reporting";
+import type { Period } from "@/modules/attendance/report-period";
 import { DateInput } from "@/components/date-time-inputs";
 import { GroupFilterSelect } from "@/components/group-filter-select";
 import { input, label } from "@/components/ui";

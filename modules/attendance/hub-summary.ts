@@ -9,7 +9,7 @@ import type { GuideCounts } from "@/lib/module-manifest";
 import { localDayKey } from "@/lib/time";
 import type { HubLink, HubSummary, ModuleEntry } from "@/modules/registry";
 import * as lists from "./lists";
-import { SUMMARY_COLUMNS, summary, type Summary } from "./roll-calls";
+import { SUMMARY_COLUMNS, summaryFromRow, type Summary } from "./roll-calls";
 
 export const hubSummary: ModuleEntry["hubSummary"] = async (supabase, { t, f }, viewer): Promise<HubSummary> => {
   if (!hasAppAccess(viewer.role)) return null;
@@ -28,7 +28,7 @@ export const hubSummary: ModuleEntry["hubSummary"] = async (supabase, { t, f }, 
     return {
       line: t("attendance.hub.open", { count: open.length }),
       links: [
-        ...open.map(summary).map((rc) => ({
+        ...open.map(summaryFromRow).map((rc) => ({
           label: t("attendance.hub.continue", {
             title: rc.title,
             when: localDayKey(rc.startedAt) === today ? f.time(rc.startedAt) : f.dateTime(rc.startedAt),
@@ -52,7 +52,7 @@ export const hubSummary: ModuleEntry["hubSummary"] = async (supabase, { t, f }, 
     lists.marks(supabase),
   ]);
   if (saved.length === 0) return { line: t("attendance.hub.none"), links: [startNew] };
-  const latest: Summary = summary(saved[0]);
+  const latest: Summary = summaryFromRow(saved[0]);
   const counts = [
     ...marks.filter((m) => latest.counts[m.id]).map((m) => t("attendance.hub.markCount", { name: m.name, count: latest.counts[m.id] })),
     ...(latest.unmarked > 0 ? [t("attendance.overview.unmarked", { count: latest.unmarked })] : []),

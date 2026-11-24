@@ -9,7 +9,7 @@
 import "server-only";
 import { check, idArg } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
-import { periodBounds, type Period } from "./reporting";
+import { periodBounds, type Period } from "./report-period";
 import { countsByMark } from "./roll-calls";
 
 /** One student's row. `counts` maps a mark id to how often they got it (only marks they got). */
