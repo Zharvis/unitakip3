@@ -89,6 +89,23 @@ The TypeScript tests run with Vitest in two projects (see `vitest.config.mts`):
 - `pnpm test:int` runs the integration tests (`**/*.int.test.ts`) against the local stack, see
   "Integration tests" below.
 
+`pnpm typecheck` generates Next's route types (`next typegen`) and runs `tsc --noEmit`.
+
+## CI
+
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`, in two parallel
+jobs. Both install with pnpm from the lockfile (`--frozen-lockfile`, store cached).
+
+- **checks**: `pnpm lint`, `pnpm test`, `pnpm i18n:check`, `pnpm typecheck` and `pnpm build`. The
+  build gets placeholder values for `NEXT_PUBLIC_SUPABASE_URL` and
+  `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; it never calls Supabase.
+- **database**: starts the local Supabase stack with the Supabase CLI (migrations and seed applied),
+  writes `.env.test.local` from `supabase status -o env`, then runs `pnpm test:db` and
+  `pnpm test:int` against it.
+
+CI uses no repository secrets and never links to, pushes to or reads from the hosted project. Any
+failing step fails the run.
+
 ## Integration tests
 
 `pnpm test:int` tests TypeScript modules against the local stack (`pnpm db:start`) as real
