@@ -37,7 +37,9 @@ schedules we have on file.
 | **Holiday period** | A range of days, from a first to a last day (both included), with an optional name, during which Holiday mode is in effect by itself. It runs from facility midnight at the start of its first day to facility midnight after its last day, also across a daylight-saving change. A period that ends before it starts is rejected; periods may overlap. Admins add, edit and delete them on the Settings page, which lists the current and upcoming ones; staff and Student accounts read them. Every change shows in History under Settings. |
 | **Outside paused** | A per-student manual switch. While it's on, that student's uni plan is paused. |
 | **Module** | One self-contained area of unitakip with its own data, permissions and place in the navigation, built on the **Core**. It may read another Module only through that Module's published read interface, never write to it. The board, plans, Exceptions, Locations, Seasons and Holiday mode together form the first Module, **Schedules**. Planned: Attendance, Laundry booking, Announcements, Duties. There are no Module roles, and a Module can't be switched off (ADR 0003). |
-| **Core** | What every Module shares: Users and roles, Students (active or not), Groups, Clubs and their Memberships, the audit log and History, localization, facility time and settings. It never depends on a Module. |
+| **Core** | What every Module shares: Users and roles, Students (active or not), Groups, Clubs and their Memberships, the audit log and History, localization, facility time, settings and Notifications. It never depends on a Module. |
+| **Notification** | A message from a Module to one User: it always lands in that User's inbox and may also be pushed to their devices. A Module addresses one User, all Staff, a Student's Student account, or the Student accounts of a Group's or Club's Members; Users without access are skipped. It can be scheduled for later and cancelled until then. When one recipient handles what it is about, the Module **settles** it for everyone, and it stops counting as unread. A push never carries personal data. Notifications are kept for 90 days and are not part of History (ADR 0005). |
+| **Notification kind** | A type of Notification that a Module declares, with a default for push. Each User turns push on or off per kind; the inbox always receives every kind. |
 | **Roll call** | (Turkish *Yoklama*.) An ad hoc check, in the Attendance Module, of whether a set of students is actually there: staff start one for a set of students and mark each present or absent. It is not tied to any Group or Club plan, and it never changes the board, which stays a projection of the schedules. Attendance is recorded only through Roll calls; there is no check-in. |
 | **Duty** | A chore (e.g. cleaning) that staff assign to a student. Staff maintain Duties; students only look up their own. |
 
@@ -146,5 +148,5 @@ show one facility-local day of it (the board-read module's day narrowing).
 - Entries that run past midnight.
 - Importing from external calendars.
 - Per-group exceptions, such as cancelling one football session.
-- Notifications (email/push) about Uni plan submissions.
+- Email notifications.
 - Staff editing a submission before confirming it.
