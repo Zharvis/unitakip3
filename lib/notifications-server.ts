@@ -6,8 +6,30 @@ import { NextResponse } from "next/server";
 import { check } from "@/lib/action";
 import { resolveActiveViewer } from "@/lib/auth";
 import type { Json, Tables } from "@/lib/database.types";
+import {
+  deliverPushForNotifications,
+  getVapidConfig,
+  schedulePushTask,
+  type PushKindMeta,
+  type PushScheduler,
+  type PushTransport,
+} from "@/lib/push-delivery";
 import type { Supabase } from "@/lib/supabase";
 import { createAdminClient } from "@/utils/supabase/admin";
+
+export {
+  createWebPushTransport,
+  deliverPushForNotifications,
+  getVapidConfig,
+  type DeliverPushOptions,
+  type PushKindMeta,
+  type PushPayload,
+  type PushScheduler,
+  type PushSendOutcome,
+  type PushSubscriptionTarget,
+  type PushTransport,
+  type VapidConfig,
+} from "@/lib/push-delivery";
 
 export const INBOX_PAGE_SIZE = 25;
 
@@ -33,6 +55,8 @@ export type NotificationAudience =
 export type SendNotificationInput = {
   module: string;
   kind: string;
+  /** Kind's manifest push metadata (default pushEnabled and personal-data-free push message keys). */
+  kindMeta?: PushKindMeta;
   audience: NotificationAudience;
   excludeUserId?: string;
   params?: Record<string, Json | undefined>;
@@ -45,18 +69,26 @@ type AdminOptions = {
   supabase?: Supabase;
 };
 
+export type SendNotificationOptions = AdminOptions & {
+  /** Injectable Web Push transport seam (for tests); defaults to `web-push` when VAPID is configured. */
+  transport?: PushTransport;
+  /** Optional async task scheduler (for tests); defaults to Next.js `after()`. */
+  schedule?: PushScheduler;
+};
+
 function adminClient(options?: AdminOptions): Supabase {
   return options?.supabase ?? createAdminClient();
 }
 
 /**
  * Resolves `input.audience` at delivery time, inserts one Notification row per active recipient
- * (skipping pending Users, unlinked student-role Users, and inactive Students), and returns the
- * created rows.
+ * (skipping pending Users, unlinked student-role Users, and inactive Students), schedules
+ * asynchronous Web Push delivery via Next.js `after()` when `input.kindMeta` is provided, and
+ * returns the created rows.
  */
 export async function sendNotification(
   input: SendNotificationInput,
-  options?: AdminOptions,
+  options?: SendNotificationOptions,
 ): Promise<NotificationRow[]> {
   const db = adminClient(options);
   const { audience } = input;
@@ -78,6 +110,19 @@ export async function sendNotification(
       p_settle_key: input.settleKey,
     }),
   );
+
+  const kindMeta = input.kindMeta;
+  if (data.length > 0 && kindMeta && (options?.transport || getVapidConfig())) {
+    await schedulePushTask(
+      () =>
+        deliverPushForNotifications(data, () => kindMeta, {
+          supabase: db,
+          transport: options?.transport,
+        }),
+      options?.schedule,
+    );
+  }
+
   return data;
 }
 

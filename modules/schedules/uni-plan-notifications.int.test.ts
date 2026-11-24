@@ -4,7 +4,14 @@ import { describe, expect, test } from "vitest";
 import { setupFixtures, signIn } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
-import { listInbox, unreadCount } from "@/lib/notifications-server";
+import {
+  listInbox,
+  unreadCount,
+  upsertPushSubscription,
+  type PushPayload,
+  type PushSubscriptionTarget,
+  type PushTransport,
+} from "@/lib/notifications-server";
 import en from "@/locales/en/messages.json";
 import { notifications } from "@/modules/registry";
 import {
@@ -148,5 +155,70 @@ describe("Schedules Uni plan submission Notifications", () => {
     await submissions.withdraw(studentClient, secondId);
     const unreadAfterWithdraw = await listInbox(staffClient, { filter: "unread" });
     expect(unreadAfterWithdraw.items.some((i) => i.settle_key === `uni-plan-submission:${secondId}`)).toBe(false);
+  });
+
+  test("delivers localized, personal-data-free Web Push payloads for waiting, confirmed, and rejected submissions", async () => {
+    const staff = await fx.staff();
+    const student = await fx.student({ firstName: "Marie", lastName: "Curie" });
+    const studentUser = await fx.studentAccount(student.id);
+
+    const staffClient = await signIn(staff);
+    const studentClient = await signIn(studentUser);
+
+    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const staffEndpoint = `https://push.example/sched-staff-${suffix}`;
+    const studentEndpoint = `https://push.example/sched-student-${suffix}`;
+
+    await upsertPushSubscription(staffClient, {
+      endpoint: staffEndpoint,
+      p256dh: "k-staff",
+      auth: "a-staff",
+      locale: "de",
+    });
+    await upsertPushSubscription(studentClient, {
+      endpoint: studentEndpoint,
+      p256dh: "k-student",
+      auth: "a-student",
+      locale: "tr",
+    });
+
+    const sent: Array<{ subscription: PushSubscriptionTarget; payload: PushPayload }> = [];
+    const transport: PushTransport = {
+      async sendPush(subscription, payload) {
+        sent.push({ subscription, payload });
+        return "ok";
+      },
+    };
+
+    const sub1 = await submissions.submit(studentClient, sampleEntries);
+    await notifySubmissionWaiting(studentClient, sub1, { supabase: fx.db, transport });
+
+    const staffPush = sent.find((s) => s.subscription.endpoint === staffEndpoint);
+    expect(staffPush?.payload).toEqual({
+      title: "Uni-Plan-Einreichung offen",
+      body: "Ein neuer Uni-Plan wartet auf Prüfung.",
+      link: `/submissions/${sub1}`,
+    });
+    expect(JSON.stringify(staffPush?.payload)).not.toContain("Marie");
+    expect(JSON.stringify(staffPush?.payload)).not.toContain("Curie");
+
+    sent.length = 0;
+    const secretReason = "Private medical appointment conflict";
+    await submissions.reject(staffClient, sub1, secretReason);
+    await notifySubmissionRejected(staffClient, sub1, secretReason, { supabase: fx.db, transport });
+
+    const rejectedPush = sent.find((s) => s.subscription.endpoint === studentEndpoint);
+    expect(rejectedPush?.payload.link).toBe("/me/week/uni-plan");
+    expect(JSON.stringify(rejectedPush?.payload)).not.toContain(secretReason);
+    expect(JSON.stringify(rejectedPush?.payload)).not.toContain("Marie");
+
+    sent.length = 0;
+    const sub2 = await submissions.submit(studentClient, sampleEntries);
+    await submissions.confirm(staffClient, sub2);
+    await notifySubmissionConfirmed(staffClient, sub2, { supabase: fx.db, transport });
+
+    const confirmedPush = sent.find((s) => s.subscription.endpoint === studentEndpoint);
+    expect(confirmedPush?.payload.link).toBe("/me/week/uni-plan");
+    expect(confirmedPush?.payload.title).toBe("Üniversite planı onaylandı");
   });
 });
