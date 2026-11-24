@@ -1,8 +1,9 @@
 # Domain context — unitakip
 
-A boarding school app. Its main feature is a **live board** that shows teachers where each
+A boarding school app: a platform of **Modules** for running one facility, built on a shared
+**Core**. Its first Module, **Schedules**, has a **live board** that shows teachers where each
 student *should* be right now. Nobody checks students in or out: the board only shows the
-schedules we have on file.
+schedules we have on file, and nothing a Module records changes it.
 
 ## Glossary
 
@@ -145,12 +146,27 @@ show one facility-local day of it (the board-read module's day narrowing).
   ending, attributed to whoever deleted it. History lists them under its "Memberships" kind, and
   in both the student's and the Group's or Club's History.
 
-## Out of scope for v1
+## Out of scope
 
-- Check-in / attendance tracking.
+### Platform
+
+- More than one facility per installation.
+- Check-in, or any automatic presence detection. Nothing a Module records changes the board.
+- Email, from any Module (ADR 0005).
+- Turning Modules on or off per installation (ADR 0003).
+- Native mobile apps. The web app, installed to the Home Screen, is the phone client.
+
+### Schedules
+
 - Plan history and versioning.
 - Entries that run past midnight.
 - Importing from external calendars.
 - Per-group exceptions, such as cancelling one football session.
-- Email notifications.
 - Staff editing a submission before confirming it.
+
+### Attendance
+
+- Roll calls that start automatically or on a schedule.
+- Student accounts seeing Roll calls or their own marks.
+- Roll call Notifications.
+- A "mark the rest" bulk action.
