@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, Check, CheckCheck, Circle } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import type { Message } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
-import type { InboxItemView } from "@/lib/notifications";
+import { notifyNotificationsChanged, type InboxItemView } from "@/lib/notifications";
 import { Badge, Card, Empty, Notice, btn } from "@/components/ui";
 
 type Props = {
@@ -62,6 +62,7 @@ export function InboxView({
         setError(res.error);
         return;
       }
+      notifyNotificationsChanged();
       afterSuccess?.();
     });
   }
