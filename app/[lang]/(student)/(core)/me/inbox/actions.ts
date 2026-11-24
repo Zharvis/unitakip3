@@ -1,34 +1,17 @@
 "use server";
 
-import { refresh } from "next/cache";
 import { requireStudent } from "@/lib/auth";
-import { idArg, runAction, type ActionState } from "@/lib/action";
-import {
-  markAllNotificationsRead,
-  markNotificationRead,
-  markNotificationUnread,
-} from "@/lib/notifications-server";
+import type { ActionState } from "@/lib/action";
+import { runMarkAllRead, runMarkRead, runMarkUnread } from "@/app/[lang]/inbox-action-helpers";
 
 export async function markReadAction(id: number): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStudent();
-    await markNotificationRead(supabase, idArg(id));
-    refresh();
-  });
+  return runMarkRead(requireStudent, id);
 }
 
 export async function markUnreadAction(id: number): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStudent();
-    await markNotificationUnread(supabase, idArg(id));
-    refresh();
-  });
+  return runMarkUnread(requireStudent, id);
 }
 
 export async function markAllReadAction(): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStudent();
-    await markAllNotificationsRead(supabase);
-    refresh();
-  });
+  return runMarkAllRead(requireStudent);
 }

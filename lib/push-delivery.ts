@@ -5,19 +5,9 @@ import "server-only";
 import { after } from "next/server";
 import { sendNotification as sendWebPush } from "web-push";
 import type { Tables } from "@/lib/database.types";
-import {
-  defaultLocale as configDefaultLocale,
-  fallbackChain as configFallbackChain,
-  isLocale as configIsLocale,
-  localeSettings as configLocaleSettings,
-  locales as configLocales,
-  type LocaleSettings,
-  type Registry,
-} from "@/lib/i18n/config";
-import { createI18n, type I18n, type Messages } from "@/lib/i18n/core";
-import { discoverLocales } from "@/lib/i18n/discover";
+import { loadI18nForLocale } from "@/lib/i18n/load";
 import type { NotificationKindMeta } from "@/lib/module-manifest";
-import { effectivePushEnabled, notificationKindKey } from "@/lib/notifications";
+import { effectivePushEnabled, formatPushCopy, notificationKindKey } from "@/lib/notifications";
 import type { Supabase } from "@/lib/supabase";
 import { createAdminClient } from "@/utils/supabase/admin";
 
@@ -137,92 +127,6 @@ export async function schedulePushTask(
   }
 }
 
-// ── Locale loading (works in both Next.js runtime and plain Vitest Node) ────
-
-const BASE_LOCALE_SETTINGS: Omit<LocaleSettings, "code" | "name"> = {
-  dir: "ltr",
-  dateFormat: "YYYY-MM-DD",
-  datePlaceholder: "",
-  timeFormat: "HH:mm",
-  timePlaceholder: "",
-  weekStart: 1,
-  workdays: [1, 2, 3, 4, 5],
-};
-
-let discoveredRegistry: Registry | null = null;
-const localeI18nCache = new Map<string, Promise<I18n>>();
-
-function getRuntimeRegistry(): Registry | null {
-  if (configLocales.length > 0) return null;
-  if (!discoveredRegistry) {
-    discoveredRegistry = discoverLocales();
-  }
-  return discoveredRegistry;
-}
-
-function resolveLocaleChain(code: string): { resolved: string; chain: string[]; settings: LocaleSettings } {
-  const runtime = getRuntimeRegistry();
-  if (!runtime) {
-    const resolved = configIsLocale(code) ? code : configDefaultLocale;
-    return {
-      resolved,
-      chain: configFallbackChain(resolved),
-      settings: configLocaleSettings(resolved),
-    };
-  }
-
-  const isKnown = (c: string | undefined): c is string =>
-    c !== undefined && Object.hasOwn(runtime.locales, c);
-  const resolved = isKnown(code) ? code : runtime.defaultLocale;
-  const chain: string[] = [];
-  for (let c: string | undefined = resolved; c && isKnown(c) && !chain.includes(c); ) {
-    chain.push(c);
-    c = runtime.locales[c].fallback ?? (c === runtime.defaultLocale ? undefined : runtime.defaultLocale);
-  }
-  if (!chain.includes(runtime.defaultLocale)) chain.push(runtime.defaultLocale);
-
-  const merged = Object.assign(
-    {},
-    BASE_LOCALE_SETTINGS,
-    ...chain.slice().reverse().map((c) => runtime.locales[c]),
-  );
-  delete (merged as { fallback?: string }).fallback;
-  const own = runtime.locales[resolved] ?? {};
-  if (!merged.datePlaceholder || (own.dateFormat && !own.datePlaceholder)) merged.datePlaceholder = merged.dateFormat;
-  if (!merged.timePlaceholder || (own.timeFormat && !own.timePlaceholder)) merged.timePlaceholder = merged.timeFormat;
-
-  return { resolved, chain, settings: { ...merged, code: resolved } };
-}
-
-function deepMergeMessages(base: Messages, over: Messages): Messages {
-  const out: Messages = { ...base };
-  for (const [k, v] of Object.entries(over)) {
-    const b = out[k];
-    out[k] = typeof v === "object" && typeof b === "object" ? deepMergeMessages(b, v) : v;
-  }
-  return out;
-}
-
-async function readLocaleMessages(code: string): Promise<Messages> {
-  try {
-    return (await import(`../locales/${code}/messages.json`)).default as Messages;
-  } catch {
-    return {};
-  }
-}
-
-async function loadI18nForLocale(code: string): Promise<I18n> {
-  const { resolved, chain, settings } = resolveLocaleChain(code);
-  let cached = localeI18nCache.get(resolved);
-  if (!cached) {
-    cached = Promise.all(chain.slice().reverse().map(readLocaleMessages)).then((layers) =>
-      createI18n(settings, layers.reduce(deepMergeMessages, {})),
-    );
-    localeI18nCache.set(resolved, cached);
-  }
-  return cached;
-}
-
 // ── Outbound delivery engine ─────────────────────────────────
 
 type NotificationDeliveryRow = Pick<Tables<"notifications">, "user_id" | "module" | "kind" | "link">;
@@ -318,8 +222,7 @@ export async function deliverPushForNotifications(
         (async () => {
           const i18n = await loadI18nForLocale(sub.locale);
           const payload: PushPayload = {
-            title: i18n.t(kindMeta.pushTitle),
-            body: i18n.t(kindMeta.pushBody),
+            ...formatPushCopy(kindMeta, i18n),
             link: row.link,
           };
 

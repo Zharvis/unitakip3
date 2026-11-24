@@ -1,9 +1,8 @@
 // Core Notifications server API and inbox data layer (ADR 0005).
-// Modules call `sendNotification`, `scheduleNotification`, `cancelScheduledNotification`, and
-// `settleNotifications`; inbox pages and Server Actions call the RLS-scoped inbox queries and
-// mutations with the viewer's authenticated Supabase client.
+// Modules call `sendNotification` and `settleNotifications` (and `scheduleNotification` /
+// `cancelScheduledNotification` in lib/notifications-cron.ts); inbox pages and Server Actions call
+// the RLS-scoped inbox queries and mutations with the viewer's authenticated Supabase client.
 import "server-only";
-import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { check } from "@/lib/action";
 import { resolveActiveViewer } from "@/lib/auth";
@@ -35,8 +34,9 @@ export {
 
 export const INBOX_PAGE_SIZE = 25;
 
+export const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
+
 export type NotificationRow = Tables<"notifications">;
-export type ScheduledNotificationRow = Tables<"scheduled_notifications">;
 export type PushSubscriptionRow = Tables<"push_subscriptions">;
 export type NotificationPreferenceRow = Tables<"notification_preferences">;
 
@@ -59,7 +59,7 @@ export type SendNotificationInput = {
   module: string;
   kind: string;
   /** Kind's manifest push metadata (default pushEnabled and personal-data-free push message keys). */
-  kindMeta?: PushKindMeta;
+  kindMeta: PushKindMeta;
   audience: NotificationAudience;
   excludeUserId?: string;
   params?: Record<string, Json | undefined>;
@@ -67,7 +67,7 @@ export type SendNotificationInput = {
   settleKey?: string;
 };
 
-type AdminOptions = {
+export type AdminOptions = {
   /** Injectable service-role client (for tests); defaults to runtime `SUPABASE_SECRET_KEY`. */
   supabase?: Supabase;
 };
@@ -79,34 +79,39 @@ export type SendNotificationOptions = AdminOptions & {
   schedule?: PushScheduler;
 };
 
-function adminClient(options?: AdminOptions): Supabase {
+export function adminClient(options?: AdminOptions): Supabase {
   return options?.supabase ?? createAdminClient();
+}
+
+/** Maps a `NotificationAudience` to the RPC parameters shared by immediate and scheduled sends. */
+export function audienceRpcParams(audience: NotificationAudience) {
+  return {
+    p_audience: audience.type,
+    p_audience_user_id: audience.type === "user" ? audience.userId : undefined,
+    p_audience_entity_id:
+      audience.type === "student"
+        ? audience.studentId
+        : audience.type === "group"
+          ? audience.groupId
+          : undefined,
+  };
 }
 
 /**
  * Resolves `input.audience` at delivery time, inserts one Notification row per active recipient
  * (skipping pending Users, unlinked student-role Users, and inactive Students), schedules
- * asynchronous Web Push delivery via Next.js `after()` when `input.kindMeta` is provided, and
- * returns the created rows.
+ * asynchronous Web Push delivery via Next.js `after()`, and returns the created rows.
  */
 export async function sendNotification(
   input: SendNotificationInput,
   options?: SendNotificationOptions,
 ): Promise<NotificationRow[]> {
   const db = adminClient(options);
-  const { audience } = input;
   const { data } = check(
     await db.rpc("send_notifications", {
       p_module: input.module,
       p_kind: input.kind,
-      p_audience: audience.type,
-      p_audience_user_id: audience.type === "user" ? audience.userId : undefined,
-      p_audience_entity_id:
-        audience.type === "student"
-          ? audience.studentId
-          : audience.type === "group"
-            ? audience.groupId
-            : undefined,
+      ...audienceRpcParams(input.audience),
       p_exclude_user_id: input.excludeUserId,
       p_params: (input.params ?? {}) as Json,
       p_link: input.link,
@@ -114,11 +119,10 @@ export async function sendNotification(
     }),
   );
 
-  const kindMeta = input.kindMeta;
-  if (data.length > 0 && kindMeta && (options?.transport || getVapidConfig())) {
+  if (data.length > 0 && (options?.transport || getVapidConfig())) {
     await schedulePushTask(
       () =>
-        deliverPushForNotifications(data, () => kindMeta, {
+        deliverPushForNotifications(data, () => input.kindMeta, {
           supabase: db,
           transport: options?.transport,
         }),
@@ -127,151 +131,6 @@ export async function sendNotification(
   }
 
   return data;
-}
-
-export type ScheduleNotificationInput = {
-  module: string;
-  kind: string;
-  audience: NotificationAudience;
-  /** Future delivery instant (`Date` or ISO-8601 `timestamptz`, computed via facility time). */
-  sendAt: Date | string;
-  excludeUserId?: string;
-  params?: Record<string, Json | undefined>;
-  link: string;
-  settleKey?: string;
-  cancelKey?: string;
-};
-
-export type CancelScheduledNotificationTarget =
-  | { id: number }
-  | { module: string; cancelKey: string };
-
-export type CronDeliveryOptions = AdminOptions & {
-  /** Injectable Web Push transport seam (for tests); defaults to `web-push` when VAPID is configured. */
-  transport?: PushTransport;
-  /** Injectable cron secret (for tests); defaults to runtime `process.env.CRON_SECRET`. */
-  cronSecret?: string;
-  /** Max due schedules to claim per invocation (defaults to DB function default of 100). */
-  limit?: number;
-};
-
-/**
- * Schedules a Notification for future delivery without inserting any inbox rows early.
- * The audience is resolved at delivery time when `sendAt` arrives.
- */
-export async function scheduleNotification(
-  input: ScheduleNotificationInput,
-  options?: AdminOptions,
-): Promise<ScheduledNotificationRow> {
-  const db = adminClient(options);
-  const { audience } = input;
-  const sendAt = input.sendAt instanceof Date ? input.sendAt.toISOString() : input.sendAt;
-  const { data } = check(
-    await db.rpc("schedule_notification", {
-      p_module: input.module,
-      p_kind: input.kind,
-      p_audience: audience.type,
-      p_send_at: sendAt,
-      p_audience_user_id: audience.type === "user" ? audience.userId : undefined,
-      p_audience_entity_id:
-        audience.type === "student"
-          ? audience.studentId
-          : audience.type === "group"
-            ? audience.groupId
-            : undefined,
-      p_exclude_user_id: input.excludeUserId,
-      p_params: (input.params ?? {}) as Json,
-      p_link: input.link,
-      p_settle_key: input.settleKey,
-      p_cancel_key: input.cancelKey,
-    }),
-  );
-  return data;
-}
-
-/**
- * Cancels pending scheduled Notifications by `id` or by `(module, cancelKey)` before `send_at`.
- * Safe no-op once already delivering, delivered, or cancelled. Returns the number of rows cancelled.
- */
-export async function cancelScheduledNotification(
-  target: CancelScheduledNotificationTarget,
-  options?: AdminOptions,
-): Promise<number> {
-  const db = adminClient(options);
-  const { data } = check(
-    await db.rpc(
-      "cancel_scheduled_notification",
-      "id" in target
-        ? { p_id: target.id }
-        : { p_module: target.module, p_cancel_key: target.cancelKey },
-    ),
-  );
-  return data;
-}
-
-/**
- * Validates an HTTP `Authorization: Bearer <token>` header against `expectedSecret` (defaulting to
- * runtime `CRON_SECRET`) using constant-time digest comparison. Returns `false` when `CRON_SECRET`
- * is unset/blank or the header is missing/malformed.
- */
-export function verifyCronSecret(
-  authorizationHeader: string | null,
-  expectedSecret: string | undefined = process.env.CRON_SECRET,
-): boolean {
-  const expected = expectedSecret?.trim();
-  if (!expected || !authorizationHeader) return false;
-
-  const match = /^Bearer\s+(\S+)$/i.exec(authorizationHeader.trim());
-  if (!match) return false;
-
-  const provided = match[1];
-  const digest = (value: string) => createHash("sha256").update(value, "utf8").digest();
-  return timingSafeEqual(digest(provided), digest(expected));
-}
-
-/**
- * Atomically claims due `scheduled_notifications` (`send_at <= now()`), creates the resolved
- * `notifications` inbox rows, and dispatches Web Push for each created recipient row.
- */
-export async function deliverDueScheduledNotifications(
-  resolveKind: (module: string, kind: string) => PushKindMeta | undefined,
-  options?: Omit<CronDeliveryOptions, "cronSecret">,
-): Promise<{ delivered: number }> {
-  const db = adminClient(options);
-  const { data: rows } = check(
-    await db.rpc(
-      "claim_due_scheduled_notifications",
-      options?.limit !== undefined ? { p_limit: options.limit } : {},
-    ),
-  );
-
-  if (rows.length > 0 && (options?.transport || getVapidConfig())) {
-    await deliverPushForNotifications(rows, resolveKind, {
-      supabase: db,
-      transport: options?.transport,
-    });
-  }
-
-  return { delivered: rows.length };
-}
-
-/**
- * Handles `POST /api/cron/notifications`: validates the bearer token against runtime `CRON_SECRET`
- * (returning 401 when missing, invalid, or unset), claims due schedules atomically, and dispatches
- * Web Push for newly created recipient rows.
- */
-export async function cronNotificationsResponse(
-  request: Request,
-  resolveKind: (module: string, kind: string) => PushKindMeta | undefined,
-  options?: CronDeliveryOptions,
-): Promise<NextResponse> {
-  const expected = options?.cronSecret !== undefined ? options.cronSecret : process.env.CRON_SECRET;
-  if (!verifyCronSecret(request.headers.get("authorization"), expected)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: NO_STORE_HEADERS });
-  }
-
-  const result = await deliverDueScheduledNotifications(resolveKind, options);
-  return NextResponse.json(result, { status: 200, headers: NO_STORE_HEADERS });
 }
 
 /**
@@ -368,12 +227,12 @@ export async function markAllNotificationsRead(supabase: Supabase): Promise<void
 }
 
 /**
- * Returns the runtime Web Push VAPID public key from the server environment, or null when Web Push
- * is not configured on this server. Never baked into client builds.
+ * Returns the runtime Web Push VAPID public key from the server environment, or null unless all
+ * three VAPID env vars (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`) are configured.
+ * Never baked into client builds.
  */
 export function getVapidPublicKey(): string | null {
-  const raw = process.env.VAPID_PUBLIC_KEY?.trim();
-  return raw ? raw : null;
+  return getVapidConfig()?.publicKey ?? null;
 }
 
 /** Lists the signed-in User's saved per-kind push preference overrides. */
@@ -477,8 +336,6 @@ export async function hasPushSubscription(
   );
   return (count ?? 0) > 0;
 }
-
-const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
 
 /**
  * Handles `GET /api/notifications/unread-count` for a given Supabase client: enforces active Staff

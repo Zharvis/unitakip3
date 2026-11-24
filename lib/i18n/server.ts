@@ -8,29 +8,11 @@ import { lang } from "next/root-params";
 import type { Metadata } from "next";
 import { LOCALE_COOKIE, fallbackChain, isLocale, localeSettings, negotiateLocale } from "./config";
 import { createI18n, type MessageKey, type Messages } from "./core";
-
-/** locales/<code>/messages.json, or {} for locales that only override settings (e.g. a regional variant). */
-async function readMessages(code: string): Promise<Messages> {
-  try {
-    return (await import(`../../locales/${code}/messages.json`)).default;
-  } catch {
-    return {};
-  }
-}
-
-function deepMerge(base: Messages, over: Messages): Messages {
-  const out: Messages = { ...base };
-  for (const [k, v] of Object.entries(over)) {
-    const b = out[k];
-    out[k] = typeof v === "object" && typeof b === "object" ? deepMerge(b, v) : v;
-  }
-  return out;
-}
+import { loadMessagesForChain } from "./load";
 
 /** The locale's messages with every missing one filled in from its fallback chain. */
 export const loadMessages = cache(async (code: string): Promise<Messages> => {
-  const layers = await Promise.all(fallbackChain(code).reverse().map(readMessages));
-  return layers.reduce(deepMerge, {});
+  return loadMessagesForChain(fallbackChain(code));
 });
 
 /** The current request's translator and formatters: `const { t, f } = await getI18n()`. */

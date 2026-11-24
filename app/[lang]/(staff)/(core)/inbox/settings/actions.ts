@@ -1,70 +1,33 @@
 "use server";
 
 import { requireStaff } from "@/lib/auth";
-import { runAction, UserError, type ActionState } from "@/lib/action";
-import { isLocale } from "@/lib/i18n/config";
+import type { ActionState } from "@/lib/action";
 import {
-  deletePushSubscription,
-  hasPushSubscription,
-  setNotificationPreference,
-  upsertPushSubscription,
-} from "@/lib/notifications-server";
-import { notifications } from "@/modules/registry";
+  runCheckSubscription,
+  runDeleteSubscription,
+  runSaveSubscription,
+  runTogglePreference,
+  type SaveSubscriptionInput,
+  type TogglePreferenceInput,
+} from "@/app/[lang]/inbox-action-helpers";
 
-export async function saveSubscriptionAction(input: {
-  endpoint: string;
-  p256dh: string;
-  auth: string;
-  locale: string;
-}): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStaff();
-    const endpoint = input.endpoint.trim();
-    const p256dh = input.p256dh.trim();
-    const auth = input.auth.trim();
-    if (!endpoint || !p256dh || !auth || !isLocale(input.locale)) {
-      throw new UserError("errors.generic");
-    }
-    await upsertPushSubscription(supabase, {
-      endpoint,
-      p256dh,
-      auth,
-      locale: input.locale,
-    });
-  });
+const staffSession = async () => {
+  const { supabase, staff } = await requireStaff();
+  return { supabase, userId: staff.id };
+};
+
+export async function saveSubscriptionAction(input: SaveSubscriptionInput): Promise<ActionState> {
+  return runSaveSubscription(requireStaff, input);
 }
 
 export async function deleteSubscriptionAction(endpoint: string): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStaff();
-    const trimmed = endpoint.trim();
-    if (!trimmed) return;
-    await deletePushSubscription(supabase, trimmed);
-  });
+  return runDeleteSubscription(requireStaff, endpoint);
 }
 
 export async function checkSubscriptionAction(endpoint: string): Promise<boolean> {
-  const trimmed = endpoint.trim();
-  if (!trimmed) return false;
-  const { supabase } = await requireStaff();
-  return hasPushSubscription(supabase, trimmed);
+  return runCheckSubscription(requireStaff, endpoint);
 }
 
-export async function togglePreferenceAction(input: {
-  module: string;
-  kind: string;
-  pushEnabled: boolean;
-}): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase, staff } = await requireStaff();
-    const meta = notifications.get(input.module, input.kind);
-    if (!meta || meta.shell !== "staff") {
-      throw new UserError("errors.generic");
-    }
-    await setNotificationPreference(supabase, staff.id, {
-      module: meta.module,
-      kind: meta.id,
-      pushEnabled: Boolean(input.pushEnabled),
-    });
-  });
+export async function togglePreferenceAction(input: TogglePreferenceInput): Promise<ActionState> {
+  return runTogglePreference(staffSession, "staff", input);
 }

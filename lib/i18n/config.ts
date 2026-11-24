@@ -40,19 +40,28 @@ export const localeOptions = locales.map((code) => ({ code, name: registry.local
 /** Cookie holding the chosen language. Read by the proxy. */
 export const LOCALE_COOKIE = "locale";
 
+export function isLocaleIn(reg: Registry, code: string | undefined): code is string {
+  return code !== undefined && Object.hasOwn(reg.locales, code);
+}
+
 export function isLocale(code: string | undefined): code is string {
-  return code !== undefined && Object.hasOwn(registry.locales, code);
+  return isLocaleIn(registry, code);
+}
+
+/** The locale itself, then its fallbacks, ending with the registry's default locale. */
+export function fallbackChainIn(reg: Registry, code: string): string[] {
+  const chain: string[] = [];
+  for (let c: string | undefined = code; c && isLocaleIn(reg, c) && !chain.includes(c); ) {
+    chain.push(c);
+    c = reg.locales[c].fallback ?? (c === reg.defaultLocale ? undefined : reg.defaultLocale);
+  }
+  if (!chain.includes(reg.defaultLocale)) chain.push(reg.defaultLocale);
+  return chain;
 }
 
 /** The locale itself, then its fallbacks, ending with the default locale. */
 export function fallbackChain(code: string): string[] {
-  const chain: string[] = [];
-  for (let c: string | undefined = code; c && isLocale(c) && !chain.includes(c); ) {
-    chain.push(c);
-    c = registry.locales[c].fallback ?? (c === defaultLocale ? undefined : defaultLocale);
-  }
-  if (!chain.includes(defaultLocale)) chain.push(defaultLocale);
-  return chain;
+  return fallbackChainIn(registry, code);
 }
 
 const BASE: Omit<LocaleSettings, "code" | "name"> = {
@@ -65,14 +74,18 @@ const BASE: Omit<LocaleSettings, "code" | "name"> = {
   workdays: [1, 2, 3, 4, 5],
 };
 
-export function localeSettings(code: string): LocaleSettings {
-  const merged = Object.assign({}, BASE, ...fallbackChain(code).reverse().map((c) => registry.locales[c]));
+export function localeSettingsIn(reg: Registry, code: string): LocaleSettings {
+  const merged = Object.assign({}, BASE, ...fallbackChainIn(reg, code).reverse().map((c) => reg.locales[c]));
   delete merged.fallback;
   // Placeholders only inherit when the format they describe is inherited too.
-  const own = registry.locales[code] ?? {};
+  const own = reg.locales[code] ?? {};
   if (!merged.datePlaceholder || (own.dateFormat && !own.datePlaceholder)) merged.datePlaceholder = merged.dateFormat;
   if (!merged.timePlaceholder || (own.timeFormat && !own.timePlaceholder)) merged.timePlaceholder = merged.timeFormat;
   return { ...merged, code };
+}
+
+export function localeSettings(code: string): LocaleSettings {
+  return localeSettingsIn(registry, code);
 }
 
 /**

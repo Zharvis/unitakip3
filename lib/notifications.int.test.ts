@@ -11,9 +11,16 @@ import {
   settleNotifications,
   unreadCount,
   unreadCountResponse,
+  type PushKindMeta,
 } from "@/lib/notifications-server";
 
 const fx = setupFixtures();
+
+const TEST_KIND_META: PushKindMeta = {
+  pushEnabled: false,
+  pushTitle: "inbox.title",
+  pushBody: "inbox.unknownNotification",
+};
 
 describe("Core Notifications server API and inbox", () => {
   it("resolves all four audiences, skips users without access, and honours excludeUserId", async () => {
@@ -36,6 +43,7 @@ describe("Core Notifications server API and inbox", () => {
       {
         module: "core",
         kind: "direct",
+        kindMeta: TEST_KIND_META,
         audience: { type: "user", userId: staff1.id },
         link: "/home",
         params: { note: "hi" },
@@ -48,6 +56,7 @@ describe("Core Notifications server API and inbox", () => {
       {
         module: "core",
         kind: "direct",
+        kindMeta: TEST_KIND_META,
         audience: { type: "user", userId: pending.id },
         link: "/home",
       },
@@ -60,6 +69,7 @@ describe("Core Notifications server API and inbox", () => {
       {
         module: "core",
         kind: "broadcast",
+        kindMeta: TEST_KIND_META,
         audience: { type: "all_staff" },
         excludeUserId: staff1.id,
         link: "/home",
@@ -77,6 +87,7 @@ describe("Core Notifications server API and inbox", () => {
       {
         module: "core",
         kind: "decision",
+        kindMeta: TEST_KIND_META,
         audience: { type: "student", studentId: ada.id },
         link: "/me",
       },
@@ -88,6 +99,7 @@ describe("Core Notifications server API and inbox", () => {
       {
         module: "core",
         kind: "decision",
+        kindMeta: TEST_KIND_META,
         audience: { type: "student", studentId: alan.id },
         link: "/me",
       },
@@ -100,6 +112,7 @@ describe("Core Notifications server API and inbox", () => {
       {
         module: "core",
         kind: "group_msg",
+        kindMeta: TEST_KIND_META,
         audience: { type: "group", groupId: group.id },
         link: "/me",
       },
@@ -111,6 +124,7 @@ describe("Core Notifications server API and inbox", () => {
       {
         module: "core",
         kind: "club_msg",
+        kindMeta: TEST_KIND_META,
         audience: { type: "group", groupId: club.id },
         excludeUserId: adaUser.id,
         link: "/me",
@@ -135,6 +149,7 @@ describe("Core Notifications server API and inbox", () => {
       {
         module: "schedules",
         kind: "sub_waiting",
+        kindMeta: TEST_KIND_META,
         audience: { type: "user", userId: staff1.id },
         link: "/submissions/10",
         settleKey: "sub:10",
@@ -145,6 +160,7 @@ describe("Core Notifications server API and inbox", () => {
       {
         module: "schedules",
         kind: "sub_waiting",
+        kindMeta: TEST_KIND_META,
         audience: { type: "user", userId: staff2.id },
         link: "/submissions/10",
         settleKey: "sub:10",
@@ -155,6 +171,7 @@ describe("Core Notifications server API and inbox", () => {
       {
         module: "core",
         kind: "note",
+        kindMeta: TEST_KIND_META,
         audience: { type: "user", userId: staff1.id },
         link: "/home",
       },
@@ -209,6 +226,7 @@ describe("Core Notifications server API and inbox", () => {
         {
           module: "core",
           kind: "page_test",
+          kindMeta: TEST_KIND_META,
           audience: { type: "user", userId: staff.id },
           link: `/home?n=${i}`,
           params: { n: i },
@@ -266,17 +284,18 @@ describe("Core Notifications server API and inbox", () => {
     const staff = await fx.staff();
     const staffClient = await signIn(staff);
     const [sUnread] = await sendNotification(
-      { module: "core", kind: "k", audience: { type: "user", userId: staff.id }, link: "/home" },
+      { module: "core", kind: "k", kindMeta: TEST_KIND_META, audience: { type: "user", userId: staff.id }, link: "/home" },
       { supabase: fx.db },
     );
     const [sRead] = await sendNotification(
-      { module: "core", kind: "k", audience: { type: "user", userId: staff.id }, link: "/home" },
+      { module: "core", kind: "k", kindMeta: TEST_KIND_META, audience: { type: "user", userId: staff.id }, link: "/home" },
       { supabase: fx.db },
     );
     await sendNotification(
       {
         module: "core",
         kind: "k",
+        kindMeta: TEST_KIND_META,
         audience: { type: "user", userId: staff.id },
         link: "/home",
         settleKey: `api-staff:${staff.id}`,
@@ -297,17 +316,18 @@ describe("Core Notifications server API and inbox", () => {
     const studentUser = await fx.studentAccount(activeStudent.id);
     const studentClient = await signIn(studentUser);
     await sendNotification(
-      { module: "core", kind: "k", audience: { type: "student", studentId: activeStudent.id }, link: "/me" },
+      { module: "core", kind: "k", kindMeta: TEST_KIND_META, audience: { type: "student", studentId: activeStudent.id }, link: "/me" },
       { supabase: fx.db },
     );
     const [stRead] = await sendNotification(
-      { module: "core", kind: "k", audience: { type: "student", studentId: activeStudent.id }, link: "/me" },
+      { module: "core", kind: "k", kindMeta: TEST_KIND_META, audience: { type: "student", studentId: activeStudent.id }, link: "/me" },
       { supabase: fx.db },
     );
     await sendNotification(
       {
         module: "core",
         kind: "k",
+        kindMeta: TEST_KIND_META,
         audience: { type: "student", studentId: activeStudent.id },
         link: "/me",
         settleKey: `api-student:${activeStudent.id}`,

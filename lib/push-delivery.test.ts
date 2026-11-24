@@ -15,6 +15,7 @@ import {
   getVapidConfig,
   schedulePushTask,
 } from "@/lib/push-delivery";
+import { getVapidPublicKey } from "@/lib/notifications-server";
 
 const SUB = {
   endpoint: "https://push.example/sub-1",
@@ -56,11 +57,13 @@ describe("getVapidConfig", () => {
       process.env.VAPID_PRIVATE_KEY = "priv";
       process.env.VAPID_SUBJECT = "   ";
       expect(getVapidConfig()).toBeNull();
+      expect(getVapidPublicKey()).toBeNull();
 
       process.env.VAPID_PUBLIC_KEY = "  pub-key  ";
       process.env.VAPID_PRIVATE_KEY = "  priv-key  ";
       process.env.VAPID_SUBJECT = "  mailto:ops@example.org  ";
       expect(getVapidConfig()).toEqual(VAPID);
+      expect(getVapidPublicKey()).toBe(VAPID.publicKey);
     } finally {
       if (prev.pub === undefined) delete process.env.VAPID_PUBLIC_KEY;
       else process.env.VAPID_PUBLIC_KEY = prev.pub;
