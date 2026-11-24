@@ -812,7 +812,17 @@
       "empty": "Henüz yoklama yok.",
       "new": "Yeni yoklama",
       "startedBy": "{name} başlattı",
-      "unmarked": "{count} işaretsiz"
+      "unmarked": "{count} işaretsiz",
+      "filters": "Yoklamaları filtrele",
+      "titleFilter": "Başlık",
+      "anyTitle": "Tüm başlıklar",
+      "retiredTitle": "{name} (emekli)",
+      "applyFilters": "Filtrele",
+      "clearFilters": "Filtreleri temizle",
+      "noMatch": "Bu filtrelere uyan yoklama yok.",
+      "noMore": "Daha eski yoklama yok.",
+      "newer": "Daha yeni",
+      "older": "Daha eski"
     },
     "settings": {
       "titles": "Yoklama başlıkları",

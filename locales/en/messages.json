@@ -812,7 +812,17 @@
       "empty": "No roll calls yet.",
       "new": "New roll call",
       "startedBy": "by {name}",
-      "unmarked": "{count} unmarked"
+      "unmarked": "{count} unmarked",
+      "filters": "Filter roll calls",
+      "titleFilter": "Title",
+      "anyTitle": "Any title",
+      "retiredTitle": "{name} (retired)",
+      "applyFilters": "Filter",
+      "clearFilters": "Clear filters",
+      "noMatch": "No roll calls match these filters.",
+      "noMore": "No older roll calls.",
+      "newer": "Newer",
+      "older": "Older"
     },
     "settings": {
       "titles": "Roll call titles",
