@@ -1,0 +1,148 @@
+// Attendance's managed lists (docs/CONTEXT.md, "Roll call title" and "Roll call mark"): the titles
+// a Roll call is started under and the marks staff give each student, in their list order.
+//
+//   import * as lists from "@/modules/attendance/lists";
+//   const titles = lists.active(await lists.titles(supabase)); // what a picker offers
+//   await lists.retireMark(supabase, id, true);
+//
+// Every function takes the caller's Supabase client and does no role checks: RLS lets staff read
+// and only admins write, and the database keeps the seeded marks (present, absent, excused) from
+// being deleted or retired and a used entry from being deleted. Ids may come straight from a form:
+// they are checked here.
+import "server-only";
+import { UserError, check, idArg, throwFor } from "@/lib/action";
+import type { Supabase } from "@/lib/supabase";
+
+/** One entry of either list. A retired one (`retiredAt` set) is kept for old Roll calls. */
+export type ListEntry = { id: number; name: string; position: number; retiredAt: string | null };
+
+export type RollCallTitle = ListEntry;
+
+/** The fixed keys of the three seeded marks, which always exist. */
+export type MarkKey = "present" | "absent" | "excused";
+
+export type RollCallMark = ListEntry & { key: MarkKey | null; color: string };
+
+/** The entries a picker offers: those not retired, in list order. */
+export const active = <T extends ListEntry>(list: readonly T[]): T[] => list.filter((e) => e.retiredAt === null);
+
+const ORDER = [
+  ["position", { ascending: true }],
+  ["name", { ascending: true }],
+  ["id", { ascending: true }],
+] as const;
+
+/** Every Roll call title, retired ones included, in list order. */
+export async function titles(supabase: Supabase): Promise<RollCallTitle[]> {
+  let query = supabase.from("roll_call_titles").select("id, name, position, retired_at");
+  for (const [column, opts] of ORDER) query = query.order(column, opts);
+  const { data } = check(await query);
+  return data.map((t) => ({ id: t.id, name: t.name, position: t.position, retiredAt: t.retired_at }));
+}
+
+/** Every Roll call mark, retired ones included, in list order. */
+export async function marks(supabase: Supabase): Promise<RollCallMark[]> {
+  let query = supabase.from("roll_call_marks").select("id, key, name, color, position, retired_at");
+  for (const [column, opts] of ORDER) query = query.order(column, opts);
+  const { data } = check(await query);
+  return data.map((m) => ({
+    id: m.id,
+    key: m.key as MarkKey | null,
+    name: m.name,
+    color: m.color,
+    position: m.position,
+    retiredAt: m.retired_at,
+  }));
+}
+
+type Table = "roll_call_titles" | "roll_call_marks";
+
+/** What each list's errors read as. A used entry is referenced `on delete restrict` (23503). */
+const ERRORS: Record<Table, Record<string, UserError["key"]>> = {
+  roll_call_titles: { "23505": "attendance.errors.titleTaken", "23514": "errors.nameRequired", "23503": "attendance.errors.inUse" },
+  roll_call_marks: { "23505": "attendance.errors.markTaken", "23514": "attendance.errors.seededMark", "23503": "attendance.errors.inUse" },
+};
+
+function name(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) throw new UserError("errors.nameRequired");
+  return trimmed;
+}
+
+function colour(value: string) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(value)) throw new UserError("attendance.errors.invalidColour");
+  return value.toLowerCase();
+}
+
+/** The place after the list's last entry. */
+async function nextPosition(supabase: Supabase, table: Table): Promise<number> {
+  const { data } = check(await supabase.from(table).select("position").order("position", { ascending: false }).limit(1));
+  return (data[0]?.position ?? 0) + 1;
+}
+
+// Both tables share the columns written here, except the colour, which only marks have; the
+// queries are typed as the marks table, the wider of the two.
+const from = (supabase: Supabase, table: Table) => supabase.from(table as "roll_call_marks");
+
+async function insert(supabase: Supabase, table: Table, row: { name: string; color?: string }): Promise<number> {
+  const position = await nextPosition(supabase, table);
+  const { data, error } = await from(supabase, table).insert({ ...row, position }).select("id").single();
+  throwFor(error, ERRORS[table]);
+  return data!.id;
+}
+
+/** Updates one entry; an id the caller can't change (or none) is an invalid selection. */
+async function update(
+  supabase: Supabase,
+  table: Table,
+  id: number,
+  patch: { name?: string; color?: string; retired_at?: string | null },
+): Promise<void> {
+  const { data, error } = await from(supabase, table).update(patch).eq("id", idArg(id)).select("id");
+  throwFor(error, ERRORS[table]);
+  if (!data?.length) throw new UserError("errors.invalidSelection");
+}
+
+async function remove(supabase: Supabase, table: Table, id: number): Promise<void> {
+  const { data, error } = await supabase.from(table).delete().eq("id", idArg(id)).select("id");
+  throwFor(error, ERRORS[table]);
+  if (!data?.length) throw new UserError("errors.invalidSelection");
+}
+
+async function move(supabase: Supabase, fn: "move_roll_call_title" | "move_roll_call_mark", id: number, up: boolean) {
+  const { error } = await supabase.rpc(fn, { p_id: idArg(id), p_up: up });
+  throwFor(error, { "22023": "errors.invalidSelection" });
+}
+
+/** Adds a title at the end of the list; returns its id. */
+export const addTitle = async (supabase: Supabase, title: string) => insert(supabase, "roll_call_titles", { name: name(title) });
+
+export const renameTitle = async (supabase: Supabase, id: number, title: string) =>
+  update(supabase, "roll_call_titles", id, { name: name(title) });
+
+/** Moves a title one place up or down; at an end of the list nothing changes. */
+export const moveTitle = async (supabase: Supabase, id: number, up: boolean) => move(supabase, "move_roll_call_title", id, up);
+
+/** Retires a title (hidden from the picker, kept on old Roll calls), or brings it back. */
+export const retireTitle = async (supabase: Supabase, id: number, retired: boolean) =>
+  update(supabase, "roll_call_titles", id, { retired_at: retired ? new Date().toISOString() : null });
+
+/** Deletes a title no Roll call uses; a used one can only be retired. */
+export const deleteTitle = async (supabase: Supabase, id: number) => remove(supabase, "roll_call_titles", id);
+
+/** Adds a mark at the end of the list; returns its id. */
+export const addMark = async (supabase: Supabase, mark: { name: string; color: string }) =>
+  insert(supabase, "roll_call_marks", { name: name(mark.name), color: colour(mark.color) });
+
+/** Renames and recolours a mark, a seeded one included. */
+export const updateMark = async (supabase: Supabase, id: number, mark: { name: string; color: string }) =>
+  update(supabase, "roll_call_marks", id, { name: name(mark.name), color: colour(mark.color) });
+
+export const moveMark = async (supabase: Supabase, id: number, up: boolean) => move(supabase, "move_roll_call_mark", id, up);
+
+/** Retires a mark or brings it back. The seeded marks can't be retired. */
+export const retireMark = async (supabase: Supabase, id: number, retired: boolean) =>
+  update(supabase, "roll_call_marks", id, { retired_at: retired ? new Date().toISOString() : null });
+
+/** Deletes a mark no Roll call uses. The seeded marks can't be deleted. */
+export const deleteMark = async (supabase: Supabase, id: number) => remove(supabase, "roll_call_marks", id);

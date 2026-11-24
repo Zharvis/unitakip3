@@ -146,6 +146,7 @@ describe("kinds", () => {
       "Uni plans",
       "Group and club plans",
       "Settings",
+      "Roll call lists",
     ]);
   });
 });
@@ -155,6 +156,7 @@ describe("Module filter", () => {
     expect(history.modules.map((m) => [m.id, i18n.t(m.label)])).toEqual([
       ["core", "Core"],
       ["schedules", "Schedules"],
+      ["attendance", "Attendance"],
     ]);
   });
 
@@ -176,8 +178,22 @@ describe("Module filter", () => {
     ]);
   });
 
+  test("Attendance lists its Roll call lists", () => {
+    expect(history.kinds({ module: "attendance" })).toEqual(["rollCallLists"]);
+    expect(history.tables({ module: "attendance" })).toEqual(["roll_call_titles", "roll_call_marks"]);
+  });
+
+  test("Attendance's lists belong to no student, Group or Club", () => {
+    expect(history.kinds({ module: "attendance", student: true })).toEqual([]);
+    expect(history.tables({ module: "attendance", group: true })).toEqual([]);
+  });
+
   test("All lists every Module's kinds", () => {
-    expect(history.kinds({})).toEqual([...history.kinds({ module: "core" }), ...history.kinds({ module: "schedules" })]);
+    expect(history.kinds({})).toEqual([
+      ...history.kinds({ module: "core" }),
+      ...history.kinds({ module: "schedules" }),
+      ...history.kinds({ module: "attendance" }),
+    ]);
   });
 
   test("the kind filter narrows within the chosen Module, and a kind of another Module matches nothing", () => {
@@ -224,6 +240,41 @@ describe("moduleOf", () => {
 
   test("knows no Module for a table nobody audits", () => {
     expect(history.moduleOf("nope")).toBeUndefined();
+  });
+});
+
+describe("Roll call list entries", () => {
+  const evening = { id: 1, name: "Evening roll call", position: 1, retired_at: null };
+  const present = { id: 2, key: "present", name: "Present", color: "#16a34a", position: 1, retired_at: null };
+
+  test("belong to Attendance", () => {
+    expect(history.moduleOf("roll_call_titles")).toBe("attendance");
+    expect(history.moduleOf("roll_call_marks")).toBe("attendance");
+  });
+
+  test("read as the entry's name, marked when retired", () => {
+    expect(history.summary("roll_call_titles", evening, i18n, names)).toBe("Evening roll call");
+    expect(history.summary("roll_call_marks", { ...present, key: null, name: "Late", retired_at: "2026-11-24T10:00:00Z" }, i18n, names)).toBe(
+      "Late · retired",
+    );
+  });
+
+  test("name what changed: a roll call title or mark", () => {
+    const entry = (table: string, data: RowData) => ({ table, action: "insert" as const, before: null, after: data });
+    expect(history.tableLabel(i18n, entry("roll_call_titles", evening), () => "group")).toBe("roll call title");
+    expect(history.tableLabel(i18n, entry("roll_call_marks", present), () => "group")).toBe("roll call mark");
+  });
+
+  test("list a rename, a recolour, a move and retiring, bookkeeping left out", () => {
+    const after = { ...present, name: "Here", color: "#22c55e", position: 3, retired_at: null, updated_at: "b" };
+    const entry = { table: "roll_call_marks", action: "update" as const, before: { ...present, updated_at: "a" }, after };
+    expect(history.changes(entry).map((k) => i18n.t(history.fieldLabel(entry.table, k)))).toEqual(["Name", "Colour", "Order"]);
+    expect(history.value(i18n, names, "roll_call_titles", "retired_at", null)).toBe("no");
+  });
+
+  test("belong to no student, Group or Club", () => {
+    expect(history.subject("roll_call_titles", evening)).toBeNull();
+    expect(history.subject("roll_call_marks", present)).toBeNull();
   });
 });
 

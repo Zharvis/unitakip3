@@ -798,5 +798,64 @@
       "now": "Jetzt: {label}",
       "nowUntil": "Jetzt: {label} bis {time}"
     }
+  },
+  "attendance": {
+    "name": "Anwesenheit",
+    "nav": {
+      "rollCalls": "Anwesenheitskontrollen"
+    },
+    "hub": {
+      "placeholder": "Anwesenheitskontrollen für das ganze Haus"
+    },
+    "overview": {
+      "title": "Anwesenheitskontrollen",
+      "empty": "Noch keine Anwesenheitskontrollen."
+    },
+    "settings": {
+      "titles": "Titel für Anwesenheitskontrollen",
+      "titlesNote": "Wie eine Anwesenheitskontrolle heißen kann. Mitarbeitende wählen einen Titel, wenn sie eine starten; ein ausgemusterter Titel wird nicht mehr angeboten, bleibt aber an alten Kontrollen stehen.",
+      "noTitles": "Noch keine Titel. Sobald es einen gibt, können Mitarbeitende eine Anwesenheitskontrolle starten.",
+      "titleName": "Titel",
+      "titlePlaceholder": "z. B. Abendkontrolle",
+      "addTitle": "Titel hinzufügen",
+      "deleteTitleConfirm": "Den Titel {name} löschen? Ein Titel, den Kontrollen verwenden, kann nur ausgemustert werden.",
+      "marks": "Markierungen",
+      "marksNote": "Was Mitarbeitende jedem Studierenden in einer Anwesenheitskontrolle geben. Anwesend, abwesend und entschuldigt gibt es immer; eine ausgemusterte Markierung wird nicht mehr angeboten, bleibt aber an alten Kontrollen stehen.",
+      "markName": "Markierung",
+      "markPlaceholder": "z. B. Verspätet",
+      "addMark": "Markierung hinzufügen",
+      "deleteMarkConfirm": "Die Markierung {name} löschen? Eine Markierung, die Kontrollen verwenden, kann nur ausgemustert werden.",
+      "seeded": "Immer vorhanden",
+      "retired": "Ausgemustert",
+      "retire": "Ausmustern",
+      "restore": "Zurückholen",
+      "moveUp": "Nach oben",
+      "moveDown": "Nach unten",
+      "delete": "Löschen"
+    },
+    "errors": {
+      "titleTaken": "Ein anderer Titel hat bereits diesen Namen.",
+      "markTaken": "Eine andere Markierung hat bereits diesen Namen.",
+      "seededMark": "Anwesend, abwesend und entschuldigt können nicht ausgemustert oder gelöscht werden.",
+      "inUse": "Anwesenheitskontrollen verwenden dies. Mustere es stattdessen aus.",
+      "invalidColour": "Wähle eine gültige Farbe."
+    },
+    "history": {
+      "kinds": {
+        "rollCallLists": "Listen der Anwesenheitskontrolle"
+      },
+      "tables": {
+        "roll_call_titles": "Kontrolltitel",
+        "roll_call_marks": "Markierung"
+      },
+      "fields": {
+        "name": "Name",
+        "color": "Farbe",
+        "position": "Reihenfolge",
+        "retired_at": "Ausgemustert"
+      },
+      "retired": "ausgemustert",
+      "no": "nein"
+    }
   }
 }

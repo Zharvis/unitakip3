@@ -798,5 +798,64 @@
       "now": "Now: {label}",
       "nowUntil": "Now: {label} until {time}"
     }
+  },
+  "attendance": {
+    "name": "Attendance",
+    "nav": {
+      "rollCalls": "Roll calls"
+    },
+    "hub": {
+      "placeholder": "Roll calls for the whole house"
+    },
+    "overview": {
+      "title": "Roll calls",
+      "empty": "No roll calls yet."
+    },
+    "settings": {
+      "titles": "Roll call titles",
+      "titlesNote": "What a roll call can be called. Staff pick one when they start a roll call; a retired title is no longer offered but stays on old roll calls.",
+      "noTitles": "No titles yet. Staff can start a roll call once there is one.",
+      "titleName": "Title",
+      "titlePlaceholder": "e.g. Evening roll call",
+      "addTitle": "Add title",
+      "deleteTitleConfirm": "Delete the title {name}? A title that roll calls use can only be retired.",
+      "marks": "Roll call marks",
+      "marksNote": "What staff give each student in a roll call. Present, absent and excused always exist; a retired mark is no longer offered but stays on old roll calls.",
+      "markName": "Mark",
+      "markPlaceholder": "e.g. Late",
+      "addMark": "Add mark",
+      "deleteMarkConfirm": "Delete the mark {name}? A mark that roll calls use can only be retired.",
+      "seeded": "Always there",
+      "retired": "Retired",
+      "retire": "Retire",
+      "restore": "Bring back",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "delete": "Delete"
+    },
+    "errors": {
+      "titleTaken": "Another roll call title already has this name.",
+      "markTaken": "Another roll call mark already has this name.",
+      "seededMark": "Present, absent and excused can't be retired or deleted.",
+      "inUse": "Roll calls use this. Retire it instead.",
+      "invalidColour": "Pick a valid colour."
+    },
+    "history": {
+      "kinds": {
+        "rollCallLists": "Roll call lists"
+      },
+      "tables": {
+        "roll_call_titles": "roll call title",
+        "roll_call_marks": "roll call mark"
+      },
+      "fields": {
+        "name": "Name",
+        "color": "Colour",
+        "position": "Order",
+        "retired_at": "Retired"
+      },
+      "retired": "retired",
+      "no": "no"
+    }
   }
 }

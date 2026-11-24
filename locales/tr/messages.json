@@ -798,5 +798,64 @@
       "now": "Şimdi: {label}",
       "nowUntil": "Şimdi: {label}, {time} saatine kadar"
     }
+  },
+  "attendance": {
+    "name": "Yoklama",
+    "nav": {
+      "rollCalls": "Yoklamalar"
+    },
+    "hub": {
+      "placeholder": "Tüm yurt için yoklamalar"
+    },
+    "overview": {
+      "title": "Yoklamalar",
+      "empty": "Henüz yoklama yok."
+    },
+    "settings": {
+      "titles": "Yoklama başlıkları",
+      "titlesNote": "Bir yoklamanın adı olabilecekler. Personel yoklamayı başlatırken birini seçer; emekliye ayrılan bir başlık artık sunulmaz ama eski yoklamalarda kalır.",
+      "noTitles": "Henüz başlık yok. Bir başlık olunca personel yoklama başlatabilir.",
+      "titleName": "Başlık",
+      "titlePlaceholder": "ör. Akşam yoklaması",
+      "addTitle": "Başlık ekle",
+      "deleteTitleConfirm": "{name} başlığı silinsin mi? Yoklamalarda kullanılan bir başlık yalnızca emekliye ayrılabilir.",
+      "marks": "Yoklama işaretleri",
+      "marksNote": "Personelin yoklamada her öğrenciye verdiği işaret. Var, yok ve izinli her zaman vardır; emekliye ayrılan bir işaret artık sunulmaz ama eski yoklamalarda kalır.",
+      "markName": "İşaret",
+      "markPlaceholder": "ör. Geç",
+      "addMark": "İşaret ekle",
+      "deleteMarkConfirm": "{name} işareti silinsin mi? Yoklamalarda kullanılan bir işaret yalnızca emekliye ayrılabilir.",
+      "seeded": "Her zaman var",
+      "retired": "Emekli",
+      "retire": "Emekliye ayır",
+      "restore": "Geri getir",
+      "moveUp": "Yukarı taşı",
+      "moveDown": "Aşağı taşı",
+      "delete": "Sil"
+    },
+    "errors": {
+      "titleTaken": "Bu adda başka bir yoklama başlığı zaten var.",
+      "markTaken": "Bu adda başka bir yoklama işareti zaten var.",
+      "seededMark": "Var, yok ve izinli emekliye ayrılamaz veya silinemez.",
+      "inUse": "Yoklamalar bunu kullanıyor. Bunun yerine emekliye ayırın.",
+      "invalidColour": "Geçerli bir renk seçin."
+    },
+    "history": {
+      "kinds": {
+        "rollCallLists": "Yoklama listeleri"
+      },
+      "tables": {
+        "roll_call_titles": "yoklama başlığı",
+        "roll_call_marks": "yoklama işareti"
+      },
+      "fields": {
+        "name": "Ad",
+        "color": "Renk",
+        "position": "Sıra",
+        "retired_at": "Emekli"
+      },
+      "retired": "emekli",
+      "no": "hayır"
+    }
   }
 }

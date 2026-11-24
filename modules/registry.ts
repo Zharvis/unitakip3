@@ -16,6 +16,8 @@ import {
   type ModuleManifest,
   type Shell,
 } from "@/lib/module-manifest";
+import * as attendance from "@/modules/attendance";
+import { manifest as attendanceManifest } from "@/modules/attendance/manifest";
 import * as schedules from "@/modules/schedules";
 import { manifest as schedulesManifest } from "@/modules/schedules/manifest";
 
@@ -44,7 +46,10 @@ export type ModuleEntry = {
   history?: HistoryDescriber;
 };
 
-export const registry: readonly ModuleEntry[] = [{ manifest: schedulesManifest, ...schedules.registryEntry }];
+export const registry: readonly ModuleEntry[] = [
+  { manifest: schedulesManifest, ...schedules.registryEntry },
+  { manifest: attendanceManifest, ...attendance.registryEntry },
+];
 
 /** Every Module's manifest, in display order: client-safe, for the guide. */
 export const manifests: readonly ModuleManifest[] = registry.map((e) => e.manifest);
