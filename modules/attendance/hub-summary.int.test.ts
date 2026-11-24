@@ -2,7 +2,9 @@
 // guideExtras), against the local stack. Staff see the open Roll calls with a link into each, or,
 // when none is open, the latest saved one with its counts per mark; a Student account or a user
 // without access gets null, which hides the tile. Roll calls here start under this file's own
-// titles; the tests run in order, the one with none open first.
+// titles; the tests run in order, the one with none open first. The database is shared and may
+// hold other open Roll calls (left by an aborted run, or made by hand): the "none open" tests then
+// skip, and the others count relative to what was there.
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type TestUser, type UserClient } from "@/integration/fixtures";
 import type { User } from "@/lib/auth";
@@ -46,7 +48,8 @@ async function startRollCall(name: string, n: number) {
 const openCount = async (client: UserClient) => (await attendance.guideExtras!.counts!(client, i18n))["/attendance"]?.n ?? 0;
 
 describe("for staff", () => {
-  test("with none open: the latest saved Roll call, its title and counts per mark, and a link to start one", async () => {
+  test("with none open: the latest saved Roll call, its title and counts per mark, and a link to start one", async (ctx) => {
+    if ((await openCount(staff)) > 0) ctx.skip("another Roll call is open in this database");
     const marks = await fx.seededMarks();
     const { id, title, students } = await startRollCall("Morning roll call", 4);
     await rollCalls.setMark(staff, id, students[0].id, marks.present.id);
@@ -61,19 +64,22 @@ describe("for staff", () => {
     expect(summary?.links).toEqual([NEW]);
   });
 
-  test("the guide shows no count while none is open", async () => {
+  test("the guide shows no count while none is open", async (ctx) => {
+    if ((await openCount(staff)) > 0) ctx.skip("another Roll call is open in this database");
     expect(await attendance.guideExtras!.counts!(staff, i18n)).toEqual({});
   });
 
-  test("with open ones: how many, a link into each, then one to start another", async () => {
+  test("with open ones: how many, a link into each, newest first, then one to start another", async () => {
+    const before = await openCount(staff);
     const first = await startRollCall("Evening roll call", 1);
     const second = await startRollCall("Lunch roll call", 1);
 
     const summary = await attendance.hubSummary(staff, i18n, staffViewer);
 
-    expect(summary?.line).toBe("2 roll calls open");
+    expect(summary?.line).toBe(`${before + 2} roll calls open`);
     expect(summary?.tone).toBeUndefined();
-    expect(summary?.links?.map((l) => l.href)).toEqual([`/attendance/${second.id}`, `/attendance/${first.id}`, NEW.href]);
+    expect(summary?.links).toHaveLength(before + 3);
+    expect(summary?.links?.slice(0, 2).map((l) => l.href)).toEqual([`/attendance/${second.id}`, `/attendance/${first.id}`]);
     expect(summary?.links?.[0].label).toMatch(new RegExp(`^Continue ${second.title} \\(.+\\)$`));
     expect(summary?.links?.at(-1)).toEqual(NEW);
   });
