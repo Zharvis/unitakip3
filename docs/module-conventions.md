@@ -59,5 +59,9 @@ lower case (`schedules`, `attendance`, …).
   Icons are elements of components re-exported from a `"use client"` file (Schedules:
   `modules/schedules/icons.ts`), so the manifest passes from the shell layout to the client guide.
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
-  from its entry (`hubSummary`, Home's tile line, and optionally `guideExtras`: counts and member lists keyed by
-  section href). Only the registry may import a manifest; lint enforces it.
+  from its entry (`hubSummary`, the line on its tile on Home, and optionally `guideExtras`: counts
+  and member lists keyed by section href, and `settingsSection`: a Server Component that Settings
+  renders under the Module's name). Only the registry may import a manifest; lint enforces it.
+- A Module's Settings section and its Server Actions live in the Module (Schedules:
+  `modules/schedules/settings/`). Each action checks the role itself (`requireAdmin()`), since
+  the page showing the form is no guarantee of who calls the action.

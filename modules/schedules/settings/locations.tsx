@@ -1,5 +1,5 @@
 import { Plus, Save, Trash2 } from "lucide-react";
-import { getLocations } from "@/modules/schedules";
+import { getLocations } from "../data";
 import type { I18n } from "@/lib/i18n/core";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, input, label } from "@/components/ui";

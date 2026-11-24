@@ -1,7 +1,7 @@
 // The Module registry's contract (ADR 0004), against the real registry and manifests: which Module
-// a page belongs to, and what the guide lists there.
+// a page belongs to, what the guide lists there, and which Modules have a Settings section.
 import { describe, expect, it } from "vitest";
-import { guideSections, manifests, moduleAt } from "@/modules/registry";
+import { guideSections, manifests, moduleAt, settingsSections } from "@/modules/registry";
 import { shortcuts } from "@/lib/module-manifest";
 
 const hrefs = (shell: "staff" | "student", path: string) => guideSections(shell, path).map((s) => s.href);
@@ -61,5 +61,13 @@ describe("shortcuts", () => {
 
   it("puts My week and the Uni plan on a Student account's Schedules tile", () => {
     expect(of("student")).toEqual(["/me/week", "/me/week/uni-plan"]);
+  });
+});
+
+describe("settingsSections", () => {
+  it("gives Settings one section per Module that has settings, in registry order", () => {
+    expect(settingsSections.map((s) => s.module)).toEqual([
+      expect.objectContaining({ id: "schedules", name: "nav.schedules" }),
+    ]);
   });
 });

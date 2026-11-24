@@ -2,6 +2,7 @@
 // order. Core pages (the shells' guide, Home, and later History and Settings) read Modules only
 // through it, and lint lets nothing else import a Module's manifest.
 import "server-only";
+import type { ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { User } from "@/lib/auth";
@@ -22,9 +23,12 @@ type Client = SupabaseClient<Database>;
 /** A tile's live line on Home, with an optional attention tone; null hides the tile. */
 export type HubSummary = { line: string; tone?: "attention" } | null;
 
+/** What a Module's Settings section is rendered with: the signed-in staff member as `viewer`. */
+export type SettingsSectionProps = { supabase: Client; i18n: I18n; viewer: User };
+
 /**
  * What each Module contributes to the Core's pages. Later slots, filled by their tickets: History
- * describers for the Module's audit kinds, and its Settings section.
+ * describers for the Module's audit kinds.
  */
 export type ModuleEntry = {
   manifest: ModuleManifest;
@@ -35,6 +39,11 @@ export type ModuleEntry = {
     counts?(supabase: Client, i18n: I18n): Promise<GuideCounts>;
     lists?(supabase: Client, i18n: I18n): Promise<GuideLists>;
   };
+  /**
+   * The Module's section of Settings (a Server Component): read-only for staff, editable for admins.
+   * Its Server Actions check the admin role themselves.
+   */
+  settingsSection?(props: SettingsSectionProps): Promise<ReactNode>;
 };
 
 export const registry: readonly ModuleEntry[] = [{ manifest: schedulesManifest, ...schedules.registryEntry }];
@@ -47,6 +56,11 @@ export const moduleAt = (path: string) => findModule(manifests, path);
 
 /** The guide's rows after Home for `shell` at `path`. */
 export const guideSections = (shell: Shell, path: string) => sectionsAt(manifests, shell, path);
+
+/** The Modules with a Settings section, in display order, each with its section. */
+export const settingsSections = registry.flatMap((e) =>
+  e.settingsSection ? [{ module: e.manifest, Section: e.settingsSection }] : [],
+);
 
 /** Every Module's guide counts (the mini rail needs no lists), keyed by Module id. */
 export async function guideCounts(supabase: Client, i18n: I18n): Promise<Record<string, GuideCounts>> {
