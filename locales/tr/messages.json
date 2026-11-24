@@ -942,7 +942,9 @@
       "add": "Ekle",
       "nobodyToAdd": "Tüm aktif öğrenciler bu yoklamada.",
       "empty": "Bu yoklamada öğrenci yok.",
-      "expected": "Beklenen: {label}"
+      "expected": "Beklenen: {label}",
+      "delete": "Yoklamayı sil",
+      "deleteConfirm": "Bu yoklama silinsin mi? İşaretleri ve notları da silinir. Geçmişte bir kaydı kalır."
     }
   }
 }

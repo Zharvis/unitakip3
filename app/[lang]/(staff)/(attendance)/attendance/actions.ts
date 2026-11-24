@@ -88,6 +88,16 @@ export async function removeStudent(rollCallId: number, studentId: number): Prom
   });
 }
 
+/** Deletes a Roll call (open or saved) and goes back to the overview. */
+export async function deleteRollCall(rollCallId: number): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    await rollCalls.remove(supabase, rollCallId);
+  });
+  if (res?.error) return res;
+  redirect("/attendance");
+}
+
 export async function saveRollCall(rollCallId: number): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();

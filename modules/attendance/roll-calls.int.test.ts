@@ -191,6 +191,92 @@ describe("taking a Roll call", () => {
   });
 });
 
+describe("correcting a saved Roll call", () => {
+  async function saved() {
+    const [ada, ben] = await students(2);
+    const own = await fx.rollCallTitle("Correction");
+    const id = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+    await rollCalls.setMark(staff, id, ada.id, marks.present.id);
+    await rollCalls.save(staff, id);
+    return { id, title: own.name, ada: ada.id, ben: ben.id };
+  }
+
+  /** The History entries of a Roll call's student rows, oldest first. */
+  async function rowEntries(id: number): Promise<HistoryEntry[]> {
+    const { data } = await staff
+      .from("audit_log")
+      .select("table_name, action, old_data, new_data")
+      .eq("table_name", "roll_call_students")
+      .or(`new_data->>roll_call_id.eq.${id},old_data->>roll_call_id.eq.${id}`)
+      .order("id");
+    return data!.map((e) => ({
+      table: e.table_name,
+      action: e.action as HistoryEntry["action"],
+      before: e.old_data as HistoryEntry["before"],
+      after: e.new_data as HistoryEntry["after"],
+    }));
+  }
+  const changes = (entries: HistoryEntry[]) => entries.map((e) => [e.action, Number((e.after ?? e.before)!.student_id)]);
+
+  test("any staff member changes marks, notes and the student list, each change one History entry", async () => {
+    const { id, ada, ben } = await saved();
+    const [cem] = await students(1);
+
+    await rollCalls.setMark(colleague, id, ada, marks.excused.id);
+    await rollCalls.setNote(colleague, id, ben, "picked up early");
+    await rollCalls.addStudents(colleague, t, id, [cem.id]);
+    await rollCalls.removeStudent(colleague, id, ben);
+
+    const rc = await rollCalls.read(staff, id);
+    expect(rc!.status).toBe("saved");
+    expect(studentIds(rc)).toEqual(sorted([ada, cem.id]));
+    expect(rc!.students.find((s) => s.studentId === ada)!.markId).toBe(marks.excused.id);
+    expect(changes(await rowEntries(id))).toEqual([
+      ["update", ada],
+      ["update", ben],
+      ["insert", cem.id],
+      ["delete", ben],
+    ]);
+  });
+
+  test("a change's History entry names the Roll call (title and start time), the student and the mark", async () => {
+    const { id, title: name, ada } = await saved();
+    const i18n = createI18n(localeSettings("en"), en);
+    await rollCalls.setMark(colleague, id, ada, marks.absent.id);
+
+    const entries = await rowEntries(id);
+    const names = { ...(await history.names(staff, entries, i18n)), student: (sid: number) => `student ${sid}`, group: String };
+    const line = history.summary("roll_call_students", entries[0].after!, i18n, names);
+
+    const rc = await rollCalls.read(staff, id);
+    expect(line).toBe(`${name} · ${i18n.f.dateTime(rc!.startedAt)} · student ${ada} · ${marks.absent.name}`);
+  });
+
+  test("deleting one removes it and its rows, with one History entry", async () => {
+    const { id } = await saved();
+
+    await rollCalls.remove(colleague, id);
+
+    expect(await rollCalls.read(staff, id)).toBeNull();
+    const { data: rows } = await fx.db.from("roll_call_students").select("id").eq("roll_call_id", id);
+    expect(rows).toEqual([]);
+    const { data: entries } = await staff.from("audit_log").select("action").eq("table_name", "roll_calls").eq("row_id", id).order("id");
+    expect(entries!.map((e) => e.action)).toEqual(["insert", "update", "delete"]);
+    expect(await rowEntries(id)).toEqual([]);
+  });
+
+  test("an open one can be deleted too; one that isn't there, or a Student account's try, fails", async () => {
+    const [ada] = await students(1);
+    const id = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id] });
+    const account = await signIn(await fx.studentAccount(ada.id));
+
+    expect(await failure(rollCalls.remove(account, id))).toBe("errors.invalidSelection");
+    await rollCalls.remove(staff, id);
+    expect(await rollCalls.read(staff, id)).toBeNull();
+    expect(await failure(rollCalls.remove(staff, id))).toBe("errors.invalidSelection");
+  });
+});
+
 describe("the overview", () => {
   test("lists open Roll calls first, then saved ones newest first, with the counts per mark and unmarked", async () => {
     const [ada, ben, cem] = await students(3);
