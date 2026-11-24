@@ -11,24 +11,17 @@ import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeleton";
 import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
 import {
-  GROUP_KINDS,
-  KINDS,
-  STUDENT_KINDS,
   historyActionLabel,
   historyChanges,
-  historySubject,
-  historySummary,
-  historyTableLabel,
   historyValue,
   membershipKind,
   type Action,
   type Field,
   type HistoryEntry,
-  type Kind,
   type Names,
   type RowData,
-  type Table,
 } from "@/lib/history";
+import { history } from "@/modules/registry";
 
 export const generateMetadata = pageTitle("history.title");
 
@@ -55,12 +48,16 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const studentId = parseId(one(sp.student) ?? "");
   const groupId = studentId === null ? parseId(one(sp.group) ?? "") : null;
-  const kindParam = one(sp.kind);
   // A student filter only matches student tables; a group filter matches its plans and its
   // Memberships (and offers no kinds). Settings belong to neither, so they only show without one.
-  const kindTabs: (Kind | null)[] = [null, ...(studentId !== null ? STUDENT_KINDS : (Object.keys(KINDS) as Kind[]))];
-  const kind: Kind | null = groupId !== null ? null : kindTabs.find((k) => k !== null && k === kindParam) ?? null;
-  const tables: readonly Table[] = groupId !== null ? GROUP_KINDS.flatMap((k) => KINDS[k]) : kind ? KINDS[kind] : Object.values(KINDS).flat();
+  const subject = { student: studentId !== null, group: groupId !== null };
+  // The Module filter offers the Core and each Module with something to list under the student or
+  // group filter; the kind filter narrows within the chosen Module.
+  const moduleTabs: (string | null)[] = [null, ...history.modules.map((m) => m.id).filter((id) => history.tables({ ...subject, module: id }).length > 0)];
+  const moduleId = moduleTabs.find((m) => m !== null && m === one(sp.module)) ?? null;
+  const kindTabs: (string | null)[] = [null, ...history.kinds({ module: moduleId, student: subject.student })];
+  const kind = groupId !== null ? null : kindTabs.find((k) => k !== null && k === one(sp.kind)) ?? null;
+  const tables = history.tables({ ...subject, module: moduleId, kind });
   const page = Math.max(1, Number.parseInt(one(sp.page) ?? "1", 10) || 1);
 
   const [{ supabase }, i18n] = await Promise.all([requireStaff(), getI18n()]);
@@ -81,7 +78,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   const hasNext = data.length > PAGE_SIZE;
   const rows = data.slice(0, PAGE_SIZE).map((r) => {
     const entry: HistoryEntry = {
-      table: r.table_name as Table,
+      table: r.table_name,
       action: r.action as Action,
       before: r.old_data as RowData | null,
       after: r.new_data as RowData | null,
@@ -146,11 +143,14 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
 
   const filterName =
     studentId !== null ? studentName(studentId) : groupId !== null ? groupName(groupId) : null;
-  const href = (over: { kind?: Kind | null; page?: number }) => {
+  const href = (over: { module?: string | null; kind?: string | null; page?: number }) => {
     const p = new URLSearchParams();
     if (studentId !== null) p.set("student", String(studentId));
     if (groupId !== null) p.set("group", String(groupId));
-    const k = "kind" in over ? over.kind : kind;
+    const m = "module" in over ? over.module : moduleId;
+    if (m) p.set("module", m);
+    // Choosing another Module clears the kind, which may not be in it.
+    const k = "kind" in over ? over.kind : "module" in over ? null : kind;
     if (k && groupId === null) p.set("kind", k);
     const pg = over.page ?? 1;
     if (pg > 1) p.set("page", String(pg));
@@ -182,6 +182,18 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
             </Link>
           </span>
         )}
+        <nav className="flex flex-wrap gap-1 text-sm" aria-label={t("history.moduleFilterLabel")}>
+          {moduleTabs.map((m) => (
+            <Link
+              key={m ?? "all"}
+              href={href({ module: m })}
+              aria-current={m === moduleId ? "page" : undefined}
+              className={m === moduleId ? btn.primary : btn.ghost}
+            >
+              {t(m ? history.modules.find((x) => x.id === m)!.label : "history.modules.all")}
+            </Link>
+          ))}
+        </nav>
         {groupId === null && (
           <nav className="flex flex-wrap gap-1 text-sm" aria-label={t("history.filterLabel")}>
             {kindTabs.map((k) => (
@@ -191,7 +203,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
                 aria-current={k === kind ? "page" : undefined}
                 className={k === kind ? btn.primary : btn.ghost}
               >
-                {t(k ? `history.kinds.${k}` : "history.kinds.all")}
+                {t(k ? history.kindLabel(k) : "history.kinds.all")}
               </Link>
             ))}
           </nav>
@@ -218,11 +230,11 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
                       </span>
                       <span className="font-medium">{who}</span>
                       <Badge tone={ACTION_TONE[entry.action]}>{historyActionLabel(i18n, entry)}</Badge>
-                      <span className="text-mute">{historyTableLabel(i18n, entry, kindOf)}</span>
+                      <span className="text-mute">{history.tableLabel(i18n, entry, kindOf)}</span>
                       <Subject table={entry.table} data={snapshot} studentName={studentName} groupName={groupName} students={students} groups={groups} />
                     </div>
                     <p className="text-mute">
-                      {historySummary(entry.table, snapshot, i18n, names)}
+                      {history.summary(entry.table, snapshot, i18n, names)}
                     </p>
                     {changes.length > 0 && (
                       <ul className="flex flex-col gap-0.5 text-xs">
@@ -298,14 +310,14 @@ function Subject({
   students,
   groups,
 }: {
-  table: Table;
+  table: string;
   data: RowData;
   studentName: (id: number) => string;
   groupName: (id: number) => string;
   students: Map<number, unknown>;
   groups: Map<number, { name: string; color: string | null; kind: GroupKind }>;
 }) {
-  const subject = historySubject(table, data);
+  const subject = history.subject(table, data);
   if (subject === null) return null;
   const groupLink = (id: number) => {
     const g = groups.get(id);

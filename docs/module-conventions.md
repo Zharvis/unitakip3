@@ -58,3 +58,7 @@ lower case (`schedules`, `attendance`, …).
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
   from its entry (`hubSummary`, and optionally `guideExtras`: counts and member lists keyed by
   section href). Only the registry may import a manifest; lint enforces it.
+- Every table the Module audits belongs to it in History: its entry's `history` describer
+  (`HistoryDescriber` in `lib/history.ts`; Schedules: `modules/schedules/history.ts`) lists them
+  under its kinds, or as `unlisted`, and says how their entries read. The Module filter on History
+  then offers the Module. `modules/history.int.test.ts` fails for an audited table nobody claims.

@@ -7,11 +7,14 @@ import { groupSections } from "@/lib/group-sections";
 import { groupOf } from "@/lib/membership";
 import type { GuideCounts, GuideEntry } from "@/lib/module-manifest";
 import type { ModuleEntry } from "@/modules/registry";
+import { history } from "./history";
 import { pendingCount } from "./uni-plan-submission";
 
 export const registryEntry: Omit<ModuleEntry, "manifest"> = {
   // Home's tile comes with the Home ticket; until then there is no Home to show it.
   hubSummary: async () => null,
+
+  history,
 
   guideExtras: {
     /** Students carries the Uni plan submissions waiting for review. */
