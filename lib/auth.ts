@@ -42,12 +42,15 @@ export const getSupabase = cache(async () => {
   return createClient(await cookies());
 });
 
-/** Returns the signed-in user with any role (including `pending`), or redirects to /login. */
-export async function requireUser() {
-  const supabase = await getSupabase();
+type LoadedViewer =
+  | { status: "unauthenticated" }
+  | { status: "no-profile" }
+  | { status: "ok"; user: User };
+
+async function loadViewer(supabase: Supabase): Promise<LoadedViewer> {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
-  if (!claims) redirect("/login");
+  if (!claims) return { status: "unauthenticated" };
 
   // RLS lets every user read their own profile, whatever the role.
   const { data: profile } = await supabase
@@ -55,18 +58,28 @@ export async function requireUser() {
     .select("full_name, role")
     .eq("id", claims.sub)
     .maybeSingle();
-  if (!profile) redirect("/login?error=no-profile");
+  if (!profile) return { status: "no-profile" };
 
   const studentId = await linkedStudentId(supabase, profile.role);
-
-  const user: User = {
-    id: claims.sub,
-    email: (claims.email as string | undefined) ?? "",
-    fullName: profile.full_name,
-    role: profile.role,
-    studentId,
+  return {
+    status: "ok",
+    user: {
+      id: claims.sub,
+      email: (claims.email as string | undefined) ?? "",
+      fullName: profile.full_name,
+      role: profile.role,
+      studentId,
+    },
   };
-  return { supabase, user };
+}
+
+/** Returns the signed-in user with any role (including `pending`), or redirects to /login. */
+export async function requireUser() {
+  const supabase = await getSupabase();
+  const loaded = await loadViewer(supabase);
+  if (loaded.status === "unauthenticated") redirect("/login");
+  if (loaded.status === "no-profile") redirect("/login?error=no-profile");
+  return { supabase, user: loaded.user };
 }
 
 /**
@@ -129,33 +142,12 @@ export type ViewerAccessResult =
  * without redirecting. Used by JSON Route Handlers to return 401/403 cleanly.
  */
 export async function resolveActiveViewer(supabase: Supabase): Promise<ViewerAccessResult> {
-  const { data } = await supabase.auth.getClaims();
-  const claims = data?.claims;
-  if (!claims) return { status: "unauthenticated" };
+  const loaded = await loadViewer(supabase);
+  if (loaded.status === "unauthenticated") return { status: "unauthenticated" };
+  if (loaded.status === "no-profile") return { status: "forbidden" };
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name, role")
-    .eq("id", claims.sub)
-    .maybeSingle();
-  if (!profile) return { status: "forbidden" };
-
-  const studentId = await linkedStudentId(supabase, profile.role);
-  const user: User = {
-    id: claims.sub,
-    email: (claims.email as string | undefined) ?? "",
-    fullName: profile.full_name,
-    role: profile.role,
-    studentId,
-  };
-
-  if (!hasAppAccess(user.role) && user.studentId === null) {
+  if (!hasAppAccess(loaded.user.role) && loaded.user.studentId === null) {
     return { status: "forbidden" };
   }
-  return { status: "ok", supabase, user };
-}
-
-/** Non-redirecting active-access check bound to the current request's session cookies. */
-export async function getActiveViewer(): Promise<ViewerAccessResult> {
-  return resolveActiveViewer(await getSupabase());
+  return { status: "ok", supabase, user: loaded.user };
 }

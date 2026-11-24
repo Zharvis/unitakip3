@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { verifyCronSecret } from "./notifications-server";
+import { verifyCronSecret } from "./notifications-cron";
 
 describe("verifyCronSecret", () => {
   it("accepts a matching Bearer token", () => {

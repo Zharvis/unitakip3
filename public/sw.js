@@ -38,12 +38,24 @@ self.addEventListener("notificationclick", (event) => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windowClients) => {
       for (const client of windowClients) {
         if (new URL(client.url).origin === self.location.origin) {
+          let targetClient = client;
           if ("navigate" in client) {
-            await client.navigate(targetUrl);
+            try {
+              const navigated = await client.navigate(targetUrl);
+              if (!navigated) continue;
+              targetClient = navigated;
+            } catch {
+              continue;
+            }
           }
-          if ("focus" in client) {
-            return client.focus();
+          if ("focus" in targetClient) {
+            try {
+              return await targetClient.focus();
+            } catch {
+              continue;
+            }
           }
+          return targetClient;
         }
       }
       return self.clients.openWindow(targetUrl);

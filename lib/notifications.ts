@@ -171,6 +171,17 @@ function asParams(value: unknown): NotificationParams {
 
 export type NotificationCatalog = ReturnType<typeof notificationCatalog>;
 
+/** Renders personal-data-free Web Push title and body from a kind's manifest keys (never uses params). */
+export function formatPushCopy(
+  kindMeta: Pick<NotificationKindMeta, "pushTitle" | "pushBody">,
+  i18n: I18n,
+): { title: string; body: string } {
+  return {
+    title: i18n.t(kindMeta.pushTitle),
+    body: i18n.t(kindMeta.pushBody),
+  };
+}
+
 /**
  * Composes the Core's Notification kinds and every Module's kinds (in registry order) into one
  * catalog. Fails loudly if a Module declares duplicate kind ids, omits a renderer for a declared
@@ -250,10 +261,7 @@ export function notificationCatalog(core: NotificationSource, modules: readonly 
     formatPush(module: string, kind: string, i18n: I18n): { title: string; body: string } | null {
       const entry = byKey.get(kindKey(module, kind));
       if (!entry) return null;
-      return {
-        title: i18n.t(entry.meta.pushTitle),
-        body: i18n.t(entry.meta.pushBody),
-      };
+      return formatPushCopy(entry.meta, i18n);
     },
   };
 }

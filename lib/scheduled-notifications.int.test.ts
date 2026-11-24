@@ -4,8 +4,10 @@ import { setupFixtures, signIn } from "@/integration/fixtures";
 import {
   cancelScheduledNotification,
   cronNotificationsResponse,
-  listInbox,
   scheduleNotification,
+} from "./notifications-cron";
+import {
+  listInbox,
   upsertPushSubscription,
   type PushKindMeta,
   type PushPayload,

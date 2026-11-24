@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { cronNotificationsResponse } from "@/lib/notifications-server";
+import { cronNotificationsResponse } from "@/lib/notifications-cron";
 import { notifications } from "@/modules/registry";
 
 /**

@@ -174,22 +174,37 @@ describe("Notification preferences and Web Push subscriptions", () => {
     ).rejects.toThrow();
   });
 
-  it("reads VAPID_PUBLIC_KEY at runtime and returns null when unset", () => {
-    const prev = process.env.VAPID_PUBLIC_KEY;
+  it("returns the VAPID public key only when all three VAPID env vars are set and non-blank", () => {
+    const prev = {
+      pub: process.env.VAPID_PUBLIC_KEY,
+      priv: process.env.VAPID_PRIVATE_KEY,
+      sub: process.env.VAPID_SUBJECT,
+    };
     try {
       delete process.env.VAPID_PUBLIC_KEY;
+      delete process.env.VAPID_PRIVATE_KEY;
+      delete process.env.VAPID_SUBJECT;
       expect(getVapidPublicKey()).toBeNull();
 
-      process.env.VAPID_PUBLIC_KEY = "   ";
-      expect(getVapidPublicKey()).toBeNull();
-
+      // Partial config (public key set without private key or subject) must report unavailable.
       process.env.VAPID_PUBLIC_KEY = "  BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U  ";
+      expect(getVapidPublicKey()).toBeNull();
+
+      process.env.VAPID_PRIVATE_KEY = "priv-key";
+      process.env.VAPID_SUBJECT = "   ";
+      expect(getVapidPublicKey()).toBeNull();
+
+      process.env.VAPID_SUBJECT = "mailto:ops@example.org";
       expect(getVapidPublicKey()).toBe(
         "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U",
       );
     } finally {
-      if (prev === undefined) delete process.env.VAPID_PUBLIC_KEY;
-      else process.env.VAPID_PUBLIC_KEY = prev;
+      if (prev.pub === undefined) delete process.env.VAPID_PUBLIC_KEY;
+      else process.env.VAPID_PUBLIC_KEY = prev.pub;
+      if (prev.priv === undefined) delete process.env.VAPID_PRIVATE_KEY;
+      else process.env.VAPID_PRIVATE_KEY = prev.priv;
+      if (prev.sub === undefined) delete process.env.VAPID_SUBJECT;
+      else process.env.VAPID_SUBJECT = prev.sub;
     }
   });
 });
