@@ -797,6 +797,33 @@
       "withWaiting": "{atFacility} · {waiting}",
       "now": "Jetzt: {label}",
       "nowUntil": "Jetzt: {label} bis {time}"
+    },
+    "notifications": {
+      "uniPlanWaiting": {
+        "label": "Uni-Plan-Einreichung offen",
+        "description": "Wenn ein Student einen neuen Uni-Plan zur Prüfung schickt.",
+        "inboxTitle": "Uni-Plan-Einreichung offen",
+        "inboxBody": "{name} hat einen neuen Uni-Plan zur Prüfung geschickt.",
+        "pushTitle": "Uni-Plan-Einreichung offen",
+        "pushBody": "Ein neuer Uni-Plan wartet auf Prüfung."
+      },
+      "uniPlanConfirmed": {
+        "label": "Uni-Plan bestätigt",
+        "description": "Wenn die Mitarbeiter deinen eingereichten Uni-Plan bestätigen.",
+        "inboxTitle": "Uni-Plan bestätigt",
+        "inboxBody": "Die Mitarbeiter haben deinen eingereichten Uni-Plan bestätigt. Er ist jetzt dein Uni-Plan.",
+        "pushTitle": "Uni-Plan bestätigt",
+        "pushBody": "Dein eingereichter Uni-Plan wurde bestätigt."
+      },
+      "uniPlanRejected": {
+        "label": "Uni-Plan abgelehnt",
+        "description": "Wenn die Mitarbeiter deinen eingereichten Uni-Plan ablehnen.",
+        "inboxTitle": "Uni-Plan abgelehnt",
+        "inboxBody": "Die Mitarbeiter haben deinen eingereichten Uni-Plan abgelehnt. Öffne Mein Uni-Plan für Details.",
+        "inboxBodyWithReason": "Die Mitarbeiter haben deinen eingereichten Uni-Plan mit einer Begründung abgelehnt. Öffne Mein Uni-Plan, um sie zu lesen.",
+        "pushTitle": "Uni-Plan abgelehnt",
+        "pushBody": "Dein eingereichter Uni-Plan wurde abgelehnt."
+      }
     }
   },
   "attendance": {

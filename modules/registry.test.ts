@@ -1,7 +1,10 @@
 // The Module registry's contract (ADR 0004), against the real registry and manifests: which Module
 // a page belongs to, what the guide lists there, and which Modules have a Settings section.
 import { describe, expect, it } from "vitest";
-import { guideSections, landingPath, manifests, moduleAt, settingsSections } from "@/modules/registry";
+import { localeSettings } from "@/lib/i18n/config";
+import { createI18n } from "@/lib/i18n/core";
+import en from "@/locales/en/messages.json";
+import { guideSections, landingPath, manifests, moduleAt, notifications, settingsSections } from "@/modules/registry";
 import { currentSection, shortcuts } from "@/lib/module-manifest";
 
 const hrefs = (shell: "staff" | "student", path: string) => guideSections(shell, path).map((s) => s.href);
@@ -135,5 +138,103 @@ describe("settingsSections", () => {
       expect.objectContaining({ id: "schedules", name: "nav.schedules" }),
       expect.objectContaining({ id: "attendance", name: "attendance.name" }),
     ]);
+  });
+});
+
+describe("notifications", () => {
+  const i18n = createI18n(localeSettings("en"), en);
+
+  it("registers Schedules' three Uni plan submission kinds, all with push on by default", () => {
+    const schedulesKinds = notifications.all.filter((k) => k.module === "schedules");
+    expect(schedulesKinds.map((k) => ({ id: k.id, shell: k.shell, pushEnabled: k.pushEnabled }))).toEqual([
+      { id: "uni_plan_submission_waiting", shell: "staff", pushEnabled: true },
+      { id: "uni_plan_submission_confirmed", shell: "student", pushEnabled: true },
+      { id: "uni_plan_submission_rejected", shell: "student", pushEnabled: true },
+    ]);
+  });
+
+  it("filters kinds by target shell and groups them by Module", () => {
+    expect(notifications.forShell("staff").map((k) => `${k.module}:${k.id}`)).toContain(
+      "schedules:uni_plan_submission_waiting",
+    );
+    expect(notifications.forShell("staff").map((k) => k.id)).not.toContain("uni_plan_submission_confirmed");
+    expect(notifications.forShell("staff").map((k) => k.id)).not.toContain("uni_plan_submission_rejected");
+
+    expect(notifications.forShell("student").map((k) => `${k.module}:${k.id}`)).toEqual(
+      expect.arrayContaining([
+        "schedules:uni_plan_submission_confirmed",
+        "schedules:uni_plan_submission_rejected",
+      ]),
+    );
+    expect(notifications.forShell("student").map((k) => k.id)).not.toContain("uni_plan_submission_waiting");
+
+    expect(notifications.byModule("staff")).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "schedules",
+          label: "nav.schedules",
+          kinds: [expect.objectContaining({ id: "uni_plan_submission_waiting" })],
+        }),
+      ]),
+    );
+    expect(notifications.byModule("student")).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "schedules",
+          label: "nav.schedules",
+          kinds: [
+            expect.objectContaining({ id: "uni_plan_submission_confirmed" }),
+            expect.objectContaining({ id: "uni_plan_submission_rejected" }),
+          ],
+        }),
+      ]),
+    );
+  });
+
+  it("formats inbox copy with params and personal-data-free push copy for all Schedules kinds", () => {
+    const waitingInbox = notifications.formatInbox(
+      {
+        module: "schedules",
+        kind: "uni_plan_submission_waiting",
+        params: { firstName: "Ada", lastName: "Lovelace" },
+      },
+      i18n,
+    );
+    expect(waitingInbox.title).toBeTruthy();
+    expect(waitingInbox.body).toContain("Ada Lovelace");
+
+    const waitingPush = notifications.formatPush("schedules", "uni_plan_submission_waiting", i18n);
+    expect(waitingPush).not.toBeNull();
+    expect(waitingPush!.title).toBeTruthy();
+    expect(waitingPush!.body).toBeTruthy();
+    expect(`${waitingPush!.title} ${waitingPush!.body}`).not.toContain("Ada");
+    expect(`${waitingPush!.title} ${waitingPush!.body}`).not.toContain("Lovelace");
+
+    const confirmedInbox = notifications.formatInbox(
+      { module: "schedules", kind: "uni_plan_submission_confirmed", params: {} },
+      i18n,
+    );
+    expect(confirmedInbox.title).toBeTruthy();
+    expect(confirmedInbox.body).toBeTruthy();
+    const confirmedPush = notifications.formatPush("schedules", "uni_plan_submission_confirmed", i18n);
+    expect(confirmedPush?.title).toBeTruthy();
+    expect(confirmedPush?.body).toBeTruthy();
+
+    const rejectedWithReason = notifications.formatInbox(
+      { module: "schedules", kind: "uni_plan_submission_rejected", params: { hasReason: true } },
+      i18n,
+    );
+    const rejectedWithoutReason = notifications.formatInbox(
+      { module: "schedules", kind: "uni_plan_submission_rejected", params: { hasReason: false } },
+      i18n,
+    );
+    expect(rejectedWithReason.title).toBeTruthy();
+    expect(rejectedWithReason.body).toBeTruthy();
+    expect(rejectedWithoutReason.body).toBeTruthy();
+    expect(rejectedWithReason.body).not.toBe(rejectedWithoutReason.body);
+
+    const rejectedPush = notifications.formatPush("schedules", "uni_plan_submission_rejected", i18n);
+    expect(rejectedPush?.title).toBeTruthy();
+    expect(rejectedPush?.body).toBeTruthy();
   });
 });
