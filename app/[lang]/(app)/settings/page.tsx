@@ -1,15 +1,25 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight, Inbox, Plus, Sun, SunDim, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, CalendarClock, Inbox, Plus, Save, Sun, SunDim, Trash2, X } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { getSeasons, getSettings } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, PageHeader, btn, input, label } from "@/components/ui";
 import { pendingCount } from "@/lib/uni-plan-submission";
-import { createSeason, deleteSeason, setActiveSeason, setHolidayMode } from "./actions";
+import { DateInput } from "@/components/date-time-inputs";
+import {
+  createSeason,
+  deleteSeason,
+  moveSeason,
+  renameSeason,
+  setActiveSeason,
+  setHolidayMode,
+  setUniPlansExpectedFrom,
+} from "./actions";
 import { ListSkeleton } from "@/components/skeleton";
 import { ThemePicker } from "@/components/theme-picker";
+import { HolidayPeriodsSection } from "./holiday-periods";
 import { LocationsSection } from "./locations";
 
 export const generateMetadata = pageTitle("settings.title");
@@ -30,7 +40,8 @@ export default async function SettingsPage() {
 }
 
 async function Settings() {
-  const [{ supabase, staff }, { t }] = await Promise.all([requireStaff(), getI18n()]);
+  const [{ supabase, staff }, i18n] = await Promise.all([requireStaff(), getI18n()]);
+  const { t, f } = i18n;
   const isAdmin = staff.role === "admin";
   const appearance = (
     <Card title={t("settings.appearance")}>
@@ -62,6 +73,8 @@ async function Settings() {
     </Card>
   );
 
+  const expectedFrom = settings.uni_plans_expected_from;
+
   if (!isAdmin) {
     return (
       <div className="grid gap-6 md:grid-cols-2">
@@ -71,11 +84,28 @@ async function Settings() {
             <dd>{settings.active_season?.name ?? t("common.none")}</dd>
             <dt className="text-mute">{t("settings.holidayMode")}</dt>
             <dd>{settings.holiday_mode ? t("settings.on") : t("settings.off")}</dd>
+            <dt className="text-mute">{t("settings.uniPlansExpectedFrom")}</dt>
+            <dd>{expectedFrom ? f.isoDate(expectedFrom) : t("settings.notSet")}</dd>
           </dl>
           <p className="mt-4 text-sm text-mute">{t("settings.adminOnly")}</p>
         </Card>
+        <Card title={t("settings.seasons")}>
+          {seasons.length === 0 ? (
+            <Empty>{t("settings.noSeasons")}</Empty>
+          ) : (
+            <ol className="flex flex-col divide-y divide-line text-sm">
+              {seasons.map((s) => (
+                <li key={s.id} className="flex items-center gap-2 py-1.5">
+                  <span className="font-medium">{s.name}</span>
+                  {s.id === settings.active_season_id && <Badge tone="blue">{t("settings.active")}</Badge>}
+                </li>
+              ))}
+            </ol>
+          )}
+        </Card>
         {appearance}
         {submissionList}
+        <HolidayPeriodsSection supabase={supabase} isAdmin={false} i18n={i18n} className="md:col-span-2" />
         <LocationsSection supabase={supabase} isAdmin={false} t={t} className="md:col-span-2" />
       </div>
     );
@@ -110,20 +140,79 @@ async function Settings() {
         </ActionForm>
       </Card>
 
+      <Card title={t("settings.uniPlansExpectedFrom")}>
+        <p className="mb-3 text-sm text-mute">{t("settings.uniPlansExpectedFromNote")}</p>
+        <div className="flex flex-wrap items-end gap-3">
+          {/* Keyed by the saved date, so the field shows it again after a save or a clear. */}
+          <ActionForm key={expectedFrom ?? ""} action={setUniPlansExpectedFrom} className="flex flex-wrap items-end gap-3">
+            <DateInput
+              name="date"
+              required
+              defaultValue={expectedFrom ?? ""}
+              aria-label={t("settings.uniPlansExpectedFrom")}
+              className={input}
+            />
+            <SubmitButton variant="secondary">
+              <Save aria-hidden />
+              {t("settings.save")}
+            </SubmitButton>
+          </ActionForm>
+          {expectedFrom ? (
+            <ActionForm action={setUniPlansExpectedFrom}>
+              <input type="hidden" name="date" value="" />
+              <SubmitButton variant="ghost">
+                <X aria-hidden />
+                {t("settings.clearDate")}
+              </SubmitButton>
+            </ActionForm>
+          ) : (
+            <span className="inline-flex items-center gap-1 self-center text-sm text-mute">
+              <CalendarClock className="size-4" aria-hidden />
+              {t("settings.notSet")}
+            </span>
+          )}
+        </div>
+      </Card>
+
       <Card title={t("settings.seasons")}>
+        <p className="mb-3 text-sm text-mute">{t("settings.seasonsNote")}</p>
         {seasons.length === 0 ? (
           <Empty>{t("settings.noSeasons")}</Empty>
         ) : (
           <ul className="mb-4 flex flex-col divide-y divide-line text-sm">
-            {seasons.map((s) => (
-              <li key={s.id} className="flex items-center gap-2 py-1.5">
-                <span className="font-medium">{s.name}</span>
+            {seasons.map((s, i) => (
+              <li key={s.id} className="flex flex-wrap items-center gap-2 py-1.5">
+                {/* Keyed by name so a rename elsewhere resets the field. */}
+                <ActionForm key={s.name} action={renameSeason} className="flex min-w-0 items-center gap-1">
+                  <input type="hidden" name="id" value={s.id} />
+                  <input
+                    name="name"
+                    required
+                    defaultValue={s.name}
+                    aria-label={t("settings.seasonName")}
+                    className={`${input} w-40 min-w-0 font-medium`}
+                  />
+                  <SubmitButton variant="ghostIcon" title={t("common.save")}>
+                    <Save aria-hidden />
+                  </SubmitButton>
+                </ActionForm>
                 {s.id === settings.active_season_id && <Badge tone="blue">{t("settings.active")}</Badge>}
-                <ActionForm
-                  action={deleteSeason}
-                  confirm={t("settings.deleteSeasonConfirm", { name: s.name })}
-                  className="ms-auto"
-                >
+                <ActionForm action={moveSeason} className="ms-auto flex items-center">
+                  <input type="hidden" name="id" value={s.id} />
+                  <SubmitButton name="direction" value="up" variant="ghostIcon" title={t("settings.moveSeasonUp")} disabled={i === 0}>
+                    <ArrowUp aria-hidden />
+                  </SubmitButton>
+                  <SubmitButton
+                    name="direction"
+                    value="down"
+                    variant="ghostIcon"
+                    title={t("settings.moveSeasonDown")}
+                    disabled={i === seasons.length - 1}
+                  >
+                    <ArrowDown aria-hidden />
+                  </SubmitButton>
+                </ActionForm>
+                <ActionForm action={deleteSeason} confirm={t("settings.deleteSeasonConfirm", { name: s.name })}>
                   <input type="hidden" name="id" value={s.id} />
                   <SubmitButton variant="dangerIcon" title={t("settings.deleteSeason")}>
                     <Trash2 aria-hidden />
@@ -152,6 +241,8 @@ async function Settings() {
       {appearance}
 
       {submissionList}
+
+      <HolidayPeriodsSection supabase={supabase} isAdmin i18n={i18n} className="md:col-span-2" />
 
       <LocationsSection supabase={supabase} isAdmin t={t} className="md:col-span-2" />
     </div>

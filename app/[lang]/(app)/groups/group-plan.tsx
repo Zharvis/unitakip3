@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft, Check, Copy } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getLocations, getSeasons, getSettings } from "@/lib/data";
+import * as groupPlan from "@/lib/group-plan";
 import { planEntryFromRow } from "@/lib/plan-entry";
 import { getI18n } from "@/lib/i18n/server";
-import { Card, Dot, Empty, backLink, btn } from "@/components/ui";
+import { Card, Dot, Empty, backLink, btn, input } from "@/components/ui";
+import { ActionForm, SubmitButton } from "@/components/action-form";
 import { PlanEditor } from "@/components/plan-editor";
 import { DetailSkeleton } from "@/components/skeleton";
-import { addGroupEntries, deleteGroupEntry, updateGroupEntry } from "./actions";
+import { addGroupEntries, copyGroupPlan, deleteGroupEntry, updateGroupEntry } from "./actions";
 import { SeasonTabs, resolveSeason } from "./season-tabs";
 import { KIND, type GroupKind } from "@/lib/group-kind";
 
@@ -57,6 +59,10 @@ async function EditGroupPlan({ kind, params, searchParams }: Props) {
       )
     : { data: [] };
 
+  // An empty plan can be started from this Group's plan in another Season: the Seasons that have
+  // one, in Season order, with their entry counts.
+  const copySources = seasonId && entries.length === 0 ? await groupPlan.seasonsWithPlan(supabase, id, seasons) : [];
+
   const backHref = seasonId ? `${path}/${id}?season=${seasonId}` : `${path}/${id}`;
 
   return (
@@ -95,6 +101,25 @@ async function EditGroupPlan({ kind, params, searchParams }: Props) {
             />
             {seasonId !== settings.active_season_id && (
               <p className="mb-3 text-sm text-mute">{t("groups.plan.inactiveSeason")}</p>
+            )}
+            {copySources.length > 0 && (
+              <ActionForm action={copyGroupPlan.bind(null, id, seasonId)} className="mb-4 flex flex-wrap items-end gap-2">
+                <p className="basis-full text-sm text-mute">{t("groups.plan.copyIntro")}</p>
+                <select name="from_season" required aria-label={t("groups.plan.copyFrom")} className={`${input} flex-1`} defaultValue="">
+                  <option value="" disabled>
+                    {t("groups.plan.copyFrom")}
+                  </option>
+                  {copySources.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {t("groups.plan.copySource", { name: s.name, count: s.count })}
+                    </option>
+                  ))}
+                </select>
+                <SubmitButton variant="secondary">
+                  <Copy aria-hidden />
+                  {t("groups.plan.copy")}
+                </SubmitButton>
+              </ActionForm>
             )}
             <PlanEditor
               key={seasonId}

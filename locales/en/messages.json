@@ -26,7 +26,9 @@
     "holidayModeOn": "Holiday mode is on",
     "fullName": "{first} {last}",
     "sortName": "{last}, {first}",
-    "language": "Language"
+    "language": "Language",
+    "holidayPeriodOn": "Holiday mode: {period}",
+    "holidayPeriodAndModeOn": "Holiday mode: {period}, also switched on"
   },
   "nav": {
     "board": "Live board",
@@ -129,7 +131,9 @@
     "changingSoon": {
       "title": "Changing soon",
       "count": "{count, plural, one {# student} other {# students}} in the next hour"
-    }
+    },
+    "holidayPeriod": "Holiday mode ({period}): uni plans paused",
+    "holidayPeriodAndMode": "Holiday mode ({period}, also switched on): uni plans paused"
   },
   "next": {
     "title": "Coming up next",
@@ -148,9 +152,21 @@
     "lastName": "Last name",
     "empty": "No students yet.",
     "groupFilterEmpty": "No students in this Group or Club.",
+    "attention": {
+      "title": "Needs attention",
+      "noUniPlan": "No Uni plan",
+      "noTravelTime": "No Travel time",
+      "noGroup": "No Group",
+      "noAccount": "No Student account",
+      "paused": "Uni plan paused",
+      "clear": "Clear filter",
+      "empty": "No active students match this filter.",
+      "outOfDate": "Out of date"
+    },
     "columns": {
       "name": "Name",
       "uniEntries": "Uni plan entries",
+      "uniPlanChanged": "Uni plan changed",
       "status": "Status"
     },
     "planPaused": "plan paused",
@@ -247,13 +263,19 @@
       "badge": "New plan",
       "listNote": "{count, plural, one {Waiting with a new uni plan:} other {# students waiting with a new uni plan:}}"
     },
+    "uniPlanChanged": {
+      "label": "Last changed",
+      "never": "never"
+    },
     "travelTime": {
       "label": "Travel time",
       "minutes": "{minutes, plural, one {# minute} other {# minutes}}",
       "notSet": "not set yet",
       "hint": "How long the student takes between the facility and Uni, each way, in minutes ({min}–{max}). Leave it empty if you don’t know it yet.",
       "unit": "min"
-    }
+    },
+    "outOfDate": "Out of date",
+    "outOfDateNote": "This Uni plan last changed before {date}, when new Uni plans were expected. It still counts on the board."
   },
   "groups": {
     "title": "Groups",
@@ -276,7 +298,11 @@
     "delete": "Delete group",
     "plan": {
       "title": "Edit group plan",
-      "inactiveSeason": "You’re editing a season that isn’t active. The board won’t use it until that season is switched on."
+      "inactiveSeason": "You’re editing a season that isn’t active. The board won’t use it until that season is switched on.",
+      "copyIntro": "This season’s plan is empty. You can start from the plan of another season and change it afterwards.",
+      "copyFrom": "Copy from…",
+      "copySource": "{name} ({count, plural, one {# entry} other {# entries}})",
+      "copy": "Copy plan"
     }
   },
   "clubs": {
@@ -308,7 +334,7 @@
     "onBadge": "ON",
     "version": "Version",
     "adminOnly": "Only admins can change these settings.",
-    "holidayNote": "While on, every student’s uni plan is paused, so students show at group activities or at the facility. One-off entries still apply.",
+    "holidayNote": "Turn it on for an unplanned closure; planned holidays go in Holiday periods below. While on, every student’s uni plan is paused, so students show at group activities or at the facility. One-off entries still apply.",
     "startHoliday": "Start holiday mode",
     "endHoliday": "End holiday mode",
     "activeSeasonNote": "Group plans of the active season are shown on the board.",
@@ -326,7 +352,27 @@
     "appearanceNote": "Light, dark, or follow your device. Saved on this device.",
     "submissions": "Uni plan submissions",
     "submissionsNote": "Submissions are reviewed on each student’s own page. All pending ones are also listed here in one place.",
-    "openSubmissions": "All submissions"
+    "openSubmissions": "All submissions",
+    "uniPlansExpectedFrom": "Uni plans expected from",
+    "uniPlansExpectedFromNote": "When a new semester starts, set its first day. Uni plans that haven’t changed since then are marked out of date, and those students are asked on My week to send a new one. The board keeps using their plans. Clear the date to flag nobody.",
+    "notSet": "not set",
+    "save": "Save",
+    "clearDate": "Clear",
+    "seasonName": "Season name",
+    "moveSeasonUp": "Move up",
+    "moveSeasonDown": "Move down",
+    "seasonsNote": "Season tabs and lists everywhere follow this order.",
+    "holidayPeriods": {
+      "title": "Holiday periods",
+      "note": "Holiday mode is in effect from the start of a period’s first day to the end of its last day, without anyone switching it on. One-off entries still apply.",
+      "empty": "No current or upcoming holiday periods.",
+      "firstDay": "First day",
+      "lastDay": "Last day",
+      "addTitle": "Add holiday period",
+      "delete": "Delete holiday period",
+      "deleteConfirm": "Delete the holiday period {period}?",
+      "inEffect": "in effect"
+    }
   },
   "plan": {
     "needLocation": "Add a location first before creating plan entries.",
@@ -456,7 +502,14 @@
     "reasonTooLong": "The reason can be at most {max} characters.",
     "invalidTravelTime": "Travel time must be a whole number of minutes from {min} to {max}, or empty.",
     "titleRequired": "Enter a title.",
-    "exceptionGone": "This one-off entry no longer exists, or you can’t change it."
+    "exceptionGone": "This one-off entry no longer exists, or you can’t change it.",
+    "invalidDate": "Enter a valid date.",
+    "planNotEmpty": "This season already has a plan. Copying only fills an empty plan.",
+    "sameSeason": "Pick a different season to copy from.",
+    "nameRequired": "Enter a name.",
+    "seasonNameTaken": "Another season already has this name.",
+    "invalidDays": "Enter a valid first and last day.",
+    "holidayPeriodOrder": "The last day can’t be before the first day."
   },
   "history": {
     "title": "History",
@@ -493,7 +546,8 @@
       "student_travel_time": "travel time",
       "app_settings": "settings",
       "students": "student",
-      "group_members": "group membership"
+      "group_members": "group membership",
+      "holiday_periods": "holiday period"
     },
     "clubEntry": "club plan entry",
     "clubMembership": "club membership",
@@ -520,7 +574,11 @@
       "last_name": "Last name",
       "is_active": "Status",
       "outside_paused": "Uni plan paused",
-      "notes": "Notes"
+      "notes": "Notes",
+      "first_day": "First day",
+      "last_day": "Last day",
+      "name": "Name",
+      "uni_plans_expected_from": "Uni plans expected from"
     },
     "changedTo": "changed to",
     "season": "season {name}",
@@ -538,7 +596,8 @@
     "empty": "No changes recorded yet.",
     "noMore": "No older changes.",
     "newer": "Newer",
-    "older": "Older"
+    "older": "Older",
+    "noDate": "none"
   },
   "legal": {
     "footer": {
@@ -646,7 +705,9 @@
       "missingNote": "Staff don’t have your university timetable yet. Send it so the board knows when you’re at uni.",
       "send": "Send my uni plan",
       "empty": "No uni plan entries yet.",
-      "history": "Uni plans you sent"
+      "history": "Uni plans you sent",
+      "expectedTitle": "Send your new uni plan",
+      "expectedNote": "A new uni plan is expected from {date}. Send your current timetable, even if nothing changed."
     },
     "exceptions": {
       "hint": "Staff add these for single occasions. They override everything else for their time window, even in holiday mode. Entries that ended more than {days, plural, one {# day} other {# days}} ago are hidden."
@@ -660,7 +721,9 @@
       "replacesPending": "You already sent a uni plan on {time}. Sending this one replaces it.",
       "emptyNote": "No entries: this tells staff you have no uni classes.",
       "submit": "Send to staff"
-    }
+    },
+    "pausedHolidayPeriod": "It’s the holidays ({period}): your uni plan is paused, so uni classes don’t show up.",
+    "pausedHolidayPeriodAndMode": "It’s the holidays ({period}) and Holiday mode is switched on: your uni plan is paused, so uni classes don’t show up."
   },
   "exceptionsOverview": {
     "title": "Upcoming one-off entries",
@@ -713,5 +776,9 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System"
+  },
+  "holiday": {
+    "days": "{from} – {to}",
+    "named": "{name}, {days}"
   }
 }

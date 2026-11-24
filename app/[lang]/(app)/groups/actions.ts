@@ -6,6 +6,7 @@ import { requireAdmin, requireStaff } from "@/lib/auth";
 import { UserError, check, idArg, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
 import { parsePlanEntries, parsePlanEntry, type PlanEntry } from "@/lib/plan-entry";
 import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
+import * as groupPlan from "@/lib/group-plan";
 import * as membership from "@/lib/membership";
 
 // Shared by the Group and Club pages: the page binds the kind it shows. The kind comes from the
@@ -119,6 +120,19 @@ export async function deleteGroupEntry(id: number): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
     check(await supabase.from("group_schedule_entries").delete().eq("id", idArg(id)));
+    refresh();
+  });
+}
+
+/**
+ * Fills the empty plan of a Group or Club for `toSeason` with a copy of its plan in the Season
+ * picked in the form (`from_season`). All or nothing; the database refuses a target that already
+ * has entries and the same Season as source and target (see copy_group_plan).
+ */
+export async function copyGroupPlan(groupId: number, toSeason: number, _p: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    await groupPlan.copy(supabase, groupId, idField(form, "from_season"), toSeason);
     refresh();
   });
 }

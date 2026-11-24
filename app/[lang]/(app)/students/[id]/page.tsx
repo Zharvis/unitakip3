@@ -6,7 +6,8 @@ import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import * as board from "@/lib/board";
 import { kindSections } from "@/lib/group-kind";
-import { getGroups, getLocations, getSettings } from "@/lib/data";
+import { getGroups, getLocations } from "@/lib/data";
+import { holidayModeText } from "@/lib/holiday-period";
 import { groupOf } from "@/lib/membership";
 import * as exceptions from "@/lib/exceptions";
 import { todayExceptionTimes } from "@/lib/exception-times";
@@ -49,10 +50,11 @@ export default async function StudentPage({ params }: PageProps<"/[lang]/student
 async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">["params"] }) {
   const id = parseId((await params).id);
   if (id === null) notFound();
-  const [{ supabase, staff }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
+  const [{ supabase, staff }, i18n] = await Promise.all([requireStaff(), getI18n()]);
+  const { t, f } = i18n;
   const isAdmin = staff.role === "admin";
 
-  const [{ data: student }, plan, settings] = await Promise.all([
+  const [{ data: student }, plan, { expectedFrom, lastChanged: planChangedAt, outOfDate }] = await Promise.all([
     supabase
       .from("students")
       .select("id, first_name, last_name, is_active, group_members(group_id, group_kind)")
@@ -60,7 +62,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       .maybeSingle()
       .then(check),
     uniPlan.of(supabase, id),
-    getSettings(supabase),
+    uniPlan.outOfDate(supabase, id),
   ]);
   if (!student || !plan) notFound();
 
@@ -102,7 +104,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
         </Link>
         <h1 className="text-2xl font-bold tracking-[-0.01em]">{name}</h1>
         {!student.is_active && <Badge>{t("common.inactive")}</Badge>}
-        {settings.holiday_mode && <Badge tone="amber">{t("common.holidayModeOn")}</Badge>}
+        {plan.holiday && <Badge tone="amber">{holidayModeText(i18n, plan.holiday, "badge")}</Badge>}
         <Link href={`/history?student=${student.id}`} className={`${btn.secondary} ms-auto`}>
           <History aria-hidden />
           {t("nav.history")}
@@ -152,6 +154,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
         title={t("students.uniPlan")}
         actions={
           <div className="flex items-center gap-2">
+            {outOfDate && <Badge tone="amber">{t("students.outOfDate")}</Badge>}
             {plan.outsidePaused && <Badge tone="amber">{t("common.paused")}</Badge>}
             <Link href={`/students/${student.id}/plan`} className={btn.secondary}>
               <Pencil aria-hidden />
@@ -164,6 +167,19 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
           {plan.outsidePaused ? t("students.pausedNote") : t("students.uniPlanNote")}
         </p>
         <TravelTime minutes={plan.travelMinutes} t={t} />
+        <p className="mb-3 text-sm">
+          <span className="font-semibold">{t("students.uniPlanChanged.label")}:</span>{" "}
+          {planChangedAt === null ? (
+            <span className="text-mute">{t("students.uniPlanChanged.never")}</span>
+          ) : (
+            <time dateTime={planChangedAt}>{f.dateTime(planChangedAt)}</time>
+          )}
+        </p>
+        {outOfDate && expectedFrom && (
+          <p className="mb-3 text-sm font-semibold text-warn">
+            {t("students.outOfDateNote", { date: f.isoDate(expectedFrom) })}
+          </p>
+        )}
         {plan.entries.length === 0 ? (
           <Empty>{t("students.noUniEntries")}</Empty>
         ) : (

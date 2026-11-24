@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Send, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import * as board from "@/lib/board";
+import { lacksUniPlan } from "@/lib/needs-attention";
 import * as uniPlan from "@/lib/uni-plan";
 import { latestFor } from "@/lib/uni-plan-submission";
 import type { Block } from "@/lib/block";
@@ -12,7 +13,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
 import { localDayKey, localWeekday } from "@/lib/time";
 import { withdrawUniPlanSubmission } from "./actions";
-import { PAUSED_NOTE } from "./paused-note";
+import { pausedNote } from "./paused-note";
 import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("myWeek.title");
@@ -20,8 +21,9 @@ export const generateMetadata = pageTitle("myWeek.title");
 /**
  * My week: the home page of a Student account (see docs/CONTEXT.md), in the student shell
  * (./layout.tsx). RLS scopes every query to the student's own data; the board-read module
- * (lib/board.ts) answers now, next and the week. The prompt to send a uni plan shows only while the
- * student has none; otherwise the plan lives on its own tab (./uni-plan).
+ * (lib/board.ts) answers now, next and the week. The prompt to send a uni plan shows while the
+ * student has none, or while theirs is out of date and they haven't sent a new one; otherwise the
+ * plan lives on its own tab (./uni-plan).
  */
 export default async function MyWeekPage() {
   const { t } = await getI18n();
@@ -33,10 +35,11 @@ export default async function MyWeekPage() {
 }
 
 async function MyWeek() {
-  const [{ supabase, studentId }, { t, f }] = await Promise.all([requireStudent(), getI18n()]);
+  const [{ supabase, studentId }, i18n] = await Promise.all([requireStudent(), getI18n()]);
+  const { t, f } = i18n;
   const now = new Date();
 
-  const [plan, current, next, week, latest] = await Promise.all([
+  const [plan, current, next, week, latest, freshness] = await Promise.all([
       uniPlan.of(supabase, studentId),
       board.now(supabase, t, now, studentId),
       board.next(supabase, t, now, studentId),
@@ -44,6 +47,7 @@ async function MyWeek() {
       board.week(supabase, t, now, studentId),
       // The latest submission: pending, or how staff decided it.
       latestFor(supabase, studentId),
+      uniPlan.outOfDate(supabase, studentId),
     ]);
   if (!plan) notFound();
 
@@ -57,20 +61,25 @@ async function MyWeek() {
       }
     : null;
 
-  // A confirmed submission with no entries means "no uni classes": don't ask again.
-  const askForUniPlan = plan.entries.length === 0 && latest?.status !== "confirmed";
+  const missing = lacksUniPlan(plan.entries.length, latest?.status ?? null);
+  // A new semester: a plan not changed since "Uni plans expected from" is asked for again, paused
+  // or not, until they send one (a pending submission) or it changes.
+  const { expectedFrom } = freshness;
+  const outOfDate = !missing && !pending && freshness.outOfDate;
+  const askForUniPlan = missing || outOfDate;
+  const paused = pausedNote(i18n, plan);
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold tracking-[-0.01em]">{t("myWeek.title")}</h1>
 
-      {plan.paused && <Notice tone="amber">{t(PAUSED_NOTE[plan.paused])}</Notice>}
+      {paused && <Notice tone="amber">{paused}</Notice>}
 
       {askForUniPlan && (
         <Card
           title={
             <span className="flex items-center gap-2">
-              {t("myWeek.uniPlan.missingTitle")}
+              {t(outOfDate ? "myWeek.uniPlan.expectedTitle" : "myWeek.uniPlan.missingTitle")}
               {pending && <Badge tone="amber">{t("myWeek.uniPlan.pending")}</Badge>}
             </span>
           }
@@ -96,7 +105,11 @@ async function MyWeek() {
                   {decision.reason && <> {t("myWeek.uniPlan.rejectedReason", { reason: decision.reason })}</>}
                 </p>
               )}
-              <p className="text-sm text-mute">{t("myWeek.uniPlan.missingNote")}</p>
+              <p className="text-sm text-mute">
+                {outOfDate && expectedFrom
+                  ? t("myWeek.uniPlan.expectedNote", { date: f.isoDate(expectedFrom) })
+                  : t("myWeek.uniPlan.missingNote")}
+              </p>
               <Link href="/my-week/uni-plan/edit" className={btn.primary}>
                 <Send aria-hidden />
                 {t("myWeek.uniPlan.send")}

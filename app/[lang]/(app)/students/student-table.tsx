@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { CalendarPlus, CircleCheck, CircleOff, Inbox, UserMinus, UserPlus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, CalendarPlus, CircleCheck, CircleOff, Inbox, UserMinus, UserPlus, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ExceptionForm, type ExceptionFormProps } from "@/components/exception-form";
 import { GroupFilterSelect } from "@/components/group-filter-select";
 import { Badge, Dot, Empty, btn, input } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { kindSections, type GroupKind } from "@/lib/group-kind";
+import { ATTENTION_FLAGS, type AttentionFlag } from "@/lib/needs-attention";
+import { studentsHref } from "@/lib/routes";
 import { addExceptionForStudents } from "../exceptions/actions";
 import { bulkUpdateStudents } from "./actions";
 
@@ -22,6 +24,10 @@ export type StudentRow = {
   /** The student's Group and Clubs; the table shows them in a column per kind. */
   groups: { id: number; name: string; color: string | null; kind: GroupKind }[];
   uniEntries: number;
+  /** When the Uni plan last changed (ISO timestamp), null when it was never entered. */
+  uniPlanChangedAt: string | null;
+  /** The Uni plan is out of date (lib/needs-attention.ts, `isOutOfDate`). */
+  uniPlanOutOfDate: boolean;
   /** Sent a new Uni plan that waits for review (on their student page). */
   pendingSubmission: boolean;
 };
@@ -30,31 +36,43 @@ export type StudentRow = {
  * The student list with checkboxes; selected students can be added to or removed from a Group or a
  * Club at once (adding to a Group moves them out of their old Group), or each get their own
  * Exception from one exception form. The Group filter narrows the list to one Group's or Club's
- * members (in the URL's `group`), so select-all picks exactly them.
+ * members (in the URL's `group`), and a Needs attention filter to the active students with one flag
+ * (in the URL's `attention`), so select-all picks exactly them.
  */
 export function StudentTable({
   students,
   groups,
   groupId,
+  attention,
+  attentionCounts,
+  offerOutOfDate,
   isAdmin,
   locations,
   exceptionDefaults,
 }: {
-  /** The listed students: everyone, or the Group filter's members. */
+  /** The listed students: everyone, or those the Group filter and Needs attention filter keep. */
   students: StudentRow[];
   groups: { id: number; name: string; kind: GroupKind }[];
   /** The Group filter (a Group or Club id) from the URL; null lists everyone. */
   groupId: number | null;
+  /** The Needs attention filter from the URL; null for none. */
+  attention: AttentionFlag | null;
+  /** How many students (within the Group filter) have each flag. */
+  attentionCounts: Record<AttentionFlag, number>;
+  /** Offer the Out of date filter: only while "Uni plans expected from" is set. */
+  offerOutOfDate: boolean;
   isAdmin: boolean;
   /** For the exception form. */
   locations: ExceptionFormProps["locations"];
   /** Facility-local start and end the exception form starts with. */
   exceptionDefaults: { startsAt: string; endsAt: string };
 }) {
-  const { t } = useI18n();
+  const { t, f } = useI18n();
   const router = useRouter();
   const [filtering, startFilter] = useTransition();
   const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [sort, setSort] = useState<Sort>(null);
+  const rows = sortRows(students, sort);
   const [addingException, setAddingException] = useState(false);
   // Ignore ids of students that are no longer listed (e.g. deleted in another tab).
   const selected = students.filter((s) => picked.has(s.id)).map((s) => s.id);
@@ -151,15 +169,44 @@ export function StudentTable({
         </div>
       )}
 
-      {groups.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-end gap-3" aria-busy={filtering}>
+      <div className="mb-3 flex flex-wrap items-end gap-x-6 gap-y-3" aria-busy={filtering}>
+        {groups.length > 0 && (
           <GroupFilterSelect
             value={groupId}
             groups={groups}
-            onChange={(g) => startFilter(() => router.push(g === null ? "/students" : `/students?group=${g}`))}
+            onChange={(g) => startFilter(() => router.push(studentsHref({ group: g, attention })))}
           />
+        )}
+        <div role="group" aria-labelledby="attention-label" className="flex flex-col gap-1">
+          <span id="attention-label" className="text-xs font-bold text-mute">
+            {t("students.attention.title")}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {ATTENTION_FLAGS.filter((flag) => flag !== "outOfDate" || offerOutOfDate || attention === flag).map((flag) => {
+              const on = attention === flag;
+              const count = attentionCounts[flag];
+              return (
+                <Link
+                  key={flag}
+                  // Picking the active filter again clears it.
+                  href={studentsHref({ group: groupId, attention: on ? null : flag })}
+                  aria-current={on ? "true" : undefined}
+                  className={on ? `${btn.secondary} !bg-pine-soft font-bold text-pine` : btn.secondary}
+                >
+                  {t(`students.attention.${flag}`)}
+                  <span className={count === 0 ? "text-faint" : on ? "" : "text-mute"}>{f.number(count)}</span>
+                </Link>
+              );
+            })}
+            {attention !== null && (
+              <Link href={studentsHref({ group: groupId, attention: null })} className={btn.ghost}>
+                <X aria-hidden />
+                {t("students.attention.clear")}
+              </Link>
+            )}
+          </div>
         </div>
-      )}
+      </div>
 
       {waiting.length > 0 && (
         <p role="status" className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-warn-soft px-4 py-3 text-sm font-semibold text-warn">
@@ -177,7 +224,7 @@ export function StudentTable({
       )}
 
       {students.length === 0 ? (
-        <Empty>{t("students.groupFilterEmpty")}</Empty>
+        <Empty>{t(attention === null ? "students.groupFilterEmpty" : "students.attention.empty")}</Empty>
       ) : (
         <table className="w-full text-sm">
           <thead className="text-start text-xs text-mute">
@@ -194,18 +241,34 @@ export function StudentTable({
                   className="cursor-pointer"
                 />
               </th>
-              <th className="pb-2 font-bold">{t("students.columns.name")}</th>
+              <th className="pb-2 font-bold" aria-sort={sort === null ? "ascending" : undefined}>
+                <SortButton active={sort === null} dir="asc" onClick={() => setSort(null)}>
+                  {t("students.columns.name")}
+                </SortButton>
+              </th>
               {kindSections([]).map((s) => (
                 <th key={s.kind} className="pb-2 font-bold">
                   {t(s.label)}
                 </th>
               ))}
               <th className="pb-2 font-bold">{t("students.columns.uniEntries")}</th>
+              <th
+                className="pb-2 font-bold"
+                aria-sort={sort === null ? undefined : sort === "asc" ? "ascending" : "descending"}
+              >
+                <SortButton
+                  active={sort !== null}
+                  dir={sort ?? "asc"}
+                  onClick={() => setSort(sort === "asc" ? "desc" : "asc")}
+                >
+                  {t("students.columns.uniPlanChanged")}
+                </SortButton>
+              </th>
               <th className="pb-2 font-bold">{t("students.columns.status")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {students.map((s) => {
+            {rows.map((s) => {
               const name = t("common.sortName", { first: s.first_name, last: s.last_name });
               const dim = s.is_active ? "" : "opacity-50";
               return (
@@ -238,8 +301,16 @@ export function StudentTable({
                   ))}
                   <td className={`py-2 ${dim}`}>{s.uniEntries}</td>
                   <td className={`py-2 ${dim}`}>
+                    {s.uniPlanChangedAt === null ? (
+                      <span className="text-mute">{t("students.uniPlanChanged.never")}</span>
+                    ) : (
+                      <time dateTime={s.uniPlanChangedAt}>{f.date(s.uniPlanChangedAt)}</time>
+                    )}
+                  </td>
+                  <td className={`py-2 ${dim}`}>
                     <div className="flex gap-1">
                       {s.pendingSubmission && <Badge tone="amber">{t("students.pending.badge")}</Badge>}
+                      {s.uniPlanOutOfDate && <Badge tone="amber">{t("students.outOfDate")}</Badge>}
                       {!s.is_active && <Badge>{t("common.inactive")}</Badge>}
                       {s.outside_paused && <Badge tone="amber">{t("students.planPaused")}</Badge>}
                     </div>
@@ -251,5 +322,47 @@ export function StudentTable({
         </table>
       )}
     </>
+  );
+}
+
+/** By when the Uni plan last changed, oldest first ("asc") or newest first; null: by name. */
+type Sort = "asc" | "desc" | null;
+
+/**
+ * The rows in the chosen order. By name is the order they come in (active first, then by name).
+ * By Uni plan change, a plan that was never entered counts as the oldest; ties keep name order.
+ */
+function sortRows(rows: StudentRow[], sort: Sort): StudentRow[] {
+  if (sort === null) return rows;
+  const at = (r: StudentRow) => (r.uniPlanChangedAt === null ? -Infinity : Date.parse(r.uniPlanChangedAt));
+  const sign = sort === "asc" ? 1 : -1;
+  return rows.toSorted((a, b) => {
+    const d = at(a) - at(b);
+    return d === 0 || Number.isNaN(d) ? 0 : sign * Math.sign(d);
+  });
+}
+
+/** A column header that sorts the table, with an arrow on the column it is sorted by. */
+function SortButton({
+  active,
+  dir,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  dir: "asc" | "desc";
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  const Icon = !active ? ArrowUpDown : dir === "asc" ? ArrowUp : ArrowDown;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex cursor-pointer items-center gap-1 font-bold hover:text-ink ${active ? "text-ink" : ""}`}
+    >
+      {children}
+      <Icon className={`size-3.5 ${active ? "" : "opacity-50"}`} aria-hidden />
+    </button>
   );
 }

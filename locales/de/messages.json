@@ -26,7 +26,9 @@
     "holidayModeOn": "Ferienmodus ist an",
     "fullName": "{first} {last}",
     "sortName": "{last}, {first}",
-    "language": "Sprache"
+    "language": "Sprache",
+    "holidayPeriodOn": "Ferienmodus: {period}",
+    "holidayPeriodAndModeOn": "Ferienmodus: {period}, zusätzlich eingeschaltet"
   },
   "nav": {
     "board": "Live-Tafel",
@@ -129,7 +131,9 @@
     "changingSoon": {
       "title": "Gleich im Wechsel",
       "count": "{count, plural, one {# Student} other {# Studenten}} in der nächsten Stunde"
-    }
+    },
+    "holidayPeriod": "Ferienmodus ({period}): Uni-Pläne pausiert",
+    "holidayPeriodAndMode": "Ferienmodus ({period}, zusätzlich eingeschaltet): Uni-Pläne pausiert"
   },
   "next": {
     "title": "Als Nächstes",
@@ -148,9 +152,21 @@
     "lastName": "Nachname",
     "empty": "Noch keine Studenten.",
     "groupFilterEmpty": "Keine Studenten in dieser Gruppe oder diesem Club.",
+    "attention": {
+      "title": "Braucht Aufmerksamkeit",
+      "noUniPlan": "Kein Uni-Plan",
+      "noTravelTime": "Keine Wegzeit",
+      "noGroup": "Keine Gruppe",
+      "noAccount": "Kein Studentenkonto",
+      "paused": "Uni-Plan pausiert",
+      "clear": "Filter aufheben",
+      "empty": "Keine aktiven Studenten passen zu diesem Filter.",
+      "outOfDate": "Veraltet"
+    },
     "columns": {
       "name": "Name",
       "uniEntries": "Uni-Plan-Einträge",
+      "uniPlanChanged": "Uni-Plan geändert",
       "status": "Status"
     },
     "planPaused": "Plan pausiert",
@@ -247,13 +263,19 @@
       "badge": "Neuer Plan",
       "listNote": "{count, plural, one {Wartet mit einem neuen Uni-Plan:} other {# Studenten warten mit einem neuen Uni-Plan:}}"
     },
+    "uniPlanChanged": {
+      "label": "Zuletzt geändert",
+      "never": "nie"
+    },
     "travelTime": {
       "label": "Wegzeit",
       "minutes": "{minutes, plural, one {# Minute} other {# Minuten}}",
       "notSet": "noch nicht festgelegt",
       "hint": "Wie lange der Student zwischen Einrichtung und Uni braucht, je Richtung, in Minuten ({min}–{max}). Leer lassen, wenn sie noch unbekannt ist.",
       "unit": "Min."
-    }
+    },
+    "outOfDate": "Veraltet",
+    "outOfDateNote": "Dieser Uni-Plan wurde zuletzt vor dem {date} geändert, ab dem neue Uni-Pläne erwartet werden. Auf der Tafel gilt er weiter."
   },
   "groups": {
     "title": "Gruppen",
@@ -276,7 +298,11 @@
     "delete": "Gruppe löschen",
     "plan": {
       "title": "Gruppenplan bearbeiten",
-      "inactiveSeason": "Du bearbeitest eine Saison, die nicht aktiv ist. Die Tafel nutzt sie erst, wenn die Saison eingeschaltet wird."
+      "inactiveSeason": "Du bearbeitest eine Saison, die nicht aktiv ist. Die Tafel nutzt sie erst, wenn die Saison eingeschaltet wird.",
+      "copyIntro": "Der Plan dieser Saison ist leer. Du kannst mit dem Plan einer anderen Saison beginnen und ihn danach ändern.",
+      "copyFrom": "Kopieren aus…",
+      "copySource": "{name} ({count, plural, one {# Eintrag} other {# Einträge}})",
+      "copy": "Plan kopieren"
     }
   },
   "clubs": {
@@ -308,7 +334,7 @@
     "onBadge": "AN",
     "version": "Version",
     "adminOnly": "Nur Admins können diese Einstellungen ändern.",
-    "holidayNote": "Solange er an ist, ist der Uni-Plan jedes Studenten pausiert, sodass Studenten bei Gruppenaktivitäten oder in der Einrichtung angezeigt werden. Einmalige Einträge gelten weiterhin.",
+    "holidayNote": "Schalte ihn bei einer ungeplanten Schließung ein; geplante Ferien gehören unten in die Ferienzeiträume. Solange er an ist, ist der Uni-Plan jedes Studenten pausiert, sodass Studenten bei Gruppenaktivitäten oder in der Einrichtung angezeigt werden. Einmalige Einträge gelten weiterhin.",
     "startHoliday": "Ferienmodus starten",
     "endHoliday": "Ferienmodus beenden",
     "activeSeasonNote": "Die Gruppenpläne der aktiven Saison werden auf der Tafel angezeigt.",
@@ -326,7 +352,27 @@
     "appearanceNote": "Hell, dunkel oder wie dein Gerät. Wird auf diesem Gerät gespeichert.",
     "submissions": "Uni-Plan-Einreichungen",
     "submissionsNote": "Einreichungen werden auf der Seite des jeweiligen Studenten geprüft. Alle offenen stehen hier zusätzlich in einer Liste.",
-    "openSubmissions": "Alle Einreichungen"
+    "openSubmissions": "Alle Einreichungen",
+    "uniPlansExpectedFrom": "Uni-Pläne erwartet ab",
+    "uniPlansExpectedFromNote": "Wenn ein neues Semester beginnt, trag seinen ersten Tag ein. Uni-Pläne, die sich seitdem nicht geändert haben, werden als veraltet markiert, und diese Studenten werden unter Meine Woche gebeten, einen neuen zu schicken. Die Tafel nutzt ihre Pläne weiter. Lösch das Datum, damit niemand markiert wird.",
+    "notSet": "nicht gesetzt",
+    "save": "Speichern",
+    "clearDate": "Löschen",
+    "seasonName": "Name der Saison",
+    "moveSeasonUp": "Nach oben",
+    "moveSeasonDown": "Nach unten",
+    "seasonsNote": "Saison-Reiter und Auswahllisten folgen überall dieser Reihenfolge.",
+    "holidayPeriods": {
+      "title": "Ferienzeiträume",
+      "note": "Der Ferienmodus gilt vom Beginn des ersten Tages eines Zeitraums bis zum Ende seines letzten Tages, ohne dass ihn jemand einschalten muss. Einmalige Einträge gelten weiterhin.",
+      "empty": "Keine aktuellen oder kommenden Ferienzeiträume.",
+      "firstDay": "Erster Tag",
+      "lastDay": "Letzter Tag",
+      "addTitle": "Ferienzeitraum hinzufügen",
+      "delete": "Ferienzeitraum löschen",
+      "deleteConfirm": "Den Ferienzeitraum {period} löschen?",
+      "inEffect": "gilt gerade"
+    }
   },
   "plan": {
     "needLocation": "Füge zuerst einen Ort hinzu, bevor du Planeinträge anlegst.",
@@ -456,7 +502,14 @@
     "reasonTooLong": "Die Begründung darf höchstens {max} Zeichen lang sein.",
     "invalidTravelTime": "Die Wegzeit muss eine ganze Zahl von {min} bis {max} Minuten sein, oder leer.",
     "titleRequired": "Gib einen Titel ein.",
-    "exceptionGone": "Diesen einmaligen Eintrag gibt es nicht mehr, oder du darfst ihn nicht ändern."
+    "exceptionGone": "Diesen einmaligen Eintrag gibt es nicht mehr, oder du darfst ihn nicht ändern.",
+    "invalidDate": "Gib ein gültiges Datum ein.",
+    "planNotEmpty": "Diese Saison hat schon einen Plan. Kopiert wird nur in einen leeren Plan.",
+    "sameSeason": "Wähle eine andere Saison zum Kopieren.",
+    "nameRequired": "Gib einen Namen ein.",
+    "seasonNameTaken": "Eine andere Saison hat bereits diesen Namen.",
+    "invalidDays": "Gib einen gültigen ersten und letzten Tag ein.",
+    "holidayPeriodOrder": "Der letzte Tag darf nicht vor dem ersten Tag liegen."
   },
   "history": {
     "title": "Verlauf",
@@ -493,7 +546,8 @@
       "student_travel_time": "Wegzeit",
       "app_settings": "Einstellungen",
       "students": "Student",
-      "group_members": "Gruppenmitgliedschaft"
+      "group_members": "Gruppenmitgliedschaft",
+      "holiday_periods": "Ferienzeitraum"
     },
     "clubEntry": "Clubplan-Eintrag",
     "clubMembership": "Clubmitgliedschaft",
@@ -520,7 +574,11 @@
       "last_name": "Nachname",
       "is_active": "Status",
       "outside_paused": "Uni-Plan pausiert",
-      "notes": "Notizen"
+      "notes": "Notizen",
+      "first_day": "Erster Tag",
+      "last_day": "Letzter Tag",
+      "name": "Name",
+      "uni_plans_expected_from": "Uni-Pläne erwartet ab"
     },
     "changedTo": "geändert zu",
     "season": "Saison {name}",
@@ -538,7 +596,8 @@
     "empty": "Noch keine Änderungen aufgezeichnet.",
     "noMore": "Keine älteren Änderungen.",
     "newer": "Neuer",
-    "older": "Älter"
+    "older": "Älter",
+    "noDate": "keins"
   },
   "legal": {
     "footer": {
@@ -646,7 +705,9 @@
       "missingNote": "Die Mitarbeiter haben deinen Uni-Stundenplan noch nicht. Schick ihn, damit die Tafel weiß, wann du an der Uni bist.",
       "send": "Meinen Uni-Plan schicken",
       "empty": "Noch keine Uni-Plan-Einträge.",
-      "history": "Von dir geschickte Uni-Pläne"
+      "history": "Von dir geschickte Uni-Pläne",
+      "expectedTitle": "Schick deinen neuen Uni-Plan",
+      "expectedNote": "Ab dem {date} wird ein neuer Uni-Plan erwartet. Schick deinen aktuellen Stundenplan, auch wenn sich nichts geändert hat."
     },
     "exceptions": {
       "hint": "Mitarbeiter fügen diese für einzelne Anlässe hinzu. Sie haben in ihrem Zeitraum Vorrang vor allem anderen, auch im Ferienmodus. Einträge, die vor mehr als {days, plural, one {# Tag} other {# Tagen}} endeten, werden ausgeblendet."
@@ -660,7 +721,9 @@
       "replacesPending": "Du hast am {time} bereits einen Uni-Plan geschickt. Wenn du diesen schickst, ersetzt er ihn.",
       "emptyNote": "Keine Einträge: Damit teilst du den Mitarbeitern mit, dass du keine Uni-Kurse hast.",
       "submit": "An Mitarbeiter schicken"
-    }
+    },
+    "pausedHolidayPeriod": "Es sind Ferien ({period}): Dein Uni-Plan ist pausiert, daher werden keine Uni-Kurse angezeigt.",
+    "pausedHolidayPeriodAndMode": "Es sind Ferien ({period}) und der Ferienmodus ist eingeschaltet: Dein Uni-Plan ist pausiert, daher werden keine Uni-Kurse angezeigt."
   },
   "exceptionsOverview": {
     "title": "Anstehende einmalige Einträge",
@@ -713,5 +776,9 @@
     "light": "Hell",
     "dark": "Dunkel",
     "system": "System"
+  },
+  "holiday": {
+    "days": "{from} – {to}",
+    "named": "{name}, {days}"
   }
 }

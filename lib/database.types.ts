@@ -14,6 +14,7 @@ export type Database = {
           active_season_id: number | null
           holiday_mode: boolean
           id: boolean
+          uni_plans_expected_from: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -21,12 +22,14 @@ export type Database = {
           active_season_id?: number | null
           holiday_mode?: boolean
           id?: boolean
+          uni_plans_expected_from?: string | null
           updated_at?: string
         }
         Update: {
           active_season_id?: number | null
           holiday_mode?: boolean
           id?: boolean
+          uni_plans_expected_from?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -222,6 +225,55 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      holiday_periods: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          first_day: string
+          id: number
+          last_day: string
+          name: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          first_day: string
+          id?: never
+          last_day: string
+          name?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          first_day?: string
+          id?: never
+          last_day?: string
+          name?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "holiday_periods_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "holiday_periods_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       locations: {
         Row: {
@@ -615,10 +667,28 @@ export type Database = {
         Args: { p_id: number }
         Returns: undefined
       }
+      copy_group_plan: {
+        Args: { p_from: number; p_group: number; p_to: number }
+        Returns: number
+      }
       current_student_id: { Args: Record<PropertyKey, never>; Returns: number }
       delete_pending_user: { Args: { p_id: string }; Returns: undefined }
+      holiday_at: {
+        Args: { p_at?: string }
+        Returns: {
+          first_day: string
+          last_day: string
+          manual: boolean
+          period_id: number
+          period_name: string
+        }[]
+      }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      move_season: {
+        Args: { p_season: number; p_up: boolean }
+        Returns: boolean
+      }
       reject_uni_plan_submission: {
         Args: { p_id: number; p_reason?: string }
         Returns: undefined
@@ -642,6 +712,13 @@ export type Database = {
           uni_day_from: string
           uni_day_until: string
           weekday: number
+        }[]
+      }
+      uni_plan_last_changed: {
+        Args: { p_student?: number }
+        Returns: {
+          changed_at: string
+          student_id: number
         }[]
       }
       withdraw_pending_uni_plan_submission: {

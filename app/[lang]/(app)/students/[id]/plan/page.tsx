@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ArrowLeft, Check, Eraser, Pause, Play, Save } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
+import { holidayModeText } from "@/lib/holiday-period";
 import * as uniPlan from "@/lib/uni-plan";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -28,7 +29,8 @@ export default async function EditUniPlanPage({ params }: Props) {
 async function EditUniPlan({ params }: Pick<Props, "params">) {
   const id = parseId((await params).id);
   if (id === null) notFound();
-  const [{ supabase }, { t }] = await Promise.all([requireStaff(), getI18n()]);
+  const [{ supabase }, i18n] = await Promise.all([requireStaff(), getI18n()]);
+  const { t } = i18n;
 
   const [{ data: student }, plan] = await Promise.all([
     supabase.from("students").select("id, first_name, last_name").eq("id", id).maybeSingle().then(check),
@@ -45,7 +47,7 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
           {t("common.fullName", { first: student.first_name, last: student.last_name })}
         </Link>
         <h1 className="text-2xl font-bold tracking-[-0.01em]">{t("students.plan.title")}</h1>
-        {plan.paused === "holiday" && <Badge tone="amber">{t("common.holidayModeOn")}</Badge>}
+        {plan.holiday && <Badge tone="amber">{holidayModeText(i18n, plan.holiday, "badge")}</Badge>}
         <Link href={`/students/${student.id}`} className={`${btn.primary} ms-auto`}>
           <Check aria-hidden />
           {t("common.done")}

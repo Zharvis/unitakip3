@@ -72,6 +72,14 @@ export function localDayKey(iso: string | Date) {
   return `${p.year}-${pad2(p.month)}-${pad2(p.day)}`;
 }
 
+/** Whether `value` is a real calendar day as "YYYY-MM-DD" (the shape of `localDayKey`). */
+export function isDayKey(value: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+}
+
 /** Facility-local weekday of an instant, numbered as in plans (1 = Monday … 7 = Sunday). */
 export function localWeekday(iso: string | Date) {
   const p = parts(new Date(iso));

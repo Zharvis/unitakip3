@@ -1,10 +1,12 @@
 // The Uni plan module (lib/uni-plan.ts) through its interface, against the local stack, signed in
 // as staff and as Student accounts, so RLS applies. Plan entry validation itself is covered by
-// lib/plan-entry.test.ts; these cover what the module adds: the read's shape, the pause reason,
-// the commands and scoping.
+// lib/plan-entry.test.ts; these cover what the module adds: the read's shape, what pauses it,
+// the commands, when the plan last changed, and scoping.
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
+import * as holiday from "@/lib/holiday";
 import * as uniPlan from "@/lib/uni-plan";
+import * as submissions from "@/lib/uni-plan-submission";
 
 const fx = setupFixtures();
 
@@ -12,9 +14,9 @@ let staff: UserClient;
 let holidayMode: boolean;
 
 beforeAll(async () => {
-  // Settings are shared with other runs: adapt to holiday mode, never change it.
-  holidayMode = (await fx.settings()).holiday_mode;
+  // Settings and Holiday periods are shared with other runs: adapt to Holiday mode, never change it.
   staff = await signIn(await fx.staff());
+  holidayMode = (await holiday.at(staff)) !== null;
 });
 
 describe("of", () => {
@@ -43,14 +45,15 @@ describe("of", () => {
     expect(await uniPlan.of(staff, 2 ** 52)).toBeNull();
   });
 
-  test("is paused by holiday mode first, then by the Student's outside-paused switch", async () => {
+  test("has Holiday mode now and the Student's outside-paused switch", async () => {
     const paused = await fx.student({ outsidePaused: true });
     const running = await fx.student();
 
     const [p, r] = await Promise.all([uniPlan.of(staff, paused.id), uniPlan.of(staff, running.id)]);
 
-    expect(p).toMatchObject({ paused: holidayMode ? "holiday" : "outside", outsidePaused: true });
-    expect(r).toMatchObject({ paused: holidayMode ? "holiday" : null, outsidePaused: false });
+    expect(p).toMatchObject({ holiday: await holiday.at(staff), outsidePaused: true });
+    expect(r).toMatchObject({ outsidePaused: false });
+    expect(r?.holiday !== null).toBe(holidayMode);
   });
 
   test("has the Student's Travel time in minutes, null when not set", async () => {
@@ -190,5 +193,120 @@ describe("commands", () => {
       entries: [{ id: entry.id, weekday: 1 }],
       outsidePaused: false,
     });
+  });
+});
+
+describe("lastChanged", () => {
+  const nine = { weekday: 1, start_time: "09:00", end_time: "10:00", title: null };
+
+  /** The Student's last change, asserted to be set and later than `before`. */
+  async function changedAfter(studentId: number, before: string | null): Promise<string> {
+    const at = await uniPlan.lastChanged(staff, studentId);
+    expect(at).not.toBeNull();
+    if (before !== null) expect(Date.parse(at!)).toBeGreaterThan(Date.parse(before));
+    return at!;
+  }
+
+  test("is null for a Uni plan that was never entered, and for a missing Student", async () => {
+    const student = await fx.student();
+
+    expect(await uniPlan.lastChanged(staff, student.id)).toBeNull();
+    expect(await uniPlan.lastChanged(staff, 2 ** 52)).toBeNull();
+  });
+
+  test("moves with each add, edit and removal of an entry and with clearing the plan", async () => {
+    const student = await fx.student();
+
+    await uniPlan.add(staff, student.id, [nine, { ...nine, weekday: 2 }]);
+    const added = await changedAfter(student.id, null);
+
+    const [first] = (await uniPlan.of(staff, student.id))!.entries;
+    await uniPlan.update(staff, first.id, { ...nine, title: "Algebra" });
+    const edited = await changedAfter(student.id, added);
+
+    await uniPlan.remove(staff, first.id);
+    const removed = await changedAfter(student.id, edited);
+
+    await uniPlan.clear(staff, student.id);
+    await changedAfter(student.id, removed);
+  });
+
+  test("moves when a submission is confirmed, also one identical to the current plan, or empty", async () => {
+    const student = await fx.student();
+    await fx.uniEntry(student.id, { weekday: 1, start: "09:00", end: "10:00" });
+    const account = await signIn(await fx.studentAccount(student.id));
+    const before = await changedAfter(student.id, null);
+
+    await submissions.confirm(staff, await submissions.submit(account, JSON.stringify([nine])));
+    expect((await uniPlan.of(staff, student.id))?.entries).toMatchObject([nine]);
+    const same = await changedAfter(student.id, before);
+
+    // Confirming an empty submission over an empty plan deletes and inserts nothing, and still counts.
+    await uniPlan.clear(staff, student.id);
+    const cleared = await changedAfter(student.id, same);
+    await submissions.confirm(staff, await submissions.submit(account, "[]"));
+    await changedAfter(student.id, cleared);
+  });
+
+  test("doesn't move with a submission that is pending, withdrawn or rejected", async () => {
+    const student = await fx.student();
+    await fx.uniEntry(student.id, { weekday: 1, start: "09:00", end: "10:00" });
+    const account = await signIn(await fx.studentAccount(student.id));
+    const before = await changedAfter(student.id, null);
+
+    await submissions.withdraw(account, await submissions.submit(account, JSON.stringify([nine])));
+    await submissions.reject(staff, await submissions.submit(account, JSON.stringify([nine])), null);
+    await submissions.submit(account, "[]");
+
+    expect(await uniPlan.lastChanged(staff, student.id)).toBe(before);
+  });
+
+  test("doesn't move with Travel time or the outside-paused switch", async () => {
+    const student = await fx.student();
+    const never = await fx.student();
+    await fx.uniEntry(student.id, { weekday: 1, start: "09:00", end: "10:00" });
+    const before = await changedAfter(student.id, null);
+
+    for (const id of [student.id, never.id]) {
+      await uniPlan.setTravelTime(staff, id, 30);
+      await uniPlan.setOutsidePaused(staff, id, true);
+    }
+
+    expect(await uniPlan.lastChanged(staff, student.id)).toBe(before);
+    expect(await uniPlan.lastChanged(staff, never.id)).toBeNull();
+  });
+
+  test("lastChangedAll has every readable Student, null for never", async () => {
+    const changed = await fx.student();
+    const never = await fx.student();
+    await fx.uniEntry(changed.id, { weekday: 1, start: "09:00", end: "10:00" });
+    const at = await changedAfter(changed.id, null);
+
+    const all = await uniPlan.lastChangedAll(staff);
+
+    expect(all.get(changed.id)).toBe(at);
+    expect(all.has(never.id)).toBe(true);
+    expect(all.get(never.id)).toBeNull();
+  });
+
+  test("a Student account reads its own, and is refused another Student's", async () => {
+    const own = await fx.student();
+    const other = await fx.student();
+    await fx.uniEntry(own.id, { weekday: 1, start: "09:00", end: "10:00" });
+    await fx.uniEntry(other.id, { weekday: 1, start: "09:00", end: "10:00" });
+    const at = await changedAfter(own.id, null);
+    const db = await signIn(await fx.studentAccount(own.id));
+
+    expect(await uniPlan.lastChanged(db, own.id)).toBe(at);
+    await expect(uniPlan.lastChanged(db, other.id)).rejects.toMatchObject({ key: "errors.forbidden" });
+    expect([...(await uniPlan.lastChangedAll(db))]).toEqual([[own.id, at]]);
+  });
+
+  test("a pending User is refused", async () => {
+    const student = await fx.student();
+    const pending = await signIn(await fx.pendingUser());
+
+    await expect(uniPlan.lastChanged(pending, student.id)).rejects.toMatchObject({ key: "errors.forbidden" });
+    await expect(uniPlan.lastChangedAll(pending)).rejects.toMatchObject({ key: "errors.forbidden" });
   });
 });

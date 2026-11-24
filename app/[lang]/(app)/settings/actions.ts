@@ -3,6 +3,8 @@
 import { refresh } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { check, idField, optIdField, runAction, str, type ActionState } from "@/lib/action";
+import * as season from "@/lib/season";
+import * as uniPlan from "@/lib/uni-plan";
 
 export async function setActiveSeason(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
@@ -16,6 +18,15 @@ export async function setHolidayMode(_p: ActionState, form: FormData): Promise<A
   return runAction(async () => {
     const { supabase } = await requireAdmin();
     check(await supabase.from("app_settings").update({ holiday_mode: form.get("on") === "true" }).eq("id", true));
+    refresh();
+  });
+}
+
+/** Sets "Uni plans expected from" (a "YYYY-MM-DD" `date`), or clears it when `date` is empty. */
+export async function setUniPlansExpectedFrom(_p: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireAdmin();
+    await uniPlan.setExpectedFrom(supabase, str(form, "date"));
     refresh();
   });
 }
@@ -36,6 +47,22 @@ export async function deleteSeason(_p: ActionState, form: FormData): Promise<Act
   return runAction(async () => {
     const { supabase } = await requireAdmin();
     check(await supabase.from("seasons").delete().eq("id", idField(form, "id")));
+    refresh();
+  });
+}
+
+export async function renameSeason(_p: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireAdmin();
+    await season.rename(supabase, idField(form, "id"), str(form, "name"));
+    refresh();
+  });
+}
+
+export async function moveSeason(_p: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireAdmin();
+    await season.move(supabase, idField(form, "id"), str(form, "direction") === "up");
     refresh();
   });
 }

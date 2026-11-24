@@ -5,6 +5,7 @@ import * as board from "@/lib/board";
 import { getGroups, getLocations, getSettings } from "@/lib/data";
 import { groupFilter } from "@/lib/group-kind";
 import { groupOf } from "@/lib/membership";
+import * as holiday from "@/lib/holiday";
 import * as uniPlan from "@/lib/uni-plan";
 import { dateToLocal, localToDate } from "@/lib/time";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -45,7 +46,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
     .then((byStudent) => Object.fromEntries(byStudent))
     .catch(() => null);
 
-  const [nowById, nextById, students, locations, groups, uniPlanMissing] = await Promise.all([
+  const [nowById, nextById, students, locations, groups, uniPlanMissing, holidayMode] = await Promise.all([
     board.now(supabase, t, instant),
     board.next(supabase, t, instant),
     // Membership (Groups and Clubs) is current, not dated: the Group filter uses today's members at
@@ -57,8 +58,10 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
       .then(check),
     getLocations(supabase),
     getGroups(supabase),
-    // Current, like membership: whether a Uni plan is on file now, at any shown instant.
-    uniPlan.missing(supabase),
+    // Whether a Uni plan is on file is current, like membership; whether Holiday mode pauses
+    // every plan is read at the shown instant.
+    uniPlan.missing(supabase, instant),
+    holiday.at(supabase, instant),
   ]);
 
   const groupId = groupFilter(group, groups);
@@ -99,7 +102,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
       instant={instant.toISOString()}
       localValue={dateToLocal(instant)}
       isLive={isLive}
-      holidayMode={settings.holiday_mode}
+      holidayMode={holidayMode}
       seasonName={settings.active_season?.name ?? null}
       days={days}
     />

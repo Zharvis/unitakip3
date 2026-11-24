@@ -26,7 +26,9 @@
     "holidayModeOn": "Tatil modu açık",
     "fullName": "{first} {last}",
     "sortName": "{last}, {first}",
-    "language": "Dil"
+    "language": "Dil",
+    "holidayPeriodOn": "Tatil modu: {period}",
+    "holidayPeriodAndModeOn": "Tatil modu: {period}, ayrıca açık"
   },
   "nav": {
     "board": "Canlı pano",
@@ -129,7 +131,9 @@
     "changingSoon": {
       "title": "Yakında değişenler",
       "count": "Önümüzdeki saatte {count, plural, other {# öğrenci}}"
-    }
+    },
+    "holidayPeriod": "Tatil modu ({period}): üniversite planları duraklatıldı",
+    "holidayPeriodAndMode": "Tatil modu ({period}, ayrıca açık): üniversite planları duraklatıldı"
   },
   "next": {
     "title": "Sıradaki",
@@ -148,9 +152,21 @@
     "lastName": "Soyad",
     "empty": "Henüz öğrenci yok.",
     "groupFilterEmpty": "Bu grupta veya kulüpte öğrenci yok.",
+    "attention": {
+      "title": "İlgi gerektirenler",
+      "noUniPlan": "Üniversite planı yok",
+      "noTravelTime": "Yol süresi yok",
+      "noGroup": "Grubu yok",
+      "noAccount": "Öğrenci hesabı yok",
+      "paused": "Üniversite planı duraklatıldı",
+      "clear": "Filtreyi kaldır",
+      "empty": "Bu filtreye uyan aktif öğrenci yok.",
+      "outOfDate": "Güncel değil"
+    },
     "columns": {
       "name": "Ad",
       "uniEntries": "Üniversite planı kayıtları",
+      "uniPlanChanged": "Üniversite planı değişikliği",
       "status": "Durum"
     },
     "planPaused": "plan duraklatıldı",
@@ -247,13 +263,19 @@
       "badge": "Yeni plan",
       "listNote": "{count, plural, one {Yeni üniversite planı bekleyen öğrenci:} other {Yeni üniversite planı bekleyen # öğrenci:}}"
     },
+    "uniPlanChanged": {
+      "label": "Son değişiklik",
+      "never": "hiçbir zaman"
+    },
     "travelTime": {
       "label": "Yol süresi",
       "minutes": "{minutes, plural, one {# dakika} other {# dakika}}",
       "notSet": "henüz girilmedi",
       "hint": "Öğrencinin yurt ile üniversite arasındaki yolu tek yönde ne kadar sürede aldığı, dakika olarak ({min}–{max}). Henüz bilinmiyorsa boş bırakın.",
       "unit": "dk"
-    }
+    },
+    "outOfDate": "Güncel değil",
+    "outOfDateNote": "Bu üniversite planı en son, yeni planların beklendiği {date} tarihinden önce değişti. Panoda geçerli olmaya devam eder."
   },
   "groups": {
     "title": "Gruplar",
@@ -276,7 +298,11 @@
     "delete": "Grubu sil",
     "plan": {
       "title": "Grup planını düzenle",
-      "inactiveSeason": "Aktif olmayan bir dönemi düzenliyorsunuz. Bu dönem açılana kadar pano bu planı kullanmaz."
+      "inactiveSeason": "Aktif olmayan bir dönemi düzenliyorsunuz. Bu dönem açılana kadar pano bu planı kullanmaz.",
+      "copyIntro": "Bu dönemin planı boş. Başka bir dönemin planıyla başlayıp sonra değiştirebilirsiniz.",
+      "copyFrom": "Şuradan kopyala…",
+      "copySource": "{name} ({count} kayıt)",
+      "copy": "Planı kopyala"
     }
   },
   "clubs": {
@@ -308,7 +334,7 @@
     "onBadge": "AÇIK",
     "version": "Sürüm",
     "adminOnly": "Bu ayarları yalnızca yöneticiler değiştirebilir.",
-    "holidayNote": "Açıkken tüm öğrencilerin üniversite planları duraklatılır; öğrenciler grup etkinliklerinde veya yurtta görünür. Tek seferlik kayıtlar yine geçerlidir.",
+    "holidayNote": "Plansız bir kapanış için açın; planlı tatiller aşağıdaki tatil dönemlerine girilir. Açıkken tüm öğrencilerin üniversite planları duraklatılır; öğrenciler grup etkinliklerinde veya yurtta görünür. Tek seferlik kayıtlar yine geçerlidir.",
     "startHoliday": "Tatil modunu başlat",
     "endHoliday": "Tatil modunu bitir",
     "activeSeasonNote": "Panoda aktif dönemin grup planları gösterilir.",
@@ -326,7 +352,27 @@
     "appearanceNote": "Açık, koyu ya da cihazınızla aynı. Bu cihazda kaydedilir.",
     "submissions": "Üniversite planı gönderimleri",
     "submissionsNote": "Gönderimler her öğrencinin kendi sayfasında incelenir. Bekleyenlerin tümünü burada tek listede görebilirsiniz.",
-    "openSubmissions": "Tüm gönderimler"
+    "openSubmissions": "Tüm gönderimler",
+    "uniPlansExpectedFrom": "Üniversite planlarının beklendiği tarih",
+    "uniPlansExpectedFromNote": "Yeni bir dönem başladığında ilk gününü girin. O günden beri değişmeyen üniversite planları güncel değil olarak işaretlenir ve bu öğrencilerden Haftam sayfasında yeni bir plan göndermeleri istenir. Pano planlarını kullanmaya devam eder. Kimsenin işaretlenmemesi için tarihi silin.",
+    "notSet": "ayarlanmadı",
+    "save": "Kaydet",
+    "clearDate": "Sil",
+    "seasonName": "Dönem adı",
+    "moveSeasonUp": "Yukarı taşı",
+    "moveSeasonDown": "Aşağı taşı",
+    "seasonsNote": "Dönem sekmeleri ve listeler her yerde bu sırayı izler.",
+    "holidayPeriods": {
+      "title": "Tatil dönemleri",
+      "note": "Tatil modu, bir dönemin ilk gününün başından son gününün sonuna kadar, kimsenin açmasına gerek kalmadan geçerlidir. Tek seferlik kayıtlar yine geçerlidir.",
+      "empty": "Geçerli veya yaklaşan tatil dönemi yok.",
+      "firstDay": "İlk gün",
+      "lastDay": "Son gün",
+      "addTitle": "Tatil dönemi ekle",
+      "delete": "Tatil dönemini sil",
+      "deleteConfirm": "{period} tatil dönemi silinsin mi?",
+      "inEffect": "şu an geçerli"
+    }
   },
   "plan": {
     "needLocation": "Plan kaydı oluşturmadan önce bir konum ekleyin.",
@@ -456,7 +502,14 @@
     "reasonTooLong": "Gerekçe en fazla {max} karakter olabilir.",
     "invalidTravelTime": "Yol süresi {min} ile {max} arasında tam dakika olmalı ya da boş bırakılmalı.",
     "titleRequired": "Bir başlık girin.",
-    "exceptionGone": "Bu tek seferlik kayıt artık yok ya da onu değiştiremezsiniz."
+    "exceptionGone": "Bu tek seferlik kayıt artık yok ya da onu değiştiremezsiniz.",
+    "invalidDate": "Geçerli bir tarih girin.",
+    "planNotEmpty": "Bu dönemin zaten bir planı var. Kopyalama yalnızca boş bir planı doldurur.",
+    "sameSeason": "Kopyalamak için farklı bir dönem seçin.",
+    "nameRequired": "Bir ad girin.",
+    "seasonNameTaken": "Bu ada sahip başka bir dönem zaten var.",
+    "invalidDays": "Geçerli bir ilk ve son gün girin.",
+    "holidayPeriodOrder": "Son gün ilk günden önce olamaz."
   },
   "history": {
     "title": "Geçmiş",
@@ -493,7 +546,8 @@
       "student_travel_time": "yol süresi",
       "app_settings": "ayarlar",
       "students": "öğrenci",
-      "group_members": "grup üyeliği"
+      "group_members": "grup üyeliği",
+      "holiday_periods": "tatil dönemi"
     },
     "clubEntry": "kulüp planı kaydı",
     "clubMembership": "kulüp üyeliği",
@@ -520,7 +574,11 @@
       "last_name": "Soyad",
       "is_active": "Durum",
       "outside_paused": "Üniversite planı duraklatıldı",
-      "notes": "Notlar"
+      "notes": "Notlar",
+      "first_day": "İlk gün",
+      "last_day": "Son gün",
+      "name": "Ad",
+      "uni_plans_expected_from": "Üniversite planlarının beklendiği tarih"
     },
     "changedTo": "yeni değer",
     "season": "{name} dönemi",
@@ -538,7 +596,8 @@
     "empty": "Henüz kaydedilmiş değişiklik yok.",
     "noMore": "Daha eski değişiklik yok.",
     "newer": "Daha yeni",
-    "older": "Daha eski"
+    "older": "Daha eski",
+    "noDate": "yok"
   },
   "legal": {
     "footer": {
@@ -646,7 +705,9 @@
       "missingNote": "Personelde henüz üniversite ders programınız yok. Panonun ne zaman üniversitede olduğunuzu bilmesi için gönderin.",
       "send": "Üniversite planımı gönder",
       "empty": "Henüz üniversite planı kaydı yok.",
-      "history": "Gönderdiğiniz üniversite planları"
+      "history": "Gönderdiğiniz üniversite planları",
+      "expectedTitle": "Yeni üniversite planınızı gönderin",
+      "expectedNote": "{date} tarihinden itibaren yeni bir üniversite planı bekleniyor. Hiçbir şey değişmemiş olsa bile güncel ders programınızı gönderin."
     },
     "exceptions": {
       "hint": "Bunları personel tek seferlik durumlar için ekler. Tatil modunda bile kendi zaman aralıkları için diğer her şeyin önüne geçer. {days, plural, other {# günden}} daha önce sona eren kayıtlar gizlenir."
@@ -660,7 +721,9 @@
       "replacesPending": "{time} tarihinde zaten bir üniversite planı gönderdiniz. Bunu gönderirseniz öncekinin yerine geçer.",
       "emptyNote": "Kayıt yok: bu, personele üniversitede dersiniz olmadığını bildirir.",
       "submit": "Personele gönder"
-    }
+    },
+    "pausedHolidayPeriod": "Tatildesiniz ({period}): üniversite planınız duraklatıldı, bu yüzden dersler gösterilmiyor.",
+    "pausedHolidayPeriodAndMode": "Tatildesiniz ({period}) ve tatil modu açık: üniversite planınız duraklatıldı, bu yüzden dersler gösterilmiyor."
   },
   "exceptionsOverview": {
     "title": "Yaklaşan tek seferlik kayıtlar",
@@ -713,5 +776,9 @@
     "light": "Açık",
     "dark": "Koyu",
     "system": "Sistem"
+  },
+  "holiday": {
+    "days": "{from} – {to}",
+    "named": "{name}, {days}"
   }
 }
