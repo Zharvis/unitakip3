@@ -8,6 +8,7 @@ import { locales } from "@/lib/i18n/config";
 import { Bone, Skeleton } from "@/components/skeleton";
 import { useI18n } from "@/lib/i18n/client";
 import {
+  currentSection,
   isCurrent,
   sectionsAt,
   type GuideCounts,
@@ -75,6 +76,7 @@ function guideRows({ shell, home, modules, counts, lists }: GuideProps, path: st
     current: path === home,
     currentMember: -1,
   };
+  const currentHref = currentSection(path, rows);
   return [
     homeRow,
     ...rows.map((r) => {
@@ -87,7 +89,7 @@ function guideRows({ shell, home, modules, counts, lists }: GuideProps, path: st
         icon: r.icon,
         list: r.list,
         // The row is current on its own pages, but hands the highlight to a listed member.
-        current: isCurrent(path, r) && currentMember === -1,
+        current: r.href === currentHref && currentMember === -1,
         count: counts?.[r.module]?.[r.href],
         members,
         currentMember,

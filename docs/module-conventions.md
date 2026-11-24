@@ -33,6 +33,12 @@ lower case (`schedules`, `attendance`, …).
 - Existing files keep their names; don't rename a migration that has run.
 - A Module's tables, RLS policies and functions live in its own migrations and use the Core's role
   helpers and audit triggers. Everything stays in the `public` schema.
+- The Core's `write_audit_log` logs one entry per row change. Where that logs the wrong things a
+  Module writes its own trigger, still into `audit_log`. Attendance's `roll_calls` and
+  `roll_call_students` use `write_roll_call_audit` and `write_roll_call_student_audit`: while a
+  Roll call is open only its start and its save are History (not every tap of a mark), the save
+  carries the counts at save time, and deleting a Roll call doesn't log one entry per student
+  row its cascade removes. Its lists (titles, marks) use `write_audit_log`.
 
 ## SQL tests
 

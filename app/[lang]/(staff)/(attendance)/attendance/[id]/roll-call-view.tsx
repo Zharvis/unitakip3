@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
+import { Check, ChevronRight, History, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -24,7 +24,8 @@ type Row = RollCallStudent & { label: string; removed?: true };
 /**
  * Taking a Roll call on a phone (variant A of #83): a sticky header with the progress and Save,
  * then one row per student, A–Z. A pill per active mark sets it, the active pill clears it, and
- * tapping the name steps to the next mark. Each tap is its own Server Action, shown at once and
+ * tapping the name steps to the next mark; a small link by the pills opens the student's Roll
+ * calls. Each tap is its own Server Action, shown at once and
  * corrected by the page's next render; nothing is kept as a draft. Colleagues may mark the same
  * Roll call: the page refreshes while it is in view, the last write wins per student, and a row
  * someone else marked says who and when. A saved Roll call opens the same way, for corrections,
@@ -163,6 +164,14 @@ export function RollCallView({
                         </button>
                       );
                     })}
+                    <Link
+                      href={`/attendance/students/${r.studentId}`}
+                      title={t("attendance.student.open", { name: r.label })}
+                      aria-label={t("attendance.student.open", { name: r.label })}
+                      className={`${btn.ghostIcon} min-h-9`}
+                    >
+                      <History aria-hidden />
+                    </Link>
                     <button
                       type="button"
                       onClick={() => setSheet(r.studentId)}
@@ -180,7 +189,7 @@ export function RollCallView({
         )}
       </Card>
 
-      <AddStudents key={addable.map((s) => s.id).join()} rollCallId={rollCall.id} addable={addable} />
+      <AddStudents rollCallId={rollCall.id} addable={addable} />
 
       <button
         type="button"
@@ -313,9 +322,13 @@ function NoteSheet({
   );
 }
 
-/** Adding active students while the Roll call is open (or later). */
+/**
+ * Adding active students while the Roll call is open (or later). The page's refreshes keep what is
+ * ticked (minus whoever is no longer addable); only the user's own add starts the list afresh.
+ */
 function AddStudents({ rollCallId, addable }: { rollCallId: number; addable: readonly ChecklistStudent[] }) {
   const { t } = useI18n();
+  const [added, setAdded] = useState(0);
   return (
     <details className="group rounded-[var(--radius-room)] bg-surface shadow-[var(--shadow-card)]">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-sm font-bold">
@@ -326,8 +339,8 @@ function AddStudents({ rollCallId, addable }: { rollCallId: number; addable: rea
         {addable.length === 0 ? (
           <Empty>{t("attendance.take.nobodyToAdd")}</Empty>
         ) : (
-          <ActionForm action={addStudents.bind(null, rollCallId)} className="flex flex-col gap-3">
-            <StudentChecklist students={addable} />
+          <ActionForm action={addStudents.bind(null, rollCallId)} onSuccess={() => setAdded((n) => n + 1)} className="flex flex-col gap-3">
+            <StudentChecklist key={added} students={addable} />
             <div className="flex justify-end">
               <SubmitButton variant="secondary">
                 <Plus aria-hidden />

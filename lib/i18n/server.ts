@@ -2,10 +2,11 @@
 // /<locale>/…), read here through next/root-params so no component has to pass it around.
 
 import { cache } from "react";
+import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { lang } from "next/root-params";
 import type { Metadata } from "next";
-import { fallbackChain, isLocale, localeSettings } from "./config";
+import { LOCALE_COOKIE, fallbackChain, isLocale, localeSettings, negotiateLocale } from "./config";
 import { createI18n, type MessageKey, type Messages } from "./core";
 
 /** locales/<code>/messages.json, or {} for locales that only override settings (e.g. a regional variant). */
@@ -38,6 +39,16 @@ export const getI18n = cache(async () => {
   if (!isLocale(code)) notFound();
   return createI18n(localeSettings(code), await loadMessages(code));
 });
+
+/**
+ * getI18n() for a Server Action: an action can't read the [lang] root param, so the locale is
+ * picked from the cookie and Accept-Language as the proxy did for the page (proxy.ts).
+ */
+export async function getActionI18n() {
+  const [jar, head] = await Promise.all([cookies(), headers()]);
+  const code = negotiateLocale(jar.get(LOCALE_COOKIE)?.value, head.get("accept-language"));
+  return createI18n(localeSettings(code), await loadMessages(code));
+}
 
 /** `export const generateMetadata = pageTitle("students.title")` */
 export function pageTitle(key: MessageKey) {

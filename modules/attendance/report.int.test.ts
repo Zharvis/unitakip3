@@ -9,7 +9,7 @@ import { createI18n } from "@/lib/i18n/core";
 import { localDayKey } from "@/lib/time";
 import * as lists from "@/modules/attendance/lists";
 import * as report from "@/modules/attendance/report";
-import { columns, type Period } from "@/modules/attendance/reporting";
+import { columns, type Period } from "@/modules/attendance/report-period";
 import * as rollCalls from "@/modules/attendance/roll-calls";
 import en from "@/locales/en/messages.json";
 

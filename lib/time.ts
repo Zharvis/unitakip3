@@ -72,6 +72,12 @@ export function localDayKey(iso: string | Date) {
   return `${p.year}-${pad2(p.month)}-${pad2(p.day)}`;
 }
 
+/** The day after a "YYYY-MM-DD" day, in the same shape. */
+export function nextDayKey(day: string): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
+
 /** Whether `value` is a real calendar day as "YYYY-MM-DD" (the shape of `localDayKey`). */
 export function isDayKey(value: string) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
