@@ -1017,6 +1017,8 @@
     "newer": "Neuer",
     "older": "Älter",
     "unknownNotification": "Benachrichtigung",
-    "coreModule": "Allgemein"
+    "coreModule": "Allgemein",
+    "bellLabel": "Benachrichtigungen",
+    "bellUnread": "{count, plural, one {Benachrichtigungen · # ungelesen} other {Benachrichtigungen · # ungelesen}}"
   }
 }

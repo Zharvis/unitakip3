@@ -1017,6 +1017,8 @@
     "newer": "Daha yeni",
     "older": "Daha eski",
     "unknownNotification": "Bildirim",
-    "coreModule": "Genel"
+    "coreModule": "Genel",
+    "bellLabel": "Bildirimler",
+    "bellUnread": "{count, plural, one {Bildirimler · # okunmamış} other {Bildirimler · # okunmamış}}"
   }
 }

@@ -2,9 +2,11 @@ import { Suspense, cache } from "react";
 import { requireStaff } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
 import { AdminLink, GuideNav, MiniGuideNav } from "@/components/app-nav";
+import { NotificationBell } from "@/components/notification-bell";
 import { UserMenu } from "@/components/user-menu";
 import { SiteFooter } from "@/components/site-footer";
 import { getI18n } from "@/lib/i18n/server";
+import { unreadCount } from "@/lib/notifications-server";
 import { guideCounts, guideLists, manifests } from "@/modules/registry";
 
 /** Staff Home, in the guide and on the wordmark. */
@@ -37,9 +39,14 @@ export default async function StaffLayout({ children }: LayoutProps<"/[lang]">) 
         </Suspense>
       }
       actions={
-        <Suspense fallback={null}>
-          <SessionAdminLink />
-        </Suspense>
+        <>
+          <Suspense fallback={<NotificationBell href="/inbox" initialCount={0} live={false} />}>
+            <SessionNotificationBell />
+          </Suspense>
+          <Suspense fallback={null}>
+            <SessionAdminLink />
+          </Suspense>
+        </>
       }
       footer={<SiteFooter variant="guide" />}
     >
@@ -52,13 +59,14 @@ export default async function StaffLayout({ children }: LayoutProps<"/[lang]">) 
 const loadSession = cache(async () => {
   const [{ supabase, staff }, i18n] = await Promise.all([requireStaff(), getI18n()]);
   const isAdmin = staff.role === "admin";
-  const [counts, { count: pendingUsers }] = await Promise.all([
+  const [counts, { count: pendingUsers }, unread] = await Promise.all([
     guideCounts(supabase, i18n),
     isAdmin
       ? supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "pending")
       : { count: null },
+    unreadCount(supabase),
   ]);
-  return { staff, isAdmin, pendingUsers: pendingUsers ?? 0, counts };
+  return { staff, isAdmin, pendingUsers: pendingUsers ?? 0, unread, counts };
 });
 
 async function SessionGuide() {
@@ -75,6 +83,12 @@ async function SessionMiniGuide() {
 async function SessionMenu() {
   const { staff, isAdmin } = await loadSession();
   return <UserMenu name={staff.fullName} email={staff.email} isAdmin={isAdmin} sections />;
+}
+
+/** Notification bell in the top bar, just before Admin and the account avatar. */
+async function SessionNotificationBell() {
+  const { unread } = await loadSession();
+  return <NotificationBell href="/inbox" initialCount={unread} />;
 }
 
 /** Admin in the top bar, for admins, with the sign-ins waiting for approval. */

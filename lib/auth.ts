@@ -7,6 +7,7 @@ import { createClient } from "@/utils/supabase/server";
 import { Constants } from "@/lib/database.types";
 import { UserError } from "@/lib/action";
 import { type Role, hasAppAccess, homePath, linkedStudentId } from "@/lib/access";
+import type { Supabase } from "@/lib/supabase";
 
 export type { Role };
 
@@ -104,4 +105,45 @@ export async function requireAdmin() {
   const ctx = await requireStaff();
   if (ctx.staff.role !== "admin") throw new UserError("errors.adminOnly");
   return ctx;
+}
+
+export type ViewerAccessResult =
+  | { status: "ok"; supabase: Supabase; user: User }
+  | { status: "unauthenticated" }
+  | { status: "forbidden" };
+
+/**
+ * Checks whether `supabase` belongs to an active Staff member or an active Student account,
+ * without redirecting. Used by JSON Route Handlers to return 401/403 cleanly.
+ */
+export async function resolveActiveViewer(supabase: Supabase): Promise<ViewerAccessResult> {
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims) return { status: "unauthenticated" };
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name, role")
+    .eq("id", claims.sub)
+    .maybeSingle();
+  if (!profile) return { status: "forbidden" };
+
+  const studentId = await linkedStudentId(supabase, profile.role);
+  const user: User = {
+    id: claims.sub,
+    email: (claims.email as string | undefined) ?? "",
+    fullName: profile.full_name,
+    role: profile.role,
+    studentId,
+  };
+
+  if (!hasAppAccess(user.role) && user.studentId === null) {
+    return { status: "forbidden" };
+  }
+  return { status: "ok", supabase, user };
+}
+
+/** Non-redirecting active-access check bound to the current request's session cookies. */
+export async function getActiveViewer(): Promise<ViewerAccessResult> {
+  return resolveActiveViewer(await getSupabase());
 }
