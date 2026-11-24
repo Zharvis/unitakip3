@@ -2,13 +2,19 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 // Two projects, both without a DOM; modules are tested through their interface.
-// - unit (`pnpm test`): pure-logic tests, `lib/**/*.test.ts`. They need no database.
+// - unit (`pnpm test`): pure-logic tests (`lib/**/*.test.ts`, `modules/**/*.test.ts`,
+//   `scripts/**/*.test.ts`) and the lint boundaries (`eslint.config.test.ts`). They need no database.
 // - integration (`pnpm test:int`): `**/*.int.test.ts`, run against the local Supabase stack
 //   (`pnpm db:start`) as real signed-in users, so RLS applies. Connection details come from
 //   `.env.test.local`; `integration/global-setup.ts` checks them and the stack before any test runs.
 //   Fixtures and sign-in helpers are in `integration/fixtures.ts`.
 // The SQL side is tested by `pnpm test:db`.
-const alias = { "@": fileURLToPath(new URL(".", import.meta.url)) };
+// Server modules (`import "server-only"`) run in plain Node in both projects: the unit tests reach
+// the Module registry, which imports each Module's server-only entry.
+const alias = {
+  "@": fileURLToPath(new URL(".", import.meta.url)),
+  "server-only": fileURLToPath(new URL("integration/server-only.ts", import.meta.url)),
+};
 
 export default defineConfig({
   test: {
@@ -18,13 +24,12 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "node",
-          include: ["lib/**/*.test.ts"],
+          include: ["lib/**/*.test.ts", "modules/**/*.test.ts", "scripts/**/*.test.ts", "eslint.config.test.ts"],
           exclude: ["**/*.int.test.ts"],
         },
       },
       {
-        // Server modules (`import "server-only"`) run here in plain Node.
-        resolve: { alias: { ...alias, "server-only": fileURLToPath(new URL("integration/server-only.ts", import.meta.url)) } },
+        resolve: { alias },
         test: {
           name: "integration",
           environment: "node",

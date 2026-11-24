@@ -13,7 +13,7 @@ Staff at a boarding school for university students: teachers on duty and admins.
 - **On duty, on the move.** A teacher on shift pulls out a phone in a corridor and needs an answer within seconds: "where should this student be right now?", or the next name on a Roll call.
 - **At a desk.** On a laptop or desktop in the office or staff room, staff keep the data current: uni plans, exceptions, group memberships, group plans for each season, and the admin tasks (roles, locations, seasons, settings).
 
-Staff land on **Home**, which has one tile per Module. One facility has fewer than about 50 students, so a whole list fits in one view.
+Staff open the app on the Live board; **Home**, one tile per Module, is a tap away in the guide. One facility has fewer than about 50 students, so a whole list fits in one view.
 
 Student accounts use only their own pages under `/me`. That means **My week** today (where a student can also submit a replacement uni plan), and later the parts of Duties and Laundry booking that concern them. They never see the board, Roll calls or other students. An admin links a Student account to its Student. New Google sign-ins wait as `pending` until an admin approves them.
 
@@ -35,7 +35,7 @@ The Schedules board is a deterministic projection of the schedules, built on one
 
 **Core**
 
-- Signed-in users land on **Home**: one tile per Module, each with a live summary. The guide shows Home plus the current Module's sections. Phones use a drawer, with no bottom tabs.
+- Signed-in users open the app on their first Module's first section (staff on the Live board, Student accounts on My week). **Home** (staff at `/home`, Student accounts at `/me`), first in the guide, has one tile per Module they can use, each with a live summary and shortcuts to its sections. Schedules' tile tells staff how many students are at the Facility now and stands out with the count when Uni plan submissions wait; a Student account sees its current Block. Inside a Module the guide shows Home plus that Module's sections; on a Core page, Home plus one link per Module. Phones use a drawer, with no bottom tabs.
 - **Notifications** arrive in an in-app inbox, with Web Push as optional delivery and no email (ADR 0005). Announcements are a Core record and are pinned in that inbox (ADR 0006).
 - Every change is recorded with an author and before/after snapshots in an audit log, which has its own History page.
 - Users and roles, Students, Groups, Clubs and Memberships, localization, facility time and settings are Core. Each Module has its own code under `modules/<id>/` (ADR 0004).

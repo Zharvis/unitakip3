@@ -84,8 +84,9 @@ starts as `pending` and waits until an admin assigns a role in the admin console
 
 The TypeScript tests run with Vitest in two projects (see `vitest.config.mts`):
 
-- `pnpm test` runs the unit tests (`lib/**/*.test.ts`). They are pure-logic tests of modules
-  through their interface, such as `lib/plan-entry.ts`; they need no database.
+- `pnpm test` runs the unit tests (`lib/**/*.test.ts`, `modules/**/*.test.ts`) and the lint
+  boundaries (`eslint.config.test.ts`). They are pure-logic tests of modules through their interface,
+  such as `modules/schedules/plan-entry.ts`; they need no database.
 - `pnpm test:int` runs the integration tests (`**/*.int.test.ts`) against the local stack, see
   "Integration tests" below.
 
@@ -139,19 +140,20 @@ Writing a test: name it `*.int.test.ts` and use the helpers in `integration/fixt
 The local database also holds the seed data and other runs' fixtures, so compare through the
 fixtures' ids, never through names or row counts: a read for every Student (such as
 `board.now(staff, at)`) also returns seeded Students, so assert on your fixtures' entries. Modules
-that `import "server-only"` work: the import is stubbed in this project. `lib/board.int.test.ts`
+that `import "server-only"` work: the import is stubbed in this project. `modules/schedules/board.int.test.ts`
 (the board-read module) is an example.
 
 ## Database tests
 
-`pnpm test:db` runs the SQL tests in `supabase/tests/*.test.sql` with `psql` against the local
-stack (`pnpm db:start`). It refuses any other host unless `TEST_DB_ALLOW_REMOTE=1` is set. Add a name filter to run
-one file: `pnpm test:db board`. The run stops at the first failed assertion, prints the file and the assertion name, and exits non-zero.
+`pnpm test:db` runs the SQL tests in `supabase/tests/*.test.sql` (the Core) and
+`supabase/tests/<module id>/*.test.sql` (one folder per Module, e.g. `schedules/`) with `psql` against the local
+stack (`pnpm db:start`). It refuses any other host unless `TEST_DB_ALLOW_REMOTE=1` is set. Add a path filter to run
+one file or one Module: `pnpm test:db board`, `pnpm test:db schedules/`. The run stops at the first failed assertion, prints the file and the assertion name, and exits non-zero.
 
 Each file runs in a single transaction that always rolls back, so tests leave no data behind, also
 when an assertion fails. A test that commits or ends the transaction itself fails. Tests never
 reset the database. Fixtures (users, Students, groups, plans, settings) are created inside that
-transaction. While a test runs, it holds a lock on the `app_settings` row, so a settings change in the
+transaction. While a test runs, it holds a lock on the `schedules_settings` row, so a settings change in the
 app waits for a second or two.
 
 Setup: install the PostgreSQL client (`psql`), e.g. `sudo apt install postgresql-client` or
@@ -186,15 +188,17 @@ The local database also holds the seed data, so limit queries to your fixtures.
 | Path | Purpose |
 |---|---|
 | `supabase/migrations/` | Schema, RLS policies and the `board_at()` resolution function |
-| `supabase/tests/` | SQL tests of the database API (`pnpm test:db`) |
+| `supabase/tests/` | SQL tests of the database API (`pnpm test:db`): the Core's at the top, each Module's in its own folder |
 | `integration/` | Setup, fixtures and sign-in for the TypeScript integration tests (`pnpm test:int`) |
-| `app/[lang]/(app)/board` | Live board (grouped by location, time slider, auto-refresh, day previews) |
-| `lib/board.ts` | The board-read module: now, coming up next, the week and its day, for one Student or everyone. Every screen reads the board through it |
-| `lib/exceptions.ts` | The Exceptions module: the one place that reads and changes Exceptions (add for one or several Students, edit, remove, a Student's recent ones, everyone's in a period). `components/exception-form.tsx` is the one form for adding and editing them |
-| `app/[lang]/(app)/exceptions` | Upcoming Exceptions: everyone's running and upcoming Exceptions by day, with a period and a Group filter in the URL (`?days=`, `?group=`). The period and the grouping by day are in `lib/exception-days.ts` |
-| `app/[lang]/(app)/students`, `groups`, `locations`, `settings` | Editing screens |
-| `app/[lang]/(app)/submissions` | The list of pending Uni plan submissions (reached from Settings) and the detailed review page. Day-to-day review happens on the student page |
-| `app/[lang]/my-week` | The Student account app, with its own shell (`layout.tsx`). My week: now / coming up next and the week's blocks, plus a prompt to send a uni plan while the student has none. Uni plan (`uni-plan/`): the student's own read-only record, laid out like the staff student page. "Change my uni plan" (`uni-plan/edit/`) sends a Uni plan submission |
+| `app/[lang]/(staff)/(schedules)/board` | Live board (grouped by location, time slider, auto-refresh, day previews) |
+| `modules/schedules/board.ts` | The board-read module: now, coming up next, the week and its day, for one Student or everyone. Every screen reads the board through it |
+| `modules/schedules/exceptions.ts` | The Exceptions module: the one place that reads and changes Exceptions (add for one or several Students, edit, remove, a Student's recent ones, everyone's in a period). `modules/schedules/components/exception-form.tsx` is the one form for adding and editing them |
+| `app/[lang]/(staff)/(schedules)/exceptions` | Upcoming Exceptions: everyone's running and upcoming Exceptions by day, with a period and a Group filter in the URL (`?days=`, `?group=`). The period and the grouping by day are in `modules/schedules/exception-days.ts` |
+| `app/[lang]/(staff)/(schedules)/students`, `groups`, `clubs`, `locations` | Editing screens |
+| `app/[lang]/(staff)/(core)/home`, `admin`, `history`, `settings` | Core pages: staff Home (one tile per Module, `app/[lang]/home-tiles.tsx`), Users and roles, History, Settings |
+| `app/[lang]/(staff)/(schedules)/submissions` | The list of pending Uni plan submissions (reached from Settings) and the detailed review page. Day-to-day review happens on the student page |
+| `app/[lang]/(student)` | The Student account app under `/me`, with its own shell (`layout.tsx`). Home (`(core)/me`): the same tiles as staff Home. My week (`(schedules)/me/week`, the old `/my-week/*` URLs redirect there permanently): now / coming up next and the week's blocks, plus a prompt to send a uni plan while the student has none. Uni plan (`uni-plan/`): the student's own read-only record, laid out like the staff student page. "Change my uni plan" (`uni-plan/edit/`) sends a Uni plan submission |
+| `modules/schedules/` | The Schedules Module (ADR 0004): its code, components and unit tests. Code outside it imports only its entry, `modules/schedules/index.ts`; lint holds that and keeps `lib/` and `components/` (the Core) from importing any Module |
 | `lib/auth.ts` | `requireStaff()` / `requireAdmin()` / `requireStudent()`, called by every page and Server Action |
 | `lib/time.ts` | Facility time-zone helpers, date/time patterns |
 | `locales/` | Languages: one folder per locale (see below) |

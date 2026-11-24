@@ -69,23 +69,33 @@ export async function requireUser() {
 }
 
 /**
+ * Sends a signed-in user away from a shell that isn't theirs: to the waiting room without access,
+ * else to "/", which the proxy turns into their landing page (the Core can't name it: the registry
+ * picks it, see landingPath).
+ */
+function leaveShell(user: User): never {
+  const home = homePath(user);
+  redirect(home === "/waiting" ? home : "/");
+}
+
+/**
  * Returns the signed-in staff member (role `staff` or `admin`). Signed-out users go to /login,
- * Student accounts to My week, and everyone else without app access to the waiting room.
+ * Student accounts to their landing page, and everyone else without app access to the waiting room.
  * Call this at the top of every page and Server Action (inside a Suspense boundary for pages).
  */
 export async function requireStaff() {
   const { supabase, user } = await requireUser();
-  if (!hasAppAccess(user.role)) redirect(homePath(user));
+  if (!hasAppAccess(user.role)) leaveShell(user);
   return { supabase, staff: user };
 }
 
 /**
- * Returns the signed-in Student account and its Student id. Staff go to the board; unlinked
+ * Returns the signed-in Student account and its Student id. Staff go to their landing page; unlinked
  * student-role users, those whose Student is inactive, and pending users go to the waiting room.
  */
 export async function requireStudent() {
   const { supabase, user } = await requireUser();
-  if (user.studentId === null) redirect(homePath(user));
+  if (user.studentId === null) leaveShell(user);
   return { supabase, user, studentId: user.studentId };
 }
 

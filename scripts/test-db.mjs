@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Runs the SQL tests in supabase/tests/*.test.sql against the database in TEST_DATABASE_URL.
+// Runs the SQL tests in supabase/tests/*.test.sql (the Core) and supabase/tests/<module id>/*.test.sql
+// (one subfolder per Module, ADR 0004) against the database in TEST_DATABASE_URL.
 //
 // Each file runs in its own psql session inside one transaction that always rolls back:
 // - the runner wraps it in `begin; … rollback;`, and on an error psql stops and disconnects,
@@ -10,12 +11,13 @@
 //   sits in a new transaction, which is dropped with the connection.
 // The run stops at the first failing file and exits non-zero.
 //
-// Usage: pnpm test:db [name-filter]
+// Usage: pnpm test:db [path-filter]   (e.g. `pnpm test:db schedules/`)
 // The connection string comes from the environment or from .env.test.local (git-ignored).
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
+import { sqlTestFiles } from "./sql-test-files.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const testsDir = path.join(root, "supabase", "tests");
@@ -51,9 +53,7 @@ function connectionEnv(connectionString) {
 }
 
 const filter = process.argv[2] ?? "";
-const files = readdirSync(testsDir)
-  .filter((f) => f.endsWith(".test.sql") && f.includes(filter))
-  .sort();
+const files = sqlTestFiles(testsDir, filter);
 if (files.length === 0) {
   console.error(`No test files in supabase/tests match "${filter}".`);
   process.exit(2);

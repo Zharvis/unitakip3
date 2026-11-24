@@ -31,6 +31,8 @@
     "holidayPeriodAndModeOn": "Ferienmodus: {period}, zusätzlich eingeschaltet"
   },
   "nav": {
+    "home": "Start",
+    "schedules": "Zeitpläne",
     "board": "Live-Tafel",
     "students": "Studenten",
     "groups": "Gruppen",
@@ -515,6 +517,11 @@
     "title": "Verlauf",
     "note": "Jede Änderung an Studenten, einmaligen Einträgen, Uni-Plänen, Wegzeiten, Gruppenplänen, Clubplänen, Mitgliedschaften und Einstellungen, neueste zuerst.",
     "filterLabel": "Änderungen anzeigen für",
+    "moduleFilterLabel": "Änderungen anzeigen in",
+    "modules": {
+      "all": "Alle",
+      "core": "Kern"
+    },
     "kinds": {
       "all": "Alle",
       "exceptions": "Einmalige Einträge",
@@ -545,6 +552,7 @@
       "group_schedule_entries": "Gruppenplan-Eintrag",
       "student_travel_time": "Wegzeit",
       "app_settings": "Einstellungen",
+      "schedules_settings": "Einstellungen",
       "students": "Student",
       "group_members": "Gruppenmitgliedschaft",
       "holiday_periods": "Ferienzeitraum"
@@ -782,5 +790,13 @@
   "holiday": {
     "days": "{from} – {to}",
     "named": "{name}, {days}"
+  },
+  "schedules": {
+    "hub": {
+      "atFacility": "{count} jetzt in der Einrichtung",
+      "withWaiting": "{atFacility} · {waiting}",
+      "now": "Jetzt: {label}",
+      "nowUntil": "Jetzt: {label} bis {time}"
+    }
   }
 }

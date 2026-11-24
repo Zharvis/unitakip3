@@ -1,0 +1,80 @@
+# Module conventions
+
+Where a Module (see `docs/CONTEXT.md`, "Module" and "Core") puts its routes, database objects,
+tests, cache tags and messages, so the next Module copies Schedules' shape. The decisions behind
+these rules are in ADR 0003 and ADR 0004; this page is the checklist. `<id>` is the Module's id,
+lower case (`schedules`, `attendance`, …).
+
+## Routes
+
+- Staff pages sit under `app/[lang]/(staff)/`, which holds the staff shell's `layout.tsx`. Inside
+  it, one route group per area: `(core)` for the Core's pages (home, admin, history, settings) and
+  `(<id>)` for each Module (`(schedules)`: board, students, groups, clubs, exceptions,
+  locations, submissions).
+- Student account pages sit under `app/[lang]/(student)/`, the student shell, all under `/me`:
+  `(core)/me` is their Home and each Module's pages are at `/me/<module>` in its own group
+  (Schedules: `(schedules)/me/week`, My week).
+- Every shell stays under the one `app/[lang]/layout.tsx` root layout. Never add a second root
+  layout: moving between root layouts is a full page reload.
+- Route groups don't change URLs. Two groups must not resolve to the same path. Schedules keeps
+  its unprefixed URLs (`/board`, `/students`, …); a new Module gets its own prefix
+  (`/attendance`, …).
+- Access is checked in the server-only data layer on every page and Server Action
+  (`requireStaff()`, …), never in a layout or the proxy. A Core page that renders Module parts
+  (Home, Settings) checks it in its own body first, not only inside each Module's part.
+- A Module's pages are its route group: lint gives `app/**/(<id>)/**` its internals, whatever the
+  URL segments. Code outside every Module's group (Core pages, the shells, the proxy) reads
+  Modules only through the registry.
+
+## Migrations
+
+- Flat in `supabase/migrations/` (the Supabase CLI reads no subfolders), named
+  `<timestamp>_<id>_<what>.sql`, for example `20261201000000_attendance_roll_calls.sql`.
+- Existing files keep their names; don't rename a migration that has run.
+- A Module's tables, RLS policies and functions live in its own migrations and use the Core's role
+  helpers and audit triggers. Everything stays in the `public` schema.
+
+## SQL tests
+
+- Core tests: `supabase/tests/*.test.sql`. A Module's tests: `supabase/tests/<id>/*.test.sql`
+  (Schedules: `supabase/tests/schedules/`).
+- `pnpm test:db` runs the Core's files first, then each Module folder. The filter matches the path,
+  so `pnpm test:db schedules/` runs one Module and `pnpm test:db uni_day` one file.
+- `supabase/tests/helpers.sql` is loaded before every file, Core or Module.
+
+## Cache tags
+
+- A Module tags its cached reads `<id>:<thing>`, for example `schedules:board` or
+  `attendance:roll-calls`.
+- A Module invalidates only its own tags, and only in its own Server Actions. Another Module, or
+  the Core, never invalidates them.
+
+## Messages
+
+- One `locales/<locale>/messages.json` per locale (the typed keys, fallback merge and
+  `pnpm i18n:check` work on that one file).
+- Each new Module gets one top-level namespace named after its id (`"attendance": { … }`).
+- Schedules' existing keys (`board`, `students`, `myWeek`, …) stay where they are.
+
+## Manifest and registry
+
+- `modules/<id>/manifest.ts` is client-safe: id, name message key, icon, the URL prefixes the
+  Module owns and its guide sections per shell (`ModuleManifest` in `lib/module-manifest.ts`).
+  Icons are elements of components re-exported from a `"use client"` file (Schedules:
+  `modules/schedules/icons.ts`), so the manifest passes from the shell layout to the client guide.
+- Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
+  from its entry (`hubSummary`, the line on its tile on Home, and optionally `guideExtras`: counts
+  and member lists keyed by section href, and `settingsSection`: a Server Component that Settings
+  renders under the Module's name). Only the registry may import a Module's entry or manifest
+  from outside the Modules; lint enforces it and finds the Modules from the `modules/*/` folders,
+  so a new Module needs no lint change.
+- A Module's Settings section and its Server Actions live in the Module (Schedules:
+  `modules/schedules/settings/`). Each action checks the role itself (`requireAdmin()`), since
+  the page showing the form is no guarantee of who calls the action.
+- Every table the Module audits belongs to it in History: its entry's `history` describer
+  (`HistoryDescriber` in `lib/history.ts`; Schedules: `modules/schedules/history.ts`) lists them
+  under its kinds, or as `unlisted`, and says how their entries read: its `fields` (label and
+  how a value reads, after the Core's own), its summary line, and a `names` hook that loads the
+  names its entries mention (Schedules: Locations and Seasons). The Core's History knows none of a
+  Module's fields. The Module filter on History then offers the Module.
+  `modules/history.int.test.ts` fails for an audited table nobody claims.

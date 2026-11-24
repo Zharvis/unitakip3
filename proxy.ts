@@ -1,12 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/utils/supabase/middleware";
 import { LOCALE_COOKIE, isLocale, negotiateLocale } from "@/lib/i18n/config";
+import { movedPath } from "@/lib/access";
 
 /**
  * Every page lives under app/[lang], but URLs carry no locale: "/students" is rewritten to
  * "/<locale>/students", where the locale comes from the `locale` cookie, else Accept-Language.
  * A URL with a locale prefix ("/tr/students") switches to that language and redirects to the
- * plain URL, so language-specific links can still be shared.
+ * plain URL, so language-specific links can still be shared. Pages that moved (`/my-week/*`, now
+ * `/me/week/*`) redirect permanently to their new path, query string kept: a legacy-URL redirect
+ * kept for old links (see movedPath).
  */
 export async function proxy(request: NextRequest) {
     const { pathname, search } = request.nextUrl;
@@ -19,6 +22,13 @@ export async function proxy(request: NextRequest) {
         const res = NextResponse.redirect(url);
         res.cookies.set(LOCALE_COOKIE, first, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
         return res;
+    }
+
+    const moved = movedPath(pathname);
+    if (moved && (request.method === "GET" || request.method === "HEAD")) {
+        const url = request.nextUrl.clone();
+        url.pathname = moved;
+        return NextResponse.redirect(url, 308);
     }
 
     const locale = negotiateLocale(request.cookies.get(LOCALE_COOKIE)?.value, request.headers.get("accept-language"));

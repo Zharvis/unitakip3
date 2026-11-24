@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Hourglass, LogOut, RefreshCw } from "lucide-react";
 import { homePath } from "@/lib/access";
+import { landingPath } from "@/modules/registry";
 import { requireUser } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { signOut } from "@/app/[lang]/login/actions";
@@ -34,7 +35,7 @@ export default function WaitingPage() {
 async function WaitingRoom() {
   const [{ user }, { t }] = await Promise.all([requireUser(), getI18n()]);
   const home = homePath(user);
-  if (home !== "/waiting") redirect(home);
+  if (home !== "/waiting") redirect(landingPath(user));
   const student = user.role === "student";
 
   return (

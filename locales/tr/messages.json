@@ -31,6 +31,8 @@
     "holidayPeriodAndModeOn": "Tatil modu: {period}, ayrıca açık"
   },
   "nav": {
+    "home": "Ana sayfa",
+    "schedules": "Programlar",
     "board": "Canlı pano",
     "students": "Öğrenciler",
     "groups": "Gruplar",
@@ -515,6 +517,11 @@
     "title": "Geçmiş",
     "note": "Öğrencilerde, tek seferlik kayıtlarda, üniversite planlarında, yol sürelerinde, grup planlarında, kulüp planlarında, üyeliklerde ve ayarlarda yapılan tüm değişiklikler, en yenisi üstte.",
     "filterLabel": "Değişiklikleri göster",
+    "moduleFilterLabel": "Değişiklikleri göster:",
+    "modules": {
+      "all": "Tümü",
+      "core": "Çekirdek"
+    },
     "kinds": {
       "all": "Tümü",
       "exceptions": "Tek seferlik kayıtlar",
@@ -545,6 +552,7 @@
       "group_schedule_entries": "grup planı kaydı",
       "student_travel_time": "yol süresi",
       "app_settings": "ayarlar",
+      "schedules_settings": "ayarlar",
       "students": "öğrenci",
       "group_members": "grup üyeliği",
       "holiday_periods": "tatil dönemi"
@@ -782,5 +790,13 @@
   "holiday": {
     "days": "{from} – {to}",
     "named": "{name}, {days}"
+  },
+  "schedules": {
+    "hub": {
+      "atFacility": "Şu an yurtta {count} öğrenci",
+      "withWaiting": "{atFacility} · {waiting}",
+      "now": "Şimdi: {label}",
+      "nowUntil": "Şimdi: {label}, {time} saatine kadar"
+    }
   }
 }

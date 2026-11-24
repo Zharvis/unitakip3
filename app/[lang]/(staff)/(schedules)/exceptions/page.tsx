@@ -1,0 +1,94 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { requireStaff } from "@/lib/auth";
+import { groupFilter } from "@/lib/group-kind";
+import { getGroups } from "@/lib/data";
+import { getLocations } from "@/modules/schedules/data";
+import * as exceptions from "@/modules/schedules/exceptions";
+import { byDay, periodDays, periodEnd } from "@/modules/schedules/exception-days";
+import { localToDate, localWeekday } from "@/lib/time";
+import { getI18n, pageTitle } from "@/lib/i18n/server";
+import { EditableException } from "@/modules/schedules/components/exception-form";
+import { ExceptionRow, ExceptionSummary } from "@/modules/schedules/components/exception-row";
+import { ListSkeleton } from "@/components/skeleton";
+import { Card, Empty, PageHeader } from "@/components/ui";
+import { OverviewFilters } from "./overview-filters";
+
+export const generateMetadata = pageTitle("exceptionsOverview.title");
+
+type Props = PageProps<"/[lang]/exceptions">;
+
+/**
+ * Upcoming Exceptions: everyone's running and upcoming Exceptions in a period (today and the next
+ * `?days=`), running ones under "Now", the rest under the facility-local day they start. `?group=`
+ * narrows it to one Group or Club, like the board's Group filter.
+ */
+export default async function ExceptionsPage({ searchParams }: Props) {
+  const { t } = await getI18n();
+  return (
+    <>
+      <PageHeader title={t("exceptionsOverview.title")} />
+      <Suspense fallback={<ListSkeleton label={t("common.loading")} />}>
+        <Overview searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+async function Overview({ searchParams }: Pick<Props, "searchParams">) {
+  const [{ supabase }, { t, f }, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
+  const days = periodDays(sp.days);
+  const [groups, locations] = await Promise.all([getGroups(supabase), getLocations(supabase)]);
+  const groupId = groupFilter(sp.group, groups);
+
+  const now = new Date();
+  const listed = await exceptions.inPeriod(supabase, { from: now, until: periodEnd(now, days), groupId });
+  const { now: running, days: upcoming } = byDay(listed, now);
+
+  const dayTitle = (day: string) => {
+    const noon = localToDate(`${day}T12:00`);
+    return t("exceptionsOverview.day", { weekday: f.weekday(localWeekday(noon), "long"), date: f.date(noon) });
+  };
+  // Under a day heading the start's date is the heading's.
+  const rows = (list: exceptions.PeriodException[], range: "full" | "day") => (
+    <ul className="flex flex-col divide-y divide-line text-sm">
+      {list.map((e) => (
+        <ExceptionRow key={e.id}>
+          <EditableException exception={e} locations={locations}>
+            <ExceptionSummary
+              exception={e}
+              t={t}
+              f={f}
+              range={range}
+              showCreator={false}
+              lead={
+                <Link href={`/students/${e.studentId}`} className="font-semibold hover:underline">
+                  {t("common.fullName", { first: e.student.firstName, last: e.student.lastName })}
+                </Link>
+              }
+            />
+          </EditableException>
+        </ExceptionRow>
+      ))}
+    </ul>
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-mute">{t("exceptionsOverview.note")}</p>
+      <OverviewFilters days={days} groupId={groupId} groups={groups} />
+      {running.length === 0 && upcoming.length === 0 ? (
+        <Empty>{t("exceptionsOverview.empty")}</Empty>
+      ) : (
+        <>
+          {running.length > 0 && <Card title={t("exceptionsOverview.now")}>{rows(running, "full")}</Card>}
+          {upcoming.map(({ day, items }) => (
+            <Card key={day} title={dayTitle(day)}>
+              {rows(items, "day")}
+            </Card>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}

@@ -2,7 +2,8 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { publicOrigin } from "@/lib/origin";
-import { homePath, linkedStudentId } from "@/lib/access";
+import { linkedStudentId } from "@/lib/access";
+import { landingPath } from "@/modules/registry";
 
 /**
  * OAuth redirect target. Exchanges the one-time `code` from Supabase for a session (stored in
@@ -24,5 +25,5 @@ export async function GET(request: NextRequest) {
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
   if (!profile) return NextResponse.redirect(new URL("/login?error=no-profile", origin));
   const studentId = await linkedStudentId(supabase, profile.role);
-  return NextResponse.redirect(new URL(homePath({ role: profile.role, studentId }), origin));
+  return NextResponse.redirect(new URL(landingPath({ role: profile.role, studentId }), origin));
 }

@@ -25,24 +25,21 @@ select pg_temp.assert_rows(
   'student role sees only their own profile'
 );
 
--- Staff: reads the board, can't change the global settings.
-select pg_temp.act_as_owner();
-select holiday_mode as holiday_before from public.app_settings \gset
+-- Staff: reads the board, can't change the facility settings row (app_settings, the Core's; it
+-- holds no settings yet, so an update shows only in updated_at, which the touch trigger sets to
+-- now()). Schedules' settings: schedules/schedules_settings.test.sql.
 select pg_temp.act_as_staff();
 select pg_temp.assert(
   exists (select 1 from public.board_at() where student_id = :student),
   'staff see the student on the board'
 );
-update public.app_settings set holiday_mode = not holiday_mode where id;
-select pg_temp.assert_eq(
-  (select holiday_mode from public.app_settings), :'holiday_before'::boolean,
-  'staff cannot change the settings'
-);
+select pg_temp.assert_eq((select count(*) from public.app_settings), 1::bigint, 'staff read the settings row');
+update public.app_settings set updated_at = now() where id;
+select pg_temp.act_as_owner();
+select pg_temp.assert((select updated_at < now() from public.app_settings), 'staff cannot change the settings');
 
--- Admin: can change the global settings.
+-- Admin: can change the facility settings row.
 select pg_temp.act_as_admin();
-update public.app_settings set holiday_mode = not holiday_mode where id;
-select pg_temp.assert_eq(
-  (select holiday_mode from public.app_settings), not :'holiday_before'::boolean,
-  'admin can change the settings'
-);
+update public.app_settings set updated_at = now() where id;
+select pg_temp.act_as_owner();
+select pg_temp.assert((select updated_at = now() from public.app_settings), 'admin can change the settings');

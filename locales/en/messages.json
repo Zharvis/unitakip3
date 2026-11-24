@@ -31,6 +31,8 @@
     "holidayPeriodAndModeOn": "Holiday mode: {period}, also switched on"
   },
   "nav": {
+    "home": "Home",
+    "schedules": "Schedules",
     "board": "Live board",
     "students": "Students",
     "groups": "Groups",
@@ -515,6 +517,11 @@
     "title": "History",
     "note": "Every change to students, one-off entries, uni plans, travel times, group plans, club plans, memberships and settings, newest first.",
     "filterLabel": "Show changes to",
+    "moduleFilterLabel": "Show changes in",
+    "modules": {
+      "all": "All",
+      "core": "Core"
+    },
     "kinds": {
       "all": "All",
       "exceptions": "One-off entries",
@@ -545,6 +552,7 @@
       "group_schedule_entries": "group plan entry",
       "student_travel_time": "travel time",
       "app_settings": "settings",
+      "schedules_settings": "settings",
       "students": "student",
       "group_members": "group membership",
       "holiday_periods": "holiday period"
@@ -782,5 +790,13 @@
   "holiday": {
     "days": "{from} – {to}",
     "named": "{name}, {days}"
+  },
+  "schedules": {
+    "hub": {
+      "atFacility": "{count} at the Facility now",
+      "withWaiting": "{atFacility} · {waiting}",
+      "now": "Now: {label}",
+      "nowUntil": "Now: {label} until {time}"
+    }
   }
 }
