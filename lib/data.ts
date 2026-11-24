@@ -1,9 +1,7 @@
 import "server-only";
 import { cache } from "react";
-import type { getSupabase } from "@/lib/auth";
 import { check } from "@/lib/action";
-
-type Client = Awaited<ReturnType<typeof getSupabase>>;
+import type { Supabase as Client } from "@/lib/supabase";
 
 // The reads below are memoised per request with React's `cache()` (keyed by the client, which
 // `getSupabase()` shares within a request): the layout, the page and any module can each read

@@ -17,15 +17,14 @@
 // locations and Groups itself (memoised per request, lib/data.ts and modules/schedules/data.ts) in parallel with the board
 // read, and rejects on a database error.
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { check } from "@/lib/action";
 import { type Block, type BlockRow, type TravelLabelKey, blockDescriber } from "@/modules/schedules/block";
-import type { Database } from "@/lib/database.types";
+import { countHeads, type Headcount } from "@/modules/schedules/board-rooms";
 import { getGroups } from "@/lib/data";
+import type { Supabase as Client } from "@/lib/supabase";
 import { getLocations } from "@/modules/schedules/data";
+import { missing as uniPlanMissing } from "@/modules/schedules/uni-plan";
 import { localDayKey, localToDate, localWeekday } from "@/lib/time";
-
-type Client = SupabaseClient<Database>;
 /** The caller's translator (getI18n().t), or anything that translates the travel labels. */
 type Translate = (key: TravelLabelKey) => string;
 
@@ -151,6 +150,23 @@ export async function day(supabase: Client, t: Translate, at: Date, studentId?: 
   const date = localDayKey(at);
   const onDay = new Map([...byStudent].map(([id, days]) => [id, days.find((d) => d.date === date)!.blocks]));
   return scoped(onDay, studentId, []);
+}
+
+/**
+ * How many active Students the board places in the Facility, at Uni and elsewhere at `at`, as its
+ * rooms count them (no Group filter): those at the Facility by default only because they have no
+ * Uni plan are counted apart, not as Facility.
+ */
+export async function headcount(supabase: Client, t: Translate, at: Date): Promise<Headcount> {
+  const [byStudent, locations, noUniPlan] = await Promise.all([now(supabase, t, at), getLocations(supabase), uniPlanMissing(supabase, at)]);
+  return countHeads({
+    locations,
+    students: [...byStudent.values()].map((block) => ({
+      locationId: block.locationId,
+      byDefault: block.block.source === "default",
+      uniPlanMissing: noUniPlan.has(block.studentId),
+    })),
+  });
 }
 
 async function weeks(supabase: Client, t: Translate, at: Date, studentId: number | undefined) {

@@ -53,6 +53,9 @@ export async function updateSession(
         url.search = "";
     } else if (data?.claims && pathname === "/" && isPageLoad) {
         url.pathname = await signedInHome(supabase, data.claims.sub);
+        // Legacy-URL redirect, kept for old links: the board (a Schedules page) was once at "/",
+        // so "/?at=…" still opens it at that instant. That's the only reason the Core names
+        // "/board" here; don't add Module URLs otherwise.
         if (url.pathname === "/home" && url.searchParams.has("at")) url.pathname = "/board";
         if (url.pathname !== "/board") url.search = "";
     }

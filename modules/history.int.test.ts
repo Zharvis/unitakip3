@@ -8,7 +8,12 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
+import { setupFixtures, signIn } from "@/integration/fixtures";
+import type { HistoryEntry } from "@/lib/history";
+import { localeSettings } from "@/lib/i18n/config";
+import { createI18n } from "@/lib/i18n/core";
 import { history } from "@/modules/registry";
+import en from "@/locales/en/messages.json";
 
 /** One column of rows from a query, run as the database owner. */
 function psql(sql: string): string[] {
@@ -46,5 +51,28 @@ describe("audited tables", () => {
     expect(audited).toContain("students");
     const unclaimed = audited.filter((table) => history.moduleOf(table) === undefined);
     expect(unclaimed, "audited tables without a Module: claim each in its Module's (or the Core's) History describer").toEqual([]);
+  });
+});
+
+describe("names", () => {
+  const fx = setupFixtures();
+  const i18n = createI18n(localeSettings("en"), en);
+  const core = { student: (id: number) => `Student ${id}`, group: (id: number) => `Group ${id}` };
+
+  test("each Module loads the names its entries mention, a deleted one by its fallback", async () => {
+    const staff = await signIn(await fx.staff());
+    const [hall, winter] = await Promise.all([fx.location("Hall"), fx.season("Winter")]);
+    const gone = 2_000_000_000;
+    const exception = { student_id: 1, starts_at: "2026-11-24T10:00:00Z", ends_at: "2026-11-24T11:00:00Z", location_id: hall.id };
+    const entries: HistoryEntry[] = [
+      { table: "student_exceptions", action: "insert", before: null, after: exception },
+      { table: "schedules_settings", action: "update", before: { active_season_id: winter.id }, after: { active_season_id: gone } },
+    ];
+
+    const names = { ...(await history.names(staff, entries, i18n)), ...core };
+
+    expect(history.summary("student_exceptions", exception, i18n, names)).toContain(hall.name);
+    expect(history.value(i18n, names, "schedules_settings", "active_season_id", winter.id)).toBe(winter.name);
+    expect(history.value(i18n, names, "schedules_settings", "active_season_id", gone)).toBe(`deleted #${gone}`);
   });
 });

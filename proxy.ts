@@ -8,7 +8,8 @@ import { movedPath } from "@/lib/access";
  * "/<locale>/students", where the locale comes from the `locale` cookie, else Accept-Language.
  * A URL with a locale prefix ("/tr/students") switches to that language and redirects to the
  * plain URL, so language-specific links can still be shared. Pages that moved (`/my-week/*`, now
- * `/me/week/*`) redirect permanently to their new path, query string kept.
+ * `/me/week/*`) redirect permanently to their new path, query string kept: a legacy-URL redirect
+ * kept for old links (see movedPath).
  */
 export async function proxy(request: NextRequest) {
     const { pathname, search } = request.nextUrl;

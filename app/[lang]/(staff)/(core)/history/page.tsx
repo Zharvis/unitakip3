@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
-import type { Database } from "@/lib/database.types";
 import { getGroups } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
@@ -12,15 +10,14 @@ import { ListSkeleton } from "@/components/skeleton";
 import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
 import {
   historyActionLabel,
-  historyChanges,
-  historyValue,
   membershipKind,
+  mentionedIds,
   type Action,
-  type Field,
   type HistoryEntry,
-  type Names,
+  type HistoryNames,
   type RowData,
 } from "@/lib/history";
+import type { Supabase } from "@/lib/supabase";
 import { history } from "@/modules/registry";
 
 export const generateMetadata = pageTitle("history.title");
@@ -86,22 +83,17 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
     return { ...r, entry };
   });
 
-  // Resolve every id mentioned in this page (and the filter target) in one query per table.
-  const ids = (keys: Field[], extra?: number | null) => {
-    const found = new Set<number>(extra != null ? [extra] : []);
-    for (const { entry } of rows)
-      for (const data of [entry.before, entry.after])
-        for (const key of keys) if (typeof data?.[key] === "number") found.add(data[key] as number);
-    return [...found];
-  };
+  // Resolve every Student and Group id mentioned in this page (and the filter target) in one query
+  // per table; each Module loads the names its own entries mention.
+  const entries = rows.map((r) => r.entry);
+  const ids = (key: string, extra: number | null) => [...new Set([...(extra !== null ? [extra] : []), ...mentionedIds(entries, [key])])];
   const actorIds = [...new Set(rows.flatMap((r) => (r.actor_id ? [r.actor_id] : [])))];
   const byId = <T extends { id: number | string }>({ data }: { data: T[] }) => new Map<T["id"], T>(data.map((x) => [x.id, x]));
-  const [students, groups, locations, seasons, actors] = await Promise.all([
-    supabase.from("students").select("id, first_name, last_name").in("id", ids(["student_id"], studentId)).then(check).then(byId),
+  const [students, groups, moduleNames, actors] = await Promise.all([
+    supabase.from("students").select("id, first_name, last_name").in("id", ids("student_id", studentId)).then(check).then(byId),
     // Every Group and Club, from the read the shell shares (a deleted one is missing, as before).
     getGroups(supabase).then((all) => new Map(all.map((g) => [g.id, g]))),
-    supabase.from("locations").select("id, name").in("id", ids(["location_id"])).then(check).then(byId),
-    supabase.from("seasons").select("id, name").in("id", ids(["season_id", "active_season_id"])).then(check).then(byId),
+    history.names(supabase, entries, i18n),
     supabase.from("profiles").select("id, full_name, email").in("id", actorIds).then(check).then(byId),
   ]);
 
@@ -117,8 +109,8 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   // Likewise a deleted Student keeps the name from their record's delete entry. (Students deleted
   // before that was logged read as a deleted student.)
   const [deletedGroups, deletedStudents] = await Promise.all([
-    lastDeleted(supabase, "groups", ids(["group_id"], groupId).filter((id) => !groups.has(id) && !deletedKinds.has(id))),
-    lastDeleted(supabase, "students", ids(["student_id"], studentId).filter((id) => !students.has(id))),
+    lastDeleted(supabase, "groups", ids("group_id", groupId).filter((id) => !groups.has(id) && !deletedKinds.has(id))),
+    lastDeleted(supabase, "students", ids("student_id", studentId).filter((id) => !students.has(id))),
   ]);
   for (const [id, data] of deletedGroups) if (isGroupKind(data.kind)) deletedKinds.set(id, data.kind);
   const kindOf = (id: number): GroupKind => groups.get(id)?.kind ?? deletedKinds.get(id) ?? "group";
@@ -135,11 +127,8 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   };
   const groupName = (id: number) =>
     groups.get(id)?.name ?? t(kindOf(id) === "club" ? "history.deletedClub" : "history.deletedGroup", { id });
-  const locationName = (id: number) => locations.get(id)?.name ?? t("history.deletedItem", { id });
-  const seasonName = (id: number) => seasons.get(id)?.name ?? t("history.deletedItem", { id });
 
-  const names: Names = { student: studentName, group: groupName, location: locationName, season: seasonName };
-  const value = (field: Field, v: unknown) => historyValue(i18n, names, field, v);
+  const names: HistoryNames = { ...moduleNames, student: studentName, group: groupName };
 
   const filterName =
     studentId !== null ? studentName(studentId) : groupId !== null ? groupName(groupId) : null;
@@ -221,7 +210,8 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
                 const snapshot = entry.after ?? entry.before ?? {};
                 const actor = r.actor_id ? actors.get(r.actor_id) : undefined;
                 const who = actor?.full_name || actor?.email || r.actor_email || t("history.system");
-                const changes = historyChanges(entry);
+                const changes = history.changes(entry);
+                const value = (field: string, v: unknown) => history.value(i18n, names, entry.table, field, v);
                 return (
                   <li key={r.id} className="flex flex-col gap-1 py-2">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -240,7 +230,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
                       <ul className="flex flex-col gap-0.5 text-xs">
                         {changes.map((k) => (
                           <li key={k} className="flex flex-wrap items-center gap-1">
-                            <span className="text-mute">{t(`history.fields.${k}`)}:</span>
+                            <span className="text-mute">{t(history.fieldLabel(entry.table, k))}:</span>
                             <span className="line-through decoration-faint">{value(k, entry.before![k])}</span>
                             <ArrowRight className="size-3 rtl:rotate-180" aria-label={t("history.changedTo")} />
                             <span className="font-medium">{value(k, entry.after![k])}</span>
@@ -279,14 +269,10 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
 }
 
 /**
- * Link to the student, Group or Club the change belongs to, or to both for a Membership (plain
- * text once it's been deleted; nothing for settings).
- */
-/**
  * The last snapshot before a delete, per id, of rows in an audited table that are gone now (a
  * deleted Group's kind, a deleted Student's name). Ids deleted before that was logged are missing.
  */
-async function lastDeleted(supabase: SupabaseClient<Database>, table: "groups" | "students", ids: number[]) {
+async function lastDeleted(supabase: Supabase, table: "groups" | "students", ids: number[]) {
   const found = new Map<number, RowData>();
   if (ids.length === 0) return found;
   const { data } = check(
@@ -302,6 +288,10 @@ async function lastDeleted(supabase: SupabaseClient<Database>, table: "groups" |
   return found;
 }
 
+/**
+ * Link to the student, Group or Club the change belongs to, or to both for a Membership (plain
+ * text once it's been deleted; nothing for settings).
+ */
 function Subject({
   table,
   data,

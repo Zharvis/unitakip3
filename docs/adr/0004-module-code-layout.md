@@ -9,8 +9,10 @@ so a new Module copies Schedules' shape and the Core/Module rules are checked by
 - **Published read interface.** `modules/<id>/index.ts` (`server-only`) is the Module's only
   importable entry; today's board-read module becomes part of Schedules' entry. ESLint
   (`no-restricted-imports` in `eslint.config.mjs`) forbids importing past another Module's entry,
-  and forbids the Core, `lib/` and the shared `components/` alike, importing `modules/` at all. A
-  Module's own code and pages (the route segments it owns) may use its internals.
+  and forbids the Core, `lib/` and the shared `components/` alike, importing `modules/` at all.
+  Core pages and the shells read Modules only through the registry, never a Module's entry. A
+  Module's own code and pages (its route group, `app/**/(<id>)/**`) may use its internals. Lint
+  finds the Modules from the `modules/*/` folders, so nothing else lists them.
 - **Manifest.** `modules/<id>/manifest.ts` is client-safe: id, name key, icon, the URL prefixes the
   Module owns and its guide sections per shell. The guide finds the current Module by matching
   the pathname against those prefixes.

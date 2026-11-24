@@ -6,22 +6,40 @@ import { Suspense, cloneElement } from "react";
 import type { User } from "@/lib/auth";
 import type { I18n } from "@/lib/i18n/core";
 import { shortcuts, type Shell } from "@/lib/module-manifest";
+import type { Supabase } from "@/lib/supabase";
 import { Bone } from "@/components/skeleton";
 import { btn } from "@/components/ui";
 import { registry, type HubSummary, type ModuleEntry } from "@/modules/registry";
 
-type Session = { supabase: Parameters<ModuleEntry["hubSummary"]>[0]; viewer: User };
+/** The signed-in viewer, once the page checked access (requireStaff(), requireStudent()). */
+type Session = { supabase: Supabase; viewer: User };
+
+const grid = "grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3";
+const loading = <Bone className="h-5 w-48" />;
 
 /**
- * Every Module's tile for `shell`. `session` checks access and loads the viewer (requireStaff(),
- * requireStudent()); the frames render from the manifests meanwhile. Each summary streams in on
+ * Every Module's tile frame for `shell`, from the manifests alone: what Home shows while the page
+ * checks access and loads the viewer.
+ */
+export function HomeTileFrames({ shell, i18n }: { shell: Shell; i18n: I18n }) {
+  return (
+    <div className={grid}>
+      {registry.map((entry) => (
+        <Tile key={entry.manifest.id} entry={entry} shell={shell} t={i18n.t} line={loading} />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Every Module's tile for `shell`, for the `session` the page checked. Each summary streams in on
  * its own, so a slow Module never holds up another.
  */
-export function HomeTiles({ shell, i18n, session }: { shell: Shell; i18n: I18n; session: () => Promise<Session> }) {
+export function HomeTiles({ shell, i18n, session }: { shell: Shell; i18n: I18n; session: Session }) {
   return (
-    <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div className={grid}>
       {registry.map((entry) => (
-        <Suspense key={entry.manifest.id} fallback={<Tile entry={entry} shell={shell} t={i18n.t} line={<Bone className="h-5 w-48" />} />}>
+        <Suspense key={entry.manifest.id} fallback={<Tile entry={entry} shell={shell} t={i18n.t} line={loading} />}>
           <LiveTile entry={entry} shell={shell} i18n={i18n} session={session} />
         </Suspense>
       ))}
@@ -33,8 +51,17 @@ export function HomeTiles({ shell, i18n, session }: { shell: Shell; i18n: I18n; 
  * A tile with its summary. A null summary hides the tile (the viewer has no access to the
  * Module); one that fails leaves the tile with its name and shortcuts and no line.
  */
-async function LiveTile({ entry, shell, i18n, session }: { entry: ModuleEntry; shell: Shell; i18n: I18n; session: () => Promise<Session> }) {
-  const { supabase, viewer } = await session();
+async function LiveTile({
+  entry,
+  shell,
+  i18n,
+  session: { supabase, viewer },
+}: {
+  entry: ModuleEntry;
+  shell: Shell;
+  i18n: I18n;
+  session: Session;
+}) {
   let summary: HubSummary | undefined;
   try {
     summary = await entry.hubSummary(supabase, i18n, viewer);

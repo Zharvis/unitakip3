@@ -30,6 +30,10 @@ export function homePath(user: { role: Role; studentId: number | null }) {
   return "/waiting";
 }
 
+// Legacy-URL redirect, kept for old links: My week (a Schedules page) once lived at `/my-week`.
+// The Core names that URL only so bookmarks and Home Screen shortcuts from before the move keep
+// working; nothing links to it any more. Don't add Module URLs here otherwise.
+
 /** My week's old home: every page under it moved to the same path under `/me/week`. */
 const OLD_MY_WEEK = "/my-week";
 

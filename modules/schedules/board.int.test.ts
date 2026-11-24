@@ -218,6 +218,22 @@ describe("for everyone", () => {
   });
 });
 
+describe("headcount", () => {
+  // Other runs on the shared stack add students too: compare around this test's own fixtures.
+  test("counts the students the board places in the Facility and elsewhere at the instant", async () => {
+    const before = await board.headcount(staff, t, at("10:30"));
+
+    // Paused outside the Facility: no Uni plan is needed, so the default Block places them there.
+    await fx.student({ outsidePaused: true });
+    // In the Group's hall at 10:30.
+    await studentWithPlans();
+    const after = await board.headcount(staff, t, at("10:30"));
+
+    expect(after.facility).toBe(before.facility + 1);
+    expect(after.elsewhere).toBe(before.elsewhere + 1);
+  });
+});
+
 describe("week", () => {
   test("is seven facility-local days, Monday to Sunday, with the Student's Blocks in time order", async () => {
     const { student, hall, group, club } = await studentWithPlans();

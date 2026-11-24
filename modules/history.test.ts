@@ -2,22 +2,14 @@
 // and kind filters, and how an audit entry reads. Core kinds are described by the Core, the others
 // by their Module's registry entry.
 import { describe, expect, test } from "vitest";
-import {
-  historyActionLabel,
-  historyChanges,
-  historyValue,
-  membershipKind,
-  type Action,
-  type Names,
-  type RowData,
-} from "@/lib/history";
+import { historyActionLabel, membershipKind, type Action, type HistoryNames, type RowData } from "@/lib/history";
 import { history } from "@/modules/registry";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
 
 const i18n = createI18n(localeSettings("en"), en);
-const names: Names = {
+const names: HistoryNames = {
   student: (id) => `Student ${id}`,
   group: (id) => `Group ${id}`,
   location: (id) => `Location ${id}`,
@@ -98,7 +90,7 @@ describe("summary", () => {
   });
 
   test("a Membership entry of a deleted Club still says Club, from its own snapshot", () => {
-    const withDeleted: Names = { ...names, group: (id) => `Deleted #${id}` };
+    const withDeleted: HistoryNames = { ...names, group: (id) => `Deleted #${id}` };
     expect(history.summary("group_members", { student_id: 4, group_id: 5, group_kind: "club" }, i18n, withDeleted)).toBe(
       "Student 4 · Club: Deleted #5",
     );
@@ -109,20 +101,20 @@ describe("summary", () => {
   });
 });
 
-describe("historyValue", () => {
+describe("value", () => {
   test("Holiday mode reads as on or off", () => {
-    expect(historyValue(i18n, names, "holiday_mode", true)).toBe("on");
-    expect(historyValue(i18n, names, "holiday_mode", false)).toBe("off");
+    expect(history.value(i18n, names, "schedules_settings", "holiday_mode", true)).toBe("on");
+    expect(history.value(i18n, names, "schedules_settings", "holiday_mode", false)).toBe("off");
   });
 
   test("the Active season reads as its Season's name, or its fallback once deleted", () => {
-    const withDeleted: Names = { ...names, season: (id) => (id === 9 ? "deleted #9" : `Season ${id}`) };
-    expect(historyValue(i18n, withDeleted, "active_season_id", 7)).toBe("Season 7");
-    expect(historyValue(i18n, withDeleted, "active_season_id", 9)).toBe("deleted #9");
+    const withDeleted: HistoryNames = { ...names, season: (id) => (id === 9 ? "deleted #9" : `Season ${id}`) };
+    expect(history.value(i18n, withDeleted, "schedules_settings", "active_season_id", 7)).toBe("Season 7");
+    expect(history.value(i18n, withDeleted, "schedules_settings", "active_season_id", 9)).toBe("deleted #9");
   });
 
   test("no Active season reads as none, not a blank", () => {
-    expect(historyValue(i18n, names, "active_season_id", null)).toBe("none");
+    expect(history.value(i18n, names, "schedules_settings", "active_season_id", null)).toBe("none");
   });
 });
 
@@ -317,25 +309,45 @@ describe("Student record entries", () => {
   });
 
   test("a notes change is listed with before and after", () => {
-    expect(historyChanges({ table: "students", action: "update", before: ada, after: { ...ada, notes: "Likes maths" } })).toEqual([
+    expect(history.changes({ table: "students", action: "update", before: ada, after: { ...ada, notes: "Likes maths" } })).toEqual([
       "notes",
     ]);
-    expect(historyValue(i18n, names, "notes", null)).toBe("—");
-    expect(historyValue(i18n, names, "notes", "Likes maths")).toBe("Likes maths");
+    expect(history.value(i18n, names, "students", "notes", null)).toBe("—");
+    expect(history.value(i18n, names, "students", "notes", "Likes maths")).toBe("Likes maths");
   });
 
   test("active and Outside paused read as words", () => {
-    expect(historyValue(i18n, names, "is_active", false)).toBe("inactive");
-    expect(historyValue(i18n, names, "is_active", true)).toBe("active");
-    expect(historyValue(i18n, names, "outside_paused", true)).toBe("on");
+    expect(history.value(i18n, names, "students", "is_active", false)).toBe("inactive");
+    expect(history.value(i18n, names, "students", "is_active", true)).toBe("active");
+    expect(history.value(i18n, names, "students", "outside_paused", true)).toBe("on");
   });
 });
 
-describe("historyChanges", () => {
+describe("changes", () => {
   test("only an update lists changed fields; an added or removed entry lists none", () => {
     const ada = { student_id: 5, first_name: "Ada" };
-    expect(historyChanges({ table: "students", action: "insert", before: null, after: ada })).toEqual([]);
-    expect(historyChanges({ table: "students", action: "delete", before: ada, after: null })).toEqual([]);
+    expect(history.changes({ table: "students", action: "insert", before: null, after: ada })).toEqual([]);
+    expect(history.changes({ table: "students", action: "delete", before: ada, after: null })).toEqual([]);
+  });
+
+  test("a Module's entry lists the Core's fields first, then its Module's, each labelled and read by its owner", () => {
+    const before = { group_id: 3, season_id: 1, weekday: 1, start_time: "08:00:00", end_time: "09:00:00", location_id: 2, updated_at: "a" };
+    const after = { ...before, group_id: 4, weekday: 2, location_id: 6, updated_at: "b" };
+    const entry = { table: "group_schedule_entries", action: "update" as const, before, after };
+    expect(history.changes(entry)).toEqual(["group_id", "weekday", "location_id"]);
+    expect(history.changes(entry).map((k) => i18n.t(history.fieldLabel(entry.table, k)))).toEqual(["Group", "Day", "Location"]);
+    expect(history.changes(entry).map((k) => history.value(i18n, names, entry.table, k, after[k as keyof typeof after]))).toEqual([
+      "Group 4",
+      "Tuesday",
+      "Location 6",
+    ]);
+  });
+
+  test("an entry of a Core table lists only the Core's fields", () => {
+    const ada = { student_id: 5, first_name: "Ada", weekday: 1 };
+    expect(history.changes({ table: "students", action: "update", before: ada, after: { ...ada, first_name: "Adele", weekday: 2 } })).toEqual([
+      "first_name",
+    ]);
   });
 });
 

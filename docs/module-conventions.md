@@ -20,7 +20,11 @@ lower case (`schedules`, `attendance`, …).
   its unprefixed URLs (`/board`, `/students`, …); a new Module gets its own prefix
   (`/attendance`, …).
 - Access is checked in the server-only data layer on every page and Server Action
-  (`requireStaff()`, …), never in a layout or the proxy.
+  (`requireStaff()`, …), never in a layout or the proxy. A Core page that renders Module parts
+  (Home, Settings) checks it in its own body first, not only inside each Module's part.
+- A Module's pages are its route group: lint gives `app/**/(<id>)/**` its internals, whatever the
+  URL segments. Code outside every Module's group (Core pages, the shells, the proxy) reads
+  Modules only through the registry.
 
 ## Migrations
 
@@ -61,11 +65,16 @@ lower case (`schedules`, `attendance`, …).
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
   from its entry (`hubSummary`, the line on its tile on Home, and optionally `guideExtras`: counts
   and member lists keyed by section href, and `settingsSection`: a Server Component that Settings
-  renders under the Module's name). Only the registry may import a manifest; lint enforces it.
+  renders under the Module's name). Only the registry may import a Module's entry or manifest
+  from outside the Modules; lint enforces it and finds the Modules from the `modules/*/` folders,
+  so a new Module needs no lint change.
 - A Module's Settings section and its Server Actions live in the Module (Schedules:
   `modules/schedules/settings/`). Each action checks the role itself (`requireAdmin()`), since
   the page showing the form is no guarantee of who calls the action.
 - Every table the Module audits belongs to it in History: its entry's `history` describer
   (`HistoryDescriber` in `lib/history.ts`; Schedules: `modules/schedules/history.ts`) lists them
-  under its kinds, or as `unlisted`, and says how their entries read. The Module filter on History
-  then offers the Module. `modules/history.int.test.ts` fails for an audited table nobody claims.
+  under its kinds, or as `unlisted`, and says how their entries read: its `fields` (label and
+  how a value reads, after the Core's own), its summary line, and a `names` hook that loads the
+  names its entries mention (Schedules: Locations and Seasons). The Core's History knows none of a
+  Module's fields. The Module filter on History then offers the Module.
+  `modules/history.int.test.ts` fails for an audited table nobody claims.

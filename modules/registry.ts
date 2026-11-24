@@ -1,12 +1,11 @@
 // The Module registry (ADR 0004): the one composition root that knows every Module, in display
-// order. Core pages (the shells' guide, Home, and later History and Settings) read Modules only
-// through it, and lint lets nothing else import a Module's manifest.
+// order. The Core's pages and shells (the guide, Home, History and Settings) read Modules only
+// through it, and lint lets nothing else import a Module's entry or manifest.
 import "server-only";
 import type { ReactNode } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import type { User } from "@/lib/auth";
 import type { I18n } from "@/lib/i18n/core";
+import type { Supabase as Client } from "@/lib/supabase";
 import { coreHistory, historyCatalog, type HistoryDescriber } from "@/lib/history";
 import {
   findModule,
@@ -18,8 +17,6 @@ import {
 } from "@/lib/module-manifest";
 import * as schedules from "@/modules/schedules";
 import { manifest as schedulesManifest } from "@/modules/schedules/manifest";
-
-type Client = SupabaseClient<Database>;
 
 /** A tile's live line on Home, with an optional attention tone; null hides the tile. */
 export type HubSummary = { line: string; tone?: "attention" } | null;
@@ -52,10 +49,10 @@ export const registry: readonly ModuleEntry[] = [{ manifest: schedulesManifest, 
 export const manifests: readonly ModuleManifest[] = registry.map((e) => e.manifest);
 
 /** History over the Core's kinds and then each Module's, filterable by Module and kind. */
-export const history = historyCatalog([
+export const history = historyCatalog(
   { id: "core", label: "history.modules.core", describer: coreHistory },
-  ...registry.flatMap((e) => (e.history ? [{ id: e.manifest.id, label: e.manifest.name, describer: e.history }] : [])),
-]);
+  registry.flatMap((e) => (e.history ? [{ id: e.manifest.id, label: e.manifest.name, describer: e.history }] : [])),
+);
 
 /** The Module whose page `path` (without a locale prefix) is, or null on a Core page. */
 export const moduleAt = (path: string) => findModule(manifests, path);

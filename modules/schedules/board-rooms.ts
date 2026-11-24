@@ -114,15 +114,33 @@ export type Headcount = {
   noUniPlan: number;
 };
 
+/** What counting needs to know about a student: where the board places them, not their name. */
+export type HeadcountStudent = Pick<RoomStudent, "locationId" | "byDefault" | "uniPlanMissing"> & {
+  /** Needed only with a Group filter. */
+  groupIds?: readonly number[];
+};
+
 /**
- * Counts the rooms the board arranges for these arguments without the name search, so typing a
+ * Counts the rooms the board arranges for these students without the name search, so typing a
  * name doesn't change the totals; the Group filter applies. The four numbers add up to the students
- * after the Group filter.
+ * after the Group filter. Names and their order don't change a count, so none are needed.
  */
-export function countHeads<L extends RoomLocation, S extends RoomStudent>(
-  args: Omit<Parameters<typeof arrangeRooms<L, S>>[0], "query">,
-): Headcount {
-  const { main, side, empty, unplaced, noUniPlan } = arrangeRooms({ ...args, query: "" });
+export function countHeads({
+  locations,
+  students,
+  groupId = null,
+}: {
+  locations: RoomLocation[];
+  students: HeadcountStudent[];
+  groupId?: number | null;
+}): Headcount {
+  const { main, side, empty, unplaced, noUniPlan } = arrangeRooms({
+    locations,
+    students: students.map((s) => ({ ...s, name: "", groupIds: s.groupIds ?? [] })),
+    query: "",
+    groupId,
+    compare: () => 0,
+  });
   const count = { facility: 0, uni: 0, elsewhere: unplaced?.length ?? 0, noUniPlan: noUniPlan.length };
   for (const room of [main, ...side, ...empty]) {
     if (!room) continue;

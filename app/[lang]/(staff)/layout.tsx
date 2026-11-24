@@ -15,7 +15,7 @@ const HOME = "/home";
  * The guide is built from every Module's manifest through the registry; the frame prerenders, and
  * the session, each Module's counts and member lists and the current section stream into it.
  */
-export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
+export default async function StaffLayout({ children }: LayoutProps<"/[lang]">) {
   const guide = { shell: "staff", home: HOME, modules: manifests } as const;
   return (
     <AppShell

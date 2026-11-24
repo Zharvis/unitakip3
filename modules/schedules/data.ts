@@ -1,9 +1,7 @@
 import "server-only";
 import { cache } from "react";
-import type { getSupabase } from "@/lib/auth";
 import { check } from "@/lib/action";
-
-type Client = Awaited<ReturnType<typeof getSupabase>>;
+import type { Supabase as Client } from "@/lib/supabase";
 
 // Schedules' settings, Locations and Seasons. Like the Core's reads (lib/data.ts) they are
 // memoised per request with React's `cache()`, keyed by the client `getSupabase()` shares within a

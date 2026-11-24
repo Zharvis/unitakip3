@@ -1,55 +1,45 @@
+import { readdirSync } from "node:fs";
+import path from "node:path";
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-// The Modules (ADR 0003, 0004) and the route segments under app/ whose pages belong to each:
-// a Module's pages may use its internals; every other page goes through its entry.
-const MODULES = [
-  {
-    id: "schedules",
-    routes: ["board", "students", "groups", "clubs", "exceptions", "locations", "submissions", "me/week"],
-  },
-];
+// The Modules (ADR 0003, 0004) are the folders in modules/, so the registry and lint can't drift
+// and nothing else lists them. A Module's code is modules/<id>/; its pages are its route group,
+// app/**/(<id>)/**, under whatever URL segments.
+const MODULE_IDS = readdirSync(path.join(import.meta.dirname, "modules"), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
 
 const PAST_ENTRY = {
   group: ["@/modules/*/**"],
   message: "Import a Module through its entry (@/modules/<id>), not past it (ADR 0004).",
 };
 
+const restrict = (...patterns) => ({ rules: { "no-restricted-imports": ["error", { patterns }] } });
+
 // The Module boundaries, checked by eslint.config.test.ts. Each block below replaces the rule's
 // options of the one before it for the files it matches, so the most specific comes last.
 const boundaries = [
-  // Outside a Module, nothing imports past its entry.
-  { rules: { "no-restricted-imports": ["error", { patterns: [PAST_ENTRY] }] } },
-  // The Core (shared library code and shared components) imports no Module at all.
+  // The Core and any other code outside a Module (Core pages, the shells, the proxy) reads Modules
+  // only through the registry.
+  restrict({
+    group: ["@/modules/*", "!@/modules/registry"],
+    message: "Outside a Module, read Modules only through the registry (@/modules/registry, ADR 0004).",
+  }),
+  // Shared library code and shared components import no Module at all, the registry included.
   {
     files: ["lib/**", "components/**"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        { patterns: [{ group: ["@/modules", "@/modules/**"], message: "The Core may not import a Module (ADR 0004)." }] },
-      ],
-    },
+    ...restrict({ group: ["@/modules", "@/modules/**"], message: "The Core may not import a Module (ADR 0004)." }),
   },
-  // The registry, the one composition root, imports every Module's manifest besides its entry.
-  {
-    files: ["modules/registry.ts"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        { patterns: [{ ...PAST_ENTRY, group: [...PAST_ENTRY.group, "!@/modules/*/manifest"] }] },
-      ],
-    },
-  },
-  // A Module, in its code and its pages, uses its own internals.
-  ...MODULES.map(({ id, routes }) => ({
-    files: [`modules/${id}/**`, ...routes.map((segment) => `app/**/${segment}/**`)],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        { patterns: [{ ...PAST_ENTRY, group: [...PAST_ENTRY.group, `!@/modules/${id}/**`] }] },
-      ],
-    },
+  // The registry, the one composition root, imports every Module's entry and manifest.
+  { files: ["modules/registry.ts"], ...restrict({ ...PAST_ENTRY, group: [...PAST_ENTRY.group, "!@/modules/*/manifest"] }) },
+  // A Module reads another Module only through its entry (its published read interface)…
+  { files: ["modules/*/**/*"], ...restrict(PAST_ENTRY) },
+  // …and uses its own internals, in its code and in its pages.
+  ...MODULE_IDS.map((id) => ({
+    files: [`modules/${id}/**`, `app/**/(${id})/**`],
+    ...restrict({ ...PAST_ENTRY, group: [...PAST_ENTRY.group, `!@/modules/${id}/**`] }),
   })),
 ];
 

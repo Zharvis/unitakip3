@@ -1,6 +1,17 @@
 // How Schedules' audit entries read in History (lib/history.ts), contributed through its registry
-// entry: plans, Exceptions, Travel time, settings and Holiday periods.
-import { historyValue, unknownTable, type Field, type HistoryDescriber } from "@/lib/history";
+// entry: plans, Exceptions, Travel time, settings and Holiday periods, their fields, and the
+// Locations and Seasons they mention.
+import { check } from "@/lib/action";
+import {
+  fieldReader,
+  joinSummary,
+  lookupOr,
+  mentionedIds,
+  unknownTable,
+  type HistoryDescriber,
+  type HistoryFields,
+  type Lookup,
+} from "@/lib/history";
 import { holidayPeriodLabel } from "./holiday-period";
 
 type Table =
@@ -12,6 +23,33 @@ type Table =
   | "app_settings"
   | "holiday_periods";
 
+/** The names Schedules' entries mention beyond the Core's: Locations and Seasons, deleted ones included. */
+type Names = { location: Lookup; season: Lookup };
+
+const LOCATION_FIELDS = ["location_id"];
+const SEASON_FIELDS = ["season_id", "active_season_id"];
+
+const fields = {
+  season_id: { label: "history.fields.season_id", read: (v, _, names) => names.season(Number(v)) },
+  weekday: { label: "history.fields.weekday", read: (v, { f }) => f.weekday(Number(v), "long") },
+  start_time: { label: "history.fields.start_time", read: (v, { f }) => f.clock(String(v)) },
+  end_time: { label: "history.fields.end_time", read: (v, { f }) => f.clock(String(v)) },
+  starts_at: { label: "history.fields.starts_at", read: (v, { f }) => f.dateTime(String(v)) },
+  ends_at: { label: "history.fields.ends_at", read: (v, { f }) => f.dateTime(String(v)) },
+  location_id: { label: "history.fields.location_id", read: (v, _, names) => names.location(Number(v)) },
+  title: { label: "history.fields.title" },
+  note: { label: "history.fields.note" },
+  travel_minutes: { label: "history.fields.travel_minutes", read: (v, { t }) => t("students.travelTime.minutes", { minutes: Number(v) }) },
+  holiday_mode: { label: "history.fields.holiday_mode", read: (v, { t }) => t(v ? "history.on" : "history.off") },
+  // No Active season is a state of its own, not a missing value.
+  active_season_id: { label: "history.fields.active_season_id", none: "history.noSeason", read: (v, _, names) => names.season(Number(v)) },
+  first_day: { label: "history.fields.first_day", read: (v, { f }) => f.isoDate(String(v)) },
+  last_day: { label: "history.fields.last_day", read: (v, { f }) => f.isoDate(String(v)) },
+  name: { label: "history.fields.name" },
+  // Neither is clearing "Uni plans expected from": it flags nobody.
+  uni_plans_expected_from: { label: "history.fields.uni_plans_expected_from", none: "history.noDate", read: (v, { f }) => f.isoDate(String(v)) },
+} satisfies HistoryFields<Names>;
+
 /**
  * Travel times are logged under `student_travel_time` (only `student_id` and `travel_minutes`) and
  * listed with the Uni plans. Settings are logged under `schedules_settings` (the whole row) and,
@@ -20,7 +58,7 @@ type Table =
  * settings (the Core has none yet), so the table belongs to Schedules. Holiday periods are logged
  * under `holiday_periods`. All are listed as Settings. Uni plan submissions are logged but not listed.
  */
-export const history: HistoryDescriber<Table> = {
+export const history: HistoryDescriber<Table, Names> = {
   kinds: {
     exceptions: { label: "history.kinds.exceptions", tables: ["student_exceptions"], student: true },
     uni: { label: "history.kinds.uni", tables: ["student_schedule_entries", "student_travel_time"], student: true },
@@ -28,6 +66,17 @@ export const history: HistoryDescriber<Table> = {
     settings: { label: "history.kinds.settings", tables: ["schedules_settings", "app_settings", "holiday_periods"] },
   },
   unlisted: ["uni_plan_submissions", "uni_plan_submission_entries"],
+  fields,
+
+  /** The Locations and Seasons the entries mention, by name; a deleted one by its fallback. */
+  async names(supabase, entries, i18n) {
+    const byId = ({ data }: { data: { id: number; name: string }[] }) => new Map(data.map((x) => [x.id, x]));
+    const [locations, seasons] = await Promise.all([
+      supabase.from("locations").select("id, name").in("id", mentionedIds(entries, LOCATION_FIELDS)).then(check).then(byId),
+      supabase.from("seasons").select("id, name").in("id", mentionedIds(entries, SEASON_FIELDS)).then(check).then(byId),
+    ]);
+    return { location: lookupOr(locations, i18n), season: lookupOr(seasons, i18n) };
+  },
 
   subject(table, data) {
     switch (table) {
@@ -48,24 +97,23 @@ export const history: HistoryDescriber<Table> = {
 
   summary(table, data, i18n, names) {
     const { t, f } = i18n;
-    const value = (field: Field, v: unknown) => historyValue(i18n, names, field, v);
+    const value = fieldReader(fields, i18n, names);
     const title = typeof data.title === "string" && data.title ? data.title : null;
-    const join = (parts: unknown[]) => parts.filter(Boolean).join(" · ");
     const slot = () => `${f.weekday(Number(data.weekday), "long")} ${f.clock(String(data.start_time))}–${f.clock(String(data.end_time))}`;
-    const labelled = (field: Field) => `${t(`history.fields.${field}`)}: ${value(field, data[field])}`;
+    const labelled = (field: keyof typeof fields) => `${t(fields[field].label)}: ${value(field, data[field])}`;
     switch (table) {
       case "student_exceptions":
-        return join([title, `${value("starts_at", data.starts_at)} → ${value("ends_at", data.ends_at)}`, value("location_id", data.location_id), data.note]);
+        return joinSummary([title, `${value("starts_at", data.starts_at)} → ${value("ends_at", data.ends_at)}`, value("location_id", data.location_id), data.note]);
       case "student_travel_time":
         return value("travel_minutes", data.travel_minutes);
       case "student_schedule_entries":
-        return join([slot(), title]);
+        return joinSummary([slot(), title]);
       case "group_schedule_entries":
-        return join([slot(), value("location_id", data.location_id), title, t("history.season", { name: names.season(Number(data.season_id)) })]);
+        return joinSummary([slot(), value("location_id", data.location_id), title, t("history.season", { name: names.season(Number(data.season_id)) })]);
       case "schedules_settings":
       case "app_settings":
         // Entries from before "Uni plans expected from" existed don't carry it.
-        return join([
+        return joinSummary([
           labelled("holiday_mode"),
           labelled("active_season_id"),
           "uni_plans_expected_from" in data && labelled("uni_plans_expected_from"),

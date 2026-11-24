@@ -98,8 +98,8 @@ export function BoardView(props: Props) {
   );
   // The headcount ignores the search, so typing a name doesn't change the totals.
   const heads = useMemo(
-    () => countHeads({ locations, students, groupId: url.groupId, compare: f.compare }),
-    [students, locations, url.groupId, f],
+    () => countHeads({ locations, students, groupId: url.groupId }),
+    [students, locations, url.groupId],
   );
 
   const single = board.searching && board.visible.length === 1 ? board.visible[0] : undefined;
