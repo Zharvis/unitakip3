@@ -797,6 +797,33 @@
       "withWaiting": "{atFacility} · {waiting}",
       "now": "Now: {label}",
       "nowUntil": "Now: {label} until {time}"
+    },
+    "notifications": {
+      "uniPlanWaiting": {
+        "label": "Uni plan submission waiting",
+        "description": "When a student sends a new uni plan for review.",
+        "inboxTitle": "Uni plan submission waiting",
+        "inboxBody": "{name} sent a new uni plan for review.",
+        "pushTitle": "Uni plan submission waiting",
+        "pushBody": "A student sent a new uni plan for review."
+      },
+      "uniPlanConfirmed": {
+        "label": "Uni plan confirmed",
+        "description": "When staff confirm your submitted uni plan.",
+        "inboxTitle": "Uni plan confirmed",
+        "inboxBody": "Staff confirmed your submitted uni plan. It’s your uni plan now.",
+        "pushTitle": "Uni plan confirmed",
+        "pushBody": "Staff confirmed your submitted uni plan."
+      },
+      "uniPlanRejected": {
+        "label": "Uni plan rejected",
+        "description": "When staff reject your submitted uni plan.",
+        "inboxTitle": "Uni plan rejected",
+        "inboxBody": "Staff rejected your submitted uni plan. Open My uni plan for details.",
+        "inboxBodyWithReason": "Staff rejected your submitted uni plan and included a reason. Open My uni plan to read it.",
+        "pushTitle": "Uni plan rejected",
+        "pushBody": "Staff rejected your submitted uni plan."
+      }
     }
   },
   "attendance": {

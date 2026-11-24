@@ -797,6 +797,33 @@
       "withWaiting": "{atFacility} · {waiting}",
       "now": "Şimdi: {label}",
       "nowUntil": "Şimdi: {label}, {time} saatine kadar"
+    },
+    "notifications": {
+      "uniPlanWaiting": {
+        "label": "Üniversite planı gönderimi bekliyor",
+        "description": "Bir öğrenci inceleme için yeni üniversite planı gönderdiğinde.",
+        "inboxTitle": "Üniversite planı gönderimi bekliyor",
+        "inboxBody": "{name} inceleme için yeni bir üniversite planı gönderdi.",
+        "pushTitle": "Üniversite planı gönderimi bekliyor",
+        "pushBody": "Bir öğrenci inceleme için yeni üniversite planı gönderdi."
+      },
+      "uniPlanConfirmed": {
+        "label": "Üniversite planı onaylandı",
+        "description": "Personel gönderdiğiniz üniversite planını onayladığında.",
+        "inboxTitle": "Üniversite planı onaylandı",
+        "inboxBody": "Personel gönderdiğiniz üniversite planını onayladı. Artık üniversite planınız bu.",
+        "pushTitle": "Üniversite planı onaylandı",
+        "pushBody": "Gönderdiğiniz üniversite planı onaylandı."
+      },
+      "uniPlanRejected": {
+        "label": "Üniversite planı reddedildi",
+        "description": "Personel gönderdiğiniz üniversite planını reddettiğinde.",
+        "inboxTitle": "Üniversite planı reddedildi",
+        "inboxBody": "Personel gönderdiğiniz üniversite planını reddetti. Ayrıntılar için Üniversite planım sayfasını açın.",
+        "inboxBodyWithReason": "Personel gönderdiğiniz üniversite planını bir gerekçeyle reddetti. Okumak için Üniversite planım sayfasını açın.",
+        "pushTitle": "Üniversite planı reddedildi",
+        "pushBody": "Gönderdiğiniz üniversite planı reddedildi."
+      }
     }
   },
   "attendance": {

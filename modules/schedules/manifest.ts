@@ -27,4 +27,33 @@ export const manifest = {
       { href: "/me/week/uni-plan", label: "nav.uniPlan", icon: createElement(GraduationCap), shortcut: true },
     ],
   },
+  notifications: [
+    {
+      id: "uni_plan_submission_waiting",
+      shell: "staff",
+      label: "schedules.notifications.uniPlanWaiting.label",
+      description: "schedules.notifications.uniPlanWaiting.description",
+      pushEnabled: true,
+      pushTitle: "schedules.notifications.uniPlanWaiting.pushTitle",
+      pushBody: "schedules.notifications.uniPlanWaiting.pushBody",
+    },
+    {
+      id: "uni_plan_submission_confirmed",
+      shell: "student",
+      label: "schedules.notifications.uniPlanConfirmed.label",
+      description: "schedules.notifications.uniPlanConfirmed.description",
+      pushEnabled: true,
+      pushTitle: "schedules.notifications.uniPlanConfirmed.pushTitle",
+      pushBody: "schedules.notifications.uniPlanConfirmed.pushBody",
+    },
+    {
+      id: "uni_plan_submission_rejected",
+      shell: "student",
+      label: "schedules.notifications.uniPlanRejected.label",
+      description: "schedules.notifications.uniPlanRejected.description",
+      pushEnabled: true,
+      pushTitle: "schedules.notifications.uniPlanRejected.pushTitle",
+      pushBody: "schedules.notifications.uniPlanRejected.pushBody",
+    },
+  ],
 } satisfies ModuleManifest;
