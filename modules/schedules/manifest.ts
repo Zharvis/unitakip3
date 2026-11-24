@@ -23,7 +23,7 @@ export const manifest = {
     ],
     // Student accounts: My week, and their own Uni plan.
     student: [
-      { href: "/me/week", label: "nav.myWeek", icon: createElement(CalendarDays), exact: true, shortcut: true },
+      { href: "/me/week", label: "nav.myWeek", icon: createElement(CalendarDays), shortcut: true },
       { href: "/me/week/uni-plan", label: "nav.uniPlan", icon: createElement(GraduationCap), shortcut: true },
     ],
   },

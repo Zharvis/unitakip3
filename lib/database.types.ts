@@ -319,6 +319,277 @@ export type Database = {
           },
         ]
       }
+      roll_call_marks: {
+        Row: {
+          color: string
+          created_at: string
+          created_by: string | null
+          id: number
+          key: string | null
+          name: string
+          position: number
+          retired_at: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          key?: string | null
+          name: string
+          position?: number
+          retired_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          key?: string | null
+          name?: string
+          position?: number
+          retired_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roll_call_marks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_call_marks_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roll_call_students: {
+        Row: {
+          block_detail: string | null
+          block_label: string | null
+          block_location_color: string | null
+          block_location_name: string | null
+          block_source: string | null
+          id: number
+          mark_id: number | null
+          marked_at: string | null
+          marked_by: string | null
+          note: string | null
+          roll_call_id: number
+          student_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          block_detail?: string | null
+          block_label?: string | null
+          block_location_color?: string | null
+          block_location_name?: string | null
+          block_source?: string | null
+          id?: never
+          mark_id?: number | null
+          marked_at?: string | null
+          marked_by?: string | null
+          note?: string | null
+          roll_call_id: number
+          student_id: number
+        }
+        Update: {
+          block_detail?: string | null
+          block_label?: string | null
+          block_location_color?: string | null
+          block_location_name?: string | null
+          block_source?: string | null
+          id?: never
+          mark_id?: number | null
+          marked_at?: string | null
+          marked_by?: string | null
+          note?: string | null
+          roll_call_id?: number
+          student_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roll_call_students_mark_id_fkey"
+            columns: ["mark_id"]
+            isOneToOne: false
+            referencedRelation: "roll_call_marks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_call_students_marked_by_fkey"
+            columns: ["marked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_call_students_roll_call_id_fkey"
+            columns: ["roll_call_id"]
+            isOneToOne: false
+            referencedRelation: "roll_call_summaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_call_students_roll_call_id_fkey"
+            columns: ["roll_call_id"]
+            isOneToOne: false
+            referencedRelation: "roll_calls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_call_students_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roll_call_titles: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: number
+          name: string
+          position: number
+          retired_at: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          name: string
+          position?: number
+          retired_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          name?: string
+          position?: number
+          retired_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roll_call_titles_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_call_titles_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roll_calls: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: number
+          saved_at: string | null
+          saved_by: string | null
+          scope_kind: string
+          scope_label: string | null
+          started_at: string
+          started_by: string | null
+          status: string
+          title_id: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          saved_at?: string | null
+          saved_by?: string | null
+          scope_kind?: string
+          scope_label?: string | null
+          started_at?: string
+          started_by?: string | null
+          status?: string
+          title_id: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          saved_at?: string | null
+          saved_by?: string | null
+          scope_kind?: string
+          scope_label?: string | null
+          started_at?: string
+          started_by?: string | null
+          status?: string
+          title_id?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roll_calls_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_calls_saved_by_fkey"
+            columns: ["saved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_calls_started_by_fkey"
+            columns: ["started_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_calls_title_id_fkey"
+            columns: ["title_id"]
+            isOneToOne: false
+            referencedRelation: "roll_call_titles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_calls_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       schedules_settings: {
         Row: {
           active_season_id: number | null
@@ -639,9 +910,59 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      roll_call_summaries: {
+        Row: {
+          counts: Json | null
+          id: number
+          saved_at: string | null
+          scope_kind: string
+          scope_label: string | null
+          started_at: string
+          started_by: string | null
+          started_by_name: string | null
+          status: string
+          title: string
+          title_id: number
+          total: number | null
+          unmarked: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "roll_calls_started_by_fkey"
+            columns: ["started_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_calls_title_id_fkey"
+            columns: ["title_id"]
+            isOneToOne: false
+            referencedRelation: "roll_call_titles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
+      attendance_report: {
+        Args: {
+          p_from: string
+          p_group_id?: number
+          p_title_id?: number
+          p_until: string
+        }
+        Returns: {
+          counts: Json
+          first_name: string
+          is_active: boolean
+          last_name: string
+          roll_calls: number
+          student_id: number
+          unmarked: number
+        }[]
+      }
       board_at: {
         Args: { p_at?: string }
         Returns: {
@@ -701,6 +1022,14 @@ export type Database = {
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      move_roll_call_mark: {
+        Args: { p_id: number; p_up: boolean }
+        Returns: boolean
+      }
+      move_roll_call_title: {
+        Args: { p_id: number; p_up: boolean }
+        Returns: boolean
+      }
       move_season: {
         Args: { p_season: number; p_up: boolean }
         Returns: boolean
@@ -715,6 +1044,15 @@ export type Database = {
       }
       set_student_group: {
         Args: { p_group: number; p_students: number[] }
+        Returns: number
+      }
+      start_roll_call: {
+        Args: {
+          p_scope_kind: string
+          p_scope_label: string
+          p_students: Json
+          p_title_id: number
+        }
         Returns: number
       }
       student_notes: { Args: { p_student: number }; Returns: string }

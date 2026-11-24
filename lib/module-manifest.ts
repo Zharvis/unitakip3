@@ -16,8 +16,6 @@ export type GuideSection = {
   href: string;
   label: MessageKey;
   icon: ManifestIcon;
-  /** Current only on this exact path, not below it (a section whose sibling lives under it). */
-  exact?: boolean;
   /**
    * Members are listed under the row (from the Module's guide extras), folded after `fold`.
    * `long`: there are usually more than `fold`, so while loading a "Show more" row is held too.
@@ -88,7 +86,20 @@ export function shortcuts(module: ModuleManifest, shell: Shell): readonly GuideS
   return module.sections[shell].filter((s) => s.shortcut);
 }
 
-/** Whether a row is the current page: at its href, or below it unless `exact`. */
-export function isCurrent(path: string | undefined, { href, exact }: { href: string; exact?: boolean }) {
-  return path !== undefined && (path === href || (!exact && under(path, href)));
+/** Whether `path` is the page at `href` or below it (a listed member's own pages). */
+export function isCurrent(path: string | undefined, { href }: { href: string }) {
+  return path !== undefined && under(path, href);
+}
+
+/**
+ * The href of the current row among `rows` at `path`: the longest one `path` is at or below, so a
+ * section whose sibling lives under it ("/attendance" and "/attendance/report") hands the
+ * highlight to the sibling only there. Null when none matches or the path isn't known yet.
+ */
+export function currentSection(path: string | undefined, rows: readonly { href: string }[]): string | null {
+  let best: string | null = null;
+  for (const { href } of rows) {
+    if (isCurrent(path, { href }) && (best === null || href.length > best.length)) best = href;
+  }
+  return best;
 }

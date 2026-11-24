@@ -19,10 +19,11 @@ so a new Module copies Schedules' shape and the Core/Module rules are checked by
 - **Registry.** `modules/registry.ts` is the one composition root allowed to import every Module,
   in display order. Core pages under `app/` (Home, the guide, History, Settings) read it; each
   entry contributes `hubSummary(supabase, t, viewer)` (a short translated line, an optional
-  attention tone, or `null` to hide the tile) and, optionally, History describers for its audit
+  attention tone, optional links (label and href) that Home shows before the manifest's
+  shortcuts, or `null` to hide the tile) and, optionally, History describers for its audit
   kinds, guide extras and a Settings section. Home renders each summary in its own `<Suspense>`;
   a failing one shows the tile without a summary. The shell layout loads every Module's guide
-  extras (only Schedules has any) and the client guide shows the current Module's.
+  extras and the client guide shows the current Module's.
 - **Routes.** Staff pages sit under `app/[lang]/(staff)/` with one route group per Module, all
   under the one `[lang]` root layout. New Modules get a URL prefix (`/attendance`, `/laundry`,
   …); Schedules keeps `/board`, `/students`, `/groups`, `/clubs`, `/exceptions`. Staff Home is
@@ -31,9 +32,12 @@ so a new Module copies Schedules' shape and the Core/Module rules are checked by
 - **Database.** Everything stays in `public`. Migrations are flat (the Supabase CLI reads no
   subfolders) and named `<timestamp>_<id>_<what>.sql`; existing files keep their names. A
   Module's tables, RLS policies and functions live in its own migrations and use the Core's role
-  helpers and audit triggers. SQL tests go in `supabase/tests/<id>/`.
-- **Settings.** Each Module has its own one-row settings table (`<id>_settings`) with typed
-  columns, RLS and an audit trigger. `app_settings` keeps only the Core's columns; all three of
+  helpers and audit triggers. A Module may write its own audit trigger when the Core's
+  `write_audit_log` (one entry per row change) would log the wrong things; Attendance's Roll calls
+  do (`docs/module-conventions.md`). SQL tests go in `supabase/tests/<id>/`.
+- **Settings.** A Module with scalar settings has its own one-row settings table (`<id>_settings`)
+  with typed columns, RLS and an audit trigger. A Module whose settings are only managed lists
+  (Attendance: Roll call titles and marks) keeps them in their own tables and has none. `app_settings` keeps only the Core's columns; all three of
   Schedules' settings (`active_season_id`, `holiday_mode` and `uni_plans_expected_from`) move to
   `schedules_settings`.
 - **Messages.** One `messages.json` per locale; each new Module gets one top-level namespace named

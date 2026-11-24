@@ -1,0 +1,74 @@
+// Attendance's tile on Home and its count in the guide, for staff only (RLS shows a Student
+// account no Roll call; its tile is hidden by a null summary). The tile names the open Roll calls
+// with a link into each, or, when none is open, the latest saved one with its counts per mark;
+// either way it links to starting a new one. It never asks for attention.
+import "server-only";
+import { check } from "@/lib/action";
+import { hasAppAccess } from "@/lib/access";
+import type { GuideCounts } from "@/lib/module-manifest";
+import { localDayKey } from "@/lib/time";
+import type { HubLink, HubSummary, ModuleEntry } from "@/modules/registry";
+import * as lists from "./lists";
+import { SUMMARY_COLUMNS, summaryFromRow, type Summary } from "./roll-calls";
+
+export const hubSummary: ModuleEntry["hubSummary"] = async (supabase, { t, f }, viewer): Promise<HubSummary> => {
+  if (!hasAppAccess(viewer.role)) return null;
+  const startNew: HubLink = { label: t("attendance.overview.new"), href: "/attendance/new" };
+
+  const { data: open } = check(
+    await supabase
+      .from("roll_call_summaries")
+      .select(SUMMARY_COLUMNS)
+      .eq("status", "open")
+      .order("started_at", { ascending: false })
+      .order("id", { ascending: false }),
+  );
+  if (open.length > 0) {
+    const today = localDayKey(new Date());
+    return {
+      line: t("attendance.hub.open", { count: open.length }),
+      links: [
+        ...open.map(summaryFromRow).map((rc) => ({
+          label: t("attendance.hub.continue", {
+            title: rc.title,
+            when: localDayKey(rc.startedAt) === today ? f.time(rc.startedAt) : f.dateTime(rc.startedAt),
+          }),
+          href: `/attendance/${rc.id}`,
+        })),
+        startNew,
+      ],
+    };
+  }
+
+  const [{ data: saved }, marks] = await Promise.all([
+    supabase
+      .from("roll_call_summaries")
+      .select(SUMMARY_COLUMNS)
+      .eq("status", "saved")
+      .order("saved_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(1)
+      .then(check),
+    lists.marks(supabase),
+  ]);
+  if (saved.length === 0) return { line: t("attendance.hub.none"), links: [startNew] };
+  const latest: Summary = summaryFromRow(saved[0]);
+  const counts = [
+    ...marks.filter((m) => latest.counts[m.id]).map((m) => t("attendance.hub.markCount", { name: m.name, count: latest.counts[m.id] })),
+    ...(latest.unmarked > 0 ? [t("attendance.overview.unmarked", { count: latest.unmarked })] : []),
+  ];
+  const when = f.dateTime(latest.savedAt ?? latest.startedAt);
+  return {
+    line: counts.length
+      ? t("attendance.hub.lastSaved", { title: latest.title, when, counts: counts.join(", ") })
+      : t("attendance.hub.lastSavedEmpty", { title: latest.title, when }),
+    links: [startNew],
+  };
+};
+
+/** The guide's count on Roll calls: how many are open, only when there is one. */
+export const guideCounts: NonNullable<NonNullable<ModuleEntry["guideExtras"]>["counts"]> = async (supabase, { t }): Promise<GuideCounts> => {
+  const { count } = check(await supabase.from("roll_calls").select("id", { count: "exact", head: true }).eq("status", "open"));
+  const n = count ?? 0;
+  return n ? { "/attendance": { n, label: t("attendance.hub.open", { count: n }) } } : {};
+};

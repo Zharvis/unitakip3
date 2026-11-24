@@ -329,3 +329,33 @@ begin
   return v_user;
 end;
 $$;
+
+-- ─────────────────────────────────────────────────────────────
+-- Attendance fixtures.
+-- ─────────────────────────────────────────────────────────────
+-- A Roll call title at the end of the list. Returns its id.
+create function pg_temp.create_roll_call_title(p_name text default 'Roll call')
+returns bigint
+language sql
+as $$
+  insert into public.roll_call_titles (name, position)
+  values (pg_temp.unique_name(p_name), (select coalesce(max(position), 0) + 1 from public.roll_call_titles))
+  returning id
+$$;
+
+-- The id of a seeded Roll call mark: 'present', 'absent' or 'excused'.
+create function pg_temp.mark(p_key text)
+returns bigint
+language sql
+stable
+as $$ select id from public.roll_call_marks where key = p_key $$;
+
+-- Starts a Roll call under `p_title` for `p_students` as a hand-picked selection, as the current
+-- user (act as staff first). Returns its id.
+create function pg_temp.start_roll_call(p_title bigint, p_students bigint[])
+returns bigint
+language sql
+as $$
+  select public.start_roll_call(p_title, 'selection', null,
+    (select coalesce(jsonb_agg(jsonb_build_object('student_id', s)), '[]') from unnest(p_students) s))
+$$;

@@ -8,6 +8,9 @@
 //   const [now, next] = await Promise.all([board.now(supabase, t, instant, id), board.next(supabase, t, instant, id)]);
 //   const everyone = await board.now(supabase, t, instant); // Map keyed by Student id
 //
+// `locations()` lists the Locations a Block's `locationId` points at, for screens outside Schedules
+// that name or pick one.
+//
 // now, next, week and day (week narrowed to the instant's facility-local day) each answer for one
 // Student when given its id, or for every readable active Student as a Map keyed by Student id.
 //
@@ -167,6 +170,17 @@ export async function headcount(supabase: Client, t: Translate, at: Date): Promi
       uniPlanMissing: noUniPlan.has(block.studentId),
     })),
   });
+}
+
+/** A Location as screens outside Schedules name it. */
+export type Location = { id: number; name: string; color: string | null };
+
+/**
+ * Every Location a Block can be at (a TimedBlock's `locationId`): the Facility, then Uni, then
+ * the others by name.
+ */
+export async function locations(supabase: Client): Promise<Location[]> {
+  return (await getLocations(supabase)).map(({ id, name, color }) => ({ id, name, color }));
 }
 
 async function weeks(supabase: Client, t: Translate, at: Date, studentId: number | undefined) {

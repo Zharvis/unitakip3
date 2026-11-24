@@ -1,12 +1,13 @@
 // Which week My week shows: this week or the next one (see docs/CONTEXT.md). Pure: no database.
 // The page reads the week through the board-read module (board.week) at weekInstant().
+import { firstParam } from "@/lib/search-params";
 import { localDayKey, localToDate, localWeekday } from "@/lib/time";
 
 export type ShownWeek = "this" | "next";
 
 /** The `?week=` value: "next" for next week, this week for anything else. */
 export function shownWeek(value: string | string[] | undefined): ShownWeek {
-  const text = Array.isArray(value) ? value[0] : value;
+  const text = firstParam(value);
   return text === "next" ? "next" : "this";
 }
 

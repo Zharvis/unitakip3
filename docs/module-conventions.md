@@ -10,7 +10,7 @@ lower case (`schedules`, `attendance`, …).
 - Staff pages sit under `app/[lang]/(staff)/`, which holds the staff shell's `layout.tsx`. Inside
   it, one route group per area: `(core)` for the Core's pages (home, admin, history, settings) and
   `(<id>)` for each Module (`(schedules)`: board, students, groups, clubs, exceptions,
-  locations, submissions).
+  locations, submissions; `(attendance)`: attendance).
 - Student account pages sit under `app/[lang]/(student)/`, the student shell, all under `/me`:
   `(core)/me` is their Home and each Module's pages are at `/me/<module>` in its own group
   (Schedules: `(schedules)/me/week`, My week).
@@ -33,6 +33,12 @@ lower case (`schedules`, `attendance`, …).
 - Existing files keep their names; don't rename a migration that has run.
 - A Module's tables, RLS policies and functions live in its own migrations and use the Core's role
   helpers and audit triggers. Everything stays in the `public` schema.
+- The Core's `write_audit_log` logs one entry per row change. Where that logs the wrong things a
+  Module writes its own trigger, still into `audit_log`. Attendance's `roll_calls` and
+  `roll_call_students` use `write_roll_call_audit` and `write_roll_call_student_audit`: while a
+  Roll call is open only its start and its save are History (not every tap of a mark), the save
+  carries the counts at save time, and deleting a Roll call doesn't log one entry per student
+  row its cascade removes. Its lists (titles, marks) use `write_audit_log`.
 
 ## SQL tests
 
@@ -60,10 +66,17 @@ lower case (`schedules`, `attendance`, …).
 
 - `modules/<id>/manifest.ts` is client-safe: id, name message key, icon, the URL prefixes the
   Module owns and its guide sections per shell (`ModuleManifest` in `lib/module-manifest.ts`).
-  Icons are elements of components re-exported from a `"use client"` file (Schedules:
-  `modules/schedules/icons.ts`), so the manifest passes from the shell layout to the client guide.
+  Icons are elements of components defined in a `"use client"` file (Schedules:
+  `modules/schedules/icons.tsx`), so the manifest passes from the shell layout to the client guide.
+  Define each icon there as a small component wrapping the lucide one; don't re-export it
+  (`export { X } from "lucide-react"`). In dev, a client reference to a re-export can resolve to
+  undefined in a tab left open across a server restart, and React fails with "Element type is
+  invalid".
+  A Module with no sections for a shell (Attendance has none for Student accounts) gets no guide
+  row and no tile on Home in that shell.
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
-  from its entry (`hubSummary`, the line on its tile on Home, and optionally `guideExtras`: counts
+  from its entry (`hubSummary`, the line on its tile on Home and any links into its current
+  items, shown before the shortcuts, and optionally `guideExtras`: counts
   and member lists keyed by section href, and `settingsSection`: a Server Component that Settings
   renders under the Module's name). Only the registry may import a Module's entry or manifest
   from outside the Modules; lint enforces it and finds the Modules from the `modules/*/` folders,

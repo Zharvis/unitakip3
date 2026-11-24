@@ -1,6 +1,7 @@
 // Home's tiles, shared by staff Home (/home) and a Student account's Home (/me): one tile per
-// Module, in registry order, with its name, its live summary and its shortcuts for the shell. Home
-// owns no data: each Module's registry entry answers its own summary.
+// Module that appears in the shell, in registry order, with its name, its live summary (a line and
+// any links it chooses) and its shortcuts for the shell. Home owns no data: each Module's registry
+// entry answers its own summary.
 import Link from "next/link";
 import { Suspense, cloneElement } from "react";
 import type { User } from "@/lib/auth";
@@ -9,12 +10,15 @@ import { shortcuts, type Shell } from "@/lib/module-manifest";
 import type { Supabase } from "@/lib/supabase";
 import { Bone } from "@/components/skeleton";
 import { btn } from "@/components/ui";
-import { registry, type HubSummary, type ModuleEntry } from "@/modules/registry";
+import { registry, type HubLink, type HubSummary, type ModuleEntry } from "@/modules/registry";
 
 /** The signed-in viewer, once the page checked access (requireStaff(), requireStudent()). */
 type Session = { supabase: Supabase; viewer: User };
 
 const grid = "grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3";
+
+/** The Modules that appear in `shell`: those with guide sections there (Attendance is staff only). */
+const tilesFor = (shell: Shell) => registry.filter((entry) => entry.manifest.sections[shell].length > 0);
 const loading = <Bone className="h-5 w-48" />;
 
 /**
@@ -24,7 +28,7 @@ const loading = <Bone className="h-5 w-48" />;
 export function HomeTileFrames({ shell, i18n }: { shell: Shell; i18n: I18n }) {
   return (
     <div className={grid}>
-      {registry.map((entry) => (
+      {tilesFor(shell).map((entry) => (
         <Tile key={entry.manifest.id} entry={entry} shell={shell} t={i18n.t} line={loading} />
       ))}
     </div>
@@ -38,7 +42,7 @@ export function HomeTileFrames({ shell, i18n }: { shell: Shell; i18n: I18n }) {
 export function HomeTiles({ shell, i18n, session }: { shell: Shell; i18n: I18n; session: Session }) {
   return (
     <div className={grid}>
-      {registry.map((entry) => (
+      {tilesFor(shell).map((entry) => (
         <Suspense key={entry.manifest.id} fallback={<Tile entry={entry} shell={shell} t={i18n.t} line={loading} />}>
           <LiveTile entry={entry} shell={shell} i18n={i18n} session={session} />
         </Suspense>
@@ -69,7 +73,9 @@ async function LiveTile({
     console.error(`Home: the ${entry.manifest.id} summary failed`, error);
   }
   if (summary === null) return null;
-  return <Tile entry={entry} shell={shell} t={i18n.t} line={summary && <SummaryLine summary={summary} />} />;
+  return (
+    <Tile entry={entry} shell={shell} t={i18n.t} line={summary && <SummaryLine summary={summary} />} links={summary?.links} />
+  );
 }
 
 function SummaryLine({ summary: { line, tone } }: { summary: NonNullable<HubSummary> }) {
@@ -80,8 +86,22 @@ function SummaryLine({ summary: { line, tone } }: { summary: NonNullable<HubSumm
   );
 }
 
-function Tile({ entry: { manifest }, shell, t, line }: { entry: ModuleEntry; shell: Shell; t: I18n["t"]; line: React.ReactNode }) {
+/** A Module's tile: its name, its line, the links its summary chose and then its shortcuts for `shell`. */
+function Tile({
+  entry: { manifest },
+  shell,
+  t,
+  line,
+  links: chosen = [],
+}: {
+  entry: ModuleEntry;
+  shell: Shell;
+  t: I18n["t"];
+  line: React.ReactNode;
+  links?: readonly HubLink[];
+}) {
   const links = shortcuts(manifest, shell);
+  const linkClass = `${btn.secondary} min-h-11 px-4`;
   return (
     <section className="flex flex-col gap-3 rounded-[var(--radius-room)] bg-surface p-4 shadow-[var(--shadow-card)]">
       <h2 className="flex items-center gap-2 text-base font-bold">
@@ -89,10 +109,15 @@ function Tile({ entry: { manifest }, shell, t, line }: { entry: ModuleEntry; she
         {t(manifest.name)}
       </h2>
       {line}
-      {links.length > 0 && (
+      {chosen.length + links.length > 0 && (
         <nav aria-label={t(manifest.name)} className="flex flex-wrap gap-2">
+          {chosen.map((l) => (
+            <Link key={l.href} href={l.href} className={linkClass}>
+              {l.label}
+            </Link>
+          ))}
           {links.map((s) => (
-            <Link key={s.href} href={s.href} className={`${btn.secondary} min-h-11 px-4`}>
+            <Link key={s.href} href={s.href} className={linkClass}>
               {cloneElement(s.icon, { "aria-hidden": true })}
               {t(s.label)}
             </Link>

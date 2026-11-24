@@ -798,5 +798,180 @@
       "now": "Now: {label}",
       "nowUntil": "Now: {label} until {time}"
     }
+  },
+  "attendance": {
+    "name": "Attendance",
+    "nav": {
+      "rollCalls": "Roll calls",
+      "report": "Report"
+    },
+    "hub": {
+      "open": "{count, plural, one {# roll call open} other {# roll calls open}}",
+      "continue": "Continue {title} ({when})",
+      "none": "No roll calls yet",
+      "lastSaved": "{title} saved {when}: {counts}",
+      "lastSavedEmpty": "{title} saved {when}",
+      "markCount": "{name} {count}"
+    },
+    "overview": {
+      "title": "Roll calls",
+      "empty": "No roll calls yet.",
+      "new": "New roll call",
+      "startedBy": "by {name}",
+      "unmarked": "{count} unmarked",
+      "filters": "Filter roll calls",
+      "titleFilter": "Title",
+      "anyTitle": "Any title",
+      "retiredTitle": "{name} (retired)",
+      "applyFilters": "Filter",
+      "clearFilters": "Clear filters",
+      "noMatch": "No roll calls match these filters.",
+      "noMore": "No older roll calls.",
+      "newer": "Newer",
+      "older": "Older"
+    },
+    "report": {
+      "title": "Attendance report",
+      "note": "Counts from saved roll calls started in the period. Open roll calls don't count.",
+      "titleFilter": "Roll call title",
+      "allTitles": "All titles",
+      "retiredTitle": "{name} (retired)",
+      "empty": "No saved roll calls match these filters.",
+      "caption": "Attendance from {from} to {to}",
+      "student": "Student",
+      "unmarked": "Unmarked",
+      "rollCalls": "Roll calls"
+    },
+    "settings": {
+      "titles": "Roll call titles",
+      "titlesNote": "What a roll call can be called. Staff pick one when they start a roll call; a retired title is no longer offered but stays on old roll calls.",
+      "noTitles": "No titles yet. Staff can start a roll call once there is one.",
+      "titleName": "Title",
+      "titlePlaceholder": "e.g. Evening roll call",
+      "addTitle": "Add title",
+      "deleteTitleConfirm": "Delete the title {name}? A title that roll calls use can only be retired.",
+      "marks": "Roll call marks",
+      "marksNote": "What staff give each student in a roll call. Present, absent and excused always exist; a retired mark is no longer offered but stays on old roll calls.",
+      "markName": "Mark",
+      "markPlaceholder": "e.g. Late",
+      "addMark": "Add mark",
+      "deleteMarkConfirm": "Delete the mark {name}? A mark that roll calls use can only be retired.",
+      "seeded": "Always there",
+      "retired": "Retired",
+      "retire": "Retire",
+      "restore": "Bring back",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "delete": "Delete"
+    },
+    "errors": {
+      "titleTaken": "Another roll call title already has this name.",
+      "markTaken": "Another roll call mark already has this name.",
+      "seededMark": "Present, absent and excused can't be retired or deleted.",
+      "inUse": "Roll calls use this. Retire it instead.",
+      "invalidColour": "Pick a valid colour.",
+      "noteTooLong": "A note can be at most {max} characters.",
+      "inactiveStudent": "Only active students can be added.",
+      "pickTitle": "Pick a title."
+    },
+    "history": {
+      "kinds": {
+        "rollCalls": "Roll calls",
+        "rollCallLists": "Roll call lists"
+      },
+      "tables": {
+        "roll_calls": "roll call",
+        "roll_call_students": "roll call student",
+        "roll_call_titles": "roll call title",
+        "roll_call_marks": "roll call mark"
+      },
+      "fields": {
+        "title_id": "Title",
+        "status": "Status",
+        "started_at": "Started",
+        "saved_at": "Saved",
+        "roll_call_id": "Roll call",
+        "mark_id": "Mark",
+        "note": "Note",
+        "name": "Name",
+        "color": "Colour",
+        "position": "Order",
+        "retired_at": "Retired"
+      },
+      "retired": "retired",
+      "no": "no",
+      "open": "open",
+      "saved": "saved",
+      "unmarked": "unmarked"
+    },
+    "status": {
+      "open": "Open",
+      "saved": "Saved"
+    },
+    "start": {
+      "title": "New roll call",
+      "back": "Roll calls",
+      "titleStep": "Title",
+      "noTitles": "There are no roll call titles yet. Ask an admin to add one in Settings.",
+      "studentsStep": "Students",
+      "scope": {
+        "everyone": "Everyone",
+        "group": "A Group",
+        "club": "A Club",
+        "location": "Expected at a Location now",
+        "selection": "Pick students"
+      },
+      "pickGroup": "Group",
+      "pickClub": "Club",
+      "pickLocation": "Location",
+      "locationHint": "Everyone the board puts at this Location right now.",
+      "choose": "Choose…",
+      "search": "Search students",
+      "selected": "{count, plural, one {# student} other {# students}} selected",
+      "selectShown": "Select all shown",
+      "clear": "Clear",
+      "noMatch": "No student matches.",
+      "allStudents": "{count, plural, one {The # active student} other {All # active students}}",
+      "chooseOther": "Choose other students",
+      "backToAll": "All students",
+      "submit": "Start roll call"
+    },
+    "take": {
+      "back": "Roll calls",
+      "markedOf": "{marked} of {total} marked",
+      "save": "Save",
+      "savedAt": "Saved {time}",
+      "scope": {
+        "everyone": "Everyone",
+        "group": "Group: {name}",
+        "club": "Club: {name}",
+        "location": "Expected at {name}",
+        "selection": "Picked students"
+      },
+      "cycle": "{name}: {mark}. Tap for the next mark.",
+      "unmarked": "Unmarked",
+      "note": "Note and details",
+      "clearMark": "Clear mark",
+      "noteLabel": "Note",
+      "notePlaceholder": "e.g. came back 21:40",
+      "saveNote": "Save note",
+      "markedBy": "{name}, {time}",
+      "notMarked": "Not marked yet.",
+      "remove": "Remove from roll call",
+      "removeConfirm": "Remove {name} from this roll call? Their mark and note go with them.",
+      "addStudents": "Add students",
+      "add": "Add",
+      "nobodyToAdd": "Every active student is in this roll call.",
+      "empty": "No students in this roll call.",
+      "expected": "Expected: {label}",
+      "delete": "Delete roll call",
+      "deleteConfirm": "Delete this roll call? Its marks and notes go with it. History keeps a record."
+    },
+    "student": {
+      "pageTitle": "A student’s roll calls",
+      "count": "{count, plural, one {In # roll call} other {In # roll calls}}",
+      "empty": "Not in any roll call yet.",
+      "open": "Roll calls of {name}"
+    }
   }
 }
