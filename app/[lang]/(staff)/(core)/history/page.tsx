@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getGroups } from "@/lib/data";
+import { firstParam } from "@/lib/search-params";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeleton";
@@ -42,20 +43,19 @@ export default async function HistoryPage({ searchParams }: Props) {
 
 async function History({ searchParams }: Pick<Props, "searchParams">) {
   const sp = await searchParams;
-  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  const studentId = parseId(one(sp.student) ?? "");
-  const groupId = studentId === null ? parseId(one(sp.group) ?? "") : null;
+  const studentId = parseId(firstParam(sp.student));
+  const groupId = studentId === null ? parseId(firstParam(sp.group)) : null;
   // A student filter only matches student tables; a group filter matches its plans and its
   // Memberships (and offers no kinds). Settings belong to neither, so they only show without one.
   const subject = { student: studentId !== null, group: groupId !== null };
   // The Module filter offers the Core and each Module with something to list under the student or
   // group filter; the kind filter narrows within the chosen Module.
   const moduleTabs: (string | null)[] = [null, ...history.modules.map((m) => m.id).filter((id) => history.tables({ ...subject, module: id }).length > 0)];
-  const moduleId = moduleTabs.find((m) => m !== null && m === one(sp.module)) ?? null;
+  const moduleId = moduleTabs.find((m) => m !== null && m === firstParam(sp.module)) ?? null;
   const kindTabs: (string | null)[] = [null, ...history.kinds({ module: moduleId, student: subject.student })];
-  const kind = groupId !== null ? null : kindTabs.find((k) => k !== null && k === one(sp.kind)) ?? null;
+  const kind = groupId !== null ? null : kindTabs.find((k) => k !== null && k === firstParam(sp.kind)) ?? null;
   const tables = history.tables({ ...subject, module: moduleId, kind });
-  const page = Math.max(1, Number.parseInt(one(sp.page) ?? "1", 10) || 1);
+  const page = Math.max(1, Number.parseInt(firstParam(sp.page) ?? "1", 10) || 1);
 
   const [{ supabase }, i18n] = await Promise.all([requireStaff(), getI18n()]);
   const { t, f } = i18n;

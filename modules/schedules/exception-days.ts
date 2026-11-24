@@ -1,4 +1,5 @@
 // The Upcoming Exceptions overview's period and its grouping by day. Pure: no database.
+import { firstParam } from "@/lib/search-params";
 import { localDayKey, localToDate } from "@/lib/time";
 
 /** The overview's period by default, and the widest it can be, in days after today. */
@@ -7,7 +8,7 @@ export const MAX_DAYS = 90;
 
 /** The period's `?days=` value: a whole number of days, DEFAULT_DAYS when unreadable, at most MAX_DAYS. */
 export function periodDays(value: string | string[] | undefined): number {
-  const text = Array.isArray(value) ? value[0] : value;
+  const text = firstParam(value);
   if (!text || !/^\d+$/.test(text)) return DEFAULT_DAYS;
   const n = Number(text);
   return n < 1 ? DEFAULT_DAYS : Math.min(n, MAX_DAYS);

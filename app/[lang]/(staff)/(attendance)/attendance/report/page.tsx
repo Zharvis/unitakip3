@@ -4,6 +4,7 @@ import { parseId } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
 import { getGroups } from "@/lib/data";
 import { groupFilter } from "@/lib/group-kind";
+import { firstParam } from "@/lib/search-params";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as lists from "@/modules/attendance/lists";
 import * as report from "@/modules/attendance/report";
@@ -38,7 +39,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
   const [{ supabase }, { t, f }, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
   const [titles, marks, groups] = await Promise.all([lists.titles(supabase), lists.marks(supabase), getGroups(supabase)]);
   const period = periodOf({ from: sp.from, to: sp.to });
-  const wantedTitle = parseId(Array.isArray(sp.title) ? sp.title[0] : sp.title);
+  const wantedTitle = parseId(firstParam(sp.title));
   const titleId = titles.some((title) => title.id === wantedTitle) ? wantedTitle : null;
   const groupId = groupFilter(sp.group, groups);
 

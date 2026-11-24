@@ -1,4 +1,5 @@
 import { parseId } from "@/lib/action";
+import { firstParam } from "@/lib/search-params";
 import type { Database } from "@/lib/database.types";
 
 /**
@@ -46,6 +47,6 @@ export function kindSections<T extends { kind: GroupKind }>(groups: readonly T[]
  * (an old bookmark), is none, so the page shows everyone.
  */
 export function groupFilter(value: string | string[] | undefined, groups: readonly { id: number }[]): number | null {
-  const wanted = parseId(Array.isArray(value) ? value[0] : value);
+  const wanted = parseId(firstParam(value));
   return groups.some((g) => g.id === wanted) ? wanted : null;
 }
