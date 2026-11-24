@@ -153,7 +153,7 @@ one file or one Module: `pnpm test:db board`, `pnpm test:db schedules/`. The run
 Each file runs in a single transaction that always rolls back, so tests leave no data behind, also
 when an assertion fails. A test that commits or ends the transaction itself fails. Tests never
 reset the database. Fixtures (users, Students, groups, plans, settings) are created inside that
-transaction. While a test runs, it holds a lock on the `app_settings` row, so a settings change in the
+transaction. While a test runs, it holds a lock on the `schedules_settings` row, so a settings change in the
 app waits for a second or two.
 
 Setup: install the PostgreSQL client (`psql`), e.g. `sudo apt install postgresql-client` or

@@ -175,11 +175,11 @@ export function setupFixtures() {
     },
 
     /**
-     * The current settings (active season, holiday mode). Read-only on purpose: the
+     * The current Schedules settings (active season, holiday mode). Read-only on purpose: the
      * settings are shared with every other run, so tests adapt to them instead of changing them.
      */
-    async settings(): Promise<Row<"app_settings">> {
-      return must(await db.from("app_settings").select().single(), "settings");
+    async settings(): Promise<Row<"schedules_settings">> {
+      return must(await db.from("schedules_settings").select().single(), "settings");
     },
 
     /**

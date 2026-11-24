@@ -60,6 +60,17 @@ describe("historySummary", () => {
     );
   });
 
+  test("a settings entry since the move to schedules_settings reads as before, bookkeeping left out", () => {
+    expect(
+      historySummary(
+        "schedules_settings",
+        { id: 1, holiday_mode: true, active_season_id: 7, uni_plans_expected_from: null, updated_at: "2026-11-24T10:00:00Z" },
+        i18n,
+        names,
+      ),
+    ).toBe("Holiday mode: on · Active season: Season 7 · Uni plans expected from: none");
+  });
+
   test("a Holiday period reads as its name and days, or just its days", () => {
     expect(
       historySummary("holiday_periods", { id: 1, first_day: "2026-12-21", last_day: "2027-01-03", name: "Christmas" }, i18n, names),
@@ -121,8 +132,8 @@ describe("historyValue", () => {
 
 describe("KINDS", () => {
   test("settings and Holiday period entries share the settings kind", () => {
-    expect(KINDS.settings).toEqual(["app_settings", "holiday_periods"]);
-    expect(Object.values(KINDS).flat()).toContain("app_settings");
+    // Entries from before the move to schedules_settings stay under app_settings.
+    expect(KINDS.settings).toEqual(["schedules_settings", "app_settings", "holiday_periods"]);
   });
 
   test("Membership entries have their own kind, which a student filter offers", () => {
@@ -143,6 +154,7 @@ describe("KINDS", () => {
 describe("historySubject", () => {
   test("settings entries belong to no student, Group or Club", () => {
     expect(historySubject("app_settings", { holiday_mode: true, active_season_id: null })).toBeNull();
+    expect(historySubject("schedules_settings", { id: 1, holiday_mode: true, active_season_id: null })).toBeNull();
     expect(historySubject("holiday_periods", { id: 1, first_day: "2026-12-21", last_day: "2027-01-03" })).toBeNull();
   });
 
@@ -250,6 +262,7 @@ describe("historyTableLabel", () => {
   test("names the kind of thing that changed", () => {
     expect(historyTableLabel(i18n, entry("student_exceptions", { student_id: 1 }), kindOf)).toBe("one-off entry");
     expect(historyTableLabel(i18n, entry("app_settings", { holiday_mode: true }), kindOf)).toBe("settings");
+    expect(historyTableLabel(i18n, entry("schedules_settings", { holiday_mode: true }), kindOf)).toBe("settings");
   });
 
   test("a plan entry of a Club reads as a club plan entry, by its Group's kind", () => {

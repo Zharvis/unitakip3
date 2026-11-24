@@ -11,36 +11,19 @@ export type Database = {
     Tables: {
       app_settings: {
         Row: {
-          active_season_id: number | null
-          holiday_mode: boolean
           id: boolean
-          uni_plans_expected_from: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          active_season_id?: number | null
-          holiday_mode?: boolean
           id?: boolean
-          uni_plans_expected_from?: string | null
           updated_at?: string
         }
         Update: {
-          active_season_id?: number | null
-          holiday_mode?: boolean
           id?: boolean
-          uni_plans_expected_from?: string | null
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "app_settings_active_season_id_fkey"
-            columns: ["active_season_id"]
-            isOneToOne: false
-            referencedRelation: "seasons"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       audit_log: {
         Row: {
@@ -332,6 +315,39 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: true
             referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      schedules_settings: {
+        Row: {
+          active_season_id: number | null
+          holiday_mode: boolean
+          id: number
+          uni_plans_expected_from: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active_season_id?: number | null
+          holiday_mode?: boolean
+          id?: number
+          uni_plans_expected_from?: string | null
+          updated_at?: string
+        }
+        Update: {
+          active_season_id?: number | null
+          holiday_mode?: boolean
+          id?: number
+          uni_plans_expected_from?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedules_settings_active_season_id_fkey"
+            columns: ["active_season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
             referencedColumns: ["id"]
           },
         ]

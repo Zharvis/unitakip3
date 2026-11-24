@@ -1,7 +1,7 @@
 -- Development seed data, loaded by `pnpm db:reset` (supabase db reset) on the local stack.
 -- Safe to run only on an empty dev database. Never run it against production.
 --
--- Ids are explicit so dev URLs are predictable. Facility (1) and Uni (2) and the app_settings row
+-- Ids are explicit so dev URLs are predictable. Facility (1) and Uni (2) and the settings rows
 -- come from the migrations. Weekdays: 1 = Mon … 7 = Sun. One-off entries are placed relative to
 -- the day of the reset, in Berlin time (the facility's time), so the board always has something to show.
 
@@ -57,7 +57,7 @@ insert into public.seasons (id, name, sort_order) overriding system value values
   (1, 'Winter', 1),
   (2, 'Summer', 2);
 
-update public.app_settings set active_season_id = 1;
+update public.schedules_settings set active_season_id = 1;
 
 -- ─────────────────────────────────────────────────────────────
 -- Students: 12, each with a different week
