@@ -942,7 +942,9 @@
       "add": "Add",
       "nobodyToAdd": "Every active student is in this roll call.",
       "empty": "No students in this roll call.",
-      "expected": "Expected: {label}"
+      "expected": "Expected: {label}",
+      "delete": "Delete roll call",
+      "deleteConfirm": "Delete this roll call? Its marks and notes go with it. History keeps a record."
     },
     "student": {
       "pageTitle": "A student’s roll calls",

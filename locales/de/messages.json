@@ -942,7 +942,9 @@
       "add": "Hinzufügen",
       "nobodyToAdd": "Alle aktiven Schüler:innen sind in dieser Kontrolle.",
       "empty": "Niemand in dieser Kontrolle.",
-      "expected": "Erwartet: {label}"
+      "expected": "Erwartet: {label}",
+      "delete": "Kontrolle löschen",
+      "deleteConfirm": "Diese Kontrolle löschen? Markierungen und Notizen gehen mit. Der Verlauf behält einen Eintrag."
     },
     "student": {
       "pageTitle": "Anwesenheitskontrollen einer Person",
