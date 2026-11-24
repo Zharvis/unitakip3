@@ -838,7 +838,9 @@
       "markTaken": "Another roll call mark already has this name.",
       "seededMark": "Present, absent and excused can't be retired or deleted.",
       "inUse": "Roll calls use this. Retire it instead.",
-      "invalidColour": "Pick a valid colour."
+      "invalidColour": "Pick a valid colour.",
+      "noteTooLong": "A note can be at most {max} characters.",
+      "inactiveStudent": "Only active students can be added."
     },
     "history": {
       "kinds": {
