@@ -6,6 +6,7 @@
 //   const id = await rollCalls.start(supabase, { titleId, scope: { kind: "group", id }, studentIds });
 //   await rollCalls.setMark(supabase, id, studentId, markId); // null clears it to unmarked
 //   await rollCalls.save(supabase, id);
+//   await rollCalls.remove(supabase, id); // open or saved, rows and all
 //
 // Every function takes the caller's Supabase client and does no role checks: RLS lets staff (and
 // only staff) read and write Roll calls. The database sets who started, marked and saved, and
@@ -178,6 +179,15 @@ export async function removeStudent(supabase: Supabase, rollCallId: number, stud
   const { data } = check(
     await supabase.from("roll_call_students").delete().eq("roll_call_id", idArg(rollCallId)).eq("student_id", idArg(studentId)).select("id"),
   );
+  if (!data.length) throw new UserError("errors.invalidSelection");
+}
+
+/**
+ * Deletes a Roll call, open or saved, with its students' rows. History gets one entry for the
+ * Roll call and none for the rows (see the attendance_roll_calls migration).
+ */
+export async function remove(supabase: Supabase, rollCallId: number): Promise<void> {
+  const { data } = check(await supabase.from("roll_calls").delete().eq("id", idArg(rollCallId)).select("id"));
   if (!data.length) throw new UserError("errors.invalidSelection");
 }
 

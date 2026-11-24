@@ -11,7 +11,7 @@ import { Badge, Card, Empty, btn, input, label } from "@/components/ui";
 import { StudentChecklist, type ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { NOTE_MAX, nextMark, progress } from "@/modules/attendance/marking";
 import type { RollCall, RollCallStudent } from "@/modules/attendance/roll-calls";
-import { addStudents, removeStudent, saveRollCall, setMark, setNote } from "../actions";
+import { addStudents, deleteRollCall, removeStudent, saveRollCall, setMark, setNote } from "../actions";
 
 type Mark = { id: number; name: string; color: string; retiredAt: string | null };
 type Patch = { markId?: number | null; note?: string | null; removed?: true };
@@ -21,7 +21,8 @@ type Row = RollCallStudent & { label: string; removed?: true };
  * Taking a Roll call on a phone (variant A of #83): a sticky header with the progress and Save,
  * then one row per student, A–Z. A pill per active mark sets it, the active pill clears it, and
  * tapping the name steps to the next mark. Each tap is its own Server Action, shown at once and
- * corrected by the page's next render; nothing is kept as a draft.
+ * corrected by the page's next render; nothing is kept as a draft. A saved Roll call opens the
+ * same way, for corrections, and any Roll call can be deleted from the foot of the page.
  */
 export function RollCallView({
   rollCall,
@@ -165,6 +166,17 @@ export function RollCallView({
       </Card>
 
       <AddStudents key={addable.map((s) => s.id).join()} rollCallId={rollCall.id} addable={addable} />
+
+      <button
+        type="button"
+        className={`${btn.danger} self-start`}
+        onClick={() =>
+          window.confirm(t("attendance.take.deleteConfirm")) && startTransition(async () => failed(await deleteRollCall(rollCall.id)))
+        }
+      >
+        <Trash2 aria-hidden />
+        {t("attendance.take.delete")}
+      </button>
 
       {sheetRow && (
         <NoteSheet

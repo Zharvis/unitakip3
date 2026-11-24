@@ -928,7 +928,9 @@
       "addStudents": "Öğrenci ekle",
       "add": "Ekle",
       "nobodyToAdd": "Tüm aktif öğrenciler bu yoklamada.",
-      "empty": "Bu yoklamada öğrenci yok."
+      "empty": "Bu yoklamada öğrenci yok.",
+      "delete": "Yoklamayı sil",
+      "deleteConfirm": "Bu yoklama silinsin mi? İşaretleri ve notları da silinir. Geçmişte bir kaydı kalır."
     }
   }
 }

@@ -928,7 +928,9 @@
       "addStudents": "Add students",
       "add": "Add",
       "nobodyToAdd": "Every active student is in this roll call.",
-      "empty": "No students in this roll call."
+      "empty": "No students in this roll call.",
+      "delete": "Delete roll call",
+      "deleteConfirm": "Delete this roll call? Its marks and notes go with it. History keeps a record."
     }
   }
 }
