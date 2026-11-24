@@ -1,4 +1,4 @@
-// History (app/[lang]/(app)/history): which audit_log tables it lists, and how an entry reads.
+// History (app/[lang]/(staff)/(core)/history): which audit_log tables it lists, and how an entry reads.
 import type { I18n } from "@/lib/i18n/core";
 import { isGroupKind, type GroupKind } from "@/lib/group-kind";
 

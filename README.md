@@ -145,9 +145,10 @@ that `import "server-only"` work: the import is stubbed in this project. `module
 
 ## Database tests
 
-`pnpm test:db` runs the SQL tests in `supabase/tests/*.test.sql` with `psql` against the local
-stack (`pnpm db:start`). It refuses any other host unless `TEST_DB_ALLOW_REMOTE=1` is set. Add a name filter to run
-one file: `pnpm test:db board`. The run stops at the first failed assertion, prints the file and the assertion name, and exits non-zero.
+`pnpm test:db` runs the SQL tests in `supabase/tests/*.test.sql` (the Core) and
+`supabase/tests/<module id>/*.test.sql` (one folder per Module, e.g. `schedules/`) with `psql` against the local
+stack (`pnpm db:start`). It refuses any other host unless `TEST_DB_ALLOW_REMOTE=1` is set. Add a path filter to run
+one file or one Module: `pnpm test:db board`, `pnpm test:db schedules/`. The run stops at the first failed assertion, prints the file and the assertion name, and exits non-zero.
 
 Each file runs in a single transaction that always rolls back, so tests leave no data behind, also
 when an assertion fails. A test that commits or ends the transaction itself fails. Tests never
@@ -187,14 +188,15 @@ The local database also holds the seed data, so limit queries to your fixtures.
 | Path | Purpose |
 |---|---|
 | `supabase/migrations/` | Schema, RLS policies and the `board_at()` resolution function |
-| `supabase/tests/` | SQL tests of the database API (`pnpm test:db`) |
+| `supabase/tests/` | SQL tests of the database API (`pnpm test:db`): the Core's at the top, each Module's in its own folder |
 | `integration/` | Setup, fixtures and sign-in for the TypeScript integration tests (`pnpm test:int`) |
-| `app/[lang]/(app)/board` | Live board (grouped by location, time slider, auto-refresh, day previews) |
+| `app/[lang]/(staff)/(schedules)/board` | Live board (grouped by location, time slider, auto-refresh, day previews) |
 | `modules/schedules/board.ts` | The board-read module: now, coming up next, the week and its day, for one Student or everyone. Every screen reads the board through it |
 | `modules/schedules/exceptions.ts` | The Exceptions module: the one place that reads and changes Exceptions (add for one or several Students, edit, remove, a Student's recent ones, everyone's in a period). `modules/schedules/components/exception-form.tsx` is the one form for adding and editing them |
-| `app/[lang]/(app)/exceptions` | Upcoming Exceptions: everyone's running and upcoming Exceptions by day, with a period and a Group filter in the URL (`?days=`, `?group=`). The period and the grouping by day are in `modules/schedules/exception-days.ts` |
-| `app/[lang]/(app)/students`, `groups`, `locations`, `settings` | Editing screens |
-| `app/[lang]/(app)/submissions` | The list of pending Uni plan submissions (reached from Settings) and the detailed review page. Day-to-day review happens on the student page |
+| `app/[lang]/(staff)/(schedules)/exceptions` | Upcoming Exceptions: everyone's running and upcoming Exceptions by day, with a period and a Group filter in the URL (`?days=`, `?group=`). The period and the grouping by day are in `modules/schedules/exception-days.ts` |
+| `app/[lang]/(staff)/(schedules)/students`, `groups`, `clubs`, `locations` | Editing screens |
+| `app/[lang]/(staff)/(core)/admin`, `history`, `settings` | Core pages: Users and roles, History, Settings |
+| `app/[lang]/(staff)/(schedules)/submissions` | The list of pending Uni plan submissions (reached from Settings) and the detailed review page. Day-to-day review happens on the student page |
 | `app/[lang]/my-week` | The Student account app, with its own shell (`layout.tsx`). My week: now / coming up next and the week's blocks, plus a prompt to send a uni plan while the student has none. Uni plan (`uni-plan/`): the student's own read-only record, laid out like the staff student page. "Change my uni plan" (`uni-plan/edit/`) sends a Uni plan submission |
 | `modules/schedules/` | The Schedules Module (ADR 0004): its code, components and unit tests. Code outside it imports only its entry, `modules/schedules/index.ts`; lint holds that and keeps `lib/` and `components/` (the Core) from importing any Module |
 | `lib/auth.ts` | `requireStaff()` / `requireAdmin()` / `requireStudent()`, called by every page and Server Action |

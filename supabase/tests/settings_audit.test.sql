@@ -1,7 +1,7 @@
 -- Settings in History (see docs/CONTEXT.md, "Authorship"): turning Holiday mode on or off and
 -- switching the Active season each leave one audit entry with who and before/after; an update
 -- that changes nothing leaves none. Staff read the entries, a Student account can't.
--- ("Uni plans expected from" is logged the same way: uni_plans_expected_from.test.sql.)
+-- ("Uni plans expected from" is logged the same way: schedules/uni_plans_expected_from.test.sql.)
 
 select pg_temp.remember('autumn', pg_temp.create_season('Autumn'));
 select pg_temp.remember('spring', pg_temp.create_season('Spring'));

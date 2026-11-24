@@ -1,0 +1,50 @@
+# Module conventions
+
+Where a Module (see `docs/CONTEXT.md`, "Module" and "Core") puts its routes, database objects,
+tests, cache tags and messages, so the next Module copies Schedules' shape. The decisions behind
+these rules are in ADR 0003 and ADR 0004; this page is the checklist. `<id>` is the Module's id,
+lower case (`schedules`, `attendance`, …).
+
+## Routes
+
+- Staff pages sit under `app/[lang]/(staff)/`, which holds the staff shell's `layout.tsx`. Inside
+  it, one route group per area: `(core)` for the Core's pages (admin, history, settings) and
+  `(<id>)` for each Module (`(schedules)`: board, students, groups, clubs, exceptions,
+  locations, submissions).
+- Every shell stays under the one `app/[lang]/layout.tsx` root layout. Never add a second root
+  layout: moving between root layouts is a full page reload.
+- Route groups don't change URLs. Two groups must not resolve to the same path. Schedules keeps
+  its unprefixed URLs (`/board`, `/students`, …); a new Module gets its own prefix
+  (`/attendance`, …).
+- Access is checked in the server-only data layer on every page and Server Action
+  (`requireStaff()`, …), never in a layout or the proxy.
+
+## Migrations
+
+- Flat in `supabase/migrations/` (the Supabase CLI reads no subfolders), named
+  `<timestamp>_<id>_<what>.sql`, for example `20261201000000_attendance_roll_calls.sql`.
+- Existing files keep their names; don't rename a migration that has run.
+- A Module's tables, RLS policies and functions live in its own migrations and use the Core's role
+  helpers and audit triggers. Everything stays in the `public` schema.
+
+## SQL tests
+
+- Core tests: `supabase/tests/*.test.sql`. A Module's tests: `supabase/tests/<id>/*.test.sql`
+  (Schedules: `supabase/tests/schedules/`).
+- `pnpm test:db` runs the Core's files first, then each Module folder. The filter matches the path,
+  so `pnpm test:db schedules/` runs one Module and `pnpm test:db uni_day` one file.
+- `supabase/tests/helpers.sql` is loaded before every file, Core or Module.
+
+## Cache tags
+
+- A Module tags its cached reads `<id>:<thing>`, for example `schedules:board` or
+  `attendance:roll-calls`.
+- A Module invalidates only its own tags, and only in its own Server Actions. Another Module, or
+  the Core, never invalidates them.
+
+## Messages
+
+- One `locales/<locale>/messages.json` per locale (the typed keys, fallback merge and
+  `pnpm i18n:check` work on that one file).
+- Each new Module gets one top-level namespace named after its id (`"attendance": { … }`).
+- Schedules' existing keys (`board`, `students`, `myWeek`, …) stay where they are.

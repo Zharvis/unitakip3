@@ -26,8 +26,8 @@ describe("Module boundaries", { timeout: 60_000 }, () => {
   });
 
   it("lets a Core page use a Module through its entry, and nothing past it", async () => {
-    expect(await boundaryErrors("app/[lang]/(app)/settings/page.tsx", "@/modules/schedules")).toHaveLength(0);
-    expect(await boundaryErrors("app/[lang]/(app)/settings/page.tsx", "@/modules/schedules/holiday")).toHaveLength(1);
+    expect(await boundaryErrors("app/[lang]/(staff)/(core)/settings/page.tsx", "@/modules/schedules")).toHaveLength(0);
+    expect(await boundaryErrors("app/[lang]/(staff)/(core)/settings/page.tsx", "@/modules/schedules/holiday")).toHaveLength(1);
   });
 
   it("rejects a Module importing past another Module's entry", async () => {
@@ -37,6 +37,6 @@ describe("Module boundaries", { timeout: 60_000 }, () => {
 
   it("lets a Module import its own internals, from its code and its pages", async () => {
     expect(await boundaryErrors("modules/schedules/example.ts", "@/modules/schedules/board")).toHaveLength(0);
-    expect(await boundaryErrors("app/[lang]/(app)/board/page.tsx", "@/modules/schedules/board-rooms")).toHaveLength(0);
+    expect(await boundaryErrors("app/[lang]/(staff)/(schedules)/board/page.tsx", "@/modules/schedules/board-rooms")).toHaveLength(0);
   });
 });
