@@ -5,10 +5,14 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
+import { localeSettings } from "@/lib/i18n/config";
+import { createI18n } from "@/lib/i18n/core";
 import * as rollCalls from "@/modules/attendance/roll-calls";
 import { OVERVIEW_PAGE_SIZE, type OverviewFilter } from "@/modules/attendance/overview-filter";
+import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
+const { t } = createI18n(localeSettings("en"), en);
 
 let staff: UserClient;
 let studentId: number;
@@ -45,7 +49,7 @@ function backdate(startedAt: Record<number, string>) {
   if (run.status !== 0) throw new Error(`Backdating Roll calls failed: ${run.stderr || run.error}`);
 }
 
-const start = (titleId: number) => rollCalls.start(staff, { titleId, scope: { kind: "selection" }, studentIds: [studentId] });
+const start = (titleId: number) => rollCalls.start(staff, t, { titleId, scope: { kind: "selection" }, studentIds: [studentId] });
 
 async function startSaved(titleId: number) {
   const id = await start(titleId);

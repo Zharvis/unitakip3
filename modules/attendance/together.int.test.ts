@@ -2,9 +2,13 @@
 // last write wins per student, never blocked, and each row tells both who marked it and when.
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
+import { localeSettings } from "@/lib/i18n/config";
+import { createI18n } from "@/lib/i18n/core";
 import * as rollCalls from "@/modules/attendance/roll-calls";
+import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
+const { t } = createI18n(localeSettings("en"), en);
 
 let a: UserClient;
 let b: UserClient;
@@ -24,7 +28,7 @@ beforeAll(async () => {
 
 async function started() {
   const [ada, ben] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" })]);
-  const id = await rollCalls.start(a, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+  const id = await rollCalls.start(a, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
   return { id, ada: ada.id, ben: ben.id };
 }
 
@@ -68,7 +72,7 @@ describe("marking a Roll call together", () => {
     const cem = await fx.student({ firstName: "Cem" });
 
     await rollCalls.setNote(b, id, ada, "at the gym");
-    await rollCalls.addStudents(b, id, [cem.id]);
+    await rollCalls.addStudents(b, t, id, [cem.id]);
     await rollCalls.removeStudent(b, id, ben);
 
     const seen = (await rollCalls.read(a, id))!;
