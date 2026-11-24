@@ -43,8 +43,8 @@ export async function updateSession(
     const { data } = await supabase.auth.getClaims();
 
     // Signed-out users go to the login page (the landing, login and legal pages stay public).
-    // Signed-in users skip the landing page and go straight to their home; old board links keep
-    // their ?at=. Copy the refreshed auth cookies onto the redirect so the session stays in sync.
+    // Signed-in users skip the landing page and go straight to their home; old board links (the
+    // board was once at "/") keep their ?at= and still open the board. Copy the refreshed auth cookies onto the redirect so the session stays in sync.
     const { pathname } = request.nextUrl;
     const isPageLoad = request.method === "GET" || request.method === "HEAD";
     const url = request.nextUrl.clone();
@@ -53,6 +53,7 @@ export async function updateSession(
         url.search = "";
     } else if (data?.claims && pathname === "/" && isPageLoad) {
         url.pathname = await signedInHome(supabase, data.claims.sub);
+        if (url.pathname === "/home" && url.searchParams.has("at")) url.pathname = "/board";
         if (url.pathname !== "/board") url.search = "";
     }
     if (url.pathname !== pathname) {
@@ -68,14 +69,14 @@ export async function updateSession(
 
 /**
  * The home of a signed-in user (see homePath), resolved here so "/" redirects once, on the
- * server. A missing profile, or an error, falls back to the board, whose requireStaff() sorts it out.
+ * server. A missing profile, or an error, falls back to staff Home, whose requireStaff() sorts it out.
  */
 async function signedInHome(supabase: SupabaseClient<Database>, userId: string) {
     try {
         const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
-        if (!profile) return "/board";
+        if (!profile) return "/home";
         return homePath({ role: profile.role, studentId: await linkedStudentId(supabase, profile.role) });
     } catch {
-        return "/board";
+        return "/home";
     }
 }

@@ -7,8 +7,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { getI18n } from "@/lib/i18n/server";
 import { guideCounts, guideLists, manifests } from "@/modules/registry";
 
-/** The viewer's Home in the guide and on the wordmark: the staff landing page, until Home ships. */
-const HOME = "/board";
+/** Staff Home, in the guide and on the wordmark. */
+const HOME = "/home";
 
 /**
  * The staff shell: top bar with search and account, the guide (full, mini rail or drawer by width).

@@ -23,6 +23,8 @@ export type GuideSection = {
    * `long`: there are usually more than `fold`, so while loading a "Show more" row is held too.
    */
   list?: { fold: number; long?: boolean };
+  /** Also a shortcut on the Module's tile on Home. */
+  shortcut?: boolean;
 };
 
 /** What a Module declares about itself for the guide and Home. Serialisable, so client-safe. */
@@ -79,6 +81,11 @@ export function sectionsAt(modules: readonly ModuleManifest[], shell: Shell, pat
     const first = m.sections[shell][0];
     return first ? [{ href: first.href, label: m.name, icon: m.icon, module: m.id }] : [];
   });
+}
+
+/** The shortcuts on a Module's tile on Home for `shell`: its sections marked `shortcut`, in order. */
+export function shortcuts(module: ModuleManifest, shell: Shell): readonly GuideSection[] {
+  return module.sections[shell].filter((s) => s.shortcut);
 }
 
 /** Whether a row is the current page: at its href, or below it unless `exact`. */

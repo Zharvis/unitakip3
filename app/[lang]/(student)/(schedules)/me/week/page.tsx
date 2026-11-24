@@ -19,7 +19,7 @@ import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("myWeek.title");
 
-type Props = PageProps<"/[lang]/my-week">;
+type Props = PageProps<"/[lang]/me/week">;
 
 /**
  * My week: the home page of a Student account (see docs/CONTEXT.md), in the student shell
@@ -117,7 +117,7 @@ async function MyWeek({ searchParams }: Pick<Props, "searchParams">) {
                   ? t("myWeek.uniPlan.expectedNote", { date: f.isoDate(expectedFrom) })
                   : t("myWeek.uniPlan.missingNote")}
               </p>
-              <Link href="/my-week/uni-plan/edit" className={btn.primary}>
+              <Link href="/me/week/uni-plan/edit" className={btn.primary}>
                 <Send aria-hidden />
                 {t("myWeek.uniPlan.send")}
               </Link>
@@ -161,7 +161,7 @@ async function MyWeek({ searchParams }: Pick<Props, "searchParams">) {
             {(["this", "next"] as const).map((w) => (
               <Link
                 key={w}
-                href={w === "this" ? "/my-week" : "/my-week?week=next"}
+                href={w === "this" ? "/me/week" : "/me/week?week=next"}
                 aria-current={w === shown ? "page" : undefined}
                 className={w === shown ? btn.primary : btn.ghost}
               >

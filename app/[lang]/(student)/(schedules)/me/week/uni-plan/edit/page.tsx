@@ -38,7 +38,7 @@ async function ChangeUniPlan() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/my-week/uni-plan" className={backLink}>
+        <Link href="/me/week/uni-plan" className={backLink}>
           <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
           {t("myWeek.uniPlan.title")}
         </Link>

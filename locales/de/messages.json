@@ -785,5 +785,13 @@
   "holiday": {
     "days": "{from} – {to}",
     "named": "{name}, {days}"
+  },
+  "schedules": {
+    "hub": {
+      "atFacility": "{count} jetzt in der Einrichtung",
+      "withWaiting": "{atFacility} · {waiting}",
+      "now": "Jetzt: {label}",
+      "nowUntil": "Jetzt: {label} bis {time}"
+    }
   }
 }

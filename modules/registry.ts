@@ -1,5 +1,5 @@
 // The Module registry (ADR 0004): the one composition root that knows every Module, in display
-// order. Core pages (the shells' guide, and later Home, History and Settings) read Modules only
+// order. Core pages (the shells' guide, Home, and later History and Settings) read Modules only
 // through it, and lint lets nothing else import a Module's manifest.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -28,8 +28,8 @@ export type HubSummary = { line: string; tone?: "attention" } | null;
  */
 export type ModuleEntry = {
   manifest: ModuleManifest;
-  /** Home's tile summary for `viewer`. */
-  hubSummary(supabase: Client, t: I18n["t"], viewer: User): Promise<HubSummary>;
+  /** Home's tile summary for `viewer`, in the request's language and facility-local times. */
+  hubSummary(supabase: Client, i18n: I18n, viewer: User): Promise<HubSummary>;
   /** The staff guide's counts and member lists on the Module's rows, loaded by the shell layout. */
   guideExtras?: {
     counts?(supabase: Client, i18n: I18n): Promise<GuideCounts>;

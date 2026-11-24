@@ -785,5 +785,13 @@
   "holiday": {
     "days": "{from} – {to}",
     "named": "{name}, {days}"
+  },
+  "schedules": {
+    "hub": {
+      "atFacility": "Şu an yurtta {count} öğrenci",
+      "withWaiting": "{atFacility} · {waiting}",
+      "now": "Şimdi: {label}",
+      "nowUntil": "Şimdi: {label}, {time} saatine kadar"
+    }
   }
 }

@@ -8,15 +8,16 @@ import { UserMenu } from "@/components/user-menu";
 import { SiteFooter } from "@/components/site-footer";
 import { manifests } from "@/modules/registry";
 
-/** The viewer's Home in the guide and on the wordmark: My week, until the Student's Home ships. */
-const HOME = "/my-week";
+/** The Student account's Home, in the guide and on the wordmark. */
+const HOME = "/me";
 
 /**
- * The Student account shell: the same frame as the staff app without search, with Home and the
- * two sections (My week, their uni plan) and an account menu holding only their name, language,
- * theme and sign-out. Students never see the staff sections.
+ * The Student account shell, for every page under `/me`: the same frame as the staff app without
+ * search, with Home and the Modules' student sections (Schedules: My week, their uni plan) and an
+ * account menu holding only their name, language, theme and sign-out. Students never see the staff
+ * sections.
  */
-export default function MyWeekLayout({ children }: { children: React.ReactNode }) {
+export default function StudentLayout({ children }: { children: React.ReactNode }) {
   return (
     <AppShell
       home={HOME}

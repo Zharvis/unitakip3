@@ -8,9 +8,12 @@ lower case (`schedules`, `attendance`, …).
 ## Routes
 
 - Staff pages sit under `app/[lang]/(staff)/`, which holds the staff shell's `layout.tsx`. Inside
-  it, one route group per area: `(core)` for the Core's pages (admin, history, settings) and
+  it, one route group per area: `(core)` for the Core's pages (home, admin, history, settings) and
   `(<id>)` for each Module (`(schedules)`: board, students, groups, clubs, exceptions,
   locations, submissions).
+- Student account pages sit under `app/[lang]/(student)/`, the student shell, all under `/me`:
+  `(core)/me` is their Home and each Module's pages are at `/me/<module>` in its own group
+  (Schedules: `(schedules)/me/week`, My week).
 - Every shell stays under the one `app/[lang]/layout.tsx` root layout. Never add a second root
   layout: moving between root layouts is a full page reload.
 - Route groups don't change URLs. Two groups must not resolve to the same path. Schedules keeps
@@ -56,5 +59,5 @@ lower case (`schedules`, `attendance`, …).
   Icons are elements of components re-exported from a `"use client"` file (Schedules:
   `modules/schedules/icons.ts`), so the manifest passes from the shell layout to the client guide.
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
-  from its entry (`hubSummary`, and optionally `guideExtras`: counts and member lists keyed by
+  from its entry (`hubSummary`, Home's tile line, and optionally `guideExtras`: counts and member lists keyed by
   section href). Only the registry may import a manifest; lint enforces it.

@@ -111,7 +111,7 @@ async function MyUniPlan() {
                 </SubmitButton>
               </ActionForm>
             )}
-            <Link href="/my-week/uni-plan/edit" className={btn.secondary}>
+            <Link href="/me/week/uni-plan/edit" className={btn.secondary}>
               <Pencil aria-hidden />
               {t("myWeek.uniPlan.change")}
             </Link>

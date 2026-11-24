@@ -1,19 +1,20 @@
 // The Module registry's contract (ADR 0004), against the real registry and manifests: which Module
 // a page belongs to, and what the guide lists there.
 import { describe, expect, it } from "vitest";
-import { guideSections, moduleAt } from "@/modules/registry";
+import { guideSections, manifests, moduleAt } from "@/modules/registry";
+import { shortcuts } from "@/lib/module-manifest";
 
 const hrefs = (shell: "staff" | "student", path: string) => guideSections(shell, path).map((s) => s.href);
 
 describe("moduleAt", () => {
   it("finds Schedules on its pages and below them", () => {
-    for (const path of ["/board", "/students", "/students/12", "/students/12/plan", "/groups/3/plan", "/clubs/4", "/exceptions", "/locations", "/submissions/9", "/my-week", "/my-week/uni-plan"]) {
+    for (const path of ["/board", "/students", "/students/12", "/students/12/plan", "/groups/3/plan", "/clubs/4", "/exceptions", "/locations", "/submissions/9", "/me/week", "/me/week/uni-plan", "/me/week/uni-plan/edit"]) {
       expect(moduleAt(path)?.id, path).toBe("schedules");
     }
   });
 
   it("finds no Module on a Core page", () => {
-    for (const path of ["/", "/history", "/settings", "/admin", "/waiting", "/login"]) {
+    for (const path of ["/", "/home", "/me", "/history", "/settings", "/admin", "/waiting", "/login"]) {
       expect(moduleAt(path), path).toBeNull();
     }
   });
@@ -21,7 +22,7 @@ describe("moduleAt", () => {
   it("matches a prefix as a whole path segment", () => {
     expect(moduleAt("/boards")).toBeNull();
     expect(moduleAt("/students-old")).toBeNull();
-    expect(moduleAt("/my-weekly")).toBeNull();
+    expect(moduleAt("/me/weekly")).toBeNull();
     expect(moduleAt("/history/board")).toBeNull();
   });
 });
@@ -39,7 +40,26 @@ describe("guideSections", () => {
   });
 
   it("lists My week and the Uni plan for a Student account", () => {
-    expect(hrefs("student", "/my-week")).toEqual(["/my-week", "/my-week/uni-plan"]);
-    expect(hrefs("student", "/my-week/uni-plan/edit")).toEqual(["/my-week", "/my-week/uni-plan"]);
+    expect(hrefs("student", "/me/week")).toEqual(["/me/week", "/me/week/uni-plan"]);
+    expect(hrefs("student", "/me/week/uni-plan/edit")).toEqual(["/me/week", "/me/week/uni-plan"]);
+  });
+
+  it("lists one link per Module on a Student account's Home", () => {
+    expect(guideSections("student", "/me")).toEqual([
+      expect.objectContaining({ href: "/me/week", label: "nav.schedules", module: "schedules" }),
+    ]);
+  });
+});
+
+describe("shortcuts", () => {
+  const schedules = manifests.find((m) => m.id === "schedules")!;
+  const of = (shell: "staff" | "student") => shortcuts(schedules, shell).map((s) => s.href);
+
+  it("puts the Board, Exceptions and Students on staff Home's Schedules tile", () => {
+    expect(of("staff")).toEqual(["/board", "/exceptions", "/students"]);
+  });
+
+  it("puts My week and the Uni plan on a Student account's Schedules tile", () => {
+    expect(of("student")).toEqual(["/me/week", "/me/week/uni-plan"]);
   });
 });

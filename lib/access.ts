@@ -21,13 +21,26 @@ export function hasAppAccess(role: Role) {
 }
 
 /**
- * Where a user belongs: staff on the board, Student accounts (`studentId` is their linked, active
- * Student) on My week, everyone else in the waiting room.
+ * Where a user belongs: staff on Home (`/home`), Student accounts (`studentId` is their linked,
+ * active Student) on their own Home (`/me`), everyone else in the waiting room.
  */
 export function homePath(user: { role: Role; studentId: number | null }) {
-  if (hasAppAccess(user.role)) return "/board";
-  if (user.studentId !== null) return "/my-week";
+  if (hasAppAccess(user.role)) return "/home";
+  if (user.studentId !== null) return "/me";
   return "/waiting";
+}
+
+/** My week's old home: every page under it moved to the same path under `/me/week`. */
+const OLD_MY_WEEK = "/my-week";
+
+/**
+ * Where a page that moved now lives (without a locale prefix), or null if `pathname` didn't move:
+ * `/my-week/*` is `/me/week/*`. The proxy redirects there permanently, keeping the query string, so
+ * old bookmarks and Home Screen shortcuts keep working.
+ */
+export function movedPath(pathname: string): string | null {
+  if (pathname !== OLD_MY_WEEK && !pathname.startsWith(`${OLD_MY_WEEK}/`)) return null;
+  return `/me/week${pathname.slice(OLD_MY_WEEK.length)}`;
 }
 
 /**

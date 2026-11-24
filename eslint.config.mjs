@@ -7,7 +7,7 @@ import nextTs from "eslint-config-next/typescript";
 const MODULES = [
   {
     id: "schedules",
-    routes: ["board", "students", "groups", "clubs", "exceptions", "locations", "submissions", "my-week"],
+    routes: ["board", "students", "groups", "clubs", "exceptions", "locations", "submissions", "me/week"],
   },
 ];
 

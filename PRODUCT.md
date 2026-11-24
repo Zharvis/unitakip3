@@ -35,7 +35,7 @@ The Schedules board is a deterministic projection of the schedules, built on one
 
 **Core**
 
-- Signed-in users land on **Home**: one tile per Module, each with a live summary. The guide shows Home plus the current Module's sections. Phones use a drawer, with no bottom tabs.
+- Signed-in users land on **Home** (staff at `/home`, Student accounts at `/me`): one tile per Module they can use, each with a live summary and shortcuts to its sections. Schedules' tile tells staff how many students are at the Facility now and stands out with the count when Uni plan submissions wait; a Student account sees its current Block. Inside a Module the guide shows Home plus that Module's sections; on a Core page, Home plus one link per Module. Phones use a drawer, with no bottom tabs.
 - **Notifications** arrive in an in-app inbox, with Web Push as optional delivery and no email (ADR 0005). Announcements are a Core record and are pinned in that inbox (ADR 0006).
 - Every change is recorded with an author and before/after snapshots in an audit log, which has its own History page.
 - Users and roles, Students, Groups, Clubs and Memberships, localization, facility time and settings are Core. Each Module has its own code under `modules/<id>/` (ADR 0004).

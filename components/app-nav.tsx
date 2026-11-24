@@ -8,7 +8,6 @@ import { locales } from "@/lib/i18n/config";
 import { Bone, Skeleton } from "@/components/skeleton";
 import { useI18n } from "@/lib/i18n/client";
 import {
-  findModule,
   isCurrent,
   sectionsAt,
   type GuideCounts,
@@ -64,7 +63,6 @@ const HOME_ICON = <House />;
  * visits are.
  */
 function guideRows({ shell, home, modules, counts, lists }: GuideProps, path: string | undefined): Row[] {
-  const inModule = path === undefined ? null : findModule(modules, path);
   const rows: GuideRow[] =
     path === undefined
       ? (modules[0]?.sections[shell] ?? []).map((s) => ({ ...s, module: modules[0].id }))
@@ -74,8 +72,7 @@ function guideRows({ shell, home, modules, counts, lists }: GuideProps, path: st
     href: home,
     label: "nav.home",
     icon: HOME_ICON,
-    // Until Home has a page of its own, `home` is a Module's page, where that Module's row is current.
-    current: !inModule && path === home,
+    current: path === home,
     currentMember: -1,
   };
   return [
