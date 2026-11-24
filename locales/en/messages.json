@@ -809,7 +809,10 @@
     },
     "overview": {
       "title": "Roll calls",
-      "empty": "No roll calls yet."
+      "empty": "No roll calls yet.",
+      "new": "New roll call",
+      "startedBy": "by {name}",
+      "unmarked": "{count} unmarked"
     },
     "settings": {
       "titles": "Roll call titles",
@@ -844,20 +847,87 @@
     },
     "history": {
       "kinds": {
+        "rollCalls": "Roll calls",
         "rollCallLists": "Roll call lists"
       },
       "tables": {
+        "roll_calls": "roll call",
+        "roll_call_students": "roll call student",
         "roll_call_titles": "roll call title",
         "roll_call_marks": "roll call mark"
       },
       "fields": {
+        "title_id": "Title",
+        "status": "Status",
+        "started_at": "Started",
+        "saved_at": "Saved",
+        "roll_call_id": "Roll call",
+        "mark_id": "Mark",
+        "note": "Note",
         "name": "Name",
         "color": "Colour",
         "position": "Order",
         "retired_at": "Retired"
       },
       "retired": "retired",
-      "no": "no"
+      "no": "no",
+      "open": "open",
+      "saved": "saved",
+      "unmarked": "unmarked"
+    },
+    "status": {
+      "open": "Open",
+      "saved": "Saved"
+    },
+    "start": {
+      "title": "New roll call",
+      "back": "Roll calls",
+      "titleStep": "Title",
+      "noTitles": "There are no roll call titles yet. Ask an admin to add one in Settings.",
+      "studentsStep": "Students",
+      "scope": {
+        "everyone": "Everyone",
+        "group": "A Group",
+        "club": "A Club",
+        "selection": "Pick students"
+      },
+      "pickGroup": "Group",
+      "pickClub": "Club",
+      "choose": "Choose…",
+      "search": "Search students",
+      "selected": "{count, plural, one {# student} other {# students}} selected",
+      "selectShown": "Select all shown",
+      "clear": "Clear",
+      "noMatch": "No student matches.",
+      "submit": "Start roll call"
+    },
+    "take": {
+      "back": "Roll calls",
+      "markedOf": "{marked} of {total} marked",
+      "save": "Save",
+      "savedAt": "Saved {time}",
+      "scope": {
+        "everyone": "Everyone",
+        "group": "Group: {name}",
+        "club": "Club: {name}",
+        "location": "Expected at {name}",
+        "selection": "Picked students"
+      },
+      "cycle": "{name}: {mark}. Tap for the next mark.",
+      "unmarked": "Unmarked",
+      "note": "Note and details",
+      "clearMark": "Clear mark",
+      "noteLabel": "Note",
+      "notePlaceholder": "e.g. came back 21:40",
+      "saveNote": "Save note",
+      "markedBy": "{name}, {time}",
+      "notMarked": "Not marked yet.",
+      "remove": "Remove from roll call",
+      "removeConfirm": "Remove {name} from this roll call? Their mark and note go with them.",
+      "addStudents": "Add students",
+      "add": "Add",
+      "nobodyToAdd": "Every active student is in this roll call.",
+      "empty": "No students in this roll call."
     }
   }
 }

@@ -4,7 +4,12 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
+import type { HistoryEntry } from "@/lib/history";
+import { localeSettings } from "@/lib/i18n/config";
+import { createI18n } from "@/lib/i18n/core";
+import { history } from "@/modules/registry";
 import * as rollCalls from "@/modules/attendance/roll-calls";
+import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
 
@@ -204,5 +209,40 @@ describe("the overview", () => {
     expect(list.map((r) => r.id)).toEqual([open, newer, older]);
     expect(list[0]).toMatchObject({ status: "open", title: own.name, startedBy: staffName, total: 3, unmarked: 3, counts: {} });
     expect(list[2]).toMatchObject({ status: "saved", total: 3, unmarked: 0, counts: { [marks.absent.id]: 2, [marks.present.id]: 1 } });
+  });
+});
+
+describe("History", () => {
+  const i18n = createI18n(localeSettings("en"), en);
+
+  test("a Roll call marked while open records exactly its start and its save, the save with the counts", async () => {
+    const [ada, ben] = await students(2);
+    const own = await fx.rollCallTitle("History");
+    const id = await rollCalls.start(staff, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+    await rollCalls.setMark(staff, id, ada.id, marks.present.id);
+    await rollCalls.setMark(colleague, id, ada.id, marks.absent.id);
+    await rollCalls.setNote(staff, id, ben.id, "at the doctor");
+    await rollCalls.save(staff, id);
+
+    const { data } = await staff
+      .from("audit_log")
+      .select("table_name, action, old_data, new_data")
+      .or(`and(table_name.eq.roll_calls,row_id.eq.${id}),and(table_name.eq.roll_call_students,new_data->>roll_call_id.eq.${id})`)
+      .order("id");
+    const entries: HistoryEntry[] = data!.map((e) => ({
+      table: e.table_name,
+      action: e.action as HistoryEntry["action"],
+      before: e.old_data as HistoryEntry["before"],
+      after: e.new_data as HistoryEntry["after"],
+    }));
+
+    expect(entries.map((e) => [e.table, e.action])).toEqual([
+      ["roll_calls", "insert"],
+      ["roll_calls", "update"],
+    ]);
+    const names = { ...(await history.names(staff, entries, i18n)), student: String, group: String };
+    const started = history.summary("roll_calls", entries[0].after!, i18n, names);
+    expect(started.startsWith(`${own.name} · `) && started.endsWith(" · open")).toBe(true);
+    expect(history.summary("roll_calls", entries[1].after!, i18n, names)).toContain(`saved · ${marks.absent.name}: 1, unmarked: 1`);
   });
 });
