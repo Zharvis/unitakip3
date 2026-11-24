@@ -45,6 +45,10 @@ Before the final response, run one reporting pass. If candidates remain, from th
 
 Issues live in GitHub Issues (`Zharvis/unitakip3`), managed via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
+### Pull requests
+
+Write every PR's title and body with the `mattpocock-skills:pr` skill, whenever you open a PR.
+
 ### Triage labels
 
 Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
