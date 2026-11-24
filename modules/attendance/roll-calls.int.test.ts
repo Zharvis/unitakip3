@@ -204,7 +204,7 @@ describe("the overview", () => {
     await rollCalls.save(staff, older);
     await rollCalls.save(staff, newer);
 
-    const list = (await rollCalls.overview(staff)).filter((r) => [older, newer, open].includes(r.id));
+    const list = (await rollCalls.overview(staff, { titleId: own.id })).rollCalls;
 
     expect(list.map((r) => r.id)).toEqual([open, newer, older]);
     expect(list[0]).toMatchObject({ status: "open", title: own.name, startedBy: staffName, total: 3, unmarked: 3, counts: {} });

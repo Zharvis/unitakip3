@@ -812,7 +812,17 @@
       "empty": "Noch keine Anwesenheitskontrollen.",
       "new": "Neue Anwesenheitskontrolle",
       "startedBy": "von {name}",
-      "unmarked": "{count} ohne Markierung"
+      "unmarked": "{count} ohne Markierung",
+      "filters": "Anwesenheitskontrollen filtern",
+      "titleFilter": "Titel",
+      "anyTitle": "Alle Titel",
+      "retiredTitle": "{name} (ausgemustert)",
+      "applyFilters": "Filtern",
+      "clearFilters": "Filter zurücksetzen",
+      "noMatch": "Keine Anwesenheitskontrolle passt zu diesen Filtern.",
+      "noMore": "Keine älteren Anwesenheitskontrollen.",
+      "newer": "Neuer",
+      "older": "Älter"
     },
     "settings": {
       "titles": "Titel für Anwesenheitskontrollen",

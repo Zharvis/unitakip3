@@ -1,20 +1,25 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as lists from "@/modules/attendance/lists";
+import { overviewFilter, overviewHref } from "@/modules/attendance/overview-filter";
 import * as rollCalls from "@/modules/attendance/roll-calls";
 import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
+import { OverviewFilters } from "./overview-filters";
 
 export const generateMetadata = pageTitle("attendance.overview.title");
 
+type Props = PageProps<"/[lang]/attendance">;
+
 /**
- * The Attendance overview: the Roll calls, open ones pinned on top, then saved ones newest first,
- * each with its counts per mark and its unmarked count. Staff only; the page checks it itself.
+ * The Attendance overview: the Roll calls, filtered by title and start date (in the URL) and 50 per
+ * page, open ones pinned on top, then saved ones newest first, each with its counts per mark and
+ * its unmarked count. Staff only; the page checks it itself.
  */
-export default async function AttendancePage() {
+export default async function AttendancePage({ searchParams }: Props) {
   const { t } = await getI18n();
   return (
     <>
@@ -25,55 +30,86 @@ export default async function AttendancePage() {
         </Link>
       </PageHeader>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={3} />}>
-        <Overview />
+        <Overview searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function Overview() {
+async function Overview({ searchParams }: Pick<Props, "searchParams">) {
+  const filter = overviewFilter(await searchParams);
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
-  const [list, marks] = await Promise.all([rollCalls.overview(supabase), lists.marks(supabase)]);
-  if (list.length === 0) {
-    return (
-      <Card>
-        <Empty>{t("attendance.overview.empty")}</Empty>
-      </Card>
-    );
-  }
+  const [{ rollCalls: list, hasNext }, marks, titles] = await Promise.all([
+    rollCalls.overview(supabase, filter),
+    lists.marks(supabase),
+    lists.titles(supabase),
+  ]);
+  const filtered = filter.titleId !== null || filter.from !== null || filter.to !== null;
+  const { page } = filter;
+
   return (
-    <Card>
-      <ul className="-my-2 flex flex-col divide-y divide-line">
-        {list.map((rc) => (
-          <li key={rc.id}>
-            <Link href={`/attendance/${rc.id}`} className="flex flex-col gap-1 py-2.5 hover:bg-sunken/50 sm:flex-row sm:items-center sm:gap-3">
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="flex items-center gap-2 font-semibold">
-                  <span className="truncate">{rc.title}</span>
-                  <Badge tone={rc.status === "open" ? "amber" : "slate"}>{t(`attendance.status.${rc.status}`)}</Badge>
-                </span>
-                <span className="text-xs text-mute">
-                  {f.dateTime(rc.startedAt)}
-                  {rc.startedBy && ` · ${t("attendance.overview.startedBy", { name: rc.startedBy })}`}
-                </span>
-              </span>
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-mute">
-                {marks
-                  .filter((m) => rc.counts[m.id])
-                  .map((m) => (
-                    <span key={m.id} className="inline-flex items-center gap-1">
-                      <Dot color={m.color} />
-                      {m.name} {f.number(rc.counts[m.id])}
+    <div className="flex flex-col gap-4">
+      <OverviewFilters filter={filter} titles={titles.map(({ id, name, retiredAt }) => ({ id, name, retiredAt }))} />
+      {list.length === 0 ? (
+        <Card>
+          <Empty>
+            {page > 1 ? t("attendance.overview.noMore") : filtered ? t("attendance.overview.noMatch") : t("attendance.overview.empty")}
+          </Empty>
+        </Card>
+      ) : (
+        <Card>
+          <ul className="-my-2 flex flex-col divide-y divide-line">
+            {list.map((rc) => (
+              <li key={rc.id}>
+                <Link href={`/attendance/${rc.id}`} className="flex flex-col gap-1 py-2.5 hover:bg-sunken/50 sm:flex-row sm:items-center sm:gap-3">
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="flex items-center gap-2 font-semibold">
+                      <span className="truncate">{rc.title}</span>
+                      <Badge tone={rc.status === "open" ? "amber" : "slate"}>{t(`attendance.status.${rc.status}`)}</Badge>
                     </span>
-                  ))}
-                <span className={rc.unmarked > 0 && rc.status === "open" ? "font-semibold text-warn" : undefined}>
-                  {t("attendance.overview.unmarked", { count: rc.unmarked })}
-                </span>
-              </span>
+                    <span className="text-xs text-mute">
+                      {f.dateTime(rc.startedAt)}
+                      {rc.startedBy && ` · ${t("attendance.overview.startedBy", { name: rc.startedBy })}`}
+                    </span>
+                  </span>
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-mute">
+                    {marks
+                      .filter((m) => rc.counts[m.id])
+                      .map((m) => (
+                        <span key={m.id} className="inline-flex items-center gap-1">
+                          <Dot color={m.color} />
+                          {m.name} {f.number(rc.counts[m.id])}
+                        </span>
+                      ))}
+                    <span className={rc.unmarked > 0 && rc.status === "open" ? "font-semibold text-warn" : undefined}>
+                      {t("attendance.overview.unmarked", { count: rc.unmarked })}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {(page > 1 || hasNext) && (
+        <div className="flex justify-between gap-3">
+          {page > 1 ? (
+            <Link href={overviewHref({ ...filter, page: page - 1 })} className={btn.secondary}>
+              <ArrowLeft aria-hidden className="rtl:rotate-180" />
+              {t("attendance.overview.newer")}
             </Link>
-          </li>
-        ))}
-      </ul>
-    </Card>
+          ) : (
+            <span />
+          )}
+          {hasNext && (
+            <Link href={overviewHref({ ...filter, page: page + 1 })} className={btn.secondary}>
+              {t("attendance.overview.older")}
+              <ArrowRight aria-hidden className="rtl:rotate-180" />
+            </Link>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

@@ -15,6 +15,7 @@ import "server-only";
 import { UserError, check, idArg, throwFor } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
 import { NOTE_MAX } from "./marking";
+import { OVERVIEW_PAGE_SIZE, startedWithin, type OverviewFilter } from "./overview-filter";
 
 /**
  * How the students of a Roll call were chosen: every active Student, the active Members of one
@@ -230,21 +231,32 @@ export async function read(supabase: Supabase, rollCallId: number): Promise<Roll
   };
 }
 
-/** How many Roll calls the overview lists. */
-export const OVERVIEW_LIMIT = 50;
+/** One page of the overview, and whether there's a page after it. */
+export type OverviewPage = { rollCalls: Summary[]; hasNext: boolean };
 
-/** The Roll calls, open ones first, then newest first, with their counts. */
-export async function overview(supabase: Supabase): Promise<Summary[]> {
-  const { data } = check(
-    await supabase
-      .from("roll_call_summaries")
-      .select("id, title_id, title, status, started_at, started_by_name, saved_at, total, unmarked, counts")
-      .order("status", { ascending: true })
-      .order("started_at", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(OVERVIEW_LIMIT),
-  );
-  return data.map(summary);
+/**
+ * The Roll calls a filter matches (see overview-filter.ts), a page of OVERVIEW_PAGE_SIZE at a
+ * time: open ones first, then newest first, with their counts. Any title can be filtered on,
+ * retired ones too; the date range is on the start, in facility-time days.
+ */
+export async function overview(
+  supabase: Supabase,
+  { titleId = null, from = null, to = null, page = 1 }: Partial<OverviewFilter> = {},
+): Promise<OverviewPage> {
+  const offset = (Math.max(1, Math.trunc(page)) - 1) * OVERVIEW_PAGE_SIZE;
+  let query = supabase
+    .from("roll_call_summaries")
+    .select("id, title_id, title, status, started_at, started_by_name, saved_at, total, unmarked, counts")
+    .order("status", { ascending: true })
+    .order("started_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + OVERVIEW_PAGE_SIZE); // one extra row tells whether there's a next page
+  if (titleId !== null) query = query.eq("title_id", idArg(titleId));
+  const range = startedWithin(from, to);
+  if (range.from) query = query.gte("started_at", range.from);
+  if (range.before) query = query.lt("started_at", range.before);
+  const { data } = check(await query);
+  return { rollCalls: data.slice(0, OVERVIEW_PAGE_SIZE).map(summary), hasNext: data.length > OVERVIEW_PAGE_SIZE };
 }
 
 type SummaryRow = {
