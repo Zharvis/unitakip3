@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { foldForSearch } from "@/lib/search";
+import { keptSelection } from "../selection";
 import { useI18n } from "@/lib/i18n/client";
 import { btn, input } from "@/components/ui";
 
@@ -11,7 +12,8 @@ export type ChecklistStudent = { id: number; firstName: string; lastName: string
 /**
  * A searchable checklist of students, A–Z, inside a form: each checked one is submitted as
  * `name` (default `students`). The search only hides rows, so a checked student stays checked
- * while hidden. `defaultChecked` is the starting selection.
+ * while hidden. `defaultChecked` is the starting selection. When `students` changes (a refresh),
+ * the ticks stay on the students still listed.
  */
 export function StudentChecklist({
   students,
@@ -23,7 +25,8 @@ export function StudentChecklist({
   name?: string;
 }) {
   const { t, f } = useI18n();
-  const [checked, setChecked] = useState(() => new Set(defaultChecked));
+  const [ticked, setChecked] = useState(() => new Set(defaultChecked));
+  const checked = keptSelection(ticked, students);
   const [query, setQuery] = useState("");
   const sorted = useMemo(
     () =>
@@ -36,7 +39,7 @@ export function StudentChecklist({
   const shown = new Set(sorted.filter((s) => !q || foldForSearch(s.label).includes(q)).map((s) => s.id));
   const toggle = (id: number, on: boolean) =>
     setChecked((prev) => {
-      const next = new Set(prev);
+      const next = keptSelection(prev, students);
       if (on) next.add(id);
       else next.delete(id);
       return next;
@@ -59,7 +62,7 @@ export function StudentChecklist({
         <button
           type="button"
           className={btn.ghost}
-          onClick={() => setChecked((prev) => new Set([...prev, ...shown]))}
+          onClick={() => setChecked((prev) => new Set([...keptSelection(prev, students), ...shown]))}
         >
           {t("attendance.start.selectShown")}
         </button>

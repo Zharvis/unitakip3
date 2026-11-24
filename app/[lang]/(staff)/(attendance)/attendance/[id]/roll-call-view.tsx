@@ -180,7 +180,7 @@ export function RollCallView({
         )}
       </Card>
 
-      <AddStudents key={addable.map((s) => s.id).join()} rollCallId={rollCall.id} addable={addable} />
+      <AddStudents rollCallId={rollCall.id} addable={addable} />
 
       <button
         type="button"
@@ -313,9 +313,13 @@ function NoteSheet({
   );
 }
 
-/** Adding active students while the Roll call is open (or later). */
+/**
+ * Adding active students while the Roll call is open (or later). The page's refreshes keep what is
+ * ticked (minus whoever is no longer addable); only the user's own add starts the list afresh.
+ */
 function AddStudents({ rollCallId, addable }: { rollCallId: number; addable: readonly ChecklistStudent[] }) {
   const { t } = useI18n();
+  const [added, setAdded] = useState(0);
   return (
     <details className="group rounded-[var(--radius-room)] bg-surface shadow-[var(--shadow-card)]">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-sm font-bold">
@@ -326,8 +330,8 @@ function AddStudents({ rollCallId, addable }: { rollCallId: number; addable: rea
         {addable.length === 0 ? (
           <Empty>{t("attendance.take.nobodyToAdd")}</Empty>
         ) : (
-          <ActionForm action={addStudents.bind(null, rollCallId)} className="flex flex-col gap-3">
-            <StudentChecklist students={addable} />
+          <ActionForm action={addStudents.bind(null, rollCallId)} onSuccess={() => setAdded((n) => n + 1)} className="flex flex-col gap-3">
+            <StudentChecklist key={added} students={addable} />
             <div className="flex justify-end">
               <SubmitButton variant="secondary">
                 <Plus aria-hidden />
