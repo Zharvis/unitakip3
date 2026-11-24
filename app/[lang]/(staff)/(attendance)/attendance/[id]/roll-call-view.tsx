@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
+import { Check, ChevronRight, History, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -24,7 +24,8 @@ type Row = RollCallStudent & { label: string; removed?: true };
 /**
  * Taking a Roll call on a phone (variant A of #83): a sticky header with the progress and Save,
  * then one row per student, A–Z. A pill per active mark sets it, the active pill clears it, and
- * tapping the name steps to the next mark. Each tap is its own Server Action, shown at once and
+ * tapping the name steps to the next mark; a small link by the pills opens the student's Roll
+ * calls. Each tap is its own Server Action, shown at once and
  * corrected by the page's next render; nothing is kept as a draft. Colleagues may mark the same
  * Roll call: the page refreshes while it is in view, the last write wins per student, and a row
  * someone else marked says who and when. A saved Roll call opens the same way, for corrections,
@@ -163,6 +164,14 @@ export function RollCallView({
                         </button>
                       );
                     })}
+                    <Link
+                      href={`/attendance/students/${r.studentId}`}
+                      title={t("attendance.student.open", { name: r.label })}
+                      aria-label={t("attendance.student.open", { name: r.label })}
+                      className={`${btn.ghostIcon} min-h-9`}
+                    >
+                      <History aria-hidden />
+                    </Link>
                     <button
                       type="button"
                       onClick={() => setSheet(r.studentId)}
