@@ -710,6 +710,61 @@ export type Database = {
           },
         ]
       }
+      scheduled_notifications: {
+        Row: {
+          audience_entity_id: number | null
+          audience_type: Database["public"]["Enums"]["notification_audience"]
+          audience_user_id: string | null
+          cancel_key: string | null
+          created_at: string
+          delivered_at: string | null
+          exclude_user_id: string | null
+          id: number
+          kind: string
+          link: string
+          module: string
+          params: NonNullable<Json>
+          send_at: string
+          settle_key: string | null
+          status: Database["public"]["Enums"]["scheduled_notification_status"]
+        }
+        ComputedFields: never
+        Insert: {
+          audience_entity_id?: number | null
+          audience_type: Database["public"]["Enums"]["notification_audience"]
+          audience_user_id?: string | null
+          cancel_key?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          exclude_user_id?: string | null
+          id?: never
+          kind: string
+          link: string
+          module: string
+          params?: NonNullable<Json>
+          send_at: string
+          settle_key?: string | null
+          status?: Database["public"]["Enums"]["scheduled_notification_status"]
+        }
+        Update: {
+          audience_entity_id?: number | null
+          audience_type?: Database["public"]["Enums"]["notification_audience"]
+          audience_user_id?: string | null
+          cancel_key?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          exclude_user_id?: string | null
+          id?: never
+          kind?: string
+          link?: string
+          module?: string
+          params?: NonNullable<Json>
+          send_at?: string
+          settle_key?: string | null
+          status?: Database["public"]["Enums"]["scheduled_notification_status"]
+        }
+        Relationships: []
+      }
       schedules_settings: {
         Row: {
           active_season_id: number | null
@@ -1120,6 +1175,31 @@ export type Database = {
           title: string
         }[]
       }
+      cancel_scheduled_notification: {
+        Args: { p_cancel_key?: string; p_id?: number; p_module?: string }
+        Returns: number
+      }
+      claim_due_scheduled_notifications: {
+        Args: { p_limit?: number }
+        Returns: {
+          created_at: string
+          id: number
+          kind: string
+          link: string
+          module: string
+          params: NonNullable<Json>
+          read_at: string | null
+          settle_key: string | null
+          settled_at: string | null
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "notifications"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       confirm_uni_plan_submission: {
         Args: { p_id: number }
         Returns: undefined
@@ -1130,6 +1210,10 @@ export type Database = {
       }
       current_student_id: { Args: Record<PropertyKey, never>; Returns: number }
       delete_pending_user: { Args: { p_id: string }; Returns: undefined }
+      dispatch_scheduled_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       holiday_at: {
         Args: { p_at?: string }
         Returns: {
@@ -1172,6 +1256,44 @@ export type Database = {
         Returns: {
           user_id: string
         }[]
+      }
+      schedule_notification: {
+        Args: {
+          p_audience: Database["public"]["Enums"]["notification_audience"]
+          p_audience_entity_id?: number
+          p_audience_user_id?: string
+          p_cancel_key?: string
+          p_exclude_user_id?: string
+          p_kind: string
+          p_link?: string
+          p_module: string
+          p_params?: Json
+          p_send_at: string
+          p_settle_key?: string
+        }
+        Returns: {
+          audience_entity_id: number | null
+          audience_type: Database["public"]["Enums"]["notification_audience"]
+          audience_user_id: string | null
+          cancel_key: string | null
+          created_at: string
+          delivered_at: string | null
+          exclude_user_id: string | null
+          id: number
+          kind: string
+          link: string
+          module: string
+          params: NonNullable<Json>
+          send_at: string
+          settle_key: string | null
+          status: Database["public"]["Enums"]["scheduled_notification_status"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "scheduled_notifications"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       send_notifications: {
         Args: {
@@ -1283,6 +1405,11 @@ export type Database = {
       group_kind: "group" | "club"
       location_role: "facility" | "uni"
       notification_audience: "user" | "all_staff" | "student" | "group"
+      scheduled_notification_status:
+        | "pending"
+        | "delivering"
+        | "delivered"
+        | "cancelled"
       uni_plan_submission_status:
         | "pending"
         | "confirmed"
@@ -1419,6 +1546,12 @@ export const Constants = {
       group_kind: ["group", "club"],
       location_role: ["facility", "uni"],
       notification_audience: ["user", "all_staff", "student", "group"],
+      scheduled_notification_status: [
+        "pending",
+        "delivering",
+        "delivered",
+        "cancelled",
+      ],
       uni_plan_submission_status: [
         "pending",
         "confirmed",
