@@ -991,6 +991,8 @@
     "older": "Älter",
     "unknownNotification": "Benachrichtigung",
     "coreModule": "Allgemein",
+    "bellLabel": "Benachrichtigungen",
+    "bellUnread": "{count, plural, one {Benachrichtigungen · # ungelesen} other {Benachrichtigungen · # ungelesen}}",
     "settingsLink": "Benachrichtigungseinstellungen",
     "settings": {
       "title": "Benachrichtigungseinstellungen",

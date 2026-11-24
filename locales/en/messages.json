@@ -991,6 +991,8 @@
     "older": "Older",
     "unknownNotification": "Notification",
     "coreModule": "General",
+    "bellLabel": "Notifications",
+    "bellUnread": "{count, plural, one {Notifications · # unread} other {Notifications · # unread}}",
     "settingsLink": "Notification settings",
     "settings": {
       "title": "Notification settings",

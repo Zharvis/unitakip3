@@ -4,10 +4,13 @@ import de from "@/locales/de/messages.json";
 import { createI18n } from "@/lib/i18n/core";
 import { localeSettings } from "@/lib/i18n/config";
 import {
+  UNREAD_REFRESH_MIN_INTERVAL_MS,
   buildNotificationSettingsGroups,
   buildPreferenceMap,
   effectivePushEnabled,
+  formatUnreadBadge,
   notificationCatalog,
+  shouldRefreshUnread,
   type NotificationSource,
 } from "@/lib/notifications";
 
@@ -264,5 +267,27 @@ describe("effectivePushEnabled and buildNotificationSettingsGroups", () => {
         ],
       },
     ]);
+  });
+});
+
+describe("formatUnreadBadge", () => {
+  it("hides the badge at zero or negative counts, shows exact numbers up to 99, and caps at 99+", () => {
+    expect(formatUnreadBadge(-3)).toBeNull();
+    expect(formatUnreadBadge(0)).toBeNull();
+    expect(formatUnreadBadge(1)).toBe("1");
+    expect(formatUnreadBadge(42)).toBe("42");
+    expect(formatUnreadBadge(99)).toBe("99");
+    expect(formatUnreadBadge(100)).toBe("99+");
+    expect(formatUnreadBadge(1234)).toBe("99+");
+  });
+});
+
+describe("shouldRefreshUnread", () => {
+  it("throttles focus refreshes until the minimum interval has elapsed", () => {
+    const start = 1_000_000;
+    expect(shouldRefreshUnread(start, start)).toBe(false);
+    expect(shouldRefreshUnread(start, start + UNREAD_REFRESH_MIN_INTERVAL_MS - 1)).toBe(false);
+    expect(shouldRefreshUnread(start, start + UNREAD_REFRESH_MIN_INTERVAL_MS)).toBe(true);
+    expect(shouldRefreshUnread(start, start + UNREAD_REFRESH_MIN_INTERVAL_MS + 5_000)).toBe(true);
   });
 });

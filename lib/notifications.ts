@@ -72,6 +72,38 @@ export type NotificationSettingGroupView = {
   kinds: readonly NotificationSettingKindView[];
 };
 
+/** Minimum interval between focus/visibility-triggered unread-count refreshes (30s). */
+export const UNREAD_REFRESH_MIN_INTERVAL_MS = 30_000;
+
+/** Window event dispatched by inbox mutations so the top-bar bell refreshes immediately. */
+export const NOTIFICATIONS_CHANGED_EVENT = "unitakip:notifications-changed";
+
+/** Dispatches a client-side event telling the top-bar bell to refresh its unread count now. */
+export function notifyNotificationsChanged(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(NOTIFICATIONS_CHANGED_EVENT));
+  }
+}
+
+/**
+ * Formats an unread count for the top-bar badge: returns null at 0 (hide badge), exact numbers up
+ * to 99, and `"99+"` above 99.
+ */
+export function formatUnreadBadge(count: number): string | null {
+  if (count <= 0) return null;
+  if (count > 99) return "99+";
+  return String(count);
+}
+
+/** Returns true when enough time has passed since `lastFetchedAt` to refresh on focus/visibility. */
+export function shouldRefreshUnread(
+  lastFetchedAt: number,
+  now: number,
+  minIntervalMs = UNREAD_REFRESH_MIN_INTERVAL_MS,
+): boolean {
+  return now - lastFetchedAt >= minIntervalMs;
+}
+
 /** Core's own Notification kinds (none initially; future Announcements will register here). */
 export const coreNotifications: NotificationSource = {
   id: "core",

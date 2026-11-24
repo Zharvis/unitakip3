@@ -991,6 +991,8 @@
     "older": "Daha eski",
     "unknownNotification": "Bildirim",
     "coreModule": "Genel",
+    "bellLabel": "Bildirimler",
+    "bellUnread": "{count, plural, one {Bildirimler · # okunmamış} other {Bildirimler · # okunmamış}}",
     "settingsLink": "Bildirim ayarları",
     "settings": {
       "title": "Bildirim ayarları",
