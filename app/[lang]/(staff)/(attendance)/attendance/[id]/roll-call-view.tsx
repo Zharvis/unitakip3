@@ -1,18 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
+import { Check, ChevronRight, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Dialog } from "@/components/dialog";
 import { Toast, type ToastState } from "@/components/toast";
-import { Badge, Card, Dot, Empty, btn, input, label } from "@/components/ui";
+import { Badge, Card, Empty, btn, input, label } from "@/components/ui";
+import { BlockLine } from "@/modules/attendance/components/block-line";
 import { StudentChecklist, type ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { NOTE_MAX, nextMark, progress } from "@/modules/attendance/marking";
 import { ROLL_CALL_REFRESH_MS, pollWhileVisible } from "@/modules/attendance/poll";
-import type { BlockSnapshot, RollCall, RollCallStudent } from "@/modules/attendance/roll-calls";
+import type { RollCall, RollCallStudent } from "@/modules/attendance/roll-calls";
 import { addStudents, removeStudent, saveRollCall, setMark, setNote } from "../actions";
 
 type Mark = { id: number; name: string; color: string; retiredAt: string | null };
@@ -198,28 +200,10 @@ export function RollCallView({
   );
 }
 
-/** A Block snapshot as one line of text: its label, the entry's title, and its Location's name if the label doesn't give it. */
-function blockText(block: BlockSnapshot) {
-  const location = block.location && block.location.name !== block.label ? block.location.name : null;
-  return [block.label, block.detail, location].filter(Boolean).join(" · ");
-}
-
 /**
- * Where the board expected the student when they were added, with its Location's dot. Shown
- * only: it never sets or suggests a mark.
+ * One student's sheet: large mark buttons, Clear mark, the note, who marked it and when. Its
+ * title, the student's name, links to their Roll calls (the row's name itself steps the mark).
  */
-function BlockLine({ block, prefixed = false }: { block: BlockSnapshot; prefixed?: boolean }) {
-  const { t } = useI18n();
-  const text = blockText(block);
-  return (
-    <span className="flex min-w-0 items-center gap-1.5 text-xs text-mute">
-      <Dot color={block.location?.color} />
-      <span className="truncate">{prefixed ? t("attendance.take.expected", { label: text }) : text}</span>
-    </span>
-  );
-}
-
-/** One student's sheet: large mark buttons, Clear mark, the note, who marked it and when. */
 function NoteSheet({
   row,
   marks,
@@ -238,7 +222,20 @@ function NoteSheet({
   const { t, f } = useI18n();
   const [note, setNoteText] = useState(row.note ?? "");
   return (
-    <Dialog title={row.label} onClose={onClose} swipeToClose>
+    <Dialog
+      title={
+        <Link
+          href={`/attendance/students/${row.studentId}`}
+          title={t("attendance.student.open", { name: row.label })}
+          className="inline-flex max-w-full items-center gap-1 underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
+        >
+          <span className="truncate">{row.label}</span>
+          <ChevronRight aria-hidden className="size-4 shrink-0 text-mute rtl:-scale-x-100" />
+        </Link>
+      }
+      onClose={onClose}
+      swipeToClose
+    >
       {row.block && <BlockLine block={row.block} prefixed />}
       <div className="grid grid-cols-2 gap-2">
         {marks.map((m) => {

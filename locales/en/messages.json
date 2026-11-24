@@ -943,6 +943,12 @@
       "nobodyToAdd": "Every active student is in this roll call.",
       "empty": "No students in this roll call.",
       "expected": "Expected: {label}"
+    },
+    "student": {
+      "pageTitle": "A student’s roll calls",
+      "count": "{count, plural, one {In # roll call} other {In # roll calls}}",
+      "empty": "Not in any roll call yet.",
+      "open": "Roll calls of {name}"
     }
   }
 }
