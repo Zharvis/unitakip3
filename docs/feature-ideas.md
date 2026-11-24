@@ -1,74 +1,64 @@
 # Feature ideas — unitakip
 
-A brainstorm of missing and useful features, written 2026-11-16 against the app at commit `5ac732a`.
-Items tagged **(v1 out-of-scope)** are listed as out of scope in [`CONTEXT.md`](CONTEXT.md);
-revisit that list before building them.
+Ideas that are not built and not yet specified, checked 2026-11-24 against the app at commit
+`ef265dd`. Items tagged **(v1 out-of-scope)** touch the "Out of scope for v1" list in
+[`CONTEXT.md`](CONTEXT.md); revisit that list before building them.
 
-## Gaps that hurt soon
+## Built from a spec
 
-1. **Inviting staff and resetting passwords.** Settings can change a staff member's role, but
-   there's no way to invite a teacher or reset a password from the app. New staff have to be
-   created in the Supabase dashboard. Add an admin "Invite staff" form (`inviteUserByEmail`) and a
-   "forgot password" link on the login page. This also makes it easier to recover after a hosted
-   DB reset wipes staff accounts.
-2. **Who changed what.** No table records who made a change, and there's no `created_by` column.
-   When someone asks "who added this exception?", nobody can answer. Start with `created_by` /
-   `updated_by` on exceptions and plan entries; better, a small `audit_log` table filled by
-   triggers.
-3. **Warnings when schedules overlap.** The resolution rule settles overlaps silently (an
-   exception hides group practice, two groups collide and the earliest one wins). Warn on the plan
-   edit pages and the student page when a new entry overlaps another one.
-4. **A board that updates itself.** The board refreshes every 60 s. Supabase Realtime on the
-   schedule tables would update it as soon as another teacher adds an exception. At minimum, show
-   "last updated hh:mm".
+These ideas were specified and have shipped. The specs record what was built and what was left
+out.
 
-## Making the board more useful
+- **Exceptions at scale** (edit in place, several students at once, an overview, adding from the
+  board): [#46](https://github.com/Zharvis/unitakip3/issues/46). Left out there: recurring
+  Exceptions and templates, warnings when Exceptions overlap, and students requesting Exceptions
+  (see below).
+- **History of every change that moves students on the board** (Holiday mode, Active season,
+  pausing, Memberships, Students): [#47](https://github.com/Zharvis/unitakip3/issues/47).
+- **The board on the phone** (a student's day in a sheet, Changing soon, headcount):
+  [#48](https://github.com/Zharvis/unitakip3/issues/48). Left out there: instant updates through
+  Supabase Realtime, and the day timeline, kiosk mode and print (see below).
+- **Keeping schedule data current** (renaming and reordering Seasons, copying a Group or Club plan
+  between Seasons, Needs attention, semester rollover, Holiday periods):
+  [#49](https://github.com/Zharvis/unitakip3/issues/49). Left out there: scheduled switching of the
+  Active season (see below).
 
-5. **Coming up next.** For each student, show where they go next and when ("→ Football at
-   16:00").
-6. **Filters.** By group, by location, by paused or
-   one-off students.
-7. **A day timeline view.** One row per student, hours across the top, colored blocks for each
-   source. Useful for night staff and planning.
-8. **Wall display or kiosk mode.** Full-screen, read-only, large-text board for a staff-room TV,
-   reachable with a token link so it doesn't need a staff login.
-9. **Print or PDF** of the board, or of one location's list, for evacuation drills and duty
+## Open ideas
+
+### Schedules
+
+1. **Scheduled Season switching.** Let an admin give each Season a start date instead of switching
+   the Active season by hand on the right day, the way Holiday periods made flipping Holiday
+   mode by hand mostly unnecessary. It needs its own decision on how a dated Season and the
+   manual setting combine in the resolution rule (see #49), probably an ADR.
+2. **Students requesting Exceptions.** A Student account proposes an Exception (a weekend at home, a
+   doctor's visit) and staff confirm or reject it, like a Uni plan submission. Today students can't
+   submit Exceptions at all, so this changes that rule in `CONTEXT.md`.
+
+### Reaching staff and students
+
+3. **Notifications** by email or web push, e.g. "an Exception ends in 15 minutes", "3 students are
+   due back at 22:00", "a new Uni plan submission is waiting".
+   **(v1 out-of-scope: notifications about Uni plan submissions)**
+4. **An offline shell.** The app already has a web manifest, so it can be added to a phone's home
+   screen, but without a network it shows nothing. A service worker could keep the last loaded
+   board and My week readable, clearly marked as stale.
+5. **A calendar feed of My week.** A private ICS link a student adds to their phone's calendar, so
+   their Blocks show next to their other appointments. This only exports; importing from external
+   calendars stays out of scope.
+
+### Seeing the board differently
+
+6. **CSV export and print.** Export students, plans and Exceptions as CSV for backups and the
+   school office; print the board, or one location's list, for evacuation drills and duty
    handovers.
+7. **A day timeline view.** One row per student, hours across the top, a coloured Block for each
+   source. Useful for night staff and planning.
+8. **Kiosk mode** (a wall display). A full-screen, read-only, large-text board for a staff-room
+   TV, reached through a token link so it doesn't need a staff login.
 
-## Making schedule entry faster
+### Bigger directions (would change the product)
 
-10. **Exception templates and recurring exceptions** (e.g. "Home every second weekend", a weekly
-    therapy session).
-11. **Bulk exceptions** for many students or a whole group (class trip, exam week).
-12. **Copy a group plan from one season to another.** Seasons are reused every year, so most plans
-    start as a copy of last year's.
-13. **Import a uni plan** by pasting a table or uploading a CSV/ICS file.
-    **(v1 out-of-scope: importing from external calendars)**
-14. **Cancel a single group session** (e.g. "no football on 3 Dec").
-    **(v1 out-of-scope: per-group exceptions)**
-
-## Admin and operations
-
-15. **Scheduled holiday mode and season switching.** Let admins set date ranges instead of flipping
-    the switch by hand on the right day.
-16. **Archive students** instead of deleting them. `students.is_active` already exists; this mostly
-    needs UI and filtering.
-17. **More student details:** emergency contact, room number, photo (Supabase Storage). Photos help
-    staff recognise students on the board.
-18. **CSV export** of students, plans and exceptions, for backups and the school office.
-
-## Bigger directions (would change the product)
-
-19. **Attendance and check-in:** compare where a student should be with where they actually are,
-    and flag students who haven't come back. **(v1 out-of-scope)**
-20. **Notifications:** e.g. "an exception ends in 15 minutes", "3 students are due back at 22:00",
-    by email or web push.
-21. **Read-only views for students or parents** of their own schedule.
-22. **PWA** so staff can install the app on their phones while on duty.
-
-## Suggested order
-
-1. Staff invites (1), coming up next (5), season copy (12), scheduled holiday mode (15). Each is
-   small, builds on what exists, and fixes a problem likely to show up in daily use.
-2. Then who changed what (2) and instant board updates (4), which matter most once several
-   teachers use the app at the same time.
+9. **Attendance and check-in:** compare where a student should be with where they actually are,
+   and flag students who haven't come back. Today the board only shows schedules on file.
+   **(v1 out-of-scope)**

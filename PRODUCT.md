@@ -32,7 +32,7 @@ unitakip is not an attendance tracker. Nobody checks in or out. The board is a d
 - Global manual switches: **Holiday mode** (pauses all uni plans) and the **active season**. Per student: **Outside paused**.
 - Every change to exceptions and plan entries is recorded with an author and before/after snapshots in an audit log, which has its own History page.
 - Tasks also include bulk student creation by paste and bulk actions on selected students.
-- Domain glossary and rules: `docs/CONTEXT.md`. Planned and possible features: `docs/feature-ideas.md` (for example kiosk/wall display, print for evacuation drills, day timeline, filters).
+- Domain glossary and rules: `docs/CONTEXT.md`. Open feature ideas and links to the specs already written: `docs/feature-ideas.md` (for example scheduled season switching, notifications, kiosk mode, attendance).
 
 ## Capabilities and Constraints
 
