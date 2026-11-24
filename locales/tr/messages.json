@@ -809,7 +809,10 @@
     },
     "overview": {
       "title": "Yoklamalar",
-      "empty": "Henüz yoklama yok."
+      "empty": "Henüz yoklama yok.",
+      "new": "Yeni yoklama",
+      "startedBy": "{name} başlattı",
+      "unmarked": "{count} işaretsiz"
     },
     "settings": {
       "titles": "Yoklama başlıkları",
@@ -838,24 +841,94 @@
       "markTaken": "Bu adda başka bir yoklama işareti zaten var.",
       "seededMark": "Var, yok ve izinli emekliye ayrılamaz veya silinemez.",
       "inUse": "Yoklamalar bunu kullanıyor. Bunun yerine emekliye ayırın.",
-      "invalidColour": "Geçerli bir renk seçin."
+      "invalidColour": "Geçerli bir renk seçin.",
+      "noteTooLong": "Not en fazla {max} karakter olabilir.",
+      "inactiveStudent": "Yalnızca aktif öğrenciler eklenebilir.",
+      "pickTitle": "Bir başlık seçin."
     },
     "history": {
       "kinds": {
+        "rollCalls": "Yoklamalar",
         "rollCallLists": "Yoklama listeleri"
       },
       "tables": {
+        "roll_calls": "yoklama",
+        "roll_call_students": "yoklamadaki öğrenci",
         "roll_call_titles": "yoklama başlığı",
         "roll_call_marks": "yoklama işareti"
       },
       "fields": {
+        "title_id": "Başlık",
+        "status": "Durum",
+        "started_at": "Başladı",
+        "saved_at": "Kaydedildi",
+        "roll_call_id": "Yoklama",
+        "mark_id": "İşaret",
+        "note": "Not",
         "name": "Ad",
         "color": "Renk",
         "position": "Sıra",
         "retired_at": "Emekli"
       },
       "retired": "emekli",
-      "no": "hayır"
+      "no": "hayır",
+      "open": "açık",
+      "saved": "kaydedildi",
+      "unmarked": "işaretsiz"
+    },
+    "status": {
+      "open": "Açık",
+      "saved": "Kaydedildi"
+    },
+    "start": {
+      "title": "Yeni yoklama",
+      "back": "Yoklamalar",
+      "titleStep": "Başlık",
+      "noTitles": "Henüz yoklama başlığı yok. Ayarlar'dan bir başlık eklemesi için bir yöneticiye başvurun.",
+      "studentsStep": "Öğrenciler",
+      "scope": {
+        "everyone": "Herkes",
+        "group": "Bir grup",
+        "club": "Bir kulüp",
+        "selection": "Öğrenci seç"
+      },
+      "pickGroup": "Grup",
+      "pickClub": "Kulüp",
+      "choose": "Seçin…",
+      "search": "Öğrenci ara",
+      "selected": "{count, plural, one {# öğrenci} other {# öğrenci}} seçildi",
+      "selectShown": "Gösterilenlerin hepsini seç",
+      "clear": "Temizle",
+      "noMatch": "Eşleşen öğrenci yok.",
+      "submit": "Yoklamayı başlat"
+    },
+    "take": {
+      "back": "Yoklamalar",
+      "markedOf": "{total} öğrenciden {marked} işaretlendi",
+      "save": "Kaydet",
+      "savedAt": "Kaydedildi {time}",
+      "scope": {
+        "everyone": "Herkes",
+        "group": "Grup: {name}",
+        "club": "Kulüp: {name}",
+        "location": "{name} konumunda beklenenler",
+        "selection": "Seçilen öğrenciler"
+      },
+      "cycle": "{name}: {mark}. Sonraki işaret için dokunun.",
+      "unmarked": "İşaretsiz",
+      "note": "Not ve ayrıntılar",
+      "clearMark": "İşareti kaldır",
+      "noteLabel": "Not",
+      "notePlaceholder": "ör. 21:40'ta döndü",
+      "saveNote": "Notu kaydet",
+      "markedBy": "{name}, {time}",
+      "notMarked": "Henüz işaretlenmedi.",
+      "remove": "Yoklamadan çıkar",
+      "removeConfirm": "{name} bu yoklamadan çıkarılsın mı? İşareti ve notu da silinir.",
+      "addStudents": "Öğrenci ekle",
+      "add": "Ekle",
+      "nobodyToAdd": "Tüm aktif öğrenciler bu yoklamada.",
+      "empty": "Bu yoklamada öğrenci yok."
     }
   }
 }

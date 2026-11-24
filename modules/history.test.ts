@@ -14,6 +14,9 @@ const names: HistoryNames = {
   group: (id) => `Group ${id}`,
   location: (id) => `Location ${id}`,
   season: (id) => `Season ${id}`,
+  rollCall: (id) => `Roll call ${id}`,
+  rollCallTitle: (id) => `Title ${id}`,
+  rollCallMark: (id) => `Mark ${id}`,
 };
 
 describe("summary", () => {
@@ -146,6 +149,7 @@ describe("kinds", () => {
       "Uni plans",
       "Group and club plans",
       "Settings",
+      "Roll calls",
       "Roll call lists",
     ]);
   });
@@ -178,13 +182,13 @@ describe("Module filter", () => {
     ]);
   });
 
-  test("Attendance lists its Roll call lists", () => {
-    expect(history.kinds({ module: "attendance" })).toEqual(["rollCallLists"]);
-    expect(history.tables({ module: "attendance" })).toEqual(["roll_call_titles", "roll_call_marks"]);
+  test("Attendance lists its Roll calls and its Roll call lists", () => {
+    expect(history.kinds({ module: "attendance" })).toEqual(["rollCalls", "rollCallLists"]);
+    expect(history.tables({ module: "attendance" })).toEqual(["roll_calls", "roll_call_students", "roll_call_titles", "roll_call_marks"]);
   });
 
-  test("Attendance's lists belong to no student, Group or Club", () => {
-    expect(history.kinds({ module: "attendance", student: true })).toEqual([]);
+  test("Attendance's Roll calls can belong to a student, its lists to no one, and nothing to a Group or Club", () => {
+    expect(history.kinds({ module: "attendance", student: true })).toEqual(["rollCalls"]);
     expect(history.tables({ module: "attendance", group: true })).toEqual([]);
   });
 
@@ -240,6 +244,43 @@ describe("moduleOf", () => {
 
   test("knows no Module for a table nobody audits", () => {
     expect(history.moduleOf("nope")).toBeUndefined();
+  });
+});
+
+describe("Roll call entries", () => {
+  const started = { id: 5, title_id: 1, status: "open", scope_kind: "group", scope_label: "Study hall A", started_at: "2026-11-24T19:00:00Z", saved_at: null };
+  const saved = { ...started, status: "saved", saved_at: "2026-11-24T19:20:00Z", counts: { "2": 12, "3": 1 }, unmarked: 2, total: 15 };
+  const row = { id: 9, roll_call_id: 5, student_id: 4, mark_id: 3, note: "came back 21:40" };
+
+  test("belong to Attendance", () => {
+    expect(history.moduleOf("roll_calls")).toBe("attendance");
+    expect(history.moduleOf("roll_call_students")).toBe("attendance");
+  });
+
+  test("a started Roll call reads as its title, start time and status", () => {
+    const summary = history.summary("roll_calls", started, i18n, names);
+    expect(summary).toMatch(/^Title 1 · .+ · open$/);
+  });
+
+  test("a saved Roll call also reads as the counts per mark at save and the unmarked count", () => {
+    expect(history.summary("roll_calls", saved, i18n, names)).toMatch(/ · saved · Mark 2: 12, Mark 3: 1, unmarked: 2$/);
+  });
+
+  test("a student row reads as its Roll call, student, mark and note, and belongs to the student", () => {
+    expect(history.summary("roll_call_students", row, i18n, names)).toBe("Roll call 5 · Student 4 · Mark 3 · came back 21:40");
+    expect(history.summary("roll_call_students", { ...row, mark_id: null, note: null }, i18n, names)).toBe("Roll call 5 · Student 4 · unmarked");
+    expect(history.subject("roll_call_students", row)).toEqual({ type: "student", id: 4 });
+    expect(history.subject("roll_calls", started)).toBeNull();
+  });
+
+  test("a changed mark reads by name, and cleared as unmarked", () => {
+    expect(history.changes({ table: "roll_call_students", action: "update", before: row, after: { ...row, mark_id: null } })).toEqual(["mark_id"]);
+    expect(history.value(i18n, names, "roll_call_students", "mark_id", 3)).toBe("Mark 3");
+    expect(history.value(i18n, names, "roll_call_students", "mark_id", null)).toBe("unmarked");
+  });
+
+  test("saving changes the status", () => {
+    expect(history.changes({ table: "roll_calls", action: "update", before: started, after: saved })).toEqual(["status", "saved_at"]);
   });
 });
 

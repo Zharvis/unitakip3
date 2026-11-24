@@ -809,7 +809,10 @@
     },
     "overview": {
       "title": "Anwesenheitskontrollen",
-      "empty": "Noch keine Anwesenheitskontrollen."
+      "empty": "Noch keine Anwesenheitskontrollen.",
+      "new": "Neue Anwesenheitskontrolle",
+      "startedBy": "von {name}",
+      "unmarked": "{count} ohne Markierung"
     },
     "settings": {
       "titles": "Titel für Anwesenheitskontrollen",
@@ -838,24 +841,94 @@
       "markTaken": "Eine andere Markierung hat bereits diesen Namen.",
       "seededMark": "Anwesend, abwesend und entschuldigt können nicht ausgemustert oder gelöscht werden.",
       "inUse": "Anwesenheitskontrollen verwenden dies. Mustere es stattdessen aus.",
-      "invalidColour": "Wähle eine gültige Farbe."
+      "invalidColour": "Wähle eine gültige Farbe.",
+      "noteTooLong": "Eine Notiz darf höchstens {max} Zeichen haben.",
+      "inactiveStudent": "Nur aktive Schüler:innen können hinzugefügt werden.",
+      "pickTitle": "Wähle einen Titel."
     },
     "history": {
       "kinds": {
+        "rollCalls": "Anwesenheitskontrollen",
         "rollCallLists": "Listen der Anwesenheitskontrolle"
       },
       "tables": {
+        "roll_calls": "Anwesenheitskontrolle",
+        "roll_call_students": "Person in Kontrolle",
         "roll_call_titles": "Kontrolltitel",
         "roll_call_marks": "Markierung"
       },
       "fields": {
+        "title_id": "Titel",
+        "status": "Status",
+        "started_at": "Gestartet",
+        "saved_at": "Gespeichert",
+        "roll_call_id": "Anwesenheitskontrolle",
+        "mark_id": "Markierung",
+        "note": "Notiz",
         "name": "Name",
         "color": "Farbe",
         "position": "Reihenfolge",
         "retired_at": "Ausgemustert"
       },
       "retired": "ausgemustert",
-      "no": "nein"
+      "no": "nein",
+      "open": "offen",
+      "saved": "gespeichert",
+      "unmarked": "ohne Markierung"
+    },
+    "status": {
+      "open": "Offen",
+      "saved": "Gespeichert"
+    },
+    "start": {
+      "title": "Neue Anwesenheitskontrolle",
+      "back": "Anwesenheitskontrollen",
+      "titleStep": "Titel",
+      "noTitles": "Es gibt noch keine Titel für Anwesenheitskontrollen. Bitte eine Admin-Person, in den Einstellungen einen anzulegen.",
+      "studentsStep": "Schüler:innen",
+      "scope": {
+        "everyone": "Alle",
+        "group": "Eine Gruppe",
+        "club": "Ein Club",
+        "selection": "Auswählen"
+      },
+      "pickGroup": "Gruppe",
+      "pickClub": "Club",
+      "choose": "Auswählen…",
+      "search": "Schüler:innen suchen",
+      "selected": "{count, plural, one {# Person} other {# Personen}} ausgewählt",
+      "selectShown": "Alle angezeigten auswählen",
+      "clear": "Leeren",
+      "noMatch": "Niemand passt.",
+      "submit": "Kontrolle starten"
+    },
+    "take": {
+      "back": "Anwesenheitskontrollen",
+      "markedOf": "{marked} von {total} markiert",
+      "save": "Speichern",
+      "savedAt": "Gespeichert {time}",
+      "scope": {
+        "everyone": "Alle",
+        "group": "Gruppe: {name}",
+        "club": "Club: {name}",
+        "location": "Erwartet in {name}",
+        "selection": "Ausgewählte Personen"
+      },
+      "cycle": "{name}: {mark}. Tippen für die nächste Markierung.",
+      "unmarked": "Ohne Markierung",
+      "note": "Notiz und Details",
+      "clearMark": "Markierung entfernen",
+      "noteLabel": "Notiz",
+      "notePlaceholder": "z. B. um 21:40 zurück",
+      "saveNote": "Notiz speichern",
+      "markedBy": "{name}, {time}",
+      "notMarked": "Noch nicht markiert.",
+      "remove": "Aus der Kontrolle entfernen",
+      "removeConfirm": "{name} aus dieser Kontrolle entfernen? Markierung und Notiz gehen mit.",
+      "addStudents": "Schüler:innen hinzufügen",
+      "add": "Hinzufügen",
+      "nobodyToAdd": "Alle aktiven Schüler:innen sind in dieser Kontrolle.",
+      "empty": "Niemand in dieser Kontrolle."
     }
   }
 }

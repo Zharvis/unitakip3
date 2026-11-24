@@ -64,6 +64,8 @@ export function setupFixtures() {
     locations: [] as number[],
     seasons: [] as number[],
     holidayPeriods: [] as number[],
+    rollCallTitles: [] as number[],
+    rollCallMarks: [] as number[],
   };
 
   afterAll(async () => {
@@ -73,6 +75,12 @@ export function setupFixtures() {
     const note = (what: string) => ({ error }: { error: { message: string } | null }) => {
       if (error) errors.push(`${what}: ${error.message}`);
     };
+    // Roll calls restrict their titles and marks, so they go before them; their rows cascade.
+    if (created.rollCallTitles.length) {
+      note("roll calls")(await db.from("roll_calls").delete().in("title_id", created.rollCallTitles));
+      note("roll call titles")(await db.from("roll_call_titles").delete().in("id", created.rollCallTitles));
+    }
+    if (created.rollCallMarks.length) note("roll call marks")(await db.from("roll_call_marks").delete().in("id", created.rollCallMarks));
     for (const id of created.users) note(`user ${id}`)(await db.auth.admin.deleteUser(id));
     if (created.students.length) note("students")(await db.from("students").delete().in("id", created.students));
     if (created.groups.length) note("groups")(await db.from("groups").delete().in("id", created.groups));
@@ -258,6 +266,43 @@ export function setupFixtures() {
           .single(),
         "Exception",
       );
+    },
+
+    /**
+     * A Roll call title, at the end of the list. Roll calls started under it are deleted with it,
+     * so a test that starts its Roll calls under its own titles leaves nothing behind.
+     */
+    async rollCallTitle(name = "Roll call", { retired = false } = {}): Promise<Row<"roll_call_titles">> {
+      const row = must(
+        await db
+          .from("roll_call_titles")
+          .insert({ name: uniqueName(name), position: 1000 + created.rollCallTitles.length, retired_at: retired ? new Date().toISOString() : null })
+          .select()
+          .single(),
+        `roll call title ${name}`,
+      );
+      created.rollCallTitles.push(row.id);
+      return row;
+    },
+
+    /** A Roll call mark at the end of the list. Use it only in Roll calls under `rollCallTitle`s. */
+    async rollCallMark(name = "Late", { color = "#7c3aed", retired = false } = {}): Promise<Row<"roll_call_marks">> {
+      const row = must(
+        await db
+          .from("roll_call_marks")
+          .insert({ name: uniqueName(name), color, position: 1000 + created.rollCallMarks.length, retired_at: retired ? new Date().toISOString() : null })
+          .select()
+          .single(),
+        `roll call mark ${name}`,
+      );
+      created.rollCallMarks.push(row.id);
+      return row;
+    },
+
+    /** The seeded Roll call marks (present, absent, excused), by key. */
+    async seededMarks(): Promise<Record<"present" | "absent" | "excused", Row<"roll_call_marks">>> {
+      const rows = must(await db.from("roll_call_marks").select().not("key", "is", null), "seeded marks");
+      return Object.fromEntries(rows.map((m) => [m.key, m])) as Record<"present" | "absent" | "excused", Row<"roll_call_marks">>;
     },
 
     /** A staff User. Sign in with `signIn`. */
