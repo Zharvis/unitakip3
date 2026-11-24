@@ -39,7 +39,7 @@ const NEW = { label: "New roll call", href: "/attendance/new" };
 async function startRollCall(name: string, n: number) {
   const title = await fx.rollCallTitle(name);
   const students = await Promise.all(Array.from({ length: n }, () => fx.student()));
-  const id = await rollCalls.start(staff, { titleId: title.id, scope: { kind: "selection" }, studentIds: students.map((s) => s.id) });
+  const id = await rollCalls.start(staff, i18n.t, { titleId: title.id, scope: { kind: "selection" }, studentIds: students.map((s) => s.id) });
   return { id, title: title.name, students };
 }
 
