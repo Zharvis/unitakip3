@@ -9,9 +9,7 @@ import type { GuideCounts } from "@/lib/module-manifest";
 import { localDayKey } from "@/lib/time";
 import type { HubLink, HubSummary, ModuleEntry } from "@/modules/registry";
 import * as lists from "./lists";
-import { summary, type Summary } from "./roll-calls";
-
-const COLUMNS = "id, title_id, title, status, started_at, started_by_name, saved_at, total, unmarked, counts";
+import { SUMMARY_COLUMNS, summary, type Summary } from "./roll-calls";
 
 export const hubSummary: ModuleEntry["hubSummary"] = async (supabase, { t, f }, viewer): Promise<HubSummary> => {
   if (!hasAppAccess(viewer.role)) return null;
@@ -20,7 +18,7 @@ export const hubSummary: ModuleEntry["hubSummary"] = async (supabase, { t, f }, 
   const { data: open } = check(
     await supabase
       .from("roll_call_summaries")
-      .select(COLUMNS)
+      .select(SUMMARY_COLUMNS)
       .eq("status", "open")
       .order("started_at", { ascending: false })
       .order("id", { ascending: false }),
@@ -45,7 +43,7 @@ export const hubSummary: ModuleEntry["hubSummary"] = async (supabase, { t, f }, 
   const [{ data: saved }, marks] = await Promise.all([
     supabase
       .from("roll_call_summaries")
-      .select(COLUMNS)
+      .select(SUMMARY_COLUMNS)
       .eq("status", "saved")
       .order("saved_at", { ascending: false })
       .order("id", { ascending: false })

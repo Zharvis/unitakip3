@@ -10,7 +10,7 @@
 import "server-only";
 import { check, idArg } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
-import { blockSnapshot, type BlockSnapshot, type Status } from "./roll-calls";
+import { BLOCK_COLUMNS, blockSnapshot, type BlockSnapshot, type Status } from "./roll-calls";
 
 /** The student a page is about. */
 export type StudentRef = { id: number; firstName: string; lastName: string; isActive: boolean };
@@ -36,7 +36,7 @@ export async function ofStudent(supabase: Supabase, studentId: number): Promise<
     supabase
       .from("roll_call_students")
       .select(
-        `note, block_label, block_source, block_detail, block_location_name, block_location_color,
+        `note, ${BLOCK_COLUMNS},
          mark:roll_call_marks(id, name, color),
          roll_call:roll_calls!inner(id, status, started_at, title:roll_call_titles!inner(name))`,
       )

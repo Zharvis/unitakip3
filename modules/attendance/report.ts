@@ -10,6 +10,7 @@ import "server-only";
 import { check, idArg } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
 import { periodBounds, type Period } from "./reporting";
+import { countsByMark } from "./roll-calls";
 
 /** One student's row. `counts` maps a mark id to how often they got it (only marks they got). */
 export type ReportRow = {
@@ -52,6 +53,6 @@ export async function read(supabase: Supabase, { period, titleId = null, groupId
     isActive: r.is_active,
     rollCalls: r.roll_calls,
     unmarked: r.unmarked,
-    counts: Object.fromEntries(Object.entries((r.counts ?? {}) as Record<string, number>).map(([mark, n]) => [Number(mark), n])),
+    counts: countsByMark(r.counts),
   }));
 }

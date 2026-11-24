@@ -146,6 +146,9 @@ async function scopeLabel(supabase: Supabase, scope: Scope): Promise<string | nu
   return data.name;
 }
 
+/** A row's Block snapshot columns, for a select (read back with `blockSnapshot`). */
+export const BLOCK_COLUMNS = "block_label, block_source, block_detail, block_location_name, block_location_color" as const;
+
 /** A student's row as it is added, the board's Block at that moment included. */
 type NewRow = {
   student_id: number;
@@ -296,8 +299,7 @@ export async function read(supabase: Supabase, rollCallId: number): Promise<Roll
         `id, status, scope_kind, scope_label, started_at, saved_at,
          title:roll_call_titles!inner(name),
          starter:profiles!roll_calls_started_by_fkey(full_name),
-         roll_call_students(student_id, mark_id, note, marked_by, marked_at,
-           block_label, block_source, block_detail, block_location_name, block_location_color,
+         roll_call_students(student_id, mark_id, note, marked_by, marked_at, ${BLOCK_COLUMNS},
            student:students!inner(first_name, last_name, is_active),
            marker:profiles!roll_call_students_marked_by_fkey(full_name))`,
       )
@@ -343,7 +345,7 @@ export async function overview(
   const offset = (Math.max(1, Math.trunc(page)) - 1) * OVERVIEW_PAGE_SIZE;
   let query = supabase
     .from("roll_call_summaries")
-    .select("id, title_id, title, status, started_at, started_by_name, saved_at, total, unmarked, counts")
+    .select(SUMMARY_COLUMNS)
     .order("status", { ascending: true })
     .order("started_at", { ascending: false })
     .order("id", { ascending: false })
@@ -354,6 +356,14 @@ export async function overview(
   if (range.before) query = query.lt("started_at", range.before);
   const { data } = check(await query);
   return { rollCalls: data.slice(0, OVERVIEW_PAGE_SIZE).map(summary), hasNext: data.length > OVERVIEW_PAGE_SIZE };
+}
+
+/** The columns of roll_call_summaries a Summary is read from. */
+export const SUMMARY_COLUMNS = "id, title_id, title, status, started_at, started_by_name, saved_at, total, unmarked, counts" as const;
+
+/** A `counts` column (mark id as text → count, as jsonb) with its keys as mark ids. */
+export function countsByMark(counts: unknown): Record<number, number> {
+  return Object.fromEntries(Object.entries((counts ?? {}) as Record<string, number>).map(([mark, n]) => [Number(mark), n]));
 }
 
 type SummaryRow = {
@@ -371,7 +381,6 @@ type SummaryRow = {
 
 /** A row of roll_call_summaries (a view, so every column reads as nullable). */
 export function summary(row: SummaryRow): Summary {
-  const counts = (row.counts ?? {}) as Record<string, number>;
   return {
     id: row.id!,
     titleId: row.title_id!,
@@ -382,6 +391,6 @@ export function summary(row: SummaryRow): Summary {
     savedAt: row.saved_at,
     total: row.total ?? 0,
     unmarked: row.unmarked ?? 0,
-    counts: Object.fromEntries(Object.entries(counts).map(([mark, n]) => [Number(mark), n])),
+    counts: countsByMark(row.counts),
   };
 }
