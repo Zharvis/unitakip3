@@ -1,5 +1,5 @@
 // Home's tiles, shared by staff Home (/home) and a Student account's Home (/me): one tile per
-// Module, in registry order, with its name, its live summary and its shortcuts for the shell. Home
+// Module that appears in the shell, in registry order, with its name, its live summary and its shortcuts for the shell. Home
 // owns no data: each Module's registry entry answers its own summary.
 import Link from "next/link";
 import { Suspense, cloneElement } from "react";
@@ -15,6 +15,9 @@ import { registry, type HubSummary, type ModuleEntry } from "@/modules/registry"
 type Session = { supabase: Supabase; viewer: User };
 
 const grid = "grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3";
+
+/** The Modules that appear in `shell`: those with guide sections there (Attendance is staff only). */
+const tilesFor = (shell: Shell) => registry.filter((entry) => entry.manifest.sections[shell].length > 0);
 const loading = <Bone className="h-5 w-48" />;
 
 /**
@@ -24,7 +27,7 @@ const loading = <Bone className="h-5 w-48" />;
 export function HomeTileFrames({ shell, i18n }: { shell: Shell; i18n: I18n }) {
   return (
     <div className={grid}>
-      {registry.map((entry) => (
+      {tilesFor(shell).map((entry) => (
         <Tile key={entry.manifest.id} entry={entry} shell={shell} t={i18n.t} line={loading} />
       ))}
     </div>
@@ -38,7 +41,7 @@ export function HomeTileFrames({ shell, i18n }: { shell: Shell; i18n: I18n }) {
 export function HomeTiles({ shell, i18n, session }: { shell: Shell; i18n: I18n; session: Session }) {
   return (
     <div className={grid}>
-      {registry.map((entry) => (
+      {tilesFor(shell).map((entry) => (
         <Suspense key={entry.manifest.id} fallback={<Tile entry={entry} shell={shell} t={i18n.t} line={loading} />}>
           <LiveTile entry={entry} shell={shell} i18n={i18n} session={session} />
         </Suspense>

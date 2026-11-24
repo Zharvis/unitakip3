@@ -29,6 +29,12 @@ describe("moduleAt", () => {
     }
   });
 
+  it("finds Attendance on its pages and below them", () => {
+    for (const path of ["/attendance", "/attendance/new", "/attendance/12", "/attendance/students/4", "/attendance/report"]) {
+      expect(moduleAt(path)?.id, path).toBe("attendance");
+    }
+  });
+
   it("finds no Module on a Core page", () => {
     for (const path of ["/", "/home", "/me", "/history", "/settings", "/admin", "/waiting", "/login"]) {
       expect(moduleAt(path), path).toBeNull();
@@ -40,6 +46,7 @@ describe("moduleAt", () => {
     expect(moduleAt("/students-old")).toBeNull();
     expect(moduleAt("/me/weekly")).toBeNull();
     expect(moduleAt("/history/board")).toBeNull();
+    expect(moduleAt("/attendances")).toBeNull();
   });
 });
 
@@ -49,9 +56,15 @@ describe("guideSections", () => {
     expect(hrefs("staff", "/students/12/plan")).toEqual(["/board", "/exceptions", "/students", "/groups", "/clubs"]);
   });
 
+  it("lists Attendance's Roll calls for staff inside Attendance", () => {
+    expect(hrefs("staff", "/attendance")).toEqual(["/attendance"]);
+    expect(hrefs("staff", "/attendance/12")).toEqual(["/attendance"]);
+  });
+
   it("lists one link per Module, to its first section, on a Core page", () => {
     expect(guideSections("staff", "/history")).toEqual([
       expect.objectContaining({ href: "/board", label: "nav.schedules", module: "schedules" }),
+      expect.objectContaining({ href: "/attendance", label: "attendance.name", module: "attendance" }),
     ]);
   });
 
@@ -60,7 +73,7 @@ describe("guideSections", () => {
     expect(hrefs("student", "/me/week/uni-plan/edit")).toEqual(["/me/week", "/me/week/uni-plan"]);
   });
 
-  it("lists one link per Module on a Student account's Home", () => {
+  it("lists one link per Module on a Student account's Home, and none to Attendance", () => {
     expect(guideSections("student", "/me")).toEqual([
       expect.objectContaining({ href: "/me/week", label: "nav.schedules", module: "schedules" }),
     ]);
@@ -80,10 +93,20 @@ describe("shortcuts", () => {
   });
 });
 
+describe("Attendance's shortcuts", () => {
+  const attendance = manifests.find((m) => m.id === "attendance")!;
+
+  it("puts Roll calls on staff Home's Attendance tile, and nothing on a Student account's", () => {
+    expect(shortcuts(attendance, "staff").map((s) => s.href)).toEqual(["/attendance"]);
+    expect(shortcuts(attendance, "student")).toEqual([]);
+  });
+});
+
 describe("settingsSections", () => {
   it("gives Settings one section per Module that has settings, in registry order", () => {
     expect(settingsSections.map((s) => s.module)).toEqual([
       expect.objectContaining({ id: "schedules", name: "nav.schedules" }),
+      expect.objectContaining({ id: "attendance", name: "attendance.name" }),
     ]);
   });
 });

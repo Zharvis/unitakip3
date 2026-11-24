@@ -319,6 +319,110 @@ export type Database = {
           },
         ]
       }
+      roll_call_marks: {
+        Row: {
+          color: string
+          created_at: string
+          created_by: string | null
+          id: number
+          key: string | null
+          name: string
+          position: number
+          retired_at: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          key?: string | null
+          name: string
+          position?: number
+          retired_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          key?: string | null
+          name?: string
+          position?: number
+          retired_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roll_call_marks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_call_marks_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roll_call_titles: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: number
+          name: string
+          position: number
+          retired_at: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          name: string
+          position?: number
+          retired_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          name?: string
+          position?: number
+          retired_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roll_call_titles_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_call_titles_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       schedules_settings: {
         Row: {
           active_season_id: number | null
@@ -701,6 +805,14 @@ export type Database = {
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      move_roll_call_mark: {
+        Args: { p_id: number; p_up: boolean }
+        Returns: boolean
+      }
+      move_roll_call_title: {
+        Args: { p_id: number; p_up: boolean }
+        Returns: boolean
+      }
       move_season: {
         Args: { p_season: number; p_up: boolean }
         Returns: boolean

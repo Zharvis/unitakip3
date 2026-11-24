@@ -10,7 +10,7 @@ lower case (`schedules`, `attendance`, …).
 - Staff pages sit under `app/[lang]/(staff)/`, which holds the staff shell's `layout.tsx`. Inside
   it, one route group per area: `(core)` for the Core's pages (home, admin, history, settings) and
   `(<id>)` for each Module (`(schedules)`: board, students, groups, clubs, exceptions,
-  locations, submissions).
+  locations, submissions; `(attendance)`: attendance).
 - Student account pages sit under `app/[lang]/(student)/`, the student shell, all under `/me`:
   `(core)/me` is their Home and each Module's pages are at `/me/<module>` in its own group
   (Schedules: `(schedules)/me/week`, My week).
@@ -62,6 +62,8 @@ lower case (`schedules`, `attendance`, …).
   Module owns and its guide sections per shell (`ModuleManifest` in `lib/module-manifest.ts`).
   Icons are elements of components re-exported from a `"use client"` file (Schedules:
   `modules/schedules/icons.ts`), so the manifest passes from the shell layout to the client guide.
+  A Module with no sections for a shell (Attendance has none for Student accounts) gets no guide
+  row and no tile on Home in that shell.
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
   from its entry (`hubSummary`, the line on its tile on Home, and optionally `guideExtras`: counts
   and member lists keyed by section href, and `settingsSection`: a Server Component that Settings
