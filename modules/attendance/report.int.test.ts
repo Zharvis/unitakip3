@@ -4,13 +4,17 @@
 // own titles, or at its own students only.
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
+import { localeSettings } from "@/lib/i18n/config";
+import { createI18n } from "@/lib/i18n/core";
 import { localDayKey } from "@/lib/time";
 import * as lists from "@/modules/attendance/lists";
 import * as report from "@/modules/attendance/report";
 import { columns, type Period } from "@/modules/attendance/reporting";
 import * as rollCalls from "@/modules/attendance/roll-calls";
+import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
+const { t } = createI18n(localeSettings("en"), en);
 
 let staff: UserClient;
 let marks: Awaited<ReturnType<typeof fx.seededMarks>>;
@@ -25,7 +29,7 @@ beforeAll(async () => {
 
 /** Takes a Roll call under `titleId`: each student with their mark (null for unmarked), saved unless `open`. */
 async function take(titleId: number, marked: [studentId: number, markId: number | null][], { open = false } = {}) {
-  const id = await rollCalls.start(staff, { titleId, scope: { kind: "selection" }, studentIds: marked.map(([s]) => s) });
+  const id = await rollCalls.start(staff, t, { titleId, scope: { kind: "selection" }, studentIds: marked.map(([s]) => s) });
   for (const [studentId, markId] of marked) if (markId !== null) await rollCalls.setMark(staff, id, studentId, markId);
   if (!open) await rollCalls.save(staff, id);
   return id;
