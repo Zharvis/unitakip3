@@ -900,10 +900,13 @@
         "everyone": "Everyone",
         "group": "A Group",
         "club": "A Club",
+        "location": "Expected at a Location now",
         "selection": "Pick students"
       },
       "pickGroup": "Group",
       "pickClub": "Club",
+      "pickLocation": "Location",
+      "locationHint": "Everyone the board puts at this Location right now.",
       "choose": "Choose…",
       "search": "Search students",
       "selected": "{count, plural, one {# student} other {# students}} selected",
@@ -938,7 +941,8 @@
       "addStudents": "Add students",
       "add": "Add",
       "nobodyToAdd": "Every active student is in this roll call.",
-      "empty": "No students in this roll call."
+      "empty": "No students in this roll call.",
+      "expected": "Expected: {label}"
     }
   }
 }

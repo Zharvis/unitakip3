@@ -10,14 +10,23 @@ import { Card, input, label } from "@/components/ui";
 import { StudentChecklist, type ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { startRollCall } from "../actions";
 
-/** The scope the URL chose; a Group or Club scope may not have picked one yet. */
-export type ScopeChoice = { kind: "everyone" | "selection" } | { kind: "group" | "club"; id: number | null };
+/** The scope the URL chose; a Group, Club or Location scope may not have picked one yet. */
+export type ScopeChoice = { kind: "everyone" | "selection" } | { kind: "group" | "club" | "location"; id: number | null };
 
-const SCOPES = ["everyone", "group", "club", "selection"] as const;
+const SCOPES = ["everyone", "group", "club", "location", "selection"] as const;
+
+/** The URL parameter a scope's pick goes in. */
+const pickParam = (kind: "group" | "club" | "location") => (kind === "location" ? "location" : "group");
+
+const PICK_LABEL = {
+  group: "attendance.start.pickGroup",
+  club: "attendance.start.pickClub",
+  location: "attendance.start.pickLocation",
+} as const;
 
 function startHref(scope: ScopeChoice) {
   const p = new URLSearchParams({ scope: scope.kind });
-  if ((scope.kind === "group" || scope.kind === "club") && scope.id !== null) p.set("group", String(scope.id));
+  if ("id" in scope && scope.id !== null) p.set(pickParam(scope.kind), String(scope.id));
   return `/attendance/new?${p}`;
 }
 
@@ -33,12 +42,15 @@ const chipOff = "bg-surface text-ink";
 export function StartForm({
   titles,
   groups,
+  locations,
   scope,
   candidates,
   chosen,
 }: {
   titles: readonly { id: number; name: string }[];
   groups: readonly { id: number; name: string; kind: GroupKind }[];
+  /** Every Location, in the board's order (Facility, Uni, then by name). */
+  locations: readonly { id: number; name: string }[];
   scope: ScopeChoice;
   candidates: readonly ChecklistStudent[];
   chosen: readonly number[];
@@ -49,13 +61,14 @@ export function StartForm({
   // Kept here, so it survives the scope changing (a navigation to this same page).
   const [title, setTitle] = useState<number | null>(titles.length === 1 ? titles[0].id : null);
   const go = (next: ScopeChoice) => start(() => router.push(startHref(next)));
-  const picked = scope.kind === "group" || scope.kind === "club" ? scope.id : null;
+  const picked = "id" in scope ? scope.id : null;
   const ofKind = (kind: GroupKind) => groups.filter((g) => g.kind === kind).sort((a, b) => f.compare(a.name, b.name));
+  const options = scope.kind === "location" ? locations : scope.kind === "group" || scope.kind === "club" ? ofKind(scope.kind) : [];
 
   return (
     <ActionForm action={startRollCall} className="flex flex-col gap-4">
       <input type="hidden" name="scope" value={scope.kind} />
-      {picked !== null && <input type="hidden" name="group" value={picked} />}
+      {"id" in scope && picked !== null && <input type="hidden" name={pickParam(scope.kind)} value={picked} />}
 
       <Card title={t("attendance.start.titleStep")}>
         <fieldset className="flex flex-wrap gap-2">
@@ -85,28 +98,29 @@ export function StartForm({
                 key={kind}
                 type="button"
                 aria-pressed={scope.kind === kind}
-                onClick={() => go(kind === "group" || kind === "club" ? { kind, id: null } : { kind })}
+                onClick={() => go(kind === "everyone" || kind === "selection" ? { kind } : { kind, id: null })}
                 className={`${chip} ${scope.kind === kind ? chipOn : chipOff}`}
               >
                 {t(`attendance.start.scope.${kind}`)}
               </button>
             ))}
           </div>
-          {(scope.kind === "group" || scope.kind === "club") && (
+          {"id" in scope && (
             <label className={`${label} max-w-xs`}>
-              {t(scope.kind === "group" ? "attendance.start.pickGroup" : "attendance.start.pickClub")}
+              {t(PICK_LABEL[scope.kind])}
               <select
                 value={picked ?? ""}
                 onChange={(e) => go({ kind: scope.kind, id: e.target.value ? Number(e.target.value) : null })}
                 className={input}
               >
                 <option value="">{t("attendance.start.choose")}</option>
-                {ofKind(scope.kind).map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
+                {options.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
                   </option>
                 ))}
               </select>
+              {scope.kind === "location" && <span className="text-xs font-normal text-mute">{t("attendance.start.locationHint")}</span>}
             </label>
           )}
           <div className={pending ? "opacity-60" : undefined}>

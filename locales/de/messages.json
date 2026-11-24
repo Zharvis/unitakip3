@@ -900,10 +900,13 @@
         "everyone": "Alle",
         "group": "Eine Gruppe",
         "club": "Ein Club",
+        "location": "Jetzt erwartet an einem Ort",
         "selection": "Auswählen"
       },
       "pickGroup": "Gruppe",
       "pickClub": "Club",
+      "pickLocation": "Ort",
+      "locationHint": "Alle, die das Board gerade an diesem Ort sieht.",
       "choose": "Auswählen…",
       "search": "Schüler:innen suchen",
       "selected": "{count, plural, one {# Person} other {# Personen}} ausgewählt",
@@ -938,7 +941,8 @@
       "addStudents": "Schüler:innen hinzufügen",
       "add": "Hinzufügen",
       "nobodyToAdd": "Alle aktiven Schüler:innen sind in dieser Kontrolle.",
-      "empty": "Niemand in dieser Kontrolle."
+      "empty": "Niemand in dieser Kontrolle.",
+      "expected": "Erwartet: {label}"
     }
   }
 }

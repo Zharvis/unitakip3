@@ -900,10 +900,13 @@
         "everyone": "Herkes",
         "group": "Bir grup",
         "club": "Bir kulüp",
+        "location": "Şu an bir konumda beklenenler",
         "selection": "Öğrenci seç"
       },
       "pickGroup": "Grup",
       "pickClub": "Kulüp",
+      "pickLocation": "Konum",
+      "locationHint": "Panonun şu anda bu konumda gösterdiği herkes.",
       "choose": "Seçin…",
       "search": "Öğrenci ara",
       "selected": "{count, plural, one {# öğrenci} other {# öğrenci}} seçildi",
@@ -938,7 +941,8 @@
       "addStudents": "Öğrenci ekle",
       "add": "Ekle",
       "nobodyToAdd": "Tüm aktif öğrenciler bu yoklamada.",
-      "empty": "Bu yoklamada öğrenci yok."
+      "empty": "Bu yoklamada öğrenci yok.",
+      "expected": "Beklenen: {label}"
     }
   }
 }

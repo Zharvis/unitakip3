@@ -8,11 +8,11 @@ import { useI18n } from "@/lib/i18n/client";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Dialog } from "@/components/dialog";
 import { Toast, type ToastState } from "@/components/toast";
-import { Badge, Card, Empty, btn, input, label } from "@/components/ui";
+import { Badge, Card, Dot, Empty, btn, input, label } from "@/components/ui";
 import { StudentChecklist, type ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { NOTE_MAX, nextMark, progress } from "@/modules/attendance/marking";
 import { ROLL_CALL_REFRESH_MS, pollWhileVisible } from "@/modules/attendance/poll";
-import type { RollCall, RollCallStudent } from "@/modules/attendance/roll-calls";
+import type { BlockSnapshot, RollCall, RollCallStudent } from "@/modules/attendance/roll-calls";
 import { addStudents, removeStudent, saveRollCall, setMark, setNote } from "../actions";
 
 type Mark = { id: number; name: string; color: string; retiredAt: string | null };
@@ -133,6 +133,7 @@ export function RollCallView({
                     className="flex min-h-11 min-w-0 flex-1 basis-40 flex-col justify-center rounded-[0.5rem] px-1 text-start hover:bg-sunken/60"
                   >
                     <span className="truncate text-sm font-semibold">{r.label}</span>
+                    {r.block && <BlockLine block={r.block} />}
                     {r.note && <span className="truncate text-xs text-mute">{r.note}</span>}
                     {r.markedAt && r.markedById !== viewerId && (
                       <span className="truncate text-xs text-mute">
@@ -197,6 +198,27 @@ export function RollCallView({
   );
 }
 
+/** A Block snapshot as one line of text: its label, the entry's title, and its Location's name if the label doesn't give it. */
+function blockText(block: BlockSnapshot) {
+  const location = block.location && block.location.name !== block.label ? block.location.name : null;
+  return [block.label, block.detail, location].filter(Boolean).join(" · ");
+}
+
+/**
+ * Where the board expected the student when they were added, with its Location's dot. Shown
+ * only: it never sets or suggests a mark.
+ */
+function BlockLine({ block, prefixed = false }: { block: BlockSnapshot; prefixed?: boolean }) {
+  const { t } = useI18n();
+  const text = blockText(block);
+  return (
+    <span className="flex min-w-0 items-center gap-1.5 text-xs text-mute">
+      <Dot color={block.location?.color} />
+      <span className="truncate">{prefixed ? t("attendance.take.expected", { label: text }) : text}</span>
+    </span>
+  );
+}
+
 /** One student's sheet: large mark buttons, Clear mark, the note, who marked it and when. */
 function NoteSheet({
   row,
@@ -217,6 +239,7 @@ function NoteSheet({
   const [note, setNoteText] = useState(row.note ?? "");
   return (
     <Dialog title={row.label} onClose={onClose} swipeToClose>
+      {row.block && <BlockLine block={row.block} prefixed />}
       <div className="grid grid-cols-2 gap-2">
         {marks.map((m) => {
           const on = row.markId === m.id;
