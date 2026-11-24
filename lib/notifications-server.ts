@@ -2,7 +2,9 @@
 // Modules call `sendNotification` and `settleNotifications`; inbox pages and Server Actions call
 // the RLS-scoped inbox queries and mutations with the viewer's authenticated Supabase client.
 import "server-only";
+import { NextResponse } from "next/server";
 import { check } from "@/lib/action";
+import { resolveActiveViewer } from "@/lib/auth";
 import type { Json, Tables } from "@/lib/database.types";
 import type { Supabase } from "@/lib/supabase";
 import { createAdminClient } from "@/utils/supabase/admin";
@@ -161,4 +163,22 @@ export async function markAllNotificationsRead(supabase: Supabase): Promise<void
       .is("read_at", null)
       .is("settled_at", null),
   );
+}
+
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
+
+/**
+ * Handles `GET /api/notifications/unread-count` for a given Supabase client: enforces active Staff
+ * or Student account access (401/403) and returns `{ count }` with `Cache-Control: no-store`.
+ */
+export async function unreadCountResponse(supabase: Supabase): Promise<NextResponse> {
+  const access = await resolveActiveViewer(supabase);
+  if (access.status === "unauthenticated") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: NO_STORE_HEADERS });
+  }
+  if (access.status === "forbidden") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403, headers: NO_STORE_HEADERS });
+  }
+  const count = await unreadCount(access.supabase);
+  return NextResponse.json({ count }, { status: 200, headers: NO_STORE_HEADERS });
 }

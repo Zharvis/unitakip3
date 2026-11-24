@@ -990,6 +990,8 @@
     "newer": "Newer",
     "older": "Older",
     "unknownNotification": "Notification",
-    "coreModule": "General"
+    "coreModule": "General",
+    "bellLabel": "Notifications",
+    "bellUnread": "{count, plural, one {Notifications · # unread} other {Notifications · # unread}}"
   }
 }

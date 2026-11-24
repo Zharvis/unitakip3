@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { createClient } from "@supabase/supabase-js";
+import { describe, expect, inject, it } from "vitest";
+import type { Database } from "@/lib/database.types";
 import { setupFixtures, signIn } from "@/integration/fixtures";
 import {
   listInbox,
@@ -8,6 +10,7 @@ import {
   sendNotification,
   settleNotifications,
   unreadCount,
+  unreadCountResponse,
 } from "@/lib/notifications-server";
 
 const fx = setupFixtures();
@@ -225,5 +228,98 @@ describe("Core Notifications server API and inbox", () => {
     expect(page2.items).toHaveLength(1);
     expect(page2.hasNext).toBe(false);
     expect(page2.items[0].id).toBe(ids[0]);
+  });
+
+  it("enforces access control and returns accurate unread counts for GET /api/notifications/unread-count", async () => {
+    const { url, publishableKey } = inject("supabase");
+    const anon = createClient<Database>(url, publishableKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    // 1. Unauthenticated caller -> 401
+    const anonRes = await unreadCountResponse(anon);
+    expect(anonRes.status).toBe(401);
+    expect(anonRes.headers.get("cache-control")).toBe("no-store");
+
+    // 2. Pending user -> 403
+    const pending = await fx.pendingUser();
+    const pendingRes = await unreadCountResponse(await signIn(pending));
+    expect(pendingRes.status).toBe(403);
+    expect(pendingRes.headers.get("cache-control")).toBe("no-store");
+
+    // 3. Unlinked student-role user -> 403
+    const unlinked = await fx.pendingUser();
+    await fx.db.from("profiles").update({ role: "student", student_id: null }).eq("id", unlinked.id);
+    const unlinkedRes = await unreadCountResponse(await signIn(unlinked));
+    expect(unlinkedRes.status).toBe(403);
+    expect(unlinkedRes.headers.get("cache-control")).toBe("no-store");
+
+    // 4. Inactive student's Student account -> 403
+    const inactiveStudent = await fx.student({ firstName: "Inactive" });
+    const inactiveUser = await fx.studentAccount(inactiveStudent.id);
+    await fx.db.from("students").update({ is_active: false }).eq("id", inactiveStudent.id);
+    const inactiveRes = await unreadCountResponse(await signIn(inactiveUser));
+    expect(inactiveRes.status).toBe(403);
+    expect(inactiveRes.headers.get("cache-control")).toBe("no-store");
+
+    // 5. Active Staff member -> 200 with accurate unread count (excluding read and settled)
+    const staff = await fx.staff();
+    const staffClient = await signIn(staff);
+    const [sUnread] = await sendNotification(
+      { module: "core", kind: "k", audience: { type: "user", userId: staff.id }, link: "/home" },
+      { supabase: fx.db },
+    );
+    const [sRead] = await sendNotification(
+      { module: "core", kind: "k", audience: { type: "user", userId: staff.id }, link: "/home" },
+      { supabase: fx.db },
+    );
+    await sendNotification(
+      {
+        module: "core",
+        kind: "k",
+        audience: { type: "user", userId: staff.id },
+        link: "/home",
+        settleKey: `api-staff:${staff.id}`,
+      },
+      { supabase: fx.db },
+    );
+    expect(sUnread.id).toBeGreaterThan(0);
+    await markNotificationRead(staffClient, sRead.id);
+    await settleNotifications("core", `api-staff:${staff.id}`, { supabase: fx.db });
+
+    const staffRes = await unreadCountResponse(staffClient);
+    expect(staffRes.status).toBe(200);
+    expect(staffRes.headers.get("cache-control")).toBe("no-store");
+    expect(await staffRes.json()).toEqual({ count: 1 });
+
+    // 6. Active Student account -> 200 with accurate unread count (excluding read and settled)
+    const activeStudent = await fx.student({ firstName: "Active" });
+    const studentUser = await fx.studentAccount(activeStudent.id);
+    const studentClient = await signIn(studentUser);
+    await sendNotification(
+      { module: "core", kind: "k", audience: { type: "student", studentId: activeStudent.id }, link: "/me" },
+      { supabase: fx.db },
+    );
+    const [stRead] = await sendNotification(
+      { module: "core", kind: "k", audience: { type: "student", studentId: activeStudent.id }, link: "/me" },
+      { supabase: fx.db },
+    );
+    await sendNotification(
+      {
+        module: "core",
+        kind: "k",
+        audience: { type: "student", studentId: activeStudent.id },
+        link: "/me",
+        settleKey: `api-student:${activeStudent.id}`,
+      },
+      { supabase: fx.db },
+    );
+    await markNotificationRead(studentClient, stRead.id);
+    await settleNotifications("core", `api-student:${activeStudent.id}`, { supabase: fx.db });
+
+    const studentRes = await unreadCountResponse(studentClient);
+    expect(studentRes.status).toBe(200);
+    expect(studentRes.headers.get("cache-control")).toBe("no-store");
+    expect(await studentRes.json()).toEqual({ count: 1 });
   });
 });
