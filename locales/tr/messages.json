@@ -1019,6 +1019,27 @@
     "unknownNotification": "Bildirim",
     "coreModule": "Genel",
     "bellLabel": "Bildirimler",
-    "bellUnread": "{count, plural, one {Bildirimler · # okunmamış} other {Bildirimler · # okunmamış}}"
+    "bellUnread": "{count, plural, one {Bildirimler · # okunmamış} other {Bildirimler · # okunmamış}}",
+    "settingsLink": "Bildirim ayarları",
+    "settings": {
+      "title": "Bildirim ayarları",
+      "backToInbox": "Gelen kutusuna dön",
+      "deviceTitle": "Bu cihaz",
+      "deviceDescription": "Bu tarayıcıda veya Ana Ekran uygulamasında anlık bildirim al. Kapatmak yalnızca bu cihazı etkiler.",
+      "pushToggleLabel": "Bu cihazda anlık bildirimler",
+      "pushEnabled": "Bu cihazda anlık bildirimler açık.",
+      "pushDisabled": "Bu cihazda anlık bildirimler kapalı.",
+      "enablePush": "Anlık bildirimleri aç",
+      "disablePush": "Anlık bildirimleri kapat",
+      "checking": "Cihaz durumu kontrol ediliyor…",
+      "iosHint": "iPhone veya iPad’de anlık bildirim almak için önce unitakip’i Ana Ekran’a ekle: Paylaş’a dokun, ardından “Ana Ekrana Ekle”yi seç ve uygulamayı oradan aç.",
+      "permissionDenied": "Bu site için tarayıcı ayarlarında bildirimler engellenmiş. Tarayıcı ayarlarından bildirimlere izin verip bu sayfayı yenile.",
+      "permissionDismissed": "İzin verilmedi. Anlık bildirimleri açmak için düğmeye tekrar dokun.",
+      "unsupported": "Bu tarayıcı anlık bildirimleri desteklemiyor. Gelen kutun tüm bildirimleri almaya devam eder.",
+      "unconfigured": "Bu sunucuda anlık bildirimler henüz yapılandırılmamış. Gelen kutun tüm bildirimleri almaya devam eder.",
+      "kindsTitle": "Bildirim türleri",
+      "kindsNote": "Hangi olayların anlık bildirim göndereceğini seç. Gelen kutun her zaman tüm bildirimleri alır.",
+      "noKinds": "Hesabın için henüz bildirim türü bulunmuyor."
+    }
   }
 }

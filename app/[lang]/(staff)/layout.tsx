@@ -4,6 +4,7 @@ import { AppShell } from "@/components/app-shell";
 import { AdminLink, GuideNav, MiniGuideNav } from "@/components/app-nav";
 import { NotificationBell } from "@/components/notification-bell";
 import { UserMenu } from "@/components/user-menu";
+import { PushLocaleSync } from "@/components/push-locale-sync";
 import { SiteFooter } from "@/components/site-footer";
 import { getI18n } from "@/lib/i18n/server";
 import { unreadCount } from "@/lib/notifications-server";
@@ -82,7 +83,18 @@ async function SessionMiniGuide() {
 
 async function SessionMenu() {
   const { staff, isAdmin } = await loadSession();
-  return <UserMenu name={staff.fullName} email={staff.email} isAdmin={isAdmin} sections />;
+  return (
+    <>
+      <PushLocaleSync />
+      <UserMenu
+        name={staff.fullName}
+        email={staff.email}
+        isAdmin={isAdmin}
+        sections
+        notificationsHref="/inbox/settings"
+      />
+    </>
+  );
 }
 
 /** Notification bell in the top bar, just before Admin and the account avatar. */

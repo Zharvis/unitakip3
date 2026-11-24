@@ -7,6 +7,7 @@ import { str, type ActionState } from "@/lib/action";
 import { devLoginCredentials, isLocalSupabase } from "@/lib/dev-auth";
 import { publicOrigin } from "@/lib/origin";
 import { linkedStudentId } from "@/lib/access";
+import { deletePushSubscription } from "@/lib/notifications-server";
 import { landingPath } from "@/modules/registry";
 
 /**
@@ -44,8 +45,13 @@ export async function signInWithPasswordDev(_prev: ActionState, form: FormData):
   redirect(landingPath({ role: profile.role, studentId }));
 }
 
-export async function signOut() {
+export async function signOut(pushEndpoint?: FormData | string) {
   const supabase = createClient(await cookies());
+  if (typeof pushEndpoint === "string" && pushEndpoint.trim().length > 0) {
+    // Best-effort cleanup of this device's push subscription so a shared device stops receiving
+    // pushes for the signed-out account. Never block sign-out if cleanup fails.
+    await deletePushSubscription(supabase, pushEndpoint).catch(() => undefined);
+  }
   await supabase.auth.signOut();
   redirect("/login");
 }

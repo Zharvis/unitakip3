@@ -5,6 +5,9 @@ import { createI18n } from "@/lib/i18n/core";
 import { localeSettings } from "@/lib/i18n/config";
 import {
   UNREAD_REFRESH_MIN_INTERVAL_MS,
+  buildNotificationSettingsGroups,
+  buildPreferenceMap,
+  effectivePushEnabled,
   formatUnreadBadge,
   notificationCatalog,
   shouldRefreshUnread,
@@ -163,6 +166,107 @@ describe("notificationCatalog", () => {
         },
       ]),
     ).toThrow(/undeclared/i);
+  });
+});
+
+describe("effectivePushEnabled and buildNotificationSettingsGroups", () => {
+  const secondModule: NotificationSource = {
+    id: "attendance",
+    label: "attendance.name",
+    kinds: [
+      {
+        id: "roll_call_open",
+        shell: "staff",
+        label: "attendance.name",
+        description: "attendance.name",
+        pushEnabled: false,
+        pushTitle: "attendance.name",
+        pushBody: "attendance.name",
+      },
+    ],
+    renderers: {
+      roll_call_open: (_params, { t }) => ({ title: t("attendance.name") }),
+    },
+  };
+
+  it("falls back to the manifest default when no override exists and honours saved overrides", () => {
+    const overrides = buildPreferenceMap([
+      { module: "schedules", kind: "waiting", push_enabled: false },
+      { module: "schedules", kind: "confirmed", push_enabled: true },
+    ]);
+
+    expect(
+      effectivePushEnabled({ module: "schedules", id: "waiting", pushEnabled: true }, overrides),
+    ).toBe(false);
+    expect(
+      effectivePushEnabled({ module: "schedules", id: "confirmed", pushEnabled: false }, overrides),
+    ).toBe(true);
+    expect(
+      effectivePushEnabled({ module: "attendance", id: "roll_call_open", pushEnabled: false }, overrides),
+    ).toBe(false);
+    expect(
+      effectivePushEnabled({ module: "schedules", id: "other", pushEnabled: true }, overrides),
+    ).toBe(true);
+  });
+
+  it("groups role-filtered kinds by module in registry order and omits modules with no kinds for that shell", () => {
+    const catalog = notificationCatalog(coreSource, [sampleModule, secondModule]);
+
+    const staffGroups = buildNotificationSettingsGroups(
+      catalog,
+      "staff",
+      [{ module: "schedules", kind: "waiting", push_enabled: false }],
+      i18nEn,
+    );
+    expect(staffGroups).toEqual([
+      {
+        id: "schedules",
+        label: en.nav.schedules,
+        kinds: [
+          {
+            module: "schedules",
+            kind: "waiting",
+            label: en.nav.pendingSubmission,
+            description: en.nav.uniPlan,
+            pushEnabled: false,
+            defaultPushEnabled: true,
+          },
+        ],
+      },
+      {
+        id: "attendance",
+        label: en.attendance.name,
+        kinds: [
+          {
+            module: "attendance",
+            kind: "roll_call_open",
+            label: en.attendance.name,
+            description: en.attendance.name,
+            pushEnabled: false,
+            defaultPushEnabled: false,
+          },
+        ],
+      },
+    ]);
+
+    // Student shell omits attendance (staff-only) and shows only student kinds with manifest default.
+    const studentGroups = buildNotificationSettingsGroups(catalog, "student", [], i18nDe);
+    expect(studentGroups).toEqual([
+      {
+        id: "schedules",
+        label: de.nav.schedules,
+        kinds: [
+          {
+            module: "schedules",
+            kind: "confirmed",
+            label: de.nav.uniPlan,
+            description: de.nav.myWeek,
+            pushEnabled: false,
+            defaultPushEnabled: false,
+          },
+        ],
+      },
+    ]);
   });
 });
 

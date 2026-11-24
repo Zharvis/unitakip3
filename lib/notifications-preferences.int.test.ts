@@ -1,0 +1,195 @@
+import { describe, expect, it } from "vitest";
+import { setupFixtures, signIn } from "@/integration/fixtures";
+import {
+  deletePushSubscription,
+  getVapidPublicKey,
+  hasPushSubscription,
+  listNotificationPreferences,
+  setNotificationPreference,
+  syncPushSubscriptionLocale,
+  upsertPushSubscription,
+} from "@/lib/notifications-server";
+
+const fx = setupFixtures();
+
+describe("Notification preferences and Web Push subscriptions", () => {
+  it("persists per-kind preference overrides per user and blocks waiting-room users", async () => {
+    const staff = await fx.staff();
+    const student = await fx.student({ firstName: "Ada" });
+    const studentUser = await fx.studentAccount(student.id);
+    const pending = await fx.pendingUser();
+
+    const staffClient = await signIn(staff);
+    const studentClient = await signIn(studentUser);
+    const pendingClient = await signIn(pending);
+
+    // Starts empty (manifest defaults apply).
+    expect(await listNotificationPreferences(staffClient)).toEqual([]);
+
+    // Staff toggles a kind off, then back on.
+    const off = await setNotificationPreference(staffClient, staff.id, {
+      module: "schedules",
+      kind: "uni_plan_submission_waiting",
+      pushEnabled: false,
+    });
+    expect(off.push_enabled).toBe(false);
+    expect(await listNotificationPreferences(staffClient)).toEqual([
+      {
+        user_id: staff.id,
+        module: "schedules",
+        kind: "uni_plan_submission_waiting",
+        push_enabled: false,
+      },
+    ]);
+
+    const on = await setNotificationPreference(staffClient, staff.id, {
+      module: "schedules",
+      kind: "uni_plan_submission_waiting",
+      pushEnabled: true,
+    });
+    expect(on.push_enabled).toBe(true);
+
+    // Student cannot see staff's preferences and can save their own.
+    expect(await listNotificationPreferences(studentClient)).toEqual([]);
+    await setNotificationPreference(studentClient, studentUser.id, {
+      module: "schedules",
+      kind: "uni_plan_submission_confirmed",
+      pushEnabled: false,
+    });
+    expect(await listNotificationPreferences(studentClient)).toHaveLength(1);
+
+    // Pending user is blocked by RLS.
+    await expect(
+      setNotificationPreference(pendingClient, pending.id, {
+        module: "schedules",
+        kind: "uni_plan_submission_waiting",
+        pushEnabled: false,
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("handles subscription upsert, shared-device endpoint transfer, locale sync, and per-device deletion", async () => {
+    const staff = await fx.staff();
+    const student = await fx.student({ firstName: "Grace" });
+    const studentUser = await fx.studentAccount(student.id);
+
+    const staffClient = await signIn(staff);
+    const studentClient = await signIn(studentUser);
+
+    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const phoneEndpoint = `https://push.example/phone-${suffix}`;
+    const laptopEndpoint = `https://push.example/laptop-${suffix}`;
+
+    // Staff subscribes on two devices.
+    const phone = await upsertPushSubscription(staffClient, {
+      endpoint: phoneEndpoint,
+      p256dh: "p256dh-phone",
+      auth: "auth-phone",
+      locale: "en",
+    });
+    expect(phone.user_id).toBe(staff.id);
+    expect(phone.locale).toBe("en");
+
+    await upsertPushSubscription(staffClient, {
+      endpoint: laptopEndpoint,
+      p256dh: "p256dh-laptop",
+      auth: "auth-laptop",
+      locale: "en",
+    });
+
+    expect(await hasPushSubscription(staffClient, phoneEndpoint)).toBe(true);
+    expect(await hasPushSubscription(staffClient, laptopEndpoint)).toBe(true);
+
+    // Locale sync updates only when the locale differs.
+    expect(await syncPushSubscriptionLocale(staffClient, phoneEndpoint, "en")).toBe(false);
+    expect(await syncPushSubscriptionLocale(staffClient, phoneEndpoint, "tr")).toBe(true);
+    expect(await syncPushSubscriptionLocale(staffClient, phoneEndpoint, "tr")).toBe(false);
+
+    // Deleting one device leaves the other device's subscription untouched.
+    await deletePushSubscription(staffClient, laptopEndpoint);
+    expect(await hasPushSubscription(staffClient, laptopEndpoint)).toBe(false);
+    expect(await hasPushSubscription(staffClient, phoneEndpoint)).toBe(true);
+
+    // Shared device: student re-registers the same phone endpoint -> ownership transfers cleanly.
+    const transferred = await upsertPushSubscription(studentClient, {
+      endpoint: phoneEndpoint,
+      p256dh: "p256dh-phone-2",
+      auth: "auth-phone-2",
+      locale: "de",
+    });
+    expect(transferred.user_id).toBe(studentUser.id);
+    expect(transferred.locale).toBe("de");
+    expect(await hasPushSubscription(staffClient, phoneEndpoint)).toBe(false);
+    expect(await hasPushSubscription(studentClient, phoneEndpoint)).toBe(true);
+
+    // Sign-out cleanup removes the current device's subscription row.
+    await deletePushSubscription(studentClient, phoneEndpoint);
+    expect(await hasPushSubscription(studentClient, phoneEndpoint)).toBe(false);
+  });
+
+  it("blocks pending and inactive-student accounts from subscribing and cleans up on access loss", async () => {
+    const pending = await fx.pendingUser();
+    const student = await fx.student({ firstName: "Alan" });
+    const studentUser = await fx.studentAccount(student.id);
+
+    const pendingClient = await signIn(pending);
+    const studentClient = await signIn(studentUser);
+
+    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const endpoint = `https://push.example/access-loss-${suffix}`;
+
+    await expect(
+      upsertPushSubscription(pendingClient, {
+        endpoint,
+        p256dh: "k",
+        auth: "a",
+        locale: "en",
+      }),
+    ).rejects.toThrow();
+
+    // Active student subscribes, then loses access via deactivation -> trigger removes row.
+    await upsertPushSubscription(studentClient, {
+      endpoint,
+      p256dh: "k",
+      auth: "a",
+      locale: "en",
+    });
+    expect(await hasPushSubscription(studentClient, endpoint)).toBe(true);
+
+    await fx.db.from("students").update({ is_active: false }).eq("id", student.id);
+    const { count } = await fx.db
+      .from("push_subscriptions")
+      .select("id", { count: "exact", head: true })
+      .eq("endpoint", endpoint);
+    expect(count).toBe(0);
+
+    // Inactive student cannot re-subscribe.
+    await expect(
+      upsertPushSubscription(studentClient, {
+        endpoint,
+        p256dh: "k2",
+        auth: "a2",
+        locale: "en",
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("reads VAPID_PUBLIC_KEY at runtime and returns null when unset", () => {
+    const prev = process.env.VAPID_PUBLIC_KEY;
+    try {
+      delete process.env.VAPID_PUBLIC_KEY;
+      expect(getVapidPublicKey()).toBeNull();
+
+      process.env.VAPID_PUBLIC_KEY = "   ";
+      expect(getVapidPublicKey()).toBeNull();
+
+      process.env.VAPID_PUBLIC_KEY = "  BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U  ";
+      expect(getVapidPublicKey()).toBe(
+        "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U",
+      );
+    } finally {
+      if (prev === undefined) delete process.env.VAPID_PUBLIC_KEY;
+      else process.env.VAPID_PUBLIC_KEY = prev;
+    }
+  });
+});

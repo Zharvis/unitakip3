@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import { GuideNav, MiniGuideNav } from "@/components/app-nav";
 import { NotificationBell } from "@/components/notification-bell";
 import { UserMenu } from "@/components/user-menu";
+import { PushLocaleSync } from "@/components/push-locale-sync";
 import { SiteFooter } from "@/components/site-footer";
 import { unreadCount } from "@/lib/notifications-server";
 import { manifests } from "@/modules/registry";
@@ -72,5 +73,10 @@ async function StudentNotificationBell() {
 
 async function StudentMenu() {
   const { name, email } = await loadStudent();
-  return <UserMenu name={name} email={email} />;
+  return (
+    <>
+      <PushLocaleSync />
+      <UserMenu name={name} email={email} notificationsHref="/me/inbox/settings" />
+    </>
+  );
 }

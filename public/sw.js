@@ -1,0 +1,52 @@
+// Minimal Web Push service worker (ADR 0005).
+// Handles only `push` (always displays a visible notification — never silent push, per iOS Safari)
+// and `notificationclick` (focuses an open window at the target link or opens a new one).
+// No offline caching of pages or assets.
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  if (event.data) {
+    try {
+      payload = event.data.json() || {};
+    } catch {
+      payload = { body: event.data.text() };
+    }
+  }
+
+  const title = typeof payload.title === "string" && payload.title.trim() ? payload.title : "unitakip";
+  const body = typeof payload.body === "string" ? payload.body : "";
+  const link = typeof payload.link === "string" && payload.link.startsWith("/") ? payload.link : "/";
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: "/web-app-manifest-192x192.png",
+      badge: "/web-app-manifest-192x192.png",
+      data: { link },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+
+  const rawLink = event.notification.data && event.notification.data.link;
+  const link = typeof rawLink === "string" && rawLink.startsWith("/") ? rawLink : "/";
+  const targetUrl = new URL(link, self.location.origin).href;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windowClients) => {
+      for (const client of windowClients) {
+        if (new URL(client.url).origin === self.location.origin) {
+          if ("navigate" in client) {
+            await client.navigate(targetUrl);
+          }
+          if ("focus" in client) {
+            return client.focus();
+          }
+        }
+      }
+      return self.clients.openWindow(targetUrl);
+    }),
+  );
+});

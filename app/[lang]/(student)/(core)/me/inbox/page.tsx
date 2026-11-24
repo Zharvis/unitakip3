@@ -1,10 +1,12 @@
+import Link from "next/link";
 import { Suspense } from "react";
+import { Settings } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { firstParam } from "@/lib/search-params";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import type { InboxItemView } from "@/lib/notifications";
 import { listInbox, unreadCount, type InboxFilter } from "@/lib/notifications-server";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, btn } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeleton";
 import { InboxView } from "@/components/inbox-view";
 import { notifications } from "@/modules/registry";
@@ -58,6 +60,12 @@ async function StudentInbox({ searchParams }: Pick<Props, "searchParams">) {
       hasNext={hasNext}
       unreadTotal={unreadTotal}
       items={viewItems}
+      headerActions={
+        <Link href="/me/inbox/settings" className={btn.ghost}>
+          <Settings aria-hidden />
+          {i18n.t("inbox.settingsLink")}
+        </Link>
+      }
       onMarkRead={markReadAction}
       onMarkUnread={markUnreadAction}
       onMarkAllRead={markAllReadAction}
