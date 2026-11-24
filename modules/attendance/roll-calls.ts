@@ -89,6 +89,15 @@ export async function scopeStudents(supabase: Supabase, scope: Scope): Promise<n
   }
 }
 
+/** A student a checklist offers. */
+export type Candidate = { id: number; firstName: string; lastName: string };
+
+/** Every active Student, the ones a Roll call can hold, in no particular order. */
+export async function activeStudents(supabase: Supabase): Promise<Candidate[]> {
+  const { data } = check(await supabase.from("students").select("id, first_name, last_name").eq("is_active", true));
+  return data.map((s) => ({ id: s.id, firstName: s.first_name, lastName: s.last_name }));
+}
+
 /** The name a scope is recorded under: its Group's or Club's (which must be of that kind). */
 async function scopeLabel(supabase: Supabase, scope: Scope): Promise<string | null> {
   if (scope.kind !== "group" && scope.kind !== "club") return null;

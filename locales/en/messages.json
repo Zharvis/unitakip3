@@ -843,7 +843,8 @@
       "inUse": "Roll calls use this. Retire it instead.",
       "invalidColour": "Pick a valid colour.",
       "noteTooLong": "A note can be at most {max} characters.",
-      "inactiveStudent": "Only active students can be added."
+      "inactiveStudent": "Only active students can be added.",
+      "pickTitle": "Pick a title."
     },
     "history": {
       "kinds": {
