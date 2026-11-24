@@ -6,24 +6,28 @@ import { AppShell } from "@/components/app-shell";
 import { GuideNav, MiniGuideNav } from "@/components/app-nav";
 import { UserMenu } from "@/components/user-menu";
 import { SiteFooter } from "@/components/site-footer";
+import { manifests } from "@/modules/registry";
+
+/** The viewer's Home in the guide and on the wordmark: My week, until the Student's Home ships. */
+const HOME = "/my-week";
 
 /**
- * The Student account shell: the same frame as the staff app without search, with the student's
+ * The Student account shell: the same frame as the staff app without search, with Home and the
  * two sections (My week, their uni plan) and an account menu holding only their name, language,
  * theme and sign-out. Students never see the staff sections.
  */
 export default function MyWeekLayout({ children }: { children: React.ReactNode }) {
   return (
     <AppShell
-      home="/my-week"
+      home={HOME}
       guide={
-        <Suspense fallback={<GuideNav section="student" live={false} />}>
-          <GuideNav section="student" />
+        <Suspense fallback={<GuideNav shell="student" home={HOME} modules={manifests} live={false} />}>
+          <GuideNav shell="student" home={HOME} modules={manifests} />
         </Suspense>
       }
       mini={
-        <Suspense fallback={<MiniGuideNav section="student" live={false} />}>
-          <MiniGuideNav section="student" />
+        <Suspense fallback={<MiniGuideNav shell="student" home={HOME} modules={manifests} live={false} />}>
+          <MiniGuideNav shell="student" home={HOME} modules={manifests} />
         </Suspense>
       }
       account={

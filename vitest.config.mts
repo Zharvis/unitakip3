@@ -9,7 +9,12 @@ import { defineConfig } from "vitest/config";
 //   `.env.test.local`; `integration/global-setup.ts` checks them and the stack before any test runs.
 //   Fixtures and sign-in helpers are in `integration/fixtures.ts`.
 // The SQL side is tested by `pnpm test:db`.
-const alias = { "@": fileURLToPath(new URL(".", import.meta.url)) };
+// Server modules (`import "server-only"`) run in plain Node in both projects: the unit tests reach
+// the Module registry, which imports each Module's server-only entry.
+const alias = {
+  "@": fileURLToPath(new URL(".", import.meta.url)),
+  "server-only": fileURLToPath(new URL("integration/server-only.ts", import.meta.url)),
+};
 
 export default defineConfig({
   test: {
@@ -24,8 +29,7 @@ export default defineConfig({
         },
       },
       {
-        // Server modules (`import "server-only"`) run here in plain Node.
-        resolve: { alias: { ...alias, "server-only": fileURLToPath(new URL("integration/server-only.ts", import.meta.url)) } },
+        resolve: { alias },
         test: {
           name: "integration",
           environment: "node",

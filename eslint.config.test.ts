@@ -35,6 +35,16 @@ describe("Module boundaries", { timeout: 60_000 }, () => {
     expect(await boundaryErrors("modules/attendance/example.ts", "@/modules/schedules")).toHaveLength(0);
   });
 
+  it("lets the registry, and nothing else, import every Module's manifest and entry", async () => {
+    expect(await boundaryErrors("modules/registry.ts", "@/modules/schedules/manifest")).toHaveLength(0);
+    expect(await boundaryErrors("modules/registry.ts", "@/modules/schedules")).toHaveLength(0);
+    expect(await boundaryErrors("modules/registry.ts", "@/modules/schedules/board")).toHaveLength(1);
+    expect(await boundaryErrors("app/[lang]/(staff)/layout.tsx", "@/modules/schedules/manifest")).toHaveLength(1);
+    expect(await boundaryErrors("modules/attendance/example.ts", "@/modules/schedules/manifest")).toHaveLength(1);
+    expect(await boundaryErrors("app/[lang]/(staff)/layout.tsx", "@/modules/registry")).toHaveLength(0);
+    expect(await boundaryErrors("components/example.tsx", "@/modules/registry")).toHaveLength(1);
+  });
+
   it("lets a Module import its own internals, from its code and its pages", async () => {
     expect(await boundaryErrors("modules/schedules/example.ts", "@/modules/schedules/board")).toHaveLength(0);
     expect(await boundaryErrors("app/[lang]/(staff)/(schedules)/board/page.tsx", "@/modules/schedules/board-rooms")).toHaveLength(0);

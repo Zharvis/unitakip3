@@ -10,3 +10,4 @@ export * as uniPlan from "./uni-plan";
 export { getLocations, getSeasons, getSettings } from "./data";
 export { currentAndUpcoming, holidayPeriodLabel, type HolidayPeriod } from "./holiday-period";
 export { pendingCount } from "./uni-plan-submission";
+export { registryEntry } from "./registry-entry";

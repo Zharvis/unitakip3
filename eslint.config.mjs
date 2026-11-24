@@ -31,6 +31,16 @@ const boundaries = [
       ],
     },
   },
+  // The registry, the one composition root, imports every Module's manifest besides its entry.
+  {
+    files: ["modules/registry.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ ...PAST_ENTRY, group: [...PAST_ENTRY.group, "!@/modules/*/manifest"] }] },
+      ],
+    },
+  },
   // A Module, in its code and its pages, uses its own internals.
   ...MODULES.map(({ id, routes }) => ({
     files: [`modules/${id}/**`, ...routes.map((segment) => `app/**/${segment}/**`)],

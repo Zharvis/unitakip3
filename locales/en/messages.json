@@ -31,6 +31,8 @@
     "holidayPeriodAndModeOn": "Holiday mode: {period}, also switched on"
   },
   "nav": {
+    "home": "Home",
+    "schedules": "Schedules",
     "board": "Live board",
     "students": "Students",
     "groups": "Groups",

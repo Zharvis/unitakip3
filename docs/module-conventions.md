@@ -48,3 +48,13 @@ lower case (`schedules`, `attendance`, …).
   `pnpm i18n:check` work on that one file).
 - Each new Module gets one top-level namespace named after its id (`"attendance": { … }`).
 - Schedules' existing keys (`board`, `students`, `myWeek`, …) stay where they are.
+
+## Manifest and registry
+
+- `modules/<id>/manifest.ts` is client-safe: id, name message key, icon, the URL prefixes the
+  Module owns and its guide sections per shell (`ModuleManifest` in `lib/module-manifest.ts`).
+  Icons are elements of components re-exported from a `"use client"` file (Schedules:
+  `modules/schedules/icons.ts`), so the manifest passes from the shell layout to the client guide.
+- Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
+  from its entry (`hubSummary`, and optionally `guideExtras`: counts and member lists keyed by
+  section href). Only the registry may import a manifest; lint enforces it.

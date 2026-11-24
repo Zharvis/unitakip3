@@ -1,0 +1,64 @@
+// The Module registry (ADR 0004): the one composition root that knows every Module, in display
+// order. Core pages (the shells' guide, and later Home, History and Settings) read Modules only
+// through it, and lint lets nothing else import a Module's manifest.
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
+import type { User } from "@/lib/auth";
+import type { I18n } from "@/lib/i18n/core";
+import {
+  findModule,
+  sectionsAt,
+  type GuideCounts,
+  type GuideLists,
+  type ModuleManifest,
+  type Shell,
+} from "@/lib/module-manifest";
+import * as schedules from "@/modules/schedules";
+import { manifest as schedulesManifest } from "@/modules/schedules/manifest";
+
+type Client = SupabaseClient<Database>;
+
+/** A tile's live line on Home, with an optional attention tone; null hides the tile. */
+export type HubSummary = { line: string; tone?: "attention" } | null;
+
+/**
+ * What each Module contributes to the Core's pages. Later slots, filled by their tickets: History
+ * describers for the Module's audit kinds, and its Settings section.
+ */
+export type ModuleEntry = {
+  manifest: ModuleManifest;
+  /** Home's tile summary for `viewer`. */
+  hubSummary(supabase: Client, t: I18n["t"], viewer: User): Promise<HubSummary>;
+  /** The staff guide's counts and member lists on the Module's rows, loaded by the shell layout. */
+  guideExtras?: {
+    counts?(supabase: Client, i18n: I18n): Promise<GuideCounts>;
+    lists?(supabase: Client, i18n: I18n): Promise<GuideLists>;
+  };
+};
+
+export const registry: readonly ModuleEntry[] = [{ manifest: schedulesManifest, ...schedules.registryEntry }];
+
+/** Every Module's manifest, in display order: client-safe, for the guide. */
+export const manifests: readonly ModuleManifest[] = registry.map((e) => e.manifest);
+
+/** The Module whose page `path` (without a locale prefix) is, or null on a Core page. */
+export const moduleAt = (path: string) => findModule(manifests, path);
+
+/** The guide's rows after Home for `shell` at `path`. */
+export const guideSections = (shell: Shell, path: string) => sectionsAt(manifests, shell, path);
+
+/** Every Module's guide counts (the mini rail needs no lists), keyed by Module id. */
+export async function guideCounts(supabase: Client, i18n: I18n): Promise<Record<string, GuideCounts>> {
+  return collect((e) => e.guideExtras?.counts?.(supabase, i18n));
+}
+
+/** Every Module's guide member lists, keyed by Module id. */
+export async function guideLists(supabase: Client, i18n: I18n): Promise<Record<string, GuideLists>> {
+  return collect((e) => e.guideExtras?.lists?.(supabase, i18n));
+}
+
+async function collect<T>(load: (e: ModuleEntry) => Promise<T> | undefined): Promise<Record<string, T>> {
+  const loaded = await Promise.all(registry.map(async (e) => [e.manifest.id, await load(e)] as const));
+  return Object.fromEntries(loaded.filter((pair): pair is readonly [string, Awaited<T>] => pair[1] !== undefined));
+}

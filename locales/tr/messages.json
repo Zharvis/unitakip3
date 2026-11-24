@@ -31,6 +31,8 @@
     "holidayPeriodAndModeOn": "Tatil modu: {period}, ayrıca açık"
   },
   "nav": {
+    "home": "Ana sayfa",
+    "schedules": "Programlar",
     "board": "Canlı pano",
     "students": "Öğrenciler",
     "groups": "Gruplar",

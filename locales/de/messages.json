@@ -31,6 +31,8 @@
     "holidayPeriodAndModeOn": "Ferienmodus: {period}, zusätzlich eingeschaltet"
   },
   "nav": {
+    "home": "Start",
+    "schedules": "Zeitpläne",
     "board": "Live-Tafel",
     "students": "Studenten",
     "groups": "Gruppen",
