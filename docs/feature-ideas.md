@@ -1,8 +1,10 @@
 # Feature ideas — unitakip
 
 Ideas that are not built and not yet specified, checked 2026-11-24 against the app at commit
-`ef265dd`. Items tagged **(v1 out-of-scope)** touch the "Out of scope for v1" list in
-[`CONTEXT.md`](CONTEXT.md); revisit that list before building them.
+`ef265dd`. Items tagged **(out of scope)** touch the "Out of scope" lists in
+[`CONTEXT.md`](CONTEXT.md); revisit those lists before building them. Decisions about unitakip as a
+facility platform with Modules are on the map
+[Wayfinder: unitakip as a facility platform with Modules](https://github.com/Zharvis/unitakip3/issues/75).
 
 ## Built from a spec
 
@@ -37,9 +39,10 @@ out.
 
 ### Reaching staff and students
 
-3. **Notifications** by email or web push, e.g. "an Exception ends in 15 minutes", "3 students are
-   due back at 22:00", "a new Uni plan submission is waiting".
-   **(v1 out-of-scope: notifications about Uni plan submissions)**
+3. **Notifications**, e.g. "an Exception ends in 15 minutes", "3 students are due back at 22:00".
+   Decided as a Core capability: an in-app inbox with Web Push as optional delivery, and no email
+   (ADR 0005). The first kinds are about Uni plan submissions; other kinds still need deciding.
+   **(out of scope: email)**
 4. **An offline shell.** The app already has a web manifest, so it can be added to a phone's home
    screen, but without a network it shows nothing. A service worker could keep the last loaded
    board and My week readable, clearly marked as stale.
@@ -59,6 +62,8 @@ out.
 
 ### Bigger directions (would change the product)
 
-9. **Attendance and check-in:** compare where a student should be with where they actually are,
-   and flag students who haven't come back. Today the board only shows schedules on file.
-   **(v1 out-of-scope)**
+9. **Check-in and automatic presence detection:** compare where a student should be with where
+   they actually are, and flag students who haven't come back. **(out of scope)**: unitakip
+   records what staff observe and never detects presence, and nothing a Module records changes
+   the board. Staff-taken **Roll calls** were decided instead as the **Attendance** Module, the
+   next one after Schedules (see the platform map linked above).
