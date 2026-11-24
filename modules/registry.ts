@@ -21,8 +21,14 @@ import { manifest as attendanceManifest } from "@/modules/attendance/manifest";
 import * as schedules from "@/modules/schedules";
 import { manifest as schedulesManifest } from "@/modules/schedules/manifest";
 
-/** A tile's live line on Home, with an optional attention tone; null hides the tile. */
-export type HubSummary = { line: string; tone?: "attention" } | null;
+/** A link on a Module's tile on Home that its summary chooses (into an open item, say). */
+export type HubLink = { label: string; href: string };
+
+/**
+ * A tile's live line on Home, with an optional attention tone and optional links, which Home
+ * shows before the manifest's shortcuts; null hides the tile.
+ */
+export type HubSummary = { line: string; tone?: "attention"; links?: readonly HubLink[] } | null;
 
 /** What a Module's Settings section is rendered with: the signed-in staff member as `viewer`. */
 export type SettingsSectionProps = { supabase: Client; i18n: I18n; viewer: User };

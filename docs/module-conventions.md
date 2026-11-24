@@ -65,7 +65,8 @@ lower case (`schedules`, `attendance`, …).
   A Module with no sections for a shell (Attendance has none for Student accounts) gets no guide
   row and no tile on Home in that shell.
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
-  from its entry (`hubSummary`, the line on its tile on Home, and optionally `guideExtras`: counts
+  from its entry (`hubSummary`, the line on its tile on Home and any links into its current
+  items, shown before the shortcuts, and optionally `guideExtras`: counts
   and member lists keyed by section href, and `settingsSection`: a Server Component that Settings
   renders under the Module's name). Only the registry may import a Module's entry or manifest
   from outside the Modules; lint enforces it and finds the Modules from the `modules/*/` folders,
