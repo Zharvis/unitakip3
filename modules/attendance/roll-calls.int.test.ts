@@ -12,6 +12,7 @@ import * as rollCalls from "@/modules/attendance/roll-calls";
 import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
+const { t } = createI18n(localeSettings("en"), en);
 
 let staff: UserClient;
 let colleague: UserClient;
@@ -58,7 +59,7 @@ describe("starting a Roll call", () => {
     const group = await fx.group("Study hall", [ada.id, ben.id, away.id]);
 
     const chosen = await rollCalls.scopeStudents(staff, { kind: "group", id: group.id });
-    const id = await rollCalls.start(staff, { titleId: title, scope: { kind: "group", id: group.id }, studentIds: chosen });
+    const id = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "group", id: group.id }, studentIds: chosen });
     const rc = await rollCalls.read(staff, id);
 
     expect(sorted(chosen)).toEqual(sorted([ada.id, ben.id]));
@@ -82,7 +83,7 @@ describe("starting a Roll call", () => {
     const [ada, ben] = await students(2);
     const away = await fx.student({ isActive: false });
 
-    const id = await rollCalls.start(staff, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id, away.id, ben.id, ada.id] });
+    const id = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id, away.id, ben.id, ada.id] });
     const rc = await rollCalls.read(staff, id);
 
     expect(studentIds(rc)).toEqual(sorted([ada.id, ben.id]));
@@ -93,8 +94,8 @@ describe("starting a Roll call", () => {
   test("an empty selection, or one of inactive Students only, can't be started", async () => {
     const away = await fx.student({ isActive: false });
 
-    expect(await failure(rollCalls.start(staff, { titleId: title, scope: { kind: "selection" }, studentIds: [] }))).toBe("errors.pickStudents");
-    expect(await failure(rollCalls.start(staff, { titleId: title, scope: { kind: "selection" }, studentIds: [away.id] }))).toBe(
+    expect(await failure(rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [] }))).toBe("errors.pickStudents");
+    expect(await failure(rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [away.id] }))).toBe(
       "errors.pickStudents",
     );
   });
@@ -104,16 +105,16 @@ describe("starting a Roll call", () => {
     const retired = await fx.rollCallTitle("Old check", { retired: true });
 
     expect(
-      await failure(rollCalls.start(staff, { titleId: retired.id, scope: { kind: "selection" }, studentIds: [ada.id] })),
+      await failure(rollCalls.start(staff, t, { titleId: retired.id, scope: { kind: "selection" }, studentIds: [ada.id] })),
     ).toBe("errors.invalidSelection");
   });
 
   test("a Student account can't start one or read one", async () => {
     const [ada] = await students(1);
     const account = await signIn(await fx.studentAccount(ada.id));
-    const id = await rollCalls.start(staff, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id] });
+    const id = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id] });
 
-    expect(await failure(rollCalls.start(account, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id] }))).toBe(
+    expect(await failure(rollCalls.start(account, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id] }))).toBe(
       "errors.forbidden",
     );
     expect(await rollCalls.read(account, id)).toBeNull();
@@ -123,7 +124,7 @@ describe("starting a Roll call", () => {
 describe("taking a Roll call", () => {
   async function started() {
     const [ada, ben] = await students(2);
-    const id = await rollCalls.start(staff, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+    const id = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
     return { id, ada: ada.id, ben: ben.id };
   }
   const row = async (id: number, studentId: number) => (await rollCalls.read(staff, id))!.students.find((s) => s.studentId === studentId);
@@ -169,9 +170,9 @@ describe("taking a Roll call", () => {
     const [cem] = await students(1);
     const away = await fx.student({ isActive: false });
 
-    await rollCalls.addStudents(staff, id, [cem.id, ada]);
+    await rollCalls.addStudents(staff, t, id, [cem.id, ada]);
     expect(studentIds(await rollCalls.read(staff, id))).toEqual(sorted([ada, ben, cem.id]));
-    expect(await failure(rollCalls.addStudents(staff, id, [away.id]))).toBe("attendance.errors.inactiveStudent");
+    expect(await failure(rollCalls.addStudents(staff, t, id, [away.id]))).toBe("attendance.errors.inactiveStudent");
 
     await rollCalls.removeStudent(staff, id, ben);
     expect(studentIds(await rollCalls.read(staff, id))).toEqual(sorted([ada, cem.id]));
@@ -194,7 +195,7 @@ describe("the overview", () => {
   test("lists open Roll calls first, then saved ones newest first, with the counts per mark and unmarked", async () => {
     const [ada, ben, cem] = await students(3);
     const own = await fx.rollCallTitle("Overview");
-    const start = () => rollCalls.start(staff, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id, ben.id, cem.id] });
+    const start = () => rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id, ben.id, cem.id] });
     const older = await start();
     const newer = await start();
     const open = await start();
@@ -218,7 +219,7 @@ describe("History", () => {
   test("a Roll call marked while open records exactly its start and its save, the save with the counts", async () => {
     const [ada, ben] = await students(2);
     const own = await fx.rollCallTitle("History");
-    const id = await rollCalls.start(staff, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+    const id = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
     await rollCalls.setMark(staff, id, ada.id, marks.present.id);
     await rollCalls.setMark(colleague, id, ada.id, marks.absent.id);
     await rollCalls.setNote(staff, id, ben.id, "at the doctor");
