@@ -8,6 +8,7 @@ import { groupOf } from "@/lib/membership";
 import type { GuideCounts, GuideEntry } from "@/lib/module-manifest";
 import type { ModuleEntry } from "@/modules/registry";
 import { history } from "./history";
+import { SchedulesSettings } from "./settings/section";
 import { pendingCount } from "./uni-plan-submission";
 
 export const registryEntry: Omit<ModuleEntry, "manifest"> = {
@@ -78,4 +79,6 @@ export const registryEntry: Omit<ModuleEntry, "manifest"> = {
       };
     },
   },
+
+  settingsSection: SchedulesSettings,
 };

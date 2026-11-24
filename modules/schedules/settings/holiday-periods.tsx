@@ -1,5 +1,6 @@
 import { Plus, Save, Trash2 } from "lucide-react";
-import { type HolidayPeriod, currentAndUpcoming, holiday, holidayPeriodLabel } from "@/modules/schedules";
+import * as holiday from "../holiday";
+import { type HolidayPeriod, currentAndUpcoming, holidayPeriodLabel } from "../holiday-period";
 import type { I18n } from "@/lib/i18n/core";
 import { localDayKey } from "@/lib/time";
 import { ActionForm, SubmitButton } from "@/components/action-form";

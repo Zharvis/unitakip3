@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { idField, runAction, type ActionState } from "@/lib/action";
-import { holiday } from "@/modules/schedules";
+import * as holiday from "../holiday";
 
 export async function createHolidayPeriod(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
