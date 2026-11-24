@@ -32,9 +32,12 @@ so a new Module copies Schedules' shape and the Core/Module rules are checked by
 - **Database.** Everything stays in `public`. Migrations are flat (the Supabase CLI reads no
   subfolders) and named `<timestamp>_<id>_<what>.sql`; existing files keep their names. A
   Module's tables, RLS policies and functions live in its own migrations and use the Core's role
-  helpers and audit triggers. SQL tests go in `supabase/tests/<id>/`.
-- **Settings.** Each Module has its own one-row settings table (`<id>_settings`) with typed
-  columns, RLS and an audit trigger. `app_settings` keeps only the Core's columns; all three of
+  helpers and audit triggers. A Module may write its own audit trigger when the Core's
+  `write_audit_log` (one entry per row change) would log the wrong things; Attendance's Roll calls
+  do (`docs/module-conventions.md`). SQL tests go in `supabase/tests/<id>/`.
+- **Settings.** A Module with scalar settings has its own one-row settings table (`<id>_settings`)
+  with typed columns, RLS and an audit trigger. A Module whose settings are only managed lists
+  (Attendance: Roll call titles and marks) keeps them in their own tables and has none. `app_settings` keeps only the Core's columns; all three of
   Schedules' settings (`active_season_id`, `holiday_mode` and `uni_plans_expected_from`) move to
   `schedules_settings`.
 - **Messages.** One `messages.json` per locale; each new Module gets one top-level namespace named
