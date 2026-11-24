@@ -973,5 +973,23 @@
       "empty": "Not in any roll call yet.",
       "open": "Roll calls of {name}"
     }
+  },
+  "inbox": {
+    "title": "Inbox",
+    "filterLabel": "Filter notifications",
+    "filterAll": "All",
+    "filterUnread": "Unread",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
+    "handled": "Handled",
+    "unread": "Unread",
+    "emptyAll": "No notifications yet.",
+    "emptyUnread": "You’re all caught up.",
+    "noMore": "No more notifications.",
+    "newer": "Newer",
+    "older": "Older",
+    "unknownNotification": "Notification",
+    "coreModule": "General"
   }
 }

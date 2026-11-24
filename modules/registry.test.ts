@@ -36,7 +36,7 @@ describe("moduleAt", () => {
   });
 
   it("finds no Module on a Core page", () => {
-    for (const path of ["/", "/home", "/me", "/history", "/settings", "/admin", "/waiting", "/login"]) {
+    for (const path of ["/", "/home", "/me", "/inbox", "/me/inbox", "/history", "/settings", "/admin", "/waiting", "/login"]) {
       expect(moduleAt(path), path).toBeNull();
     }
   });

@@ -973,5 +973,23 @@
       "empty": "Henüz hiçbir yoklamada yok.",
       "open": "{name} adlı öğrencinin yoklamaları"
     }
+  },
+  "inbox": {
+    "title": "Gelen kutusu",
+    "filterLabel": "Bildirimleri filtrele",
+    "filterAll": "Tümü",
+    "filterUnread": "Okunmamış",
+    "markAllRead": "Tümünü okundu işaretle",
+    "markRead": "Okundu olarak işaretle",
+    "markUnread": "Okunmadı olarak işaretle",
+    "handled": "Tamamlandı",
+    "unread": "Okunmamış",
+    "emptyAll": "Henüz bildirim yok.",
+    "emptyUnread": "Okunmamış bildirim yok.",
+    "noMore": "Başka bildirim yok.",
+    "newer": "Daha yeni",
+    "older": "Daha eski",
+    "unknownNotification": "Bildirim",
+    "coreModule": "Genel"
   }
 }

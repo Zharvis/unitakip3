@@ -106,6 +106,16 @@ begin
 end;
 $$;
 
+create function pg_temp.act_as_service_role()
+returns void
+language plpgsql
+as $$
+begin
+  perform set_config('request.jwt.claims', '{"role": "service_role"}', true);
+  perform set_config('role', 'service_role', true);
+end;
+$$;
+
 -- Act as the signed-in user `p_user` (an id from pg_temp.create_user).
 create function pg_temp.act_as(p_user uuid)
 returns void

@@ -8,6 +8,7 @@ import { homePath } from "@/lib/access";
 import type { I18n } from "@/lib/i18n/core";
 import type { Supabase as Client } from "@/lib/supabase";
 import { coreHistory, historyCatalog, type HistoryDescriber } from "@/lib/history";
+import { coreNotifications, notificationCatalog, type NotificationRenderer } from "@/lib/notifications";
 import {
   findModule,
   sectionsAt,
@@ -50,6 +51,8 @@ export type ModuleEntry = {
   settingsSection?(props: SettingsSectionProps): Promise<ReactNode>;
   /** How History lists and reads the Module's audit entries; every table it audits is claimed here. */
   history?: HistoryDescriber;
+  /** Inbox renderers for the Notification kinds declared in `manifest.notifications`. */
+  notifications?: Record<string, NotificationRenderer>;
 };
 
 export const registry: readonly ModuleEntry[] = [
@@ -64,6 +67,17 @@ export const manifests: readonly ModuleManifest[] = registry.map((e) => e.manife
 export const history = historyCatalog(
   { id: "core", label: "history.modules.core", describer: coreHistory },
   registry.flatMap((e) => (e.history ? [{ id: e.manifest.id, label: e.manifest.name, describer: e.history }] : [])),
+);
+
+/** Notification kinds over the Core and then each Module, in registry order. */
+export const notifications = notificationCatalog(
+  coreNotifications,
+  registry.map((e) => ({
+    id: e.manifest.id,
+    label: e.manifest.name,
+    kinds: e.manifest.notifications ?? [],
+    renderers: e.notifications ?? {},
+  })),
 );
 
 /** The Module whose page `path` (without a locale prefix) is, or null on a Core page. */
