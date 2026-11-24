@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { parseId } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
@@ -85,7 +86,12 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                   <tr key={r.studentId}>
                     <th scope="row" className="py-2 pe-2 text-start font-semibold">
                       <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-                        {r.name}
+                        <Link
+                          href={`/attendance/students/${r.studentId}`}
+                          className="underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
+                        >
+                          {r.name}
+                        </Link>
                         {!r.isActive && <Badge>{t("common.inactive")}</Badge>}
                       </span>
                     </th>

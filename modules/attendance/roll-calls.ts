@@ -179,7 +179,7 @@ async function studentRows(supabase: Supabase, t: Translate, studentIds: readonl
 }
 
 /** A stored snapshot, from a row's block_* columns. */
-function blockSnapshot(row: Omit<NewRow, "student_id">): BlockSnapshot | null {
+export function blockSnapshot(row: Omit<NewRow, "student_id">): BlockSnapshot | null {
   if (row.block_label === null || row.block_source === null) return null;
   return {
     label: row.block_label,

@@ -963,6 +963,12 @@
       "expected": "Beklenen: {label}",
       "delete": "Yoklamayı sil",
       "deleteConfirm": "Bu yoklama silinsin mi? İşaretleri ve notları da silinir. Geçmişte bir kaydı kalır."
+    },
+    "student": {
+      "pageTitle": "Öğrencinin yoklamaları",
+      "count": "{count, plural, one {# yoklamada} other {# yoklamada}}",
+      "empty": "Henüz hiçbir yoklamada yok.",
+      "open": "{name} adlı öğrencinin yoklamaları"
     }
   }
 }

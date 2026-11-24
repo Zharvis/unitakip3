@@ -963,6 +963,12 @@
       "expected": "Expected: {label}",
       "delete": "Delete roll call",
       "deleteConfirm": "Delete this roll call? Its marks and notes go with it. History keeps a record."
+    },
+    "student": {
+      "pageTitle": "A student’s roll calls",
+      "count": "{count, plural, one {In # roll call} other {In # roll calls}}",
+      "empty": "Not in any roll call yet.",
+      "open": "Roll calls of {name}"
     }
   }
 }

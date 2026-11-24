@@ -963,6 +963,12 @@
       "expected": "Erwartet: {label}",
       "delete": "Kontrolle löschen",
       "deleteConfirm": "Diese Kontrolle löschen? Markierungen und Notizen gehen mit. Der Verlauf behält einen Eintrag."
+    },
+    "student": {
+      "pageTitle": "Anwesenheitskontrollen einer Person",
+      "count": "{count, plural, one {In # Anwesenheitskontrolle} other {In # Anwesenheitskontrollen}}",
+      "empty": "Noch in keiner Anwesenheitskontrolle.",
+      "open": "Anwesenheitskontrollen von {name}"
     }
   }
 }
