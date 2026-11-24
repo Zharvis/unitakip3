@@ -33,9 +33,15 @@ export type Translate = Parameters<typeof board.now>[1];
  */
 export type Scope = { kind: "everyone" } | { kind: "group" | "club" | "location"; id: number } | { kind: "selection" };
 
-export type ScopeKind = "everyone" | "group" | "club" | "location" | "selection";
+export type ScopeKind = Scope["kind"];
 
 export type Status = "open" | "saved";
+
+/** A stored status (the table's check allows only these); anything else throws. */
+export function parseStatus(value: string | null): Status {
+  if (value === "open" || value === "saved") return value;
+  throw new Error(`Unknown Roll call status: ${value}`);
+}
 
 /**
  * The board's Block for a student when they were added to a Roll call, as values: its label,
@@ -310,7 +316,7 @@ export async function read(supabase: Supabase, rollCallId: number): Promise<Roll
   return {
     id: data.id,
     title: data.title.name,
-    status: data.status as Status,
+    status: parseStatus(data.status),
     scope: { kind: data.scope_kind as ScopeKind, label: data.scope_label },
     startedAt: data.started_at,
     startedBy: data.starter?.full_name ?? null,
@@ -385,7 +391,7 @@ export function summary(row: SummaryRow): Summary {
     id: row.id!,
     titleId: row.title_id!,
     title: row.title!,
-    status: row.status as Status,
+    status: parseStatus(row.status),
     startedAt: row.started_at!,
     startedBy: row.started_by_name,
     savedAt: row.saved_at,
