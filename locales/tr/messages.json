@@ -802,7 +802,8 @@
   "attendance": {
     "name": "Yoklama",
     "nav": {
-      "rollCalls": "Yoklamalar"
+      "rollCalls": "Yoklamalar",
+      "report": "Rapor"
     },
     "hub": {
       "open": "{count, plural, one {# açık yoklama} other {# açık yoklama}}",
@@ -828,6 +829,18 @@
       "noMore": "Daha eski yoklama yok.",
       "newer": "Daha yeni",
       "older": "Daha eski"
+    },
+    "report": {
+      "title": "Yoklama raporu",
+      "note": "Dönem içinde başlatılmış kayıtlı yoklamalar sayılır. Açık yoklamalar sayılmaz.",
+      "titleFilter": "Yoklama başlığı",
+      "allTitles": "Tüm başlıklar",
+      "retiredTitle": "{name} (emekli)",
+      "empty": "Bu filtrelere uyan kayıtlı yoklama yok.",
+      "caption": "{from} – {to} yoklama durumu",
+      "student": "Öğrenci",
+      "unmarked": "İşaretsiz",
+      "rollCalls": "Yoklama"
     },
     "settings": {
       "titles": "Yoklama başlıkları",

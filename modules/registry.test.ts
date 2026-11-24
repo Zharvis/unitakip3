@@ -2,7 +2,7 @@
 // a page belongs to, what the guide lists there, and which Modules have a Settings section.
 import { describe, expect, it } from "vitest";
 import { guideSections, landingPath, manifests, moduleAt, settingsSections } from "@/modules/registry";
-import { shortcuts } from "@/lib/module-manifest";
+import { isCurrent, shortcuts } from "@/lib/module-manifest";
 
 const hrefs = (shell: "staff" | "student", path: string) => guideSections(shell, path).map((s) => s.href);
 
@@ -56,9 +56,16 @@ describe("guideSections", () => {
     expect(hrefs("staff", "/students/12/plan")).toEqual(["/board", "/exceptions", "/students", "/groups", "/clubs"]);
   });
 
-  it("lists Attendance's Roll calls for staff inside Attendance", () => {
-    expect(hrefs("staff", "/attendance")).toEqual(["/attendance"]);
-    expect(hrefs("staff", "/attendance/12")).toEqual(["/attendance"]);
+  it("lists Attendance's Roll calls and Report for staff inside Attendance", () => {
+    expect(hrefs("staff", "/attendance")).toEqual(["/attendance", "/attendance/report"]);
+    expect(hrefs("staff", "/attendance/12")).toEqual(["/attendance", "/attendance/report"]);
+    expect(hrefs("staff", "/attendance/report")).toEqual(["/attendance", "/attendance/report"]);
+  });
+
+  it("marks only the Report as current on the report, and Roll calls on the overview", () => {
+    const current = (path: string) => guideSections("staff", path).filter((s) => isCurrent(path, s)).map((s) => s.href);
+    expect(current("/attendance/report")).toEqual(["/attendance/report"]);
+    expect(current("/attendance")).toEqual(["/attendance"]);
   });
 
   it("lists one link per Module, to its first section, on a Core page", () => {
@@ -96,8 +103,8 @@ describe("shortcuts", () => {
 describe("Attendance's shortcuts", () => {
   const attendance = manifests.find((m) => m.id === "attendance")!;
 
-  it("puts Roll calls on staff Home's Attendance tile, and nothing on a Student account's", () => {
-    expect(shortcuts(attendance, "staff").map((s) => s.href)).toEqual(["/attendance"]);
+  it("puts Roll calls and the Report on staff Home's Attendance tile, and nothing on a Student account's", () => {
+    expect(shortcuts(attendance, "staff").map((s) => s.href)).toEqual(["/attendance", "/attendance/report"]);
     expect(shortcuts(attendance, "student")).toEqual([]);
   });
 });
