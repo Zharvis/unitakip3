@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Play } from "lucide-react";
+import { Play, SlidersHorizontal } from "lucide-react";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Card, input, label } from "@/components/ui";
+import { Card, btn, input, label } from "@/components/ui";
 import { StudentChecklist, type ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { startRollCall } from "../actions";
 
@@ -36,8 +36,9 @@ const chipOn = "bg-pine text-on-pine";
 const chipOff = "bg-surface text-ink";
 
 /**
- * The start step: pick a title chip (no free text), choose how the students are chosen (the
- * page refills the checklist from the URL), adjust the checklist, and start.
+ * The start step: pick a title chip (no free text) and start. A Roll call takes every active
+ * student unless asked otherwise: "Choose other students" opens the scopes (the page refills the
+ * checklist from the URL) and the adjustable checklist.
  */
 export function StartForm({
   titles,
@@ -64,6 +65,9 @@ export function StartForm({
   const picked = "id" in scope ? scope.id : null;
   const ofKind = (kind: GroupKind) => groups.filter((g) => g.kind === kind).sort((a, b) => f.compare(a.name, b.name));
   const options = scope.kind === "location" ? locations : scope.kind === "group" || scope.kind === "club" ? ofKind(scope.kind) : [];
+  // Everyone is the usual case, so the other scopes stay folded away until someone asks for them.
+  const [choosing, setChoosing] = useState(scope.kind !== "everyone");
+  const showChoice = choosing || scope.kind !== "everyone";
 
   return (
     <ActionForm action={startRollCall} className="flex flex-col gap-4">
@@ -91,43 +95,66 @@ export function StartForm({
       </Card>
 
       <Card title={t("attendance.start.studentsStep")}>
-        <div className="flex flex-col gap-3" aria-busy={pending}>
-          <div role="group" aria-label={t("attendance.start.studentsStep")} className="flex flex-wrap gap-2">
-            {SCOPES.map((kind) => (
-              <button
-                key={kind}
-                type="button"
-                aria-pressed={scope.kind === kind}
-                onClick={() => go(kind === "everyone" || kind === "selection" ? { kind } : { kind, id: null })}
-                className={`${chip} ${scope.kind === kind ? chipOn : chipOff}`}
-              >
-                {t(`attendance.start.scope.${kind}`)}
-              </button>
+        {showChoice ? (
+          <div className="flex flex-col gap-3" aria-busy={pending}>
+            <div role="group" aria-label={t("attendance.start.studentsStep")} className="flex flex-wrap gap-2">
+              {SCOPES.map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-pressed={scope.kind === kind}
+                  onClick={() => go(kind === "everyone" || kind === "selection" ? { kind } : { kind, id: null })}
+                  className={`${chip} ${scope.kind === kind ? chipOn : chipOff}`}
+                >
+                  {t(`attendance.start.scope.${kind}`)}
+                </button>
+              ))}
+            </div>
+            {"id" in scope && (
+              <label className={`${label} max-w-xs`}>
+                {t(PICK_LABEL[scope.kind])}
+                <select
+                  value={picked ?? ""}
+                  onChange={(e) => go({ kind: scope.kind, id: e.target.value ? Number(e.target.value) : null })}
+                  className={input}
+                >
+                  <option value="">{t("attendance.start.choose")}</option>
+                  {options.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name}
+                    </option>
+                  ))}
+                </select>
+                {scope.kind === "location" && <span className="text-xs font-normal text-mute">{t("attendance.start.locationHint")}</span>}
+              </label>
+            )}
+            <div className={pending ? "opacity-60" : undefined}>
+              {/* A new scope refills the checklist. */}
+              <StudentChecklist key={startHref(scope)} students={candidates} defaultChecked={chosen} />
+            </div>
+            <button
+              type="button"
+              className={`${btn.ghost} self-start`}
+              onClick={() => {
+                setChoosing(false);
+                if (scope.kind !== "everyone") go({ kind: "everyone" });
+              }}
+            >
+              {t("attendance.start.backToAll")}
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm font-semibold">{t("attendance.start.allStudents", { count: chosen.length })}</p>
+            {chosen.map((id) => (
+              <input key={id} type="hidden" name="students" value={id} />
             ))}
+            <button type="button" className={btn.ghost} onClick={() => setChoosing(true)}>
+              <SlidersHorizontal aria-hidden />
+              {t("attendance.start.chooseOther")}
+            </button>
           </div>
-          {"id" in scope && (
-            <label className={`${label} max-w-xs`}>
-              {t(PICK_LABEL[scope.kind])}
-              <select
-                value={picked ?? ""}
-                onChange={(e) => go({ kind: scope.kind, id: e.target.value ? Number(e.target.value) : null })}
-                className={input}
-              >
-                <option value="">{t("attendance.start.choose")}</option>
-                {options.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name}
-                  </option>
-                ))}
-              </select>
-              {scope.kind === "location" && <span className="text-xs font-normal text-mute">{t("attendance.start.locationHint")}</span>}
-            </label>
-          )}
-          <div className={pending ? "opacity-60" : undefined}>
-            {/* A new scope refills the checklist. */}
-            <StudentChecklist key={startHref(scope)} students={candidates} defaultChecked={chosen} />
-          </div>
-        </div>
+        )}
       </Card>
 
       <div className="flex justify-end">

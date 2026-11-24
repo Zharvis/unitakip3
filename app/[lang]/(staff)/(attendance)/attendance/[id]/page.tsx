@@ -42,7 +42,7 @@ async function RollCall({ params }: Pick<Props, "params">) {
   return (
     <RollCallView
       rollCall={rollCall}
-      marks={marks.map(({ id, name, color, retiredAt }) => ({ id, name, color, retiredAt }))}
+      marks={marks.map(({ id, key, name, color, retiredAt }) => ({ id, key, name, color, retiredAt }))}
       addable={active.filter((s) => !inIt.has(s.id))}
       viewerId={staff.id}
     />

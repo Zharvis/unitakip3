@@ -931,6 +931,9 @@
       "selectShown": "Gösterilenlerin hepsini seç",
       "clear": "Temizle",
       "noMatch": "Eşleşen öğrenci yok.",
+      "allStudents": "{count, plural, other {Tüm # aktif öğrenci}}",
+      "chooseOther": "Başka öğrenciler seç",
+      "backToAll": "Tüm öğrenciler",
       "submit": "Yoklamayı başlat"
     },
     "take": {

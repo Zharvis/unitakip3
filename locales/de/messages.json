@@ -931,6 +931,9 @@
       "selectShown": "Alle angezeigten auswählen",
       "clear": "Leeren",
       "noMatch": "Niemand passt.",
+      "allStudents": "{count, plural, one {Die # aktive Person} other {Alle # aktiven Schüler:innen}}",
+      "chooseOther": "Andere Schüler:innen wählen",
+      "backToAll": "Alle Schüler:innen",
       "submit": "Kontrolle starten"
     },
     "take": {

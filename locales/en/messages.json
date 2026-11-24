@@ -931,6 +931,9 @@
       "selectShown": "Select all shown",
       "clear": "Clear",
       "noMatch": "No student matches.",
+      "allStudents": "{count, plural, one {The # active student} other {All # active students}}",
+      "chooseOther": "Choose other students",
+      "backToAll": "All students",
       "submit": "Start roll call"
     },
     "take": {

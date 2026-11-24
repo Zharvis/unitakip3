@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, History, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
+import { Check, ChevronRight, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -11,21 +11,22 @@ import { Dialog } from "@/components/dialog";
 import { Toast, type ToastState } from "@/components/toast";
 import { Badge, Card, Empty, btn, input, label } from "@/components/ui";
 import { BlockLine } from "@/modules/attendance/components/block-line";
+import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import { StudentChecklist, type ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { NOTE_MAX, nextMark, progress } from "@/modules/attendance/marking";
 import { ROLL_CALL_REFRESH_MS, pollWhileVisible } from "@/modules/attendance/poll";
+import type { MarkKey } from "@/modules/attendance/lists";
 import type { RollCall, RollCallStudent } from "@/modules/attendance/roll-calls";
 import { addStudents, deleteRollCall, removeStudent, saveRollCall, setMark, setNote } from "../actions";
 
-type Mark = { id: number; name: string; color: string; retiredAt: string | null };
+type Mark = { id: number; key: MarkKey | null; name: string; color: string; retiredAt: string | null };
 type Patch = { markId?: number | null; note?: string | null; removed?: true };
 type Row = RollCallStudent & { label: string; removed?: true };
 
 /**
  * Taking a Roll call on a phone (variant A of #83): a sticky header with the progress and Save,
- * then one row per student, A–Z. A pill per active mark sets it, the active pill clears it, and
- * tapping the name steps to the next mark; a small link by the pills opens the student's Roll
- * calls. Each tap is its own Server Action, shown at once and
+ * then one row per student, A–Z. An icon button per active mark sets it, the active one clears
+ * it, and tapping the name steps to the next mark. Each tap is its own Server Action, shown at once and
  * corrected by the page's next render; nothing is kept as a draft. Colleagues may mark the same
  * Roll call: the page refreshes while it is in view, the last write wins per student, and a row
  * someone else marked says who and when. A saved Roll call opens the same way, for corrections,
@@ -153,31 +154,24 @@ export function RollCallView({
                           key={m.id}
                           type="button"
                           aria-pressed={on}
+                          aria-label={m.name}
+                          title={m.name}
                           onClick={() => mark(r.studentId, on ? null : m.id)}
-                          className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition-colors ${
-                            on ? "text-white shadow-[var(--shadow-card)]" : "bg-sunken text-ink hover:bg-line"
+                          className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${
+                            on ? "text-white shadow-[var(--shadow-card)]" : "bg-sunken hover:bg-line"
                           }`}
-                          style={on ? { backgroundColor: m.color } : undefined}
+                          style={on ? { backgroundColor: m.color } : { color: m.color }}
                         >
-                          {!on && <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: m.color }} />}
-                          {m.name}
+                          <MarkIcon mark={m} />
                         </button>
                       );
                     })}
-                    <Link
-                      href={`/attendance/students/${r.studentId}`}
-                      title={t("attendance.student.open", { name: r.label })}
-                      aria-label={t("attendance.student.open", { name: r.label })}
-                      className={`${btn.ghostIcon} min-h-9`}
-                    >
-                      <History aria-hidden />
-                    </Link>
                     <button
                       type="button"
                       onClick={() => setSheet(r.studentId)}
                       title={t("attendance.take.note")}
                       aria-label={`${t("attendance.take.note")}: ${r.label}`}
-                      className={`${btn.ghostIcon} min-h-9 ${r.note ? "!text-pine" : ""}`}
+                      className={`${btn.ghostIcon} min-h-10 ${r.note ? "!text-pine" : ""}`}
                     >
                       <MessageSquareText aria-hidden />
                     </button>
@@ -267,9 +261,12 @@ function NoteSheet({
               type="button"
               aria-pressed={on}
               onClick={() => onMark(on ? null : m.id)}
-              className={`min-h-14 rounded-2xl px-3 text-base font-bold transition-colors ${on ? "text-white" : "bg-sunken text-ink hover:bg-line"}`}
+              className={`inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl px-3 text-base font-bold transition-colors ${on ? "text-white" : "bg-sunken text-ink hover:bg-line"}`}
               style={on ? { backgroundColor: m.color } : { boxShadow: `inset 0 -3px 0 ${m.color}` }}
             >
+              <span className="inline-flex" style={on ? undefined : { color: m.color }}>
+                <MarkIcon mark={m} className="size-6" />
+              </span>
               {m.name}
             </button>
           );
