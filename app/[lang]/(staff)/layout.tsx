@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
 import { AdminLink, GuideNav, MiniGuideNav } from "@/components/app-nav";
 import { UserMenu } from "@/components/user-menu";
+import { PushLocaleSync } from "@/components/push-locale-sync";
 import { SiteFooter } from "@/components/site-footer";
 import { getI18n } from "@/lib/i18n/server";
 import { guideCounts, guideLists, manifests } from "@/modules/registry";
@@ -74,7 +75,18 @@ async function SessionMiniGuide() {
 
 async function SessionMenu() {
   const { staff, isAdmin } = await loadSession();
-  return <UserMenu name={staff.fullName} email={staff.email} isAdmin={isAdmin} sections />;
+  return (
+    <>
+      <PushLocaleSync />
+      <UserMenu
+        name={staff.fullName}
+        email={staff.email}
+        isAdmin={isAdmin}
+        sections
+        notificationsHref="/inbox/settings"
+      />
+    </>
+  );
 }
 
 /** Admin in the top bar, for admins, with the sign-ins waiting for approval. */

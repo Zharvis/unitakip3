@@ -48,6 +48,30 @@ export type InboxItemView = {
   isSettled: boolean;
 };
 
+/** One stored per-kind push preference override row. */
+export type NotificationPreferenceOverride = {
+  module: string;
+  kind: string;
+  push_enabled: boolean;
+};
+
+/** Serialisable kind preference handed from a Server Component to the notification settings UI. */
+export type NotificationSettingKindView = {
+  module: string;
+  kind: string;
+  label: string;
+  description: string;
+  pushEnabled: boolean;
+  defaultPushEnabled: boolean;
+};
+
+/** One Module's group of kind preferences for the notification settings UI. */
+export type NotificationSettingGroupView = {
+  id: string;
+  label: string;
+  kinds: readonly NotificationSettingKindView[];
+};
+
 /** Core's own Notification kinds (none initially; future Announcements will register here). */
 export const coreNotifications: NotificationSource = {
   id: "core",
@@ -56,7 +80,56 @@ export const coreNotifications: NotificationSource = {
   renderers: {},
 };
 
-const kindKey = (module: string, kind: string) => `${module}:${kind}`;
+export const notificationKindKey = (module: string, kind: string) => `${module}:${kind}`;
+
+/** Indexes a User's saved per-kind preference overrides by `(module, kind)`. */
+export function buildPreferenceMap(
+  overrides: readonly NotificationPreferenceOverride[],
+): Map<string, boolean> {
+  const map = new Map<string, boolean>();
+  for (const row of overrides) {
+    map.set(notificationKindKey(row.module, row.kind), row.push_enabled);
+  }
+  return map;
+}
+
+/**
+ * Resolves a User's effective Web Push preference for a Notification kind: saved override when
+ * present, otherwise the kind's declared manifest default.
+ */
+export function effectivePushEnabled(
+  kind: Pick<RegisteredNotificationKind, "module" | "id" | "pushEnabled">,
+  overrides: ReadonlyMap<string, boolean>,
+): boolean {
+  return overrides.get(notificationKindKey(kind.module, kind.id)) ?? kind.pushEnabled;
+}
+
+/**
+ * Builds the role-filtered, Module-grouped list of per-kind push toggles for notification settings,
+ * resolving each kind's initial value from the User's overrides or the kind's manifest default.
+ */
+export function buildNotificationSettingsGroups(
+  catalog: NotificationCatalog,
+  shell: Shell,
+  overrides: readonly NotificationPreferenceOverride[],
+  i18n: I18n,
+): NotificationSettingGroupView[] {
+  const prefMap = buildPreferenceMap(overrides);
+  return catalog.byModule(shell).map((group) => ({
+    id: group.id,
+    label: i18n.t(group.label),
+    kinds: group.kinds.map((kind) => ({
+      module: kind.module,
+      kind: kind.id,
+      label: i18n.t(kind.label),
+      description: i18n.t(kind.description),
+      pushEnabled: effectivePushEnabled(kind, prefMap),
+      defaultPushEnabled: kind.pushEnabled,
+    })),
+  }));
+}
+
+const kindKey = notificationKindKey;
 
 function asParams(value: unknown): NotificationParams {
   return value && typeof value === "object" && !Array.isArray(value)

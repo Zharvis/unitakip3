@@ -990,6 +990,27 @@
     "newer": "Neuer",
     "older": "Älter",
     "unknownNotification": "Benachrichtigung",
-    "coreModule": "Allgemein"
+    "coreModule": "Allgemein",
+    "settingsLink": "Benachrichtigungseinstellungen",
+    "settings": {
+      "title": "Benachrichtigungseinstellungen",
+      "backToInbox": "Zurück zum Posteingang",
+      "deviceTitle": "Dieses Gerät",
+      "deviceDescription": "Push-Benachrichtigungen in diesem Browser oder in der Home-Bildschirm-App erhalten. Das Ausschalten gilt nur für dieses Gerät.",
+      "pushToggleLabel": "Push-Benachrichtigungen auf diesem Gerät",
+      "pushEnabled": "Push-Benachrichtigungen sind auf diesem Gerät eingeschaltet.",
+      "pushDisabled": "Push-Benachrichtigungen sind auf diesem Gerät ausgeschaltet.",
+      "enablePush": "Push einschalten",
+      "disablePush": "Push ausschalten",
+      "checking": "Gerätestatus wird geprüft…",
+      "iosHint": "Für Push-Benachrichtigungen auf iPhone oder iPad füge unitakip zuerst zum Home-Bildschirm hinzu: Tippe auf Teilen, dann auf „Zum Home-Bildschirm“, und öffne die App von dort.",
+      "permissionDenied": "Benachrichtigungen sind in deinen Browsereinstellungen für diese Seite blockiert. Erlaube Benachrichtigungen in den Browsereinstellungen und lade diese Seite neu.",
+      "permissionDismissed": "Die Berechtigung wurde nicht erteilt. Tippe erneut auf die Schaltfläche, um Push-Benachrichtigungen einzuschalten.",
+      "unsupported": "Push-Benachrichtigungen werden von diesem Browser nicht unterstützt. Dein Posteingang erhält weiterhin alle Benachrichtigungen.",
+      "unconfigured": "Push-Benachrichtigungen sind auf diesem Server noch nicht eingerichtet. Dein Posteingang erhält weiterhin alle Benachrichtigungen.",
+      "kindsTitle": "Benachrichtigungsarten",
+      "kindsNote": "Wähle aus, welche Ereignisse eine Push-Benachrichtigung senden. Dein Posteingang erhält immer alle Benachrichtigungen.",
+      "noKinds": "Für dein Konto sind noch keine Benachrichtigungsarten verfügbar."
+    }
   }
 }

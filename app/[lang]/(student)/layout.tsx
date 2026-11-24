@@ -5,6 +5,7 @@ import { getI18n } from "@/lib/i18n/server";
 import { AppShell } from "@/components/app-shell";
 import { GuideNav, MiniGuideNav } from "@/components/app-nav";
 import { UserMenu } from "@/components/user-menu";
+import { PushLocaleSync } from "@/components/push-locale-sync";
 import { SiteFooter } from "@/components/site-footer";
 import { manifests } from "@/modules/registry";
 
@@ -57,5 +58,10 @@ const loadStudent = cache(async () => {
 
 async function StudentMenu() {
   const { name, email } = await loadStudent();
-  return <UserMenu name={name} email={email} />;
+  return (
+    <>
+      <PushLocaleSync />
+      <UserMenu name={name} email={email} notificationsHref="/me/inbox/settings" />
+    </>
+  );
 }

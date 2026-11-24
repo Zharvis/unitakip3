@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Download, History, LogOut, Palette, Settings } from "lucide-react";
+import { Bell, Download, History, LogOut, Palette, Settings } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { useAppPath } from "@/components/app-nav";
 import { signOut } from "@/app/[lang]/login/actions";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemePicker } from "@/components/theme-picker";
 import { promptInstall, useInstallMode } from "@/lib/install-prompt";
+import { unsubscribeCurrentDevice } from "@/lib/push-client";
 
 /** Close delay after the pointer leaves, so a diagonal move toward the menu doesn't drop it. */
 const LEAVE_DELAY = 180;
@@ -40,17 +41,21 @@ export function UserMenu({
   email,
   isAdmin = false,
   sections = false,
+  notificationsHref,
 }: {
   name: string;
   email: string;
   isAdmin?: boolean;
   /** Staff: show History and Settings. */
   sections?: boolean;
+  /** Link to personal notification settings (`/inbox/settings` or `/me/inbox/settings`). */
+  notificationsHref?: "/inbox/settings" | "/me/inbox/settings";
 }) {
   const { t, locale } = useI18n();
   const path = useAppPath();
   const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`);
   const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const leaveTimer = useRef<number | undefined>(undefined);
@@ -142,23 +147,38 @@ export function UserMenu({
             )}
           </div>
 
-          {sections && (
+          {(sections || notificationsHref) && (
             <nav className="border-t border-line pt-1.5" aria-label={t("nav.more")}>
-              {LINKS.map((l) => {
-                const current = isCurrent(l.href);
+              {notificationsHref && (() => {
+                const current = isCurrent(notificationsHref);
                 return (
                   <Link
-                    key={l.href}
-                    href={l.href}
+                    href={notificationsHref}
                     aria-current={current ? "page" : undefined}
                     onClick={() => setOpen(false)}
                     className={`${row} ${current ? "bg-pine-soft text-pine" : "text-ink hover:bg-sunken"}`}
                   >
-                    <l.icon aria-hidden className={current ? "" : "text-mute"} />
-                    {t(l.label)}
+                    <Bell aria-hidden className={current ? "" : "text-mute"} />
+                    {t("inbox.settingsLink")}
                   </Link>
                 );
-              })}
+              })()}
+              {sections &&
+                LINKS.map((l) => {
+                  const current = isCurrent(l.href);
+                  return (
+                    <Link
+                      key={l.href}
+                      href={l.href}
+                      aria-current={current ? "page" : undefined}
+                      onClick={() => setOpen(false)}
+                      className={`${row} ${current ? "bg-pine-soft text-pine" : "text-ink hover:bg-sunken"}`}
+                    >
+                      <l.icon aria-hidden className={current ? "" : "text-mute"} />
+                      {t(l.label)}
+                    </Link>
+                  );
+                })}
             </nav>
           )}
 
@@ -170,12 +190,23 @@ export function UserMenu({
               {t("theme.label")}
               <ThemePicker className="ms-auto" />
             </div>
-            <form action={signOut}>
-              <button type="submit" className={`${row} group text-ink hover:bg-danger-soft hover:text-danger`}>
-                <LogOut aria-hidden className="text-mute group-hover:text-danger" />
-                {t("nav.signOut")}
-              </button>
-            </form>
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={async () => {
+                setSigningOut(true);
+                try {
+                  const endpoint = await unsubscribeCurrentDevice().catch(() => null);
+                  await signOut(endpoint ?? undefined);
+                } finally {
+                  setSigningOut(false);
+                }
+              }}
+              className={`${row} group cursor-pointer text-ink hover:bg-danger-soft hover:text-danger disabled:opacity-50`}
+            >
+              <LogOut aria-hidden className="text-mute group-hover:text-danger" />
+              {t("nav.signOut")}
+            </button>
           </div>
         </div>
       </div>

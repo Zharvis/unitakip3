@@ -42,9 +42,11 @@ export const config = {
          * Match all request paths except:
          * - _next/static (static files)
          * - _next/image (image optimization files)
+         * - api/* (route handlers handle their own auth without locale rewrites)
+         * - sw.js (service worker)
          * - favicon.ico, manifest.json (favicon, web app manifest)
          * - image files (svg, png, jpg, jpeg, gif, webp, ico)
          */
-        "/((?!_next/static|_next/image|favicon.ico|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+        "/((?!_next/static|_next/image|api/|sw\\.js|favicon.ico|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
     ],
 };

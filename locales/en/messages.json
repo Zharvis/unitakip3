@@ -990,6 +990,27 @@
     "newer": "Newer",
     "older": "Older",
     "unknownNotification": "Notification",
-    "coreModule": "General"
+    "coreModule": "General",
+    "settingsLink": "Notification settings",
+    "settings": {
+      "title": "Notification settings",
+      "backToInbox": "Back to inbox",
+      "deviceTitle": "This device",
+      "deviceDescription": "Receive push notifications on this browser or Home Screen app. Turning it off only affects this device.",
+      "pushToggleLabel": "Push notifications on this device",
+      "pushEnabled": "Push notifications are on for this device.",
+      "pushDisabled": "Push notifications are off for this device.",
+      "enablePush": "Turn on push",
+      "disablePush": "Turn off push",
+      "checking": "Checking device status…",
+      "iosHint": "To receive push notifications on iPhone or iPad, add unitakip to your Home Screen first: tap Share, then “Add to Home Screen”, and open the app from there.",
+      "permissionDenied": "Notifications are blocked in your browser settings for this site. Allow notifications in your browser settings, then reload this page to turn them on.",
+      "permissionDismissed": "Permission was not granted. Tap the button again if you’d like to turn on push notifications.",
+      "unsupported": "Push notifications aren’t supported in this browser. Your inbox still receives every notification.",
+      "unconfigured": "Push notifications aren’t configured on this server yet. Your inbox still receives every notification.",
+      "kindsTitle": "Notification types",
+      "kindsNote": "Choose which events send a push notification. Your inbox always receives every notification.",
+      "noKinds": "No notification types are available for your account yet."
+    }
   }
 }

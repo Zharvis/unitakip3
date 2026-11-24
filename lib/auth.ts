@@ -105,3 +105,15 @@ export async function requireAdmin() {
   if (ctx.staff.role !== "admin") throw new UserError("errors.adminOnly");
   return ctx;
 }
+
+/**
+ * Returns any signed-in User with active app access (staff/admin or student with an active linked
+ * Student). Throws `errors.forbidden` for pending, unlinked, or inactive-Student accounts.
+ */
+export async function requireActiveUser() {
+  const ctx = await requireUser();
+  if (!hasAppAccess(ctx.user.role) && ctx.user.studentId === null) {
+    throw new UserError("errors.forbidden");
+  }
+  return ctx;
+}

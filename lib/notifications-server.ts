@@ -10,6 +10,15 @@ import { createAdminClient } from "@/utils/supabase/admin";
 export const INBOX_PAGE_SIZE = 25;
 
 export type NotificationRow = Tables<"notifications">;
+export type PushSubscriptionRow = Tables<"push_subscriptions">;
+export type NotificationPreferenceRow = Tables<"notification_preferences">;
+
+export type PushSubscriptionInput = {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  locale: string;
+};
 
 export type InboxFilter = "all" | "unread";
 
@@ -161,4 +170,115 @@ export async function markAllNotificationsRead(supabase: Supabase): Promise<void
       .is("read_at", null)
       .is("settled_at", null),
   );
+}
+
+/**
+ * Returns the runtime Web Push VAPID public key from the server environment, or null when Web Push
+ * is not configured on this server. Never baked into client builds.
+ */
+export function getVapidPublicKey(): string | null {
+  const raw = process.env.VAPID_PUBLIC_KEY?.trim();
+  return raw ? raw : null;
+}
+
+/** Lists the signed-in User's saved per-kind push preference overrides. */
+export async function listNotificationPreferences(
+  supabase: Supabase,
+): Promise<NotificationPreferenceRow[]> {
+  const { data } = check(
+    await supabase
+      .from("notification_preferences")
+      .select("user_id, module, kind, push_enabled"),
+  );
+  return data;
+}
+
+/** Saves (inserts or updates) one per-kind Web Push preference override for the signed-in User. */
+export async function setNotificationPreference(
+  supabase: Supabase,
+  userId: string,
+  input: { module: string; kind: string; pushEnabled: boolean },
+): Promise<NotificationPreferenceRow> {
+  const { data } = check(
+    await supabase
+      .from("notification_preferences")
+      .upsert(
+        {
+          user_id: userId,
+          module: input.module,
+          kind: input.kind,
+          push_enabled: input.pushEnabled,
+        },
+        { onConflict: "user_id,module,kind" },
+      )
+      .select("user_id, module, kind, push_enabled")
+      .single(),
+  );
+  return data;
+}
+
+/**
+ * Registers or updates a Web Push subscription for the signed-in User. Re-registering an existing
+ * endpoint under a new signed-in User transfers ownership cleanly (shared device).
+ */
+export async function upsertPushSubscription(
+  supabase: Supabase,
+  input: PushSubscriptionInput,
+): Promise<PushSubscriptionRow> {
+  const { data } = check(
+    await supabase.rpc("upsert_push_subscription", {
+      p_endpoint: input.endpoint,
+      p_p256dh: input.p256dh,
+      p_auth: input.auth,
+      p_locale: input.locale,
+    }),
+  );
+  return data;
+}
+
+/**
+ * Silently updates the stored `locale` of the signed-in User's push subscription when it differs.
+ * Returns `true` if a row was updated, `false` if already matching or not found.
+ */
+export async function syncPushSubscriptionLocale(
+  supabase: Supabase,
+  endpoint: string,
+  locale: string,
+): Promise<boolean> {
+  const { data } = check(
+    await supabase
+      .from("push_subscriptions")
+      .update({ locale, updated_at: new Date().toISOString() })
+      .eq("endpoint", endpoint)
+      .neq("locale", locale)
+      .select("id"),
+  );
+  return data.length > 0;
+}
+
+/** Removes only the specified device's push subscription for the signed-in User. */
+export async function deletePushSubscription(
+  supabase: Supabase,
+  endpoint: string,
+): Promise<void> {
+  check(
+    await supabase
+      .from("push_subscriptions")
+      .delete()
+      .eq("endpoint", endpoint),
+  );
+}
+
+/** Returns whether the signed-in User currently has a saved subscription for `endpoint`. */
+export async function hasPushSubscription(
+  supabase: Supabase,
+  endpoint: string,
+): Promise<boolean> {
+  const { count } = check(
+    await supabase
+      .from("push_subscriptions")
+      .select("id", { count: "exact", head: true })
+      .eq("endpoint", endpoint),
+  );
+  return (count ?? 0) > 0;
 }
