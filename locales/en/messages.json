@@ -805,7 +805,12 @@
       "rollCalls": "Roll calls"
     },
     "hub": {
-      "placeholder": "Roll calls for the whole house"
+      "open": "{count, plural, one {# roll call open} other {# roll calls open}}",
+      "continue": "Continue {title} ({when})",
+      "none": "No roll calls yet",
+      "lastSaved": "{title} saved {when}: {counts}",
+      "lastSavedEmpty": "{title} saved {when}",
+      "markCount": "{name} {count}"
     },
     "overview": {
       "title": "Roll calls",
