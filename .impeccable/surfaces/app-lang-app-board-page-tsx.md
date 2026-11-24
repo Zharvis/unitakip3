@@ -1,7 +1,7 @@
 ---
 version: 1
 slug: "app-lang-app-board-page-tsx"
-primary_target: "app/[lang]/(app)/board/page.tsx"
+primary_target: "app/[lang]/(staff)/(schedules)/board/page.tsx"
 related_targets: []
 ---
 

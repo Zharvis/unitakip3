@@ -6,7 +6,7 @@ import type { ActionState } from "@/lib/action";
 import type { ExceptionFields } from "@/lib/exception-times";
 import { useI18n } from "@/lib/i18n/client";
 import { dateToLocal } from "@/lib/time";
-import { deleteException, editException } from "@/app/[lang]/(app)/exceptions/actions";
+import { deleteException, editException } from "@/app/[lang]/(staff)/(schedules)/exceptions/actions";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { DateTimeInput } from "@/components/date-time-inputs";
 import { btn, input, label } from "@/components/ui";
