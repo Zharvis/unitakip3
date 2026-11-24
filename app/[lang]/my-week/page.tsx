@@ -19,6 +19,8 @@ import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("myWeek.title");
 
+type Props = PageProps<"/[lang]/my-week">;
+
 /**
  * My week: the home page of a Student account (see docs/CONTEXT.md), in the student shell
  * (./layout.tsx). RLS scopes every query to the student's own data; the board-read module
@@ -27,7 +29,7 @@ export const generateMetadata = pageTitle("myWeek.title");
  * plan lives on its own tab (./uni-plan). `?week=next` shows next week's calendar instead of this
  * week's; now and coming up next always describe the present.
  */
-export default async function MyWeekPage({ searchParams }: PageProps<"/[lang]/my-week">) {
+export default async function MyWeekPage({ searchParams }: Props) {
   const { t } = await getI18n();
   return (
     <Suspense fallback={<DetailSkeleton label={t("common.loading")} header={false} />}>
@@ -36,7 +38,7 @@ export default async function MyWeekPage({ searchParams }: PageProps<"/[lang]/my
   );
 }
 
-async function MyWeek({ searchParams }: { searchParams: PageProps<"/[lang]/my-week">["searchParams"] }) {
+async function MyWeek({ searchParams }: Pick<Props, "searchParams">) {
   const [{ supabase, studentId }, i18n, sp] = await Promise.all([requireStudent(), getI18n(), searchParams]);
   const { t, f } = i18n;
   const now = new Date();
