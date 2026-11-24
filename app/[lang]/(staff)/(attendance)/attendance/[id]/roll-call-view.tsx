@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useOptimistic, useState, useTransition } from "react";
+import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Check, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
@@ -10,6 +11,7 @@ import { Toast, type ToastState } from "@/components/toast";
 import { Badge, Card, Empty, btn, input, label } from "@/components/ui";
 import { StudentChecklist, type ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { NOTE_MAX, nextMark, progress } from "@/modules/attendance/marking";
+import { ROLL_CALL_REFRESH_MS, pollWhileVisible } from "@/modules/attendance/poll";
 import type { RollCall, RollCallStudent } from "@/modules/attendance/roll-calls";
 import { addStudents, removeStudent, saveRollCall, setMark, setNote } from "../actions";
 
@@ -21,7 +23,9 @@ type Row = RollCallStudent & { label: string; removed?: true };
  * Taking a Roll call on a phone (variant A of #83): a sticky header with the progress and Save,
  * then one row per student, A–Z. A pill per active mark sets it, the active pill clears it, and
  * tapping the name steps to the next mark. Each tap is its own Server Action, shown at once and
- * corrected by the page's next render; nothing is kept as a draft.
+ * corrected by the page's next render; nothing is kept as a draft. Colleagues may mark the same
+ * Roll call: the page refreshes while it is in view, the last write wins per student, and a row
+ * someone else marked says who and when.
  */
 export function RollCallView({
   rollCall,
@@ -40,6 +44,9 @@ export function RollCallView({
   const [, startTransition] = useTransition();
   const [toast, setToast] = useState<ToastState | null>(null);
   const [sheet, setSheet] = useState<number | null>(null);
+  const router = useRouter();
+  // No Realtime: fetch the rows again while the page is visible (never while hidden).
+  useEffect(() => pollWhileVisible(document, () => router.refresh(), ROLL_CALL_REFRESH_MS), [router]);
 
   const sorted = useMemo<Row[]>(
     () =>
@@ -127,6 +134,11 @@ export function RollCallView({
                   >
                     <span className="truncate text-sm font-semibold">{r.label}</span>
                     {r.note && <span className="truncate text-xs text-mute">{r.note}</span>}
+                    {r.markedAt && r.markedById !== viewerId && (
+                      <span className="truncate text-xs text-mute">
+                        {t("attendance.take.markedBy", { name: r.markedBy ?? "—", time: f.time(r.markedAt) })}
+                      </span>
+                    )}
                   </button>
                   <div className="flex items-center gap-1">
                     {pills.map((m) => {
