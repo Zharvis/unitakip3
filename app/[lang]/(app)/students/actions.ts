@@ -4,10 +4,10 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
 import { UserError, check, idField, optIdField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
-import type { PlanEntry } from "@/lib/plan-entry";
+import type { PlanEntry } from "@/modules/schedules/plan-entry";
 import type { Message } from "@/lib/i18n/core";
 import * as membership from "@/lib/membership";
-import * as uniPlan from "@/lib/uni-plan";
+import * as uniPlan from "@/modules/schedules/uni-plan";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
 
 export async function createStudent(_p: ActionState, form: FormData): Promise<ActionState> {

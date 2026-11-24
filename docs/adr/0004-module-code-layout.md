@@ -8,8 +8,9 @@ so a new Module copies Schedules' shape and the Core/Module rules are checked by
   Core file.
 - **Published read interface.** `modules/<id>/index.ts` (`server-only`) is the Module's only
   importable entry; today's board-read module becomes part of Schedules' entry. ESLint
-  (`no-restricted-imports`) forbids importing past another Module's entry, and forbids `lib/`
-  importing `modules/` at all.
+  (`no-restricted-imports` in `eslint.config.mjs`) forbids importing past another Module's entry,
+  and forbids the Core, `lib/` and the shared `components/` alike, importing `modules/` at all. A
+  Module's own code and pages (the route segments it owns) may use its internals.
 - **Manifest.** `modules/<id>/manifest.ts` is client-safe: id, name key, icon, the URL prefixes the
   Module owns and its guide sections per shell. The guide finds the current Module by matching
   the pathname against those prefixes.
@@ -30,8 +31,9 @@ so a new Module copies Schedules' shape and the Core/Module rules are checked by
   Module's tables, RLS policies and functions live in its own migrations and use the Core's role
   helpers and audit triggers. SQL tests go in `supabase/tests/<id>/`.
 - **Settings.** Each Module has its own one-row settings table (`<id>_settings`) with typed
-  columns, RLS and an audit trigger. `app_settings` keeps only the Core's columns; Schedules'
-  `active_season_id` and `holiday_mode` move to `schedules_settings`.
+  columns, RLS and an audit trigger. `app_settings` keeps only the Core's columns; all three of
+  Schedules' settings (`active_season_id`, `holiday_mode` and `uni_plans_expected_from`) move to
+  `schedules_settings`.
 - **Messages.** One `messages.json` per locale; each new Module gets one top-level namespace named
   after its id. Schedules' existing keys stay where they are.
 - **Caching.** A Module tags its cached reads `<id>:<thing>` and invalidates only its own tags, in

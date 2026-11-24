@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Send, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
-import * as board from "@/lib/board";
-import { lacksUniPlan } from "@/lib/needs-attention";
-import * as uniPlan from "@/lib/uni-plan";
-import { latestFor } from "@/lib/uni-plan-submission";
-import { shownWeek, weekInstant } from "@/lib/my-week";
-import type { Block } from "@/lib/block";
+import * as board from "@/modules/schedules/board";
+import { lacksUniPlan } from "@/modules/schedules/needs-attention";
+import * as uniPlan from "@/modules/schedules/uni-plan";
+import { latestFor } from "@/modules/schedules/uni-plan-submission";
+import { shownWeek, weekInstant } from "@/modules/schedules/my-week";
+import type { Block } from "@/modules/schedules/block";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
@@ -24,7 +24,7 @@ type Props = PageProps<"/[lang]/my-week">;
 /**
  * My week: the home page of a Student account (see docs/CONTEXT.md), in the student shell
  * (./layout.tsx). RLS scopes every query to the student's own data; the board-read module
- * (lib/board.ts) answers now, next and the week. The prompt to send a uni plan shows while the
+ * (modules/schedules/board.ts) answers now, next and the week. The prompt to send a uni plan shows while the
  * student has none, or while theirs is out of date and they haven't sent a new one; otherwise the
  * plan lives on its own tab (./uni-plan). `?week=next` shows next week's calendar instead of this
  * week's; now and coming up next always describe the present.

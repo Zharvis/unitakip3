@@ -2,15 +2,16 @@ import { Suspense } from "react";
 import { Plus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
-import { getGroups, getLocations } from "@/lib/data";
-import { todayExceptionTimes } from "@/lib/exception-times";
+import { getGroups } from "@/lib/data";
+import { getLocations } from "@/modules/schedules/data";
+import { todayExceptionTimes } from "@/modules/schedules/exception-times";
 import { groupFilter } from "@/lib/group-kind";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, Empty, PageHeader, input, label } from "@/components/ui";
 import { nameKey } from "@/lib/student-list";
-import { attentionFilter, countAttention, needsAttention } from "@/lib/needs-attention";
-import * as uniPlan from "@/lib/uni-plan";
+import { attentionFilter, countAttention, needsAttention } from "@/modules/schedules/needs-attention";
+import * as uniPlan from "@/modules/schedules/uni-plan";
 import { createStudent } from "./actions";
 import { BulkAddStudents } from "./bulk-add";
 import { StudentTable } from "./student-table";
@@ -22,7 +23,7 @@ type Props = PageProps<"/[lang]/students">;
 
 /**
  * The student list; `?group=` narrows it to one Group or Club, like the board's Group filter, and
- * `?attention=` to the active students with one Needs attention flag (`lib/needs-attention.ts`).
+ * `?attention=` to the active students with one Needs attention flag (`modules/schedules/needs-attention.ts`).
  */
 export default async function StudentsPage({ searchParams }: Props) {
   const { t } = await getI18n();

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
-import { pendingQueue } from "@/lib/uni-plan-submission";
+import { pendingQueue } from "@/modules/schedules/uni-plan-submission";
 import { Card, Empty, PageHeader, backLink } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeleton";
 

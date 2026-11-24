@@ -2,11 +2,10 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUp, CalendarClock, Inbox, Plus, Save, Sun, SunDim, Trash2, X } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { getSeasons, getSettings } from "@/lib/data";
+import { getSeasons, getSettings, pendingCount } from "@/modules/schedules";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, PageHeader, btn, input, label } from "@/components/ui";
-import { pendingCount } from "@/lib/uni-plan-submission";
 import { DateInput } from "@/components/date-time-inputs";
 import {
   createSeason,

@@ -4,25 +4,26 @@ import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, History, Inbox, Pencil, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
-import * as board from "@/lib/board";
+import * as board from "@/modules/schedules/board";
 import { kindSections } from "@/lib/group-kind";
-import { getGroups, getLocations } from "@/lib/data";
-import { holidayModeText } from "@/lib/holiday-period";
+import { getGroups } from "@/lib/data";
+import { getLocations } from "@/modules/schedules/data";
+import { holidayModeText } from "@/modules/schedules/holiday-period";
 import { groupOf } from "@/lib/membership";
-import * as exceptions from "@/lib/exceptions";
-import { todayExceptionTimes } from "@/lib/exception-times";
-import * as uniPlan from "@/lib/uni-plan";
-import * as submissions from "@/lib/uni-plan-submission";
+import * as exceptions from "@/modules/schedules/exceptions";
+import { todayExceptionTimes } from "@/modules/schedules/exception-times";
+import * as uniPlan from "@/modules/schedules/uni-plan";
+import * as submissions from "@/modules/schedules/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { NowNextStrip } from "@/components/now-next-strip";
-import { SubmissionDecision } from "@/components/submission-decision";
-import { SubmissionDiff } from "@/components/submission-diff";
-import { SubmissionHistory } from "@/components/submission-history";
-import { EditableException, ExceptionForm } from "@/components/exception-form";
-import { ExceptionRow, ExceptionSummary } from "@/components/exception-row";
+import { NowNextStrip } from "@/modules/schedules/components/now-next-strip";
+import { SubmissionDecision } from "@/modules/schedules/components/submission-decision";
+import { SubmissionDiff } from "@/modules/schedules/components/submission-diff";
+import { SubmissionHistory } from "@/modules/schedules/components/submission-history";
+import { EditableException, ExceptionForm } from "@/modules/schedules/components/exception-form";
+import { ExceptionRow, ExceptionSummary } from "@/modules/schedules/components/exception-row";
 import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
-import { WeekView } from "@/components/weekly-plan";
+import { WeekView } from "@/modules/schedules/components/weekly-plan";
 import { addException } from "../../exceptions/actions";
 import {
   deleteStudent,
@@ -31,7 +32,7 @@ import {
   updateStudent,
 } from "../actions";
 import { DetailSkeleton } from "@/components/skeleton";
-import { TravelTime } from "@/components/travel-time";
+import { TravelTime } from "@/modules/schedules/components/travel-time";
 
 export const generateMetadata = pageTitle("students.pageTitle");
 

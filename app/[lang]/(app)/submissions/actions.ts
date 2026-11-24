@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { idField, optStr, runAction, type ActionState } from "@/lib/action";
-import * as submissions from "@/lib/uni-plan-submission";
+import * as submissions from "@/modules/schedules/uni-plan-submission";
 
 /** Confirms a pending submission: the student's Uni plan becomes exactly the submitted entries. */
 export async function confirmSubmission(_p: ActionState, form: FormData): Promise<ActionState> {

@@ -7,7 +7,7 @@
 import { refresh } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { idField, parseId, runAction, str, type ActionState } from "@/lib/action";
-import * as exceptions from "@/lib/exceptions";
+import * as exceptions from "@/modules/schedules/exceptions";
 import type { Message } from "@/lib/i18n/core";
 
 /** Adds an Exception for the form's `student_id`. */

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import type { GroupKind } from "@/lib/group-kind";
-import { DEFAULT_DAYS } from "@/lib/exception-days";
+import { DEFAULT_DAYS } from "@/modules/schedules/exception-days";
 import { useI18n } from "@/lib/i18n/client";
 import { GroupFilterSelect } from "@/components/group-filter-select";
 import { input, label } from "@/components/ui";

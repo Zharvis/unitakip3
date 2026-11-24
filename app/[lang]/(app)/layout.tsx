@@ -4,7 +4,7 @@ import { AppShell } from "@/components/app-shell";
 import { AdminLink, GuideNav, MiniGuideNav, type GuideEntries } from "@/components/app-nav";
 import { UserMenu } from "@/components/user-menu";
 import { SiteFooter } from "@/components/site-footer";
-import { pendingCount } from "@/lib/uni-plan-submission";
+import { pendingCount } from "@/modules/schedules";
 import { check } from "@/lib/action";
 import { getGroups } from "@/lib/data";
 import { getI18n } from "@/lib/i18n/server";

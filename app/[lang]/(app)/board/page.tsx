@@ -1,12 +1,13 @@
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
-import * as board from "@/lib/board";
-import { getGroups, getLocations, getSettings } from "@/lib/data";
+import * as board from "@/modules/schedules/board";
+import { getGroups } from "@/lib/data";
+import { getLocations, getSettings } from "@/modules/schedules/data";
 import { groupFilter } from "@/lib/group-kind";
 import { groupOf } from "@/lib/membership";
-import * as holiday from "@/lib/holiday";
-import * as uniPlan from "@/lib/uni-plan";
+import * as holiday from "@/modules/schedules/holiday";
+import * as uniPlan from "@/modules/schedules/uni-plan";
 import { dateToLocal, localToDate } from "@/lib/time";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { BoardView, type BoardStudent } from "./board-view";

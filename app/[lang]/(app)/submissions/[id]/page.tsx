@@ -4,13 +4,13 @@ import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { parseId } from "@/lib/action";
-import { getLocations } from "@/lib/data";
+import { getLocations } from "@/modules/schedules/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
-import { STATUS_TONE, forReview } from "@/lib/uni-plan-submission";
+import { STATUS_TONE, forReview } from "@/modules/schedules/uni-plan-submission";
 import { Badge, Card, Empty, backLink } from "@/components/ui";
-import { SubmissionDecision } from "@/components/submission-decision";
-import { SubmissionDiff } from "@/components/submission-diff";
-import { WeekView } from "@/components/weekly-plan";
+import { SubmissionDecision } from "@/modules/schedules/components/submission-decision";
+import { SubmissionDiff } from "@/modules/schedules/components/submission-diff";
+import { WeekView } from "@/modules/schedules/components/weekly-plan";
 import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("submissions.review");

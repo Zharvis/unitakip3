@@ -2,7 +2,8 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 // Two projects, both without a DOM; modules are tested through their interface.
-// - unit (`pnpm test`): pure-logic tests, `lib/**/*.test.ts`. They need no database.
+// - unit (`pnpm test`): pure-logic tests (`lib/**/*.test.ts`, `modules/**/*.test.ts`) and the lint
+//   boundaries (`eslint.config.test.ts`). They need no database.
 // - integration (`pnpm test:int`): `**/*.int.test.ts`, run against the local Supabase stack
 //   (`pnpm db:start`) as real signed-in users, so RLS applies. Connection details come from
 //   `.env.test.local`; `integration/global-setup.ts` checks them and the stack before any test runs.
@@ -18,7 +19,7 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "node",
-          include: ["lib/**/*.test.ts"],
+          include: ["lib/**/*.test.ts", "modules/**/*.test.ts", "eslint.config.test.ts"],
           exclude: ["**/*.int.test.ts"],
         },
       },

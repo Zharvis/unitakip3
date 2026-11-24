@@ -4,12 +4,12 @@ import { Suspense } from "react";
 import { ArrowLeft, Check, Eraser, Pause, Play, Save } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
-import { holidayModeText } from "@/lib/holiday-period";
-import * as uniPlan from "@/lib/uni-plan";
+import { holidayModeText } from "@/modules/schedules/holiday-period";
+import * as uniPlan from "@/modules/schedules/uni-plan";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, backLink, btn, input, label } from "@/components/ui";
-import { PlanEditor } from "@/components/plan-editor";
+import { PlanEditor } from "@/modules/schedules/components/plan-editor";
 import { addPlanEntries, clearPlan, deletePlanEntry, setOutsidePaused, setTravelTime, updatePlanEntry } from "../../actions";
 import { DetailSkeleton } from "@/components/skeleton";
 

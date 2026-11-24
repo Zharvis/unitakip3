@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
-import * as uniPlan from "@/lib/uni-plan";
-import { pendingFor } from "@/lib/uni-plan-submission";
+import * as uniPlan from "@/modules/schedules/uni-plan";
+import { pendingFor } from "@/modules/schedules/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { Card, Notice, backLink } from "@/components/ui";
-import { UniPlanDraft } from "@/components/uni-plan-draft";
+import { UniPlanDraft } from "@/modules/schedules/components/uni-plan-draft";
 import { submitUniPlan } from "../../actions";
 import { DetailSkeleton } from "@/components/skeleton";
 

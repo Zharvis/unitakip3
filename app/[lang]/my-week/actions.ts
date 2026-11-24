@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStudent } from "@/lib/auth";
 import { idField, runAction, str, type ActionState } from "@/lib/action";
-import * as submissions from "@/lib/uni-plan-submission";
+import * as submissions from "@/modules/schedules/uni-plan-submission";
 
 /** Submits the student's proposed Uni plan (the `entries` JSON from the editor). */
 export async function submitUniPlan(_p: ActionState, form: FormData): Promise<ActionState> {

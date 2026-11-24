@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, CalendarPlus, CircleCheck, CircleOff, Inbox, UserMinus, UserPlus, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { ExceptionForm, type ExceptionFormProps } from "@/components/exception-form";
+import { ExceptionForm, type ExceptionFormProps } from "@/modules/schedules/components/exception-form";
 import { GroupFilterSelect } from "@/components/group-filter-select";
 import { Badge, Dot, Empty, btn, input } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { kindSections, type GroupKind } from "@/lib/group-kind";
-import { ATTENTION_FLAGS, type AttentionFlag } from "@/lib/needs-attention";
+import { ATTENTION_FLAGS, type AttentionFlag } from "@/modules/schedules/needs-attention";
 import { studentsHref } from "@/lib/routes";
 import { addExceptionForStudents } from "../exceptions/actions";
 import { bulkUpdateStudents } from "./actions";
@@ -26,7 +26,7 @@ export type StudentRow = {
   uniEntries: number;
   /** When the Uni plan last changed (ISO timestamp), null when it was never entered. */
   uniPlanChangedAt: string | null;
-  /** The Uni plan is out of date (lib/needs-attention.ts, `isOutOfDate`). */
+  /** The Uni plan is out of date (modules/schedules/needs-attention.ts, `isOutOfDate`). */
   uniPlanOutOfDate: boolean;
   /** Sent a new Uni plan that waits for review (on their student page). */
   pendingSubmission: boolean;

@@ -4,9 +4,9 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
 import { UserError, check, idArg, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
-import { parsePlanEntries, parsePlanEntry, type PlanEntry } from "@/lib/plan-entry";
+import { parsePlanEntries, parsePlanEntry, type PlanEntry } from "@/modules/schedules/plan-entry";
 import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
-import * as groupPlan from "@/lib/group-plan";
+import * as groupPlan from "@/modules/schedules/group-plan";
 import * as membership from "@/lib/membership";
 
 // Shared by the Group and Club pages: the page binds the kind it shows. The kind comes from the

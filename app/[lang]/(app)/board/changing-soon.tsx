@@ -5,7 +5,7 @@ import { useId, useMemo } from "react";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { Card, Dot } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
-import { changingSoon, type SoonStudent } from "@/lib/changing-soon";
+import { changingSoon, type SoonStudent } from "@/modules/schedules/changing-soon";
 import { BREAKPOINT, matchesMedia, storedBoolean, useStoredBoolean } from "@/lib/device";
 import { studentHref } from "@/lib/routes";
 

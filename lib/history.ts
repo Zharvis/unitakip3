@@ -1,7 +1,6 @@
 // History (app/[lang]/(app)/history): which audit_log tables it lists, and how an entry reads.
 import type { I18n } from "@/lib/i18n/core";
 import { isGroupKind, type GroupKind } from "@/lib/group-kind";
-import { holidayPeriodLabel } from "@/lib/holiday-period";
 
 /**
  * URL value of the kind filter -> audited tables. Travel times are logged under
@@ -183,11 +182,7 @@ export function historySummary(table: Table, data: RowData, i18n: I18n, names: N
         "uni_plans_expected_from" in data && labelled("uni_plans_expected_from"),
       ]);
     case "holiday_periods":
-      return holidayPeriodLabel(i18n, {
-        firstDay: String(data.first_day),
-        lastDay: String(data.last_day),
-        name: typeof data.name === "string" ? data.name : null,
-      });
+      return holidayPeriodLabel(i18n, String(data.first_day), String(data.last_day), typeof data.name === "string" ? data.name : null);
     case "students":
       // From the snapshot, so a deleted Student's entries keep their name.
       return join([
@@ -228,4 +223,14 @@ export function historyActionLabel({ t }: I18n, entry: HistoryEntry): string {
 
 function unknownTable(table: never): never {
   throw new Error(`History doesn't know the audited table "${String(table)}"`);
+}
+
+/**
+ * A Holiday period as screens name it, as Schedules' `holidayPeriodLabel` does
+ * (modules/schedules/holiday-period.ts); the Core may not import a Module, so History keeps its
+ * own copy until Modules describe their own audit kinds through the registry.
+ */
+function holidayPeriodLabel({ t, f }: Pick<I18n, "t" | "f">, firstDay: string, lastDay: string, name: string | null): string {
+  const days = firstDay === lastDay ? f.isoDate(firstDay) : t("holiday.days", { from: f.isoDate(firstDay), to: f.isoDate(lastDay) });
+  return name ? t("holiday.named", { name, days }) : days;
 }

@@ -1,6 +1,6 @@
 import type { I18n } from "@/lib/i18n/core";
-import { holidayModeText } from "@/lib/holiday-period";
-import type { UniPlan } from "@/lib/uni-plan";
+import { holidayModeText } from "@/modules/schedules/holiday-period";
+import type { UniPlan } from "@/modules/schedules/uni-plan";
 
 /**
  * The note a Student account sees while its Uni plan is paused, null while it isn't: Holiday mode
