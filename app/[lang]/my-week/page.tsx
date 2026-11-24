@@ -7,6 +7,7 @@ import * as board from "@/lib/board";
 import { lacksUniPlan } from "@/lib/needs-attention";
 import * as uniPlan from "@/lib/uni-plan";
 import { latestFor } from "@/lib/uni-plan-submission";
+import { shownWeek, weekInstant } from "@/lib/my-week";
 import type { Block } from "@/lib/block";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -23,28 +24,32 @@ export const generateMetadata = pageTitle("myWeek.title");
  * (./layout.tsx). RLS scopes every query to the student's own data; the board-read module
  * (lib/board.ts) answers now, next and the week. The prompt to send a uni plan shows while the
  * student has none, or while theirs is out of date and they haven't sent a new one; otherwise the
- * plan lives on its own tab (./uni-plan).
+ * plan lives on its own tab (./uni-plan). `?week=next` shows next week's calendar instead of this
+ * week's; now and coming up next always describe the present.
  */
-export default async function MyWeekPage() {
+export default async function MyWeekPage({ searchParams }: PageProps<"/[lang]/my-week">) {
   const { t } = await getI18n();
   return (
     <Suspense fallback={<DetailSkeleton label={t("common.loading")} header={false} />}>
-      <MyWeek />
+      <MyWeek searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function MyWeek() {
-  const [{ supabase, studentId }, i18n] = await Promise.all([requireStudent(), getI18n()]);
+async function MyWeek({ searchParams }: { searchParams: PageProps<"/[lang]/my-week">["searchParams"] }) {
+  const [{ supabase, studentId }, i18n, sp] = await Promise.all([requireStudent(), getI18n(), searchParams]);
   const { t, f } = i18n;
   const now = new Date();
+  const shown = shownWeek(sp.week);
+  // Today and the current Block are only in this week.
+  const thisWeek = shown === "this";
 
   const [plan, current, next, week, latest, freshness] = await Promise.all([
       uniPlan.of(supabase, studentId),
       board.now(supabase, t, now, studentId),
       board.next(supabase, t, now, studentId),
-      // The facility-local week (Monday to Sunday).
-      board.week(supabase, t, now, studentId),
+      // The facility-local week (Monday to Sunday) shown: this one or the next.
+      board.week(supabase, t, weekInstant(now, shown), studentId),
       // The latest submission: pending, or how staff decided it.
       latestFor(supabase, studentId),
       uniPlan.outOfDate(supabase, studentId),
@@ -148,7 +153,21 @@ async function MyWeek() {
       </div>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-base font-bold">{t("myWeek.week")}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-bold">{t(thisWeek ? "myWeek.week" : "myWeek.nextWeek")}</h2>
+          <nav className="flex gap-1 text-sm" aria-label={t("myWeek.weekSwitch")}>
+            {(["this", "next"] as const).map((w) => (
+              <Link
+                key={w}
+                href={w === "this" ? "/my-week" : "/my-week?week=next"}
+                aria-current={w === shown ? "page" : undefined}
+                className={w === shown ? btn.primary : btn.ghost}
+              >
+                {t(w === "this" ? "myWeek.week" : "myWeek.nextWeek")}
+              </Link>
+            ))}
+          </nav>
+        </div>
         <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
           {week.map((day) => (
             <Card
@@ -156,13 +175,13 @@ async function MyWeek() {
               title={
                 <span className="flex items-center gap-2">
                   {t("myWeek.dayHeading", { weekday: f.weekday(localWeekday(day.startsAt), "long"), date: f.date(day.startsAt) })}
-                  {day.date === localDayKey(now) && <Badge tone="blue">{t("myWeek.today")}</Badge>}
+                  {thisWeek && day.date === localDayKey(now) && <Badge tone="blue">{t("myWeek.today")}</Badge>}
                 </span>
               }
             >
               <ol className="-mx-2 flex flex-col">
                 {day.blocks.map(({ block, startsAt, endsAt }) => {
-                  const isNow = Date.parse(startsAt) <= now.getTime() && now.getTime() < Date.parse(endsAt);
+                  const isNow = thisWeek && Date.parse(startsAt) <= now.getTime() && now.getTime() < Date.parse(endsAt);
                   return (
                     <li
                       key={startsAt}

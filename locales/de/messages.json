@@ -687,6 +687,8 @@
     "pausedHoliday": "Der Ferienmodus ist an: Dein Uni-Plan ist pausiert, daher werden keine Uni-Kurse angezeigt.",
     "pausedOutside": "Dein Uni-Plan ist für dich pausiert, daher werden keine Uni-Kurse angezeigt. Frag die Mitarbeiter, falls das nicht stimmt.",
     "week": "Diese Woche",
+    "nextWeek": "Nächste Woche",
+    "weekSwitch": "Welche Woche angezeigt wird",
     "today": "Heute",
     "dayHeading": "{weekday}, {date}",
     "timeRange": "{start}–{end}",
