@@ -5,8 +5,9 @@ import { isGroupKind, type GroupKind } from "@/lib/group-kind";
 /**
  * URL value of the kind filter -> audited tables. Travel times are logged under
  * `student_travel_time` (only `student_id` and `travel_minutes`) and listed with the Uni plans.
- * Settings are logged under `app_settings` (only `holiday_mode`, `active_season_id` and, since it
- * exists, `uni_plans_expected_from`), Holiday periods under `holiday_periods`; both are listed as Settings.
+ * Settings are logged under `schedules_settings` (the whole row) and, before they moved there, under
+ * `app_settings` (only `holiday_mode`, `active_season_id` and, since it existed,
+ * `uni_plans_expected_from`); Holiday periods under `holiday_periods`. All are listed as Settings.
  * A Student's own record is logged under `students` (its fields under `student_id`, without Travel time).
  * Memberships are logged under `group_members` (inserts and deletes only, a change in place as both; `student_id`, `group_id`
  * and `group_kind`, with the student's id as the row id).
@@ -15,7 +16,7 @@ export const KINDS = {
   exceptions: ["student_exceptions"],
   uni: ["student_schedule_entries", "student_travel_time"],
   group: ["group_schedule_entries"],
-  settings: ["app_settings", "holiday_periods"],
+  settings: ["schedules_settings", "app_settings", "holiday_periods"],
   students: ["students"],
   memberships: ["group_members"],
 } as const;
@@ -90,6 +91,7 @@ export function historySubject(table: Table, data: RowData): Subject {
     case "student_travel_time":
     case "students":
       return { type: "student", id: Number(data.student_id) };
+    case "schedules_settings":
     case "app_settings":
     case "holiday_periods":
       return null;
@@ -174,6 +176,7 @@ export function historySummary(table: Table, data: RowData, i18n: I18n, names: N
       return join([slot(), title]);
     case "group_schedule_entries":
       return join([slot(), value("location_id", data.location_id), title, t("history.season", { name: names.season(Number(data.season_id)) })]);
+    case "schedules_settings":
     case "app_settings":
       // Entries from before "Uni plans expected from" existed don't carry it.
       return join([

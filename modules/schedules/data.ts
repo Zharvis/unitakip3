@@ -11,7 +11,7 @@ type Client = Awaited<ReturnType<typeof getSupabase>>;
 
 export const getSettings = cache(async (supabase: Client) => {
   const { data } = check(
-    await supabase.from("app_settings").select("*, active_season:seasons(id, name)").single(),
+    await supabase.from("schedules_settings").select("*, active_season:seasons(id, name)").single(),
   );
   return data;
 });

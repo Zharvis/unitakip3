@@ -188,7 +188,7 @@ export async function outOfDateAll(
  */
 export async function setExpectedFrom(supabase: Client, day: string | null): Promise<void> {
   if (day && !isDayKey(day)) throw new UserError("errors.invalidDate");
-  check(await supabase.from("app_settings").update({ uni_plans_expected_from: day || null }).eq("id", true));
+  check(await supabase.from("schedules_settings").update({ uni_plans_expected_from: day || null }).eq("id", 1));
 }
 
 /**

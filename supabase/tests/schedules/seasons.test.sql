@@ -35,7 +35,7 @@ select pg_temp.assert_eq((select name from public.seasons where id = pg_temp.fx(
 select pg_temp.assert_eq(
   (select count(*) from public.group_schedule_entries where season_id = pg_temp.fx('winter')), 1::bigint,
   'admin: a renamed Season keeps its plans');
-select pg_temp.assert_eq((select active_season_id from public.app_settings), pg_temp.fx('winter'),
+select pg_temp.assert_eq((select active_season_id from public.schedules_settings), pg_temp.fx('winter'),
   'admin: a renamed Season stays the Active season');
 
 select pg_temp.assert_raises(

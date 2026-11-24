@@ -8,7 +8,7 @@ import { season, uniPlan } from "@/modules/schedules";
 export async function setActiveSeason(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(await supabase.from("app_settings").update({ active_season_id: optIdField(form, "season_id") }).eq("id", true));
+    check(await supabase.from("schedules_settings").update({ active_season_id: optIdField(form, "season_id") }).eq("id", 1));
     refresh();
   });
 }
@@ -16,7 +16,7 @@ export async function setActiveSeason(_p: ActionState, form: FormData): Promise<
 export async function setHolidayMode(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(await supabase.from("app_settings").update({ holiday_mode: form.get("on") === "true" }).eq("id", true));
+    check(await supabase.from("schedules_settings").update({ holiday_mode: form.get("on") === "true" }).eq("id", 1));
     refresh();
   });
 }

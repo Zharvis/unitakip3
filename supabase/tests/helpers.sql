@@ -302,7 +302,7 @@ as $$
   returning id
 $$;
 
--- Global settings for this test. Pass only what the test depends on; null keeps the current value.
+-- Schedules' settings (schedules_settings) for this test. Pass only what the test depends on; null keeps the current value.
 -- The singleton row stays locked until the test's transaction ends.
 create function pg_temp.set_settings(
   p_active_season bigint default null,
@@ -311,10 +311,10 @@ create function pg_temp.set_settings(
 returns void
 language sql
 as $$
-  update public.app_settings set
+  update public.schedules_settings set
     active_season_id = coalesce(p_active_season, active_season_id),
     holiday_mode     = coalesce(p_holiday_mode, holiday_mode)
-  where id
+  where id = 1
 $$;
 
 -- A Student account: a User with the `student` role, linked to `p_student`. Returns the user's id.

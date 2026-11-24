@@ -106,7 +106,7 @@ select pg_temp.assert_rows('select id from public.groups', $$ select pg_temp.fx(
   'student: reads only their own groups');
 select pg_temp.assert_rows('select id from public.group_schedule_entries', $$ select pg_temp.fx('football_entry') $$,
   'student: reads only their own groups'' plans');
-select pg_temp.assert((select count(*) from public.app_settings) = 1, 'student: reads the app settings');
+select pg_temp.assert((select count(*) from public.schedules_settings) = 1, 'student: reads the Schedules settings');
 select pg_temp.assert(exists (select 1 from public.locations where id = pg_temp.fx('doctor')), 'student: reads locations');
 select pg_temp.assert(exists (select 1 from public.seasons where id = pg_temp.fx('season')), 'student: reads seasons');
 select pg_temp.assert_rows('select id from public.profiles', format('select %L::uuid', :'ada_user'),
@@ -137,7 +137,7 @@ delete from public.student_schedule_entries;
 delete from public.group_schedule_entries;
 update public.students set outside_paused = true;
 update public.students set first_name = 'Hacked';
-update public.app_settings set holiday_mode = true where id;
+update public.schedules_settings set holiday_mode = true where id = 1;
 update public.profiles set student_id = pg_temp.fx('ben');
 
 select pg_temp.act_as_owner();
@@ -157,7 +157,7 @@ select pg_temp.assert_eq((select outside_paused from public.students where id = 
   'student: pause switch unchanged');
 select pg_temp.assert_eq((select first_name from public.students where id = pg_temp.fx('ada')), 'Ada',
   'student: cannot edit their Student');
-select pg_temp.assert_eq((select holiday_mode from public.app_settings), false, 'student: settings unchanged');
+select pg_temp.assert_eq((select holiday_mode from public.schedules_settings), false, 'student: settings unchanged');
 select pg_temp.assert_eq((select student_id from public.profiles where id = :'ada_user'), pg_temp.fx('ada'),
   'student: cannot change their own link');
 
@@ -170,7 +170,7 @@ select pg_temp.assert_eq(public.current_student_id(), null::bigint, 'inactive: n
 select pg_temp.assert_eq((select count(*) from public.board_at()), 0::bigint, 'inactive: no board rows');
 select pg_temp.assert_eq((select count(*) from public.students), 0::bigint, 'inactive: no Student');
 select pg_temp.assert_eq((select count(*) from public.student_schedule_entries), 0::bigint, 'inactive: no Uni plan');
-select pg_temp.assert_eq((select count(*) from public.app_settings), 0::bigint, 'inactive: no settings');
+select pg_temp.assert_eq((select count(*) from public.schedules_settings), 0::bigint, 'inactive: no settings');
 select pg_temp.act_as_owner();
 update public.students set is_active = true where id = pg_temp.fx('ada');
 
