@@ -1,0 +1,78 @@
+# Runs the repo's checks on every pull request and every push to main (see README, "CI").
+# Needs no repository secrets: the build gets placeholder Supabase values, and the database tests run
+# against a local Supabase stack started inside the job. Nothing here links to, pushes to or reads
+# from the hosted project.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  checks:
+    name: Lint, unit tests, i18n, types, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Version from "packageManager" in package.json.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm i18n:check
+      - run: pnpm typecheck
+      - name: pnpm build
+        run: pnpm build
+        env:
+          # NEXT_PUBLIC_* values are inlined at build time; the build itself never calls Supabase.
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+
+  database:
+    name: Database and integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # Same CLI version as SUPABASE in scripts/db-types.mjs: bump both together.
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.2.0
+      # Applies supabase/migrations and supabase/seed.sql. Services the tests don't use stay off.
+      - name: Start the local Supabase stack
+        run: supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      # The same .env.test.local a developer writes by hand, from the stack's own values.
+      - name: Write .env.test.local
+        run: |
+          eval "$(supabase status -o env)"
+          {
+            echo "TEST_DATABASE_URL=$DB_URL"
+            echo "TEST_SUPABASE_URL=$API_URL"
+            echo "TEST_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "TEST_SUPABASE_SECRET_KEY=$SECRET_KEY"
+          } > .env.test.local
+
+      - run: pnpm test:db
+      - run: pnpm test:int
