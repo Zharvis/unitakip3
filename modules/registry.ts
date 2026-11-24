@@ -4,6 +4,7 @@
 import "server-only";
 import type { ReactNode } from "react";
 import type { User } from "@/lib/auth";
+import { homePath } from "@/lib/access";
 import type { I18n } from "@/lib/i18n/core";
 import type { Supabase as Client } from "@/lib/supabase";
 import { coreHistory, historyCatalog, type HistoryDescriber } from "@/lib/history";
@@ -56,6 +57,17 @@ export const history = historyCatalog(
 
 /** The Module whose page `path` (without a locale prefix) is, or null on a Core page. */
 export const moduleAt = (path: string) => findModule(manifests, path);
+
+/**
+ * Where a signed-in user opens the app (from "/" and after sign-in): the first Module's first
+ * section for their shell (staff: the Live board, Student accounts: My week). Home stays a page of
+ * its own, reached from the guide. Users without access get their homePath (the waiting room).
+ */
+export function landingPath(user: Parameters<typeof homePath>[0]): string {
+  const home = homePath(user);
+  const shell: Shell | null = home === "/home" ? "staff" : home === "/me" ? "student" : null;
+  return (shell && manifests[0]?.sections[shell][0]?.href) || home;
+}
 
 /** The guide's rows after Home for `shell` at `path`. */
 export const guideSections = (shell: Shell, path: string) => sectionsAt(manifests, shell, path);

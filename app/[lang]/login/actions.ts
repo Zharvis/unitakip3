@@ -6,7 +6,8 @@ import { createClient } from "@/utils/supabase/server";
 import { str, type ActionState } from "@/lib/action";
 import { devLoginCredentials, isLocalSupabase } from "@/lib/dev-auth";
 import { publicOrigin } from "@/lib/origin";
-import { homePath, linkedStudentId } from "@/lib/access";
+import { linkedStudentId } from "@/lib/access";
+import { landingPath } from "@/modules/registry";
 
 /**
  * Starts the Google OAuth flow. Supabase stores the PKCE code verifier in a cookie and returns
@@ -40,7 +41,7 @@ export async function signInWithPasswordDev(_prev: ActionState, form: FormData):
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
   if (!profile) redirect("/login?error=no-profile");
   const studentId = await linkedStudentId(supabase, profile.role);
-  redirect(homePath({ role: profile.role, studentId }));
+  redirect(landingPath({ role: profile.role, studentId }));
 }
 
 export async function signOut() {

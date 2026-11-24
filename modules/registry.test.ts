@@ -1,10 +1,26 @@
 // The Module registry's contract (ADR 0004), against the real registry and manifests: which Module
 // a page belongs to, what the guide lists there, and which Modules have a Settings section.
 import { describe, expect, it } from "vitest";
-import { guideSections, manifests, moduleAt, settingsSections } from "@/modules/registry";
+import { guideSections, landingPath, manifests, moduleAt, settingsSections } from "@/modules/registry";
 import { shortcuts } from "@/lib/module-manifest";
 
 const hrefs = (shell: "staff" | "student", path: string) => guideSections(shell, path).map((s) => s.href);
+
+describe("landingPath", () => {
+  it("opens the Live board for staff and admins", () => {
+    expect(landingPath({ role: "staff", studentId: null })).toBe("/board");
+    expect(landingPath({ role: "admin", studentId: null })).toBe("/board");
+  });
+
+  it("opens My week for a linked Student account", () => {
+    expect(landingPath({ role: "student", studentId: 7 })).toBe("/me/week");
+  });
+
+  it("keeps everyone else in the waiting room", () => {
+    expect(landingPath({ role: "pending", studentId: null })).toBe("/waiting");
+    expect(landingPath({ role: "student", studentId: null })).toBe("/waiting");
+  });
+});
 
 describe("moduleAt", () => {
   it("finds Schedules on its pages and below them", () => {
