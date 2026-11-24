@@ -1,6 +1,6 @@
 // The Holiday module (lib/holiday.ts) through its interface, against the local stack, signed in
 // as admin, staff and a Student account, so RLS applies. The rule itself (edges at facility
-// midnight, the board's answers) is covered by supabase/tests/holiday_periods*.test.sql; these
+// midnight, the board's answers) is covered by supabase/tests/schedules/holiday_periods*.test.sql; these
 // cover what the module adds: the read's shape, the commands and who may run them.
 //
 // Holiday periods are shared with every other run, so these use days in 2099, far from today.
