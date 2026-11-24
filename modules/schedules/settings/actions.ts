@@ -3,7 +3,8 @@
 import { refresh } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { check, idField, optIdField, runAction, str, type ActionState } from "@/lib/action";
-import { season, uniPlan } from "@/modules/schedules";
+import * as season from "../season";
+import * as uniPlan from "../uni-plan";
 
 export async function setActiveSeason(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
