@@ -34,7 +34,7 @@ export default async function RollCallPage({ params }: Props) {
 async function RollCall({ params }: Pick<Props, "params">) {
   const id = parseId((await params).id);
   if (id === null) notFound();
-  const [{ supabase, staff }] = await Promise.all([requireStaff()]);
+  const { supabase, staff } = await requireStaff();
   const [rollCall, marks, active] = await Promise.all([rollCalls.read(supabase, id), lists.marks(supabase), rollCalls.activeStudents(supabase)]);
   if (!rollCall) notFound();
   const inIt = new Set(rollCall.students.map((s) => s.studentId));
