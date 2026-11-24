@@ -1,21 +1,17 @@
-// The History module (lib/history.ts): its kinds, and how an audit entry reads.
+// History (lib/history.ts) as the Core's pages read it, through the Module registry: its Module
+// and kind filters, and how an audit entry reads. Core kinds are described by the Core, the others
+// by their Module's registry entry.
 import { describe, expect, test } from "vitest";
 import {
-  GROUP_KINDS,
-  KINDS,
-  STUDENT_KINDS,
   historyActionLabel,
   historyChanges,
-  historySubject,
-  historySummary,
-  historyTableLabel,
   historyValue,
   membershipKind,
   type Action,
   type Names,
   type RowData,
-  type Table,
 } from "@/lib/history";
+import { history } from "@/modules/registry";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
@@ -28,18 +24,18 @@ const names: Names = {
   season: (id) => `Season ${id}`,
 };
 
-describe("historySummary", () => {
+describe("summary", () => {
   test("a Travel time entry, which has no weekday or times, reads as its duration", () => {
-    expect(historySummary("student_travel_time", { student_id: 1, travel_minutes: 45 }, i18n, names)).toBe("45 minutes");
+    expect(history.summary("student_travel_time", { student_id: 1, travel_minutes: 45 }, i18n, names)).toBe("45 minutes");
   });
 
   test("a cleared Travel time reads as a dash", () => {
-    expect(historySummary("student_travel_time", { student_id: 1, travel_minutes: null }, i18n, names)).toBe("—");
+    expect(history.summary("student_travel_time", { student_id: 1, travel_minutes: null }, i18n, names)).toBe("—");
   });
 
   test("a Uni plan entry reads as its weekday, times and title", () => {
     expect(
-      historySummary(
+      history.summary(
         "student_schedule_entries",
         { student_id: 1, weekday: 1, start_time: "08:15:00", end_time: "09:45:00", title: "Analysis" },
         i18n,
@@ -49,20 +45,20 @@ describe("historySummary", () => {
   });
 
   test("a settings entry reads as Holiday mode and the Active season", () => {
-    expect(historySummary("app_settings", { holiday_mode: true, active_season_id: 7 }, i18n, names)).toBe(
+    expect(history.summary("app_settings", { holiday_mode: true, active_season_id: 7 }, i18n, names)).toBe(
       "Holiday mode: on · Active season: Season 7",
     );
   });
 
   test("a settings entry without an Active season says none", () => {
-    expect(historySummary("app_settings", { holiday_mode: false, active_season_id: null }, i18n, names)).toBe(
+    expect(history.summary("app_settings", { holiday_mode: false, active_season_id: null }, i18n, names)).toBe(
       "Holiday mode: off · Active season: none",
     );
   });
 
   test("a settings entry since the move to schedules_settings reads as before, bookkeeping left out", () => {
     expect(
-      historySummary(
+      history.summary(
         "schedules_settings",
         { id: 1, holiday_mode: true, active_season_id: 7, uni_plans_expected_from: null, updated_at: "2026-11-24T10:00:00Z" },
         i18n,
@@ -73,9 +69,9 @@ describe("historySummary", () => {
 
   test("a Holiday period reads as its name and days, or just its days", () => {
     expect(
-      historySummary("holiday_periods", { id: 1, first_day: "2026-12-21", last_day: "2027-01-03", name: "Christmas" }, i18n, names),
+      history.summary("holiday_periods", { id: 1, first_day: "2026-12-21", last_day: "2027-01-03", name: "Christmas" }, i18n, names),
     ).toBe("Christmas, 2026-12-21 – 2027-01-03");
-    expect(historySummary("holiday_periods", { id: 2, first_day: "2026-12-08", last_day: "2026-12-08", name: null }, i18n, names)).toBe(
+    expect(history.summary("holiday_periods", { id: 2, first_day: "2026-12-08", last_day: "2026-12-08", name: null }, i18n, names)).toBe(
       "2026-12-08",
     );
   });
@@ -83,7 +79,7 @@ describe("historySummary", () => {
   test("a settings entry with Uni plans expected from reads it as a date, or none", () => {
     const dotted = createI18n({ ...localeSettings("en"), dateFormat: "DD.MM.YYYY" }, en);
     expect(
-      historySummary(
+      history.summary(
         "app_settings",
         { holiday_mode: false, active_season_id: 7, uni_plans_expected_from: "2026-10-01" },
         dotted,
@@ -91,25 +87,25 @@ describe("historySummary", () => {
       ),
     ).toBe("Holiday mode: off · Active season: Season 7 · Uni plans expected from: 01.10.2026");
     expect(
-      historySummary("app_settings", { holiday_mode: false, active_season_id: 7, uni_plans_expected_from: null }, i18n, names),
+      history.summary("app_settings", { holiday_mode: false, active_season_id: 7, uni_plans_expected_from: null }, i18n, names),
     ).toBe("Holiday mode: off · Active season: Season 7 · Uni plans expected from: none");
   });
 
   test("a Membership entry names the student and the Group it is about", () => {
-    expect(historySummary("group_members", { student_id: 4, group_id: 3, group_kind: "group" }, i18n, names)).toBe(
+    expect(history.summary("group_members", { student_id: 4, group_id: 3, group_kind: "group" }, i18n, names)).toBe(
       "Student 4 · Group: Group 3",
     );
   });
 
   test("a Membership entry of a deleted Club still says Club, from its own snapshot", () => {
     const withDeleted: Names = { ...names, group: (id) => `Deleted #${id}` };
-    expect(historySummary("group_members", { student_id: 4, group_id: 5, group_kind: "club" }, i18n, withDeleted)).toBe(
+    expect(history.summary("group_members", { student_id: 4, group_id: 5, group_kind: "club" }, i18n, withDeleted)).toBe(
       "Student 4 · Club: Deleted #5",
     );
   });
 
   test("an unknown table fails loudly", () => {
-    expect(() => historySummary("nope" as Table, {}, i18n, names)).toThrow(/nope/);
+    expect(() => history.summary("nope", {}, i18n, names)).toThrow(/nope/);
   });
 });
 
@@ -130,41 +126,129 @@ describe("historyValue", () => {
   });
 });
 
-describe("KINDS", () => {
+describe("kinds", () => {
   test("settings and Holiday period entries share the settings kind", () => {
     // Entries from before the move to schedules_settings stay under app_settings.
-    expect(KINDS.settings).toEqual(["schedules_settings", "app_settings", "holiday_periods"]);
+    expect(history.tables({ kind: "settings" })).toEqual(["schedules_settings", "app_settings", "holiday_periods"]);
   });
 
   test("Membership entries have their own kind, which a student filter offers", () => {
-    expect(KINDS.memberships).toEqual(["group_members"]);
-    expect(Object.values(KINDS).flat()).toContain("group_members");
-    expect(STUDENT_KINDS).toContain("memberships");
+    expect(history.tables({ kind: "memberships" })).toEqual(["group_members"]);
+    expect(history.tables({})).toContain("group_members");
+    expect(history.kinds({ student: true })).toContain("memberships");
   });
 
   test("a Group or Club filter lists its plan entries and its Membership changes", () => {
-    expect(GROUP_KINDS.flatMap((k) => KINDS[k])).toEqual(["group_schedule_entries", "group_members"]);
+    expect(history.tables({ group: true })).toEqual(["group_members", "group_schedule_entries"]);
   });
 
   test("a student filter doesn't offer settings", () => {
-    expect(STUDENT_KINDS).not.toContain("settings");
+    expect(history.kinds({ student: true })).not.toContain("settings");
+  });
+
+  test("every kind has a label", () => {
+    expect(history.kinds({}).map((k) => i18n.t(history.kindLabel(k)))).toEqual([
+      "Students",
+      "Memberships",
+      "One-off entries",
+      "Uni plans",
+      "Group and club plans",
+      "Settings",
+    ]);
   });
 });
 
-describe("historySubject", () => {
+describe("Module filter", () => {
+  test("offers Core and then each registered Module", () => {
+    expect(history.modules.map((m) => [m.id, i18n.t(m.label)])).toEqual([
+      ["core", "Core"],
+      ["schedules", "Schedules"],
+    ]);
+  });
+
+  test("Core lists Students and Memberships", () => {
+    expect(history.kinds({ module: "core" })).toEqual(["students", "memberships"]);
+    expect(history.tables({ module: "core" })).toEqual(["students", "group_members"]);
+  });
+
+  test("Schedules lists plans, Exceptions, Travel time, settings and Holiday periods", () => {
+    expect(history.kinds({ module: "schedules" })).toEqual(["exceptions", "uni", "group", "settings"]);
+    expect(history.tables({ module: "schedules" })).toEqual([
+      "student_exceptions",
+      "student_schedule_entries",
+      "student_travel_time",
+      "group_schedule_entries",
+      "schedules_settings",
+      "app_settings",
+      "holiday_periods",
+    ]);
+  });
+
+  test("All lists every Module's kinds", () => {
+    expect(history.kinds({})).toEqual([...history.kinds({ module: "core" }), ...history.kinds({ module: "schedules" })]);
+  });
+
+  test("the kind filter narrows within the chosen Module, and a kind of another Module matches nothing", () => {
+    expect(history.tables({ module: "schedules", kind: "uni" })).toEqual(["student_schedule_entries", "student_travel_time"]);
+    expect(history.tables({ module: "core", kind: "uni" })).toEqual([]);
+  });
+
+  test("a student filter offers each Module's kinds that can belong to a student", () => {
+    expect(history.kinds({ module: "core", student: true })).toEqual(["students", "memberships"]);
+    expect(history.kinds({ module: "schedules", student: true })).toEqual(["exceptions", "uni"]);
+  });
+
+  test("a Group or Club filter lists its Memberships under Core and its plan entries under Schedules", () => {
+    expect(history.tables({ module: "core", group: true })).toEqual(["group_members"]);
+    expect(history.tables({ module: "schedules", group: true })).toEqual(["group_schedule_entries"]);
+  });
+
+  test("an unknown Module or kind lists nothing", () => {
+    expect(history.kinds({ module: "nope" })).toEqual([]);
+    expect(history.tables({ kind: "nope" })).toEqual([]);
+  });
+});
+
+describe("moduleOf", () => {
+  test("puts Students, Memberships and Groups under Core", () => {
+    for (const table of ["students", "group_members", "groups"]) expect(history.moduleOf(table), table).toBe("core");
+  });
+
+  test("puts plans, Exceptions, Travel time, settings, Holiday periods and Uni plan submissions under Schedules", () => {
+    for (const table of [
+      "student_exceptions",
+      "student_schedule_entries",
+      "student_travel_time",
+      "group_schedule_entries",
+      // Settings logged before they moved to schedules_settings (#95) are all Schedules' settings.
+      "app_settings",
+      "schedules_settings",
+      "holiday_periods",
+      "uni_plan_submissions",
+      "uni_plan_submission_entries",
+    ])
+      expect(history.moduleOf(table), table).toBe("schedules");
+  });
+
+  test("knows no Module for a table nobody audits", () => {
+    expect(history.moduleOf("nope")).toBeUndefined();
+  });
+});
+
+describe("subject", () => {
   test("settings entries belong to no student, Group or Club", () => {
-    expect(historySubject("app_settings", { holiday_mode: true, active_season_id: null })).toBeNull();
-    expect(historySubject("schedules_settings", { id: 1, holiday_mode: true, active_season_id: null })).toBeNull();
-    expect(historySubject("holiday_periods", { id: 1, first_day: "2026-12-21", last_day: "2027-01-03" })).toBeNull();
+    expect(history.subject("app_settings", { holiday_mode: true, active_season_id: null })).toBeNull();
+    expect(history.subject("schedules_settings", { id: 1, holiday_mode: true, active_season_id: null })).toBeNull();
+    expect(history.subject("holiday_periods", { id: 1, first_day: "2026-12-21", last_day: "2027-01-03" })).toBeNull();
   });
 
   test("plan and student entries name what they belong to", () => {
-    expect(historySubject("group_schedule_entries", { group_id: 3 })).toEqual({ type: "group", id: 3 });
-    expect(historySubject("student_exceptions", { student_id: 4 })).toEqual({ type: "student", id: 4 });
+    expect(history.subject("group_schedule_entries", { group_id: 3 })).toEqual({ type: "group", id: 3 });
+    expect(history.subject("student_exceptions", { student_id: 4 })).toEqual({ type: "student", id: 4 });
   });
 
   test("a Membership entry belongs to both its student and its Group or Club, kind included", () => {
-    expect(historySubject("group_members", { student_id: 4, group_id: 5, group_kind: "club" })).toEqual({
+    expect(history.subject("group_members", { student_id: 4, group_id: 5, group_kind: "club" })).toEqual({
       type: "membership",
       student: 4,
       group: 5,
@@ -179,20 +263,20 @@ describe("Student record entries", () => {
     historyActionLabel(i18n, { table: "students", action, before, after });
 
   test("have their own kind, which a student filter offers", () => {
-    expect(KINDS.students).toEqual(["students"]);
-    expect(STUDENT_KINDS).toContain("students");
+    expect(history.tables({ kind: "students" })).toEqual(["students"]);
+    expect(history.kinds({ student: true })).toContain("students");
   });
 
   test("belong to their student", () => {
-    expect(historySubject("students", ada)).toEqual({ type: "student", id: 5 });
+    expect(history.subject("students", ada)).toEqual({ type: "student", id: 5 });
   });
 
   test("read as the student's name from the snapshot, so a deleted student still has one", () => {
-    expect(historySummary("students", ada, i18n, names)).toBe("Ada Lovelace");
+    expect(history.summary("students", ada, i18n, names)).toBe("Ada Lovelace");
   });
 
   test("mark an inactive or paused student", () => {
-    expect(historySummary("students", { ...ada, is_active: false, outside_paused: true }, i18n, names)).toBe(
+    expect(history.summary("students", { ...ada, is_active: false, outside_paused: true }, i18n, names)).toBe(
       "Ada Lovelace · inactive · uni plan paused",
     );
   });
@@ -255,27 +339,27 @@ describe("historyChanges", () => {
   });
 });
 
-describe("historyTableLabel", () => {
+describe("tableLabel", () => {
   const kindOf = (id: number) => (id === 8 ? "club" : "group");
-  const entry = (table: Table, data: RowData) => ({ table, action: "insert" as const, before: null, after: data });
+  const entry = (table: string, data: RowData) => ({ table, action: "insert" as const, before: null, after: data });
 
   test("names the kind of thing that changed", () => {
-    expect(historyTableLabel(i18n, entry("student_exceptions", { student_id: 1 }), kindOf)).toBe("one-off entry");
-    expect(historyTableLabel(i18n, entry("app_settings", { holiday_mode: true }), kindOf)).toBe("settings");
-    expect(historyTableLabel(i18n, entry("schedules_settings", { holiday_mode: true }), kindOf)).toBe("settings");
+    expect(history.tableLabel(i18n, entry("student_exceptions", { student_id: 1 }), kindOf)).toBe("one-off entry");
+    expect(history.tableLabel(i18n, entry("app_settings", { holiday_mode: true }), kindOf)).toBe("settings");
+    expect(history.tableLabel(i18n, entry("schedules_settings", { holiday_mode: true }), kindOf)).toBe("settings");
   });
 
   test("a plan entry of a Club reads as a club plan entry, by its Group's kind", () => {
-    expect(historyTableLabel(i18n, entry("group_schedule_entries", { group_id: 3 }), kindOf)).toBe("group plan entry");
-    expect(historyTableLabel(i18n, entry("group_schedule_entries", { group_id: 8 }), kindOf)).toBe("club plan entry");
+    expect(history.tableLabel(i18n, entry("group_schedule_entries", { group_id: 3 }), kindOf)).toBe("group plan entry");
+    expect(history.tableLabel(i18n, entry("group_schedule_entries", { group_id: 8 }), kindOf)).toBe("club plan entry");
   });
 
   test("a Club Membership reads as a club membership, by its own snapshot", () => {
     const removed = { table: "group_members" as const, action: "delete" as const, after: null };
-    expect(historyTableLabel(i18n, { ...removed, before: { student_id: 1, group_id: 3, group_kind: "group" } }, kindOf)).toBe(
+    expect(history.tableLabel(i18n, { ...removed, before: { student_id: 1, group_id: 3, group_kind: "group" } }, kindOf)).toBe(
       "group membership",
     );
-    expect(historyTableLabel(i18n, { ...removed, before: { student_id: 1, group_id: 3, group_kind: "club" } }, kindOf)).toBe(
+    expect(history.tableLabel(i18n, { ...removed, before: { student_id: 1, group_id: 3, group_kind: "club" } }, kindOf)).toBe(
       "club membership",
     );
   });

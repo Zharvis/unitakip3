@@ -517,6 +517,11 @@
     "title": "Geçmiş",
     "note": "Öğrencilerde, tek seferlik kayıtlarda, üniversite planlarında, yol sürelerinde, grup planlarında, kulüp planlarında, üyeliklerde ve ayarlarda yapılan tüm değişiklikler, en yenisi üstte.",
     "filterLabel": "Değişiklikleri göster",
+    "moduleFilterLabel": "Değişiklikleri göster:",
+    "modules": {
+      "all": "Tümü",
+      "core": "Çekirdek"
+    },
     "kinds": {
       "all": "Tümü",
       "exceptions": "Tek seferlik kayıtlar",

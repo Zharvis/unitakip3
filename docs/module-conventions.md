@@ -65,3 +65,7 @@ lower case (`schedules`, `attendance`, …).
 - A Module's Settings section and its Server Actions live in the Module (Schedules:
   `modules/schedules/settings/`). Each action checks the role itself (`requireAdmin()`), since
   the page showing the form is no guarantee of who calls the action.
+- Every table the Module audits belongs to it in History: its entry's `history` describer
+  (`HistoryDescriber` in `lib/history.ts`; Schedules: `modules/schedules/history.ts`) lists them
+  under its kinds, or as `unlisted`, and says how their entries read. The Module filter on History
+  then offers the Module. `modules/history.int.test.ts` fails for an audited table nobody claims.

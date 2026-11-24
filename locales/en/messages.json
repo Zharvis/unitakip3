@@ -517,6 +517,11 @@
     "title": "History",
     "note": "Every change to students, one-off entries, uni plans, travel times, group plans, club plans, memberships and settings, newest first.",
     "filterLabel": "Show changes to",
+    "moduleFilterLabel": "Show changes in",
+    "modules": {
+      "all": "All",
+      "core": "Core"
+    },
     "kinds": {
       "all": "All",
       "exceptions": "One-off entries",

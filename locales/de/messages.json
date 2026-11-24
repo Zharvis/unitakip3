@@ -517,6 +517,11 @@
     "title": "Verlauf",
     "note": "Jede Änderung an Studenten, einmaligen Einträgen, Uni-Plänen, Wegzeiten, Gruppenplänen, Clubplänen, Mitgliedschaften und Einstellungen, neueste zuerst.",
     "filterLabel": "Änderungen anzeigen für",
+    "moduleFilterLabel": "Änderungen anzeigen in",
+    "modules": {
+      "all": "Alle",
+      "core": "Kern"
+    },
     "kinds": {
       "all": "Alle",
       "exceptions": "Einmalige Einträge",

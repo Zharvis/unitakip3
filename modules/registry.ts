@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { User } from "@/lib/auth";
 import type { I18n } from "@/lib/i18n/core";
+import { coreHistory, historyCatalog, type HistoryDescriber } from "@/lib/history";
 import {
   findModule,
   sectionsAt,
@@ -26,10 +27,7 @@ export type HubSummary = { line: string; tone?: "attention" } | null;
 /** What a Module's Settings section is rendered with: the signed-in staff member as `viewer`. */
 export type SettingsSectionProps = { supabase: Client; i18n: I18n; viewer: User };
 
-/**
- * What each Module contributes to the Core's pages. Later slots, filled by their tickets: History
- * describers for the Module's audit kinds.
- */
+/** What each Module contributes to the Core's pages. */
 export type ModuleEntry = {
   manifest: ModuleManifest;
   /** Home's tile summary for `viewer`, in the request's language and facility-local times. */
@@ -44,12 +42,20 @@ export type ModuleEntry = {
    * Its Server Actions check the admin role themselves.
    */
   settingsSection?(props: SettingsSectionProps): Promise<ReactNode>;
+  /** How History lists and reads the Module's audit entries; every table it audits is claimed here. */
+  history?: HistoryDescriber;
 };
 
 export const registry: readonly ModuleEntry[] = [{ manifest: schedulesManifest, ...schedules.registryEntry }];
 
 /** Every Module's manifest, in display order: client-safe, for the guide. */
 export const manifests: readonly ModuleManifest[] = registry.map((e) => e.manifest);
+
+/** History over the Core's kinds and then each Module's, filterable by Module and kind. */
+export const history = historyCatalog([
+  { id: "core", label: "history.modules.core", describer: coreHistory },
+  ...registry.flatMap((e) => (e.history ? [{ id: e.manifest.id, label: e.manifest.name, describer: e.history }] : [])),
+]);
 
 /** The Module whose page `path` (without a locale prefix) is, or null on a Core page. */
 export const moduleAt = (path: string) => findModule(manifests, path);
