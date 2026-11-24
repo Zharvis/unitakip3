@@ -4,23 +4,15 @@
 // of the data layer (modules/attendance/roll-calls.ts). A tap is one action: nothing is drafted
 // on the client.
 import { refresh } from "next/cache";
-import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { UserError, idField, runAction, str, type ActionState } from "@/lib/action";
-import { LOCALE_COOKIE, localeSettings, negotiateLocale } from "@/lib/i18n/config";
-import { createI18n } from "@/lib/i18n/core";
-import { loadMessages } from "@/lib/i18n/server";
+import { getActionI18n } from "@/lib/i18n/server";
 import * as rollCalls from "@/modules/attendance/roll-calls";
 
-/**
- * The page's translator, for the board's own labels in a Block snapshot. A Server Action can't
- * read the [lang] root param, so it picks the locale as the proxy did for the page (proxy.ts).
- */
+/** The page's translator, for the board's own labels in a Block snapshot. */
 async function translator(): Promise<rollCalls.Translate> {
-  const [jar, head] = await Promise.all([cookies(), headers()]);
-  const code = negotiateLocale(jar.get(LOCALE_COOKIE)?.value, head.get("accept-language"));
-  return createI18n(localeSettings(code), await loadMessages(code)).t;
+  return (await getActionI18n()).t;
 }
 
 /** The scope a start form chose (`scope`, and `group` for a Group or Club, `location` for a Location). */
