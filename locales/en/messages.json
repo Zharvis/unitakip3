@@ -687,6 +687,8 @@
     "pausedHoliday": "Holiday mode is on: your uni plan is paused, so uni classes don’t show up.",
     "pausedOutside": "Your uni plan is paused for you, so uni classes don’t show up. Ask staff if this is wrong.",
     "week": "This week",
+    "nextWeek": "Next week",
+    "weekSwitch": "Which week to show",
     "today": "Today",
     "dayHeading": "{weekday}, {date}",
     "timeRange": "{start}–{end}",

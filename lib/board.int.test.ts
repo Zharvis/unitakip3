@@ -6,6 +6,7 @@ import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import * as board from "@/lib/board";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
+import { weekInstant } from "@/lib/my-week";
 import { dateToLocal, localDayKey, localToDate } from "@/lib/time";
 import en from "@/locales/en/messages.json";
 
@@ -292,3 +293,49 @@ describe("week", () => {
   });
 });
 
+describe("next week", () => {
+  /** The dates of `week`, and that each day starts at its facility-local midnight. */
+  const dates = (week: board.WeekDay[]) => {
+    for (const day of week) expect(dateToLocal(new Date(day.startsAt))).toBe(`${day.date}T00:00`);
+    return week.map((d) => d.date);
+  };
+
+  test("is the following Monday to Sunday, with Exceptions, for a Student account", async () => {
+    const { student, hall } = await studentWithPlans();
+    // Wednesday next week (2026-11-25), 09:00–11:00.
+    await fx.exception(student.id, {
+      startsAt: localToDate("2026-11-25T09:00").toISOString(),
+      endsAt: localToDate("2026-11-25T11:00").toISOString(),
+      locationId: hall.id,
+      title: "Dentist",
+    });
+    const db = await signIn(await fx.studentAccount(student.id));
+
+    // Sunday evening this week.
+    const week = await board.week(db, t, weekInstant(localToDate("2026-11-22T21:00"), "next"), student.id);
+
+    expect(dates(week)).toEqual(["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29"]);
+    expect(week[0].blocks).toContainEqual(expect.objectContaining({ block: expect.objectContaining({ source: "group" }) }));
+    expect(week[2].blocks).toContainEqual(
+      expect.objectContaining({
+        block: expect.objectContaining({ oneOff: true, label: "Dentist" }),
+        startsAt: localToDate("2026-11-25T09:00").toISOString(),
+      }),
+    );
+  });
+
+  test("across a year boundary", async () => {
+    const { student } = await studentWithPlans();
+    // Christmas Eve: next week runs from 28 December 2026 into 2027.
+    const week = await board.week(staff, t, weekInstant(localToDate("2026-12-24T10:00"), "next"), student.id);
+    expect(dates(week)).toEqual(["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"]);
+  });
+
+  test("across a daylight-saving change", async () => {
+    const { student } = await studentWithPlans();
+    // The week after: clocks go back on Sunday 25 October 2026, so that Sunday has 25 hours.
+    const week = await board.week(staff, t, weekInstant(localToDate("2026-10-18T22:00"), "next"), student.id);
+    expect(dates(week)).toEqual(["2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23", "2026-10-24", "2026-10-25"]);
+    expect(week[6].blocks.at(-1)?.endsAt).toBe(localToDate("2026-10-26T00:00").toISOString());
+  });
+});
