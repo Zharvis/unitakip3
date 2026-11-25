@@ -1,22 +1,36 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { UserError } from "@/lib/action";
 import * as submissions from "@/modules/schedules/uni-plan-submission";
-import { MAX_REASON_LENGTH, MAX_SUBMISSION_ENTRIES } from "@/modules/schedules/uni-plan-submission";
+import { MAX_REASON_LENGTH, MAX_SUBMISSION_ENTRIES } from "@/modules/schedules/uni-plan-submission-limits";
+
+/** The service-role client Schedules' Notification sender inserts with: its RPCs always fail. */
+const adminRpcCalls = vi.hoisted(() => [] as { fn: string; args: Record<string, unknown> }[]);
+vi.mock("@/utils/supabase/admin", () => ({
+  createAdminClient: () => ({
+    rpc: async (fn: string, args: Record<string, unknown>) => {
+      adminRpcCalls.push({ fn, args });
+      return { data: null, error: { code: "08006", message: "connection lost" } };
+    },
+  }),
+}));
 
 type Call = { fn: string; args: Record<string, unknown> };
 type Client = Parameters<typeof submissions.submit>[0];
 
 /**
  * A client whose rpc() records the call and fails with `code` (or succeeds with `data`). Its
- * table reads (the commands' re-read before sending a Notification) always fail.
+ * table reads (the commands' re-read before sending a Notification) fail unless `reread` is set.
  */
-function fakeClient(result: { code?: string; data?: unknown } = {}) {
+function fakeClient(result: { code?: string; data?: unknown; reread?: "succeeds" } = {}) {
   const calls: Call[] = [];
-  const failedRead = { data: null, error: { code: "08006", message: "connection lost" } };
+  const read =
+    result.reread === "succeeds"
+      ? { data: { student: { first_name: "Ada", last_name: "Lovelace" }, student_id: 9 }, error: null }
+      : { data: null, error: { code: "08006", message: "connection lost" } };
   const query: Record<string, unknown> = {
     select: () => query,
     eq: () => query,
-    single: async () => failedRead,
+    single: async () => read,
   };
   const client = {
     rpc: async (fn: string, args: Record<string, unknown>) => {
@@ -32,6 +46,7 @@ function fakeClient(result: { code?: string; data?: unknown } = {}) {
 
 let consoleError: MockInstance<typeof console.error>;
 beforeEach(() => {
+  adminRpcCalls.length = 0;
   consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -137,12 +152,30 @@ describe("reject", () => {
 describe("a failed Notification", () => {
   // The write has committed by the time the Notification is sent, so a failure is logged and the
   // command still succeeds: the Student account or Staff member sees no error and doesn't retry.
-  it("doesn't fail submit, confirm or reject", async () => {
+  it("doesn't fail submit, confirm or reject when the re-read fails, and sends nothing", async () => {
     const { client, calls } = fakeClient({ data: 42 });
     expect(await submissions.submit(client, JSON.stringify([entry]))).toBe(42);
     await expect(submissions.confirm(client, 42)).resolves.toBeUndefined();
     await expect(submissions.reject(client, 43, "Wrong semester")).resolves.toBeUndefined();
     expect(calls.map((c) => c.fn)).toEqual(["submit_uni_plan", "confirm_uni_plan_submission", "reject_uni_plan_submission"]);
+    expect(adminRpcCalls).toEqual([]);
+    expect(consoleError.mock.calls.map(([prefix, details]) => [prefix, details.module])).toEqual([
+      ["[notifications] re-read failed", "schedules"],
+      ["[notifications] re-read failed", "schedules"],
+      ["[notifications] re-read failed", "schedules"],
+    ]);
+  });
+
+  it("doesn't fail submit, confirm or reject when the sender's insert fails", async () => {
+    const { client } = fakeClient({ data: 42, reread: "succeeds" });
+    expect(await submissions.submit(client, JSON.stringify([entry]))).toBe(42);
+    await expect(submissions.confirm(client, 42)).resolves.toBeUndefined();
+    await expect(submissions.reject(client, 43, "Wrong semester")).resolves.toBeUndefined();
+    expect(adminRpcCalls.map((c) => [c.fn, c.args.p_module, c.args.p_kind])).toEqual([
+      ["send_notifications", "schedules", "uni_plan_submission_waiting"],
+      ["send_notifications", "schedules", "uni_plan_submission_confirmed"],
+      ["send_notifications", "schedules", "uni_plan_submission_rejected"],
+    ]);
     expect(consoleError.mock.calls.map(([prefix]) => prefix)).toEqual([
       "[notifications] send failed",
       "[notifications] send failed",

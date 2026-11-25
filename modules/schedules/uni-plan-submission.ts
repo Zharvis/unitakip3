@@ -10,7 +10,7 @@
 //
 // Submitting, confirming and rejecting send their own Notifications once the write has committed
 // (best-effort: a failed send is logged and never fails the command). Withdrawing sends nothing.
-// This module is server-only; client components take its limits from `uni-plan-submission-limits`.
+// This module is server-only; its limits live in `uni-plan-submission-limits`, imported directly.
 
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -24,10 +24,9 @@ import {
   uniPlanSubmissionSettleKey,
 } from "@/modules/schedules/notifications";
 import { planEntriesFromJson, planEntryFromRow } from "@/modules/schedules/plan-entry";
+import { manifest } from "@/modules/schedules/manifest";
 import { diffUniPlan } from "@/modules/schedules/uni-plan-diff";
 import { MAX_REASON_LENGTH, MAX_SUBMISSION_ENTRIES } from "@/modules/schedules/uni-plan-submission-limits";
-
-export { MAX_REASON_LENGTH, MAX_SUBMISSION_ENTRIES, STATUS_TONE } from "@/modules/schedules/uni-plan-submission-limits";
 
 type Client = SupabaseClient<Database>;
 export type SubmissionStatus = Database["public"]["Enums"]["uni_plan_submission_status"];
@@ -222,7 +221,7 @@ async function withdrawalTimes(supabase: Client, ids: number[]): Promise<Map<num
 // The Notification helpers run after the command's write committed. Schedules' sender is already
 // best-effort (it logs and swallows insert and push failures); the helpers' re-read of the
 // submission is guarded the same way, so a failed send never reaches the Student account or
-// Staff member as an error. An undeclared kind still throws: that is a programming error.
+// Staff member as an error. An undeclared kind still rejects: that is a programming error.
 
 /** Notifies all Staff of a waiting submission, with a snapshot of the Student's name. */
 async function notifySubmissionWaiting(supabase: Client, submissionId: number): Promise<void> {
@@ -284,12 +283,12 @@ async function submissionStudentId(supabase: Client, submissionId: number): Prom
   return data.student_id;
 }
 
-/** Runs a helper's re-read; on failure logs it like a failed send and returns null. */
+/** Runs a helper's re-read; on failure logs it and returns null, so no send is attempted. */
 async function rereadForNotification<T>(kind: string, submissionId: number, read: () => Promise<T>): Promise<T | null> {
   try {
     return await read();
   } catch (error) {
-    console.error("[notifications] send failed", { module: "schedules", kind, submissionId, error });
+    console.error("[notifications] re-read failed", { module: manifest.id, kind, submissionId, error });
     return null;
   }
 }
