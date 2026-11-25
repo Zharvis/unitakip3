@@ -1,36 +1,14 @@
-// Scheduled Notifications API and cron delivery handler (ADR 0005).
+// Cron delivery of scheduled Notifications (ADR 0005). Scheduling and cancelling go through the
+// Notification sender (lib/notification-sender.ts).
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { check } from "@/lib/action";
-import type { Json, Tables } from "@/lib/database.types";
-import {
-  adminClient,
-  audienceRpcParams,
-  NO_STORE_HEADERS,
-  type AdminOptions,
-  type NotificationAudience,
-} from "@/lib/notifications-server";
+import type { Tables } from "@/lib/database.types";
+import { adminClient, NO_STORE_HEADERS, type AdminOptions } from "@/lib/notifications-server";
 import { deliverNotificationPush, type PushKindLookup, type PushTransport } from "@/lib/push-delivery";
 
 export type ScheduledNotificationRow = Tables<"scheduled_notifications">;
-
-export type ScheduleNotificationInput = {
-  module: string;
-  kind: string;
-  audience: NotificationAudience;
-  /** Future delivery instant (`Date` or ISO-8601 `timestamptz`, computed via facility time). */
-  sendAt: Date | string;
-  excludeUserId?: string;
-  params?: Record<string, Json | undefined>;
-  link: string;
-  settleKey?: string;
-  cancelKey?: string;
-};
-
-export type CancelScheduledNotificationTarget =
-  | { id: number }
-  | { module: string; cancelKey: string };
 
 export type CronDeliveryOptions = AdminOptions & {
   /** Injectable Web Push transport seam (for tests); defaults to `web-push` when VAPID is configured. */
@@ -42,52 +20,6 @@ export type CronDeliveryOptions = AdminOptions & {
   /** Injectable reference instant (for tests) when settling expired Announcement Notifications. */
   now?: Date | string;
 };
-
-/**
- * Schedules a Notification for future delivery without inserting any inbox rows early.
- * The audience is resolved at delivery time when `sendAt` arrives.
- */
-export async function scheduleNotification(
-  input: ScheduleNotificationInput,
-  options?: AdminOptions,
-): Promise<ScheduledNotificationRow> {
-  const db = adminClient(options);
-  const sendAt = input.sendAt instanceof Date ? input.sendAt.toISOString() : input.sendAt;
-  const { data } = check(
-    await db.rpc("schedule_notification", {
-      p_module: input.module,
-      p_kind: input.kind,
-      p_send_at: sendAt,
-      ...audienceRpcParams(input.audience),
-      p_exclude_user_id: input.excludeUserId,
-      p_params: (input.params ?? {}) as Json,
-      p_link: input.link,
-      p_settle_key: input.settleKey,
-      p_cancel_key: input.cancelKey,
-    }),
-  );
-  return data;
-}
-
-/**
- * Cancels pending scheduled Notifications by `id` or by `(module, cancelKey)` before `send_at`.
- * Safe no-op once already delivering, delivered, or cancelled. Returns the number of rows cancelled.
- */
-export async function cancelScheduledNotification(
-  target: CancelScheduledNotificationTarget,
-  options?: AdminOptions,
-): Promise<number> {
-  const db = adminClient(options);
-  const { data } = check(
-    await db.rpc(
-      "cancel_scheduled_notification",
-      "id" in target
-        ? { p_id: target.id }
-        : { p_module: target.module, p_cancel_key: target.cancelKey },
-    ),
-  );
-  return data;
-}
 
 /**
  * Validates an HTTP `Authorization: Bearer <token>` header against `expectedSecret` (defaulting to

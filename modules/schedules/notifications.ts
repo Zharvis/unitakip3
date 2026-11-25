@@ -14,7 +14,7 @@ export const UNI_PLAN_SUBMISSION_REJECTED = "uni_plan_submission_rejected";
 export const uniPlanSubmissionSettleKey = (submissionId: number) => `uni-plan-submission:${submissionId}`;
 
 /** Schedules' Notification sender: the module id and kinds come from its manifest. */
-export const schedulesNotificationSender =createNotificationSender(manifest);
+export const schedulesNotificationSender = createNotificationSender(manifest);
 
 function strParam(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";

@@ -3,7 +3,8 @@ import { setupFixtures, signIn } from "@/integration/fixtures";
 import { ANNOUNCEMENT_POSTED_KIND } from "@/lib/notifications";
 import { createAnnouncement } from "@/lib/announcements-server";
 import { cronNotificationsResponse, deliverDueScheduledNotifications } from "@/lib/notifications-cron";
-import { listInbox, unreadCount, type PushKindMeta, type PushTransport } from "@/lib/notifications-server";
+import { listInbox, unreadCount } from "@/lib/notifications-server";
+import type { PushKindMeta, PushTransport } from "@/lib/push-delivery";
 import { localDayKey, nextDayKey } from "@/lib/time";
 
 const fx = setupFixtures();

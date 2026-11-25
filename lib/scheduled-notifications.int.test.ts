@@ -1,19 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { setupFixtures, signIn } from "@/integration/fixtures";
-import {
-  cancelScheduledNotification,
-  cronNotificationsResponse,
-  scheduleNotification,
-} from "./notifications-cron";
-import {
-  listInbox,
-  upsertPushSubscription,
-  type PushKindMeta,
-  type PushPayload,
-  type PushSubscriptionTarget,
-  type PushTransport,
-} from "./notifications-server";
+import type { NotificationKindMeta } from "./module-manifest";
+import { createNotificationSender } from "./notification-sender";
+import { cronNotificationsResponse } from "./notifications-cron";
+import { listInbox, upsertPushSubscription } from "./notifications-server";
+import type { PushKindLookup, PushPayload, PushSubscriptionTarget, PushTransport } from "./push-delivery";
 
 const fx = setupFixtures();
 const createdScheduleIds: number[] = [];
@@ -30,15 +22,20 @@ afterAll(async () => {
   }
 });
 
-const TEST_KIND_META: PushKindMeta = {
+const CONFIRMED: NotificationKindMeta = {
+  id: "confirmed",
+  shell: "student",
+  label: "schedules.notifications.uniPlanConfirmed.label",
+  description: "schedules.notifications.uniPlanConfirmed.description",
   pushEnabled: true,
   pushTitle: "schedules.notifications.uniPlanConfirmed.pushTitle",
   pushBody: "schedules.notifications.uniPlanConfirmed.pushBody",
 };
+const TEST_SOURCE = { id: "cron_test", notifications: [CONFIRMED] };
+const sender = createNotificationSender(TEST_SOURCE);
 
-const testCatalog = {
-  get: (mod: string, kind: string): PushKindMeta | undefined =>
-    mod === "schedules" && kind === "uni_plan_submission_confirmed" ? TEST_KIND_META : undefined,
+const testCatalog: PushKindLookup = {
+  get: (mod, kind) => (mod === TEST_SOURCE.id && kind === CONFIRMED.id ? CONFIRMED : undefined),
 };
 
 function createSpyTransport() {
@@ -64,47 +61,38 @@ function makeCronRequest(authHeader?: string): Request {
 }
 
 describe("scheduled notifications & cron delivery", () => {
-  it("schedules for future delivery without creating inbox rows early, and cancels by id or (module, cancelKey)", async () => {
+  it("schedules for future delivery without creating inbox rows early, and cancels by settle key", async () => {
     const staff = await fx.staff();
     const staffClient = await signIn(staff);
 
-    const future = new Date(Date.now() + 60 * 60 * 1000);
-    const byId = await scheduleNotification(
-      {
-        module: "schedules",
-        kind: "uni_plan_submission_confirmed",
-        audience: { type: "user", userId: staff.id },
-        sendAt: future,
-        link: "/home",
-      },
-      { supabase: fx.db },
-    );
-    createdScheduleIds.push(byId.id);
-    expect(byId.status).toBe("pending");
+    const futureKey = `future-${randomUUID()}`;
+    const future = await sender.schedule({
+      kind: CONFIRMED.id,
+      audience: { type: "user", userId: staff.id },
+      sendAt: new Date(Date.now() + 60 * 60 * 1000),
+      link: "/home",
+      settleKey: futureKey,
+    });
+    createdScheduleIds.push(future.id);
+    expect(future.status).toBe("pending");
 
-    const cancelKey = `cancel-key-${randomUUID()}`;
-    const byKey = await scheduleNotification(
-      {
-        module: "schedules",
-        kind: "uni_plan_submission_confirmed",
-        audience: { type: "user", userId: staff.id },
-        sendAt: new Date(Date.now() - 60 * 1000),
-        link: "/home",
-        cancelKey,
-      },
-      { supabase: fx.db },
-    );
-    createdScheduleIds.push(byKey.id);
+    const dueKey = `due-${randomUUID()}`;
+    const due = await sender.schedule({
+      kind: CONFIRMED.id,
+      audience: { type: "user", userId: staff.id },
+      sendAt: new Date(Date.now() - 60 * 1000),
+      link: "/home",
+      settleKey: dueKey,
+    });
+    createdScheduleIds.push(due.id);
 
     // Nothing appears in inbox before delivery.
     const inboxBefore = await listInbox(staffClient);
     expect(inboxBefore.items).toHaveLength(0);
 
     // Cancel both before claiming.
-    expect(await cancelScheduledNotification({ id: byId.id }, { supabase: fx.db })).toBe(1);
-    expect(
-      await cancelScheduledNotification({ module: "schedules", cancelKey }, { supabase: fx.db }),
-    ).toBe(1);
+    expect(await sender.cancel(futureKey)).toBe(1);
+    expect(await sender.cancel(dueKey)).toBe(1);
 
     // Cron delivery does not deliver cancelled schedules.
     const { transport, sent } = createSpyTransport();
@@ -163,17 +151,13 @@ describe("scheduled notifications & cron delivery", () => {
     });
 
     // Schedule for club when only s1 is a member, with personal data in params (must stay out of push).
-    const sched = await scheduleNotification(
-      {
-        module: "schedules",
-        kind: "uni_plan_submission_confirmed",
-        audience: { type: "group", groupId: club.id },
-        sendAt: new Date(Date.now() - 60 * 1000),
-        params: { studentFirstName: s2.first_name, studentLastName: s2.last_name },
-        link: "/me/week/uni-plan",
-      },
-      { supabase: fx.db },
-    );
+    const sched = await sender.schedule({
+      kind: CONFIRMED.id,
+      audience: { type: "group", groupId: club.id },
+      sendAt: new Date(Date.now() - 60 * 1000),
+      params: { studentFirstName: s2.first_name, studentLastName: s2.last_name },
+      link: "/me/week/uni-plan",
+    });
     createdScheduleIds.push(sched.id);
 
     // Mutate membership after scheduling: remove s1, add s2.

@@ -4,18 +4,14 @@
 // the source's declared kinds, inserts the inbox rows and delivers Web Push.
 import "server-only";
 import type { ModuleManifest, NotificationKindMeta } from "@/lib/module-manifest";
+import { check } from "@/lib/action";
 import type { NotificationSource } from "@/lib/notifications";
 import {
   adminClient,
-  insertNotifications,
   type NotificationAudience,
   type NotificationRow,
 } from "@/lib/notifications-server";
-import {
-  cancelScheduledNotification,
-  scheduleNotification,
-  type ScheduledNotificationRow,
-} from "@/lib/notifications-cron";
+import type { ScheduledNotificationRow } from "@/lib/notifications-cron";
 import {
   deliverNotificationPush,
   type PushKindLookup,
@@ -94,7 +90,7 @@ export function createNotificationSender(
       return (async () => {
         try {
           const db = overrides.supabase ?? adminClient();
-          const rows = await insertNotifications(db, { module: source.id, ...input });
+          const rows = await insertNotifications(db, source.id, input);
           await deliverNotificationPush(rows, kinds, {
             timing: "after-response",
             supabase: db,
@@ -112,17 +108,74 @@ export function createNotificationSender(
 
     schedule(input) {
       validate(input.kind);
-      return scheduleNotification(
-        { module: source.id, ...input, cancelKey: input.settleKey },
-        { supabase: overrides.supabase },
-      );
+      return scheduleNotification(overrides.supabase ?? adminClient(), source.id, input);
     },
 
     async cancel(settleKey) {
-      return cancelScheduledNotification(
-        { module: source.id, cancelKey: settleKey },
-        { supabase: overrides.supabase },
+      const db = overrides.supabase ?? adminClient();
+      const { data } = check(
+        await db.rpc("cancel_scheduled_notification", { p_module: source.id, p_cancel_key: settleKey }),
       );
+      return data;
     },
   };
+}
+
+/** Maps a `NotificationAudience` to the RPC parameters shared by immediate and scheduled sends. */
+function audienceRpcParams(audience: NotificationAudience) {
+  return {
+    p_audience: audience.type,
+    p_audience_user_id: audience.type === "user" ? audience.userId : undefined,
+    p_audience_entity_id:
+      audience.type === "student"
+        ? audience.studentId
+        : audience.type === "group"
+          ? audience.groupId
+          : undefined,
+  };
+}
+
+/**
+ * Resolves the audience now, inserts one inbox row per active recipient (skipping pending Users,
+ * unlinked student-role Users and inactive Students) and returns the rows.
+ */
+async function insertNotifications(db: Supabase, module: string, input: SendInput): Promise<NotificationRow[]> {
+  const { data } = check(
+    await db.rpc("send_notifications", {
+      p_module: module,
+      p_kind: input.kind,
+      ...audienceRpcParams(input.audience),
+      p_exclude_user_id: input.excludeUserId,
+      p_params: (input.params ?? {}) as Json,
+      p_link: input.link,
+      p_settle_key: input.settleKey,
+    }),
+  );
+  return data;
+}
+
+/**
+ * Schedules a Notification without inserting inbox rows early; the audience is resolved when it is
+ * delivered. The settle key doubles as the cancel key, which is what `cancel` matches.
+ */
+async function scheduleNotification(
+  db: Supabase,
+  module: string,
+  input: ScheduleInput,
+): Promise<ScheduledNotificationRow> {
+  const sendAt = input.sendAt instanceof Date ? input.sendAt.toISOString() : input.sendAt;
+  const { data } = check(
+    await db.rpc("schedule_notification", {
+      p_module: module,
+      p_kind: input.kind,
+      p_send_at: sendAt,
+      ...audienceRpcParams(input.audience),
+      p_exclude_user_id: input.excludeUserId,
+      p_params: (input.params ?? {}) as Json,
+      p_link: input.link,
+      p_settle_key: input.settleKey,
+      p_cancel_key: input.settleKey,
+    }),
+  );
+  return data;
 }
