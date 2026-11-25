@@ -1103,5 +1103,47 @@
       "showUntilPast": "The “Show until” date can’t be in the past.",
       "notFound": "This announcement no longer exists, or you can’t change it."
     }
+  },
+  "duties": {
+    "name": "Duties",
+    "settings": {
+      "types": "Duty types",
+      "typesNote": "Standing daily chores assigned to students. Staff pick from active duty types when drafting a plan; a retired duty type is no longer offered but stays readable in archived plans and history.",
+      "noTypes": "No duty types yet. Add the first chore so staff can start assigning duties.",
+      "typeName": "Duty name",
+      "typePlaceholder": "e.g. Kitchen cleanup",
+      "instructions": "Instructions (optional)",
+      "instructionsPlaceholder": "Optional guidance shown to assigned students…",
+      "addType": "Add duty type",
+      "deleteTypeConfirm": "Delete the duty type {name}? A duty type referenced by any duty plan can only be retired.",
+      "retired": "Retired",
+      "retire": "Retire",
+      "restore": "Bring back",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "delete": "Delete"
+    },
+    "errors": {
+      "nameTaken": "Another duty type already has this name.",
+      "nameTooLong": "A duty name can be at most {max} characters.",
+      "descriptionTooLong": "Instructions can be at most {max} characters.",
+      "inUse": "A duty plan uses this duty type. Retire it instead."
+    },
+    "history": {
+      "kinds": {
+        "dutyTypes": "Duty types"
+      },
+      "tables": {
+        "duty_types": "duty type"
+      },
+      "fields": {
+        "name": "Name",
+        "description": "Instructions",
+        "position": "Order",
+        "retired_at": "Retired"
+      },
+      "retired": "retired",
+      "no": "no"
+    }
   }
 }

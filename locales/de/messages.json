@@ -1103,5 +1103,47 @@
       "showUntilPast": "Das Datum für „Anzeigen bis“ darf nicht in der Vergangenheit liegen.",
       "notFound": "Diese Ankündigung existiert nicht mehr oder du darfst sie nicht ändern."
     }
+  },
+  "duties": {
+    "name": "Dienste",
+    "settings": {
+      "types": "Dienstarten",
+      "typesNote": "Regelmäßige tägliche Aufgaben für Studenten. Mitarbeiter wählen beim Erstellen eines Plans aus aktiven Dienstarten; eine ausgemusterte Dienstart wird nicht mehr angeboten, bleibt aber in archivierten Plänen und im Verlauf lesbar.",
+      "noTypes": "Noch keine Dienstarten. Füge die erste Aufgabe hinzu, damit Mitarbeiter Dienste zuteilen können.",
+      "typeName": "Dienstname",
+      "typePlaceholder": "z. B. Küchendienst",
+      "instructions": "Hinweise (optional)",
+      "instructionsPlaceholder": "Optionale Hinweise für eingeteilte Studenten…",
+      "addType": "Dienstart hinzufügen",
+      "deleteTypeConfirm": "Die Dienstart {name} löschen? Eine Dienstart, die in einem Dienstplan verwendet wird, kann nur ausgemustert werden.",
+      "retired": "Ausgemustert",
+      "retire": "Ausmustern",
+      "restore": "Zurückholen",
+      "moveUp": "Nach oben",
+      "moveDown": "Nach unten",
+      "delete": "Löschen"
+    },
+    "errors": {
+      "nameTaken": "Eine andere Dienstart hat bereits diesen Namen.",
+      "nameTooLong": "Ein Dienstname darf höchstens {max} Zeichen lang sein.",
+      "descriptionTooLong": "Hinweise dürfen höchstens {max} Zeichen lang sein.",
+      "inUse": "Ein Dienstplan verwendet diese Dienstart. Mustere sie stattdessen aus."
+    },
+    "history": {
+      "kinds": {
+        "dutyTypes": "Dienstarten"
+      },
+      "tables": {
+        "duty_types": "Dienstart"
+      },
+      "fields": {
+        "name": "Name",
+        "description": "Hinweise",
+        "position": "Reihenfolge",
+        "retired_at": "Ausgemustert"
+      },
+      "retired": "ausgemustert",
+      "no": "nein"
+    }
   }
 }

@@ -38,6 +38,12 @@ describe("moduleAt", () => {
     }
   });
 
+  it("finds Duties on its pages and below them", () => {
+    for (const path of ["/duties", "/duties/draft", "/duties/archive", "/duties/12", "/me/duties"]) {
+      expect(moduleAt(path)?.id, path).toBe("duties");
+    }
+  });
+
   it("finds no Module on a Core page", () => {
     for (const path of ["/", "/home", "/me", "/inbox", "/inbox/settings", "/me/inbox", "/me/inbox/settings", "/history", "/settings", "/admin", "/waiting", "/login"]) {
       expect(moduleAt(path), path).toBeNull();
@@ -50,6 +56,8 @@ describe("moduleAt", () => {
     expect(moduleAt("/me/weekly")).toBeNull();
     expect(moduleAt("/history/board")).toBeNull();
     expect(moduleAt("/attendances")).toBeNull();
+    expect(moduleAt("/duties-old")).toBeNull();
+    expect(moduleAt("/me/duties-old")).toBeNull();
   });
 });
 
@@ -137,6 +145,7 @@ describe("settingsSections", () => {
     expect(settingsSections.map((s) => s.module)).toEqual([
       expect.objectContaining({ id: "schedules", name: "nav.schedules" }),
       expect.objectContaining({ id: "attendance", name: "attendance.name" }),
+      expect.objectContaining({ id: "duties", name: "duties.name" }),
     ]);
   });
 });

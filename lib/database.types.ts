@@ -124,6 +124,58 @@ export type Database = {
         }
         Relationships: []
       }
+      duty_types: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: number
+          name: string
+          position: number
+          retired_at: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: never
+          name: string
+          position?: number
+          retired_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: never
+          name?: string
+          position?: number
+          retired_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "duty_types_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duty_types_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_members: {
         Row: {
           created_at: string
@@ -1295,6 +1347,10 @@ export type Database = {
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      move_duty_type: {
+        Args: { p_id: number; p_up: boolean }
+        Returns: boolean
+      }
       move_roll_call_mark: {
         Args: { p_id: number; p_up: boolean }
         Returns: boolean
@@ -1325,6 +1381,10 @@ export type Database = {
         Returns: {
           user_id: string
         }[]
+      }
+      retire_duty_type: {
+        Args: { p_id: number; p_retired: boolean }
+        Returns: Json
       }
       schedule_notification: {
         Args: {

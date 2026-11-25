@@ -1103,5 +1103,47 @@
       "showUntilPast": "Gösterim bitiş tarihi geçmişte olamaz.",
       "notFound": "Bu duyuru artık mevcut değil veya bunu değiştirme yetkiniz yok."
     }
+  },
+  "duties": {
+    "name": "Görevler",
+    "settings": {
+      "types": "Görev türleri",
+      "typesNote": "Öğrencilere atanan günlük düzenli görevler. Personel yeni bir plan hazırlarken aktif görev türleri arasından seçim yapar; emekliye ayrılan bir görev türü artık sunulmaz ama arşivlenen planlarda ve geçmişte okunabilir kalır.",
+      "noTypes": "Henüz görev türü yok. Personelin görev atayabilmesi için ilk görevi ekleyin.",
+      "typeName": "Görev adı",
+      "typePlaceholder": "ör. Mutfak temizliği",
+      "instructions": "Açıklama (isteğe bağlı)",
+      "instructionsPlaceholder": "Atanan öğrencilere gösterilecek isteğe bağlı yönlendirme…",
+      "addType": "Görev türü ekle",
+      "deleteTypeConfirm": "{name} görev türü silinsin mi? Herhangi bir görev planında kullanılan bir görev türü yalnızca emekliye ayrılabilir.",
+      "retired": "Emekli",
+      "retire": "Emekliye ayır",
+      "restore": "Geri getir",
+      "moveUp": "Yukarı taşı",
+      "moveDown": "Aşağı taşı",
+      "delete": "Sil"
+    },
+    "errors": {
+      "nameTaken": "Bu adda başka bir görev türü zaten var.",
+      "nameTooLong": "Görev adı en fazla {max} karakter olabilir.",
+      "descriptionTooLong": "Açıklama en fazla {max} karakter olabilir.",
+      "inUse": "Bir görev planı bu görev türünü kullanıyor. Bunun yerine emekliye ayırın."
+    },
+    "history": {
+      "kinds": {
+        "dutyTypes": "Görev türleri"
+      },
+      "tables": {
+        "duty_types": "görev türü"
+      },
+      "fields": {
+        "name": "Ad",
+        "description": "Açıklama",
+        "position": "Sıra",
+        "retired_at": "Emekli"
+      },
+      "retired": "emekli",
+      "no": "hayır"
+    }
   }
 }
