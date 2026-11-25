@@ -33,6 +33,11 @@ type InboxActions = {
   onMarkAllRead: () => Promise<ActionState>;
 };
 
+type AnnouncementActions = {
+  onEdit: (prev: ActionState, form: FormData) => Promise<ActionState>;
+  onDelete: (prev: ActionState, form: FormData) => Promise<ActionState>;
+};
+
 type InboxPath = "/inbox" | "/me/inbox";
 
 type SharedInboxPageProps = {
@@ -43,6 +48,7 @@ type SharedInboxPageProps = {
   headerAction?: ReactNode;
   requireSupabase: () => Promise<{ supabase: Supabase }>;
   actions: InboxActions;
+  announcementActions?: AnnouncementActions;
 };
 
 export async function SharedInboxPage(props: SharedInboxPageProps) {
@@ -64,6 +70,7 @@ async function SharedInboxContent({
   settingsHref,
   requireSupabase,
   actions,
+  announcementActions,
 }: SharedInboxPageProps) {
   const sp = await searchParams;
   const filter: InboxFilter = firstParam(sp.filter) === "unread" ? "unread" : "all";
@@ -94,6 +101,8 @@ async function SharedInboxContent({
       <PinnedAnnouncements
         announcements={announcements}
         showAllAudienceBadges={shell === "staff"}
+        onEdit={announcementActions?.onEdit}
+        onDelete={announcementActions?.onDelete}
       />
     ) : undefined;
 

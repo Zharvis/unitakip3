@@ -1065,6 +1065,14 @@
     "clubBadge": "Club: {name}",
     "deletedAuthor": "Ehemaliger Benutzer",
     "postedMeta": "{author} · {time}",
+    "editedMeta": "Bearbeitet {time}",
+    "edit": "Ankündigung bearbeiten",
+    "editTitle": "Ankündigung bearbeiten",
+    "audienceLockedNote": "Die Zielgruppe kann nach dem Veröffentlichen nicht geändert werden.",
+    "remove": "Ankündigung entfernen",
+    "removeTitle": "Ankündigung entfernen",
+    "removeConfirm": "„{title}“ entfernen? Sie verschwindet sofort aus allen Posteingängen.",
+    "removeAction": "Entfernen",
     "readMore": "Mehr lesen",
     "showLess": "Weniger anzeigen",
     "showAll": "Alle anzeigen ({count})",
@@ -1072,7 +1080,8 @@
     "errors": {
       "titleTooLong": "Der Titel darf höchstens {max} Zeichen lang sein.",
       "bodyRequired": "Gib eine Nachricht ein.",
-      "bodyTooLong": "Die Nachricht darf höchstens {max} Zeichen lang sein."
+      "bodyTooLong": "Die Nachricht darf höchstens {max} Zeichen lang sein.",
+      "notFound": "Diese Ankündigung existiert nicht mehr oder du darfst sie nicht ändern."
     }
   }
 }

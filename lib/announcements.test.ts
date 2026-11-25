@@ -6,6 +6,8 @@ import {
   ANNOUNCEMENT_TITLE_MAX,
   PINNED_ANNOUNCEMENTS_LIMIT,
   isAnnouncementAudience,
+  isAnnouncementEdited,
+  validateAnnouncementEditInput,
   validateAnnouncementInput,
 } from "@/lib/announcements";
 
@@ -138,5 +140,67 @@ describe("Announcements validation and constants", () => {
         "errors.invalidSelection",
       );
     }
+  });
+
+  it("validates edit input by trimming title and body and enforcing length bounds", () => {
+    expect(
+      validateAnnouncementEditInput({
+        title: "  Updated quiet hours  \r\n",
+        body: "\r\nLine 1\r\nLine 2  \n",
+      }),
+    ).toEqual({
+      title: "Updated quiet hours",
+      body: "Line 1\nLine 2",
+    });
+
+    const maxResult = validateAnnouncementEditInput({
+      title: ` ${"a".repeat(120)} `,
+      body: `\n${"b".repeat(4000)}\n`,
+    });
+    expect(maxResult.title).toHaveLength(120);
+    expect(maxResult.body).toHaveLength(4000);
+
+    expectUserError(
+      () => validateAnnouncementEditInput({ title: " \t\n ", body: "Valid" }),
+      "errors.titleRequired",
+    );
+    expectUserError(
+      () => validateAnnouncementEditInput({ title: "x".repeat(121), body: "Valid" }),
+      "announcements.errors.titleTooLong",
+      { max: 120 },
+    );
+    expectUserError(
+      () => validateAnnouncementEditInput({ title: "Valid", body: " \r\n " }),
+      "announcements.errors.bodyRequired",
+    );
+    expectUserError(
+      () => validateAnnouncementEditInput({ title: "Valid", body: "y".repeat(4001) }),
+      "announcements.errors.bodyTooLong",
+      { max: 4000 },
+    );
+  });
+
+  it("detects whether an Announcement was edited after posting", () => {
+    expect(
+      isAnnouncementEdited({
+        createdAt: "2026-11-25T10:00:00.000Z",
+        updatedAt: "2026-11-25T10:00:00.000Z",
+      }),
+    ).toBe(false);
+
+    // Equivalent instants formatted differently are not considered edited.
+    expect(
+      isAnnouncementEdited({
+        createdAt: "2026-11-25T10:00:00+00:00",
+        updatedAt: "2026-11-25T10:00:00.000Z",
+      }),
+    ).toBe(false);
+
+    expect(
+      isAnnouncementEdited({
+        createdAt: "2026-11-25T10:00:00.000Z",
+        updatedAt: "2026-11-25T10:00:01.000Z",
+      }),
+    ).toBe(true);
   });
 });

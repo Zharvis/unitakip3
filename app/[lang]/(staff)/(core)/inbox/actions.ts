@@ -1,8 +1,12 @@
 "use server";
 
 import { refresh, revalidatePath } from "next/cache";
-import { optIdField, runAction, str, type ActionState } from "@/lib/action";
-import { createAnnouncement } from "@/lib/announcements-server";
+import { idField, optIdField, runAction, str, type ActionState } from "@/lib/action";
+import {
+  createAnnouncement,
+  deleteAnnouncement,
+  updateAnnouncement,
+} from "@/lib/announcements-server";
 import { requireStaff } from "@/lib/auth";
 import { runMarkAllRead, runMarkRead, runMarkUnread } from "@/app/[lang]/inbox-action-helpers";
 
@@ -33,6 +37,41 @@ export async function createAnnouncementAction(
       audienceType,
       groupId,
     });
+
+    revalidatePath("/[lang]/(staff)/(core)/inbox", "page");
+    revalidatePath("/[lang]/(student)/(core)/me/inbox", "page");
+    refresh();
+  });
+}
+
+export async function updateAnnouncementAction(
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    const id = idField(form, "id");
+
+    await updateAnnouncement(supabase, id, {
+      title: String(form.get("title") ?? ""),
+      body: String(form.get("body") ?? ""),
+    });
+
+    revalidatePath("/[lang]/(staff)/(core)/inbox", "page");
+    revalidatePath("/[lang]/(student)/(core)/me/inbox", "page");
+    refresh();
+  });
+}
+
+export async function deleteAnnouncementAction(
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    const id = idField(form, "id");
+
+    await deleteAnnouncement(supabase, id);
 
     revalidatePath("/[lang]/(staff)/(core)/inbox", "page");
     revalidatePath("/[lang]/(student)/(core)/me/inbox", "page");

@@ -6,9 +6,11 @@ import { NewAnnouncementButton } from "@/components/new-announcement-button";
 import { SharedInboxPage } from "@/app/[lang]/inbox-shared";
 import {
   createAnnouncementAction,
+  deleteAnnouncementAction,
   markAllReadAction,
   markReadAction,
   markUnreadAction,
+  updateAnnouncementAction,
 } from "./actions";
 
 export const generateMetadata = pageTitle("inbox.title");
@@ -32,6 +34,10 @@ export default function StaffInboxPage({ searchParams }: Props) {
         onMarkRead: markReadAction,
         onMarkUnread: markUnreadAction,
         onMarkAllRead: markAllReadAction,
+      }}
+      announcementActions={{
+        onEdit: updateAnnouncementAction,
+        onDelete: deleteAnnouncementAction,
       }}
     />
   );
