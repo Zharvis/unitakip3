@@ -1111,6 +1111,16 @@
       "archive": "Archiv",
       "myDuties": "Meine Dienste"
     },
+    "hub": {
+      "noPlan": "Noch kein Dienstplan veröffentlicht",
+      "noActiveTypes": "Keine aktiven Dienstarten",
+      "allCovered": "{count, plural, one {# Dienst besetzt} other {Alle # Dienste besetzt}}",
+      "coverage": "{covered} von {total, plural, one {# Dienst} other {# Diensten}} besetzt",
+      "unassigned": "{count} unbesetzt",
+      "inactiveStudents": "{count, plural, one {# inaktiver Student} other {# inaktive Studenten}}",
+      "withGaps": "{coverage} · {gaps}",
+      "guideGaps": "{count, plural, one {# Dienst braucht Aufmerksamkeit} other {# Dienste brauchen Aufmerksamkeit}}"
+    },
     "my": {
       "title": "Meine Dienste",
       "empty": "Keine Dienste zugeteilt",
