@@ -1455,6 +1455,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      duties_privileged_op: {
+        Args: { p_op: string; p_relid: unknown }
+        Returns: boolean
+      }
       holiday_at: {
         Args: { p_at?: string }
         Returns: {

@@ -15,10 +15,10 @@
 --    Students and non-retired Duty types.
 -- 4. RLS: Staff (is_staff()) read all plans/assignments and mutate only draft rows; anon,
 --    pending, and Student accounts have zero direct table access.
--- 5. Staff RPCs: create_duty_plan_draft() and publish_duty_plan_draft().
--- 6. Admin RPC upgrade: retire_duty_type() clears assignments from the active plan and open
---    draft without touching archived plans, returning cleared counts and affected active
---    Students with their remaining Duty names.
+-- 5. Guards: the publish and retire RPCs bypass them through `duties.privileged_op`, trusted only
+--    in the table owner's security-definer context.
+-- 6. Staff RPC: create_duty_plan_draft(). publish_duty_plan_draft() and the retire_duty_type()
+--    upgrade live in 20261223000000_duties_audit.sql (with their History entries).
 -- ─────────────────────────────────────────────────────────────
 
 -- 1. Plan status enum.
@@ -119,13 +119,36 @@ create policy "staff delete draft" on public.duty_assignments
 --    `service_role` is allowed to clean up active/archived plans (e.g. integration test teardown);
 --    all application sessions (`authenticated`, `anon`, and direct owner writes outside the
 --    publish RPC) must go through the draft -> publish lifecycle.
+--
+--    Trust boundary: publish_duty_plan_draft() and retire_duty_type() set the transaction-local
+--    `duties.privileged_op` flag around their writes. Any session can set a custom setting, so the
+--    flag counts only while `current_user` is the table's owner, i.e. inside those
+--    security-definer RPCs. A Staff session that sets the flag itself is still guarded; a session
+--    already running as the owner (migrations, the SQL editor) is trusted with the tables anyway.
+create function public.duties_privileged_op(p_op text, p_relid oid)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select current_setting('duties.privileged_op', true) = p_op
+     and current_user = pg_catalog.pg_get_userbyid(
+       (select c.relowner from pg_catalog.pg_class c where c.oid = p_relid)
+     )
+$$;
+
+-- Called from the guard triggers with the writer's rights, so `authenticated` keeps execute (it
+-- returns false for any session that isn't the owner).
+revoke execute on function public.duties_privileged_op(text, oid) from public, anon;
+grant execute on function public.duties_privileged_op(text, oid) to authenticated;
+
 create function public.duty_plans_guard()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  if auth.role() = 'service_role' or current_setting('duties.privileged_op', true) = 'publish' then
+  if auth.role() = 'service_role' or public.duties_privileged_op('publish', tg_relid) then
     return case when tg_op = 'DELETE' then old else new end;
   end if;
 
@@ -232,7 +255,7 @@ begin
   end if;
 
   -- DELETE
-  if auth.role() = 'service_role' or current_setting('duties.privileged_op', true) = 'retire' then
+  if auth.role() = 'service_role' or public.duties_privileged_op('retire', tg_relid) then
     return old;
   end if;
 
@@ -305,236 +328,6 @@ $$;
 revoke execute on function public.create_duty_plan_draft(bigint, text) from public, anon;
 grant execute on function public.create_duty_plan_draft(bigint, text) to authenticated;
 
--- 7. Staff RPC: atomically publish the open draft Duty plan.
---    Archives the previous active plan (if any), promotes the draft to active with authorship
---    and timestamp, blocks if any draft assignment references an inactive Student or retired
---    Duty type, and returns the newly active plan id, archived plan id, and the exact set of
---    active Students whose assigned Duty type set changed (with ordered Duty names).
---    Errors: 42501 (not staff), P0002 (no open draft), 23514 (inactive student in draft),
---    55000 (retired duty type in draft).
-create function public.publish_duty_plan_draft()
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_draft_id       bigint;
-  v_prev_active_id bigint;
-  v_changed        jsonb;
-begin
-  if not public.is_staff() then
-    raise exception 'Only staff can publish a Duty plan.'
-      using errcode = 'insufficient_privilege';
-  end if;
-
-  -- Serialize concurrent publishes against the singleton draft/active slots.
-  perform 1 from public.duty_plans where status in ('draft', 'active') for update;
-
-  select id into v_draft_id from public.duty_plans where status = 'draft';
-  if v_draft_id is null then
-    raise exception 'No open draft Duty plan to publish.'
-      using errcode = 'no_data_found';
-  end if;
-
-  if exists (
-    select 1
-    from public.duty_assignments da
-    join public.students s on s.id = da.student_id
-    where da.duty_plan_id = v_draft_id and not s.is_active
-  ) then
-    raise exception 'Remove inactive Students from the draft before publishing.'
-      using errcode = 'check_violation';
-  end if;
-
-  if exists (
-    select 1
-    from public.duty_assignments da
-    join public.duty_types dt on dt.id = da.duty_type_id
-    where da.duty_plan_id = v_draft_id and dt.retired_at is not null
-  ) then
-    raise exception 'Remove retired Duty types from the draft before publishing.'
-      using errcode = 'object_not_in_prerequisite_state';
-  end if;
-
-  select id into v_prev_active_id from public.duty_plans where status = 'active';
-
-  -- Compute per-Student diff across all active Students comparing sorted duty_type_id sets.
-  with prev_sets as (
-    select
-      da.student_id,
-      array_agg(da.duty_type_id order by da.duty_type_id) as type_ids_sorted,
-      array_agg(da.duty_type_id order by dt.position, dt.name, dt.id) as type_ids_ordered,
-      array_agg(dt.name order by dt.position, dt.name, dt.id) as duty_names
-    from public.duty_assignments da
-    join public.duty_types dt on dt.id = da.duty_type_id
-    where da.duty_plan_id = v_prev_active_id
-    group by da.student_id
-  ),
-  next_sets as (
-    select
-      da.student_id,
-      array_agg(da.duty_type_id order by da.duty_type_id) as type_ids_sorted,
-      array_agg(da.duty_type_id order by dt.position, dt.name, dt.id) as type_ids_ordered,
-      array_agg(dt.name order by dt.position, dt.name, dt.id) as duty_names
-    from public.duty_assignments da
-    join public.duty_types dt on dt.id = da.duty_type_id
-    where da.duty_plan_id = v_draft_id
-    group by da.student_id
-  ),
-  diff as (
-    select
-      s.id as student_id,
-      coalesce(n.type_ids_ordered, '{}'::bigint[]) as duty_type_ids,
-      coalesce(n.duty_names, '{}'::text[]) as duty_names,
-      coalesce(p.type_ids_ordered, '{}'::bigint[]) as previous_duty_type_ids,
-      coalesce(p.duty_names, '{}'::text[]) as previous_duty_names
-    from public.students s
-    left join prev_sets p on p.student_id = s.id
-    left join next_sets n on n.student_id = s.id
-    where s.is_active
-      and coalesce(p.type_ids_sorted, '{}'::bigint[]) is distinct from coalesce(n.type_ids_sorted, '{}'::bigint[])
-    order by s.id
-  )
-  select coalesce(
-    jsonb_agg(
-      jsonb_build_object(
-        'student_id', d.student_id,
-        'duty_type_ids', to_jsonb(d.duty_type_ids),
-        'duty_names', to_jsonb(d.duty_names),
-        'previous_duty_type_ids', to_jsonb(d.previous_duty_type_ids),
-        'previous_duty_names', to_jsonb(d.previous_duty_names)
-      )
-      order by d.student_id
-    ),
-    '[]'::jsonb
-  )
-  into v_changed
-  from diff d;
-
-  perform set_config('duties.privileged_op', 'publish', true);
-
-  if v_prev_active_id is not null then
-    update public.duty_plans
-    set status = 'archived'
-    where id = v_prev_active_id;
-  end if;
-
-  update public.duty_plans
-  set
-    status = 'active',
-    published_at = now(),
-    published_by = auth.uid()
-  where id = v_draft_id;
-
-  perform set_config('duties.privileged_op', '', true);
-
-  return jsonb_build_object(
-    'plan_id', v_draft_id,
-    'archived_plan_id', v_prev_active_id,
-    'changed_students', v_changed
-  );
-end;
-$$;
-
-revoke execute on function public.publish_duty_plan_draft() from public, anon;
-grant execute on function public.publish_duty_plan_draft() to authenticated;
-
--- 8. Upgrade Admin RPC: retire_duty_type() now clears assignments from the active plan and open
---    draft without touching archived plans, returning cleared counts and affected active Students
---    with their remaining active Duty type ids and names.
-create or replace function public.retire_duty_type(p_id bigint, p_retired boolean)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_active_plan_id     bigint;
-  v_draft_plan_id      bigint;
-  v_active_cleared     int := 0;
-  v_draft_cleared      int := 0;
-  v_removed_students   bigint[] := '{}'::bigint[];
-  v_affected_students  jsonb := '[]'::jsonb;
-begin
-  if not public.is_admin() then
-    raise exception 'Only admins can retire or restore Duty types.'
-      using errcode = 'insufficient_privilege';
-  end if;
-
-  update public.duty_types
-  set retired_at = case when p_retired then coalesce(retired_at, now()) else null end
-  where id = p_id;
-
-  if not found then
-    raise exception 'No Duty type with this id.'
-      using errcode = 'invalid_parameter_value';
-  end if;
-
-  if p_retired then
-    select id into v_active_plan_id from public.duty_plans where status = 'active' for update;
-    select id into v_draft_plan_id from public.duty_plans where status = 'draft' for update;
-
-    perform set_config('duties.privileged_op', 'retire', true);
-
-    if v_draft_plan_id is not null then
-      delete from public.duty_assignments
-      where duty_plan_id = v_draft_plan_id and duty_type_id = p_id;
-      get diagnostics v_draft_cleared = row_count;
-    end if;
-
-    if v_active_plan_id is not null then
-      with deleted as (
-        delete from public.duty_assignments
-        where duty_plan_id = v_active_plan_id and duty_type_id = p_id
-        returning student_id
-      )
-      select coalesce(array_agg(student_id), '{}'::bigint[])
-      into v_removed_students
-      from deleted;
-
-      v_active_cleared := cardinality(v_removed_students);
-
-      if v_active_cleared > 0 then
-        with remaining as (
-          select
-            da.student_id,
-            array_agg(da.duty_type_id order by dt.position, dt.name, dt.id) as duty_type_ids,
-            array_agg(dt.name order by dt.position, dt.name, dt.id) as duty_names
-          from public.duty_assignments da
-          join public.duty_types dt on dt.id = da.duty_type_id
-          where da.duty_plan_id = v_active_plan_id
-            and da.student_id = any(v_removed_students)
-          group by da.student_id
-        )
-        select coalesce(
-          jsonb_agg(
-            jsonb_build_object(
-              'student_id', s.id,
-              'duty_type_ids', to_jsonb(coalesce(r.duty_type_ids, '{}'::bigint[])),
-              'duty_names', to_jsonb(coalesce(r.duty_names, '{}'::text[]))
-            )
-            order by s.id
-          ),
-          '[]'::jsonb
-        )
-        into v_affected_students
-        from public.students s
-        left join remaining r on r.student_id = s.id
-        where s.id = any(v_removed_students) and s.is_active;
-      end if;
-    end if;
-
-    perform set_config('duties.privileged_op', '', true);
-  end if;
-
-  return jsonb_build_object(
-    'active_cleared', v_active_cleared,
-    'draft_cleared', v_draft_cleared,
-    'affected_students', v_affected_students
-  );
-end;
-$$;
-
-revoke execute on function public.retire_duty_type(bigint, boolean) from public, anon;
-grant execute on function public.retire_duty_type(bigint, boolean) to authenticated;
+-- 7. publish_duty_plan_draft() and the upgraded retire_duty_type() (which clears the retired Duty
+--    type from the active plan and open draft) are defined once, with their History entries, in
+--    20261223000000_duties_audit.sql.

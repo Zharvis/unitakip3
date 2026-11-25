@@ -415,3 +415,18 @@ select pg_temp.assert(
   (select published_by is null and published_at is not null from public.duty_plans where id = pg_temp.fx('plan1')),
   'deleting publisher profile sets published_by to null cleanly on archived plan'
 );
+
+-- The `duties.privileged_op` guard bypass is trusted only in the table owner's context (the
+-- security-definer publish/retire RPCs): a Staff session that sets the flag itself stays guarded.
+select set_config('duties.privileged_op', 'publish', true);
+select pg_temp.act_as_staff();
+select pg_temp.assert(
+  not public.duties_privileged_op('publish', 'public.duty_plans'::regclass),
+  'a Staff session setting duties.privileged_op is not trusted by the guards'
+);
+select pg_temp.act_as_owner();
+select pg_temp.assert(
+  public.duties_privileged_op('publish', 'public.duty_plans'::regclass),
+  'the table owner (security-definer RPC context) is trusted by the guards'
+);
+select set_config('duties.privileged_op', '', true);

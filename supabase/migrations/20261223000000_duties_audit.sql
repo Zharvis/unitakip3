@@ -15,10 +15,27 @@
 -- 2. `retire_duty_type(p_id, true)` appends one `duty_assignments` delete entry per Student
 --    removed from the `active` plan, preserving numeric `student_id` and the retired Duty
 --    type's name snapshot. Draft-only removals produce zero `duty_assignments` entries.
--- 3. Both RPCs preserve their exact signatures and return shapes.
+-- 3. This is the one definition of `publish_duty_plan_draft()` and the final one of
+--    `retire_duty_type()` (20261220000000_duties_types.sql has its first, catalog-only version).
+--    Both bypass the Duty plan guards through `duties.privileged_op` (see
+--    20261221000000_duties_plans.sql, section 5).
+--
+-- `audit_log.row_id` on `duty_assignments` entries is the Student's id, not an assignment row id:
+-- one entry summarizes a Student's whole Duty set change (docs/module-conventions.md, Migrations).
+--
+-- publish_duty_plan_draft(): archives the previous active plan (if any), promotes the open draft
+-- to active with authorship and timestamp, blocks if any draft assignment references an inactive
+-- Student or retired Duty type, and returns the new plan id, the archived plan id and the active
+-- Students whose Duty type set changed (with ordered Duty names).
+-- Errors: 42501 (not staff), P0002 (no open draft), 23514 (inactive Student in draft),
+-- 55000 (retired Duty type in draft).
+--
+-- retire_duty_type(): retiring also clears the Duty type from the active plan and open draft
+-- (archived plans stay intact) and returns the cleared counts and the affected active Students
+-- with their remaining Duty type ids and names.
 -- ─────────────────────────────────────────────────────────────
 
-create or replace function public.publish_duty_plan_draft()
+create function public.publish_duty_plan_draft()
 returns jsonb
 language plpgsql
 security definer
@@ -87,69 +104,37 @@ begin
   -- - `v_changed` includes active Students only (returned for Notifications).
   -- - `v_audit_changes` includes every Student whose Duty set changed (including a Student who
   --   was deactivated while holding a Duty on the previous active plan and is now cleared).
-  with prev_sets as (
+  with plan_sets as (
     select
+      da.duty_plan_id,
       da.student_id,
       array_agg(da.duty_type_id order by da.duty_type_id) as type_ids_sorted,
       array_agg(da.duty_type_id order by dt.position, dt.name, dt.id) as type_ids_ordered,
       array_agg(dt.name order by dt.position, dt.name, dt.id) as duty_names
     from public.duty_assignments da
     join public.duty_types dt on dt.id = da.duty_type_id
-    where da.duty_plan_id = v_prev_active_id
-    group by da.student_id
-  ),
-  next_sets as (
-    select
-      da.student_id,
-      array_agg(da.duty_type_id order by da.duty_type_id) as type_ids_sorted,
-      array_agg(da.duty_type_id order by dt.position, dt.name, dt.id) as type_ids_ordered,
-      array_agg(dt.name order by dt.position, dt.name, dt.id) as duty_names
-    from public.duty_assignments da
-    join public.duty_types dt on dt.id = da.duty_type_id
-    where da.duty_plan_id = v_draft_id
-    group by da.student_id
+    where da.duty_plan_id in (v_prev_active_id, v_draft_id)
+    group by da.duty_plan_id, da.student_id
   ),
   diff as (
     select
       s.id as student_id,
       s.is_active,
-      coalesce(n.type_ids_ordered, '{}'::bigint[]) as duty_type_ids,
-      coalesce(n.duty_names, '{}'::text[]) as duty_names,
-      coalesce(p.type_ids_ordered, '{}'::bigint[]) as previous_duty_type_ids,
-      coalesce(p.duty_names, '{}'::text[]) as previous_duty_names
+      jsonb_build_object(
+        'student_id', s.id,
+        'duty_type_ids', to_jsonb(coalesce(n.type_ids_ordered, '{}'::bigint[])),
+        'duty_names', to_jsonb(coalesce(n.duty_names, '{}'::text[])),
+        'previous_duty_type_ids', to_jsonb(coalesce(p.type_ids_ordered, '{}'::bigint[])),
+        'previous_duty_names', to_jsonb(coalesce(p.duty_names, '{}'::text[]))
+      ) as change
     from public.students s
-    left join prev_sets p on p.student_id = s.id
-    left join next_sets n on n.student_id = s.id
+    left join plan_sets p on p.duty_plan_id = v_prev_active_id and p.student_id = s.id
+    left join plan_sets n on n.duty_plan_id = v_draft_id and n.student_id = s.id
     where coalesce(p.type_ids_sorted, '{}'::bigint[]) is distinct from coalesce(n.type_ids_sorted, '{}'::bigint[])
-    order by s.id
   )
   select
-    coalesce(
-      jsonb_agg(
-        jsonb_build_object(
-          'student_id', d.student_id,
-          'duty_type_ids', to_jsonb(d.duty_type_ids),
-          'duty_names', to_jsonb(d.duty_names),
-          'previous_duty_type_ids', to_jsonb(d.previous_duty_type_ids),
-          'previous_duty_names', to_jsonb(d.previous_duty_names)
-        )
-        order by d.student_id
-      ) filter (where d.is_active),
-      '[]'::jsonb
-    ),
-    coalesce(
-      jsonb_agg(
-        jsonb_build_object(
-          'student_id', d.student_id,
-          'duty_type_ids', to_jsonb(d.duty_type_ids),
-          'duty_names', to_jsonb(d.duty_names),
-          'previous_duty_type_ids', to_jsonb(d.previous_duty_type_ids),
-          'previous_duty_names', to_jsonb(d.previous_duty_names)
-        )
-        order by d.student_id
-      ),
-      '[]'::jsonb
-    )
+    coalesce(jsonb_agg(d.change order by d.student_id) filter (where d.is_active), '[]'::jsonb),
+    coalesce(jsonb_agg(d.change order by d.student_id), '[]'::jsonb)
   into v_changed, v_audit_changes
   from diff d;
 

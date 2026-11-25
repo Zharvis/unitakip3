@@ -41,7 +41,10 @@ lower case (`schedules`, `attendance`, …).
   row its cascade removes. Its lists (titles, marks) use `write_audit_log`. Duties follows the same
   pattern: `duty_types` uses `write_audit_log`, while `publish_duty_plan_draft()` and
   `retire_duty_type()` write `duty_plans` and `duty_assignments` entries directly so unpublished
-  draft edits and discards never enter History.
+  draft edits and discards never enter History. One more exception there: a `duty_assignments`
+  entry's `row_id` is the Student's id, not an assignment row's, because one entry summarizes a
+  Student's whole change of Duties across many rows. Student History still finds it by
+  `student_id` in the entry's data, as for every other table.
 
 ## SQL tests
 
