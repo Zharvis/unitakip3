@@ -11,7 +11,9 @@ import {
   DUTY_TYPE_NAME_MAX,
   activeDutyTypes,
   validateDutyTypeInput,
+  type AffectedDutyStudent,
   type DutyType,
+  type DutyTypeAssignmentCounts,
   type DutyTypeInput,
   type RetireDutyTypeResult,
 } from "./duty-types-validation";
@@ -21,7 +23,9 @@ export {
   DUTY_TYPE_NAME_MAX,
   activeDutyTypes,
   validateDutyTypeInput,
+  type AffectedDutyStudent,
   type DutyType,
+  type DutyTypeAssignmentCounts,
   type DutyTypeInput,
   type RetireDutyTypeResult,
 };
@@ -91,7 +95,43 @@ export async function moveDutyType(supabase: Supabase, id: number, up: boolean):
   return Boolean(data);
 }
 
-/** Retires a Duty type or brings it back, returning cleared active/draft assignment counts. */
+/** Counts how many active and draft assignments currently reference each Duty type. */
+export async function dutyTypeAssignmentCounts(supabase: Supabase): Promise<DutyTypeAssignmentCounts> {
+  const { data: plans } = check(
+    await supabase.from("duty_plans").select("id, status").in("status", ["active", "draft"]),
+  );
+  if (plans.length === 0) return {};
+
+  const statusByPlan = new Map(plans.map((p) => [p.id, p.status]));
+  const { data: rows } = check(
+    await supabase
+      .from("duty_assignments")
+      .select("duty_plan_id, duty_type_id")
+      .in("duty_plan_id", plans.map((p) => p.id)),
+  );
+
+  const counts: DutyTypeAssignmentCounts = {};
+  for (const row of rows) {
+    const status = statusByPlan.get(row.duty_plan_id);
+    if (status !== "active" && status !== "draft") continue;
+    const entry = counts[row.duty_type_id] ?? { active: 0, draft: 0 };
+    entry[status] += 1;
+    counts[row.duty_type_id] = entry;
+  }
+  return counts;
+}
+
+type RawAffectedStudent = {
+  student_id?: unknown;
+  duty_type_ids?: unknown;
+  duty_names?: unknown;
+};
+
+/**
+ * Retires a Duty type or brings it back, clearing its assignments from the active plan and open
+ * draft while leaving archived plans untouched. Returns cleared counts and affected active
+ * Students (with their remaining active Duty names) so Notifications (#140) can dispatch cleanly.
+ */
 export async function retireDutyType(
   supabase: Supabase,
   id: number,
@@ -99,10 +139,23 @@ export async function retireDutyType(
 ): Promise<RetireDutyTypeResult> {
   const { data, error } = await supabase.rpc("retire_duty_type", { p_id: idArg(id), p_retired: retired });
   throwFor(error, { "22023": "errors.invalidSelection" });
-  const result = (data ?? {}) as { active_cleared?: unknown; draft_cleared?: unknown };
+  const result = (data ?? {}) as {
+    active_cleared?: unknown;
+    draft_cleared?: unknown;
+    affected_students?: unknown;
+  };
+  const rawAffected = Array.isArray(result.affected_students)
+    ? (result.affected_students as RawAffectedStudent[])
+    : [];
+  const affectedStudents: AffectedDutyStudent[] = rawAffected.map((row) => ({
+    studentId: Number(row.student_id),
+    dutyTypeIds: Array.isArray(row.duty_type_ids) ? row.duty_type_ids.map(Number) : [],
+    dutyNames: Array.isArray(row.duty_names) ? row.duty_names.map(String) : [],
+  }));
   return {
     activeCleared: Number(result.active_cleared ?? 0),
     draftCleared: Number(result.draft_cleared ?? 0),
+    affectedStudents,
   };
 }
 

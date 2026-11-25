@@ -1,0 +1,271 @@
+// Standing Duty plans & assignments DAL (Spec #134, Ticket #136).
+//
+// Every function takes the caller's Supabase client and relies on RLS + database RPCs: Staff
+// (is_staff()) read all plans and mutate only the singleton open draft; anon, pending, and Student
+// accounts have zero direct access to duty_plans / duty_assignments.
+import "server-only";
+import { UserError, check, idArg, throwFor } from "@/lib/action";
+import type { Supabase } from "@/lib/supabase";
+import {
+  DUTY_PLAN_TITLE_MAX,
+  validatePlanTitle,
+  type ChangedStudent,
+  type DutyAssignment,
+  type DutyPlanMeta,
+  type DutyPlanStatus,
+  type DutyPlanStudent,
+  type PublishDutyPlanResult,
+} from "./plans-model";
+
+export {
+  DUTY_PLAN_TITLE_MAX,
+  validatePlanTitle,
+  type ChangedStudent,
+  type DutyAssignment,
+  type DutyPlanMeta,
+  type DutyPlanStatus,
+  type DutyPlanStudent,
+  type PublishDutyPlanResult,
+};
+
+export type DutyPlanDetail = {
+  plan: DutyPlanMeta;
+  assignments: DutyAssignment[];
+};
+
+type PlanRow = {
+  id: number;
+  status: DutyPlanStatus;
+  title: string | null;
+  published_at: string | null;
+  published_by: string | null;
+  created_at: string;
+  updated_at: string;
+  publisher: { full_name: string | null } | null;
+};
+
+function mapPlan(row: PlanRow): DutyPlanMeta {
+  return {
+    id: row.id,
+    status: row.status,
+    title: row.title,
+    publishedAt: row.published_at,
+    publishedBy: row.published_by,
+    publishedByName: row.publisher?.full_name ?? null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+async function planByStatus(supabase: Supabase, status: "active" | "draft"): Promise<DutyPlanDetail | null> {
+  const { data: planRow } = check(
+    await supabase
+      .from("duty_plans")
+      .select(
+        "id, status, title, published_at, published_by, created_at, updated_at, publisher:profiles!duty_plans_published_by_fkey(full_name)",
+      )
+      .eq("status", status)
+      .maybeSingle(),
+  );
+  if (!planRow) return null;
+
+  const { data: rows } = check(
+    await supabase
+      .from("duty_assignments")
+      .select("duty_type_id, student_id")
+      .eq("duty_plan_id", planRow.id),
+  );
+
+  return {
+    plan: mapPlan(planRow as PlanRow),
+    assignments: rows.map((r) => ({ dutyTypeId: r.duty_type_id, studentId: r.student_id })),
+  };
+}
+
+/** The current active Duty plan and its assignments, or null if none has been published yet. */
+export async function activePlan(supabase: Supabase): Promise<DutyPlanDetail | null> {
+  return planByStatus(supabase, "active");
+}
+
+/** The shared open draft Duty plan and its assignments, or null when no draft is open. */
+export async function draftPlan(supabase: Supabase): Promise<DutyPlanDetail | null> {
+  return planByStatus(supabase, "draft");
+}
+
+/**
+ * All active Students plus any inactive Students referenced by `extraStudentIds` (e.g. still
+ * sitting on the active plan or open draft), each with their Group and Club membership ids.
+ */
+export async function planStudents(
+  supabase: Supabase,
+  extraStudentIds: readonly number[] = [],
+): Promise<DutyPlanStudent[]> {
+  const [{ data: activeRows }, { data: membershipRows }] = await Promise.all([
+    supabase.from("students").select("id, first_name, last_name, is_active").eq("is_active", true).then(check),
+    supabase.from("group_members").select("student_id, group_id").then(check),
+  ]);
+
+  const seen = new Set(activeRows.map((s) => s.id));
+  const missingIds = [...new Set(extraStudentIds)].filter((id) => !seen.has(id));
+
+  let extraRows: typeof activeRows = [];
+  if (missingIds.length > 0) {
+    const { data } = check(
+      await supabase
+        .from("students")
+        .select("id, first_name, last_name, is_active")
+        .in("id", missingIds),
+    );
+    extraRows = data;
+  }
+
+  const groupsByStudent = new Map<number, number[]>();
+  for (const m of membershipRows) {
+    let list = groupsByStudent.get(m.student_id);
+    if (!list) {
+      list = [];
+      groupsByStudent.set(m.student_id, list);
+    }
+    list.push(m.group_id);
+  }
+
+  return [...activeRows, ...extraRows].map((s) => ({
+    id: s.id,
+    firstName: s.first_name,
+    lastName: s.last_name,
+    isActive: s.is_active,
+    groupIds: groupsByStudent.get(s.id) ?? [],
+  }));
+}
+
+/**
+ * Starts a new shared draft Duty plan — empty or copied from an active/archived plan (omitting
+ * inactive Students and retired Duty types). Rejects if a draft is already open.
+ */
+export async function createDutyPlanDraft(
+  supabase: Supabase,
+  options: { copyFromPlanId?: number | null; title?: string | null } = {},
+): Promise<number> {
+  const title = validatePlanTitle(options.title);
+  const copyFrom = options.copyFromPlanId != null ? idArg(options.copyFromPlanId) : undefined;
+  const { data, error } = await supabase.rpc("create_duty_plan_draft", {
+    p_copy_from_plan_id: copyFrom,
+    p_title: title ?? undefined,
+  });
+  throwFor(error, {
+    "23505": "duties.errors.draftExists",
+    "22023": "errors.invalidSelection",
+    "23514": "duties.errors.planTitleTooLong",
+  });
+  return Number(data);
+}
+
+/** Updates the optional title on the open draft Duty plan. */
+export async function updateDraftTitle(
+  supabase: Supabase,
+  draftId: number,
+  rawTitle: string | null,
+): Promise<void> {
+  const title = validatePlanTitle(rawTitle);
+  const { data, error } = await supabase
+    .from("duty_plans")
+    .update({ title })
+    .eq("id", idArg(draftId))
+    .eq("status", "draft")
+    .select("id");
+  throwFor(error, {
+    "23514": "duties.errors.planTitleTooLong",
+    "22023": "duties.errors.noDraft",
+  });
+  if (!data?.length) throw new UserError("duties.errors.noDraft");
+}
+
+/** Adds one active Student to one active Duty type on the open draft. */
+export async function addDraftAssignment(
+  supabase: Supabase,
+  draftId: number,
+  dutyTypeId: number,
+  studentId: number,
+): Promise<void> {
+  const { error } = await supabase.from("duty_assignments").insert({
+    duty_plan_id: idArg(draftId),
+    duty_type_id: idArg(dutyTypeId),
+    student_id: idArg(studentId),
+  });
+  throwFor(error, {
+    "23505": "duties.errors.alreadyAssigned",
+    "22023": "duties.errors.cannotAssign",
+    "23503": "errors.invalidSelection",
+  });
+}
+
+/** Removes one Student from one Duty type on the open draft (also removes now-inactive Students). */
+export async function removeDraftAssignment(
+  supabase: Supabase,
+  draftId: number,
+  dutyTypeId: number,
+  studentId: number,
+): Promise<void> {
+  const { error } = await supabase
+    .from("duty_assignments")
+    .delete()
+    .eq("duty_plan_id", idArg(draftId))
+    .eq("duty_type_id", idArg(dutyTypeId))
+    .eq("student_id", idArg(studentId));
+  throwFor(error, {
+    "22023": "duties.errors.noDraft",
+  });
+}
+
+/** Discards the open draft Duty plan cleanly without touching the active plan. */
+export async function discardDutyPlanDraft(supabase: Supabase, draftId: number): Promise<void> {
+  const { data, error } = await supabase
+    .from("duty_plans")
+    .delete()
+    .eq("id", idArg(draftId))
+    .eq("status", "draft")
+    .select("id");
+  throwFor(error, { "22023": "duties.errors.noDraft" });
+  if (!data?.length) throw new UserError("duties.errors.noDraft");
+}
+
+type RawChangedStudent = {
+  student_id?: unknown;
+  duty_type_ids?: unknown;
+  duty_names?: unknown;
+  previous_duty_type_ids?: unknown;
+  previous_duty_names?: unknown;
+};
+
+/**
+ * Atomically archives the previous active plan (if any), promotes the open draft to active, and
+ * returns the newly active plan id plus the exact list of active Students whose Duties changed.
+ *
+ * Notification dispatch (#140) plugs in right after this RPC completes using `changedStudents`.
+ */
+export async function publishDutyPlanDraft(supabase: Supabase): Promise<PublishDutyPlanResult> {
+  const { data, error } = await supabase.rpc("publish_duty_plan_draft");
+  throwFor(error, {
+    P0002: "duties.errors.noDraft",
+    "23514": "duties.errors.inactiveStudentsInDraft",
+    "55000": "duties.errors.retiredDutyTypesInDraft",
+  });
+  const raw = (data ?? {}) as {
+    plan_id?: unknown;
+    archived_plan_id?: unknown;
+    changed_students?: unknown;
+  };
+  const rawChanged = Array.isArray(raw.changed_students) ? (raw.changed_students as RawChangedStudent[]) : [];
+  const changedStudents: ChangedStudent[] = rawChanged.map((row) => ({
+    studentId: Number(row.student_id),
+    dutyTypeIds: Array.isArray(row.duty_type_ids) ? row.duty_type_ids.map(Number) : [],
+    dutyNames: Array.isArray(row.duty_names) ? row.duty_names.map(String) : [],
+    previousDutyTypeIds: Array.isArray(row.previous_duty_type_ids) ? row.previous_duty_type_ids.map(Number) : [],
+    previousDutyNames: Array.isArray(row.previous_duty_names) ? row.previous_duty_names.map(String) : [],
+  }));
+  return {
+    planId: Number(raw.plan_id),
+    archivedPlanId: raw.archived_plan_id == null ? null : Number(raw.archived_plan_id),
+    changedStudents,
+  };
+}

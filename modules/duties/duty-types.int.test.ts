@@ -86,18 +86,18 @@ describe("Duty types catalog", () => {
     expect((await catalog.dutyTypes(staff)).find((d) => d.id === a)?.description).toBeNull();
   });
 
-  test("retiring and restoring uses retire_duty_type and returns stubbed zero counts", async () => {
+  test("retiring and restoring uses retire_duty_type and returns zero counts when unused", async () => {
     const id = await newDutyType("Seasonal garden");
 
     const retiredRes = await catalog.retireDutyType(admin, id, true);
-    expect(retiredRes).toEqual({ activeCleared: 0, draftCleared: 0 });
+    expect(retiredRes).toEqual({ activeCleared: 0, draftCleared: 0, affectedStudents: [] });
 
     const afterRetire = await catalog.dutyTypes(staff);
     expect(afterRetire.find((d) => d.id === id)?.retiredAt).not.toBeNull();
     expect(catalog.activeDutyTypes(afterRetire).map((d) => d.id)).not.toContain(id);
 
     const restoredRes = await catalog.retireDutyType(admin, id, false);
-    expect(restoredRes).toEqual({ activeCleared: 0, draftCleared: 0 });
+    expect(restoredRes).toEqual({ activeCleared: 0, draftCleared: 0, affectedStudents: [] });
     expect(catalog.activeDutyTypes(await catalog.dutyTypes(staff)).map((d) => d.id)).toContain(id);
   });
 

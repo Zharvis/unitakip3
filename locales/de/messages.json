@@ -1106,6 +1106,75 @@
   },
   "duties": {
     "name": "Dienste",
+    "nav": {
+      "active": "Dienste"
+    },
+    "views": {
+      "label": "Ansicht",
+      "byDuty": "Nach Dienst",
+      "byStudent": "Nach Student"
+    },
+    "badges": {
+      "unassigned": "Unbesetzt",
+      "inactive": "Inaktiv",
+      "draft": "Entwurf"
+    },
+    "filters": {
+      "search": "Studenten suchen",
+      "searchPlaceholder": "Nach Name suchen…",
+      "unassignedOnly": "Nur ohne Dienst",
+      "noMatch": "Keine Studenten passen zu diesen Filtern."
+    },
+    "student": {
+      "dutyCount": "{count, plural, =0 {Keine Dienste} one {# Dienst} other {# Dienste}}",
+      "noDuties": "Keine Dienste zugeteilt",
+      "currently": "Aktuell: {duties}",
+      "noStudents": "Noch keine aktiven Studenten."
+    },
+    "active": {
+      "title": "Dienste",
+      "publishedMeta": "Veröffentlicht am {time} von {name}",
+      "publishedMetaNoAuthor": "Veröffentlicht am {time}",
+      "empty": "Es wurde noch kein Dienstplan veröffentlicht.",
+      "noTypesHint": "Füge in den Einstellungen Dienstarten hinzu, bevor du einen Plan entwirfst.",
+      "openSettings": "Einstellungen öffnen",
+      "draftOpenTitle": "Ein Dienstplan-Entwurf ist offen",
+      "draftOpenNamed": "Offener Entwurf: {title}",
+      "draftOpenNote": "Änderungen im Entwurf sind für alle Mitarbeiter sichtbar und für Studenten bis zur Veröffentlichung verborgen.",
+      "continueDraft": "Entwurf fortsetzen",
+      "newDraft": "Neuer Entwurf",
+      "copyActive": "Aktiven Plan kopieren",
+      "startEmpty": "Leer starten",
+      "noActiveTypes": "Es gibt noch keine aktiven Dienstarten."
+    },
+    "draft": {
+      "title": "Dienstplan-Entwurf",
+      "back": "Dienste",
+      "noOpenDraft": "Es ist gerade kein Dienstplan-Entwurf offen.",
+      "planTitle": "Plantitel (optional)",
+      "planTitlePlaceholder": "z. B. Dezember 2026",
+      "titleSaved": "Titel gespeichert.",
+      "sharedHint": "Änderungen werden sofort gespeichert und bleiben für Studenten bis zur Veröffentlichung verborgen.",
+      "addStudent": "Student hinzufügen",
+      "addToDuty": "Zu {duty} hinzufügen",
+      "add": "Hinzufügen",
+      "remove": "Entfernen",
+      "removeStudentFromDuty": "{name} von {duty} entfernen",
+      "allAssigned": "Alle aktiven Studenten sind diesem Dienst bereits zugeteilt.",
+      "inactiveBannerTitle": "Inaktive Studenten vor dem Veröffentlichen entfernen",
+      "inactiveBannerNote": "Die folgenden Studenten wurden nach dem Hinzufügen zu diesem Entwurf inaktiv. Entferne sie zum Veröffentlichen.",
+      "publish": "Veröffentlichen",
+      "publishTitle": "Dienstplan veröffentlichen?",
+      "publishConfirm": "Plan veröffentlichen",
+      "publishUpdatedCount": "{count, plural, one {# aktiver Student erhält aktualisierte Dienste.} other {# aktive Studenten erhalten aktualisierte Dienste.}}",
+      "publishClearedCount": "{count, plural, one {# aktivem Studenten werden die Dienste entfernt.} other {# aktiven Studenten werden die Dienste entfernt.}}",
+      "publishNoChanges": "Im Vergleich zum aktuellen Plan ändern sich für keinen aktiven Studenten die Dienste.",
+      "publishArchiveNote": "Der aktuelle aktive Plan wird ins Archiv verschoben und dieser Entwurf tritt sofort in Kraft.",
+      "publishUnassignedWarning": "{count, plural, one {# aktive Dienstart hat noch keinen aktiven Studenten: {names}.} other {# aktive Dienstarten haben noch keine aktiven Studenten: {names}.}}",
+      "discard": "Entwurf verwerfen",
+      "discardTitle": "Dienstplan-Entwurf verwerfen?",
+      "discardConfirm": "Diesen Entwurf verwerfen? Der Entwurf wird gelöscht und der aktive Dienstplan bleibt unverändert."
+    },
     "settings": {
       "types": "Dienstarten",
       "typesNote": "Regelmäßige tägliche Aufgaben für Studenten. Mitarbeiter wählen beim Erstellen eines Plans aus aktiven Dienstarten; eine ausgemusterte Dienstart wird nicht mehr angeboten, bleibt aber in archivierten Plänen und im Verlauf lesbar.",
@@ -1116,6 +1185,10 @@
       "instructionsPlaceholder": "Optionale Hinweise für eingeteilte Studenten…",
       "addType": "Dienstart hinzufügen",
       "deleteTypeConfirm": "Die Dienstart {name} löschen? Eine Dienstart, die in einem Dienstplan verwendet wird, kann nur ausgemustert werden.",
+      "retireTitle": "Dienstart ausmustern?",
+      "retireConfirmUnused": "{name} ausmustern? Sie wird beim Erstellen neuer Dienstpläne nicht mehr angeboten.",
+      "retireConfirmCounts": "{name} ausmustern? Dadurch werden {active, plural, =0 {keine aktiven Zuteilungen} one {# aktive Zuteilung} other {# aktive Zuteilungen}} und {draft, plural, =0 {keine Entwurfs-Zuteilungen} one {# Entwurfs-Zuteilung} other {# Entwurfs-Zuteilungen}} entfernt.",
+      "retireArchiveNote": "Archivierte Dienstpläne bleiben unverändert und behalten den Namen dieser Dienstart.",
       "retired": "Ausgemustert",
       "retire": "Ausmustern",
       "restore": "Zurückholen",
@@ -1127,7 +1200,14 @@
       "nameTaken": "Eine andere Dienstart hat bereits diesen Namen.",
       "nameTooLong": "Ein Dienstname darf höchstens {max} Zeichen lang sein.",
       "descriptionTooLong": "Hinweise dürfen höchstens {max} Zeichen lang sein.",
-      "inUse": "Ein Dienstplan verwendet diese Dienstart. Mustere sie stattdessen aus."
+      "inUse": "Ein Dienstplan verwendet diese Dienstart. Mustere sie stattdessen aus.",
+      "planTitleTooLong": "Ein Plantitel darf höchstens {max} Zeichen lang sein.",
+      "draftExists": "Es ist bereits ein Dienstplan-Entwurf offen.",
+      "noDraft": "Es gibt keinen offenen Dienstplan-Entwurf.",
+      "alreadyAssigned": "Dieser Student ist diesem Dienst bereits zugeteilt.",
+      "cannotAssign": "Nur aktive Studenten und aktive Dienstarten können einem Entwurf zugeteilt werden.",
+      "inactiveStudentsInDraft": "Entferne inaktive Studenten aus dem Entwurf, bevor du veröffentlichst.",
+      "retiredDutyTypesInDraft": "Entferne ausgemusterte Dienstarten aus dem Entwurf, bevor du veröffentlichst."
     },
     "history": {
       "kinds": {

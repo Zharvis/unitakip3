@@ -99,10 +99,16 @@ describe("guideSections", () => {
     });
   });
 
+  it("lists Duties for staff inside Duties", () => {
+    expect(hrefs("staff", "/duties")).toEqual(["/duties"]);
+    expect(hrefs("staff", "/duties/draft")).toEqual(["/duties"]);
+  });
+
   it("lists one link per Module, to its first section, on a Core page", () => {
     expect(guideSections("staff", "/history")).toEqual([
       expect.objectContaining({ href: "/board", label: "nav.schedules", module: "schedules" }),
       expect.objectContaining({ href: "/attendance", label: "attendance.name", module: "attendance" }),
+      expect.objectContaining({ href: "/duties", label: "duties.name", module: "duties" }),
     ]);
   });
 

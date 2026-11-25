@@ -124,6 +124,122 @@ export type Database = {
         }
         Relationships: []
       }
+      duty_assignments: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          duty_plan_id: number
+          duty_type_id: number
+          id: number
+          student_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          duty_plan_id: number
+          duty_type_id: number
+          id?: never
+          student_id: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          duty_plan_id?: number
+          duty_type_id?: number
+          id?: never
+          student_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "duty_assignments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duty_assignments_duty_plan_id_fkey"
+            columns: ["duty_plan_id"]
+            isOneToOne: false
+            referencedRelation: "duty_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duty_assignments_duty_type_id_fkey"
+            columns: ["duty_type_id"]
+            isOneToOne: false
+            referencedRelation: "duty_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duty_assignments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      duty_plans: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: number
+          published_at: string | null
+          published_by: string | null
+          status: Database["public"]["Enums"]["duty_plan_status"]
+          title: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          published_at?: string | null
+          published_by?: string | null
+          status?: Database["public"]["Enums"]["duty_plan_status"]
+          title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          published_at?: string | null
+          published_by?: string | null
+          status?: Database["public"]["Enums"]["duty_plan_status"]
+          title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "duty_plans_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duty_plans_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duty_plans_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       duty_types: {
         Row: {
           created_at: string
@@ -1329,6 +1445,10 @@ export type Database = {
         Args: { p_from: number; p_group: number; p_to: number }
         Returns: number
       }
+      create_duty_plan_draft: {
+        Args: { p_copy_from_plan_id?: number; p_title?: string }
+        Returns: number
+      }
       current_student_id: { Args: Record<PropertyKey, never>; Returns: number }
       delete_pending_user: { Args: { p_id: string }; Returns: undefined }
       dispatch_scheduled_notifications: {
@@ -1362,6 +1482,10 @@ export type Database = {
       move_season: {
         Args: { p_season: number; p_up: boolean }
         Returns: boolean
+      }
+      publish_duty_plan_draft: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       purge_old_notifications: {
         Args: { p_older_than?: string }
@@ -1536,6 +1660,7 @@ export type Database = {
     Enums: {
       announcement_audience: "everyone" | "all_students" | "all_staff" | "group"
       app_role: "pending" | "student" | "staff" | "admin"
+      duty_plan_status: "draft" | "active" | "archived"
       group_kind: "group" | "club"
       location_role: "facility" | "uni"
       notification_audience:
@@ -1684,6 +1809,7 @@ export const Constants = {
     Enums: {
       announcement_audience: ["everyone", "all_students", "all_staff", "group"],
       app_role: ["pending", "student", "staff", "admin"],
+      duty_plan_status: ["draft", "active", "archived"],
       group_kind: ["group", "club"],
       location_role: ["facility", "uni"],
       notification_audience: [
