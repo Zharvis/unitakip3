@@ -34,7 +34,7 @@ export default defineConfig({
           name: "integration",
           environment: "node",
           include: ["**/*.int.test.ts"],
-          exclude: ["node_modules/**", ".claude/**"],
+          exclude: ["node_modules/**", ".claude/**", ".next/**"],
           globalSetup: ["integration/global-setup.ts"],
           // Points the default admin client at the local stack and keeps VAPID unset.
           setupFiles: ["integration/setup-env.ts"],
