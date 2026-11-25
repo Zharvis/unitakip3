@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { UserError } from "@/lib/action";
 import * as submissions from "@/modules/schedules/uni-plan-submission";
 import { MAX_REASON_LENGTH, MAX_SUBMISSION_ENTRIES } from "@/modules/schedules/uni-plan-submission";
@@ -6,9 +6,18 @@ import { MAX_REASON_LENGTH, MAX_SUBMISSION_ENTRIES } from "@/modules/schedules/u
 type Call = { fn: string; args: Record<string, unknown> };
 type Client = Parameters<typeof submissions.submit>[0];
 
-/** A client whose rpc() records the call and fails with `code` (or succeeds with `data`). */
+/**
+ * A client whose rpc() records the call and fails with `code` (or succeeds with `data`). Its
+ * table reads (the commands' re-read before sending a Notification) always fail.
+ */
 function fakeClient(result: { code?: string; data?: unknown } = {}) {
   const calls: Call[] = [];
+  const failedRead = { data: null, error: { code: "08006", message: "connection lost" } };
+  const query: Record<string, unknown> = {
+    select: () => query,
+    eq: () => query,
+    single: async () => failedRead,
+  };
   const client = {
     rpc: async (fn: string, args: Record<string, unknown>) => {
       calls.push({ fn, args });
@@ -16,9 +25,18 @@ function fakeClient(result: { code?: string; data?: unknown } = {}) {
         ? { data: null, error: { code: result.code, message: `SQL error ${result.code}` } }
         : { data: result.data ?? null, error: null };
     },
+    from: () => query,
   } as unknown as Client;
   return { client, calls };
 }
+
+let consoleError: MockInstance<typeof console.error>;
+beforeEach(() => {
+  consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => {
+  consoleError.mockRestore();
+});
 
 async function errorOf(promise: Promise<unknown>) {
   try {
@@ -113,5 +131,27 @@ describe("reject", () => {
     ["23514", "errors.reasonTooLong"],
   ])("maps SQLSTATE %s to %s", async (code, key) => {
     expect(await errorOf(submissions.reject(fakeClient({ code }).client, 3, "No"))).toMatchObject({ key });
+  });
+});
+
+describe("a failed Notification", () => {
+  // The write has committed by the time the Notification is sent, so a failure is logged and the
+  // command still succeeds: the Student account or Staff member sees no error and doesn't retry.
+  it("doesn't fail submit, confirm or reject", async () => {
+    const { client, calls } = fakeClient({ data: 42 });
+    expect(await submissions.submit(client, JSON.stringify([entry]))).toBe(42);
+    await expect(submissions.confirm(client, 42)).resolves.toBeUndefined();
+    await expect(submissions.reject(client, 43, "Wrong semester")).resolves.toBeUndefined();
+    expect(calls.map((c) => c.fn)).toEqual(["submit_uni_plan", "confirm_uni_plan_submission", "reject_uni_plan_submission"]);
+    expect(consoleError.mock.calls.map(([prefix]) => prefix)).toEqual([
+      "[notifications] send failed",
+      "[notifications] send failed",
+      "[notifications] send failed",
+    ]);
+  });
+
+  it("isn't attempted by withdraw", async () => {
+    await submissions.withdraw(fakeClient().client, 7);
+    expect(consoleError).not.toHaveBeenCalled();
   });
 });

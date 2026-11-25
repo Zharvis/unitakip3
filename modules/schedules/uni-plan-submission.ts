@@ -7,24 +7,30 @@
 // supabase/migrations, latest definition of each function, and supabase/tests).
 //
 // Every function takes the caller's Supabase client: RLS decides what it may read and do.
+//
+// Submitting, confirming and rejecting send their own Notifications once the write has committed
+// (best-effort: a failed send is logged and never fails the command). Withdrawing sends nothing.
+// This module is server-only; client components take its limits from `uni-plan-submission-limits`.
 
+import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { UserError, check, throwFor } from "@/lib/action";
 import type { Database } from "@/lib/database.types";
+import {
+  UNI_PLAN_SUBMISSION_CONFIRMED,
+  UNI_PLAN_SUBMISSION_REJECTED,
+  UNI_PLAN_SUBMISSION_WAITING,
+  schedulesNotificationSender,
+  uniPlanSubmissionSettleKey,
+} from "@/modules/schedules/notifications";
 import { planEntriesFromJson, planEntryFromRow } from "@/modules/schedules/plan-entry";
 import { diffUniPlan } from "@/modules/schedules/uni-plan-diff";
+import { MAX_REASON_LENGTH, MAX_SUBMISSION_ENTRIES } from "@/modules/schedules/uni-plan-submission-limits";
+
+export { MAX_REASON_LENGTH, MAX_SUBMISSION_ENTRIES, STATUS_TONE } from "@/modules/schedules/uni-plan-submission-limits";
 
 type Client = SupabaseClient<Database>;
 export type SubmissionStatus = Database["public"]["Enums"]["uni_plan_submission_status"];
-
-/** Most entries a submission may have (as in submit_uni_plan()). */
-export const MAX_SUBMISSION_ENTRIES = 100;
-
-/** Longest reason staff can give when rejecting a submission (as in reject_uni_plan_submission()). */
-export const MAX_REASON_LENGTH = 500;
-
-/** Badge tone for each submission status. */
-export const STATUS_TONE = { pending: "amber", confirmed: "blue", rejected: "red", withdrawn: "slate" } as const;
 
 // ── Commands ─────────────────────────────────────────────────
 
@@ -38,7 +44,9 @@ export async function submit(supabase: Client, entriesJson: string): Promise<num
   const { data, error } = await supabase.rpc("submit_uni_plan", { p_entries: entries });
   // The entries were validated above: a failed check or cast means a hand-made request.
   throwFor(error, { "22023": "errors.invalidPlan", "23502": "errors.invalidPlan", "23514": "errors.invalidPlan", "22007": "errors.invalidPlan", "22008": "errors.invalidPlan" });
-  return data as number;
+  const id = data as number;
+  await notifySubmissionWaiting(supabase, id);
+  return id;
 }
 
 /** Withdraws the student's own pending submission. */
@@ -51,6 +59,7 @@ export async function withdraw(supabase: Client, id: number): Promise<void> {
 export async function confirm(supabase: Client, id: number): Promise<void> {
   const { error } = await supabase.rpc("confirm_uni_plan_submission", { p_id: id });
   throwFor(error, { P0002: "errors.submissionNotPending" });
+  await notifySubmissionConfirmed(supabase, id);
 }
 
 /** Rejects a pending submission (staff), with an optional reason the student sees. */
@@ -61,6 +70,7 @@ export async function reject(supabase: Client, id: number, reason: string | null
   const { error } = await supabase.rpc("reject_uni_plan_submission", { p_id: id, ...(text ? { p_reason: text } : {}) });
   if (error?.code === "23514") throw reasonTooLong();
   throwFor(error, { P0002: "errors.submissionNotPending" });
+  await notifySubmissionRejected(supabase, id, Boolean(text));
 }
 
 // ── Queries ──────────────────────────────────────────────────
@@ -207,4 +217,79 @@ async function withdrawalTimes(supabase: Client, ids: number[]): Promise<Map<num
       .in("row_id", ids),
   );
   return new Map(data.map((w) => [w.row_id, w.changed_at]));
+}
+
+// The Notification helpers run after the command's write committed. Schedules' sender is already
+// best-effort (it logs and swallows insert and push failures); the helpers' re-read of the
+// submission is guarded the same way, so a failed send never reaches the Student account or
+// Staff member as an error. An undeclared kind still throws: that is a programming error.
+
+/** Notifies all Staff of a waiting submission, with a snapshot of the Student's name. */
+async function notifySubmissionWaiting(supabase: Client, submissionId: number): Promise<void> {
+  const read = await rereadForNotification(UNI_PLAN_SUBMISSION_WAITING, submissionId, async () => {
+    const { data } = check(
+      await supabase
+        .from("uni_plan_submissions")
+        .select("student:students(first_name, last_name)")
+        .eq("id", submissionId)
+        .single(),
+    );
+    return { student: data.student };
+  });
+  if (!read) return;
+  const { student } = read;
+  await schedulesNotificationSender.send({
+    kind: UNI_PLAN_SUBMISSION_WAITING,
+    audience: { type: "all_staff" },
+    params: student ? { firstName: student.first_name, lastName: student.last_name } : {},
+    link: `/submissions/${submissionId}`,
+    settleKey: uniPlanSubmissionSettleKey(submissionId),
+  });
+}
+
+/** Notifies the Student's Student account that their submission was confirmed. */
+async function notifySubmissionConfirmed(supabase: Client, submissionId: number): Promise<void> {
+  const studentId = await rereadForNotification(UNI_PLAN_SUBMISSION_CONFIRMED, submissionId, () =>
+    submissionStudentId(supabase, submissionId),
+  );
+  if (studentId === null) return;
+  await schedulesNotificationSender.send({
+    kind: UNI_PLAN_SUBMISSION_CONFIRMED,
+    audience: { type: "student", studentId },
+    link: "/me/week/uni-plan",
+  });
+}
+
+/**
+ * Notifies the Student's Student account that their submission was rejected. The params say only
+ * whether a reason was given, never its text.
+ */
+async function notifySubmissionRejected(supabase: Client, submissionId: number, hasReason: boolean): Promise<void> {
+  const studentId = await rereadForNotification(UNI_PLAN_SUBMISSION_REJECTED, submissionId, () =>
+    submissionStudentId(supabase, submissionId),
+  );
+  if (studentId === null) return;
+  await schedulesNotificationSender.send({
+    kind: UNI_PLAN_SUBMISSION_REJECTED,
+    audience: { type: "student", studentId },
+    params: { hasReason },
+    link: "/me/week/uni-plan",
+  });
+}
+
+async function submissionStudentId(supabase: Client, submissionId: number): Promise<number> {
+  const { data } = check(
+    await supabase.from("uni_plan_submissions").select("student_id").eq("id", submissionId).single(),
+  );
+  return data.student_id;
+}
+
+/** Runs a helper's re-read; on failure logs it like a failed send and returns null. */
+async function rereadForNotification<T>(kind: string, submissionId: number, read: () => Promise<T>): Promise<T | null> {
+  try {
+    return await read();
+  } catch (error) {
+    console.error("[notifications] send failed", { module: "schedules", kind, submissionId, error });
+    return null;
+  }
 }
