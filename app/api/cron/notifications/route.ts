@@ -9,5 +9,5 @@ import { notifications } from "@/modules/registry";
  * Invoked every 5 minutes by Supabase Cron (`pg_cron` + `pg_net`) with `Authorization: Bearer <CRON_SECRET>`.
  */
 export async function POST(request: NextRequest) {
-  return cronNotificationsResponse(request, (mod, kind) => notifications.get(mod, kind));
+  return cronNotificationsResponse(request, notifications);
 }

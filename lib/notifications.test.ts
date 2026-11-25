@@ -22,14 +22,14 @@ const i18nDe = createI18n(localeSettings("de"), de);
 const coreSource: NotificationSource = {
   id: "core",
   label: "inbox.coreModule",
-  kinds: [],
+  notifications: [],
   renderers: {},
 };
 
 const sampleModule: NotificationSource = {
   id: "schedules",
   label: "nav.schedules",
-  kinds: [
+  notifications: [
     {
       id: "waiting",
       shell: "staff",
@@ -143,7 +143,7 @@ describe("notificationCatalog", () => {
       notificationCatalog(coreSource, [
         {
           ...sampleModule,
-          kinds: [sampleModule.kinds[0], sampleModule.kinds[0]],
+          notifications: [sampleModule.notifications[0], sampleModule.notifications[0]],
         },
       ]),
     ).toThrow(/duplicate/i);
@@ -254,7 +254,7 @@ describe("effectivePushEnabled and buildNotificationSettingsGroups", () => {
   const secondModule: NotificationSource = {
     id: "attendance",
     label: "attendance.name",
-    kinds: [
+    notifications: [
       {
         id: "roll_call_open",
         shell: "staff",

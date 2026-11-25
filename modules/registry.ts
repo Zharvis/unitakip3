@@ -75,7 +75,7 @@ export const notifications = notificationCatalog(
   registry.map((e) => ({
     id: e.manifest.id,
     label: e.manifest.name,
-    kinds: e.manifest.notifications ?? [],
+    notifications: e.manifest.notifications ?? [],
     renderers: e.notifications ?? {},
   })),
 );

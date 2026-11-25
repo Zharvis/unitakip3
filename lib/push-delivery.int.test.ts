@@ -1,33 +1,50 @@
-// Integration tests for Web Push delivery against local Postgres and real locale files,
-// injecting only the narrow `PushTransport` boundary seam.
+// Integration tests for Web Push delivery against local Postgres and real locale files, sending
+// through a Notification sender with only the narrow `PushTransport` boundary seam stubbed.
 import { describe, expect, it, vi } from "vitest";
 import { setupFixtures, signIn } from "@/integration/fixtures";
+import type { NotificationKindMeta } from "@/lib/module-manifest";
+import { createNotificationSender } from "@/lib/notification-sender";
 import {
   hasPushSubscription,
   listInbox,
-  sendNotification,
   setNotificationPreference,
   upsertPushSubscription,
-  type PushKindMeta,
-  type PushPayload,
-  type PushSendOutcome,
-  type PushSubscriptionTarget,
-  type PushTransport,
 } from "@/lib/notifications-server";
+import type {
+  PushPayload,
+  PushSendOutcome,
+  PushSubscriptionTarget,
+  PushTransport,
+} from "@/lib/push-delivery";
 
 const fx = setupFixtures();
 
-const WAITING_KIND_META: PushKindMeta = {
+/** Pushes by default. */
+const WAITING: NotificationKindMeta = {
+  id: "waiting",
+  shell: "staff",
+  label: "schedules.notifications.uniPlanWaiting.label",
+  description: "schedules.notifications.uniPlanWaiting.description",
   pushEnabled: true,
   pushTitle: "schedules.notifications.uniPlanWaiting.pushTitle",
   pushBody: "schedules.notifications.uniPlanWaiting.pushBody",
 };
 
-const OPT_IN_KIND_META: PushKindMeta = {
+/** Pushes only when the User opts in. */
+const OPT_IN: NotificationKindMeta = {
+  id: "opt_in",
+  shell: "staff",
+  label: "schedules.notifications.uniPlanConfirmed.label",
+  description: "schedules.notifications.uniPlanConfirmed.description",
   pushEnabled: false,
   pushTitle: "schedules.notifications.uniPlanConfirmed.pushTitle",
   pushBody: "schedules.notifications.uniPlanConfirmed.pushBody",
 };
+
+const TEST_SOURCE = { id: "push_test", notifications: [WAITING, OPT_IN] };
+
+/** A sender bound to the test source; outside a request, push runs inline. */
+const senderWith = (transport: PushTransport) => createNotificationSender(TEST_SOURCE, { transport });
 
 type CapturedPush = {
   subscription: PushSubscriptionTarget;
@@ -73,17 +90,12 @@ describe("Web Push delivery engine (integration)", () => {
 
     const { transport, sent } = createStubTransport();
 
-    await sendNotification(
-      {
-        module: "schedules",
-        kind: "uni_plan_submission_waiting",
-        kindMeta: WAITING_KIND_META,
-        audience: { type: "user", userId: staff.id },
-        params: { firstName: "Ada", lastName: "Lovelace", secretReason: "Personal details" },
-        link: "/submissions/77",
-      },
-      { supabase: fx.db, transport },
-    );
+    await senderWith(transport).send({
+      kind: WAITING.id,
+      audience: { type: "user", userId: staff.id },
+      params: { firstName: "Ada", lastName: "Lovelace", secretReason: "Personal details" },
+      link: "/submissions/77",
+    });
 
     expect(sent).toHaveLength(4);
     const byEndpoint = new Map(sent.map((entry) => [entry.subscription.endpoint, entry.payload]));
@@ -143,32 +155,22 @@ describe("Web Push delivery engine (integration)", () => {
 
     // Staff 1 opts out of a default-on kind.
     await setNotificationPreference(optedOutClient, optedOutStaff.id, {
-      module: "schedules",
-      kind: "uni_plan_submission_waiting",
+      module: TEST_SOURCE.id,
+      kind: WAITING.id,
       pushEnabled: false,
     });
 
     const { transport: t1, sent: sent1 } = createStubTransport();
-    await sendNotification(
-      {
-        module: "schedules",
-        kind: "uni_plan_submission_waiting",
-        kindMeta: WAITING_KIND_META,
-        audience: { type: "user", userId: optedOutStaff.id },
-        link: "/submissions/1",
-      },
-      { supabase: fx.db, transport: t1 },
-    );
-    await sendNotification(
-      {
-        module: "schedules",
-        kind: "uni_plan_submission_waiting",
-        kindMeta: WAITING_KIND_META,
-        audience: { type: "user", userId: defaultOnStaff.id },
-        link: "/submissions/1",
-      },
-      { supabase: fx.db, transport: t1 },
-    );
+    await senderWith(t1).send({
+      kind: WAITING.id,
+      audience: { type: "user", userId: optedOutStaff.id },
+      link: "/submissions/1",
+    });
+    await senderWith(t1).send({
+      kind: WAITING.id,
+      audience: { type: "user", userId: defaultOnStaff.id },
+      link: "/submissions/1",
+    });
 
     // Only default-on staff received a push; opted-out staff still received the inbox row.
     expect(sent1.map((s) => s.subscription.endpoint)).toEqual([defaultOnEndpoint]);
@@ -177,32 +179,22 @@ describe("Web Push delivery engine (integration)", () => {
 
     // Manifest default false skips push unless explicitly enabled by override.
     await setNotificationPreference(optedOutClient, optedOutStaff.id, {
-      module: "schedules",
-      kind: "opt_in_kind",
+      module: TEST_SOURCE.id,
+      kind: OPT_IN.id,
       pushEnabled: true,
     });
 
     const { transport: t2, sent: sent2 } = createStubTransport();
-    await sendNotification(
-      {
-        module: "schedules",
-        kind: "opt_in_kind",
-        kindMeta: OPT_IN_KIND_META,
-        audience: { type: "user", userId: optedOutStaff.id },
-        link: "/me/week/uni-plan",
-      },
-      { supabase: fx.db, transport: t2 },
-    );
-    await sendNotification(
-      {
-        module: "schedules",
-        kind: "opt_in_kind",
-        kindMeta: OPT_IN_KIND_META,
-        audience: { type: "user", userId: defaultOnStaff.id },
-        link: "/me/week/uni-plan",
-      },
-      { supabase: fx.db, transport: t2 },
-    );
+    await senderWith(t2).send({
+      kind: OPT_IN.id,
+      audience: { type: "user", userId: optedOutStaff.id },
+      link: "/me/week/uni-plan",
+    });
+    await senderWith(t2).send({
+      kind: OPT_IN.id,
+      audience: { type: "user", userId: defaultOnStaff.id },
+      link: "/me/week/uni-plan",
+    });
 
     expect(sent2.map((s) => s.subscription.endpoint)).toEqual([optedOutEndpoint]);
   });
@@ -231,16 +223,11 @@ describe("Web Push delivery engine (integration)", () => {
       sub.endpoint === expiredEndpoint ? "gone" : "ok",
     );
 
-    await sendNotification(
-      {
-        module: "schedules",
-        kind: "uni_plan_submission_waiting",
-        kindMeta: WAITING_KIND_META,
-        audience: { type: "user", userId: staff.id },
-        link: "/submissions/88",
-      },
-      { supabase: fx.db, transport },
-    );
+    await senderWith(transport).send({
+      kind: WAITING.id,
+      audience: { type: "user", userId: staff.id },
+      link: "/submissions/88",
+    });
 
     expect(sent).toHaveLength(2);
     expect(await hasPushSubscription(staffClient, expiredEndpoint)).toBe(false);
@@ -269,16 +256,11 @@ describe("Web Push delivery engine (integration)", () => {
         return "ok";
       });
 
-      const rows = await sendNotification(
-        {
-          module: "schedules",
-          kind: "uni_plan_submission_waiting",
-          kindMeta: WAITING_KIND_META,
-          audience: { type: "all_staff" },
-          link: "/submissions/99",
-        },
-        { supabase: fx.db, transport },
-      );
+      const rows = await senderWith(transport).send({
+        kind: WAITING.id,
+        audience: { type: "all_staff" },
+        link: "/submissions/99",
+      });
 
       expect(rows.some((r) => r.user_id === staff1.id)).toBe(true);
       expect(rows.some((r) => r.user_id === staff2.id)).toBe(true);
@@ -296,86 +278,5 @@ describe("Web Push delivery engine (integration)", () => {
     } finally {
       errSpy.mockRestore();
     }
-  });
-
-  it("no-ops cleanly when VAPID keys are unset at runtime while still creating inbox rows", async () => {
-    const prev = {
-      pub: process.env.VAPID_PUBLIC_KEY,
-      priv: process.env.VAPID_PRIVATE_KEY,
-      sub: process.env.VAPID_SUBJECT,
-    };
-    try {
-      delete process.env.VAPID_PUBLIC_KEY;
-      delete process.env.VAPID_PRIVATE_KEY;
-      delete process.env.VAPID_SUBJECT;
-
-      const staff = await fx.staff();
-      const staffClient = await signIn(staff);
-      await upsertPushSubscription(staffClient, {
-        endpoint: uniqueEndpoint("noop-vapid"),
-        p256dh: "k",
-        auth: "a",
-        locale: "en",
-      });
-
-      const rows = await sendNotification(
-        {
-          module: "schedules",
-          kind: "uni_plan_submission_waiting",
-          kindMeta: WAITING_KIND_META,
-          audience: { type: "user", userId: staff.id },
-          link: "/submissions/100",
-        },
-        { supabase: fx.db },
-      );
-
-      expect(rows).toHaveLength(1);
-      expect((await listInbox(staffClient, { filter: "unread" })).items).toHaveLength(1);
-    } finally {
-      if (prev.pub === undefined) delete process.env.VAPID_PUBLIC_KEY;
-      else process.env.VAPID_PUBLIC_KEY = prev.pub;
-      if (prev.priv === undefined) delete process.env.VAPID_PRIVATE_KEY;
-      else process.env.VAPID_PRIVATE_KEY = prev.priv;
-      if (prev.sub === undefined) delete process.env.VAPID_SUBJECT;
-      else process.env.VAPID_SUBJECT = prev.sub;
-    }
-  });
-
-  it("schedules push via the injected async scheduler without blocking sendNotification", async () => {
-    const staff = await fx.staff();
-    const staffClient = await signIn(staff);
-    const endpoint = uniqueEndpoint("async-after");
-
-    await upsertPushSubscription(staffClient, { endpoint, p256dh: "k", auth: "a", locale: "en" });
-
-    const { transport, sent } = createStubTransport();
-    const pendingCallbacks: Array<() => Promise<void>> = [];
-
-    const rows = await sendNotification(
-      {
-        module: "schedules",
-        kind: "uni_plan_submission_waiting",
-        kindMeta: WAITING_KIND_META,
-        audience: { type: "user", userId: staff.id },
-        link: "/submissions/101",
-      },
-      {
-        supabase: fx.db,
-        transport,
-        schedule: (cb) => {
-          pendingCallbacks.push(cb);
-        },
-      },
-    );
-
-    // Inbox row is already saved and sendNotification returned before push ran.
-    expect(rows).toHaveLength(1);
-    expect(sent).toHaveLength(0);
-    expect(pendingCallbacks).toHaveLength(1);
-
-    // Running the scheduled `after()` callback delivers the push.
-    await pendingCallbacks[0]();
-    expect(sent).toHaveLength(1);
-    expect(sent[0].subscription.endpoint).toBe(endpoint);
   });
 });

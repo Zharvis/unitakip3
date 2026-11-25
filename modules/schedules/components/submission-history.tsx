@@ -4,7 +4,8 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Badge, Empty } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
-import { STATUS_TONE, type HistoryItem } from "@/modules/schedules/uni-plan-submission";
+import type { HistoryItem } from "@/modules/schedules/uni-plan-submission";
+import { STATUS_TONE } from "@/modules/schedules/uni-plan-submission-limits";
 
 /**
  * A student's decided Uni plan submissions, newest first. Staff get a link to each one's review

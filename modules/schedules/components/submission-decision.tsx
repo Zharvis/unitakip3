@@ -4,7 +4,7 @@ import { Check, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { input, label } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
-import { MAX_REASON_LENGTH } from "@/modules/schedules/uni-plan-submission";
+import { MAX_REASON_LENGTH } from "@/modules/schedules/uni-plan-submission-limits";
 import { confirmSubmission, rejectSubmission } from "@/app/[lang]/(staff)/(schedules)/submissions/actions";
 
 /**

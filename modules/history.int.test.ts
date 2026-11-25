@@ -112,7 +112,6 @@ describe("Announcements in History", () => {
         groupId: club.id,
         showUntil: tomorrow,
       },
-      { supabase: fx.db },
     );
     createdAnnouncementIds.push(ann.id);
 

@@ -1,36 +1,15 @@
 // Core Notifications server API and inbox data layer (ADR 0005).
-// Modules call `sendNotification` and `settleNotifications` (and `scheduleNotification` /
-// `cancelScheduledNotification` in lib/notifications-cron.ts); inbox pages and Server Actions call
-// the RLS-scoped inbox queries and mutations with the viewer's authenticated Supabase client.
+// Sending, scheduling and cancelling go through the Notification sender (lib/notification-sender.ts);
+// inbox pages and Server Actions call the RLS-scoped inbox queries and mutations here with the
+// viewer's authenticated Supabase client.
 import "server-only";
 import { NextResponse } from "next/server";
 import { check } from "@/lib/action";
 import { resolveActiveViewer } from "@/lib/auth";
-import type { Json, Tables } from "@/lib/database.types";
-import {
-  deliverPushForNotifications,
-  getVapidConfig,
-  schedulePushTask,
-  type PushKindMeta,
-  type PushScheduler,
-  type PushTransport,
-} from "@/lib/push-delivery";
+import type { Tables } from "@/lib/database.types";
+import { getVapidConfig } from "@/lib/push-delivery";
 import type { Supabase } from "@/lib/supabase";
 import { createAdminClient } from "@/utils/supabase/admin";
-
-export {
-  createWebPushTransport,
-  deliverPushForNotifications,
-  getVapidConfig,
-  type DeliverPushOptions,
-  type PushKindMeta,
-  type PushPayload,
-  type PushScheduler,
-  type PushSendOutcome,
-  type PushSubscriptionTarget,
-  type PushTransport,
-  type VapidConfig,
-} from "@/lib/push-delivery";
 
 export const INBOX_PAGE_SIZE = 25;
 
@@ -57,82 +36,13 @@ export type NotificationAudience =
   | { type: "student"; studentId: number }
   | { type: "group"; groupId: number };
 
-export type SendNotificationInput = {
-  module: string;
-  kind: string;
-  /** Kind's manifest push metadata (default pushEnabled and personal-data-free push message keys). */
-  kindMeta: PushKindMeta;
-  audience: NotificationAudience;
-  excludeUserId?: string;
-  params?: Record<string, Json | undefined>;
-  link: string;
-  settleKey?: string;
-};
-
 export type AdminOptions = {
   /** Injectable service-role client (for tests); defaults to runtime `SUPABASE_SECRET_KEY`. */
   supabase?: Supabase;
 };
 
-export type SendNotificationOptions = AdminOptions & {
-  /** Injectable Web Push transport seam (for tests); defaults to `web-push` when VAPID is configured. */
-  transport?: PushTransport;
-  /** Optional async task scheduler (for tests); defaults to Next.js `after()`. */
-  schedule?: PushScheduler;
-};
-
 export function adminClient(options?: AdminOptions): Supabase {
   return options?.supabase ?? createAdminClient();
-}
-
-/** Maps a `NotificationAudience` to the RPC parameters shared by immediate and scheduled sends. */
-export function audienceRpcParams(audience: NotificationAudience) {
-  return {
-    p_audience: audience.type,
-    p_audience_user_id: audience.type === "user" ? audience.userId : undefined,
-    p_audience_entity_id:
-      audience.type === "student"
-        ? audience.studentId
-        : audience.type === "group"
-          ? audience.groupId
-          : undefined,
-  };
-}
-
-/**
- * Resolves `input.audience` at delivery time, inserts one Notification row per active recipient
- * (skipping pending Users, unlinked student-role Users, and inactive Students), schedules
- * asynchronous Web Push delivery via Next.js `after()`, and returns the created rows.
- */
-export async function sendNotification(
-  input: SendNotificationInput,
-  options?: SendNotificationOptions,
-): Promise<NotificationRow[]> {
-  const db = adminClient(options);
-  const { data } = check(
-    await db.rpc("send_notifications", {
-      p_module: input.module,
-      p_kind: input.kind,
-      ...audienceRpcParams(input.audience),
-      p_exclude_user_id: input.excludeUserId,
-      p_params: (input.params ?? {}) as Json,
-      p_link: input.link,
-      p_settle_key: input.settleKey,
-    }),
-  );
-
-  if (data.length > 0 && (options?.transport || getVapidConfig())) {
-    await schedulePushTask(
-      () =>
-        deliverPushForNotifications(data, () => input.kindMeta, {
-          supabase: db,
-          transport: options?.transport,
-        }),
-      options?.schedule,
-    );
-  }
-
-  return data;
 }
 
 /**

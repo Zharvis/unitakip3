@@ -91,3 +91,12 @@ lower case (`schedules`, `attendance`, …).
   names its entries mention (Schedules: Locations and Seasons). The Core's History knows none of a
   Module's fields. The Module filter on History then offers the Module.
   `modules/history.int.test.ts` fails for an audited table nobody claims.
+- Notifications: a Module declares its kinds in its manifest (`notifications`), binds one sender
+  to that manifest in its own Notifications module (`createNotificationSender` in
+  `lib/notification-sender.ts`; Schedules: `modules/schedules/notifications.ts`), and sends from
+  inside its own commands, never from Server Actions. The caller names only the kind, audience,
+  params, link and settle key; the module id and push copy come from the manifest, and an
+  undeclared kind rejects before any database call. `send` is best-effort (a failure is logged,
+  never fails the committed write); `schedule` and `cancel` reject on failure. `schedule`
+  requires a settle key, and `cancel(settleKey)` matches because `schedule` stores it as the
+  cancel key.

@@ -16,12 +16,16 @@ import {
   type FacilityDateOptions,
 } from "@/lib/announcements";
 import type { Tables } from "@/lib/database.types";
-import { ANNOUNCEMENT_POSTED_KIND } from "@/lib/notifications";
-import { sendNotification, type SendNotificationOptions } from "@/lib/notifications-server";
+import { createNotificationSender } from "@/lib/notification-sender";
+import { ANNOUNCEMENT_POSTED_KIND, coreNotifications } from "@/lib/notifications";
+import type { NotificationAudience } from "@/lib/notifications-server";
 import type { Supabase } from "@/lib/supabase";
 import { localDayKey } from "@/lib/time";
 
 export type AnnouncementRow = Tables<"announcements">;
+
+/** The Core's own Notification sender, bound to `coreNotifications`. */
+const coreSender = createNotificationSender(coreNotifications);
 
 type AnnouncementWithGroupRow = Pick<
   AnnouncementRow,
@@ -80,12 +84,12 @@ export async function listAnnouncements(supabase: Supabase): Promise<Announcemen
 
 /**
  * Validates and posts a new Announcement using the caller's RLS-scoped Supabase client (Staff only),
- * then delivers shell-aware Core Notifications and schedules asynchronous Web Push to its audience.
+ * then sends its shell-aware Core Notification through the Core sender. Sending is best-effort: a
+ * send failure is logged and never fails the post.
  */
 export async function createAnnouncement(
   supabase: Supabase,
   input: AnnouncementInput,
-  options?: SendNotificationOptions,
 ): Promise<AnnouncementRow> {
   const valid = validateAnnouncementInput(input);
   const res = await supabase
@@ -105,14 +109,13 @@ export async function createAnnouncement(
     groups: Pick<AnnouncementGroupRef, "name" | "kind"> | null;
   };
 
-  await notifyAnnouncementPosted(row, groupMeta, options);
+  await notifyAnnouncementPosted(row, groupMeta);
   return row;
 }
 
 async function notifyAnnouncementPosted(
   row: AnnouncementRow,
   groupMeta: Pick<AnnouncementGroupRef, "name" | "kind"> | null,
-  options?: SendNotificationOptions,
 ): Promise<void> {
   const settleKey = announcementSettleKey(row.id);
   const excludeUserId = row.created_by ?? undefined;
@@ -121,19 +124,10 @@ async function notifyAnnouncementPosted(
       ? { title: row.title, groupName: groupMeta.name, groupKind: groupMeta.kind }
       : { title: row.title };
 
-  const base = {
-    module: "core",
-    kind: ANNOUNCEMENT_POSTED_KIND.id,
-    kindMeta: ANNOUNCEMENT_POSTED_KIND,
-    params,
-    settleKey,
-  } as const;
+  const base = { kind: ANNOUNCEMENT_POSTED_KIND.id, params, settleKey };
 
   const targets: Array<{
-    audience:
-      | { type: "all_staff" }
-      | { type: "all_students" }
-      | { type: "group"; groupId: number };
+    audience: NotificationAudience;
     link: string;
     excludeUserId?: string;
   }> = [];
@@ -159,7 +153,7 @@ async function notifyAnnouncementPosted(
   }
 
   for (const target of targets) {
-    await sendNotification({ ...base, ...target }, options);
+    await coreSender.send({ ...base, ...target });
   }
 }
 
