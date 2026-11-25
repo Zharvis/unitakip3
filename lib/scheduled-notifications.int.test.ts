@@ -157,6 +157,7 @@ describe("scheduled notifications & cron delivery", () => {
       sendAt: new Date(Date.now() - 60 * 1000),
       params: { studentFirstName: s2.first_name, studentLastName: s2.last_name },
       link: "/me/week/uni-plan",
+      settleKey: `club-${randomUUID()}`,
     });
     createdScheduleIds.push(sched.id);
 

@@ -5,7 +5,6 @@
 import "server-only";
 import type { ModuleManifest, NotificationKindMeta } from "@/lib/module-manifest";
 import { check } from "@/lib/action";
-import type { NotificationSource } from "@/lib/notifications";
 import {
   adminClient,
   type NotificationAudience,
@@ -21,10 +20,11 @@ import {
 import type { Json } from "@/lib/database.types";
 import type { Supabase } from "@/lib/supabase";
 
-/** What a sender is bound to: a Module's manifest, or the Core's own Notification source. */
-export type NotificationSenderSource =
-  | Pick<ModuleManifest, "id" | "notifications">
-  | Pick<NotificationSource, "id" | "kinds">;
+/**
+ * What a sender is bound to: a Module's manifest, or the Core's own Notification source (which
+ * declares its kinds under the same `notifications` field).
+ */
+export type NotificationSenderSource = Pick<ModuleManifest, "id" | "notifications">;
 
 /** Overrides for the Core send suite only; Module code never passes them. */
 export type NotificationSenderOverrides = {
@@ -46,21 +46,26 @@ export type SendInput = {
   settleKey?: string;
 };
 
-export type ScheduleInput = SendInput & {
+export type ScheduleInput = Omit<SendInput, "settleKey"> & {
   /** Delivery instant (`Date` or ISO-8601 `timestamptz`, computed via facility time). */
   sendAt: Date | string;
+  /**
+   * Settle key of the delivered Notification. It doubles as the cancel key: `cancel(settleKey)`
+   * cancels this Notification while it is still pending.
+   */
+  settleKey: string;
 };
 
 export type NotificationSender = {
   /**
-   * Sends a Notification now. Throws synchronously for a kind the source doesn't declare; after
-   * that it is best-effort: any failure is logged and resolves to `[]`.
+   * Sends a Notification now. Rejects, before any database call, for a kind the source doesn't
+   * declare; otherwise it is best-effort: any failure is logged and resolves to `[]`.
    */
   send(input: SendInput): Promise<NotificationRow[]>;
   /**
    * Schedules a Notification for `sendAt`; the audience is resolved when it is delivered. Its
-   * settle key is also what `cancel` matches. Throws synchronously for an undeclared kind, and
-   * rejects when scheduling fails.
+   * settle key is also what `cancel` matches. Rejects, before any database call, for an undeclared
+   * kind, and rejects when scheduling fails.
    */
   schedule(input: ScheduleInput): Promise<ScheduledNotificationRow>;
   /** Cancels this source's pending scheduled Notifications with `settleKey`; returns how many. */
@@ -72,8 +77,7 @@ export function createNotificationSender(
   source: NotificationSenderSource,
   overrides: NotificationSenderOverrides = {},
 ): NotificationSender {
-  const declared: readonly NotificationKindMeta[] =
-    "kinds" in source ? source.kinds : (source.notifications ?? []);
+  const declared: readonly NotificationKindMeta[] = source.notifications ?? [];
   const lookup = (kind: string) => declared.find((k) => k.id === kind);
   const kinds: PushKindLookup = {
     get: (module, kind) => (module === source.id ? lookup(kind) : undefined),
@@ -83,47 +87,50 @@ export function createNotificationSender(
       throw new Error(`Unknown Notification kind "${source.id}:${kind}": declare it in the source's kinds.`);
     }
   };
+  // Resolved per call, not at creation: Module senders are created when their module loads, and
+  // the runtime admin client reads its configuration when it is created.
+  const db = () => overrides.supabase ?? adminClient();
 
   return {
-    send(input) {
+    async send(input) {
       validate(input.kind);
-      return (async () => {
-        try {
-          const db = overrides.supabase ?? adminClient();
-          const rows = await insertNotifications(db, source.id, input);
-          await deliverNotificationPush(rows, kinds, {
-            timing: "after-response",
-            supabase: db,
-            transport: overrides.transport,
-            schedule: overrides.schedule,
-          });
-          return rows;
-        } catch (error) {
-          // Best-effort: the caller's write has already committed (ADR 0005, the inbox is the record).
-          console.error("[notifications] send failed", { module: source.id, kind: input.kind, error });
-          return [];
-        }
-      })();
+      try {
+        const supabase = db();
+        const rows = await insertNotifications(supabase, source.id, input);
+        await deliverNotificationPush(rows, kinds, {
+          timing: "after-response",
+          supabase,
+          transport: overrides.transport,
+          schedule: overrides.schedule,
+        });
+        return rows;
+      } catch (error) {
+        // Best-effort: the caller's write has already committed (ADR 0005, the inbox is the record).
+        console.error("[notifications] send failed", { module: source.id, kind: input.kind, error });
+        return [];
+      }
     },
 
-    schedule(input) {
+    async schedule(input) {
       validate(input.kind);
-      return scheduleNotification(overrides.supabase ?? adminClient(), source.id, input);
+      return scheduleNotification(db(), source.id, input);
     },
 
     async cancel(settleKey) {
-      const db = overrides.supabase ?? adminClient();
       const { data } = check(
-        await db.rpc("cancel_scheduled_notification", { p_module: source.id, p_cancel_key: settleKey }),
+        await db().rpc("cancel_scheduled_notification", { p_module: source.id, p_cancel_key: settleKey }),
       );
       return data;
     },
   };
 }
 
-/** Maps a `NotificationAudience` to the RPC parameters shared by immediate and scheduled sends. */
-function audienceRpcParams(audience: NotificationAudience) {
+/** The RPC parameters shared by immediate and scheduled sends. */
+function notificationRpcParams(module: string, input: SendInput) {
+  const { audience } = input;
   return {
+    p_module: module,
+    p_kind: input.kind,
     p_audience: audience.type,
     p_audience_user_id: audience.type === "user" ? audience.userId : undefined,
     p_audience_entity_id:
@@ -132,6 +139,10 @@ function audienceRpcParams(audience: NotificationAudience) {
         : audience.type === "group"
           ? audience.groupId
           : undefined,
+    p_exclude_user_id: input.excludeUserId,
+    p_params: (input.params ?? {}) as Json,
+    p_link: input.link,
+    p_settle_key: input.settleKey,
   };
 }
 
@@ -140,17 +151,7 @@ function audienceRpcParams(audience: NotificationAudience) {
  * unlinked student-role Users and inactive Students) and returns the rows.
  */
 async function insertNotifications(db: Supabase, module: string, input: SendInput): Promise<NotificationRow[]> {
-  const { data } = check(
-    await db.rpc("send_notifications", {
-      p_module: module,
-      p_kind: input.kind,
-      ...audienceRpcParams(input.audience),
-      p_exclude_user_id: input.excludeUserId,
-      p_params: (input.params ?? {}) as Json,
-      p_link: input.link,
-      p_settle_key: input.settleKey,
-    }),
-  );
+  const { data } = check(await db.rpc("send_notifications", notificationRpcParams(module, input)));
   return data;
 }
 
@@ -166,14 +167,8 @@ async function scheduleNotification(
   const sendAt = input.sendAt instanceof Date ? input.sendAt.toISOString() : input.sendAt;
   const { data } = check(
     await db.rpc("schedule_notification", {
-      p_module: module,
-      p_kind: input.kind,
+      ...notificationRpcParams(module, input),
       p_send_at: sendAt,
-      ...audienceRpcParams(input.audience),
-      p_exclude_user_id: input.excludeUserId,
-      p_params: (input.params ?? {}) as Json,
-      p_link: input.link,
-      p_settle_key: input.settleKey,
       p_cancel_key: input.settleKey,
     }),
   );

@@ -124,12 +124,12 @@ describe("Notification sender", () => {
     expect((await listInbox(client)).items.map((n) => n.id)).toContain(rows[0].id);
   });
 
-  it("throws for a kind the source doesn't declare, before any database call", () => {
+  it("rejects a kind the source doesn't declare, before any database call", async () => {
     const sender = createNotificationSender(testManifest, { supabase: untouchableClient() });
 
-    expect(() =>
+    await expect(
       sender.send({ kind: "pnig", audience: { type: "all_staff" }, link: "/home" }),
-    ).toThrow(/sender_test:pnig/);
+    ).rejects.toThrow(/sender_test:pnig/);
   });
 
   it("logs an insert failure and resolves to [] without throwing", async () => {
@@ -152,12 +152,12 @@ describe("Notification sender", () => {
 });
 
 describe("Scheduling through the sender", () => {
-  it("throws for an undeclared kind before any database call", () => {
+  it("rejects an undeclared kind before any database call", async () => {
     const sender = createNotificationSender(testManifest, { supabase: untouchableClient() });
 
-    expect(() =>
-      sender.schedule({ kind: "pnig", audience: { type: "all_staff" }, link: "/home", sendAt: new Date() }),
-    ).toThrow(/sender_test:pnig/);
+    await expect(
+      sender.schedule({ kind: "pnig", audience: { type: "all_staff" }, link: "/home", settleKey: "ping:x", sendAt: new Date() }),
+    ).rejects.toThrow(/sender_test:pnig/);
   });
 
   it("schedules under the bound module id and cancels by settle key", async () => {
@@ -188,6 +188,7 @@ describe("Scheduling through the sender", () => {
         kind: PING.id,
         audience: { type: "user", userId: "not-a-user" },
         link: "/home",
+        settleKey: `ping:${randomUUID()}`,
         sendAt: new Date(),
       }),
     ).rejects.toThrow();
@@ -211,7 +212,7 @@ describe("Cron delivery", () => {
     };
 
     await sender.send(input);
-    const scheduled = await sender.schedule({ ...input, sendAt: due() });
+    const scheduled = await sender.schedule({ ...input, settleKey: `announcement:${randomUUID()}`, sendAt: due() });
     createdScheduleIds.push(scheduled.id);
     await deliverDueScheduledNotifications(catalog, { transport });
 
@@ -229,6 +230,7 @@ describe("Cron delivery", () => {
       kind: PING.id,
       audience: { type: "user", userId: staff.id },
       link: "/home",
+      settleKey: `ping:${randomUUID()}`,
       sendAt: due(),
     });
     createdScheduleIds.push(scheduled.id);
