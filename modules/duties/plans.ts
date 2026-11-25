@@ -166,7 +166,33 @@ export async function archivedPlan(supabase: Supabase, id: number): Promise<Duty
   };
 }
 
-/** Loads specific Students (active or inactive) by ID along with their Group and Club memberships. */
+type StudentRow = { id: number; first_name: string; last_name: string; is_active: boolean };
+type MembershipRow = { student_id: number; group_id: number };
+
+/**
+ * Maps Student rows to `DutyPlanStudent`s. `groupIds` holds both Group and Club ids: Clubs are
+ * `groups` rows of kind `club` and share `group_members` (ADR 0001).
+ */
+function toPlanStudents(
+  students: readonly StudentRow[],
+  memberships: readonly MembershipRow[],
+): DutyPlanStudent[] {
+  const groupsByStudent = new Map<number, number[]>();
+  for (const m of memberships) {
+    const list = groupsByStudent.get(m.student_id);
+    if (list) list.push(m.group_id);
+    else groupsByStudent.set(m.student_id, [m.group_id]);
+  }
+  return students.map((s) => ({
+    id: s.id,
+    firstName: s.first_name,
+    lastName: s.last_name,
+    isActive: s.is_active,
+    groupIds: groupsByStudent.get(s.id) ?? [],
+  }));
+}
+
+/** Loads specific Students (active or inactive) by id, with their Group and Club ids. */
 export async function studentsByIds(
   supabase: Supabase,
   studentIds: readonly number[],
@@ -187,28 +213,12 @@ export async function studentsByIds(
       .then(check),
   ]);
 
-  const groupsByStudent = new Map<number, number[]>();
-  for (const m of membershipRows) {
-    let list = groupsByStudent.get(m.student_id);
-    if (!list) {
-      list = [];
-      groupsByStudent.set(m.student_id, list);
-    }
-    list.push(m.group_id);
-  }
-
-  return studentRows.map((s) => ({
-    id: s.id,
-    firstName: s.first_name,
-    lastName: s.last_name,
-    isActive: s.is_active,
-    groupIds: groupsByStudent.get(s.id) ?? [],
-  }));
+  return toPlanStudents(studentRows, membershipRows);
 }
 
 /**
  * All active Students plus any inactive Students referenced by `extraStudentIds` (e.g. still
- * sitting on the active plan or open draft), each with their Group and Club membership ids.
+ * sitting on the active plan or open draft), each with their Group and Club ids.
  */
 export async function planStudents(
   supabase: Supabase,
@@ -233,23 +243,7 @@ export async function planStudents(
     extraRows = data;
   }
 
-  const groupsByStudent = new Map<number, number[]>();
-  for (const m of membershipRows) {
-    let list = groupsByStudent.get(m.student_id);
-    if (!list) {
-      list = [];
-      groupsByStudent.set(m.student_id, list);
-    }
-    list.push(m.group_id);
-  }
-
-  return [...activeRows, ...extraRows].map((s) => ({
-    id: s.id,
-    firstName: s.first_name,
-    lastName: s.last_name,
-    isActive: s.is_active,
-    groupIds: groupsByStudent.get(s.id) ?? [],
-  }));
+  return toPlanStudents([...activeRows, ...extraRows], membershipRows);
 }
 
 /**
@@ -320,15 +314,22 @@ export async function removeDraftAssignment(
   dutyTypeId: number,
   studentId: number,
 ): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("duty_assignments")
     .delete()
     .eq("duty_plan_id", idArg(draftId))
     .eq("duty_type_id", idArg(dutyTypeId))
-    .eq("student_id", idArg(studentId));
+    .eq("student_id", idArg(studentId))
+    .select("duty_plan_id");
   throwFor(error, {
     "22023": "duties.errors.noDraft",
   });
+  if (data?.length) return;
+  // Nothing deleted: fine on an open draft (already removed), but the draft itself may be gone.
+  const { data: draft } = check(
+    await supabase.from("duty_plans").select("id").eq("id", draftId).eq("status", "draft").maybeSingle(),
+  );
+  if (!draft) throw new UserError("duties.errors.noDraft");
 }
 
 /** Discards the open draft Duty plan cleanly without touching the active plan. */

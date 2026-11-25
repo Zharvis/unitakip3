@@ -208,6 +208,20 @@ describe("Duty plans DAL lifecycle", () => {
     expect((await plans.activePlan(staff1))?.plan.id).toBe(plan1);
   });
 
+  test("removing an assignment rejects with noDraft once the draft is gone, but is a no-op on an open draft", async () => {
+    const kitchen = await newDutyType("Kitchen remove");
+    const draft = await plans.createDutyPlanDraft(staff1);
+    madePlans.push(draft);
+
+    // Already-removed assignment on an open draft (e.g. a second tap): nothing to do, no error.
+    await plans.removeDraftAssignment(staff2, draft, kitchen, adaId);
+
+    await plans.discardDutyPlanDraft(staff1, draft);
+    expect((await failure(plans.removeDraftAssignment(staff2, draft, kitchen, adaId))).key).toBe(
+      "duties.errors.noDraft",
+    );
+  });
+
   test("retiring a Duty type reports counts, clears active & draft while keeping archived intact, and blocks delete when in use", async () => {
     const kitchen = await newDutyType("Kitchen retire");
     const tea = await newDutyType("Tea retire");
