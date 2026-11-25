@@ -11,12 +11,7 @@ import {
   type AdminOptions,
   type NotificationAudience,
 } from "@/lib/notifications-server";
-import {
-  deliverPushForNotifications,
-  getVapidConfig,
-  type PushKindMeta,
-  type PushTransport,
-} from "@/lib/push-delivery";
+import { deliverNotificationPush, type PushKindLookup, type PushTransport } from "@/lib/push-delivery";
 
 export type ScheduledNotificationRow = Tables<"scheduled_notifications">;
 
@@ -120,7 +115,7 @@ export function verifyCronSecret(
  * still-unread Notifications for Announcements whose `show_until` date has passed in facility time.
  */
 export async function deliverDueScheduledNotifications(
-  resolveKind: (module: string, kind: string) => PushKindMeta | undefined,
+  catalog: PushKindLookup,
   options?: Omit<CronDeliveryOptions, "cronSecret">,
 ): Promise<{ delivered: number; settledExpiredAnnouncements: number }> {
   const db = adminClient(options);
@@ -131,12 +126,11 @@ export async function deliverDueScheduledNotifications(
     ),
   );
 
-  if (rows.length > 0 && (options?.transport || getVapidConfig())) {
-    await deliverPushForNotifications(rows, resolveKind, {
-      supabase: db,
-      transport: options?.transport,
-    });
-  }
+  await deliverNotificationPush(rows, catalog, {
+    timing: "inline",
+    supabase: db,
+    transport: options?.transport,
+  });
 
   const pAt = options?.now instanceof Date ? options.now.toISOString() : options?.now;
   const { data: settledExpiredAnnouncements } = check(
@@ -156,7 +150,7 @@ export async function deliverDueScheduledNotifications(
  */
 export async function cronNotificationsResponse(
   request: Request,
-  resolveKind: (module: string, kind: string) => PushKindMeta | undefined,
+  catalog: PushKindLookup,
   options?: CronDeliveryOptions,
 ): Promise<NextResponse> {
   const expected = options?.cronSecret !== undefined ? options.cronSecret : process.env.CRON_SECRET;
@@ -164,6 +158,6 @@ export async function cronNotificationsResponse(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: NO_STORE_HEADERS });
   }
 
-  const result = await deliverDueScheduledNotifications(resolveKind, options);
+  const result = await deliverDueScheduledNotifications(catalog, options);
   return NextResponse.json(result, { status: 200, headers: NO_STORE_HEADERS });
 }

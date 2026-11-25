@@ -8,9 +8,8 @@ import { check } from "@/lib/action";
 import { resolveActiveViewer } from "@/lib/auth";
 import type { Json, Tables } from "@/lib/database.types";
 import {
-  deliverPushForNotifications,
+  deliverNotificationPush,
   getVapidConfig,
-  schedulePushTask,
   type PushKindMeta,
   type PushScheduler,
   type PushTransport,
@@ -99,16 +98,11 @@ export function audienceRpcParams(audience: NotificationAudience) {
   };
 }
 
-/**
- * Resolves `input.audience` at delivery time, inserts one Notification row per active recipient
- * (skipping pending Users, unlinked student-role Users, and inactive Students), schedules
- * asynchronous Web Push delivery via Next.js `after()`, and returns the created rows.
- */
-export async function sendNotification(
-  input: SendNotificationInput,
-  options?: SendNotificationOptions,
+/** Inserts the inbox rows for one Notification and returns them (shared with the sender). */
+export async function insertNotifications(
+  db: Supabase,
+  input: Omit<SendNotificationInput, "kindMeta">,
 ): Promise<NotificationRow[]> {
-  const db = adminClient(options);
   const { data } = check(
     await db.rpc("send_notifications", {
       p_module: input.module,
@@ -120,17 +114,27 @@ export async function sendNotification(
       p_settle_key: input.settleKey,
     }),
   );
+  return data;
+}
 
-  if (data.length > 0 && (options?.transport || getVapidConfig())) {
-    await schedulePushTask(
-      () =>
-        deliverPushForNotifications(data, () => input.kindMeta, {
-          supabase: db,
-          transport: options?.transport,
-        }),
-      options?.schedule,
-    );
-  }
+/**
+ * Resolves `input.audience` at delivery time, inserts one Notification row per active recipient
+ * (skipping pending Users, unlinked student-role Users, and inactive Students), schedules
+ * asynchronous Web Push delivery via Next.js `after()`, and returns the created rows.
+ */
+export async function sendNotification(
+  input: SendNotificationInput,
+  options?: SendNotificationOptions,
+): Promise<NotificationRow[]> {
+  const db = adminClient(options);
+  const data = await insertNotifications(db, input);
+
+  await deliverNotificationPush(data, { get: () => input.kindMeta }, {
+    timing: "after-response",
+    supabase: db,
+    transport: options?.transport,
+    schedule: options?.schedule,
+  });
 
   return data;
 }

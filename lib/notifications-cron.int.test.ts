@@ -18,8 +18,10 @@ afterAll(async () => {
   }
 });
 
-const resolveAnnouncementKind = (mod: string, kind: string): PushKindMeta | undefined =>
-  mod === "core" && kind === ANNOUNCEMENT_POSTED_KIND.id ? ANNOUNCEMENT_POSTED_KIND : undefined;
+const announcementCatalog = {
+  get: (mod: string, kind: string): PushKindMeta | undefined =>
+    mod === "core" && kind === ANNOUNCEMENT_POSTED_KIND.id ? ANNOUNCEMENT_POSTED_KIND : undefined,
+};
 
 function createNoopTransport(): PushTransport {
   return {
@@ -81,7 +83,7 @@ describe("cron expiry settling for Announcements", () => {
     // Before expiry: cron pass at `now()` must NOT settle today's or standing notifications.
     const resToday = await cronNotificationsResponse(
       makeCronRequest("Bearer cron-secret-125"),
-      resolveAnnouncementKind,
+      announcementCatalog,
       {
         supabase: fx.db,
         transport: createNoopTransport(),
@@ -102,7 +104,7 @@ describe("cron expiry settling for Announcements", () => {
 
     // Run cron pass with reference instant in Berlin's next day (`tomorrow 00:05 UTC` is past Berlin midnight).
     const afterExpiry = `${tomorrow}T00:05:00Z`;
-    const result = await deliverDueScheduledNotifications(resolveAnnouncementKind, {
+    const result = await deliverDueScheduledNotifications(announcementCatalog, {
       supabase: fx.db,
       transport: createNoopTransport(),
       now: afterExpiry,
@@ -128,7 +130,7 @@ describe("cron expiry settling for Announcements", () => {
     expect(expiredStudentNotif?.read_at).toBeNull();
 
     // Standing (null show_until) notifications stay unsettled even two days later.
-    await deliverDueScheduledNotifications(resolveAnnouncementKind, {
+    await deliverDueScheduledNotifications(announcementCatalog, {
       supabase: fx.db,
       transport: createNoopTransport(),
       now: `${dayAfterTomorrow}T12:00:00Z`,

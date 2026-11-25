@@ -43,6 +43,14 @@ export type VapidConfig = {
   subject: string;
 };
 
+/**
+ * Turns a stored Notification's `(module, kind)` into its push metadata: the Module registry's
+ * Notification catalog for the cron, or a sender's bound source for immediate sends.
+ */
+export type PushKindLookup = {
+  get(module: string, kind: string): PushKindMeta | undefined;
+};
+
 /** Schedules an asynchronous post-response task (defaults to Next.js `after()`). */
 export type PushScheduler = (task: () => Promise<void>) => void;
 
@@ -133,7 +141,9 @@ type NotificationDeliveryRow = Pick<Tables<"notifications">, "user_id" | "module
 
 /**
  * Delivers Web Push notifications for a batch of newly created `notifications` rows.
- * - No-ops cleanly when no transport is injected and VAPID env vars are unconfigured.
+ * - No-ops cleanly when no transport is injected and VAPID env vars are unconfigured (the one place
+ *   that decides whether push runs).
+ * - Skips (with a warning) rows whose kind `kinds` doesn't know; their inbox rows stay.
  * - Skips recipients whose effective push preference for `(module, kind)` is disabled.
  * - Renders each push payload in the target device subscription's stored `locale` using only the
  *   kind's personal-data-free push title/body and relative `link` (never `params`).
@@ -142,7 +152,7 @@ type NotificationDeliveryRow = Pick<Tables<"notifications">, "user_id" | "module
  */
 export async function deliverPushForNotifications(
   rows: readonly NotificationDeliveryRow[],
-  resolveKind: (module: string, kind: string) => PushKindMeta | undefined,
+  kinds: PushKindLookup,
   options?: DeliverPushOptions,
 ): Promise<void> {
   if (rows.length === 0) return;
@@ -155,8 +165,9 @@ export async function deliverPushForNotifications(
 
   const eligible: Array<{ row: NotificationDeliveryRow; kindMeta: PushKindMeta }> = [];
   for (const row of rows) {
-    const kindMeta = resolveKind(row.module, row.kind);
+    const kindMeta = kinds.get(row.module, row.kind);
     if (kindMeta) eligible.push({ row, kindMeta });
+    else console.warn(`[notifications] unknown kind "${row.module}:${row.kind}": inbox row kept, push skipped`);
   }
   if (eligible.length === 0) return;
 
@@ -254,4 +265,28 @@ export async function deliverPushForNotifications(
   }
 
   await Promise.allSettled(deliveries);
+}
+
+/** When `deliverNotificationPush` runs: after the response (immediate sends) or inline (cron). */
+export type PushTiming = "after-response" | "inline";
+
+export type DeliverNotificationPushOptions = DeliverPushOptions & {
+  timing: PushTiming;
+  /** Post-response scheduler for `timing: "after-response"` (defaults to Next.js `after()`). */
+  schedule?: PushScheduler;
+};
+
+/**
+ * The one delivery step once Notification rows exist: delivers their Web Push, resolving each
+ * kind's push metadata through `kinds`, either after the response or inline.
+ */
+export async function deliverNotificationPush(
+  rows: readonly NotificationDeliveryRow[],
+  kinds: PushKindLookup,
+  { timing, schedule, ...options }: DeliverNotificationPushOptions,
+): Promise<void> {
+  if (rows.length === 0) return;
+  const deliver = () => deliverPushForNotifications(rows, kinds, options);
+  if (timing === "inline") await deliver();
+  else await schedulePushTask(deliver, schedule);
 }

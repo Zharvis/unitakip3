@@ -36,8 +36,10 @@ const TEST_KIND_META: PushKindMeta = {
   pushBody: "schedules.notifications.uniPlanConfirmed.pushBody",
 };
 
-const resolveTestKind = (mod: string, kind: string): PushKindMeta | undefined =>
-  mod === "schedules" && kind === "uni_plan_submission_confirmed" ? TEST_KIND_META : undefined;
+const testCatalog = {
+  get: (mod: string, kind: string): PushKindMeta | undefined =>
+    mod === "schedules" && kind === "uni_plan_submission_confirmed" ? TEST_KIND_META : undefined,
+};
 
 function createSpyTransport() {
   const sent: Array<{ subscription: PushSubscriptionTarget; payload: PushPayload }> = [];
@@ -106,7 +108,7 @@ describe("scheduled notifications & cron delivery", () => {
 
     // Cron delivery does not deliver cancelled schedules.
     const { transport, sent } = createSpyTransport();
-    const res = await cronNotificationsResponse(makeCronRequest("Bearer test-secret"), resolveTestKind, {
+    const res = await cronNotificationsResponse(makeCronRequest("Bearer test-secret"), testCatalog, {
       supabase: fx.db,
       transport,
       cronSecret: "test-secret",
@@ -120,21 +122,21 @@ describe("scheduled notifications & cron delivery", () => {
   it("rejects missing, invalid, or unconfigured CRON_SECRET with 401", async () => {
     const { transport } = createSpyTransport();
 
-    const missing = await cronNotificationsResponse(makeCronRequest(), resolveTestKind, {
+    const missing = await cronNotificationsResponse(makeCronRequest(), testCatalog, {
       supabase: fx.db,
       transport,
       cronSecret: "expected-secret",
     });
     expect(missing.status).toBe(401);
 
-    const wrong = await cronNotificationsResponse(makeCronRequest("Bearer wrong-secret"), resolveTestKind, {
+    const wrong = await cronNotificationsResponse(makeCronRequest("Bearer wrong-secret"), testCatalog, {
       supabase: fx.db,
       transport,
       cronSecret: "expected-secret",
     });
     expect(wrong.status).toBe(401);
 
-    const unset = await cronNotificationsResponse(makeCronRequest("Bearer anything"), resolveTestKind, {
+    const unset = await cronNotificationsResponse(makeCronRequest("Bearer anything"), testCatalog, {
       supabase: fx.db,
       transport,
       cronSecret: "",
@@ -181,17 +183,17 @@ describe("scheduled notifications & cron delivery", () => {
     // Fire 3 concurrent cron calls — schedule must be claimed and delivered exactly once!
     const { transport, sent } = createSpyTransport();
     const responses = await Promise.all([
-      cronNotificationsResponse(makeCronRequest("Bearer my-cron-secret"), resolveTestKind, {
+      cronNotificationsResponse(makeCronRequest("Bearer my-cron-secret"), testCatalog, {
         supabase: fx.db,
         transport,
         cronSecret: "my-cron-secret",
       }),
-      cronNotificationsResponse(makeCronRequest("Bearer my-cron-secret"), resolveTestKind, {
+      cronNotificationsResponse(makeCronRequest("Bearer my-cron-secret"), testCatalog, {
         supabase: fx.db,
         transport,
         cronSecret: "my-cron-secret",
       }),
-      cronNotificationsResponse(makeCronRequest("Bearer my-cron-secret"), resolveTestKind, {
+      cronNotificationsResponse(makeCronRequest("Bearer my-cron-secret"), testCatalog, {
         supabase: fx.db,
         transport,
         cronSecret: "my-cron-secret",
