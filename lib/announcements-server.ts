@@ -5,13 +5,21 @@
 import "server-only";
 import { check, throwFor } from "@/lib/action";
 import {
+  announcementInboxLink,
+  announcementSettleKey,
   validateAnnouncementInput,
   type AnnouncementGroupRef,
   type AnnouncementInput,
   type AnnouncementView,
 } from "@/lib/announcements";
 import type { Tables } from "@/lib/database.types";
-import { adminClient, type AdminOptions } from "@/lib/notifications-server";
+import { ANNOUNCEMENT_POSTED_KIND } from "@/lib/notifications";
+import {
+  adminClient,
+  sendNotification,
+  type AdminOptions,
+  type SendNotificationOptions,
+} from "@/lib/notifications-server";
 import type { Supabase } from "@/lib/supabase";
 
 export type AnnouncementRow = Tables<"announcements">;
@@ -70,11 +78,13 @@ export async function listAnnouncements(
 }
 
 /**
- * Validates and posts a new Announcement using the caller's RLS-scoped Supabase client (Staff only).
+ * Validates and posts a new Announcement using the caller's RLS-scoped Supabase client (Staff only),
+ * then delivers shell-aware Core Notifications and schedules asynchronous Web Push to its audience.
  */
 export async function createAnnouncement(
   supabase: Supabase,
   input: AnnouncementInput,
+  options?: SendNotificationOptions,
 ): Promise<AnnouncementRow> {
   const valid = validateAnnouncementInput(input);
   const res = await supabase
@@ -85,9 +95,92 @@ export async function createAnnouncement(
       audience_type: valid.audienceType,
       group_id: valid.groupId,
     })
-    .select("*")
+    .select("*, groups (name, kind)")
     .single();
 
   throwFor(res.error, { "23503": "errors.pickGroup" });
-  return check(res).data;
+  const { groups: groupMeta, ...row } = check(res).data as AnnouncementRow & {
+    groups: Pick<AnnouncementGroupRef, "name" | "kind"> | null;
+  };
+
+  await notifyAnnouncementPosted(row, groupMeta, options);
+  return row;
+}
+
+async function notifyAnnouncementPosted(
+  row: AnnouncementRow,
+  groupMeta: Pick<AnnouncementGroupRef, "name" | "kind"> | null,
+  options?: SendNotificationOptions,
+): Promise<void> {
+  const settleKey = announcementSettleKey(row.id);
+  const excludeUserId = row.created_by ?? undefined;
+  const params =
+    row.audience_type === "group" && groupMeta
+      ? { title: row.title, groupName: groupMeta.name, groupKind: groupMeta.kind }
+      : { title: row.title };
+
+  const base = {
+    module: "core",
+    kind: ANNOUNCEMENT_POSTED_KIND.id,
+    kindMeta: ANNOUNCEMENT_POSTED_KIND,
+    params,
+    settleKey,
+  } as const;
+
+  if (row.audience_type === "everyone") {
+    await sendNotification(
+      {
+        ...base,
+        audience: { type: "all_staff" },
+        excludeUserId,
+        link: announcementInboxLink("staff", row.id),
+      },
+      options,
+    );
+    await sendNotification(
+      {
+        ...base,
+        audience: { type: "all_students" },
+        link: announcementInboxLink("student", row.id),
+      },
+      options,
+    );
+    return;
+  }
+
+  if (row.audience_type === "all_staff") {
+    await sendNotification(
+      {
+        ...base,
+        audience: { type: "all_staff" },
+        excludeUserId,
+        link: announcementInboxLink("staff", row.id),
+      },
+      options,
+    );
+    return;
+  }
+
+  if (row.audience_type === "all_students") {
+    await sendNotification(
+      {
+        ...base,
+        audience: { type: "all_students" },
+        link: announcementInboxLink("student", row.id),
+      },
+      options,
+    );
+    return;
+  }
+
+  if (row.audience_type === "group" && row.group_id !== null) {
+    await sendNotification(
+      {
+        ...base,
+        audience: { type: "group", groupId: row.group_id },
+        link: announcementInboxLink("student", row.id),
+      },
+      options,
+    );
+  }
 }

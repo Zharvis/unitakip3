@@ -1069,6 +1069,15 @@
     "showLess": "Daha az göster",
     "showAll": "Tümünü göster ({count})",
     "showFewer": "Daha az göster",
+    "notification": {
+      "label": "Yeni duyuru",
+      "description": "Personel sizin için yeni bir duyuru yayınladığında.",
+      "inboxTitle": "Yeni duyuru",
+      "inboxTitleGroup": "Yeni duyuru · Grup: {name}",
+      "inboxTitleClub": "Yeni duyuru · Kulüp: {name}",
+      "pushTitle": "Yeni duyuru",
+      "pushBody": "Okumak için gelen kutunuzu açın."
+    },
     "errors": {
       "titleTooLong": "Başlık en fazla {max} karakter olabilir.",
       "bodyRequired": "Bir mesaj girin.",

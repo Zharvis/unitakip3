@@ -52,6 +52,8 @@ export type InboxFilter = "all" | "unread";
 export type NotificationAudience =
   | { type: "user"; userId: string }
   | { type: "all_staff" }
+  | { type: "all_students" }
+  | { type: "everyone" }
   | { type: "student"; studentId: number }
   | { type: "group"; groupId: number };
 

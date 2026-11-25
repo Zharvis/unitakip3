@@ -1464,7 +1464,13 @@ export type Database = {
       app_role: "pending" | "student" | "staff" | "admin"
       group_kind: "group" | "club"
       location_role: "facility" | "uni"
-      notification_audience: "user" | "all_staff" | "student" | "group"
+      notification_audience:
+        | "user"
+        | "all_staff"
+        | "student"
+        | "group"
+        | "all_students"
+        | "everyone"
       scheduled_notification_status:
         | "pending"
         | "delivering"
@@ -1606,7 +1612,14 @@ export const Constants = {
       app_role: ["pending", "student", "staff", "admin"],
       group_kind: ["group", "club"],
       location_role: ["facility", "uni"],
-      notification_audience: ["user", "all_staff", "student", "group"],
+      notification_audience: [
+        "user",
+        "all_staff",
+        "student",
+        "group",
+        "all_students",
+        "everyone",
+      ],
       scheduled_notification_status: [
         "pending",
         "delivering",

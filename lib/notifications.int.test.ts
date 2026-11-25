@@ -23,7 +23,7 @@ const TEST_KIND_META: PushKindMeta = {
 };
 
 describe("Core Notifications server API and inbox", () => {
-  it("resolves all four audiences, skips users without access, and honours excludeUserId", async () => {
+  it("resolves all six audiences, skips users without access, and honours excludeUserId", async () => {
     const staff1 = await fx.staff();
     const staff2 = await fx.staff();
     const pending = await fx.pendingUser();
@@ -132,6 +132,45 @@ describe("Core Notifications server API and inbox", () => {
       { supabase: fx.db },
     );
     expect(clubSent.map((r) => r.user_id)).toEqual([graceUser.id]);
+
+    // 5. all_students audience with excludeUserId
+    const allStudentsSent = await sendNotification(
+      {
+        module: "core",
+        kind: "students_broadcast",
+        kindMeta: TEST_KIND_META,
+        audience: { type: "all_students" },
+        excludeUserId: adaUser.id,
+        link: "/me/inbox",
+      },
+      { supabase: fx.db },
+    );
+    const allStudentRecipients = new Set(allStudentsSent.map((r) => r.user_id));
+    expect(allStudentRecipients.has(graceUser.id)).toBe(true);
+    expect(allStudentRecipients.has(adaUser.id)).toBe(false);
+    expect(allStudentRecipients.has(alanUser.id)).toBe(false);
+    expect(allStudentRecipients.has(staff1.id)).toBe(false);
+    expect(allStudentRecipients.has(pending.id)).toBe(false);
+
+    // 6. everyone audience with excludeUserId
+    const everyoneSent = await sendNotification(
+      {
+        module: "core",
+        kind: "everyone_broadcast",
+        kindMeta: TEST_KIND_META,
+        audience: { type: "everyone" },
+        excludeUserId: staff1.id,
+        link: "/inbox",
+      },
+      { supabase: fx.db },
+    );
+    const everyoneRecipients = new Set(everyoneSent.map((r) => r.user_id));
+    expect(everyoneRecipients.has(staff2.id)).toBe(true);
+    expect(everyoneRecipients.has(adaUser.id)).toBe(true);
+    expect(everyoneRecipients.has(graceUser.id)).toBe(true);
+    expect(everyoneRecipients.has(staff1.id)).toBe(false);
+    expect(everyoneRecipients.has(alanUser.id)).toBe(false);
+    expect(everyoneRecipients.has(pending.id)).toBe(false);
 
     // Waiting-room user (inactive student) sees 0 items through RLS
     const alanClient = await signIn(alanUser);

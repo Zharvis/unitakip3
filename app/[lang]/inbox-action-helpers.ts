@@ -5,7 +5,7 @@ import "server-only";
 import { refresh } from "next/cache";
 import { idArg, runAction, UserError, type ActionState } from "@/lib/action";
 import { isLocale } from "@/lib/i18n/config";
-import type { Shell } from "@/lib/module-manifest";
+import { kindMatchesShell, type Shell } from "@/lib/module-manifest";
 import {
   deletePushSubscription,
   hasPushSubscription,
@@ -109,7 +109,7 @@ export function runTogglePreference(
   return runAction(async () => {
     const { supabase, userId } = await requireSession();
     const meta = notifications.get(input.module, input.kind);
-    if (!meta || meta.shell !== shell) {
+    if (!meta || !kindMatchesShell(meta.shell, shell)) {
       throw new UserError("errors.generic");
     }
     await setNotificationPreference(supabase, userId, {

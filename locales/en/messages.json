@@ -1069,6 +1069,15 @@
     "showLess": "Show less",
     "showAll": "Show all ({count})",
     "showFewer": "Show fewer",
+    "notification": {
+      "label": "New announcement",
+      "description": "When staff post a new announcement for you.",
+      "inboxTitle": "New announcement",
+      "inboxTitleGroup": "New announcement · Group: {name}",
+      "inboxTitleClub": "New announcement · Club: {name}",
+      "pushTitle": "New announcement",
+      "pushBody": "Open your inbox to read it."
+    },
     "errors": {
       "titleTooLong": "The title can be at most {max} characters.",
       "bodyRequired": "Enter a message.",

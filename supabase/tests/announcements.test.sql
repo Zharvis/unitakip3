@@ -231,10 +231,63 @@ begin
     $q$insert into public.announcements (title, body, audience_type) values ('Anon', 'Nope', 'everyone')$q$,
     'anon cannot insert announcements', '42501');
 
-  -- ── 6. Deleting a Group or Club cascades its Announcements ──────────────────
+  -- ── 6. Deleting an Announcement (manually or via Group/Club cascade) settles its Notifications ──
+  perform pg_temp.act_as_service_role();
+  perform public.send_notifications(
+    'core', 'announcement_posted', 'user',
+    p_audience_user_id => v_staff2,
+    p_link => '/inbox#announcement-' || v_ann_everyone,
+    p_settle_key => 'announcement:' || v_ann_everyone
+  );
+  perform public.send_notifications(
+    'core', 'announcement_posted', 'user',
+    p_audience_user_id => v_student1,
+    p_link => '/me/inbox#announcement-' || v_ann_everyone,
+    p_settle_key => 'announcement:' || v_ann_everyone
+  );
+  perform public.send_notifications(
+    'core', 'announcement_posted', 'user',
+    p_audience_user_id => v_student1,
+    p_link => '/me/inbox#announcement-' || v_ann_students,
+    p_settle_key => 'announcement:' || v_ann_students
+  );
+  perform public.send_notifications(
+    'core', 'announcement_posted', 'user',
+    p_audience_user_id => v_student1,
+    p_link => '/me/inbox#announcement-' || v_ann_temp,
+    p_settle_key => 'announcement:' || v_ann_temp
+  );
+
+  -- Manual deletion settles all matching Notifications without touching unrelated ones or read_at.
   perform pg_temp.act_as_owner();
+  delete from public.announcements where id = v_ann_everyone;
+
+  select count(*) into v_count
+  from public.notifications
+  where module = 'core'
+    and settle_key = 'announcement:' || v_ann_everyone
+    and settled_at is not null
+    and read_at is null;
+  perform pg_temp.assert_eq(v_count, 2, 'manual announcement delete settles all matching unread notifications');
+
+  select count(*) into v_count
+  from public.notifications
+  where module = 'core'
+    and settle_key = 'announcement:' || v_ann_students
+    and settled_at is null;
+  perform pg_temp.assert_eq(v_count, 1, 'unrelated announcement notifications stay unsettled');
+
+  -- Deleting a Group or Club cascades its Announcements and settles their Notifications atomically.
   delete from public.groups where id = v_club_temp;
   select count(*) into v_count from public.announcements where id = v_ann_temp;
   perform pg_temp.assert_eq(v_count, 0, 'deleting a Group or Club cascades its announcements');
+
+  select count(*) into v_count
+  from public.notifications
+  where module = 'core'
+    and settle_key = 'announcement:' || v_ann_temp
+    and settled_at is not null
+    and read_at is null;
+  perform pg_temp.assert_eq(v_count, 1, 'Group/Club cascade delete settles the cascaded announcement notifications');
 end;
 $$;

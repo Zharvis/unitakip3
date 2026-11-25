@@ -5,6 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type MouseEvent, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, CheckCheck, Circle } from "lucide-react";
 import type { ActionState } from "@/lib/action";
+import {
+  announcementHash,
+  dispatchFocusAnnouncement,
+  parseAnnouncementHash,
+} from "@/lib/announcements";
 import type { Message } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
 import { notifyNotificationsChanged, type InboxItemView } from "@/lib/notifications";
@@ -69,6 +74,28 @@ export function InboxView({
 
   function handleOpen(e: MouseEvent<HTMLAnchorElement>, item: InboxItemView) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+
+    // Same-inbox Announcement deep links on page 1: Next.js App Router does not fire native
+    // `hashchange` for same-pathname links or repeat taps on the same hash, so dispatch a focus
+    // event directly to PinnedAnnouncements after marking read (if unread).
+    const announcementId = item.link.startsWith(`${basePath}#`) ? parseAnnouncementHash(item.link) : null;
+    if (announcementId !== null && page === 1) {
+      e.preventDefault();
+      const focusTarget = () => {
+        const hash = announcementHash(announcementId);
+        if (window.location.hash !== hash) {
+          window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${hash}`);
+        }
+        dispatchFocusAnnouncement(announcementId);
+      };
+      if (!item.isRead && !item.isSettled) {
+        run(() => onMarkRead(item.id), focusTarget);
+      } else {
+        focusTarget();
+      }
+      return;
+    }
+
     if (!item.isRead && !item.isSettled) {
       e.preventDefault();
       run(() => onMarkRead(item.id), () => router.push(item.link));

@@ -4,9 +4,11 @@ import de from "@/locales/de/messages.json";
 import { createI18n } from "@/lib/i18n/core";
 import { localeSettings } from "@/lib/i18n/config";
 import {
+  ANNOUNCEMENT_POSTED_KIND,
   UNREAD_REFRESH_MIN_INTERVAL_MS,
   buildNotificationSettingsGroups,
   buildPreferenceMap,
+  coreNotifications,
   effectivePushEnabled,
   formatUnreadBadge,
   notificationCatalog,
@@ -166,6 +168,85 @@ describe("notificationCatalog", () => {
         },
       ]),
     ).toThrow(/undeclared/i);
+  });
+
+  it("includes multi-shell kinds in both shells and groups Core's announcement_posted under General", () => {
+    const catalog = notificationCatalog(coreNotifications, [sampleModule]);
+
+    expect(catalog.get("core", ANNOUNCEMENT_POSTED_KIND.id)).toMatchObject({
+      module: "core",
+      id: "announcement_posted",
+      pushEnabled: true,
+    });
+
+    expect(catalog.forShell("staff").map((k) => `${k.module}:${k.id}`)).toEqual([
+      "core:announcement_posted",
+      "schedules:waiting",
+    ]);
+    expect(catalog.forShell("student").map((k) => `${k.module}:${k.id}`)).toEqual([
+      "core:announcement_posted",
+      "schedules:confirmed",
+    ]);
+
+    expect(catalog.byModule("staff")[0]).toMatchObject({
+      id: "core",
+      label: "inbox.coreModule",
+      kinds: [expect.objectContaining({ id: "announcement_posted", pushEnabled: true })],
+    });
+    expect(catalog.byModule("student")[0]).toMatchObject({
+      id: "core",
+      label: "inbox.coreModule",
+      kinds: [expect.objectContaining({ id: "announcement_posted", pushEnabled: true })],
+    });
+
+    // Inbox copy shows Announcement title and Group/Club audience in the viewer's language.
+    expect(
+      catalog.formatInbox(
+        { module: "core", kind: "announcement_posted", params: { title: "Quiet hours" } },
+        i18nEn,
+      ),
+    ).toEqual({
+      title: "New announcement",
+      body: "Quiet hours",
+    });
+
+    expect(
+      catalog.formatInbox(
+        {
+          module: "core",
+          kind: "announcement_posted",
+          params: { title: "Floor meeting", groupName: "Alpha", groupKind: "group" },
+        },
+        i18nEn,
+      ),
+    ).toEqual({
+      title: "New announcement · Group: Alpha",
+      body: "Floor meeting",
+    });
+
+    expect(
+      catalog.formatInbox(
+        {
+          module: "core",
+          kind: "announcement_posted",
+          params: { title: "Build night", groupName: "Robotics", groupKind: "club" },
+        },
+        i18nDe,
+      ),
+    ).toEqual({
+      title: "Neue Ankündigung · Club: Robotics",
+      body: "Build night",
+    });
+
+    // Push copy is personal-data-free.
+    expect(catalog.formatPush("core", "announcement_posted", i18nEn)).toEqual({
+      title: "New announcement",
+      body: "Open your inbox to read it.",
+    });
+    expect(catalog.formatPush("core", "announcement_posted", i18nDe)).toEqual({
+      title: "Neue Ankündigung",
+      body: "Öffne deinen Posteingang, um sie zu lesen.",
+    });
   });
 });
 

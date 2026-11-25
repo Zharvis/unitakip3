@@ -2,7 +2,7 @@
 // Client-safe and Module-agnostic: the Module registry (modules/registry.ts) composes Core kinds
 // and every Module's kinds into one catalog via `notificationCatalog`.
 import type { I18n, MessageKey } from "@/lib/i18n/core";
-import type { NotificationKindMeta, Shell } from "@/lib/module-manifest";
+import { kindMatchesShell, type NotificationKindMeta, type Shell } from "@/lib/module-manifest";
 
 /** Arbitrary JSON parameters stored on a Notification row. */
 export type NotificationParams = Record<string, unknown>;
@@ -104,12 +104,41 @@ export function shouldRefreshUnread(
   return now - lastFetchedAt >= minIntervalMs;
 }
 
-/** Core's own Notification kinds (none initially; future Announcements will register here). */
+/** Core Notification kind emitted whenever Staff post an Announcement (ADR 0006). */
+export const ANNOUNCEMENT_POSTED_KIND = {
+  id: "announcement_posted",
+  shell: ["staff", "student"] as const,
+  label: "announcements.notification.label",
+  description: "announcements.notification.description",
+  pushEnabled: true,
+  pushTitle: "announcements.notification.pushTitle",
+  pushBody: "announcements.notification.pushBody",
+} as const satisfies NotificationKindMeta;
+
+function strParam(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** Core's own Notification kinds (ADR 0005 & ADR 0006). */
 export const coreNotifications: NotificationSource = {
   id: "core",
   label: "inbox.coreModule",
-  kinds: [],
-  renderers: {},
+  kinds: [ANNOUNCEMENT_POSTED_KIND],
+  renderers: {
+    [ANNOUNCEMENT_POSTED_KIND.id](params, { t }) {
+      const announcementTitle = strParam(params.title);
+      const groupName = strParam(params.groupName);
+      const groupKind = params.groupKind === "club" ? "club" : "group";
+
+      const title = groupName
+        ? groupKind === "club"
+          ? t("announcements.notification.inboxTitleClub", { name: groupName })
+          : t("announcements.notification.inboxTitleGroup", { name: groupName })
+        : t("announcements.notification.inboxTitle");
+
+      return announcementTitle ? { title, body: announcementTitle } : { title };
+    },
+  },
 };
 
 export const notificationKindKey = (module: string, kind: string) => `${module}:${kind}`;
@@ -224,14 +253,14 @@ export function notificationCatalog(core: NotificationSource, modules: readonly 
 
     /** Registered kinds targeting `shell`, in registry order. */
     forShell(shell: Shell): readonly RegisteredNotificationKind[] {
-      return all.filter((k) => k.shell === shell);
+      return all.filter((k) => kindMatchesShell(k.shell, shell));
     },
 
     /** Registered kinds targeting `shell`, grouped by owning Module (omitting empty Modules). */
     byModule(shell: Shell): readonly NotificationModuleGroup[] {
       const groups: NotificationModuleGroup[] = [];
       for (const source of sources) {
-        const kinds = all.filter((k) => k.module === source.id && k.shell === shell);
+        const kinds = all.filter((k) => k.module === source.id && kindMatchesShell(k.shell, shell));
         if (kinds.length > 0) {
           groups.push({ id: source.id, label: source.label, kinds });
         }

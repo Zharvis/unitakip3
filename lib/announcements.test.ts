@@ -5,7 +5,11 @@ import {
   ANNOUNCEMENT_BODY_MAX,
   ANNOUNCEMENT_TITLE_MAX,
   PINNED_ANNOUNCEMENTS_LIMIT,
+  announcementHash,
+  announcementInboxLink,
+  announcementSettleKey,
   isAnnouncementAudience,
+  parseAnnouncementHash,
   validateAnnouncementInput,
 } from "@/lib/announcements";
 
@@ -138,5 +142,22 @@ describe("Announcements validation and constants", () => {
         "errors.invalidSelection",
       );
     }
+  });
+
+  it("formats settle keys and shell-aware deep links and parses announcement hashes safely", () => {
+    expect(announcementSettleKey(42)).toBe("announcement:42");
+    expect(announcementHash(42)).toBe("#announcement-42");
+    expect(announcementInboxLink("staff", 42)).toBe("/inbox#announcement-42");
+    expect(announcementInboxLink("student", 42)).toBe("/me/inbox#announcement-42");
+
+    expect(parseAnnouncementHash("#announcement-42")).toBe(42);
+    expect(parseAnnouncementHash("/inbox#announcement-42")).toBe(42);
+    expect(parseAnnouncementHash("/me/inbox#announcement-7")).toBe(7);
+    expect(parseAnnouncementHash("#announcement-0")).toBeNull();
+    expect(parseAnnouncementHash("#announcement--3")).toBeNull();
+    expect(parseAnnouncementHash("#announcement-abc")).toBeNull();
+    expect(parseAnnouncementHash("#other-42")).toBeNull();
+    expect(parseAnnouncementHash("/inbox")).toBeNull();
+    expect(parseAnnouncementHash("")).toBeNull();
   });
 });

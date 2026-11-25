@@ -102,8 +102,28 @@ begin
     format('select * from public.schedule_notification(''core'', ''bad'', ''all_staff'', now(), p_audience_user_id => %L, p_link => ''/home'')', v_staff1),
     'all_staff schedule with audience_user_id fails check', '23514');
   perform pg_temp.assert_raises(
+    format('select * from public.schedule_notification(''core'', ''bad'', ''all_students'', now(), p_audience_user_id => %L, p_link => ''/me/inbox'')', v_u1),
+    'all_students schedule with audience_user_id fails check', '23514');
+  perform pg_temp.assert_raises(
+    format('select * from public.schedule_notification(''core'', ''bad'', ''all_students'', now(), p_audience_entity_id => %s, p_link => ''/me/inbox'')', v_s1),
+    'all_students schedule with audience_entity_id fails check', '23514');
+  perform pg_temp.assert_raises(
+    format('select * from public.schedule_notification(''core'', ''bad'', ''everyone'', now(), p_audience_user_id => %L, p_link => ''/inbox'')', v_staff1),
+    'everyone schedule with audience_user_id fails check', '23514');
+  perform pg_temp.assert_raises(
+    format('select * from public.schedule_notification(''core'', ''bad'', ''everyone'', now(), p_audience_entity_id => %s, p_link => ''/inbox'')', v_club),
+    'everyone schedule with audience_entity_id fails check', '23514');
+  perform pg_temp.assert_raises(
     'select * from public.schedule_notification(''core'', ''bad'', ''student'', now(), p_link => ''/me'')',
     'student schedule without audience_entity_id fails check', '23514');
+
+  -- Valid all_students and everyone schedules are accepted (cancelled immediately so claim test stays focused).
+  perform public.cancel_scheduled_notification(
+    p_id => (select id from public.schedule_notification('core', 'k_all_students', 'all_students', now() + interval '1 hour', p_link => '/me/inbox'))
+  );
+  perform public.cancel_scheduled_notification(
+    p_id => (select id from public.schedule_notification('core', 'k_everyone', 'everyone', now() + interval '1 hour', p_link => '/inbox'))
+  );
   perform pg_temp.assert_raises(
     format('select * from public.schedule_notification(''core'', ''bad'', ''group'', now(), p_audience_user_id => %L, p_audience_entity_id => %s, p_link => ''/me'')', v_u1, v_club),
     'group schedule with both user_id and entity_id fails check', '23514');

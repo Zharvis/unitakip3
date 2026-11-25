@@ -2,10 +2,39 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { UserError } from "@/lib/action";
 import { createAnnouncement, listAnnouncements } from "@/lib/announcements-server";
+import {
+  listInbox,
+  setNotificationPreference,
+  unreadCount,
+  upsertPushSubscription,
+  type PushPayload,
+  type PushSubscriptionTarget,
+  type PushTransport,
+} from "@/lib/notifications-server";
 import { setupFixtures, signIn } from "@/integration/fixtures";
 
 const fx = setupFixtures();
 const createdAnnouncementIds: number[] = [];
+
+type CapturedPush = {
+  subscription: PushSubscriptionTarget;
+  payload: PushPayload;
+};
+
+function createStubTransport(): { transport: PushTransport; sent: CapturedPush[] } {
+  const sent: CapturedPush[] = [];
+  const transport: PushTransport = {
+    async sendPush(subscription, payload) {
+      sent.push({ subscription, payload });
+      return "ok";
+    },
+  };
+  return { transport, sent };
+}
+
+function uniqueEndpoint(label: string): string {
+  return `https://push.example/ann-${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
 
 afterAll(async () => {
   if (createdAnnouncementIds.length > 0) {
@@ -50,52 +79,76 @@ describe("Core Announcements server DAL", () => {
     const pendingClient = await signIn(pending);
     const unlinkedClient = await signIn(unlinkedStudent);
 
-    const aEveryone = await createAnnouncement(staffClient, {
-      title: "  House rules  ",
-      body: "Quiet hours start at 22:00.\r\nPlease keep hallways clear.",
-      audienceType: "everyone",
-      groupId: null,
-    });
+    const aEveryone = await createAnnouncement(
+      staffClient,
+      {
+        title: "  House rules  ",
+        body: "Quiet hours start at 22:00.\r\nPlease keep hallways clear.",
+        audienceType: "everyone",
+        groupId: null,
+      },
+      { supabase: fx.db },
+    );
     createdAnnouncementIds.push(aEveryone.id);
 
-    const aStudents = await createAnnouncement(staffClient, {
-      title: "Dinner moved",
-      body: "Dinner is at 18:30.",
-      audienceType: "all_students",
-      groupId: null,
-    });
+    const aStudents = await createAnnouncement(
+      staffClient,
+      {
+        title: "Dinner moved",
+        body: "Dinner is at 18:30.",
+        audienceType: "all_students",
+        groupId: null,
+      },
+      { supabase: fx.db },
+    );
     createdAnnouncementIds.push(aStudents.id);
 
-    const aStaff = await createAnnouncement(staffClient, {
-      title: "Staff shift handover",
-      body: "Keys are in cabinet B.",
-      audienceType: "all_staff",
-      groupId: null,
-    });
+    const aStaff = await createAnnouncement(
+      staffClient,
+      {
+        title: "Staff shift handover",
+        body: "Keys are in cabinet B.",
+        audienceType: "all_staff",
+        groupId: null,
+      },
+      { supabase: fx.db },
+    );
     createdAnnouncementIds.push(aStaff.id);
 
-    const aAlpha = await createAnnouncement(staffClient, {
-      title: "Alpha floor meeting",
-      body: "Tonight at 20:00.",
-      audienceType: "group",
-      groupId: alphaGroup.id,
-    });
+    const aAlpha = await createAnnouncement(
+      staffClient,
+      {
+        title: "Alpha floor meeting",
+        body: "Tonight at 20:00.",
+        audienceType: "group",
+        groupId: alphaGroup.id,
+      },
+      { supabase: fx.db },
+    );
     createdAnnouncementIds.push(aAlpha.id);
 
-    const aBeta = await createAnnouncement(adminClient, {
-      title: "Beta outing",
-      body: "Meet at reception.",
-      audienceType: "group",
-      groupId: betaGroup.id,
-    });
+    const aBeta = await createAnnouncement(
+      adminClient,
+      {
+        title: "Beta outing",
+        body: "Meet at reception.",
+        audienceType: "group",
+        groupId: betaGroup.id,
+      },
+      { supabase: fx.db },
+    );
     createdAnnouncementIds.push(aBeta.id);
 
-    const aClub = await createAnnouncement(adminClient, {
-      title: "Robotics workshop",
-      body: "Bring soldering kits.",
-      audienceType: "group",
-      groupId: roboticsClub.id,
-    });
+    const aClub = await createAnnouncement(
+      adminClient,
+      {
+        title: "Robotics workshop",
+        body: "Bring soldering kits.",
+        audienceType: "group",
+        groupId: roboticsClub.id,
+      },
+      { supabase: fx.db },
+    );
     createdAnnouncementIds.push(aClub.id);
 
     const ourIds = new Set([aEveryone.id, aStudents.id, aStaff.id, aAlpha.id, aBeta.id, aClub.id]);
@@ -185,12 +238,16 @@ describe("Core Announcements server DAL", () => {
 
       const club = await fx.club("AnnLiveClub", []);
 
-      const ann = await createAnnouncement(tempStaffClient, {
-        title: "Live club notice",
-        body: "Welcome new members.",
-        audienceType: "group",
-        groupId: club.id,
-      });
+      const ann = await createAnnouncement(
+        tempStaffClient,
+        {
+          title: "Live club notice",
+          body: "Welcome new members.",
+          audienceType: "group",
+          groupId: club.id,
+        },
+        { supabase: fx.db },
+      );
       createdAnnouncementIds.push(ann.id);
 
       // Before joining: Student does NOT see the club announcement.
@@ -220,5 +277,296 @@ describe("Core Announcements server DAL", () => {
         await fx.db.auth.admin.deleteUser(tempStaff.id);
       }
     }
+  });
+
+  it("delivers shell-aware Notifications and personal-data-free Web Push per audience, excluding the author and respecting opt-out", async () => {
+    const authorStaff = await fx.staff();
+    const otherStaff = await fx.staff();
+    const optedOutStaff = await fx.staff();
+    const pending = await fx.pendingUser();
+
+    const ada = await fx.student({ firstName: "Ada" });
+    const grace = await fx.student({ firstName: "Grace" });
+    const inactive = await fx.student({ firstName: "Alan" });
+    const adaUser = await fx.studentAccount(ada.id);
+    const graceUser = await fx.studentAccount(grace.id);
+    const inactiveUser = await fx.studentAccount(inactive.id);
+    await fx.db.from("students").update({ is_active: false }).eq("id", inactive.id);
+
+    const roboticsClub = await fx.club("PushRobotics", [ada.id]);
+
+    const authorClient = await signIn(authorStaff);
+    const otherStaffClient = await signIn(otherStaff);
+    const optedOutClient = await signIn(optedOutStaff);
+    const adaClient = await signIn(adaUser);
+    const graceClient = await signIn(graceUser);
+
+    const authorEndpoint = uniqueEndpoint("author");
+    const otherStaffEndpoint = uniqueEndpoint("other-staff-de");
+    const optedOutEndpoint = uniqueEndpoint("opted-out");
+    const adaEndpoint = uniqueEndpoint("ada-tr");
+    const graceEndpoint = uniqueEndpoint("grace-en");
+
+    await upsertPushSubscription(authorClient, { endpoint: authorEndpoint, p256dh: "k", auth: "a", locale: "en" });
+    await upsertPushSubscription(otherStaffClient, { endpoint: otherStaffEndpoint, p256dh: "k", auth: "a", locale: "de" });
+    await upsertPushSubscription(optedOutClient, { endpoint: optedOutEndpoint, p256dh: "k", auth: "a", locale: "en" });
+    await upsertPushSubscription(adaClient, { endpoint: adaEndpoint, p256dh: "k", auth: "a", locale: "tr" });
+    await upsertPushSubscription(graceClient, { endpoint: graceEndpoint, p256dh: "k", auth: "a", locale: "en" });
+
+    // Opted-out Staff disables push for Core announcement_posted (still receives inbox Notifications).
+    await setNotificationPreference(optedOutClient, optedOutStaff.id, {
+      module: "core",
+      kind: "announcement_posted",
+      pushEnabled: false,
+    });
+
+    // 1. Everyone: Staff get /inbox#announcement-<id> (excluding author); Students get /me/inbox#announcement-<id>.
+    const { transport: t1, sent: sent1 } = createStubTransport();
+    const pendingTasks: Array<() => Promise<void>> = [];
+
+    const aEveryone = await createAnnouncement(
+      authorClient,
+      {
+        title: "Secret Facility Meeting",
+        body: "Meet in hall B.",
+        audienceType: "everyone",
+        groupId: null,
+      },
+      {
+        supabase: fx.db,
+        transport: t1,
+        schedule: (cb) => {
+          pendingTasks.push(cb);
+        },
+      },
+    );
+    createdAnnouncementIds.push(aEveryone.id);
+
+    // Push is scheduled asynchronously and has not fired before the scheduler runs callbacks.
+    expect(sent1).toHaveLength(0);
+    expect(pendingTasks.length).toBeGreaterThanOrEqual(2);
+    for (const cb of pendingTasks) await cb();
+
+    const ourEndpoints = new Set([
+      authorEndpoint,
+      otherStaffEndpoint,
+      optedOutEndpoint,
+      adaEndpoint,
+      graceEndpoint,
+    ]);
+    const ourPushes1 = sent1.filter((p) => ourEndpoints.has(p.subscription.endpoint));
+    const pushByEndpoint1 = new Map(ourPushes1.map((p) => [p.subscription.endpoint, p.payload]));
+
+    // Author excluded from inbox and push; opted-out staff excluded from push only.
+    expect(pushByEndpoint1.has(authorEndpoint)).toBe(false);
+    expect(pushByEndpoint1.has(optedOutEndpoint)).toBe(false);
+    expect(pushByEndpoint1.get(otherStaffEndpoint)).toEqual({
+      title: "Neue Ankündigung",
+      body: "Öffne deinen Posteingang, um sie zu lesen.",
+      link: `/inbox#announcement-${aEveryone.id}`,
+    });
+    expect(pushByEndpoint1.get(adaEndpoint)).toEqual({
+      title: "Yeni duyuru",
+      body: "Okumak için gelen kutunuzu açın.",
+      link: `/me/inbox#announcement-${aEveryone.id}`,
+    });
+    expect(pushByEndpoint1.get(graceEndpoint)).toEqual({
+      title: "New announcement",
+      body: "Open your inbox to read it.",
+      link: `/me/inbox#announcement-${aEveryone.id}`,
+    });
+    // Personal-data-free push payloads never leak the Announcement title or body.
+    for (const { payload } of ourPushes1) {
+      const text = JSON.stringify(payload);
+      expect(text).not.toContain("Secret Facility Meeting");
+      expect(text).not.toContain("Meet in hall B");
+    }
+
+    // Inbox rows check:
+    const settleKeyEveryone = `announcement:${aEveryone.id}`;
+    expect((await listInbox(authorClient)).items.some((n) => n.settle_key === settleKeyEveryone)).toBe(false);
+    expect((await listInbox(otherStaffClient)).items.find((n) => n.settle_key === settleKeyEveryone)).toMatchObject({
+      module: "core",
+      kind: "announcement_posted",
+      link: `/inbox#announcement-${aEveryone.id}`,
+      params: { title: "Secret Facility Meeting" },
+    });
+    expect((await listInbox(optedOutClient)).items.find((n) => n.settle_key === settleKeyEveryone)).toMatchObject({
+      link: `/inbox#announcement-${aEveryone.id}`,
+    });
+    expect((await listInbox(adaClient)).items.find((n) => n.settle_key === settleKeyEveryone)).toMatchObject({
+      link: `/me/inbox#announcement-${aEveryone.id}`,
+      params: { title: "Secret Facility Meeting" },
+    });
+    // Pending & inactive users got zero notifications for this announcement.
+    const { count: blockedCount } = await fx.db
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("settle_key", settleKeyEveryone)
+      .in("user_id", [pending.id, inactiveUser.id]);
+    expect(blockedCount).toBe(0);
+
+    // 2. All Students: reaches active Students with /me/inbox link; NEVER pings Staff.
+    const { transport: t2, sent: sent2 } = createStubTransport();
+    const aStudents = await createAnnouncement(
+      authorClient,
+      {
+        title: "Dinner at 19:00",
+        body: "Tonight only.",
+        audienceType: "all_students",
+        groupId: null,
+      },
+      { supabase: fx.db, transport: t2 },
+    );
+    createdAnnouncementIds.push(aStudents.id);
+
+    const ourPushes2 = sent2.filter((p) => ourEndpoints.has(p.subscription.endpoint));
+    expect(new Set(ourPushes2.map((p) => p.subscription.endpoint))).toEqual(new Set([adaEndpoint, graceEndpoint]));
+    expect((await listInbox(otherStaffClient)).items.some((n) => n.settle_key === `announcement:${aStudents.id}`)).toBe(
+      false,
+    );
+    expect((await listInbox(adaClient)).items.find((n) => n.settle_key === `announcement:${aStudents.id}`)).toMatchObject({
+      link: `/me/inbox#announcement-${aStudents.id}`,
+      params: { title: "Dinner at 19:00" },
+    });
+
+    // 3. All Staff: reaches other Staff with /inbox link; excludes author; never pings Students.
+    const { transport: t3, sent: sent3 } = createStubTransport();
+    const aStaff = await createAnnouncement(
+      authorClient,
+      {
+        title: "Shift handover",
+        body: "Keys in drawer.",
+        audienceType: "all_staff",
+        groupId: null,
+      },
+      { supabase: fx.db, transport: t3 },
+    );
+    createdAnnouncementIds.push(aStaff.id);
+
+    const ourPushes3 = sent3.filter((p) => ourEndpoints.has(p.subscription.endpoint));
+    expect(ourPushes3.map((p) => p.subscription.endpoint)).toEqual([otherStaffEndpoint]);
+    expect((await listInbox(authorClient)).items.some((n) => n.settle_key === `announcement:${aStaff.id}`)).toBe(false);
+    expect((await listInbox(adaClient)).items.some((n) => n.settle_key === `announcement:${aStaff.id}`)).toBe(false);
+    expect((await listInbox(otherStaffClient)).items.find((n) => n.settle_key === `announcement:${aStaff.id}`)).toMatchObject(
+      {
+        link: `/inbox#announcement-${aStaff.id}`,
+        params: { title: "Shift handover" },
+      },
+    );
+
+    // 4. Club (group audience): reaches only active Club members with groupName/groupKind snapshot; never pings Staff.
+    const { transport: t4, sent: sent4 } = createStubTransport();
+    const aClub = await createAnnouncement(
+      authorClient,
+      {
+        title: "Soldering session",
+        body: "Lab 2 at 17:00.",
+        audienceType: "group",
+        groupId: roboticsClub.id,
+      },
+      { supabase: fx.db, transport: t4 },
+    );
+    createdAnnouncementIds.push(aClub.id);
+
+    const ourPushes4 = sent4.filter((p) => ourEndpoints.has(p.subscription.endpoint));
+    expect(ourPushes4.map((p) => p.subscription.endpoint)).toEqual([adaEndpoint]);
+    expect(ourPushes4[0].payload).toEqual({
+      title: "Yeni duyuru",
+      body: "Okumak için gelen kutunuzu açın.",
+      link: `/me/inbox#announcement-${aClub.id}`,
+    });
+    expect(JSON.stringify(ourPushes4[0].payload)).not.toContain(roboticsClub.name);
+    expect(JSON.stringify(ourPushes4[0].payload)).not.toContain("Soldering session");
+
+    expect((await listInbox(adaClient)).items.find((n) => n.settle_key === `announcement:${aClub.id}`)).toMatchObject({
+      link: `/me/inbox#announcement-${aClub.id}`,
+      params: {
+        title: "Soldering session",
+        groupName: roboticsClub.name,
+        groupKind: "club",
+      },
+    });
+    expect((await listInbox(graceClient)).items.some((n) => n.settle_key === `announcement:${aClub.id}`)).toBe(false);
+    expect((await listInbox(otherStaffClient)).items.some((n) => n.settle_key === `announcement:${aClub.id}`)).toBe(false);
+  });
+
+  it("settles unread Notifications on manual or cascade delete while keeping snapshots untouched on edit", async () => {
+    const authorStaff = await fx.staff();
+    const otherStaff = await fx.staff();
+    const student = await fx.student({ firstName: "Nadia" });
+    const studentUser = await fx.studentAccount(student.id);
+
+    const authorClient = await signIn(authorStaff);
+    const otherStaffClient = await signIn(otherStaff);
+    const studentClient = await signIn(studentUser);
+
+    const tempClub = await fx.club("CascadeClub", [student.id]);
+
+    const aEveryone = await createAnnouncement(
+      authorClient,
+      {
+        title: "Original headline",
+        body: "Original body.",
+        audienceType: "everyone",
+        groupId: null,
+      },
+      { supabase: fx.db },
+    );
+    createdAnnouncementIds.push(aEveryone.id);
+
+    const aClub = await createAnnouncement(
+      authorClient,
+      {
+        title: "Club meetup",
+        body: "Room 5.",
+        audienceType: "group",
+        groupId: tempClub.id,
+      },
+      { supabase: fx.db },
+    );
+    createdAnnouncementIds.push(aClub.id);
+
+    const staffUnreadBefore = await unreadCount(otherStaffClient);
+    const studentUnreadBefore = await unreadCount(studentClient);
+    expect(staffUnreadBefore).toBeGreaterThanOrEqual(1);
+    expect(studentUnreadBefore).toBeGreaterThanOrEqual(2);
+
+    // Updating the Announcement in place must NOT create new Notifications or mutate post-time snapshots.
+    const { error: updErr } = await fx.db
+      .from("announcements")
+      .update({ title: "Edited headline" })
+      .eq("id", aEveryone.id);
+    expect(updErr).toBeNull();
+
+    expect(await unreadCount(otherStaffClient)).toBe(staffUnreadBefore);
+    const staffNotifsForEveryone = (await listInbox(otherStaffClient)).items.filter(
+      (n) => n.settle_key === `announcement:${aEveryone.id}`,
+    );
+    expect(staffNotifsForEveryone).toHaveLength(1);
+    expect(staffNotifsForEveryone[0].params).toEqual({ title: "Original headline" });
+
+    // Manual deletion settles all still-unread Notifications immediately.
+    const { error: delAnnErr } = await fx.db.from("announcements").delete().eq("id", aEveryone.id);
+    expect(delAnnErr).toBeNull();
+
+    expect(await unreadCount(otherStaffClient)).toBe(staffUnreadBefore - 1);
+    expect(await unreadCount(studentClient)).toBe(studentUnreadBefore - 1);
+    const settledStaffRow = (await listInbox(otherStaffClient)).items.find(
+      (n) => n.settle_key === `announcement:${aEveryone.id}`,
+    );
+    expect(settledStaffRow?.settled_at).not.toBeNull();
+    expect(settledStaffRow?.read_at).toBeNull();
+
+    // Deleting the Club cascades its Announcement and settles its unread Notification immediately.
+    const { error: delClubErr } = await fx.db.from("groups").delete().eq("id", tempClub.id);
+    expect(delClubErr).toBeNull();
+
+    expect(await unreadCount(studentClient)).toBe(studentUnreadBefore - 2);
+    const settledClubRow = (await listInbox(studentClient)).items.find(
+      (n) => n.settle_key === `announcement:${aClub.id}`,
+    );
+    expect(settledClubRow?.settled_at).not.toBeNull();
+    expect(settledClubRow?.read_at).toBeNull();
   });
 });

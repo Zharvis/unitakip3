@@ -1069,6 +1069,15 @@
     "showLess": "Weniger anzeigen",
     "showAll": "Alle anzeigen ({count})",
     "showFewer": "Weniger anzeigen",
+    "notification": {
+      "label": "Neue Ankündigung",
+      "description": "Wenn die Mitarbeiter eine neue Ankündigung für dich veröffentlichen.",
+      "inboxTitle": "Neue Ankündigung",
+      "inboxTitleGroup": "Neue Ankündigung · Gruppe: {name}",
+      "inboxTitleClub": "Neue Ankündigung · Club: {name}",
+      "pushTitle": "Neue Ankündigung",
+      "pushBody": "Öffne deinen Posteingang, um sie zu lesen."
+    },
     "errors": {
       "titleTooLong": "Der Titel darf höchstens {max} Zeichen lang sein.",
       "bodyRequired": "Gib eine Nachricht ein.",
