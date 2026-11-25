@@ -4,6 +4,10 @@ import { createElement } from "react";
 import { Archive, ClipboardList } from "./icons";
 import type { ModuleManifest } from "@/lib/module-manifest";
 
+/** Notification kind ids, declared here and imported by `notifications.ts` (one source). */
+export const DUTIES_UPDATED = "duties_updated";
+export const DUTIES_CLEARED = "duties_cleared";
+
 export const manifest = {
   id: "duties",
   name: "duties.name",
@@ -35,7 +39,7 @@ export const manifest = {
   },
   notifications: [
     {
-      id: "duties_updated",
+      id: DUTIES_UPDATED,
       shell: "student",
       label: "duties.notifications.updated.label",
       description: "duties.notifications.updated.description",
@@ -44,7 +48,7 @@ export const manifest = {
       pushBody: "duties.notifications.updated.pushBody",
     },
     {
-      id: "duties_cleared",
+      id: DUTIES_CLEARED,
       shell: "student",
       label: "duties.notifications.cleared.label",
       description: "duties.notifications.cleared.description",

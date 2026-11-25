@@ -6,10 +6,9 @@ import "server-only";
 import { createNotificationSender, type NotificationSenderOverrides } from "@/lib/notification-sender";
 import type { NotificationRenderer } from "@/lib/notifications";
 import { settleNotifications } from "@/lib/notifications-server";
-import { manifest } from "@/modules/duties/manifest";
+import { DUTIES_CLEARED, DUTIES_UPDATED, manifest } from "@/modules/duties/manifest";
 
-export const DUTIES_UPDATED = "duties_updated";
-export const DUTIES_CLEARED = "duties_cleared";
+export { DUTIES_CLEARED, DUTIES_UPDATED };
 export const DUTIES_STUDENT_LINK = "/me/duties";
 
 /** Per-Student settle key ensuring at most one current unread Duty Notification per Student. */
