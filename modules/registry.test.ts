@@ -126,9 +126,15 @@ describe("guideSections", () => {
     expect(hrefs("student", "/me/week/uni-plan/edit")).toEqual(["/me/week", "/me/week/uni-plan"]);
   });
 
+  it("lists My duties for a Student account inside Duties", () => {
+    expect(hrefs("student", "/me/duties")).toEqual(["/me/duties"]);
+    expect(currentSection("/me/duties", guideSections("student", "/me/duties"))).toBe("/me/duties");
+  });
+
   it("lists one link per Module on a Student account's Home, and none to Attendance", () => {
     expect(guideSections("student", "/me")).toEqual([
       expect.objectContaining({ href: "/me/week", label: "nav.schedules", module: "schedules" }),
+      expect.objectContaining({ href: "/me/duties", label: "duties.name", module: "duties" }),
     ]);
   });
 });
@@ -158,8 +164,9 @@ describe("Attendance's shortcuts", () => {
 describe("Duties' shortcuts", () => {
   const duties = manifests.find((m) => m.id === "duties")!;
 
-  it("puts Duties and Archive on staff Home's Duties tile", () => {
+  it("puts Duties and Archive on staff Home and My duties on a Student account's Home", () => {
     expect(shortcuts(duties, "staff").map((s) => s.href)).toEqual(["/duties", "/duties/archive"]);
+    expect(shortcuts(duties, "student").map((s) => s.href)).toEqual(["/me/duties"]);
   });
 });
 

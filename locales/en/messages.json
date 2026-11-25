@@ -1108,7 +1108,15 @@
     "name": "Duties",
     "nav": {
       "active": "Duties",
-      "archive": "Archive"
+      "archive": "Archive",
+      "myDuties": "My duties"
+    },
+    "my": {
+      "title": "My duties",
+      "empty": "No duties assigned",
+      "emptyNote": "You do not currently have any duties on the active duty plan.",
+      "partnersLabel": "{count, plural, one {Partner:} other {Partners:}}",
+      "planUpdated": "Updated {date}"
     },
     "views": {
       "label": "View",

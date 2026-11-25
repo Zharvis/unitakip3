@@ -1,5 +1,5 @@
 // Duties' manifest (ADR 0004): client-safe, read through the Module registry.
-// Staff active plan (#136) and Archive (#137) ship here; Student My duties (#138) joins later.
+// Staff active plan (#136), Archive (#137), and Student My duties (#138) are registered here.
 import { createElement } from "react";
 import { Archive, ClipboardList } from "./icons";
 import type { ModuleManifest } from "@/lib/module-manifest";
@@ -24,6 +24,13 @@ export const manifest = {
         shortcut: true,
       },
     ],
-    student: [],
+    student: [
+      {
+        href: "/me/duties",
+        label: "duties.nav.myDuties",
+        icon: createElement(ClipboardList),
+        shortcut: true,
+      },
+    ],
   },
 } satisfies ModuleManifest;

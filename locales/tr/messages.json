@@ -1108,7 +1108,15 @@
     "name": "Görevler",
     "nav": {
       "active": "Görevler",
-      "archive": "Arşiv"
+      "archive": "Arşiv",
+      "myDuties": "Görevlerim"
+    },
+    "my": {
+      "title": "Görevlerim",
+      "empty": "Atanmış görev yok",
+      "emptyNote": "Aktif görev planında şu anda size atanmış bir görev bulunmuyor.",
+      "partnersLabel": "{count, plural, one {Görev arkadaşı:} other {Görev arkadaşları:}}",
+      "planUpdated": "{date} tarihinde güncellendi"
     },
     "views": {
       "label": "Görünüm",

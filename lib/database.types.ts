@@ -1483,6 +1483,19 @@ export type Database = {
         Args: { p_season: number; p_up: boolean }
         Returns: boolean
       }
+      my_duties: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          duty_description: string
+          duty_name: string
+          duty_position: number
+          duty_type_id: number
+          partners: Json
+          plan_id: number
+          plan_title: string
+          published_at: string
+        }[]
+      }
       publish_duty_plan_draft: {
         Args: Record<PropertyKey, never>
         Returns: Json
