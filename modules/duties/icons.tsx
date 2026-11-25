@@ -1,9 +1,10 @@
 "use client";
 
-import { ClipboardList as ClipboardListIcon, type LucideProps } from "lucide-react";
+import { Archive as ArchiveIcon, ClipboardList as ClipboardListIcon, type LucideProps } from "lucide-react";
 
 // Duties' guide icons, behind a client boundary: the manifest's icon elements pass from the
 // server to the client guide as client references. Each is a component defined here, not a
 // re-export from lucide-react: a client reference to a re-export can come back undefined in a
 // tab that outlived a dev server restart (docs/module-conventions.md).
 export const ClipboardList = (props: LucideProps) => <ClipboardListIcon {...props} />;
+export const Archive = (props: LucideProps) => <ArchiveIcon {...props} />;

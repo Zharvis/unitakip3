@@ -92,6 +92,13 @@ describe("guideSections", () => {
       expect(current("student", "/me/week/uni-plan/edit")).toBe("/me/week/uni-plan");
     });
 
+    it("is Archive on /duties/archive, and Duties on every other Duties page", () => {
+      expect(current("staff", "/duties/archive")).toBe("/duties/archive");
+      for (const path of ["/duties", "/duties/draft", "/duties/12"]) {
+        expect(current("staff", path), path).toBe("/duties");
+      }
+    });
+
     it("is none on a Core page, a prefix of a segment, or before the path is known", () => {
       expect(current("staff", "/history")).toBeNull();
       expect(currentSection("/boards", guideSections("staff", "/board"))).toBeNull();
@@ -99,9 +106,11 @@ describe("guideSections", () => {
     });
   });
 
-  it("lists Duties for staff inside Duties", () => {
-    expect(hrefs("staff", "/duties")).toEqual(["/duties"]);
-    expect(hrefs("staff", "/duties/draft")).toEqual(["/duties"]);
+  it("lists Duties and Archive for staff inside Duties", () => {
+    expect(hrefs("staff", "/duties")).toEqual(["/duties", "/duties/archive"]);
+    expect(hrefs("staff", "/duties/draft")).toEqual(["/duties", "/duties/archive"]);
+    expect(hrefs("staff", "/duties/archive")).toEqual(["/duties", "/duties/archive"]);
+    expect(hrefs("staff", "/duties/12")).toEqual(["/duties", "/duties/archive"]);
   });
 
   it("lists one link per Module, to its first section, on a Core page", () => {
@@ -143,6 +152,14 @@ describe("Attendance's shortcuts", () => {
   it("puts Roll calls and the Report on staff Home's Attendance tile, and nothing on a Student account's", () => {
     expect(shortcuts(attendance, "staff").map((s) => s.href)).toEqual(["/attendance", "/attendance/report"]);
     expect(shortcuts(attendance, "student")).toEqual([]);
+  });
+});
+
+describe("Duties' shortcuts", () => {
+  const duties = manifests.find((m) => m.id === "duties")!;
+
+  it("puts Duties and Archive on staff Home's Duties tile", () => {
+    expect(shortcuts(duties, "staff").map((s) => s.href)).toEqual(["/duties", "/duties/archive"]);
   });
 });
 
