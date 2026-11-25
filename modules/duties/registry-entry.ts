@@ -3,10 +3,12 @@
 import "server-only";
 import type { ModuleEntry } from "@/modules/registry";
 import { history } from "./history";
+import { dutiesNotifications } from "./notifications";
 import { DutiesSettings } from "./settings/section";
 
 export const registryEntry: Omit<ModuleEntry, "manifest"> = {
   hubSummary: async () => null,
   history,
+  notifications: dutiesNotifications,
   settingsSection: DutiesSettings,
 };

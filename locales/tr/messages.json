@@ -1260,6 +1260,25 @@
       "none": "yok",
       "retired": "emekli",
       "no": "hayır"
+    },
+    "notifications": {
+      "updated": {
+        "label": "Görevler güncellendi",
+        "description": "Size atanan görevler değiştiğinde.",
+        "inboxTitle": "Görevleriniz güncellendi",
+        "inboxBody": "{count, plural, one {Göreviniz artık {duties}.} other {Görevleriniz artık {duties}.}}",
+        "inboxBodyFallback": "Güncel görevinizi görmek için Görevlerim sayfasını açın.",
+        "pushTitle": "Görevleriniz güncellendi",
+        "pushBody": "Görevinizi görmek için Görevlerim sayfasını açın."
+      },
+      "cleared": {
+        "label": "Görevler kaldırıldı",
+        "description": "Artık size atanmış bir görev kalmadığında.",
+        "inboxTitle": "Atanmış görev yok",
+        "inboxBody": "Şu anda size atanmış bir görev bulunmuyor.",
+        "pushTitle": "Görevler kaldırıldı",
+        "pushBody": "Durumunuzu görmek için Görevlerim sayfasını açın."
+      }
     }
   }
 }

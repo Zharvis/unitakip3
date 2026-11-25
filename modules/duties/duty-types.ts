@@ -6,6 +6,7 @@
 import "server-only";
 import { UserError, check, idArg, throwFor } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
+import { notifyAffectedDutyStudents, type DutyNotificationOptions } from "./notifications";
 import {
   DUTY_TYPE_DESCRIPTION_MAX,
   DUTY_TYPE_NAME_MAX,
@@ -129,13 +130,14 @@ type RawAffectedStudent = {
 
 /**
  * Retires a Duty type or brings it back, clearing its assignments from the active plan and open
- * draft while leaving archived plans untouched. Returns cleared counts and affected active
- * Students (with their remaining active Duty names) so Notifications (#140) can dispatch cleanly.
+ * draft while leaving archived plans untouched. When retiring removes active-plan assignments,
+ * settles and notifies each affected active Student account (`duties_updated` or `duties_cleared`).
  */
 export async function retireDutyType(
   supabase: Supabase,
   id: number,
   retired: boolean,
+  options?: DutyNotificationOptions,
 ): Promise<RetireDutyTypeResult> {
   const { data, error } = await supabase.rpc("retire_duty_type", { p_id: idArg(id), p_retired: retired });
   throwFor(error, { "22023": "errors.invalidSelection" });
@@ -152,6 +154,9 @@ export async function retireDutyType(
     dutyTypeIds: Array.isArray(row.duty_type_ids) ? row.duty_type_ids.map(Number) : [],
     dutyNames: Array.isArray(row.duty_names) ? row.duty_names.map(String) : [],
   }));
+  if (retired && affectedStudents.length > 0) {
+    await notifyAffectedDutyStudents(affectedStudents, options);
+  }
   return {
     activeCleared: Number(result.active_cleared ?? 0),
     draftCleared: Number(result.draft_cleared ?? 0),

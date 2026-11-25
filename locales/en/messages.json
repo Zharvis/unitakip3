@@ -1260,6 +1260,25 @@
       "none": "none",
       "retired": "retired",
       "no": "no"
+    },
+    "notifications": {
+      "updated": {
+        "label": "Duties updated",
+        "description": "When your assigned duties change.",
+        "inboxTitle": "Your duties were updated",
+        "inboxBody": "{count, plural, one {Your duty is now {duties}.} other {Your duties are now {duties}.}}",
+        "inboxBodyFallback": "Open My duties to see your current assignment.",
+        "pushTitle": "Your duties were updated",
+        "pushBody": "Open My duties to see your assignment."
+      },
+      "cleared": {
+        "label": "Duties cleared",
+        "description": "When you no longer have any assigned duties.",
+        "inboxTitle": "No duties assigned",
+        "inboxBody": "You currently have no assigned duties.",
+        "pushTitle": "Duties cleared",
+        "pushBody": "Open My duties to check your assignments."
+      }
     }
   }
 }
