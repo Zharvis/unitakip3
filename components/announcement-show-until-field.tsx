@@ -37,9 +37,9 @@ export function AnnouncementShowUntilField({ defaultValue = "" }: { defaultValue
               setResetSeq((n) => n + 1);
               setHasValue(false);
             }}
-            className={`${btn.ghost} !px-2 !py-1 text-xs`}
+            className={btn.ghost}
           >
-            <X aria-hidden className="size-3.5" />
+            <X aria-hidden />
             {t("announcements.clearShowUntil")}
           </button>
         )}

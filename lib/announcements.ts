@@ -119,18 +119,6 @@ function facilityToday(options?: FacilityDateOptions): string {
 }
 
 /**
- * Returns true when an Announcement with `showUntil` is active on the current Europe/Berlin
- * calendar day (`showUntil === null || showUntil >= today`).
- */
-export function isAnnouncementActive(
-  showUntil: string | null,
-  options?: FacilityDateOptions,
-): boolean {
-  if (showUntil === null) return true;
-  return showUntil >= facilityToday(options);
-}
-
-/**
  * Normalises and validates an optional facility-local (`Europe/Berlin`) "Show until" date.
  * Blank / `null` / `undefined` yields `null` (indefinite). Rejects malformed dates and dates
  * earlier than today in Berlin time unless matching `options.unchangedFrom`.

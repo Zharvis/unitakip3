@@ -8,7 +8,6 @@ import {
   announcementHash,
   announcementInboxLink,
   announcementSettleKey,
-  isAnnouncementActive,
   isAnnouncementAudience,
   isAnnouncementEdited,
   parseAnnouncementHash,
@@ -319,20 +318,5 @@ describe("Announcements validation and constants", () => {
         ),
       "announcements.errors.showUntilPast",
     );
-  });
-
-  it("evaluates active status across Europe/Berlin midnight and DST transitions", () => {
-    expect(isAnnouncementActive(null, { today: "2026-11-25" })).toBe(true);
-    expect(isAnnouncementActive("2026-11-25", { today: "2026-11-25" })).toBe(true);
-    expect(isAnnouncementActive("2026-11-26", { today: "2026-11-25" })).toBe(true);
-    expect(isAnnouncementActive("2026-11-24", { today: "2026-11-25" })).toBe(false);
-
-    // Spring DST day (2026-03-29, CEST UTC+2 after 02:00):
-    expect(isAnnouncementActive("2026-03-29", { now: "2026-03-29T21:59:59Z" })).toBe(true);
-    expect(isAnnouncementActive("2026-03-29", { now: "2026-03-29T22:00:00Z" })).toBe(false);
-
-    // Autumn DST day (2026-10-25, CET UTC+1 after 03:00):
-    expect(isAnnouncementActive("2026-10-25", { now: "2026-10-25T22:59:59Z" })).toBe(true);
-    expect(isAnnouncementActive("2026-10-25", { now: "2026-10-25T23:00:00Z" })).toBe(false);
   });
 });

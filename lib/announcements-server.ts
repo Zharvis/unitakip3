@@ -13,6 +13,7 @@ import {
   type AnnouncementGroupRef,
   type AnnouncementInput,
   type AnnouncementView,
+  type FacilityDateOptions,
 } from "@/lib/announcements";
 import type { Tables } from "@/lib/database.types";
 import { ANNOUNCEMENT_POSTED_KIND } from "@/lib/notifications";
@@ -134,61 +135,37 @@ async function notifyAnnouncementPosted(
     settleKey,
   } as const;
 
-  if (row.audience_type === "everyone") {
-    await sendNotification(
-      {
-        ...base,
-        audience: { type: "all_staff" },
-        excludeUserId,
-        link: announcementInboxLink("staff", row.id),
-      },
-      options,
-    );
-    await sendNotification(
-      {
-        ...base,
-        audience: { type: "all_students" },
-        link: announcementInboxLink("student", row.id),
-      },
-      options,
-    );
-    return;
-  }
+  const targets: Array<{
+    audience:
+      | { type: "all_staff" }
+      | { type: "all_students" }
+      | { type: "group"; groupId: number };
+    link: string;
+    excludeUserId?: string;
+  }> = [];
 
-  if (row.audience_type === "all_staff") {
-    await sendNotification(
-      {
-        ...base,
-        audience: { type: "all_staff" },
-        excludeUserId,
-        link: announcementInboxLink("staff", row.id),
-      },
-      options,
-    );
-    return;
+  if (row.audience_type === "everyone" || row.audience_type === "all_staff") {
+    targets.push({
+      audience: { type: "all_staff" },
+      excludeUserId,
+      link: announcementInboxLink("staff", row.id),
+    });
   }
-
-  if (row.audience_type === "all_students") {
-    await sendNotification(
-      {
-        ...base,
-        audience: { type: "all_students" },
-        link: announcementInboxLink("student", row.id),
-      },
-      options,
-    );
-    return;
+  if (row.audience_type === "everyone" || row.audience_type === "all_students") {
+    targets.push({
+      audience: { type: "all_students" },
+      link: announcementInboxLink("student", row.id),
+    });
   }
-
   if (row.audience_type === "group" && row.group_id !== null) {
-    await sendNotification(
-      {
-        ...base,
-        audience: { type: "group", groupId: row.group_id },
-        link: announcementInboxLink("student", row.id),
-      },
-      options,
-    );
+    targets.push({
+      audience: { type: "group", groupId: row.group_id },
+      link: announcementInboxLink("student", row.id),
+    });
+  }
+
+  for (const target of targets) {
+    await sendNotification({ ...base, ...target }, options);
   }
 }
 
@@ -201,9 +178,22 @@ export async function updateAnnouncement(
   supabase: Supabase,
   id: number,
   input: AnnouncementEditInput,
+  options?: FacilityDateOptions,
 ): Promise<AnnouncementRow> {
   const validId = idArg(id);
-  const valid = validateAnnouncementEditInput(input);
+  const existing = await supabase
+    .from("announcements")
+    .select("show_until")
+    .eq("id", validId)
+    .maybeSingle();
+
+  check(existing);
+  if (!existing.data) throw new UserError("announcements.errors.notFound");
+
+  const valid = validateAnnouncementEditInput(input, {
+    ...options,
+    unchangedFrom: existing.data.show_until,
+  });
   const patch: { title: string; body: string; show_until?: string | null } = {
     title: valid.title,
     body: valid.body,

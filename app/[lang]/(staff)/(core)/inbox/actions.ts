@@ -22,6 +22,12 @@ export async function markAllReadAction(): Promise<ActionState> {
   return runMarkAllRead(requireStaff);
 }
 
+function revalidateInbox() {
+  revalidatePath("/[lang]/(staff)/(core)/inbox", "page");
+  revalidatePath("/[lang]/(student)/(core)/me/inbox", "page");
+  refresh();
+}
+
 export async function createAnnouncementAction(
   _prev: ActionState,
   form: FormData,
@@ -39,9 +45,7 @@ export async function createAnnouncementAction(
       showUntil: optStr(form, "show_until"),
     });
 
-    revalidatePath("/[lang]/(staff)/(core)/inbox", "page");
-    revalidatePath("/[lang]/(student)/(core)/me/inbox", "page");
-    refresh();
+    revalidateInbox();
   });
 }
 
@@ -59,9 +63,7 @@ export async function updateAnnouncementAction(
       showUntil: optStr(form, "show_until"),
     });
 
-    revalidatePath("/[lang]/(staff)/(core)/inbox", "page");
-    revalidatePath("/[lang]/(student)/(core)/me/inbox", "page");
-    refresh();
+    revalidateInbox();
   });
 }
 
@@ -75,8 +77,6 @@ export async function deleteAnnouncementAction(
 
     await deleteAnnouncement(supabase, id);
 
-    revalidatePath("/[lang]/(staff)/(core)/inbox", "page");
-    revalidatePath("/[lang]/(student)/(core)/me/inbox", "page");
-    refresh();
+    revalidateInbox();
   });
 }

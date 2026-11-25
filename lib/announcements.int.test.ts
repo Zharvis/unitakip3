@@ -796,6 +796,33 @@ describe("Core Announcements server DAL", () => {
       expect(views.find((a) => a.id === indefinite.id)?.showUntil).toBeNull();
     }
 
+    // Keeping an unchanged showUntil is allowed in app-layer validation even when `today` is later,
+    // while switching to a different past date relative to `today` is rejected.
+    const keptUnchanged = await updateAnnouncement(
+      otherStaffClient,
+      dated.id,
+      {
+        title: "Dated notice (same date)",
+        body: "Edited after date comparison rolls forward.",
+        showUntil: today,
+      },
+      { today: tomorrow },
+    );
+    expect(keptUnchanged.show_until).toBe(today);
+
+    await expect(
+      updateAnnouncement(
+        otherStaffClient,
+        dated.id,
+        {
+          title: "Dated notice (different past)",
+          body: "Different date earlier than today.",
+          showUntil: tomorrow,
+        },
+        { today: dayAfterTomorrow },
+      ),
+    ).rejects.toThrow(UserError);
+
     // Staff can change showUntil to a future date, omit showUntil (preserving it), or clear it to null.
     const extended = await updateAnnouncement(otherStaffClient, dated.id, {
       title: "Dated notice",

@@ -1,11 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Calendar, ChevronDown, ChevronUp, Lock, Megaphone, Pencil, Trash2 } from "lucide-react";
-import type { ActionState } from "@/lib/action";
+import { Calendar, ChevronDown, ChevronUp, Megaphone, Pencil, Trash2 } from "lucide-react";
 import {
-  ANNOUNCEMENT_BODY_MAX,
-  ANNOUNCEMENT_TITLE_MAX,
   FOCUS_ANNOUNCEMENT_EVENT,
   PINNED_ANNOUNCEMENTS_LIMIT,
   isAnnouncementEdited,
@@ -13,14 +10,18 @@ import {
   type AnnouncementView,
 } from "@/lib/announcements";
 import { useI18n } from "@/lib/i18n/client";
-import { ActionForm, SubmitButton } from "@/components/action-form";
-import { AnnouncementShowUntilField } from "@/components/announcement-show-until-field";
-import { Dialog } from "@/components/dialog";
-import { Badge, Card, Dot, btn, input, label } from "@/components/ui";
-
-type AnnouncementFormAction = (prev: ActionState, form: FormData) => Promise<ActionState>;
+import {
+  EditAnnouncementDialog,
+  RemoveAnnouncementDialog,
+} from "@/components/announcement-dialogs";
+import {
+  AnnouncementAudienceBadge,
+  type AnnouncementFormAction,
+} from "@/components/announcement-form-fields";
+import { Badge, Card, btn } from "@/components/ui";
 
 const HIGHLIGHT_DURATION_MS = 2200;
+const CLAMP_LINES = 4;
 
 type Props = {
   announcements: readonly AnnouncementView[];
@@ -130,9 +131,9 @@ export function PinnedAnnouncements({
   return (
     <>
       <Card className="!p-0 overflow-hidden" aria-label={t("announcements.sectionTitle")}>
-        <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-          <h2 className="flex items-center gap-2 text-xs font-bold tracking-wide text-mute uppercase">
-            <Megaphone aria-hidden className="size-3.5 text-pine" />
+        <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+          <h2 className="flex items-center gap-2 text-base font-bold text-ink">
+            <Megaphone aria-hidden className="size-4 text-pine" />
             {t("announcements.sectionTitle")}
           </h2>
         </header>
@@ -144,18 +145,21 @@ export function PinnedAnnouncements({
               <li
                 key={item.id}
                 className={`px-4 py-3.5 transition-colors duration-500 ${
-                  highlightedId === item.id ? "bg-pine-soft/45 ring-2 ring-inset ring-pine/50" : ""
+                  highlightedId === item.id ? "bg-pine-soft/60" : ""
                 }`}
               >
                 <article id={`announcement-${item.id}`} className="flex flex-col gap-1.5 scroll-mt-20">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <h3 className="text-sm font-bold text-ink">{item.title}</h3>
-                      <AudienceBadge item={item} showAllAudienceBadges={showAllAudienceBadges} />
+                      <AnnouncementAudienceBadge
+                        item={item}
+                        showAllAudienceBadges={showAllAudienceBadges}
+                      />
                       {showAllAudienceBadges && item.showUntil && (
                         <Badge tone="slate">
                           <span className="inline-flex items-center gap-1 tabular-nums">
-                            <Calendar aria-hidden className="size-3" />
+                            <Calendar aria-hidden className="size-3.5" />
                             {t("announcements.untilBadge", { date: f.isoDate(item.showUntil) })}
                           </span>
                         </Badge>
@@ -223,7 +227,7 @@ export function PinnedAnnouncements({
             <button
               type="button"
               onClick={() => setShowAll((prev) => !prev)}
-              className={`${btn.ghost} !px-2 !py-1 text-xs`}
+              className={btn.ghost}
             >
               {showAll ? (
                 <>
@@ -260,150 +264,6 @@ export function PinnedAnnouncements({
   );
 }
 
-function EditAnnouncementDialog({
-  item,
-  onEdit,
-  onClose,
-}: {
-  item: AnnouncementView;
-  onEdit: AnnouncementFormAction;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-
-  return (
-    <Dialog title={t("announcements.editTitle")} onClose={onClose}>
-      <ActionForm
-        key={item.id}
-        action={onEdit}
-        onSuccess={onClose}
-        className="flex flex-col gap-3"
-      >
-        <input type="hidden" name="id" value={item.id} />
-
-        <label className={label}>
-          {t("announcements.titleLabel")}
-          <input
-            type="text"
-            name="title"
-            required
-            defaultValue={item.title}
-            maxLength={ANNOUNCEMENT_TITLE_MAX}
-            placeholder={t("announcements.titlePlaceholder")}
-            className={input}
-            autoFocus
-          />
-        </label>
-
-        <label className={label}>
-          {t("announcements.bodyLabel")}
-          <textarea
-            name="body"
-            required
-            rows={5}
-            defaultValue={item.body}
-            maxLength={ANNOUNCEMENT_BODY_MAX}
-            placeholder={t("announcements.bodyPlaceholder")}
-            className={`${input} min-h-28 resize-y`}
-          />
-        </label>
-
-        <div className="flex flex-col gap-1">
-          <span className="text-xs font-bold text-mute">{t("announcements.audienceLabel")}</span>
-          <div className="flex flex-wrap items-center gap-2 rounded-[0.75rem] bg-sunken px-3 py-2 text-sm text-mute">
-            <Lock aria-hidden className="size-3.5 shrink-0 text-faint" />
-            <AudienceBadge item={item} showAllAudienceBadges />
-            <span className="text-xs text-faint">{t("announcements.audienceLockedNote")}</span>
-          </div>
-        </div>
-
-        <AnnouncementShowUntilField defaultValue={item.showUntil ?? ""} />
-
-        <div className="mt-1 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className={btn.ghost}>
-            {t("common.cancel")}
-          </button>
-          <SubmitButton variant="primary">{t("common.save")}</SubmitButton>
-        </div>
-      </ActionForm>
-    </Dialog>
-  );
-}
-
-function RemoveAnnouncementDialog({
-  item,
-  onDelete,
-  onClose,
-}: {
-  item: AnnouncementView;
-  onDelete: AnnouncementFormAction;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-
-  return (
-    <Dialog title={t("announcements.removeTitle")} onClose={onClose}>
-      <ActionForm
-        key={item.id}
-        action={onDelete}
-        onSuccess={onClose}
-        className="flex flex-col gap-4"
-      >
-        <input type="hidden" name="id" value={item.id} />
-        <p className="text-sm text-ink">
-          {t("announcements.removeConfirm", { title: item.title })}
-        </p>
-        <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className={btn.ghost} autoFocus>
-            {t("common.cancel")}
-          </button>
-          <SubmitButton variant="danger">{t("announcements.removeAction")}</SubmitButton>
-        </div>
-      </ActionForm>
-    </Dialog>
-  );
-}
-
-function AudienceBadge({
-  item,
-  showAllAudienceBadges,
-}: {
-  item: AnnouncementView;
-  showAllAudienceBadges: boolean;
-}) {
-  const { t } = useI18n();
-
-  if (item.audienceType === "group") {
-    if (!item.group) {
-      return showAllAudienceBadges ? (
-        <Badge tone="slate">{t("announcements.audience.group")}</Badge>
-      ) : null;
-    }
-    const groupLabel =
-      item.group.kind === "club"
-        ? t("announcements.clubBadge", { name: item.group.name })
-        : t("announcements.groupBadge", { name: item.group.name });
-    return (
-      <Badge tone="slate">
-        <span className="inline-flex items-center gap-1.5">
-          <Dot color={item.group.color} />
-          {groupLabel}
-        </span>
-      </Badge>
-    );
-  }
-
-  if (!showAllAudienceBadges) return null;
-
-  if (item.audienceType === "everyone") {
-    return <Badge tone="blue">{t("announcements.audience.everyone")}</Badge>;
-  }
-  if (item.audienceType === "all_staff") {
-    return <Badge tone="amber">{t("announcements.audience.all_staff")}</Badge>;
-  }
-  return <Badge tone="slate">{t("announcements.audience.all_students")}</Badge>;
-}
-
 function AnnouncementBody({
   body,
   expanded,
@@ -415,14 +275,21 @@ function AnnouncementBody({
 }) {
   const { t } = useI18n();
   const ref = useRef<HTMLParagraphElement>(null);
-  const [isClamped, setIsClamped] = useState(false);
+  const [overflows, setOverflows] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || expanded) return;
+    if (!el) return;
 
     const measure = () => {
-      setIsClamped(el.scrollHeight > el.clientHeight + 1);
+      if (!expanded) {
+        setOverflows(el.scrollHeight > el.clientHeight + 1);
+        return;
+      }
+      const lineHeight = Number.parseFloat(window.getComputedStyle(el).lineHeight);
+      if (Number.isFinite(lineHeight) && lineHeight > 0) {
+        setOverflows(el.scrollHeight > lineHeight * CLAMP_LINES + 2);
+      }
     };
     measure();
 
@@ -440,7 +307,7 @@ function AnnouncementBody({
       >
         {body}
       </p>
-      {(isClamped || expanded) && (
+      {overflows && (
         <button
           type="button"
           onClick={onToggle}
