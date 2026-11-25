@@ -63,7 +63,6 @@ describe("cron expiry settling for Announcements", () => {
         groupId: null,
         showUntil: today,
       },
-      { supabase: fx.db, transport: createNoopTransport() },
     );
     createdAnnouncementIds.push(activeToday.id);
 
@@ -76,7 +75,6 @@ describe("cron expiry settling for Announcements", () => {
         audienceType: "everyone",
         groupId: null,
       },
-      { supabase: fx.db, transport: createNoopTransport() },
     );
     createdAnnouncementIds.push(standing.id);
 
