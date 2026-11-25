@@ -1055,6 +1055,10 @@
     "groupLabel": "Gruppe oder Club",
     "pickGroup": "Gruppe oder Club wählen…",
     "noGroups": "Es gibt noch keine Gruppen oder Clubs.",
+    "showUntilLabel": "Anzeigen bis (optional)",
+    "showUntilHint": "Leer lassen, damit die Ankündigung angepinnt bleibt, bis sie entfernt wird.",
+    "clearShowUntil": "Datum löschen",
+    "untilBadge": "Bis {date}",
     "audience": {
       "everyone": "Alle",
       "all_students": "Alle Studenten",
@@ -1090,6 +1094,8 @@
       "titleTooLong": "Der Titel darf höchstens {max} Zeichen lang sein.",
       "bodyRequired": "Gib eine Nachricht ein.",
       "bodyTooLong": "Die Nachricht darf höchstens {max} Zeichen lang sein.",
+      "showUntilInvalid": "Gib ein gültiges Datum ein.",
+      "showUntilPast": "Das Datum für „Anzeigen bis“ darf nicht in der Vergangenheit liegen.",
       "notFound": "Diese Ankündigung existiert nicht mehr oder du darfst sie nicht ändern."
     }
   }

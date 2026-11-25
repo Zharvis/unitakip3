@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Lock, Megaphone, Pencil, Trash2 } from "lucide-react";
+import { Calendar, ChevronDown, ChevronUp, Lock, Megaphone, Pencil, Trash2 } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import {
   ANNOUNCEMENT_BODY_MAX,
@@ -14,6 +14,7 @@ import {
 } from "@/lib/announcements";
 import { useI18n } from "@/lib/i18n/client";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { AnnouncementShowUntilField } from "@/components/announcement-show-until-field";
 import { Dialog } from "@/components/dialog";
 import { Badge, Card, Dot, btn, input, label } from "@/components/ui";
 
@@ -151,6 +152,14 @@ export function PinnedAnnouncements({
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <h3 className="text-sm font-bold text-ink">{item.title}</h3>
                       <AudienceBadge item={item} showAllAudienceBadges={showAllAudienceBadges} />
+                      {showAllAudienceBadges && item.showUntil && (
+                        <Badge tone="slate">
+                          <span className="inline-flex items-center gap-1 tabular-nums">
+                            <Calendar aria-hidden className="size-3" />
+                            {t("announcements.untilBadge", { date: f.isoDate(item.showUntil) })}
+                          </span>
+                        </Badge>
+                      )}
                     </div>
 
                     {(onEdit || onDelete) && (
@@ -307,6 +316,8 @@ function EditAnnouncementDialog({
             <span className="text-xs text-faint">{t("announcements.audienceLockedNote")}</span>
           </div>
         </div>
+
+        <AnnouncementShowUntilField defaultValue={item.showUntil ?? ""} />
 
         <div className="mt-1 flex justify-end gap-2">
           <button type="button" onClick={onClose} className={btn.ghost}>

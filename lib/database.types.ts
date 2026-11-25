@@ -17,6 +17,7 @@ export type Database = {
           created_by: string | null
           group_id: number | null
           id: number
+          show_until: string | null
           title: string
           updated_at: string
           updated_by: string | null
@@ -29,6 +30,7 @@ export type Database = {
           created_by?: string | null
           group_id?: number | null
           id?: never
+          show_until?: string | null
           title: string
           updated_at?: string
           updated_by?: string | null
@@ -40,6 +42,7 @@ export type Database = {
           created_by?: string | null
           group_id?: number | null
           id?: never
+          show_until?: string | null
           title?: string
           updated_at?: string
           updated_by?: string | null
@@ -1391,6 +1394,10 @@ export type Database = {
       }
       set_student_group: {
         Args: { p_group: number; p_students: number[] }
+        Returns: number
+      }
+      settle_expired_announcement_notifications: {
+        Args: { p_at?: string }
         Returns: number
       }
       settle_notifications: {

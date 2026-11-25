@@ -23,12 +23,13 @@ import {
   type SendNotificationOptions,
 } from "@/lib/notifications-server";
 import type { Supabase } from "@/lib/supabase";
+import { localDayKey } from "@/lib/time";
 
 export type AnnouncementRow = Tables<"announcements">;
 
 type AnnouncementWithGroupRow = Pick<
   AnnouncementRow,
-  "id" | "title" | "body" | "audience_type" | "group_id" | "created_at" | "updated_at" | "created_by"
+  "id" | "title" | "body" | "audience_type" | "group_id" | "show_until" | "created_at" | "updated_at" | "created_by"
 > & {
   groups: AnnouncementGroupRef | null;
 };
@@ -41,12 +42,14 @@ export async function listAnnouncements(
   supabase: Supabase,
   options?: AdminOptions,
 ): Promise<AnnouncementView[]> {
+  const today = localDayKey(new Date());
   const { data } = check(
     await supabase
       .from("announcements")
       .select(
-        "id, title, body, audience_type, group_id, created_at, updated_at, created_by, groups (id, name, color, kind)",
+        "id, title, body, audience_type, group_id, show_until, created_at, updated_at, created_by, groups (id, name, color, kind)",
       )
+      .or(`show_until.is.null,show_until.gte.${today}`)
       .order("created_at", { ascending: false })
       .order("id", { ascending: false }),
   );
@@ -73,6 +76,7 @@ export async function listAnnouncements(
     body: row.body,
     audienceType: row.audience_type,
     group: row.groups ?? null,
+    showUntil: row.show_until,
     authorName: row.created_by ? (authorNames.get(row.created_by) ?? null) : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -96,6 +100,7 @@ export async function createAnnouncement(
       body: valid.body,
       audience_type: valid.audienceType,
       group_id: valid.groupId,
+      show_until: valid.showUntil,
     })
     .select("*, groups (name, kind)")
     .single();
@@ -188,8 +193,9 @@ async function notifyAnnouncementPosted(
 }
 
 /**
- * Validates and updates an Announcement's title and body in place using the caller's RLS-scoped
- * Supabase client (Staff only). Audience is immutable and editing never sends a Notification.
+ * Validates and updates an Announcement's title, body, and optional "Show until" date in place
+ * using the caller's RLS-scoped Supabase client (Staff only). Audience is immutable and editing
+ * never sends a Notification.
  */
 export async function updateAnnouncement(
   supabase: Supabase,
@@ -198,12 +204,17 @@ export async function updateAnnouncement(
 ): Promise<AnnouncementRow> {
   const validId = idArg(id);
   const valid = validateAnnouncementEditInput(input);
+  const patch: { title: string; body: string; show_until?: string | null } = {
+    title: valid.title,
+    body: valid.body,
+  };
+  if (input.showUntil !== undefined) {
+    patch.show_until = valid.showUntil;
+  }
+
   const res = await supabase
     .from("announcements")
-    .update({
-      title: valid.title,
-      body: valid.body,
-    })
+    .update(patch)
     .eq("id", validId)
     .select("*")
     .maybeSingle();

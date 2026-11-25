@@ -8,11 +8,13 @@ import {
   announcementHash,
   announcementInboxLink,
   announcementSettleKey,
+  isAnnouncementActive,
   isAnnouncementAudience,
   isAnnouncementEdited,
   parseAnnouncementHash,
   validateAnnouncementEditInput,
   validateAnnouncementInput,
+  validateAnnouncementShowUntil,
 } from "@/lib/announcements";
 
 function expectUserError(fn: () => unknown, key: string, values?: Record<string, unknown>) {
@@ -58,6 +60,7 @@ describe("Announcements validation and constants", () => {
       body: "Line one\nLine two\n\n- Bullet",
       audienceType: "everyone",
       groupId: null,
+      showUntil: null,
     });
   });
 
@@ -135,6 +138,7 @@ describe("Announcements validation and constants", () => {
       body: "Room 3",
       audienceType: "group",
       groupId: 42,
+      showUntil: null,
     });
 
     // Non-group audiences reject a non-null groupId
@@ -172,6 +176,7 @@ describe("Announcements validation and constants", () => {
     ).toEqual({
       title: "Updated quiet hours",
       body: "Line 1\nLine 2",
+      showUntil: null,
     });
 
     const maxResult = validateAnnouncementEditInput({
@@ -223,5 +228,111 @@ describe("Announcements validation and constants", () => {
         updatedAt: "2026-11-25T10:00:01.000Z",
       }),
     ).toBe(true);
+  });
+
+  it("validates optional facility-local showUntil dates on create and edit", () => {
+    // Blank / null / undefined -> null (indefinite).
+    expect(validateAnnouncementShowUntil(undefined, { today: "2026-11-25" })).toBeNull();
+    expect(validateAnnouncementShowUntil(null, { today: "2026-11-25" })).toBeNull();
+    expect(validateAnnouncementShowUntil("", { today: "2026-11-25" })).toBeNull();
+    expect(validateAnnouncementShowUntil("   ", { today: "2026-11-25" })).toBeNull();
+
+    // Today and future dates are accepted.
+    expect(validateAnnouncementShowUntil("2026-11-25", { today: "2026-11-25" })).toBe("2026-11-25");
+    expect(validateAnnouncementShowUntil("  2026-12-31 ", { today: "2026-11-25" })).toBe("2026-12-31");
+
+    // Malformed or nonexistent calendar dates are rejected.
+    expectUserError(
+      () => validateAnnouncementShowUntil("2026-02-30", { today: "2026-02-01" }),
+      "announcements.errors.showUntilInvalid",
+    );
+    expectUserError(
+      () => validateAnnouncementShowUntil("25.11.2026", { today: "2026-11-25" }),
+      "announcements.errors.showUntilInvalid",
+    );
+    expectUserError(
+      () => validateAnnouncementShowUntil("not-a-date", { today: "2026-11-25" }),
+      "announcements.errors.showUntilInvalid",
+    );
+
+    // Past facility-local dates are rejected.
+    expectUserError(
+      () => validateAnnouncementShowUntil("2026-11-24", { today: "2026-11-25" }),
+      "announcements.errors.showUntilPast",
+    );
+
+    // Edit: keeping an unchanged date is allowed, clearing to null/blank is allowed,
+    // while changing to a different past date is rejected.
+    expect(
+      validateAnnouncementEditInput(
+        { title: "Notice", body: "Body", showUntil: "2026-11-24" },
+        { today: "2026-11-25", unchangedFrom: "2026-11-24" },
+      ),
+    ).toEqual({
+      title: "Notice",
+      body: "Body",
+      showUntil: "2026-11-24",
+    });
+    expect(
+      validateAnnouncementEditInput(
+        { title: "Notice", body: "Body", showUntil: "" },
+        { today: "2026-11-25", unchangedFrom: "2026-11-24" },
+      ),
+    ).toEqual({
+      title: "Notice",
+      body: "Body",
+      showUntil: null,
+    });
+    expectUserError(
+      () =>
+        validateAnnouncementEditInput(
+          { title: "Notice", body: "Body", showUntil: "2026-11-23" },
+          { today: "2026-11-25", unchangedFrom: "2026-11-24" },
+        ),
+      "announcements.errors.showUntilPast",
+    );
+
+    // Create input forwards showUntil validation with injectable `now` in Europe/Berlin.
+    expect(
+      validateAnnouncementInput(
+        {
+          title: "Notice",
+          body: "Body",
+          audienceType: "everyone",
+          groupId: null,
+          showUntil: "2026-03-29",
+        },
+        { now: "2026-03-29T21:59:59Z" }, // 23:59:59 CEST in Berlin
+      ).showUntil,
+    ).toBe("2026-03-29");
+    expectUserError(
+      () =>
+        validateAnnouncementInput(
+          {
+            title: "Notice",
+            body: "Body",
+            audienceType: "everyone",
+            groupId: null,
+            showUntil: "2026-03-29",
+          },
+          { now: "2026-03-29T22:00:00Z" }, // 00:00:00 CEST on 2026-03-30 in Berlin
+        ),
+      "announcements.errors.showUntilPast",
+    );
+  });
+
+  it("evaluates active status across Europe/Berlin midnight and DST transitions", () => {
+    expect(isAnnouncementActive(null, { today: "2026-11-25" })).toBe(true);
+    expect(isAnnouncementActive("2026-11-25", { today: "2026-11-25" })).toBe(true);
+    expect(isAnnouncementActive("2026-11-26", { today: "2026-11-25" })).toBe(true);
+    expect(isAnnouncementActive("2026-11-24", { today: "2026-11-25" })).toBe(false);
+
+    // Spring DST day (2026-03-29, CEST UTC+2 after 02:00):
+    expect(isAnnouncementActive("2026-03-29", { now: "2026-03-29T21:59:59Z" })).toBe(true);
+    expect(isAnnouncementActive("2026-03-29", { now: "2026-03-29T22:00:00Z" })).toBe(false);
+
+    // Autumn DST day (2026-10-25, CET UTC+1 after 03:00):
+    expect(isAnnouncementActive("2026-10-25", { now: "2026-10-25T22:59:59Z" })).toBe(true);
+    expect(isAnnouncementActive("2026-10-25", { now: "2026-10-25T23:00:00Z" })).toBe(false);
   });
 });

@@ -1055,6 +1055,10 @@
     "groupLabel": "Group or club",
     "pickGroup": "Choose a group or club…",
     "noGroups": "No groups or clubs exist yet.",
+    "showUntilLabel": "Show until (optional)",
+    "showUntilHint": "Leave blank to keep pinned until staff remove it.",
+    "clearShowUntil": "Clear date",
+    "untilBadge": "Until {date}",
     "audience": {
       "everyone": "Everyone",
       "all_students": "All students",
@@ -1090,6 +1094,8 @@
       "titleTooLong": "The title can be at most {max} characters.",
       "bodyRequired": "Enter a message.",
       "bodyTooLong": "The message can be at most {max} characters.",
+      "showUntilInvalid": "Enter a valid date.",
+      "showUntilPast": "The “Show until” date can’t be in the past.",
       "notFound": "This announcement no longer exists, or you can’t change it."
     }
   }

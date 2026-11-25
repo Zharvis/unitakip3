@@ -13,6 +13,7 @@ import {
 import { kindSections } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { AnnouncementShowUntilField } from "@/components/announcement-show-until-field";
 import { Dialog } from "@/components/dialog";
 import { btn, input, label } from "@/components/ui";
 
@@ -114,6 +115,8 @@ export function NewAnnouncementButton({ groups, onCreate }: Props) {
                   </select>
                 </label>
               ))}
+
+            <AnnouncementShowUntilField />
 
             <div className="mt-1 flex justify-end gap-2">
               <button type="button" onClick={close} className={btn.ghost}>

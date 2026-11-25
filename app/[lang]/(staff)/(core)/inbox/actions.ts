@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh, revalidatePath } from "next/cache";
-import { idField, optIdField, runAction, str, type ActionState } from "@/lib/action";
+import { idField, optIdField, optStr, runAction, str, type ActionState } from "@/lib/action";
 import {
   createAnnouncement,
   deleteAnnouncement,
@@ -36,6 +36,7 @@ export async function createAnnouncementAction(
       body: String(form.get("body") ?? ""),
       audienceType,
       groupId,
+      showUntil: optStr(form, "show_until"),
     });
 
     revalidatePath("/[lang]/(staff)/(core)/inbox", "page");
@@ -55,6 +56,7 @@ export async function updateAnnouncementAction(
     await updateAnnouncement(supabase, id, {
       title: String(form.get("title") ?? ""),
       body: String(form.get("body") ?? ""),
+      showUntil: optStr(form, "show_until"),
     });
 
     revalidatePath("/[lang]/(staff)/(core)/inbox", "page");

@@ -1055,6 +1055,10 @@
     "groupLabel": "Grup veya kulüp",
     "pickGroup": "Bir grup veya kulüp seçin…",
     "noGroups": "Henüz grup veya kulüp yok.",
+    "showUntilLabel": "Gösterim bitiş tarihi (isteğe bağlı)",
+    "showUntilHint": "Personel kaldırana kadar sabit kalması için boş bırakın.",
+    "clearShowUntil": "Tarihi temizle",
+    "untilBadge": "{date} tarihine kadar",
     "audience": {
       "everyone": "Herkes",
       "all_students": "Tüm öğrenciler",
@@ -1090,6 +1094,8 @@
       "titleTooLong": "Başlık en fazla {max} karakter olabilir.",
       "bodyRequired": "Bir mesaj girin.",
       "bodyTooLong": "Mesaj en fazla {max} karakter olabilir.",
+      "showUntilInvalid": "Geçerli bir tarih girin.",
+      "showUntilPast": "Gösterim bitiş tarihi geçmişte olamaz.",
       "notFound": "Bu duyuru artık mevcut değil veya bunu değiştirme yetkiniz yok."
     }
   }

@@ -29,7 +29,14 @@ declare
   v_ann_group2   bigint;
   v_ann_club1    bigint;
   v_ann_temp     bigint;
+  v_ann_today    bigint;
+  v_ann_future   bigint;
+  v_ann_expired  bigint;
+  v_ann_dst_spr  bigint;
+  v_ann_dst_aut  bigint;
 
+  v_today_berlin date := (now() at time zone 'Europe/Berlin')::date;
+  v_settled      int;
   v_created_by   uuid;
   v_updated_by   uuid;
   v_created_at   timestamptz;
@@ -412,5 +419,212 @@ begin
     and settle_key = 'announcement:' || v_ann_students
     and settled_at is null;
   perform pg_temp.assert_eq(v_count, 1, 'unrelated announcement notifications stay unsettled');
+
+  -- ── 9. Optional "Show until" expiry date, RLS filtering, and automatic settling (#125) ──
+  -- Verify Berlin facility-date semantics regardless of session timezone.
+  set local timezone = 'America/New_York';
+
+  perform pg_temp.act_as(v_staff1);
+
+  -- INSERT accepts today and future Berlin dates, and rejects past Berlin dates.
+  insert into public.announcements (title, body, audience_type, show_until)
+  values ('Today notice', 'Visible until Berlin midnight.', 'everyone', v_today_berlin)
+  returning id into v_ann_today;
+
+  insert into public.announcements (title, body, audience_type, show_until)
+  values ('Future notice', 'Visible for a week.', 'everyone', v_today_berlin + 7)
+  returning id into v_ann_future;
+
+  perform pg_temp.assert_raises(
+    format(
+      'insert into public.announcements (title, body, audience_type, show_until) values (''Past'', ''Nope'', ''everyone'', %L::date)',
+      v_today_berlin - 1
+    ),
+    'inserting announcement with past Berlin show_until rejected', '23514'
+  );
+
+  -- UPDATE allows changing show_until to today/future or clearing to null, and rejects a new past date.
+  update public.announcements set show_until = v_today_berlin + 3 where id = v_ann_future;
+  update public.announcements set show_until = null where id = v_ann_future;
+  update public.announcements set show_until = v_today_berlin + 2 where id = v_ann_future;
+
+  perform pg_temp.assert_raises(
+    format(
+      'update public.announcements set show_until = %L::date where id = %s',
+      v_today_berlin - 1, v_ann_future
+    ),
+    'updating show_until to a past Berlin date rejected', '23514'
+  );
+
+  -- Create an expired announcement (backdated as owner, simulating yesterday's expiry).
+  perform pg_temp.act_as_owner();
+  alter table public.announcements disable trigger check_announcement_show_until;
+  insert into public.announcements (title, body, audience_type, show_until)
+  values ('Yesterday notice', 'Already expired.', 'everyone', v_today_berlin - 1)
+  returning id into v_ann_expired;
+  alter table public.announcements enable trigger check_announcement_show_until;
+
+  -- Keeping an unchanged show_until value on UPDATE is allowed (even if that date is now in the past).
+  update public.announcements
+  set title = 'Yesterday notice (typo fix)'
+  where id = v_ann_expired;
+
+  -- Changing show_until to a different past date is still rejected.
+  perform pg_temp.assert_raises(
+    format(
+      'update public.announcements set show_until = %L::date where id = %s',
+      v_today_berlin - 2, v_ann_expired
+    ),
+    'changing show_until to a different past date rejected', '23514'
+  );
+
+  -- RLS SELECT hides expired announcements immediately for BOTH Staff and Student accounts,
+  -- while keeping indefinite (null), today, and future announcements visible.
+  perform pg_temp.act_as(v_staff2);
+  perform pg_temp.assert_rows(
+    format(
+      'select id from public.announcements where id in (%s, %s, %s, %s)',
+      v_ann_students, v_ann_today, v_ann_future, v_ann_expired
+    ),
+    format(
+      'values (%s::bigint), (%s::bigint), (%s::bigint)',
+      v_ann_students, v_ann_today, v_ann_future
+    ),
+    'staff sees null/today/future announcements and does not see expired announcements'
+  );
+
+  perform pg_temp.act_as(v_student1);
+  perform pg_temp.assert_rows(
+    format(
+      'select id from public.announcements where id in (%s, %s, %s, %s)',
+      v_ann_students, v_ann_today, v_ann_future, v_ann_expired
+    ),
+    format(
+      'values (%s::bigint), (%s::bigint), (%s::bigint)',
+      v_ann_students, v_ann_today, v_ann_future
+    ),
+    'student sees null/today/future announcements and does not see expired announcements'
+  );
+
+  -- settle_expired_announcement_notifications is restricted to service_role.
+  perform pg_temp.act_as_anon();
+  perform pg_temp.assert_raises(
+    'select public.settle_expired_announcement_notifications()',
+    'anon cannot call settle_expired_announcement_notifications', '42501'
+  );
+  perform pg_temp.act_as(v_staff1);
+  perform pg_temp.assert_raises(
+    'select public.settle_expired_announcement_notifications()',
+    'staff cannot call settle_expired_announcement_notifications', '42501'
+  );
+  perform pg_temp.act_as(v_student1);
+  perform pg_temp.assert_raises(
+    'select public.settle_expired_announcement_notifications()',
+    'student cannot call settle_expired_announcement_notifications', '42501'
+  );
+
+  -- Seed unread Notifications for active (today, future) and expired announcements.
+  perform pg_temp.act_as_service_role();
+  perform public.send_notifications(
+    'core', 'announcement_posted', 'user',
+    p_audience_user_id => v_student1,
+    p_link => '/me/inbox#announcement-' || v_ann_today,
+    p_settle_key => 'announcement:' || v_ann_today
+  );
+  perform public.send_notifications(
+    'core', 'announcement_posted', 'user',
+    p_audience_user_id => v_student1,
+    p_link => '/me/inbox#announcement-' || v_ann_future,
+    p_settle_key => 'announcement:' || v_ann_future
+  );
+  perform public.send_notifications(
+    'core', 'announcement_posted', 'user',
+    p_audience_user_id => v_staff2,
+    p_link => '/inbox#announcement-' || v_ann_expired,
+    p_settle_key => 'announcement:' || v_ann_expired
+  );
+  perform public.send_notifications(
+    'core', 'announcement_posted', 'user',
+    p_audience_user_id => v_student1,
+    p_link => '/me/inbox#announcement-' || v_ann_expired,
+    p_settle_key => 'announcement:' || v_ann_expired
+  );
+
+  select public.settle_expired_announcement_notifications() into v_settled;
+  perform pg_temp.assert_eq(v_settled, 2, 'settle_expired_announcement_notifications settles expired unread rows');
+
+  -- Re-running is an idempotent no-op.
+  select public.settle_expired_announcement_notifications() into v_settled;
+  perform pg_temp.assert_eq(v_settled, 0, 're-running settle_expired_announcement_notifications settles 0 rows');
+
+  perform pg_temp.act_as_owner();
+  -- Expired announcement row is NOT deleted by settling.
+  select count(*) into v_count from public.announcements where id = v_ann_expired;
+  perform pg_temp.assert_eq(v_count, 1, 'settling expired announcements does not delete announcement rows');
+
+  -- Expired announcement notifications are settled with read_at preserved as null.
+  select count(*) into v_count
+  from public.notifications
+  where module = 'core'
+    and settle_key = 'announcement:' || v_ann_expired
+    and settled_at is not null
+    and read_at is null;
+  perform pg_temp.assert_eq(v_count, 2, 'expired announcement notifications are settled without touching read_at');
+
+  -- Active (null, today, future) announcement notifications remain unsettled.
+  select count(*) into v_count
+  from public.notifications
+  where module = 'core'
+    and settle_key in (
+      'announcement:' || v_ann_students,
+      'announcement:' || v_ann_today,
+      'announcement:' || v_ann_future
+    )
+    and settled_at is null;
+  perform pg_temp.assert_eq(v_count, 3, 'active and indefinite announcement notifications stay unsettled');
+
+  -- DST-safe facility midnight boundaries in Europe/Berlin:
+  -- Spring forward: 2026-03-29 switches CET (UTC+1) -> CEST (UTC+2) at 02:00,
+  -- so 2026-03-29 23:59:59 Berlin is 2026-03-29 21:59:59 UTC and 2026-03-30 00:00:00 Berlin is 2026-03-29 22:00:00 UTC.
+  -- Fall back: 2026-10-25 switches CEST (UTC+2) -> CET (UTC+1) at 03:00,
+  -- so 2026-10-25 23:59:59 Berlin is 2026-10-25 22:59:59 UTC and 2026-10-26 00:00:00 Berlin is 2026-10-25 23:00:00 UTC.
+  alter table public.announcements disable trigger check_announcement_show_until;
+  insert into public.announcements (title, body, audience_type, show_until)
+  values ('Spring DST notice', 'Ends on spring DST day.', 'everyone', date '2026-03-29')
+  returning id into v_ann_dst_spr;
+  insert into public.announcements (title, body, audience_type, show_until)
+  values ('Autumn DST notice', 'Ends on autumn DST day.', 'everyone', date '2026-10-25')
+  returning id into v_ann_dst_aut;
+  alter table public.announcements enable trigger check_announcement_show_until;
+
+  perform pg_temp.act_as_service_role();
+  perform public.send_notifications(
+    'core', 'announcement_posted', 'user',
+    p_audience_user_id => v_student1,
+    p_link => '/me/inbox#announcement-' || v_ann_dst_spr,
+    p_settle_key => 'announcement:' || v_ann_dst_spr
+  );
+  perform public.send_notifications(
+    'core', 'announcement_posted', 'user',
+    p_audience_user_id => v_student1,
+    p_link => '/me/inbox#announcement-' || v_ann_dst_aut,
+    p_settle_key => 'announcement:' || v_ann_dst_aut
+  );
+
+  -- 1 second before Berlin midnight after spring DST day (21:59:59 UTC): NOT expired yet.
+  select public.settle_expired_announcement_notifications('2026-03-29 21:59:59 UTC'::timestamptz) into v_settled;
+  perform pg_temp.assert_eq(v_settled, 0, 'spring DST: still active at 23:59:59 Berlin (21:59:59 UTC)');
+
+  -- Exactly Berlin midnight after spring DST day (22:00:00 UTC): expired and settled.
+  select public.settle_expired_announcement_notifications('2026-03-29 22:00:00 UTC'::timestamptz) into v_settled;
+  perform pg_temp.assert_eq(v_settled, 1, 'spring DST: expires at 00:00:00 Berlin (22:00:00 UTC)');
+
+  -- 1 second before Berlin midnight after autumn DST day (22:59:59 UTC): NOT expired yet.
+  select public.settle_expired_announcement_notifications('2026-10-25 22:59:59 UTC'::timestamptz) into v_settled;
+  perform pg_temp.assert_eq(v_settled, 0, 'autumn DST: still active at 23:59:59 Berlin (22:59:59 UTC)');
+
+  -- Exactly Berlin midnight after autumn DST day (23:00:00 UTC): expired and settled.
+  select public.settle_expired_announcement_notifications('2026-10-25 23:00:00 UTC'::timestamptz) into v_settled;
+  perform pg_temp.assert_eq(v_settled, 1, 'autumn DST: expires at 00:00:00 Berlin (23:00:00 UTC)');
 end;
 $$;
