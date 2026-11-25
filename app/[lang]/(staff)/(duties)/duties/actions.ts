@@ -1,11 +1,13 @@
 "use server";
 
 // Staff Server Actions for Duty plans (Spec #134, Ticket #136).
-// Every action checks `requireStaff()` itself and delegates to the server-only DAL.
+// Every action checks `requireStaff()` itself, validates its ids (`idField` for form fields,
+// `idArg` for the untrusted numeric arguments of the immediate-save actions) and delegates to the
+// server-only DAL.
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
-import { idField, optIdField, optStr, runAction, type ActionState } from "@/lib/action";
+import { idArg, idField, optIdField, optStr, runAction, type ActionState } from "@/lib/action";
 import * as plans from "@/modules/duties/plans";
 
 /** Starts a new draft Duty plan (empty or copied from an active/archived plan) and opens /duties/draft. */
@@ -40,7 +42,7 @@ export async function assignDraftStudent(
 ): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    await plans.addDraftAssignment(supabase, draftId, dutyTypeId, studentId);
+    await plans.addDraftAssignment(supabase, idArg(draftId), idArg(dutyTypeId), idArg(studentId));
     refresh();
   });
 }
@@ -53,7 +55,7 @@ export async function unassignDraftStudent(
 ): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    await plans.removeDraftAssignment(supabase, draftId, dutyTypeId, studentId);
+    await plans.removeDraftAssignment(supabase, idArg(draftId), idArg(dutyTypeId), idArg(studentId));
     refresh();
   });
 }
