@@ -515,7 +515,7 @@
   },
   "history": {
     "title": "History",
-    "note": "Every change to students, one-off entries, uni plans, travel times, group plans, club plans, memberships and settings, newest first.",
+    "note": "Every change to students, one-off entries, uni plans, travel times, group plans, club plans, memberships, announcements and settings, newest first.",
     "filterLabel": "Show changes to",
     "moduleFilterLabel": "Show changes in",
     "modules": {
@@ -529,7 +529,8 @@
       "group": "Group and club plans",
       "settings": "Settings",
       "students": "Students",
-      "memberships": "Memberships"
+      "memberships": "Memberships",
+      "announcements": "Announcements"
     },
     "forStudent": "Changes for {name}",
     "forGroup": "Changes for group {name}",
@@ -555,6 +556,7 @@
       "schedules_settings": "settings",
       "students": "student",
       "group_members": "group membership",
+      "announcements": "announcement",
       "holiday_periods": "holiday period"
     },
     "clubEntry": "club plan entry",
@@ -586,7 +588,10 @@
       "first_day": "First day",
       "last_day": "Last day",
       "name": "Name",
-      "uni_plans_expected_from": "Uni plans expected from"
+      "uni_plans_expected_from": "Uni plans expected from",
+      "body": "Message",
+      "audience_type": "Audience",
+      "show_until": "Show until"
     },
     "changedTo": "changed to",
     "season": "season {name}",

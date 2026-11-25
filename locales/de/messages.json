@@ -515,7 +515,7 @@
   },
   "history": {
     "title": "Verlauf",
-    "note": "Jede Änderung an Studenten, einmaligen Einträgen, Uni-Plänen, Wegzeiten, Gruppenplänen, Clubplänen, Mitgliedschaften und Einstellungen, neueste zuerst.",
+    "note": "Jede Änderung an Studenten, einmaligen Einträgen, Uni-Plänen, Wegzeiten, Gruppenplänen, Clubplänen, Mitgliedschaften, Ankündigungen und Einstellungen, neueste zuerst.",
     "filterLabel": "Änderungen anzeigen für",
     "moduleFilterLabel": "Änderungen anzeigen in",
     "modules": {
@@ -529,7 +529,8 @@
       "group": "Gruppen- und Clubpläne",
       "settings": "Einstellungen",
       "students": "Studenten",
-      "memberships": "Mitgliedschaften"
+      "memberships": "Mitgliedschaften",
+      "announcements": "Ankündigungen"
     },
     "forStudent": "Änderungen für {name}",
     "forGroup": "Änderungen für Gruppe {name}",
@@ -555,6 +556,7 @@
       "schedules_settings": "Einstellungen",
       "students": "Student",
       "group_members": "Gruppenmitgliedschaft",
+      "announcements": "Ankündigung",
       "holiday_periods": "Ferienzeitraum"
     },
     "clubEntry": "Clubplan-Eintrag",
@@ -586,7 +588,10 @@
       "first_day": "Erster Tag",
       "last_day": "Letzter Tag",
       "name": "Name",
-      "uni_plans_expected_from": "Uni-Pläne erwartet ab"
+      "uni_plans_expected_from": "Uni-Pläne erwartet ab",
+      "body": "Nachricht",
+      "audience_type": "Zielgruppe",
+      "show_until": "Anzeigen bis"
     },
     "changedTo": "geändert zu",
     "season": "Saison {name}",

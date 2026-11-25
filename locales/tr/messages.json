@@ -515,7 +515,7 @@
   },
   "history": {
     "title": "Geçmiş",
-    "note": "Öğrencilerde, tek seferlik kayıtlarda, üniversite planlarında, yol sürelerinde, grup planlarında, kulüp planlarında, üyeliklerde ve ayarlarda yapılan tüm değişiklikler, en yenisi üstte.",
+    "note": "Öğrencilerde, tek seferlik kayıtlarda, üniversite planlarında, yol sürelerinde, grup planlarında, kulüp planlarında, üyeliklerde, duyurularda ve ayarlarda yapılan tüm değişiklikler, en yenisi üstte.",
     "filterLabel": "Değişiklikleri göster",
     "moduleFilterLabel": "Değişiklikleri göster:",
     "modules": {
@@ -529,7 +529,8 @@
       "group": "Grup ve kulüp planları",
       "settings": "Ayarlar",
       "students": "Öğrenciler",
-      "memberships": "Üyelikler"
+      "memberships": "Üyelikler",
+      "announcements": "Duyurular"
     },
     "forStudent": "{name} için değişiklikler",
     "forGroup": "{name} grubu için değişiklikler",
@@ -555,6 +556,7 @@
       "schedules_settings": "ayarlar",
       "students": "öğrenci",
       "group_members": "grup üyeliği",
+      "announcements": "duyuru",
       "holiday_periods": "tatil dönemi"
     },
     "clubEntry": "kulüp planı kaydı",
@@ -586,7 +588,10 @@
       "first_day": "İlk gün",
       "last_day": "Son gün",
       "name": "Ad",
-      "uni_plans_expected_from": "Üniversite planlarının beklendiği tarih"
+      "uni_plans_expected_from": "Üniversite planlarının beklendiği tarih",
+      "body": "Mesaj",
+      "audience_type": "Hedef kitle",
+      "show_until": "Gösterim bitiş tarihi"
     },
     "changedTo": "yeni değer",
     "season": "{name} dönemi",
