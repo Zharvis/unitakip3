@@ -1065,6 +1065,14 @@
     "clubBadge": "Kulüp: {name}",
     "deletedAuthor": "Eski kullanıcı",
     "postedMeta": "{author} · {time}",
+    "editedMeta": "Düzenlendi {time}",
+    "edit": "Duyuruyu düzenle",
+    "editTitle": "Duyuruyu düzenle",
+    "audienceLockedNote": "Hedef kitle yayınlandıktan sonra değiştirilemez.",
+    "remove": "Duyuruyu kaldır",
+    "removeTitle": "Duyuruyu kaldır",
+    "removeConfirm": "“{title}” kaldırılsın mı? Herkesin gelen kutusundan hemen kalkar.",
+    "removeAction": "Kaldır",
     "readMore": "Devamını oku",
     "showLess": "Daha az göster",
     "showAll": "Tümünü göster ({count})",
@@ -1081,7 +1089,8 @@
     "errors": {
       "titleTooLong": "Başlık en fazla {max} karakter olabilir.",
       "bodyRequired": "Bir mesaj girin.",
-      "bodyTooLong": "Mesaj en fazla {max} karakter olabilir."
+      "bodyTooLong": "Mesaj en fazla {max} karakter olabilir.",
+      "notFound": "Bu duyuru artık mevcut değil veya bunu değiştirme yetkiniz yok."
     }
   }
 }

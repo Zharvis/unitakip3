@@ -231,7 +231,7 @@ begin
     $q$insert into public.announcements (title, body, audience_type) values ('Anon', 'Nope', 'everyone')$q$,
     'anon cannot insert announcements', '42501');
 
-  -- ── 6. Deleting an Announcement (manually or via Group/Club cascade) settles its Notifications ──
+  -- ── 6. Deleting a Group or Club cascades its Announcements and settles their Notifications ──
   perform pg_temp.act_as_service_role();
   perform public.send_notifications(
     'core', 'announcement_posted', 'user',
@@ -258,9 +258,145 @@ begin
     p_settle_key => 'announcement:' || v_ann_temp
   );
 
-  -- Manual deletion settles all matching Notifications without touching unrelated ones or read_at.
+  -- Deleting a Group or Club cascades its Announcements and settles their Notifications atomically.
   perform pg_temp.act_as_owner();
+  delete from public.groups where id = v_club_temp;
+  select count(*) into v_count from public.announcements where id = v_ann_temp;
+  perform pg_temp.assert_eq(v_count, 0, 'deleting a Group or Club cascades its announcements');
+
+  select count(*) into v_count
+  from public.notifications
+  where module = 'core'
+    and settle_key = 'announcement:' || v_ann_temp
+    and settled_at is not null
+    and read_at is null;
+  perform pg_temp.assert_eq(v_count, 1, 'Group/Club cascade delete settles the cascaded announcement notifications');
+
+  -- ── 7. Editing Announcements (#123): any staff/admin, authorship & immutability ──
+  -- Backdate created_at slightly as owner so we can verify updated_at > created_at within one tx.
+  perform pg_temp.act_as_owner();
+  alter table public.announcements disable trigger set_authorship;
+  update public.announcements
+  set created_at = now() - interval '5 minutes', updated_at = now() - interval '5 minutes'
+  where id in (v_ann_everyone, v_ann_group1);
+  alter table public.announcements enable trigger set_authorship;
+
+  select created_at into v_created_at from public.announcements where id = v_ann_everyone;
+
+  -- Another staff member (NOT the original author v_staff1) can edit any announcement.
+  perform pg_temp.act_as(v_staff2);
+  update public.announcements
+  set title = 'House rules (updated)', body = 'Quiet hours start at 22:30.'
+  where id = v_ann_everyone
+  returning created_by, updated_by, created_at, updated_at
+  into v_created_by, v_updated_by, v_created_at, v_updated_at;
+
+  perform pg_temp.assert_eq(v_created_by, v_staff1, 'editing preserves original created_by');
+  perform pg_temp.assert_eq(v_updated_by, v_staff2, 'editing updates updated_by to editing staff');
+  perform pg_temp.assert(v_updated_at > v_created_at, 'editing advances updated_at past created_at');
+
+  -- Admin can also edit any announcement (including one posted by staff1).
+  perform pg_temp.act_as(v_admin);
+  update public.announcements
+  set title = 'Alpha meeting (moved)', body = 'Room 4 at 19:30.'
+  where id = v_ann_group1
+  returning created_by, updated_by
+  into v_created_by, v_updated_by;
+
+  perform pg_temp.assert_eq(v_created_by, v_staff1, 'admin edit preserves original created_by');
+  perform pg_temp.assert_eq(v_updated_by, v_admin, 'admin edit updates updated_by to admin');
+
+  -- Changing audience_type or group_id is rejected by trigger.
+  perform pg_temp.act_as(v_staff1);
+  perform pg_temp.assert_raises(
+    format('update public.announcements set audience_type = ''all_staff'' where id = %s', v_ann_everyone),
+    'changing audience_type from everyone to all_staff rejected', '23514');
+  perform pg_temp.assert_raises(
+    format('update public.announcements set audience_type = ''everyone'', group_id = null where id = %s', v_ann_group1),
+    'changing audience_type from group to everyone rejected', '23514');
+  perform pg_temp.assert_raises(
+    format('update public.announcements set audience_type = ''group'', group_id = %s where id = %s', v_group1, v_ann_everyone),
+    'changing audience_type from everyone to group rejected', '23514');
+  perform pg_temp.assert_raises(
+    format('update public.announcements set group_id = %s where id = %s', v_group2, v_ann_group1),
+    'changing group_id on a group announcement rejected', '23514');
+
+  -- Length constraints still apply on update.
+  perform pg_temp.assert_raises(
+    format('update public.announcements set title = ''   '' where id = %s', v_ann_everyone),
+    'blank title rejected on update', '23514');
+  perform pg_temp.assert_raises(
+    format('update public.announcements set body = %L where id = %s', repeat('z', 4001), v_ann_everyone),
+    'over-length body rejected on update', '23514');
+
+  -- Non-staff roles cannot update any announcement.
+  perform pg_temp.act_as(v_student1);
+  update public.announcements set title = 'Hacked' where id = v_ann_everyone;
+  get diagnostics v_count = row_count;
+  perform pg_temp.assert_eq(v_count, 0, 'active student cannot update announcements');
+
+  perform pg_temp.act_as(v_pending);
+  update public.announcements set title = 'Hacked' where id = v_ann_everyone;
+  get diagnostics v_count = row_count;
+  perform pg_temp.assert_eq(v_count, 0, 'pending user cannot update announcements');
+
+  perform pg_temp.act_as(v_unlinked);
+  update public.announcements set title = 'Hacked' where id = v_ann_everyone;
+  get diagnostics v_count = row_count;
+  perform pg_temp.assert_eq(v_count, 0, 'unlinked student cannot update announcements');
+
+  perform pg_temp.act_as(v_inactive_u);
+  update public.announcements set title = 'Hacked' where id = v_ann_everyone;
+  get diagnostics v_count = row_count;
+  perform pg_temp.assert_eq(v_count, 0, 'inactive student cannot update announcements');
+
+  perform pg_temp.act_as_anon();
+  perform pg_temp.assert_raises(
+    format('update public.announcements set title = ''Anon'' where id = %s', v_ann_everyone),
+    'anon cannot update announcements', '42501');
+
+  -- ── 8. Deleting Announcements (#123, #124): any staff/admin, denied to non-staff, settles Notifications ──
+  perform pg_temp.act_as(v_student1);
   delete from public.announcements where id = v_ann_everyone;
+  get diagnostics v_count = row_count;
+  perform pg_temp.assert_eq(v_count, 0, 'active student cannot delete announcements');
+
+  perform pg_temp.act_as(v_pending);
+  delete from public.announcements where id = v_ann_everyone;
+  get diagnostics v_count = row_count;
+  perform pg_temp.assert_eq(v_count, 0, 'pending user cannot delete announcements');
+
+  perform pg_temp.act_as(v_unlinked);
+  delete from public.announcements where id = v_ann_everyone;
+  get diagnostics v_count = row_count;
+  perform pg_temp.assert_eq(v_count, 0, 'unlinked student cannot delete announcements');
+
+  perform pg_temp.act_as(v_inactive_u);
+  delete from public.announcements where id = v_ann_everyone;
+  get diagnostics v_count = row_count;
+  perform pg_temp.assert_eq(v_count, 0, 'inactive student cannot delete announcements');
+
+  perform pg_temp.act_as_anon();
+  perform pg_temp.assert_raises(
+    format('delete from public.announcements where id = %s', v_ann_everyone),
+    'anon cannot delete announcements', '42501');
+
+  -- Another staff member (NOT original author v_staff1) can delete an announcement,
+  -- and the AFTER DELETE trigger settles all matching unread Notifications atomically.
+  perform pg_temp.act_as(v_staff2);
+  delete from public.announcements where id = v_ann_everyone;
+  get diagnostics v_count = row_count;
+  perform pg_temp.assert_eq(v_count, 1, 'another staff member can delete any announcement');
+
+  -- Admin can delete an announcement authored by staff1.
+  perform pg_temp.act_as(v_admin);
+  delete from public.announcements where id = v_ann_group1;
+  get diagnostics v_count = row_count;
+  perform pg_temp.assert_eq(v_count, 1, 'admin can delete any announcement');
+
+  perform pg_temp.act_as_owner();
+  select count(*) into v_count from public.announcements where id in (v_ann_everyone, v_ann_group1);
+  perform pg_temp.assert_eq(v_count, 0, 'deleted announcements are removed from table');
 
   select count(*) into v_count
   from public.notifications
@@ -276,18 +412,5 @@ begin
     and settle_key = 'announcement:' || v_ann_students
     and settled_at is null;
   perform pg_temp.assert_eq(v_count, 1, 'unrelated announcement notifications stay unsettled');
-
-  -- Deleting a Group or Club cascades its Announcements and settles their Notifications atomically.
-  delete from public.groups where id = v_club_temp;
-  select count(*) into v_count from public.announcements where id = v_ann_temp;
-  perform pg_temp.assert_eq(v_count, 0, 'deleting a Group or Club cascades its announcements');
-
-  select count(*) into v_count
-  from public.notifications
-  where module = 'core'
-    and settle_key = 'announcement:' || v_ann_temp
-    and settled_at is not null
-    and read_at is null;
-  perform pg_temp.assert_eq(v_count, 1, 'Group/Club cascade delete settles the cascaded announcement notifications');
 end;
 $$;

@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { UserError } from "@/lib/action";
-import { createAnnouncement, listAnnouncements } from "@/lib/announcements-server";
+import {
+  createAnnouncement,
+  deleteAnnouncement,
+  listAnnouncements,
+  updateAnnouncement,
+} from "@/lib/announcements-server";
 import {
   listInbox,
   setNotificationPreference,
@@ -533,11 +538,10 @@ describe("Core Announcements server DAL", () => {
     expect(studentUnreadBefore).toBeGreaterThanOrEqual(2);
 
     // Updating the Announcement in place must NOT create new Notifications or mutate post-time snapshots.
-    const { error: updErr } = await fx.db
-      .from("announcements")
-      .update({ title: "Edited headline" })
-      .eq("id", aEveryone.id);
-    expect(updErr).toBeNull();
+    await updateAnnouncement(otherStaffClient, aEveryone.id, {
+      title: "Edited headline",
+      body: "Original body.",
+    });
 
     expect(await unreadCount(otherStaffClient)).toBe(staffUnreadBefore);
     const staffNotifsForEveryone = (await listInbox(otherStaffClient)).items.filter(
@@ -546,9 +550,8 @@ describe("Core Announcements server DAL", () => {
     expect(staffNotifsForEveryone).toHaveLength(1);
     expect(staffNotifsForEveryone[0].params).toEqual({ title: "Original headline" });
 
-    // Manual deletion settles all still-unread Notifications immediately.
-    const { error: delAnnErr } = await fx.db.from("announcements").delete().eq("id", aEveryone.id);
-    expect(delAnnErr).toBeNull();
+    // Manual deletion by Staff settles all still-unread Notifications immediately.
+    await deleteAnnouncement(otherStaffClient, aEveryone.id);
 
     expect(await unreadCount(otherStaffClient)).toBe(staffUnreadBefore - 1);
     expect(await unreadCount(studentClient)).toBe(studentUnreadBefore - 1);
@@ -568,5 +571,161 @@ describe("Core Announcements server DAL", () => {
     );
     expect(settledClubRow?.settled_at).not.toBeNull();
     expect(settledClubRow?.read_at).toBeNull();
+  });
+
+  it("edits an announcement in place by another staff member or admin without re-notifying, and denies students", async () => {
+    const author = await fx.staff();
+    const otherStaff = await fx.staff();
+    const admin = await fx.admin();
+    const student = await fx.student({ firstName: "Marie" });
+    const studentUser = await fx.studentAccount(student.id);
+
+    await fx.db.from("profiles").update({ full_name: "Ms. Curie" }).eq("id", author.id);
+
+    const authorClient = await signIn(author);
+    const otherStaffClient = await signIn(otherStaff);
+    const adminClient = await signIn(admin);
+    const studentClient = await signIn(studentUser);
+
+    const ann = await createAnnouncement(
+      authorClient,
+      {
+        title: "Original title",
+        body: "Original body.",
+        audienceType: "everyone",
+        groupId: null,
+      },
+      { supabase: fx.db },
+    );
+    createdAnnouncementIds.push(ann.id);
+
+    const recipients = [author.id, otherStaff.id, admin.id, studentUser.id];
+    const { count: beforeNotifCount } = await fx.db
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .in("user_id", recipients);
+
+    // Another staff member (not original author) can edit the announcement in place.
+    const edited = await updateAnnouncement(otherStaffClient, ann.id, {
+      title: "  Revised title  ",
+      body: "First line\r\nSecond line  ",
+    });
+
+    expect(edited.title).toBe("Revised title");
+    expect(edited.body).toBe("First line\nSecond line");
+    expect(edited.audience_type).toBe("everyone");
+    expect(edited.group_id).toBeNull();
+    expect(edited.created_by).toBe(author.id);
+    expect(edited.updated_by).toBe(otherStaff.id);
+    expect(edited.created_at).toBe(ann.created_at);
+    expect(Date.parse(edited.updated_at)).toBeGreaterThan(Date.parse(edited.created_at));
+
+    // Editing must NOT send any new Notification.
+    const { count: afterNotifCount } = await fx.db
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .in("user_id", recipients);
+    expect(afterNotifCount).toBe(beforeNotifCount);
+
+    // Both Staff and Student accounts see the revised text, original author, and updatedAt > createdAt.
+    for (const viewer of [otherStaffClient, studentClient]) {
+      const view = (await listAnnouncements(viewer, { supabase: fx.db })).find((a) => a.id === ann.id);
+      expect(view).toMatchObject({
+        id: ann.id,
+        title: "Revised title",
+        body: "First line\nSecond line",
+        authorName: "Ms. Curie",
+      });
+      expect(Date.parse(view!.updatedAt)).toBeGreaterThan(Date.parse(view!.createdAt));
+    }
+
+    // Admin can also edit any announcement.
+    const adminEdited = await updateAnnouncement(adminClient, ann.id, {
+      title: "Admin revised title",
+      body: "Admin revised body.",
+    });
+    expect(adminEdited.created_by).toBe(author.id);
+    expect(adminEdited.updated_by).toBe(admin.id);
+
+    // Validation & missing row errors throw UserError.
+    await expect(
+      updateAnnouncement(otherStaffClient, ann.id, { title: "   ", body: "Valid" }),
+    ).rejects.toThrow(UserError);
+    await expect(
+      updateAnnouncement(otherStaffClient, 999_999_999, { title: "Valid", body: "Valid" }),
+    ).rejects.toThrow(UserError);
+
+    // Student cannot edit any announcement; row stays untouched.
+    await expect(
+      updateAnnouncement(studentClient, ann.id, { title: "Student edit", body: "Nope" }),
+    ).rejects.toThrow(UserError);
+
+    const stillAdminEdited = (await listAnnouncements(otherStaffClient, { supabase: fx.db })).find(
+      (a) => a.id === ann.id,
+    );
+    expect(stillAdminEdited?.title).toBe("Admin revised title");
+  });
+
+  it("removes announcements by another staff member or admin and denies deletion to students", async () => {
+    const author = await fx.staff();
+    const otherStaff = await fx.staff();
+    const admin = await fx.admin();
+    const student = await fx.student({ firstName: "Nikola" });
+    const studentUser = await fx.studentAccount(student.id);
+    const group = await fx.group("AnnDeleteGroup", [student.id]);
+
+    const authorClient = await signIn(author);
+    const otherStaffClient = await signIn(otherStaff);
+    const adminClient = await signIn(admin);
+    const studentClient = await signIn(studentUser);
+
+    const annEveryone = await createAnnouncement(
+      authorClient,
+      {
+        title: "To be removed by staff",
+        body: "Temporary notice.",
+        audienceType: "everyone",
+        groupId: null,
+      },
+      { supabase: fx.db },
+    );
+    createdAnnouncementIds.push(annEveryone.id);
+
+    const annGroup = await createAnnouncement(
+      authorClient,
+      {
+        title: "To be removed by admin",
+        body: "Group notice.",
+        audienceType: "group",
+        groupId: group.id,
+      },
+      { supabase: fx.db },
+    );
+    createdAnnouncementIds.push(annGroup.id);
+
+    // Student cannot remove either announcement.
+    await expect(deleteAnnouncement(studentClient, annEveryone.id)).rejects.toThrow(UserError);
+    await expect(deleteAnnouncement(studentClient, annGroup.id)).rejects.toThrow(UserError);
+
+    expect((await listAnnouncements(studentClient, { supabase: fx.db })).some((a) => a.id === annEveryone.id)).toBe(
+      true,
+    );
+
+    // Another staff member (not original author) can remove an announcement.
+    await deleteAnnouncement(otherStaffClient, annEveryone.id);
+    expect((await listAnnouncements(authorClient, { supabase: fx.db })).some((a) => a.id === annEveryone.id)).toBe(
+      false,
+    );
+    expect((await listAnnouncements(studentClient, { supabase: fx.db })).some((a) => a.id === annEveryone.id)).toBe(
+      false,
+    );
+
+    // Admin can remove an announcement authored by staff.
+    await deleteAnnouncement(adminClient, annGroup.id);
+    expect((await listAnnouncements(authorClient, { supabase: fx.db })).some((a) => a.id === annGroup.id)).toBe(false);
+    expect((await listAnnouncements(studentClient, { supabase: fx.db })).some((a) => a.id === annGroup.id)).toBe(false);
+
+    // Deleting an already-removed announcement throws UserError.
+    await expect(deleteAnnouncement(otherStaffClient, annEveryone.id)).rejects.toThrow(UserError);
   });
 });

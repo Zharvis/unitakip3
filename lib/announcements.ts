@@ -64,16 +64,22 @@ export type AnnouncementView = {
   updatedAt: string;
 };
 
-export type AnnouncementInput = {
+export type AnnouncementEditInput = {
   title: string;
   body: string;
+};
+
+export type ValidatedAnnouncementEditInput = {
+  title: string;
+  body: string;
+};
+
+export type AnnouncementInput = AnnouncementEditInput & {
   audienceType: unknown;
   groupId: number | null;
 };
 
-export type ValidatedAnnouncementInput = {
-  title: string;
-  body: string;
+export type ValidatedAnnouncementInput = ValidatedAnnouncementEditInput & {
   audienceType: AnnouncementAudience;
   groupId: number | null;
 };
@@ -83,10 +89,21 @@ export function isAnnouncementAudience(value: unknown): value is AnnouncementAud
 }
 
 /**
- * Normalises and validates an Announcement's title, plain-text body, audience, and Group/Club
- * pairing. Throws a `UserError` with a localised message key on invalid input.
+ * Returns true when an Announcement has been edited after it was posted (`updatedAt > createdAt`).
  */
-export function validateAnnouncementInput(input: AnnouncementInput): ValidatedAnnouncementInput {
+export function isAnnouncementEdited(
+  item: Pick<AnnouncementView, "createdAt" | "updatedAt">,
+): boolean {
+  return Date.parse(item.updatedAt) > Date.parse(item.createdAt);
+}
+
+/**
+ * Normalises and validates an Announcement's title and plain-text body for in-place editing.
+ * Throws a `UserError` with a localised message key on invalid input.
+ */
+export function validateAnnouncementEditInput(
+  input: AnnouncementEditInput,
+): ValidatedAnnouncementEditInput {
   const title = input.title.replace(/\r\n?/g, "\n").trim();
   if (title.length === 0) {
     throw new UserError("errors.titleRequired");
@@ -102,6 +119,16 @@ export function validateAnnouncementInput(input: AnnouncementInput): ValidatedAn
   if (body.length > ANNOUNCEMENT_BODY_MAX) {
     throw new UserError("announcements.errors.bodyTooLong", { max: ANNOUNCEMENT_BODY_MAX });
   }
+
+  return { title, body };
+}
+
+/**
+ * Normalises and validates an Announcement's title, plain-text body, audience, and Group/Club
+ * pairing. Throws a `UserError` with a localised message key on invalid input.
+ */
+export function validateAnnouncementInput(input: AnnouncementInput): ValidatedAnnouncementInput {
+  const { title, body } = validateAnnouncementEditInput(input);
 
   if (!isAnnouncementAudience(input.audienceType)) {
     throw new UserError("errors.invalidSelection");

@@ -3,11 +3,13 @@
 // resolved via the service-role client (selecting only `id, full_name`) because `profiles` RLS
 // hides Staff profiles from Student accounts.
 import "server-only";
-import { check, throwFor } from "@/lib/action";
+import { UserError, check, idArg, throwFor } from "@/lib/action";
 import {
   announcementInboxLink,
   announcementSettleKey,
+  validateAnnouncementEditInput,
   validateAnnouncementInput,
+  type AnnouncementEditInput,
   type AnnouncementGroupRef,
   type AnnouncementInput,
   type AnnouncementView,
@@ -183,4 +185,46 @@ async function notifyAnnouncementPosted(
       options,
     );
   }
+}
+
+/**
+ * Validates and updates an Announcement's title and body in place using the caller's RLS-scoped
+ * Supabase client (Staff only). Audience is immutable and editing never sends a Notification.
+ */
+export async function updateAnnouncement(
+  supabase: Supabase,
+  id: number,
+  input: AnnouncementEditInput,
+): Promise<AnnouncementRow> {
+  const validId = idArg(id);
+  const valid = validateAnnouncementEditInput(input);
+  const res = await supabase
+    .from("announcements")
+    .update({
+      title: valid.title,
+      body: valid.body,
+    })
+    .eq("id", validId)
+    .select("*")
+    .maybeSingle();
+
+  check(res);
+  if (!res.data) throw new UserError("announcements.errors.notFound");
+  return res.data;
+}
+
+/**
+ * Removes an Announcement using the caller's RLS-scoped Supabase client (Staff only).
+ */
+export async function deleteAnnouncement(supabase: Supabase, id: number): Promise<void> {
+  const validId = idArg(id);
+  const res = await supabase
+    .from("announcements")
+    .delete()
+    .eq("id", validId)
+    .select("id")
+    .maybeSingle();
+
+  check(res);
+  if (!res.data) throw new UserError("announcements.errors.notFound");
 }

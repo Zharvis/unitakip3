@@ -1065,6 +1065,14 @@
     "clubBadge": "Club: {name}",
     "deletedAuthor": "Former user",
     "postedMeta": "{author} · {time}",
+    "editedMeta": "Edited {time}",
+    "edit": "Edit announcement",
+    "editTitle": "Edit announcement",
+    "audienceLockedNote": "The audience can’t be changed after posting.",
+    "remove": "Remove announcement",
+    "removeTitle": "Remove announcement",
+    "removeConfirm": "Remove “{title}”? It will disappear from everyone’s inbox right away.",
+    "removeAction": "Remove",
     "readMore": "Read more",
     "showLess": "Show less",
     "showAll": "Show all ({count})",
@@ -1081,7 +1089,8 @@
     "errors": {
       "titleTooLong": "The title can be at most {max} characters.",
       "bodyRequired": "Enter a message.",
-      "bodyTooLong": "The message can be at most {max} characters."
+      "bodyTooLong": "The message can be at most {max} characters.",
+      "notFound": "This announcement no longer exists, or you can’t change it."
     }
   }
 }
