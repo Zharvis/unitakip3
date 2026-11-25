@@ -63,7 +63,7 @@ describe("analyzeActivePlanCoverage", () => {
     });
   });
 
-  it("counts a Duty type whose sole assignee became inactive as one gap without double-counting", () => {
+  it("counts a Duty type whose sole assignee became inactive as an unassigned Duty type plus an inactive Student", () => {
     const types = [dutyType(1, "Kitchen"), dutyType(2, "Tea")];
     const assignments = [
       { dutyTypeId: 1, studentId: 10 }, // now inactive
@@ -76,11 +76,11 @@ describe("analyzeActivePlanCoverage", () => {
       coveredDutyTypeCount: 1,
       unassignedDutyTypeCount: 1,
       inactiveStudentCount: 1,
-      gapCount: 1,
+      gapCount: 2,
     });
   });
 
-  it("flags a covered Duty type that still carries an inactive Student as a gap", () => {
+  it("counts an inactive Student on a covered Duty type as one gap", () => {
     const types = [dutyType(1, "Kitchen"), dutyType(2, "Tea")];
     const assignments = [
       { dutyTypeId: 1, studentId: 10 },
@@ -98,7 +98,7 @@ describe("analyzeActivePlanCoverage", () => {
     });
   });
 
-  it("counts distinct inactive Students across multiple Duties and combines unassigned + inactive-carrying Duties", () => {
+  it("sums unassigned Duty types and distinct inactive Students, counting a Student on several Duties once", () => {
     const types = [dutyType(1, "Kitchen"), dutyType(2, "Tea"), dutyType(3, "Hallway")];
     const assignments = [
       { dutyTypeId: 1, studentId: 10 },
@@ -114,7 +114,7 @@ describe("analyzeActivePlanCoverage", () => {
       coveredDutyTypeCount: 2,
       unassignedDutyTypeCount: 1,
       inactiveStudentCount: 1,
-      gapCount: 3,
+      gapCount: 2,
     });
   });
 });
@@ -149,7 +149,7 @@ describe("formatGuideCounts", () => {
         i18nEn,
       ),
     ).toEqual({
-      "/duties": { n: 1, label: "1 duty needs attention" },
+      "/duties": { n: 1, label: "1 duty gap" },
     });
 
     expect(
@@ -164,7 +164,7 @@ describe("formatGuideCounts", () => {
         i18nEn,
       ),
     ).toEqual({
-      "/duties": { n: 2, label: "2 duties need attention" },
+      "/duties": { n: 2, label: "2 duty gaps" },
     });
   });
 });
@@ -302,7 +302,7 @@ describe("formatStaffHubSummary", () => {
       links: [{ label: "Taslağa devam et", href: "/duties/draft" }],
     });
     expect(formatGuideCounts(gaps, i18nTr)).toEqual({
-      "/duties": { n: 2, label: "2 görevde eksiklik var" },
+      "/duties": { n: 2, label: "2 görev eksiği" },
     });
 
     expect(formatStaffHubSummary(gaps, true, i18nDe)).toEqual({
@@ -311,7 +311,7 @@ describe("formatStaffHubSummary", () => {
       links: [{ label: "Entwurf fortsetzen", href: "/duties/draft" }],
     });
     expect(formatGuideCounts(gaps, i18nDe)).toEqual({
-      "/duties": { n: 2, label: "2 Dienste brauchen Aufmerksamkeit" },
+      "/duties": { n: 2, label: "2 Lücken im Dienstplan" },
     });
   });
 });

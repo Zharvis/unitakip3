@@ -23,17 +23,14 @@ export type ActivePlanCoverage = {
   unassignedDutyTypeCount: number;
   /** Number of distinct inactive Students still sitting on the active plan. */
   inactiveStudentCount: number;
-  /**
-   * Number of non-retired Duty types needing Staff attention (either zero active assignees or at
-   * least one inactive Student still assigned).
-   */
+  /** Unassigned non-retired Duty types plus distinct inactive Students on the active plan. */
   gapCount: number;
 };
 
 /**
- * Computes active-plan coverage and gap counts across non-retired Duty types.
- * Retired Duty types are excluded; a Duty type whose sole assignee became inactive counts as 1 gap
- * (unassigned + inactive student, without double-counting the Duty type).
+ * Computes active-plan coverage and gap counts across non-retired Duty types (Spec #134).
+ * Retired Duty types are excluded. Gaps are the sum of unassigned Duty types and inactive
+ * assigned Students, so a Duty type whose sole assignee became inactive counts as 2 gaps.
  */
 export function analyzeActivePlanCoverage(
   dutyTypes: readonly DutyType[],
@@ -44,7 +41,6 @@ export function analyzeActivePlanCoverage(
   const activeTypeIds = new Set(activeTypes.map((d) => d.id));
 
   const coveredDutyTypeIds = new Set<number>();
-  const dutyTypesWithInactiveIds = new Set<number>();
   const inactiveStudentIds = new Set<number>();
 
   for (const assignment of assignments) {
@@ -52,24 +48,17 @@ export function analyzeActivePlanCoverage(
     if (activeStudentIds.has(assignment.studentId)) {
       coveredDutyTypeIds.add(assignment.dutyTypeId);
     } else {
-      dutyTypesWithInactiveIds.add(assignment.dutyTypeId);
       inactiveStudentIds.add(assignment.studentId);
     }
   }
 
-  let gapCount = 0;
-  for (const dt of activeTypes) {
-    if (!coveredDutyTypeIds.has(dt.id) || dutyTypesWithInactiveIds.has(dt.id)) {
-      gapCount += 1;
-    }
-  }
-
+  const unassignedDutyTypeCount = activeTypes.length - coveredDutyTypeIds.size;
   return {
     totalDutyTypeCount: activeTypes.length,
     coveredDutyTypeCount: coveredDutyTypeIds.size,
-    unassignedDutyTypeCount: activeTypes.length - coveredDutyTypeIds.size,
+    unassignedDutyTypeCount,
     inactiveStudentCount: inactiveStudentIds.size,
-    gapCount,
+    gapCount: unassignedDutyTypeCount + inactiveStudentIds.size,
   };
 }
 

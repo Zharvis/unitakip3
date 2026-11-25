@@ -1119,7 +1119,7 @@
       "unassigned": "{count} unassigned",
       "inactiveStudents": "{count, plural, one {# inactive student} other {# inactive students}}",
       "withGaps": "{coverage} · {gaps}",
-      "guideGaps": "{count, plural, one {# duty needs attention} other {# duties need attention}}"
+      "guideGaps": "{count, plural, one {# duty gap} other {# duty gaps}}"
     },
     "my": {
       "title": "My duties",

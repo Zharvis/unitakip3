@@ -1119,7 +1119,7 @@
       "unassigned": "{count} unbesetzt",
       "inactiveStudents": "{count, plural, one {# inaktiver Student} other {# inaktive Studenten}}",
       "withGaps": "{coverage} · {gaps}",
-      "guideGaps": "{count, plural, one {# Dienst braucht Aufmerksamkeit} other {# Dienste brauchen Aufmerksamkeit}}"
+      "guideGaps": "{count, plural, one {# Lücke im Dienstplan} other {# Lücken im Dienstplan}}"
     },
     "my": {
       "title": "Meine Dienste",

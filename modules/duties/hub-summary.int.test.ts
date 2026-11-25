@@ -200,37 +200,37 @@ describe("Staff Home tile and guide gap badge", () => {
       tone: "attention",
     });
     expect(await duties.guideExtras!.counts!(staff, i18n)).toEqual({
-      "/duties": { n: 1, label: "1 duty needs attention" },
+      "/duties": { n: 1, label: "1 duty gap" },
     });
 
-    // Deactivating Ada leaves Kitchen with 0 active assignees + 1 inactive student (gap count becomes 2).
+    // Deactivating Ada leaves Kitchen with 0 active assignees: 2 unassigned + 1 inactive student = 3 gaps.
     await fx.db.from("students").update({ is_active: false }).eq("id", adaId);
     expect(await duties.hubSummary(staff, i18n, staffViewer)).toEqual({
       line: `${total - 2} of ${total} duties covered · 2 unassigned · 1 inactive student`,
       tone: "attention",
     });
     expect(await duties.guideExtras!.counts!(staff, i18n)).toEqual({
-      "/duties": { n: 2, label: "2 duties need attention" },
+      "/duties": { n: 3, label: "3 duty gaps" },
     });
 
-    // Deactivating Ben leaves Tea still covered by Cy, yet still carrying an inactive student (gap count becomes 3).
+    // Deactivating Ben leaves Tea still covered by Cy: 2 unassigned + 2 inactive students = 4 gaps.
     await fx.db.from("students").update({ is_active: false }).eq("id", benId);
     expect(await duties.hubSummary(staff, i18n, staffViewer)).toEqual({
       line: `${total - 2} of ${total} duties covered · 2 unassigned · 2 inactive students`,
       tone: "attention",
     });
     expect(await duties.guideExtras!.counts!(staff, i18n)).toEqual({
-      "/duties": { n: 3, label: "3 duties need attention" },
+      "/duties": { n: 4, label: "4 duty gaps" },
     });
 
-    // Retiring Hallway removes it from active Duty types and immediately drops the gap count by 1.
+    // Retiring Hallway removes it from active Duty types: 1 unassigned + 2 inactive students = 3 gaps.
     await catalog.retireDutyType(admin, hallway.id, true);
     expect(await duties.hubSummary(staff, i18n, staffViewer)).toEqual({
       line: `${total - 2} of ${total - 1} duties covered · 1 unassigned · 2 inactive students`,
       tone: "attention",
     });
     expect(await duties.guideExtras!.counts!(staff, i18n)).toEqual({
-      "/duties": { n: 2, label: "2 duties need attention" },
+      "/duties": { n: 3, label: "3 duty gaps" },
     });
   });
 });

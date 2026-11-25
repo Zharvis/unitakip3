@@ -1119,7 +1119,7 @@
       "unassigned": "{count} atanmamış",
       "inactiveStudents": "{count, plural, one {# pasif öğrenci} other {# pasif öğrenci}}",
       "withGaps": "{coverage} · {gaps}",
-      "guideGaps": "{count, plural, one {# görevde eksiklik var} other {# görevde eksiklik var}}"
+      "guideGaps": "{count, plural, one {# görev eksiği} other {# görev eksiği}}"
     },
     "my": {
       "title": "Görevlerim",
