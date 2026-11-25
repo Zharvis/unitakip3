@@ -20,7 +20,8 @@ export type NotificationRenderer = (params: NotificationParams, i18n: I18n) => N
 export type NotificationSource = {
   id: string;
   label: MessageKey;
-  kinds: readonly NotificationKindMeta[];
+  /** Declared kinds, under the same field name as a Module manifest's. */
+  notifications: readonly NotificationKindMeta[];
   renderers: Record<string, NotificationRenderer>;
 };
 
@@ -123,7 +124,7 @@ function strParam(value: unknown): string {
 export const coreNotifications: NotificationSource = {
   id: "core",
   label: "inbox.coreModule",
-  kinds: [ANNOUNCEMENT_POSTED_KIND],
+  notifications: [ANNOUNCEMENT_POSTED_KIND],
   renderers: {
     [ANNOUNCEMENT_POSTED_KIND.id](params, { t }) {
       const announcementTitle = strParam(params.title);
@@ -223,7 +224,7 @@ export function notificationCatalog(core: NotificationSource, modules: readonly 
 
   for (const source of sources) {
     const declared = new Set<string>();
-    for (const meta of source.kinds) {
+    for (const meta of source.notifications) {
       if (declared.has(meta.id)) {
         throw new Error(`Duplicate Notification kind "${meta.id}" in "${source.id}".`);
       }

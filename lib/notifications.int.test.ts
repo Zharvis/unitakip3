@@ -7,22 +7,29 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
   markNotificationUnread,
-  sendNotification,
   settleNotifications,
   unreadCount,
   unreadCountResponse,
-  type PushKindMeta,
 } from "@/lib/notifications-server";
+import type { NotificationKindMeta } from "@/lib/module-manifest";
+import { createNotificationSender } from "@/lib/notification-sender";
 
 const fx = setupFixtures();
 
-const TEST_KIND_META: PushKindMeta = {
+/** A test-only source with one kind that doesn't push by default. */
+const NOTE: NotificationKindMeta = {
+  id: "note",
+  shell: ["staff", "student"],
+  label: "inbox.title",
+  description: "inbox.title",
   pushEnabled: false,
   pushTitle: "inbox.title",
   pushBody: "inbox.unknownNotification",
 };
+const TEST_SOURCE = { id: "inbox_test", notifications: [NOTE] };
+const sender = createNotificationSender(TEST_SOURCE);
 
-describe("Core Notifications server API and inbox", () => {
+describe("Notification audiences and the inbox", () => {
   it("resolves all six audiences, skips users without access, and honours excludeUserId", async () => {
     const staff1 = await fx.staff();
     const staff2 = await fx.staff();
@@ -39,43 +46,28 @@ describe("Core Notifications server API and inbox", () => {
     const club = await fx.club("NotifClub", [ada.id, grace.id, alan.id]);
 
     // 1. user audience
-    const userSent = await sendNotification(
-      {
-        module: "core",
-        kind: "direct",
-        kindMeta: TEST_KIND_META,
-        audience: { type: "user", userId: staff1.id },
-        link: "/home",
-        params: { note: "hi" },
-      },
-      { supabase: fx.db },
-    );
+    const userSent = await sender.send({
+      kind: NOTE.id,
+      audience: { type: "user", userId: staff1.id },
+      link: "/home",
+      params: { note: "hi" },
+    });
     expect(userSent.map((r) => r.user_id)).toEqual([staff1.id]);
 
-    const skippedPending = await sendNotification(
-      {
-        module: "core",
-        kind: "direct",
-        kindMeta: TEST_KIND_META,
-        audience: { type: "user", userId: pending.id },
-        link: "/home",
-      },
-      { supabase: fx.db },
-    );
+    const skippedPending = await sender.send({
+      kind: NOTE.id,
+      audience: { type: "user", userId: pending.id },
+      link: "/home",
+    });
     expect(skippedPending).toEqual([]);
 
     // 2. all_staff audience with excludeUserId
-    const staffSent = await sendNotification(
-      {
-        module: "core",
-        kind: "broadcast",
-        kindMeta: TEST_KIND_META,
-        audience: { type: "all_staff" },
-        excludeUserId: staff1.id,
-        link: "/home",
-      },
-      { supabase: fx.db },
-    );
+    const staffSent = await sender.send({
+      kind: NOTE.id,
+      audience: { type: "all_staff" },
+      excludeUserId: staff1.id,
+      link: "/home",
+    });
     const staffRecipients = new Set(staffSent.map((r) => r.user_id));
     expect(staffRecipients.has(staff2.id)).toBe(true);
     expect(staffRecipients.has(staff1.id)).toBe(false);
@@ -83,68 +75,43 @@ describe("Core Notifications server API and inbox", () => {
     expect(staffRecipients.has(adaUser.id)).toBe(false);
 
     // 3. student audience
-    const activeStudentSent = await sendNotification(
-      {
-        module: "core",
-        kind: "decision",
-        kindMeta: TEST_KIND_META,
-        audience: { type: "student", studentId: ada.id },
-        link: "/me",
-      },
-      { supabase: fx.db },
-    );
+    const activeStudentSent = await sender.send({
+      kind: NOTE.id,
+      audience: { type: "student", studentId: ada.id },
+      link: "/me",
+    });
     expect(activeStudentSent.map((r) => r.user_id)).toEqual([adaUser.id]);
 
-    const inactiveStudentSent = await sendNotification(
-      {
-        module: "core",
-        kind: "decision",
-        kindMeta: TEST_KIND_META,
-        audience: { type: "student", studentId: alan.id },
-        link: "/me",
-      },
-      { supabase: fx.db },
-    );
+    const inactiveStudentSent = await sender.send({
+      kind: NOTE.id,
+      audience: { type: "student", studentId: alan.id },
+      link: "/me",
+    });
     expect(inactiveStudentSent).toEqual([]);
 
     // 4. group audience (Group and Club)
-    const groupSent = await sendNotification(
-      {
-        module: "core",
-        kind: "group_msg",
-        kindMeta: TEST_KIND_META,
-        audience: { type: "group", groupId: group.id },
-        link: "/me",
-      },
-      { supabase: fx.db },
-    );
+    const groupSent = await sender.send({
+      kind: NOTE.id,
+      audience: { type: "group", groupId: group.id },
+      link: "/me",
+    });
     expect(groupSent.map((r) => r.user_id)).toEqual([adaUser.id]);
 
-    const clubSent = await sendNotification(
-      {
-        module: "core",
-        kind: "club_msg",
-        kindMeta: TEST_KIND_META,
-        audience: { type: "group", groupId: club.id },
-        excludeUserId: adaUser.id,
-        link: "/me",
-      },
-      { supabase: fx.db },
-    );
+    const clubSent = await sender.send({
+      kind: NOTE.id,
+      audience: { type: "group", groupId: club.id },
+      excludeUserId: adaUser.id,
+      link: "/me",
+    });
     expect(clubSent.map((r) => r.user_id)).toEqual([graceUser.id]);
 
     // 5. all_students audience with excludeUserId
-    const allStudentsSent = await sendNotification(
-      {
-        module: "core",
-        kind: "students_broadcast",
-        kindMeta: TEST_KIND_META,
-        audience: { type: "all_students" },
-        excludeUserId: adaUser.id,
-        link: "/me/inbox",
-      },
-      { supabase: fx.db },
-    );
+    const allStudentsSent = await sender.send({
+      kind: NOTE.id,
+      audience: { type: "all_students" },
+      excludeUserId: adaUser.id,
+      link: "/me/inbox",
+    });
     const allStudentRecipients = new Set(allStudentsSent.map((r) => r.user_id));
     expect(allStudentRecipients.has(graceUser.id)).toBe(true);
     expect(allStudentRecipients.has(adaUser.id)).toBe(false);
@@ -153,17 +120,12 @@ describe("Core Notifications server API and inbox", () => {
     expect(allStudentRecipients.has(pending.id)).toBe(false);
 
     // 6. everyone audience with excludeUserId
-    const everyoneSent = await sendNotification(
-      {
-        module: "core",
-        kind: "everyone_broadcast",
-        kindMeta: TEST_KIND_META,
-        audience: { type: "everyone" },
-        excludeUserId: staff1.id,
-        link: "/inbox",
-      },
-      { supabase: fx.db },
-    );
+    const everyoneSent = await sender.send({
+      kind: NOTE.id,
+      audience: { type: "everyone" },
+      excludeUserId: staff1.id,
+      link: "/inbox",
+    });
     const everyoneRecipients = new Set(everyoneSent.map((r) => r.user_id));
     expect(everyoneRecipients.has(staff2.id)).toBe(true);
     expect(everyoneRecipients.has(adaUser.id)).toBe(true);
@@ -184,38 +146,23 @@ describe("Core Notifications server API and inbox", () => {
     const s1Client = await signIn(staff1);
     const s2Client = await signIn(staff2);
 
-    const [first] = await sendNotification(
-      {
-        module: "schedules",
-        kind: "sub_waiting",
-        kindMeta: TEST_KIND_META,
-        audience: { type: "user", userId: staff1.id },
-        link: "/submissions/10",
-        settleKey: "sub:10",
-      },
-      { supabase: fx.db },
-    );
-    await sendNotification(
-      {
-        module: "schedules",
-        kind: "sub_waiting",
-        kindMeta: TEST_KIND_META,
-        audience: { type: "user", userId: staff2.id },
-        link: "/submissions/10",
-        settleKey: "sub:10",
-      },
-      { supabase: fx.db },
-    );
-    const [second] = await sendNotification(
-      {
-        module: "core",
-        kind: "note",
-        kindMeta: TEST_KIND_META,
-        audience: { type: "user", userId: staff1.id },
-        link: "/home",
-      },
-      { supabase: fx.db },
-    );
+    const [first] = await sender.send({
+      kind: NOTE.id,
+      audience: { type: "user", userId: staff1.id },
+      link: "/submissions/10",
+      settleKey: "sub:10",
+    });
+    await sender.send({
+      kind: NOTE.id,
+      audience: { type: "user", userId: staff2.id },
+      link: "/submissions/10",
+      settleKey: "sub:10",
+    });
+    const [second] = await sender.send({
+      kind: NOTE.id,
+      audience: { type: "user", userId: staff1.id },
+      link: "/home",
+    });
 
     expect(await unreadCount(s1Client)).toBe(2);
     expect(await unreadCount(s2Client)).toBe(1);
@@ -234,7 +181,7 @@ describe("Core Notifications server API and inbox", () => {
     expect(await unreadCount(s1Client)).toBe(2);
 
     // Settle sub:10 across both staff members
-    const settledCount = await settleNotifications("schedules", "sub:10", { supabase: fx.db });
+    const settledCount = await settleNotifications(TEST_SOURCE.id, "sub:10", { supabase: fx.db });
     expect(settledCount).toBe(2);
     expect(await unreadCount(s1Client)).toBe(1);
     expect(await unreadCount(s2Client)).toBe(0);
@@ -261,17 +208,12 @@ describe("Core Notifications server API and inbox", () => {
 
     const ids: number[] = [];
     for (let i = 0; i < 26; i++) {
-      const [row] = await sendNotification(
-        {
-          module: "core",
-          kind: "page_test",
-          kindMeta: TEST_KIND_META,
-          audience: { type: "user", userId: staff.id },
-          link: `/home?n=${i}`,
-          params: { n: i },
-        },
-        { supabase: fx.db },
-      );
+      const [row] = await sender.send({
+        kind: NOTE.id,
+        audience: { type: "user", userId: staff.id },
+        link: `/home?n=${i}`,
+        params: { n: i },
+      });
       ids.push(row.id);
     }
 
@@ -322,28 +264,17 @@ describe("Core Notifications server API and inbox", () => {
     // 5. Active Staff member -> 200 with accurate unread count (excluding read and settled)
     const staff = await fx.staff();
     const staffClient = await signIn(staff);
-    const [sUnread] = await sendNotification(
-      { module: "core", kind: "k", kindMeta: TEST_KIND_META, audience: { type: "user", userId: staff.id }, link: "/home" },
-      { supabase: fx.db },
-    );
-    const [sRead] = await sendNotification(
-      { module: "core", kind: "k", kindMeta: TEST_KIND_META, audience: { type: "user", userId: staff.id }, link: "/home" },
-      { supabase: fx.db },
-    );
-    await sendNotification(
-      {
-        module: "core",
-        kind: "k",
-        kindMeta: TEST_KIND_META,
-        audience: { type: "user", userId: staff.id },
-        link: "/home",
-        settleKey: `api-staff:${staff.id}`,
-      },
-      { supabase: fx.db },
-    );
+    const [sUnread] = await sender.send({ kind: NOTE.id, audience: { type: "user", userId: staff.id }, link: "/home" });
+    const [sRead] = await sender.send({ kind: NOTE.id, audience: { type: "user", userId: staff.id }, link: "/home" });
+    await sender.send({
+      kind: NOTE.id,
+      audience: { type: "user", userId: staff.id },
+      link: "/home",
+      settleKey: `api-staff:${staff.id}`,
+    });
     expect(sUnread.id).toBeGreaterThan(0);
     await markNotificationRead(staffClient, sRead.id);
-    await settleNotifications("core", `api-staff:${staff.id}`, { supabase: fx.db });
+    await settleNotifications(TEST_SOURCE.id, `api-staff:${staff.id}`, { supabase: fx.db });
 
     const staffRes = await unreadCountResponse(staffClient);
     expect(staffRes.status).toBe(200);
@@ -354,27 +285,16 @@ describe("Core Notifications server API and inbox", () => {
     const activeStudent = await fx.student({ firstName: "Active" });
     const studentUser = await fx.studentAccount(activeStudent.id);
     const studentClient = await signIn(studentUser);
-    await sendNotification(
-      { module: "core", kind: "k", kindMeta: TEST_KIND_META, audience: { type: "student", studentId: activeStudent.id }, link: "/me" },
-      { supabase: fx.db },
-    );
-    const [stRead] = await sendNotification(
-      { module: "core", kind: "k", kindMeta: TEST_KIND_META, audience: { type: "student", studentId: activeStudent.id }, link: "/me" },
-      { supabase: fx.db },
-    );
-    await sendNotification(
-      {
-        module: "core",
-        kind: "k",
-        kindMeta: TEST_KIND_META,
-        audience: { type: "student", studentId: activeStudent.id },
-        link: "/me",
-        settleKey: `api-student:${activeStudent.id}`,
-      },
-      { supabase: fx.db },
-    );
+    await sender.send({ kind: NOTE.id, audience: { type: "student", studentId: activeStudent.id }, link: "/me" });
+    const [stRead] = await sender.send({ kind: NOTE.id, audience: { type: "student", studentId: activeStudent.id }, link: "/me" });
+    await sender.send({
+      kind: NOTE.id,
+      audience: { type: "student", studentId: activeStudent.id },
+      link: "/me",
+      settleKey: `api-student:${activeStudent.id}`,
+    });
     await markNotificationRead(studentClient, stRead.id);
-    await settleNotifications("core", `api-student:${activeStudent.id}`, { supabase: fx.db });
+    await settleNotifications(TEST_SOURCE.id, `api-student:${activeStudent.id}`, { supabase: fx.db });
 
     const studentRes = await unreadCountResponse(studentClient);
     expect(studentRes.status).toBe(200);

@@ -36,6 +36,8 @@ export default defineConfig({
           include: ["**/*.int.test.ts"],
           exclude: ["node_modules/**", ".claude/**"],
           globalSetup: ["integration/global-setup.ts"],
+          // Points the default admin client at the local stack and keeps VAPID unset.
+          setupFiles: ["integration/setup-env.ts"],
           // Files share one database: run them one after another, with time for network calls.
           fileParallelism: false,
           testTimeout: 20_000,
