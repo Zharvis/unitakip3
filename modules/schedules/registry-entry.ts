@@ -9,6 +9,7 @@ import type { GuideCounts, GuideEntry } from "@/lib/module-manifest";
 import type { ModuleEntry } from "@/modules/registry";
 import { hubSummary } from "./hub-summary";
 import { history } from "./history";
+import { schedulesNotifications } from "./notifications";
 import { SchedulesSettings } from "./settings/section";
 import { pendingCount } from "./uni-plan-submission";
 
@@ -16,6 +17,8 @@ export const registryEntry: Omit<ModuleEntry, "manifest"> = {
   hubSummary,
 
   history,
+
+  notifications: schedulesNotifications,
 
   guideExtras: {
     /** Students carries the Uni plan submissions waiting for review. */

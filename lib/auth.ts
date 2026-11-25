@@ -7,6 +7,7 @@ import { createClient } from "@/utils/supabase/server";
 import { Constants } from "@/lib/database.types";
 import { UserError } from "@/lib/action";
 import { type Role, hasAppAccess, homePath, linkedStudentId } from "@/lib/access";
+import type { Supabase } from "@/lib/supabase";
 
 export type { Role };
 
@@ -41,12 +42,15 @@ export const getSupabase = cache(async () => {
   return createClient(await cookies());
 });
 
-/** Returns the signed-in user with any role (including `pending`), or redirects to /login. */
-export async function requireUser() {
-  const supabase = await getSupabase();
+type LoadedViewer =
+  | { status: "unauthenticated" }
+  | { status: "no-profile" }
+  | { status: "ok"; user: User };
+
+async function loadViewer(supabase: Supabase): Promise<LoadedViewer> {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
-  if (!claims) redirect("/login");
+  if (!claims) return { status: "unauthenticated" };
 
   // RLS lets every user read their own profile, whatever the role.
   const { data: profile } = await supabase
@@ -54,18 +58,28 @@ export async function requireUser() {
     .select("full_name, role")
     .eq("id", claims.sub)
     .maybeSingle();
-  if (!profile) redirect("/login?error=no-profile");
+  if (!profile) return { status: "no-profile" };
 
   const studentId = await linkedStudentId(supabase, profile.role);
-
-  const user: User = {
-    id: claims.sub,
-    email: (claims.email as string | undefined) ?? "",
-    fullName: profile.full_name,
-    role: profile.role,
-    studentId,
+  return {
+    status: "ok",
+    user: {
+      id: claims.sub,
+      email: (claims.email as string | undefined) ?? "",
+      fullName: profile.full_name,
+      role: profile.role,
+      studentId,
+    },
   };
-  return { supabase, user };
+}
+
+/** Returns the signed-in user with any role (including `pending`), or redirects to /login. */
+export async function requireUser() {
+  const supabase = await getSupabase();
+  const loaded = await loadViewer(supabase);
+  if (loaded.status === "unauthenticated") redirect("/login");
+  if (loaded.status === "no-profile") redirect("/login?error=no-profile");
+  return { supabase, user: loaded.user };
 }
 
 /**
@@ -104,4 +118,36 @@ export async function requireAdmin() {
   const ctx = await requireStaff();
   if (ctx.staff.role !== "admin") throw new UserError("errors.adminOnly");
   return ctx;
+}
+
+/**
+ * Returns any signed-in User with active app access (staff/admin or student with an active linked
+ * Student). Throws `errors.forbidden` for pending, unlinked, or inactive-Student accounts.
+ */
+export async function requireActiveUser() {
+  const ctx = await requireUser();
+  if (!hasAppAccess(ctx.user.role) && ctx.user.studentId === null) {
+    throw new UserError("errors.forbidden");
+  }
+  return ctx;
+}
+
+export type ViewerAccessResult =
+  | { status: "ok"; supabase: Supabase; user: User }
+  | { status: "unauthenticated" }
+  | { status: "forbidden" };
+
+/**
+ * Checks whether `supabase` belongs to an active Staff member or an active Student account,
+ * without redirecting. Used by JSON Route Handlers to return 401/403 cleanly.
+ */
+export async function resolveActiveViewer(supabase: Supabase): Promise<ViewerAccessResult> {
+  const loaded = await loadViewer(supabase);
+  if (loaded.status === "unauthenticated") return { status: "unauthenticated" };
+  if (loaded.status === "no-profile") return { status: "forbidden" };
+
+  if (!hasAppAccess(loaded.user.role) && loaded.user.studentId === null) {
+    return { status: "forbidden" };
+  }
+  return { status: "ok", supabase, user: loaded.user };
 }

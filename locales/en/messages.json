@@ -797,6 +797,33 @@
       "withWaiting": "{atFacility} · {waiting}",
       "now": "Now: {label}",
       "nowUntil": "Now: {label} until {time}"
+    },
+    "notifications": {
+      "uniPlanWaiting": {
+        "label": "Uni plan submission waiting",
+        "description": "When a student sends a new uni plan for review.",
+        "inboxTitle": "Uni plan submission waiting",
+        "inboxBody": "{name} sent a new uni plan for review.",
+        "pushTitle": "Uni plan submission waiting",
+        "pushBody": "A student sent a new uni plan for review."
+      },
+      "uniPlanConfirmed": {
+        "label": "Uni plan confirmed",
+        "description": "When staff confirm your submitted uni plan.",
+        "inboxTitle": "Uni plan confirmed",
+        "inboxBody": "Staff confirmed your submitted uni plan. It’s your uni plan now.",
+        "pushTitle": "Uni plan confirmed",
+        "pushBody": "Staff confirmed your submitted uni plan."
+      },
+      "uniPlanRejected": {
+        "label": "Uni plan rejected",
+        "description": "When staff reject your submitted uni plan.",
+        "inboxTitle": "Uni plan rejected",
+        "inboxBody": "Staff rejected your submitted uni plan. Open My uni plan for details.",
+        "inboxBodyWithReason": "Staff rejected your submitted uni plan and included a reason. Open My uni plan to read it.",
+        "pushTitle": "Uni plan rejected",
+        "pushBody": "Staff rejected your submitted uni plan."
+      }
     }
   },
   "attendance": {
@@ -972,6 +999,47 @@
       "count": "{count, plural, one {In # roll call} other {In # roll calls}}",
       "empty": "Not in any roll call yet.",
       "open": "Roll calls of {name}"
+    }
+  },
+  "inbox": {
+    "title": "Inbox",
+    "filterLabel": "Filter notifications",
+    "filterAll": "All",
+    "filterUnread": "Unread",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
+    "handled": "Handled",
+    "unread": "Unread",
+    "emptyAll": "No notifications yet.",
+    "emptyUnread": "You’re all caught up.",
+    "noMore": "No more notifications.",
+    "newer": "Newer",
+    "older": "Older",
+    "unknownNotification": "Notification",
+    "coreModule": "General",
+    "bellLabel": "Notifications",
+    "bellUnread": "{count, plural, one {Notifications · # unread} other {Notifications · # unread}}",
+    "settingsLink": "Notification settings",
+    "settings": {
+      "title": "Notification settings",
+      "backToInbox": "Back to inbox",
+      "deviceTitle": "This device",
+      "deviceDescription": "Receive push notifications on this browser or Home Screen app. Turning it off only affects this device.",
+      "pushToggleLabel": "Push notifications on this device",
+      "pushEnabled": "Push notifications are on for this device.",
+      "pushDisabled": "Push notifications are off for this device.",
+      "enablePush": "Turn on push",
+      "disablePush": "Turn off push",
+      "checking": "Checking device status…",
+      "iosHint": "To receive push notifications on iPhone or iPad, add unitakip to your Home Screen first: tap Share, then “Add to Home Screen”, and open the app from there.",
+      "permissionDenied": "Notifications are blocked in your browser settings for this site. Allow notifications in your browser settings, then reload this page to turn them on.",
+      "permissionDismissed": "Permission was not granted. Tap the button again if you’d like to turn on push notifications.",
+      "unsupported": "Push notifications aren’t supported in this browser. Your inbox still receives every notification.",
+      "unconfigured": "Push notifications aren’t configured on this server yet. Your inbox still receives every notification.",
+      "kindsTitle": "Notification types",
+      "kindsNote": "Choose which events send a push notification. Your inbox always receives every notification.",
+      "noKinds": "No notification types are available for your account yet."
     }
   }
 }

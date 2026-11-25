@@ -797,6 +797,33 @@
       "withWaiting": "{atFacility} · {waiting}",
       "now": "Şimdi: {label}",
       "nowUntil": "Şimdi: {label}, {time} saatine kadar"
+    },
+    "notifications": {
+      "uniPlanWaiting": {
+        "label": "Üniversite planı gönderimi bekliyor",
+        "description": "Bir öğrenci inceleme için yeni üniversite planı gönderdiğinde.",
+        "inboxTitle": "Üniversite planı gönderimi bekliyor",
+        "inboxBody": "{name} inceleme için yeni bir üniversite planı gönderdi.",
+        "pushTitle": "Üniversite planı gönderimi bekliyor",
+        "pushBody": "Bir öğrenci inceleme için yeni üniversite planı gönderdi."
+      },
+      "uniPlanConfirmed": {
+        "label": "Üniversite planı onaylandı",
+        "description": "Personel gönderdiğiniz üniversite planını onayladığında.",
+        "inboxTitle": "Üniversite planı onaylandı",
+        "inboxBody": "Personel gönderdiğiniz üniversite planını onayladı. Artık üniversite planınız bu.",
+        "pushTitle": "Üniversite planı onaylandı",
+        "pushBody": "Gönderdiğiniz üniversite planı onaylandı."
+      },
+      "uniPlanRejected": {
+        "label": "Üniversite planı reddedildi",
+        "description": "Personel gönderdiğiniz üniversite planını reddettiğinde.",
+        "inboxTitle": "Üniversite planı reddedildi",
+        "inboxBody": "Personel gönderdiğiniz üniversite planını reddetti. Ayrıntılar için Üniversite planım sayfasını açın.",
+        "inboxBodyWithReason": "Personel gönderdiğiniz üniversite planını bir gerekçeyle reddetti. Okumak için Üniversite planım sayfasını açın.",
+        "pushTitle": "Üniversite planı reddedildi",
+        "pushBody": "Gönderdiğiniz üniversite planı reddedildi."
+      }
     }
   },
   "attendance": {
@@ -972,6 +999,47 @@
       "count": "{count, plural, one {# yoklamada} other {# yoklamada}}",
       "empty": "Henüz hiçbir yoklamada yok.",
       "open": "{name} adlı öğrencinin yoklamaları"
+    }
+  },
+  "inbox": {
+    "title": "Gelen kutusu",
+    "filterLabel": "Bildirimleri filtrele",
+    "filterAll": "Tümü",
+    "filterUnread": "Okunmamış",
+    "markAllRead": "Tümünü okundu işaretle",
+    "markRead": "Okundu olarak işaretle",
+    "markUnread": "Okunmadı olarak işaretle",
+    "handled": "Tamamlandı",
+    "unread": "Okunmamış",
+    "emptyAll": "Henüz bildirim yok.",
+    "emptyUnread": "Okunmamış bildirim yok.",
+    "noMore": "Başka bildirim yok.",
+    "newer": "Daha yeni",
+    "older": "Daha eski",
+    "unknownNotification": "Bildirim",
+    "coreModule": "Genel",
+    "bellLabel": "Bildirimler",
+    "bellUnread": "{count, plural, one {Bildirimler · # okunmamış} other {Bildirimler · # okunmamış}}",
+    "settingsLink": "Bildirim ayarları",
+    "settings": {
+      "title": "Bildirim ayarları",
+      "backToInbox": "Gelen kutusuna dön",
+      "deviceTitle": "Bu cihaz",
+      "deviceDescription": "Bu tarayıcıda veya Ana Ekran uygulamasında anlık bildirim al. Kapatmak yalnızca bu cihazı etkiler.",
+      "pushToggleLabel": "Bu cihazda anlık bildirimler",
+      "pushEnabled": "Bu cihazda anlık bildirimler açık.",
+      "pushDisabled": "Bu cihazda anlık bildirimler kapalı.",
+      "enablePush": "Anlık bildirimleri aç",
+      "disablePush": "Anlık bildirimleri kapat",
+      "checking": "Cihaz durumu kontrol ediliyor…",
+      "iosHint": "iPhone veya iPad’de anlık bildirim almak için önce unitakip’i Ana Ekran’a ekle: Paylaş’a dokun, ardından “Ana Ekrana Ekle”yi seç ve uygulamayı oradan aç.",
+      "permissionDenied": "Bu site için tarayıcı ayarlarında bildirimler engellenmiş. Tarayıcı ayarlarından bildirimlere izin verip bu sayfayı yenile.",
+      "permissionDismissed": "İzin verilmedi. Anlık bildirimleri açmak için düğmeye tekrar dokun.",
+      "unsupported": "Bu tarayıcı anlık bildirimleri desteklemiyor. Gelen kutun tüm bildirimleri almaya devam eder.",
+      "unconfigured": "Bu sunucuda anlık bildirimler henüz yapılandırılmamış. Gelen kutun tüm bildirimleri almaya devam eder.",
+      "kindsTitle": "Bildirim türleri",
+      "kindsNote": "Hangi olayların anlık bildirim göndereceğini seç. Gelen kutun her zaman tüm bildirimleri alır.",
+      "noKinds": "Hesabın için henüz bildirim türü bulunmuyor."
     }
   }
 }

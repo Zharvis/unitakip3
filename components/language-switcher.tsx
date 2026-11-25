@@ -3,6 +3,8 @@
 import { Languages } from "lucide-react";
 import { LOCALE_COOKIE, localeOptions } from "@/lib/i18n/config";
 import { useI18n } from "@/lib/i18n/client";
+import { getCurrentPushSubscription } from "@/lib/push-client";
+import { syncPushLocaleAction } from "@/app/[lang]/push-actions";
 
 /**
  * Language picker: by default a compact ghost pill showing the language code. The native <select> sits
@@ -17,8 +19,17 @@ export function LanguageSwitcher({ variant = "pill" }: { variant?: "pill" | "row
     <select
       value={locale}
       aria-label={t("common.language")}
-      onChange={(e) => {
-        document.cookie = `${LOCALE_COOKIE}=${encodeURIComponent(e.target.value)}; path=/; max-age=31536000; samesite=lax`;
+      onChange={async (e) => {
+        const nextLocale = e.target.value;
+        document.cookie = `${LOCALE_COOKIE}=${encodeURIComponent(nextLocale)}; path=/; max-age=31536000; samesite=lax`;
+        try {
+          const sub = await getCurrentPushSubscription();
+          if (sub?.endpoint) {
+            await syncPushLocaleAction(sub.endpoint, nextLocale);
+          }
+        } catch {
+          // Best-effort sync; shell mount also syncs after reload.
+        }
         // A different locale is a different root layout, so load the page fresh.
         window.location.reload();
       }}

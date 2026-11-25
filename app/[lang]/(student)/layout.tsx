@@ -4,8 +4,11 @@ import { check } from "@/lib/action";
 import { getI18n } from "@/lib/i18n/server";
 import { AppShell } from "@/components/app-shell";
 import { GuideNav, MiniGuideNav } from "@/components/app-nav";
+import { NotificationBell } from "@/components/notification-bell";
 import { UserMenu } from "@/components/user-menu";
+import { PushLocaleSync } from "@/components/push-locale-sync";
 import { SiteFooter } from "@/components/site-footer";
+import { unreadCount } from "@/lib/notifications-server";
 import { manifests } from "@/modules/registry";
 
 /** The Student account's Home, in the guide and on the wordmark. */
@@ -36,6 +39,11 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
           <StudentMenu />
         </Suspense>
       }
+      actions={
+        <Suspense fallback={<NotificationBell href="/me/inbox" initialCount={0} live={false} />}>
+          <StudentNotificationBell />
+        </Suspense>
+      }
       footer={<SiteFooter variant="guide" />}
     >
       {children}
@@ -43,19 +51,32 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
   );
 }
 
-/** The signed-in student's name and email, loaded once per request. */
+/** The signed-in student's name, email and unread count, loaded once per request. */
 const loadStudent = cache(async () => {
   const [{ supabase, user, studentId }, { t }] = await Promise.all([requireStudent(), getI18n()]);
-  const { data } = await supabase
-    .from("students")
-    .select("first_name, last_name")
-    .eq("id", studentId)
-    .single()
-    .then(check);
-  return { name: t("common.fullName", { first: data.first_name, last: data.last_name }), email: user.email };
+  const [{ data }, unread] = await Promise.all([
+    supabase
+      .from("students")
+      .select("first_name, last_name")
+      .eq("id", studentId)
+      .single()
+      .then(check),
+    unreadCount(supabase),
+  ]);
+  return { name: t("common.fullName", { first: data.first_name, last: data.last_name }), email: user.email, unread };
 });
+
+async function StudentNotificationBell() {
+  const { unread } = await loadStudent();
+  return <NotificationBell href="/me/inbox" initialCount={unread} />;
+}
 
 async function StudentMenu() {
   const { name, email } = await loadStudent();
-  return <UserMenu name={name} email={email} />;
+  return (
+    <>
+      <PushLocaleSync />
+      <UserMenu name={name} email={email} notificationsHref="/me/inbox/settings" />
+    </>
+  );
 }

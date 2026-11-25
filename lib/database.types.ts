@@ -283,6 +283,84 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_preferences: {
+        Row: {
+          kind: string
+          module: string
+          push_enabled: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          module: string
+          push_enabled: boolean
+          user_id: string
+        }
+        Update: {
+          kind?: string
+          module?: string
+          push_enabled?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          created_at: string
+          id: number
+          kind: string
+          link: string
+          module: string
+          params: NonNullable<Json>
+          read_at: string | null
+          settle_key: string | null
+          settled_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          kind: string
+          link: string
+          module: string
+          params?: NonNullable<Json>
+          read_at?: string | null
+          settle_key?: string | null
+          settled_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          kind?: string
+          link?: string
+          module?: string
+          params?: NonNullable<Json>
+          read_at?: string | null
+          settle_key?: string | null
+          settled_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -315,6 +393,48 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: true
             referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: number
+          locale: string
+          p256dh: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: never
+          locale: string
+          p256dh: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: never
+          locale?: string
+          p256dh?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -589,6 +709,61 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      scheduled_notifications: {
+        Row: {
+          audience_entity_id: number | null
+          audience_type: Database["public"]["Enums"]["notification_audience"]
+          audience_user_id: string | null
+          cancel_key: string | null
+          created_at: string
+          delivered_at: string | null
+          exclude_user_id: string | null
+          id: number
+          kind: string
+          link: string
+          module: string
+          params: NonNullable<Json>
+          send_at: string
+          settle_key: string | null
+          status: Database["public"]["Enums"]["scheduled_notification_status"]
+        }
+        ComputedFields: never
+        Insert: {
+          audience_entity_id?: number | null
+          audience_type: Database["public"]["Enums"]["notification_audience"]
+          audience_user_id?: string | null
+          cancel_key?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          exclude_user_id?: string | null
+          id?: never
+          kind: string
+          link: string
+          module: string
+          params?: NonNullable<Json>
+          send_at: string
+          settle_key?: string | null
+          status?: Database["public"]["Enums"]["scheduled_notification_status"]
+        }
+        Update: {
+          audience_entity_id?: number | null
+          audience_type?: Database["public"]["Enums"]["notification_audience"]
+          audience_user_id?: string | null
+          cancel_key?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          exclude_user_id?: string | null
+          id?: never
+          kind?: string
+          link?: string
+          module?: string
+          params?: NonNullable<Json>
+          send_at?: string
+          settle_key?: string | null
+          status?: Database["public"]["Enums"]["scheduled_notification_status"]
+        }
+        Relationships: []
       }
       schedules_settings: {
         Row: {
@@ -1000,6 +1175,31 @@ export type Database = {
           title: string
         }[]
       }
+      cancel_scheduled_notification: {
+        Args: { p_cancel_key?: string; p_id?: number; p_module?: string }
+        Returns: number
+      }
+      claim_due_scheduled_notifications: {
+        Args: { p_limit?: number }
+        Returns: {
+          created_at: string
+          id: number
+          kind: string
+          link: string
+          module: string
+          params: NonNullable<Json>
+          read_at: string | null
+          settle_key: string | null
+          settled_at: string | null
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "notifications"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       confirm_uni_plan_submission: {
         Args: { p_id: number }
         Returns: undefined
@@ -1010,6 +1210,10 @@ export type Database = {
       }
       current_student_id: { Args: Record<PropertyKey, never>; Returns: number }
       delete_pending_user: { Args: { p_id: string }; Returns: undefined }
+      dispatch_scheduled_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       holiday_at: {
         Args: { p_at?: string }
         Returns: {
@@ -1034,9 +1238,93 @@ export type Database = {
         Args: { p_season: number; p_up: boolean }
         Returns: boolean
       }
+      purge_old_notifications: {
+        Args: { p_older_than?: string }
+        Returns: number
+      }
       reject_uni_plan_submission: {
         Args: { p_id: number; p_reason?: string }
         Returns: undefined
+      }
+      resolve_notification_audience: {
+        Args: {
+          p_audience: Database["public"]["Enums"]["notification_audience"]
+          p_entity_id?: number
+          p_exclude_user_id?: string
+          p_user_id?: string
+        }
+        Returns: {
+          user_id: string
+        }[]
+      }
+      schedule_notification: {
+        Args: {
+          p_audience: Database["public"]["Enums"]["notification_audience"]
+          p_audience_entity_id?: number
+          p_audience_user_id?: string
+          p_cancel_key?: string
+          p_exclude_user_id?: string
+          p_kind: string
+          p_link?: string
+          p_module: string
+          p_params?: Json
+          p_send_at: string
+          p_settle_key?: string
+        }
+        Returns: {
+          audience_entity_id: number | null
+          audience_type: Database["public"]["Enums"]["notification_audience"]
+          audience_user_id: string | null
+          cancel_key: string | null
+          created_at: string
+          delivered_at: string | null
+          exclude_user_id: string | null
+          id: number
+          kind: string
+          link: string
+          module: string
+          params: NonNullable<Json>
+          send_at: string
+          settle_key: string | null
+          status: Database["public"]["Enums"]["scheduled_notification_status"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "scheduled_notifications"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      send_notifications: {
+        Args: {
+          p_audience: Database["public"]["Enums"]["notification_audience"]
+          p_audience_entity_id?: number
+          p_audience_user_id?: string
+          p_exclude_user_id?: string
+          p_kind: string
+          p_link?: string
+          p_module: string
+          p_params?: Json
+          p_settle_key?: string
+        }
+        Returns: {
+          created_at: string
+          id: number
+          kind: string
+          link: string
+          module: string
+          params: NonNullable<Json>
+          read_at: string | null
+          settle_key: string | null
+          settled_at: string | null
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "notifications"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       set_student_clubs: {
         Args: { p_clubs: number[]; p_student: number }
@@ -1044,6 +1332,10 @@ export type Database = {
       }
       set_student_group: {
         Args: { p_group: number; p_students: number[] }
+        Returns: number
+      }
+      settle_notifications: {
+        Args: { p_module: string; p_settle_key: string }
         Returns: number
       }
       start_roll_call: {
@@ -1075,6 +1367,30 @@ export type Database = {
           student_id: number
         }[]
       }
+      upsert_push_subscription: {
+        Args: {
+          p_auth: string
+          p_endpoint: string
+          p_locale: string
+          p_p256dh: string
+        }
+        Returns: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: number
+          locale: string
+          p256dh: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "push_subscriptions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       withdraw_pending_uni_plan_submission: {
         Args: { p_student: number }
         Returns: undefined
@@ -1088,6 +1404,12 @@ export type Database = {
       app_role: "pending" | "student" | "staff" | "admin"
       group_kind: "group" | "club"
       location_role: "facility" | "uni"
+      notification_audience: "user" | "all_staff" | "student" | "group"
+      scheduled_notification_status:
+        | "pending"
+        | "delivering"
+        | "delivered"
+        | "cancelled"
       uni_plan_submission_status:
         | "pending"
         | "confirmed"
@@ -1223,6 +1545,13 @@ export const Constants = {
       app_role: ["pending", "student", "staff", "admin"],
       group_kind: ["group", "club"],
       location_role: ["facility", "uni"],
+      notification_audience: ["user", "all_staff", "student", "group"],
+      scheduled_notification_status: [
+        "pending",
+        "delivering",
+        "delivered",
+        "cancelled",
+      ],
       uni_plan_submission_status: [
         "pending",
         "confirmed",

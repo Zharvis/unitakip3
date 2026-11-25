@@ -1,0 +1,30 @@
+"use client";
+
+import { useEffect } from "react";
+import { useI18n } from "@/lib/i18n/client";
+import { getCurrentPushSubscription } from "@/lib/push-client";
+import { syncPushLocaleAction } from "@/app/[lang]/push-actions";
+
+/**
+ * Mounted in the authenticated staff and student shells. On mount and whenever the UI language
+ * changes, silently syncs this browser's active push subscription `locale` with the server.
+ */
+export function PushLocaleSync() {
+  const { locale } = useI18n();
+
+  useEffect(() => {
+    let cancelled = false;
+    void getCurrentPushSubscription()
+      .then((sub) => {
+        if (!cancelled && sub?.endpoint) {
+          return syncPushLocaleAction(sub.endpoint, locale);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
+
+  return null;
+}

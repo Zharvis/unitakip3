@@ -1,0 +1,293 @@
+import { describe, expect, it } from "vitest";
+import en from "@/locales/en/messages.json";
+import de from "@/locales/de/messages.json";
+import { createI18n } from "@/lib/i18n/core";
+import { localeSettings } from "@/lib/i18n/config";
+import {
+  UNREAD_REFRESH_MIN_INTERVAL_MS,
+  buildNotificationSettingsGroups,
+  buildPreferenceMap,
+  effectivePushEnabled,
+  formatUnreadBadge,
+  notificationCatalog,
+  shouldRefreshUnread,
+  type NotificationSource,
+} from "@/lib/notifications";
+
+const i18nEn = createI18n(localeSettings("en"), en);
+const i18nDe = createI18n(localeSettings("de"), de);
+
+const coreSource: NotificationSource = {
+  id: "core",
+  label: "inbox.coreModule",
+  kinds: [],
+  renderers: {},
+};
+
+const sampleModule: NotificationSource = {
+  id: "schedules",
+  label: "nav.schedules",
+  kinds: [
+    {
+      id: "waiting",
+      shell: "staff",
+      label: "nav.pendingSubmission",
+      description: "nav.uniPlan",
+      pushEnabled: true,
+      pushTitle: "nav.pendingSubmission",
+      pushBody: "nav.schedules",
+    },
+    {
+      id: "confirmed",
+      shell: "student",
+      label: "nav.uniPlan",
+      description: "nav.myWeek",
+      pushEnabled: false,
+      pushTitle: "nav.uniPlan",
+      pushBody: "nav.myWeek",
+    },
+  ],
+  renderers: {
+    waiting: (params, { t }) => ({
+      title: t("common.fullName", {
+        first: String(params.firstName ?? ""),
+        last: String(params.lastName ?? ""),
+      }),
+      body: t("nav.pendingSubmission"),
+    }),
+    confirmed: (_params, { t }) => ({
+      title: t("nav.uniPlan"),
+    }),
+  },
+};
+
+describe("notificationCatalog", () => {
+  it("composes Core and Module kinds in registry order and filters by shell", () => {
+    const catalog = notificationCatalog(coreSource, [sampleModule]);
+
+    expect(catalog.all.map((k) => `${k.module}:${k.id}`)).toEqual(["schedules:waiting", "schedules:confirmed"]);
+    expect(catalog.forShell("staff").map((k) => k.id)).toEqual(["waiting"]);
+    expect(catalog.forShell("student").map((k) => k.id)).toEqual(["confirmed"]);
+    expect(catalog.byModule("staff")).toEqual([
+      {
+        id: "schedules",
+        label: "nav.schedules",
+        kinds: [expect.objectContaining({ id: "waiting", shell: "staff", pushEnabled: true })],
+      },
+    ]);
+    expect(catalog.byModule("student")).toEqual([
+      {
+        id: "schedules",
+        label: "nav.schedules",
+        kinds: [expect.objectContaining({ id: "confirmed", shell: "student", pushEnabled: false })],
+      },
+    ]);
+  });
+
+  it("looks up kinds by (module, kind) and returns undefined for unknown ones", () => {
+    const catalog = notificationCatalog(coreSource, [sampleModule]);
+    expect(catalog.get("schedules", "waiting")?.pushEnabled).toBe(true);
+    expect(catalog.get("schedules", "unknown")).toBeUndefined();
+    expect(catalog.get("other", "waiting")).toBeUndefined();
+  });
+
+  it("formats inbox copy in the viewer's UI language and falls back gracefully for unknown kinds", () => {
+    const catalog = notificationCatalog(coreSource, [sampleModule]);
+
+    expect(
+      catalog.formatInbox(
+        { module: "schedules", kind: "waiting", params: { firstName: "Ada", lastName: "Lovelace" } },
+        i18nEn,
+      ),
+    ).toEqual({
+      title: "Ada Lovelace",
+      body: en.nav.pendingSubmission,
+    });
+
+    expect(
+      catalog.formatInbox(
+        { module: "schedules", kind: "waiting", params: { firstName: "Ada", lastName: "Lovelace" } },
+        i18nDe,
+      ),
+    ).toEqual({
+      title: "Ada Lovelace",
+      body: de.nav.pendingSubmission,
+    });
+
+    expect(catalog.formatInbox({ module: "unknown", kind: "nope", params: {} }, i18nEn)).toEqual({
+      title: en.inbox.unknownNotification,
+    });
+    expect(catalog.formatInbox({ module: "unknown", kind: "nope", params: null }, i18nDe)).toEqual({
+      title: de.inbox.unknownNotification,
+    });
+  });
+
+  it("formats personal-data-free push copy from manifest keys and returns null for unknown kinds", () => {
+    const catalog = notificationCatalog(coreSource, [sampleModule]);
+
+    expect(catalog.formatPush("schedules", "waiting", i18nEn)).toEqual({
+      title: en.nav.pendingSubmission,
+      body: en.nav.schedules,
+    });
+    expect(catalog.formatPush("schedules", "waiting", i18nDe)).toEqual({
+      title: de.nav.pendingSubmission,
+      body: de.nav.schedules,
+    });
+    expect(catalog.formatPush("schedules", "missing", i18nEn)).toBeNull();
+  });
+
+  it("fails loudly on duplicate kind ids, missing renderers, or undeclared renderers", () => {
+    expect(() =>
+      notificationCatalog(coreSource, [
+        {
+          ...sampleModule,
+          kinds: [sampleModule.kinds[0], sampleModule.kinds[0]],
+        },
+      ]),
+    ).toThrow(/duplicate/i);
+
+    expect(() =>
+      notificationCatalog(coreSource, [
+        {
+          ...sampleModule,
+          renderers: { waiting: sampleModule.renderers.waiting },
+        },
+      ]),
+    ).toThrow(/renderer/i);
+
+    expect(() =>
+      notificationCatalog(coreSource, [
+        {
+          ...sampleModule,
+          renderers: {
+            ...sampleModule.renderers,
+            extra: () => ({ title: "x" }),
+          },
+        },
+      ]),
+    ).toThrow(/undeclared/i);
+  });
+});
+
+describe("effectivePushEnabled and buildNotificationSettingsGroups", () => {
+  const secondModule: NotificationSource = {
+    id: "attendance",
+    label: "attendance.name",
+    kinds: [
+      {
+        id: "roll_call_open",
+        shell: "staff",
+        label: "attendance.name",
+        description: "attendance.name",
+        pushEnabled: false,
+        pushTitle: "attendance.name",
+        pushBody: "attendance.name",
+      },
+    ],
+    renderers: {
+      roll_call_open: (_params, { t }) => ({ title: t("attendance.name") }),
+    },
+  };
+
+  it("falls back to the manifest default when no override exists and honours saved overrides", () => {
+    const overrides = buildPreferenceMap([
+      { module: "schedules", kind: "waiting", push_enabled: false },
+      { module: "schedules", kind: "confirmed", push_enabled: true },
+    ]);
+
+    expect(
+      effectivePushEnabled({ module: "schedules", id: "waiting", pushEnabled: true }, overrides),
+    ).toBe(false);
+    expect(
+      effectivePushEnabled({ module: "schedules", id: "confirmed", pushEnabled: false }, overrides),
+    ).toBe(true);
+    expect(
+      effectivePushEnabled({ module: "attendance", id: "roll_call_open", pushEnabled: false }, overrides),
+    ).toBe(false);
+    expect(
+      effectivePushEnabled({ module: "schedules", id: "other", pushEnabled: true }, overrides),
+    ).toBe(true);
+  });
+
+  it("groups role-filtered kinds by module in registry order and omits modules with no kinds for that shell", () => {
+    const catalog = notificationCatalog(coreSource, [sampleModule, secondModule]);
+
+    const staffGroups = buildNotificationSettingsGroups(
+      catalog,
+      "staff",
+      [{ module: "schedules", kind: "waiting", push_enabled: false }],
+      i18nEn,
+    );
+    expect(staffGroups).toEqual([
+      {
+        id: "schedules",
+        label: en.nav.schedules,
+        kinds: [
+          {
+            module: "schedules",
+            kind: "waiting",
+            label: en.nav.pendingSubmission,
+            description: en.nav.uniPlan,
+            pushEnabled: false,
+            defaultPushEnabled: true,
+          },
+        ],
+      },
+      {
+        id: "attendance",
+        label: en.attendance.name,
+        kinds: [
+          {
+            module: "attendance",
+            kind: "roll_call_open",
+            label: en.attendance.name,
+            description: en.attendance.name,
+            pushEnabled: false,
+            defaultPushEnabled: false,
+          },
+        ],
+      },
+    ]);
+
+    // Student shell omits attendance (staff-only) and shows only student kinds with manifest default.
+    const studentGroups = buildNotificationSettingsGroups(catalog, "student", [], i18nDe);
+    expect(studentGroups).toEqual([
+      {
+        id: "schedules",
+        label: de.nav.schedules,
+        kinds: [
+          {
+            module: "schedules",
+            kind: "confirmed",
+            label: de.nav.uniPlan,
+            description: de.nav.myWeek,
+            pushEnabled: false,
+            defaultPushEnabled: false,
+          },
+        ],
+      },
+    ]);
+  });
+});
+
+describe("formatUnreadBadge", () => {
+  it("hides the badge at zero or negative counts, shows exact numbers up to 99, and caps at 99+", () => {
+    expect(formatUnreadBadge(-3)).toBeNull();
+    expect(formatUnreadBadge(0)).toBeNull();
+    expect(formatUnreadBadge(1)).toBe("1");
+    expect(formatUnreadBadge(42)).toBe("42");
+    expect(formatUnreadBadge(99)).toBe("99");
+    expect(formatUnreadBadge(100)).toBe("99+");
+    expect(formatUnreadBadge(1234)).toBe("99+");
+  });
+});
+
+describe("shouldRefreshUnread", () => {
+  it("throttles focus refreshes until the minimum interval has elapsed", () => {
+    const start = 1_000_000;
+    expect(shouldRefreshUnread(start, start)).toBe(false);
+    expect(shouldRefreshUnread(start, start + UNREAD_REFRESH_MIN_INTERVAL_MS - 1)).toBe(false);
+    expect(shouldRefreshUnread(start, start + UNREAD_REFRESH_MIN_INTERVAL_MS)).toBe(true);
+    expect(shouldRefreshUnread(start, start + UNREAD_REFRESH_MIN_INTERVAL_MS + 5_000)).toBe(true);
+  });
+});

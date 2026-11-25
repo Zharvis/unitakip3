@@ -797,6 +797,33 @@
       "withWaiting": "{atFacility} · {waiting}",
       "now": "Jetzt: {label}",
       "nowUntil": "Jetzt: {label} bis {time}"
+    },
+    "notifications": {
+      "uniPlanWaiting": {
+        "label": "Uni-Plan-Einreichung offen",
+        "description": "Wenn ein Student einen neuen Uni-Plan zur Prüfung schickt.",
+        "inboxTitle": "Uni-Plan-Einreichung offen",
+        "inboxBody": "{name} hat einen neuen Uni-Plan zur Prüfung geschickt.",
+        "pushTitle": "Uni-Plan-Einreichung offen",
+        "pushBody": "Ein neuer Uni-Plan wartet auf Prüfung."
+      },
+      "uniPlanConfirmed": {
+        "label": "Uni-Plan bestätigt",
+        "description": "Wenn die Mitarbeiter deinen eingereichten Uni-Plan bestätigen.",
+        "inboxTitle": "Uni-Plan bestätigt",
+        "inboxBody": "Die Mitarbeiter haben deinen eingereichten Uni-Plan bestätigt. Er ist jetzt dein Uni-Plan.",
+        "pushTitle": "Uni-Plan bestätigt",
+        "pushBody": "Dein eingereichter Uni-Plan wurde bestätigt."
+      },
+      "uniPlanRejected": {
+        "label": "Uni-Plan abgelehnt",
+        "description": "Wenn die Mitarbeiter deinen eingereichten Uni-Plan ablehnen.",
+        "inboxTitle": "Uni-Plan abgelehnt",
+        "inboxBody": "Die Mitarbeiter haben deinen eingereichten Uni-Plan abgelehnt. Öffne Mein Uni-Plan für Details.",
+        "inboxBodyWithReason": "Die Mitarbeiter haben deinen eingereichten Uni-Plan mit einer Begründung abgelehnt. Öffne Mein Uni-Plan, um sie zu lesen.",
+        "pushTitle": "Uni-Plan abgelehnt",
+        "pushBody": "Dein eingereichter Uni-Plan wurde abgelehnt."
+      }
     }
   },
   "attendance": {
@@ -972,6 +999,47 @@
       "count": "{count, plural, one {In # Anwesenheitskontrolle} other {In # Anwesenheitskontrollen}}",
       "empty": "Noch in keiner Anwesenheitskontrolle.",
       "open": "Anwesenheitskontrollen von {name}"
+    }
+  },
+  "inbox": {
+    "title": "Posteingang",
+    "filterLabel": "Benachrichtigungen filtern",
+    "filterAll": "Alle",
+    "filterUnread": "Ungelesen",
+    "markAllRead": "Alle als gelesen markieren",
+    "markRead": "Als gelesen markieren",
+    "markUnread": "Als ungelesen markieren",
+    "handled": "Erledigt",
+    "unread": "Ungelesen",
+    "emptyAll": "Noch keine Benachrichtigungen.",
+    "emptyUnread": "Alles gelesen.",
+    "noMore": "Keine weiteren Benachrichtigungen.",
+    "newer": "Neuer",
+    "older": "Älter",
+    "unknownNotification": "Benachrichtigung",
+    "coreModule": "Allgemein",
+    "bellLabel": "Benachrichtigungen",
+    "bellUnread": "{count, plural, one {Benachrichtigungen · # ungelesen} other {Benachrichtigungen · # ungelesen}}",
+    "settingsLink": "Benachrichtigungseinstellungen",
+    "settings": {
+      "title": "Benachrichtigungseinstellungen",
+      "backToInbox": "Zurück zum Posteingang",
+      "deviceTitle": "Dieses Gerät",
+      "deviceDescription": "Push-Benachrichtigungen in diesem Browser oder in der Home-Bildschirm-App erhalten. Das Ausschalten gilt nur für dieses Gerät.",
+      "pushToggleLabel": "Push-Benachrichtigungen auf diesem Gerät",
+      "pushEnabled": "Push-Benachrichtigungen sind auf diesem Gerät eingeschaltet.",
+      "pushDisabled": "Push-Benachrichtigungen sind auf diesem Gerät ausgeschaltet.",
+      "enablePush": "Push einschalten",
+      "disablePush": "Push ausschalten",
+      "checking": "Gerätestatus wird geprüft…",
+      "iosHint": "Für Push-Benachrichtigungen auf iPhone oder iPad füge unitakip zuerst zum Home-Bildschirm hinzu: Tippe auf Teilen, dann auf „Zum Home-Bildschirm“, und öffne die App von dort.",
+      "permissionDenied": "Benachrichtigungen sind in deinen Browsereinstellungen für diese Seite blockiert. Erlaube Benachrichtigungen in den Browsereinstellungen und lade diese Seite neu.",
+      "permissionDismissed": "Die Berechtigung wurde nicht erteilt. Tippe erneut auf die Schaltfläche, um Push-Benachrichtigungen einzuschalten.",
+      "unsupported": "Push-Benachrichtigungen werden von diesem Browser nicht unterstützt. Dein Posteingang erhält weiterhin alle Benachrichtigungen.",
+      "unconfigured": "Push-Benachrichtigungen sind auf diesem Server noch nicht eingerichtet. Dein Posteingang erhält weiterhin alle Benachrichtigungen.",
+      "kindsTitle": "Benachrichtigungsarten",
+      "kindsNote": "Wähle aus, welche Ereignisse eine Push-Benachrichtigung senden. Dein Posteingang erhält immer alle Benachrichtigungen.",
+      "noKinds": "Für dein Konto sind noch keine Benachrichtigungsarten verfügbar."
     }
   }
 }
