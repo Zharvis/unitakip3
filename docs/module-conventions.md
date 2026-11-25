@@ -10,10 +10,10 @@ lower case (`schedules`, `attendance`, …).
 - Staff pages sit under `app/[lang]/(staff)/`, which holds the staff shell's `layout.tsx`. Inside
   it, one route group per area: `(core)` for the Core's pages (home, admin, history, settings) and
   `(<id>)` for each Module (`(schedules)`: board, students, groups, clubs, exceptions,
-  locations, submissions; `(attendance)`: attendance).
+  locations, submissions; `(attendance)`: attendance; `(duties)`: duties).
 - Student account pages sit under `app/[lang]/(student)/`, the student shell, all under `/me`:
   `(core)/me` is their Home and each Module's pages are at `/me/<module>` in its own group
-  (Schedules: `(schedules)/me/week`, My week).
+  (Schedules: `(schedules)/me/week`, My week; Duties: `(duties)/me/duties`, My duties).
 - Every shell stays under the one `app/[lang]/layout.tsx` root layout. Never add a second root
   layout: moving between root layouts is a full page reload.
 - Route groups don't change URLs. Two groups must not resolve to the same path. Schedules keeps
@@ -38,7 +38,10 @@ lower case (`schedules`, `attendance`, …).
   `roll_call_students` use `write_roll_call_audit` and `write_roll_call_student_audit`: while a
   Roll call is open only its start and its save are History (not every tap of a mark), the save
   carries the counts at save time, and deleting a Roll call doesn't log one entry per student
-  row its cascade removes. Its lists (titles, marks) use `write_audit_log`.
+  row its cascade removes. Its lists (titles, marks) use `write_audit_log`. Duties follows the same
+  pattern: `duty_types` uses `write_audit_log`, while `publish_duty_plan_draft()` and
+  `retire_duty_type()` write `duty_plans` and `duty_assignments` entries directly so unpublished
+  draft edits and discards never enter History.
 
 ## SQL tests
 

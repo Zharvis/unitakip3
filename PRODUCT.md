@@ -15,7 +15,7 @@ Staff at a boarding school for university students: teachers on duty and admins.
 
 Staff open the app on the Live board; **Home**, one tile per Module, is a tap away in the guide. One facility has fewer than about 50 students, so a whole list fits in one view.
 
-Student accounts use only their own pages under `/me`. That means **My week** today (where a student can also submit a replacement uni plan), and later the parts of Duties and Laundry booking that concern them. They never see the board, Roll calls or other students. An admin links a Student account to its Student. New Google sign-ins wait as `pending` until an admin approves them.
+Student accounts use only their own pages under `/me`: **My week** (where a student can also submit a replacement uni plan), **My duties** (strictly read-only lookup of their own active Duties, instructions, and the plain-text full names of active co-assigned partners on those same Duties), and later Laundry booking. They never see the board, Roll calls, unpublished Duty drafts, archived Duty plans, other students' Duties or profiles, or staff notes. An admin links a Student account to its Student. New Google sign-ins wait as `pending` until an admin approves them.
 
 ## Product Purpose
 
@@ -23,7 +23,8 @@ unitakip is the staff's working tool for one boarding facility. It is a platform
 
 - **Schedules** (the first Module) shows, live, where every student *should* be right now. It works this out from the schedules on file: each student's weekly uni plan, one-off dated exceptions, and the activity groups' plans for the active season. When nothing applies, the student is at the Facility.
 - **Attendance** comes next: staff take a **Roll call** (*Yoklama*) and give each student a mark.
-- Planned after that, in order: **Duties**, then **Laundry booking** (ADR 0006).
+- **Duties** follows: staff assign standing daily chores through a `draft` → `active` → `archived` **Duty plan** lifecycle built on a managed catalog of **Duty types**, and Student accounts look up their own active Duties and active co-assigned partners read-only on `/me/duties`.
+- Planned next: **Laundry booking** (ADR 0006).
 
 ## Positioning
 
@@ -49,14 +50,20 @@ The Schedules board is a deterministic projection of the schedules, built on one
 
 **Attendance**
 
-- Staff start a Roll call by hand on a phone, work down an A–Z list, and tap a mark for each student. Its spec is still to be written.
+- Staff start a Roll call by hand on a phone, work down an A–Z list, and tap a mark for each student.
+
+**Duties**
+
+- Admins maintain the ordered catalog of **Duty types** (unique name, optional instructions, retire/restore, delete when unused) in Settings; all staff read it.
+- Standing daily **Duty plans** follow a `draft` → `active` → `archived` lifecycle (at most one shared draft and one active plan at a time) across `/duties`, `/duties/draft`, `/duties/archive`, and `/duties/[id]`. Publishing atomically archives the prior active plan, records the publish and per-student changes in Core History (unpublished drafts never clutter History), and sends immediate Core Notifications (`duties_updated` / `duties_cleared`) strictly to active Student accounts whose Duties changed.
+- Student accounts see only their own active Duties and the plain-text full names of active co-assigned partners at `/me/duties` via a narrow `my_duties()` RPC without widening `students` RLS — strictly read-only, keeping Laundry booking as the first Module where Student accounts write Module data (ADR 0006).
 
 Domain glossary and rules: `docs/CONTEXT.md`. Open feature ideas and links to the specs already written: `docs/feature-ideas.md`.
 
 ## Capabilities and Constraints
 
 - Stack: Next.js 16 (App Router, Cache Components), Supabase (Postgres, Auth with Google only, RLS), Tailwind 4, pnpm.
-- Permissions: all staff can read everything. Staff and admins edit schedule data. Any staff member can take, edit and delete Roll calls. Only admins create or delete students, locations, groups and seasons, change settings, and assign roles. Modules add no roles of their own.
+- Permissions: all staff can read everything. Staff and admins edit schedule data, take/edit/delete Roll calls, and draft/publish Duty plans. Only admins create or delete students, locations, groups and seasons, manage Roll call lists and Duty types in Settings, change settings, and assign roles. Student accounts remain strictly read-only on `/me/duties` (seeing only their own active Duties and active co-assigned partner names). Modules add no roles of their own.
 - Two system locations, **Facility** and **Uni**, can be renamed and recoloured but not deleted. Locations have user-chosen colours.
 - Fully localized. Every UI string lives in `locales/<code>/messages.json` and every date/time format in `locale.json`. **Turkish is the primary working language and the default locale**, with English (the source locale for message keys) and German also shipped. Layouts must handle Turkish string lengths and casing (dotted/dotless i). Name order comes from messages (`common.fullName` / `common.sortName`). User data is never translated.
 - Icons: `lucide-react` only.
@@ -85,6 +92,17 @@ Domain glossary and rules: `docs/CONTEXT.md`. Open feature ideas and links to th
 - Student accounts seeing Roll calls or their own marks.
 - Roll call Notifications.
 - A "mark the rest" bulk action.
+
+**Duties**
+
+- Rotation helper or automatic rota generation.
+- Completion tracking (marking Duties done or missed).
+- Duty swaps or student-initiated swap requests.
+- Dated or weekday-specific Duties, or scheduled daily reminders.
+- Assigning Duties directly to Groups or Clubs (Groups and Clubs are filters only).
+- Student-side writes to Duties (Student accounts remain strictly read-only per ADR 0006).
+- Editing or deleting archived Duty plans, or live-editing the active plan outside the draft → publish flow.
+- Interaction with Schedules (Holiday mode, Outside paused, Exceptions, and the Live board).
 
 ## Brand Commitments
 

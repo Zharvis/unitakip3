@@ -9,7 +9,7 @@ schedules we have on file, and nothing a Module records changes it.
 
 | Term | Meaning |
 |---|---|
-| **User** | Anyone who signed in with Google. Has a `role`: `pending` (new, awaiting approval), `student`, `staff` or `admin`. Staff and admins use the app; a student user with a linked Student sees only their own week; everyone else sees the waiting room. An admin can **delete** a `pending` User (one with access must lose it first): the account is erased entirely, and if that person signs in again they start over as a new `pending` User. "Delete" is not "reject": rejecting is only for Uni plan submissions. |
+| **User** | Anyone who signed in with Google. Has a `role`: `pending` (new, awaiting approval), `student`, `staff` or `admin`. Staff and admins use the app; a student user with a linked Student sees only their own pages under `/me` (My week and My duties); everyone else sees the waiting room. An admin can **delete** a `pending` User (one with access must lose it first): the account is erased entirely, and if that person signs in again they start over as a new `pending` User. "Delete" is not "reject": rejecting is only for Uni plan submissions. |
 | **Student account** | A User with the `student` role who is linked to exactly one Student (and a Student to at most one User). An admin sets the link when assigning the role. Without a link, or while the Student is inactive, the account sees the waiting room. Deleting the Student or changing the User's role clears the link; losing access withdraws any pending submission. |
 | **Landing page** | The public welcome a signed-out visitor sees first. It describes unitakip only in general terms, as a platform for managing the facility for students and staff, and offers sign-in. It never names the facility. Signed-in users never see it; they open the app on the first Module's first section (staff: the Live board, Student accounts: My week), or go to the waiting room. |
 | **Home** | The page first in the guide for a signed-in staff member or Student account: one tile per Module they can use, each with a live summary from that Module and shortcuts to its sections. It owns no data of its own. |
@@ -38,7 +38,7 @@ schedules we have on file, and nothing a Module records changes it.
 | **Holiday mode** | In effect at time T while the global manual switch is on, or when T falls inside a Holiday period. While it's in effect, all Uni plans (and Travel time) are paused; Exceptions still apply. It depends on T, so the board's time slider shows a future holiday as paused (ADR 0002). Screens that say Holiday mode is in effect name the Holiday period, the manual switch, or both when the switch is on during a period. The switch stays for unplanned closures. (`holiday_at(timestamptz)`, `modules/schedules/holiday.ts`) |
 | **Holiday period** | A range of days, from a first to a last day (both included), with an optional name, during which Holiday mode is in effect by itself. It runs from facility midnight at the start of its first day to facility midnight after its last day, also across a daylight-saving change. A period that ends before it starts is rejected; periods may overlap. Admins add, edit and delete them on the Settings page, which lists the current and upcoming ones; staff and Student accounts read them. Every change shows in History under Settings. |
 | **Outside paused** | A per-student manual switch. While it's on, that student's uni plan is paused. |
-| **Module** | One self-contained area of unitakip with its own data, permissions and place in the navigation, built on the **Core**. It may read another Module only through that Module's published read interface, never write to it. The board, plans, Exceptions, Locations, Seasons and Holiday mode together form the first Module, **Schedules**. Planned, in this order: Attendance, Duties, Laundry booking. There are no Module roles, and a Module can't be switched off (ADR 0003, ADR 0006). |
+| **Module** | One self-contained area of unitakip with its own data, permissions and place in the navigation, built on the **Core**. It may read another Module only through that Module's published read interface, never write to it. The board, plans, Exceptions, Locations, Seasons and Holiday mode together form the first Module, **Schedules**, followed by **Attendance** and **Duties**; planned next: Laundry booking. There are no Module roles, and a Module can't be switched off (ADR 0003, ADR 0006). |
 | **Core** | What every Module shares: Users and roles, Students (active or not), Groups, Clubs and their Memberships, the audit log and History, localization, facility time, settings, Notifications and Announcements. It never depends on a Module. |
 | **Notification** | A message from the Core or a Module to one User: it always lands in that User's inbox and may also be pushed to their devices. A sender addresses one User, all Staff, all active Student accounts, Everyone (all Staff and all active Student accounts), a Student's Student account, or the Student accounts of a Group's or Club's Members; Users without access are skipped. It can be scheduled for later and cancelled until then. When what it is about is handled, removed or expires, the sender **settles** it for everyone, and it stops counting as unread. A push never carries personal data. Notifications are kept for 90 days and are not part of History (ADR 0005). |
 | **Notification kind** | A type of Notification that the Core or a Module declares, with a default for push. Each User turns push on or off per kind; the inbox always receives every kind. |
@@ -46,7 +46,10 @@ schedules we have on file, and nothing a Module records changes it.
 | **Roll call** | (Turkish *Yoklama*.) An ad hoc check, in the Attendance Module, of whether a set of students is actually there: a Staff member starts a new one by hand under a **Roll call title**, goes through the students, gives each a **Roll call mark** (with an optional note) and saves it; it can be edited afterwards. Marks are stored as they are given, so staff can leave and come back while it is open; saving only finishes it. It starts with a set of students: every active Student, one Group, one Club, a selection, or those the board expects at one Location at that moment. Students can be added or removed while it is open, and corrected after it is saved. Next to each student it shows the Block the board gave them when they were added (at the start or later), kept as it was then, as information only: the mark is the staff member's own judgement and never follows from the schedule. It is not tied to any Group or Club plan, there are no recurring Roll calls, and it never changes the board, which stays a projection of the schedules. Attendance is recorded only through Roll calls; there is no check-in. |
 | **Roll call mark** | What staff record for one student in a Roll call. Marks are a managed list in the app, starting with **present**, **absent** and **excused**; more can be added later. A student not yet given one is **unmarked**, which is not a mark. |
 | **Roll call title** | What a Roll call is called (e.g. "Evening roll call"). Every Roll call has one, chosen from a managed list in the app. |
-| **Duty** | A chore (e.g. cleaning) that staff assign to a student. Staff maintain Duties; students only look up their own. |
+| **Duty** | A standing daily chore (such as kitchen cleanup or tea service) assigned to one or more active Students on the active **Duty plan** in the Duties Module, completely independent of Schedules. Staff manage Duties through the `draft` → `active` → `archived` lifecycle (`/duties`, `/duties/draft`, `/duties/archive`, `/duties/[id]`). Student accounts remain strictly read-only at `/me/duties` (keeping Laundry booking as the first Module where Student accounts write Module data per ADR 0006): they see only their own active Duties (name and optional instructions) plus the plain-text full names of active co-assigned partners on those same Duties — never drafts, archived plans, unassigned Duties, inactive partners, or other Students' profiles or schedules. |
+| **Duty type** | One entry in the facility's ordered chore catalog managed by admins in Settings (`duty_types`, readable by all staff): a unique trimmed name (1–120 characters, case-insensitive trimmed uniqueness), optional plain-text instructions (up to 1,000 characters), manual display order, and retire/restore state. Deleting a Duty type is blocked once referenced by any active, draft, or archived plan. Retiring one removes its assignments from the active plan (audited in Core History and notifying affected active Students) and from any open draft (unaudited), while leaving archived plans intact. |
+| **Duty plan** | A standing daily rota (`duty_plans`) with status `draft`, `active`, or `archived` that applies every day without weekday variation or dates until a new plan is published. At most one shared `draft` and at most one `active` plan exist at a time. All assignment edits go through the shared draft; publishing atomically archives the previous active plan, promotes the draft to active, records the publish and per-Student changes in Core History, and notifies active Students whose Duties changed. Archived plans are immutable reference records that staff can inspect and copy into a new draft (omitting inactive Students and retired Duty types). |
+| **Duty assignment** | One link (`duty_assignments`) placing an active Student on an active Duty type inside a Duty plan. Multiple Students may share a Duty type and a Student may hold multiple Duty types, with no duplicate `(plan, duty_type, student)` rows. Inactive Students cannot be added to a draft or published; a Student deactivated after publish stays flagged on the active plan for staff until replaced in a new draft, while hidden from partners on `/me/duties`. |
 
 ## Resolution rule: where should student S be at time T?
 
@@ -84,13 +87,19 @@ show one facility-local day of it (the board-read module's day narrowing).
 ## Permissions (v1)
 
 - All staff can **read** everything.
-- Staff and admins can edit **schedule data**: uni plans, travel times, exceptions, the per-student
-  pause switch, Group and Club memberships, and Group and Club plans.
-- Student accounts read only their own My week, their own submissions and their own travel time. They create, replace
-  and withdraw their own pending Uni plan submission; submitted entries follow the same rules as
-  the staff plan editor. They can't edit any schedule data directly.
+- Staff and admins can edit **schedule data** (uni plans, travel times, exceptions, the per-student
+  pause switch, Group and Club memberships, and Group and Club plans), take, edit and delete Roll
+  calls, and create, edit, discard and publish the shared draft **Duty plan**.
+- Student accounts read only their own My week, their own submissions, their own travel time, and
+  their own active Duties on `/me/duties` (strictly read-only, via the narrow `my_duties()` RPC
+  without widening `students` RLS: showing their own assigned active Duty types and the plain-text
+  full names of active co-assigned partners on those same Duties only — never drafts, archived
+  plans, unassigned Duties, inactive partners, or other students' schedules, Roll calls, or
+  profiles). They create, replace and withdraw their own pending Uni plan submission; submitted
+  entries follow the same rules as the staff plan editor. They can't edit any schedule data or
+  Duties data directly.
 - Staff and admins confirm or reject Uni plan submissions.
-- Admins only: link a Student account to its Student; create or delete students, custom locations, Groups, Clubs and seasons; rename and reorder seasons; rename system locations; change app settings
+- Admins only: link a Student account to its Student; create or delete students, custom locations, Groups, Clubs and seasons; rename and reorder seasons; rename system locations; manage Roll call titles/marks and Duty types in Settings; change app settings
   (active season, holiday mode, Uni plans expected from) and Holiday periods; assign user roles and delete pending Users (admin console).
 - Holiday periods are readable by staff and Student accounts (My week depends on them).
 
@@ -150,7 +159,17 @@ show one facility-local day of it (the board-read module's day narrowing).
   updates) and removing (including when deleting a Group or Club cascades to its Announcements,
   keeping the Group's or Club's name and kind in the snapshot) each write one entry, while expiring
   past **Show until** writes none. History lists them under Core's "Announcements" kind and in the
-  target Group's or Club's History.
+  target Group's or Club's History. Duties' catalog (`duty_types`) uses `write_audit_log` so every
+  addition, edit, reorder, retirement, restoration, and deletion appears under Duties' "Duty types"
+  kind. Duty plans and assignments (`duty_plans`, `duty_assignments`) follow Attendance's custom
+  auditing convention so creating, editing, or discarding an unpublished draft writes zero entries
+  to `audit_log`: publishing writes one `duty_plans` entry (title, publish time, covered/unassigned
+  active Duty type counts, and assigned Student count) and one `duty_assignments` entry per changed
+  Student (carrying numeric `student_id` and preserved Duty type names and IDs; unchanged Students
+  write none), and retiring a Duty type writes one `duty_assignments` removal entry per Student
+  removed from the active plan (preserving the retired Duty type's name snapshot; draft-only
+  removals write none). History lists both under Duties' "Duty plans" kind and in each affected
+  Student's History.
 
 ## Out of scope
 
@@ -176,3 +195,14 @@ show one facility-local day of it (the board-read module's day narrowing).
 - Student accounts seeing Roll calls or their own marks.
 - Roll call Notifications.
 - A "mark the rest" bulk action.
+
+### Duties
+
+- Rotation helper or automatic rota generation.
+- Completion tracking (marking Duties done or missed).
+- Duty swaps or student-initiated swap requests.
+- Dated or weekday-specific Duties, or scheduled daily reminders.
+- Assigning Duties directly to Groups or Clubs (Groups and Clubs serve as filters only).
+- Student-side writes to Duties (Student accounts remain strictly read-only per ADR 0006).
+- Editing or deleting archived Duty plans, or live-editing the active plan outside the draft → publish flow.
+- Interaction with Schedules (Holiday mode, Outside paused, Exceptions, and the Live board).

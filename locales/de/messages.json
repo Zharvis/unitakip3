@@ -1247,17 +1247,27 @@
     },
     "history": {
       "kinds": {
+        "dutyPlans": "Dienstpläne",
         "dutyTypes": "Dienstarten"
       },
       "tables": {
+        "duty_plans": "Dienstplan",
+        "duty_assignments": "Dienstzuteilung",
         "duty_types": "Dienstart"
       },
       "fields": {
+        "published_at": "Veröffentlicht",
+        "duty_names": "Dienste",
         "name": "Name",
         "description": "Hinweise",
         "position": "Reihenfolge",
         "retired_at": "Ausgemustert"
       },
+      "planCovered": "{count, plural, =0 {Keine Dienste besetzt} one {# Dienst besetzt} other {# Dienste besetzt}}",
+      "planUnassigned": "{count, plural, one {# unbesetzt} other {# unbesetzt}}",
+      "planStudents": "{count, plural, =0 {Keine Studenten} one {# Student} other {# Studenten}}",
+      "dutyTypeRetired": "Dienstart ausgemustert",
+      "none": "keine",
       "retired": "ausgemustert",
       "no": "nein"
     },

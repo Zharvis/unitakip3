@@ -1247,17 +1247,27 @@
     },
     "history": {
       "kinds": {
+        "dutyPlans": "Duty plans",
         "dutyTypes": "Duty types"
       },
       "tables": {
+        "duty_plans": "duty plan",
+        "duty_assignments": "duty assignment",
         "duty_types": "duty type"
       },
       "fields": {
+        "published_at": "Published",
+        "duty_names": "Duties",
         "name": "Name",
         "description": "Instructions",
         "position": "Order",
         "retired_at": "Retired"
       },
+      "planCovered": "{count, plural, =0 {No duties covered} one {# duty covered} other {# duties covered}}",
+      "planUnassigned": "{count, plural, one {# unassigned} other {# unassigned}}",
+      "planStudents": "{count, plural, =0 {No students} one {# student} other {# students}}",
+      "dutyTypeRetired": "duty type retired",
+      "none": "none",
       "retired": "retired",
       "no": "no"
     },
