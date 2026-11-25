@@ -626,5 +626,53 @@ begin
   -- Exactly Berlin midnight after autumn DST day (23:00:00 UTC): expired and settled.
   select public.settle_expired_announcement_notifications('2026-10-25 23:00:00 UTC'::timestamptz) into v_settled;
   perform pg_temp.assert_eq(v_settled, 1, 'autumn DST: expires at 00:00:00 Berlin (23:00:00 UTC)');
+
+  -- ── 10. announcement_author_names RPC enforces active & audience visibility ──
+  reset role;
+  update public.profiles set full_name = 'Staff Author One' where id = v_staff1;
+  update public.profiles set full_name = 'Staff Author Two' where id = v_staff2;
+  update public.profiles set full_name = 'Admin Author' where id = v_admin;
+
+  -- Create a staff-only notice authored by staff2 (never visible to students).
+  perform pg_temp.act_as(v_staff2);
+  insert into public.announcements (title, body, audience_type)
+  values ('Staff2 internal', 'Staff only.', 'all_staff')
+  returning id into v_ann_staff;
+
+  -- Staff resolves author names for active announcements across audiences, excluding expired ones.
+  perform pg_temp.act_as(v_staff1);
+  select count(*) into v_count
+  from public.announcement_author_names(array[v_ann_students, v_ann_staff, v_ann_expired]);
+  perform pg_temp.assert_eq(v_count, 2, 'staff resolves active announcement authors and excludes expired');
+
+  -- Student1 sees author of visible announcements, never staff2 (all_staff) or expired rows.
+  perform pg_temp.act_as(v_student1);
+  select count(*) into v_count
+  from public.announcement_author_names(array[v_ann_students, v_ann_staff, v_ann_expired]);
+  perform pg_temp.assert_eq(v_count, 1, 'student resolves only visible active announcement authors');
+  select count(*) into v_count
+  from public.announcement_author_names(array[v_ann_staff, v_ann_expired]);
+  perform pg_temp.assert_eq(v_count, 0, 'student cannot leak staff-only or expired announcement authors');
+
+  -- Pending, unlinked, and inactive accounts resolve zero author names.
+  perform pg_temp.act_as(v_pending);
+  select count(*) into v_count from public.announcement_author_names(array[v_ann_students]);
+  perform pg_temp.assert_eq(v_count, 0, 'pending user resolves zero announcement authors');
+
+  perform pg_temp.act_as(v_unlinked);
+  select count(*) into v_count from public.announcement_author_names(array[v_ann_students]);
+  perform pg_temp.assert_eq(v_count, 0, 'unlinked student resolves zero announcement authors');
+
+  perform pg_temp.act_as(v_inactive_u);
+  select count(*) into v_count from public.announcement_author_names(array[v_ann_students]);
+  perform pg_temp.assert_eq(v_count, 0, 'inactive student resolves zero announcement authors');
+
+  -- anon cannot execute announcement_author_names.
+  perform pg_temp.act_as_anon();
+  perform pg_temp.assert_raises(
+    format('select * from public.announcement_author_names(array[%s::bigint])', v_ann_students),
+    'anon cannot call announcement_author_names',
+    '42501'
+  );
 end;
 $$;

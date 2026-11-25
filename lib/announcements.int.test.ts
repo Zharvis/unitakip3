@@ -160,7 +160,7 @@ describe("Core Announcements server DAL", () => {
     const ourIds = new Set([aEveryone.id, aStudents.id, aStaff.id, aAlpha.id, aBeta.id, aClub.id]);
 
     // Staff sees ALL active announcements newest first with resolved authorName and group info.
-    const staffList = (await listAnnouncements(otherStaffClient, { supabase: fx.db })).filter((a) => ourIds.has(a.id));
+    const staffList = (await listAnnouncements(otherStaffClient)).filter((a) => ourIds.has(a.id));
     expect(staffList.map((a) => a.id)).toEqual([
       aClub.id,
       aBeta.id,
@@ -192,7 +192,7 @@ describe("Core Announcements server DAL", () => {
     });
 
     // Student Ada sees everyone, all_students, Alpha, and Robotics — AND still resolves Staff author names!
-    const adaList = (await listAnnouncements(adaClient, { supabase: fx.db })).filter((a) => ourIds.has(a.id));
+    const adaList = (await listAnnouncements(adaClient)).filter((a) => ourIds.has(a.id));
     expect(adaList.map((a) => a.id)).toEqual([aClub.id, aAlpha.id, aStudents.id, aEveryone.id]);
     expect(adaList.find((a) => a.id === aEveryone.id)?.authorName).toBe("Ms. Rivera");
     expect(adaList.find((a) => a.id === aClub.id)?.authorName).toBe("Mr. Admin");
@@ -200,13 +200,13 @@ describe("Core Announcements server DAL", () => {
     expect(adaList.find((a) => a.id === aAlpha.id)?.group?.kind).toBe("group");
 
     // Student Grace sees everyone, all_students, and Beta — never all_staff, Alpha, or Robotics.
-    const graceList = (await listAnnouncements(graceClient, { supabase: fx.db })).filter((a) => ourIds.has(a.id));
+    const graceList = (await listAnnouncements(graceClient)).filter((a) => ourIds.has(a.id));
     expect(graceList.map((a) => a.id)).toEqual([aBeta.id, aStudents.id, aEveryone.id]);
 
     // Waiting-room roles see nothing.
-    expect(await listAnnouncements(pendingClient, { supabase: fx.db })).toEqual([]);
-    expect(await listAnnouncements(unlinkedClient, { supabase: fx.db })).toEqual([]);
-    expect(await listAnnouncements(inactiveClient, { supabase: fx.db })).toEqual([]);
+    expect(await listAnnouncements(pendingClient)).toEqual([]);
+    expect(await listAnnouncements(unlinkedClient)).toEqual([]);
+    expect(await listAnnouncements(inactiveClient)).toEqual([]);
 
     // Student cannot post an announcement (RLS denial -> UserError("errors.forbidden")).
     await expect(
@@ -257,11 +257,11 @@ describe("Core Announcements server DAL", () => {
       createdAnnouncementIds.push(ann.id);
 
       // Before joining: Student does NOT see the club announcement.
-      expect((await listAnnouncements(studentClient, { supabase: fx.db })).some((a) => a.id === ann.id)).toBe(false);
+      expect((await listAnnouncements(studentClient)).some((a) => a.id === ann.id)).toBe(false);
 
       // Join club -> immediately visible!
       await fx.db.from("group_members").insert({ group_id: club.id, group_kind: "club", student_id: student.id });
-      const whileMember = (await listAnnouncements(studentClient, { supabase: fx.db })).find((a) => a.id === ann.id);
+      const whileMember = (await listAnnouncements(studentClient)).find((a) => a.id === ann.id);
       expect(whileMember?.title).toBe("Live club notice");
       expect(whileMember?.authorName).toBe("Temporary Staff");
 
@@ -270,14 +270,12 @@ describe("Core Announcements server DAL", () => {
       expect(delErr).toBeNull();
       tempStaffDeleted = true;
 
-      const afterAuthorDeleted = (await listAnnouncements(studentClient, { supabase: fx.db })).find(
-        (a) => a.id === ann.id,
-      );
+      const afterAuthorDeleted = (await listAnnouncements(studentClient)).find((a) => a.id === ann.id);
       expect(afterAuthorDeleted?.authorName).toBeNull();
 
       // Leave club -> immediately hidden!
       await fx.db.from("group_members").delete().eq("group_id", club.id).eq("student_id", student.id);
-      expect((await listAnnouncements(studentClient, { supabase: fx.db })).some((a) => a.id === ann.id)).toBe(false);
+      expect((await listAnnouncements(studentClient)).some((a) => a.id === ann.id)).toBe(false);
     } finally {
       if (!tempStaffDeleted) {
         await fx.db.auth.admin.deleteUser(tempStaff.id);
@@ -630,7 +628,7 @@ describe("Core Announcements server DAL", () => {
 
     // Both Staff and Student accounts see the revised text, original author, and updatedAt > createdAt.
     for (const viewer of [otherStaffClient, studentClient]) {
-      const view = (await listAnnouncements(viewer, { supabase: fx.db })).find((a) => a.id === ann.id);
+      const view = (await listAnnouncements(viewer)).find((a) => a.id === ann.id);
       expect(view).toMatchObject({
         id: ann.id,
         title: "Revised title",
@@ -661,9 +659,7 @@ describe("Core Announcements server DAL", () => {
       updateAnnouncement(studentClient, ann.id, { title: "Student edit", body: "Nope" }),
     ).rejects.toThrow(UserError);
 
-    const stillAdminEdited = (await listAnnouncements(otherStaffClient, { supabase: fx.db })).find(
-      (a) => a.id === ann.id,
-    );
+    const stillAdminEdited = (await listAnnouncements(otherStaffClient)).find((a) => a.id === ann.id);
     expect(stillAdminEdited?.title).toBe("Admin revised title");
   });
 
@@ -708,23 +704,17 @@ describe("Core Announcements server DAL", () => {
     await expect(deleteAnnouncement(studentClient, annEveryone.id)).rejects.toThrow(UserError);
     await expect(deleteAnnouncement(studentClient, annGroup.id)).rejects.toThrow(UserError);
 
-    expect((await listAnnouncements(studentClient, { supabase: fx.db })).some((a) => a.id === annEveryone.id)).toBe(
-      true,
-    );
+    expect((await listAnnouncements(studentClient)).some((a) => a.id === annEveryone.id)).toBe(true);
 
     // Another staff member (not original author) can remove an announcement.
     await deleteAnnouncement(otherStaffClient, annEveryone.id);
-    expect((await listAnnouncements(authorClient, { supabase: fx.db })).some((a) => a.id === annEveryone.id)).toBe(
-      false,
-    );
-    expect((await listAnnouncements(studentClient, { supabase: fx.db })).some((a) => a.id === annEveryone.id)).toBe(
-      false,
-    );
+    expect((await listAnnouncements(authorClient)).some((a) => a.id === annEveryone.id)).toBe(false);
+    expect((await listAnnouncements(studentClient)).some((a) => a.id === annEveryone.id)).toBe(false);
 
     // Admin can remove an announcement authored by staff.
     await deleteAnnouncement(adminClient, annGroup.id);
-    expect((await listAnnouncements(authorClient, { supabase: fx.db })).some((a) => a.id === annGroup.id)).toBe(false);
-    expect((await listAnnouncements(studentClient, { supabase: fx.db })).some((a) => a.id === annGroup.id)).toBe(false);
+    expect((await listAnnouncements(authorClient)).some((a) => a.id === annGroup.id)).toBe(false);
+    expect((await listAnnouncements(studentClient)).some((a) => a.id === annGroup.id)).toBe(false);
 
     // Deleting an already-removed announcement throws UserError.
     await expect(deleteAnnouncement(otherStaffClient, annEveryone.id)).rejects.toThrow(UserError);
@@ -791,7 +781,7 @@ describe("Core Announcements server DAL", () => {
 
     // Both Staff and Student list views include active dated & indefinite announcements with showUntil.
     for (const viewer of [otherStaffClient, studentClient]) {
-      const views = await listAnnouncements(viewer, { supabase: fx.db });
+      const views = await listAnnouncements(viewer);
       expect(views.find((a) => a.id === dated.id)?.showUntil).toBe(today);
       expect(views.find((a) => a.id === indefinite.id)?.showUntil).toBeNull();
     }

@@ -1,7 +1,7 @@
 // Core Announcements server-only data layer (ADR 0006).
 // Reads and writes go through the viewer's RLS-scoped Supabase client; author display names are
-// resolved via the service-role client (selecting only `id, full_name`) because `profiles` RLS
-// hides Staff profiles from Student accounts.
+// resolved through the `announcement_author_names` RPC (which enforces active & audience visibility)
+// so inbox reads never require `SUPABASE_SECRET_KEY`.
 import "server-only";
 import { UserError, check, idArg, throwFor } from "@/lib/action";
 import {
@@ -17,12 +17,7 @@ import {
 } from "@/lib/announcements";
 import type { Tables } from "@/lib/database.types";
 import { ANNOUNCEMENT_POSTED_KIND } from "@/lib/notifications";
-import {
-  adminClient,
-  sendNotification,
-  type AdminOptions,
-  type SendNotificationOptions,
-} from "@/lib/notifications-server";
+import { sendNotification, type SendNotificationOptions } from "@/lib/notifications-server";
 import type { Supabase } from "@/lib/supabase";
 import { localDayKey } from "@/lib/time";
 
@@ -39,10 +34,7 @@ type AnnouncementWithGroupRow = Pick<
  * Lists active Announcements visible to the signed-in viewer, newest first (`created_at desc, id desc`),
  * with Group/Club metadata and author display names resolved.
  */
-export async function listAnnouncements(
-  supabase: Supabase,
-  options?: AdminOptions,
-): Promise<AnnouncementView[]> {
+export async function listAnnouncements(supabase: Supabase): Promise<AnnouncementView[]> {
   const today = localDayKey(new Date());
   const { data } = check(
     await supabase
@@ -58,16 +50,18 @@ export async function listAnnouncements(
   const rows = data as unknown as AnnouncementWithGroupRow[];
   if (rows.length === 0) return [];
 
-  const authorIds = [...new Set(rows.map((r) => r.created_by).filter((id): id is string => id !== null))];
   const authorNames = new Map<string, string>();
+  const authoredAnnouncementIds = rows.filter((r) => r.created_by !== null).map((r) => r.id);
 
-  if (authorIds.length > 0) {
+  if (authoredAnnouncementIds.length > 0) {
     const { data: profiles } = check(
-      await adminClient(options).from("profiles").select("id, full_name").in("id", authorIds),
+      await supabase.rpc("announcement_author_names", {
+        p_announcement_ids: authoredAnnouncementIds,
+      }),
     );
     for (const p of profiles) {
       const name = p.full_name.trim();
-      if (name) authorNames.set(p.id, name);
+      if (name) authorNames.set(p.user_id, name);
     }
   }
 

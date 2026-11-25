@@ -1183,6 +1183,13 @@ export type Database = {
       }
     }
     Functions: {
+      announcement_author_names: {
+        Args: { p_announcement_ids: number[] }
+        Returns: {
+          full_name: string
+          user_id: string
+        }[]
+      }
       attendance_report: {
         Args: {
           p_from: string
