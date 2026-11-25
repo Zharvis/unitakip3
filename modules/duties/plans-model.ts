@@ -80,6 +80,13 @@ export type DraftPublishSummary = {
   canPublish: boolean;
 };
 
+export type ArchivedDutyPlanSummary = {
+  plan: DutyPlanMeta;
+  coveredDutyTypeCount: number;
+  assignedStudentCount: number;
+  assignedActiveStudentCount: number;
+};
+
 /**
  * Normalises and validates an optional Duty plan title (up to 120 trimmed characters; empty
  * or whitespace-only becomes null).
@@ -267,5 +274,116 @@ export function summarizeDraftPublish({
     unassignedDutyTypes,
     inactiveAssignments,
     canPublish: inactiveAssignments.length === 0,
+  };
+}
+
+/**
+ * Groups an archived Duty plan's assignments by Duty type in canonical order, keeping retired Duty
+ * types and now-inactive Students intact while omitting Duty types that have zero assignments in
+ * that historical plan.
+ */
+export function groupArchivedByDuty(
+  dutyTypes: readonly DutyType[],
+  assignments: readonly DutyAssignment[],
+  studentsById: ReadonlyMap<number, DutyPlanStudent>,
+  compareNames: (a: DutyPlanStudent, b: DutyPlanStudent) => number,
+): DutyGroupRow[] {
+  const byType = new Map<number, DutyPlanStudent[]>();
+  for (const a of assignments) {
+    const student = studentsById.get(a.studentId);
+    if (!student) continue;
+    let list = byType.get(a.dutyTypeId);
+    if (!list) {
+      list = [];
+      byType.set(a.dutyTypeId, list);
+    }
+    list.push(student);
+  }
+
+  const rows: DutyGroupRow[] = [];
+  for (const dutyType of dutyTypes) {
+    const raw = byType.get(dutyType.id);
+    if (!raw || raw.length === 0) continue;
+    const assignees = [...raw].sort(compareNames);
+    let activeAssigneeCount = 0;
+    let inactiveAssigneeCount = 0;
+    for (const s of assignees) {
+      if (s.isActive) activeAssigneeCount += 1;
+      else inactiveAssigneeCount += 1;
+    }
+    rows.push({
+      dutyType,
+      assignees,
+      activeAssigneeCount,
+      inactiveAssigneeCount,
+      isUnassigned: activeAssigneeCount === 0,
+    });
+  }
+  return rows;
+}
+
+/**
+ * Lists every Student assigned in an archived Duty plan (including Students who have since become
+ * inactive) sorted via `compareNames`, paired with their assigned Duty types (including retired
+ * ones) in canonical display order.
+ */
+export function groupArchivedByStudent(
+  dutyTypes: readonly DutyType[],
+  assignments: readonly DutyAssignment[],
+  studentsById: ReadonlyMap<number, DutyPlanStudent>,
+  compareNames: (a: DutyPlanStudent, b: DutyPlanStudent) => number,
+): StudentDutyRow[] {
+  const orderIndex = new Map(dutyTypes.map((d, i) => [d.id, i]));
+  const dutyById = new Map(dutyTypes.map((d) => [d.id, d]));
+  const dutiesByStudent = new Map<number, DutyType[]>();
+
+  for (const a of assignments) {
+    const duty = dutyById.get(a.dutyTypeId);
+    if (!duty || !studentsById.has(a.studentId)) continue;
+    let list = dutiesByStudent.get(a.studentId);
+    if (!list) {
+      list = [];
+      dutiesByStudent.set(a.studentId, list);
+    }
+    list.push(duty);
+  }
+
+  const assignedStudents: DutyPlanStudent[] = [];
+  for (const studentId of dutiesByStudent.keys()) {
+    const student = studentsById.get(studentId);
+    if (student) assignedStudents.push(student);
+  }
+
+  return assignedStudents.sort(compareNames).map((student) => {
+    const duties = [...(dutiesByStudent.get(student.id) ?? [])].sort(
+      (a, b) => (orderIndex.get(a.id) ?? 0) - (orderIndex.get(b.id) ?? 0),
+    );
+    return { student, duties, dutyCount: duties.length };
+  });
+}
+
+/** Summarises an archived plan's distinct covered Duty types and total vs currently active Students. */
+export function summarizeArchivedPlan(
+  plan: DutyPlanMeta,
+  assignments: readonly DutyAssignment[],
+  activeStudentIds: ReadonlySet<number>,
+): ArchivedDutyPlanSummary {
+  const dutyTypeIds = new Set<number>();
+  const studentIds = new Set<number>();
+  const activeAssignedIds = new Set<number>();
+
+  for (const a of assignments) {
+    dutyTypeIds.add(a.dutyTypeId);
+    studentIds.add(a.studentId);
+    if (activeStudentIds.has(a.studentId)) {
+      activeAssignedIds.add(a.studentId);
+    }
+  }
+
+  return {
+    plan,
+    coveredDutyTypeCount: dutyTypeIds.size,
+    assignedStudentCount: studentIds.size,
+    assignedActiveStudentCount: activeAssignedIds.size,
   };
 }

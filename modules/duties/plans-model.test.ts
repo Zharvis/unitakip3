@@ -5,10 +5,14 @@ import type { DutyType } from "./duty-types-validation";
 import {
   DUTY_PLAN_TITLE_MAX,
   filterStudentRows,
+  groupArchivedByDuty,
+  groupArchivedByStudent,
   groupByDuty,
   groupByStudent,
+  summarizeArchivedPlan,
   summarizeDraftPublish,
   validatePlanTitle,
+  type DutyPlanMeta,
   type DutyPlanStudent,
 } from "./plans-model";
 
@@ -209,5 +213,86 @@ describe("summarizeDraftPublish", () => {
 
     expect(summary.canPublish).toBe(false);
     expect(summary.inactiveAssignments).toEqual([{ dutyType: kitchen, student: dana }]);
+  });
+});
+
+describe("archived plan grouping and summary", () => {
+  const kitchen = type(1, "Kitchen", 1);
+  const retiredTea = type(2, "Tea", 2, "2026-06-01T12:00:00Z");
+  const unusedHallway = type(3, "Hallway", 3);
+
+  const ada = student(10, "Ada", "Alpha", { groupIds: [100] });
+  const ben = student(11, "Ben", "Beta", { isActive: false, groupIds: [200] });
+  const cy = student(12, "Cy", "Gamma", { groupIds: [100] });
+  const studentsById = new Map([
+    [ada.id, ada],
+    [ben.id, ben],
+    [cy.id, cy],
+  ]);
+
+  const assignments = [
+    { dutyTypeId: retiredTea.id, studentId: ben.id },
+    { dutyTypeId: retiredTea.id, studentId: ada.id },
+    { dutyTypeId: kitchen.id, studentId: ada.id },
+  ];
+
+  it("groupArchivedByDuty keeps retired Duty types with assignments, omits unused types, and preserves inactive students", () => {
+    const rows = groupArchivedByDuty([kitchen, retiredTea, unusedHallway], assignments, studentsById, byName);
+
+    expect(rows.map((r) => r.dutyType.id)).toEqual([kitchen.id, retiredTea.id]);
+    expect(rows[0].assignees.map((s) => s.id)).toEqual([ada.id]);
+    expect(rows[0].activeAssigneeCount).toBe(1);
+    expect(rows[0].inactiveAssigneeCount).toBe(0);
+
+    // Retired Tea keeps both active Ada and now-inactive Ben in sorted order.
+    expect(rows[1].dutyType.retiredAt).toBe("2026-06-01T12:00:00Z");
+    expect(rows[1].assignees.map((s) => s.id)).toEqual([ada.id, ben.id]);
+    expect(rows[1].activeAssigneeCount).toBe(1);
+    expect(rows[1].inactiveAssigneeCount).toBe(1);
+  });
+
+  it("groupArchivedByStudent keeps assigned active and inactive students, preserves retired duties, and works with filterStudentRows", () => {
+    const rows = groupArchivedByStudent([kitchen, retiredTea, unusedHallway], assignments, studentsById, byName);
+
+    // Cy had no assignments in the archived plan and is omitted; inactive Ben is preserved.
+    expect(rows.map((r) => r.student.id)).toEqual([ada.id, ben.id]);
+    expect(rows[0].duties.map((d) => d.id)).toEqual([kitchen.id, retiredTea.id]);
+    expect(rows[0].dutyCount).toBe(2);
+    expect(rows[1].student.isActive).toBe(false);
+    expect(rows[1].duties.map((d) => d.id)).toEqual([retiredTea.id]);
+    expect(rows[1].dutyCount).toBe(1);
+
+    const fullName = (s: DutyPlanStudent) => `${s.firstName} ${s.lastName}`;
+    expect(
+      filterStudentRows(rows, { groupId: 200, search: "", unassignedOnly: false }, fullName, "en").map(
+        (r) => r.student.id,
+      ),
+    ).toEqual([ben.id]);
+    expect(
+      filterStudentRows(rows, { groupId: null, search: "alpha", unassignedOnly: false }, fullName, "en").map(
+        (r) => r.student.id,
+      ),
+    ).toEqual([ada.id]);
+  });
+
+  it("summarizeArchivedPlan counts distinct covered Duty types and total vs currently active assigned Students", () => {
+    const meta: DutyPlanMeta = {
+      id: 42,
+      status: "archived",
+      title: "Spring 2026",
+      publishedAt: "2026-03-01T08:00:00Z",
+      publishedBy: "u1",
+      publishedByName: "Staff One",
+      createdAt: "2026-03-01T07:00:00Z",
+      updatedAt: "2026-03-01T08:00:00Z",
+    };
+
+    const summary = summarizeArchivedPlan(meta, assignments, new Set([ada.id, cy.id]));
+    expect(summary).toEqual({
+      plan: meta,
+      coveredDutyTypeCount: 2,
+      assignedStudentCount: 2,
+      assignedActiveStudentCount: 1,
+    });
   });
 });

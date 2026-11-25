@@ -276,7 +276,28 @@ select pg_temp.assert_rows(
   'second publish diffs accurately including cleared student Ben'
 );
 
--- Archived plan is immutable (even as owner).
+-- Archived plan is immutable (for staff via RLS/triggers and even as owner via guard triggers).
+select pg_temp.act_as(:'staff2');
+update public.duty_plans set title = 'Staff Tamper' where id = pg_temp.fx('plan1');
+delete from public.duty_plans where id = pg_temp.fx('plan1');
+select pg_temp.assert_eq(
+  (select title from public.duty_plans where id = pg_temp.fx('plan1')),
+  'Week 1',
+  'staff cannot update or delete archived plan'
+);
+select pg_temp.assert_raises(
+  $$ insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id)
+     values (pg_temp.fx('plan1'), pg_temp.fx('kitchen'), pg_temp.fx('cy')) $$,
+  'staff cannot insert assignment into archived plan',
+  '22023'
+);
+delete from public.duty_assignments where duty_plan_id = pg_temp.fx('plan1');
+select pg_temp.assert_eq(
+  (select count(*) from public.duty_assignments where duty_plan_id = pg_temp.fx('plan1')),
+  3::bigint,
+  'staff cannot delete assignments from archived plan'
+);
+
 select pg_temp.act_as_owner();
 select pg_temp.assert_raises(
   $$ update public.duty_plans set title = 'Tampered' where id = pg_temp.fx('plan1') $$,
@@ -286,6 +307,12 @@ select pg_temp.assert_raises(
 select pg_temp.assert_raises(
   $$ delete from public.duty_plans where id = pg_temp.fx('plan1') $$,
   'archived plan cannot be deleted',
+  '22023'
+);
+select pg_temp.assert_raises(
+  $$ delete from public.duty_assignments
+     where duty_plan_id = pg_temp.fx('plan1') and student_id = pg_temp.fx('ada') $$,
+  'guard trigger blocks deleting assignments from archived plan',
   '22023'
 );
 
@@ -339,15 +366,38 @@ select pg_temp.assert(
   'staff can discard open draft'
 );
 
--- Copying an archived plan omits retired Duty types (Kitchen is now retired; only Tea is copied).
+-- Copying an archived plan omits BOTH retired Duty types and inactive Students simultaneously.
+-- Kitchen is retired, and we deactivate Ben before copying plan1 (which had Ada->Kitchen, Ada->Tea, Ben->Tea).
+select pg_temp.act_as_owner();
+update public.students set is_active = false where id = pg_temp.fx('ben');
+select pg_temp.act_as(:'staff2');
+
 select pg_temp.remember('plan4', public.create_duty_plan_draft(pg_temp.fx('plan1'), null));
 select pg_temp.assert_rows(
   format($$ select duty_type_id, student_id from public.duty_assignments where duty_plan_id = %s $$, pg_temp.fx('plan4')),
-  format($$ values (%s::bigint, %s::bigint), (%s::bigint, %s::bigint) $$,
-         pg_temp.fx('tea'), pg_temp.fx('ada'),
-         pg_temp.fx('tea'), pg_temp.fx('ben')),
-  'copying archived plan omits retired duty types'
+  format($$ values (%s::bigint, %s::bigint) $$,
+         pg_temp.fx('tea'), pg_temp.fx('ada')),
+  'copying archived plan omits both retired duty types and inactive students'
 );
+
+-- Cannot copy an archived plan when a draft (plan4) is already open (23505).
+select pg_temp.assert_raises(
+  $$ select public.create_duty_plan_draft(pg_temp.fx('plan1'), null) $$,
+  'cannot copy archived plan while another draft is open',
+  '23505'
+);
+
+-- Student account still sees zero archived plans even after plans are archived.
+select pg_temp.act_as(:'student_account');
+select pg_temp.assert_eq(
+  (select count(*) from public.duty_plans where status = 'archived'),
+  0::bigint,
+  'linked student sees zero archived duty_plans'
+);
+
+-- Reactivate Ben before cascade-delete check below.
+select pg_temp.act_as_owner();
+update public.students set is_active = true where id = pg_temp.fx('ben');
 
 -- Deleting a Student cascades their duty_assignments even on archived/active plans.
 select pg_temp.act_as_owner();
