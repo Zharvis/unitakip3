@@ -33,4 +33,24 @@ export const manifest = {
       },
     ],
   },
+  notifications: [
+    {
+      id: "duties_updated",
+      shell: "student",
+      label: "duties.notifications.updated.label",
+      description: "duties.notifications.updated.description",
+      pushEnabled: true,
+      pushTitle: "duties.notifications.updated.pushTitle",
+      pushBody: "duties.notifications.updated.pushBody",
+    },
+    {
+      id: "duties_cleared",
+      shell: "student",
+      label: "duties.notifications.cleared.label",
+      description: "duties.notifications.cleared.description",
+      pushEnabled: true,
+      pushTitle: "duties.notifications.cleared.pushTitle",
+      pushBody: "duties.notifications.cleared.pushBody",
+    },
+  ],
 } satisfies ModuleManifest;

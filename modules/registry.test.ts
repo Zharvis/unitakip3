@@ -301,4 +301,25 @@ describe("notifications", () => {
       body: "Open your inbox to read it.",
     });
   });
+
+  it("registers Duties' two Student-shell kinds under Duties with push on by default, and hides them from Staff", () => {
+    expect(notifications.forShell("staff").some((k) => k.module === "duties")).toBe(false);
+    expect(notifications.byModule("staff").some((g) => g.id === "duties")).toBe(false);
+
+    expect(notifications.forShell("student").map((k) => `${k.module}:${k.id}`)).toEqual(
+      expect.arrayContaining(["duties:duties_updated", "duties:duties_cleared"]),
+    );
+    expect(notifications.byModule("student")).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "duties",
+          label: "duties.name",
+          kinds: [
+            expect.objectContaining({ id: "duties_updated", pushEnabled: true }),
+            expect.objectContaining({ id: "duties_cleared", pushEnabled: true }),
+          ],
+        }),
+      ]),
+    );
+  });
 });

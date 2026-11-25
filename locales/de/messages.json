@@ -1250,6 +1250,25 @@
       },
       "retired": "ausgemustert",
       "no": "nein"
+    },
+    "notifications": {
+      "updated": {
+        "label": "Dienste aktualisiert",
+        "description": "Wenn sich deine zugeteilten Dienste ändern.",
+        "inboxTitle": "Deine Dienste wurden aktualisiert",
+        "inboxBody": "{count, plural, one {Dein Dienst ist jetzt {duties}.} other {Deine Dienste sind jetzt {duties}.}}",
+        "inboxBodyFallback": "Öffne Meine Dienste, um deine aktuellen Dienste zu sehen.",
+        "pushTitle": "Deine Dienste wurden aktualisiert",
+        "pushBody": "Öffne Meine Dienste, um deine Zuteilung zu sehen."
+      },
+      "cleared": {
+        "label": "Dienste entfernt",
+        "description": "Wenn dir keine Dienste mehr zugeteilt sind.",
+        "inboxTitle": "Keine Dienste zugeteilt",
+        "inboxBody": "Dir sind derzeit keine Dienste zugeteilt.",
+        "pushTitle": "Dienste entfernt",
+        "pushBody": "Öffne Meine Dienste, um deinen Stand zu sehen."
+      }
     }
   }
 }
