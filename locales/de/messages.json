@@ -1108,6 +1108,7 @@
     "name": "Dienste",
     "nav": {
       "active": "Dienste",
+      "archive": "Archiv",
       "myDuties": "Meine Dienste"
     },
     "my": {
@@ -1125,7 +1126,9 @@
     "badges": {
       "unassigned": "Unbesetzt",
       "inactive": "Inaktiv",
-      "draft": "Entwurf"
+      "draft": "Entwurf",
+      "archived": "Archiviert",
+      "retired": "Ausgemustert"
     },
     "filters": {
       "search": "Studenten suchen",
@@ -1181,7 +1184,22 @@
       "publishUnassignedWarning": "{count, plural, one {# aktive Dienstart hat noch keinen aktiven Studenten: {names}.} other {# aktive Dienstarten haben noch keine aktiven Studenten: {names}.}}",
       "discard": "Entwurf verwerfen",
       "discardTitle": "Dienstplan-Entwurf verwerfen?",
-      "discardConfirm": "Diesen Entwurf verwerfen? Der Entwurf wird gelöscht und der aktive Dienstplan bleibt unverändert."
+      "discardConfirm": "Diesen Entwurf verwerfen? Der Entwurf wird gelöscht und der aktive Dienstplan bleibt unverändert.",
+      "browseArchive": "Archiv"
+    },
+    "archive": {
+      "title": "Dienstarchiv",
+      "detailTitle": "Archivierter Dienstplan",
+      "back": "Archiv",
+      "empty": "Es wurden noch keine Dienstpläne archiviert.",
+      "dutyCount": "{count, plural, =0 {Keine Dienste} one {# Dienst} other {# Dienste}}",
+      "studentCount": "{count, plural, =0 {Keine Studenten} one {# Student} other {# Studenten}}",
+      "studentActiveCount": "{active} von {total} aktiv",
+      "immutableNote": "Archivierte Dienstpläne sind schreibgeschützt und können weder bearbeitet noch gelöscht werden.",
+      "copyToDraft": "In neuen Entwurf kopieren",
+      "copyNote": "Kopiert nur noch aktive Studenten und aktive Dienstarten in einen neuen Entwurf.",
+      "draftAlreadyOpen": "Es ist bereits ein Dienstplan-Entwurf offen. Schließe oder verwirf ihn, bevor du diesen Plan kopierst.",
+      "noAssignments": "Dieser archivierte Plan enthält keine Zuteilungen."
     },
     "settings": {
       "types": "Dienstarten",

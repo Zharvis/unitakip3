@@ -1108,6 +1108,7 @@
     "name": "Görevler",
     "nav": {
       "active": "Görevler",
+      "archive": "Arşiv",
       "myDuties": "Görevlerim"
     },
     "my": {
@@ -1125,7 +1126,9 @@
     "badges": {
       "unassigned": "Atanmamış",
       "inactive": "Pasif",
-      "draft": "Taslak"
+      "draft": "Taslak",
+      "archived": "Arşivlendi",
+      "retired": "Emekli"
     },
     "filters": {
       "search": "Öğrenci ara",
@@ -1181,7 +1184,22 @@
       "publishUnassignedWarning": "{count, plural, one {# aktif görev türünde hâlâ aktif atama yok: {names}.} other {# aktif görev türünde hâlâ aktif atama yok: {names}.}}",
       "discard": "Taslağı sil",
       "discardTitle": "Taslak görev planı silinsin mi?",
-      "discardConfirm": "Bu taslak silinsin mi? Taslak kalıcı olarak silinir ve aktif görev planı değişmeden kalır."
+      "discardConfirm": "Bu taslak silinsin mi? Taslak kalıcı olarak silinir ve aktif görev planı değişmeden kalır.",
+      "browseArchive": "Arşiv"
+    },
+    "archive": {
+      "title": "Görev arşivi",
+      "detailTitle": "Arşivlenen görev planı",
+      "back": "Arşiv",
+      "empty": "Henüz arşivlenmiş bir görev planı yok.",
+      "dutyCount": "{count, plural, =0 {Görev yok} one {# görev} other {# görev}}",
+      "studentCount": "{count, plural, =0 {Öğrenci yok} one {# öğrenci} other {# öğrenci}}",
+      "studentActiveCount": "{total} öğrenciden {active} aktif",
+      "immutableNote": "Arşivlenen görev planları salt okunurdur; düzenlenemez veya silinemez.",
+      "copyToDraft": "Yeni taslağa kopyala",
+      "copyNote": "Yeni taslağa yalnızca hâlâ aktif olan öğrenciler ve aktif görev türleri kopyalanır.",
+      "draftAlreadyOpen": "Zaten açık bir taslak görev planı var. Bu planı kopyalamadan önce mevcut taslağı tamamlayın veya silin.",
+      "noAssignments": "Bu arşivlenen planda hiç atama yok."
     },
     "settings": {
       "types": "Görev türleri",

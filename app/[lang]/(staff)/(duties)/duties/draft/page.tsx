@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowLeft, Copy, Plus } from "lucide-react";
+import { Archive, ArrowLeft, Copy, Plus } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { DetailSkeleton } from "@/components/skeleton";
-import { Card, Empty, PageHeader, backLink } from "@/components/ui";
+import { Card, Empty, PageHeader, backLink, btn } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getGroups } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -29,7 +29,12 @@ export default async function DraftDutyPlanPage() {
           {t("duties.draft.back")}
         </Link>
       </div>
-      <PageHeader title={t("duties.draft.title")} />
+      <PageHeader title={t("duties.draft.title")}>
+        <Link href="/duties/archive" className={btn.secondary}>
+          <Archive aria-hidden />
+          {t("duties.draft.browseArchive")}
+        </Link>
+      </PageHeader>
       <Suspense fallback={<DetailSkeleton label={t("common.loading")} />}>
         <DraftSection />
       </Suspense>

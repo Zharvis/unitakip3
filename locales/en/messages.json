@@ -1108,6 +1108,7 @@
     "name": "Duties",
     "nav": {
       "active": "Duties",
+      "archive": "Archive",
       "myDuties": "My duties"
     },
     "my": {
@@ -1125,7 +1126,9 @@
     "badges": {
       "unassigned": "Unassigned",
       "inactive": "Inactive",
-      "draft": "Draft"
+      "draft": "Draft",
+      "archived": "Archived",
+      "retired": "Retired"
     },
     "filters": {
       "search": "Search students",
@@ -1181,7 +1184,22 @@
       "publishUnassignedWarning": "{count, plural, one {# active duty type still has no active assignee: {names}.} other {# active duty types still have no active assignees: {names}.}}",
       "discard": "Discard draft",
       "discardTitle": "Discard draft duty plan?",
-      "discardConfirm": "Discard this draft? It will be deleted and the active duty plan will stay unchanged."
+      "discardConfirm": "Discard this draft? It will be deleted and the active duty plan will stay unchanged.",
+      "browseArchive": "Archive"
+    },
+    "archive": {
+      "title": "Duty archive",
+      "detailTitle": "Archived duty plan",
+      "back": "Archive",
+      "empty": "No duty plans have been archived yet.",
+      "dutyCount": "{count, plural, =0 {No duties} one {# duty} other {# duties}}",
+      "studentCount": "{count, plural, =0 {No students} one {# student} other {# students}}",
+      "studentActiveCount": "{active} of {total} active",
+      "immutableNote": "Archived duty plans are read-only and cannot be edited or deleted.",
+      "copyToDraft": "Copy to new draft",
+      "copyNote": "Copies only still-active students and active duty types into a new draft.",
+      "draftAlreadyOpen": "A draft duty plan is already open. Finish or discard it before copying this plan.",
+      "noAssignments": "This archived plan has no assignments."
     },
     "settings": {
       "types": "Duty types",

@@ -8,7 +8,9 @@ import { UserError, check, idArg, throwFor } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
 import {
   DUTY_PLAN_TITLE_MAX,
+  summarizeArchivedPlan,
   validatePlanTitle,
+  type ArchivedDutyPlanSummary,
   type ChangedStudent,
   type DutyAssignment,
   type DutyPlanMeta,
@@ -20,6 +22,7 @@ import {
 export {
   DUTY_PLAN_TITLE_MAX,
   validatePlanTitle,
+  type ArchivedDutyPlanSummary,
   type ChangedStudent,
   type DutyAssignment,
   type DutyPlanMeta,
@@ -57,13 +60,14 @@ function mapPlan(row: PlanRow): DutyPlanMeta {
   };
 }
 
+const PLAN_SELECT =
+  "id, status, title, published_at, published_by, created_at, updated_at, publisher:profiles!duty_plans_published_by_fkey(full_name)";
+
 async function planByStatus(supabase: Supabase, status: "active" | "draft"): Promise<DutyPlanDetail | null> {
   const { data: planRow } = check(
     await supabase
       .from("duty_plans")
-      .select(
-        "id, status, title, published_at, published_by, created_at, updated_at, publisher:profiles!duty_plans_published_by_fkey(full_name)",
-      )
+      .select(PLAN_SELECT)
       .eq("status", status)
       .maybeSingle(),
   );
@@ -90,6 +94,115 @@ export async function activePlan(supabase: Supabase): Promise<DutyPlanDetail | n
 /** The shared open draft Duty plan and its assignments, or null when no draft is open. */
 export async function draftPlan(supabase: Supabase): Promise<DutyPlanDetail | null> {
   return planByStatus(supabase, "draft");
+}
+
+/** All archived Duty plans newest first (`published_at desc, id desc`) with assignment summaries. */
+export async function archivedPlans(supabase: Supabase): Promise<ArchivedDutyPlanSummary[]> {
+  const { data: planRows } = check(
+    await supabase
+      .from("duty_plans")
+      .select(PLAN_SELECT)
+      .eq("status", "archived")
+      .order("published_at", { ascending: false })
+      .order("id", { ascending: false }),
+  );
+  if (planRows.length === 0) return [];
+
+  const planIds = planRows.map((p) => p.id);
+  const { data: assignmentRows } = check(
+    await supabase
+      .from("duty_assignments")
+      .select("duty_plan_id, duty_type_id, student_id")
+      .in("duty_plan_id", planIds),
+  );
+
+  const allStudentIds = [...new Set(assignmentRows.map((r) => r.student_id))];
+  const activeStudentIds = new Set<number>();
+  if (allStudentIds.length > 0) {
+    const { data: studentRows } = check(
+      await supabase.from("students").select("id").in("id", allStudentIds).eq("is_active", true),
+    );
+    for (const s of studentRows) activeStudentIds.add(s.id);
+  }
+
+  const byPlan = new Map<number, DutyAssignment[]>();
+  for (const row of assignmentRows) {
+    let list = byPlan.get(row.duty_plan_id);
+    if (!list) {
+      list = [];
+      byPlan.set(row.duty_plan_id, list);
+    }
+    list.push({ dutyTypeId: row.duty_type_id, studentId: row.student_id });
+  }
+
+  return planRows.map((row) =>
+    summarizeArchivedPlan(mapPlan(row as PlanRow), byPlan.get(row.id) ?? [], activeStudentIds),
+  );
+}
+
+/** One archived Duty plan and its assignments, or null if missing, draft, or active. */
+export async function archivedPlan(supabase: Supabase, id: number): Promise<DutyPlanDetail | null> {
+  const { data: planRow } = check(
+    await supabase
+      .from("duty_plans")
+      .select(PLAN_SELECT)
+      .eq("id", idArg(id))
+      .eq("status", "archived")
+      .maybeSingle(),
+  );
+  if (!planRow) return null;
+
+  const { data: rows } = check(
+    await supabase
+      .from("duty_assignments")
+      .select("duty_type_id, student_id")
+      .eq("duty_plan_id", planRow.id),
+  );
+
+  return {
+    plan: mapPlan(planRow as PlanRow),
+    assignments: rows.map((r) => ({ dutyTypeId: r.duty_type_id, studentId: r.student_id })),
+  };
+}
+
+/** Loads specific Students (active or inactive) by ID along with their Group and Club memberships. */
+export async function studentsByIds(
+  supabase: Supabase,
+  studentIds: readonly number[],
+): Promise<DutyPlanStudent[]> {
+  const uniqueIds = [...new Set(studentIds)];
+  if (uniqueIds.length === 0) return [];
+
+  const [{ data: studentRows }, { data: membershipRows }] = await Promise.all([
+    supabase
+      .from("students")
+      .select("id, first_name, last_name, is_active")
+      .in("id", uniqueIds)
+      .then(check),
+    supabase
+      .from("group_members")
+      .select("student_id, group_id")
+      .in("student_id", uniqueIds)
+      .then(check),
+  ]);
+
+  const groupsByStudent = new Map<number, number[]>();
+  for (const m of membershipRows) {
+    let list = groupsByStudent.get(m.student_id);
+    if (!list) {
+      list = [];
+      groupsByStudent.set(m.student_id, list);
+    }
+    list.push(m.group_id);
+  }
+
+  return studentRows.map((s) => ({
+    id: s.id,
+    firstName: s.first_name,
+    lastName: s.last_name,
+    isActive: s.is_active,
+    groupIds: groupsByStudent.get(s.id) ?? [],
+  }));
 }
 
 /**

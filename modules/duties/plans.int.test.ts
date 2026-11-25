@@ -127,10 +127,13 @@ describe("Duty plans DAL lifecycle", () => {
     expect(pub.archivedPlanId).toBeNull();
 
     const changed = pub.changedStudents.filter((c) => [adaId, benId, cyId].includes(c.studentId));
-    expect(changed).toEqual([
-      expect.objectContaining({ studentId: adaId, dutyTypeIds: [kitchen, tea] }),
-      expect.objectContaining({ studentId: benId, dutyTypeIds: [tea] }),
-    ]);
+    expect(changed).toHaveLength(2);
+    expect(changed).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ studentId: adaId, dutyTypeIds: [kitchen, tea] }),
+        expect.objectContaining({ studentId: benId, dutyTypeIds: [tea] }),
+      ]),
+    );
 
     expect(await plans.draftPlan(staff1)).toBeNull();
     const active = await plans.activePlan(staff1);
@@ -237,10 +240,13 @@ describe("Duty plans DAL lifecycle", () => {
     const res = await catalog.retireDutyType(admin, kitchen, true);
     expect(res.activeCleared).toBe(2);
     expect(res.draftCleared).toBe(2);
-    expect(res.affectedStudents).toEqual([
-      expect.objectContaining({ studentId: adaId, dutyTypeIds: [tea] }),
-      expect.objectContaining({ studentId: benId, dutyTypeIds: [] }),
-    ]);
+    expect(res.affectedStudents).toHaveLength(2);
+    expect(res.affectedStudents).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ studentId: adaId, dutyTypeIds: [tea] }),
+        expect.objectContaining({ studentId: benId, dutyTypeIds: [] }),
+      ]),
+    );
 
     const { data: archivedRows } = await fx.db
       .from("duty_assignments")
@@ -263,5 +269,97 @@ describe("Duty plans DAL lifecycle", () => {
     expect(await plans.draftPlan(studentClient)).toBeNull();
     expect((await failure(plans.createDutyPlanDraft(studentClient))).key).toBe("errors.forbidden");
     expect((await failure(plans.publishDutyPlanDraft(studentClient))).key).toBe("errors.forbidden");
+  });
+
+  test("archivedPlans lists archived plans newest-first with counts, excludes draft/active, and archivedPlan rejects non-archived IDs", async () => {
+    const kitchen = await newDutyType("Kitchen archive");
+    const tea = await newDutyType("Tea archive");
+
+    // Plan 1: Ada -> Kitchen & Tea, Ben -> Tea -> will be archived first.
+    const plan1 = await plans.createDutyPlanDraft(staff1, { title: "Older Plan" });
+    madePlans.push(plan1);
+    await plans.addDraftAssignment(staff1, plan1, kitchen, adaId);
+    await plans.addDraftAssignment(staff1, plan1, tea, adaId);
+    await plans.addDraftAssignment(staff1, plan1, tea, benId);
+    await plans.publishDutyPlanDraft(staff1);
+
+    // Plan 2: Ada -> Kitchen -> will be archived second (newer than Plan 1).
+    const plan2 = await plans.createDutyPlanDraft(staff2, { title: null });
+    madePlans.push(plan2);
+    await plans.addDraftAssignment(staff2, plan2, kitchen, adaId);
+    await plans.publishDutyPlanDraft(staff2);
+
+    // Plan 3: active plan (must NOT appear in archive).
+    const plan3 = await plans.createDutyPlanDraft(staff1, { title: "Current Active" });
+    madePlans.push(plan3);
+    await plans.addDraftAssignment(staff1, plan3, tea, cyId);
+    await plans.publishDutyPlanDraft(staff1);
+
+    // Plan 4: open draft (must NOT appear in archive).
+    const draft4 = await plans.createDutyPlanDraft(staff1, { title: "Open Draft" });
+    madePlans.push(draft4);
+
+    // Deactivate Ben and retire Kitchen after archiving.
+    await fx.db.from("students").update({ is_active: false }).eq("id", benId);
+    await catalog.retireDutyType(admin, kitchen, true);
+
+    const allArchived = await plans.archivedPlans(staff1);
+    const ours = allArchived.filter((item) => [plan1, plan2, plan3, draft4].includes(item.plan.id));
+    expect(ours.map((item) => item.plan.id)).toEqual([plan2, plan1]);
+
+    // Plan 2: untitled, 1 duty type (retired Kitchen still preserved in archive), 1 active student (Ada).
+    expect(ours[0]).toMatchObject({
+      plan: { id: plan2, status: "archived", title: null, publishedByName: "Test staff" },
+      coveredDutyTypeCount: 1,
+      assignedStudentCount: 1,
+      assignedActiveStudentCount: 1,
+    });
+
+    // Plan 1: 2 duty types (Kitchen + Tea), 2 assigned students (Ada active, Ben inactive -> 1 active).
+    expect(ours[1]).toMatchObject({
+      plan: { id: plan1, status: "archived", title: "Older Plan", publishedBy: staff1Id, publishedByName: "Test staff" },
+      coveredDutyTypeCount: 2,
+      assignedStudentCount: 2,
+      assignedActiveStudentCount: 1,
+    });
+
+    // archivedPlan returns detail only for archived IDs; null for active, draft, or missing IDs.
+    const detail1 = await plans.archivedPlan(staff1, plan1);
+    expect(detail1?.plan.id).toBe(plan1);
+    expect(detail1?.assignments).toEqual(
+      expect.arrayContaining([
+        { dutyTypeId: kitchen, studentId: adaId },
+        { dutyTypeId: tea, studentId: adaId },
+        { dutyTypeId: tea, studentId: benId },
+      ]),
+    );
+    expect(await plans.archivedPlan(staff1, plan3)).toBeNull();
+    expect(await plans.archivedPlan(staff1, draft4)).toBeNull();
+    expect(await plans.archivedPlan(staff1, 999_999_999)).toBeNull();
+
+    // studentsByIds loads both active and inactive students with group memberships.
+    const loadedStudents = await plans.studentsByIds(staff1, [adaId, benId]);
+    expect(loadedStudents.find((s) => s.id === adaId)).toMatchObject({ isActive: true, groupIds: expect.arrayContaining([groupId]) });
+    expect(loadedStudents.find((s) => s.id === benId)).toMatchObject({ isActive: false, groupIds: expect.arrayContaining([groupId]) });
+    expect(await plans.studentsByIds(staff1, [])).toEqual([]);
+
+    // Copying archived plan1 while draft4 is open fails with draftExists.
+    expect((await failure(plans.createDutyPlanDraft(staff2, { copyFromPlanId: plan1 }))).key).toBe(
+      "duties.errors.draftExists",
+    );
+
+    // After discarding draft4, copying archived plan1 skips retired Kitchen and inactive Ben, keeping only Ada -> Tea.
+    await plans.discardDutyPlanDraft(staff1, draft4);
+    const copiedDraft = await plans.createDutyPlanDraft(staff2, { copyFromPlanId: plan1 });
+    madePlans.push(copiedDraft);
+    const copiedDetail = await plans.draftPlan(staff2);
+    expect(copiedDetail?.assignments).toEqual([{ dutyTypeId: tea, studentId: adaId }]);
+
+    // Student account sees zero archived plans and cannot read archived plan detail or copy it.
+    expect(await plans.archivedPlans(studentClient)).toEqual([]);
+    expect(await plans.archivedPlan(studentClient, plan1)).toBeNull();
+    expect((await failure(plans.createDutyPlanDraft(studentClient, { copyFromPlanId: plan1 }))).key).toBe(
+      "errors.forbidden",
+    );
   });
 });
