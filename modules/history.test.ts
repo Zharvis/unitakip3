@@ -14,6 +14,8 @@ import { history } from "@/modules/registry";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
+import tr from "@/locales/tr/messages.json";
+import de from "@/locales/de/messages.json";
 
 const i18n = createI18n(localeSettings("en"), en);
 const names: HistoryNames = {
@@ -160,6 +162,7 @@ describe("kinds", () => {
       "Settings",
       "Roll calls",
       "Roll call lists",
+      "Duty plans",
       "Duty types",
     ]);
   });
@@ -203,10 +206,10 @@ describe("Module filter", () => {
     expect(history.tables({ module: "attendance", group: true })).toEqual([]);
   });
 
-  test("Duties lists its Duty types", () => {
-    expect(history.kinds({ module: "duties" })).toEqual(["dutyTypes"]);
-    expect(history.tables({ module: "duties" })).toEqual(["duty_types"]);
-    expect(history.kinds({ module: "duties", student: true })).toEqual([]);
+  test("Duties lists its Duty plans and Duty types; Duty plans can belong to a student and nothing belongs to a Group or Club", () => {
+    expect(history.kinds({ module: "duties" })).toEqual(["dutyPlans", "dutyTypes"]);
+    expect(history.tables({ module: "duties" })).toEqual(["duty_plans", "duty_assignments", "duty_types"]);
+    expect(history.kinds({ module: "duties", student: true })).toEqual(["dutyPlans"]);
     expect(history.tables({ module: "duties", group: true })).toEqual([]);
   });
 
@@ -381,6 +384,138 @@ describe("Duty type entries", () => {
 
   test("belong to no student, Group or Club", () => {
     expect(history.subject("duty_types", kitchen)).toBeNull();
+  });
+});
+
+describe("Duty plan and assignment entries", () => {
+  const published = {
+    id: 12,
+    title: "December 2026",
+    status: "active",
+    published_at: "2026-12-01T10:00:00Z",
+    archived_plan_id: 11,
+    covered_duty_type_count: 2,
+    unassigned_duty_type_count: 1,
+    assigned_student_count: 3,
+  };
+  const assignmentBefore = {
+    duty_plan_id: 11,
+    duty_plan_title: "November 2026",
+    student_id: 4,
+    duty_type_ids: [1, 2],
+    duty_names: ["Kitchen cleanup", "Tea service"],
+  };
+  const assignmentAfter = {
+    duty_plan_id: 12,
+    duty_plan_title: "December 2026",
+    student_id: 4,
+    duty_type_ids: [1],
+    duty_names: ["Kitchen cleanup"],
+  };
+  const retiredRemoval = {
+    duty_plan_id: 12,
+    duty_plan_title: "December 2026",
+    student_id: 4,
+    duty_type_ids: [1],
+    duty_names: ["Kitchen cleanup"],
+    duty_type_id: 1,
+    duty_type_name: "Kitchen cleanup",
+    reason: "duty_type_retired",
+  };
+
+  test("belong to Duties", () => {
+    expect(history.moduleOf("duty_plans")).toBe("duties");
+    expect(history.moduleOf("duty_assignments")).toBe("duties");
+  });
+
+  test("published Duty plan reads as title (or publish time) with coverage and student counts, belonging to no subject", () => {
+    const dotted = createI18n({ ...localeSettings("en"), dateFormat: "DD.MM.YYYY" }, en);
+    expect(history.summary("duty_plans", published, i18n, names)).toBe(
+      "December 2026 · 2 duties covered · 1 unassigned · 3 students",
+    );
+    expect(
+      history.summary("duty_plans", { ...published, unassigned_duty_type_count: 0 }, i18n, names),
+    ).toBe("December 2026 · 2 duties covered · 3 students");
+    expect(
+      history.summary(
+        "duty_plans",
+        { ...published, title: null, covered_duty_type_count: 0, unassigned_duty_type_count: 2, assigned_student_count: 0 },
+        dotted,
+        names,
+      ),
+    ).toBe("01.12.2026 11:00 · No duties covered · 2 unassigned · No students");
+    expect(history.subject("duty_plans", published)).toBeNull();
+    expect(
+      history.tableLabel(i18n, { table: "duty_plans", action: "insert", before: null, after: published }, () => "group"),
+    ).toBe("duty plan");
+  });
+
+  test("Duty assignment entry reads preserved Duty names, belongs to its Student, and diffs only duty_names", () => {
+    expect(history.subject("duty_assignments", assignmentAfter)).toEqual({ type: "student", id: 4 });
+    expect(
+      history.tableLabel(
+        i18n,
+        { table: "duty_assignments", action: "insert", before: null, after: assignmentBefore },
+        () => "group",
+      ),
+    ).toBe("duty assignment");
+    expect(history.summary("duty_assignments", assignmentBefore, i18n, names)).toBe(
+      "Student 4 · Kitchen cleanup, Tea service · November 2026",
+    );
+    expect(
+      history.summary("duty_assignments", { ...assignmentAfter, duty_plan_title: null }, i18n, names),
+    ).toBe("Student 4 · Kitchen cleanup");
+    expect(history.summary("duty_assignments", retiredRemoval, i18n, names)).toBe(
+      "Student 4 · Kitchen cleanup · December 2026 · duty type retired",
+    );
+
+    const updateEntry = {
+      table: "duty_assignments",
+      action: "update" as const,
+      before: assignmentBefore,
+      after: assignmentAfter,
+    };
+    expect(history.changes(updateEntry)).toEqual(["duty_names"]);
+    expect(i18n.t(history.fieldLabel("duty_assignments", "duty_names"))).toBe("Duties");
+    expect(history.value(i18n, names, "duty_assignments", "duty_names", assignmentBefore.duty_names)).toBe(
+      "Kitchen cleanup, Tea service",
+    );
+    expect(history.value(i18n, names, "duty_assignments", "duty_names", [])).toBe("none");
+    expect(history.value(i18n, names, "duty_assignments", "duty_names", null)).toBe("none");
+  });
+
+  test("Duties History labels and summaries render cleanly in Turkish and German", () => {
+    const trI18n = createI18n(localeSettings("tr"), tr);
+    const deI18n = createI18n(localeSettings("de"), de);
+
+    expect(trI18n.t(history.kindLabel("dutyPlans"))).toBe("Görev planları");
+    expect(deI18n.t(history.kindLabel("dutyPlans"))).toBe("Dienstpläne");
+
+    expect(
+      history.tableLabel(trI18n, { table: "duty_plans", action: "insert", before: null, after: published }, () => "group"),
+    ).toBe("görev planı");
+    expect(
+      history.tableLabel(trI18n, { table: "duty_assignments", action: "delete", before: retiredRemoval, after: null }, () => "group"),
+    ).toBe("görev ataması");
+    expect(history.summary("duty_plans", published, trI18n, names)).toBe(
+      "December 2026 · 2 görev dolu · 1 atanmamış · 3 öğrenci",
+    );
+    expect(history.summary("duty_assignments", retiredRemoval, trI18n, names)).toBe(
+      "Student 4 · Kitchen cleanup · December 2026 · görev türü emekliye ayrıldı",
+    );
+
+    expect(
+      history.tableLabel(deI18n, { table: "duty_plans", action: "insert", before: null, after: published }, () => "group"),
+    ).toBe("Dienstplan");
+    expect(
+      history.tableLabel(deI18n, { table: "duty_assignments", action: "delete", before: retiredRemoval, after: null }, () => "group"),
+    ).toBe("Dienstzuteilung");
+    expect(history.summary("duty_plans", published, deI18n, names)).toBe(
+      "December 2026 · 2 Dienste besetzt · 1 unbesetzt · 3 Studenten",
+    );
+    expect(history.summary("duty_assignments", retiredRemoval, deI18n, names)).toBe(
+      "Student 4 · Kitchen cleanup · December 2026 · Dienstart ausgemustert",
+    );
   });
 });
 

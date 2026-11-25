@@ -1237,17 +1237,27 @@
     },
     "history": {
       "kinds": {
+        "dutyPlans": "Görev planları",
         "dutyTypes": "Görev türleri"
       },
       "tables": {
+        "duty_plans": "görev planı",
+        "duty_assignments": "görev ataması",
         "duty_types": "görev türü"
       },
       "fields": {
+        "published_at": "Yayınlandı",
+        "duty_names": "Görevler",
         "name": "Ad",
         "description": "Açıklama",
         "position": "Sıra",
         "retired_at": "Emekli"
       },
+      "planCovered": "{count, plural, =0 {Hiç görev dolu değil} one {# görev dolu} other {# görev dolu}}",
+      "planUnassigned": "{count, plural, one {# atanmamış} other {# atanmamış}}",
+      "planStudents": "{count, plural, =0 {Öğrenci yok} one {# öğrenci} other {# öğrenci}}",
+      "dutyTypeRetired": "görev türü emekliye ayrıldı",
+      "none": "yok",
       "retired": "emekli",
       "no": "hayır"
     }
