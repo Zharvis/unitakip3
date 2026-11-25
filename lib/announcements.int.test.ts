@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { UserError } from "@/lib/action";
 import {
   createAnnouncement,
@@ -8,39 +8,11 @@ import {
   updateAnnouncement,
 } from "@/lib/announcements-server";
 import { localDayKey, nextDayKey } from "@/lib/time";
-import {
-  listInbox,
-  setNotificationPreference,
-  unreadCount,
-  upsertPushSubscription,
-  type PushPayload,
-  type PushSubscriptionTarget,
-  type PushTransport,
-} from "@/lib/notifications-server";
+import { listInbox, unreadCount } from "@/lib/notifications-server";
 import { setupFixtures, signIn } from "@/integration/fixtures";
 
 const fx = setupFixtures();
 const createdAnnouncementIds: number[] = [];
-
-type CapturedPush = {
-  subscription: PushSubscriptionTarget;
-  payload: PushPayload;
-};
-
-function createStubTransport(): { transport: PushTransport; sent: CapturedPush[] } {
-  const sent: CapturedPush[] = [];
-  const transport: PushTransport = {
-    async sendPush(subscription, payload) {
-      sent.push({ subscription, payload });
-      return "ok";
-    },
-  };
-  return { transport, sent };
-}
-
-function uniqueEndpoint(label: string): string {
-  return `https://push.example/ann-${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
 
 afterAll(async () => {
   if (createdAnnouncementIds.length > 0) {
@@ -93,7 +65,6 @@ describe("Core Announcements server DAL", () => {
         audienceType: "everyone",
         groupId: null,
       },
-      { supabase: fx.db },
     );
     createdAnnouncementIds.push(aEveryone.id);
 
@@ -105,7 +76,6 @@ describe("Core Announcements server DAL", () => {
         audienceType: "all_students",
         groupId: null,
       },
-      { supabase: fx.db },
     );
     createdAnnouncementIds.push(aStudents.id);
 
@@ -117,7 +87,6 @@ describe("Core Announcements server DAL", () => {
         audienceType: "all_staff",
         groupId: null,
       },
-      { supabase: fx.db },
     );
     createdAnnouncementIds.push(aStaff.id);
 
@@ -129,7 +98,6 @@ describe("Core Announcements server DAL", () => {
         audienceType: "group",
         groupId: alphaGroup.id,
       },
-      { supabase: fx.db },
     );
     createdAnnouncementIds.push(aAlpha.id);
 
@@ -141,7 +109,6 @@ describe("Core Announcements server DAL", () => {
         audienceType: "group",
         groupId: betaGroup.id,
       },
-      { supabase: fx.db },
     );
     createdAnnouncementIds.push(aBeta.id);
 
@@ -153,7 +120,6 @@ describe("Core Announcements server DAL", () => {
         audienceType: "group",
         groupId: roboticsClub.id,
       },
-      { supabase: fx.db },
     );
     createdAnnouncementIds.push(aClub.id);
 
@@ -252,7 +218,6 @@ describe("Core Announcements server DAL", () => {
           audienceType: "group",
           groupId: club.id,
         },
-        { supabase: fx.db },
       );
       createdAnnouncementIds.push(ann.id);
 
@@ -283,10 +248,9 @@ describe("Core Announcements server DAL", () => {
     }
   });
 
-  it("delivers shell-aware Notifications and personal-data-free Web Push per audience, excluding the author and respecting opt-out", async () => {
+  it("delivers shell-aware inbox Notifications per audience, excluding the author", async () => {
     const authorStaff = await fx.staff();
     const otherStaff = await fx.staff();
-    const optedOutStaff = await fx.staff();
     const pending = await fx.pendingUser();
 
     const ada = await fx.student({ firstName: "Ada" });
@@ -301,92 +265,18 @@ describe("Core Announcements server DAL", () => {
 
     const authorClient = await signIn(authorStaff);
     const otherStaffClient = await signIn(otherStaff);
-    const optedOutClient = await signIn(optedOutStaff);
     const adaClient = await signIn(adaUser);
     const graceClient = await signIn(graceUser);
 
-    const authorEndpoint = uniqueEndpoint("author");
-    const otherStaffEndpoint = uniqueEndpoint("other-staff-de");
-    const optedOutEndpoint = uniqueEndpoint("opted-out");
-    const adaEndpoint = uniqueEndpoint("ada-tr");
-    const graceEndpoint = uniqueEndpoint("grace-en");
-
-    await upsertPushSubscription(authorClient, { endpoint: authorEndpoint, p256dh: "k", auth: "a", locale: "en" });
-    await upsertPushSubscription(otherStaffClient, { endpoint: otherStaffEndpoint, p256dh: "k", auth: "a", locale: "de" });
-    await upsertPushSubscription(optedOutClient, { endpoint: optedOutEndpoint, p256dh: "k", auth: "a", locale: "en" });
-    await upsertPushSubscription(adaClient, { endpoint: adaEndpoint, p256dh: "k", auth: "a", locale: "tr" });
-    await upsertPushSubscription(graceClient, { endpoint: graceEndpoint, p256dh: "k", auth: "a", locale: "en" });
-
-    // Opted-out Staff disables push for Core announcement_posted (still receives inbox Notifications).
-    await setNotificationPreference(optedOutClient, optedOutStaff.id, {
-      module: "core",
-      kind: "announcement_posted",
-      pushEnabled: false,
-    });
-
     // 1. Everyone: Staff get /inbox#announcement-<id> (excluding author); Students get /me/inbox#announcement-<id>.
-    const { transport: t1, sent: sent1 } = createStubTransport();
-    const pendingTasks: Array<() => Promise<void>> = [];
-
-    const aEveryone = await createAnnouncement(
-      authorClient,
-      {
-        title: "Secret Facility Meeting",
-        body: "Meet in hall B.",
-        audienceType: "everyone",
-        groupId: null,
-      },
-      {
-        supabase: fx.db,
-        transport: t1,
-        schedule: (cb) => {
-          pendingTasks.push(cb);
-        },
-      },
-    );
+    const aEveryone = await createAnnouncement(authorClient, {
+      title: "Secret Facility Meeting",
+      body: "Meet in hall B.",
+      audienceType: "everyone",
+      groupId: null,
+    });
     createdAnnouncementIds.push(aEveryone.id);
 
-    // Push is scheduled asynchronously and has not fired before the scheduler runs callbacks.
-    expect(sent1).toHaveLength(0);
-    expect(pendingTasks.length).toBeGreaterThanOrEqual(2);
-    for (const cb of pendingTasks) await cb();
-
-    const ourEndpoints = new Set([
-      authorEndpoint,
-      otherStaffEndpoint,
-      optedOutEndpoint,
-      adaEndpoint,
-      graceEndpoint,
-    ]);
-    const ourPushes1 = sent1.filter((p) => ourEndpoints.has(p.subscription.endpoint));
-    const pushByEndpoint1 = new Map(ourPushes1.map((p) => [p.subscription.endpoint, p.payload]));
-
-    // Author excluded from inbox and push; opted-out staff excluded from push only.
-    expect(pushByEndpoint1.has(authorEndpoint)).toBe(false);
-    expect(pushByEndpoint1.has(optedOutEndpoint)).toBe(false);
-    expect(pushByEndpoint1.get(otherStaffEndpoint)).toEqual({
-      title: "Neue Ankündigung",
-      body: "Öffne deinen Posteingang, um sie zu lesen.",
-      link: `/inbox#announcement-${aEveryone.id}`,
-    });
-    expect(pushByEndpoint1.get(adaEndpoint)).toEqual({
-      title: "Yeni duyuru",
-      body: "Okumak için gelen kutunuzu açın.",
-      link: `/me/inbox#announcement-${aEveryone.id}`,
-    });
-    expect(pushByEndpoint1.get(graceEndpoint)).toEqual({
-      title: "New announcement",
-      body: "Open your inbox to read it.",
-      link: `/me/inbox#announcement-${aEveryone.id}`,
-    });
-    // Personal-data-free push payloads never leak the Announcement title or body.
-    for (const { payload } of ourPushes1) {
-      const text = JSON.stringify(payload);
-      expect(text).not.toContain("Secret Facility Meeting");
-      expect(text).not.toContain("Meet in hall B");
-    }
-
-    // Inbox rows check:
     const settleKeyEveryone = `announcement:${aEveryone.id}`;
     expect((await listInbox(authorClient)).items.some((n) => n.settle_key === settleKeyEveryone)).toBe(false);
     expect((await listInbox(otherStaffClient)).items.find((n) => n.settle_key === settleKeyEveryone)).toMatchObject({
@@ -394,9 +284,6 @@ describe("Core Announcements server DAL", () => {
       kind: "announcement_posted",
       link: `/inbox#announcement-${aEveryone.id}`,
       params: { title: "Secret Facility Meeting" },
-    });
-    expect((await listInbox(optedOutClient)).items.find((n) => n.settle_key === settleKeyEveryone)).toMatchObject({
-      link: `/inbox#announcement-${aEveryone.id}`,
     });
     expect((await listInbox(adaClient)).items.find((n) => n.settle_key === settleKeyEveryone)).toMatchObject({
       link: `/me/inbox#announcement-${aEveryone.id}`,
@@ -410,22 +297,18 @@ describe("Core Announcements server DAL", () => {
       .in("user_id", [pending.id, inactiveUser.id]);
     expect(blockedCount).toBe(0);
 
-    // 2. All Students: reaches active Students with /me/inbox link; NEVER pings Staff.
-    const { transport: t2, sent: sent2 } = createStubTransport();
-    const aStudents = await createAnnouncement(
-      authorClient,
-      {
-        title: "Dinner at 19:00",
-        body: "Tonight only.",
-        audienceType: "all_students",
-        groupId: null,
-      },
-      { supabase: fx.db, transport: t2 },
-    );
+    // 2. All Students: reaches active Students with /me/inbox link; never reaches Staff.
+    const aStudents = await createAnnouncement(authorClient, {
+      title: "Dinner at 19:00",
+      body: "Tonight only.",
+      audienceType: "all_students",
+      groupId: null,
+    });
     createdAnnouncementIds.push(aStudents.id);
 
-    const ourPushes2 = sent2.filter((p) => ourEndpoints.has(p.subscription.endpoint));
-    expect(new Set(ourPushes2.map((p) => p.subscription.endpoint))).toEqual(new Set([adaEndpoint, graceEndpoint]));
+    expect((await listInbox(graceClient)).items.find((n) => n.settle_key === `announcement:${aStudents.id}`)).toMatchObject(
+      { link: `/me/inbox#announcement-${aStudents.id}` },
+    );
     expect((await listInbox(otherStaffClient)).items.some((n) => n.settle_key === `announcement:${aStudents.id}`)).toBe(
       false,
     );
@@ -434,22 +317,15 @@ describe("Core Announcements server DAL", () => {
       params: { title: "Dinner at 19:00" },
     });
 
-    // 3. All Staff: reaches other Staff with /inbox link; excludes author; never pings Students.
-    const { transport: t3, sent: sent3 } = createStubTransport();
-    const aStaff = await createAnnouncement(
-      authorClient,
-      {
-        title: "Shift handover",
-        body: "Keys in drawer.",
-        audienceType: "all_staff",
-        groupId: null,
-      },
-      { supabase: fx.db, transport: t3 },
-    );
+    // 3. All Staff: reaches other Staff with /inbox link; excludes author; never reaches Students.
+    const aStaff = await createAnnouncement(authorClient, {
+      title: "Shift handover",
+      body: "Keys in drawer.",
+      audienceType: "all_staff",
+      groupId: null,
+    });
     createdAnnouncementIds.push(aStaff.id);
 
-    const ourPushes3 = sent3.filter((p) => ourEndpoints.has(p.subscription.endpoint));
-    expect(ourPushes3.map((p) => p.subscription.endpoint)).toEqual([otherStaffEndpoint]);
     expect((await listInbox(authorClient)).items.some((n) => n.settle_key === `announcement:${aStaff.id}`)).toBe(false);
     expect((await listInbox(adaClient)).items.some((n) => n.settle_key === `announcement:${aStaff.id}`)).toBe(false);
     expect((await listInbox(otherStaffClient)).items.find((n) => n.settle_key === `announcement:${aStaff.id}`)).toMatchObject(
@@ -459,29 +335,14 @@ describe("Core Announcements server DAL", () => {
       },
     );
 
-    // 4. Club (group audience): reaches only active Club members with groupName/groupKind snapshot; never pings Staff.
-    const { transport: t4, sent: sent4 } = createStubTransport();
-    const aClub = await createAnnouncement(
-      authorClient,
-      {
-        title: "Soldering session",
-        body: "Lab 2 at 17:00.",
-        audienceType: "group",
-        groupId: roboticsClub.id,
-      },
-      { supabase: fx.db, transport: t4 },
-    );
-    createdAnnouncementIds.push(aClub.id);
-
-    const ourPushes4 = sent4.filter((p) => ourEndpoints.has(p.subscription.endpoint));
-    expect(ourPushes4.map((p) => p.subscription.endpoint)).toEqual([adaEndpoint]);
-    expect(ourPushes4[0].payload).toEqual({
-      title: "Yeni duyuru",
-      body: "Okumak için gelen kutunuzu açın.",
-      link: `/me/inbox#announcement-${aClub.id}`,
+    // 4. Club (group audience): reaches only active Club members with groupName/groupKind snapshot; never reaches Staff.
+    const aClub = await createAnnouncement(authorClient, {
+      title: "Soldering session",
+      body: "Lab 2 at 17:00.",
+      audienceType: "group",
+      groupId: roboticsClub.id,
     });
-    expect(JSON.stringify(ourPushes4[0].payload)).not.toContain(roboticsClub.name);
-    expect(JSON.stringify(ourPushes4[0].payload)).not.toContain("Soldering session");
+    createdAnnouncementIds.push(aClub.id);
 
     expect((await listInbox(adaClient)).items.find((n) => n.settle_key === `announcement:${aClub.id}`)).toMatchObject({
       link: `/me/inbox#announcement-${aClub.id}`,
@@ -493,6 +354,33 @@ describe("Core Announcements server DAL", () => {
     });
     expect((await listInbox(graceClient)).items.some((n) => n.settle_key === `announcement:${aClub.id}`)).toBe(false);
     expect((await listInbox(otherStaffClient)).items.some((n) => n.settle_key === `announcement:${aClub.id}`)).toBe(false);
+  });
+
+  it("still posts the Announcement when sending its Notification fails, and logs the failure", async () => {
+    const author = await fx.staff();
+    const authorClient = await signIn(author);
+
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    // Without the service-role key the Core sender cannot insert inbox rows.
+    const secretKey = process.env.SUPABASE_SECRET_KEY;
+    delete process.env.SUPABASE_SECRET_KEY;
+    try {
+      const ann = await createAnnouncement(authorClient, {
+        title: "Posted despite send failure",
+        body: "Still saved.",
+        audienceType: "everyone",
+        groupId: null,
+      });
+      createdAnnouncementIds.push(ann.id);
+
+      expect(ann.title).toBe("Posted despite send failure");
+      expect(errors).toHaveBeenCalledWith("[notifications] send failed", expect.anything());
+    } finally {
+      process.env.SUPABASE_SECRET_KEY = secretKey;
+      errors.mockRestore();
+    }
+
+    expect((await listAnnouncements(authorClient)).some((a) => a.title === "Posted despite send failure")).toBe(true);
   });
 
   it("settles unread Notifications on manual or cascade delete while keeping snapshots untouched on edit", async () => {
@@ -515,7 +403,6 @@ describe("Core Announcements server DAL", () => {
         audienceType: "everyone",
         groupId: null,
       },
-      { supabase: fx.db },
     );
     createdAnnouncementIds.push(aEveryone.id);
 
@@ -527,7 +414,6 @@ describe("Core Announcements server DAL", () => {
         audienceType: "group",
         groupId: tempClub.id,
       },
-      { supabase: fx.db },
     );
     createdAnnouncementIds.push(aClub.id);
 
@@ -594,7 +480,6 @@ describe("Core Announcements server DAL", () => {
         audienceType: "everyone",
         groupId: null,
       },
-      { supabase: fx.db },
     );
     createdAnnouncementIds.push(ann.id);
 
@@ -684,7 +569,6 @@ describe("Core Announcements server DAL", () => {
         audienceType: "everyone",
         groupId: null,
       },
-      { supabase: fx.db },
     );
     createdAnnouncementIds.push(annEveryone.id);
 
@@ -696,7 +580,6 @@ describe("Core Announcements server DAL", () => {
         audienceType: "group",
         groupId: group.id,
       },
-      { supabase: fx.db },
     );
     createdAnnouncementIds.push(annGroup.id);
 
@@ -747,7 +630,6 @@ describe("Core Announcements server DAL", () => {
           groupId: null,
           showUntil: yesterday,
         },
-        { supabase: fx.db },
       ),
     ).rejects.toThrow(UserError);
 
@@ -761,7 +643,6 @@ describe("Core Announcements server DAL", () => {
         groupId: null,
         showUntil: today,
       },
-      { supabase: fx.db },
     );
     createdAnnouncementIds.push(dated.id);
     expect(dated.show_until).toBe(today);
@@ -774,7 +655,6 @@ describe("Core Announcements server DAL", () => {
         audienceType: "everyone",
         groupId: null,
       },
-      { supabase: fx.db },
     );
     createdAnnouncementIds.push(indefinite.id);
     expect(indefinite.show_until).toBeNull();
