@@ -160,6 +160,7 @@ describe("kinds", () => {
       "Settings",
       "Roll calls",
       "Roll call lists",
+      "Duty types",
     ]);
   });
 });
@@ -170,6 +171,7 @@ describe("Module filter", () => {
       ["core", "Core"],
       ["schedules", "Schedules"],
       ["attendance", "Attendance"],
+      ["duties", "Duties"],
     ]);
   });
 
@@ -201,11 +203,19 @@ describe("Module filter", () => {
     expect(history.tables({ module: "attendance", group: true })).toEqual([]);
   });
 
+  test("Duties lists its Duty types", () => {
+    expect(history.kinds({ module: "duties" })).toEqual(["dutyTypes"]);
+    expect(history.tables({ module: "duties" })).toEqual(["duty_types"]);
+    expect(history.kinds({ module: "duties", student: true })).toEqual([]);
+    expect(history.tables({ module: "duties", group: true })).toEqual([]);
+  });
+
   test("All lists every Module's kinds", () => {
     expect(history.kinds({})).toEqual([
       ...history.kinds({ module: "core" }),
       ...history.kinds({ module: "schedules" }),
       ...history.kinds({ module: "attendance" }),
+      ...history.kinds({ module: "duties" }),
     ]);
   });
 
@@ -325,6 +335,52 @@ describe("Roll call list entries", () => {
   test("belong to no student, Group or Club", () => {
     expect(history.subject("roll_call_titles", evening)).toBeNull();
     expect(history.subject("roll_call_marks", present)).toBeNull();
+  });
+});
+
+describe("Duty type entries", () => {
+  const kitchen = { id: 1, name: "Kitchen cleanup", description: "Wipe counters", position: 1, retired_at: null };
+
+  test("belong to Duties", () => {
+    expect(history.moduleOf("duty_types")).toBe("duties");
+  });
+
+  test("read as the Duty type's name, marked when retired", () => {
+    expect(history.summary("duty_types", kitchen, i18n, names)).toBe("Kitchen cleanup");
+    expect(history.summary("duty_types", { ...kitchen, retired_at: "2026-11-25T10:00:00Z" }, i18n, names)).toBe(
+      "Kitchen cleanup · retired",
+    );
+  });
+
+  test("name what changed as duty type", () => {
+    const entry = { table: "duty_types", action: "insert" as const, before: null, after: kitchen };
+    expect(history.tableLabel(i18n, entry, () => "group")).toBe("duty type");
+  });
+
+  test("list a rename, instructions edit, reorder and retiring, bookkeeping left out", () => {
+    const before = { ...kitchen, updated_at: "a", updated_by: "u1" };
+    const after = {
+      ...kitchen,
+      name: "Kitchen & sink",
+      description: null,
+      position: 2,
+      retired_at: "2026-11-25T10:00:00Z",
+      updated_at: "b",
+      updated_by: "u2",
+    };
+    const entry = { table: "duty_types", action: "update" as const, before, after };
+    expect(history.changes(entry).map((k) => i18n.t(history.fieldLabel("duty_types", k)))).toEqual([
+      "Name",
+      "Instructions",
+      "Order",
+      "Retired",
+    ]);
+    expect(history.value(i18n, names, "duty_types", "description", null)).toBe("—");
+    expect(history.value(i18n, names, "duty_types", "retired_at", null)).toBe("no");
+  });
+
+  test("belong to no student, Group or Club", () => {
+    expect(history.subject("duty_types", kitchen)).toBeNull();
   });
 });
 

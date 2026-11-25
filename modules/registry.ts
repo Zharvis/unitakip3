@@ -19,6 +19,8 @@ import {
 } from "@/lib/module-manifest";
 import * as attendance from "@/modules/attendance";
 import { manifest as attendanceManifest } from "@/modules/attendance/manifest";
+import * as duties from "@/modules/duties";
+import { manifest as dutiesManifest } from "@/modules/duties/manifest";
 import * as schedules from "@/modules/schedules";
 import { manifest as schedulesManifest } from "@/modules/schedules/manifest";
 
@@ -58,6 +60,7 @@ export type ModuleEntry = {
 export const registry: readonly ModuleEntry[] = [
   { manifest: schedulesManifest, ...schedules.registryEntry },
   { manifest: attendanceManifest, ...attendance.registryEntry },
+  { manifest: dutiesManifest, ...duties.registryEntry },
 ];
 
 /** Every Module's manifest, in display order: client-safe, for the guide. */
