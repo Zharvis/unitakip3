@@ -23,10 +23,19 @@ export type ValidatedDutyTypeInput = {
   description: string | null;
 };
 
+export type AffectedDutyStudent = {
+  studentId: number;
+  dutyTypeIds: number[];
+  dutyNames: string[];
+};
+
 export type RetireDutyTypeResult = {
   activeCleared: number;
   draftCleared: number;
+  affectedStudents: AffectedDutyStudent[];
 };
+
+export type DutyTypeAssignmentCounts = Record<number, { active: number; draft: number }>;
 
 /** The Duty types active planning offers: non-retired entries, in display order. */
 export const activeDutyTypes = (list: readonly DutyType[]): DutyType[] =>

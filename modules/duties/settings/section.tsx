@@ -1,10 +1,11 @@
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Plus, Save, Trash2 } from "lucide-react";
+import { ArchiveRestore, ArrowDown, ArrowUp, Plus, Save, Trash2 } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, input, label } from "@/components/ui";
 import type { I18n } from "@/lib/i18n/core";
 import type { SettingsSectionProps } from "@/modules/registry";
 import * as catalog from "../duty-types";
 import { addDutyType, deleteDutyType, moveDutyType, retireDutyType, updateDutyType } from "./actions";
+import { RetireDutyTypeButton } from "./retire-button";
 
 /**
  * Duties' section of Settings: the ordered catalog of Duty types. Admins add, edit name and
@@ -15,7 +16,10 @@ import { addDutyType, deleteDutyType, moveDutyType, retireDutyType, updateDutyTy
 export async function DutiesSettings({ supabase, i18n, viewer }: SettingsSectionProps) {
   const { t } = i18n;
   const isAdmin = viewer.role === "admin";
-  const types = await catalog.dutyTypes(supabase);
+  const [types, counts] = await Promise.all([
+    catalog.dutyTypes(supabase),
+    isAdmin ? catalog.dutyTypeAssignmentCounts(supabase) : Promise.resolve({} as catalog.DutyTypeAssignmentCounts),
+  ]);
 
   return (
     <Card title={t("duties.settings.types")}>
@@ -32,6 +36,8 @@ export async function DutiesSettings({ supabase, i18n, viewer }: SettingsSection
                 entry={entry}
                 first={i === 0}
                 last={i === types.length - 1}
+                activeCount={counts[entry.id]?.active ?? 0}
+                draftCount={counts[entry.id]?.draft ?? 0}
               />
             ) : (
               <li key={entry.id} className="flex flex-col gap-1 py-2.5">
@@ -92,11 +98,15 @@ function AdminRow({
   entry,
   first,
   last,
+  activeCount,
+  draftCount,
 }: {
   t: I18n["t"];
   entry: catalog.DutyType;
   first: boolean;
   last: boolean;
+  activeCount: number;
+  draftCount: number;
 }) {
   const retired = entry.retiredAt !== null;
   return (
@@ -154,16 +164,22 @@ function AdminRow({
             <ArrowDown aria-hidden />
           </SubmitButton>
         </ActionForm>
-        <ActionForm action={retireDutyType}>
-          <input type="hidden" name="id" value={entry.id} />
-          <input type="hidden" name="retired" value={String(!retired)} />
-          <SubmitButton
-            variant="ghostIcon"
-            title={t(retired ? "duties.settings.restore" : "duties.settings.retire")}
-          >
-            {retired ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
-          </SubmitButton>
-        </ActionForm>
+        {retired ? (
+          <ActionForm action={retireDutyType}>
+            <input type="hidden" name="id" value={entry.id} />
+            <input type="hidden" name="retired" value="false" />
+            <SubmitButton variant="ghostIcon" title={t("duties.settings.restore")}>
+              <ArchiveRestore aria-hidden />
+            </SubmitButton>
+          </ActionForm>
+        ) : (
+          <RetireDutyTypeButton
+            id={entry.id}
+            name={entry.name}
+            activeCount={activeCount}
+            draftCount={draftCount}
+          />
+        )}
         <ActionForm
           action={deleteDutyType}
           confirm={t("duties.settings.deleteTypeConfirm", { name: entry.name })}
