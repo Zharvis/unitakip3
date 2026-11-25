@@ -1,7 +1,9 @@
 "use server";
 
+import { refresh, revalidatePath } from "next/cache";
+import { optIdField, runAction, str, type ActionState } from "@/lib/action";
+import { createAnnouncement } from "@/lib/announcements-server";
 import { requireStaff } from "@/lib/auth";
-import type { ActionState } from "@/lib/action";
 import { runMarkAllRead, runMarkRead, runMarkUnread } from "@/app/[lang]/inbox-action-helpers";
 
 export async function markReadAction(id: number): Promise<ActionState> {
@@ -14,4 +16,26 @@ export async function markUnreadAction(id: number): Promise<ActionState> {
 
 export async function markAllReadAction(): Promise<ActionState> {
   return runMarkAllRead(requireStaff);
+}
+
+export async function createAnnouncementAction(
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    const audienceType = str(form, "audience_type");
+    const groupId = audienceType === "group" ? optIdField(form, "group_id") : null;
+
+    await createAnnouncement(supabase, {
+      title: String(form.get("title") ?? ""),
+      body: String(form.get("body") ?? ""),
+      audienceType,
+      groupId,
+    });
+
+    revalidatePath("/[lang]/(staff)/(core)/inbox", "page");
+    revalidatePath("/[lang]/(student)/(core)/me/inbox", "page");
+    refresh();
+  });
 }

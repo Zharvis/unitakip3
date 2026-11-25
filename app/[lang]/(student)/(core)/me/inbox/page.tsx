@@ -11,6 +11,7 @@ export default function StudentInboxPage({ searchParams }: Props) {
   return (
     <SharedInboxPage
       searchParams={searchParams}
+      shell="student"
       basePath="/me/inbox"
       settingsHref="/me/inbox/settings"
       requireSupabase={requireStudent}

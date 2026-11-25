@@ -1,0 +1,95 @@
+// Pure, client-safe types, constants, and validation for Core Announcements (ADR 0006).
+import { UserError } from "@/lib/action";
+import type { GroupKind } from "@/lib/group-kind";
+
+export type AnnouncementAudience = "everyone" | "all_students" | "all_staff" | "group";
+
+export const ANNOUNCEMENT_AUDIENCES = [
+  "everyone",
+  "all_students",
+  "all_staff",
+  "group",
+] as const satisfies readonly AnnouncementAudience[];
+
+export const ANNOUNCEMENT_TITLE_MAX = 120;
+export const ANNOUNCEMENT_BODY_MAX = 4000;
+export const PINNED_ANNOUNCEMENTS_LIMIT = 3;
+
+export type AnnouncementGroupRef = {
+  id: number;
+  name: string;
+  color: string | null;
+  kind: GroupKind;
+};
+
+export type AnnouncementView = {
+  id: number;
+  title: string;
+  body: string;
+  audienceType: AnnouncementAudience;
+  group: AnnouncementGroupRef | null;
+  authorName: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AnnouncementInput = {
+  title: string;
+  body: string;
+  audienceType: unknown;
+  groupId: number | null;
+};
+
+export type ValidatedAnnouncementInput = {
+  title: string;
+  body: string;
+  audienceType: AnnouncementAudience;
+  groupId: number | null;
+};
+
+export function isAnnouncementAudience(value: unknown): value is AnnouncementAudience {
+  return typeof value === "string" && (ANNOUNCEMENT_AUDIENCES as readonly string[]).includes(value);
+}
+
+/**
+ * Normalises and validates an Announcement's title, plain-text body, audience, and Group/Club
+ * pairing. Throws a `UserError` with a localised message key on invalid input.
+ */
+export function validateAnnouncementInput(input: AnnouncementInput): ValidatedAnnouncementInput {
+  const title = input.title.replace(/\r\n?/g, "\n").trim();
+  if (title.length === 0) {
+    throw new UserError("errors.titleRequired");
+  }
+  if (title.length > ANNOUNCEMENT_TITLE_MAX) {
+    throw new UserError("announcements.errors.titleTooLong", { max: ANNOUNCEMENT_TITLE_MAX });
+  }
+
+  const body = input.body.replace(/\r\n?/g, "\n").trim();
+  if (body.length === 0) {
+    throw new UserError("announcements.errors.bodyRequired");
+  }
+  if (body.length > ANNOUNCEMENT_BODY_MAX) {
+    throw new UserError("announcements.errors.bodyTooLong", { max: ANNOUNCEMENT_BODY_MAX });
+  }
+
+  if (!isAnnouncementAudience(input.audienceType)) {
+    throw new UserError("errors.invalidSelection");
+  }
+
+  if (input.audienceType === "group") {
+    if (
+      input.groupId === null ||
+      !Number.isSafeInteger(input.groupId) ||
+      input.groupId < 1
+    ) {
+      throw new UserError("errors.pickGroup");
+    }
+    return { title, body, audienceType: "group", groupId: input.groupId };
+  }
+
+  if (input.groupId !== null) {
+    throw new UserError("errors.invalidSelection");
+  }
+
+  return { title, body, audienceType: input.audienceType, groupId: null };
+}

@@ -1041,5 +1041,38 @@
       "kindsNote": "Hangi olayların anlık bildirim göndereceğini seç. Gelen kutun her zaman tüm bildirimleri alır.",
       "noKinds": "Hesabın için henüz bildirim türü bulunmuyor."
     }
+  },
+  "announcements": {
+    "sectionTitle": "Duyurular",
+    "new": "Yeni duyuru",
+    "composeTitle": "Yeni duyuru",
+    "post": "Duyuruyu yayınla",
+    "titleLabel": "Başlık",
+    "titlePlaceholder": "örn. Sessiz saatler hatırlatması",
+    "bodyLabel": "Mesaj",
+    "bodyPlaceholder": "Duyurunuzu yazın…",
+    "audienceLabel": "Hedef kitle",
+    "groupLabel": "Grup veya kulüp",
+    "pickGroup": "Bir grup veya kulüp seçin…",
+    "noGroups": "Henüz grup veya kulüp yok.",
+    "audience": {
+      "everyone": "Herkes",
+      "all_students": "Tüm öğrenciler",
+      "all_staff": "Tüm personel",
+      "group": "Bir grup veya kulüp"
+    },
+    "groupBadge": "Grup: {name}",
+    "clubBadge": "Kulüp: {name}",
+    "deletedAuthor": "Eski kullanıcı",
+    "postedMeta": "{author} · {time}",
+    "readMore": "Devamını oku",
+    "showLess": "Daha az göster",
+    "showAll": "Tümünü göster ({count})",
+    "showFewer": "Daha az göster",
+    "errors": {
+      "titleTooLong": "Başlık en fazla {max} karakter olabilir.",
+      "bodyRequired": "Bir mesaj girin.",
+      "bodyTooLong": "Mesaj en fazla {max} karakter olabilir."
+    }
   }
 }

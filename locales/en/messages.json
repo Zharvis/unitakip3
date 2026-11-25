@@ -1041,5 +1041,38 @@
       "kindsNote": "Choose which events send a push notification. Your inbox always receives every notification.",
       "noKinds": "No notification types are available for your account yet."
     }
+  },
+  "announcements": {
+    "sectionTitle": "Announcements",
+    "new": "New announcement",
+    "composeTitle": "New announcement",
+    "post": "Post announcement",
+    "titleLabel": "Title",
+    "titlePlaceholder": "e.g. Quiet hours reminder",
+    "bodyLabel": "Message",
+    "bodyPlaceholder": "Write your announcement…",
+    "audienceLabel": "Audience",
+    "groupLabel": "Group or club",
+    "pickGroup": "Choose a group or club…",
+    "noGroups": "No groups or clubs exist yet.",
+    "audience": {
+      "everyone": "Everyone",
+      "all_students": "All students",
+      "all_staff": "All staff",
+      "group": "One group or club"
+    },
+    "groupBadge": "Group: {name}",
+    "clubBadge": "Club: {name}",
+    "deletedAuthor": "Former user",
+    "postedMeta": "{author} · {time}",
+    "readMore": "Read more",
+    "showLess": "Show less",
+    "showAll": "Show all ({count})",
+    "showFewer": "Show fewer",
+    "errors": {
+      "titleTooLong": "The title can be at most {max} characters.",
+      "bodyRequired": "Enter a message.",
+      "bodyTooLong": "The message can be at most {max} characters."
+    }
   }
 }

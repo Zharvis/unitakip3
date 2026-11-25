@@ -1041,5 +1041,38 @@
       "kindsNote": "Wähle aus, welche Ereignisse eine Push-Benachrichtigung senden. Dein Posteingang erhält immer alle Benachrichtigungen.",
       "noKinds": "Für dein Konto sind noch keine Benachrichtigungsarten verfügbar."
     }
+  },
+  "announcements": {
+    "sectionTitle": "Ankündigungen",
+    "new": "Neue Ankündigung",
+    "composeTitle": "Neue Ankündigung",
+    "post": "Ankündigung veröffentlichen",
+    "titleLabel": "Titel",
+    "titlePlaceholder": "z. B. Erinnerung an die Ruhezeiten",
+    "bodyLabel": "Nachricht",
+    "bodyPlaceholder": "Schreibe deine Ankündigung…",
+    "audienceLabel": "Zielgruppe",
+    "groupLabel": "Gruppe oder Club",
+    "pickGroup": "Gruppe oder Club wählen…",
+    "noGroups": "Es gibt noch keine Gruppen oder Clubs.",
+    "audience": {
+      "everyone": "Alle",
+      "all_students": "Alle Studenten",
+      "all_staff": "Alle Mitarbeiter",
+      "group": "Eine Gruppe oder ein Club"
+    },
+    "groupBadge": "Gruppe: {name}",
+    "clubBadge": "Club: {name}",
+    "deletedAuthor": "Ehemaliger Benutzer",
+    "postedMeta": "{author} · {time}",
+    "readMore": "Mehr lesen",
+    "showLess": "Weniger anzeigen",
+    "showAll": "Alle anzeigen ({count})",
+    "showFewer": "Weniger anzeigen",
+    "errors": {
+      "titleTooLong": "Der Titel darf höchstens {max} Zeichen lang sein.",
+      "bodyRequired": "Gib eine Nachricht ein.",
+      "bodyTooLong": "Die Nachricht darf höchstens {max} Zeichen lang sein."
+    }
   }
 }

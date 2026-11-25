@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vitest";
+import { UserError } from "@/lib/action";
+import {
+  ANNOUNCEMENT_AUDIENCES,
+  ANNOUNCEMENT_BODY_MAX,
+  ANNOUNCEMENT_TITLE_MAX,
+  PINNED_ANNOUNCEMENTS_LIMIT,
+  isAnnouncementAudience,
+  validateAnnouncementInput,
+} from "@/lib/announcements";
+
+function expectUserError(fn: () => unknown, key: string, values?: Record<string, unknown>) {
+  try {
+    fn();
+    expect.unreachable(`Expected UserError("${key}")`);
+  } catch (err) {
+    expect(err).toBeInstanceOf(UserError);
+    const ue = err as UserError;
+    expect(ue.key).toBe(key);
+    if (values !== undefined) {
+      expect(ue.values).toEqual(values);
+    }
+  }
+}
+
+describe("Announcements validation and constants", () => {
+  it("exposes the four fixed audiences and UI limits", () => {
+    expect(ANNOUNCEMENT_AUDIENCES).toEqual(["everyone", "all_students", "all_staff", "group"]);
+    expect(ANNOUNCEMENT_TITLE_MAX).toBe(120);
+    expect(ANNOUNCEMENT_BODY_MAX).toBe(4000);
+    expect(PINNED_ANNOUNCEMENTS_LIMIT).toBe(3);
+
+    expect(isAnnouncementAudience("everyone")).toBe(true);
+    expect(isAnnouncementAudience("all_students")).toBe(true);
+    expect(isAnnouncementAudience("all_staff")).toBe(true);
+    expect(isAnnouncementAudience("group")).toBe(true);
+    expect(isAnnouncementAudience("student")).toBe(false);
+    expect(isAnnouncementAudience("")).toBe(false);
+    expect(isAnnouncementAudience(null)).toBe(false);
+  });
+
+  it("trims title and body while preserving internal line breaks and normalising CRLF", () => {
+    const result = validateAnnouncementInput({
+      title: "  Quiet hours reminder  \n",
+      body: "\n  Line one\r\nLine two\n\n- Bullet  \r\n",
+      audienceType: "everyone",
+      groupId: null,
+    });
+
+    expect(result).toEqual({
+      title: "Quiet hours reminder",
+      body: "Line one\nLine two\n\n- Bullet",
+      audienceType: "everyone",
+      groupId: null,
+    });
+  });
+
+  it("accepts exact upper length bounds for title (120) and body (4000)", () => {
+    const title = "a".repeat(120);
+    const body = "b".repeat(4000);
+
+    const result = validateAnnouncementInput({
+      title: `  ${title}  `,
+      body: `\n${body}\n`,
+      audienceType: "all_staff",
+      groupId: null,
+    });
+
+    expect(result.title).toHaveLength(120);
+    expect(result.body).toHaveLength(4000);
+  });
+
+  it("rejects blank or over-length title", () => {
+    expectUserError(
+      () => validateAnnouncementInput({ title: "   \n\t ", body: "Valid", audienceType: "everyone", groupId: null }),
+      "errors.titleRequired",
+    );
+    expectUserError(
+      () => validateAnnouncementInput({ title: "x".repeat(121), body: "Valid", audienceType: "everyone", groupId: null }),
+      "announcements.errors.titleTooLong",
+      { max: 120 },
+    );
+  });
+
+  it("rejects blank or over-length body", () => {
+    expectUserError(
+      () => validateAnnouncementInput({ title: "Valid", body: " \r\n\t ", audienceType: "everyone", groupId: null }),
+      "announcements.errors.bodyRequired",
+    );
+    expectUserError(
+      () => validateAnnouncementInput({ title: "Valid", body: "y".repeat(4001), audienceType: "everyone", groupId: null }),
+      "announcements.errors.bodyTooLong",
+      { max: 4000 },
+    );
+  });
+
+  it("enforces audience and groupId pairing", () => {
+    expectUserError(
+      () => validateAnnouncementInput({ title: "Hi", body: "Body", audienceType: "unknown", groupId: null }),
+      "errors.invalidSelection",
+    );
+
+    // group audience requires a positive integer groupId
+    expectUserError(
+      () => validateAnnouncementInput({ title: "Hi", body: "Body", audienceType: "group", groupId: null }),
+      "errors.pickGroup",
+    );
+    expectUserError(
+      () => validateAnnouncementInput({ title: "Hi", body: "Body", audienceType: "group", groupId: 0 }),
+      "errors.pickGroup",
+    );
+    expectUserError(
+      () => validateAnnouncementInput({ title: "Hi", body: "Body", audienceType: "group", groupId: -5 }),
+      "errors.pickGroup",
+    );
+    expectUserError(
+      () => validateAnnouncementInput({ title: "Hi", body: "Body", audienceType: "group", groupId: 1.5 }),
+      "errors.pickGroup",
+    );
+
+    const groupResult = validateAnnouncementInput({
+      title: "Club meeting",
+      body: "Room 3",
+      audienceType: "group",
+      groupId: 42,
+    });
+    expect(groupResult).toEqual({
+      title: "Club meeting",
+      body: "Room 3",
+      audienceType: "group",
+      groupId: 42,
+    });
+
+    // Non-group audiences reject a non-null groupId
+    for (const audienceType of ["everyone", "all_students", "all_staff"] as const) {
+      expectUserError(
+        () => validateAnnouncementInput({ title: "Hi", body: "Body", audienceType, groupId: 7 }),
+        "errors.invalidSelection",
+      );
+    }
+  });
+});

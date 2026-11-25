@@ -9,6 +9,65 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      announcements: {
+        Row: {
+          audience_type: Database["public"]["Enums"]["announcement_audience"]
+          body: string
+          created_at: string
+          created_by: string | null
+          group_id: number | null
+          id: number
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          audience_type: Database["public"]["Enums"]["announcement_audience"]
+          body: string
+          created_at?: string
+          created_by?: string | null
+          group_id?: number | null
+          id?: never
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          audience_type?: Database["public"]["Enums"]["announcement_audience"]
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          group_id?: number | null
+          id?: never
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcements_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "announcements_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "announcements_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_settings: {
         Row: {
           id: boolean
@@ -1401,6 +1460,7 @@ export type Database = {
       }
     }
     Enums: {
+      announcement_audience: "everyone" | "all_students" | "all_staff" | "group"
       app_role: "pending" | "student" | "staff" | "admin"
       group_kind: "group" | "club"
       location_role: "facility" | "uni"
@@ -1542,6 +1602,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      announcement_audience: ["everyone", "all_students", "all_staff", "group"],
       app_role: ["pending", "student", "staff", "admin"],
       group_kind: ["group", "club"],
       location_role: ["facility", "uni"],

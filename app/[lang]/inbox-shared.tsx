@@ -2,9 +2,10 @@
 // notification settings routes. Each shell route remains responsible for its own access check
 // (requireStaff / requireStudent) and Server Actions.
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Settings } from "lucide-react";
 import type { ActionState } from "@/lib/action";
+import { listAnnouncements } from "@/lib/announcements-server";
 import { getI18n } from "@/lib/i18n/server";
 import type { Shell } from "@/lib/module-manifest";
 import { buildNotificationSettingsGroups, type InboxItemView } from "@/lib/notifications";
@@ -19,6 +20,7 @@ import { firstParam } from "@/lib/search-params";
 import type { Supabase } from "@/lib/supabase";
 import { InboxView } from "@/components/inbox-view";
 import { NotificationSettingsView } from "@/components/notification-settings-view";
+import { PinnedAnnouncements } from "@/components/pinned-announcements";
 import { ListSkeleton } from "@/components/skeleton";
 import { PageHeader, btn } from "@/components/ui";
 import { notifications } from "@/modules/registry";
@@ -35,8 +37,10 @@ type InboxPath = "/inbox" | "/me/inbox";
 
 type SharedInboxPageProps = {
   searchParams: SearchParams;
+  shell: Shell;
   basePath: InboxPath;
   settingsHref: `${InboxPath}/settings`;
+  headerAction?: ReactNode;
   requireSupabase: () => Promise<{ supabase: Supabase }>;
   actions: InboxActions;
 };
@@ -45,7 +49,7 @@ export async function SharedInboxPage(props: SharedInboxPageProps) {
   const { t } = await getI18n();
   return (
     <>
-      <PageHeader title={t("inbox.title")} />
+      <PageHeader title={t("inbox.title")}>{props.headerAction}</PageHeader>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={8} />}>
         <SharedInboxContent {...props} />
       </Suspense>
@@ -55,6 +59,7 @@ export async function SharedInboxPage(props: SharedInboxPageProps) {
 
 async function SharedInboxContent({
   searchParams,
+  shell,
   basePath,
   settingsHref,
   requireSupabase,
@@ -65,9 +70,10 @@ async function SharedInboxContent({
   const page = Math.max(1, Number.parseInt(firstParam(sp.page) ?? "1", 10) || 1);
 
   const [{ supabase }, i18n] = await Promise.all([requireSupabase(), getI18n()]);
-  const [{ items, hasNext }, unreadTotal] = await Promise.all([
+  const [{ items, hasNext }, unreadTotal, announcements] = await Promise.all([
     listInbox(supabase, { filter, page }),
     unreadCount(supabase),
+    page === 1 ? listAnnouncements(supabase) : Promise.resolve([]),
   ]);
 
   const viewItems: InboxItemView[] = items.map((row) => {
@@ -83,6 +89,14 @@ async function SharedInboxContent({
     };
   });
 
+  const pinned =
+    page === 1 && announcements.length > 0 ? (
+      <PinnedAnnouncements
+        announcements={announcements}
+        showAllAudienceBadges={shell === "staff"}
+      />
+    ) : undefined;
+
   return (
     <InboxView
       basePath={basePath}
@@ -91,6 +105,7 @@ async function SharedInboxContent({
       hasNext={hasNext}
       unreadTotal={unreadTotal}
       items={viewItems}
+      pinned={pinned}
       headerActions={
         <Link href={settingsHref} className={btn.ghost}>
           <Settings aria-hidden />
