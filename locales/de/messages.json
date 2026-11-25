@@ -1107,7 +1107,15 @@
   "duties": {
     "name": "Dienste",
     "nav": {
-      "active": "Dienste"
+      "active": "Dienste",
+      "myDuties": "Meine Dienste"
+    },
+    "my": {
+      "title": "Meine Dienste",
+      "empty": "Keine Dienste zugeteilt",
+      "emptyNote": "Im aktuellen Dienstplan sind dir derzeit keine Dienste zugeteilt.",
+      "partnersLabel": "{count, plural, one {Partner:} other {Partner:}}",
+      "planUpdated": "Aktualisiert am {date}"
     },
     "views": {
       "label": "Ansicht",
