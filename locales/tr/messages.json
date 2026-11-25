@@ -1111,6 +1111,16 @@
       "archive": "Arşiv",
       "myDuties": "Görevlerim"
     },
+    "hub": {
+      "noPlan": "Henüz görev planı yayınlanmadı",
+      "noActiveTypes": "Aktif görev türü yok",
+      "allCovered": "{count, plural, one {# görev atanmış} other {Tüm # görev atanmış}}",
+      "coverage": "{covered}/{total} görev atanmış",
+      "unassigned": "{count} atanmamış",
+      "inactiveStudents": "{count, plural, one {# pasif öğrenci} other {# pasif öğrenci}}",
+      "withGaps": "{coverage} · {gaps}",
+      "guideGaps": "{count, plural, one {# görevde eksiklik var} other {# görevde eksiklik var}}"
+    },
     "my": {
       "title": "Görevlerim",
       "empty": "Atanmış görev yok",

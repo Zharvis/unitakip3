@@ -1111,6 +1111,16 @@
       "archive": "Archive",
       "myDuties": "My duties"
     },
+    "hub": {
+      "noPlan": "No duty plan published yet",
+      "noActiveTypes": "No active duty types",
+      "allCovered": "{count, plural, one {# duty covered} other {All # duties covered}}",
+      "coverage": "{covered} of {total, plural, one {# duty} other {# duties}} covered",
+      "unassigned": "{count} unassigned",
+      "inactiveStudents": "{count, plural, one {# inactive student} other {# inactive students}}",
+      "withGaps": "{coverage} · {gaps}",
+      "guideGaps": "{count, plural, one {# duty needs attention} other {# duties need attention}}"
+    },
     "my": {
       "title": "My duties",
       "empty": "No duties assigned",
