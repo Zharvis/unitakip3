@@ -8,10 +8,10 @@ import { firstParam } from "@/lib/search-params";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeleton";
-import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
+import { KIND, type GroupKind } from "@/lib/group-kind";
 import {
+  groupHistoryLookups,
   historyActionLabel,
-  membershipKind,
   mentionedIds,
   type Action,
   type HistoryEntry,
@@ -97,23 +97,15 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
     supabase.from("profiles").select("id, full_name, email").in("id", actorIds).then(check).then(byId),
   ]);
 
-  // A deleted Group or Club is gone from `groups`, but the audit log keeps its last row, so its
-  // plan entries still read as Group or Club changes. (Groups deleted before that was logged have
-  // no row and read as Groups.)
-  // Membership entries carry their Group's or Club's kind themselves.
-  const deletedKinds = new Map<number, GroupKind>();
-  for (const { entry } of rows)
-    if (entry.table === "group_members")
-      for (const data of [entry.before, entry.after])
-        if (data && !groups.has(Number(data.group_id))) deletedKinds.set(Number(data.group_id), membershipKind(data));
-  // Likewise a deleted Student keeps the name from their record's delete entry. (Students deleted
-  // before that was logged read as a deleted student.)
+  // A deleted Group or Club is gone from `groups`, but the audit log keeps its last row (and
+  // Announcement snapshots carry its name and kind too), so its entries still read with the right
+  // name and kind. (Groups deleted before that was logged fall back to a deleted Group/Club label.)
+  // Likewise a deleted Student keeps the name from their record's delete entry.
   const [deletedGroups, deletedStudents] = await Promise.all([
-    lastDeleted(supabase, "groups", ids("group_id", groupId).filter((id) => !groups.has(id) && !deletedKinds.has(id))),
+    lastDeleted(supabase, "groups", ids("group_id", groupId).filter((id) => !groups.has(id))),
     lastDeleted(supabase, "students", ids("student_id", studentId).filter((id) => !students.has(id))),
   ]);
-  for (const [id, data] of deletedGroups) if (isGroupKind(data.kind)) deletedKinds.set(id, data.kind);
-  const kindOf = (id: number): GroupKind => groups.get(id)?.kind ?? deletedKinds.get(id) ?? "group";
+  const { groupKind: kindOf, groupName } = groupHistoryLookups(groups, deletedGroups, entries, i18n);
   const deletedName = (id: number) => {
     const data = deletedStudents.get(id);
     return typeof data?.first_name === "string" && typeof data.last_name === "string"
@@ -125,8 +117,6 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
     const s = students.get(id) ?? deletedName(id);
     return s ? t("common.fullName", { first: s.first_name, last: s.last_name }) : t("history.deletedStudent", { id });
   };
-  const groupName = (id: number) =>
-    groups.get(id)?.name ?? t(kindOf(id) === "club" ? "history.deletedClub" : "history.deletedGroup", { id });
 
   const names: HistoryNames = { ...moduleNames, student: studentName, group: groupName };
 

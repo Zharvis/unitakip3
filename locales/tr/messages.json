@@ -515,7 +515,7 @@
   },
   "history": {
     "title": "Geçmiş",
-    "note": "Öğrencilerde, tek seferlik kayıtlarda, üniversite planlarında, yol sürelerinde, grup planlarında, kulüp planlarında, üyeliklerde ve ayarlarda yapılan tüm değişiklikler, en yenisi üstte.",
+    "note": "Öğrencilerde, tek seferlik kayıtlarda, üniversite planlarında, yol sürelerinde, grup planlarında, kulüp planlarında, üyeliklerde, duyurularda ve ayarlarda yapılan tüm değişiklikler, en yenisi üstte.",
     "filterLabel": "Değişiklikleri göster",
     "moduleFilterLabel": "Değişiklikleri göster:",
     "modules": {
@@ -529,7 +529,8 @@
       "group": "Grup ve kulüp planları",
       "settings": "Ayarlar",
       "students": "Öğrenciler",
-      "memberships": "Üyelikler"
+      "memberships": "Üyelikler",
+      "announcements": "Duyurular"
     },
     "forStudent": "{name} için değişiklikler",
     "forGroup": "{name} grubu için değişiklikler",
@@ -555,6 +556,7 @@
       "schedules_settings": "ayarlar",
       "students": "öğrenci",
       "group_members": "grup üyeliği",
+      "announcements": "duyuru",
       "holiday_periods": "tatil dönemi"
     },
     "clubEntry": "kulüp planı kaydı",
@@ -586,7 +588,10 @@
       "first_day": "İlk gün",
       "last_day": "Son gün",
       "name": "Ad",
-      "uni_plans_expected_from": "Üniversite planlarının beklendiği tarih"
+      "uni_plans_expected_from": "Üniversite planlarının beklendiği tarih",
+      "body": "Mesaj",
+      "audience_type": "Hedef kitle",
+      "show_until": "Gösterim bitiş tarihi"
     },
     "changedTo": "yeni değer",
     "season": "{name} dönemi",
@@ -1040,6 +1045,63 @@
       "kindsTitle": "Bildirim türleri",
       "kindsNote": "Hangi olayların anlık bildirim göndereceğini seç. Gelen kutun her zaman tüm bildirimleri alır.",
       "noKinds": "Hesabın için henüz bildirim türü bulunmuyor."
+    }
+  },
+  "announcements": {
+    "sectionTitle": "Duyurular",
+    "new": "Yeni duyuru",
+    "composeTitle": "Yeni duyuru",
+    "post": "Duyuruyu yayınla",
+    "titleLabel": "Başlık",
+    "titlePlaceholder": "örn. Sessiz saatler hatırlatması",
+    "bodyLabel": "Mesaj",
+    "bodyPlaceholder": "Duyurunuzu yazın…",
+    "audienceLabel": "Hedef kitle",
+    "groupLabel": "Grup veya kulüp",
+    "pickGroup": "Bir grup veya kulüp seçin…",
+    "noGroups": "Henüz grup veya kulüp yok.",
+    "showUntilLabel": "Gösterim bitiş tarihi (isteğe bağlı)",
+    "showUntilHint": "Personel kaldırana kadar sabit kalması için boş bırakın.",
+    "clearShowUntil": "Tarihi temizle",
+    "untilBadge": "{date} tarihine kadar",
+    "audience": {
+      "everyone": "Herkes",
+      "all_students": "Tüm öğrenciler",
+      "all_staff": "Tüm personel",
+      "group": "Bir grup veya kulüp"
+    },
+    "groupBadge": "Grup: {name}",
+    "clubBadge": "Kulüp: {name}",
+    "deletedAuthor": "Eski kullanıcı",
+    "postedMeta": "{author} · {time}",
+    "editedMeta": "Düzenlendi {time}",
+    "edit": "Duyuruyu düzenle",
+    "editTitle": "Duyuruyu düzenle",
+    "audienceLockedNote": "Hedef kitle yayınlandıktan sonra değiştirilemez.",
+    "remove": "Duyuruyu kaldır",
+    "removeTitle": "Duyuruyu kaldır",
+    "removeConfirm": "“{title}” kaldırılsın mı? Herkesin gelen kutusundan hemen kalkar.",
+    "removeAction": "Kaldır",
+    "readMore": "Devamını oku",
+    "showLess": "Daha az göster",
+    "showAll": "Tümünü göster ({count})",
+    "showFewer": "Daha az göster",
+    "notification": {
+      "label": "Yeni duyuru",
+      "description": "Personel sizin için yeni bir duyuru yayınladığında.",
+      "inboxTitle": "Yeni duyuru",
+      "inboxTitleGroup": "Yeni duyuru · Grup: {name}",
+      "inboxTitleClub": "Yeni duyuru · Kulüp: {name}",
+      "pushTitle": "Yeni duyuru",
+      "pushBody": "Okumak için gelen kutunuzu açın."
+    },
+    "errors": {
+      "titleTooLong": "Başlık en fazla {max} karakter olabilir.",
+      "bodyRequired": "Bir mesaj girin.",
+      "bodyTooLong": "Mesaj en fazla {max} karakter olabilir.",
+      "showUntilInvalid": "Geçerli bir tarih girin.",
+      "showUntilPast": "Gösterim bitiş tarihi geçmişte olamaz.",
+      "notFound": "Bu duyuru artık mevcut değil veya bunu değiştirme yetkiniz yok."
     }
   }
 }

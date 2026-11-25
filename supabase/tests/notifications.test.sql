@@ -133,6 +133,26 @@ begin
     'group audience works for Clubs and honours exclude_user_id'
   );
 
+  -- 2e. audience = 'all_students' (with exclude_user_id)
+  perform pg_temp.assert_rows(
+    format(
+      'select user_id from public.send_notifications(''core'', ''k_all_students'', ''all_students'', p_exclude_user_id => %L, p_link => ''/me/inbox'') where user_id in (%L, %L, %L, %L, %L, %L, %L, %L)',
+      v_student1, v_staff1, v_staff2, v_admin, v_pending, v_unlinked, v_student1, v_student2, v_inactive_u
+    ),
+    format('values (%L::uuid)', v_student2),
+    'all_students delivers to active linked students only, skipping staff/pending/unlinked/inactive and excluded user'
+  );
+
+  -- 2f. audience = 'everyone' (with exclude_user_id)
+  perform pg_temp.assert_rows(
+    format(
+      'select user_id from public.send_notifications(''core'', ''k_everyone'', ''everyone'', p_exclude_user_id => %L, p_link => ''/inbox'') where user_id in (%L, %L, %L, %L, %L, %L, %L, %L)',
+      v_staff1, v_staff1, v_staff2, v_admin, v_pending, v_unlinked, v_student1, v_student2, v_inactive_u
+    ),
+    format('values (%L::uuid), (%L::uuid), (%L::uuid), (%L::uuid)', v_staff2, v_admin, v_student1, v_student2),
+    'everyone delivers to staff, admin, and active linked students, skipping pending/unlinked/inactive and excluded user'
+  );
+
   -- Invalid audience arguments raise 22023 (invalid_parameter_value).
   perform pg_temp.assert_raises(
     'select * from public.send_notifications(''core'', ''bad'', ''user'', p_link => ''/home'')',
@@ -140,6 +160,18 @@ begin
   perform pg_temp.assert_raises(
     format('select * from public.send_notifications(''core'', ''bad'', ''all_staff'', p_audience_user_id => %L, p_link => ''/home'')', v_staff1),
     'all_staff with user_id fails', '22023');
+  perform pg_temp.assert_raises(
+    format('select * from public.send_notifications(''core'', ''bad'', ''all_students'', p_audience_user_id => %L, p_link => ''/me/inbox'')', v_student1),
+    'all_students with user_id fails', '22023');
+  perform pg_temp.assert_raises(
+    format('select * from public.send_notifications(''core'', ''bad'', ''all_students'', p_audience_entity_id => %s, p_link => ''/me/inbox'')', v_active_s1),
+    'all_students with entity_id fails', '22023');
+  perform pg_temp.assert_raises(
+    format('select * from public.send_notifications(''core'', ''bad'', ''everyone'', p_audience_user_id => %L, p_link => ''/inbox'')', v_staff1),
+    'everyone with user_id fails', '22023');
+  perform pg_temp.assert_raises(
+    format('select * from public.send_notifications(''core'', ''bad'', ''everyone'', p_audience_entity_id => %s, p_link => ''/inbox'')', v_group),
+    'everyone with entity_id fails', '22023');
   perform pg_temp.assert_raises(
     'select * from public.send_notifications(''core'', ''bad'', ''student'', p_link => ''/me'')',
     'student audience without entity_id fails', '22023');

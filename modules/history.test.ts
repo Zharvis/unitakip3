@@ -2,7 +2,14 @@
 // and kind filters, and how an audit entry reads. Core kinds are described by the Core, the others
 // by their Module's registry entry.
 import { describe, expect, test } from "vitest";
-import { historyActionLabel, membershipKind, type Action, type HistoryNames, type RowData } from "@/lib/history";
+import {
+  groupHistoryLookups,
+  historyActionLabel,
+  membershipKind,
+  type Action,
+  type HistoryNames,
+  type RowData,
+} from "@/lib/history";
 import { history } from "@/modules/registry";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
@@ -133,18 +140,20 @@ describe("kinds", () => {
     expect(history.kinds({ student: true })).toContain("memberships");
   });
 
-  test("a Group or Club filter lists its plan entries and its Membership changes", () => {
-    expect(history.tables({ group: true })).toEqual(["group_members", "group_schedule_entries"]);
+  test("a Group or Club filter lists its Membership changes, Announcements, and plan entries", () => {
+    expect(history.tables({ group: true })).toEqual(["group_members", "announcements", "group_schedule_entries"]);
   });
 
-  test("a student filter doesn't offer settings", () => {
+  test("a student filter doesn't offer settings or announcements", () => {
     expect(history.kinds({ student: true })).not.toContain("settings");
+    expect(history.kinds({ student: true })).not.toContain("announcements");
   });
 
   test("every kind has a label", () => {
     expect(history.kinds({}).map((k) => i18n.t(history.kindLabel(k)))).toEqual([
       "Students",
       "Memberships",
+      "Announcements",
       "One-off entries",
       "Uni plans",
       "Group and club plans",
@@ -164,9 +173,9 @@ describe("Module filter", () => {
     ]);
   });
 
-  test("Core lists Students and Memberships", () => {
-    expect(history.kinds({ module: "core" })).toEqual(["students", "memberships"]);
-    expect(history.tables({ module: "core" })).toEqual(["students", "group_members"]);
+  test("Core lists Students, Memberships and Announcements", () => {
+    expect(history.kinds({ module: "core" })).toEqual(["students", "memberships", "announcements"]);
+    expect(history.tables({ module: "core" })).toEqual(["students", "group_members", "announcements"]);
   });
 
   test("Schedules lists plans, Exceptions, Travel time, settings and Holiday periods", () => {
@@ -210,8 +219,8 @@ describe("Module filter", () => {
     expect(history.kinds({ module: "schedules", student: true })).toEqual(["exceptions", "uni"]);
   });
 
-  test("a Group or Club filter lists its Memberships under Core and its plan entries under Schedules", () => {
-    expect(history.tables({ module: "core", group: true })).toEqual(["group_members"]);
+  test("a Group or Club filter lists its Memberships and Announcements under Core and its plan entries under Schedules", () => {
+    expect(history.tables({ module: "core", group: true })).toEqual(["group_members", "announcements"]);
     expect(history.tables({ module: "schedules", group: true })).toEqual(["group_schedule_entries"]);
   });
 
@@ -222,8 +231,8 @@ describe("Module filter", () => {
 });
 
 describe("moduleOf", () => {
-  test("puts Students, Memberships and Groups under Core", () => {
-    for (const table of ["students", "group_members", "groups"]) expect(history.moduleOf(table), table).toBe("core");
+  test("puts Students, Memberships, Announcements and Groups under Core", () => {
+    for (const table of ["students", "group_members", "announcements", "groups"]) expect(history.moduleOf(table), table).toBe("core");
   });
 
   test("puts plans, Exceptions, Travel time, settings, Holiday periods and Uni plan submissions under Schedules", () => {
@@ -435,6 +444,12 @@ describe("changes", () => {
     ]);
   });
 
+  test("a Module's own field order is preserved even when the Core defines a field with the same name", () => {
+    const before = { student_id: 1, starts_at: "2026-11-24T10:00:00Z", ends_at: "2026-11-24T11:00:00Z", location_id: 2, title: "Old" };
+    const after = { ...before, starts_at: "2026-11-24T12:00:00Z", title: "New" };
+    expect(history.changes({ table: "student_exceptions", action: "update", before, after })).toEqual(["starts_at", "title"]);
+  });
+
   test("an entry of a Core table lists only the Core's fields", () => {
     const ada = { student_id: 5, first_name: "Ada", weekday: 1 };
     expect(history.changes({ table: "students", action: "update", before: ada, after: { ...ada, first_name: "Adele", weekday: 2 } })).toEqual([
@@ -466,6 +481,121 @@ describe("tableLabel", () => {
     expect(history.tableLabel(i18n, { ...removed, before: { student_id: 1, group_id: 3, group_kind: "club" } }, kindOf)).toBe(
       "club membership",
     );
+  });
+});
+
+describe("Announcement entries", () => {
+  const everyone = {
+    title: "Quiet hours",
+    body: "Starts at 22:00.",
+    audience_type: "everyone",
+    group_id: null,
+    show_until: null,
+  };
+  const datedStudents = {
+    title: "Dinner moved",
+    body: "Tonight at 19:00.",
+    audience_type: "all_students",
+    group_id: null,
+    show_until: "2026-12-31",
+  };
+  const staffOnly = {
+    title: "Shift handover",
+    body: "Keys in cabinet B.",
+    audience_type: "all_staff",
+    group_id: null,
+    show_until: null,
+  };
+  const clubPost = {
+    title: "Soldering lab",
+    body: "Bring kits.",
+    audience_type: "group",
+    group_id: 5,
+    group_kind: "club",
+    group_name: "Robotics",
+    show_until: "2026-12-15",
+  };
+
+  test("have their own Core kind, offered on Group/Club filters and not on student filters", () => {
+    expect(history.moduleOf("announcements")).toBe("core");
+    expect(history.tables({ kind: "announcements" })).toEqual(["announcements"]);
+    expect(history.kinds({ module: "core" })).toContain("announcements");
+    expect(history.tables({ module: "core", group: true })).toContain("announcements");
+    expect(history.kinds({ student: true })).not.toContain("announcements");
+  });
+
+  test("belong to their Group or Club when targeted to one, else to no subject", () => {
+    expect(history.subject("announcements", everyone)).toBeNull();
+    expect(history.subject("announcements", datedStudents)).toBeNull();
+    expect(history.subject("announcements", staffOnly)).toBeNull();
+    expect(history.subject("announcements", clubPost)).toEqual({ type: "group", id: 5 });
+  });
+
+  test("read as title, audience (with Group/Club label when targeted), and optional Show until date", () => {
+    const dotted = createI18n({ ...localeSettings("en"), dateFormat: "DD.MM.YYYY" }, en);
+    expect(history.summary("announcements", everyone, i18n, names)).toBe("Quiet hours · Everyone");
+    expect(history.summary("announcements", datedStudents, dotted, names)).toBe("Dinner moved · All students · Show until: 31.12.2026");
+    expect(history.summary("announcements", staffOnly, i18n, names)).toBe("Shift handover · All staff");
+    expect(history.summary("announcements", clubPost, dotted, names)).toBe("Soldering lab · Club: Group 5 · Show until: 15.12.2026");
+  });
+
+  test("name what changed as announcement", () => {
+    expect(history.tableLabel(i18n, { table: "announcements", action: "insert", before: null, after: everyone }, () => "group")).toBe(
+      "announcement",
+    );
+  });
+
+  test("list changed title, body and show_until fields, formatting audience_type, group_id and unset show_until cleanly", () => {
+    const dotted = createI18n({ ...localeSettings("en"), dateFormat: "DD.MM.YYYY" }, en);
+    const before = { ...datedStudents, updated_at: "a", updated_by: "u1" };
+    const after = { ...datedStudents, title: "Dinner at 19:30", body: "Updated time.", show_until: null, updated_at: "b", updated_by: "u2" };
+    const entry = { table: "announcements", action: "update" as const, before, after };
+
+    expect(history.changes(entry)).toEqual(["title", "body", "show_until"]);
+    expect(history.changes(entry).map((k) => i18n.t(history.fieldLabel("announcements", k)))).toEqual(["Title", "Message", "Show until"]);
+    expect(history.value(dotted, names, "announcements", "show_until", "2026-12-31")).toBe("31.12.2026");
+    expect(history.value(dotted, names, "announcements", "show_until", null)).toBe("none");
+    expect(history.value(i18n, names, "announcements", "audience_type", "everyone")).toBe("Everyone");
+    expect(history.value(i18n, names, "announcements", "audience_type", "all_students")).toBe("All students");
+    expect(history.value(i18n, names, "announcements", "audience_type", "all_staff")).toBe("All staff");
+    expect(history.value(i18n, names, "announcements", "audience_type", "group")).toBe("One group or club");
+    expect(history.value(i18n, names, "announcements", "group_id", 5)).toBe("Group 5");
+    expect(history.value(i18n, names, "announcements", "group_id", null)).toBe("—");
+  });
+
+  test("deleted Group/Club lookups fall back from live row to groups delete snapshot, then Announcement snapshot, then deleted label", () => {
+    const live = new Map([[1, { name: "Live Group", kind: "group" as const }]]);
+    const deletedGroups = new Map<number, RowData>([[2, { name: "Renamed Club", kind: "club" }]]);
+    const entries = [
+      { table: "announcements", action: "delete" as const, before: { ...clubPost, group_id: 2, group_name: "Old Club", group_kind: "club" }, after: null },
+      { table: "announcements", action: "delete" as const, before: { ...clubPost, group_id: 3, group_name: "Snapshot Club", group_kind: "club" }, after: null },
+      { table: "group_members", action: "delete" as const, before: { student_id: 1, group_id: 4, group_kind: "club" }, after: null },
+    ];
+
+    const { groupKind, groupName } = groupHistoryLookups(live, deletedGroups, entries, i18n);
+
+    expect(groupKind(1)).toBe("group");
+    expect(groupName(1)).toBe("Live Group");
+
+    // Deleted Club with a `groups` delete row keeps its final name and club kind.
+    expect(groupKind(2)).toBe("club");
+    expect(groupName(2)).toBe("Renamed Club");
+
+    // Deleted Club with only an Announcement snapshot keeps the snapshot's name and club kind.
+    expect(groupKind(3)).toBe("club");
+    expect(groupName(3)).toBe("Snapshot Club");
+    const withLookup: HistoryNames = { ...names, group: groupName };
+    expect(history.summary("announcements", { ...clubPost, group_id: 3, show_until: null }, i18n, withLookup)).toBe(
+      "Soldering lab · Club: Snapshot Club",
+    );
+
+    // Deleted Club without any name falls back to the localized deleted club label.
+    expect(groupKind(4)).toBe("club");
+    expect(groupName(4)).toBe("Deleted club #4");
+
+    // Unknown deleted id falls back to deleted group label.
+    expect(groupKind(99)).toBe("group");
+    expect(groupName(99)).toBe("Deleted group #99");
   });
 });
 

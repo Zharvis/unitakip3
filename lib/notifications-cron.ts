@@ -44,6 +44,8 @@ export type CronDeliveryOptions = AdminOptions & {
   cronSecret?: string;
   /** Max due schedules to claim per invocation (defaults to DB function default of 100). */
   limit?: number;
+  /** Injectable reference instant (for tests) when settling expired Announcement Notifications. */
+  now?: Date | string;
 };
 
 /**
@@ -114,12 +116,13 @@ export function verifyCronSecret(
 
 /**
  * Atomically claims due `scheduled_notifications` (`send_at <= now()`), creates the resolved
- * `notifications` inbox rows, and dispatches Web Push for each created recipient row.
+ * `notifications` inbox rows, dispatches Web Push for each created recipient row, and settles
+ * still-unread Notifications for Announcements whose `show_until` date has passed in facility time.
  */
 export async function deliverDueScheduledNotifications(
   resolveKind: (module: string, kind: string) => PushKindMeta | undefined,
   options?: Omit<CronDeliveryOptions, "cronSecret">,
-): Promise<{ delivered: number }> {
+): Promise<{ delivered: number; settledExpiredAnnouncements: number }> {
   const db = adminClient(options);
   const { data: rows } = check(
     await db.rpc(
@@ -135,7 +138,15 @@ export async function deliverDueScheduledNotifications(
     });
   }
 
-  return { delivered: rows.length };
+  const pAt = options?.now instanceof Date ? options.now.toISOString() : options?.now;
+  const { data: settledExpiredAnnouncements } = check(
+    await db.rpc(
+      "settle_expired_announcement_notifications",
+      pAt !== undefined ? { p_at: pAt } : {},
+    ),
+  );
+
+  return { delivered: rows.length, settledExpiredAnnouncements };
 }
 
 /**

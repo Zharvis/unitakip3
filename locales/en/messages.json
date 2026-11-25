@@ -515,7 +515,7 @@
   },
   "history": {
     "title": "History",
-    "note": "Every change to students, one-off entries, uni plans, travel times, group plans, club plans, memberships and settings, newest first.",
+    "note": "Every change to students, one-off entries, uni plans, travel times, group plans, club plans, memberships, announcements and settings, newest first.",
     "filterLabel": "Show changes to",
     "moduleFilterLabel": "Show changes in",
     "modules": {
@@ -529,7 +529,8 @@
       "group": "Group and club plans",
       "settings": "Settings",
       "students": "Students",
-      "memberships": "Memberships"
+      "memberships": "Memberships",
+      "announcements": "Announcements"
     },
     "forStudent": "Changes for {name}",
     "forGroup": "Changes for group {name}",
@@ -555,6 +556,7 @@
       "schedules_settings": "settings",
       "students": "student",
       "group_members": "group membership",
+      "announcements": "announcement",
       "holiday_periods": "holiday period"
     },
     "clubEntry": "club plan entry",
@@ -586,7 +588,10 @@
       "first_day": "First day",
       "last_day": "Last day",
       "name": "Name",
-      "uni_plans_expected_from": "Uni plans expected from"
+      "uni_plans_expected_from": "Uni plans expected from",
+      "body": "Message",
+      "audience_type": "Audience",
+      "show_until": "Show until"
     },
     "changedTo": "changed to",
     "season": "season {name}",
@@ -1040,6 +1045,63 @@
       "kindsTitle": "Notification types",
       "kindsNote": "Choose which events send a push notification. Your inbox always receives every notification.",
       "noKinds": "No notification types are available for your account yet."
+    }
+  },
+  "announcements": {
+    "sectionTitle": "Announcements",
+    "new": "New announcement",
+    "composeTitle": "New announcement",
+    "post": "Post announcement",
+    "titleLabel": "Title",
+    "titlePlaceholder": "e.g. Quiet hours reminder",
+    "bodyLabel": "Message",
+    "bodyPlaceholder": "Write your announcement…",
+    "audienceLabel": "Audience",
+    "groupLabel": "Group or club",
+    "pickGroup": "Choose a group or club…",
+    "noGroups": "No groups or clubs exist yet.",
+    "showUntilLabel": "Show until (optional)",
+    "showUntilHint": "Leave blank to keep pinned until staff remove it.",
+    "clearShowUntil": "Clear date",
+    "untilBadge": "Until {date}",
+    "audience": {
+      "everyone": "Everyone",
+      "all_students": "All students",
+      "all_staff": "All staff",
+      "group": "One group or club"
+    },
+    "groupBadge": "Group: {name}",
+    "clubBadge": "Club: {name}",
+    "deletedAuthor": "Former user",
+    "postedMeta": "{author} · {time}",
+    "editedMeta": "Edited {time}",
+    "edit": "Edit announcement",
+    "editTitle": "Edit announcement",
+    "audienceLockedNote": "The audience can’t be changed after posting.",
+    "remove": "Remove announcement",
+    "removeTitle": "Remove announcement",
+    "removeConfirm": "Remove “{title}”? It will disappear from everyone’s inbox right away.",
+    "removeAction": "Remove",
+    "readMore": "Read more",
+    "showLess": "Show less",
+    "showAll": "Show all ({count})",
+    "showFewer": "Show fewer",
+    "notification": {
+      "label": "New announcement",
+      "description": "When staff post a new announcement for you.",
+      "inboxTitle": "New announcement",
+      "inboxTitleGroup": "New announcement · Group: {name}",
+      "inboxTitleClub": "New announcement · Club: {name}",
+      "pushTitle": "New announcement",
+      "pushBody": "Open your inbox to read it."
+    },
+    "errors": {
+      "titleTooLong": "The title can be at most {max} characters.",
+      "bodyRequired": "Enter a message.",
+      "bodyTooLong": "The message can be at most {max} characters.",
+      "showUntilInvalid": "Enter a valid date.",
+      "showUntilPast": "The “Show until” date can’t be in the past.",
+      "notFound": "This announcement no longer exists, or you can’t change it."
     }
   }
 }

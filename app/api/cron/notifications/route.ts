@@ -4,7 +4,8 @@ import { notifications } from "@/modules/registry";
 
 /**
  * Claims due scheduled Notifications (`send_at <= now()`), resolves their audiences at delivery
- * time into inbox rows, and dispatches Web Push for each recipient.
+ * time into inbox rows, dispatches Web Push for each recipient, and settles unread Notifications
+ * belonging to expired Announcements.
  * Invoked every 5 minutes by Supabase Cron (`pg_cron` + `pg_net`) with `Authorization: Bearer <CRON_SECRET>`.
  */
 export async function POST(request: NextRequest) {

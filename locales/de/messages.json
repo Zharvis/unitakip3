@@ -515,7 +515,7 @@
   },
   "history": {
     "title": "Verlauf",
-    "note": "Jede Änderung an Studenten, einmaligen Einträgen, Uni-Plänen, Wegzeiten, Gruppenplänen, Clubplänen, Mitgliedschaften und Einstellungen, neueste zuerst.",
+    "note": "Jede Änderung an Studenten, einmaligen Einträgen, Uni-Plänen, Wegzeiten, Gruppenplänen, Clubplänen, Mitgliedschaften, Ankündigungen und Einstellungen, neueste zuerst.",
     "filterLabel": "Änderungen anzeigen für",
     "moduleFilterLabel": "Änderungen anzeigen in",
     "modules": {
@@ -529,7 +529,8 @@
       "group": "Gruppen- und Clubpläne",
       "settings": "Einstellungen",
       "students": "Studenten",
-      "memberships": "Mitgliedschaften"
+      "memberships": "Mitgliedschaften",
+      "announcements": "Ankündigungen"
     },
     "forStudent": "Änderungen für {name}",
     "forGroup": "Änderungen für Gruppe {name}",
@@ -555,6 +556,7 @@
       "schedules_settings": "Einstellungen",
       "students": "Student",
       "group_members": "Gruppenmitgliedschaft",
+      "announcements": "Ankündigung",
       "holiday_periods": "Ferienzeitraum"
     },
     "clubEntry": "Clubplan-Eintrag",
@@ -586,7 +588,10 @@
       "first_day": "Erster Tag",
       "last_day": "Letzter Tag",
       "name": "Name",
-      "uni_plans_expected_from": "Uni-Pläne erwartet ab"
+      "uni_plans_expected_from": "Uni-Pläne erwartet ab",
+      "body": "Nachricht",
+      "audience_type": "Zielgruppe",
+      "show_until": "Anzeigen bis"
     },
     "changedTo": "geändert zu",
     "season": "Saison {name}",
@@ -1040,6 +1045,63 @@
       "kindsTitle": "Benachrichtigungsarten",
       "kindsNote": "Wähle aus, welche Ereignisse eine Push-Benachrichtigung senden. Dein Posteingang erhält immer alle Benachrichtigungen.",
       "noKinds": "Für dein Konto sind noch keine Benachrichtigungsarten verfügbar."
+    }
+  },
+  "announcements": {
+    "sectionTitle": "Ankündigungen",
+    "new": "Neue Ankündigung",
+    "composeTitle": "Neue Ankündigung",
+    "post": "Ankündigung veröffentlichen",
+    "titleLabel": "Titel",
+    "titlePlaceholder": "z. B. Erinnerung an die Ruhezeiten",
+    "bodyLabel": "Nachricht",
+    "bodyPlaceholder": "Schreibe deine Ankündigung…",
+    "audienceLabel": "Zielgruppe",
+    "groupLabel": "Gruppe oder Club",
+    "pickGroup": "Gruppe oder Club wählen…",
+    "noGroups": "Es gibt noch keine Gruppen oder Clubs.",
+    "showUntilLabel": "Anzeigen bis (optional)",
+    "showUntilHint": "Leer lassen, damit die Ankündigung angepinnt bleibt, bis sie entfernt wird.",
+    "clearShowUntil": "Datum löschen",
+    "untilBadge": "Bis {date}",
+    "audience": {
+      "everyone": "Alle",
+      "all_students": "Alle Studenten",
+      "all_staff": "Alle Mitarbeiter",
+      "group": "Eine Gruppe oder ein Club"
+    },
+    "groupBadge": "Gruppe: {name}",
+    "clubBadge": "Club: {name}",
+    "deletedAuthor": "Ehemaliger Benutzer",
+    "postedMeta": "{author} · {time}",
+    "editedMeta": "Bearbeitet {time}",
+    "edit": "Ankündigung bearbeiten",
+    "editTitle": "Ankündigung bearbeiten",
+    "audienceLockedNote": "Die Zielgruppe kann nach dem Veröffentlichen nicht geändert werden.",
+    "remove": "Ankündigung entfernen",
+    "removeTitle": "Ankündigung entfernen",
+    "removeConfirm": "„{title}“ entfernen? Sie verschwindet sofort aus allen Posteingängen.",
+    "removeAction": "Entfernen",
+    "readMore": "Mehr lesen",
+    "showLess": "Weniger anzeigen",
+    "showAll": "Alle anzeigen ({count})",
+    "showFewer": "Weniger anzeigen",
+    "notification": {
+      "label": "Neue Ankündigung",
+      "description": "Wenn die Mitarbeiter eine neue Ankündigung für dich veröffentlichen.",
+      "inboxTitle": "Neue Ankündigung",
+      "inboxTitleGroup": "Neue Ankündigung · Gruppe: {name}",
+      "inboxTitleClub": "Neue Ankündigung · Club: {name}",
+      "pushTitle": "Neue Ankündigung",
+      "pushBody": "Öffne deinen Posteingang, um sie zu lesen."
+    },
+    "errors": {
+      "titleTooLong": "Der Titel darf höchstens {max} Zeichen lang sein.",
+      "bodyRequired": "Gib eine Nachricht ein.",
+      "bodyTooLong": "Die Nachricht darf höchstens {max} Zeichen lang sein.",
+      "showUntilInvalid": "Gib ein gültiges Datum ein.",
+      "showUntilPast": "Das Datum für „Anzeigen bis“ darf nicht in der Vergangenheit liegen.",
+      "notFound": "Diese Ankündigung existiert nicht mehr oder du darfst sie nicht ändern."
     }
   }
 }

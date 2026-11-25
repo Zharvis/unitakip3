@@ -25,12 +25,12 @@ export type GuideSection = {
   shortcut?: boolean;
 };
 
-/** A Notification kind a Module declares in its manifest (client-safe metadata). */
+/** A Notification kind a Module (or Core) declares (client-safe metadata). */
 export type NotificationKindMeta = {
   /** Unique within its Module (e.g. "uni_plan_submission_waiting"). */
   id: string;
-  /** Which shell sees this kind in notification settings. */
-  shell: Shell;
+  /** Which shell(s) see this kind in notification settings. */
+  shell: Shell | readonly Shell[];
   label: MessageKey;
   description: MessageKey;
   /** Whether Web Push is enabled by default for this kind before the User overrides it. */
@@ -40,6 +40,11 @@ export type NotificationKindMeta = {
   /** Personal-data-free push notification body message key (rendered with no params). */
   pushBody: MessageKey;
 };
+
+/** Whether a Notification kind's target shell(s) include `shell`. */
+export function kindMatchesShell(kindShell: Shell | readonly Shell[], shell: Shell): boolean {
+  return Array.isArray(kindShell) ? kindShell.includes(shell) : kindShell === shell;
+}
 
 /** What a Module declares about itself for the guide and Home. Serialisable, so client-safe. */
 export type ModuleManifest = {

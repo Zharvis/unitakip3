@@ -1,9 +1,10 @@
 // History (app/[lang]/(staff)/(core)/history): which audit_log tables it lists, under which Module,
 // and how an entry reads. This file holds the generic machinery and the Core's own kinds (Students,
-// Memberships) and fields; each Module describes its kinds, fields and the names they mention
-// through its registry entry, and the registry joins them all (`historyCatalog`) for the History
-// page. The Core names no Module's fields.
+// Memberships, Announcements) and fields; each Module describes its kinds, fields and the names they
+// mention through its registry entry, and the registry joins them all (`historyCatalog`) for the
+// History page. The Core names no Module's fields.
 import type { I18n, MessageKey } from "@/lib/i18n/core";
+import { isAnnouncementAudience } from "@/lib/announcements";
 import { isGroupKind, type GroupKind } from "@/lib/group-kind";
 import type { Supabase } from "@/lib/supabase";
 
@@ -126,19 +127,33 @@ const coreFields = {
   outside_paused: { label: "history.fields.outside_paused", read: (v, { t }) => t(v ? "history.on" : "history.off") },
   notes: { label: "history.fields.notes" },
   group_id: { label: "history.fields.group_id", read: (v, _, names) => names.group(Number(v)) },
+  title: { label: "history.fields.title" },
+  body: { label: "history.fields.body" },
+  audience_type: {
+    label: "history.fields.audience_type",
+    read: (v, { t }) => (isAnnouncementAudience(v) ? t(`announcements.audience.${v}`) : String(v)),
+  },
+  show_until: {
+    label: "history.fields.show_until",
+    none: "history.noDate",
+    read: (v, { f }) => f.isoDate(String(v)),
+  },
 } satisfies HistoryFields;
 
 /**
  * The Core's kinds. A Student's own record is logged under `students` (its fields under
  * `student_id`, without Travel time). Memberships are logged under `group_members` (inserts and
  * deletes only, a change in place as both; `student_id`, `group_id` and `group_kind`, with the
- * student's id as the row id). Groups and Clubs themselves are logged under `groups`, which
- * History reads only for a deleted one's kind.
+ * student's id as the row id). Announcements are logged under `announcements` (`title`, `body`,
+ * `audience_type`, `group_id`, `show_until`, plus `group_kind` and `group_name` for Group/Club
+ * Announcements). Groups and Clubs themselves are logged under `groups`, which History reads only
+ * for a deleted one's name and kind.
  */
-export const coreHistory: HistoryDescriber<"students" | "group_members", object> = {
+export const coreHistory: HistoryDescriber<"students" | "group_members" | "announcements", object> = {
   kinds: {
     students: { label: "history.kinds.students", tables: ["students"], student: true },
     memberships: { label: "history.kinds.memberships", tables: ["group_members"], student: true, group: true },
+    announcements: { label: "history.kinds.announcements", tables: ["announcements"], group: true },
   },
   unlisted: ["groups"],
   fields: coreFields,
@@ -148,6 +163,8 @@ export const coreHistory: HistoryDescriber<"students" | "group_members", object>
         return { type: "student", id: Number(data.student_id) };
       case "group_members":
         return { type: "membership", student: Number(data.student_id), group: Number(data.group_id), kind: membershipKind(data) };
+      case "announcements":
+        return typeof data.group_id === "number" ? { type: "group", id: data.group_id } : null;
       default:
         return unknownTable(table);
     }
@@ -168,6 +185,17 @@ export const coreHistory: HistoryDescriber<"students" | "group_members", object>
           value("student_id", data.student_id),
           `${t(`history.membership.${membershipKind(data)}`)}: ${value("group_id", data.group_id)}`,
         ]);
+      case "announcements": {
+        const audience =
+          data.audience_type === "group" && typeof data.group_id === "number"
+            ? `${t(`history.membership.${isGroupKind(data.group_kind) ? data.group_kind : "group"}`)}: ${value("group_id", data.group_id)}`
+            : value("audience_type", data.audience_type);
+        return joinSummary([
+          typeof data.title === "string" && data.title,
+          audience,
+          data.show_until != null && `${t(coreFields.show_until.label)}: ${value("show_until", data.show_until)}`,
+        ]);
+      }
       default:
         return unknownTable(table);
     }
@@ -211,10 +239,14 @@ export function historyCatalog(core: HistorySource, modules: readonly HistorySou
   }
   const ownerOf = (table: string) => owners.get(table) ?? unknownTable(table as never);
   const describerOf = (table: string) => ownerOf(table).describer;
-  /** The fields an entry of `table` lists: the Core's, then its owner's. */
+  /** The fields an entry of `table` lists: shared Core fields first, then its owner's in its own order. */
   const fieldsOf = (table: string): HistoryFields => {
     const owner = ownerOf(table);
-    return owner === core ? core.describer.fields : { ...core.describer.fields, ...owner.describer.fields };
+    if (owner === core) return core.describer.fields;
+    const inherited: HistoryFields = {};
+    for (const [key, spec] of Object.entries(core.describer.fields))
+      if (!(key in owner.describer.fields)) inherited[key] = spec;
+    return { ...inherited, ...owner.describer.fields };
   };
   const matching = ({ module, kind, student, group }: HistoryFilter) =>
     [...kinds].filter(
@@ -265,6 +297,53 @@ export function historyCatalog(core: HistorySource, modules: readonly HistorySou
 export function membershipKind(data: RowData): GroupKind {
   if (!isGroupKind(data.group_kind)) throw new Error(`Membership entry without a Group kind: ${JSON.stringify(data)}`);
   return data.group_kind;
+}
+
+/**
+ * Builds Group/Club kind and name lookups for History: live rows win, then the `groups` delete
+ * audit snapshot, then any snapshot carried on `announcements` or `group_members` entries, and
+ * finally the localized "Deleted group/club #id" fallback.
+ */
+export function groupHistoryLookups(
+  groups: ReadonlyMap<number, { name: string; kind: GroupKind }>,
+  deletedGroups: ReadonlyMap<number, RowData>,
+  entries: readonly HistoryEntry[],
+  { t }: I18n,
+): { groupKind: (id: number) => GroupKind; groupName: Lookup } {
+  const snapshotKinds = new Map<number, GroupKind>();
+  const snapshotNames = new Map<number, string>();
+  for (const entry of entries) {
+    if (entry.table !== "group_members" && entry.table !== "announcements") continue;
+    for (const data of [entry.after, entry.before]) {
+      if (!data || typeof data.group_id !== "number") continue;
+      const id = data.group_id;
+      if (groups.has(id)) continue;
+      if (entry.table === "group_members") {
+        if (!snapshotKinds.has(id)) snapshotKinds.set(id, membershipKind(data));
+      } else {
+        if (!snapshotKinds.has(id) && isGroupKind(data.group_kind)) snapshotKinds.set(id, data.group_kind);
+        if (!snapshotNames.has(id) && typeof data.group_name === "string" && data.group_name.trim())
+          snapshotNames.set(id, data.group_name);
+      }
+    }
+  }
+  const groupKind = (id: number): GroupKind => {
+    const live = groups.get(id);
+    if (live) return live.kind;
+    const del = deletedGroups.get(id);
+    if (del && isGroupKind(del.kind)) return del.kind;
+    return snapshotKinds.get(id) ?? "group";
+  };
+  const groupName: Lookup = (id) => {
+    const live = groups.get(id);
+    if (live) return live.name;
+    const del = deletedGroups.get(id);
+    if (typeof del?.name === "string" && del.name.trim()) return del.name;
+    const snap = snapshotNames.get(id);
+    if (snap) return snap;
+    return t(groupKind(id) === "club" ? "history.deletedClub" : "history.deletedGroup", { id });
+  };
+  return { groupKind, groupName };
 }
 
 /**

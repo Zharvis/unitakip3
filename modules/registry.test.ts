@@ -237,4 +237,29 @@ describe("notifications", () => {
     expect(rejectedPush?.title).toBeTruthy();
     expect(rejectedPush?.body).toBeTruthy();
   });
+
+  it("registers Core's announcement_posted kind in both shells under General with push on by default", () => {
+    expect(notifications.forShell("staff").map((k) => `${k.module}:${k.id}`)).toContain(
+      "core:announcement_posted",
+    );
+    expect(notifications.forShell("student").map((k) => `${k.module}:${k.id}`)).toContain(
+      "core:announcement_posted",
+    );
+    expect(notifications.byModule("staff")[0]).toMatchObject({
+      id: "core",
+      label: "inbox.coreModule",
+      kinds: [expect.objectContaining({ id: "announcement_posted", pushEnabled: true })],
+    });
+    expect(notifications.byModule("student")[0]).toMatchObject({
+      id: "core",
+      label: "inbox.coreModule",
+      kinds: [expect.objectContaining({ id: "announcement_posted", pushEnabled: true })],
+    });
+
+    const push = notifications.formatPush("core", "announcement_posted", i18n);
+    expect(push).toEqual({
+      title: "New announcement",
+      body: "Open your inbox to read it.",
+    });
+  });
 });
