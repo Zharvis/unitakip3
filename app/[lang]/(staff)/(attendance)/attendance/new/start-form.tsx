@@ -49,7 +49,7 @@ export function StartForm({
   chosen,
 }: {
   titles: readonly { id: number; name: string }[];
-  groups: readonly { id: number; name: string; kind: GroupKind }[];
+  groups: readonly { id: number; name: string; color: string | null; kind: GroupKind }[];
   /** Every Location, in the board's order (Facility, Uni, then by name). */
   locations: readonly { id: number; name: string }[];
   scope: ScopeChoice;
@@ -130,7 +130,7 @@ export function StartForm({
             )}
             <div className={pending ? "opacity-60" : undefined}>
               {/* A new scope refills the checklist. */}
-              <StudentChecklist key={startHref(scope)} students={candidates} defaultChecked={chosen} />
+              <StudentChecklist key={startHref(scope)} students={candidates} groups={ofKind("group")} defaultChecked={chosen} />
             </div>
             <button
               type="button"

@@ -18,6 +18,7 @@
 // shown. `t` is the caller's translator (getI18n().t), for the labels the board writes itself.
 import "server-only";
 import { UserError, check, idArg, throwFor } from "@/lib/action";
+import { groupOf } from "@/lib/membership";
 import type { Supabase } from "@/lib/supabase";
 import { board } from "@/modules/schedules";
 import { NOTE_MAX } from "./marking";
@@ -61,6 +62,8 @@ export type RollCallStudent = {
   firstName: string;
   lastName: string;
   isActive: boolean;
+  /** The student's current Group (Clubs don't count); null for none. */
+  groupId: number | null;
   markId: number | null;
   note: string | null;
   /** Who last changed the mark or note, and when; null while untouched. */
@@ -130,12 +133,19 @@ export async function scopeStudents(supabase: Supabase, scope: Scope, at = new D
 }
 
 /** A student a checklist offers. */
-export type Candidate = { id: number; firstName: string; lastName: string };
+export type Candidate = { id: number; firstName: string; lastName: string; groupId: number | null };
 
 /** Every active Student, the ones a Roll call can hold, in no particular order. */
 export async function activeStudents(supabase: Supabase): Promise<Candidate[]> {
-  const { data } = check(await supabase.from("students").select("id, first_name, last_name").eq("is_active", true));
-  return data.map((s) => ({ id: s.id, firstName: s.first_name, lastName: s.last_name }));
+  const { data } = check(
+    await supabase.from("students").select("id, first_name, last_name, group_members(group_id, group_kind)").eq("is_active", true),
+  );
+  return data.map((s) => ({
+    id: s.id,
+    firstName: s.first_name,
+    lastName: s.last_name,
+    groupId: groupOf(s.group_members),
+  }));
 }
 
 /** The name a scope is recorded under: its Group's or Club's (which must be of that kind), or its Location's. */
@@ -306,7 +316,7 @@ export async function read(supabase: Supabase, rollCallId: number): Promise<Roll
          title:roll_call_titles!inner(name),
          starter:profiles!roll_calls_started_by_fkey(full_name),
          roll_call_students(student_id, mark_id, note, marked_by, marked_at, ${BLOCK_COLUMNS},
-           student:students!inner(first_name, last_name, is_active),
+           student:students!inner(first_name, last_name, is_active, group_members(group_id, group_kind)),
            marker:profiles!roll_call_students_marked_by_fkey(full_name))`,
       )
       .eq("id", idArg(rollCallId))
@@ -326,6 +336,7 @@ export async function read(supabase: Supabase, rollCallId: number): Promise<Roll
       firstName: s.student.first_name,
       lastName: s.student.last_name,
       isActive: s.student.is_active,
+      groupId: groupOf(s.student.group_members),
       markId: s.mark_id,
       note: s.note,
       markedBy: s.marker?.full_name ?? null,
