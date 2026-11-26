@@ -9,10 +9,13 @@ import { UserMenu } from "@/components/user-menu";
 import { PushLocaleSync } from "@/components/push-locale-sync";
 import { SiteFooter } from "@/components/site-footer";
 import { unreadCount } from "@/lib/notifications-server";
-import { manifests } from "@/modules/registry";
+import { manifests, shellLanding } from "@/modules/registry";
 
-/** The Student account's Home, in the guide and on the wordmark. */
+/** The Student account's Home, in the guide. */
 const HOME = "/me";
+
+/** Where the wordmark goes: My week, where Student accounts open the app. */
+const LANDING = shellLanding("student") ?? HOME;
 
 /**
  * The Student account shell, for every page under `/me`: the same frame as the staff app without
@@ -23,7 +26,7 @@ const HOME = "/me";
 export default function StudentLayout({ children }: { children: React.ReactNode }) {
   return (
     <AppShell
-      home={HOME}
+      landing={LANDING}
       guide={
         <Suspense fallback={<GuideNav shell="student" home={HOME} modules={manifests} live={false} />}>
           <GuideNav shell="student" home={HOME} modules={manifests} />

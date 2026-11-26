@@ -54,7 +54,7 @@ export function useShellSearch() {
  *   opens a full-width search field over the bar.
  */
 export function AppShell({
-  home,
+  landing,
   search = false,
   guide,
   mini,
@@ -63,8 +63,8 @@ export function AppShell({
   footer,
   children,
 }: {
-  /** Where the wordmark goes. */
-  home: string;
+  /** Where the wordmark goes: the shell's landing page (Live board, My week), as on opening the app. */
+  landing: string;
   /** Show the top-bar search (staff only). */
   search?: boolean;
   /** The full guide's nav, already wrapped in its own Suspense. */
@@ -137,7 +137,7 @@ export function AppShell({
       </Suspense>
       <div data-app-shell data-guide={collapsed ? "collapsed" : "expanded"} className="group/shell flex flex-1 flex-col">
         <TopBar
-          home={home}
+          landing={landing}
           search={search}
           menuButton={menuButton}
           actions={actions}
@@ -185,7 +185,7 @@ export function AppShell({
             >
               <Menu aria-hidden />
             </button>
-            <Wordmark href={home} />
+            <Wordmark href={landing} />
           </div>
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-1 pb-4 xl:group-data-[guide=expanded]/shell:pt-3">
             <nav aria-label={t("nav.main")}>{guide}</nav>
@@ -218,7 +218,7 @@ function Wordmark({ href }: { href: string }) {
 }
 
 function TopBar({
-  home,
+  landing,
   search,
   menuButton,
   actions,
@@ -226,7 +226,7 @@ function TopBar({
   onMenu,
   account,
 }: {
-  home: string;
+  landing: string;
   search: boolean;
   menuButton: React.RefObject<HTMLButtonElement | null>;
   actions?: React.ReactNode;
@@ -276,7 +276,7 @@ function TopBar({
             >
               <Menu aria-hidden />
             </button>
-            <Wordmark href={home} />
+            <Wordmark href={landing} />
           </div>
 
           {search ? (

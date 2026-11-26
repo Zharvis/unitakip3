@@ -8,10 +8,13 @@ import { PushLocaleSync } from "@/components/push-locale-sync";
 import { SiteFooter } from "@/components/site-footer";
 import { getI18n } from "@/lib/i18n/server";
 import { unreadCount } from "@/lib/notifications-server";
-import { guideCounts, guideLists, manifests } from "@/modules/registry";
+import { guideCounts, guideLists, manifests, shellLanding } from "@/modules/registry";
 
-/** Staff Home, in the guide and on the wordmark. */
+/** Staff Home, in the guide. */
 const HOME = "/home";
+
+/** Where the wordmark goes: the Live board, where staff open the app. */
+const LANDING = shellLanding("staff") ?? HOME;
 
 /**
  * The staff shell: top bar with search and account, the guide (full, mini rail or drawer by width).
@@ -22,7 +25,7 @@ export default async function StaffLayout({ children }: LayoutProps<"/[lang]">) 
   const guide = { shell: "staff", home: HOME, modules: manifests } as const;
   return (
     <AppShell
-      home={HOME}
+      landing={LANDING}
       search
       guide={
         <Suspense fallback={<GuideNav {...guide} live={false} />}>
