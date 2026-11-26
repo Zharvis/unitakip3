@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, cloneElement, useState } from "react";
+import { Fragment, useState } from "react";
 import { ChevronDown, ChevronUp, House, ShieldCheck } from "lucide-react";
 import { locales } from "@/lib/i18n/config";
 import { Bone, Skeleton } from "@/components/skeleton";
@@ -98,9 +98,20 @@ function guideRows({ shell, home, modules, counts, lists }: GuideProps, path: st
   ];
 }
 
-/** The row's icon at 20px: Mute and the normal stroke, or a heavier stroke while current. */
-const rowIcon = (icon: ManifestIcon, current: boolean) =>
-  cloneElement(icon, { "aria-hidden": true, strokeWidth: current ? 2.4 : 2, className: current ? "" : "text-mute" });
+/**
+ * The row's icon at 20px: Mute and the normal stroke, or a heavier stroke while current. Styled
+ * from a wrapper, never cloned: the icon is a client reference from a server-rendered manifest, and
+ * until its module loads React hands it over as a lazy node, which cloneElement turns into an
+ * element of undefined type ("Element type is invalid").
+ */
+const rowIcon = (icon: ManifestIcon, current: boolean) => (
+  <span
+    aria-hidden
+    className={`inline-flex shrink-0 ${current ? "[&_svg]:stroke-[2.4]" : "text-mute [&_svg]:stroke-2"}`}
+  >
+    {icon}
+  </span>
+);
 
 /**
  * The full guide: Home, then the current Module's sections (Students and Groups each followed by

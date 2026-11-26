@@ -38,7 +38,9 @@ async function Settings({ i18n }: { i18n: I18n }) {
       {settingsSections.map(({ module, Section }) => (
         <section key={module.id} aria-labelledby={`settings-${module.id}`}>
           <h2 id={`settings-${module.id}`} className="mb-3 flex items-center gap-2 text-lg font-bold [&_svg]:size-5">
-            {module.icon}
+            <span aria-hidden className="inline-flex">
+              {module.icon}
+            </span>
             {t(module.name)}
           </h2>
           <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={4} />}>
