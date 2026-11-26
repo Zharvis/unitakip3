@@ -119,6 +119,39 @@ describe("starting a Roll call", () => {
     );
     expect(await rollCalls.read(account, id)).toBeNull();
   });
+
+  test("reading a Roll call includes each student's current Group and ignores Clubs", async () => {
+    const [inGroup, inGroupAndClub, clubOnly, ungrouped] = await students(4);
+    const group = await fx.group("Study hall A", [inGroup.id, inGroupAndClub.id]);
+    await fx.club("Chess", [inGroupAndClub.id, clubOnly.id]);
+
+    const id = await rollCalls.start(staff, t, {
+      titleId: title,
+      scope: { kind: "selection" },
+      studentIds: [inGroup.id, inGroupAndClub.id, clubOnly.id, ungrouped.id],
+    });
+    const rc = await rollCalls.read(staff, id);
+
+    const groupById = new Map(rc!.students.map((s) => [s.studentId, s.groupId]));
+    expect(groupById.get(inGroup.id)).toBe(group.id);
+    expect(groupById.get(inGroupAndClub.id)).toBe(group.id);
+    expect(groupById.get(clubOnly.id)).toBeNull();
+    expect(groupById.get(ungrouped.id)).toBeNull();
+  });
+
+  test("activeStudents includes each active student's current Group and ignores Clubs", async () => {
+    const [inGroup, inGroupAndClub, clubOnly, ungrouped] = await students(4);
+    const group = await fx.group("Study hall B", [inGroup.id, inGroupAndClub.id]);
+    await fx.club("Football", [inGroupAndClub.id, clubOnly.id]);
+
+    const active = await rollCalls.activeStudents(staff);
+
+    const groupById = new Map(active.map((s) => [s.id, s.groupId]));
+    expect(groupById.get(inGroup.id)).toBe(group.id);
+    expect(groupById.get(inGroupAndClub.id)).toBe(group.id);
+    expect(groupById.get(clubOnly.id)).toBeNull();
+    expect(groupById.get(ungrouped.id)).toBeNull();
+  });
 });
 
 describe("taking a Roll call", () => {

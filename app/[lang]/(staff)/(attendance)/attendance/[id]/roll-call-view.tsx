@@ -5,14 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronRight, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
 import type { ActionState } from "@/lib/action";
+import { groupSections } from "@/lib/group-sections";
 import { useI18n } from "@/lib/i18n/client";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Dialog } from "@/components/dialog";
 import { Toast, type ToastState } from "@/components/toast";
-import { Badge, Card, Empty, btn, input, label } from "@/components/ui";
+import { Badge, Card, Dot, Empty, btn, input, label } from "@/components/ui";
 import { BlockLine } from "@/modules/attendance/components/block-line";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
-import { StudentChecklist, type ChecklistStudent } from "@/modules/attendance/components/student-checklist";
+import { StudentChecklist, type ChecklistGroup, type ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { NOTE_MAX, nextMark, progress } from "@/modules/attendance/marking";
 import { ROLL_CALL_REFRESH_MS, pollWhileVisible } from "@/modules/attendance/poll";
 import type { MarkKey } from "@/modules/attendance/lists";
@@ -21,11 +22,12 @@ import { addStudents, deleteRollCall, removeStudent, saveRollCall, setMark, setN
 
 type Mark = { id: number; key: MarkKey | null; name: string; color: string; retiredAt: string | null };
 type Patch = { markId?: number | null; note?: string | null; removed?: true };
-type Row = RollCallStudent & { label: string; removed?: true };
+type Row = RollCallStudent & { name: string; removed?: true };
 
 /**
  * Taking a Roll call on a phone (variant A of #83): a sticky header with the progress and Save,
- * then one row per student, A–Z. An icon button per active mark sets it, the active one clears
+ * then one row per student, under a heading per Group (Groups A–Z, then "No group", each section's
+ * students A–Z). An icon button per active mark sets it, the active one clears
  * it, and tapping the name steps to the next mark. Each tap is its own Server Action, shown at once and
  * corrected by the page's next render; nothing is kept as a draft. Colleagues may mark the same
  * Roll call: the page refreshes while it is in view, the last write wins per student, and a row
@@ -35,12 +37,15 @@ type Row = RollCallStudent & { label: string; removed?: true };
 export function RollCallView({
   rollCall,
   marks,
+  groups,
   addable,
   viewerId,
 }: {
   rollCall: RollCall;
   /** Every mark in list order, retired ones included (old rows may have one). */
   marks: readonly Mark[];
+  /** Every Group (Clubs excluded), for subdividing the student list and checklist. */
+  groups: readonly ChecklistGroup[];
   /** Active students not in the Roll call. */
   addable: readonly ChecklistStudent[];
   viewerId: string;
@@ -53,17 +58,16 @@ export function RollCallView({
   // No Realtime: fetch the rows again while the page is visible (never while hidden).
   useEffect(() => pollWhileVisible(document, () => router.refresh(), ROLL_CALL_REFRESH_MS), [router]);
 
-  const sorted = useMemo<Row[]>(
-    () =>
-      rollCall.students
-        .map((s) => ({ ...s, label: t("common.sortName", { first: s.firstName, last: s.lastName }) }))
-        .sort((a, b) => f.compare(a.label, b.label)),
-    [rollCall.students, t, f],
+  const named = useMemo<Row[]>(
+    () => rollCall.students.map((s) => ({ ...s, name: t("common.sortName", { first: s.firstName, last: s.lastName }) })),
+    [rollCall.students, t],
   );
-  const [rows, apply] = useOptimistic(sorted, (state: Row[], { studentId, patch }: { studentId: number; patch: Patch }) =>
+  const [rows, apply] = useOptimistic(named, (state: Row[], { studentId, patch }: { studentId: number; patch: Patch }) =>
     state.map((r) => (r.studentId === studentId ? { ...r, ...patch, markedById: viewerId, markedAt: new Date().toISOString() } : r)),
   );
   const shown = rows.filter((r) => !r.removed);
+  const sections = groupSections(shown, groups, f.compare);
+  const headed = sections.some((s) => s.group);
   const activeMarks = marks.filter((m) => m.retiredAt === null);
   const markOf = (id: number | null) => marks.find((m) => m.id === id) ?? null;
   const stats = progress(shown, marks);
@@ -124,66 +128,82 @@ export function RollCallView({
         {shown.length === 0 ? (
           <Empty>{t("attendance.take.empty")}</Empty>
         ) : (
-          <ul className="-my-1 flex flex-col divide-y divide-line">
-            {shown.map((r) => {
-              const current = markOf(r.markId);
-              // A retired mark still on the row gets a pill too, so it can be cleared.
-              const pills = current && current.retiredAt !== null ? [...activeMarks, current] : activeMarks;
+          <div className="flex flex-col gap-4">
+            {sections.map(({ group, students }) => {
+              const heading = group?.name ?? t("students.groups.noGroup");
               return (
-                <li key={r.studentId} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5">
-                  <button
-                    type="button"
-                    onClick={() => mark(r.studentId, nextMark(r.markId, marks))}
-                    aria-label={t("attendance.take.cycle", { name: r.label, mark: current?.name ?? t("attendance.take.unmarked") })}
-                    className="flex min-h-11 min-w-0 flex-1 basis-40 flex-col justify-center rounded-[0.5rem] px-1 text-start hover:bg-sunken/60"
-                  >
-                    <span className="truncate text-sm font-semibold">{r.label}</span>
-                    {r.block && <BlockLine block={r.block} />}
-                    {r.note && <span className="truncate text-xs text-mute">{r.note}</span>}
-                    {r.markedAt && r.markedById !== viewerId && (
-                      <span className="truncate text-xs text-mute">
-                        {t("attendance.take.markedBy", { name: r.markedBy ?? "—", time: f.time(r.markedAt) })}
-                      </span>
-                    )}
-                  </button>
-                  <div className="flex items-center gap-1">
-                    {pills.map((m) => {
-                      const on = r.markId === m.id;
+                <section key={group?.id ?? "none"} aria-label={headed ? heading : undefined}>
+                  {headed && (
+                    <h2 className="flex items-center gap-1.5 px-1 pb-1.5 text-xs font-bold text-mute">
+                      {group && <Dot color={group.color} />}
+                      <span className="truncate">{heading}</span>
+                      <span className="text-faint">{f.number(students.length)}</span>
+                    </h2>
+                  )}
+                  <ul className="-my-1 flex flex-col divide-y divide-line">
+                    {students.map((r) => {
+                      const current = markOf(r.markId);
+                      // A retired mark still on the row gets a pill too, so it can be cleared.
+                      const pills = current && current.retiredAt !== null ? [...activeMarks, current] : activeMarks;
                       return (
-                        <button
-                          key={m.id}
-                          type="button"
-                          aria-pressed={on}
-                          aria-label={m.name}
-                          title={m.name}
-                          onClick={() => mark(r.studentId, on ? null : m.id)}
-                          className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${
-                            on ? "text-white shadow-[var(--shadow-card)]" : "bg-sunken hover:bg-line"
-                          }`}
-                          style={on ? { backgroundColor: m.color } : { color: m.color }}
-                        >
-                          <MarkIcon mark={m} />
-                        </button>
+                        <li key={r.studentId} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5">
+                          <button
+                            type="button"
+                            onClick={() => mark(r.studentId, nextMark(r.markId, marks))}
+                            aria-label={t("attendance.take.cycle", { name: r.name, mark: current?.name ?? t("attendance.take.unmarked") })}
+                            className="flex min-h-11 min-w-0 flex-1 basis-40 flex-col justify-center rounded-[0.5rem] px-1 text-start hover:bg-sunken/60"
+                          >
+                            <span className="truncate text-sm font-semibold">{r.name}</span>
+                            {r.block && <BlockLine block={r.block} />}
+                            {r.note && <span className="truncate text-xs text-mute">{r.note}</span>}
+                            {r.markedAt && r.markedById !== viewerId && (
+                              <span className="truncate text-xs text-mute">
+                                {t("attendance.take.markedBy", { name: r.markedBy ?? "—", time: f.time(r.markedAt) })}
+                              </span>
+                            )}
+                          </button>
+                          <div className="flex items-center gap-1">
+                            {pills.map((m) => {
+                              const on = r.markId === m.id;
+                              return (
+                                <button
+                                  key={m.id}
+                                  type="button"
+                                  aria-pressed={on}
+                                  aria-label={m.name}
+                                  title={m.name}
+                                  onClick={() => mark(r.studentId, on ? null : m.id)}
+                                  className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${
+                                    on ? "text-white shadow-[var(--shadow-card)]" : "bg-sunken hover:bg-line"
+                                  }`}
+                                  style={on ? { backgroundColor: m.color } : { color: m.color }}
+                                >
+                                  <MarkIcon mark={m} />
+                                </button>
+                              );
+                            })}
+                            <button
+                              type="button"
+                              onClick={() => setSheet(r.studentId)}
+                              title={t("attendance.take.note")}
+                              aria-label={`${t("attendance.take.note")}: ${r.name}`}
+                              className={`${btn.ghostIcon} min-h-10 ${r.note ? "!text-pine" : ""}`}
+                            >
+                              <MessageSquareText aria-hidden />
+                            </button>
+                          </div>
+                        </li>
                       );
                     })}
-                    <button
-                      type="button"
-                      onClick={() => setSheet(r.studentId)}
-                      title={t("attendance.take.note")}
-                      aria-label={`${t("attendance.take.note")}: ${r.label}`}
-                      className={`${btn.ghostIcon} min-h-10 ${r.note ? "!text-pine" : ""}`}
-                    >
-                      <MessageSquareText aria-hidden />
-                    </button>
-                  </div>
-                </li>
+                  </ul>
+                </section>
               );
             })}
-          </ul>
+          </div>
         )}
       </Card>
 
-      <AddStudents rollCallId={rollCall.id} addable={addable} />
+      <AddStudents rollCallId={rollCall.id} addable={addable} groups={groups} />
 
       <button
         type="button"
@@ -241,10 +261,10 @@ function NoteSheet({
       title={
         <Link
           href={`/attendance/students/${row.studentId}`}
-          title={t("attendance.student.open", { name: row.label })}
+          title={t("attendance.student.open", { name: row.name })}
           className="inline-flex max-w-full items-center gap-1 underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
         >
-          <span className="truncate">{row.label}</span>
+          <span className="truncate">{row.name}</span>
           <ChevronRight aria-hidden className="size-4 shrink-0 text-mute rtl:-scale-x-100" />
         </Link>
       }
@@ -310,7 +330,7 @@ function NoteSheet({
       <button
         type="button"
         className={`${btn.danger} self-start`}
-        onClick={() => window.confirm(t("attendance.take.removeConfirm", { name: row.label })) && onRemove()}
+        onClick={() => window.confirm(t("attendance.take.removeConfirm", { name: row.name })) && onRemove()}
       >
         <Trash2 aria-hidden />
         {t("attendance.take.remove")}
@@ -323,7 +343,15 @@ function NoteSheet({
  * Adding active students while the Roll call is open (or later). The page's refreshes keep what is
  * ticked (minus whoever is no longer addable); only the user's own add starts the list afresh.
  */
-function AddStudents({ rollCallId, addable }: { rollCallId: number; addable: readonly ChecklistStudent[] }) {
+function AddStudents({
+  rollCallId,
+  addable,
+  groups,
+}: {
+  rollCallId: number;
+  addable: readonly ChecklistStudent[];
+  groups: readonly ChecklistGroup[];
+}) {
   const { t } = useI18n();
   const [added, setAdded] = useState(0);
   return (
@@ -337,7 +365,7 @@ function AddStudents({ rollCallId, addable }: { rollCallId: number; addable: rea
           <Empty>{t("attendance.take.nobodyToAdd")}</Empty>
         ) : (
           <ActionForm action={addStudents.bind(null, rollCallId)} onSuccess={() => setAdded((n) => n + 1)} className="flex flex-col gap-3">
-            <StudentChecklist key={added} students={addable} />
+            <StudentChecklist key={added} students={addable} groups={groups} />
             <div className="flex justify-end">
               <SubmitButton variant="secondary">
                 <Plus aria-hidden />
