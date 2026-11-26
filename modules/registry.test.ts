@@ -38,6 +38,12 @@ describe("moduleAt", () => {
     }
   });
 
+  it("finds Duties on its pages and below them", () => {
+    for (const path of ["/duties", "/duties/draft", "/duties/archive", "/duties/12", "/me/duties"]) {
+      expect(moduleAt(path)?.id, path).toBe("duties");
+    }
+  });
+
   it("finds no Module on a Core page", () => {
     for (const path of ["/", "/home", "/me", "/inbox", "/inbox/settings", "/me/inbox", "/me/inbox/settings", "/history", "/settings", "/admin", "/waiting", "/login"]) {
       expect(moduleAt(path), path).toBeNull();
@@ -50,6 +56,8 @@ describe("moduleAt", () => {
     expect(moduleAt("/me/weekly")).toBeNull();
     expect(moduleAt("/history/board")).toBeNull();
     expect(moduleAt("/attendances")).toBeNull();
+    expect(moduleAt("/duties-old")).toBeNull();
+    expect(moduleAt("/me/duties-old")).toBeNull();
   });
 });
 
@@ -84,6 +92,13 @@ describe("guideSections", () => {
       expect(current("student", "/me/week/uni-plan/edit")).toBe("/me/week/uni-plan");
     });
 
+    it("is Archive on /duties/archive, and Duties on every other Duties page", () => {
+      expect(current("staff", "/duties/archive")).toBe("/duties/archive");
+      for (const path of ["/duties", "/duties/draft", "/duties/12"]) {
+        expect(current("staff", path), path).toBe("/duties");
+      }
+    });
+
     it("is none on a Core page, a prefix of a segment, or before the path is known", () => {
       expect(current("staff", "/history")).toBeNull();
       expect(currentSection("/boards", guideSections("staff", "/board"))).toBeNull();
@@ -91,10 +106,18 @@ describe("guideSections", () => {
     });
   });
 
+  it("lists Duties and Archive for staff inside Duties", () => {
+    expect(hrefs("staff", "/duties")).toEqual(["/duties", "/duties/archive"]);
+    expect(hrefs("staff", "/duties/draft")).toEqual(["/duties", "/duties/archive"]);
+    expect(hrefs("staff", "/duties/archive")).toEqual(["/duties", "/duties/archive"]);
+    expect(hrefs("staff", "/duties/12")).toEqual(["/duties", "/duties/archive"]);
+  });
+
   it("lists one link per Module, to its first section, on a Core page", () => {
     expect(guideSections("staff", "/history")).toEqual([
       expect.objectContaining({ href: "/board", label: "nav.schedules", module: "schedules" }),
       expect.objectContaining({ href: "/attendance", label: "attendance.name", module: "attendance" }),
+      expect.objectContaining({ href: "/duties", label: "duties.name", module: "duties" }),
     ]);
   });
 
@@ -103,9 +126,15 @@ describe("guideSections", () => {
     expect(hrefs("student", "/me/week/uni-plan/edit")).toEqual(["/me/week", "/me/week/uni-plan"]);
   });
 
+  it("lists My duties for a Student account inside Duties", () => {
+    expect(hrefs("student", "/me/duties")).toEqual(["/me/duties"]);
+    expect(currentSection("/me/duties", guideSections("student", "/me/duties"))).toBe("/me/duties");
+  });
+
   it("lists one link per Module on a Student account's Home, and none to Attendance", () => {
     expect(guideSections("student", "/me")).toEqual([
       expect.objectContaining({ href: "/me/week", label: "nav.schedules", module: "schedules" }),
+      expect.objectContaining({ href: "/me/duties", label: "duties.name", module: "duties" }),
     ]);
   });
 });
@@ -132,11 +161,21 @@ describe("Attendance's shortcuts", () => {
   });
 });
 
+describe("Duties' shortcuts", () => {
+  const duties = manifests.find((m) => m.id === "duties")!;
+
+  it("puts Duties and Archive on staff Home and My duties on a Student account's Home", () => {
+    expect(shortcuts(duties, "staff").map((s) => s.href)).toEqual(["/duties", "/duties/archive"]);
+    expect(shortcuts(duties, "student").map((s) => s.href)).toEqual(["/me/duties"]);
+  });
+});
+
 describe("settingsSections", () => {
   it("gives Settings one section per Module that has settings, in registry order", () => {
     expect(settingsSections.map((s) => s.module)).toEqual([
       expect.objectContaining({ id: "schedules", name: "nav.schedules" }),
       expect.objectContaining({ id: "attendance", name: "attendance.name" }),
+      expect.objectContaining({ id: "duties", name: "duties.name" }),
     ]);
   });
 });
@@ -261,5 +300,26 @@ describe("notifications", () => {
       title: "New announcement",
       body: "Open your inbox to read it.",
     });
+  });
+
+  it("registers Duties' two Student-shell kinds under Duties with push on by default, and hides them from Staff", () => {
+    expect(notifications.forShell("staff").some((k) => k.module === "duties")).toBe(false);
+    expect(notifications.byModule("staff").some((g) => g.id === "duties")).toBe(false);
+
+    expect(notifications.forShell("student").map((k) => `${k.module}:${k.id}`)).toEqual(
+      expect.arrayContaining(["duties:duties_updated", "duties:duties_cleared"]),
+    );
+    expect(notifications.byModule("student")).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "duties",
+          label: "duties.name",
+          kinds: [
+            expect.objectContaining({ id: "duties_updated", pushEnabled: true }),
+            expect.objectContaining({ id: "duties_cleared", pushEnabled: true }),
+          ],
+        }),
+      ]),
+    );
   });
 });

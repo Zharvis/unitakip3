@@ -1,0 +1,379 @@
+// Standing Duty plans & assignments through the server-only DAL against the local Supabase stack.
+// Because duty_plans enforces singleton `draft` and `active` slots globally, this file cleans up
+// any test plans via service_role (`fx.db`) before and after tests so runs stay isolated.
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
+import { UserError } from "@/lib/action";
+import * as catalog from "@/modules/duties/duty-types";
+import * as plans from "@/modules/duties/plans";
+
+const fx = setupFixtures();
+const madeDutyTypes: number[] = [];
+const madePlans: number[] = [];
+
+let admin: UserClient;
+let staff1: UserClient;
+let staff2: UserClient;
+let studentClient: UserClient;
+let staff1Id: string;
+
+let adaId: number;
+let benId: number;
+let cyId: number;
+let inactiveId: number;
+let groupId: number;
+
+async function cleanupDutyPlans() {
+  if (madePlans.length > 0) {
+    await fx.db.from("duty_plans").delete().in("id", madePlans);
+    madePlans.length = 0;
+  }
+  // Ensure singleton draft/active slots are clear if an earlier run left one behind.
+  await fx.db.from("duty_plans").delete().in("status", ["draft", "active"]);
+}
+
+beforeAll(async () => {
+  const [adminUser, s1, s2, ada, ben, cy, inactive] = await Promise.all([
+    fx.admin(),
+    fx.staff(),
+    fx.staff(),
+    fx.student({ firstName: "Ada", lastName: "Plans" }),
+    fx.student({ firstName: "Ben", lastName: "Plans" }),
+    fx.student({ firstName: "Cy", lastName: "Plans" }),
+    fx.student({ firstName: "Dana", lastName: "Inactive", isActive: false }),
+  ]);
+  staff1Id = s1.id;
+  adaId = ada.id;
+  benId = ben.id;
+  cyId = cy.id;
+  inactiveId = inactive.id;
+
+  const [grp, studentAccount] = await Promise.all([
+    fx.group("Duty Group", [adaId, benId]),
+    fx.studentAccount(adaId),
+  ]);
+  groupId = grp.id;
+
+  [admin, staff1, staff2, studentClient] = await Promise.all([
+    signIn(adminUser),
+    signIn(s1),
+    signIn(s2),
+    signIn(studentAccount),
+  ]);
+});
+
+beforeEach(async () => {
+  await cleanupDutyPlans();
+  // Ensure test students are active at the start of each test.
+  await fx.db.from("students").update({ is_active: true }).in("id", [adaId, benId, cyId]);
+  await fx.db.from("students").update({ is_active: false }).eq("id", inactiveId);
+});
+
+afterAll(async () => {
+  await cleanupDutyPlans();
+  if (madeDutyTypes.length > 0) {
+    await fx.db.from("duty_types").delete().in("id", madeDutyTypes);
+  }
+});
+
+async function newDutyType(name: string) {
+  const id = await catalog.addDutyType(admin, { name: uniqueName(name) });
+  madeDutyTypes.push(id);
+  return id;
+}
+
+async function failure(call: Promise<unknown>) {
+  const error = await call.then(() => null, (e: unknown) => e);
+  expect(error).toBeInstanceOf(UserError);
+  return error as UserError;
+}
+
+describe("Duty plans DAL lifecycle", () => {
+  test("staff create, collaboratively edit, and publish a draft; second concurrent draft is rejected", async () => {
+    const kitchen = await newDutyType("Kitchen");
+    const tea = await newDutyType("Tea");
+
+    expect(await plans.activePlan(staff1)).toBeNull();
+    expect(await plans.draftPlan(staff1)).toBeNull();
+
+    const draftId = await plans.createDutyPlanDraft(staff1, { title: "  November 2026  " });
+    madePlans.push(draftId);
+
+    // Second concurrent draft fails cleanly.
+    expect((await failure(plans.createDutyPlanDraft(staff2))).key).toBe("duties.errors.draftExists");
+
+    // Another staff member collaborates on the shared draft immediately.
+    await plans.updateDraftTitle(staff2, draftId, "December 2026");
+    await plans.addDraftAssignment(staff2, draftId, kitchen, adaId);
+    await plans.addDraftAssignment(staff1, draftId, tea, adaId);
+    await plans.addDraftAssignment(staff1, draftId, tea, benId);
+
+    // Duplicate assignment is rejected.
+    expect((await failure(plans.addDraftAssignment(staff1, draftId, kitchen, adaId))).key).toBe(
+      "duties.errors.alreadyAssigned",
+    );
+    // Inactive student cannot be added.
+    expect((await failure(plans.addDraftAssignment(staff1, draftId, kitchen, inactiveId))).key).toBe(
+      "duties.errors.cannotAssign",
+    );
+
+    const draft = await plans.draftPlan(staff1);
+    expect(draft?.plan.title).toBe("December 2026");
+    expect(draft?.assignments).toHaveLength(3);
+
+    // Publish atomically promotes draft -> active and returns changed students.
+    const pub = await plans.publishDutyPlanDraft(staff1);
+    expect(pub.planId).toBe(draftId);
+    expect(pub.archivedPlanId).toBeNull();
+
+    const changed = pub.changedStudents.filter((c) => [adaId, benId, cyId].includes(c.studentId));
+    expect(changed).toHaveLength(2);
+    expect(changed).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ studentId: adaId, dutyTypeIds: [kitchen, tea] }),
+        expect.objectContaining({ studentId: benId, dutyTypeIds: [tea] }),
+      ]),
+    );
+
+    expect(await plans.draftPlan(staff1)).toBeNull();
+    const active = await plans.activePlan(staff1);
+    expect(active?.plan.id).toBe(draftId);
+    expect(active?.plan.status).toBe("active");
+    expect(active?.plan.publishedBy).toBe(staff1Id);
+    expect(active?.plan.publishedByName).toBe("Test staff");
+    expect(active?.plan.publishedAt).not.toBeNull();
+
+    // planStudents loads active students with their Group memberships.
+    const students = await plans.planStudents(staff1);
+    const ada = students.find((s) => s.id === adaId);
+    expect(ada?.groupIds).toContain(groupId);
+  });
+
+  test("copying active plan omits inactive students; inactive student added before deactivation blocks publish until removed", async () => {
+    const kitchen = await newDutyType("Kitchen copy");
+    const tea = await newDutyType("Tea copy");
+
+    const plan1 = await plans.createDutyPlanDraft(staff1, { title: "Plan 1" });
+    madePlans.push(plan1);
+    await plans.addDraftAssignment(staff1, plan1, kitchen, adaId);
+    await plans.addDraftAssignment(staff1, plan1, tea, benId);
+    await plans.publishDutyPlanDraft(staff1);
+
+    // Deactivate Ben while Ben is on active plan 1.
+    await fx.db.from("students").update({ is_active: false }).eq("id", benId);
+
+    // Copy active plan to draft -> Ben is omitted automatically.
+    const plan2 = await plans.createDutyPlanDraft(staff2, { copyFromPlanId: plan1, title: "Plan 2" });
+    madePlans.push(plan2);
+    const copied = await plans.draftPlan(staff2);
+    expect(copied?.assignments).toEqual([{ dutyTypeId: kitchen, studentId: adaId }]);
+
+    // Add Cy, then deactivate Cy -> publish is blocked until Cy is removed.
+    await plans.addDraftAssignment(staff2, plan2, tea, cyId);
+    await fx.db.from("students").update({ is_active: false }).eq("id", cyId);
+
+    expect((await failure(plans.publishDutyPlanDraft(staff2))).key).toBe(
+      "duties.errors.inactiveStudentsInDraft",
+    );
+
+    // Remove inactive Cy from draft and reactivate Ben so Ben's diff shows cleared.
+    await plans.removeDraftAssignment(staff2, plan2, tea, cyId);
+    await fx.db.from("students").update({ is_active: true }).eq("id", benId);
+
+    const pub2 = await plans.publishDutyPlanDraft(staff2);
+    expect(pub2.planId).toBe(plan2);
+    expect(pub2.archivedPlanId).toBe(plan1);
+    // Ada was Kitchen before and Kitchen after -> NOT in changedStudents!
+    // Ben was Tea before and nothing now -> cleared!
+    expect(pub2.changedStudents.map((c) => c.studentId)).not.toContain(adaId);
+    expect(pub2.changedStudents.find((c) => c.studentId === benId)).toMatchObject({
+      studentId: benId,
+      dutyTypeIds: [],
+      dutyNames: [],
+    });
+  });
+
+  test("discarding a draft leaves the active plan untouched", async () => {
+    const kitchen = await newDutyType("Kitchen discard");
+    const plan1 = await plans.createDutyPlanDraft(staff1, { title: "Live" });
+    madePlans.push(plan1);
+    await plans.addDraftAssignment(staff1, plan1, kitchen, adaId);
+    await plans.publishDutyPlanDraft(staff1);
+
+    const draft = await plans.createDutyPlanDraft(staff1, { title: "Abandoned" });
+    madePlans.push(draft);
+    await plans.discardDutyPlanDraft(staff2, draft);
+
+    expect(await plans.draftPlan(staff1)).toBeNull();
+    expect((await plans.activePlan(staff1))?.plan.id).toBe(plan1);
+  });
+
+  test("removing an assignment rejects with noDraft once the draft is gone, but is a no-op on an open draft", async () => {
+    const kitchen = await newDutyType("Kitchen remove");
+    const draft = await plans.createDutyPlanDraft(staff1);
+    madePlans.push(draft);
+
+    // Already-removed assignment on an open draft (e.g. a second tap): nothing to do, no error.
+    await plans.removeDraftAssignment(staff2, draft, kitchen, adaId);
+
+    await plans.discardDutyPlanDraft(staff1, draft);
+    expect((await failure(plans.removeDraftAssignment(staff2, draft, kitchen, adaId))).key).toBe(
+      "duties.errors.noDraft",
+    );
+  });
+
+  test("retiring a Duty type reports counts, clears active & draft while keeping archived intact, and blocks delete when in use", async () => {
+    const kitchen = await newDutyType("Kitchen retire");
+    const tea = await newDutyType("Tea retire");
+
+    // Publish plan1 with Ada on Kitchen + Tea, then publish plan2 with Ada on Kitchen + Tea so plan1 is archived.
+    const plan1 = await plans.createDutyPlanDraft(staff1, { title: "Archived" });
+    madePlans.push(plan1);
+    await plans.addDraftAssignment(staff1, plan1, kitchen, adaId);
+    await plans.addDraftAssignment(staff1, plan1, tea, adaId);
+    await plans.publishDutyPlanDraft(staff1);
+
+    const plan2 = await plans.createDutyPlanDraft(staff1, { copyFromPlanId: plan1, title: "Active" });
+    madePlans.push(plan2);
+    await plans.addDraftAssignment(staff1, plan2, kitchen, benId);
+    await plans.publishDutyPlanDraft(staff1);
+
+    const draft3 = await plans.createDutyPlanDraft(staff1, { copyFromPlanId: plan2, title: "Draft" });
+    madePlans.push(draft3);
+
+    // Assignment counts helper reports exact active and draft counts for Settings confirmation.
+    const counts = await catalog.dutyTypeAssignmentCounts(admin);
+    expect(counts[kitchen]).toEqual({ active: 2, draft: 2 });
+    expect(counts[tea]).toEqual({ active: 1, draft: 1 });
+
+    // Deleting a Duty type used in any plan fails with duties.errors.inUse.
+    expect((await failure(catalog.deleteDutyType(admin, kitchen))).key).toBe("duties.errors.inUse");
+
+    // Retiring Kitchen clears active (2) and draft (2), returns Ada (remaining: Tea) & Ben (remaining: []),
+    // and leaves archived plan1 intact.
+    const res = await catalog.retireDutyType(admin, kitchen, true);
+    expect(res.activeCleared).toBe(2);
+    expect(res.draftCleared).toBe(2);
+    expect(res.affectedStudents).toHaveLength(2);
+    expect(res.affectedStudents).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ studentId: adaId, dutyTypeIds: [tea] }),
+        expect.objectContaining({ studentId: benId, dutyTypeIds: [] }),
+      ]),
+    );
+
+    const { data: archivedRows } = await fx.db
+      .from("duty_assignments")
+      .select("duty_type_id, student_id")
+      .eq("duty_plan_id", plan1);
+    expect(archivedRows).toContainEqual({ duty_type_id: kitchen, student_id: adaId });
+
+    // Even after retiring (and clearing active & draft), delete is still blocked because archived plan1 uses it!
+    expect((await failure(catalog.deleteDutyType(admin, kitchen))).key).toBe("duties.errors.inUse");
+  });
+
+  test("Student accounts have zero access to duty_plans, duty_assignments, and plan RPCs", async () => {
+    const kitchen = await newDutyType("Private chore");
+    const plan1 = await plans.createDutyPlanDraft(staff1, { title: "Active" });
+    madePlans.push(plan1);
+    await plans.addDraftAssignment(staff1, plan1, kitchen, adaId);
+    await plans.publishDutyPlanDraft(staff1);
+
+    expect(await plans.activePlan(studentClient)).toBeNull();
+    expect(await plans.draftPlan(studentClient)).toBeNull();
+    expect((await failure(plans.createDutyPlanDraft(studentClient))).key).toBe("errors.forbidden");
+    expect((await failure(plans.publishDutyPlanDraft(studentClient))).key).toBe("errors.forbidden");
+  });
+
+  test("archivedPlans lists archived plans newest-first with counts, excludes draft/active, and archivedPlan rejects non-archived IDs", async () => {
+    const kitchen = await newDutyType("Kitchen archive");
+    const tea = await newDutyType("Tea archive");
+
+    // Plan 1: Ada -> Kitchen & Tea, Ben -> Tea -> will be archived first.
+    const plan1 = await plans.createDutyPlanDraft(staff1, { title: "Older Plan" });
+    madePlans.push(plan1);
+    await plans.addDraftAssignment(staff1, plan1, kitchen, adaId);
+    await plans.addDraftAssignment(staff1, plan1, tea, adaId);
+    await plans.addDraftAssignment(staff1, plan1, tea, benId);
+    await plans.publishDutyPlanDraft(staff1);
+
+    // Plan 2: Ada -> Kitchen -> will be archived second (newer than Plan 1).
+    const plan2 = await plans.createDutyPlanDraft(staff2, { title: null });
+    madePlans.push(plan2);
+    await plans.addDraftAssignment(staff2, plan2, kitchen, adaId);
+    await plans.publishDutyPlanDraft(staff2);
+
+    // Plan 3: active plan (must NOT appear in archive).
+    const plan3 = await plans.createDutyPlanDraft(staff1, { title: "Current Active" });
+    madePlans.push(plan3);
+    await plans.addDraftAssignment(staff1, plan3, tea, cyId);
+    await plans.publishDutyPlanDraft(staff1);
+
+    // Plan 4: open draft (must NOT appear in archive).
+    const draft4 = await plans.createDutyPlanDraft(staff1, { title: "Open Draft" });
+    madePlans.push(draft4);
+
+    // Deactivate Ben and retire Kitchen after archiving.
+    await fx.db.from("students").update({ is_active: false }).eq("id", benId);
+    await catalog.retireDutyType(admin, kitchen, true);
+
+    const allArchived = await plans.archivedPlans(staff1);
+    const ours = allArchived.filter((item) => [plan1, plan2, plan3, draft4].includes(item.plan.id));
+    expect(ours.map((item) => item.plan.id)).toEqual([plan2, plan1]);
+
+    // Plan 2: untitled, 1 duty type (retired Kitchen still preserved in archive), 1 active student (Ada).
+    expect(ours[0]).toMatchObject({
+      plan: { id: plan2, status: "archived", title: null, publishedByName: "Test staff" },
+      coveredDutyTypeCount: 1,
+      assignedStudentCount: 1,
+      assignedActiveStudentCount: 1,
+    });
+
+    // Plan 1: 2 duty types (Kitchen + Tea), 2 assigned students (Ada active, Ben inactive -> 1 active).
+    expect(ours[1]).toMatchObject({
+      plan: { id: plan1, status: "archived", title: "Older Plan", publishedBy: staff1Id, publishedByName: "Test staff" },
+      coveredDutyTypeCount: 2,
+      assignedStudentCount: 2,
+      assignedActiveStudentCount: 1,
+    });
+
+    // archivedPlan returns detail only for archived IDs; null for active, draft, or missing IDs.
+    const detail1 = await plans.archivedPlan(staff1, plan1);
+    expect(detail1?.plan.id).toBe(plan1);
+    expect(detail1?.assignments).toEqual(
+      expect.arrayContaining([
+        { dutyTypeId: kitchen, studentId: adaId },
+        { dutyTypeId: tea, studentId: adaId },
+        { dutyTypeId: tea, studentId: benId },
+      ]),
+    );
+    expect(await plans.archivedPlan(staff1, plan3)).toBeNull();
+    expect(await plans.archivedPlan(staff1, draft4)).toBeNull();
+    expect(await plans.archivedPlan(staff1, 999_999_999)).toBeNull();
+
+    // studentsByIds loads both active and inactive students with group memberships.
+    const loadedStudents = await plans.studentsByIds(staff1, [adaId, benId]);
+    expect(loadedStudents.find((s) => s.id === adaId)).toMatchObject({ isActive: true, groupIds: expect.arrayContaining([groupId]) });
+    expect(loadedStudents.find((s) => s.id === benId)).toMatchObject({ isActive: false, groupIds: expect.arrayContaining([groupId]) });
+    expect(await plans.studentsByIds(staff1, [])).toEqual([]);
+
+    // Copying archived plan1 while draft4 is open fails with draftExists.
+    expect((await failure(plans.createDutyPlanDraft(staff2, { copyFromPlanId: plan1 }))).key).toBe(
+      "duties.errors.draftExists",
+    );
+
+    // After discarding draft4, copying archived plan1 skips retired Kitchen and inactive Ben, keeping only Ada -> Tea.
+    await plans.discardDutyPlanDraft(staff1, draft4);
+    const copiedDraft = await plans.createDutyPlanDraft(staff2, { copyFromPlanId: plan1 });
+    madePlans.push(copiedDraft);
+    const copiedDetail = await plans.draftPlan(staff2);
+    expect(copiedDetail?.assignments).toEqual([{ dutyTypeId: tea, studentId: adaId }]);
+
+    // Student account sees zero archived plans and cannot read archived plan detail or copy it.
+    expect(await plans.archivedPlans(studentClient)).toEqual([]);
+    expect(await plans.archivedPlan(studentClient, plan1)).toBeNull();
+    expect((await failure(plans.createDutyPlanDraft(studentClient, { copyFromPlanId: plan1 }))).key).toBe(
+      "errors.forbidden",
+    );
+  });
+});

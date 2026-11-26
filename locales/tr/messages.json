@@ -1103,5 +1103,192 @@
       "showUntilPast": "Gösterim bitiş tarihi geçmişte olamaz.",
       "notFound": "Bu duyuru artık mevcut değil veya bunu değiştirme yetkiniz yok."
     }
+  },
+  "duties": {
+    "name": "Görevler",
+    "nav": {
+      "active": "Görevler",
+      "archive": "Arşiv",
+      "myDuties": "Görevlerim"
+    },
+    "hub": {
+      "noPlan": "Henüz görev planı yayınlanmadı",
+      "noActiveTypes": "Aktif görev türü yok",
+      "allCovered": "{count, plural, one {# görev atanmış} other {Tüm # görev atanmış}}",
+      "coverage": "{covered}/{total} görev atanmış",
+      "unassigned": "{count} atanmamış",
+      "inactiveStudents": "{count, plural, one {# pasif öğrenci} other {# pasif öğrenci}}",
+      "withGaps": "{coverage} · {gaps}",
+      "guideGaps": "{count, plural, one {# görev eksiği} other {# görev eksiği}}"
+    },
+    "my": {
+      "title": "Görevlerim",
+      "empty": "Atanmış görev yok",
+      "emptyNote": "Aktif görev planında şu anda size atanmış bir görev bulunmuyor.",
+      "partnersLabel": "{count, plural, one {Görev arkadaşı:} other {Görev arkadaşları:}}",
+      "planUpdated": "{date} tarihinde güncellendi"
+    },
+    "views": {
+      "label": "Görünüm",
+      "byDuty": "Göreve göre",
+      "byStudent": "Öğrenciye göre"
+    },
+    "badges": {
+      "unassigned": "Atanmamış",
+      "inactive": "Pasif",
+      "draft": "Taslak",
+      "archived": "Arşivlendi",
+      "retired": "Emekli"
+    },
+    "filters": {
+      "search": "Öğrenci ara",
+      "searchPlaceholder": "Ada göre ara…",
+      "unassignedOnly": "Yalnızca atanmamışlar",
+      "noMatch": "Bu filtrelere uyan öğrenci yok."
+    },
+    "student": {
+      "dutyCount": "{count, plural, =0 {Görev yok} one {# görev} other {# görev}}",
+      "noDuties": "Atanmış görev yok",
+      "currently": "Şu an: {duties}",
+      "noStudents": "Henüz aktif öğrenci yok."
+    },
+    "active": {
+      "title": "Görevler",
+      "publishedMeta": "{name} tarafından {time} tarihinde yayınlandı",
+      "publishedMetaNoAuthor": "{time} tarihinde yayınlandı",
+      "empty": "Henüz bir görev planı yayınlanmadı.",
+      "noTypesHint": "Bir plan hazırlamadan önce Ayarlar’dan görev türlerini ekleyin.",
+      "openSettings": "Ayarları aç",
+      "draftOpenTitle": "Açık bir taslak görev planı var",
+      "draftOpenNamed": "Açık taslak: {title}",
+      "draftOpenNote": "Taslaktaki değişiklikler tüm personel tarafından görülür; yayınlanana kadar öğrencilere gizlidir.",
+      "continueDraft": "Taslağa devam et",
+      "newDraft": "Yeni taslak",
+      "copyActive": "Aktif planı kopyala",
+      "startEmpty": "Boş başlat",
+      "noActiveTypes": "Henüz aktif görev türü yok."
+    },
+    "draft": {
+      "title": "Taslak görev planı",
+      "back": "Görevler",
+      "noOpenDraft": "Şu anda açık bir taslak görev planı yok.",
+      "planTitle": "Plan başlığı (isteğe bağlı)",
+      "planTitlePlaceholder": "ör. Aralık 2026",
+      "titleSaved": "Başlık kaydedildi.",
+      "sharedHint": "Değişiklikler anında kaydedilir ve siz yayınlayana kadar öğrencilere gizli kalır.",
+      "addStudent": "Öğrenci ekle",
+      "addToDuty": "{duty} görevine ekle",
+      "add": "Ekle",
+      "remove": "Kaldır",
+      "removeStudentFromDuty": "{name} adlı öğrenciyi {duty} görevinden kaldır",
+      "allAssigned": "Tüm aktif öğrenciler bu göreve zaten atanmış.",
+      "inactiveBannerTitle": "Yayınlamadan önce pasif öğrencileri kaldırın",
+      "inactiveBannerNote": "Aşağıdaki öğrenciler bu taslağa eklendikten sonra pasif hale geldi. Yayınlamak için onları kaldırın.",
+      "publish": "Yayınla",
+      "publishTitle": "Görev planı yayınlansın mı?",
+      "publishConfirm": "Planı yayınla",
+      "publishUpdatedCount": "{count, plural, one {# aktif öğrencinin görevleri güncellenecek.} other {# aktif öğrencinin görevleri güncellenecek.}}",
+      "publishClearedCount": "{count, plural, one {# aktif öğrencinin görevleri kaldırılacak.} other {# aktif öğrencinin görevleri kaldırılacak.}}",
+      "publishNoChanges": "Mevcut plana göre hiçbir aktif öğrencinin görevleri değişmeyecek.",
+      "publishArchiveNote": "Mevcut aktif plan arşive taşınacak ve bu taslak hemen yürürlüğe girecek.",
+      "publishUnassignedWarning": "{count, plural, one {# aktif görev türünde hâlâ aktif atama yok: {names}.} other {# aktif görev türünde hâlâ aktif atama yok: {names}.}}",
+      "discard": "Taslağı sil",
+      "discardTitle": "Taslak görev planı silinsin mi?",
+      "discardConfirm": "Bu taslak silinsin mi? Taslak kalıcı olarak silinir ve aktif görev planı değişmeden kalır.",
+      "browseArchive": "Arşiv"
+    },
+    "archive": {
+      "title": "Görev arşivi",
+      "detailTitle": "Arşivlenen görev planı",
+      "back": "Arşiv",
+      "empty": "Henüz arşivlenmiş bir görev planı yok.",
+      "dutyCount": "{count, plural, =0 {Görev yok} one {# görev} other {# görev}}",
+      "studentCount": "{count, plural, =0 {Öğrenci yok} one {# öğrenci} other {# öğrenci}}",
+      "studentActiveCount": "{total} öğrenciden {active} aktif",
+      "immutableNote": "Arşivlenen görev planları salt okunurdur; düzenlenemez veya silinemez.",
+      "copyToDraft": "Yeni taslağa kopyala",
+      "copyNote": "Yeni taslağa yalnızca hâlâ aktif olan öğrenciler ve aktif görev türleri kopyalanır.",
+      "draftAlreadyOpen": "Zaten açık bir taslak görev planı var. Bu planı kopyalamadan önce mevcut taslağı tamamlayın veya silin.",
+      "noAssignments": "Bu arşivlenen planda hiç atama yok."
+    },
+    "settings": {
+      "types": "Görev türleri",
+      "typesNote": "Öğrencilere atanan günlük düzenli görevler. Personel yeni bir plan hazırlarken aktif görev türleri arasından seçim yapar; emekliye ayrılan bir görev türü artık sunulmaz ama arşivlenen planlarda ve geçmişte okunabilir kalır.",
+      "noTypes": "Henüz görev türü yok. Personelin görev atayabilmesi için ilk görevi ekleyin.",
+      "typeName": "Görev adı",
+      "typePlaceholder": "ör. Mutfak temizliği",
+      "instructions": "Açıklama (isteğe bağlı)",
+      "instructionsPlaceholder": "Atanan öğrencilere gösterilecek isteğe bağlı yönlendirme…",
+      "addType": "Görev türü ekle",
+      "deleteTypeConfirm": "{name} görev türü silinsin mi? Herhangi bir görev planında kullanılan bir görev türü yalnızca emekliye ayrılabilir.",
+      "retireTitle": "Görev türü emekliye ayrılsın mı?",
+      "retireConfirmUnused": "{name} emekliye ayrılsın mı? Yeni görev planları hazırlanırken artık sunulmayacak.",
+      "retireConfirmCounts": "{name} emekliye ayrılsın mı? Bu işlem aktif plandan {active, plural, =0 {hiç atama} one {# atamayı} other {# atamayı}} ve açık taslaktan {draft, plural, =0 {hiç atama} one {# atamayı} other {# atamayı}} kaldırır.",
+      "retireArchiveNote": "Arşivlenen görev planları değişmez ve bu görevin adını korur.",
+      "retired": "Emekli",
+      "retire": "Emekliye ayır",
+      "restore": "Geri getir",
+      "moveUp": "Yukarı taşı",
+      "moveDown": "Aşağı taşı",
+      "delete": "Sil"
+    },
+    "errors": {
+      "nameTaken": "Bu adda başka bir görev türü zaten var.",
+      "nameTooLong": "Görev adı en fazla {max} karakter olabilir.",
+      "descriptionTooLong": "Açıklama en fazla {max} karakter olabilir.",
+      "inUse": "Bir görev planı bu görev türünü kullanıyor. Bunun yerine emekliye ayırın.",
+      "planTitleTooLong": "Plan başlığı en fazla {max} karakter olabilir.",
+      "draftExists": "Zaten açık bir taslak görev planı var.",
+      "noDraft": "Açık bir taslak görev planı yok.",
+      "alreadyAssigned": "Bu öğrenci bu göreve zaten atanmış.",
+      "cannotAssign": "Taslaktaki görevlere yalnızca aktif öğrenciler ve aktif görev türleri atanabilir.",
+      "inactiveStudentsInDraft": "Yayınlamadan önce pasif öğrencileri taslaktan kaldırın.",
+      "retiredDutyTypesInDraft": "Yayınlamadan önce emekliye ayrılmış görev türlerini taslaktan kaldırın."
+    },
+    "history": {
+      "kinds": {
+        "dutyPlans": "Görev planları",
+        "dutyTypes": "Görev türleri"
+      },
+      "tables": {
+        "duty_plans": "görev planı",
+        "duty_assignments": "görev ataması",
+        "duty_types": "görev türü"
+      },
+      "fields": {
+        "published_at": "Yayınlandı",
+        "duty_names": "Görevler",
+        "name": "Ad",
+        "description": "Açıklama",
+        "position": "Sıra",
+        "retired_at": "Emekli"
+      },
+      "planCovered": "{count, plural, =0 {Hiç görev dolu değil} one {# görev dolu} other {# görev dolu}}",
+      "planUnassigned": "{count, plural, one {# atanmamış} other {# atanmamış}}",
+      "planStudents": "{count, plural, =0 {Öğrenci yok} one {# öğrenci} other {# öğrenci}}",
+      "dutyTypeRetired": "görev türü emekliye ayrıldı",
+      "none": "yok",
+      "retired": "emekli",
+      "no": "hayır"
+    },
+    "notifications": {
+      "updated": {
+        "label": "Görevler güncellendi",
+        "description": "Size atanan görevler değiştiğinde.",
+        "inboxTitle": "Görevleriniz güncellendi",
+        "inboxBody": "{count, plural, one {Göreviniz artık {duties}.} other {Görevleriniz artık {duties}.}}",
+        "inboxBodyFallback": "Güncel görevinizi görmek için Görevlerim sayfasını açın.",
+        "pushTitle": "Görevleriniz güncellendi",
+        "pushBody": "Görevinizi görmek için Görevlerim sayfasını açın."
+      },
+      "cleared": {
+        "label": "Görevler kaldırıldı",
+        "description": "Artık size atanmış bir görev kalmadığında.",
+        "inboxTitle": "Atanmış görev yok",
+        "inboxBody": "Şu anda size atanmış bir görev bulunmuyor.",
+        "pushTitle": "Görevler kaldırıldı",
+        "pushBody": "Durumunuzu görmek için Görevlerim sayfasını açın."
+      }
+    }
   }
 }

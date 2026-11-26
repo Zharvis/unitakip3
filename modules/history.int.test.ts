@@ -52,7 +52,11 @@ describe("audited tables", () => {
       order by 1`);
     expect(audited).toContain("students");
     expect(audited).toContain("announcements");
+    expect(audited).toContain("duty_types");
     expect(history.moduleOf("announcements")).toBe("core");
+    expect(history.moduleOf("duty_types")).toBe("duties");
+    expect(history.moduleOf("duty_plans")).toBe("duties");
+    expect(history.moduleOf("duty_assignments")).toBe("duties");
     const unclaimed = audited.filter((table) => history.moduleOf(table) === undefined);
     expect(unclaimed, "audited tables without a Module: claim each in its Module's (or the Core's) History describer").toEqual([]);
   });

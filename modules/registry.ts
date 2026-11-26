@@ -19,6 +19,8 @@ import {
 } from "@/lib/module-manifest";
 import * as attendance from "@/modules/attendance";
 import { manifest as attendanceManifest } from "@/modules/attendance/manifest";
+import * as duties from "@/modules/duties";
+import { manifest as dutiesManifest } from "@/modules/duties/manifest";
 import * as schedules from "@/modules/schedules";
 import { manifest as schedulesManifest } from "@/modules/schedules/manifest";
 
@@ -58,6 +60,7 @@ export type ModuleEntry = {
 export const registry: readonly ModuleEntry[] = [
   { manifest: schedulesManifest, ...schedules.registryEntry },
   { manifest: attendanceManifest, ...attendance.registryEntry },
+  { manifest: dutiesManifest, ...duties.registryEntry },
 ];
 
 /** Every Module's manifest, in display order: client-safe, for the guide. */
@@ -91,8 +94,11 @@ export const moduleAt = (path: string) => findModule(manifests, path);
 export function landingPath(user: Parameters<typeof homePath>[0]): string {
   const home = homePath(user);
   const shell: Shell | null = home === "/home" ? "staff" : home === "/me" ? "student" : null;
-  return (shell && manifests[0]?.sections[shell][0]?.href) || home;
+  return (shell && shellLanding(shell)) || home;
 }
+
+/** Where `shell` opens: the first Module's first section for it (also the wordmark's target). */
+export const shellLanding = (shell: Shell): string | undefined => manifests[0]?.sections[shell][0]?.href;
 
 /** The guide's rows after Home for `shell` at `path`. */
 export const guideSections = (shell: Shell, path: string) => sectionsAt(manifests, shell, path);

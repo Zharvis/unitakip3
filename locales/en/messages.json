@@ -1103,5 +1103,192 @@
       "showUntilPast": "The “Show until” date can’t be in the past.",
       "notFound": "This announcement no longer exists, or you can’t change it."
     }
+  },
+  "duties": {
+    "name": "Duties",
+    "nav": {
+      "active": "Duties",
+      "archive": "Archive",
+      "myDuties": "My duties"
+    },
+    "hub": {
+      "noPlan": "No duty plan published yet",
+      "noActiveTypes": "No active duty types",
+      "allCovered": "{count, plural, one {# duty covered} other {All # duties covered}}",
+      "coverage": "{covered} of {total, plural, one {# duty} other {# duties}} covered",
+      "unassigned": "{count} unassigned",
+      "inactiveStudents": "{count, plural, one {# inactive student} other {# inactive students}}",
+      "withGaps": "{coverage} · {gaps}",
+      "guideGaps": "{count, plural, one {# duty gap} other {# duty gaps}}"
+    },
+    "my": {
+      "title": "My duties",
+      "empty": "No duties assigned",
+      "emptyNote": "You do not currently have any duties on the active duty plan.",
+      "partnersLabel": "{count, plural, one {Partner:} other {Partners:}}",
+      "planUpdated": "Updated {date}"
+    },
+    "views": {
+      "label": "View",
+      "byDuty": "By duty",
+      "byStudent": "By student"
+    },
+    "badges": {
+      "unassigned": "Unassigned",
+      "inactive": "Inactive",
+      "draft": "Draft",
+      "archived": "Archived",
+      "retired": "Retired"
+    },
+    "filters": {
+      "search": "Search students",
+      "searchPlaceholder": "Search by name…",
+      "unassignedOnly": "Unassigned only",
+      "noMatch": "No students match these filters."
+    },
+    "student": {
+      "dutyCount": "{count, plural, =0 {No duties} one {# duty} other {# duties}}",
+      "noDuties": "No duties assigned",
+      "currently": "Currently: {duties}",
+      "noStudents": "No active students yet."
+    },
+    "active": {
+      "title": "Duties",
+      "publishedMeta": "Published {time} by {name}",
+      "publishedMetaNoAuthor": "Published {time}",
+      "empty": "No duty plan has been published yet.",
+      "noTypesHint": "Add duty types in Settings before drafting a plan.",
+      "openSettings": "Open Settings",
+      "draftOpenTitle": "A draft duty plan is open",
+      "draftOpenNamed": "Draft open: {title}",
+      "draftOpenNote": "Changes in the draft are shared across staff and hidden from students until published.",
+      "continueDraft": "Continue draft",
+      "newDraft": "New draft",
+      "copyActive": "Copy active plan",
+      "startEmpty": "Start empty",
+      "noActiveTypes": "No active duty types exist yet."
+    },
+    "draft": {
+      "title": "Draft duty plan",
+      "back": "Duties",
+      "noOpenDraft": "There is no open draft duty plan right now.",
+      "planTitle": "Plan title (optional)",
+      "planTitlePlaceholder": "e.g. December 2026",
+      "titleSaved": "Title saved.",
+      "sharedHint": "Changes save immediately and stay hidden from students until you publish.",
+      "addStudent": "Add student",
+      "addToDuty": "Add to {duty}",
+      "add": "Add",
+      "remove": "Remove",
+      "removeStudentFromDuty": "Remove {name} from {duty}",
+      "allAssigned": "Every active student is already assigned to this duty.",
+      "inactiveBannerTitle": "Remove inactive students before publishing",
+      "inactiveBannerNote": "The students below became inactive after being added to this draft. Remove them to publish.",
+      "publish": "Publish",
+      "publishTitle": "Publish duty plan?",
+      "publishConfirm": "Publish plan",
+      "publishUpdatedCount": "{count, plural, one {# active student will have updated duties.} other {# active students will have updated duties.}}",
+      "publishClearedCount": "{count, plural, one {# active student will have their duties cleared.} other {# active students will have their duties cleared.}}",
+      "publishNoChanges": "No active students’ duties will change compared with the current plan.",
+      "publishArchiveNote": "The current active plan will move to the archive and this draft will take effect immediately.",
+      "publishUnassignedWarning": "{count, plural, one {# active duty type still has no active assignee: {names}.} other {# active duty types still have no active assignees: {names}.}}",
+      "discard": "Discard draft",
+      "discardTitle": "Discard draft duty plan?",
+      "discardConfirm": "Discard this draft? It will be deleted and the active duty plan will stay unchanged.",
+      "browseArchive": "Archive"
+    },
+    "archive": {
+      "title": "Duty archive",
+      "detailTitle": "Archived duty plan",
+      "back": "Archive",
+      "empty": "No duty plans have been archived yet.",
+      "dutyCount": "{count, plural, =0 {No duties} one {# duty} other {# duties}}",
+      "studentCount": "{count, plural, =0 {No students} one {# student} other {# students}}",
+      "studentActiveCount": "{active} of {total} active",
+      "immutableNote": "Archived duty plans are read-only and cannot be edited or deleted.",
+      "copyToDraft": "Copy to new draft",
+      "copyNote": "Copies only still-active students and active duty types into a new draft.",
+      "draftAlreadyOpen": "A draft duty plan is already open. Finish or discard it before copying this plan.",
+      "noAssignments": "This archived plan has no assignments."
+    },
+    "settings": {
+      "types": "Duty types",
+      "typesNote": "Standing daily chores assigned to students. Staff pick from active duty types when drafting a plan; a retired duty type is no longer offered but stays readable in archived plans and history.",
+      "noTypes": "No duty types yet. Add the first chore so staff can start assigning duties.",
+      "typeName": "Duty name",
+      "typePlaceholder": "e.g. Kitchen cleanup",
+      "instructions": "Instructions (optional)",
+      "instructionsPlaceholder": "Optional guidance shown to assigned students…",
+      "addType": "Add duty type",
+      "deleteTypeConfirm": "Delete the duty type {name}? A duty type referenced by any duty plan can only be retired.",
+      "retireTitle": "Retire duty type?",
+      "retireConfirmUnused": "Retire {name}? It will no longer be offered when drafting new duty plans.",
+      "retireConfirmCounts": "Retire {name}? This will remove {active, plural, =0 {no active assignments} one {# active assignment} other {# active assignments}} and {draft, plural, =0 {no draft assignments} one {# draft assignment} other {# draft assignments}}.",
+      "retireArchiveNote": "Archived duty plans stay unchanged and keep this duty’s name.",
+      "retired": "Retired",
+      "retire": "Retire",
+      "restore": "Bring back",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "delete": "Delete"
+    },
+    "errors": {
+      "nameTaken": "Another duty type already has this name.",
+      "nameTooLong": "A duty name can be at most {max} characters.",
+      "descriptionTooLong": "Instructions can be at most {max} characters.",
+      "inUse": "A duty plan uses this duty type. Retire it instead.",
+      "planTitleTooLong": "A plan title can be at most {max} characters.",
+      "draftExists": "A draft duty plan is already open.",
+      "noDraft": "There is no open draft duty plan.",
+      "alreadyAssigned": "This student is already assigned to this duty.",
+      "cannotAssign": "Only active students and active duty types can be assigned to a draft.",
+      "inactiveStudentsInDraft": "Remove inactive students from the draft before publishing.",
+      "retiredDutyTypesInDraft": "Remove retired duty types from the draft before publishing."
+    },
+    "history": {
+      "kinds": {
+        "dutyPlans": "Duty plans",
+        "dutyTypes": "Duty types"
+      },
+      "tables": {
+        "duty_plans": "duty plan",
+        "duty_assignments": "duty assignment",
+        "duty_types": "duty type"
+      },
+      "fields": {
+        "published_at": "Published",
+        "duty_names": "Duties",
+        "name": "Name",
+        "description": "Instructions",
+        "position": "Order",
+        "retired_at": "Retired"
+      },
+      "planCovered": "{count, plural, =0 {No duties covered} one {# duty covered} other {# duties covered}}",
+      "planUnassigned": "{count, plural, one {# unassigned} other {# unassigned}}",
+      "planStudents": "{count, plural, =0 {No students} one {# student} other {# students}}",
+      "dutyTypeRetired": "duty type retired",
+      "none": "none",
+      "retired": "retired",
+      "no": "no"
+    },
+    "notifications": {
+      "updated": {
+        "label": "Duties updated",
+        "description": "When your assigned duties change.",
+        "inboxTitle": "Your duties were updated",
+        "inboxBody": "{count, plural, one {Your duty is now {duties}.} other {Your duties are now {duties}.}}",
+        "inboxBodyFallback": "Open My duties to see your current assignment.",
+        "pushTitle": "Your duties were updated",
+        "pushBody": "Open My duties to see your assignment."
+      },
+      "cleared": {
+        "label": "Duties cleared",
+        "description": "When you no longer have any assigned duties.",
+        "inboxTitle": "No duties assigned",
+        "inboxBody": "You currently have no assigned duties.",
+        "pushTitle": "Duties cleared",
+        "pushBody": "Open My duties to check your assignments."
+      }
+    }
   }
 }

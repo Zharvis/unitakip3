@@ -1,0 +1,60 @@
+// Duties' manifest (ADR 0004): client-safe, read through the Module registry.
+// Staff active plan (#136), Archive (#137), and Student My duties (#138) are registered here.
+import { createElement } from "react";
+import { Archive, ClipboardList } from "./icons";
+import type { ModuleManifest } from "@/lib/module-manifest";
+
+/** Notification kind ids, declared here and imported by `notifications.ts` (one source). */
+export const DUTIES_UPDATED = "duties_updated";
+export const DUTIES_CLEARED = "duties_cleared";
+
+export const manifest = {
+  id: "duties",
+  name: "duties.name",
+  icon: createElement(ClipboardList),
+  prefixes: ["/duties", "/me/duties"],
+  sections: {
+    staff: [
+      {
+        href: "/duties",
+        label: "duties.nav.active",
+        icon: createElement(ClipboardList),
+        shortcut: true,
+      },
+      {
+        href: "/duties/archive",
+        label: "duties.nav.archive",
+        icon: createElement(Archive),
+        shortcut: true,
+      },
+    ],
+    student: [
+      {
+        href: "/me/duties",
+        label: "duties.nav.myDuties",
+        icon: createElement(ClipboardList),
+        shortcut: true,
+      },
+    ],
+  },
+  notifications: [
+    {
+      id: DUTIES_UPDATED,
+      shell: "student",
+      label: "duties.notifications.updated.label",
+      description: "duties.notifications.updated.description",
+      pushEnabled: true,
+      pushTitle: "duties.notifications.updated.pushTitle",
+      pushBody: "duties.notifications.updated.pushBody",
+    },
+    {
+      id: DUTIES_CLEARED,
+      shell: "student",
+      label: "duties.notifications.cleared.label",
+      description: "duties.notifications.cleared.description",
+      pushEnabled: true,
+      pushTitle: "duties.notifications.cleared.pushTitle",
+      pushBody: "duties.notifications.cleared.pushBody",
+    },
+  ],
+} satisfies ModuleManifest;
