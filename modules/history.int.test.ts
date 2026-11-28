@@ -10,7 +10,8 @@ import path from "node:path";
 import { afterAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn } from "@/integration/fixtures";
 import { createAnnouncement, updateAnnouncement } from "@/lib/announcements-server";
-import { groupHistoryLookups, type Action, type HistoryEntry, type HistoryNames, type RowData } from "@/lib/history";
+import type { HistoryEntry } from "@/lib/history";
+import { readHistory } from "@/lib/history-server";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import { localDayKey, nextDayKey } from "@/lib/time";
@@ -129,39 +130,90 @@ describe("Announcements in History", () => {
     const { error: delClubErr } = await fx.db.from("groups").delete().eq("id", club.id);
     expect(delClubErr).toBeNull();
 
-    // Query audit_log the same way History does when filtering by Core + this deleted Club.
-    const { data: logRows, error: logErr } = await authorClient
-      .from("audit_log")
-      .select("id, table_name, row_id, action, actor_id, old_data, new_data")
-      .in("table_name", history.tables({ module: "core", group: true }))
-      .or(`new_data->>group_id.eq.${club.id},old_data->>group_id.eq.${club.id}`)
-      .order("id", { ascending: true });
-    expect(logErr).toBeNull();
+    // Read History through the real server module when filtering by Core + this deleted Club.
+    const page = await readHistory(authorClient, history, i18n, { module: "core", groupId: club.id });
+    expect(page.filter).toEqual({ studentId: null, groupId: club.id, module: "core", kind: null, page: 1 });
+    expect(page.kindTabs).toEqual([]);
+    expect(page.target).toEqual({ type: "club", id: club.id, name: club.name });
 
-    const annRows = (logRows ?? []).filter((r) => r.table_name === "announcements" && r.row_id === ann.id);
-    expect(annRows.map((r) => r.action)).toEqual(["insert", "update", "delete"]);
-    expect(annRows[0].actor_id).toBe(author.id);
-    expect(annRows[1].actor_id).toBe(editor.id);
-
-    const entries: HistoryEntry[] = annRows.map((r) => ({
-      table: r.table_name,
-      action: r.action as Action,
-      before: r.old_data as RowData | null,
-      after: r.new_data as RowData | null,
-    }));
+    const annItems = page.items.filter((item) => item.table === "announcements" && item.rowId === ann.id).reverse();
+    expect(annItems.map((item) => item.action)).toEqual(["insert", "update", "delete"]);
+    expect(annItems[0].actorId).toBe(author.id);
+    expect(annItems[1].actorId).toBe(editor.id);
 
     // Diff on the edit entry lists title and show_until (cleared to "none").
-    expect(history.changes(entries[1])).toEqual(["title", "show_until"]);
-    expect(history.value(i18n, { student: (id) => `#${id}`, group: (id) => `#${id}` }, "announcements", "show_until", null)).toBe("none");
+    expect(annItems[1].changes.map((c) => c.field)).toEqual(["title", "show_until"]);
+    expect(annItems[1].changes.find((c) => c.field === "show_until")?.after).toBe("none");
 
-    // Deleted Club retains its real name and club kind both via groups delete snapshot and via
-    // the Announcement's own cascade-delete snapshot alone.
-    const { groupKind, groupName } = groupHistoryLookups(new Map(), new Map(), entries, i18n);
-    expect(groupKind(club.id)).toBe("club");
-    expect(groupName(club.id)).toBe(club.name);
+    // Deleted Club retains its real name and club kind, rendered as a non-live group subject.
+    expect(annItems[2].subject).toEqual({
+      type: "group",
+      group: { id: club.id, name: club.name, kind: "club", color: null, live: false },
+    });
+    expect(annItems[2].summary).toBe(`Lab kickoff (updated) · Club: ${club.name}`);
+  });
+});
 
-    const names: HistoryNames = { student: (id) => `Student ${id}`, group: groupName };
-    expect(history.subject("announcements", entries[2].before!)).toEqual({ type: "group", id: club.id });
-    expect(history.summary("announcements", entries[2].before!, i18n, names)).toBe(`Lab kickoff (updated) · Club: ${club.name}`);
+describe("readHistory", () => {
+  const fx = setupFixtures();
+  const i18n = createI18n(localeSettings("en"), en);
+
+  test("recovers a deleted Student's name, paginates cleanly, clamps invalid filters, and hides rows from Student accounts", async () => {
+    const [staffUser, student, otherStudent, club] = await Promise.all([
+      fx.staff(),
+      fx.student({ firstName: "Grace", lastName: "Hopper" }),
+      fx.student({ firstName: "Linus", lastName: "Viewer" }),
+      fx.club("ClampClub", []),
+    ]);
+    const studentAccount = await fx.studentAccount(otherStudent.id);
+    const [staffClient, studentClient] = await Promise.all([signIn(staffUser), signIn(studentAccount)]);
+    const expectedName = `${student.first_name} ${student.last_name}`;
+
+    // Edit notes as staff, then delete the Student so only audit_log keeps their name.
+    const { error: updErr } = await staffClient.from("students").update({ notes: "Compiler notes" }).eq("id", student.id);
+    expect(updErr).toBeNull();
+    const { error: delErr } = await fx.db.from("students").delete().eq("id", student.id);
+    expect(delErr).toBeNull();
+
+    // First page of size 2 returns the delete + update with hasNext = true.
+    const p1 = await readHistory(staffClient, history, i18n, { studentId: student.id, page: 1, pageSize: 2 });
+    expect(p1.target).toEqual({ type: "student", id: student.id, name: expectedName });
+    expect(p1.hasNext).toBe(true);
+    expect(p1.items).toHaveLength(2);
+    expect(p1.items.map((item) => item.action)).toEqual(["delete", "update"]);
+    expect(p1.items[1].actorId).toBe(staffUser.id);
+    expect(p1.items[1].actionLabel).toBe("notes changed");
+    expect(p1.items[1].changes).toEqual([{ field: "notes", label: "Notes", before: "—", after: "Compiler notes" }]);
+    expect(p1.items[1].subject).toEqual({
+      type: "student",
+      student: { id: student.id, name: expectedName, live: false },
+    });
+
+    // Second page returns the initial insert with hasNext = false and no overlap.
+    const p2 = await readHistory(staffClient, history, i18n, { studentId: student.id, page: 2, pageSize: 2 });
+    expect(p2.hasNext).toBe(false);
+    expect(p2.items.map((item) => item.action)).toEqual(["insert"]);
+    expect(p2.items[0].id).not.toBe(p1.items[1].id);
+
+    // Invalid/mismatched filters clamp to valid defaults; studentId overrides groupId.
+    const clamped = await readHistory(staffClient, history, i18n, {
+      studentId: student.id,
+      groupId: club.id,
+      module: "core",
+      kind: "uni",
+      page: 0,
+    });
+    expect(clamped.filter).toEqual({
+      studentId: student.id,
+      groupId: null,
+      module: "core",
+      kind: null,
+      page: 1,
+    });
+
+    // Student accounts cannot read audit_log under RLS.
+    const asStudent = await readHistory(studentClient, history, i18n);
+    expect(asStudent.items).toEqual([]);
+    expect(asStudent.hasNext).toBe(false);
   });
 });

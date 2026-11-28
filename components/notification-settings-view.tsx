@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { ArrowLeft, Bell, BellOff } from "lucide-react";
-import type { ActionState } from "@/lib/action";
 import type { Message } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
 import { useInstallMode } from "@/lib/install-prompt";
@@ -19,6 +18,12 @@ import {
   unsubscribeCurrentDevice,
 } from "@/lib/push-client";
 import { Card, Empty, Notice, backLink, btn } from "@/components/ui";
+import {
+  checkSubscriptionAction,
+  deleteSubscriptionAction,
+  saveSubscriptionAction,
+  togglePreferenceAction,
+} from "@/app/[lang]/inbox-actions";
 
 type DeviceState = "checking" | "unsupported" | "denied" | "enabled" | "disabled";
 
@@ -26,29 +31,12 @@ type Props = {
   backHref: "/inbox" | "/me/inbox";
   vapidPublicKey: string | null;
   groups: readonly NotificationSettingGroupView[];
-  onSaveSubscription: (input: {
-    endpoint: string;
-    p256dh: string;
-    auth: string;
-    locale: string;
-  }) => Promise<ActionState>;
-  onDeleteSubscription: (endpoint: string) => Promise<ActionState>;
-  onCheckSubscription: (endpoint: string) => Promise<boolean>;
-  onTogglePreference: (input: {
-    module: string;
-    kind: string;
-    pushEnabled: boolean;
-  }) => Promise<ActionState>;
 };
 
 export function NotificationSettingsView({
   backHref,
   vapidPublicKey,
   groups,
-  onSaveSubscription,
-  onDeleteSubscription,
-  onCheckSubscription,
-  onTogglePreference,
 }: Props) {
   const { t, locale } = useI18n();
   const installMode = useInstallMode();
@@ -89,7 +77,7 @@ export function NotificationSettingsView({
           if (!cancelled) setDeviceState("disabled");
           return;
         }
-        const owned = await onCheckSubscription(sub.endpoint);
+        const owned = await checkSubscriptionAction(sub.endpoint);
         if (!cancelled) setDeviceState(owned ? "enabled" : "disabled");
       } catch {
         if (!cancelled) setDeviceState("disabled");
@@ -100,7 +88,7 @@ export function NotificationSettingsView({
     return () => {
       cancelled = true;
     };
-  }, [vapidPublicKey, installMode, onCheckSubscription]);
+  }, [vapidPublicKey, installMode]);
 
   function formatError(err: Message | null): string | null {
     if (!err) return null;
@@ -126,7 +114,7 @@ export function NotificationSettingsView({
           setDismissed(true);
           return;
         }
-        const res = await onSaveSubscription({
+        const res = await saveSubscriptionAction({
           ...result.subscription,
           locale,
         });
@@ -148,7 +136,7 @@ export function NotificationSettingsView({
       try {
         const endpoint = await unsubscribeCurrentDevice();
         if (endpoint) {
-          const res = await onDeleteSubscription(endpoint);
+          const res = await deleteSubscriptionAction(endpoint);
           if (res?.error) {
             setDeviceError(res.error);
             return;
@@ -169,7 +157,7 @@ export function NotificationSettingsView({
     setPrefValues((current) => ({ ...current, [key]: next }));
     setSavingKey(key);
     try {
-      const res = await onTogglePreference({ module, kind, pushEnabled: next });
+      const res = await togglePreferenceAction({ module, kind, pushEnabled: next });
       if (res?.error) {
         setPrefValues((current) => ({ ...current, [key]: prev }));
         setPrefError(res.error);

@@ -4,7 +4,7 @@ import { Languages } from "lucide-react";
 import { LOCALE_COOKIE, localeOptions } from "@/lib/i18n/config";
 import { useI18n } from "@/lib/i18n/client";
 import { getCurrentPushSubscription } from "@/lib/push-client";
-import { syncPushLocaleAction } from "@/app/[lang]/push-actions";
+import { syncPushLocaleAction } from "@/app/[lang]/inbox-actions";
 
 /**
  * Language picker: by default a compact ghost pill showing the language code. The native <select> sits

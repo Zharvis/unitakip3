@@ -7,9 +7,6 @@ import { SharedInboxPage } from "@/app/[lang]/inbox-shared";
 import {
   createAnnouncementAction,
   deleteAnnouncementAction,
-  markAllReadAction,
-  markReadAction,
-  markUnreadAction,
   updateAnnouncementAction,
 } from "./actions";
 
@@ -22,19 +19,11 @@ export default function StaffInboxPage({ searchParams }: Props) {
     <SharedInboxPage
       searchParams={searchParams}
       shell="staff"
-      basePath="/inbox"
-      settingsHref="/inbox/settings"
       headerAction={
         <Suspense fallback={null}>
           <StaffNewAnnouncementAction />
         </Suspense>
       }
-      requireSupabase={requireStaff}
-      actions={{
-        onMarkRead: markReadAction,
-        onMarkUnread: markUnreadAction,
-        onMarkAllRead: markAllReadAction,
-      }}
       announcementActions={{
         onEdit: updateAnnouncementAction,
         onDelete: deleteAnnouncementAction,

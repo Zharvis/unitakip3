@@ -6,7 +6,7 @@
 import "server-only";
 import { UserError, check, idArg, throwFor } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
-import { notifyAffectedDutyStudents, type DutyNotificationOptions } from "./notifications";
+import { notifyAffectedDutyStudents } from "./notifications";
 import {
   DUTY_TYPE_DESCRIPTION_MAX,
   DUTY_TYPE_NAME_MAX,
@@ -137,7 +137,6 @@ export async function retireDutyType(
   supabase: Supabase,
   id: number,
   retired: boolean,
-  options?: DutyNotificationOptions,
 ): Promise<RetireDutyTypeResult> {
   const { data, error } = await supabase.rpc("retire_duty_type", { p_id: idArg(id), p_retired: retired });
   throwFor(error, { "22023": "errors.invalidSelection" });
@@ -155,7 +154,7 @@ export async function retireDutyType(
     dutyNames: Array.isArray(row.duty_names) ? row.duty_names.map(String) : [],
   }));
   if (retired && affectedStudents.length > 0) {
-    await notifyAffectedDutyStudents(affectedStudents, options);
+    await notifyAffectedDutyStudents(affectedStudents);
   }
   return {
     activeCleared: Number(result.active_cleared ?? 0),

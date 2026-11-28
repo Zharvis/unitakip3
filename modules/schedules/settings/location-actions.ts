@@ -2,7 +2,8 @@
 
 import { refresh } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { check, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
+import { idField, optStr, runAction, str, type ActionState } from "@/lib/action";
+import * as location from "../location";
 
 function fields(form: FormData) {
   return {
@@ -14,7 +15,7 @@ function fields(form: FormData) {
 export async function createLocation(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(await supabase.from("locations").insert(fields(form)));
+    await location.create(supabase, fields(form));
     refresh();
   });
 }
@@ -22,7 +23,7 @@ export async function createLocation(_p: ActionState, form: FormData): Promise<A
 export async function updateLocation(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(await supabase.from("locations").update(fields(form)).eq("id", idField(form, "id")));
+    await location.update(supabase, idField(form, "id"), fields(form));
     refresh();
   });
 }
@@ -30,7 +31,7 @@ export async function updateLocation(_p: ActionState, form: FormData): Promise<A
 export async function deleteLocation(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(await supabase.from("locations").delete().eq("id", idField(form, "id")));
+    await location.remove(supabase, idField(form, "id"));
     refresh();
   });
 }

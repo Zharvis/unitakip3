@@ -1,22 +1,12 @@
-// End-to-end Duties Notification & Web Push flow against local Supabase, real locale messages,
-// the real Module registry, and the PushTransport / PushScheduler seams (Spec #134, Ticket #140).
-// Drives only Duties' server-only commands (`plans.ts` & `duty-types.ts`), never Server Actions.
+// End-to-end Duties Notification inbox & settling flow against local Supabase, real locale
+// messages, and the real Module registry (Spec #134, Ticket #140). Drives only Duties' server-only
+// commands (`plans.ts` & `duty-types.ts`), never Server Actions; push transport delivery is covered
+// by the Core send suite (`lib/notification-sender.int.test.ts`, `lib/push-delivery.int.test.ts`).
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
-import {
-  listInbox,
-  setNotificationPreference,
-  unreadCount,
-  upsertPushSubscription,
-} from "@/lib/notifications-server";
-import type {
-  PushPayload,
-  PushScheduler,
-  PushSubscriptionTarget,
-  PushTransport,
-} from "@/lib/push-delivery";
+import { listInbox, unreadCount } from "@/lib/notifications-server";
 import en from "@/locales/en/messages.json";
 import * as catalog from "@/modules/duties/duty-types";
 import {
@@ -63,34 +53,8 @@ async function cleanupDutyPlans() {
 
 async function cleanupNotifications() {
   const userIds = [adaUserId, benUserId, cyUserId, inactiveUserId];
-  await Promise.all([
-    fx.db.from("notifications").delete().in("user_id", userIds),
-    fx.db.from("push_subscriptions").delete().in("user_id", userIds),
-    fx.db.from("notification_preferences").delete().in("user_id", userIds),
-  ]);
+  await fx.db.from("notifications").delete().in("user_id", userIds);
 }
-
-function stubPush() {
-  const sent: Array<{ subscription: PushSubscriptionTarget; payload: PushPayload }> = [];
-  const pendingTasks: Array<() => Promise<void>> = [];
-  const transport: PushTransport = {
-    async sendPush(subscription, payload) {
-      sent.push({ subscription, payload });
-      return "ok";
-    },
-  };
-  const schedule: PushScheduler = (task) => {
-    pendingTasks.push(task);
-  };
-  const flush = async () => {
-    const tasks = pendingTasks.splice(0);
-    await Promise.all(tasks.map((t) => t()));
-  };
-  return { transport, schedule, sent, flush };
-}
-
-const uniqueEndpoint = (label: string) =>
-  `https://push.example/duties-${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 async function newDutyType(name: string) {
   const label = uniqueName(name);
@@ -350,106 +314,5 @@ describe("Duties Notifications on Duty type retirement and Settings edits", () =
     await catalog.retireDutyType(admin, kitchen.id, false);
     expect((await listInbox(adaClient, { filter: "all" })).items).toHaveLength(2);
     expect((await listInbox(benClient, { filter: "all" })).items).toHaveLength(2);
-  });
-});
-
-describe("Duties Web Push delivery", () => {
-  test("delivers personal-data-free push payloads in each device's stored locale after response and respects per-kind opt-out", async () => {
-    const secretKitchen = await newDutyType("Secret Kitchen Chore");
-    const secretTea = await newDutyType("Secret Tea Chore");
-
-    const adaEndpoint = uniqueEndpoint("ada-tr");
-    const benEndpoint = uniqueEndpoint("ben-de");
-    const cyEndpoint = uniqueEndpoint("cy-en");
-
-    await Promise.all([
-      upsertPushSubscription(adaClient, { endpoint: adaEndpoint, p256dh: "k1", auth: "a1", locale: "tr" }),
-      upsertPushSubscription(benClient, { endpoint: benEndpoint, p256dh: "k2", auth: "a2", locale: "de" }),
-      upsertPushSubscription(cyClient, { endpoint: cyEndpoint, p256dh: "k3", auth: "a3", locale: "en" }),
-    ]);
-
-    // Cy opts out of Web Push for duties_updated (keeps duties_cleared enabled by default).
-    await setNotificationPreference(cyClient, cyUserId, {
-      module: "duties",
-      kind: DUTIES_UPDATED,
-      pushEnabled: false,
-    });
-
-    const push = stubPush();
-
-    // Publish plan1: Ada -> Secret Kitchen, Ben -> Secret Kitchen + Secret Tea, Cy -> Secret Kitchen.
-    const plan1 = await plans.createDutyPlanDraft(staff, { title: "Push Plan 1" });
-    madePlans.push(plan1);
-    await plans.addDraftAssignment(staff, plan1, secretKitchen.id, adaId);
-    await plans.addDraftAssignment(staff, plan1, secretKitchen.id, benId);
-    await plans.addDraftAssignment(staff, plan1, secretTea.id, benId);
-    await plans.addDraftAssignment(staff, plan1, secretKitchen.id, cyId);
-
-    await plans.publishDutyPlanDraft(staff, {
-      notifications: { transport: push.transport, schedule: push.schedule },
-    });
-
-    // Scheduled post-response: nothing sent until tasks flush.
-    expect(push.sent).toEqual([]);
-    await push.flush();
-
-    // Ada (tr) and Ben (de) received personal-data-free pushes; Cy opted out of duties_updated push
-    // while still receiving the inbox record.
-    expect(push.sent.filter((s) => s.subscription.endpoint === adaEndpoint).map((s) => s.payload)).toEqual([
-      {
-        title: "Görevleriniz güncellendi",
-        body: "Görevinizi görmek için Görevlerim sayfasını açın.",
-        link: DUTIES_STUDENT_LINK,
-      },
-    ]);
-    expect(push.sent.filter((s) => s.subscription.endpoint === benEndpoint).map((s) => s.payload)).toEqual([
-      {
-        title: "Deine Dienste wurden aktualisiert",
-        body: "Öffne Meine Dienste, um deine Zuteilung zu sehen.",
-        link: DUTIES_STUDENT_LINK,
-      },
-    ]);
-    expect(push.sent.filter((s) => s.subscription.endpoint === cyEndpoint)).toEqual([]);
-    expect(await unreadCount(cyClient)).toBe(1);
-
-    // Zero Student names or Duty names anywhere in any push payload.
-    const serialized1 = JSON.stringify(push.sent);
-    expect(serialized1).not.toMatch(/Ada|Ben|Cy|Notify|Secret Kitchen Chore|Secret Tea Chore/);
-
-    // Retire Secret Kitchen:
-    // - Ada goes from [Secret Kitchen] -> [] => duties_cleared (tr)
-    // - Ben goes from [Secret Kitchen, Secret Tea] -> [Secret Tea] => duties_updated (de)
-    // - Cy goes from [Secret Kitchen] -> [] => duties_cleared (en, still enabled!)
-    push.sent.length = 0;
-    await catalog.retireDutyType(admin, secretKitchen.id, true, {
-      notifications: { transport: push.transport, schedule: push.schedule },
-    });
-    expect(push.sent).toEqual([]);
-    await push.flush();
-
-    expect(push.sent.filter((s) => s.subscription.endpoint === adaEndpoint).map((s) => s.payload)).toEqual([
-      {
-        title: "Görevler kaldırıldı",
-        body: "Durumunuzu görmek için Görevlerim sayfasını açın.",
-        link: DUTIES_STUDENT_LINK,
-      },
-    ]);
-    expect(push.sent.filter((s) => s.subscription.endpoint === benEndpoint).map((s) => s.payload)).toEqual([
-      {
-        title: "Deine Dienste wurden aktualisiert",
-        body: "Öffne Meine Dienste, um deine Zuteilung zu sehen.",
-        link: DUTIES_STUDENT_LINK,
-      },
-    ]);
-    expect(push.sent.filter((s) => s.subscription.endpoint === cyEndpoint).map((s) => s.payload)).toEqual([
-      {
-        title: "Duties cleared",
-        body: "Open My duties to check your assignments.",
-        link: DUTIES_STUDENT_LINK,
-      },
-    ]);
-
-    const serialized2 = JSON.stringify(push.sent);
-    expect(serialized2).not.toMatch(/Ada|Ben|Cy|Notify|Secret Kitchen Chore|Secret Tea Chore/);
   });
 });

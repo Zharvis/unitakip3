@@ -5,20 +5,18 @@
 import "server-only";
 import type { ModuleManifest, NotificationKindMeta } from "@/lib/module-manifest";
 import { check } from "@/lib/action";
-import {
-  adminClient,
-  type NotificationAudience,
-  type NotificationRow,
-} from "@/lib/notifications-server";
-import type { ScheduledNotificationRow } from "@/lib/notifications-cron";
+import type { NotificationAudience, NotificationRow } from "@/lib/notifications-server";
 import {
   deliverNotificationPush,
   type PushKindLookup,
   type PushScheduler,
   type PushTransport,
 } from "@/lib/push-delivery";
-import type { Json } from "@/lib/database.types";
+import type { Json, Tables } from "@/lib/database.types";
 import type { Supabase } from "@/lib/supabase";
+import { createAdminClient } from "@/utils/supabase/admin";
+
+export type ScheduledNotificationRow = Tables<"scheduled_notifications">;
 
 /**
  * What a sender is bound to: a Module's manifest, or the Core's own Notification source (which
@@ -70,6 +68,11 @@ export type NotificationSender = {
   schedule(input: ScheduleInput): Promise<ScheduledNotificationRow>;
   /** Cancels this source's pending scheduled Notifications with `settleKey`; returns how many. */
   cancel(settleKey: string): Promise<number>;
+  /**
+   * Settles this source's unsettled Notifications matching `settleKey` across all recipients
+   * without modifying `read_at`. Best-effort: any failure is logged and resolves to `0`.
+   */
+  settle(settleKey: string): Promise<number>;
 };
 
 /** Creates the Notification sender bound to `source`. */
@@ -89,7 +92,7 @@ export function createNotificationSender(
   };
   // Resolved per call, not at creation: Module senders are created when their module loads, and
   // the runtime admin client reads its configuration when it is created.
-  const db = () => overrides.supabase ?? adminClient();
+  const db = () => overrides.supabase ?? createAdminClient();
 
   return {
     async send(input) {
@@ -121,6 +124,18 @@ export function createNotificationSender(
         await db().rpc("cancel_scheduled_notification", { p_module: source.id, p_cancel_key: settleKey }),
       );
       return data;
+    },
+
+    async settle(settleKey) {
+      try {
+        const { data } = check(
+          await db().rpc("settle_notifications", { p_module: source.id, p_settle_key: settleKey }),
+        );
+        return data;
+      } catch (error) {
+        console.error("[notifications] settle failed", { module: source.id, settleKey, error });
+        return 0;
+      }
     },
   };
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { setupFixtures, signIn } from "@/integration/fixtures";
+import { UserError } from "@/lib/action";
+import { coreNotifications, notificationCatalog, type NotificationSource } from "@/lib/notifications";
 import {
   deletePushSubscription,
   getVapidPublicKey,
@@ -12,8 +14,39 @@ import {
 
 const fx = setupFixtures();
 
+const testModule: NotificationSource = {
+  id: "schedules",
+  label: "nav.schedules",
+  notifications: [
+    {
+      id: "uni_plan_submission_waiting",
+      shell: "staff",
+      label: "nav.pendingSubmission",
+      description: "nav.uniPlan",
+      pushEnabled: true,
+      pushTitle: "nav.pendingSubmission",
+      pushBody: "nav.schedules",
+    },
+    {
+      id: "uni_plan_submission_confirmed",
+      shell: "student",
+      label: "nav.uniPlan",
+      description: "nav.myWeek",
+      pushEnabled: false,
+      pushTitle: "nav.uniPlan",
+      pushBody: "nav.myWeek",
+    },
+  ],
+  renderers: {
+    uni_plan_submission_waiting: () => ({ title: "waiting" }),
+    uni_plan_submission_confirmed: () => ({ title: "confirmed" }),
+  },
+};
+
+const testCatalog = notificationCatalog(coreNotifications, [testModule]);
+
 describe("Notification preferences and Web Push subscriptions", () => {
-  it("persists per-kind preference overrides per user and blocks waiting-room users", async () => {
+  it("persists per-kind preference overrides per user, validates kind/shell, and blocks waiting-room users", async () => {
     const staff = await fx.staff();
     const student = await fx.student({ firstName: "Ada" });
     const studentUser = await fx.studentAccount(student.id);
@@ -27,11 +60,16 @@ describe("Notification preferences and Web Push subscriptions", () => {
     expect(await listNotificationPreferences(staffClient)).toEqual([]);
 
     // Staff toggles a kind off, then back on.
-    const off = await setNotificationPreference(staffClient, staff.id, {
-      module: "schedules",
-      kind: "uni_plan_submission_waiting",
-      pushEnabled: false,
-    });
+    const off = await setNotificationPreference(
+      staffClient,
+      staff.id,
+      {
+        module: "schedules",
+        kind: "uni_plan_submission_waiting",
+        pushEnabled: false,
+      },
+      { catalog: testCatalog, shell: "staff" },
+    );
     expect(off.push_enabled).toBe(false);
     expect(await listNotificationPreferences(staffClient)).toEqual([
       {
@@ -42,30 +80,131 @@ describe("Notification preferences and Web Push subscriptions", () => {
       },
     ]);
 
-    const on = await setNotificationPreference(staffClient, staff.id, {
-      module: "schedules",
-      kind: "uni_plan_submission_waiting",
-      pushEnabled: true,
-    });
+    const on = await setNotificationPreference(
+      staffClient,
+      staff.id,
+      {
+        module: "schedules",
+        kind: "uni_plan_submission_waiting",
+        pushEnabled: true,
+      },
+      { catalog: testCatalog, shell: "staff" },
+    );
     expect(on.push_enabled).toBe(true);
 
-    // Student cannot see staff's preferences and can save their own.
+    // Rejects unknown kind and cross-shell kind without persisting rows.
+    await expect(
+      setNotificationPreference(
+        staffClient,
+        staff.id,
+        { module: "schedules", kind: "unknown_kind", pushEnabled: false },
+        { catalog: testCatalog, shell: "staff" },
+      ),
+    ).rejects.toMatchObject({ key: "errors.generic" } satisfies Partial<UserError>);
+
+    await expect(
+      setNotificationPreference(
+        staffClient,
+        staff.id,
+        { module: "schedules", kind: "uni_plan_submission_confirmed", pushEnabled: false },
+        { catalog: testCatalog, shell: "staff" },
+      ),
+    ).rejects.toMatchObject({ key: "errors.generic" } satisfies Partial<UserError>);
+
+    expect(await listNotificationPreferences(staffClient)).toHaveLength(1);
+
+    // Student cannot see staff's preferences, cannot toggle staff-only kind, and can save their own
+    // plus multi-shell Core kinds.
     expect(await listNotificationPreferences(studentClient)).toEqual([]);
-    await setNotificationPreference(studentClient, studentUser.id, {
-      module: "schedules",
-      kind: "uni_plan_submission_confirmed",
-      pushEnabled: false,
-    });
-    expect(await listNotificationPreferences(studentClient)).toHaveLength(1);
+
+    await expect(
+      setNotificationPreference(
+        studentClient,
+        studentUser.id,
+        { module: "schedules", kind: "uni_plan_submission_waiting", pushEnabled: false },
+        { catalog: testCatalog, shell: "student" },
+      ),
+    ).rejects.toMatchObject({ key: "errors.generic" } satisfies Partial<UserError>);
+
+    await setNotificationPreference(
+      studentClient,
+      studentUser.id,
+      {
+        module: "schedules",
+        kind: "uni_plan_submission_confirmed",
+        pushEnabled: false,
+      },
+      { catalog: testCatalog, shell: "student" },
+    );
+    await setNotificationPreference(
+      studentClient,
+      studentUser.id,
+      {
+        module: "core",
+        kind: "announcement_posted",
+        pushEnabled: false,
+      },
+      { catalog: testCatalog, shell: "student" },
+    );
+    expect(await listNotificationPreferences(studentClient)).toHaveLength(2);
 
     // Pending user is blocked by RLS.
     await expect(
-      setNotificationPreference(pendingClient, pending.id, {
-        module: "schedules",
-        kind: "uni_plan_submission_waiting",
-        pushEnabled: false,
-      }),
+      setNotificationPreference(
+        pendingClient,
+        pending.id,
+        {
+          module: "schedules",
+          kind: "uni_plan_submission_waiting",
+          pushEnabled: false,
+        },
+        { catalog: testCatalog, shell: "staff" },
+      ),
     ).rejects.toThrow();
+  });
+
+  it("validates and normalizes subscription inputs and short-circuits blank endpoints", async () => {
+    const staff = await fx.staff();
+    const staffClient = await signIn(staff);
+
+    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const endpoint = `https://push.example/trim-${suffix}`;
+
+    // Rejects blank fields and invalid locales.
+    for (const invalid of [
+      { endpoint: "   ", p256dh: "k", auth: "a", locale: "en" },
+      { endpoint, p256dh: " ", auth: "a", locale: "en" },
+      { endpoint, p256dh: "k", auth: "", locale: "en" },
+      { endpoint, p256dh: "k", auth: "a", locale: "fr" },
+    ]) {
+      await expect(upsertPushSubscription(staffClient, invalid)).rejects.toMatchObject({
+        key: "errors.generic",
+      } satisfies Partial<UserError>);
+    }
+
+    // Trims surrounding whitespace on upsert, lookup, locale sync, and delete.
+    const saved = await upsertPushSubscription(staffClient, {
+      endpoint: `  ${endpoint}  `,
+      p256dh: "  key-1  ",
+      auth: "  auth-1  ",
+      locale: "en",
+    });
+    expect(saved.endpoint).toBe(endpoint);
+    expect(saved.p256dh).toBe("key-1");
+    expect(saved.auth).toBe("auth-1");
+
+    expect(await hasPushSubscription(staffClient, "   ")).toBe(false);
+    expect(await hasPushSubscription(staffClient, ` ${endpoint} `)).toBe(true);
+
+    expect(await syncPushSubscriptionLocale(staffClient, "   ", "de")).toBe(false);
+    expect(await syncPushSubscriptionLocale(staffClient, endpoint, "xx")).toBe(false);
+    expect(await syncPushSubscriptionLocale(staffClient, ` ${endpoint} `, "de")).toBe(true);
+
+    await deletePushSubscription(staffClient, "   ");
+    expect(await hasPushSubscription(staffClient, endpoint)).toBe(true);
+
+    await deletePushSubscription(staffClient, ` ${endpoint} `);
+    expect(await hasPushSubscription(staffClient, endpoint)).toBe(false);
   });
 
   it("handles subscription upsert, shared-device endpoint transfer, locale sync, and per-device deletion", async () => {

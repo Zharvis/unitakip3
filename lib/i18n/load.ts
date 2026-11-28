@@ -42,6 +42,22 @@ export async function loadMessagesForChain(chain: readonly string[]): Promise<Me
 let discoveredRegistry: Registry | null = null;
 const localeI18nCache = new Map<string, Promise<I18n>>();
 
+function getDiscoveredRegistry(): Registry {
+  if (!discoveredRegistry) {
+    discoveredRegistry = discoverLocales();
+  }
+  return discoveredRegistry;
+}
+
+/**
+ * Checks whether `code` is a configured locale. Works in both the Next.js server runtime (using
+ * `I18N_REGISTRY`) and plain Node/Vitest (discovering locales from disk via `discoverLocales()`).
+ */
+export function isSupportedLocale(code: string | undefined): code is string {
+  if (locales.length > 0) return isLocale(code);
+  return isLocaleIn(getDiscoveredRegistry(), code);
+}
+
 function resolveRuntimeLocale(code: string): { resolved: string; chain: string[]; settings: LocaleSettings } {
   if (locales.length > 0) {
     const resolved = isLocale(code) ? code : defaultLocale;
@@ -51,14 +67,12 @@ function resolveRuntimeLocale(code: string): { resolved: string; chain: string[]
       settings: localeSettings(resolved),
     };
   }
-  if (!discoveredRegistry) {
-    discoveredRegistry = discoverLocales();
-  }
-  const resolved = isLocaleIn(discoveredRegistry, code) ? code : discoveredRegistry.defaultLocale;
+  const reg = getDiscoveredRegistry();
+  const resolved = isLocaleIn(reg, code) ? code : reg.defaultLocale;
   return {
     resolved,
-    chain: fallbackChainIn(discoveredRegistry, resolved),
-    settings: localeSettingsIn(discoveredRegistry, resolved),
+    chain: fallbackChainIn(reg, resolved),
+    settings: localeSettingsIn(reg, resolved),
   };
 }
 

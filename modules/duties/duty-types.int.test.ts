@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
-import type { Action, HistoryEntry, HistoryNames, RowData } from "@/lib/history";
+import { readHistory } from "@/lib/history-server";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
@@ -152,7 +152,6 @@ describe("Duty types catalog", () => {
 
   test("records create, edit, retire, restore, and delete in Core History under Duties → Duty types", async () => {
     const i18n = createI18n(localeSettings("en"), en);
-    const names: HistoryNames = { student: (id) => `#${id}`, group: (id) => `#${id}` };
 
     const originalName = uniqueName("History chore");
     const updatedName = uniqueName("History chore v2");
@@ -164,25 +163,13 @@ describe("Duty types catalog", () => {
     await catalog.retireDutyType(admin, id, false);
     await catalog.deleteDutyType(admin, id);
 
-    const { data: logRows, error } = await staff
-      .from("audit_log")
-      .select("id, table_name, row_id, action, old_data, new_data")
-      .in("table_name", history.tables({ module: "duties", kind: "dutyTypes" }))
-      .eq("row_id", id)
-      .order("id", { ascending: true });
-    expect(error).toBeNull();
-
-    const entries: HistoryEntry[] = (logRows ?? []).map((r) => ({
-      table: r.table_name,
-      action: r.action as Action,
-      before: r.old_data as RowData | null,
-      after: r.new_data as RowData | null,
-    }));
+    const page = await readHistory(staff, history, i18n, { module: "duties", kind: "dutyTypes" });
+    const entries = page.items.filter((item) => item.rowId === id).reverse();
 
     expect(entries.map((e) => e.action)).toEqual(["insert", "update", "update", "update", "delete"]);
-    expect(history.changes(entries[1])).toEqual(["name", "description"]);
-    expect(history.summary("duty_types", entries[2].after!, i18n, names)).toBe(`${updatedName} · retired`);
-    expect(history.summary("duty_types", entries[3].after!, i18n, names)).toBe(updatedName);
-    expect(history.tableLabel(i18n, entries[0], () => "group")).toBe("duty type");
+    expect(entries[1].changes.map((c) => c.field)).toEqual(["name", "description"]);
+    expect(entries[2].summary).toBe(`${updatedName} · retired`);
+    expect(entries[3].summary).toBe(updatedName);
+    expect(entries[0].tableLabel).toBe("duty type");
   });
 });

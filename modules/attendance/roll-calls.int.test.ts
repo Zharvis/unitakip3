@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
 import type { HistoryEntry } from "@/lib/history";
+import { readHistory } from "@/lib/history-server";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import { history } from "@/modules/registry";
@@ -277,12 +278,13 @@ describe("correcting a saved Roll call", () => {
     const i18n = createI18n(localeSettings("en"), en);
     await rollCalls.setMark(colleague, id, ada, marks.absent.id);
 
-    const entries = await rowEntries(id);
-    const names = { ...(await history.names(staff, entries, i18n)), student: (sid: number) => `student ${sid}`, group: String };
-    const line = history.summary("roll_call_students", entries[0].after!, i18n, names);
+    const [page, rc] = await Promise.all([
+      readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls", studentId: ada }),
+      rollCalls.read(staff, id),
+    ]);
 
-    const rc = await rollCalls.read(staff, id);
-    expect(line).toBe(`${name} · ${i18n.f.dateTime(rc!.startedAt)} · student ${ada} · ${marks.absent.name}`);
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0].summary).toBe(`${name} · ${i18n.f.dateTime(rc!.startedAt)} · ${page.target!.name} · ${marks.absent.name}`);
   });
 
   test("deleting one removes it and its rows, with one History entry", async () => {
@@ -344,25 +346,20 @@ describe("History", () => {
     await rollCalls.setNote(staff, id, ben.id, "at the doctor");
     await rollCalls.save(staff, id);
 
-    const { data } = await staff
-      .from("audit_log")
-      .select("table_name, action, old_data, new_data")
-      .or(`and(table_name.eq.roll_calls,row_id.eq.${id}),and(table_name.eq.roll_call_students,new_data->>roll_call_id.eq.${id})`)
-      .order("id");
-    const entries: HistoryEntry[] = data!.map((e) => ({
-      table: e.table_name,
-      action: e.action as HistoryEntry["action"],
-      before: e.old_data as HistoryEntry["before"],
-      after: e.new_data as HistoryEntry["after"],
-    }));
+    const [page, adaPage, benPage] = await Promise.all([
+      readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls" }),
+      readHistory(staff, history, i18n, { module: "attendance", studentId: ada.id }),
+      readHistory(staff, history, i18n, { module: "attendance", studentId: ben.id }),
+    ]);
 
+    const entries = page.items.filter((item) => item.table === "roll_calls" && item.rowId === id).reverse();
     expect(entries.map((e) => [e.table, e.action])).toEqual([
       ["roll_calls", "insert"],
       ["roll_calls", "update"],
     ]);
-    const names = { ...(await history.names(staff, entries, i18n)), student: String, group: String };
-    const started = history.summary("roll_calls", entries[0].after!, i18n, names);
-    expect(started.startsWith(`${own.name} · `) && started.endsWith(" · open")).toBe(true);
-    expect(history.summary("roll_calls", entries[1].after!, i18n, names)).toContain(`saved · ${marks.absent.name}: 1, unmarked: 1`);
+    expect(adaPage.items).toEqual([]);
+    expect(benPage.items).toEqual([]);
+    expect(entries[0].summary.startsWith(`${own.name} · `) && entries[0].summary.endsWith(" · open")).toBe(true);
+    expect(entries[1].summary).toContain(`saved · ${marks.absent.name}: 1, unmarked: 1`);
   });
 });

@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useI18n } from "@/lib/i18n/client";
 import { getCurrentPushSubscription } from "@/lib/push-client";
-import { syncPushLocaleAction } from "@/app/[lang]/push-actions";
+import { syncPushLocaleAction } from "@/app/[lang]/inbox-actions";
 
 /**
  * Mounted in the authenticated staff and student shells. On mount and whenever the UI language

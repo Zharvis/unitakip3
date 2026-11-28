@@ -3,6 +3,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { setupFixtures, signIn } from "@/integration/fixtures";
 import type { NotificationKindMeta } from "@/lib/module-manifest";
+import { coreNotifications, notificationCatalog } from "@/lib/notifications";
 import { createNotificationSender } from "@/lib/notification-sender";
 import {
   hasPushSubscription,
@@ -41,7 +42,16 @@ const OPT_IN: NotificationKindMeta = {
   pushBody: "schedules.notifications.uniPlanConfirmed.pushBody",
 };
 
-const TEST_SOURCE = { id: "push_test", notifications: [WAITING, OPT_IN] };
+const TEST_SOURCE = {
+  id: "push_test",
+  label: "nav.schedules" as const,
+  notifications: [WAITING, OPT_IN],
+  renderers: {
+    waiting: () => ({ title: "waiting" }),
+    opt_in: () => ({ title: "opt_in" }),
+  },
+};
+const TEST_CATALOG = notificationCatalog(coreNotifications, [TEST_SOURCE]);
 
 /** A sender bound to the test source; outside a request, push runs inline. */
 const senderWith = (transport: PushTransport) => createNotificationSender(TEST_SOURCE, { transport });
@@ -81,12 +91,16 @@ describe("Web Push delivery engine (integration)", () => {
     await upsertPushSubscription(staffClient, { endpoint: enEndpoint, p256dh: "k-en", auth: "a-en", locale: "en" });
     await upsertPushSubscription(staffClient, { endpoint: deEndpoint, p256dh: "k-de", auth: "a-de", locale: "de" });
     await upsertPushSubscription(staffClient, { endpoint: trEndpoint, p256dh: "k-tr", auth: "a-tr", locale: "tr" });
-    await upsertPushSubscription(staffClient, {
+    // Seed a legacy/unrecognised locale directly in the DB (bypassing write validation) to verify
+    // push delivery still falls back cleanly to defaultLocale.
+    const { error: legacyErr } = await fx.db.from("push_subscriptions").insert({
+      user_id: staff.id,
       endpoint: unknownEndpoint,
       p256dh: "k-xx",
       auth: "a-xx",
       locale: "xx-INVALID",
     });
+    expect(legacyErr).toBeNull();
 
     const { transport, sent } = createStubTransport();
 
@@ -154,11 +168,16 @@ describe("Web Push delivery engine (integration)", () => {
     });
 
     // Staff 1 opts out of a default-on kind.
-    await setNotificationPreference(optedOutClient, optedOutStaff.id, {
-      module: TEST_SOURCE.id,
-      kind: WAITING.id,
-      pushEnabled: false,
-    });
+    await setNotificationPreference(
+      optedOutClient,
+      optedOutStaff.id,
+      {
+        module: TEST_SOURCE.id,
+        kind: WAITING.id,
+        pushEnabled: false,
+      },
+      { catalog: TEST_CATALOG, shell: "staff" },
+    );
 
     const { transport: t1, sent: sent1 } = createStubTransport();
     await senderWith(t1).send({
@@ -178,11 +197,16 @@ describe("Web Push delivery engine (integration)", () => {
     expect((await listInbox(defaultOnClient, { filter: "unread" })).items).toHaveLength(1);
 
     // Manifest default false skips push unless explicitly enabled by override.
-    await setNotificationPreference(optedOutClient, optedOutStaff.id, {
-      module: TEST_SOURCE.id,
-      kind: OPT_IN.id,
-      pushEnabled: true,
-    });
+    await setNotificationPreference(
+      optedOutClient,
+      optedOutStaff.id,
+      {
+        module: TEST_SOURCE.id,
+        kind: OPT_IN.id,
+        pushEnabled: true,
+      },
+      { catalog: TEST_CATALOG, shell: "staff" },
+    );
 
     const { transport: t2, sent: sent2 } = createStubTransport();
     await senderWith(t2).send({

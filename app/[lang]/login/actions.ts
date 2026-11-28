@@ -47,7 +47,7 @@ export async function signInWithPasswordDev(_prev: ActionState, form: FormData):
 
 export async function signOut(pushEndpoint?: FormData | string) {
   const supabase = createClient(await cookies());
-  if (typeof pushEndpoint === "string" && pushEndpoint.trim().length > 0) {
+  if (typeof pushEndpoint === "string") {
     // Best-effort cleanup of this device's push subscription so a shared device stops receiving
     // pushes for the signed-out account. Never block sign-out if cleanup fails.
     await deletePushSubscription(supabase, pushEndpoint).catch(() => undefined);
