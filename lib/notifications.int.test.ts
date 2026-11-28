@@ -7,7 +7,6 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
   markNotificationUnread,
-  settleNotifications,
   unreadCount,
   unreadCountResponse,
 } from "@/lib/notifications-server";
@@ -181,7 +180,7 @@ describe("Notification audiences and the inbox", () => {
     expect(await unreadCount(s1Client)).toBe(2);
 
     // Settle sub:10 across both staff members
-    const settledCount = await settleNotifications(TEST_SOURCE.id, "sub:10", { supabase: fx.db });
+    const settledCount = await sender.settle("sub:10");
     expect(settledCount).toBe(2);
     expect(await unreadCount(s1Client)).toBe(1);
     expect(await unreadCount(s2Client)).toBe(0);
@@ -274,7 +273,7 @@ describe("Notification audiences and the inbox", () => {
     });
     expect(sUnread.id).toBeGreaterThan(0);
     await markNotificationRead(staffClient, sRead.id);
-    await settleNotifications(TEST_SOURCE.id, `api-staff:${staff.id}`, { supabase: fx.db });
+    await sender.settle(`api-staff:${staff.id}`);
 
     const staffRes = await unreadCountResponse(staffClient);
     expect(staffRes.status).toBe(200);
@@ -294,7 +293,7 @@ describe("Notification audiences and the inbox", () => {
       settleKey: `api-student:${activeStudent.id}`,
     });
     await markNotificationRead(studentClient, stRead.id);
-    await settleNotifications(TEST_SOURCE.id, `api-student:${activeStudent.id}`, { supabase: fx.db });
+    await sender.settle(`api-student:${activeStudent.id}`);
 
     const studentRes = await unreadCountResponse(studentClient);
     expect(studentRes.status).toBe(200);

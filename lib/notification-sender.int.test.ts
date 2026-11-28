@@ -195,6 +195,48 @@ describe("Scheduling through the sender", () => {
   });
 });
 
+describe("Settling through the sender", () => {
+  it("settles only the bound module's unsettled Notifications for settleKey and is idempotent", async () => {
+    const staff1 = await fx.staff();
+    const staff2 = await fx.staff();
+    const s1Client = await signIn(staff1);
+    const s2Client = await signIn(staff2);
+    const key = `shared:${randomUUID()}`;
+
+    const senderA = createNotificationSender(testManifest);
+    const senderB = createNotificationSender({ id: "other_sender_test", notifications: [PING] });
+
+    const [a1] = await senderA.send({ kind: PING.id, audience: { type: "user", userId: staff1.id }, link: "/home", settleKey: key });
+    const [a2] = await senderA.send({ kind: PING.id, audience: { type: "user", userId: staff2.id }, link: "/home", settleKey: key });
+    const [b1] = await senderB.send({ kind: PING.id, audience: { type: "user", userId: staff1.id }, link: "/home", settleKey: key });
+
+    expect(await senderA.settle(key)).toBe(2);
+    expect(await senderA.settle(key)).toBe(0);
+
+    const s1Items = (await listInbox(s1Client)).items;
+    const s2Items = (await listInbox(s2Client)).items;
+    expect(s1Items.find((n) => n.id === a1.id)).toMatchObject({ read_at: null, settled_at: expect.any(String) });
+    expect(s2Items.find((n) => n.id === a2.id)).toMatchObject({ read_at: null, settled_at: expect.any(String) });
+    // Another module using the same settle key stays untouched.
+    expect(s1Items.find((n) => n.id === b1.id)?.settled_at).toBeNull();
+  });
+
+  it("logs a settle failure and resolves to 0 without throwing", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const sender = createNotificationSender(testManifest, { supabase: untouchableClient() });
+
+      expect(await sender.settle("ping:err")).toBe(0);
+      expect(errors).toHaveBeenCalledWith("[notifications] settle failed", expect.objectContaining({
+        module: "sender_test",
+        settleKey: "ping:err",
+      }));
+    } finally {
+      errors.mockRestore();
+    }
+  });
+});
+
 describe("Cron delivery", () => {
   /** A catalog shaped like the Module registry's, knowing only the Core's kinds. */
   const catalog = notificationCatalog(coreNotifications, []);

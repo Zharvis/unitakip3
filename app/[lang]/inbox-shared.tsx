@@ -1,11 +1,12 @@
 // Shared Server Components for the Staff (/inbox) and Student (/me/inbox) inbox and
-// notification settings routes. Each shell route remains responsible for its own access check
-// (requireStaff / requireStudent) and Server Actions.
+// notification settings routes. Each shell's route paths and page guard (`requireStaff` /
+// `requireStudent`) are derived from `shell`; mutations go through `app/[lang]/inbox-actions.ts`.
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { Settings } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { listAnnouncements } from "@/lib/announcements-server";
+import { requireStaff, requireStudent } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import type { Shell } from "@/lib/module-manifest";
 import { buildNotificationSettingsGroups, type InboxItemView } from "@/lib/notifications";
@@ -17,7 +18,6 @@ import {
   type InboxFilter,
 } from "@/lib/notifications-server";
 import { firstParam } from "@/lib/search-params";
-import type { Supabase } from "@/lib/supabase";
 import { InboxView } from "@/components/inbox-view";
 import { NotificationSettingsView } from "@/components/notification-settings-view";
 import { PinnedAnnouncements } from "@/components/pinned-announcements";
@@ -27,27 +27,28 @@ import { notifications } from "@/modules/registry";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-type InboxActions = {
-  onMarkRead: (id: number) => Promise<ActionState>;
-  onMarkUnread: (id: number) => Promise<ActionState>;
-  onMarkAllRead: () => Promise<ActionState>;
-};
-
 type AnnouncementActions = {
   onEdit: (prev: ActionState, form: FormData) => Promise<ActionState>;
   onDelete: (prev: ActionState, form: FormData) => Promise<ActionState>;
 };
 
-type InboxPath = "/inbox" | "/me/inbox";
+const SHELL_CONFIG = {
+  staff: {
+    basePath: "/inbox",
+    settingsHref: "/inbox/settings",
+    requireViewer: requireStaff,
+  },
+  student: {
+    basePath: "/me/inbox",
+    settingsHref: "/me/inbox/settings",
+    requireViewer: requireStudent,
+  },
+} as const;
 
 type SharedInboxPageProps = {
   searchParams: SearchParams;
   shell: Shell;
-  basePath: InboxPath;
-  settingsHref: `${InboxPath}/settings`;
   headerAction?: ReactNode;
-  requireSupabase: () => Promise<{ supabase: Supabase }>;
-  actions: InboxActions;
   announcementActions?: AnnouncementActions;
 };
 
@@ -66,17 +67,14 @@ export async function SharedInboxPage(props: SharedInboxPageProps) {
 async function SharedInboxContent({
   searchParams,
   shell,
-  basePath,
-  settingsHref,
-  requireSupabase,
-  actions,
   announcementActions,
 }: SharedInboxPageProps) {
+  const { basePath, settingsHref, requireViewer } = SHELL_CONFIG[shell];
   const sp = await searchParams;
   const filter: InboxFilter = firstParam(sp.filter) === "unread" ? "unread" : "all";
   const page = Math.max(1, Number.parseInt(firstParam(sp.page) ?? "1", 10) || 1);
 
-  const [{ supabase }, i18n] = await Promise.all([requireSupabase(), getI18n()]);
+  const [{ supabase }, i18n] = await Promise.all([requireViewer(), getI18n()]);
   const [{ items, hasNext }, unreadTotal, announcements] = await Promise.all([
     listInbox(supabase, { filter, page }),
     unreadCount(supabase),
@@ -121,34 +119,12 @@ async function SharedInboxContent({
           {i18n.t("inbox.settingsLink")}
         </Link>
       }
-      onMarkRead={actions.onMarkRead}
-      onMarkUnread={actions.onMarkUnread}
-      onMarkAllRead={actions.onMarkAllRead}
     />
   );
 }
 
-type NotificationSettingsActions = {
-  onSaveSubscription: (input: {
-    endpoint: string;
-    p256dh: string;
-    auth: string;
-    locale: string;
-  }) => Promise<ActionState>;
-  onDeleteSubscription: (endpoint: string) => Promise<ActionState>;
-  onCheckSubscription: (endpoint: string) => Promise<boolean>;
-  onTogglePreference: (input: {
-    module: string;
-    kind: string;
-    pushEnabled: boolean;
-  }) => Promise<ActionState>;
-};
-
 type SharedNotificationSettingsPageProps = {
   shell: Shell;
-  backHref: InboxPath;
-  requireSupabase: () => Promise<{ supabase: Supabase }>;
-  actions: NotificationSettingsActions;
 };
 
 export async function SharedNotificationSettingsPage(props: SharedNotificationSettingsPageProps) {
@@ -163,25 +139,17 @@ export async function SharedNotificationSettingsPage(props: SharedNotificationSe
   );
 }
 
-async function SharedNotificationSettingsContent({
-  shell,
-  backHref,
-  requireSupabase,
-  actions,
-}: SharedNotificationSettingsPageProps) {
-  const [{ supabase }, i18n] = await Promise.all([requireSupabase(), getI18n()]);
+async function SharedNotificationSettingsContent({ shell }: SharedNotificationSettingsPageProps) {
+  const { basePath, requireViewer } = SHELL_CONFIG[shell];
+  const [{ supabase }, i18n] = await Promise.all([requireViewer(), getI18n()]);
   const overrides = await listNotificationPreferences(supabase);
   const groups = buildNotificationSettingsGroups(notifications, shell, overrides, i18n);
 
   return (
     <NotificationSettingsView
-      backHref={backHref}
+      backHref={basePath}
       vapidPublicKey={getVapidPublicKey()}
       groups={groups}
-      onSaveSubscription={actions.onSaveSubscription}
-      onDeleteSubscription={actions.onDeleteSubscription}
-      onCheckSubscription={actions.onCheckSubscription}
-      onTogglePreference={actions.onTogglePreference}
     />
   );
 }

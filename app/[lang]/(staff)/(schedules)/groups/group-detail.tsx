@@ -5,7 +5,7 @@ import { ArrowLeft, History, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getSeasons, getSettings } from "@/modules/schedules/data";
-import { planEntryFromRow } from "@/modules/schedules/plan-entry";
+import * as groupPlan from "@/modules/schedules/group-plan";
 import { getI18n } from "@/lib/i18n/server";
 import { NameCard } from "@/components/name-card";
 import { studentHref } from "@/lib/routes";
@@ -59,15 +59,7 @@ async function Group({ kind, params, searchParams }: Props) {
 
   const seasonId = resolveSeason(seasons, seasonParam, settings.active_season_id);
 
-  const { data: entries } = seasonId
-    ? check(
-        await supabase
-          .from("group_schedule_entries")
-          .select("id, weekday, start_time, end_time, title, location:locations(name, color)")
-          .eq("group_id", id)
-          .eq("season_id", seasonId),
-      )
-    : { data: [] };
+  const entries = seasonId ? await groupPlan.of(supabase, id, seasonId) : [];
 
   const members = group.group_members
     .flatMap((m) => (m.student ? [m.student] : []))
@@ -119,7 +111,7 @@ async function Group({ kind, params, searchParams }: Props) {
             {seasonId !== settings.active_season_id && (
               <p className="mb-3 text-sm text-mute">{t("groups.inactiveSeason")}</p>
             )}
-            {entries.length === 0 ? <Empty>{t("groups.noEntries")}</Empty> : <WeekView entries={entries.map((e) => planEntryFromRow(e))} />}
+            {entries.length === 0 ? <Empty>{t("groups.noEntries")}</Empty> : <WeekView entries={entries} />}
           </>
         )}
       </Card>

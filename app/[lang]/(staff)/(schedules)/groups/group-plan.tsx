@@ -6,7 +6,6 @@ import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getLocations, getSeasons, getSettings } from "@/modules/schedules/data";
 import * as groupPlan from "@/modules/schedules/group-plan";
-import { planEntryFromRow } from "@/modules/schedules/plan-entry";
 import { getI18n } from "@/lib/i18n/server";
 import { Card, Dot, Empty, backLink, btn, input } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -49,15 +48,7 @@ async function EditGroupPlan({ kind, params, searchParams }: Props) {
   ]);
   const seasonId = resolveSeason(seasons, seasonParam, settings.active_season_id);
 
-  const { data: entries } = seasonId
-    ? check(
-        await supabase
-          .from("group_schedule_entries")
-          .select("id, weekday, start_time, end_time, title, location_id, location:locations(name, color)")
-          .eq("group_id", id)
-          .eq("season_id", seasonId),
-      )
-    : { data: [] };
+  const entries = seasonId ? await groupPlan.of(supabase, id, seasonId) : [];
 
   // An empty plan can be started from this Group's plan in another Season: the Seasons that have
   // one, in Season order, with their entry counts.
@@ -123,7 +114,7 @@ async function EditGroupPlan({ kind, params, searchParams }: Props) {
             )}
             <PlanEditor
               key={seasonId}
-              entries={entries.map((e) => planEntryFromRow(e))}
+              entries={entries}
               locations={locations}
               actions={{
                 add: addGroupEntries.bind(null, id, seasonId),

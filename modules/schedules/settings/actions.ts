@@ -2,14 +2,15 @@
 
 import { refresh } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { check, idField, optIdField, runAction, str, type ActionState } from "@/lib/action";
+import { idField, optIdField, runAction, str, type ActionState } from "@/lib/action";
 import * as season from "../season";
+import * as schedulesSettings from "../settings";
 import * as uniPlan from "../uni-plan";
 
 export async function setActiveSeason(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(await supabase.from("schedules_settings").update({ active_season_id: optIdField(form, "season_id") }).eq("id", 1));
+    await schedulesSettings.setActiveSeason(supabase, optIdField(form, "season_id"));
     refresh();
   });
 }
@@ -17,7 +18,7 @@ export async function setActiveSeason(_p: ActionState, form: FormData): Promise<
 export async function setHolidayMode(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(await supabase.from("schedules_settings").update({ holiday_mode: form.get("on") === "true" }).eq("id", 1));
+    await schedulesSettings.setHolidayMode(supabase, form.get("on") === "true");
     refresh();
   });
 }
@@ -34,11 +35,7 @@ export async function setUniPlansExpectedFrom(_p: ActionState, form: FormData): 
 export async function createSeason(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(
-      await supabase
-        .from("seasons")
-        .insert({ name: str(form, "name"), sort_order: Number(str(form, "sort_order") || 0) }),
-    );
+    await season.create(supabase, { name: str(form, "name"), sortOrder: str(form, "sort_order") });
     refresh();
   });
 }
@@ -46,7 +43,7 @@ export async function createSeason(_p: ActionState, form: FormData): Promise<Act
 export async function deleteSeason(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(await supabase.from("seasons").delete().eq("id", idField(form, "id")));
+    await season.remove(supabase, idField(form, "id"));
     refresh();
   });
 }

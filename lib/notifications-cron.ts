@@ -5,12 +5,16 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { check } from "@/lib/action";
 import type { Tables } from "@/lib/database.types";
-import { adminClient, NO_STORE_HEADERS, type AdminOptions } from "@/lib/notifications-server";
+import { NO_STORE_HEADERS } from "@/lib/notifications-server";
 import { deliverNotificationPush, type PushKindLookup, type PushTransport } from "@/lib/push-delivery";
+import type { Supabase } from "@/lib/supabase";
+import { createAdminClient } from "@/utils/supabase/admin";
 
 export type ScheduledNotificationRow = Tables<"scheduled_notifications">;
 
-export type CronDeliveryOptions = AdminOptions & {
+export type CronDeliveryOptions = {
+  /** Injectable service-role client (for tests); defaults to runtime `SUPABASE_SECRET_KEY`. */
+  supabase?: Supabase;
   /** Injectable Web Push transport seam (for tests); defaults to `web-push` when VAPID is configured. */
   transport?: PushTransport;
   /** Injectable cron secret (for tests); defaults to runtime `process.env.CRON_SECRET`. */
@@ -50,7 +54,7 @@ export async function deliverDueScheduledNotifications(
   catalog: PushKindLookup,
   options?: Omit<CronDeliveryOptions, "cronSecret">,
 ): Promise<{ delivered: number; settledExpiredAnnouncements: number }> {
-  const db = adminClient(options);
+  const db = options?.supabase ?? createAdminClient();
   const { data: rows } = check(
     await db.rpc(
       "claim_due_scheduled_notifications",

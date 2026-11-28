@@ -14,6 +14,11 @@ import type { Message } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
 import { notifyNotificationsChanged, type InboxItemView } from "@/lib/notifications";
 import { Badge, Card, Empty, Notice, btn } from "@/components/ui";
+import {
+  markAllReadAction,
+  markReadAction,
+  markUnreadAction,
+} from "@/app/[lang]/inbox-actions";
 
 type Props = {
   basePath: "/inbox" | "/me/inbox";
@@ -26,9 +31,6 @@ type Props = {
   pinned?: ReactNode;
   /** Optional header actions (e.g. notification settings link). */
   headerActions?: ReactNode;
-  onMarkRead: (id: number) => Promise<ActionState>;
-  onMarkUnread: (id: number) => Promise<ActionState>;
-  onMarkAllRead: () => Promise<ActionState>;
 };
 
 export function InboxView({
@@ -40,9 +42,6 @@ export function InboxView({
   items,
   pinned,
   headerActions,
-  onMarkRead,
-  onMarkUnread,
-  onMarkAllRead,
 }: Props) {
   const { t, f } = useI18n();
   const router = useRouter();
@@ -89,7 +88,7 @@ export function InboxView({
         dispatchFocusAnnouncement(announcementId);
       };
       if (!item.isRead && !item.isSettled) {
-        run(() => onMarkRead(item.id), focusTarget);
+        run(() => markReadAction(item.id), focusTarget);
       } else {
         focusTarget();
       }
@@ -98,7 +97,7 @@ export function InboxView({
 
     if (!item.isRead && !item.isSettled) {
       e.preventDefault();
-      run(() => onMarkRead(item.id), () => router.push(item.link));
+      run(() => markReadAction(item.id), () => router.push(item.link));
     }
   }
 
@@ -129,7 +128,7 @@ export function InboxView({
             type="button"
             className={btn.secondary}
             disabled={isPending || unreadTotal === 0}
-            onClick={() => run(onMarkAllRead)}
+            onClick={() => run(markAllReadAction)}
           >
             <CheckCheck aria-hidden />
             {t("inbox.markAllRead")}
@@ -203,7 +202,7 @@ export function InboxView({
                     <button
                       type="button"
                       disabled={isPending}
-                      onClick={() => run(() => (isUnread ? onMarkRead(item.id) : onMarkUnread(item.id)))}
+                      onClick={() => run(() => (isUnread ? markReadAction(item.id) : markUnreadAction(item.id)))}
                       className={btn.ghostIcon}
                       title={isUnread ? t("inbox.markRead") : t("inbox.markUnread")}
                       aria-label={isUnread ? t("inbox.markRead") : t("inbox.markUnread")}

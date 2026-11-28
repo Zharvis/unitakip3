@@ -1,15 +1,17 @@
 // Core Notifications server API and inbox data layer (ADR 0005).
-// Sending, scheduling and cancelling go through the Notification sender (lib/notification-sender.ts);
-// inbox pages and Server Actions call the RLS-scoped inbox queries and mutations here with the
-// viewer's authenticated Supabase client.
+// Sending, scheduling, cancelling and settling go through the Notification sender
+// (lib/notification-sender.ts); inbox pages and Server Actions call the RLS-scoped inbox queries
+// and mutations here with the viewer's authenticated Supabase client.
 import "server-only";
 import { NextResponse } from "next/server";
-import { check } from "@/lib/action";
+import { check, UserError } from "@/lib/action";
 import { resolveActiveViewer } from "@/lib/auth";
 import type { Tables } from "@/lib/database.types";
+import { isSupportedLocale } from "@/lib/i18n/load";
+import { kindMatchesShell, type Shell } from "@/lib/module-manifest";
+import type { NotificationCatalog } from "@/lib/notifications";
 import { getVapidConfig } from "@/lib/push-delivery";
 import type { Supabase } from "@/lib/supabase";
-import { createAdminClient } from "@/utils/supabase/admin";
 
 export const INBOX_PAGE_SIZE = 25;
 
@@ -26,6 +28,17 @@ export type PushSubscriptionInput = {
   locale: string;
 };
 
+export type NotificationPreferenceInput = {
+  module: string;
+  kind: string;
+  pushEnabled: boolean;
+};
+
+export type NotificationPreferenceOptions = {
+  catalog: Pick<NotificationCatalog, "get">;
+  shell: Shell;
+};
+
 export type InboxFilter = "all" | "unread";
 
 export type NotificationAudience =
@@ -35,34 +48,6 @@ export type NotificationAudience =
   | { type: "everyone" }
   | { type: "student"; studentId: number }
   | { type: "group"; groupId: number };
-
-export type AdminOptions = {
-  /** Injectable service-role client (for tests); defaults to runtime `SUPABASE_SECRET_KEY`. */
-  supabase?: Supabase;
-};
-
-export function adminClient(options?: AdminOptions): Supabase {
-  return options?.supabase ?? createAdminClient();
-}
-
-/**
- * Settles all unsettled Notifications matching `(module, settleKey)` across all recipients without
- * modifying `read_at`. Returns the number of rows settled.
- */
-export async function settleNotifications(
-  module: string,
-  settleKey: string,
-  options?: AdminOptions,
-): Promise<number> {
-  const db = adminClient(options);
-  const { data } = check(
-    await db.rpc("settle_notifications", {
-      p_module: module,
-      p_settle_key: settleKey,
-    }),
-  );
-  return data;
-}
 
 /** Lists the signed-in User's Notifications newest first, 25 per page by default. */
 export async function listInbox(
@@ -159,21 +144,29 @@ export async function listNotificationPreferences(
   return data;
 }
 
-/** Saves (inserts or updates) one per-kind Web Push preference override for the signed-in User. */
+/**
+ * Saves (inserts or updates) one per-kind Web Push preference override for the signed-in User.
+ * Rejects unknown kinds or kinds that do not apply to the viewer's `shell`.
+ */
 export async function setNotificationPreference(
   supabase: Supabase,
   userId: string,
-  input: { module: string; kind: string; pushEnabled: boolean },
+  input: NotificationPreferenceInput,
+  options: NotificationPreferenceOptions,
 ): Promise<NotificationPreferenceRow> {
+  const meta = options.catalog.get(input.module, input.kind);
+  if (!meta || !kindMatchesShell(meta.shell, options.shell)) {
+    throw new UserError("errors.generic");
+  }
   const { data } = check(
     await supabase
       .from("notification_preferences")
       .upsert(
         {
           user_id: userId,
-          module: input.module,
-          kind: input.kind,
-          push_enabled: input.pushEnabled,
+          module: meta.module,
+          kind: meta.id,
+          push_enabled: Boolean(input.pushEnabled),
         },
         { onConflict: "user_id,module,kind" },
       )
@@ -191,11 +184,17 @@ export async function upsertPushSubscription(
   supabase: Supabase,
   input: PushSubscriptionInput,
 ): Promise<PushSubscriptionRow> {
+  const endpoint = input.endpoint.trim();
+  const p256dh = input.p256dh.trim();
+  const auth = input.auth.trim();
+  if (!endpoint || !p256dh || !auth || !isSupportedLocale(input.locale)) {
+    throw new UserError("errors.generic");
+  }
   const { data } = check(
     await supabase.rpc("upsert_push_subscription", {
-      p_endpoint: input.endpoint,
-      p_p256dh: input.p256dh,
-      p_auth: input.auth,
+      p_endpoint: endpoint,
+      p_p256dh: p256dh,
+      p_auth: auth,
       p_locale: input.locale,
     }),
   );
@@ -204,18 +203,20 @@ export async function upsertPushSubscription(
 
 /**
  * Silently updates the stored `locale` of the signed-in User's push subscription when it differs.
- * Returns `true` if a row was updated, `false` if already matching or not found.
+ * Returns `true` if a row was updated, `false` if already matching, not found, or invalid input.
  */
 export async function syncPushSubscriptionLocale(
   supabase: Supabase,
   endpoint: string,
   locale: string,
 ): Promise<boolean> {
+  const trimmed = endpoint.trim();
+  if (!trimmed || !isSupportedLocale(locale)) return false;
   const { data } = check(
     await supabase
       .from("push_subscriptions")
       .update({ locale, updated_at: new Date().toISOString() })
-      .eq("endpoint", endpoint)
+      .eq("endpoint", trimmed)
       .neq("locale", locale)
       .select("id"),
   );
@@ -227,11 +228,13 @@ export async function deletePushSubscription(
   supabase: Supabase,
   endpoint: string,
 ): Promise<void> {
+  const trimmed = endpoint.trim();
+  if (!trimmed) return;
   check(
     await supabase
       .from("push_subscriptions")
       .delete()
-      .eq("endpoint", endpoint),
+      .eq("endpoint", trimmed),
   );
 }
 
@@ -240,11 +243,13 @@ export async function hasPushSubscription(
   supabase: Supabase,
   endpoint: string,
 ): Promise<boolean> {
+  const trimmed = endpoint.trim();
+  if (!trimmed) return false;
   const { count } = check(
     await supabase
       .from("push_subscriptions")
       .select("id", { count: "exact", head: true })
-      .eq("endpoint", endpoint),
+      .eq("endpoint", trimmed),
   );
   return (count ?? 0) > 0;
 }

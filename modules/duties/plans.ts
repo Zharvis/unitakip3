@@ -6,7 +6,7 @@
 import "server-only";
 import { UserError, check, idArg, throwFor } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
-import { notifyAffectedDutyStudents, type DutyNotificationOptions } from "./notifications";
+import { notifyAffectedDutyStudents } from "./notifications";
 import {
   DUTY_PLAN_TITLE_MAX,
   summarizeArchivedPlan,
@@ -357,10 +357,7 @@ type RawChangedStudent = {
  * settles & notifies each affected active Student account, and returns the newly active plan id
  * plus the exact list of active Students whose Duties changed.
  */
-export async function publishDutyPlanDraft(
-  supabase: Supabase,
-  options?: DutyNotificationOptions,
-): Promise<PublishDutyPlanResult> {
+export async function publishDutyPlanDraft(supabase: Supabase): Promise<PublishDutyPlanResult> {
   const { data, error } = await supabase.rpc("publish_duty_plan_draft");
   throwFor(error, {
     P0002: "duties.errors.noDraft",
@@ -380,7 +377,7 @@ export async function publishDutyPlanDraft(
     previousDutyTypeIds: Array.isArray(row.previous_duty_type_ids) ? row.previous_duty_type_ids.map(Number) : [],
     previousDutyNames: Array.isArray(row.previous_duty_names) ? row.previous_duty_names.map(String) : [],
   }));
-  await notifyAffectedDutyStudents(changedStudents, options);
+  await notifyAffectedDutyStudents(changedStudents);
   return {
     planId: Number(raw.plan_id),
     archivedPlanId: raw.archived_plan_id == null ? null : Number(raw.archived_plan_id),

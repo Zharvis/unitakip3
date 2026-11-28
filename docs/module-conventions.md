@@ -102,7 +102,8 @@ lower case (`schedules`, `attendance`, …).
   `lib/notification-sender.ts`; Schedules: `modules/schedules/notifications.ts`), and sends from
   inside its own commands, never from Server Actions. The caller names only the kind, audience,
   params, link and settle key; the module id and push copy come from the manifest, and an
-  undeclared kind rejects before any database call. `send` is best-effort (a failure is logged,
-  never fails the committed write); `schedule` and `cancel` reject on failure. `schedule`
-  requires a settle key, and `cancel(settleKey)` matches because `schedule` stores it as the
-  cancel key.
+  undeclared kind rejects before any database call. `send` and `settle` are best-effort (a failure
+  is logged, never fails the committed write); `schedule` and `cancel` reject on failure.
+  `settle(settleKey)` settles this Module's unsettled Notifications matching `settleKey` across all
+  recipients without modifying `read_at`. `schedule` requires a settle key, and `cancel(settleKey)`
+  matches because `schedule` stores it as the cancel key.

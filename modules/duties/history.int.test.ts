@@ -1,16 +1,10 @@
 // Duties Core History integration tests against the local Supabase stack (Spec #134, Ticket #139):
 // verifies zero audit rows for unpublished drafts, exact audit rows on publish and active-plan
 // Duty type retirement, Student History JSON filtering, and preserved Duty type name snapshots
-// even after a Duty type is retired and renamed.
+// even after a Duty type is retired and renamed — all read through lib/history-server.ts.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
-import {
-  mentionedIds,
-  type Action,
-  type HistoryEntry,
-  type HistoryNames,
-  type RowData,
-} from "@/lib/history";
+import { readHistory } from "@/lib/history-server";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import * as catalog from "@/modules/duties/duty-types";
@@ -30,6 +24,7 @@ let adminId: string;
 let staff1Id: string;
 let staff2Id: string;
 let adaId: number;
+let adaName: string;
 let benId: number;
 let cyId: number;
 
@@ -54,6 +49,7 @@ beforeAll(async () => {
   staff1Id = s1.id;
   staff2Id = s2.id;
   adaId = ada.id;
+  adaName = `${ada.first_name} ${ada.last_name}`;
   benId = ben.id;
   cyId = cy.id;
 
@@ -78,35 +74,13 @@ async function newDutyType(label: string) {
   return { id, name };
 }
 
-async function latestAuditId(client: UserClient): Promise<number> {
-  const { data, error } = await client
-    .from("audit_log")
-    .select("id")
-    .order("id", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new Error(`audit_log read failed: ${error.message}`);
-  return data?.id ?? 0;
-}
-
 describe("Duties in History", () => {
   test("draft edits and discards stay out of History; publish and active-plan retirements appear under Duties and Student History with preserved names", async () => {
     const kitchen = await newDutyType("KitchenHist");
     const tea = await newDutyType("TeaHist");
     const hallway = await newDutyType("HallwayHist");
 
-    const studentNames: Record<number, string> = {
-      [adaId]: "Ada History",
-      [benId]: "Ben History",
-      [cyId]: "Cy History",
-    };
-    const names: HistoryNames = {
-      student: (id) => studentNames[id] ?? `Student ${id}`,
-      group: (id) => `Group ${id}`,
-    };
-
     // 1. Draft create, title edit, assignment edits, and discard produce ZERO audit rows.
-    const mark0 = await latestAuditId(staff1);
     const abandoned = await plans.createDutyPlanDraft(staff1, { title: "Abandoned Draft" });
     madePlans.push(abandoned);
     await plans.updateDraftTitle(staff1, abandoned, "Edited Draft");
@@ -114,13 +88,12 @@ describe("Duties in History", () => {
     await plans.removeDraftAssignment(staff1, abandoned, kitchen.id, adaId);
     await plans.discardDutyPlanDraft(staff1, abandoned);
 
-    const { data: afterDraft, error: draftErr } = await staff1
-      .from("audit_log")
-      .select("id, table_name")
-      .gt("id", mark0)
-      .in("table_name", history.tables({ module: "duties", kind: "dutyPlans" }));
-    expect(draftErr).toBeNull();
-    expect(afterDraft).toEqual([]);
+    const [draftPlansPage, draftAdaPage] = await Promise.all([
+      readHistory(staff1, history, i18n, { module: "duties", kind: "dutyPlans" }),
+      readHistory(staff1, history, i18n, { module: "duties", studentId: adaId }),
+    ]);
+    expect(draftPlansPage.items.filter((item) => item.rowId === abandoned)).toEqual([]);
+    expect(draftAdaPage.items).toEqual([]);
 
     // 2. First publish: Ada -> Kitchen & Tea, Ben -> Tea, Cy -> none.
     const plan1 = await plans.createDutyPlanDraft(staff1, { title: "December 2026" });
@@ -141,15 +114,7 @@ describe("Duties in History", () => {
     const draft3 = await plans.createDutyPlanDraft(staff2, { copyFromPlanId: plan2, title: "Draft 3" });
     madePlans.push(draft3);
     await plans.addDraftAssignment(staff2, draft3, hallway.id, benId);
-
-    const markBeforeDraftRetire = await latestAuditId(staff1);
     await catalog.retireDutyType(admin, hallway.id, true);
-    const { data: draftRetireLogs } = await staff1
-      .from("audit_log")
-      .select("id, table_name")
-      .gt("id", markBeforeDraftRetire)
-      .eq("table_name", "duty_assignments");
-    expect(draftRetireLogs).toEqual([]);
 
     // 5. Retire Kitchen (active on Plan 2 for Ada AND on Draft 3 for Ada -> exactly ONE duty_assignments removal for Ada).
     await catalog.retireDutyType(admin, kitchen.id, true);
@@ -158,85 +123,56 @@ describe("Duties in History", () => {
     await catalog.retireDutyType(admin, kitchen.id, false);
     await catalog.updateDutyType(admin, kitchen.id, { name: uniqueName("KitchenRenamed") });
 
-    // Query audit_log the exact same way Core History page does when filtering by Duties + Student Ada.
-    const { data: adaRows, error: adaErr } = await staff1
-      .from("audit_log")
-      .select("id, table_name, row_id, action, actor_id, old_data, new_data")
-      .gt("id", mark0)
-      .in("table_name", history.tables({ module: "duties", student: true }))
-      .or(`new_data->>student_id.eq.${adaId},old_data->>student_id.eq.${adaId}`)
-      .order("id", { ascending: true });
-    expect(adaErr).toBeNull();
-    expect(adaRows).toHaveLength(3);
-    expect(adaRows!.map((r) => [r.table_name, r.action, r.actor_id])).toEqual([
+    // Read Student History for Ada under Duties through the real readHistory seam.
+    const adaPage = await readHistory(staff1, history, i18n, { module: "duties", studentId: adaId });
+    expect(adaPage.target).toEqual({ type: "student", id: adaId, name: adaName });
+
+    const adaItems = [...adaPage.items].reverse();
+    expect(adaItems).toHaveLength(3);
+    expect(adaItems.map((item) => [item.table, item.action, item.actorId])).toEqual([
       ["duty_assignments", "insert", staff1Id],
       ["duty_assignments", "update", staff2Id],
       ["duty_assignments", "delete", adminId],
     ]);
 
-    const adaEntries: HistoryEntry[] = adaRows!.map((r) => ({
-      table: r.table_name,
-      action: r.action as Action,
-      before: r.old_data as RowData | null,
-      after: r.new_data as RowData | null,
-    }));
-
-    // mentionedIds must extract numeric student_id from both new_data and old_data.
-    expect(mentionedIds(adaEntries, ["student_id"])).toEqual([adaId]);
+    const adaSubject = { type: "student", student: { id: adaId, name: adaName, live: true } };
 
     // Entry 0 (first publish): insert Kitchen & Tea with original Kitchen name preserved.
-    expect(history.subject("duty_assignments", adaEntries[0].after!)).toEqual({ type: "student", id: adaId });
-    expect(history.summary("duty_assignments", adaEntries[0].after!, i18n, names)).toBe(
-      `Ada History · ${kitchen.name}, ${tea.name} · December 2026`,
-    );
+    expect(adaItems[0].subject).toEqual(adaSubject);
+    expect(adaItems[0].summary).toBe(`${adaName} · ${kitchen.name}, ${tea.name} · December 2026`);
 
     // Entry 1 (second publish): update diff lists only duty_names with preserved original names.
-    expect(history.changes(adaEntries[1])).toEqual(["duty_names"]);
-    expect(history.value(i18n, names, "duty_assignments", "duty_names", adaEntries[1].before!.duty_names)).toBe(
-      `${kitchen.name}, ${tea.name}`,
-    );
-    expect(history.value(i18n, names, "duty_assignments", "duty_names", adaEntries[1].after!.duty_names)).toBe(
-      kitchen.name,
-    );
+    expect(adaItems[1].changes).toEqual([
+      {
+        field: "duty_names",
+        label: "Duties",
+        before: `${kitchen.name}, ${tea.name}`,
+        after: kitchen.name,
+      },
+    ]);
 
     // Entry 2 (active-plan retirement): delete entry preserves original Kitchen name even after rename.
-    expect(history.subject("duty_assignments", adaEntries[2].before!)).toEqual({ type: "student", id: adaId });
-    expect(history.summary("duty_assignments", adaEntries[2].before!, i18n, names)).toBe(
-      `Ada History · ${kitchen.name} · January 2027 · duty type retired`,
-    );
+    expect(adaItems[2].subject).toEqual(adaSubject);
+    expect(adaItems[2].summary).toBe(`${adaName} · ${kitchen.name} · January 2027 · duty type retired`);
 
     // Student History filter for Ben returns insert (Plan 1) and delete (cleared on Plan 2), not Hallway draft retire.
-    const { data: benRows } = await staff1
-      .from("audit_log")
-      .select("action, old_data, new_data")
-      .gt("id", mark0)
-      .in("table_name", history.tables({ module: "duties", student: true }))
-      .or(`new_data->>student_id.eq.${benId},old_data->>student_id.eq.${benId}`)
-      .order("id", { ascending: true });
-    expect(benRows!.map((r) => r.action)).toEqual(["insert", "delete"]);
+    const benPage = await readHistory(staff1, history, i18n, { module: "duties", studentId: benId });
+    expect([...benPage.items].reverse().map((item) => item.action)).toEqual(["insert", "delete"]);
 
     // Unchanged Cy has ZERO duty_assignments rows.
-    const { data: cyRows } = await staff1
-      .from("audit_log")
-      .select("id")
-      .gt("id", mark0)
-      .in("table_name", history.tables({ module: "duties", student: true }))
-      .or(`new_data->>student_id.eq.${cyId},old_data->>student_id.eq.${cyId}`);
-    expect(cyRows).toEqual([]);
+    const cyPage = await readHistory(staff1, history, i18n, { module: "duties", studentId: cyId });
+    expect(cyPage.items).toEqual([]);
 
     // Both published plans appear under Duties -> Duty plans.
-    const { data: planRows } = await staff1
-      .from("audit_log")
-      .select("row_id, action, actor_id, new_data")
-      .gt("id", mark0)
-      .eq("table_name", "duty_plans")
-      .in("row_id", [plan1, plan2])
-      .order("id", { ascending: true });
-    expect(planRows).toHaveLength(2);
-    expect(planRows![0]).toMatchObject({ row_id: plan1, action: "insert", actor_id: staff1Id });
-    expect(planRows![1]).toMatchObject({ row_id: plan2, action: "insert", actor_id: staff2Id });
-    expect(history.summary("duty_plans", planRows![0].new_data as RowData, i18n, names)).toContain("December 2026");
-    expect(history.summary("duty_plans", planRows![0].new_data as RowData, i18n, names)).toContain("2 duties covered");
-    expect(history.summary("duty_plans", planRows![0].new_data as RowData, i18n, names)).toContain("2 students");
+    const plansPage = await readHistory(staff1, history, i18n, { module: "duties", kind: "dutyPlans" });
+    const planItems = plansPage.items
+      .filter((item) => item.table === "duty_plans" && (item.rowId === plan1 || item.rowId === plan2))
+      .reverse();
+    expect(planItems).toHaveLength(2);
+    expect(planItems[0]).toMatchObject({ rowId: plan1, action: "insert", actorId: staff1Id });
+    expect(planItems[1]).toMatchObject({ rowId: plan2, action: "insert", actorId: staff2Id });
+    expect(planItems[0].summary).toContain("December 2026");
+    expect(planItems[0].summary).toContain("2 duties covered");
+    expect(planItems[0].summary).toContain("2 students");
   });
 });

@@ -3,9 +3,8 @@
 // strictly from inside its own server-only commands (`plans.ts` and `duty-types.ts`), never from
 // Server Actions.
 import "server-only";
-import { createNotificationSender, type NotificationSenderOverrides } from "@/lib/notification-sender";
+import { createNotificationSender } from "@/lib/notification-sender";
 import type { NotificationRenderer } from "@/lib/notifications";
-import { settleNotifications } from "@/lib/notifications-server";
 import { DUTIES_CLEARED, DUTIES_UPDATED, manifest } from "@/modules/duties/manifest";
 
 export { DUTIES_CLEARED, DUTIES_UPDATED };
@@ -22,11 +21,6 @@ export type DutyNotificationTarget = {
   dutyNames: readonly string[];
 };
 
-export type DutyNotificationOptions = {
-  /** Optional Notification delivery overrides (PushTransport / PushScheduler / admin client) for tests. */
-  notifications?: NotificationSenderOverrides;
-};
-
 /**
  * Settles any prior unread Duties Notification for each affected active Student and sends one
  * consolidated immediate Notification (`duties_updated` or `duties_cleared`) linking to `/me/duties`.
@@ -36,31 +30,15 @@ export type DutyNotificationOptions = {
  */
 export async function notifyAffectedDutyStudents(
   targets: readonly DutyNotificationTarget[],
-  options?: DutyNotificationOptions,
 ): Promise<void> {
   if (targets.length === 0) return;
 
-  const sender = options?.notifications
-    ? createNotificationSender(manifest, options.notifications)
-    : dutiesNotificationSender;
-  const settleOpts = options?.notifications?.supabase
-    ? { supabase: options.notifications.supabase }
-    : undefined;
-
   for (const target of targets) {
     const settleKey = dutyStudentSettleKey(target.studentId);
-    try {
-      await settleNotifications(manifest.id, settleKey, settleOpts);
-    } catch (error) {
-      console.error("[notifications] settle failed", {
-        module: manifest.id,
-        settleKey,
-        error,
-      });
-    }
+    await dutiesNotificationSender.settle(settleKey);
 
     const hasDuties = target.dutyNames.length > 0;
-    await sender.send({
+    await dutiesNotificationSender.send({
       kind: hasDuties ? DUTIES_UPDATED : DUTIES_CLEARED,
       audience: { type: "student", studentId: target.studentId },
       params: hasDuties ? { dutyNames: [...target.dutyNames] } : {},
