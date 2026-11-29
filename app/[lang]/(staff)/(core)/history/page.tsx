@@ -95,7 +95,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
               aria-current={m === filter.module ? "page" : undefined}
               className={`rounded-full px-3.5 py-1 transition-all ${
                 m === filter.module
-                  ? "bg-surface font-bold text-pine shadow-[var(--shadow-card)]"
+                  ? "bg-surface font-bold text-ink-strong shadow-[var(--shadow-card)]"
                   : "font-semibold text-mute hover:text-ink"
               }`}
             >
@@ -112,7 +112,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
                 aria-current={k === filter.kind ? "page" : undefined}
                 className={`rounded-full px-3 py-1 text-sm transition-colors ${
                   k === filter.kind
-                    ? "bg-pine-soft font-bold text-pine"
+                    ? "bg-sunken font-bold text-ink-strong"
                     : "font-semibold text-mute hover:bg-sunken hover:text-ink"
                 }`}
               >

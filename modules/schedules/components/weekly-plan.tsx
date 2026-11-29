@@ -106,26 +106,27 @@ export function TimeGrid({
                     key={e.id}
                     {...(onEntryClick && { type: "button" as const, onClick: () => onEntryClick(e) })}
                     title={`${f.clock(e.start_time)}–${f.clock(e.end_time)} ${e.title ?? loc?.name ?? ""}`}
-                    style={{
-                      top,
-                      height,
-                      insetInlineStart: `calc(${(lane / lanes) * 100}% + 2px)`,
-                      width: `calc(${100 / lanes}% - 4px)`,
-                      backgroundColor: `color-mix(in oklab, ${color} 16%, var(--surface))`,
-                      color: `color-mix(in oklab, ${color} 62%, var(--ink))`,
-                    }}
-                    className={`absolute overflow-hidden rounded-[0.5rem] px-1.5 py-0.5 text-start text-[11px] leading-tight ${
+                    style={
+                      {
+                        top,
+                        height,
+                        insetInlineStart: `calc(${(lane / lanes) * 100}% + 2px)`,
+                        width: `calc(${100 / lanes}% - 4px)`,
+                        "--c": color,
+                      } as React.CSSProperties
+                    }
+                    className={`plan-block absolute overflow-hidden rounded-[0.5rem] px-1.5 py-0.5 text-start text-[11px] leading-tight ${
                       onEntryClick ? "cursor-pointer hover:brightness-95" : ""
                     } ${
                       selectedId === e.id ? "ring-2 ring-pine" : ""
                     }`}
                   >
                     <div className="truncate font-bold">{e.title || loc?.name}</div>
-                    <div className="truncate text-mute">
+                    <div className="plan-block-meta truncate">
                       {f.clock(e.start_time)}–{f.clock(e.end_time)}
                     </div>
                     {e.title && !fixedLocation && loc && (
-                      <div className="truncate text-mute">{loc.name}</div>
+                      <div className="plan-block-meta truncate">{loc.name}</div>
                     )}
                   </Block>
                 );

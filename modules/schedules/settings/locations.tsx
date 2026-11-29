@@ -2,7 +2,9 @@ import { Plus, Save, Trash2 } from "lucide-react";
 import { getLocations } from "../data";
 import type { I18n } from "@/lib/i18n/core";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { ColorPicker } from "@/components/color-picker";
 import { Badge, Card, Dot, Empty, input, label } from "@/components/ui";
+import { DEFAULT_LOCATION_COLOR } from "@/lib/color-swatches";
 import { ScrollToHash } from "@/components/scroll-to-hash";
 import { createLocation, deleteLocation, updateLocation } from "./location-actions";
 
@@ -98,7 +100,7 @@ function LocationFields({
       </label>
       <label className={label}>
         {t("common.colour")}
-        <input name="color" type="color" defaultValue={l?.color ?? "#2563eb"} className={`${input} h-9 w-14 p-1`} />
+        <ColorPicker defaultValue={l?.color ?? DEFAULT_LOCATION_COLOR} />
       </label>
     </>
   );

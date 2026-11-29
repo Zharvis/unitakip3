@@ -27,9 +27,9 @@ export function generateStaticParams() {
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
   return {
-    title: { default: "unitakip", template: "%s · unitakip" },
+    title: { default: "uniyurt", template: "%s · uniyurt" },
     description: t("meta.description"),
-    appleWebApp: { title: "unitakip" },
+    appleWebApp: { title: "uniyurt" },
   };
 }
 

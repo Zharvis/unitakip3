@@ -18,7 +18,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/[lang]/log
   const { t } = await getI18n();
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 p-4">
-      <p className="text-2xl font-bold tracking-[-0.01em] text-pine">unitakip</p>
+      <p className="text-2xl font-bold tracking-[-0.01em] text-pine">uniyurt</p>
 
       <div className="w-full max-w-md rounded-[var(--radius-room)] bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8">
         <div className="mb-6 text-center">

@@ -16,6 +16,25 @@
     "noneFound": "None.",
     "name": "Name",
     "colour": "Colour",
+    "customColour": "Custom colour",
+    "swatches": {
+      "slate": "Slate",
+      "indigo": "Indigo",
+      "blue": "Blue",
+      "sky": "Sky",
+      "teal": "Teal",
+      "emerald": "Emerald",
+      "green": "Green",
+      "lime": "Lime",
+      "yellow": "Yellow",
+      "amber": "Amber",
+      "orange": "Orange",
+      "brown": "Brown",
+      "red": "Red",
+      "rose": "Rose",
+      "pink": "Pink",
+      "violet": "Violet"
+    },
     "description": "Description",
     "title": "Title",
     "from": "From",
@@ -79,7 +98,7 @@
   "landing": {
     "title": "Welcome",
     "heading": "Your facility, in one place",
-    "body": "unitakip brings the everyday running of your facility together in one place. Staff keep plans and schedules current and stay on top of the day. Students see their own week and keep their plans up to date.",
+    "body": "uniyurt brings the everyday running of your facility together in one place. Staff keep plans and schedules current and stay on top of the day. Students see their own week and keep their plans up to date.",
     "description": "The platform for managing your facility, for students and staff."
   },
   "location": {
@@ -464,7 +483,7 @@
   "waiting": {
     "title": "Awaiting approval",
     "heading": "Your account is awaiting approval",
-    "body": "Thanks for signing up. An admin needs to approve your account before you can use unitakip. Check back later.",
+    "body": "Thanks for signing up. An admin needs to approve your account before you can use uniyurt. Check back later.",
     "studentHeading": "Your student account isn’t set up yet",
     "studentBody": "An admin still needs to link your account to your student record. Check back later.",
     "signedInAs": "Signed in as {email}",
@@ -621,7 +640,7 @@
     "back": "Back",
     "privacy": {
       "title": "Privacy policy",
-      "intro": "unitakip is an internal tool a boarding facility uses to show its staff where each student is scheduled to be. This policy explains what data the app handles and why.",
+      "intro": "uniyurt is an internal tool a boarding facility uses to show its staff where each student is scheduled to be. This policy explains what data the app handles and why.",
       "sections": {
         "collect": {
           "heading": "What we collect",
@@ -659,11 +678,11 @@
     },
     "terms": {
       "title": "Terms of service",
-      "intro": "These terms apply to everyone who uses unitakip. By signing in you agree to them.",
+      "intro": "These terms apply to everyone who uses uniyurt. By signing in you agree to them.",
       "sections": {
         "access": {
           "heading": "Who can use it",
-          "body": "unitakip is for the facility's staff. Signing in with Google creates an account, but access is only granted once an administrator approves it. Administrators can change or remove access at any time."
+          "body": "uniyurt is for the facility's staff. Signing in with Google creates an account, but access is only granted once an administrator approves it. Administrators can change or remove access at any time."
         },
         "use": {
           "heading": "Acceptable use",
@@ -1037,7 +1056,7 @@
       "enablePush": "Turn on push",
       "disablePush": "Turn off push",
       "checking": "Checking device status…",
-      "iosHint": "To receive push notifications on iPhone or iPad, add unitakip to your Home Screen first: tap Share, then “Add to Home Screen”, and open the app from there.",
+      "iosHint": "To receive push notifications on iPhone or iPad, add uniyurt to your Home Screen first: tap Share, then “Add to Home Screen”, and open the app from there.",
       "permissionDenied": "Notifications are blocked in your browser settings for this site. Allow notifications in your browser settings, then reload this page to turn them on.",
       "permissionDismissed": "Permission was not granted. Tap the button again if you’d like to turn on push notifications.",
       "unsupported": "Push notifications aren’t supported in this browser. Your inbox still receives every notification.",

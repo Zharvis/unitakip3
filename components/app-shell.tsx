@@ -201,7 +201,7 @@ function TopBarFallback({
   account: React.ReactNode;
 }) {
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 bg-ground/92 px-3 backdrop-blur-md sm:px-4">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 bg-chrome/92 px-3 backdrop-blur-md sm:px-4">
       <Wordmark href={landing} />
       <div className="flex items-center gap-1.5">
         {bell}
@@ -229,7 +229,7 @@ function NavIcon({
     <span
       aria-hidden
       className={`inline-flex shrink-0 items-center justify-center ${sizeCls} ${
-        current ? "text-pine [&_svg]:stroke-[2.35]" : "[&_svg]:stroke-[1.9]"
+        current ? "text-ink-strong [&_svg]:stroke-[2.35]" : "[&_svg]:stroke-[1.9]"
       } ${className}`}
     >
       {icon}
@@ -240,7 +240,7 @@ function NavIcon({
 function Wordmark({ href }: { href: string }) {
   return (
     <Link href={href} className="rounded-sm px-1 text-xl font-bold tracking-[-0.01em] text-pine">
-      unitakip
+      uniyurt
     </Link>
   );
 }
@@ -507,14 +507,14 @@ function ShellChrome({
               }}
               aria-current={active ? "true" : undefined}
               className={`group flex flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-center transition-colors ${
-                active ? "bg-pine-soft/75 text-pine" : "text-ink hover:bg-sunken"
+                active ? "bg-pine-soft text-pine" : "text-ink hover:bg-surface-hover"
               }`}
             >
               <span
                 className={`relative grid size-12 place-items-center rounded-2xl transition-colors ${
                   active
                     ? "bg-pine text-on-pine"
-                    : "bg-pine-soft text-pine group-hover:bg-pine group-hover:text-on-pine"
+                    : "bg-sunken text-ink group-hover:bg-sunken-hover"
                 }`}
               >
                 <NavIcon icon={mod.icon} size="lg" className={active ? "text-on-pine" : ""} />
@@ -543,10 +543,10 @@ function ShellChrome({
                 href={item.href}
                 onClick={closeMobileSheet}
                 className={`inline-flex min-h-10 items-center gap-2 rounded-full px-3.5 text-sm font-semibold transition-colors ${
-                  item.current ? "bg-pine-soft text-pine" : "bg-sunken text-ink hover:bg-line-strong"
+                  item.current ? "bg-ink-strong text-surface" : "bg-sunken text-ink hover:bg-sunken-hover"
                 }`}
               >
-                <NavIcon icon={item.icon} current={item.current} size="sm" className={item.current ? "" : "text-mute"} />
+                <NavIcon icon={item.icon} current={item.current} size="sm" className={item.current ? "!text-surface" : "text-mute"} />
                 <span>{item.label}</span>
               </Link>
             ))}
@@ -564,7 +564,7 @@ function ShellChrome({
               closeMobileSheet();
             }}
             className={`flex h-9 items-center gap-2 rounded-xl px-2.5 text-xs font-semibold transition-colors ${
-              path === home ? "bg-pine-soft font-bold text-pine" : "text-mute hover:bg-sunken hover:text-ink"
+              path === home ? "bg-sunken font-bold text-ink-strong" : "text-mute hover:bg-surface-hover hover:text-ink"
             }`}
           >
             <NavIcon icon={<House />} current={path === home} size="sm" />
@@ -579,7 +579,7 @@ function ShellChrome({
                 closeMobileSheet();
               }}
               className={`flex h-9 items-center gap-2 rounded-xl px-2.5 text-xs font-semibold transition-colors ${
-                item.current ? "bg-pine-soft font-bold text-pine" : "text-mute hover:bg-sunken hover:text-ink"
+                item.current ? "bg-sunken font-bold text-ink-strong" : "text-mute hover:bg-surface-hover hover:text-ink"
               }`}
             >
               <NavIcon icon={item.icon} current={item.current} size="sm" />
@@ -596,7 +596,7 @@ function ShellChrome({
     <>
       {/* Top Bar */}
       <header
-        className={`sticky top-0 z-30 flex h-14 items-center gap-2 bg-ground/92 px-3 backdrop-blur-md transition-shadow duration-200 sm:px-4 ${
+        className={`sticky top-0 z-30 flex h-14 items-center gap-2 bg-chrome/92 px-3 backdrop-blur-md transition-shadow duration-200 sm:px-4 ${
           scrolled ? "shadow-[var(--shadow-bar)]" : ""
         }`}
       >
@@ -629,14 +629,6 @@ function ShellChrome({
                 <Menu aria-hidden />
               </button>
               <Wordmark href={landing} />
-              {activeMod && (
-                <span className="inline-flex min-w-0 items-center gap-1.5 text-sm font-semibold text-mute">
-                  <span aria-hidden className="text-line-strong">
-                    /
-                  </span>
-                  <span className="truncate text-ink">{t(activeMod.name)}</span>
-                </span>
-              )}
             </div>
 
             {search && (
@@ -668,11 +660,11 @@ function ShellChrome({
                   aria-haspopup="dialog"
                   aria-label={t("nav.main")}
                   title={t("nav.main")}
-                  className={`${iconBtn} ${switcherOpen ? "bg-pine-soft text-pine" : ""}`}
+                  className={`${iconBtn} ${switcherOpen ? "bg-sunken text-ink-strong" : ""}`}
                 >
                   <Grip aria-hidden />
                   {otherAttention > 0 && !switcherOpen && (
-                    <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-warn ring-2 ring-ground" />
+                    <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-warn ring-2 ring-chrome" />
                   )}
                 </button>
 
@@ -696,7 +688,7 @@ function ShellChrome({
       {/* Desktop/Tablet Mini Rail (md..xl, or collapsed xl) */}
       <nav
         aria-label={t("nav.main")}
-        className="fixed start-0 top-14 bottom-0 z-20 hidden w-[4.75rem] flex-col items-center gap-1 overflow-y-auto bg-ground px-1.5 pt-3 pb-4 md:flex xl:group-data-[guide=expanded]/shell:hidden"
+        className="fixed start-0 top-14 bottom-0 z-20 hidden w-[4.75rem] flex-col items-center gap-1 overflow-y-auto bg-chrome px-1.5 pt-3 pb-4 md:flex xl:group-data-[guide=expanded]/shell:hidden"
       >
         {sidebarItems.map((item) => (
           <Link
@@ -705,17 +697,17 @@ function ShellChrome({
             aria-current={item.current ? "page" : undefined}
             title={item.label}
             className={`flex w-full flex-col items-center gap-0.5 rounded-[0.625rem] px-0.5 py-2 text-[0.6875rem] leading-tight transition-colors ${
-              item.current ? "font-bold text-pine" : "font-semibold text-mute hover:bg-sunken hover:text-ink"
+              item.current ? "font-bold text-ink-strong" : "font-semibold text-mute hover:bg-sunken hover:text-ink"
             }`}
           >
             <span
               className={`relative inline-flex h-8 w-11 items-center justify-center rounded-full ${
-                item.current ? "bg-pine-soft" : ""
+                item.current ? "bg-sunken" : ""
               }`}
             >
               <NavIcon icon={item.icon} current={item.current} />
               {item.count && (
-                <span className="absolute -top-0.5 end-0.5 rounded-full bg-warn-soft px-1 text-[0.625rem] leading-3.5 font-bold text-warn ring-2 ring-ground">
+                <span className="absolute -top-0.5 end-0.5 rounded-full bg-warn-soft px-1 text-[0.625rem] leading-3.5 font-bold text-warn ring-2 ring-chrome">
                   {item.count.n}
                 </span>
               )}
@@ -742,7 +734,7 @@ function ShellChrome({
         role={drawerOpen ? "dialog" : undefined}
         className={`fixed inset-y-0 start-0 z-50 hidden w-60 flex-col bg-surface shadow-[var(--shadow-lift)] transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none md:flex ${
           drawerOpen ? "visible translate-x-0" : "invisible -translate-x-full rtl:translate-x-full"
-        } xl:group-data-[guide=expanded]/shell:visible xl:group-data-[guide=expanded]/shell:top-14 xl:group-data-[guide=expanded]/shell:z-20 xl:group-data-[guide=expanded]/shell:translate-x-0 xl:group-data-[guide=expanded]/shell:bg-ground xl:group-data-[guide=expanded]/shell:shadow-none xl:group-data-[guide=expanded]/shell:transition-none`}
+        } xl:group-data-[guide=expanded]/shell:visible xl:group-data-[guide=expanded]/shell:top-14 xl:group-data-[guide=expanded]/shell:z-20 xl:group-data-[guide=expanded]/shell:translate-x-0 xl:group-data-[guide=expanded]/shell:bg-chrome xl:group-data-[guide=expanded]/shell:shadow-none xl:group-data-[guide=expanded]/shell:transition-none`}
       >
         <div className="flex h-14 shrink-0 items-center gap-2 px-3 xl:group-data-[guide=expanded]/shell:hidden">
           <button type="button" onClick={closeDrawer} aria-label={t("common.close")} className={iconBtn}>
@@ -764,7 +756,7 @@ function ShellChrome({
                   href={item.href}
                   aria-current={item.current ? "page" : undefined}
                   className={`flex h-10 items-center gap-3 rounded-[0.625rem] px-3 text-sm transition-colors ${
-                    item.current ? "bg-pine-soft font-bold text-pine" : "font-semibold text-ink hover:bg-sunken"
+                    item.current ? "bg-sunken font-bold text-ink-strong" : "font-semibold text-ink hover:bg-sunken"
                   }`}
                 >
                   <NavIcon icon={item.icon} current={item.current} className={item.current ? "" : "text-mute"} />
@@ -793,7 +785,7 @@ function ShellChrome({
                 href={item.href}
                 aria-current={item.current ? "page" : undefined}
                 className={`relative flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 text-[0.6875rem] leading-none transition-colors ${
-                  item.current ? "bg-pine-soft font-bold text-pine" : "font-semibold text-mute"
+                  item.current ? "bg-sunken font-bold text-ink-strong" : "font-semibold text-mute"
                 }`}
               >
                 <span className="relative inline-flex">
@@ -817,7 +809,7 @@ function ShellChrome({
             aria-haspopup="dialog"
             aria-label={t("nav.main")}
             className={`relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-full transition-colors [&_svg]:size-5 ${
-              mobileSheetOpen ? "bg-pine text-on-pine" : "bg-sunken text-ink hover:bg-line-strong"
+              mobileSheetOpen ? "bg-ink-strong text-surface" : "bg-sunken text-ink hover:bg-sunken-hover"
             }`}
           >
             <Grip aria-hidden />
@@ -888,7 +880,7 @@ function SearchField({
       }}
       className={`flex items-center rounded-full transition-shadow focus-within:shadow-[0_0_0_2px_var(--pine)] ${
         compact
-          ? "h-9 bg-sunken/85 focus-within:bg-surface"
+          ? "h-9 bg-sunken focus-within:bg-surface"
           : "h-10 bg-surface shadow-[var(--shadow-card)]"
       } ${className}`}
     >

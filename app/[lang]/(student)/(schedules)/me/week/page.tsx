@@ -189,7 +189,7 @@ async function MyWeek({ searchParams }: Pick<Props, "searchParams">) {
                       key={startsAt}
                       aria-current={isNow ? "time" : undefined}
                       className={`flex items-baseline gap-3 border-t border-line px-2 py-2 text-sm first:border-t-0 ${
-                        isNow ? "rounded-[0.75rem] bg-pine-soft" : ""
+                        isNow ? "rounded-[0.75rem] bg-sunken" : ""
                       }`}
                     >
                       <span className={`${f.is12h ? "w-[9.5rem]" : "w-[6.5rem]"} shrink-0 tabular-nums text-mute`}>

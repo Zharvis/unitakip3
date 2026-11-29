@@ -7,100 +7,244 @@
 
 /*
  * unitakip design tokens ("Yer kartları": the house as a seating plan).
+ * Built as a 4-layer OKLCH color system:
+ *   Primitives (--n-*, --p-*) -> Semantic Layer 1 (Neutrals), Layer 2 (Pine accent),
+ *   Layer 3 (Status & OKLCH chart spectrum), plus Channel B (user-picked room tints).
  * Light first. Dark applies when <html> has data-theme="dark", which the theme script in the
  * root layout sets from the user's choice or, for "system", from prefers-color-scheme.
  * See DESIGN.md before adding colours.
  */
 :root {
-  --ground: #f4f5f2;
-  --surface: #ffffff;
-  --sunken: #eff1ed;
-  --ink: #2b312d;
-  --mute: #646c66;
-  --faint: #6b726c;
-  --line: #ebede8;
-  --line-strong: #dde1da;
-  --scrim: rgb(19 23 20 / 0.18);
+  /* ── Tier 1: OKLCH Primitives (100% in sRGB gamut, chroma tapered at extremes) ── */
 
-  --pine: #355a4b;
-  --pine-hover: #426b5a;
-  --on-pine: #ffffff;
-  --pine-soft: #e5eee9;
-  --live: #6fd99d;
+  /* True achromatic neutral ramp (C = 0) — crisp Linear/Vercel-style neutral foundation. */
+  --n-0: oklch(1 0 0);
+  --n-50: oklch(0.978 0 0);
+  --n-75: oklch(0.968 0 0);
+  --n-100: oklch(0.958 0 0);
+  --n-150: oklch(0.935 0 0);
+  --n-200: oklch(0.915 0 0);
+  --n-250: oklch(0.895 0 0);
+  --n-300: oklch(0.855 0 0);
+  --n-400: oklch(0.675 0 0);
+  --n-450: oklch(0.75 0 0);
+  --n-500: oklch(0.548 0 0);
+  --n-600: oklch(0.47 0 0);
+  --n-700: oklch(0.372 0 0);
+  --n-725: oklch(0.375 0 0);
+  --n-750: oklch(0.318 0 0);
+  --n-775: oklch(0.305 0 0);
+  --n-800: oklch(0.288 0 0);
+  --n-825: oklch(0.258 0 0);
+  --n-850: oklch(0.285 0 0);
+  --n-900: oklch(0.205 0 0);
+  --n-950: oklch(0.165 0 0);
 
-  --danger: #b3332a;
-  --danger-soft: #fbe8e5;
-  --warn: #7a5600;
-  --warn-soft: #fbefcf;
-  --ok: #2f7a4f;
+  /* Pine brand ramp — reserved strictly for primary actions, controls, and active focus. */
+  --p-50: oklch(0.974 0.011 162);
+  --p-100: oklch(0.938 0.024 162);
+  --p-200: oklch(0.885 0.04 162);
+  --p-250: oklch(0.858 0.05 162);
+  --p-300: oklch(0.805 0.062 162);
+  --p-400: oklch(0.71 0.074 162);
+  --p-500: oklch(0.56 0.076 162);
+  --p-550: oklch(0.478 0.068 162);
+  --p-600: oklch(0.436 0.062 162);
+  --p-700: oklch(0.372 0.056 162);
+  --p-800: oklch(0.325 0.044 162);
+  --p-900: oklch(0.282 0.036 162);
+  --p-950: oklch(0.215 0.026 162);
 
-  /* Fallback room colour when a location has none. */
-  --room-default: #94a3a0;
-  --room-tint: 12%;
+  /* ── Tier 2: Semantic Roles — Light Mode ── */
+
+  /* Layer 1: True Neutral Foundation (4 background layers, ~2%–2.3% L steps) */
+  --surface: var(--n-0);            /* Elevated cards, name cards, inputs, dialogs (#ffffff) */
+  --ground: var(--n-50);            /* Page canvas (-2.2% L below surface, #f8f8f8) */
+  --chrome: var(--n-100);           /* Shell anchor: top bar & sidebar (-2.0% L, #f1f1f1) */
+  --sunken: var(--n-150);           /* Controls, tracks, active nav pills, ghost hovers (-2.3% L) */
+  --surface-hover: var(--n-75);     /* Subtle row hover inside white surfaces */
+  --sunken-hover: var(--n-250);     /* Pressed/hover step on sunken pills & chips */
+
+  /* Borders (2 stroke levels: hairline divider + ~85% white control edge) */
+  --line: var(--n-200);
+  --line-strong: var(--n-300);
+
+  /* Text hierarchy (headings, body, secondary, tertiary — all AA on surface & ground) */
+  --ink-strong: var(--n-900);       /* Major headings, counts, active nav (~10% sRGB) */
+  --ink: var(--n-850);              /* Primary body copy & names (~17% sRGB) */
+  --mute: var(--n-600);             /* Secondary labels, metadata, inactive tabs (~36% sRGB) */
+  --faint: var(--n-500);            /* Placeholders, hints, zero counts, icons (~44% sRGB) */
+
+  --scrim: oklch(0.15 0 0 / 0.22);
+
+  /* Layer 2: Functional Brand Accent (Light: 600 resting -> 700 darker on hover) */
+  --pine: var(--p-600);
+  --pine-hover: var(--p-700);
+  --pine-link: var(--p-550);
+  --on-pine: var(--n-0);
+  --pine-soft: var(--p-100);
+  --pine-soft-hover: var(--p-200);
+  --pine-subtle: var(--p-50);
+  --pine-border: var(--p-300);
+  --live: oklch(0.835 0.155 152);
+
+  /* Layer 3: Semantic Status (matched OKLCH lightness ~0.505 on surface, ~0.95 washes) */
+  --danger: oklch(0.505 0.168 25);
+  --danger-soft: oklch(0.952 0.022 24);
+  --danger-border: oklch(0.855 0.062 24);
+
+  --warn: oklch(0.505 0.104 75);
+  --warn-soft: oklch(0.956 0.038 86);
+  --warn-border: oklch(0.86 0.085 82);
+
+  --ok: oklch(0.5 0.128 142);
+  --ok-soft: oklch(0.95 0.03 142);
+  --ok-border: oklch(0.855 0.072 142);
+
+  --info: oklch(0.505 0.122 248);
+  --info-soft: oklch(0.952 0.022 248);
+  --info-border: oklch(0.855 0.058 248);
+
+  /* Layer 3: Data / Chart spectrum (locked L=0.56, C=0.094, hue-stepped across the wheel) */
+  --chart-1: oklch(0.56 0.094 162);
+  --chart-2: oklch(0.56 0.094 232);
+  --chart-3: oklch(0.56 0.094 32);
+  --chart-4: oklch(0.56 0.094 302);
+  --chart-5: oklch(0.56 0.094 128);
+  --chart-6: oklch(0.56 0.094 200);
+  --chart-7: oklch(0.56 0.094 72);
+  --chart-8: oklch(0.56 0.094 355);
+
+  /* Channel B: Fallback room colour when a location has none. */
+  --room-default: #8f8f8f;
+  --room-tint: 11%;
   --room-tint-quiet: 5%;
   /* What a room's tint is mixed into: name cards must stay lighter than their room. */
   --room-base: var(--surface);
 
-  /* Soft depth: a faint edge plus a diffuse shadow, never a hard line. */
-  --shadow-card: 0 0 0 1px rgb(43 49 45 / 0.07), 0 1px 2px rgb(43 49 45 / 0.07), 0 3px 10px -3px rgb(43 49 45 / 0.12);
-  --shadow-lift: 0 0 0 1px rgb(43 49 45 / 0.06), 0 2px 4px rgb(43 49 45 / 0.06), 0 8px 20px -6px rgb(43 49 45 / 0.16);
-  --shadow-bar: 0 1px 0 rgb(43 49 45 / 0.04), 0 6px 18px -12px rgb(43 49 45 / 0.18);
+  /* Soft depth: neutral ring plus diffuse shadow, never a hard black line. */
+  --shadow-card: 0 0 0 1px rgb(0 0 0 / 0.07), 0 1px 2px rgb(0 0 0 / 0.06), 0 3px 10px -3px rgb(0 0 0 / 0.1);
+  --shadow-lift: 0 0 0 1px rgb(0 0 0 / 0.07), 0 2px 4px rgb(0 0 0 / 0.06), 0 8px 20px -6px rgb(0 0 0 / 0.15);
+  --shadow-bar: 0 1px 0 rgb(0 0 0 / 0.06), 0 6px 18px -12px rgb(0 0 0 / 0.16);
 
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --ground: #131714;
-  --surface: #222924;
-  --sunken: #343d36;
-  --ink: #dfe4df;
-  --mute: #a4aca5;
-  --faint: #848c85;
-  --line: #283029;
-  --line-strong: #353d36;
-  --scrim: rgb(0 0 0 / 0.45);
+  /* Layer 1: Dark True Neutral Foundation (4–6% L steps — double light mode; elevated gets lighter) */
+  --chrome: var(--n-950);           /* Deepest shell anchor (L = 0.165, #0e0e0e) */
+  --ground: var(--n-900);           /* Page canvas (+4.0% L -> 0.205, #171717) */
+  --surface: var(--n-825);          /* Elevated cards & name cards (+5.3% L -> 0.258, #232323) */
+  --surface-hover: var(--n-800);    /* Subtle row hover on cards (+3.0% L -> 0.288, #2b2b2b) */
+  --sunken: var(--n-750);           /* Interactive controls, tracks, active nav (+6.0% L -> 0.318) */
+  --sunken-hover: var(--n-700);     /* Hover on controls/chips (+5.4% L -> 0.372) */
 
-  --pine: #9cc8b3;
-  --pine-hover: #b3d6c5;
-  --on-pine: #10201a;
-  --pine-soft: #24362d;
-  --live: #1b6b42;
+  /* Lightened borders for crisp dark-mode layer separation */
+  --line: var(--n-775);             /* +4.7% L above surface */
+  --line-strong: var(--n-725);      /* +11.7% L above surface */
 
-  --danger: #f0897f;
-  --danger-soft: #3b201d;
-  --warn: #e8c56c;
-  --warn-soft: #342a12;
-  --ok: #82d3a3;
+  /* Dimmed text hierarchy (no glaring pure white; AA on surface & ground) */
+  --ink-strong: oklch(0.942 0 0);
+  --ink: oklch(0.878 0 0);
+  --mute: var(--n-450);
+  --faint: var(--n-400);
 
-  --room-tint: 18%;
+  --scrim: oklch(0 0 0 / 0.55);
+
+  /* Layer 2: Functional Brand Accent (shifted down ramp to 300 -> brighter 250 on hover) */
+  --pine: var(--p-300);
+  --pine-hover: var(--p-250);
+  --pine-link: var(--p-300);
+  --on-pine: var(--p-950);
+  --pine-soft: var(--p-900);
+  --pine-soft-hover: var(--p-800);
+  --pine-subtle: oklch(0.275 0.02 162);
+  --pine-border: var(--p-700);
+  --live: oklch(0.435 0.095 156);
+
+  /* Layer 3: Semantic Status (lifted lightness & softened chroma for dark surfaces) */
+  --danger: oklch(0.765 0.13 24);
+  --danger-soft: oklch(0.288 0.048 24);
+  --danger-border: oklch(0.425 0.082 24);
+
+  --warn: oklch(0.83 0.12 82);
+  --warn-soft: oklch(0.295 0.044 82);
+  --warn-border: oklch(0.435 0.078 82);
+
+  --ok: oklch(0.79 0.128 144);
+  --ok-soft: oklch(0.288 0.044 144);
+  --ok-border: oklch(0.425 0.075 144);
+
+  --info: oklch(0.785 0.11 248);
+  --info-soft: oklch(0.288 0.044 248);
+  --info-border: oklch(0.425 0.074 248);
+
+  /* Layer 3: Data / Chart spectrum (locked L=0.74, C=0.108 for dark surfaces) */
+  --chart-1: oklch(0.74 0.108 162);
+  --chart-2: oklch(0.74 0.108 232);
+  --chart-3: oklch(0.74 0.108 32);
+  --chart-4: oklch(0.74 0.108 302);
+  --chart-5: oklch(0.74 0.108 128);
+  --chart-6: oklch(0.74 0.108 200);
+  --chart-7: oklch(0.74 0.108 72);
+  --chart-8: oklch(0.74 0.108 355);
+
+  --room-tint: 16%;
   --room-tint-quiet: 8%;
   --room-base: var(--ground);
-  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.3), 0 3px 10px -2px rgb(0 0 0 / 0.3);
-  --shadow-lift: 0 0 0 1px rgb(255 255 255 / 0.09), 0 2px 4px rgb(0 0 0 / 0.3), 0 8px 20px -6px rgb(0 0 0 / 0.5);
-  --shadow-bar: 0 1px 0 rgb(255 255 255 / 0.04), 0 6px 18px -12px rgb(0 0 0 / 0.6);
+  /* Visible light edge ring + deeper spread so elevated dark surfaces separate cleanly. */
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.32), 0 3px 10px -2px rgb(0 0 0 / 0.34);
+  --shadow-lift: 0 0 0 1px rgb(255 255 255 / 0.12), 0 2px 4px rgb(0 0 0 / 0.36), 0 8px 20px -6px rgb(0 0 0 / 0.54);
+  --shadow-bar: 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 18px -12px rgb(0 0 0 / 0.65);
   color-scheme: dark;
 }
 
 @theme inline {
   --color-ground: var(--ground);
+  --color-chrome: var(--chrome);
   --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
   --color-sunken: var(--sunken);
+  --color-sunken-hover: var(--sunken-hover);
+  --color-ink-strong: var(--ink-strong);
   --color-ink: var(--ink);
   --color-mute: var(--mute);
   --color-faint: var(--faint);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-scrim: var(--scrim);
+
   --color-pine: var(--pine);
   --color-pine-hover: var(--pine-hover);
+  --color-pine-link: var(--pine-link);
   --color-on-pine: var(--on-pine);
   --color-pine-soft: var(--pine-soft);
+  --color-pine-soft-hover: var(--pine-soft-hover);
+  --color-pine-subtle: var(--pine-subtle);
+  --color-pine-border: var(--pine-border);
   --color-live: var(--live);
+
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-danger-border: var(--danger-border);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
+  --color-warn-border: var(--warn-border);
   --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-border: var(--ok-border);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-border: var(--info-border);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
 
   --font-sans: var(--font-nunito-sans), system-ui, sans-serif;
 
@@ -145,8 +289,9 @@
 
 @layer components {
   /*
-   * A room: one location, tinted with its own colour. Set --c to the location colour.
-   * Used on the board and anywhere a location groups people.
+   * Channel B — User-defined colours (Locations, Groups/Clubs, Attendance Marks).
+   * Set `--c` inline to any user hex; OKLCH relative-colour clamping guarantees harmonious
+   * perceived brightness and WCAG AA contrast in both light and dark modes even for extreme inputs.
    */
   .room {
     --c: var(--room-default);
@@ -156,6 +301,177 @@
   /* An empty room: present, but quieter than any occupied one. */
   .room-quiet {
     background: color-mix(in oklab, var(--c) var(--room-tint-quiet), var(--room-base));
+  }
+  .room-ink {
+    color: color-mix(in oklab, var(--c) 58%, var(--ink));
+  }
+
+  /* Weekly-plan block: softly tinted fill with hue-derived primary & secondary ink. */
+  .plan-block {
+    --c: var(--room-default);
+    background: color-mix(in oklab, var(--c) 14%, var(--surface));
+    color: color-mix(in oklab, var(--c) 58%, var(--ink));
+  }
+  :root[data-theme="dark"] .plan-block {
+    background: color-mix(in oklab, var(--c) 22%, var(--surface));
+  }
+  .plan-block-meta {
+    color: color-mix(in oklab, currentColor 78%, var(--surface));
+  }
+
+  /* Clamped 10px colour dot: stays visible on light & dark surfaces without neon glare. */
+  .dot {
+    --c: var(--room-default);
+    background-color: var(--c);
+  }
+
+  /* Attendance roll-call marks: progress segment, compact row circle, and NoteSheet tile. */
+  .mark-bar {
+    --c: var(--room-default);
+    background-color: var(--c);
+  }
+  .mark-pill {
+    --c: var(--room-default);
+    background-color: var(--sunken);
+    color: color-mix(in oklab, var(--c) 65%, var(--ink));
+  }
+  .mark-pill:hover {
+    background-color: color-mix(in oklab, var(--c) 14%, var(--sunken));
+  }
+  .mark-pill-on {
+    --c: var(--room-default);
+    background-color: color-mix(in oklab, var(--c) 82%, #000);
+    color: #ffffff;
+    box-shadow: var(--shadow-card);
+  }
+  .mark-tile {
+    --c: var(--room-default);
+    background-color: color-mix(in oklab, var(--c) 10%, var(--sunken));
+    color: var(--ink);
+  }
+  .mark-tile:hover {
+    background-color: color-mix(in oklab, var(--c) 18%, var(--sunken));
+  }
+  .mark-tile-icon {
+    color: color-mix(in oklab, var(--c) 65%, var(--ink));
+  }
+  .mark-tile-on {
+    --c: var(--room-default);
+    background-color: color-mix(in oklab, var(--c) 82%, #000);
+    color: #ffffff;
+    box-shadow: var(--shadow-card);
+  }
+
+  @supports (color: oklch(from red l c h)) {
+    .room {
+      background: color-mix(
+        in oklab,
+        oklch(from var(--c) clamp(0.45, l, 0.7) min(c, 0.14) h) var(--room-tint),
+        var(--room-base)
+      );
+    }
+    .room-quiet {
+      background: color-mix(
+        in oklab,
+        oklch(from var(--c) clamp(0.45, l, 0.7) min(c, 0.14) h) var(--room-tint-quiet),
+        var(--room-base)
+      );
+    }
+    :root[data-theme="dark"] .room {
+      background: color-mix(
+        in oklab,
+        oklch(from var(--c) clamp(0.42, l, 0.68) min(c, 0.14) h) var(--room-tint),
+        var(--room-base)
+      );
+    }
+    :root[data-theme="dark"] .room-quiet {
+      background: color-mix(
+        in oklab,
+        oklch(from var(--c) clamp(0.42, l, 0.68) min(c, 0.14) h) var(--room-tint-quiet),
+        var(--room-base)
+      );
+    }
+    .room-ink {
+      color: oklch(from var(--c) clamp(0.28, l, 0.43) min(c, 0.13) h);
+    }
+    :root[data-theme="dark"] .room-ink {
+      color: oklch(from var(--c) clamp(0.78, l, 0.86) min(c, 0.11) h);
+    }
+
+    .plan-block {
+      background: color-mix(
+        in oklab,
+        oklch(from var(--c) clamp(0.45, l, 0.7) min(c, 0.14) h) 14%,
+        var(--surface)
+      );
+      color: oklch(from var(--c) clamp(0.28, l, 0.43) min(c, 0.13) h);
+    }
+    :root[data-theme="dark"] .plan-block {
+      background: color-mix(
+        in oklab,
+        oklch(from var(--c) clamp(0.42, l, 0.68) min(c, 0.14) h) 22%,
+        var(--surface)
+      );
+      color: oklch(from var(--c) clamp(0.78, l, 0.86) min(c, 0.11) h);
+    }
+    .plan-block-meta {
+      color: oklch(from var(--c) clamp(0.36, l, 0.48) min(c, 0.08) h);
+    }
+    :root[data-theme="dark"] .plan-block-meta {
+      color: oklch(from var(--c) clamp(0.72, l, 0.8) min(c, 0.08) h);
+    }
+
+    .dot {
+      background-color: oklch(from var(--c) clamp(0.42, l, 0.76) min(c, 0.16) h);
+    }
+    :root[data-theme="dark"] .dot {
+      background-color: oklch(from var(--c) clamp(0.6, l, 0.8) min(c, 0.15) h);
+    }
+
+    .mark-bar {
+      background-color: oklch(from var(--c) 0.56 min(c, 0.13) h);
+    }
+    :root[data-theme="dark"] .mark-bar {
+      background-color: oklch(from var(--c) 0.74 min(c, 0.12) h);
+    }
+
+    .mark-pill {
+      color: oklch(from var(--c) 0.45 min(c, 0.15) h);
+    }
+    :root[data-theme="dark"] .mark-pill {
+      color: oklch(from var(--c) 0.78 min(c, 0.13) h);
+    }
+    .mark-pill-on,
+    .mark-tile-on {
+      background-color: oklch(from var(--c) 0.47 min(c, 0.15) h);
+      color: #ffffff;
+    }
+    :root[data-theme="dark"] .mark-pill-on,
+    :root[data-theme="dark"] .mark-tile-on {
+      background-color: oklch(from var(--c) 0.78 min(c, 0.13) h);
+      color: #121212;
+    }
+
+    .mark-tile {
+      background-color: color-mix(
+        in oklab,
+        oklch(from var(--c) clamp(0.45, l, 0.7) min(c, 0.14) h) 10%,
+        var(--sunken)
+      );
+    }
+    .mark-tile:hover {
+      background-color: color-mix(
+        in oklab,
+        oklch(from var(--c) clamp(0.45, l, 0.7) min(c, 0.14) h) 18%,
+        var(--sunken)
+      );
+    }
+    .mark-tile-icon {
+      color: oklch(from var(--c) 0.45 min(c, 0.15) h);
+    }
+    :root[data-theme="dark"] .mark-tile-icon {
+      color: oklch(from var(--c) 0.78 min(c, 0.13) h);
+    }
   }
   /*
    * Range slider in the house style. Set --fill (0%–100%) inline to paint the part left of the
@@ -215,9 +531,6 @@
   .range:focus-visible::-moz-range-thumb {
     outline: 2px solid var(--pine);
     outline-offset: 2px;
-  }
-  .room-ink {
-    color: color-mix(in oklab, var(--c) 68%, var(--ink));
   }
 
   /*

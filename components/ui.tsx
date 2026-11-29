@@ -40,7 +40,7 @@ export function Card({
     <section {...props} className={`rounded-[var(--radius-room)] bg-surface p-4 shadow-[var(--shadow-card)] ${className}`}>
       {(title || actions) && (
         <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          {title && <h2 className="text-base font-bold">{title}</h2>}
+          {title && <h2 className="text-base font-bold text-ink-strong">{title}</h2>}
           {actions}
         </header>
       )}
@@ -52,7 +52,7 @@ export function Card({
 export function PageHeader({ title, children }: { title: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-bold tracking-[-0.01em]">{title}</h1>
+      <h1 className="text-2xl font-bold tracking-[-0.01em] text-ink-strong">{title}</h1>
       {children}
     </div>
   );
@@ -62,19 +62,27 @@ export function Dot({ color }: { color: string | null | undefined }) {
   return (
     <span
       aria-hidden
-      className="inline-block size-2.5 shrink-0 rounded-full"
-      style={{ backgroundColor: color ?? "var(--room-default)" }}
+      className="dot inline-block size-2.5 shrink-0 rounded-full"
+      style={color ? ({ "--c": color } as React.CSSProperties) : undefined}
     />
   );
 }
 
-/** Small pill tag. `red` marks one-off entries, `amber` paused or waiting states, `slate` Club blocks. */
-export function Badge({ children, tone = "slate" }: { children: React.ReactNode; tone?: "slate" | "amber" | "blue" | "red" }) {
-  const tones = {
+export type BadgeTone = "neutral" | "pine" | "ok" | "warn" | "danger" | "info" | "slate" | "blue" | "amber" | "red";
+
+/** Small pill tag. Semantic tones (`neutral`, `pine`, `ok`, `warn`, `danger`, `info`) with legacy aliases (`slate`, `blue`, `amber`, `red`). */
+export function Badge({ children, tone = "neutral" }: { children: React.ReactNode; tone?: BadgeTone }) {
+  const tones: Record<BadgeTone, string> = {
+    neutral: "bg-sunken text-mute",
     slate: "bg-sunken text-mute",
-    amber: "bg-warn-soft text-warn",
+    pine: "bg-pine-soft text-pine",
     blue: "bg-pine-soft text-pine",
+    ok: "bg-ok-soft text-ok",
+    warn: "bg-warn-soft text-warn",
+    amber: "bg-warn-soft text-warn",
+    danger: "bg-danger-soft text-danger",
     red: "bg-danger-soft text-danger",
+    info: "bg-info-soft text-info",
   };
   return (
     <span className={`inline-flex items-center rounded-full px-2 py-px text-[0.6875rem] font-bold whitespace-nowrap ${tones[tone]}`}>
@@ -87,13 +95,21 @@ export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-mute">{children}</p>;
 }
 
-/** Inline notice for errors and warnings that belong to the page, not a form field. */
-export function Notice({ children, tone = "red" }: { children: React.ReactNode; tone?: "red" | "amber" }) {
+export type NoticeTone = "danger" | "warn" | "ok" | "info" | "red" | "amber";
+
+/** Inline notice for page-level feedback (errors, warnings, confirmations, or info). */
+export function Notice({ children, tone = "danger" }: { children: React.ReactNode; tone?: NoticeTone }) {
+  const isError = tone === "danger" || tone === "red";
+  const tones: Record<NoticeTone, string> = {
+    danger: "bg-danger-soft text-danger",
+    red: "bg-danger-soft text-danger",
+    warn: "bg-warn-soft text-warn",
+    amber: "bg-warn-soft text-warn",
+    ok: "bg-ok-soft text-ok",
+    info: "bg-info-soft text-info",
+  };
   return (
-    <p
-      role={tone === "red" ? "alert" : "status"}
-      className={`rounded-2xl px-4 py-3 text-sm font-semibold ${tone === "red" ? "bg-danger-soft text-danger" : "bg-warn-soft text-warn"}`}
-    >
+    <p role={isError ? "alert" : "status"} className={`rounded-2xl px-4 py-3 text-sm font-semibold ${tones[tone]}`}>
       {children}
     </p>
   );

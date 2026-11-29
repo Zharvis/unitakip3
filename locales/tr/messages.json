@@ -16,6 +16,25 @@
     "noneFound": "Yok.",
     "name": "Ad",
     "colour": "Renk",
+    "customColour": "Özel renk",
+    "swatches": {
+      "slate": "Gri",
+      "indigo": "Çivit",
+      "blue": "Mavi",
+      "sky": "Gök mavisi",
+      "teal": "Turkuaz",
+      "emerald": "Zümrüt",
+      "green": "Yeşil",
+      "lime": "Fıstık yeşili",
+      "yellow": "Sarı",
+      "amber": "Kehribar",
+      "orange": "Turuncu",
+      "brown": "Kahverengi",
+      "red": "Kırmızı",
+      "rose": "Gül",
+      "pink": "Pembe",
+      "violet": "Mor"
+    },
     "description": "Açıklama",
     "title": "Başlık",
     "from": "Başlangıç",
@@ -79,7 +98,7 @@
   "landing": {
     "title": "Hoş geldiniz",
     "heading": "Yurdunuz tek bir yerde",
-    "body": "unitakip, yurdunuzun günlük işleyişini tek bir yerde toplar. Personel planları ve programları güncel tutar, günün akışını takip eder. Öğrenciler kendi haftalarını görür ve planlarını güncel tutar.",
+    "body": "uniyurt, yurdunuzun günlük işleyişini tek bir yerde toplar. Personel planları ve programları güncel tutar, günün akışını takip eder. Öğrenciler kendi haftalarını görür ve planlarını güncel tutar.",
     "description": "Öğrenciler ve personel için yurt yönetim platformu."
   },
   "location": {
@@ -464,7 +483,7 @@
   "waiting": {
     "title": "Onay bekleniyor",
     "heading": "Hesabınız onay bekliyor",
-    "body": "Kayıt olduğunuz için teşekkürler. unitakip’i kullanabilmeniz için bir yöneticinin hesabınızı onaylaması gerekiyor. Daha sonra tekrar kontrol edin.",
+    "body": "Kayıt olduğunuz için teşekkürler. uniyurt’u kullanabilmeniz için bir yöneticinin hesabınızı onaylaması gerekiyor. Daha sonra tekrar kontrol edin.",
     "studentHeading": "Öğrenci hesabınız henüz hazır değil",
     "studentBody": "Bir yöneticinin hesabınızı öğrenci kaydınıza bağlaması gerekiyor. Daha sonra tekrar kontrol edin.",
     "signedInAs": "{email} olarak giriş yapıldı",
@@ -621,7 +640,7 @@
     "back": "Geri",
     "privacy": {
       "title": "Gizlilik politikası",
-      "intro": "unitakip, bir yurdun personeline her öğrencinin programa göre nerede olması gerektiğini gösteren kurum içi bir araçtır. Bu politika, uygulamanın hangi verileri neden işlediğini açıklar.",
+      "intro": "uniyurt, bir yurdun personeline her öğrencinin programa göre nerede olması gerektiğini gösteren kurum içi bir araçtır. Bu politika, uygulamanın hangi verileri neden işlediğini açıklar.",
       "sections": {
         "collect": {
           "heading": "Hangi verileri topluyoruz",
@@ -659,11 +678,11 @@
     },
     "terms": {
       "title": "Kullanım koşulları",
-      "intro": "Bu koşullar unitakip'i kullanan herkes için geçerlidir. Giriş yaparak bunları kabul etmiş olursunuz.",
+      "intro": "Bu koşullar uniyurt'u kullanan herkes için geçerlidir. Giriş yaparak bunları kabul etmiş olursunuz.",
       "sections": {
         "access": {
           "heading": "Kimler kullanabilir",
-          "body": "unitakip kurum personeli içindir. Google ile giriş yapmak bir hesap oluşturur, ancak erişim ancak bir yönetici onayladıktan sonra verilir. Yöneticiler erişimi istedikleri zaman değiştirebilir veya kaldırabilir."
+          "body": "uniyurt kurum personeli içindir. Google ile giriş yapmak bir hesap oluşturur, ancak erişim ancak bir yönetici onayladıktan sonra verilir. Yöneticiler erişimi istedikleri zaman değiştirebilir veya kaldırabilir."
         },
         "use": {
           "heading": "Kabul edilebilir kullanım",
@@ -1037,7 +1056,7 @@
       "enablePush": "Anlık bildirimleri aç",
       "disablePush": "Anlık bildirimleri kapat",
       "checking": "Cihaz durumu kontrol ediliyor…",
-      "iosHint": "iPhone veya iPad’de anlık bildirim almak için önce unitakip’i Ana Ekran’a ekle: Paylaş’a dokun, ardından “Ana Ekrana Ekle”yi seç ve uygulamayı oradan aç.",
+      "iosHint": "iPhone veya iPad’de anlık bildirim almak için önce uniyurt’u Ana Ekran’a ekle: Paylaş’a dokun, ardından “Ana Ekrana Ekle”yi seç ve uygulamayı oradan aç.",
       "permissionDenied": "Bu site için tarayıcı ayarlarında bildirimler engellenmiş. Tarayıcı ayarlarından bildirimlere izin verip bu sayfayı yenile.",
       "permissionDismissed": "İzin verilmedi. Anlık bildirimleri açmak için düğmeye tekrar dokun.",
       "unsupported": "Bu tarayıcı anlık bildirimleri desteklemiyor. Gelen kutun tüm bildirimleri almaya devam eder.",

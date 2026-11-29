@@ -93,7 +93,7 @@ function TileIcon({ icon, className = "" }: { icon: ManifestIcon; className?: st
   );
 }
 
-/** Equal-height Module card: icon header, status band, and sunken/pine-wash shortcuts (no white-on-white shadows). */
+/** Equal-height Module card: neutral icon header, status band, and sunken shortcuts (no white-on-white shadows). */
 function Tile({
   entry: { manifest },
   shell,
@@ -117,10 +117,10 @@ function Tile({
     <section className="flex flex-col gap-3.5 rounded-[var(--radius-room)] bg-surface p-5 shadow-[var(--shadow-card)]">
       <div className="flex items-center justify-between gap-3">
         <Link href={primaryHref} className="group flex min-w-0 items-center gap-2.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-pine-soft text-pine [&_svg]:size-5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sunken text-ink-strong [&_svg]:size-5">
             <TileIcon icon={manifest.icon} />
           </span>
-          <h2 className="truncate text-base font-bold text-ink transition-colors group-hover:text-pine">
+          <h2 className="truncate text-base font-bold text-ink-strong transition-colors group-hover:underline">
             {name}
           </h2>
         </Link>
@@ -150,7 +150,7 @@ function Tile({
             <Link
               key={l.href}
               href={l.href}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-pine-soft px-3.5 py-2 text-sm font-semibold text-pine transition-colors hover:bg-pine hover:text-on-pine [&_svg]:size-4 [&_svg]:shrink-0"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-sunken px-3.5 py-2 text-sm font-semibold text-ink-strong transition-colors hover:bg-sunken-hover [&_svg]:size-4 [&_svg]:shrink-0"
             >
               <span>{l.label}</span>
             </Link>
@@ -159,7 +159,7 @@ function Tile({
             <Link
               key={s.href}
               href={s.href}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-sunken px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-line-strong [&_svg]:size-4 [&_svg]:shrink-0"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-sunken px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-sunken-hover [&_svg]:size-4 [&_svg]:shrink-0"
             >
               <TileIcon icon={s.icon} className="text-mute" />
               <span>{t(s.label)}</span>

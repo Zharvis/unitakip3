@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "unitakip",
-  "short_name": "unitakip",
+  "name": "uniyurt",
+  "short_name": "uniyurt",
   "start_url": "/",
   "scope": "/",
   "icons": [
@@ -30,7 +30,7 @@
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#355a4b",
-  "background_color": "#f4f5f2",
+  "theme_color": "#f1f1f1",
+  "background_color": "#f8f8f8",
   "display": "standalone"
 }

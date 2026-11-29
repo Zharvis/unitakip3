@@ -266,7 +266,7 @@ export function UsersConsole({
     <div className="flex max-w-5xl flex-col gap-4">
       <section aria-labelledby="pending-heading" className="rounded-[var(--radius-room)] bg-surface p-4 shadow-[var(--shadow-card)]">
         {selected.length > 0 && (
-          <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex flex-wrap items-center gap-2 rounded-t-[var(--radius-room)] border-b border-line bg-pine-soft px-4 py-2">
+          <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex flex-wrap items-center gap-2 rounded-t-[var(--radius-room)] border-b border-line bg-sunken px-4 py-2">
             <span className="me-2 text-sm font-bold">{t("admin.selection.count", { count: selected.length })}</span>
             <button type="button" onClick={() => approveStaff(selected)} className={btn.secondary}>
               <Check aria-hidden />
@@ -307,7 +307,7 @@ export function UsersConsole({
             {waiting.map((u) => (
               <li
                 key={u.id}
-                className={`-mx-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto] ${picked.has(u.id) ? "bg-pine-soft" : ""}`}
+                className={`-mx-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto] ${picked.has(u.id) ? "bg-surface-hover" : ""}`}
               >
                 <Pick
                   label={t("admin.select", { name: u.name })}
@@ -544,7 +544,7 @@ function RoleEditor({
           {CHOICES.map((r) => (
             <label
               key={r}
-              className="flex cursor-pointer items-start gap-2.5 rounded-[0.75rem] px-3 py-2 transition-colors hover:bg-sunken has-checked:bg-pine-soft has-focus-visible:ring-2 has-focus-visible:ring-pine/40"
+              className="flex cursor-pointer items-start gap-2.5 rounded-[0.75rem] px-3 py-2 transition-colors hover:bg-surface-hover has-checked:bg-sunken has-focus-visible:ring-2 has-focus-visible:ring-pine/40"
             >
               <input
                 type="radio"

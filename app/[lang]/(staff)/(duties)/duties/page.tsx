@@ -51,25 +51,25 @@ async function ActivePlanSection() {
     <div className="flex flex-col gap-4">
       {/* Draft status banner or New draft actions */}
       {draft ? (
-        <section className="rounded-[var(--radius-room)] bg-pine-soft p-4">
+        <Card>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone="blue">{t("duties.badges.draft")}</Badge>
-                <p className="text-sm font-bold text-pine">
+                <Badge tone="pine">{t("duties.badges.draft")}</Badge>
+                <p className="text-sm font-bold text-ink-strong">
                   {draft.plan.title
                     ? t("duties.active.draftOpenNamed", { title: draft.plan.title })
                     : t("duties.active.draftOpenTitle")}
                 </p>
               </div>
-              <p className="mt-1 text-xs text-ink/80">{t("duties.active.draftOpenNote")}</p>
+              <p className="mt-1 text-xs text-mute">{t("duties.active.draftOpenNote")}</p>
             </div>
             <Link href="/duties/draft" className={`${btn.primary} shrink-0`}>
               <FileEdit aria-hidden />
               {t("duties.active.continueDraft")}
             </Link>
           </div>
-        </section>
+        </Card>
       ) : (
         <Card>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

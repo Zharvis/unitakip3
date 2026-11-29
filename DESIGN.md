@@ -2,26 +2,41 @@
 name: unitakip
 description: Staff app showing where every student is, laid out as a seating plan of tinted rooms and white name cards.
 colors:
-  pine: "#355a4b"
-  pine-hover: "#426b5a"
+  pine: "#2f5c47"
+  pine-hover: "#214937"
+  pine-link: "#366951"
   on-pine: "#ffffff"
-  pine-soft: "#e5eee9"
-  live: "#6fd99d"
-  ground: "#f4f5f2"
+  pine-soft: "#ddf0e6"
+  pine-soft-hover: "#c3e2d1"
+  pine-subtle: "#f0f9f4"
+  pine-border: "#9cccb3"
+  live: "#71e596"
+  ground: "#f8f8f8"
+  chrome: "#f1f1f1"
   surface: "#ffffff"
-  sunken: "#eff1ed"
-  ink: "#2b312d"
-  mute: "#646c66"
-  faint: "#6b726c"
-  line: "#ebede8"
-  line-strong: "#dde1da"
-  scrim: "rgb(19 23 20 / 0.18)"
-  room-default: "#94a3a0"
-  danger: "#b3332a"
-  danger-soft: "#fbe8e5"
-  warn: "#7a5600"
-  warn-soft: "#fbefcf"
-  ok: "#2f7a4f"
+  surface-hover: "#f4f4f4"
+  sunken: "#e9e9e9"
+  sunken-hover: "#dcdcdc"
+  ink-strong: "#171717"
+  ink: "#2a2a2a"
+  mute: "#5b5b5b"
+  faint: "#717171"
+  line: "#e3e3e3"
+  line-strong: "#cfcfcf"
+  scrim: "oklch(0.15 0 0 / 0.22)"
+  room-default: "#8f8f8f"
+  danger: "#b12d2f"
+  danger-soft: "#feeae8"
+  danger-border: "#f6c0bc"
+  warn: "#875b07"
+  warn-soft: "#fcefd4"
+  warn-border: "#edcc91"
+  ok: "#31752b"
+  ok-soft: "#e4f4e1"
+  ok-border: "#b5dcb0"
+  info: "#1b68a6"
+  info-soft: "#e4f1fe"
+  info-border: "#b2d4f4"
 typography:
   display:
     fontFamily: "Nunito Sans, system-ui, sans-serif"
@@ -234,42 +249,54 @@ Density is a requirement, not a side effect: on a desktop, every card of a rough
 
 ## Colors
 
-A quiet sage-tinted neutral field with a single deep pine accent, kept low in contrast: ink is a soft charcoal rather than near-black, and the lines are barely there. All other hue comes from user-defined location and group colours, always mixed down.
+Channel A (the system palette) is a **four-layer OKLCH color system** defined as Tier 1 primitives (`--n-0`..`--n-950`, `--p-50`..`--p-950`) and Tier 2 semantic roles in `app/globals.css`. Every stop stays strictly inside sRGB gamut with chroma tapered near white and black. All other hue comes from Channel B: user-defined location and group colours, always mixed down.
 
-### Primary
-- **Pine** (`pine`): the one shell accent. The current nav tab, the primary button, the live "Now" button, the wordmark, the focus outline and input focus ring, the caret, text selection (22% mix), the filled part and thumb ring of the `.range` slider, and the native accent of checkboxes and radios.
-- **Pine Hover** (`pine-hover`): hover state of anything filled pine.
-- **On Pine** (`on-pine`): text and icons on a pine fill.
-- **Pine Wash** (`pine-soft`): pale pine for the "pine" badge tone, the sticky bulk-selection bar, its one-off entry panel (Room radius, 16px padding) and selected rows on the student table, checked options in the plan editor, and the board's active Group chip.
-- **Live Signal** (`live`): only the dot inside the "Now" button while the board is live; it pulses while the board is current and holds still once a live board has gone stale. Bright in light mode; a deep green in dark mode, so the dot still shows on the light-sage pine fill.
+### Layer 1 — True Neutral Foundation
+Four true achromatic neutral background layers (`C = 0`; ~2–2.3% OKLCH lightness steps in light mode, doubled to 4–6% steps in dark mode so elevated surfaces always step lighter), two neutral border strokes, and four AA-verified text tiers — zero green tint in backgrounds or chrome:
 
-### Neutral
-- **Ground** (`ground`): the page background behind everything (set on `html` and `body`).
-- **Surface** (`surface`): white in light mode, a lifted green-grey in dark. Name cards, Cards, inputs, secondary buttons, the range thumb, the top bar (at 90% with a medium backdrop blur), the plan editor drawer. In light mode it is also the Room Base that room tints mix into.
-- **Sunken** (`sunken`): hover fill for ghost buttons, nav tabs and plan-editor options, the neutral badge tone, and hover on weekly-plan slots.
-- **Ink** (`ink`): primary text, the "until" time on a name card. A soft charcoal; never pure black.
-- **Mute** (`mute`): secondary text: field labels, card reason lines, summaries, inactive nav tabs, table headers, the "what's next" footer line on a name card, the "nobody here" line of an empty room, the language picker at rest.
-- **Faint** (`faint`): tertiary text: placeholders, search and arrow icons, the idle Now dot, the zero count of an empty room. AA on white in light mode, but still for hints only, never for content a user must read to act.
-- **Line** (`line`): the few remaining hairlines: list and table dividers, the drawer edge and its header and footer, the weekly-plan grid and frame, section dividers inside a Card.
-- **Line Strong** (`line-strong`): the unfilled range track, the unselected day toggles in the plan editor, scrollbar thumbs.
-- **Scrim** (`scrim`): the translucent backdrop behind the plan editor drawer (pine-black at 18%; black at 45% in dark). It only dims: the weekly plan must stay readable behind the drawer so staff can see the slot they are editing. Never use an opaque fill here.
-- **Room Default** (`room-default`): the fallback room and dot colour when a location or group has no colour.
+- **Surface** (`surface`): pure white in light (`#ffffff`), lifted charcoal in dark (`L = 0.258`, `#232323`). Name cards, Cards, inputs, secondary buttons, popovers, dialogs, the range thumb, and the light-mode Room Base.
+- **Ground** (`ground`): true off-white canvas (`L = 0.978`, `#f8f8f8` light; `0.205`, `#171717` dark). Sits slightly below pure white in light mode so white cards stand out cleanly.
+- **Chrome** (`chrome`): neutral shell anchor for the sticky top bar (`bg-chrome/92`), desktop sidebar, and tablet mini-rail (`L = 0.958`, `#f1f1f1` light; `0.165`, `#0e0e0e` dark).
+- **Sunken** (`sunken`): recessed controls, segmented tracks, active neutral nav items, neutral chips/badges, ghost hovers, and shortcut pills (`L = 0.935`, `#e9e9e9` light; lifted `0.318`, `#323232` in dark so controls read clearly above `surface`).
+- **Surface Hover / Sunken Hover** (`surface-hover`, `sunken-hover`): explicit interactive fill steps for card rows and sunken pills, avoiding ad-hoc alpha modifiers.
+- **Ink Strong** (`ink-strong`): darkest neutral (`#171717` in light, dimmed off-white `#ececec` in dark) for page titles, card headings, and active nav text.
+- **Ink** (`ink`): primary body copy, student names, and the "until" time on a name card (`#2a2a2a` light, `#d7d7d7` dark). Never pure `#000` or `#fff`.
+- **Mute** (`mute`): secondary text (`#5b5b5b` light, `#aeaeae` dark): field labels, card reason lines, summaries, inactive nav items, table headers, "what's next" lines.
+- **Faint** (`faint`): tertiary text (`#717171` light, `#979797` dark): placeholders, search/arrow icons, idle Now dot, zero counts. Verified ≥ 4.5:1 AA on both `surface` and `ground` in light and dark modes while staying clearly lighter than `mute`.
+- **Line / Line Strong** (`line`, `line-strong`): neutral row/grid hairlines (`#e3e3e3` light / `#2f2f2f` dark) and ~85% white control edges (`#cfcfcf` light / `#414141` dark) for range tracks, unselected toggles, and scrollbars.
+- **Scrim** (`scrim`): neutral translucent backdrop behind drawers and dialogs (`oklch(0.15 0 0 / 0.22)` light; `oklch(0 0 0 / 0.55)` dark). Never opaque.
+- **Room Default** (`room-default`): neutral gray (`#8f8f8f`) fallback room and dot colour when a location or group has no colour.
 
-### Status
-- **Danger / Danger Wash** (`danger`, `danger-soft`): errors (Notice red), the danger buttons' text and hover fill, the "one-off" badge.
-- **Warn / Warn Wash** (`warn`, `warn-soft`): paused and waiting states (Notice amber, "paused" badge, the pending-users count on the admin pill, the pending-submissions count on the Students guide row, the review panel and the "new plan" badge and list notice for a pending submission, the holiday-mode badge, the board's not-live and stale notices).
-- **Ok** (`ok`): success text. Defined as a token; use it for positive confirmation only.
+### Layer 2 — Functional Brand Accent (Pine Ramp)
+Built on an 11-step OKLCH Pine ramp (`--p-50`..`--p-950`, `H = 162°`) and **strictly rationed** so rarity gives it force (Linear-style restraint: never painted on passive chrome, sidebars, inactive tiles, or neutral segmented tabs):
 
-### Location colour (data, not tokens)
-Locations and groups carry a user-picked hex. It is never painted raw. It enters the UI four ways:
-- `.room`: background = that colour mixed into the Room Base (`--room-base`) at the room tint (`--room-tint`: 12% light, 18% dark). Room Base is Surface in light mode and Ground in dark mode, so a white or lifted name card always stays lighter than its room.
-- `.room-quiet` (added to `.room`): the same mix at the quiet tint (`--room-tint-quiet`: 5% light, 8% dark), for empty rooms only.
-- `.room-ink`: text = that colour mixed 68% with Ink, for room names and headcounts.
-- `Dot`: a 10px solid circle of the raw colour, next to group names, reason lines, "next" lines and empty-room names.
-- Weekly-plan blocks: background mixed 16% into Surface, text mixed 62% with Ink.
+- **Pine** (`pine`): the one shell accent (`--p-600` in light; shifted down the ramp to `--p-300` in dark). Wordmark, primary CTA buttons, live "Now" button, active module tile in the 9-dot switcher, active toggles/switches, checkboxes/radios, slider fill, focus outlines, carets, text selection (22% mix), and compact unread/active dots.
+- **Pine Hover** (`pine-hover`): steps **darker** in light mode (`--p-700`, grounding interactive depth) and **lighter** in dark mode (`--p-250`).
+- **Pine Link** (`pine-link`): slightly brighter Pine (`--p-550` light, `--p-300` dark) for inline links and interactive text accents (AA+ on surface & ground).
+- **On Pine** (`on-pine`): text and icons on a pine fill (white in light, `--p-950` deep pine ink in dark).
+- **Pine Wash / Hover / Subtle / Border** (`pine-soft`, `pine-soft-hover`, `pine-subtle`, `pine-border`): used sparingly for the `pine` badge tone, checked plan-editor options, and the board's active Group filter chip.
+- **Live Signal** (`live`): only the dot inside the "Now" button while live; calibrated to read cleanly on `--pine` in both light and dark modes.
+
+### Layer 3 — Semantic Status & OKLCH Chart Spectrum
+Status roles break cleanly away from neutral/brand colors and share **matched OKLCH perceived lightness** (`L ≈ 0.50` text / `0.95` soft wash in light; `L ≈ 0.77–0.83` text / `0.29` wash in dark), each with a symmetric triple (`<role>`, `<role>-soft`, `<role>-border`):
+
+- **Danger** (`danger`, `danger-soft`, `danger-border`): errors, destructive buttons, one-off & inactive badges.
+- **Warn** (`warn`, `warn-soft`, `warn-border`): paused, waiting, holiday, unassigned, and pending-attention indicators.
+- **Ok** (`ok`, `ok-soft`, `ok-border`): positive confirmation (warm leaf green at `H = 142°`, clearly distinct from Pine `162°`).
+- **Info** (`info`, `info-soft`, `info-border`): neutral-informational banners and tags when a message is neither warning nor brand selection.
+- **Data / Chart Spectrum** (`chart-1` .. `chart-8`): eight perceptually brightness-matched OKLCH data colors (locked `L = 0.56, C = 0.094` in light; `L = 0.74, C = 0.108` in dark, stepped across the hue wheel, 100% in sRGB gamut).
+
+### Channel B — User-Defined Colours (Locations, Groups/Clubs, Attendance Marks)
+Locations, groups, and Attendance roll-call marks carry a user-picked `#rrggbb` hex via `<ColorPicker>` (`components/color-picker.tsx`), which leads with 16 curated OKLCH swatches (`lib/color-swatches.ts`, 4×4 spectrum grid, 100% sRGB in-gamut) plus a custom fallback. Raw hexes are **never painted unclamped** — `app/globals.css` normalizes `--c` via OKLCH relative-colour clamping (with `color-mix` fallbacks) so even extreme custom picks (neon yellow, white, black) stay calm and pass WCAG AA in both themes:
+
+- `.room` / `.room-quiet`: normalized tint (`11%` light / `16%` dark; `5%` / `8%` quiet) mixed into `--room-base` (`surface` in light, `ground` in dark) so name cards always stay lighter than their room.
+- `.room-ink`: clamped OKLCH lightness (`0.28–0.43` light / `0.78–0.86` dark, chroma capped) for room names and headcounts (≥ 6.4:1 light, ≥ 7.1:1 dark).
+- `.plan-block` / `.plan-block-meta`: Weekly-plan blocks (`14%` light / `22%` dark into `surface`) with clamped hue-derived primary and secondary text (never generic gray on colored blocks).
+- `.dot` (`Dot`): 10px circle clamped to `L = 0.42–0.76` (light) / `0.60–0.80` (dark) so yellow stays genuinely sunny while light/dark extremes never vanish.
+- `.mark-bar`, `.mark-pill` / `.mark-pill-on`, `.mark-tile` / `.mark-tile-on`: Attendance roll-call marks — active fills clamp to `L = 0.47` with white text in light mode and `L = 0.78` with `#121212` text in dark mode (≥ 5.75:1); inactive icons and tiles clamp mark ink and use soft washes without one-sided stripes.
 
 ### Dark mode
-The user picks Light, Dark or System (the default, which follows `prefers-color-scheme`) with the icon picker in the account menu and on Settings; the choice lives in localStorage on that device. An inline script in the root layout resolves it to `data-theme="light|dark"` on `<html>` before first paint and tracks OS changes, and the dark tokens hang off `:root[data-theme="dark"]`, never a media query. Every neutral and status token has a dark value in `app/globals.css` (ground becomes a near-black green, Surface a lifted green-grey above it, pine becomes a light sage so it still reads as the accent, On Pine becomes dark, Live becomes a deep green), and so does every shadow token. Rooms switch their base to Ground and the room tint rises to 18% (quiet tint 8%), so rooms read as tinted floor and name cards sit lighter on top. Never write a colour or shadow that only works in one mode: use the tokens.
+The user picks Light, Dark or System (the default, which follows `prefers-color-scheme`) with the icon picker in the account menu and on Settings; the choice lives in localStorage on that device. An inline script in the root layout resolves it to `data-theme="light|dark"` on `<html>` before first paint and tracks OS changes, and the dark tokens hang off `:root[data-theme="dark"]`, never a media query. Rather than mechanically inverting light mode, dark mode doubles the contrast step between background layers (4–6% OKLCH lightness steps from `chrome` → `ground` → `surface` → `sunken`), shifts the Pine accent down the ramp (`300` resting / `250` hover), dims primary ink off pure white, and lightens borders and shadow edge rings so elevated surfaces always read clearly. Rooms switch their base to Ground and the room tint rises to 18% (quiet tint 8%), so rooms read as tinted floor and name cards sit lighter on top. Never write a colour or shadow that only works in one mode: use the tokens.
 
 ### Named Rules
 **The One Pine Rule.** Pine is the only accent the shell owns. One primary (pine) button per view; everything else is secondary, ghost or danger.
@@ -404,14 +431,14 @@ The student, as a place card. Use `NameCard` for every student shown as an item:
 - **On touch** (primary pointer coarse) each card also gets a day control at the end of its name line: a 16px CalendarClock in Mute on a 44px target laid over the card's top end corner, so the card stays as dense; it is labelled "Day schedule for {name}". It opens the same day list in a `Dialog` titled with the student's name, followed by a secondary "Open student page" link; a finger swiping the sheet down from its top also closes it. A tap on the name still opens the student.
 
 ### Badges and chips
-Pills, Tag style, 1px by 8px, no wrapping. Tones (prop names kept from the earlier look): `slate` = Sunken/Mute (neutral), `blue` = Pine Wash/Pine, `amber` = Warn Wash/Warn (paused, waiting, holiday), `red` = Danger Wash/Danger (one-off). The board's season chip is a Surface pill with the Card shadow, weight 700 Ink.
+Pills, Tag style, 1px by 8px, no wrapping. Semantic tones: `neutral` (Sunken/Mute), `pine` (Pine Wash/Pine), `ok` (Ok Wash/Ok), `warn` (Warn Wash/Warn), `danger` (Danger Wash/Danger), `info` (Info Wash/Info), with backwards-compatible aliases `slate`, `blue`, `amber`, `red`. The board's season chip is a Surface pill with the Card shadow, weight 700 Ink.
 
 The board's Group filter sits beside the season chip. With nothing picked it looks like the season chip ("Group or Club: All students" and a Mute chevron) with an invisible native select over it, so the options are the platform's own list (plain names, no dots): "All students", then Groups and Clubs in two labelled option groups, "Groups" and "Clubs" (an empty section is left out). One Group or Club is picked at a time. With a Group or Club picked it becomes the active Group chip: Pine Wash fill, Pine text at 700, the Group's Dot, then its name (which still opens the select) and a ✕ that clears the filter, each half taking a 10% Pine hover. It uses Pine Wash, the "selected" tone, not solid Pine, which stays with the one primary action. Keyboard focus on the hidden select draws the usual 2px Pine outline at a 2px offset around the half it covers, and the ✕ takes the standard focus outline.
 
 The student list's Needs attention filters sit beside its Group filter, under a "Needs attention" label (12px Mute at 700): one secondary pill per flag (`modules/schedules/needs-attention.ts`), its label then its count in Mute (Faint at zero, so an empty filter still shows). The picked one takes Pine Wash with Pine text at 700, like the active Group chip, and picking it again or the ghost "Clear filter" clears it. Both filters are links kept in the URL (`?group=`, `?attention=`), and the counts follow the Group filter.
 
 ### Notices
-`Notice`: a 16px-radius block, 12px by 16px, Body size weight 600. Red (Danger Wash/Danger, `role="alert"`) for errors; amber (Warn Wash/Warn, `role="status"`) for warnings that belong to the page rather than a single field. `Empty` is plain Mute Body text for empty states.
+`Notice`: a 16px-radius block, 12px by 16px, Body size weight 600. `danger`/`red` (Danger Wash/Danger, `role="alert"`) for errors; `warn`/`amber` (Warn Wash/Warn, `role="status"`) for page-level warnings; `ok` (Ok Wash/Ok) for positive confirmations; `info` (Info Wash/Info) for neutral guidance. `Empty` is plain Mute Body text for empty states.
 
 ### Navigation
 `AppShell` (`components/app-shell.tsx`) owns the entire navigation frame, top-bar search (`useShellSearch()`), desktop 9-dot app switcher popover, focused sidebar/mini-rail, and mobile floating capsule dock + bottom sheet, built directly from the Modules' manifests (`lib/module-manifest.ts`) and streamed session counts (`ShellSessionSync`). `useAppPath()` (`components/app-nav.tsx`) resolves the locale-stripped pathname.

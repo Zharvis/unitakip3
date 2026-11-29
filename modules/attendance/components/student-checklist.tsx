@@ -83,7 +83,7 @@ export function StudentChecklist({
       <p role="status" className="text-xs font-semibold text-mute">
         {t("attendance.start.selected", { count: checked.size })}
       </p>
-      <div className="flex max-h-[50dvh] flex-col gap-2 overflow-y-auto rounded-[0.75rem] bg-sunken/40 p-1">
+      <div className="flex max-h-[50dvh] flex-col gap-2 overflow-y-auto rounded-[0.75rem] bg-ground p-1">
         {sections.map(({ group, students: sectionStudents }) => {
           const visible = sectionStudents.filter((s) => shown.has(s.id)).length;
           const heading = group?.name ?? t("students.groups.noGroup");

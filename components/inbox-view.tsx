@@ -112,7 +112,7 @@ export function InboxView({
             aria-current={filter === "all" ? "page" : undefined}
             className={`rounded-full px-3.5 py-1 transition-all ${
               filter === "all"
-                ? "bg-surface font-bold text-pine shadow-[var(--shadow-card)]"
+                ? "bg-surface font-bold text-ink-strong shadow-[var(--shadow-card)]"
                 : "font-semibold text-mute hover:text-ink"
             }`}
           >
@@ -123,7 +123,7 @@ export function InboxView({
             aria-current={filter === "unread" ? "page" : undefined}
             className={`rounded-full px-3.5 py-1 transition-all ${
               filter === "unread"
-                ? "bg-surface font-bold text-pine shadow-[var(--shadow-card)]"
+                ? "bg-surface font-bold text-ink-strong shadow-[var(--shadow-card)]"
                 : "font-semibold text-mute hover:text-ink"
             }`}
           >
@@ -170,10 +170,10 @@ export function InboxView({
                   key={item.id}
                   className={`flex items-start justify-between gap-3 px-4 py-3 transition-colors ${
                     isUnread
-                      ? "bg-pine-soft/35 hover:bg-pine-soft/50"
+                      ? "bg-surface-hover hover:bg-sunken"
                       : item.isSettled
-                        ? "opacity-75 hover:bg-sunken/40"
-                        : "hover:bg-sunken/50"
+                        ? "opacity-75 hover:bg-surface-hover"
+                        : "hover:bg-surface-hover"
                   }`}
                 >
                   <Link

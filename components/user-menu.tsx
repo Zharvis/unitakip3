@@ -123,7 +123,7 @@ export function UserMenu({
           } else setOpen((o) => !o);
         }}
         className={`relative grid size-9 place-items-center rounded-full text-[0.8125rem] font-bold tracking-[0.02em] transition-[background-color,color,box-shadow] ${
-          open ? "bg-pine text-on-pine" : "bg-pine-soft text-pine hover:shadow-[var(--shadow-card)]"
+          open ? "bg-ink-strong text-surface" : "bg-sunken text-ink-strong hover:bg-sunken-hover"
         }`}
       >
         <span aria-hidden>{initials(name, email, locale)}</span>
@@ -141,7 +141,7 @@ export function UserMenu({
             <p className="truncate text-sm font-semibold text-ink">{displayName}</p>
             {name && <p className="truncate text-sm text-mute">{email}</p>}
             {isAdmin && (
-              <p className="mt-1.5 inline-flex rounded-full bg-pine-soft px-2 text-xs font-bold text-pine">
+              <p className="mt-1.5 inline-flex rounded-full bg-sunken px-2 text-xs font-bold text-ink">
                 {t("nav.roleAdmin")}
               </p>
             )}
@@ -156,7 +156,7 @@ export function UserMenu({
                     href={notificationsHref}
                     aria-current={current ? "page" : undefined}
                     onClick={() => setOpen(false)}
-                    className={`${row} ${current ? "bg-pine-soft text-pine" : "text-ink hover:bg-sunken"}`}
+                    className={`${row} ${current ? "bg-sunken text-ink-strong" : "text-ink hover:bg-surface-hover"}`}
                   >
                     <Bell aria-hidden className={current ? "" : "text-mute"} />
                     {t("inbox.settingsLink")}
@@ -172,7 +172,7 @@ export function UserMenu({
                       href={l.href}
                       aria-current={current ? "page" : undefined}
                       onClick={() => setOpen(false)}
-                      className={`${row} ${current ? "bg-pine-soft text-pine" : "text-ink hover:bg-sunken"}`}
+                      className={`${row} ${current ? "bg-sunken text-ink-strong" : "text-ink hover:bg-surface-hover"}`}
                     >
                       <l.icon aria-hidden className={current ? "" : "text-mute"} />
                       {t(l.label)}
