@@ -87,13 +87,13 @@ async function StudentList({ searchParams }: Pick<Props, "searchParams">) {
       {staff.role === "admin" && (
         <Card title={t("students.addTitle")}>
           <ActionForm action={createStudent} className="flex flex-wrap items-end gap-3">
-            <label className={label}>
+            <label className={`${label} min-w-0 flex-1 basis-36 sm:flex-initial`}>
               {t("students.firstName")}
-              <input name="first_name" required className={input} />
+              <input name="first_name" required className={`${input} w-full`} />
             </label>
-            <label className={label}>
+            <label className={`${label} min-w-0 flex-1 basis-36 sm:flex-initial`}>
               {t("students.lastName")}
-              <input name="last_name" required className={input} />
+              <input name="last_name" required className={`${input} w-full`} />
             </label>
             <SubmitButton>
               <Plus aria-hidden />

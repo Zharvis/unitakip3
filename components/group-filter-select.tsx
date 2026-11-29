@@ -30,7 +30,7 @@ export function GroupFilterSelect({
       <select
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
-        className={input}
+        className={`${input} max-w-full`}
       >
         <option value="">{t("board.allStudents")}</option>
         {sections.map((s) => (

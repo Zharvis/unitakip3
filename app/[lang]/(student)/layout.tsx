@@ -2,8 +2,7 @@ import { Suspense, cache } from "react";
 import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
 import { getI18n } from "@/lib/i18n/server";
-import { AppShell } from "@/components/app-shell";
-import { GuideNav, MiniGuideNav } from "@/components/app-nav";
+import { AppShell, ShellSessionSync } from "@/components/app-shell";
 import { NotificationBell } from "@/components/notification-bell";
 import { UserMenu } from "@/components/user-menu";
 import { PushLocaleSync } from "@/components/push-locale-sync";
@@ -11,40 +10,37 @@ import { SiteFooter } from "@/components/site-footer";
 import { unreadCount } from "@/lib/notifications-server";
 import { manifests, shellLanding } from "@/modules/registry";
 
-/** The Student account's Home, in the guide. */
+/** The Student account's Home, reachable from the 9-dot app switcher. */
 const HOME = "/me";
 
 /** Where the wordmark goes: My week, where Student accounts open the app. */
 const LANDING = shellLanding("student") ?? HOME;
 
 /**
- * The Student account shell, for every page under `/me`: the same frame as the staff app without
- * search, with Home and the Modules' student sections (Schedules: My week, their uni plan) and an
- * account menu holding only their name, language, theme and sign-out. Students never see the staff
- * sections.
+ * The Student account shell: same mobile floating dock and desktop 9-dot app switcher frame
+ * without search, scoped strictly to Student sections.
  */
 export default function StudentLayout({ children }: { children: React.ReactNode }) {
   return (
     <AppShell
+      shell="student"
+      home={HOME}
       landing={LANDING}
-      guide={
-        <Suspense fallback={<GuideNav shell="student" home={HOME} modules={manifests} live={false} />}>
-          <GuideNav shell="student" home={HOME} modules={manifests} />
+      inboxHref="/me/inbox"
+      modules={manifests}
+      sessionBridge={
+        <Suspense fallback={null}>
+          <StudentSessionBridge />
         </Suspense>
       }
-      mini={
-        <Suspense fallback={<MiniGuideNav shell="student" home={HOME} modules={manifests} live={false} />}>
-          <MiniGuideNav shell="student" home={HOME} modules={manifests} />
+      bell={
+        <Suspense fallback={<NotificationBell href="/me/inbox" initialCount={0} live={false} />}>
+          <StudentNotificationBell />
         </Suspense>
       }
       account={
         <Suspense fallback={<div aria-hidden className="size-9 rounded-full bg-sunken" />}>
           <StudentMenu />
-        </Suspense>
-      }
-      actions={
-        <Suspense fallback={<NotificationBell href="/me/inbox" initialCount={0} live={false} />}>
-          <StudentNotificationBell />
         </Suspense>
       }
       footer={<SiteFooter variant="guide" />}
@@ -68,6 +64,11 @@ const loadStudent = cache(async () => {
   ]);
   return { name: t("common.fullName", { first: data.first_name, last: data.last_name }), email: user.email, unread };
 });
+
+async function StudentSessionBridge() {
+  const { unread } = await loadStudent();
+  return <ShellSessionSync counts={{}} isAdmin={false} pendingUsers={0} unread={unread} />;
+}
 
 async function StudentNotificationBell() {
   const { unread } = await loadStudent();

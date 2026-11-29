@@ -166,17 +166,17 @@ export function DraftEditor({
   };
 
   const tabClass = (active: boolean) =>
-    `rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer ${
+    `rounded-full px-3.5 py-1.5 text-sm transition-all cursor-pointer ${
       active
-        ? "bg-pine text-on-pine"
-        : "bg-surface text-mute shadow-[var(--shadow-card)] hover:text-ink"
+        ? "bg-surface font-bold text-pine shadow-[var(--shadow-card)]"
+        : "font-semibold text-mute hover:text-ink"
     }`;
 
   return (
     <div className="flex flex-col gap-4">
       {/* Blocking banner when any Student in the draft has become inactive */}
       {!publishSummary.canPublish && (
-        <Card className="border border-danger/30 bg-danger-soft/50">
+        <section role="alert" className="rounded-[var(--radius-room)] bg-danger-soft p-4">
           <p className="text-sm font-bold text-danger">{t("duties.draft.inactiveBannerTitle")}</p>
           <p className="mt-1 text-xs text-danger/90">{t("duties.draft.inactiveBannerNote")}</p>
           <ul className="mt-3 flex flex-col gap-2">
@@ -209,7 +209,7 @@ export function DraftEditor({
               );
             })}
           </ul>
-        </Card>
+        </section>
       )}
 
       {/* Title editor + Publish / Discard bar */}
@@ -266,7 +266,11 @@ export function DraftEditor({
       {mutationError && <Notice tone="red">{t.message(mutationError)}</Notice>}
 
       {/* View switcher */}
-      <div role="tablist" aria-label={t("duties.views.label")} className="flex flex-wrap gap-2">
+      <div
+        role="tablist"
+        aria-label={t("duties.views.label")}
+        className="inline-flex self-start rounded-full bg-sunken p-1"
+      >
         <button
           type="button"
           role="tab"
@@ -293,7 +297,7 @@ export function DraftEditor({
             <Empty>{t("duties.active.noActiveTypes")}</Empty>
           </Card>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {dutyRows.map(({ dutyType, assignees, isUnassigned }) => (
               <Card key={dutyType.id}>
                 <div className="flex flex-wrap items-start justify-between gap-2">

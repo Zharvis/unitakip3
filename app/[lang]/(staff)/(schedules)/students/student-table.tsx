@@ -94,7 +94,7 @@ export function StudentTable({
       {selected.length > 0 && (
         <ActionForm
           action={bulkUpdateStudents}
-          className="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex flex-wrap items-center gap-2 rounded-t-[var(--radius-room)] border-b border-line bg-pine-soft px-4 py-2"
+          className="sticky top-14 z-10 -mx-4 -mt-4 mb-3 flex flex-wrap items-center gap-2 rounded-t-[var(--radius-room)] border-b border-line bg-pine-soft px-4 py-2"
         >
           {selected.map((id) => (
             <input key={id} type="hidden" name="student_id" value={id} />
@@ -102,7 +102,7 @@ export function StudentTable({
           <span className="me-2 text-sm font-bold">{t("students.selection.count", { count: selected.length })}</span>
           {groups.length > 0 && (
             <>
-              <select name="group_id" aria-label={t("students.selection.group")} defaultValue="" className={input}>
+              <select name="group_id" aria-label={t("students.selection.group")} defaultValue="" className={`${input} max-w-full`}>
                 <option value="" disabled>
                   {t("students.selection.pickGroup")}
                 </option>
@@ -171,13 +171,15 @@ export function StudentTable({
 
       <div className="mb-3 flex flex-wrap items-end gap-x-6 gap-y-3" aria-busy={filtering}>
         {groups.length > 0 && (
-          <GroupFilterSelect
-            value={groupId}
-            groups={groups}
-            onChange={(g) => startFilter(() => router.push(studentsHref({ group: g, attention })))}
-          />
+          <div className="max-w-full">
+            <GroupFilterSelect
+              value={groupId}
+              groups={groups}
+              onChange={(g) => startFilter(() => router.push(studentsHref({ group: g, attention })))}
+            />
+          </div>
         )}
-        <div role="group" aria-labelledby="attention-label" className="flex flex-col gap-1">
+        <div role="group" aria-labelledby="attention-label" className="flex min-w-0 max-w-full flex-col gap-1">
           <span id="attention-label" className="text-xs font-bold text-mute">
             {t("students.attention.title")}
           </span>
@@ -226,13 +228,13 @@ export function StudentTable({
       {students.length === 0 ? (
         <Empty>{t(attention === null ? "students.groupFilterEmpty" : "students.attention.empty")}</Empty>
       ) : (
-        <table className="w-full text-sm">
-          <thead className="text-start text-xs text-mute">
-            <tr>
-              <th className="w-8 pb-2">
+        <>
+          {/* Mobile stacked list (< md): avoids 7-column horizontal overflow on phones */}
+          <div className="md:hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-xs text-mute">
+              <label className="inline-flex cursor-pointer items-center gap-2 font-bold text-ink">
                 <input
                   type="checkbox"
-                  aria-label={t("students.selection.all")}
                   checked={all}
                   ref={(el) => {
                     if (el) el.indeterminate = selected.length > 0 && !all;
@@ -240,22 +242,12 @@ export function StudentTable({
                   onChange={() => setPicked(all ? new Set() : new Set(students.map((s) => s.id)))}
                   className="cursor-pointer"
                 />
-              </th>
-              <th className="pb-2 font-bold" aria-sort={sort === null ? "ascending" : undefined}>
+                <span>{t("students.selection.all")}</span>
+              </label>
+              <div className="flex items-center gap-3">
                 <SortButton active={sort === null} dir="asc" onClick={() => setSort(null)}>
                   {t("students.columns.name")}
                 </SortButton>
-              </th>
-              {kindSections([]).map((s) => (
-                <th key={s.kind} className="pb-2 font-bold">
-                  {t(s.label)}
-                </th>
-              ))}
-              <th className="pb-2 font-bold">{t("students.columns.uniEntries")}</th>
-              <th
-                className="pb-2 font-bold"
-                aria-sort={sort === null ? undefined : sort === "asc" ? "ascending" : "descending"}
-              >
                 <SortButton
                   active={sort !== null}
                   dir={sort ?? "asc"}
@@ -263,63 +255,174 @@ export function StudentTable({
                 >
                   {t("students.columns.uniPlanChanged")}
                 </SortButton>
-              </th>
-              <th className="pb-2 font-bold">{t("students.columns.status")}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {rows.map((s) => {
-              const name = t("common.sortName", { first: s.first_name, last: s.last_name });
-              const dim = s.is_active ? "" : "opacity-50";
-              return (
-                <tr key={s.id} className={picked.has(s.id) ? "bg-pine-soft" : ""}>
-                  <td className="py-2">
+              </div>
+            </div>
+
+            <ul className="-mx-4 divide-y divide-line text-sm">
+              {rows.map((s) => {
+                const name = t("common.sortName", { first: s.first_name, last: s.last_name });
+                const dim = s.is_active ? "" : "opacity-50";
+                const allGroups = kindSections(s.groups).flatMap((sec) => sec.items);
+                const hasBadges = s.pendingSubmission || s.uniPlanOutOfDate || !s.is_active || s.outside_paused;
+                return (
+                  <li
+                    key={s.id}
+                    className={`flex items-start gap-3 px-4 py-3 ${picked.has(s.id) ? "bg-pine-soft" : ""}`}
+                  >
                     <input
                       type="checkbox"
                       aria-label={t("students.selection.select", { name })}
                       checked={picked.has(s.id)}
                       onChange={() => toggle(s.id)}
+                      className="mt-1 shrink-0 cursor-pointer"
+                    />
+                    <div className={`flex min-w-0 flex-1 flex-col gap-1 ${dim}`}>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <Link href={`/students/${s.id}`} className="min-w-0 break-words font-semibold text-ink hover:underline">
+                          {name}
+                        </Link>
+                        {hasBadges && (
+                          <div className="flex flex-wrap gap-1">
+                            {s.pendingSubmission && <Badge tone="amber">{t("students.pending.badge")}</Badge>}
+                            {s.uniPlanOutOfDate && <Badge tone="amber">{t("students.outOfDate")}</Badge>}
+                            {!s.is_active && <Badge>{t("common.inactive")}</Badge>}
+                            {s.outside_paused && <Badge tone="amber">{t("students.planPaused")}</Badge>}
+                          </div>
+                        )}
+                      </div>
+
+                      {allGroups.length > 0 && (
+                        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink">
+                          {allGroups.map((g) => (
+                            <span key={g.id} className="inline-flex min-w-0 items-center gap-1">
+                              <Dot color={g.color} />
+                              <span className="truncate">{g.name}</span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-mute">
+                        <span>
+                          {t("students.columns.uniEntries")}: <strong className="font-semibold text-ink">{s.uniEntries}</strong>
+                        </span>
+                        <span aria-hidden>·</span>
+                        <span>
+                          {t("students.columns.uniPlanChanged")}:{" "}
+                          {s.uniPlanChangedAt === null ? (
+                            t("students.uniPlanChanged.never")
+                          ) : (
+                            <time dateTime={s.uniPlanChangedAt} className="font-medium text-ink">
+                              {f.date(s.uniPlanChangedAt)}
+                            </time>
+                          )}
+                        </span>
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          {/* Desktop/tablet table (md+): wrapped in overflow-x-auto so intermediate widths stay clean */}
+          <div className="-mx-1 hidden overflow-x-auto px-1 md:block">
+            <table className="w-full text-sm">
+              <thead className="text-start text-xs text-mute">
+                <tr>
+                  <th className="w-8 pb-2 pe-2">
+                    <input
+                      type="checkbox"
+                      aria-label={t("students.selection.all")}
+                      checked={all}
+                      ref={(el) => {
+                        if (el) el.indeterminate = selected.length > 0 && !all;
+                      }}
+                      onChange={() => setPicked(all ? new Set() : new Set(students.map((s) => s.id)))}
                       className="cursor-pointer"
                     />
-                  </td>
-                  <td className={`py-2 ${dim}`}>
-                    <Link href={`/students/${s.id}`} className="font-medium hover:underline">
-                      {name}
-                    </Link>
-                  </td>
-                  {kindSections(s.groups).map((section) => (
-                    <td key={section.kind} className={`py-2 ${dim}`}>
-                      <div className="flex flex-wrap gap-2">
-                        {section.items.map((g) => (
-                          <span key={g.id} className="inline-flex items-center gap-1">
-                            <Dot color={g.color} />
-                            {g.name}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
+                  </th>
+                  <th className="pb-2 pe-3 font-bold" aria-sort={sort === null ? "ascending" : undefined}>
+                    <SortButton active={sort === null} dir="asc" onClick={() => setSort(null)}>
+                      {t("students.columns.name")}
+                    </SortButton>
+                  </th>
+                  {kindSections([]).map((s) => (
+                    <th key={s.kind} className="pb-2 pe-3 font-bold">
+                      {t(s.label)}
+                    </th>
                   ))}
-                  <td className={`py-2 ${dim}`}>{s.uniEntries}</td>
-                  <td className={`py-2 ${dim}`}>
-                    {s.uniPlanChangedAt === null ? (
-                      <span className="text-mute">{t("students.uniPlanChanged.never")}</span>
-                    ) : (
-                      <time dateTime={s.uniPlanChangedAt}>{f.date(s.uniPlanChangedAt)}</time>
-                    )}
-                  </td>
-                  <td className={`py-2 ${dim}`}>
-                    <div className="flex gap-1">
-                      {s.pendingSubmission && <Badge tone="amber">{t("students.pending.badge")}</Badge>}
-                      {s.uniPlanOutOfDate && <Badge tone="amber">{t("students.outOfDate")}</Badge>}
-                      {!s.is_active && <Badge>{t("common.inactive")}</Badge>}
-                      {s.outside_paused && <Badge tone="amber">{t("students.planPaused")}</Badge>}
-                    </div>
-                  </td>
+                  <th className="pb-2 pe-3 font-bold">{t("students.columns.uniEntries")}</th>
+                  <th
+                    className="pb-2 pe-3 font-bold"
+                    aria-sort={sort === null ? undefined : sort === "asc" ? "ascending" : "descending"}
+                  >
+                    <SortButton
+                      active={sort !== null}
+                      dir={sort ?? "asc"}
+                      onClick={() => setSort(sort === "asc" ? "desc" : "asc")}
+                    >
+                      {t("students.columns.uniPlanChanged")}
+                    </SortButton>
+                  </th>
+                  <th className="pb-2 font-bold">{t("students.columns.status")}</th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {rows.map((s) => {
+                  const name = t("common.sortName", { first: s.first_name, last: s.last_name });
+                  const dim = s.is_active ? "" : "opacity-50";
+                  return (
+                    <tr key={s.id} className={picked.has(s.id) ? "bg-pine-soft" : ""}>
+                      <td className="py-2 pe-2">
+                        <input
+                          type="checkbox"
+                          aria-label={t("students.selection.select", { name })}
+                          checked={picked.has(s.id)}
+                          onChange={() => toggle(s.id)}
+                          className="cursor-pointer"
+                        />
+                      </td>
+                      <td className={`py-2 pe-3 ${dim}`}>
+                        <Link href={`/students/${s.id}`} className="font-medium hover:underline">
+                          {name}
+                        </Link>
+                      </td>
+                      {kindSections(s.groups).map((section) => (
+                        <td key={section.kind} className={`py-2 pe-3 ${dim}`}>
+                          <div className="flex flex-wrap gap-2">
+                            {section.items.map((g) => (
+                              <span key={g.id} className="inline-flex items-center gap-1">
+                                <Dot color={g.color} />
+                                {g.name}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                      ))}
+                      <td className={`py-2 pe-3 ${dim}`}>{s.uniEntries}</td>
+                      <td className={`py-2 pe-3 ${dim}`}>
+                        {s.uniPlanChangedAt === null ? (
+                          <span className="text-mute">{t("students.uniPlanChanged.never")}</span>
+                        ) : (
+                          <time dateTime={s.uniPlanChangedAt}>{f.date(s.uniPlanChangedAt)}</time>
+                        )}
+                      </td>
+                      <td className={`py-2 ${dim}`}>
+                        <div className="flex flex-wrap gap-1">
+                          {s.pendingSubmission && <Badge tone="amber">{t("students.pending.badge")}</Badge>}
+                          {s.uniPlanOutOfDate && <Badge tone="amber">{t("students.outOfDate")}</Badge>}
+                          {!s.is_active && <Badge>{t("common.inactive")}</Badge>}
+                          {s.outside_paused && <Badge tone="amber">{t("students.planPaused")}</Badge>}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </>
   );

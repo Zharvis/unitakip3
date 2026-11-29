@@ -70,15 +70,19 @@ export function ActivePlanView({
   );
 
   const tabClass = (active: boolean) =>
-    `rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer ${
+    `rounded-full px-3.5 py-1.5 text-sm transition-all cursor-pointer ${
       active
-        ? "bg-pine text-on-pine"
-        : "bg-surface text-mute shadow-[var(--shadow-card)] hover:text-ink"
+        ? "bg-surface font-bold text-pine shadow-[var(--shadow-card)]"
+        : "font-semibold text-mute hover:text-ink"
     }`;
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label={t("duties.views.label")} className="flex flex-wrap gap-2">
+      <div
+        role="tablist"
+        aria-label={t("duties.views.label")}
+        className="inline-flex self-start rounded-full bg-sunken p-1"
+      >
         <button
           type="button"
           role="tab"
@@ -105,7 +109,7 @@ export function ActivePlanView({
             <Empty>{t("duties.active.noActiveTypes")}</Empty>
           </Card>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {dutyRows.map(({ dutyType, assignees, isUnassigned }) => (
               <Card key={dutyType.id}>
                 <div className="flex flex-wrap items-center gap-2">
@@ -136,30 +140,28 @@ export function ActivePlanView({
         )
       ) : (
         <div className="flex flex-col gap-4">
-          <Card>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:items-end">
-              <GroupFilterSelect value={groupId} groups={groups} onChange={setGroupId} />
-              <label className={label}>
-                {t("duties.filters.search")}
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={t("duties.filters.searchPlaceholder")}
-                  className={input}
-                />
-              </label>
-              <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
-                <input
-                  type="checkbox"
-                  checked={unassignedOnly}
-                  onChange={(e) => setUnassignedOnly(e.target.checked)}
-                  className="size-4 accent-pine"
-                />
-                {t("duties.filters.unassignedOnly")}
-              </label>
-            </div>
-          </Card>
+          <div className="flex flex-wrap items-end gap-3">
+            <GroupFilterSelect value={groupId} groups={groups} onChange={setGroupId} />
+            <label className={label}>
+              {t("duties.filters.search")}
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t("duties.filters.searchPlaceholder")}
+                className={input}
+              />
+            </label>
+            <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
+              <input
+                type="checkbox"
+                checked={unassignedOnly}
+                onChange={(e) => setUnassignedOnly(e.target.checked)}
+                className="size-4 accent-pine"
+              />
+              {t("duties.filters.unassignedOnly")}
+            </label>
+          </div>
 
           <Card>
             {activeStudents.length === 0 ? (
