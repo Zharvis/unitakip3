@@ -1,6 +1,8 @@
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Plus, Save, Trash2 } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { ColorPicker } from "@/components/color-picker";
 import { Badge, Card, Dot, Empty, input, label } from "@/components/ui";
+import { DEFAULT_MARK_COLOR } from "@/lib/color-swatches";
 import type { I18n } from "@/lib/i18n/core";
 import type { SettingsSectionProps } from "@/modules/registry";
 import * as lists from "../lists";
@@ -104,13 +106,7 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
               >
                 <ActionForm key={`${mark.name}${mark.color}`} action={updateMark} className="flex min-w-0 items-center gap-1">
                   <input type="hidden" name="id" value={mark.id} />
-                  <input
-                    name="color"
-                    type="color"
-                    defaultValue={mark.color}
-                    aria-label={t("common.colour")}
-                    className={`${input} h-9 w-12 shrink-0 p-1`}
-                  />
+                  <ColorPicker defaultValue={mark.color} ariaLabel={t("common.colour")} className="shrink-0" />
                   <input
                     name="name"
                     required
@@ -141,7 +137,7 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
             </label>
             <label className={label}>
               {t("common.colour")}
-              <input name="color" type="color" defaultValue="#64748b" className={`${input} h-9 w-14 p-1`} />
+              <ColorPicker defaultValue={DEFAULT_MARK_COLOR} />
             </label>
             <SubmitButton>
               <Plus aria-hidden />

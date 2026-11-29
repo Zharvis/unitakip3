@@ -117,8 +117,13 @@ export function RollCallView({
           {stats.perMark.map(({ markId, count }) => (
             <span
               key={markId}
-              className="h-full transition-[width] duration-200 motion-reduce:transition-none"
-              style={{ width: `${(count / stats.total) * 100}%`, backgroundColor: markOf(markId)?.color }}
+              className="mark-bar h-full transition-[width] duration-200 motion-reduce:transition-none"
+              style={
+                {
+                  width: `${(count / stats.total) * 100}%`,
+                  "--c": markOf(markId)?.color ?? undefined,
+                } as React.CSSProperties
+              }
             />
           ))}
         </div>
@@ -151,7 +156,7 @@ export function RollCallView({
                             type="button"
                             onClick={() => mark(r.studentId, nextMark(r.markId, marks))}
                             aria-label={t("attendance.take.cycle", { name: r.name, mark: current?.name ?? t("attendance.take.unmarked") })}
-                            className="flex min-h-11 min-w-0 flex-1 basis-40 flex-col justify-center rounded-[0.5rem] px-1 text-start hover:bg-sunken/60"
+                            className="flex min-h-11 min-w-0 flex-1 basis-40 flex-col justify-center rounded-[0.5rem] px-1 text-start hover:bg-surface-hover"
                           >
                             <span className="truncate text-sm font-semibold">{r.name}</span>
                             {r.block && <BlockLine block={r.block} />}
@@ -174,9 +179,9 @@ export function RollCallView({
                                   title={m.name}
                                   onClick={() => mark(r.studentId, on ? null : m.id)}
                                   className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${
-                                    on ? "text-white shadow-[var(--shadow-card)]" : "bg-sunken hover:bg-line"
+                                    on ? "mark-pill-on" : "mark-pill"
                                   }`}
-                                  style={on ? { backgroundColor: m.color } : { color: m.color }}
+                                  style={{ "--c": m.color } as React.CSSProperties}
                                 >
                                   <MarkIcon mark={m} />
                                 </button>
@@ -281,10 +286,12 @@ function NoteSheet({
               type="button"
               aria-pressed={on}
               onClick={() => onMark(on ? null : m.id)}
-              className={`inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl px-3 text-base font-bold transition-colors ${on ? "text-white" : "bg-sunken text-ink hover:bg-line"}`}
-              style={on ? { backgroundColor: m.color } : { boxShadow: `inset 0 -3px 0 ${m.color}` }}
+              className={`inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl px-3 text-base font-bold transition-colors ${
+                on ? "mark-tile-on" : "mark-tile"
+              }`}
+              style={{ "--c": m.color } as React.CSSProperties}
             >
-              <span className="inline-flex" style={on ? undefined : { color: m.color }}>
+              <span className={on ? "inline-flex" : "mark-tile-icon inline-flex"}>
                 <MarkIcon mark={m} className="size-6" />
               </span>
               {m.name}

@@ -40,7 +40,7 @@ async function Settings({ i18n }: { i18n: I18n }) {
           <a
             key={module.id}
             href={`#settings-${module.id}`}
-            className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3.5 py-1.5 text-sm font-semibold text-ink shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-lift)] [&_svg]:size-4 [&_svg]:text-pine"
+            className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3.5 py-1.5 text-sm font-semibold text-ink shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-lift)] [&_svg]:size-4 [&_svg]:text-mute"
           >
             <span aria-hidden className="inline-flex">
               {module.icon}
@@ -58,7 +58,7 @@ async function Settings({ i18n }: { i18n: I18n }) {
 
       {settingsSections.map(({ module, Section }) => (
         <section key={module.id} id={`settings-${module.id}`} aria-labelledby={`settings-heading-${module.id}`} className="scroll-mt-20">
-          <h2 id={`settings-heading-${module.id}`} className="mb-3 flex items-center gap-2 text-base font-bold [&_svg]:size-5 [&_svg]:text-pine">
+          <h2 id={`settings-heading-${module.id}`} className="mb-3 flex items-center gap-2 text-base font-bold text-ink-strong [&_svg]:size-5 [&_svg]:text-mute">
             <span aria-hidden className="inline-flex">
               {module.icon}
             </span>

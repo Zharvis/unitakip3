@@ -132,8 +132,8 @@ export function PinnedAnnouncements({
     <>
       <Card className="!p-0 overflow-hidden" aria-label={t("announcements.sectionTitle")}>
         <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
-          <h2 className="flex items-center gap-2 text-base font-bold text-ink">
-            <Megaphone aria-hidden className="size-4 text-pine" />
+          <h2 className="flex items-center gap-2 text-base font-bold text-ink-strong">
+            <Megaphone aria-hidden className="size-4 text-mute" />
             {t("announcements.sectionTitle")}
           </h2>
         </header>
@@ -145,7 +145,7 @@ export function PinnedAnnouncements({
               <li
                 key={item.id}
                 className={`px-4 py-3.5 transition-colors duration-500 ${
-                  highlightedId === item.id ? "bg-pine-soft/60" : ""
+                  highlightedId === item.id ? "bg-sunken" : ""
                 }`}
               >
                 <article id={`announcement-${item.id}`} className="flex flex-col gap-1.5 scroll-mt-20">

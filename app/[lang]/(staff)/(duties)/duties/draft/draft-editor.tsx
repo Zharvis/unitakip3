@@ -168,7 +168,7 @@ export function DraftEditor({
   const tabClass = (active: boolean) =>
     `rounded-full px-3.5 py-1.5 text-sm transition-all cursor-pointer ${
       active
-        ? "bg-surface font-bold text-pine shadow-[var(--shadow-card)]"
+        ? "bg-surface font-bold text-ink-strong shadow-[var(--shadow-card)]"
         : "font-semibold text-mute hover:text-ink"
     }`;
 
@@ -178,7 +178,7 @@ export function DraftEditor({
       {!publishSummary.canPublish && (
         <section role="alert" className="rounded-[var(--radius-room)] bg-danger-soft p-4">
           <p className="text-sm font-bold text-danger">{t("duties.draft.inactiveBannerTitle")}</p>
-          <p className="mt-1 text-xs text-danger/90">{t("duties.draft.inactiveBannerNote")}</p>
+          <p className="mt-1 text-xs text-danger">{t("duties.draft.inactiveBannerNote")}</p>
           <ul className="mt-3 flex flex-col gap-2">
             {publishSummary.inactiveAssignments.map(({ dutyType, student }) => {
               const key = `rem:${dutyType.id}:${student.id}`;

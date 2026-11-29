@@ -63,7 +63,7 @@ async function Overview({ searchParams }: Pick<Props, "searchParams">) {
               <li key={rc.id}>
                 <Link
                   href={`/attendance/${rc.id}`}
-                  className="-mx-2 flex flex-col gap-1 rounded-[0.75rem] px-2 py-2.5 transition-colors hover:bg-sunken/70 sm:flex-row sm:items-center sm:gap-3"
+                  className="-mx-2 flex flex-col gap-1 rounded-[0.75rem] px-2 py-2.5 transition-colors hover:bg-surface-hover sm:flex-row sm:items-center sm:gap-3"
                 >
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="flex items-center gap-2 font-semibold">

@@ -39,16 +39,16 @@ update public.profiles set role = 'staff' where id = '00000000-0000-0000-0000-00
 -- ─────────────────────────────────────────────────────────────
 -- Locations
 -- ─────────────────────────────────────────────────────────────
-update public.locations set color = '#64748b' where role = 'facility';
-update public.locations set color = '#2563eb' where role = 'uni';
+update public.locations set color = '#717171' where role = 'facility';
+update public.locations set color = '#2e76b4' where role = 'uni';
 
 insert into public.locations (id, name, color) overriding system value values
-  (3, 'Sports hall',   '#16a34a'),
-  (4, 'Study room',    '#ea580c'),
-  (5, 'Music room',    '#db2777'),
-  (6, 'Swimming pool', '#0891b2'),
-  (7, 'Doctor',        '#dc2626'),
-  (8, 'Home',          '#7c3aed');
+  (3, 'Sports hall',   '#4b853e'),
+  (4, 'Study room',    '#b65928'),
+  (5, 'Music room',    '#ad4b71'),
+  (6, 'Swimming pool', '#068683'),
+  (7, 'Doctor',        '#b94644'),
+  (8, 'Home',          '#7e5db1');
 
 -- ─────────────────────────────────────────────────────────────
 -- Seasons and settings
@@ -145,10 +145,10 @@ insert into public.student_schedule_entries (student_id, weekday, start_time, en
 -- any number of Clubs.
 -- ─────────────────────────────────────────────────────────────
 insert into public.groups (id, name, color, description, kind) overriding system value values
-  (1, 'Football',   '#16a34a', 'Training twice a week in the sports hall.', 'club'),
-  (2, 'Study hall', '#ea580c', 'Supervised homework time.',                 'group'),
-  (3, 'Choir',      '#db2777', null,                                        'club'),
-  (4, 'Swimming',   '#0891b2', 'At the public pool.',                       'club');
+  (1, 'Football',   '#4b853e', 'Training twice a week in the sports hall.', 'club'),
+  (2, 'Study hall', '#b65928', 'Supervised homework time.',                 'group'),
+  (3, 'Choir',      '#ad4b71', null,                                        'club'),
+  (4, 'Swimming',   '#068683', 'At the public pool.',                       'club');
 
 insert into public.group_members (group_id, student_id) values
   (1, 2), (1, 4), (1, 6), (1, 10),

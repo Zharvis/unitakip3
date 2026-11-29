@@ -630,7 +630,7 @@ function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
   return (
     <span className="inline-flex items-center rounded-full bg-pine-soft font-bold text-pine">
       <span
-        className={`relative inline-flex items-center gap-1.5 rounded-s-full py-0.5 ps-2.5 pe-1 hover:bg-pine/10 ${focusRing}`}
+        className={`relative inline-flex items-center gap-1.5 rounded-s-full py-0.5 ps-2.5 pe-1 hover:bg-pine-soft-hover ${focusRing}`}
       >
         <Dot color={current.color} />
         {current.name}
@@ -639,7 +639,7 @@ function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
       <button
         type="button"
         onClick={() => url.selectGroup(null)}
-        className="inline-flex cursor-pointer items-center rounded-e-full py-0.5 ps-1 pe-2 hover:bg-pine/10"
+        className="inline-flex cursor-pointer items-center rounded-e-full py-0.5 ps-1 pe-2 hover:bg-pine-soft-hover"
         aria-label={t("board.clearGroup", { name: current.name })}
         title={t("board.clearGroup", { name: current.name })}
       >

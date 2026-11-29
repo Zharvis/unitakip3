@@ -5,7 +5,9 @@ import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
 import { getI18n } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { ColorPicker } from "@/components/color-picker";
 import { Card, Dot, Empty, PageHeader, input, label } from "@/components/ui";
+import { DEFAULT_GROUP_COLOR } from "@/lib/color-swatches";
 import { TilesSkeleton } from "@/components/skeleton";
 import { createGroup } from "./actions";
 import { KIND, type GroupKind } from "@/lib/group-kind";
@@ -45,7 +47,7 @@ async function GroupList({ kind }: { kind: GroupKind }) {
             </label>
             <label className={label}>
               {t("common.colour")}
-              <input name="color" type="color" defaultValue="#16a34a" className={`${input} h-9 w-14 p-1`} />
+              <ColorPicker defaultValue={DEFAULT_GROUP_COLOR} />
             </label>
             <label className={label}>
               {t("common.description")}

@@ -94,7 +94,7 @@ export function StudentTable({
       {selected.length > 0 && (
         <ActionForm
           action={bulkUpdateStudents}
-          className="sticky top-14 z-10 -mx-4 -mt-4 mb-3 flex flex-wrap items-center gap-2 rounded-t-[var(--radius-room)] border-b border-line bg-pine-soft px-4 py-2"
+          className="sticky top-14 z-10 -mx-4 -mt-4 mb-3 flex flex-wrap items-center gap-2 rounded-t-[var(--radius-room)] border-b border-line bg-sunken px-4 py-2"
         >
           {selected.map((id) => (
             <input key={id} type="hidden" name="student_id" value={id} />
@@ -155,7 +155,7 @@ export function StudentTable({
       )}
 
       {selected.length > 0 && addingException && (
-        <div className="mb-3 rounded-[var(--radius-room)] bg-pine-soft p-4">
+        <div className="mb-3 rounded-[var(--radius-room)] bg-sunken p-4">
           <p className="mb-3 text-sm text-mute">{t("students.selection.exception.hint")}</p>
           <ExceptionForm
             action={addExceptionForStudents}
@@ -193,7 +193,7 @@ export function StudentTable({
                   // Picking the active filter again clears it.
                   href={studentsHref({ group: groupId, attention: on ? null : flag })}
                   aria-current={on ? "true" : undefined}
-                  className={on ? `${btn.secondary} !bg-pine-soft font-bold text-pine` : btn.secondary}
+                  className={on ? `${btn.secondary} !bg-sunken font-bold text-ink-strong` : btn.secondary}
                 >
                   {t(`students.attention.${flag}`)}
                   <span className={count === 0 ? "text-faint" : on ? "" : "text-mute"}>{f.number(count)}</span>
@@ -267,7 +267,7 @@ export function StudentTable({
                 return (
                   <li
                     key={s.id}
-                    className={`flex items-start gap-3 px-4 py-3 ${picked.has(s.id) ? "bg-pine-soft" : ""}`}
+                    className={`flex items-start gap-3 px-4 py-3 ${picked.has(s.id) ? "bg-surface-hover" : ""}`}
                   >
                     <input
                       type="checkbox"
@@ -373,7 +373,7 @@ export function StudentTable({
                   const name = t("common.sortName", { first: s.first_name, last: s.last_name });
                   const dim = s.is_active ? "" : "opacity-50";
                   return (
-                    <tr key={s.id} className={picked.has(s.id) ? "bg-pine-soft" : ""}>
+                    <tr key={s.id} className={picked.has(s.id) ? "bg-surface-hover" : ""}>
                       <td className="py-2 pe-2">
                         <input
                           type="checkbox"

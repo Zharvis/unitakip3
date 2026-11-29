@@ -72,7 +72,7 @@ export function ActivePlanView({
   const tabClass = (active: boolean) =>
     `rounded-full px-3.5 py-1.5 text-sm transition-all cursor-pointer ${
       active
-        ? "bg-surface font-bold text-pine shadow-[var(--shadow-card)]"
+        ? "bg-surface font-bold text-ink-strong shadow-[var(--shadow-card)]"
         : "font-semibold text-mute hover:text-ink"
     }`;
 
@@ -125,7 +125,7 @@ export function ActivePlanView({
                       <li
                         key={s.id}
                         className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${
-                          s.isActive ? "bg-sunken text-ink" : "bg-danger-soft/70 text-danger"
+                          s.isActive ? "bg-sunken text-ink" : "bg-danger-soft text-danger"
                         }`}
                       >
                         <span>{fullName(s)}</span>

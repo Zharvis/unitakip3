@@ -10,7 +10,9 @@ import { getI18n } from "@/lib/i18n/server";
 import { NameCard } from "@/components/name-card";
 import { studentHref } from "@/lib/routes";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { ColorPicker } from "@/components/color-picker";
 import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
+import { DEFAULT_GROUP_COLOR } from "@/lib/color-swatches";
 import { WeekView } from "@/modules/schedules/components/weekly-plan";
 import { DetailSkeleton } from "@/components/skeleton";
 import { SeasonTabs, resolveSeason } from "./season-tabs";
@@ -175,7 +177,7 @@ async function Group({ kind, params, searchParams }: Props) {
               </label>
               <label className={label}>
                 {t("common.colour")}
-                <input name="color" type="color" defaultValue={group.color ?? "#94a3a0"} className={`${input} h-9 w-14 p-1`} />
+                <ColorPicker defaultValue={group.color ?? DEFAULT_GROUP_COLOR} />
               </label>
               <label className={`${label} basis-full`}>
                 {t("common.description")}

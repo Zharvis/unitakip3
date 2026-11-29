@@ -13,7 +13,7 @@ self.addEventListener("push", (event) => {
     }
   }
 
-  const title = typeof payload.title === "string" && payload.title.trim() ? payload.title : "unitakip";
+  const title = typeof payload.title === "string" && payload.title.trim() ? payload.title : "uniyurt";
   const body = typeof payload.body === "string" ? payload.body : "";
   const link = typeof payload.link === "string" && payload.link.startsWith("/") ? payload.link : "/";
 
