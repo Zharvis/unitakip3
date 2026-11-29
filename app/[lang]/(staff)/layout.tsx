@@ -1,56 +1,47 @@
 import { Suspense, cache } from "react";
 import { requireStaff } from "@/lib/auth";
-import { AppShell } from "@/components/app-shell";
-import { AdminLink, GuideNav, MiniGuideNav } from "@/components/app-nav";
+import { AppShell, ShellSessionSync } from "@/components/app-shell";
 import { NotificationBell } from "@/components/notification-bell";
 import { UserMenu } from "@/components/user-menu";
 import { PushLocaleSync } from "@/components/push-locale-sync";
 import { SiteFooter } from "@/components/site-footer";
 import { getI18n } from "@/lib/i18n/server";
 import { unreadCount } from "@/lib/notifications-server";
-import { guideCounts, guideLists, manifests, shellLanding } from "@/modules/registry";
+import { guideCounts, manifests, shellLanding } from "@/modules/registry";
 
-/** Staff Home, in the guide. */
+/** Staff Home, reachable from the 9-dot app switcher. */
 const HOME = "/home";
 
 /** Where the wordmark goes: the Live board, where staff open the app. */
 const LANDING = shellLanding("staff") ?? HOME;
 
 /**
- * The staff shell: top bar with search and account, the guide (full, mini rail or drawer by width).
- * The guide is built from every Module's manifest through the registry; the frame prerenders, and
- * the session, each Module's counts and member lists and the current section stream into it.
+ * The staff shell: top bar with search, bell, 9-dot app switcher and account avatar; focused
+ * current-module sidebar on desktop and floating capsule bottom dock on phones.
  */
 export default async function StaffLayout({ children }: LayoutProps<"/[lang]">) {
-  const guide = { shell: "staff", home: HOME, modules: manifests } as const;
   return (
     <AppShell
+      shell="staff"
+      home={HOME}
       landing={LANDING}
       search
-      guide={
-        <Suspense fallback={<GuideNav {...guide} live={false} />}>
-          <SessionGuide />
+      inboxHref="/inbox"
+      modules={manifests}
+      sessionBridge={
+        <Suspense fallback={null}>
+          <StaffSessionBridge />
         </Suspense>
       }
-      mini={
-        <Suspense fallback={<MiniGuideNav {...guide} live={false} />}>
-          <SessionMiniGuide />
+      bell={
+        <Suspense fallback={<NotificationBell href="/inbox" initialCount={0} live={false} />}>
+          <SessionNotificationBell />
         </Suspense>
       }
       account={
         <Suspense fallback={<div aria-hidden className="size-9 rounded-full bg-sunken" />}>
           <SessionMenu />
         </Suspense>
-      }
-      actions={
-        <>
-          <Suspense fallback={<NotificationBell href="/inbox" initialCount={0} live={false} />}>
-            <SessionNotificationBell />
-          </Suspense>
-          <Suspense fallback={null}>
-            <SessionAdminLink />
-          </Suspense>
-        </>
       }
       footer={<SiteFooter variant="guide" />}
     >
@@ -73,15 +64,9 @@ const loadSession = cache(async () => {
   return { staff, isAdmin, pendingUsers: pendingUsers ?? 0, unread, counts };
 });
 
-async function SessionGuide() {
-  const [{ supabase }, i18n] = await Promise.all([requireStaff(), getI18n()]);
-  const [{ counts }, lists] = await Promise.all([loadSession(), guideLists(supabase, i18n)]);
-  return <GuideNav shell="staff" home={HOME} modules={manifests} counts={counts} lists={lists} />;
-}
-
-async function SessionMiniGuide() {
-  const { counts } = await loadSession();
-  return <MiniGuideNav shell="staff" home={HOME} modules={manifests} counts={counts} />;
+async function StaffSessionBridge() {
+  const { counts, isAdmin, pendingUsers, unread } = await loadSession();
+  return <ShellSessionSync counts={counts} isAdmin={isAdmin} pendingUsers={pendingUsers} unread={unread} />;
 }
 
 async function SessionMenu() {
@@ -93,21 +78,14 @@ async function SessionMenu() {
         name={staff.fullName}
         email={staff.email}
         isAdmin={isAdmin}
-        sections
         notificationsHref="/inbox/settings"
       />
     </>
   );
 }
 
-/** Notification bell in the top bar, just before Admin and the account avatar. */
+/** Notification bell in the top bar, just before the 9-dot app switcher and account avatar. */
 async function SessionNotificationBell() {
   const { unread } = await loadSession();
   return <NotificationBell href="/inbox" initialCount={unread} />;
-}
-
-/** Admin in the top bar, for admins, with the sign-ins waiting for approval. */
-async function SessionAdminLink() {
-  const { isAdmin, pendingUsers } = await loadSession();
-  return isAdmin ? <AdminLink pending={pendingUsers} /> : null;
 }

@@ -154,7 +154,7 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
       <Card
         title={t("students.uniPlan")}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {outOfDate && <Badge tone="amber">{t("students.outOfDate")}</Badge>}
             {plan.outsidePaused && <Badge tone="amber">{t("common.paused")}</Badge>}
             <Link href={`/students/${student.id}/plan`} className={btn.secondary}>

@@ -47,7 +47,7 @@ async function ArchiveListSection() {
             <li key={item.plan.id}>
               <Link
                 href={`/duties/${item.plan.id}`}
-                className="flex flex-col gap-1.5 py-3 hover:bg-sunken/50 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                className="-mx-2 flex flex-col gap-1.5 rounded-[0.75rem] px-2 py-3 transition-colors hover:bg-sunken/70 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
               >
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm font-bold text-ink">{planTitle}</span>

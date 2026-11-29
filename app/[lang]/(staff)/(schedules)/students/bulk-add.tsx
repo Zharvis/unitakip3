@@ -46,7 +46,7 @@ export function BulkAddStudents({ existing }: { existing: string[] }) {
       )}
 
       {rows.length > 0 && (
-        <div className="max-h-72 overflow-y-auto rounded-[0.75rem] border border-line">
+        <div className="max-h-72 overflow-auto rounded-[0.75rem] border border-line">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-sunken text-start text-xs text-mute">
               <tr>

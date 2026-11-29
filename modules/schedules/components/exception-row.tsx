@@ -51,12 +51,12 @@ export function ExceptionSummary({
         <ArrowRight className="mx-1 inline size-3 rtl:rotate-180" aria-label={t("students.exceptions.range")} />
         {day && endsSameDay ? f.time(e.endsAt) : f.dateTime(e.endsAt)}
       </span>
-      <span className="font-medium">{e.title}</span>
-      <span className="inline-flex items-center gap-1">
+      <span className="min-w-0 break-words font-medium">{e.title}</span>
+      <span className="inline-flex min-w-0 items-center gap-1">
         <Dot color={e.location.color} />
-        {e.location.name}
+        <span className="truncate">{e.location.name}</span>
       </span>
-      {e.note && <span className="text-mute">{e.note}</span>}
+      {e.note && <span className="min-w-0 break-words text-mute">{e.note}</span>}
       {showCreator && e.creator && (
         <span className="text-xs text-faint" title={e.createdAt && f.dateTime(e.createdAt)}>
           {t("students.exceptions.addedBy", { name: e.creator.name })}

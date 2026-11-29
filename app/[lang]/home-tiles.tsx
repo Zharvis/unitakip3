@@ -3,23 +3,23 @@
 // any links it chooses) and its shortcuts for the shell. Home owns no data: each Module's registry
 // entry answers its own summary.
 import Link from "next/link";
-import { Suspense, cloneElement } from "react";
+import { Suspense } from "react";
+import { AlertCircle, ArrowUpRight } from "lucide-react";
 import type { User } from "@/lib/auth";
 import type { I18n } from "@/lib/i18n/core";
-import { shortcuts, type Shell } from "@/lib/module-manifest";
+import { shortcuts, type ManifestIcon, type Shell } from "@/lib/module-manifest";
 import type { Supabase } from "@/lib/supabase";
 import { Bone } from "@/components/skeleton";
-import { btn } from "@/components/ui";
 import { registry, type HubLink, type HubSummary, type ModuleEntry } from "@/modules/registry";
 
 /** The signed-in viewer, once the page checked access (requireStaff(), requireStudent()). */
 type Session = { supabase: Supabase; viewer: User };
 
-const grid = "grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3";
+const grid = "grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3";
 
 /** The Modules that appear in `shell`: those with guide sections there (Attendance is staff only). */
 const tilesFor = (shell: Shell) => registry.filter((entry) => entry.manifest.sections[shell].length > 0);
-const loading = <Bone className="h-5 w-48" />;
+const loading = <Bone className="h-4 w-44" />;
 
 /**
  * Every Module's tile frame for `shell`, from the manifests alone: what Home shows while the page
@@ -74,52 +74,95 @@ async function LiveTile({
   }
   if (summary === null) return null;
   return (
-    <Tile entry={entry} shell={shell} t={i18n.t} line={summary && <SummaryLine summary={summary} />} links={summary?.links} />
+    <Tile
+      entry={entry}
+      shell={shell}
+      t={i18n.t}
+      line={summary?.line}
+      attention={summary?.tone === "attention"}
+      links={summary?.links}
+    />
   );
 }
 
-function SummaryLine({ summary: { line, tone } }: { summary: NonNullable<HubSummary> }) {
-  return tone === "attention" ? (
-    <p className="self-start rounded-[0.75rem] bg-warn-soft px-3 py-1.5 text-sm font-semibold text-warn">{line}</p>
-  ) : (
-    <p className="text-base font-semibold">{line}</p>
+function TileIcon({ icon, className = "" }: { icon: ManifestIcon; className?: string }) {
+  return (
+    <span aria-hidden className={`inline-flex shrink-0 items-center justify-center ${className}`}>
+      {icon}
+    </span>
   );
 }
 
-/** A Module's tile: its name, its line, the links its summary chose and then its shortcuts for `shell`. */
+/** Equal-height Module card: icon header, status band, and sunken/pine-wash shortcuts (no white-on-white shadows). */
 function Tile({
   entry: { manifest },
   shell,
   t,
   line,
+  attention = false,
   links: chosen = [],
 }: {
   entry: ModuleEntry;
   shell: Shell;
   t: I18n["t"];
-  line: React.ReactNode;
+  line?: React.ReactNode;
+  attention?: boolean;
   links?: readonly HubLink[];
 }) {
-  const links = shortcuts(manifest, shell);
-  const linkClass = `${btn.secondary} min-h-11 px-4`;
+  const manifestShortcuts = shortcuts(manifest, shell);
+  const primaryHref = manifest.sections[shell][0]?.href ?? "/home";
+  const name = t(manifest.name);
+
   return (
-    <section className="flex flex-col gap-3 rounded-[var(--radius-room)] bg-surface p-4 shadow-[var(--shadow-card)]">
-      <h2 className="flex items-center gap-2 text-base font-bold">
-        {cloneElement(manifest.icon, { "aria-hidden": true, className: "size-5 text-pine" })}
-        {t(manifest.name)}
-      </h2>
-      {line}
-      {chosen.length + links.length > 0 && (
-        <nav aria-label={t(manifest.name)} className="flex flex-wrap gap-2">
+    <section className="flex flex-col gap-3.5 rounded-[var(--radius-room)] bg-surface p-5 shadow-[var(--shadow-card)]">
+      <div className="flex items-center justify-between gap-3">
+        <Link href={primaryHref} className="group flex min-w-0 items-center gap-2.5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-pine-soft text-pine [&_svg]:size-5">
+            <TileIcon icon={manifest.icon} />
+          </span>
+          <h2 className="truncate text-base font-bold text-ink transition-colors group-hover:text-pine">
+            {name}
+          </h2>
+        </Link>
+        <Link
+          href={primaryHref}
+          aria-label={name}
+          className="grid size-8 shrink-0 place-items-center rounded-full text-mute transition-colors hover:bg-sunken hover:text-ink [&_svg]:size-4"
+        >
+          <ArrowUpRight aria-hidden className="rtl:-scale-x-100" />
+        </Link>
+      </div>
+
+      {line && (
+        <div
+          className={`flex items-start gap-2 rounded-[0.75rem] px-3 py-2 text-sm font-semibold ${
+            attention ? "bg-warn-soft text-warn" : "bg-ground text-ink"
+          }`}
+        >
+          {attention && <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0" />}
+          <div className="min-w-0 flex-1">{line}</div>
+        </div>
+      )}
+
+      {chosen.length + manifestShortcuts.length > 0 && (
+        <nav aria-label={name} className="mt-auto flex flex-wrap gap-2 pt-1">
           {chosen.map((l) => (
-            <Link key={l.href} href={l.href} className={linkClass}>
-              {l.label}
+            <Link
+              key={l.href}
+              href={l.href}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-pine-soft px-3.5 py-2 text-sm font-semibold text-pine transition-colors hover:bg-pine hover:text-on-pine [&_svg]:size-4 [&_svg]:shrink-0"
+            >
+              <span>{l.label}</span>
             </Link>
           ))}
-          {links.map((s) => (
-            <Link key={s.href} href={s.href} className={linkClass}>
-              {cloneElement(s.icon, { "aria-hidden": true })}
-              {t(s.label)}
+          {manifestShortcuts.map((s) => (
+            <Link
+              key={s.href}
+              href={s.href}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-sunken px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-line-strong [&_svg]:size-4 [&_svg]:shrink-0"
+            >
+              <TileIcon icon={s.icon} className="text-mute" />
+              <span>{t(s.label)}</span>
             </Link>
           ))}
         </nav>

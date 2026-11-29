@@ -106,18 +106,26 @@ export function InboxView({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <nav className="flex flex-wrap gap-1 text-sm" aria-label={t("inbox.filterLabel")}>
+        <nav className="inline-flex rounded-full bg-sunken p-1 text-sm" aria-label={t("inbox.filterLabel")}>
           <Link
             href={href({ filter: "all", page: 1 })}
             aria-current={filter === "all" ? "page" : undefined}
-            className={filter === "all" ? btn.primary : btn.ghost}
+            className={`rounded-full px-3.5 py-1 transition-all ${
+              filter === "all"
+                ? "bg-surface font-bold text-pine shadow-[var(--shadow-card)]"
+                : "font-semibold text-mute hover:text-ink"
+            }`}
           >
             {t("inbox.filterAll")}
           </Link>
           <Link
             href={href({ filter: "unread", page: 1 })}
             aria-current={filter === "unread" ? "page" : undefined}
-            className={filter === "unread" ? btn.primary : btn.ghost}
+            className={`rounded-full px-3.5 py-1 transition-all ${
+              filter === "unread"
+                ? "bg-surface font-bold text-pine shadow-[var(--shadow-card)]"
+                : "font-semibold text-mute hover:text-ink"
+            }`}
           >
             {t("inbox.filterUnread")}
           </Link>

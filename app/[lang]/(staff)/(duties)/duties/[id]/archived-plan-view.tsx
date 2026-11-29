@@ -75,15 +75,19 @@ export function ArchivedPlanView({
   );
 
   const tabClass = (active: boolean) =>
-    `rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer ${
+    `rounded-full px-3.5 py-1.5 text-sm transition-all cursor-pointer ${
       active
-        ? "bg-pine text-on-pine"
-        : "bg-surface text-mute shadow-[var(--shadow-card)] hover:text-ink"
+        ? "bg-surface font-bold text-pine shadow-[var(--shadow-card)]"
+        : "font-semibold text-mute hover:text-ink"
     }`;
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label={t("duties.views.label")} className="flex flex-wrap gap-2">
+      <div
+        role="tablist"
+        aria-label={t("duties.views.label")}
+        className="inline-flex self-start rounded-full bg-sunken p-1"
+      >
         <button
           type="button"
           role="tab"
@@ -110,7 +114,7 @@ export function ArchivedPlanView({
             <Empty>{t("duties.archive.noAssignments")}</Empty>
           </Card>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {dutyRows.map(({ dutyType, assignees }) => (
               <Card key={dutyType.id}>
                 <div className="flex flex-wrap items-center gap-2">

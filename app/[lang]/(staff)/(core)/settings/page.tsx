@@ -35,9 +35,30 @@ async function Settings({ i18n }: { i18n: I18n }) {
   const { t } = i18n;
   return (
     <div className="flex flex-col gap-8">
+      <nav aria-label={t("settings.title")} className="flex flex-wrap gap-2">
+        {settingsSections.map(({ module }) => (
+          <a
+            key={module.id}
+            href={`#settings-${module.id}`}
+            className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3.5 py-1.5 text-sm font-semibold text-ink shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-lift)] [&_svg]:size-4 [&_svg]:text-pine"
+          >
+            <span aria-hidden className="inline-flex">
+              {module.icon}
+            </span>
+            {t(module.name)}
+          </a>
+        ))}
+        <a
+          href="#settings-appearance"
+          className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3.5 py-1.5 text-sm font-semibold text-ink shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-lift)]"
+        >
+          {t("settings.appearance")}
+        </a>
+      </nav>
+
       {settingsSections.map(({ module, Section }) => (
-        <section key={module.id} aria-labelledby={`settings-${module.id}`}>
-          <h2 id={`settings-${module.id}`} className="mb-3 flex items-center gap-2 text-lg font-bold [&_svg]:size-5">
+        <section key={module.id} id={`settings-${module.id}`} aria-labelledby={`settings-heading-${module.id}`} className="scroll-mt-20">
+          <h2 id={`settings-heading-${module.id}`} className="mb-3 flex items-center gap-2 text-base font-bold [&_svg]:size-5 [&_svg]:text-pine">
             <span aria-hidden className="inline-flex">
               {module.icon}
             </span>
@@ -49,7 +70,7 @@ async function Settings({ i18n }: { i18n: I18n }) {
         </section>
       ))}
       {/* A preference of this device, not of the facility. */}
-      <Card title={t("settings.appearance")} className="md:max-w-[calc(50%-0.75rem)]">
+      <Card id="settings-appearance" title={t("settings.appearance")} className="max-w-xl scroll-mt-20">
         <p className="mb-3 text-sm text-mute">{t("settings.appearanceNote")}</p>
         <ThemePicker />
       </Card>

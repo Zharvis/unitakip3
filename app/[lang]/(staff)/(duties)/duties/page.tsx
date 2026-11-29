@@ -51,32 +51,32 @@ async function ActivePlanSection() {
     <div className="flex flex-col gap-4">
       {/* Draft status banner or New draft actions */}
       {draft ? (
-        <Card className="border border-pine/20 bg-pine-soft/40">
+        <section className="rounded-[var(--radius-room)] bg-pine-soft p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="blue">{t("duties.badges.draft")}</Badge>
-                <p className="text-sm font-bold text-ink">
+                <p className="text-sm font-bold text-pine">
                   {draft.plan.title
                     ? t("duties.active.draftOpenNamed", { title: draft.plan.title })
                     : t("duties.active.draftOpenTitle")}
                 </p>
               </div>
-              <p className="mt-1 text-xs text-mute">{t("duties.active.draftOpenNote")}</p>
+              <p className="mt-1 text-xs text-ink/80">{t("duties.active.draftOpenNote")}</p>
             </div>
             <Link href="/duties/draft" className={`${btn.primary} shrink-0`}>
               <FileEdit aria-hidden />
               {t("duties.active.continueDraft")}
             </Link>
           </div>
-        </Card>
+        </section>
       ) : (
         <Card>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               {active ? (
                 <>
-                  <h2 className="text-lg font-bold text-ink">{planTitle}</h2>
+                  <h2 className="text-base font-bold text-ink">{planTitle}</h2>
                   {active.plan.publishedAt && (
                     <p className="mt-0.5 text-xs text-mute">
                       {active.plan.publishedByName
@@ -116,12 +116,12 @@ async function ActivePlanSection() {
         </Card>
       )}
 
-      {/* When a draft banner is on top, still show active plan metadata cleanly */}
+      {/* When a draft banner is on top, show active plan metadata quietly inline without stacking a second heavy card */}
       {draft && active && (
-        <Card>
-          <h2 className="text-lg font-bold text-ink">{planTitle}</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-1">
+          <h2 className="text-base font-bold text-ink">{planTitle}</h2>
           {active.plan.publishedAt && (
-            <p className="mt-0.5 text-xs text-mute">
+            <p className="text-xs text-mute">
               {active.plan.publishedByName
                 ? t("duties.active.publishedMeta", {
                     time: f.dateTime(active.plan.publishedAt),
@@ -132,7 +132,7 @@ async function ActivePlanSection() {
                   })}
             </p>
           )}
-        </Card>
+        </div>
       )}
 
       {!active ? (

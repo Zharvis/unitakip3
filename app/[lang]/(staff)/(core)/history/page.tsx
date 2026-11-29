@@ -87,13 +87,17 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
             </Link>
           </span>
         )}
-        <nav className="flex flex-wrap gap-1 text-sm" aria-label={t("history.moduleFilterLabel")}>
+        <nav className="inline-flex flex-wrap gap-1 rounded-full bg-sunken p-1 text-sm" aria-label={t("history.moduleFilterLabel")}>
           {moduleTabs.map((m) => (
             <Link
               key={m ?? "all"}
               href={href({ module: m })}
               aria-current={m === filter.module ? "page" : undefined}
-              className={m === filter.module ? btn.primary : btn.ghost}
+              className={`rounded-full px-3.5 py-1 transition-all ${
+                m === filter.module
+                  ? "bg-surface font-bold text-pine shadow-[var(--shadow-card)]"
+                  : "font-semibold text-mute hover:text-ink"
+              }`}
             >
               {t(m ? history.modules.find((x) => x.id === m)!.label : "history.modules.all")}
             </Link>
@@ -106,7 +110,11 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
                 key={k ?? "all"}
                 href={href({ kind: k })}
                 aria-current={k === filter.kind ? "page" : undefined}
-                className={k === filter.kind ? btn.primary : btn.ghost}
+                className={`rounded-full px-3 py-1 text-sm transition-colors ${
+                  k === filter.kind
+                    ? "bg-pine-soft font-bold text-pine"
+                    : "font-semibold text-mute hover:bg-sunken hover:text-ink"
+                }`}
               >
                 {t(k ? history.kindLabel(k) : "history.kinds.all")}
               </Link>

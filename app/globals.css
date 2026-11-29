@@ -111,8 +111,10 @@
 @layer base {
   html {
     background: var(--ground);
+    overflow-x: clip;
   }
   body {
+    overflow-x: clip;
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     caret-color: var(--pine);
