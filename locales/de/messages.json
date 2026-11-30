@@ -1153,6 +1153,7 @@
       "byStudent": "Nach Student"
     },
     "badges": {
+      "active": "Aktiv",
       "unassigned": "Unbesetzt",
       "inactive": "Inaktiv",
       "draft": "Entwurf",
@@ -1163,6 +1164,7 @@
       "search": "Studenten suchen",
       "searchPlaceholder": "Nach Name suchen…",
       "unassignedOnly": "Nur ohne Dienst",
+      "showInactive": "Inaktive anzeigen",
       "noMatch": "Keine Studenten passen zu diesen Filtern."
     },
     "student": {
@@ -1183,9 +1185,35 @@
       "draftOpenNote": "Änderungen im Entwurf sind für alle Mitarbeiter sichtbar und für Studenten bis zur Veröffentlichung verborgen.",
       "continueDraft": "Entwurf fortsetzen",
       "newDraft": "Neuer Entwurf",
+      "startNewRound": "Neue Runde starten",
       "copyActive": "Aktiven Plan kopieren",
       "startEmpty": "Leer starten",
       "noActiveTypes": "Es gibt noch keine aktiven Dienstarten."
+    },
+    "matrix": {
+      "title": "Rundenmatrix",
+      "numberColumn": "Nr.",
+      "studentColumn": "Student",
+      "showingRecent": "Zeigt die letzten {visible} von {total} Runden",
+      "showingAll": "{count, plural, one {# Runde angezeigt} other {Alle # Runden angezeigt}}",
+      "showAllRounds": "Alle Runden anzeigen",
+      "showRecentRounds": "Letzte {count} anzeigen",
+      "retiredTooltip": "{name} (ausgemustert)",
+      "unassignedCell": "Ohne Dienst",
+      "activeRoundLabel": "{title} (aktiv)",
+      "inspectRound": "{title} öffnen",
+      "highlightedBanner": "Hervorgehoben: {code} · {name}",
+      "clearHighlight": "Hervorhebung aufheben",
+      "inactiveOnActiveHint": "Inaktiver Student noch im aktiven Plan eingeteilt"
+    },
+    "coverage": {
+      "title": "Verteilung",
+      "openButton": "Verteilung",
+      "hint": "Klicke auf einen Dienst, um passende Zellen in der Rundenmatrix hervorzuheben.",
+      "summary": "{covered} von {total, plural, one {# Dienst} other {# Diensten}} besetzt",
+      "unassignedBadge": "{count} unbesetzt",
+      "assignedCount": "{count, plural, =0 {0 besetzt} one {# Student} other {# Studenten}}",
+      "inactiveNote": "{count, plural, one {+ # inaktiv} other {+ # inaktiv}}"
     },
     "draft": {
       "title": "Dienstplan-Entwurf",

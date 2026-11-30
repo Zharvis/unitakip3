@@ -1,0 +1,156 @@
+"use client";
+
+import Link from "next/link";
+import { Settings, X } from "lucide-react";
+import { Badge, Empty, btn } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/client";
+import type { CoverageSummary } from "@/modules/duties/spreadsheet-model";
+
+/**
+ * Reusable Coverage (`Verteilung`) panel showing live active-Student counts per active Duty type
+ * in canonical order (flagging `0` as unassigned, omitting retired types and target headcounts).
+ * Clicking any Duty row toggles cross-highlighting across the Round Matrix.
+ *
+ * Rendered inside `DutiesDrawer` on `/duties` (#149) and reused inline beside the matrix on
+ * `/duties/draft` (#152).
+ */
+export function CoveragePanel({
+  coverage,
+  highlightedDutyTypeId,
+  onToggleHighlight,
+  onClearHighlight,
+  compact = false,
+  showSettingsLink = true,
+}: {
+  coverage: CoverageSummary;
+  highlightedDutyTypeId: number | null;
+  onToggleHighlight: (dutyTypeId: number) => void;
+  onClearHighlight?: () => void;
+  compact?: boolean;
+  showSettingsLink?: boolean;
+}) {
+  const { t, f } = useI18n();
+
+  if (coverage.rows.length === 0) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Empty>{t("duties.active.noActiveTypes")}</Empty>
+        {showSettingsLink && (
+          <div>
+            <Link href="/settings#settings-duties" className={btn.secondary}>
+              <Settings aria-hidden />
+              {t("duties.active.openSettings")}
+            </Link>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const highlightedRow =
+    highlightedDutyTypeId === null
+      ? null
+      : (coverage.rows.find((row) => row.dutyType.id === highlightedDutyTypeId) ?? null);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-mute">
+          {t("duties.coverage.summary", {
+            covered: coverage.coveredCount,
+            total: coverage.totalDutyTypes,
+          })}
+        </p>
+        {coverage.unassignedCount > 0 && (
+          <Badge tone="warn">
+            {t("duties.coverage.unassignedBadge", { count: coverage.unassignedCount })}
+          </Badge>
+        )}
+      </div>
+
+      {!compact && <p className="text-xs text-faint">{t("duties.coverage.hint")}</p>}
+
+      {highlightedRow && onClearHighlight && (
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-pine-soft px-3 py-1.5 text-xs font-semibold text-pine">
+          <span className="truncate">
+            {t("duties.matrix.highlightedBanner", {
+              code: highlightedRow.dutyType.code,
+              name: highlightedRow.dutyType.name,
+            })}
+          </span>
+          <button
+            type="button"
+            onClick={onClearHighlight}
+            aria-label={t("duties.matrix.clearHighlight")}
+            title={t("duties.matrix.clearHighlight")}
+            className="inline-flex shrink-0 cursor-pointer items-center rounded-full p-0.5 text-pine hover:bg-pine-soft-hover"
+          >
+            <X className="size-3.5" aria-hidden />
+          </button>
+        </div>
+      )}
+
+      <ul className="flex flex-col divide-y divide-line">
+        {coverage.rows.map((row) => {
+          const isHighlighted = highlightedDutyTypeId === row.dutyType.id;
+          return (
+            <li key={row.dutyType.id} className="py-1 first:pt-0 last:pb-0">
+              <button
+                type="button"
+                aria-pressed={isHighlighted}
+                onClick={() => onToggleHighlight(row.dutyType.id)}
+                className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 ${
+                  compact ? "py-1.5" : "py-2"
+                } text-start transition-colors ${
+                  isHighlighted
+                    ? "bg-pine-soft text-pine ring-1 ring-inset ring-pine-border"
+                    : "hover:bg-surface-hover"
+                }`}
+              >
+                <span
+                  className={`inline-flex min-w-10 shrink-0 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold ${
+                    isHighlighted
+                      ? "bg-pine text-on-pine"
+                      : row.isUnassigned
+                        ? "bg-warn-soft text-warn"
+                        : "bg-sunken text-ink-strong"
+                  }`}
+                >
+                  {row.dutyType.code}
+                </span>
+
+                <span
+                  className={`min-w-0 flex-1 truncate text-sm ${
+                    isHighlighted ? "font-bold text-pine" : "font-medium text-ink"
+                  }`}
+                >
+                  {row.dutyType.name}
+                </span>
+
+                <span className="flex shrink-0 items-center gap-1.5">
+                  {row.inactiveCount > 0 && (
+                    <Badge tone="danger">
+                      {t("duties.coverage.inactiveNote", { count: row.inactiveCount })}
+                    </Badge>
+                  )}
+                  <span
+                    className={`inline-flex min-w-7 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold ${
+                      row.isUnassigned
+                        ? "bg-warn-soft text-warn"
+                        : isHighlighted
+                          ? "bg-pine/15 text-pine"
+                          : "bg-sunken text-ink"
+                    }`}
+                    aria-label={t("duties.coverage.assignedCount", { count: row.activeCount })}
+                  >
+                    {f.number(row.activeCount)}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

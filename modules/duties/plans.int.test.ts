@@ -378,4 +378,82 @@ describe("Duty plans DAL lifecycle", () => {
       "errors.forbidden",
     );
   });
+
+  test("publishedRounds loads all published plans chronologically (#1..#N) with paginated assignments and required students, while blocking Student accounts", async () => {
+    const kitchen = await newDutyType("Kitchen rounds");
+    const tea = await newDutyType("Tea rounds");
+
+    // Round 1 (archived): Ada -> Kitchen, Ben -> Tea
+    const plan1 = await plans.createDutyPlanDraft(staff1, { title: "Round One" });
+    madePlans.push(plan1);
+    await plans.addDraftAssignment(staff1, plan1, kitchen, adaId);
+    await plans.addDraftAssignment(staff1, plan1, tea, benId);
+    await plans.publishDutyPlanDraft(staff1);
+
+    // Round 2 (archived): Ada -> Tea, Cy -> Kitchen
+    const plan2 = await plans.createDutyPlanDraft(staff2, { title: null });
+    madePlans.push(plan2);
+    await plans.addDraftAssignment(staff2, plan2, tea, adaId);
+    await plans.addDraftAssignment(staff2, plan2, kitchen, cyId);
+    await plans.publishDutyPlanDraft(staff2);
+
+    // Round 3 (active): Ada -> Tea
+    const plan3 = await plans.createDutyPlanDraft(staff1, { title: "Active Round" });
+    madePlans.push(plan3);
+    await plans.addDraftAssignment(staff1, plan3, tea, adaId);
+    await plans.publishDutyPlanDraft(staff1);
+
+    // Open draft (must be excluded from publishedRounds)
+    const draft4 = await plans.createDutyPlanDraft(staff1, { title: "Open Draft" });
+    madePlans.push(draft4);
+
+    // Force identical published_at on plan1 & plan2 to verify id asc tie-breaking.
+    const sameTime = "2026-10-01T10:00:00.000Z";
+    await fx.db.from("duty_plans").update({ published_at: sameTime }).in("id", [plan1, plan2]);
+
+    // Deactivate Ben (only on archived plan1) and retire Kitchen (still preserved on archived plan1 & plan2).
+    await fx.db.from("students").update({ is_active: false }).eq("id", benId);
+    await catalog.retireDutyType(admin, kitchen, true);
+
+    // Test with a small pageSize (2) to exercise multi-page PostgREST range pagination against real DB.
+    const data = await plans.publishedRounds(staff1, { extraStudentIds: [inactiveId], pageSize: 2 });
+
+    // Sequential round numbers 1..N across all published plans.
+    expect(data.rounds.map((r) => r.roundNumber)).toEqual(data.rounds.map((_, idx) => idx + 1));
+    expect(data.rounds.map((r) => r.plan.id)).not.toContain(draft4);
+
+    const ours = data.rounds.filter((r) => [plan1, plan2, plan3].includes(r.plan.id));
+    expect(ours.map((r) => r.plan.id)).toEqual([plan1, plan2, plan3]);
+    expect(ours[0].roundNumber).toBeLessThan(ours[1].roundNumber);
+    expect(ours[1].roundNumber).toBeLessThan(ours[2].roundNumber);
+    expect(ours.map((r) => r.plan.status)).toEqual(["archived", "archived", "active"]);
+
+    // All assignments (including retired Kitchen on archived plans) are loaded without truncation.
+    expect(ours[0].assignments).toEqual(
+      expect.arrayContaining([
+        { dutyTypeId: kitchen, studentId: adaId },
+        { dutyTypeId: tea, studentId: benId },
+      ]),
+    );
+    expect(ours[0].assignments).toHaveLength(2);
+    expect(ours[1].assignments).toEqual(
+      expect.arrayContaining([
+        { dutyTypeId: tea, studentId: adaId },
+        { dutyTypeId: kitchen, studentId: cyId },
+      ]),
+    );
+    expect(ours[1].assignments).toHaveLength(2);
+    expect(ours[2].assignments).toEqual([{ dutyTypeId: tea, studentId: adaId }]);
+
+    // Required Students: active Ada & Cy, historical inactive Ben, and extraStudentIds inactive Dana.
+    const adaRow = data.students.find((s) => s.id === adaId);
+    const benRow = data.students.find((s) => s.id === benId);
+    const extraRow = data.students.find((s) => s.id === inactiveId);
+    expect(adaRow).toMatchObject({ isActive: true, groupIds: expect.arrayContaining([groupId]) });
+    expect(benRow).toMatchObject({ isActive: false, groupIds: expect.arrayContaining([groupId]) });
+    expect(extraRow).toMatchObject({ isActive: false });
+
+    // Student accounts see zero published rounds and zero students via RLS.
+    expect(await plans.publishedRounds(studentClient)).toEqual({ rounds: [], students: [] });
+  });
 });

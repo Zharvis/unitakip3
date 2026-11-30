@@ -1153,6 +1153,7 @@
       "byStudent": "By student"
     },
     "badges": {
+      "active": "Active",
       "unassigned": "Unassigned",
       "inactive": "Inactive",
       "draft": "Draft",
@@ -1163,6 +1164,7 @@
       "search": "Search students",
       "searchPlaceholder": "Search by name…",
       "unassignedOnly": "Unassigned only",
+      "showInactive": "Show inactive",
       "noMatch": "No students match these filters."
     },
     "student": {
@@ -1183,9 +1185,35 @@
       "draftOpenNote": "Changes in the draft are shared across staff and hidden from students until published.",
       "continueDraft": "Continue draft",
       "newDraft": "New draft",
+      "startNewRound": "Start new round",
       "copyActive": "Copy active plan",
       "startEmpty": "Start empty",
       "noActiveTypes": "No active duty types exist yet."
+    },
+    "matrix": {
+      "title": "Round matrix",
+      "numberColumn": "No.",
+      "studentColumn": "Student",
+      "showingRecent": "Showing last {visible} of {total} rounds",
+      "showingAll": "{count, plural, one {Showing # round} other {Showing all # rounds}}",
+      "showAllRounds": "Show all rounds",
+      "showRecentRounds": "Show last {count}",
+      "retiredTooltip": "{name} (retired)",
+      "unassignedCell": "Unassigned",
+      "activeRoundLabel": "{title} (active)",
+      "inspectRound": "Open {title}",
+      "highlightedBanner": "Highlighting {code} · {name}",
+      "clearHighlight": "Clear highlight",
+      "inactiveOnActiveHint": "Inactive student still assigned on the active plan"
+    },
+    "coverage": {
+      "title": "Coverage",
+      "openButton": "Coverage",
+      "hint": "Click a duty to highlight matching cells across the round matrix.",
+      "summary": "{covered} of {total, plural, one {# duty} other {# duties}} covered",
+      "unassignedBadge": "{count} unassigned",
+      "assignedCount": "{count, plural, =0 {0 assigned} one {# student} other {# students}}",
+      "inactiveNote": "{count, plural, one {+ # inactive} other {+ # inactive}}"
     },
     "draft": {
       "title": "Draft duty plan",
