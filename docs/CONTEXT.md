@@ -198,7 +198,7 @@ show one facility-local day of it (the board-read module's day narrowing).
 
 ### Duties
 
-- Automatic rota generation (staff assign manually, assisted by the read-only Round matrix and Fairness tally).
+- Unreviewed or scheduled automatic rota generation (staff edit manually and may trigger a fair-fill for unassigned draft Students using the Fairness tally, always reviewing before publishing).
 - Target headcounts per Duty type.
 - Yearly Duty cycles or separate cycle tabs (fairness uses a selectable round window instead).
 - Separate excused / on-leave duty status (unassigned Students appear as `-`).

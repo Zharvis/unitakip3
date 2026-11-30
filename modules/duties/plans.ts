@@ -6,6 +6,12 @@
 import "server-only";
 import { UserError, check, idArg, throwFor } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
+import { dutyTypes } from "./duty-types";
+import {
+  DEFAULT_FAIRNESS_WINDOW,
+  planFairDraftAssignments,
+  type FairnessWindow,
+} from "./fairness-model";
 import { notifyAffectedDutyStudents } from "./notifications";
 import {
   DUTY_PLAN_TITLE_MAX,
@@ -501,6 +507,57 @@ export async function setDraftStudentDuties(
     "22023": "duties.errors.cannotAssign",
     "23503": "errors.invalidSelection",
   });
+}
+
+/**
+ * Fairly assigns one active Duty to every active Student who currently has no assignment in the
+ * open draft, using the live Fairness Tally window (`last10` / `last20` / `all`) and balancing
+ * live Coverage across active Duty types. Existing draft assignments, inactive Students, and
+ * retired Duty types are untouched, and zero audit_log entries are written before publish.
+ */
+export async function fairAssignUnassignedDraftStudents(
+  supabase: Supabase,
+  draftId: number,
+  window: FairnessWindow = DEFAULT_FAIRNESS_WINDOW,
+): Promise<DutyAssignment[]> {
+  const validDraftId = idArg(draftId);
+  const { data: staff } = check(await supabase.rpc("is_staff"));
+  if (!staff) throw new UserError("errors.forbidden");
+
+  const draft = await draftPlan(supabase);
+  if (!draft || draft.plan.id !== validDraftId) {
+    throw new UserError("duties.errors.noDraft");
+  }
+
+  const [allDutyTypes, roundsData] = await Promise.all([
+    dutyTypes(supabase),
+    publishedRounds(supabase),
+  ]);
+  const students =
+    roundsData.rounds.length > 0 ? roundsData.students : await planStudents(supabase);
+
+  const planned = planFairDraftAssignments({
+    rounds: roundsData.rounds,
+    draft,
+    dutyTypes: allDutyTypes,
+    students,
+    window,
+  });
+  if (planned.length === 0) return [];
+
+  const { error } = await supabase.from("duty_assignments").insert(
+    planned.map((a) => ({
+      duty_plan_id: validDraftId,
+      duty_type_id: a.dutyTypeId,
+      student_id: a.studentId,
+    })),
+  );
+  throwFor(error, {
+    "23505": "duties.errors.alreadyAssigned",
+    "22023": "duties.errors.cannotAssign",
+    "23503": "errors.invalidSelection",
+  });
+  return planned;
 }
 
 /** Discards the open draft Duty plan cleanly without touching the active plan. */

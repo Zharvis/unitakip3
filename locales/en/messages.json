@@ -1290,7 +1290,11 @@
       "pickerFairnessBadge": "{count}×",
       "pickerFairnessTitle": "{count, plural, =0 {Not assigned in this fairness window} one {Assigned # time in this fairness window} other {Assigned # times in this fairness window}}",
       "pickerKeyboardHint": "↑↓ choose · Enter assign & next · Tab next row",
-      "pickerInactiveNote": "This student is inactive and can only be cleared from the draft."
+      "pickerInactiveNote": "This student is inactive and can only be cleared from the draft.",
+      "fairAssignButton": "Fair-assign unassigned",
+      "fairAssignTitle": "Assign one duty to every unassigned active student using the current fairness window",
+      "fairAssignDone": "{count, plural, one {Fairly assigned # unassigned student.} other {Fairly assigned # unassigned students.}}",
+      "fairAssignNone": "Every active student already has a duty in this draft."
     },
     "archive": {
       "title": "Duty archive",

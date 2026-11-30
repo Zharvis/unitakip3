@@ -8,6 +8,7 @@ import {
   buildStudentFairnessMap,
   fairnessCountFor,
   nextFairnessSort,
+  planFairDraftAssignments,
 } from "./fairness-model";
 
 const dutyType = (
@@ -570,5 +571,274 @@ describe("buildFairnessTally", () => {
     });
     // Both İlayda (active, unassigned in draft) and Ece (still flagged from active plan, unassigned in draft) match.
     expect(unassignedDraft.rows.map((r) => r.student.id)).toEqual([inactiveActive.id, ilayda.id]);
+  });
+});
+
+describe("planFairDraftAssignments", () => {
+  test("assigns only unassigned active students to active duty types and handles empty cases", () => {
+    const ab = dutyType(1, "Abwasch", "AB", 0);
+    const lo = dutyType(2, "Lounge", "LO", 1);
+    const retired = dutyType(3, "Old", "OL", 2, "2026-10-10T00:00:00Z");
+
+    const ada = student(10, "Ada", "A");
+    const ben = student(20, "Ben", "B");
+    const inactive = student(30, "Old", "Student", { isActive: false });
+    const draftPlan = planMeta(50, "draft", null);
+
+    // Ada is already assigned AB in the draft; Ben is unassigned; inactive must be skipped; retired skipped.
+    const planned = planFairDraftAssignments({
+      rounds: [],
+      draft: { plan: draftPlan, assignments: [{ dutyTypeId: ab.id, studentId: ada.id }] },
+      dutyTypes: [ab, lo, retired],
+      students: [ada, ben, inactive],
+      window: "last10",
+    });
+
+    // Only Ben is assigned, and because AB already has 1 student while LO has 0, Ben gets LO.
+    expect(planned).toEqual([{ studentId: ben.id, dutyTypeId: lo.id }]);
+
+    // Empty when no active duty types exist
+    expect(
+      planFairDraftAssignments({
+        rounds: [],
+        draft: { plan: draftPlan, assignments: [] },
+        dutyTypes: [retired],
+        students: [ada, ben],
+        window: "last10",
+      }),
+    ).toEqual([]);
+
+    // Empty when every active student is already assigned in the draft
+    expect(
+      planFairDraftAssignments({
+        rounds: [],
+        draft: {
+          plan: draftPlan,
+          assignments: [
+            { dutyTypeId: ab.id, studentId: ada.id },
+            { dutyTypeId: lo.id, studentId: ben.id },
+          ],
+        },
+        dutyTypes: [ab, lo],
+        students: [ada, ben, inactive],
+        window: "last10",
+      }),
+    ).toEqual([]);
+  });
+
+  test("optimizes fairness counts globally across unassigned students rather than greedy order", () => {
+    const ab = dutyType(1, "Abwasch", "AB", 0);
+    const lo = dutyType(2, "Lounge", "LO", 1);
+
+    const ada = student(10, "Ada", "A");
+    const ben = student(20, "Ben", "B");
+    const draftPlan = planMeta(50, "draft", null);
+
+    // Ada has 0x AB and 0x LO; Ben has 0x AB and 3x LO.
+    // A naive greedy loop over sorted IDs gives Ada -> AB and forces Ben -> LO (3x).
+    // Global fairness must give Ben -> AB (0x) and Ada -> LO (0x).
+    const greedyTrapRounds: PublishedRound[] = [1, 2, 3].map((n) => ({
+      roundNumber: n,
+      plan: planMeta(n, n === 3 ? "active" : "archived", `2026-10-0${n}T10:00:00Z`),
+      assignments: [{ dutyTypeId: lo.id, studentId: ben.id }],
+    }));
+
+    expect(
+      planFairDraftAssignments({
+        rounds: greedyTrapRounds,
+        draft: { plan: draftPlan, assignments: [] },
+        dutyTypes: [ab, lo],
+        students: [ada, ben],
+        window: "last10",
+      }),
+    ).toEqual([
+      { studentId: ada.id, dutyTypeId: lo.id },
+      { studentId: ben.id, dutyTypeId: ab.id },
+    ]);
+
+    // Convex fairness: prefer (1x, 1x) over (0x, 2x).
+    // Ada: AB=1, LO=0. Ben: AB=2, LO=1.
+    // Option 1: Ada->LO (0), Ben->AB (2) -> skewed max 2
+    // Option 2: Ada->AB (1), Ben->LO (1) -> balanced max 1
+    const convexRounds: PublishedRound[] = [
+      {
+        roundNumber: 1,
+        plan: planMeta(11, "archived", "2026-10-01T10:00:00Z"),
+        assignments: [
+          { dutyTypeId: ab.id, studentId: ada.id },
+          { dutyTypeId: ab.id, studentId: ben.id },
+        ],
+      },
+      {
+        roundNumber: 2,
+        plan: planMeta(12, "archived", "2026-10-02T10:00:00Z"),
+        assignments: [{ dutyTypeId: ab.id, studentId: ben.id }],
+      },
+      {
+        roundNumber: 3,
+        plan: planMeta(13, "active", "2026-10-03T10:00:00Z"),
+        assignments: [{ dutyTypeId: lo.id, studentId: ben.id }],
+      },
+    ];
+
+    expect(
+      planFairDraftAssignments({
+        rounds: convexRounds,
+        draft: { plan: draftPlan, assignments: [] },
+        dutyTypes: [ab, lo],
+        students: [ada, ben],
+        window: "last10",
+      }),
+    ).toEqual([
+      { studentId: ada.id, dutyTypeId: ab.id },
+      { studentId: ben.id, dutyTypeId: lo.id },
+    ]);
+  });
+
+  test("breaks equal fairness ties by avoiding the immediately preceding round and honors the selected fairness window", () => {
+    const ab = dutyType(1, "Abwasch", "AB", 0);
+    const lo = dutyType(2, "Lounge", "LO", 1);
+
+    const ada = student(10, "Ada", "A");
+    const ben = student(20, "Ben", "B");
+    const draftPlan = planMeta(50, "draft", null);
+
+    // Both Ada and Ben have 1x AB and 1x LO in last10,
+    // with the most recent round (#2) having Ada -> AB and Ben -> LO.
+    // Avoiding immediate repeats must swap them: Ada -> LO, Ben -> AB.
+    const repeatTieRounds: PublishedRound[] = [
+      {
+        roundNumber: 1,
+        plan: planMeta(1, "archived", "2026-10-01T10:00:00Z"),
+        assignments: [
+          { dutyTypeId: lo.id, studentId: ada.id },
+          { dutyTypeId: ab.id, studentId: ben.id },
+        ],
+      },
+      {
+        roundNumber: 2,
+        plan: planMeta(2, "active", "2026-10-02T10:00:00Z"),
+        assignments: [
+          { dutyTypeId: ab.id, studentId: ada.id },
+          { dutyTypeId: lo.id, studentId: ben.id },
+        ],
+      },
+    ];
+
+    expect(
+      planFairDraftAssignments({
+        rounds: repeatTieRounds,
+        draft: { plan: draftPlan, assignments: [] },
+        dutyTypes: [ab, lo],
+        students: [ada, ben],
+        window: "last10",
+      }),
+    ).toEqual([
+      { studentId: ada.id, dutyTypeId: lo.id },
+      { studentId: ben.id, dutyTypeId: ab.id },
+    ]);
+
+    // Window sensitivity: 12 rounds total.
+    // - Rounds #1..#2 (outside last10): Ada had AB (2x), Ben had LO (2x).
+    // - Rounds #3..#11: empty.
+    // - Round #12 (most recent, inside last10): Ada had LO (1x), Ben had AB (1x).
+    // Under "last10": Ada has AB=0, LO=1 -> Ada gets AB, Ben gets LO.
+    // Under "all": Ada has AB=2, LO=1 and Ben has AB=1, LO=2 -> Ada gets LO, Ben gets AB!
+    const windowRounds: PublishedRound[] = Array.from({ length: 12 }, (_, idx) => {
+      const n = idx + 1;
+      const assignments: DutyAssignment[] =
+        n <= 2
+          ? [
+              { dutyTypeId: ab.id, studentId: ada.id },
+              { dutyTypeId: lo.id, studentId: ben.id },
+            ]
+          : n === 12
+            ? [
+                { dutyTypeId: lo.id, studentId: ada.id },
+                { dutyTypeId: ab.id, studentId: ben.id },
+              ]
+            : [];
+      return {
+        roundNumber: n,
+        plan: planMeta(
+          200 + n,
+          n === 12 ? "active" : "archived",
+          `2026-10-${String(n).padStart(2, "0")}T10:00:00Z`,
+        ),
+        assignments,
+      };
+    });
+
+    expect(
+      planFairDraftAssignments({
+        rounds: windowRounds,
+        draft: { plan: draftPlan, assignments: [] },
+        dutyTypes: [ab, lo],
+        students: [ada, ben],
+        window: "last10",
+      }),
+    ).toEqual([
+      { studentId: ada.id, dutyTypeId: ab.id },
+      { studentId: ben.id, dutyTypeId: lo.id },
+    ]);
+
+    expect(
+      planFairDraftAssignments({
+        rounds: windowRounds,
+        draft: { plan: draftPlan, assignments: [] },
+        dutyTypes: [ab, lo],
+        students: [ada, ben],
+        window: "all",
+      }),
+    ).toEqual([
+      { studentId: ada.id, dutyTypeId: lo.id },
+      { studentId: ben.id, dutyTypeId: ab.id },
+    ]);
+  });
+
+  test("fills 0-count duties first, ignores inactive draft holders in coverage, and keeps headcounts balanced within ±1", () => {
+    const ab = dutyType(1, "Abwasch", "AB", 0);
+    const lo = dutyType(2, "Lounge", "LO", 1);
+    const yk = dutyType(3, "Yemek", "YK", 2);
+
+    const s1 = student(1, "S1", "A");
+    const s2 = student(2, "S2", "B");
+    const s3 = student(3, "S3", "C");
+    const s4 = student(4, "S4", "D");
+    const s5 = student(5, "S5", "E");
+    const inactiveHolder = student(6, "Old", "Holder", { isActive: false });
+    const draftPlan = planMeta(50, "draft", null);
+
+    // s1 is manually assigned to AB (coverage AB=1); inactiveHolder sits on YK (must NOT count -> YK=0).
+    // 4 unassigned active students (s2..s5) must bring coverage across AB/LO/YK to {2, 2, 1} (never 3 on AB!).
+    const planned = planFairDraftAssignments({
+      rounds: [],
+      draft: {
+        plan: draftPlan,
+        assignments: [
+          { dutyTypeId: ab.id, studentId: s1.id },
+          { dutyTypeId: yk.id, studentId: inactiveHolder.id },
+        ],
+      },
+      dutyTypes: [ab, lo, yk],
+      students: [s1, s2, s3, s4, s5, inactiveHolder],
+      window: "last10",
+    });
+
+    expect(planned.map((a) => a.studentId)).toEqual([s2.id, s3.id, s4.id, s5.id]);
+
+    // Final active coverage: AB started at 1, LO at 0, YK at 0 -> +4 slots => AB=2, LO=2, YK=1 (or AB=1, LO=2, YK=2).
+    const counts = new Map<number, number>([
+      [ab.id, 1],
+      [lo.id, 0],
+      [yk.id, 0],
+    ]);
+    for (const a of planned) {
+      counts.set(a.dutyTypeId, (counts.get(a.dutyTypeId) ?? 0) + 1);
+    }
+    expect([...counts.values()].sort((a, b) => a - b)).toEqual([1, 2, 2]);
+    // Both 0-count duties (LO and YK) got at least 1 active student.
+    expect(counts.get(lo.id)).toBeGreaterThanOrEqual(1);
+    expect(counts.get(yk.id)).toBeGreaterThanOrEqual(1);
   });
 });

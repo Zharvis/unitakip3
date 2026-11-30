@@ -8,6 +8,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { UserError, idArg, idField, optIdField, optStr, runAction, type ActionState } from "@/lib/action";
+import { isFairnessWindow, type FairnessWindow } from "@/modules/duties/fairness-model";
 import * as plans from "@/modules/duties/plans";
 
 /** Starts a new draft Duty plan (empty or copied from an active/archived plan) and opens /duties/draft. */
@@ -49,6 +50,34 @@ export async function setDraftStudentDutiesAction(
     await plans.setDraftStudentDuties(supabase, idArg(draftId), idArg(studentId), ids);
     refresh();
   });
+}
+
+/**
+ * Fairly assigns one active Duty to every active Student currently unassigned in the open draft,
+ * using the active Fairness Tally window (`last10` / `last20` / `all`).
+ */
+export async function fairAssignDraftUnassignedAction(
+  draftId: number,
+  window: FairnessWindow,
+): Promise<ActionState> {
+  let assignedCount = 0;
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    if (!isFairnessWindow(window)) {
+      throw new UserError("errors.invalidSelection");
+    }
+    const added = await plans.fairAssignUnassignedDraftStudents(supabase, idArg(draftId), window);
+    assignedCount = added.length;
+    refresh();
+  });
+  if (res?.error) return res;
+  if (assignedCount === 0) {
+    return { ok: true, notice: { key: "duties.draft.fairAssignNone" } };
+  }
+  return {
+    ok: true,
+    notice: { key: "duties.draft.fairAssignDone", values: { count: assignedCount } },
+  };
 }
 
 /** Discards the open draft Duty plan and returns to /duties. */

@@ -1290,7 +1290,11 @@
       "pickerFairnessBadge": "{count}×",
       "pickerFairnessTitle": "{count, plural, =0 {Bu adalet aralığında hiç atanmadı} one {Bu adalet aralığında # kez atandı} other {Bu adalet aralığında # kez atandı}}",
       "pickerKeyboardHint": "↑↓ seç · Enter ata ve geç · Tab sonraki satır",
-      "pickerInactiveNote": "Bu öğrenci pasif olduğu için yalnızca taslaktan kaldırılabilir."
+      "pickerInactiveNote": "Bu öğrenci pasif olduğu için yalnızca taslaktan kaldırılabilir.",
+      "fairAssignButton": "Atanmamışları adil dağıt",
+      "fairAssignTitle": "Mevcut adalet aralığına göre taslakta görevi olmayan tüm aktif öğrencilere adil bir görev ata",
+      "fairAssignDone": "{count, plural, one {# atanmamış öğrenciye adil görev atandı.} other {# atanmamış öğrenciye adil görev atandı.}}",
+      "fairAssignNone": "Bu taslakta tüm aktif öğrencilerin zaten bir görevi var."
     },
     "archive": {
       "title": "Görev arşivi",

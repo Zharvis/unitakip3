@@ -584,4 +584,86 @@ describe("Duty plans DAL lifecycle", () => {
       .in("table_name", ["duty_plans", "duty_assignments"]);
     expect(auditRows ?? []).toHaveLength(0);
   });
+
+  test("fairAssignUnassignedDraftStudents fills unassigned active students fairly using published history, leaves existing assignments untouched, and writes zero audit rows", async () => {
+    const kitchen = await newDutyType("Kitchen fair");
+    const tea = await newDutyType("Tea fair");
+    const retired = await newDutyType("Retired fair");
+    await catalog.retireDutyType(admin, retired, true);
+
+    // Publish 2 rounds where Ada held Kitchen twice (2x Kitchen, 0x Tea).
+    for (const title of ["Fair R1", "Fair R2"]) {
+      const p = await plans.createDutyPlanDraft(staff1, { title });
+      madePlans.push(p);
+      await plans.addDraftAssignment(staff1, p, kitchen, adaId);
+      await plans.publishDutyPlanDraft(staff1);
+    }
+
+    const activeId = (await plans.activePlan(staff1))!.plan.id;
+
+    // Open a new draft and manually assign Cy to Kitchen (coverage: Kitchen=1, Tea=0).
+    // Ada (2x Kitchen, 0x Tea) and Ben (0x Kitchen, 0x Tea) are unassigned active students;
+    // inactiveId is inactive and must be skipped; retired duty type must be skipped.
+    const draftId = await plans.createDutyPlanDraft(staff1, { title: "Fair Draft" });
+    madePlans.push(draftId);
+    await plans.addDraftAssignment(staff1, draftId, kitchen, cyId);
+
+    const { data: markRows } = await fx.db
+      .from("audit_log")
+      .select("id")
+      .order("id", { ascending: false })
+      .limit(1);
+    const auditMark = markRows?.[0]?.id ?? 0;
+
+    // Non-draft plan rejected with duties.errors.noDraft; Student account rejected with errors.forbidden.
+    expect(
+      (await failure(plans.fairAssignUnassignedDraftStudents(staff1, activeId, "last10"))).key,
+    ).toBe("duties.errors.noDraft");
+    expect(
+      (await failure(plans.fairAssignUnassignedDraftStudents(studentClient, draftId, "last10")))
+        .key,
+    ).toBe("errors.forbidden");
+
+    // Run fair-assign on the open draft.
+    const added = await plans.fairAssignUnassignedDraftStudents(staff2, draftId, "last10");
+
+    // Both unassigned active students (Ada, Ben) received an active duty; Cy was not re-added;
+    // inactiveId was skipped; no retired duty was used.
+    const addedForFixture = added.filter((a) => [adaId, benId, cyId, inactiveId].includes(a.studentId));
+    expect(addedForFixture.map((a) => a.studentId).sort((a, b) => a - b)).toEqual(
+      [adaId, benId].sort((a, b) => a - b),
+    );
+    const activeDutyTypeIds = new Set(
+      (await catalog.dutyTypes(staff1)).filter((d) => d.retiredAt === null).map((d) => d.id),
+    );
+    expect(added.every((a) => activeDutyTypeIds.has(a.dutyTypeId) && a.dutyTypeId !== retired)).toBe(
+      true,
+    );
+    // Ada had 2x Kitchen and 0x on other active Duty types (including Tea) -> Ada is not placed on Kitchen.
+    const adaAssigned = added.find((a) => a.studentId === adaId);
+    expect(adaAssigned).toBeDefined();
+    expect(adaAssigned?.dutyTypeId).not.toBe(kitchen);
+    expect(activeDutyTypeIds.has(tea)).toBe(true);
+
+    // Live draft persists both the manual assignment (Cy -> Kitchen) and the newly added rows.
+    const after = await plans.draftPlan(staff1);
+    expect(after?.assignments).toEqual(
+      expect.arrayContaining([
+        { dutyTypeId: kitchen, studentId: cyId },
+        ...addedForFixture,
+      ]),
+    );
+    expect(after?.assignments.some((a) => a.studentId === inactiveId)).toBe(false);
+
+    // Calling again when all active students are assigned is a no-op returning [].
+    expect(await plans.fairAssignUnassignedDraftStudents(staff1, draftId, "last10")).toEqual([]);
+
+    // Zero audit_log entries written before publish.
+    const { data: auditRows } = await fx.db
+      .from("audit_log")
+      .select("id")
+      .gt("id", auditMark)
+      .in("table_name", ["duty_plans", "duty_assignments"]);
+    expect(auditRows ?? []).toHaveLength(0);
+  });
 });

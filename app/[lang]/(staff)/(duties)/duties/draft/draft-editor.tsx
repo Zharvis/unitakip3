@@ -10,6 +10,7 @@ import {
   Scale,
   Send,
   Settings,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -54,6 +55,7 @@ import {
 } from "@/modules/duties/spreadsheet-model";
 import {
   discardDraft,
+  fairAssignDraftUnassignedAction,
   publishDraft,
   saveDraftTitle,
   setDraftStudentDutiesAction,
@@ -146,6 +148,7 @@ export function DraftEditor({
   const [mutationError, setMutationError] = useState<Message | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [, startTransition] = useTransition();
+  const [fairAssignPending, startFairAssignTransition] = useTransition();
 
   const saveSeqRef = useRef(0);
   const toastIdRef = useRef(0);
@@ -324,13 +327,27 @@ export function DraftEditor({
   const activePickerRow =
     activePickerRowIndex >= 0 ? matrix.rows[activePickerRowIndex] : null;
 
-  const pushErrorToast = useCallback(
-    (msg: Message) => {
+  const pushToast = useCallback(
+    (tone: ToastState["tone"], msg: Message) => {
       toastIdRef.current += 1;
-      setToast({ id: toastIdRef.current, tone: "error", text: t.message(msg) });
+      setToast({ id: toastIdRef.current, tone, text: t.message(msg) });
     },
     [t],
   );
+
+  const pushErrorToast = useCallback(
+    (msg: Message) => pushToast("error", msg),
+    [pushToast],
+  );
+
+  const unassignedActiveCount = useMemo(() => {
+    const assigned = new Set(effectiveDraftAssignments.map((a) => a.studentId));
+    let count = 0;
+    for (const s of students) {
+      if (s.isActive && !assigned.has(s.id)) count += 1;
+    }
+    return count;
+  }, [effectiveDraftAssignments, students]);
 
   const commitStudentDuties = useCallback(
     (studentId: number, dutyTypeIds: readonly number[]) => {
@@ -445,6 +462,28 @@ export function DraftEditor({
 
   const handleRemoveInactiveStudent = (studentId: number) => {
     commitStudentDuties(studentId, []);
+  };
+
+  const handleFairAssignUnassigned = () => {
+    if (
+      unassignedActiveCount === 0 ||
+      dutyTypes.length === 0 ||
+      fairAssignPending ||
+      pendingOverrides.size > 0
+    ) {
+      return;
+    }
+    handleClosePicker(false);
+    setMutationError(null);
+    startFairAssignTransition(async () => {
+      const res = await fairAssignDraftUnassignedAction(draft.id, fairnessWindow);
+      if (res?.error) {
+        setMutationError(res.error);
+        pushErrorToast(res.error);
+      } else if (res?.notice) {
+        pushToast("ok", res.notice);
+      }
+    });
   };
 
   const handleToggleHighlight = (dutyTypeId: number) => {
@@ -697,6 +736,29 @@ export function DraftEditor({
                 )}
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={handleFairAssignUnassigned}
+              disabled={
+                unassignedActiveCount === 0 ||
+                dutyTypes.length === 0 ||
+                fairAssignPending ||
+                pendingOverrides.size > 0
+              }
+              title={t("duties.draft.fairAssignTitle")}
+              className={btn.secondary}
+            >
+              {fairAssignPending ? (
+                <LoaderCircle className="animate-spin" aria-hidden />
+              ) : (
+                <Sparkles aria-hidden />
+              )}
+              <span>{t("duties.draft.fairAssignButton")}</span>
+              {unassignedActiveCount > 0 && (
+                <Badge>{f.number(unassignedActiveCount)}</Badge>
+              )}
+            </button>
 
             <button
               type="button"
