@@ -1215,6 +1215,20 @@
       "assignedCount": "{count, plural, =0 {0 atanmış} one {# öğrenci} other {# öğrenci}}",
       "inactiveNote": "{count, plural, one {+ # pasif} other {+ # pasif}}"
     },
+    "currentRound": {
+      "tabLabel": "Güncel tur",
+      "dutyColumn": "Görev",
+      "copyAsText": "Metin olarak kopyala",
+      "copied": "Panoya kopyalandı.",
+      "copyFailed": "Panoya kopyalanamadı.",
+      "print": "Yazdır",
+      "viewingHistorical": "Arşivlenen tur görüntüleniyor: {title}",
+      "backToActive": "Aktif tura dön",
+      "draftPreviewTitle": "Taslak önizlemesi",
+      "draftPreviewMeta": "Yayınlanmamış taslak önizlemesi",
+      "noAssignees": "Atanmış öğrenci yok",
+      "noRoundSelected": "Henüz mevcut bir tur yok."
+    },
     "fairness": {
       "title": "Adalet tablosu",
       "openButton": "Adalet",

@@ -192,8 +192,8 @@ function ShellLayout(props: AppShellProps & { session: ShellSessionData }) {
       </Suspense>
 
       {/* Main Content — min-w-0 prevents long rows from widening the mobile viewport */}
-      <main className="flex min-w-0 flex-1 flex-col md:ps-[4.75rem] xl:group-data-[guide=expanded]/shell:ps-60">
-        <div className="mx-auto w-full min-w-0 max-w-[90rem] flex-1 px-4 py-5 pb-24 sm:px-6 md:pb-6 lg:px-7">
+      <main className="flex min-w-0 flex-1 flex-col md:ps-[4.75rem] xl:group-data-[guide=expanded]/shell:ps-60 print:ps-0">
+        <div className="mx-auto w-full min-w-0 max-w-[90rem] flex-1 px-4 py-5 pb-24 sm:px-6 md:pb-6 lg:px-7 print:max-w-none print:p-0">
           {props.children}
         </div>
       </main>

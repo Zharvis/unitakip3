@@ -303,6 +303,29 @@ export async function planStudents(
 }
 
 /**
+ * Maps every published Duty plan id (`active` and `archived`) to its chronological 1-based round
+ * number (`published_at asc, id asc`), paginated past PostgREST's 1,000-row cap.
+ */
+export async function publishedRoundNumbers(
+  supabase: Supabase,
+  options: { pageSize?: number } = {},
+): Promise<Map<number, number>> {
+  const pageSize = normalizePageSize(options.pageSize);
+  const rows = await fetchAllPages<{ id: number }>(
+    (from, to) =>
+      supabase
+        .from("duty_plans")
+        .select("id")
+        .in("status", ["active", "archived"])
+        .order("published_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    pageSize,
+  );
+  return new Map(rows.map((row, idx) => [row.id, idx + 1]));
+}
+
+/**
  * Loads all published Duty plans (`active` and `archived`) in chronological order
  * (`published_at asc, id asc`) with sequential round numbers (`1..N`), all their assignments
  * (chunked & paginated past PostgREST's 1,000-row cap), and the required Students (all active

@@ -10,8 +10,8 @@ export const generateMetadata = pageTitle("duties.archive.title");
 
 /**
  * Read-only archived Duty plans browser (`/duties/archive`). Lists every archived plan newest
- * first with title (or formatted publish date fallback), publish timestamp in facility time,
- * publisher display name, and assignment counts.
+ * first with sequential round number (`#N`), title (or formatted publish date fallback), publish
+ * timestamp in facility time, publisher display name, and assignment counts.
  */
 export default async function DutyArchivePage() {
   const { t } = await getI18n();
@@ -27,7 +27,10 @@ export default async function DutyArchivePage() {
 
 async function ArchiveListSection() {
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
-  const list = await plans.archivedPlans(supabase);
+  const [list, roundNumbers] = await Promise.all([
+    plans.archivedPlans(supabase),
+    plans.publishedRoundNumbers(supabase),
+  ]);
 
   if (list.length === 0) {
     return (
@@ -41,6 +44,7 @@ async function ArchiveListSection() {
     <Card>
       <ul className="-my-2 flex flex-col divide-y divide-line">
         {list.map((item) => {
+          const roundNumber = roundNumbers.get(item.plan.id) ?? null;
           const planTitle =
             item.plan.title ?? (item.plan.publishedAt ? f.date(item.plan.publishedAt) : "");
           return (
@@ -50,7 +54,12 @@ async function ArchiveListSection() {
                 className="-mx-2 flex flex-col gap-1.5 rounded-[0.75rem] px-2 py-3 transition-colors hover:bg-surface-hover sm:flex-row sm:items-center sm:justify-between sm:gap-4"
               >
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm font-bold text-ink">{planTitle}</span>
+                  <span className="flex flex-wrap items-center gap-2">
+                    {roundNumber !== null && (
+                      <Badge tone="neutral">#{f.number(roundNumber)}</Badge>
+                    )}
+                    <span className="truncate text-sm font-bold text-ink">{planTitle}</span>
+                  </span>
                   {item.plan.publishedAt && (
                     <span className="mt-0.5 text-xs text-mute">
                       {item.plan.publishedByName

@@ -118,6 +118,9 @@ export function ArchivedPlanView({
             {dutyRows.map(({ dutyType, assignees }) => (
               <Card key={dutyType.id}>
                 <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone={dutyType.retiredAt !== null ? "neutral" : "pine"}>
+                    {dutyType.code}
+                  </Badge>
                   <h3 className="text-base font-bold text-ink">{dutyType.name}</h3>
                   {dutyType.retiredAt !== null && (
                     <Badge tone="slate">{t("duties.badges.retired")}</Badge>
@@ -192,9 +195,14 @@ export function ArchivedPlanView({
                       {duties.map((d) => (
                         <span
                           key={d.id}
-                          className="inline-flex items-center gap-1 rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-ink"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-ink"
                         >
-                          <span>{d.name}</span>
+                          <span
+                            className={`font-bold ${d.retiredAt !== null ? "text-faint line-through" : "text-ink-strong"}`}
+                          >
+                            {d.code}
+                          </span>
+                          <span className={d.retiredAt !== null ? "text-mute" : ""}>{d.name}</span>
                           {d.retiredAt !== null && (
                             <Badge tone="slate">{t("duties.badges.retired")}</Badge>
                           )}

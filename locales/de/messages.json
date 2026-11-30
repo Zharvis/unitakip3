@@ -1215,6 +1215,20 @@
       "assignedCount": "{count, plural, =0 {0 besetzt} one {# Student} other {# Studenten}}",
       "inactiveNote": "{count, plural, one {+ # inaktiv} other {+ # inaktiv}}"
     },
+    "currentRound": {
+      "tabLabel": "Aktuelle Runde",
+      "dutyColumn": "Dienst",
+      "copyAsText": "Als Text kopieren",
+      "copied": "In die Zwischenablage kopiert.",
+      "copyFailed": "Konnte nicht in die Zwischenablage kopiert werden.",
+      "print": "Drucken",
+      "viewingHistorical": "Archivierte Runde: {title}",
+      "backToActive": "Zurück zur aktiven Runde",
+      "draftPreviewTitle": "Entwurfs-Vorschau",
+      "draftPreviewMeta": "Unveröffentlichte Entwurfs-Vorschau",
+      "noAssignees": "Keine Studenten zugeteilt",
+      "noRoundSelected": "Noch keine Runde vorhanden."
+    },
     "fairness": {
       "title": "Fairness-Übersicht",
       "openButton": "Fairness",
