@@ -23,10 +23,8 @@ export default async function StaffLayout({ children }: LayoutProps<"/[lang]">) 
   return (
     <AppShell
       shell="staff"
-      home={HOME}
       landing={LANDING}
-      search
-      inboxHref="/inbox"
+      searchHref={LANDING}
       modules={manifests}
       sessionBridge={
         <Suspense fallback={null}>

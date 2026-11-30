@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Bell, Download, History, LogOut, Palette, Settings } from "lucide-react";
-import { useI18n } from "@/lib/i18n/client";
-import { useAppPath } from "@/components/app-nav";
+import { useAppPath, useI18n } from "@/lib/i18n/client";
 import { signOut } from "@/app/[lang]/login/actions";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemePicker } from "@/components/theme-picker";

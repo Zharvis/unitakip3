@@ -76,7 +76,10 @@
     "main": "Sections",
     "showMore": "Show more",
     "showFewer": "Show fewer",
-    "pendingSubmission": "Uni plan to review"
+    "pendingSubmission": "Uni plan to review",
+    "searchPlaceholder": "Search student…",
+    "searchLabel": "Search student",
+    "clearSearch": "Clear search"
   },
   "login": {
     "title": "Sign in",
@@ -122,8 +125,6 @@
     "backToNow": "Back to now",
     "stale": "The board hasn’t updated since {time}. Check your connection.",
     "retry": "Refresh",
-    "searchPlaceholder": "Search student…",
-    "searchLabel": "Search student",
     "noFacility": "No facility location is configured: {count, plural, one {# student} other {# students}} can’t be placed. <link>Check locations</link>.",
     "noUniPlan": "No Uni plan",
     "noUniPlanNote": "In the facility only because nothing is on file: without a Uni plan they may be at uni.",
@@ -144,7 +145,6 @@
     "dayError": "Couldn't load the day schedule.",
     "dayFor": "Day schedule for {name}",
     "openStudent": "Open student page",
-    "clearSearch": "Clear search",
     "groupFilter": "Group or Club",
     "allStudents": "All students",
     "groupFilterValue": "{label}: {name}",

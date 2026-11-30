@@ -1,5 +1,5 @@
 // The Module registry (ADR 0004): the one composition root that knows every Module, in display
-// order. The Core's pages and shells (the guide, Home, History and Settings) read Modules only
+// order. The Core's pages and shells (navigation, Home, History and Settings) read Modules only
 // through it, and lint lets nothing else import a Module's entry or manifest.
 import "server-only";
 import type { ReactNode } from "react";
@@ -11,9 +11,7 @@ import { coreHistory, historyCatalog, type HistoryDescriber } from "@/lib/histor
 import { coreNotifications, notificationCatalog, type NotificationRenderer } from "@/lib/notifications";
 import {
   findModule,
-  sectionsAt,
   type GuideCounts,
-  type GuideLists,
   type ModuleManifest,
   type Shell,
 } from "@/lib/module-manifest";
@@ -41,11 +39,8 @@ export type ModuleEntry = {
   manifest: ModuleManifest;
   /** Home's tile summary for `viewer`, in the request's language and facility-local times. */
   hubSummary(supabase: Client, i18n: I18n, viewer: User): Promise<HubSummary>;
-  /** The staff guide's counts and member lists on the Module's rows, loaded by the shell layout. */
-  guideExtras?: {
-    counts?(supabase: Client, i18n: I18n): Promise<GuideCounts>;
-    lists?(supabase: Client, i18n: I18n): Promise<GuideLists>;
-  };
+  /** Count badges on the Module's staff navigation sections, keyed by section href. */
+  guideCounts?(supabase: Client, i18n: I18n): Promise<GuideCounts>;
   /**
    * The Module's section of Settings (a Server Component): read-only for staff, editable for admins.
    * Its Server Actions check the admin role themselves.
@@ -63,7 +58,7 @@ export const registry: readonly ModuleEntry[] = [
   { manifest: dutiesManifest, ...duties.registryEntry },
 ];
 
-/** Every Module's manifest, in display order: client-safe, for the guide. */
+/** Every Module's manifest, in display order: client-safe, for the shell. */
 export const manifests: readonly ModuleManifest[] = registry.map((e) => e.manifest);
 
 /** History over the Core's kinds and then each Module's, filterable by Module and kind. */
@@ -89,7 +84,7 @@ export const moduleAt = (path: string) => findModule(manifests, path);
 /**
  * Where a signed-in user opens the app (from "/" and after sign-in): the first Module's first
  * section for their shell (staff: the Live board, Student accounts: My week). Home stays a page of
- * its own, reached from the guide. Users without access get their homePath (the waiting room).
+ * its own, reached from the switcher. Users without access get their homePath (the waiting room).
  */
 export function landingPath(user: Parameters<typeof homePath>[0]): string {
   const home = homePath(user);
@@ -100,25 +95,15 @@ export function landingPath(user: Parameters<typeof homePath>[0]): string {
 /** Where `shell` opens: the first Module's first section for it (also the wordmark's target). */
 export const shellLanding = (shell: Shell): string | undefined => manifests[0]?.sections[shell][0]?.href;
 
-/** The guide's rows after Home for `shell` at `path`. */
-export const guideSections = (shell: Shell, path: string) => sectionsAt(manifests, shell, path);
-
 /** The Modules with a Settings section, in display order, each with its section. */
 export const settingsSections = registry.flatMap((e) =>
   e.settingsSection ? [{ module: e.manifest, Section: e.settingsSection }] : [],
 );
 
-/** Every Module's guide counts (the mini rail needs no lists), keyed by Module id. */
+/** Every Module's staff navigation counts, keyed by Module id. */
 export async function guideCounts(supabase: Client, i18n: I18n): Promise<Record<string, GuideCounts>> {
-  return collect((e) => e.guideExtras?.counts?.(supabase, i18n));
-}
-
-/** Every Module's guide member lists, keyed by Module id. */
-export async function guideLists(supabase: Client, i18n: I18n): Promise<Record<string, GuideLists>> {
-  return collect((e) => e.guideExtras?.lists?.(supabase, i18n));
-}
-
-async function collect<T>(load: (e: ModuleEntry) => Promise<T> | undefined): Promise<Record<string, T>> {
-  const loaded = await Promise.all(registry.map(async (e) => [e.manifest.id, await load(e)] as const));
-  return Object.fromEntries(loaded.filter((pair): pair is readonly [string, Awaited<T>] => pair[1] !== undefined));
+  const loaded = await Promise.all(
+    registry.map(async (e) => [e.manifest.id, await e.guideCounts?.(supabase, i18n)] as const),
+  );
+  return Object.fromEntries(loaded.filter((pair): pair is readonly [string, GuideCounts] => pair[1] !== undefined));
 }

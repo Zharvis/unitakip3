@@ -76,7 +76,10 @@
     "main": "Bereiche",
     "showMore": "Mehr anzeigen",
     "showFewer": "Weniger anzeigen",
-    "pendingSubmission": "Uni-Plan zu prüfen"
+    "pendingSubmission": "Uni-Plan zu prüfen",
+    "searchPlaceholder": "Student suchen…",
+    "searchLabel": "Student suchen",
+    "clearSearch": "Suche löschen"
   },
   "login": {
     "title": "Anmelden",
@@ -122,8 +125,6 @@
     "backToNow": "Zurück zu jetzt",
     "stale": "Die Tafel wurde seit {time} nicht aktualisiert. Prüfe deine Verbindung.",
     "retry": "Aktualisieren",
-    "searchPlaceholder": "Student suchen…",
-    "searchLabel": "Student suchen",
     "noFacility": "Kein Einrichtungsort konfiguriert: {count, plural, one {# Student kann} other {# Studenten können}} nicht zugeordnet werden. <link>Orte prüfen</link>.",
     "noUniPlan": "Kein Uni-Plan",
     "noUniPlanNote": "Nur in der Einrichtung, weil nichts hinterlegt ist: Ohne Uni-Plan können sie auch an der Uni sein.",
@@ -144,7 +145,6 @@
     "dayError": "Der Tagesplan konnte nicht geladen werden.",
     "dayFor": "Tagesplan von {name}",
     "openStudent": "Studentenseite öffnen",
-    "clearSearch": "Suche löschen",
     "groupFilter": "Gruppe oder Club",
     "allStudents": "Alle Studenten",
     "groupFilterValue": "{label}: {name}",

@@ -67,7 +67,7 @@ export const hubSummary: ModuleEntry["hubSummary"] = async (supabase, { t, f }, 
 };
 
 /** The guide's count on Roll calls: how many are open, only when there is one. */
-export const guideCounts: NonNullable<NonNullable<ModuleEntry["guideExtras"]>["counts"]> = async (supabase, { t }): Promise<GuideCounts> => {
+export const guideCounts: NonNullable<ModuleEntry["guideCounts"]> = async (supabase, { t }): Promise<GuideCounts> => {
   const { count } = check(await supabase.from("roll_calls").select("id", { count: "exact", head: true }).eq("status", "open"));
   const n = count ?? 0;
   return n ? { "/attendance": { n, label: t("attendance.hub.open", { count: n }) } } : {};

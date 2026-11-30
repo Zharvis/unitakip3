@@ -24,18 +24,18 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
-import { useI18n } from "@/lib/i18n/client";
-import { useAppPath } from "@/components/app-nav";
+import { useAppPath, useI18n } from "@/lib/i18n/client";
+import type { I18n } from "@/lib/i18n/core";
 import { BREAKPOINT, matchesMedia, storedBoolean, useMediaQuery, useStoredBoolean } from "@/lib/device";
 import {
-  currentSection,
-  findModule,
-  isCurrent,
+  shellNav,
+  type CoreNavIcon,
   type GuideCounts,
-  type GuideSection,
   type ManifestIcon,
   type ModuleManifest,
   type Shell,
+  type ShellNavBadge,
+  type ShellNavItem,
 } from "@/lib/module-manifest";
 
 /** From here the desktop sidebar sits beside the content; md..xl uses the mini rail + drawer. */
@@ -54,12 +54,12 @@ type SearchState = {
 export const SearchContext = createContext<SearchState | null>(null);
 
 /**
- * The top-bar search, shared with whatever page uses it. The board filters live as it changes;
- * elsewhere, submitting goes to the board with the query kept.
+ * The top-bar search, shared with whatever page uses it. The target page filters live as it changes;
+ * elsewhere, submitting navigates to `searchHref` with the query kept.
  */
 export function useShellSearch() {
   const ctx = use(SearchContext);
-  if (!ctx) throw new Error("useShellSearch() needs an <AppShell search> above it.");
+  if (!ctx) throw new Error("useShellSearch() needs an <AppShell searchHref> above it.");
   return ctx;
 }
 
@@ -94,24 +94,30 @@ export function ShellSessionSync({ counts, isAdmin, pendingUsers, unread }: Shel
   return null;
 }
 
-type NavItem = {
-  key: string;
-  href: string;
-  label: string;
-  icon: ManifestIcon;
-  current: boolean;
-  count?: { n: number; label: string } | null;
+const CORE_ICONS: Record<CoreNavIcon, ManifestIcon> = {
+  home: <House />,
+  inbox: <Inbox />,
+  history: <History />,
+  settings: <Settings />,
+  admin: <ShieldCheck />,
 };
+
+function navItemIcon(item: ShellNavItem): ManifestIcon {
+  return item.coreIcon ? CORE_ICONS[item.coreIcon] : item.icon;
+}
+
+function resolveBadge(badge: ShellNavBadge | null, t: I18n["t"]): { n: number; label: string } | null {
+  if (!badge) return null;
+  if ("label" in badge) return badge;
+  return { n: badge.n, label: t(badge.labelKey, { count: badge.n }) };
+}
 
 export type AppShellProps = {
   shell: Shell;
-  /** Viewer's Home route (`/home` for staff, `/me` for students). */
-  home: string;
-  /** Where the wordmark goes: the shell's landing page (Live board, My week). */
+  /** Where the wordmark goes: the shell's landing page. */
   landing: string;
-  /** Show the top-bar search (staff only). */
-  search?: boolean;
-  inboxHref: "/inbox" | "/me/inbox";
+  /** When set, shows the top-bar search and navigates here on submit from other pages. */
+  searchHref?: string;
   modules: readonly ModuleManifest[];
   /** Streamed server bridge that calls <ShellSessionSync /> inside Suspense. */
   sessionBridge?: React.ReactNode;
@@ -148,10 +154,14 @@ export function AppShell(props: AppShellProps) {
   );
   const sessionValue = useMemo(() => ({ data: sessionData, setData: setSessionData }), [sessionData]);
 
-  const onNavigate = useCallback((path: string) => {
-    // Leaving the board drops the search; arriving at it (from a submit elsewhere) keeps it.
-    if (path !== "/board") setQuery("");
-  }, []);
+  const { searchHref } = props;
+  const onNavigate = useCallback(
+    (path: string) => {
+      // Leaving the search target drops the query; arriving at it (from a submit elsewhere) keeps it.
+      if (!searchHref || path !== searchHref) setQuery("");
+    },
+    [searchHref],
+  );
 
   return (
     <SearchContext value={searchState}>
@@ -257,23 +267,6 @@ function CountPill({ n, label }: { n: number; label: string }) {
   );
 }
 
-function moduleTotalCount(
-  mod: ModuleManifest,
-  counts: Record<string, GuideCounts>,
-): { n: number; label: string } | null {
-  const modCounts = counts[mod.id];
-  if (!modCounts) return null;
-  let total = 0;
-  const labels: string[] = [];
-  for (const entry of Object.values(modCounts)) {
-    if (entry.n > 0) {
-      total += entry.n;
-      labels.push(entry.label);
-    }
-  }
-  return total > 0 ? { n: total, label: labels.join(" · ") } : null;
-}
-
 function useScrolled() {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -315,10 +308,8 @@ function useDismiss(
 
 function ShellChrome({
   shell,
-  home,
   landing,
-  search = false,
-  inboxHref,
+  searchHref,
   modules,
   bell,
   account,
@@ -343,137 +334,27 @@ function ShellChrome({
   const mobileSheetOpen = mobileSheetAtPath === path;
   const searchOpen = searchAtPath === path;
 
-  const visibleModules = useMemo(
-    () => modules.filter((m) => m.sections[shell].length > 0),
-    [modules, shell],
+  const {
+    visibleModules,
+    activeModule: activeMod,
+    home,
+    coreItems,
+    sidebarItems,
+    mobileTabs,
+    overflowTabs,
+    otherAttention,
+  } = useMemo(
+    () =>
+      shellNav(modules, {
+        shell,
+        path,
+        isAdmin: session.isAdmin,
+        counts: session.counts,
+        unread: session.unread,
+        pendingUsers: session.pendingUsers,
+      }),
+    [modules, shell, path, session.isAdmin, session.counts, session.unread, session.pendingUsers],
   );
-  const activeMod = useMemo(() => findModule(visibleModules, path), [visibleModules, path]);
-
-  const coreItems = useMemo<NavItem[]>(() => {
-    if (shell === "student") {
-      return [
-        {
-          key: "inbox",
-          href: inboxHref,
-          label: t("inbox.title"),
-          icon: <Inbox />,
-          current: isCurrent(path, { href: inboxHref }),
-          count:
-            session.unread > 0
-              ? { n: session.unread, label: t("inbox.bellUnread", { count: session.unread }) }
-              : null,
-        },
-      ];
-    }
-    return [
-      {
-        key: "history",
-        href: "/history",
-        label: t("nav.history"),
-        icon: <History />,
-        current: isCurrent(path, { href: "/history" }),
-      },
-      {
-        key: "settings",
-        href: "/settings",
-        label: t("nav.settings"),
-        icon: <Settings />,
-        current: isCurrent(path, { href: "/settings" }),
-      },
-      ...(session.isAdmin
-        ? [
-            {
-              key: "admin",
-              href: "/admin",
-              label: t("nav.admin"),
-              icon: <ShieldCheck />,
-              current: isCurrent(path, { href: "/admin" }),
-              count:
-                session.pendingUsers > 0
-                  ? { n: session.pendingUsers, label: t("nav.pendingUsers", { count: session.pendingUsers }) }
-                  : null,
-            },
-          ]
-        : []),
-    ];
-  }, [shell, inboxHref, path, session.unread, session.isAdmin, session.pendingUsers, t]);
-
-  const moduleItems = useMemo<NavItem[]>(() => {
-    if (!activeMod) return [];
-    const secs = activeMod.sections[shell];
-    const cur = currentSection(path, secs);
-    return secs.map((s: GuideSection) => ({
-      key: `${activeMod.id}:${s.href}`,
-      href: s.href,
-      label: t(s.label),
-      icon: s.icon,
-      current: cur === s.href,
-      count: session.counts[activeMod.id]?.[s.href] ?? null,
-    }));
-  }, [activeMod, shell, path, session.counts, t]);
-
-  // On Core pages (Inbox, History, Settings, Admin, Home), the focused sidebar and dock show Core tabs.
-  const coreBarItems = useMemo<NavItem[]>(() => {
-    if (shell === "staff") {
-      return [
-        {
-          key: "inbox",
-          href: inboxHref,
-          label: t("inbox.title"),
-          icon: <Inbox />,
-          current: isCurrent(path, { href: inboxHref }),
-          count:
-            session.unread > 0
-              ? { n: session.unread, label: t("inbox.bellUnread", { count: session.unread }) }
-              : null,
-        },
-        ...coreItems,
-      ];
-    }
-    return [
-      {
-        key: "home",
-        href: home,
-        label: t("nav.home"),
-        icon: <House />,
-        current: path === home,
-      },
-      ...coreItems,
-    ];
-  }, [shell, inboxHref, path, session.unread, coreItems, home, t]);
-
-  const sidebarItems = activeMod ? moduleItems : coreBarItems;
-
-  // Cap mobile floating dock at 4 section tabs (+ rightmost circular 9-dot button = 5 targets).
-  // If the current page is in the overflow (> 3, e.g. Clubs in Schedules), promote it into slot 4.
-  const { mobileTabs, overflowTabs } = useMemo(() => {
-    const MAX_TABS = 4;
-    if (sidebarItems.length <= MAX_TABS) {
-      return { mobileTabs: sidebarItems, overflowTabs: [] as NavItem[] };
-    }
-    const activeIdx = sidebarItems.findIndex((i) => i.current);
-    if (activeIdx >= MAX_TABS) {
-      return {
-        mobileTabs: [...sidebarItems.slice(0, MAX_TABS - 1), sidebarItems[activeIdx]],
-        overflowTabs: sidebarItems.filter((_, idx) => idx >= MAX_TABS - 1 && idx !== activeIdx),
-      };
-    }
-    return {
-      mobileTabs: sidebarItems.slice(0, MAX_TABS),
-      overflowTabs: sidebarItems.slice(MAX_TABS),
-    };
-  }, [sidebarItems]);
-
-  // Attention badge dot on the 9-dot switcher whenever another Module or Admin has pending items.
-  const otherAttention = useMemo(() => {
-    let total = 0;
-    for (const mod of visibleModules) {
-      if (mod.id === activeMod?.id) continue;
-      total += moduleTotalCount(mod, session.counts)?.n ?? 0;
-    }
-    if (session.isAdmin && !isCurrent(path, { href: "/admin" })) total += session.pendingUsers;
-    return total;
-  }, [visibleModules, activeMod, session.counts, session.isAdmin, session.pendingUsers, path]);
 
   const closeSwitcher = useCallback(() => setSwitcherAtPath(null), []);
   const closeMobileSheet = useCallback(() => setMobileSheetAtPath(null), []);
@@ -486,54 +367,49 @@ function ShellChrome({
   const iconBtn =
     "relative grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink transition-colors hover:bg-sunken [&_svg]:size-5";
 
-  const onBoard = path === "/board";
+  const onSearchTarget = Boolean(searchHref && path === searchHref);
   const docked = wide && !collapsed;
 
   /** Minimal Google Workspace-style 3-column Module grid shared by desktop popover and mobile sheet. */
   const appGridContent = (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-3 gap-1.5">
-        {visibleModules.map((mod) => {
-          const first = mod.sections[shell][0];
-          const active = activeMod?.id === mod.id;
-          const badge = moduleTotalCount(mod, session.counts);
-          return (
-            <Link
-              key={mod.id}
-              href={first.href}
-              onClick={() => {
-                closeSwitcher();
-                closeMobileSheet();
-              }}
-              aria-current={active ? "true" : undefined}
-              className={`group flex flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-center transition-colors ${
-                active ? "bg-pine-soft text-pine" : "text-ink hover:bg-surface-hover"
+        {visibleModules.map(({ module: mod, firstHref, active, badge }) => (
+          <Link
+            key={mod.id}
+            href={firstHref}
+            onClick={() => {
+              closeSwitcher();
+              closeMobileSheet();
+            }}
+            aria-current={active ? "true" : undefined}
+            className={`group flex flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-center transition-colors ${
+              active ? "bg-pine-soft text-pine" : "text-ink hover:bg-surface-hover"
+            }`}
+          >
+            <span
+              className={`relative grid size-12 place-items-center rounded-2xl transition-colors ${
+                active
+                  ? "bg-pine text-on-pine"
+                  : "bg-sunken text-ink group-hover:bg-sunken-hover"
               }`}
             >
-              <span
-                className={`relative grid size-12 place-items-center rounded-2xl transition-colors ${
-                  active
-                    ? "bg-pine text-on-pine"
-                    : "bg-sunken text-ink group-hover:bg-sunken-hover"
-                }`}
-              >
-                <NavIcon icon={mod.icon} size="lg" className={active ? "text-on-pine" : ""} />
-                {badge && (
-                  <span
-                    title={badge.label}
-                    className="absolute -end-1 -top-1 min-w-5 rounded-full bg-warn-soft px-1 text-[0.6875rem] leading-4 font-bold text-warn ring-2 ring-surface"
-                  >
-                    {badge.n}
-                  </span>
-                )}
-              </span>
-              <span className="max-w-full truncate text-xs font-bold">{t(mod.name)}</span>
-            </Link>
-          );
-        })}
+              <NavIcon icon={mod.icon} size="lg" className={active ? "text-on-pine" : ""} />
+              {badge && (
+                <span
+                  title={badge.label}
+                  className="absolute -end-1 -top-1 min-w-5 rounded-full bg-warn-soft px-1 text-[0.6875rem] leading-4 font-bold text-warn ring-2 ring-surface"
+                >
+                  {badge.n}
+                </span>
+              )}
+            </span>
+            <span className="max-w-full truncate text-xs font-bold">{t(mod.name)}</span>
+          </Link>
+        ))}
       </div>
 
-      {/* Overflow sections of the active module on mobile (e.g. Clubs when in Schedules) */}
+      {/* Overflow sections of the active module on mobile */}
       {overflowTabs.length > 0 && (
         <div className="border-t border-line pt-2.5 md:hidden">
           <div className="flex flex-wrap gap-1.5">
@@ -546,8 +422,8 @@ function ShellChrome({
                   item.current ? "bg-ink-strong text-surface" : "bg-sunken text-ink hover:bg-sunken-hover"
                 }`}
               >
-                <NavIcon icon={item.icon} current={item.current} size="sm" className={item.current ? "!text-surface" : "text-mute"} />
-                <span>{item.label}</span>
+                <NavIcon icon={navItemIcon(item)} current={item.current} size="sm" className={item.current ? "!text-surface" : "text-mute"} />
+                <span>{t(item.label)}</span>
               </Link>
             ))}
           </div>
@@ -558,35 +434,38 @@ function ShellChrome({
       <div className="border-t border-line pt-2">
         <div className="grid grid-cols-2 gap-1">
           <Link
-            href={home}
+            href={home.href}
             onClick={() => {
               closeSwitcher();
               closeMobileSheet();
             }}
             className={`flex h-9 items-center gap-2 rounded-xl px-2.5 text-xs font-semibold transition-colors ${
-              path === home ? "bg-sunken font-bold text-ink-strong" : "text-mute hover:bg-surface-hover hover:text-ink"
+              home.current ? "bg-sunken font-bold text-ink-strong" : "text-mute hover:bg-surface-hover hover:text-ink"
             }`}
           >
-            <NavIcon icon={<House />} current={path === home} size="sm" />
+            <NavIcon icon={CORE_ICONS.home} current={home.current} size="sm" />
             <span className="truncate">{t("nav.home")}</span>
           </Link>
-          {coreItems.map((item) => (
-            <Link
-              key={item.key}
-              href={item.href}
-              onClick={() => {
-                closeSwitcher();
-                closeMobileSheet();
-              }}
-              className={`flex h-9 items-center gap-2 rounded-xl px-2.5 text-xs font-semibold transition-colors ${
-                item.current ? "bg-sunken font-bold text-ink-strong" : "text-mute hover:bg-surface-hover hover:text-ink"
-              }`}
-            >
-              <NavIcon icon={item.icon} current={item.current} size="sm" />
-              <span className="min-w-0 flex-1 truncate">{item.label}</span>
-              {item.count && <CountPill n={item.count.n} label={item.count.label} />}
-            </Link>
-          ))}
+          {coreItems.map((item) => {
+            const badge = resolveBadge(item.count, t);
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                onClick={() => {
+                  closeSwitcher();
+                  closeMobileSheet();
+                }}
+                className={`flex h-9 items-center gap-2 rounded-xl px-2.5 text-xs font-semibold transition-colors ${
+                  item.current ? "bg-sunken font-bold text-ink-strong" : "text-mute hover:bg-surface-hover hover:text-ink"
+                }`}
+              >
+                <NavIcon icon={navItemIcon(item)} current={item.current} size="sm" />
+                <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>
+                {badge && <CountPill n={badge.n} label={badge.label} />}
+              </Link>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -600,7 +479,7 @@ function ShellChrome({
           scrolled ? "shadow-[var(--shadow-bar)]" : ""
         }`}
       >
-        {search && searchOpen ? (
+        {searchHref && searchOpen ? (
           <div className="flex flex-1 items-center gap-2">
             <button
               type="button"
@@ -610,7 +489,12 @@ function ShellChrome({
             >
               <ArrowLeft aria-hidden className="rtl:rotate-180" />
             </button>
-            <SearchField autoFocus onDone={() => setSearchAtPath(null)} className="w-full max-w-[34rem]" />
+            <SearchField
+              targetHref={searchHref}
+              autoFocus
+              onDone={() => setSearchAtPath(null)}
+              className="w-full max-w-[34rem]"
+            />
           </div>
         ) : (
           <>
@@ -631,19 +515,23 @@ function ShellChrome({
               <Wordmark href={landing} />
             </div>
 
-            {search && (
+            {searchHref && (
               <div className="mx-auto hidden min-w-0 flex-1 justify-center md:flex">
-                <SearchField compact={!onBoard} className={onBoard ? "w-full max-w-[32rem]" : "w-full max-w-xs"} />
+                <SearchField
+                  targetHref={searchHref}
+                  compact={!onSearchTarget}
+                  className={onSearchTarget ? "w-full max-w-[32rem]" : "w-full max-w-xs"}
+                />
               </div>
             )}
 
             {/* End cluster: mobile search + Bell + Desktop 9-dot App Switcher + Account Avatar */}
             <div className="ms-auto flex shrink-0 items-center gap-1 md:ms-0">
-              {search && (
+              {searchHref && (
                 <button
                   type="button"
                   onClick={() => setSearchAtPath(path)}
-                  aria-label={t("board.searchLabel")}
+                  aria-label={t("nav.searchLabel")}
                   className={`${iconBtn} md:hidden`}
                 >
                   <Search aria-hidden />
@@ -690,31 +578,34 @@ function ShellChrome({
         aria-label={t("nav.main")}
         className="fixed start-0 top-14 bottom-0 z-20 hidden w-[4.75rem] flex-col items-center gap-1 overflow-y-auto bg-chrome px-1.5 pt-3 pb-4 md:flex xl:group-data-[guide=expanded]/shell:hidden"
       >
-        {sidebarItems.map((item) => (
-          <Link
-            key={item.key}
-            href={item.href}
-            aria-current={item.current ? "page" : undefined}
-            title={item.label}
-            className={`flex w-full flex-col items-center gap-0.5 rounded-[0.625rem] px-0.5 py-2 text-[0.6875rem] leading-tight transition-colors ${
-              item.current ? "font-bold text-ink-strong" : "font-semibold text-mute hover:bg-sunken hover:text-ink"
-            }`}
-          >
-            <span
-              className={`relative inline-flex h-8 w-11 items-center justify-center rounded-full ${
-                item.current ? "bg-sunken" : ""
+        {sidebarItems.map((item) => {
+          const label = t(item.label);
+          return (
+            <Link
+              key={item.key}
+              href={item.href}
+              aria-current={item.current ? "page" : undefined}
+              title={label}
+              className={`flex w-full flex-col items-center gap-0.5 rounded-[0.625rem] px-0.5 py-2 text-[0.6875rem] leading-tight transition-colors ${
+                item.current ? "font-bold text-ink-strong" : "font-semibold text-mute hover:bg-sunken hover:text-ink"
               }`}
             >
-              <NavIcon icon={item.icon} current={item.current} />
-              {item.count && (
-                <span className="absolute -top-0.5 end-0.5 rounded-full bg-warn-soft px-1 text-[0.625rem] leading-3.5 font-bold text-warn ring-2 ring-chrome">
-                  {item.count.n}
-                </span>
-              )}
-            </span>
-            <span className="max-w-full truncate">{item.label}</span>
-          </Link>
-        ))}
+              <span
+                className={`relative inline-flex h-8 w-11 items-center justify-center rounded-full ${
+                  item.current ? "bg-sunken" : ""
+                }`}
+              >
+                <NavIcon icon={navItemIcon(item)} current={item.current} />
+                {item.count && (
+                  <span className="absolute -top-0.5 end-0.5 rounded-full bg-warn-soft px-1 text-[0.625rem] leading-3.5 font-bold text-warn ring-2 ring-chrome">
+                    {item.count.n}
+                  </span>
+                )}
+              </span>
+              <span className="max-w-full truncate">{label}</span>
+            </Link>
+          );
+        })}
       </nav>
 
       {/* Tablet drawer scrim (md..xl) */}
@@ -750,21 +641,24 @@ function ShellChrome({
             </div>
           )}
           <ul className="flex flex-col gap-0.5">
-            {sidebarItems.map((item) => (
-              <li key={item.key}>
-                <Link
-                  href={item.href}
-                  aria-current={item.current ? "page" : undefined}
-                  className={`flex h-10 items-center gap-3 rounded-[0.625rem] px-3 text-sm transition-colors ${
-                    item.current ? "bg-sunken font-bold text-ink-strong" : "font-semibold text-ink hover:bg-sunken"
-                  }`}
-                >
-                  <NavIcon icon={item.icon} current={item.current} className={item.current ? "" : "text-mute"} />
-                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  {item.count && <CountPill n={item.count.n} label={item.count.label} />}
-                </Link>
-              </li>
-            ))}
+            {sidebarItems.map((item) => {
+              const badge = resolveBadge(item.count, t);
+              return (
+                <li key={item.key}>
+                  <Link
+                    href={item.href}
+                    aria-current={item.current ? "page" : undefined}
+                    className={`flex h-10 items-center gap-3 rounded-[0.625rem] px-3 text-sm transition-colors ${
+                      item.current ? "bg-sunken font-bold text-ink-strong" : "font-semibold text-ink hover:bg-sunken"
+                    }`}
+                  >
+                    <NavIcon icon={navItemIcon(item)} current={item.current} className={item.current ? "" : "text-mute"} />
+                    <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>
+                    {badge && <CountPill n={badge.n} label={badge.label} />}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
           <div className="mt-auto pt-4">
             <div className="border-t border-line pt-3">{footer}</div>
@@ -789,14 +683,14 @@ function ShellChrome({
                 }`}
               >
                 <span className="relative inline-flex">
-                  <NavIcon icon={item.icon} current={item.current} size="sm" />
+                  <NavIcon icon={navItemIcon(item)} current={item.current} size="sm" />
                   {item.count && (
                     <span className="absolute -end-2 -top-1.5 min-w-4 rounded-full bg-warn-soft px-1 text-center text-[0.5625rem] leading-3.5 font-bold text-warn ring-1 ring-surface">
                       {item.count.n}
                     </span>
                   )}
                 </span>
-                <span className="max-w-full truncate">{item.label}</span>
+                <span className="max-w-full truncate">{t(item.label)}</span>
               </Link>
             ))}
           </div>
@@ -846,15 +740,17 @@ function ShellChrome({
 }
 
 /**
- * The top-bar search pill. Typing filters the board live; Enter opens the one matching student
- * there, or takes the query to the board from any other page.
+ * The top-bar search pill. Typing filters the target page live; Enter runs its registered submit
+ * handler, or takes the query to `targetHref` from any other page.
  */
 function SearchField({
+  targetHref,
   autoFocus,
   onDone,
   compact = false,
   className = "",
 }: {
+  targetHref: string;
   autoFocus?: boolean;
   onDone?: () => void;
   compact?: boolean;
@@ -867,7 +763,7 @@ function SearchField({
 
   const submit = () => {
     if (onSubmit.current) onSubmit.current();
-    else if (query.trim()) router.push("/board");
+    else if (query.trim()) router.push(targetHref);
     else inputRef.current?.focus();
   };
 
@@ -889,8 +785,8 @@ function SearchField({
         ref={inputRef}
         type="search"
         autoFocus={autoFocus}
-        placeholder={t("board.searchPlaceholder")}
-        aria-label={t("board.searchLabel")}
+        placeholder={t("nav.searchPlaceholder")}
+        aria-label={t("nav.searchLabel")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => {
@@ -909,7 +805,7 @@ function SearchField({
             setQuery("");
             inputRef.current?.focus();
           }}
-          aria-label={t("board.clearSearch")}
+          aria-label={t("nav.clearSearch")}
           className="me-1 grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-mute transition-colors hover:bg-sunken hover:text-ink [&_svg]:size-3.5"
         >
           <X aria-hidden />

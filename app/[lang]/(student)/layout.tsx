@@ -24,9 +24,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
   return (
     <AppShell
       shell="student"
-      home={HOME}
       landing={LANDING}
-      inboxHref="/me/inbox"
       modules={manifests}
       sessionBridge={
         <Suspense fallback={null}>

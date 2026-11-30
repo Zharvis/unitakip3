@@ -16,10 +16,10 @@ export const manifest = {
       // Everyone's running and upcoming Exceptions, for a shift handover.
       { href: "/exceptions", label: "nav.exceptions", icon: createElement(CalendarClock), shortcut: true },
       // Uni plan submissions are reviewed on each student's page, so Students carries their count
-      // (a guide extra). The full list of submissions lives behind Settings.
-      { href: "/students", label: "nav.students", icon: createElement(Users), list: { fold: 7, long: true }, shortcut: true },
-      { href: "/groups", label: "nav.groups", icon: createElement(Layers), list: { fold: 5 } },
-      { href: "/clubs", label: "nav.clubs", icon: createElement(Shapes), list: { fold: 5 } },
+      // (a guide count). The full list of submissions lives behind Settings.
+      { href: "/students", label: "nav.students", icon: createElement(Users), shortcut: true },
+      { href: "/groups", label: "nav.groups", icon: createElement(Layers) },
+      { href: "/clubs", label: "nav.clubs", icon: createElement(Shapes) },
     ],
     // Student accounts: My week, and their own Uni plan.
     student: [

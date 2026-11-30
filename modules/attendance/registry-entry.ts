@@ -9,6 +9,6 @@ export const registryEntry: Omit<ModuleEntry, "manifest"> = {
   hubSummary,
   history,
   /** Roll calls carries the number of open Roll calls. */
-  guideExtras: { counts: guideCounts },
+  guideCounts,
   settingsSection: AttendanceSettings,
 };

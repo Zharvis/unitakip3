@@ -82,11 +82,10 @@ lower case (`schedules`, `attendance`, …).
   row and no tile on Home in that shell.
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
   from its entry (`hubSummary`, the line on its tile on Home and any links into its current
-  items, shown before the shortcuts, and optionally `guideExtras`: counts
-  and member lists keyed by section href, and `settingsSection`: a Server Component that Settings
-  renders under the Module's name). Only the registry may import a Module's entry or manifest
-  from outside the Modules; lint enforces it and finds the Modules from the `modules/*/` folders,
-  so a new Module needs no lint change.
+  items, shown before the shortcuts, and optionally `guideCounts`: count badges keyed by section
+  href, and `settingsSection`: a Server Component that Settings renders under the Module's name).
+  Only the registry may import a Module's entry or manifest from outside the Modules; lint enforces
+  it and finds the Modules from the `modules/*/` folders, so a new Module needs no lint change.
 - A Module's Settings section and its Server Actions live in the Module (Schedules:
   `modules/schedules/settings/`). Each action checks the role itself (`requireAdmin()`), since
   the page showing the form is no guarantee of who calls the action.

@@ -1,5 +1,5 @@
 // Duties' tile on Home (for Staff and Student accounts) and Staff guide gap count badge through
-// the Module registry (`hubSummary` and `guideExtras.counts`), against the local Supabase stack.
+// the Module registry (`hubSummary` and `guideCounts`), against the local Supabase stack.
 // Cleans up test Duty plans and Duty types via service_role (`fx.db`) so singleton draft/active
 // slots never collide with other integration suites.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
@@ -136,7 +136,7 @@ describe("Staff Home tile and guide gap badge", () => {
 
     const withoutDraft = await duties.hubSummary(staff, i18n, staffViewer);
     expect(withoutDraft).toEqual({ line: "No duty plan published yet" });
-    expect(await duties.guideExtras!.counts!(staff, i18n)).toEqual({});
+    expect(await duties.guideCounts!(staff, i18n)).toEqual({});
 
     const draftId = await plans.createDutyPlanDraft(staff, { title: "First Draft" });
     madePlans.push(draftId);
@@ -147,7 +147,7 @@ describe("Staff Home tile and guide gap badge", () => {
       links: [{ label: "Continue draft", href: "/duties/draft" }],
     });
     // Open draft before any active plan exists must not produce a guide badge.
-    expect(await duties.guideExtras!.counts!(staff, i18n)).toEqual({});
+    expect(await duties.guideCounts!(staff, i18n)).toEqual({});
   });
 
   test("clean active plan has calm coverage and zero badge; open draft edits never affect live badge", async () => {
@@ -165,7 +165,7 @@ describe("Staff Home tile and guide gap badge", () => {
     expect(await duties.hubSummary(staff, i18n, staffViewer)).toEqual({
       line: `All ${total} duties covered`,
     });
-    expect(await duties.guideExtras!.counts!(staff, i18n)).toEqual({});
+    expect(await duties.guideCounts!(staff, i18n)).toEqual({});
 
     // Starting an empty draft (leaving everything unassigned in the draft) adds Continue draft
     // link on Home, but never turns the live tile into attention or adds a live guide badge.
@@ -176,7 +176,7 @@ describe("Staff Home tile and guide gap badge", () => {
       line: `All ${total} duties covered`,
       links: [{ label: "Continue draft", href: "/duties/draft" }],
     });
-    expect(await duties.guideExtras!.counts!(staff, i18n)).toEqual({});
+    expect(await duties.guideCounts!(staff, i18n)).toEqual({});
   });
 
   test("unassigned active Duty type and deactivated Student create attention tone and accurate guide badge; retiring excludes Duty type", async () => {
@@ -199,7 +199,7 @@ describe("Staff Home tile and guide gap badge", () => {
       line: `${total - 1} of ${total} duties covered · 1 unassigned`,
       tone: "attention",
     });
-    expect(await duties.guideExtras!.counts!(staff, i18n)).toEqual({
+    expect(await duties.guideCounts!(staff, i18n)).toEqual({
       "/duties": { n: 1, label: "1 duty gap" },
     });
 
@@ -209,7 +209,7 @@ describe("Staff Home tile and guide gap badge", () => {
       line: `${total - 2} of ${total} duties covered · 2 unassigned · 1 inactive student`,
       tone: "attention",
     });
-    expect(await duties.guideExtras!.counts!(staff, i18n)).toEqual({
+    expect(await duties.guideCounts!(staff, i18n)).toEqual({
       "/duties": { n: 3, label: "3 duty gaps" },
     });
 
@@ -219,7 +219,7 @@ describe("Staff Home tile and guide gap badge", () => {
       line: `${total - 2} of ${total} duties covered · 2 unassigned · 2 inactive students`,
       tone: "attention",
     });
-    expect(await duties.guideExtras!.counts!(staff, i18n)).toEqual({
+    expect(await duties.guideCounts!(staff, i18n)).toEqual({
       "/duties": { n: 4, label: "4 duty gaps" },
     });
 
@@ -229,7 +229,7 @@ describe("Staff Home tile and guide gap badge", () => {
       line: `${total - 2} of ${total - 1} duties covered · 1 unassigned · 2 inactive students`,
       tone: "attention",
     });
-    expect(await duties.guideExtras!.counts!(staff, i18n)).toEqual({
+    expect(await duties.guideCounts!(staff, i18n)).toEqual({
       "/duties": { n: 3, label: "3 duty gaps" },
     });
   });
@@ -252,7 +252,7 @@ describe("Student Home tile and privacy boundaries", () => {
       line: "No duties assigned",
     });
     // Student accounts never get a guide badge.
-    expect(await duties.guideExtras!.counts!(adaClient, i18n)).toEqual({});
+    expect(await duties.guideCounts!(adaClient, i18n)).toEqual({});
   });
 
   test("shows only the Student's own active Duty name(s) in order and ignores drafts, archives, and others", async () => {
@@ -301,8 +301,8 @@ describe("Student Home tile and privacy boundaries", () => {
   test("returns null for unlinked, deactivated Student accounts and pending users", async () => {
     expect(await duties.hubSummary(unlinkedStudentClient, i18n, unlinkedStudentViewer)).toBeNull();
     expect(await duties.hubSummary(pendingClient, i18n, pendingViewer)).toBeNull();
-    expect(await duties.guideExtras!.counts!(unlinkedStudentClient, i18n)).toEqual({});
-    expect(await duties.guideExtras!.counts!(pendingClient, i18n)).toEqual({});
+    expect(await duties.guideCounts!(unlinkedStudentClient, i18n)).toEqual({});
+    expect(await duties.guideCounts!(pendingClient, i18n)).toEqual({});
 
     await fx.db.from("students").update({ is_active: false }).eq("id", adaId);
     const deactivatedStudentId = await linkedStudentId(adaClient, "student");

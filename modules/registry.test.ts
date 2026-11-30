@@ -4,10 +4,14 @@ import { describe, expect, it } from "vitest";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
-import { guideSections, landingPath, manifests, moduleAt, notifications, settingsSections } from "@/modules/registry";
-import { currentSection, shortcuts } from "@/lib/module-manifest";
+import { landingPath, manifests, moduleAt, notifications, settingsSections } from "@/modules/registry";
+import { currentSection, shellNav, shortcuts, type Shell } from "@/lib/module-manifest";
 
-const hrefs = (shell: "staff" | "student", path: string) => guideSections(shell, path).map((s) => s.href);
+const nav = (
+  shell: Shell,
+  path: string,
+  opts: Partial<Parameters<typeof shellNav>[1]> = {},
+) => shellNav(manifests, { shell, path, ...opts });
 
 describe("landingPath", () => {
   it("opens the Live board for staff and admins", () => {
@@ -61,81 +65,146 @@ describe("moduleAt", () => {
   });
 });
 
-describe("guideSections", () => {
-  it("lists Schedules' daily sections for staff inside Schedules", () => {
-    expect(hrefs("staff", "/board")).toEqual(["/board", "/exceptions", "/students", "/groups", "/clubs"]);
-    expect(hrefs("staff", "/students/12/plan")).toEqual(["/board", "/exceptions", "/students", "/groups", "/clubs"]);
-  });
+describe("shellNav", () => {
+  it("lists visible Modules in registry order and hides Attendance from Student accounts", () => {
+    expect(nav("staff", "/board").visibleModules.map((m) => ({ id: m.module.id, firstHref: m.firstHref, active: m.active }))).toEqual([
+      { id: "schedules", firstHref: "/board", active: true },
+      { id: "attendance", firstHref: "/attendance", active: false },
+      { id: "duties", firstHref: "/duties", active: false },
+    ]);
 
-  it("lists Attendance's Roll calls and Report for staff inside Attendance", () => {
-    expect(hrefs("staff", "/attendance")).toEqual(["/attendance", "/attendance/report"]);
-    expect(hrefs("staff", "/attendance/12")).toEqual(["/attendance", "/attendance/report"]);
-    expect(hrefs("staff", "/attendance/report")).toEqual(["/attendance", "/attendance/report"]);
-  });
-
-  describe("the current row: the one whose href is the longest prefix of the page", () => {
-    const current = (shell: "staff" | "student", path: string) => currentSection(path, guideSections(shell, path));
-
-    it("is the Report on the report, and Roll calls on every other Attendance page", () => {
-      expect(current("staff", "/attendance/report")).toBe("/attendance/report");
-      for (const path of ["/attendance", "/attendance/new", "/attendance/12", "/attendance/students/5"]) {
-        expect(current("staff", path), path).toBe("/attendance");
-      }
-    });
-
-    it("is Schedules' section at it or below it", () => {
-      expect(current("staff", "/board")).toBe("/board");
-      expect(current("staff", "/students/12/plan")).toBe("/students");
-      expect(current("staff", "/groups/3")).toBe("/groups");
-      expect(current("student", "/me/week")).toBe("/me/week");
-      expect(current("student", "/me/week/uni-plan")).toBe("/me/week/uni-plan");
-      expect(current("student", "/me/week/uni-plan/edit")).toBe("/me/week/uni-plan");
-    });
-
-    it("is Archive on /duties/archive, and Duties on every other Duties page", () => {
-      expect(current("staff", "/duties/archive")).toBe("/duties/archive");
-      for (const path of ["/duties", "/duties/draft", "/duties/12"]) {
-        expect(current("staff", path), path).toBe("/duties");
-      }
-    });
-
-    it("is none on a Core page, a prefix of a segment, or before the path is known", () => {
-      expect(current("staff", "/history")).toBeNull();
-      expect(currentSection("/boards", guideSections("staff", "/board"))).toBeNull();
-      expect(currentSection(undefined, guideSections("staff", "/board"))).toBeNull();
-    });
-  });
-
-  it("lists Duties and Archive for staff inside Duties", () => {
-    expect(hrefs("staff", "/duties")).toEqual(["/duties", "/duties/archive"]);
-    expect(hrefs("staff", "/duties/draft")).toEqual(["/duties", "/duties/archive"]);
-    expect(hrefs("staff", "/duties/archive")).toEqual(["/duties", "/duties/archive"]);
-    expect(hrefs("staff", "/duties/12")).toEqual(["/duties", "/duties/archive"]);
-  });
-
-  it("lists one link per Module, to its first section, on a Core page", () => {
-    expect(guideSections("staff", "/history")).toEqual([
-      expect.objectContaining({ href: "/board", label: "nav.schedules", module: "schedules" }),
-      expect.objectContaining({ href: "/attendance", label: "attendance.name", module: "attendance" }),
-      expect.objectContaining({ href: "/duties", label: "duties.name", module: "duties" }),
+    expect(nav("student", "/me/week").visibleModules.map((m) => ({ id: m.module.id, firstHref: m.firstHref, active: m.active }))).toEqual([
+      { id: "schedules", firstHref: "/me/week", active: true },
+      { id: "duties", firstHref: "/me/duties", active: false },
     ]);
   });
 
-  it("lists My week and the Uni plan for a Student account", () => {
-    expect(hrefs("student", "/me/week")).toEqual(["/me/week", "/me/week/uni-plan"]);
-    expect(hrefs("student", "/me/week/uni-plan/edit")).toEqual(["/me/week", "/me/week/uni-plan"]);
-  });
-
-  it("lists My duties for a Student account inside Duties", () => {
-    expect(hrefs("student", "/me/duties")).toEqual(["/me/duties"]);
-    expect(currentSection("/me/duties", guideSections("student", "/me/duties"))).toBe("/me/duties");
-  });
-
-  it("lists one link per Module on a Student account's Home, and none to Attendance", () => {
-    expect(guideSections("student", "/me")).toEqual([
-      expect.objectContaining({ href: "/me/week", label: "nav.schedules", module: "schedules" }),
-      expect.objectContaining({ href: "/me/duties", label: "duties.name", module: "duties" }),
+  it("shows the active Module's sections in the sidebar with longest-prefix current highlighting", () => {
+    const schedules = nav("staff", "/students/12/plan");
+    expect(schedules.activeModule?.id).toBe("schedules");
+    expect(schedules.sidebarItems.map((i) => [i.href, i.current])).toEqual([
+      ["/board", false],
+      ["/exceptions", false],
+      ["/students", true],
+      ["/groups", false],
+      ["/clubs", false],
     ]);
+
+    const attendanceReport = nav("staff", "/attendance/report");
+    expect(attendanceReport.sidebarItems.map((i) => [i.href, i.current])).toEqual([
+      ["/attendance", false],
+      ["/attendance/report", true],
+    ]);
+
+    for (const path of ["/attendance", "/attendance/new", "/attendance/12", "/attendance/students/5"]) {
+      const state = nav("staff", path);
+      expect(state.sidebarItems.find((i) => i.current)?.href, path).toBe("/attendance");
+    }
+
+    expect(nav("staff", "/duties/archive").sidebarItems.map((i) => [i.href, i.current])).toEqual([
+      ["/duties", false],
+      ["/duties/archive", true],
+    ]);
+    for (const path of ["/duties", "/duties/draft", "/duties/12"]) {
+      expect(nav("staff", path).sidebarItems.find((i) => i.current)?.href, path).toBe("/duties");
+    }
+
+    expect(nav("student", "/me/week/uni-plan/edit").sidebarItems.map((i) => [i.href, i.current])).toEqual([
+      ["/me/week", false],
+      ["/me/week/uni-plan", true],
+    ]);
+    expect(nav("student", "/me/duties").sidebarItems.map((i) => [i.href, i.current])).toEqual([
+      ["/me/duties", true],
+    ]);
+
+    expect(currentSection("/boards", manifests[0].sections.staff)).toBeNull();
+    expect(currentSection(undefined, manifests[0].sections.staff)).toBeNull();
+  });
+
+  it("shows Core tabs in the sidebar on Core pages and gates Admin to admins", () => {
+    const staff = nav("staff", "/history", { isAdmin: false, unread: 3 });
+    expect(staff.activeModule).toBeNull();
+    expect(staff.home).toEqual({ href: "/home", current: false });
+    expect(staff.coreItems.map((i) => i.href)).toEqual(["/history", "/settings"]);
+    expect(staff.sidebarItems.map((i) => [i.href, i.current])).toEqual([
+      ["/inbox", false],
+      ["/history", true],
+      ["/settings", false],
+    ]);
+    expect(staff.sidebarItems[0].count).toEqual({ n: 3, labelKey: "inbox.bellUnread" });
+
+    const admin = nav("staff", "/admin", { isAdmin: true, pendingUsers: 2 });
+    expect(admin.coreItems.map((i) => i.href)).toEqual(["/history", "/settings", "/admin"]);
+    expect(admin.sidebarItems.map((i) => [i.href, i.current])).toEqual([
+      ["/inbox", false],
+      ["/history", false],
+      ["/settings", false],
+      ["/admin", true],
+    ]);
+    expect(admin.sidebarItems[3].count).toEqual({ n: 2, labelKey: "nav.pendingUsers" });
+
+    const studentHome = nav("student", "/me", { unread: 1 });
+    expect(studentHome.home).toEqual({ href: "/me", current: true });
+    expect(studentHome.coreItems.map((i) => i.href)).toEqual(["/me/inbox"]);
+    expect(studentHome.sidebarItems.map((i) => [i.href, i.current])).toEqual([
+      ["/me", true],
+      ["/me/inbox", false],
+    ]);
+
+    const studentInbox = nav("student", "/me/inbox/settings");
+    expect(studentInbox.home.current).toBe(false);
+    expect(studentInbox.sidebarItems.map((i) => [i.href, i.current])).toEqual([
+      ["/me", false],
+      ["/me/inbox", true],
+    ]);
+  });
+
+  it("caps the mobile dock at 4 tabs and promotes an active overflow section into slot 4", () => {
+    const onBoard = nav("staff", "/board");
+    expect(onBoard.mobileTabs.map((i) => i.href)).toEqual(["/board", "/exceptions", "/students", "/groups"]);
+    expect(onBoard.overflowTabs.map((i) => i.href)).toEqual(["/clubs"]);
+
+    const onClubs = nav("staff", "/clubs/4");
+    expect(onClubs.mobileTabs.map((i) => [i.href, i.current])).toEqual([
+      ["/board", false],
+      ["/exceptions", false],
+      ["/students", false],
+      ["/clubs", true],
+    ]);
+    expect(onClubs.overflowTabs.map((i) => i.href)).toEqual(["/groups"]);
+
+    const onAttendance = nav("staff", "/attendance");
+    expect(onAttendance.mobileTabs.map((i) => i.href)).toEqual(["/attendance", "/attendance/report"]);
+    expect(onAttendance.overflowTabs).toEqual([]);
+  });
+
+  it("aggregates Module badges and counts attention outside the active Module and Admin page", () => {
+    const counts = {
+      schedules: {
+        "/students": { n: 2, label: "2 pending" },
+        "/exceptions": { n: 0, label: "ignored" },
+      },
+      attendance: { "/attendance": { n: 1, label: "1 open" } },
+      duties: { "/duties": { n: 3, label: "3 unassigned" } },
+    };
+
+    const onBoard = nav("staff", "/board", { isAdmin: true, counts, pendingUsers: 4 });
+    expect(onBoard.visibleModules.map((m) => [m.module.id, m.badge])).toEqual([
+      ["schedules", { n: 2, label: "2 pending" }],
+      ["attendance", { n: 1, label: "1 open" }],
+      ["duties", { n: 3, label: "3 unassigned" }],
+    ]);
+    // Excludes active Module (schedules: 2); includes attendance (1) + duties (3) + pendingUsers (4).
+    expect(onBoard.otherAttention).toBe(8);
+    expect(onBoard.sidebarItems.find((i) => i.href === "/students")?.count).toEqual({ n: 2, label: "2 pending" });
+
+    // On /admin, pendingUsers is no longer "other" attention; all three Modules are.
+    const onAdmin = nav("staff", "/admin", { isAdmin: true, counts, pendingUsers: 4 });
+    expect(onAdmin.otherAttention).toBe(6);
+
+    // Non-admins never include pendingUsers in otherAttention.
+    const nonAdmin = nav("staff", "/board", { isAdmin: false, counts, pendingUsers: 4 });
+    expect(nonAdmin.otherAttention).toBe(4);
   });
 });
 

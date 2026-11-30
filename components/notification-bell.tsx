@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell } from "lucide-react";
-import { useAppPath } from "@/components/app-nav";
-import { useI18n } from "@/lib/i18n/client";
+import { useAppPath, useI18n } from "@/lib/i18n/client";
 import {
   NOTIFICATIONS_CHANGED_EVENT,
   formatUnreadBadge,

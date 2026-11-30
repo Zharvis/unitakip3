@@ -76,7 +76,10 @@
     "main": "Bölümler",
     "showMore": "Daha fazla göster",
     "showFewer": "Daha az göster",
-    "pendingSubmission": "İncelenecek üniversite planı"
+    "pendingSubmission": "İncelenecek üniversite planı",
+    "searchPlaceholder": "Öğrenci ara…",
+    "searchLabel": "Öğrenci ara",
+    "clearSearch": "Aramayı temizle"
   },
   "login": {
     "title": "Giriş yap",
@@ -122,8 +125,6 @@
     "backToNow": "Şimdiye dön",
     "stale": "Pano {time} saatinden beri güncellenmedi. Bağlantını kontrol et.",
     "retry": "Yenile",
-    "searchPlaceholder": "Öğrenci ara…",
-    "searchLabel": "Öğrenci ara",
     "noFacility": "Yurt konumu tanımlanmamış: {count, plural, other {# öğrenci}} yerleştirilemiyor. <link>Konumları kontrol et</link>.",
     "noUniPlan": "Üniversite planı yok",
     "noUniPlanNote": "Kayıtlı bir plan olmadığı için yurtta görünüyorlar: üniversite planı olmadan üniversitede de olabilirler.",
@@ -144,7 +145,6 @@
     "dayError": "Günün programı yüklenemedi.",
     "dayFor": "{name} için günün programı",
     "openStudent": "Öğrenci sayfasını aç",
-    "clearSearch": "Aramayı temizle",
     "groupFilter": "Grup veya kulüp",
     "allStudents": "Tüm öğrenciler",
     "groupFilterValue": "{label}: {name}",

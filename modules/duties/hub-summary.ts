@@ -188,7 +188,7 @@ export const hubSummary: ModuleEntry["hubSummary"] = async (
 };
 
 /** Staff guide gap count badge on `/duties`, omitted when no active plan exists or no gaps exist. */
-export const guideCounts: NonNullable<NonNullable<ModuleEntry["guideExtras"]>["counts"]> = async (
+export const guideCounts: NonNullable<ModuleEntry["guideCounts"]> = async (
   supabase,
   i18n,
 ): Promise<GuideCounts> => {

@@ -8,8 +8,8 @@ import { DutiesSettings } from "./settings/section";
 
 export const registryEntry: Omit<ModuleEntry, "manifest"> = {
   hubSummary,
-  /** Duties carries the active plan's gap count badge in the Staff guide. */
-  guideExtras: { counts: guideCounts },
+  /** Duties carries the active plan's gap count badge in the Staff navigation. */
+  guideCounts,
   history,
   notifications: dutiesNotifications,
   settingsSection: DutiesSettings,

@@ -1,5 +1,5 @@
-// Attendance's tile on Home and its count in the guide (its registry entry's hubSummary and
-// guideExtras), against the local stack. Staff see the open Roll calls with a link into each, or,
+// Attendance's tile on Home and its count in the navigation (its registry entry's hubSummary and
+// guideCounts), against the local stack. Staff see the open Roll calls with a link into each, or,
 // when none is open, the latest saved one with its counts per mark; a Student account or a user
 // without access gets null, which hides the tile. Roll calls here start under this file's own
 // titles; the tests run in order, the one with none open first. The database is shared and may
@@ -45,7 +45,7 @@ async function startRollCall(name: string, n: number) {
   return { id, title: title.name, students };
 }
 
-const openCount = async (client: UserClient) => (await attendance.guideExtras!.counts!(client, i18n))["/attendance"]?.n ?? 0;
+const openCount = async (client: UserClient) => (await attendance.guideCounts!(client, i18n))["/attendance"]?.n ?? 0;
 
 describe("for staff", () => {
   test("with none open: the latest saved Roll call, its title and counts per mark, and a link to start one", async (ctx) => {
@@ -66,7 +66,7 @@ describe("for staff", () => {
 
   test("the guide shows no count while none is open", async (ctx) => {
     if ((await openCount(staff)) > 0) ctx.skip("another Roll call is open in this database");
-    expect(await attendance.guideExtras!.counts!(staff, i18n)).toEqual({});
+    expect(await attendance.guideCounts!(staff, i18n)).toEqual({});
   });
 
   test("with open ones: how many, a link into each, newest first, then one to start another", async () => {
@@ -88,7 +88,7 @@ describe("for staff", () => {
     const before = await openCount(staff);
     const { id } = await startRollCall("Night roll call", 1);
 
-    const counts = await attendance.guideExtras!.counts!(staff, i18n);
+    const counts = await attendance.guideCounts!(staff, i18n);
     const n = before + 1;
     expect(counts["/attendance"]).toEqual({ n, label: n === 1 ? "1 roll call open" : `${n} roll calls open` });
 
@@ -105,7 +105,7 @@ describe("a Student account", () => {
     const client = await signIn(user);
 
     expect(await attendance.hubSummary(client, i18n, viewer(user, "student", student.id))).toBeNull();
-    expect(await attendance.guideExtras!.counts!(client, i18n)).toEqual({});
+    expect(await attendance.guideCounts!(client, i18n)).toEqual({});
   });
 });
 

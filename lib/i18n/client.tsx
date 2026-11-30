@@ -1,7 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { createContext, use, useMemo } from "react";
-import type { LocaleSettings } from "./config";
+import { locales, type LocaleSettings } from "./config";
 import { createI18n, type I18n, type Messages } from "./core";
 
 const I18nContext = createContext<I18n | null>(null);
@@ -25,4 +26,11 @@ export function useI18n() {
   const i18n = use(I18nContext);
   if (!i18n) throw new Error("useI18n() needs an <I18nProvider> above it.");
   return i18n;
+}
+
+/** The current path without a locale prefix (URLs normally carry none, but a rewrite can leak one). */
+export function useAppPath() {
+  const raw = usePathname();
+  const first = raw.split("/")[1];
+  return locales.includes(first) ? raw.slice(first.length + 1) || "/" : raw;
 }
