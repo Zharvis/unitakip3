@@ -1,13 +1,18 @@
-// Pure, client-safe types, bounds, and validation for Duty types (Spec #134, Ticket #135).
+// Pure, client-safe types, bounds, code suggestion, and validation for Duty types (Spec #134, #147).
 import { UserError } from "@/lib/action";
 
 export const DUTY_TYPE_NAME_MAX = 120;
+export const DUTY_TYPE_CODE_MAX = 4;
 export const DUTY_TYPE_DESCRIPTION_MAX = 1000;
+
+const CODE_PATTERN = /^[\p{L}\p{N}]+$/u;
+const WORD_PATTERN = /[\p{L}\p{N}]+/gu;
 
 /** One entry of the Duty types catalog. A retired one (`retiredAt` set) is kept for archives and History. */
 export type DutyType = {
   id: number;
   name: string;
+  code: string;
   description: string | null;
   position: number;
   retiredAt: string | null;
@@ -15,11 +20,13 @@ export type DutyType = {
 
 export type DutyTypeInput = {
   name: string;
+  code: string;
   description?: string | null;
 };
 
 export type ValidatedDutyTypeInput = {
   name: string;
+  code: string;
   description: string | null;
 };
 
@@ -42,8 +49,55 @@ export const activeDutyTypes = (list: readonly DutyType[]): DutyType[] =>
   list.filter((entry) => entry.retiredAt === null);
 
 /**
- * Normalises and validates a Duty type's name (1–120 trimmed characters) and optional plain-text
- * instructions (up to 1,000 trimmed characters, line breaks preserved).
+ * Normalises and validates a Duty type's short code: 1–4 trimmed uppercase Unicode letters or
+ * digits with no whitespace or symbols.
+ */
+export function validateDutyTypeCode(raw: string): string {
+  const code = raw.normalize("NFC").trim().toUpperCase();
+  if (code.length === 0) {
+    throw new UserError("duties.errors.codeRequired");
+  }
+  if (!CODE_PATTERN.test(code)) {
+    throw new UserError("duties.errors.codeInvalid");
+  }
+  if ([...code].length > DUTY_TYPE_CODE_MAX) {
+    throw new UserError("duties.errors.codeTooLong", { max: DUTY_TYPE_CODE_MAX });
+  }
+  return code;
+}
+
+/**
+ * Deterministically suggests a 1–4 character uppercase alphanumeric code from a Duty type's name
+ * (multi-word initials up to 4 characters, or a 2-character single-word prefix), appending or
+ * incrementing a numeric suffix on case-insensitive collision with `existingCodes`.
+ */
+export function suggestDutyTypeCode(name: string, existingCodes: readonly string[]): string {
+  const words = name.normalize("NFC").match(WORD_PATTERN) ?? [];
+  if (words.length === 0) return "";
+
+  const upperWords = words.map((word) => [...word.toUpperCase()]);
+  const baseChars =
+    upperWords.length >= 2
+      ? upperWords.slice(0, DUTY_TYPE_CODE_MAX).map((chars) => chars[0])
+      : upperWords[0].slice(0, 2);
+
+  const taken = new Set(existingCodes.map((code) => code.normalize("NFC").trim().toUpperCase()));
+  const base = baseChars.join("");
+  if (!taken.has(base)) return base;
+
+  for (let n = 2; n < 10_000; n += 1) {
+    const suffix = String(n);
+    const prefixLen = Math.max(0, DUTY_TYPE_CODE_MAX - suffix.length);
+    const candidate = `${baseChars.slice(0, prefixLen).join("")}${suffix}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+  return base;
+}
+
+/**
+ * Normalises and validates a Duty type's name (1–120 trimmed characters), short code (1–4
+ * uppercase alphanumeric characters), and optional plain-text instructions (up to 1,000 trimmed
+ * characters, line breaks preserved).
  */
 export function validateDutyTypeInput(input: DutyTypeInput): ValidatedDutyTypeInput {
   const name = input.name.replace(/\r\n?/g, "\n").trim();
@@ -54,18 +108,20 @@ export function validateDutyTypeInput(input: DutyTypeInput): ValidatedDutyTypeIn
     throw new UserError("duties.errors.nameTooLong", { max: DUTY_TYPE_NAME_MAX });
   }
 
+  const code = validateDutyTypeCode(input.code);
+
   const rawDescription = input.description ?? null;
   if (rawDescription === null) {
-    return { name, description: null };
+    return { name, code, description: null };
   }
 
   const normalized = rawDescription.replace(/\r\n?/g, "\n").trim();
   if (normalized.length === 0) {
-    return { name, description: null };
+    return { name, code, description: null };
   }
   if (normalized.length > DUTY_TYPE_DESCRIPTION_MAX) {
     throw new UserError("duties.errors.descriptionTooLong", { max: DUTY_TYPE_DESCRIPTION_MAX });
   }
 
-  return { name, description: normalized };
+  return { name, code, description: normalized };
 }

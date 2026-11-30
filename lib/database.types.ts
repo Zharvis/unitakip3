@@ -242,6 +242,7 @@ export type Database = {
       }
       duty_types: {
         Row: {
+          code: string
           created_at: string
           created_by: string | null
           description: string | null
@@ -254,6 +255,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          code: string
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -265,6 +267,7 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          code?: string
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -1459,6 +1462,10 @@ export type Database = {
         Args: { p_op: string; p_relid: unknown }
         Returns: boolean
       }
+      duty_type_backfill_code: {
+        Args: { p_name: string; p_taken?: string[] }
+        Returns: string
+      }
       holiday_at: {
         Args: { p_at?: string }
         Returns: {
@@ -1595,6 +1602,14 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      set_draft_student_duties: {
+        Args: {
+          p_draft_id: number
+          p_duty_type_ids: number[]
+          p_student_id: number
+        }
+        Returns: undefined
       }
       set_student_clubs: {
         Args: { p_clubs: number[]; p_student: number }

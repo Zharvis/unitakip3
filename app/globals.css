@@ -474,6 +474,51 @@
     }
   }
   /*
+   * Duties Fairness Tally heatmap cells (green -> yellow -> red across 5 perceptual OKLCH steps).
+   * Tuned independently for light and dark surfaces so raw integer counts stay high-contrast.
+   */
+  .duty-heat-0 {
+    background-color: oklch(0.92 0.055 144);
+    color: oklch(0.32 0.095 144);
+  }
+  .duty-heat-1 {
+    background-color: oklch(0.94 0.058 118);
+    color: oklch(0.35 0.085 118);
+  }
+  .duty-heat-2 {
+    background-color: oklch(0.945 0.068 88);
+    color: oklch(0.38 0.092 78);
+  }
+  .duty-heat-3 {
+    background-color: oklch(0.928 0.064 52);
+    color: oklch(0.37 0.115 44);
+  }
+  .duty-heat-4 {
+    background-color: oklch(0.918 0.062 24);
+    color: oklch(0.39 0.145 25);
+  }
+  :root[data-theme="dark"] .duty-heat-0 {
+    background-color: oklch(0.315 0.068 144);
+    color: oklch(0.865 0.105 144);
+  }
+  :root[data-theme="dark"] .duty-heat-1 {
+    background-color: oklch(0.32 0.062 118);
+    color: oklch(0.875 0.1 118);
+  }
+  :root[data-theme="dark"] .duty-heat-2 {
+    background-color: oklch(0.325 0.065 86);
+    color: oklch(0.89 0.105 86);
+  }
+  :root[data-theme="dark"] .duty-heat-3 {
+    background-color: oklch(0.318 0.068 50);
+    color: oklch(0.875 0.11 50);
+  }
+  :root[data-theme="dark"] .duty-heat-4 {
+    background-color: oklch(0.312 0.074 24);
+    color: oklch(0.86 0.115 24);
+  }
+
+  /*
    * Range slider in the house style. Set --fill (0%–100%) inline to paint the part left of the
    * thumb pine.
    */
@@ -588,5 +633,102 @@
 @keyframes bone-breathe {
   50% {
     opacity: 0.55;
+  }
+}
+
+/*
+ * Print stylesheet (Spec #147, Ticket #150): prints clean notice-board rosters without shell
+ * navigation, floating docks, sidebars, drawers, toolbars, or dark-theme ink inversion.
+ */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  :root,
+  :root[data-theme="dark"] {
+    --ground: #ffffff;
+    --surface: #ffffff;
+    --sunken: #f3f4f6;
+    --ink-strong: #111827;
+    --ink: #1f2937;
+    --mute: #4b5563;
+    --faint: #6b7280;
+    --line: #d1d5db;
+    --line-strong: #9ca3af;
+    --shadow-card: none;
+    --shadow-lift: none;
+    --shadow-bar: none;
+    color-scheme: light;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    overflow: visible !important;
+  }
+
+  /* Hide all AppShell navigation chrome (top bar, mini-rail, sidebar, mobile dock, sheets). */
+  [data-app-shell] > :not(main) {
+    display: none !important;
+  }
+
+  [data-app-shell] main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Hide any open modal dialogs/drawers by default unless they hold a printable sheet. */
+  dialog:not(:has([data-duties-print-sheet])) {
+    display: none !important;
+  }
+
+  /* When printing a Current Round preview drawer (#152), print only that drawer's sheet. */
+  body:has(dialog[open] [data-duties-print-sheet]) [data-app-shell] {
+    display: none !important;
+  }
+
+  dialog[open]:has([data-duties-print-sheet]) {
+    position: static !important;
+    inset: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  dialog[open]:has([data-duties-print-sheet])::backdrop {
+    display: none !important;
+  }
+
+  dialog[open]:has([data-duties-print-sheet]) > header {
+    display: none !important;
+  }
+
+  dialog[open]:has([data-duties-print-sheet]) > div {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .duties-print-sheet table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .duties-print-sheet thead {
+    display: table-header-group;
+  }
+
+  .duties-print-sheet tr,
+  .duties-print-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

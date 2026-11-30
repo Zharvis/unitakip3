@@ -1,16 +1,20 @@
-// Duties' managed catalog of Duty types (Spec #134, Ticket #135).
+// Duties' managed catalog of Duty types (Spec #134, #147).
 //
 // Every function takes the caller's Supabase client and does no role checks: RLS lets staff read
-// and only admins write, while the database enforces trimmed length bounds, case-insensitive
-// trimmed uniqueness, and admin-only reordering / retiring RPCs.
+// and only admins write, while the database enforces trimmed length bounds, uppercase 1–4 char
+// alphanumeric short codes, case-insensitive uniqueness across active and retired entries, and
+// admin-only reordering / retiring RPCs.
 import "server-only";
 import { UserError, check, idArg, throwFor } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
 import { notifyAffectedDutyStudents } from "./notifications";
 import {
+  DUTY_TYPE_CODE_MAX,
   DUTY_TYPE_DESCRIPTION_MAX,
   DUTY_TYPE_NAME_MAX,
   activeDutyTypes,
+  suggestDutyTypeCode,
+  validateDutyTypeCode,
   validateDutyTypeInput,
   type AffectedDutyStudent,
   type DutyType,
@@ -20,9 +24,12 @@ import {
 } from "./duty-types-validation";
 
 export {
+  DUTY_TYPE_CODE_MAX,
   DUTY_TYPE_DESCRIPTION_MAX,
   DUTY_TYPE_NAME_MAX,
   activeDutyTypes,
+  suggestDutyTypeCode,
+  validateDutyTypeCode,
   validateDutyTypeInput,
   type AffectedDutyStudent,
   type DutyType,
@@ -43,14 +50,27 @@ const ERRORS: Record<string, UserError["key"]> = {
   "23503": "duties.errors.inUse",
 };
 
+function throwDutyTypeError(error: { message: string; code?: string; details?: string | null } | null): void {
+  if (!error) return;
+  const detail = `${error.message ?? ""} ${error.details ?? ""}`;
+  if (error.code === "23505" && detail.includes("duty_types_code_ci_idx")) {
+    throw new UserError("duties.errors.codeTaken");
+  }
+  if (error.code === "23514" && detail.includes("duty_types_code_check")) {
+    throw new UserError("duties.errors.codeInvalid");
+  }
+  throwFor(error, ERRORS);
+}
+
 /** Every Duty type, retired ones included, in canonical display order (position, name, id). */
 export async function dutyTypes(supabase: Supabase): Promise<DutyType[]> {
-  let query = supabase.from("duty_types").select("id, name, description, position, retired_at");
+  let query = supabase.from("duty_types").select("id, name, code, description, position, retired_at");
   for (const [column, opts] of ORDER) query = query.order(column, opts);
   const { data } = check(await query);
   return data.map((row) => ({
     id: row.id,
     name: row.name,
+    code: row.code,
     description: row.description,
     position: row.position,
     retiredAt: row.retired_at,
@@ -66,26 +86,26 @@ async function nextPosition(supabase: Supabase): Promise<number> {
 
 /** Adds a Duty type at the end of the list; returns its id. */
 export async function addDutyType(supabase: Supabase, input: DutyTypeInput): Promise<number> {
-  const { name, description } = validateDutyTypeInput(input);
+  const { name, code, description } = validateDutyTypeInput(input);
   const position = await nextPosition(supabase);
   const { data, error } = await supabase
     .from("duty_types")
-    .insert({ name, description, position })
+    .insert({ name, code, description, position })
     .select("id")
     .single();
-  throwFor(error, ERRORS);
+  throwDutyTypeError(error);
   return data!.id;
 }
 
-/** Updates a Duty type's name and optional instructions in place. */
+/** Updates a Duty type's name, short code, and optional instructions in place. */
 export async function updateDutyType(supabase: Supabase, id: number, input: DutyTypeInput): Promise<void> {
-  const { name, description } = validateDutyTypeInput(input);
+  const { name, code, description } = validateDutyTypeInput(input);
   const { data, error } = await supabase
     .from("duty_types")
-    .update({ name, description })
+    .update({ name, code, description })
     .eq("id", idArg(id))
     .select("id");
-  throwFor(error, ERRORS);
+  throwDutyTypeError(error);
   if (!data?.length) throw new UserError("errors.invalidSelection");
 }
 

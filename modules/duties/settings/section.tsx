@@ -1,17 +1,18 @@
-import { ArchiveRestore, ArrowDown, ArrowUp, Plus, Save, Trash2 } from "lucide-react";
+import { ArchiveRestore, ArrowDown, ArrowUp, Save, Trash2 } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Badge, Card, Empty, input, label } from "@/components/ui";
+import { Badge, Card, Empty, input } from "@/components/ui";
 import type { I18n } from "@/lib/i18n/core";
 import type { SettingsSectionProps } from "@/modules/registry";
 import * as catalog from "../duty-types";
-import { addDutyType, deleteDutyType, moveDutyType, retireDutyType, updateDutyType } from "./actions";
+import { deleteDutyType, moveDutyType, retireDutyType, updateDutyType } from "./actions";
+import { AddDutyTypeForm } from "./add-duty-type-form";
 import { RetireDutyTypeButton } from "./retire-button";
 
 /**
- * Duties' section of Settings: the ordered catalog of Duty types. Admins add, edit name and
- * optional plain-text instructions in place, reorder up/down, retire or restore, and delete
- * unused entries (each Server Action checks the admin role again); other staff read the list
- * read-only.
+ * Duties' section of Settings: the ordered catalog of Duty types. Admins add, edit name, short
+ * code, and optional plain-text instructions in place, reorder up/down, retire or restore, and
+ * delete unused entries (each Server Action checks the admin role again); other staff read the
+ * list read-only.
  */
 export async function DutiesSettings({ supabase, i18n, viewer }: SettingsSectionProps) {
   const { t } = i18n;
@@ -42,7 +43,8 @@ export async function DutiesSettings({ supabase, i18n, viewer }: SettingsSection
             ) : (
               <li key={entry.id} className="flex flex-col gap-1 py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{entry.name}</span>
+                  <Badge tone={entry.retiredAt ? "neutral" : "pine"}>{entry.code}</Badge>
+                  <span className={`font-medium ${entry.retiredAt ? "text-mute" : ""}`}>{entry.name}</span>
                   {entry.retiredAt && <Badge>{t("duties.settings.retired")}</Badge>}
                 </div>
                 {entry.description && (
@@ -54,38 +56,7 @@ export async function DutiesSettings({ supabase, i18n, viewer }: SettingsSection
         </ul>
       )}
       {isAdmin ? (
-        <ActionForm
-          action={addDutyType}
-          resetOnSuccess
-          className="flex flex-col gap-3 border-t border-line pt-4 sm:max-w-xl"
-        >
-          <label className={label}>
-            {t("duties.settings.typeName")}
-            <input
-              name="name"
-              required
-              maxLength={catalog.DUTY_TYPE_NAME_MAX}
-              placeholder={t("duties.settings.typePlaceholder")}
-              className={input}
-            />
-          </label>
-          <label className={label}>
-            {t("duties.settings.instructions")}
-            <textarea
-              name="description"
-              rows={2}
-              maxLength={catalog.DUTY_TYPE_DESCRIPTION_MAX}
-              placeholder={t("duties.settings.instructionsPlaceholder")}
-              className={`${input} resize-y`}
-            />
-          </label>
-          <div>
-            <SubmitButton>
-              <Plus aria-hidden />
-              {t("duties.settings.addType")}
-            </SubmitButton>
-          </div>
-        </ActionForm>
+        <AddDutyTypeForm existingCodes={types.map((entry) => entry.code)} />
       ) : (
         <p className="mt-4 text-sm text-mute">{t("settings.adminOnly")}</p>
       )}
@@ -112,12 +83,23 @@ function AdminRow({
   return (
     <li className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-start">
       <ActionForm
-        key={`${entry.name}\0${entry.description ?? ""}`}
+        key={`${entry.code}\0${entry.name}\0${entry.description ?? ""}`}
         action={updateDutyType}
         className="flex min-w-0 flex-1 flex-col gap-2"
       >
         <input type="hidden" name="id" value={entry.id} />
         <div className="flex flex-wrap items-center gap-2">
+          <input
+            name="code"
+            required
+            maxLength={catalog.DUTY_TYPE_CODE_MAX}
+            defaultValue={entry.code}
+            autoCapitalize="characters"
+            spellCheck={false}
+            aria-label={t("duties.settings.code")}
+            placeholder={t("duties.settings.codePlaceholder")}
+            className={`${input} w-20 shrink-0 text-center font-semibold uppercase`}
+          />
           <input
             name="name"
             required

@@ -18,16 +18,16 @@ delete from public.duty_plans;
 select pg_temp.act_as_owner();
 
 -- Fixtures: three Duty types (two active, one retired) and three Students (two active, one inactive).
-insert into public.duty_types (name, description, position)
-  values (pg_temp.unique_name('Kitchen'), 'Wipe counters', 1);
+insert into public.duty_types (name, code, description, position)
+  values (pg_temp.unique_name('Kitchen'), 'KP1', 'Wipe counters', 1);
 select pg_temp.remember('kitchen', (select max(id) from public.duty_types));
 
-insert into public.duty_types (name, description, position)
-  values (pg_temp.unique_name('Tea'), 'Make tea', 2);
+insert into public.duty_types (name, code, description, position)
+  values (pg_temp.unique_name('Tea'), 'TP1', 'Make tea', 2);
 select pg_temp.remember('tea', (select max(id) from public.duty_types));
 
-insert into public.duty_types (name, description, position, retired_at)
-  values (pg_temp.unique_name('Old Chore'), null, 3, now());
+insert into public.duty_types (name, code, description, position, retired_at)
+  values (pg_temp.unique_name('Old Chore'), 'OP1', null, 3, now());
 select pg_temp.remember('old_chore', (select max(id) from public.duty_types));
 
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Active'));
@@ -430,3 +430,176 @@ select pg_temp.assert(
   'the table owner (security-definer RPC context) is trusted by the guards'
 );
 select set_config('duties.privileged_op', '', true);
+
+-- ─────────────────────────────────────────────────────────────
+-- Atomic set_draft_student_duties RPC (Spec #147, Ticket #152):
+-- ─────────────────────────────────────────────────────────────
+-- Setup: plan4 is currently an open draft (Ada -> Tea), plan2 is active, plan1 is archived,
+-- Kitchen is retired, Tea is active, Ada & Cy are active, inactive_s is inactive.
+-- Add a fresh active Duty type 'Hallway' so we can test replace & multi-duty cleanly.
+select pg_temp.act_as_owner();
+insert into public.duty_types (name, code, description, position)
+  values (pg_temp.unique_name('Hallway'), 'HP1', 'Sweep hallway', 4);
+select pg_temp.remember('hallway', (select max(id) from public.duty_types));
+
+-- Capture audit_log high-water mark to verify zero audit_log writes across all setter calls.
+select coalesce(max(id), 0) as setter_audit_mark from public.audit_log \gset
+
+-- Authorization: anon, pending, unlinked student, and linked active Student account are rejected.
+select pg_temp.act_as_anon();
+select pg_temp.assert_raises(
+  $$ select public.set_draft_student_duties(pg_temp.fx('plan4'), pg_temp.fx('ada'), array[pg_temp.fx('tea')]) $$,
+  'anon cannot call set_draft_student_duties',
+  '42501'
+);
+
+select pg_temp.act_as_pending();
+select pg_temp.assert_raises(
+  $$ select public.set_draft_student_duties(pg_temp.fx('plan4'), pg_temp.fx('ada'), array[pg_temp.fx('tea')]) $$,
+  'pending user cannot call set_draft_student_duties',
+  '42501'
+);
+
+select pg_temp.act_as_student_role();
+select pg_temp.assert_raises(
+  $$ select public.set_draft_student_duties(pg_temp.fx('plan4'), pg_temp.fx('ada'), array[pg_temp.fx('tea')]) $$,
+  'unlinked student cannot call set_draft_student_duties',
+  '42501'
+);
+
+select pg_temp.act_as(:'student_account');
+select pg_temp.assert_raises(
+  $$ select public.set_draft_student_duties(pg_temp.fx('plan4'), pg_temp.fx('ada'), array[pg_temp.fx('tea')]) $$,
+  'linked student cannot call set_draft_student_duties',
+  '42501'
+);
+
+-- Staff atomic replace (single), multi-duty with duplicates, and clear ({}).
+select pg_temp.act_as(:'staff2');
+
+-- Replace Ada's Tea with Hallway atomically in one call.
+select public.set_draft_student_duties(pg_temp.fx('plan4'), pg_temp.fx('ada'), array[pg_temp.fx('hallway')]);
+select pg_temp.assert_rows(
+  format($$ select duty_type_id from public.duty_assignments where duty_plan_id = %s and student_id = %s $$,
+         pg_temp.fx('plan4'), pg_temp.fx('ada')),
+  format($$ values (%s::bigint) $$, pg_temp.fx('hallway')),
+  'set_draft_student_duties atomically replaces single duty'
+);
+
+-- Set multiple duties with duplicate IDs -> deduplicated cleanly.
+select public.set_draft_student_duties(
+  pg_temp.fx('plan4'),
+  pg_temp.fx('ada'),
+  array[pg_temp.fx('tea'), pg_temp.fx('hallway'), pg_temp.fx('tea')]
+);
+select pg_temp.assert_rows(
+  format($$ select duty_type_id from public.duty_assignments where duty_plan_id = %s and student_id = %s $$,
+         pg_temp.fx('plan4'), pg_temp.fx('ada')),
+  format($$ values (%s::bigint), (%s::bigint) $$, pg_temp.fx('tea'), pg_temp.fx('hallway')),
+  'set_draft_student_duties sets multiple duties and deduplicates input IDs'
+);
+
+-- Assign Cy to Tea as well to ensure setting Ada does not disturb other Students.
+select public.set_draft_student_duties(pg_temp.fx('plan4'), pg_temp.fx('cy'), array[pg_temp.fx('tea')]);
+
+-- Clear Ada via empty array ({}), leaving Cy untouched.
+select public.set_draft_student_duties(pg_temp.fx('plan4'), pg_temp.fx('ada'), '{}'::bigint[]);
+select pg_temp.assert_eq(
+  (select count(*) from public.duty_assignments where duty_plan_id = pg_temp.fx('plan4') and student_id = pg_temp.fx('ada')),
+  0::bigint,
+  'set_draft_student_duties clears all assignments with empty array'
+);
+select pg_temp.assert_rows(
+  format($$ select duty_type_id from public.duty_assignments where duty_plan_id = %s and student_id = %s $$,
+         pg_temp.fx('plan4'), pg_temp.fx('cy')),
+  format($$ values (%s::bigint) $$, pg_temp.fx('tea')),
+  'clearing one student leaves other students in the draft untouched'
+);
+
+-- Clearing a now-inactive Student is allowed! Deactivate Cy while Cy is on plan4, then clear Cy.
+select pg_temp.act_as_owner();
+update public.students set is_active = false where id = pg_temp.fx('cy');
+select pg_temp.act_as(:'staff2');
+
+-- Non-empty set for now-inactive Cy is rejected (22023) without deleting Cy's existing row.
+select pg_temp.assert_raises(
+  $$ select public.set_draft_student_duties(pg_temp.fx('plan4'), pg_temp.fx('cy'), array[pg_temp.fx('hallway')]) $$,
+  'non-empty set rejects inactive student without partial delete',
+  '22023'
+);
+select pg_temp.assert_eq(
+  (select count(*) from public.duty_assignments where duty_plan_id = pg_temp.fx('plan4') and student_id = pg_temp.fx('cy')),
+  1::bigint,
+  'rejected set_draft_student_duties leaves existing assignments intact (atomic)'
+);
+
+-- Empty array clears now-inactive Cy cleanly.
+select public.set_draft_student_duties(pg_temp.fx('plan4'), pg_temp.fx('cy'), '{}'::bigint[]);
+select pg_temp.assert_eq(
+  (select count(*) from public.duty_assignments where duty_plan_id = pg_temp.fx('plan4') and student_id = pg_temp.fx('cy')),
+  0::bigint,
+  'empty array clears a now-inactive student from the draft'
+);
+
+-- Reject inactive_s on non-empty set (22023).
+select pg_temp.assert_raises(
+  $$ select public.set_draft_student_duties(pg_temp.fx('plan4'), pg_temp.fx('inactive_s'), array[pg_temp.fx('tea')]) $$,
+  'cannot assign duties to an inactive student',
+  '22023'
+);
+
+-- Reject retired Duty type (Kitchen) on non-empty set (22023), leaving Ada's prior assignment intact.
+select public.set_draft_student_duties(pg_temp.fx('plan4'), pg_temp.fx('ada'), array[pg_temp.fx('tea')]);
+select pg_temp.assert_raises(
+  $$ select public.set_draft_student_duties(pg_temp.fx('plan4'), pg_temp.fx('ada'), array[pg_temp.fx('hallway'), pg_temp.fx('kitchen')]) $$,
+  'retired duty type in array is rejected atomically',
+  '22023'
+);
+select pg_temp.assert_rows(
+  format($$ select duty_type_id from public.duty_assignments where duty_plan_id = %s and student_id = %s $$,
+         pg_temp.fx('plan4'), pg_temp.fx('ada')),
+  format($$ values (%s::bigint) $$, pg_temp.fx('tea')),
+  'retired duty rejection does not alter prior draft assignments'
+);
+
+-- Reject missing Duty type (23503), NULL element in array (23503), and missing Student (23503).
+select pg_temp.assert_raises(
+  $$ select public.set_draft_student_duties(pg_temp.fx('plan4'), pg_temp.fx('ada'), array[999999999::bigint]) $$,
+  'missing duty type id is rejected',
+  '23503'
+);
+select pg_temp.assert_raises(
+  $$ select public.set_draft_student_duties(pg_temp.fx('plan4'), pg_temp.fx('ada'), array[pg_temp.fx('tea'), null::bigint]) $$,
+  'null duty type id element is rejected',
+  '23503'
+);
+select pg_temp.assert_raises(
+  $$ select public.set_draft_student_duties(pg_temp.fx('plan4'), 999999999::bigint, '{}'::bigint[]) $$,
+  'missing student id is rejected',
+  '23503'
+);
+
+-- Reject non-draft plans: active (plan2), archived (plan1), and missing plan (P0002).
+select pg_temp.assert_raises(
+  $$ select public.set_draft_student_duties(pg_temp.fx('plan2'), pg_temp.fx('ada'), array[pg_temp.fx('tea')]) $$,
+  'active plan cannot be edited via set_draft_student_duties',
+  'P0002'
+);
+select pg_temp.assert_raises(
+  $$ select public.set_draft_student_duties(pg_temp.fx('plan1'), pg_temp.fx('ada'), '{}'::bigint[]) $$,
+  'archived plan cannot be edited via set_draft_student_duties',
+  'P0002'
+);
+select pg_temp.assert_raises(
+  $$ select public.set_draft_student_duties(999999999::bigint, pg_temp.fx('ada'), '{}'::bigint[]) $$,
+  'missing plan id is rejected',
+  'P0002'
+);
+
+-- Zero audit_log entries written by any set_draft_student_duties call.
+select pg_temp.assert_eq(
+  (select count(*) from public.audit_log
+   where id > :'setter_audit_mark'::bigint and table_name in ('duty_plans', 'duty_assignments')),
+  0::bigint,
+  'set_draft_student_duties writes zero audit_log entries'
+);

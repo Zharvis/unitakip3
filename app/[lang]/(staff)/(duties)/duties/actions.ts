@@ -7,7 +7,8 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
-import { idArg, idField, optIdField, optStr, runAction, type ActionState } from "@/lib/action";
+import { UserError, idArg, idField, optIdField, optStr, runAction, type ActionState } from "@/lib/action";
+import { isFairnessWindow, type FairnessWindow } from "@/modules/duties/fairness-model";
 import * as plans from "@/modules/duties/plans";
 
 /** Starts a new draft Duty plan (empty or copied from an active/archived plan) and opens /duties/draft. */
@@ -34,30 +35,49 @@ export async function saveDraftTitle(_p: ActionState, form: FormData): Promise<A
   return { ok: true, notice: { key: "duties.draft.titleSaved" } };
 }
 
-/** Adds one active Student to one active Duty type on the open draft immediately. */
-export async function assignDraftStudent(
+/** Atomically replaces all draft Duty assignments for one Student immediately. */
+export async function setDraftStudentDutiesAction(
   draftId: number,
-  dutyTypeId: number,
   studentId: number,
+  dutyTypeIds: readonly number[],
 ): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    await plans.addDraftAssignment(supabase, idArg(draftId), idArg(dutyTypeId), idArg(studentId));
+    if (!Array.isArray(dutyTypeIds)) {
+      throw new UserError("errors.invalidSelection");
+    }
+    const ids = dutyTypeIds.map((id) => idArg(id));
+    await plans.setDraftStudentDuties(supabase, idArg(draftId), idArg(studentId), ids);
     refresh();
   });
 }
 
-/** Removes one Student from one Duty type on the open draft immediately. */
-export async function unassignDraftStudent(
+/**
+ * Fairly assigns one active Duty to every active Student currently unassigned in the open draft,
+ * using the active Fairness Tally window (`last10` / `last20` / `all`).
+ */
+export async function fairAssignDraftUnassignedAction(
   draftId: number,
-  dutyTypeId: number,
-  studentId: number,
+  window: FairnessWindow,
 ): Promise<ActionState> {
-  return runAction(async () => {
+  let assignedCount = 0;
+  const res = await runAction(async () => {
     const { supabase } = await requireStaff();
-    await plans.removeDraftAssignment(supabase, idArg(draftId), idArg(dutyTypeId), idArg(studentId));
+    if (!isFairnessWindow(window)) {
+      throw new UserError("errors.invalidSelection");
+    }
+    const added = await plans.fairAssignUnassignedDraftStudents(supabase, idArg(draftId), window);
+    assignedCount = added.length;
     refresh();
   });
+  if (res?.error) return res;
+  if (assignedCount === 0) {
+    return { ok: true, notice: { key: "duties.draft.fairAssignNone" } };
+  }
+  return {
+    ok: true,
+    notice: { key: "duties.draft.fairAssignDone", values: { count: assignedCount } },
+  };
 }
 
 /** Discards the open draft Duty plan and returns to /duties. */

@@ -20,18 +20,18 @@ delete from public.duty_plans;
 select pg_temp.act_as_owner();
 
 -- Fixtures: three active Duty types (one will remain unassigned on plan 1) and three active Students.
-insert into public.duty_types (name, description, position)
-  values (pg_temp.unique_name('Kitchen'), 'Wipe counters', 1);
+insert into public.duty_types (name, code, description, position)
+  values (pg_temp.unique_name('Kitchen'), 'KA1', 'Wipe counters', 1);
 select pg_temp.remember('kitchen', (select max(id) from public.duty_types));
 select name as kitchen_name from public.duty_types where id = pg_temp.fx('kitchen') \gset
 
-insert into public.duty_types (name, description, position)
-  values (pg_temp.unique_name('Tea'), 'Make tea', 2);
+insert into public.duty_types (name, code, description, position)
+  values (pg_temp.unique_name('Tea'), 'TA1', 'Make tea', 2);
 select pg_temp.remember('tea', (select max(id) from public.duty_types));
 select name as tea_name from public.duty_types where id = pg_temp.fx('tea') \gset
 
-insert into public.duty_types (name, description, position)
-  values (pg_temp.unique_name('Hallway'), 'Sweep hallway', 3);
+insert into public.duty_types (name, code, description, position)
+  values (pg_temp.unique_name('Hallway'), 'HA1', 'Sweep hallway', 3);
 select pg_temp.remember('hallway', (select max(id) from public.duty_types));
 select name as hallway_name from public.duty_types where id = pg_temp.fx('hallway') \gset
 
@@ -51,6 +51,16 @@ update public.duty_plans set title = 'Edited Draft' where id = pg_temp.fx('draft
 insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id) values
   (pg_temp.fx('draft_discarded'), pg_temp.fx('kitchen'), pg_temp.fx('ada')),
   (pg_temp.fx('draft_discarded'), pg_temp.fx('tea'), pg_temp.fx('ben'));
+select public.set_draft_student_duties(
+  pg_temp.fx('draft_discarded'),
+  pg_temp.fx('ada'),
+  array[pg_temp.fx('hallway'), pg_temp.fx('tea')]
+);
+select public.set_draft_student_duties(
+  pg_temp.fx('draft_discarded'),
+  pg_temp.fx('ada'),
+  '{}'::bigint[]
+);
 delete from public.duty_assignments
   where duty_plan_id = pg_temp.fx('draft_discarded') and student_id = pg_temp.fx('ben');
 delete from public.duty_plans where id = pg_temp.fx('draft_discarded');

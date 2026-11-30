@@ -30,6 +30,7 @@ const fields = {
   },
   // Duty types catalog.
   name: { label: "duties.history.fields.name" },
+  code: { label: "duties.history.fields.code" },
   description: { label: "duties.history.fields.description" },
   position: { label: "duties.history.fields.position" },
   // Not retired is a state of its own, not a missing value.
@@ -94,8 +95,11 @@ export const history: HistoryDescriber<Table, object> = {
           data.reason === "duty_type_retired" && t("duties.history.dutyTypeRetired"),
         ]);
       }
-      case "duty_types":
-        return joinSummary([String(data.name), data.retired_at != null && t("duties.history.retired")]);
+      case "duty_types": {
+        const code = typeof data.code === "string" && data.code ? data.code : null;
+        const label = code ? `[${code}] ${String(data.name)}` : String(data.name);
+        return joinSummary([label, data.retired_at != null && t("duties.history.retired")]);
+      }
       default:
         return unknownTable(table);
     }

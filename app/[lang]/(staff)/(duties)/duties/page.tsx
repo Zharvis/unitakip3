@@ -9,133 +9,143 @@ import { getGroups } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
+import { formatRoundTitle } from "@/modules/duties/spreadsheet-model";
 import { startDraft } from "./actions";
-import { ActivePlanView } from "./active-plan-view";
+import { DutiesWorkspace } from "./duties-workspace";
 
 export const generateMetadata = pageTitle("duties.active.title");
 
 /**
- * Staff Duties page (`/duties`): displays the current active standing Duty plan read-only in both
- * By Duty and By Student views, along with the shared draft status bar / New draft actions.
+ * Staff Duties page (`/duties`): spreadsheet-familiar read-only workspace opening on the Round
+ * Matrix with an on-demand Coverage (`Verteilung`) drawer, keeping the shared draft banner and
+ * Start new round / Copy active plan actions at the top.
  */
 export default async function DutiesPage() {
   const { t } = await getI18n();
   return (
     <>
-      <PageHeader title={t("duties.active.title")} />
+      <div className="print:hidden">
+        <PageHeader title={t("duties.active.title")} />
+      </div>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={4} />}>
-        <ActivePlanSection />
+        <DutiesSection />
       </Suspense>
     </>
   );
 }
 
-async function ActivePlanSection() {
+async function DutiesSection() {
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
-  const [active, draft, allTypes, groups] = await Promise.all([
-    plans.activePlan(supabase),
+  const [{ rounds, students }, draft, allTypes, groups] = await Promise.all([
+    plans.publishedRounds(supabase),
     plans.draftPlan(supabase),
     catalog.dutyTypes(supabase),
     getGroups(supabase),
   ]);
 
   const activeTypes = catalog.activeDutyTypes(allTypes);
-  const extraStudentIds = active ? active.assignments.map((a) => a.studentId) : [];
-  const students = await plans.planStudents(supabase, extraStudentIds);
-
-  const planTitle = active
-    ? (active.plan.title ?? (active.plan.publishedAt ? f.date(active.plan.publishedAt) : ""))
+  const activeRound = rounds.find((r) => r.plan.status === "active") ?? null;
+  const activeTitle = activeRound
+    ? formatRoundTitle(activeRound.plan, activeRound.roundNumber, f.date, f.number)
     : null;
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Draft status banner or New draft actions */}
-      {draft ? (
-        <Card>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge tone="pine">{t("duties.badges.draft")}</Badge>
-                <p className="text-sm font-bold text-ink-strong">
-                  {draft.plan.title
-                    ? t("duties.active.draftOpenNamed", { title: draft.plan.title })
-                    : t("duties.active.draftOpenTitle")}
-                </p>
+      {/* Open-draft status banner OR active round header + Start new round / Copy active actions */}
+      <div className="flex flex-col gap-4 print:hidden">
+        {draft ? (
+          <Card>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone="pine">{t("duties.badges.draft")}</Badge>
+                  <p className="text-sm font-bold text-ink-strong">
+                    {draft.plan.title
+                      ? t("duties.active.draftOpenNamed", { title: draft.plan.title })
+                      : t("duties.active.draftOpenTitle")}
+                  </p>
+                </div>
+                <p className="mt-1 text-xs text-mute">{t("duties.active.draftOpenNote")}</p>
               </div>
-              <p className="mt-1 text-xs text-mute">{t("duties.active.draftOpenNote")}</p>
+              <Link href="/duties/draft" className={`${btn.primary} shrink-0`}>
+                <FileEdit aria-hidden />
+                {t("duties.active.continueDraft")}
+              </Link>
             </div>
-            <Link href="/duties/draft" className={`${btn.primary} shrink-0`}>
-              <FileEdit aria-hidden />
-              {t("duties.active.continueDraft")}
-            </Link>
-          </div>
-        </Card>
-      ) : (
-        <Card>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              {active ? (
-                <>
-                  <h2 className="text-base font-bold text-ink">{planTitle}</h2>
-                  {active.plan.publishedAt && (
-                    <p className="mt-0.5 text-xs text-mute">
-                      {active.plan.publishedByName
-                        ? t("duties.active.publishedMeta", {
-                            time: f.dateTime(active.plan.publishedAt),
-                            name: active.plan.publishedByName,
-                          })
-                        : t("duties.active.publishedMetaNoAuthor", {
-                            time: f.dateTime(active.plan.publishedAt),
-                          })}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p className="text-sm font-semibold text-ink">{t("duties.active.newDraft")}</p>
-              )}
-            </div>
+          </Card>
+        ) : (
+          <Card>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                {activeRound ? (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-bold text-ink-strong">{activeTitle}</h2>
+                      <Badge tone="pine">{t("duties.badges.active")}</Badge>
+                    </div>
+                    {activeRound.plan.publishedAt && (
+                      <p className="mt-0.5 text-xs text-mute">
+                        {activeRound.plan.publishedByName
+                          ? t("duties.active.publishedMeta", {
+                              time: f.dateTime(activeRound.plan.publishedAt),
+                              name: activeRound.plan.publishedByName,
+                            })
+                          : t("duties.active.publishedMetaNoAuthor", {
+                              time: f.dateTime(activeRound.plan.publishedAt),
+                            })}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-sm font-semibold text-ink">{t("duties.active.newDraft")}</p>
+                )}
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {active && (
+              <div className="flex flex-wrap items-center gap-2">
                 <ActionForm action={startDraft}>
-                  <input type="hidden" name="copyFromPlanId" value={active.plan.id} />
-                  <SubmitButton>
-                    <Copy aria-hidden />
-                    {t("duties.active.copyActive")}
+                  <SubmitButton variant="primary">
+                    <Plus aria-hidden />
+                    {t("duties.active.startNewRound")}
                   </SubmitButton>
                 </ActionForm>
-              )}
-              <ActionForm action={startDraft}>
-                <SubmitButton variant={active ? "secondary" : "primary"}>
-                  <Plus aria-hidden />
-                  {t("duties.active.startEmpty")}
-                </SubmitButton>
-              </ActionForm>
+                {activeRound && (
+                  <ActionForm action={startDraft}>
+                    <input type="hidden" name="copyFromPlanId" value={activeRound.plan.id} />
+                    <SubmitButton variant="secondary">
+                      <Copy aria-hidden />
+                      {t("duties.active.copyActive")}
+                    </SubmitButton>
+                  </ActionForm>
+                )}
+              </div>
             </div>
+          </Card>
+        )}
+
+        {/* When a draft banner is on top, show active round metadata quietly inline */}
+        {draft && activeRound && (
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-bold text-ink-strong">{activeTitle}</h2>
+              <Badge tone="pine">{t("duties.badges.active")}</Badge>
+            </div>
+            {activeRound.plan.publishedAt && (
+              <p className="text-xs text-mute">
+                {activeRound.plan.publishedByName
+                  ? t("duties.active.publishedMeta", {
+                      time: f.dateTime(activeRound.plan.publishedAt),
+                      name: activeRound.plan.publishedByName,
+                    })
+                  : t("duties.active.publishedMetaNoAuthor", {
+                      time: f.dateTime(activeRound.plan.publishedAt),
+                    })}
+              </p>
+            )}
           </div>
-        </Card>
-      )}
+        )}
+      </div>
 
-      {/* When a draft banner is on top, show active plan metadata quietly inline without stacking a second heavy card */}
-      {draft && active && (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-1">
-          <h2 className="text-base font-bold text-ink">{planTitle}</h2>
-          {active.plan.publishedAt && (
-            <p className="text-xs text-mute">
-              {active.plan.publishedByName
-                ? t("duties.active.publishedMeta", {
-                    time: f.dateTime(active.plan.publishedAt),
-                    name: active.plan.publishedByName,
-                  })
-                : t("duties.active.publishedMetaNoAuthor", {
-                    time: f.dateTime(active.plan.publishedAt),
-                  })}
-            </p>
-          )}
-        </div>
-      )}
-
-      {!active ? (
+      {rounds.length === 0 ? (
         <Card>
           <Empty>{t("duties.active.empty")}</Empty>
           {activeTypes.length === 0 && (
@@ -149,12 +159,25 @@ async function ActivePlanSection() {
           )}
         </Card>
       ) : (
-        <ActivePlanView
-          dutyTypes={activeTypes}
-          assignments={active.assignments}
-          students={students}
-          groups={groups}
-        />
+        <>
+          {activeTypes.length === 0 && (
+            <Card className="print:hidden">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-mute">{t("duties.active.noTypesHint")}</p>
+                <Link href="/settings#settings-duties" className={btn.secondary}>
+                  <Settings aria-hidden />
+                  {t("duties.active.openSettings")}
+                </Link>
+              </div>
+            </Card>
+          )}
+          <DutiesWorkspace
+            rounds={rounds}
+            dutyTypes={allTypes}
+            students={students}
+            groups={groups}
+          />
+        </>
       )}
     </div>
   );

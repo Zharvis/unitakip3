@@ -1,0 +1,123 @@
+"use client";
+
+import { Pin, PinOff, X } from "lucide-react";
+import { btn } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/client";
+import type {
+  FairnessSort,
+  FairnessTallyModel,
+  FairnessWindow,
+} from "@/modules/duties/fairness-model";
+import { DutiesDrawer } from "./duties-drawer";
+import { FairnessPanel } from "./fairness-panel";
+
+type SharedFairnessProps = {
+  tally: FairnessTallyModel;
+  window: FairnessWindow;
+  onWindowChange: (next: FairnessWindow) => void;
+  sort: FairnessSort;
+  onSortChange: (next: FairnessSort) => void;
+  highlightedDutyTypeId: number | null;
+  onClose: () => void;
+};
+
+/** Sticky side-by-side Fairness Tally panel shown on wide screens (`xl+`) when pinned. */
+export function PinnedFairnessAside({
+  tally,
+  window: fairnessWindow,
+  onWindowChange,
+  sort,
+  onSortChange,
+  highlightedDutyTypeId,
+  onUnpin,
+  onClose,
+}: SharedFairnessProps & { onUnpin: () => void }) {
+  const { t } = useI18n();
+
+  return (
+    <aside
+      aria-label={t("duties.fairness.title")}
+      className="flex min-w-0 flex-col overflow-hidden rounded-[var(--radius-room)] bg-surface shadow-[var(--shadow-card)] xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] print:hidden"
+    >
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3">
+        <h2 className="text-sm font-bold text-ink-strong">{t("duties.fairness.title")}</h2>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onUnpin}
+            aria-label={t("duties.fairness.unpin")}
+            title={t("duties.fairness.unpin")}
+            className={btn.ghostIcon}
+          >
+            <PinOff aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("common.close")}
+            title={t("common.close")}
+            className={`${btn.ghostIcon} -me-1.5`}
+          >
+            <X aria-hidden />
+          </button>
+        </div>
+      </header>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+        <FairnessPanel
+          tally={tally}
+          window={fairnessWindow}
+          onWindowChange={onWindowChange}
+          sort={sort}
+          onSortChange={onSortChange}
+          highlightedDutyTypeId={highlightedDutyTypeId}
+          compact
+        />
+      </div>
+    </aside>
+  );
+}
+
+/** On-demand fly-in Fairness Tally drawer (with optional Pin action on wide screens). */
+export function FairnessDrawer({
+  tally,
+  window: fairnessWindow,
+  onWindowChange,
+  sort,
+  onSortChange,
+  highlightedDutyTypeId,
+  canPin,
+  onPin,
+  onClose,
+}: SharedFairnessProps & { canPin: boolean; onPin: () => void }) {
+  const { t } = useI18n();
+
+  return (
+    <DutiesDrawer
+      title={t("duties.fairness.title")}
+      maxWidthClassName="sm:max-w-2xl lg:max-w-3xl"
+      headerActions={
+        canPin ? (
+          <button
+            type="button"
+            onClick={onPin}
+            aria-label={t("duties.fairness.pin")}
+            title={t("duties.fairness.pin")}
+            className={btn.ghostIcon}
+          >
+            <Pin aria-hidden />
+          </button>
+        ) : undefined
+      }
+      onClose={onClose}
+    >
+      <FairnessPanel
+        tally={tally}
+        window={fairnessWindow}
+        onWindowChange={onWindowChange}
+        sort={sort}
+        onSortChange={onSortChange}
+        highlightedDutyTypeId={highlightedDutyTypeId}
+      />
+    </DutiesDrawer>
+  );
+}

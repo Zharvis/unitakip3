@@ -11,6 +11,7 @@ import { getGroups } from "@/lib/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
+import { formatRoundTitle } from "@/modules/duties/spreadsheet-model";
 import { startDraft } from "../actions";
 import { ArchivedPlanView } from "./archived-plan-view";
 
@@ -44,11 +45,12 @@ async function ArchivedPlanSection({ params }: Pick<Props, "params">) {
   if (id === null) notFound();
 
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
-  const [archived, draft, allTypes, groups] = await Promise.all([
+  const [archived, draft, allTypes, groups, roundNumbers] = await Promise.all([
     plans.archivedPlan(supabase, id),
     plans.draftPlan(supabase),
     catalog.dutyTypes(supabase),
     getGroups(supabase),
+    plans.publishedRoundNumbers(supabase),
   ]);
   if (!archived) notFound();
 
@@ -57,8 +59,11 @@ async function ArchivedPlanSection({ params }: Pick<Props, "params">) {
     archived.assignments.map((a) => a.studentId),
   );
 
+  const roundNumber = roundNumbers.get(archived.plan.id) ?? null;
   const planTitle =
-    archived.plan.title ?? (archived.plan.publishedAt ? f.date(archived.plan.publishedAt) : "");
+    roundNumber !== null
+      ? formatRoundTitle(archived.plan, roundNumber, f.date, f.number)
+      : (archived.plan.title ?? (archived.plan.publishedAt ? f.date(archived.plan.publishedAt) : ""));
 
   return (
     <div className="flex flex-col gap-4">
