@@ -26,7 +26,7 @@ export function Toast({ toast, onClose }: { toast: ToastState | null; onClose: (
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 print:hidden"
     >
       {toast && <ToastCard key={toast.id} toast={toast} onClose={onClose} />}
     </div>

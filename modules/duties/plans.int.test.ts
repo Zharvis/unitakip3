@@ -453,6 +453,14 @@ describe("Duty plans DAL lifecycle", () => {
     expect(benRow).toMatchObject({ isActive: false, groupIds: expect.arrayContaining([groupId]) });
     expect(extraRow).toMatchObject({ isActive: false });
 
+    // publishedRoundNumbers matches publishedRounds numbering, excludes drafts, and blocks Student accounts.
+    const roundNumbers = await plans.publishedRoundNumbers(staff1, { pageSize: 2 });
+    expect(roundNumbers.get(plan1)).toBe(ours[0].roundNumber);
+    expect(roundNumbers.get(plan2)).toBe(ours[1].roundNumber);
+    expect(roundNumbers.get(plan3)).toBe(ours[2].roundNumber);
+    expect(roundNumbers.has(draft4)).toBe(false);
+    expect((await plans.publishedRoundNumbers(studentClient)).size).toBe(0);
+
     // Student accounts see zero published rounds and zero students via RLS.
     expect(await plans.publishedRounds(studentClient)).toEqual({ rounds: [], students: [] });
   });

@@ -24,7 +24,9 @@ export default async function DutiesPage() {
   const { t } = await getI18n();
   return (
     <>
-      <PageHeader title={t("duties.active.title")} />
+      <div className="print:hidden">
+        <PageHeader title={t("duties.active.title")} />
+      </div>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={4} />}>
         <DutiesSection />
       </Suspense>
@@ -50,96 +52,98 @@ async function DutiesSection() {
   return (
     <div className="flex flex-col gap-4">
       {/* Open-draft status banner OR active round header + Start new round / Copy active actions */}
-      {draft ? (
-        <Card>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge tone="pine">{t("duties.badges.draft")}</Badge>
-                <p className="text-sm font-bold text-ink-strong">
-                  {draft.plan.title
-                    ? t("duties.active.draftOpenNamed", { title: draft.plan.title })
-                    : t("duties.active.draftOpenTitle")}
-                </p>
+      <div className="flex flex-col gap-4 print:hidden">
+        {draft ? (
+          <Card>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone="pine">{t("duties.badges.draft")}</Badge>
+                  <p className="text-sm font-bold text-ink-strong">
+                    {draft.plan.title
+                      ? t("duties.active.draftOpenNamed", { title: draft.plan.title })
+                      : t("duties.active.draftOpenTitle")}
+                  </p>
+                </div>
+                <p className="mt-1 text-xs text-mute">{t("duties.active.draftOpenNote")}</p>
               </div>
-              <p className="mt-1 text-xs text-mute">{t("duties.active.draftOpenNote")}</p>
+              <Link href="/duties/draft" className={`${btn.primary} shrink-0`}>
+                <FileEdit aria-hidden />
+                {t("duties.active.continueDraft")}
+              </Link>
             </div>
-            <Link href="/duties/draft" className={`${btn.primary} shrink-0`}>
-              <FileEdit aria-hidden />
-              {t("duties.active.continueDraft")}
-            </Link>
-          </div>
-        </Card>
-      ) : (
-        <Card>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              {activeRound ? (
-                <>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-base font-bold text-ink-strong">{activeTitle}</h2>
-                    <Badge tone="pine">{t("duties.badges.active")}</Badge>
-                  </div>
-                  {activeRound.plan.publishedAt && (
-                    <p className="mt-0.5 text-xs text-mute">
-                      {activeRound.plan.publishedByName
-                        ? t("duties.active.publishedMeta", {
-                            time: f.dateTime(activeRound.plan.publishedAt),
-                            name: activeRound.plan.publishedByName,
-                          })
-                        : t("duties.active.publishedMetaNoAuthor", {
-                            time: f.dateTime(activeRound.plan.publishedAt),
-                          })}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p className="text-sm font-semibold text-ink">{t("duties.active.newDraft")}</p>
-              )}
-            </div>
+          </Card>
+        ) : (
+          <Card>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                {activeRound ? (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-bold text-ink-strong">{activeTitle}</h2>
+                      <Badge tone="pine">{t("duties.badges.active")}</Badge>
+                    </div>
+                    {activeRound.plan.publishedAt && (
+                      <p className="mt-0.5 text-xs text-mute">
+                        {activeRound.plan.publishedByName
+                          ? t("duties.active.publishedMeta", {
+                              time: f.dateTime(activeRound.plan.publishedAt),
+                              name: activeRound.plan.publishedByName,
+                            })
+                          : t("duties.active.publishedMetaNoAuthor", {
+                              time: f.dateTime(activeRound.plan.publishedAt),
+                            })}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-sm font-semibold text-ink">{t("duties.active.newDraft")}</p>
+                )}
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <ActionForm action={startDraft}>
-                <SubmitButton variant="primary">
-                  <Plus aria-hidden />
-                  {t("duties.active.startNewRound")}
-                </SubmitButton>
-              </ActionForm>
-              {activeRound && (
+              <div className="flex flex-wrap items-center gap-2">
                 <ActionForm action={startDraft}>
-                  <input type="hidden" name="copyFromPlanId" value={activeRound.plan.id} />
-                  <SubmitButton variant="secondary">
-                    <Copy aria-hidden />
-                    {t("duties.active.copyActive")}
+                  <SubmitButton variant="primary">
+                    <Plus aria-hidden />
+                    {t("duties.active.startNewRound")}
                   </SubmitButton>
                 </ActionForm>
-              )}
+                {activeRound && (
+                  <ActionForm action={startDraft}>
+                    <input type="hidden" name="copyFromPlanId" value={activeRound.plan.id} />
+                    <SubmitButton variant="secondary">
+                      <Copy aria-hidden />
+                      {t("duties.active.copyActive")}
+                    </SubmitButton>
+                  </ActionForm>
+                )}
+              </div>
             </div>
-          </div>
-        </Card>
-      )}
+          </Card>
+        )}
 
-      {/* When a draft banner is on top, show active round metadata quietly inline */}
-      {draft && activeRound && (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-bold text-ink-strong">{activeTitle}</h2>
-            <Badge tone="pine">{t("duties.badges.active")}</Badge>
+        {/* When a draft banner is on top, show active round metadata quietly inline */}
+        {draft && activeRound && (
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-bold text-ink-strong">{activeTitle}</h2>
+              <Badge tone="pine">{t("duties.badges.active")}</Badge>
+            </div>
+            {activeRound.plan.publishedAt && (
+              <p className="text-xs text-mute">
+                {activeRound.plan.publishedByName
+                  ? t("duties.active.publishedMeta", {
+                      time: f.dateTime(activeRound.plan.publishedAt),
+                      name: activeRound.plan.publishedByName,
+                    })
+                  : t("duties.active.publishedMetaNoAuthor", {
+                      time: f.dateTime(activeRound.plan.publishedAt),
+                    })}
+              </p>
+            )}
           </div>
-          {activeRound.plan.publishedAt && (
-            <p className="text-xs text-mute">
-              {activeRound.plan.publishedByName
-                ? t("duties.active.publishedMeta", {
-                    time: f.dateTime(activeRound.plan.publishedAt),
-                    name: activeRound.plan.publishedByName,
-                  })
-                : t("duties.active.publishedMetaNoAuthor", {
-                    time: f.dateTime(activeRound.plan.publishedAt),
-                  })}
-            </p>
-          )}
-        </div>
-      )}
+        )}
+      </div>
 
       {rounds.length === 0 ? (
         <Card>
@@ -157,7 +161,7 @@ async function DutiesSection() {
       ) : (
         <>
           {activeTypes.length === 0 && (
-            <Card>
+            <Card className="print:hidden">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-mute">{t("duties.active.noTypesHint")}</p>
                 <Link href="/settings#settings-duties" className={btn.secondary}>

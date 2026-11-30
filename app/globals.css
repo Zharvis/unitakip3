@@ -590,3 +590,100 @@
     opacity: 0.55;
   }
 }
+
+/*
+ * Print stylesheet (Spec #147, Ticket #150): prints clean notice-board rosters without shell
+ * navigation, floating docks, sidebars, drawers, toolbars, or dark-theme ink inversion.
+ */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  :root,
+  :root[data-theme="dark"] {
+    --ground: #ffffff;
+    --surface: #ffffff;
+    --sunken: #f3f4f6;
+    --ink-strong: #111827;
+    --ink: #1f2937;
+    --mute: #4b5563;
+    --faint: #6b7280;
+    --line: #d1d5db;
+    --line-strong: #9ca3af;
+    --shadow-card: none;
+    --shadow-lift: none;
+    --shadow-bar: none;
+    color-scheme: light;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    overflow: visible !important;
+  }
+
+  /* Hide all AppShell navigation chrome (top bar, mini-rail, sidebar, mobile dock, sheets). */
+  [data-app-shell] > :not(main) {
+    display: none !important;
+  }
+
+  [data-app-shell] main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Hide any open modal dialogs/drawers by default unless they hold a printable sheet. */
+  dialog:not(:has([data-duties-print-sheet])) {
+    display: none !important;
+  }
+
+  /* When printing a Current Round preview drawer (#152), print only that drawer's sheet. */
+  body:has(dialog[open] [data-duties-print-sheet]) [data-app-shell] {
+    display: none !important;
+  }
+
+  dialog[open]:has([data-duties-print-sheet]) {
+    position: static !important;
+    inset: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  dialog[open]:has([data-duties-print-sheet])::backdrop {
+    display: none !important;
+  }
+
+  dialog[open]:has([data-duties-print-sheet]) > header {
+    display: none !important;
+  }
+
+  dialog[open]:has([data-duties-print-sheet]) > div {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .duties-print-sheet table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .duties-print-sheet thead {
+    display: table-header-group;
+  }
+
+  .duties-print-sheet tr,
+  .duties-print-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
