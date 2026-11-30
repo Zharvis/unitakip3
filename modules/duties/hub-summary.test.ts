@@ -17,9 +17,10 @@ const i18nEn = createI18n(localeSettings("en"), en);
 const i18nTr = createI18n(localeSettings("tr"), tr);
 const i18nDe = createI18n(localeSettings("de"), de);
 
-const dutyType = (id: number, name: string, retiredAt: string | null = null): DutyType => ({
+const dutyType = (id: number, name: string, retiredAt: string | null = null, code = `D${id}`): DutyType => ({
   id,
   name,
+  code,
   description: null,
   position: id,
   retiredAt,

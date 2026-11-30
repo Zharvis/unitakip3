@@ -11,6 +11,7 @@ const up = (form: FormData) => str(form, "direction") === "up";
 const retired = (form: FormData) => str(form, "retired") === "true";
 const dutyTypeInput = (form: FormData) => ({
   name: String(form.get("name") ?? ""),
+  code: String(form.get("code") ?? ""),
   description: String(form.get("description") ?? ""),
 });
 

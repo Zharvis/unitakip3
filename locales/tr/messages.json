@@ -1236,6 +1236,8 @@
       "noTypes": "Henüz görev türü yok. Personelin görev atayabilmesi için ilk görevi ekleyin.",
       "typeName": "Görev adı",
       "typePlaceholder": "ör. Mutfak temizliği",
+      "code": "Kod",
+      "codePlaceholder": "ör. MT",
       "instructions": "Açıklama (isteğe bağlı)",
       "instructionsPlaceholder": "Atanan öğrencilere gösterilecek isteğe bağlı yönlendirme…",
       "addType": "Görev türü ekle",
@@ -1254,6 +1256,10 @@
     "errors": {
       "nameTaken": "Bu adda başka bir görev türü zaten var.",
       "nameTooLong": "Görev adı en fazla {max} karakter olabilir.",
+      "codeRequired": "Kısa bir kod girin.",
+      "codeTooLong": "Kısa kod en fazla {max} karakter olabilir.",
+      "codeInvalid": "Yalnızca boşluksuz harf ve rakam kullanın.",
+      "codeTaken": "Bu kodu kullanan başka bir görev türü zaten var.",
       "descriptionTooLong": "Açıklama en fazla {max} karakter olabilir.",
       "inUse": "Bir görev planı bu görev türünü kullanıyor. Bunun yerine emekliye ayırın.",
       "planTitleTooLong": "Plan başlığı en fazla {max} karakter olabilir.",
@@ -1278,6 +1284,7 @@
         "published_at": "Yayınlandı",
         "duty_names": "Görevler",
         "name": "Ad",
+        "code": "Kod",
         "description": "Açıklama",
         "position": "Sıra",
         "retired_at": "Emekli"

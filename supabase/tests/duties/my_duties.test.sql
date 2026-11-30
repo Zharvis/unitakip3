@@ -15,20 +15,20 @@ delete from public.duty_plans;
 select pg_temp.act_as_owner();
 
 -- Fixtures: four active Duty types in explicit display order (10, 20, 30, 40).
-insert into public.duty_types (name, description, position)
-  values (pg_temp.unique_name('Kitchen'), E'Wipe counters\nTake out bins', 10);
+insert into public.duty_types (name, code, description, position)
+  values (pg_temp.unique_name('Kitchen'), 'KM1', E'Wipe counters\nTake out bins', 10);
 select pg_temp.remember('kitchen', (select max(id) from public.duty_types));
 
-insert into public.duty_types (name, description, position)
-  values (pg_temp.unique_name('Tea'), null, 20);
+insert into public.duty_types (name, code, description, position)
+  values (pg_temp.unique_name('Tea'), 'TM1', null, 20);
 select pg_temp.remember('tea', (select max(id) from public.duty_types));
 
-insert into public.duty_types (name, description, position)
-  values (pg_temp.unique_name('Hallway'), 'Sweep stairs', 30);
+insert into public.duty_types (name, code, description, position)
+  values (pg_temp.unique_name('Hallway'), 'HM1', 'Sweep stairs', 30);
 select pg_temp.remember('hallway', (select max(id) from public.duty_types));
 
-insert into public.duty_types (name, description, position)
-  values (pg_temp.unique_name('Garden'), 'Water plants', 40);
+insert into public.duty_types (name, code, description, position)
+  values (pg_temp.unique_name('Garden'), 'GM1', 'Water plants', 40);
 select pg_temp.remember('garden', (select max(id) from public.duty_types));
 
 -- Fixtures: five Students (all active initially) and linked Student accounts.
