@@ -1276,7 +1276,22 @@
       "discard": "Taslağı sil",
       "discardTitle": "Taslak görev planı silinsin mi?",
       "discardConfirm": "Bu taslak silinsin mi? Taslak kalıcı olarak silinir ve aktif görev planı değişmeden kalır.",
-      "browseArchive": "Arşiv"
+      "browseArchive": "Arşiv",
+      "titleFallbackHint": "Boş bırakılırsa tur numarası ve yayın tarihi kullanılır.",
+      "previewButton": "Önizleme",
+      "previewTitle": "Taslak önizlemesi",
+      "editCellLabel": "{student} için taslak görevini düzenle: {duties}",
+      "pickerTitle": "{student} için görev ata",
+      "pickerSearchLabel": "Görevleri filtrele",
+      "pickerSearchPlaceholder": "Kod veya ada göre filtrele…",
+      "pickerNoMatch": "Filtreye uyan görev yok.",
+      "pickerMultiMode": "Çoklu",
+      "pickerMultiHint": "Birden fazla görev atamak için görevlere tıklayın.",
+      "pickerClear": "Temizle (-)",
+      "pickerFairnessBadge": "{count}×",
+      "pickerFairnessTitle": "{count, plural, =0 {Bu adalet aralığında hiç atanmadı} one {Bu adalet aralığında # kez atandı} other {Bu adalet aralığında # kez atandı}}",
+      "pickerKeyboardHint": "↑↓ seç · Enter ata ve geç · Tab sonraki satır",
+      "pickerInactiveNote": "Bu öğrenci pasif olduğu için yalnızca taslaktan kaldırılabilir."
     },
     "archive": {
       "title": "Görev arşivi",

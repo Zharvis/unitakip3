@@ -1276,7 +1276,22 @@
       "discard": "Discard draft",
       "discardTitle": "Discard draft duty plan?",
       "discardConfirm": "Discard this draft? It will be deleted and the active duty plan will stay unchanged.",
-      "browseArchive": "Archive"
+      "browseArchive": "Archive",
+      "titleFallbackHint": "Leave blank to label by round number and publish date.",
+      "previewButton": "Preview",
+      "previewTitle": "Draft preview",
+      "editCellLabel": "Edit draft duty for {student}: {duties}",
+      "pickerTitle": "Assign duty for {student}",
+      "pickerSearchLabel": "Filter duties",
+      "pickerSearchPlaceholder": "Filter by code or name…",
+      "pickerNoMatch": "No duties match your filter.",
+      "pickerMultiMode": "Multiple",
+      "pickerMultiHint": "Click duties to toggle multiple assignments.",
+      "pickerClear": "Clear (-)",
+      "pickerFairnessBadge": "{count}×",
+      "pickerFairnessTitle": "{count, plural, =0 {Not assigned in this fairness window} one {Assigned # time in this fairness window} other {Assigned # times in this fairness window}}",
+      "pickerKeyboardHint": "↑↓ choose · Enter assign & next · Tab next row",
+      "pickerInactiveNote": "This student is inactive and can only be cleared from the draft."
     },
     "archive": {
       "title": "Duty archive",

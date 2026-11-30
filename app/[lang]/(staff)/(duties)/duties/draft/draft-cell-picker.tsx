@@ -1,0 +1,460 @@
+"use client";
+
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Check, Eraser, ListChecks, Search, X } from "lucide-react";
+import { Dialog } from "@/components/dialog";
+import { Empty, Notice, btn, input } from "@/components/ui";
+import { COARSE_POINTER, useMediaQuery } from "@/lib/device";
+import { useI18n } from "@/lib/i18n/client";
+import {
+  buildDraftPickerOptions,
+  stepCyclicIndex,
+  toggleDraftDutySelection,
+} from "@/modules/duties/draft-picker-model";
+import type { DutyType } from "@/modules/duties/duty-types-validation";
+import type { StudentFairnessMap } from "@/modules/duties/fairness-model";
+import type { DutyPlanStudent } from "@/modules/duties/plans-model";
+import type { CoverageSummary } from "@/modules/duties/spreadsheet-model";
+
+const POPOVER_WIDTH = 352;
+const POPOVER_GAP = 6;
+const POPOVER_EDGE = 12;
+
+type PopoverPlace = {
+  left: number;
+  width: number;
+  maxHeight: number;
+} & ({ top: number } | { bottom: number });
+
+/**
+ * Anchors the Draft cell picker below the cell (or above when bottom space is tight), aligning to
+ * the cell's trailing edge so the rightmost Draft column never clips past the viewport edge.
+ */
+function placePopover(anchor: HTMLElement): PopoverPlace {
+  const rect = anchor.getBoundingClientRect();
+  const vw = document.documentElement.clientWidth;
+  const vh = window.innerHeight;
+  const width = Math.min(POPOVER_WIDTH, vw - 2 * POPOVER_EDGE);
+  const isRtl = getComputedStyle(anchor).direction === "rtl";
+  const preferredLeft = isRtl ? rect.left : rect.right - width;
+  const left = Math.min(Math.max(POPOVER_EDGE, preferredLeft), vw - width - POPOVER_EDGE);
+  const below = vh - rect.bottom - POPOVER_GAP - POPOVER_EDGE;
+  const above = rect.top - POPOVER_GAP - POPOVER_EDGE;
+
+  if (below < 290 && above > below) {
+    return {
+      left,
+      width,
+      bottom: vh - rect.top + POPOVER_GAP,
+      maxHeight: Math.max(200, Math.min(440, above)),
+    };
+  }
+  return {
+    left,
+    width,
+    top: rect.bottom + POPOVER_GAP,
+    maxHeight: Math.max(200, Math.min(440, below)),
+  };
+}
+
+/**
+ * Inline Draft cell picker for `/duties/draft` (Spec #147, Ticket #152):
+ * - Desktop: anchored floating popover beside the Draft cell with search, keyboard navigation
+ *   (ArrowUp/ArrowDown, Enter to assign & advance down, Tab/Shift+Tab across rows, Escape to close),
+ *   compact multi-duty toggle, and one-click `Clear (-)`.
+ * - Mobile / coarse pointer: swipe-to-close bottom sheet (`<Dialog swipeToClose>`).
+ */
+export function DraftCellPicker({
+  student,
+  currentDutyIds,
+  dutyTypes,
+  coverage,
+  fairnessMap,
+  anchorEl,
+  onSave,
+  onStepRow,
+  onClose,
+}: {
+  student: DutyPlanStudent;
+  currentDutyIds: readonly number[];
+  dutyTypes: readonly DutyType[];
+  coverage: CoverageSummary;
+  fairnessMap: StudentFairnessMap;
+  anchorEl: HTMLElement | null;
+  onSave: (
+    dutyTypeIds: readonly number[],
+    options: { advanceRow?: 1 | -1; close?: boolean },
+  ) => void;
+  onStepRow: (delta: 1 | -1) => void;
+  onClose: (restoreFocus?: boolean) => void;
+}) {
+  const { locale, t, f } = useI18n();
+  const isNarrow = useMediaQuery("(width < 40rem)");
+  const isCoarse = useMediaQuery(COARSE_POINTER);
+  const useSheet = isNarrow || isCoarse;
+
+  const [query, setQuery] = useState("");
+  const [multiMode, setMultiMode] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [place, setPlace] = useState<PopoverPlace | null>(null);
+
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const optionRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
+  const listboxId = useId();
+
+  const studentName = t("common.fullName", {
+    first: student.firstName,
+    last: student.lastName,
+  });
+
+  const options = useMemo(
+    () =>
+      buildDraftPickerOptions({
+        dutyTypes,
+        coverage,
+        fairnessMap,
+        studentId: student.id,
+        currentDutyIds,
+        query,
+        locale,
+      }),
+    [dutyTypes, coverage, fairnessMap, student.id, currentDutyIds, query, locale],
+  );
+
+  const safeActiveIndex =
+    options.length === 0 ? -1 : Math.min(Math.max(activeIndex, 0), options.length - 1);
+
+  const activeOptionId =
+    safeActiveIndex >= 0 ? `${listboxId}-opt-${options[safeActiveIndex].dutyType.id}` : undefined;
+
+  // Position the desktop popover cleanly relative to the clicked Draft cell and keep it aligned on
+  // viewport resize or outer scroll.
+  useLayoutEffect(() => {
+    if (useSheet || !anchorEl) return;
+    const reposition = () => setPlace(placePopover(anchorEl));
+    reposition();
+    window.addEventListener("resize", reposition);
+    window.addEventListener("scroll", reposition, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("scroll", reposition, { capture: true });
+    };
+  }, [useSheet, anchorEl]);
+
+  // Auto-focus search input for active Students, or popover container for inactive Students so
+  // keyboard navigation (Tab / Escape) stays fluid across every row.
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      if (student.isActive) {
+        searchRef.current?.focus({ preventScroll: true });
+      } else {
+        popoverRef.current?.focus({ preventScroll: true });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [student.isActive, useSheet]);
+
+  // Dismiss desktop popover on click outside.
+  useEffect(() => {
+    if (useSheet) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (popoverRef.current?.contains(target)) return;
+      if (anchorEl?.contains(target)) return;
+      onClose(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [useSheet, anchorEl, onClose]);
+
+  const scrollOptionIntoView = (dutyTypeId: number) => {
+    optionRefs.current.get(dutyTypeId)?.scrollIntoView({ block: "nearest" });
+  };
+
+  const handleOptionSelect = (dutyTypeId: number, opts: { fromKeyboardEnter?: boolean } = {}) => {
+    if (!student.isActive) return;
+    if (multiMode) {
+      const nextIds = toggleDraftDutySelection(currentDutyIds, dutyTypeId);
+      onSave(nextIds, { close: false });
+      return;
+    }
+    if (opts.fromKeyboardEnter) {
+      onSave([dutyTypeId], { advanceRow: 1 });
+    } else {
+      onSave([dutyTypeId], { close: true });
+    }
+  };
+
+  const handleClear = () => {
+    onSave([], { close: true });
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose(true);
+      return;
+    }
+
+    if (!useSheet && e.key === "Tab") {
+      e.preventDefault();
+      onStepRow(e.shiftKey ? -1 : 1);
+      return;
+    }
+
+    if (!student.isActive) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      const next = stepCyclicIndex(safeActiveIndex, options.length, 1);
+      setActiveIndex(next);
+      if (next >= 0) scrollOptionIntoView(options[next].dutyType.id);
+      return;
+    }
+
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = stepCyclicIndex(safeActiveIndex, options.length, -1);
+      setActiveIndex(next);
+      if (next >= 0) scrollOptionIntoView(options[next].dutyType.id);
+      return;
+    }
+
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+      if (safeActiveIndex >= 0 && options[safeActiveIndex]) {
+        e.preventDefault();
+        handleOptionSelect(options[safeActiveIndex].dutyType.id, { fromKeyboardEnter: true });
+      }
+    }
+  };
+
+  const pickerBody = !student.isActive ? (
+    <div className="flex flex-col gap-3">
+      <Notice tone="danger">{t("duties.draft.pickerInactiveNote")}</Notice>
+      <div className="flex items-center justify-end gap-2">
+        <button
+          type="button"
+          onClick={handleClear}
+          disabled={currentDutyIds.length === 0}
+          className={btn.danger}
+        >
+          <Eraser aria-hidden />
+          <span>{t("duties.draft.pickerClear")}</span>
+        </button>
+      </div>
+    </div>
+  ) : (
+    <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+      {/* Search + Multi-duty toggle row */}
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 start-2.5 size-3.5 -translate-y-1/2 text-faint"
+          />
+          <input
+            ref={searchRef}
+            type="search"
+            role="combobox"
+            aria-expanded="true"
+            aria-autocomplete="list"
+            aria-controls={listboxId}
+            aria-activedescendant={activeOptionId}
+            aria-label={t("duties.draft.pickerSearchLabel")}
+            placeholder={t("duties.draft.pickerSearchPlaceholder")}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActiveIndex(0);
+            }}
+            className={`${input} !min-h-8 w-full rounded-full !py-1 ps-8 pe-3 text-xs`}
+          />
+        </div>
+
+        <button
+          type="button"
+          aria-pressed={multiMode}
+          onClick={() => setMultiMode((m) => !m)}
+          className={`inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
+            multiMode
+              ? "bg-pine text-on-pine hover:bg-pine-hover"
+              : "bg-sunken text-mute hover:text-ink"
+          }`}
+        >
+          <ListChecks className="size-3.5" aria-hidden />
+          <span>{t("duties.draft.pickerMultiMode")}</span>
+        </button>
+      </div>
+
+      {multiMode && (
+        <p className="px-0.5 text-[0.75rem] text-mute">{t("duties.draft.pickerMultiHint")}</p>
+      )}
+
+      {/* Active Duty options list */}
+      {dutyTypes.length === 0 ? (
+        <Empty>{t("duties.active.noActiveTypes")}</Empty>
+      ) : options.length === 0 ? (
+        <p className="py-4 text-center text-xs text-mute">{t("duties.draft.pickerNoMatch")}</p>
+      ) : (
+        <div
+          id={listboxId}
+          role="listbox"
+          aria-multiselectable={multiMode || undefined}
+          className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain pe-0.5"
+        >
+          {options.map((opt, idx) => {
+            const isHighlighted = idx === safeActiveIndex;
+            const fairnessText = t("duties.draft.pickerFairnessBadge", {
+              count: f.number(opt.fairnessCount),
+            });
+            const fairnessTitle = t("duties.draft.pickerFairnessTitle", {
+              count: opt.fairnessCount,
+            });
+            const optionId = `${listboxId}-opt-${opt.dutyType.id}`;
+
+            return (
+              <button
+                key={opt.dutyType.id}
+                id={optionId}
+                ref={(el) => {
+                  if (el) optionRefs.current.set(opt.dutyType.id, el);
+                  else optionRefs.current.delete(opt.dutyType.id);
+                }}
+                type="button"
+                role="option"
+                aria-selected={opt.isSelected}
+                onMouseEnter={() => setActiveIndex(idx)}
+                onClick={() => handleOptionSelect(opt.dutyType.id)}
+                className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-start transition-colors ${
+                  isHighlighted
+                    ? "bg-surface-hover ring-1 ring-inset ring-pine-border"
+                    : opt.isSelected
+                      ? "bg-pine-subtle/70"
+                      : "hover:bg-surface-hover"
+                }`}
+              >
+                {/* [Code] pill */}
+                <span
+                  className={`inline-flex min-w-10 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold ${
+                    opt.isSelected
+                      ? "bg-pine text-on-pine"
+                      : opt.isUnassigned
+                        ? "bg-warn-soft text-warn"
+                        : "bg-sunken text-ink-strong"
+                  }`}
+                >
+                  {opt.dutyType.code}
+                </span>
+
+                {/* Full Duty name */}
+                <span
+                  title={opt.dutyType.name}
+                  className={`min-w-0 flex-1 truncate text-xs sm:text-sm ${
+                    opt.isSelected ? "font-bold text-pine" : "font-medium text-ink"
+                  }`}
+                >
+                  {opt.dutyType.name}
+                </span>
+
+                {/* Student's live fairness badge (0×, 1×, …) */}
+                <span
+                  title={fairnessTitle}
+                  aria-label={fairnessTitle}
+                  className={`inline-flex shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
+                    opt.fairnessCount === 0
+                      ? "bg-ok-soft text-ok"
+                      : "bg-sunken text-mute"
+                  }`}
+                >
+                  {fairnessText}
+                </span>
+
+                {/* Live draft assigned count (0 highlighted amber) */}
+                <span
+                  title={t("duties.coverage.assignedCount", { count: opt.draftCount })}
+                  aria-label={t("duties.coverage.assignedCount", { count: opt.draftCount })}
+                  className={`inline-flex min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums ${
+                    opt.isUnassigned ? "bg-warn-soft text-warn" : "bg-sunken text-ink"
+                  }`}
+                >
+                  {f.number(opt.draftCount)}
+                </span>
+
+                {/* Selected indicator */}
+                <span className="inline-flex size-4 shrink-0 items-center justify-center">
+                  {opt.isSelected && <Check className="size-3.5 text-pine" aria-hidden />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Footer: one-click Clear (-) + keyboard hint */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line pt-2">
+        <button
+          type="button"
+          onClick={handleClear}
+          disabled={currentDutyIds.length === 0}
+          className={`${btn.ghost} !min-h-8 !px-2.5 !py-1 !text-xs`}
+        >
+          <Eraser className="size-3.5" aria-hidden />
+          <span>{t("duties.draft.pickerClear")}</span>
+        </button>
+
+        {!useSheet && (
+          <span className="truncate text-[0.6875rem] text-faint">
+            {t("duties.draft.pickerKeyboardHint")}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+
+  if (useSheet) {
+    return (
+      <Dialog
+        title={t("duties.draft.pickerTitle", { student: studentName })}
+        onClose={() => onClose(true)}
+        swipeToClose
+      >
+        <div onKeyDown={handleKeyDown} className="flex max-h-[65dvh] flex-col">
+          {pickerBody}
+        </div>
+      </Dialog>
+    );
+  }
+
+  if (!place || typeof document === "undefined") return null;
+
+  return createPortal(
+    <div
+      ref={popoverRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-label={t("duties.draft.pickerTitle", { student: studentName })}
+      onKeyDown={handleKeyDown}
+      style={place}
+      className="fixed z-50 flex flex-col overflow-hidden rounded-[var(--radius-room)] bg-surface p-3 text-ink shadow-[var(--shadow-lift)] ring-1 ring-line outline-none print:hidden"
+    >
+      <div className="mb-2 flex shrink-0 items-center justify-between gap-2 border-b border-line pb-2">
+        <p className="min-w-0 truncate text-xs font-bold text-ink-strong">{studentName}</p>
+        <button
+          type="button"
+          onClick={() => onClose(true)}
+          aria-label={t("common.close")}
+          title={t("common.close")}
+          className={`${btn.ghostIcon} -me-1 !size-7`}
+        >
+          <X className="size-3.5" aria-hidden />
+        </button>
+      </div>
+      {pickerBody}
+    </div>,
+    document.body,
+  );
+}

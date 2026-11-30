@@ -1276,7 +1276,22 @@
       "discard": "Entwurf verwerfen",
       "discardTitle": "Dienstplan-Entwurf verwerfen?",
       "discardConfirm": "Diesen Entwurf verwerfen? Der Entwurf wird gelöscht und der aktive Dienstplan bleibt unverändert.",
-      "browseArchive": "Archiv"
+      "browseArchive": "Archiv",
+      "titleFallbackHint": "Leer lassen für Rundennummer und Veröffentlichungsdatum.",
+      "previewButton": "Vorschau",
+      "previewTitle": "Entwurfs-Vorschau",
+      "editCellLabel": "Entwurfsdienst für {student} bearbeiten: {duties}",
+      "pickerTitle": "Dienst für {student} zuteilen",
+      "pickerSearchLabel": "Dienste filtern",
+      "pickerSearchPlaceholder": "Nach Kürzel oder Name filtern…",
+      "pickerNoMatch": "Keine Dienste passen zum Filter.",
+      "pickerMultiMode": "Mehrere",
+      "pickerMultiHint": "Klicke auf Dienste, um mehrere zuzuteilen.",
+      "pickerClear": "Leeren (-)",
+      "pickerFairnessBadge": "{count}×",
+      "pickerFairnessTitle": "{count, plural, =0 {In diesem Fairness-Zeitraum noch nicht zugeteilt} one {# Mal in diesem Fairness-Zeitraum zugeteilt} other {# Mal in diesem Fairness-Zeitraum zugeteilt}}",
+      "pickerKeyboardHint": "↑↓ wählen · Enter zuteilen & weiter · Tab nächste Zeile",
+      "pickerInactiveNote": "Dieser Student ist inaktiv und kann nur aus dem Entwurf entfernt werden."
     },
     "archive": {
       "title": "Dienstarchiv",

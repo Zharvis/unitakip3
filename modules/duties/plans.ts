@@ -479,6 +479,30 @@ export async function removeDraftAssignment(
   if (!draft) throw new UserError("duties.errors.noDraft");
 }
 
+/**
+ * Atomically replaces all draft Duty assignments for one Student in a single transaction.
+ * Passing an empty list clears all draft assignments for `studentId` (including a now-inactive
+ * Student); non-empty lists require an active Student and active Duty types.
+ */
+export async function setDraftStudentDuties(
+  supabase: Supabase,
+  draftId: number,
+  studentId: number,
+  dutyTypeIds: readonly number[],
+): Promise<void> {
+  const uniqueIds = [...new Set(dutyTypeIds.map((id) => idArg(id)))];
+  const { error } = await supabase.rpc("set_draft_student_duties", {
+    p_draft_id: idArg(draftId),
+    p_student_id: idArg(studentId),
+    p_duty_type_ids: uniqueIds,
+  });
+  throwFor(error, {
+    P0002: "duties.errors.noDraft",
+    "22023": "duties.errors.cannotAssign",
+    "23503": "errors.invalidSelection",
+  });
+}
+
 /** Discards the open draft Duty plan cleanly without touching the active plan. */
 export async function discardDutyPlanDraft(supabase: Supabase, draftId: number): Promise<void> {
   const { data, error } = await supabase
