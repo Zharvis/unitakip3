@@ -51,6 +51,16 @@ update public.duty_plans set title = 'Edited Draft' where id = pg_temp.fx('draft
 insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id) values
   (pg_temp.fx('draft_discarded'), pg_temp.fx('kitchen'), pg_temp.fx('ada')),
   (pg_temp.fx('draft_discarded'), pg_temp.fx('tea'), pg_temp.fx('ben'));
+select public.set_draft_student_duties(
+  pg_temp.fx('draft_discarded'),
+  pg_temp.fx('ada'),
+  array[pg_temp.fx('hallway'), pg_temp.fx('tea')]
+);
+select public.set_draft_student_duties(
+  pg_temp.fx('draft_discarded'),
+  pg_temp.fx('ada'),
+  '{}'::bigint[]
+);
 delete from public.duty_assignments
   where duty_plan_id = pg_temp.fx('draft_discarded') and student_id = pg_temp.fx('ben');
 delete from public.duty_plans where id = pg_temp.fx('draft_discarded');

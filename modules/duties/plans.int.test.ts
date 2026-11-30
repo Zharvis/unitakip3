@@ -464,4 +464,124 @@ describe("Duty plans DAL lifecycle", () => {
     // Student accounts see zero published rounds and zero students via RLS.
     expect(await plans.publishedRounds(studentClient)).toEqual({ rounds: [], students: [] });
   });
+
+  test("setDraftStudentDuties atomically replaces, sets multiple (deduplicated), clears (including inactive), validates guards, and writes zero audit rows", async () => {
+    const kitchen = await newDutyType("Kitchen setter");
+    const tea = await newDutyType("Tea setter");
+    const hallway = await newDutyType("Hallway setter");
+
+    // Publish an active plan first so we can verify active & archived plans cannot be edited.
+    const plan1 = await plans.createDutyPlanDraft(staff1, { title: "Published Round" });
+    madePlans.push(plan1);
+    await plans.addDraftAssignment(staff1, plan1, kitchen, adaId);
+    await plans.publishDutyPlanDraft(staff1);
+
+    const draftId = await plans.createDutyPlanDraft(staff1, { title: "Setter Draft" });
+    madePlans.push(draftId);
+
+    const { data: markRows } = await fx.db
+      .from("audit_log")
+      .select("id")
+      .order("id", { ascending: false })
+      .limit(1);
+    const auditMark = markRows?.[0]?.id ?? 0;
+
+    // 1. Set single duty on Ada and Ben.
+    await plans.setDraftStudentDuties(staff1, draftId, adaId, [kitchen]);
+    await plans.setDraftStudentDuties(staff2, draftId, benId, [tea]);
+    expect((await plans.draftPlan(staff1))?.assignments).toEqual(
+      expect.arrayContaining([
+        { dutyTypeId: kitchen, studentId: adaId },
+        { dutyTypeId: tea, studentId: benId },
+      ]),
+    );
+
+    // 2. Atomically replace Ada's single duty Kitchen -> Hallway (leaving Ben untouched).
+    await plans.setDraftStudentDuties(staff2, draftId, adaId, [hallway]);
+    const afterReplace = (await plans.draftPlan(staff1))?.assignments ?? [];
+    expect(afterReplace.filter((a) => a.studentId === adaId)).toEqual([
+      { dutyTypeId: hallway, studentId: adaId },
+    ]);
+    expect(afterReplace.filter((a) => a.studentId === benId)).toEqual([
+      { dutyTypeId: tea, studentId: benId },
+    ]);
+
+    // 3. Set multiple duties with duplicates -> deduplicated cleanly.
+    await plans.setDraftStudentDuties(staff1, draftId, adaId, [kitchen, tea, kitchen]);
+    const afterMulti = (await plans.draftPlan(staff1))?.assignments ?? [];
+    expect(afterMulti.filter((a) => a.studentId === adaId)).toEqual(
+      expect.arrayContaining([
+        { dutyTypeId: kitchen, studentId: adaId },
+        { dutyTypeId: tea, studentId: adaId },
+      ]),
+    );
+    expect(afterMulti.filter((a) => a.studentId === adaId)).toHaveLength(2);
+
+    // 4. Clear Ada via empty array -> 0 assignments for Ada, Ben still intact.
+    await plans.setDraftStudentDuties(staff1, draftId, adaId, []);
+    const afterClear = (await plans.draftPlan(staff1))?.assignments ?? [];
+    expect(afterClear.filter((a) => a.studentId === adaId)).toEqual([]);
+    expect(afterClear.filter((a) => a.studentId === benId)).toEqual([
+      { dutyTypeId: tea, studentId: benId },
+    ]);
+
+    // 5. Deactivate Ben while Ben is on draft: non-empty set rejected atomically, empty [] clears Ben!
+    await fx.db.from("students").update({ is_active: false }).eq("id", benId);
+    expect(
+      (await failure(plans.setDraftStudentDuties(staff1, draftId, benId, [hallway]))).key,
+    ).toBe("duties.errors.cannotAssign");
+    // Ben's prior assignment stayed intact when the call failed.
+    expect(
+      ((await plans.draftPlan(staff1))?.assignments ?? []).filter((a) => a.studentId === benId),
+    ).toEqual([{ dutyTypeId: tea, studentId: benId }]);
+
+    await plans.setDraftStudentDuties(staff1, draftId, benId, []);
+    expect(
+      ((await plans.draftPlan(staff1))?.assignments ?? []).filter((a) => a.studentId === benId),
+    ).toEqual([]);
+
+    // 6. Reject inactive student on non-empty set.
+    expect(
+      (await failure(plans.setDraftStudentDuties(staff1, draftId, inactiveId, [tea]))).key,
+    ).toBe("duties.errors.cannotAssign");
+
+    // 7. Reject retired duty type atomically, leaving Ada's assignment untouched.
+    await plans.setDraftStudentDuties(staff1, draftId, adaId, [tea]);
+    await catalog.retireDutyType(admin, hallway, true);
+    expect(
+      (await failure(plans.setDraftStudentDuties(staff1, draftId, adaId, [tea, hallway]))).key,
+    ).toBe("duties.errors.cannotAssign");
+    expect(
+      ((await plans.draftPlan(staff1))?.assignments ?? []).filter((a) => a.studentId === adaId),
+    ).toEqual([{ dutyTypeId: tea, studentId: adaId }]);
+
+    // 8. Reject missing duty type / missing student (errors.invalidSelection).
+    expect(
+      (await failure(plans.setDraftStudentDuties(staff1, draftId, adaId, [999_999_999]))).key,
+    ).toBe("errors.invalidSelection");
+    expect(
+      (await failure(plans.setDraftStudentDuties(staff1, draftId, 999_999_999, []))).key,
+    ).toBe("errors.invalidSelection");
+
+    // 9. Reject active plan and missing plan (duties.errors.noDraft).
+    expect(
+      (await failure(plans.setDraftStudentDuties(staff1, plan1, adaId, [tea]))).key,
+    ).toBe("duties.errors.noDraft");
+    expect(
+      (await failure(plans.setDraftStudentDuties(staff1, 999_999_999, adaId, []))).key,
+    ).toBe("duties.errors.noDraft");
+
+    // 10. Reject Student account (errors.forbidden).
+    expect(
+      (await failure(plans.setDraftStudentDuties(studentClient, draftId, adaId, [tea]))).key,
+    ).toBe("errors.forbidden");
+
+    // 11. Zero audit_log entries written for duty_plans / duty_assignments before publish.
+    const { data: auditRows } = await fx.db
+      .from("audit_log")
+      .select("id")
+      .gt("id", auditMark)
+      .in("table_name", ["duty_plans", "duty_assignments"]);
+    expect(auditRows ?? []).toHaveLength(0);
+  });
 });

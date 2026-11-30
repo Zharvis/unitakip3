@@ -7,7 +7,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
-import { idArg, idField, optIdField, optStr, runAction, type ActionState } from "@/lib/action";
+import { UserError, idArg, idField, optIdField, optStr, runAction, type ActionState } from "@/lib/action";
 import * as plans from "@/modules/duties/plans";
 
 /** Starts a new draft Duty plan (empty or copied from an active/archived plan) and opens /duties/draft. */
@@ -56,6 +56,23 @@ export async function unassignDraftStudent(
   return runAction(async () => {
     const { supabase } = await requireStaff();
     await plans.removeDraftAssignment(supabase, idArg(draftId), idArg(dutyTypeId), idArg(studentId));
+    refresh();
+  });
+}
+
+/** Atomically replaces all draft Duty assignments for one Student immediately. */
+export async function setDraftStudentDutiesAction(
+  draftId: number,
+  studentId: number,
+  dutyTypeIds: readonly number[],
+): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    if (!Array.isArray(dutyTypeIds)) {
+      throw new UserError("errors.invalidSelection");
+    }
+    const ids = dutyTypeIds.map((id) => idArg(id));
+    await plans.setDraftStudentDuties(supabase, idArg(draftId), idArg(studentId), ids);
     refresh();
   });
 }

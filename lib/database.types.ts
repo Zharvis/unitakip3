@@ -1603,6 +1603,14 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      set_draft_student_duties: {
+        Args: {
+          p_draft_id: number
+          p_duty_type_ids: number[]
+          p_student_id: number
+        }
+        Returns: undefined
+      }
       set_student_clubs: {
         Args: { p_clubs: number[]; p_student: number }
         Returns: boolean
