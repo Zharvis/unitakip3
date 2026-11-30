@@ -1,0 +1,372 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { History } from "lucide-react";
+import { Badge, Card, Empty, btn } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/client";
+import {
+  DEFAULT_RECENT_ROUNDS,
+  cellMatchesHighlight,
+  type RoundMatrixCell,
+  type RoundMatrixColumn,
+  type RoundMatrixModel,
+  type RoundMatrixRow,
+  type RoundWindow,
+} from "@/modules/duties/spreadsheet-model";
+
+type FloatingTip = {
+  text: string;
+  x: number;
+  y: number;
+};
+
+/**
+ * Reusable spreadsheet-familiar Round Matrix (used on `/duties` in #149–#151 and `/duties/draft`
+ * in #152):
+ * - Numbered active Student rows (`1, 2, …`) with sticky start column on mobile/narrow viewports
+ * - Chronological published round columns (`#1, #2, …` oldest -> newest), auto-scrolled to the
+ *   rightmost active/draft column on mount
+ * - Optional `onSelectRound` callback so #150 can open any clicked round in Current Round readout
+ * - Optional `renderDraftCell` slot so #152 can mount the inline draft cell picker in the rightmost
+ *   Draft column
+ * - Cross-highlight support matching any cell containing `highlightedDutyTypeId`
+ */
+export function RoundMatrix({
+  matrix,
+  highlightedDutyTypeId,
+  window: roundWindow,
+  onWindowChange,
+  onSelectRound,
+  renderDraftCell,
+  emptyMessage,
+}: {
+  matrix: RoundMatrixModel;
+  highlightedDutyTypeId: number | null;
+  window: RoundWindow;
+  onWindowChange: (next: RoundWindow) => void;
+  onSelectRound?: (column: RoundMatrixColumn) => void;
+  renderDraftCell?: (row: RoundMatrixRow, cell: RoundMatrixCell, rowIndex: number) => React.ReactNode;
+  emptyMessage?: string;
+}) {
+  const { t, f } = useI18n();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [focusTip, setFocusTip] = useState<FloatingTip | null>(null);
+
+  // Auto-scroll horizontally to the rightmost (active/draft) column on mount so mobile users land
+  // immediately on today's active round or open draft.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const isRtl = getComputedStyle(el).direction === "rtl";
+    el.scrollLeft = isRtl ? -el.scrollWidth : el.scrollWidth;
+  }, [matrix.columns.length]);
+
+  const showFocusTip = (target: HTMLElement, text: string) => {
+    if (!text) return;
+    const rect = target.getBoundingClientRect();
+    setFocusTip({
+      text,
+      x: Math.min(window.innerWidth - 16, Math.max(16, rect.left + rect.width / 2)),
+      y: rect.bottom + 6,
+    });
+  };
+
+  const clearFocusTip = () => setFocusTip(null);
+
+  const formatCellTooltip = (cell: RoundMatrixCell): string => {
+    if (cell.isEmpty) return t("duties.matrix.unassignedCell");
+    return cell.duties
+      .map((d) => (d.isRetired ? t("duties.matrix.retiredTooltip", { name: d.name }) : d.name))
+      .join(", ");
+  };
+
+  const formatHeaderTooltip = (col: RoundMatrixColumn): string => {
+    if (col.kind === "draft") {
+      return col.customTitle || t("duties.badges.draft");
+    }
+    const base = col.fullTitle;
+    return col.kind === "active" ? t("duties.matrix.activeRoundLabel", { title: base }) : base;
+  };
+
+  const canToggleRounds = matrix.totalPublishedRounds > DEFAULT_RECENT_ROUNDS;
+
+  if (matrix.activeStudentCount === 0 && matrix.rows.length === 0) {
+    return (
+      <Card>
+        <Empty>{emptyMessage ?? t("duties.student.noStudents")}</Empty>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="p-0 overflow-hidden">
+      {/* Compact top caption bar with round window indicator & expand/collapse toggle */}
+      {matrix.totalPublishedRounds > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-mute">
+            <History className="size-3.5 shrink-0 text-faint" aria-hidden />
+            <span>
+              {matrix.hiddenRoundCount > 0
+                ? t("duties.matrix.showingRecent", {
+                    visible: matrix.visiblePublishedRounds,
+                    total: matrix.totalPublishedRounds,
+                  })
+                : t("duties.matrix.showingAll", { count: matrix.totalPublishedRounds })}
+            </span>
+          </div>
+
+          {canToggleRounds && (
+            <button
+              type="button"
+              onClick={() => onWindowChange(roundWindow === "recent" ? "all" : "recent")}
+              className={`${btn.ghost} !py-1 !text-xs`}
+            >
+              {roundWindow === "recent"
+                ? t("duties.matrix.showAllRounds")
+                : t("duties.matrix.showRecentRounds", { count: DEFAULT_RECENT_ROUNDS })}
+            </button>
+          )}
+        </div>
+      )}
+
+      {matrix.rows.length === 0 ? (
+        <div className="p-4">
+          <Empty>{emptyMessage ?? t("duties.filters.noMatch")}</Empty>
+        </div>
+      ) : (
+        <div
+          ref={scrollRef}
+          onScroll={clearFocusTip}
+          className="overflow-x-auto overscroll-x-contain"
+        >
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-line">
+                <th
+                  scope="col"
+                  className="sticky start-0 z-20 min-w-[10.5rem] max-w-[11.5rem] border-e border-line bg-surface px-3 py-2 text-start text-xs font-bold text-mute sm:min-w-[14rem] sm:max-w-[16rem]"
+                >
+                  <span className="inline-grid w-full grid-cols-[1.6rem_minmax(0,1fr)] items-center gap-1.5">
+                    <span className="text-faint">{t("duties.matrix.numberColumn")}</span>
+                    <span>{t("duties.matrix.studentColumn")}</span>
+                  </span>
+                </th>
+
+                {matrix.columns.map((col) => {
+                  const isActive = col.kind === "active";
+                  const isDraft = col.kind === "draft";
+                  const headerTip = formatHeaderTooltip(col);
+                  const canClick = Boolean(onSelectRound && !isDraft);
+
+                  return (
+                    <th
+                      key={col.key}
+                      scope="col"
+                      className={`min-w-[4.25rem] px-2 py-2 text-center align-bottom ${
+                        isActive
+                          ? "border-x border-pine-border/50 bg-pine-subtle text-pine"
+                          : isDraft
+                            ? "border-s border-info-border/60 bg-info-soft/50 text-info"
+                            : "bg-surface text-mute"
+                      }`}
+                    >
+                      {canClick ? (
+                        <button
+                          type="button"
+                          onClick={() => onSelectRound?.(col)}
+                          onFocus={(e) => showFocusTip(e.currentTarget, headerTip)}
+                          onBlur={clearFocusTip}
+                          title={headerTip}
+                          aria-label={t("duties.matrix.inspectRound", { title: col.fullTitle })}
+                          className="inline-flex w-full cursor-pointer flex-col items-center rounded-lg px-1 py-0.5 transition-colors hover:bg-surface-hover/80"
+                        >
+                          <span className="text-xs font-bold leading-tight">{col.roundLabel}</span>
+                          {col.shortDate && (
+                            <span className="text-[0.6875rem] font-normal leading-tight text-mute">
+                              {col.shortDate}
+                            </span>
+                          )}
+                        </button>
+                      ) : (
+                        <div
+                          tabIndex={0}
+                          onFocus={(e) => showFocusTip(e.currentTarget, headerTip)}
+                          onBlur={clearFocusTip}
+                          title={headerTip}
+                          aria-label={headerTip}
+                          className="inline-flex w-full flex-col items-center rounded-lg px-1 py-0.5"
+                        >
+                          <span className="text-xs font-bold leading-tight">
+                            {isDraft ? t("duties.badges.draft") : col.roundLabel}
+                          </span>
+                          {isDraft ? (
+                            col.customTitle ? (
+                              <span className="max-w-[5rem] truncate text-[0.6875rem] font-normal leading-tight text-mute">
+                                {col.customTitle}
+                              </span>
+                            ) : null
+                          ) : (
+                            col.shortDate && (
+                              <span className="text-[0.6875rem] font-normal leading-tight text-mute">
+                                {col.shortDate}
+                              </span>
+                            )
+                          )}
+                        </div>
+                      )}
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-line">
+              {matrix.rows.map((row, rowIndex) => {
+                const studentFullName = t("common.fullName", {
+                  first: row.student.firstName,
+                  last: row.student.lastName,
+                });
+                const stickyBg = row.isFlaggedInactive ? "bg-danger-soft" : "bg-surface";
+
+                return (
+                  <tr
+                    key={row.student.id}
+                    className={
+                      row.isFlaggedInactive
+                        ? "bg-danger-soft/45"
+                        : "hover:bg-surface-hover/70"
+                    }
+                  >
+                    <th
+                      scope="row"
+                      title={
+                        row.isFlaggedInactive
+                          ? t("duties.matrix.inactiveOnActiveHint")
+                          : studentFullName
+                      }
+                      className={`sticky start-0 z-10 min-w-[10.5rem] max-w-[11.5rem] border-e border-line px-3 py-2 text-start font-normal sm:min-w-[14rem] sm:max-w-[16rem] ${stickyBg}`}
+                    >
+                      <span className="inline-grid w-full grid-cols-[1.6rem_minmax(0,1fr)] items-center gap-1.5">
+                        <span className="text-xs text-faint">{f.number(row.rowNumber)}</span>
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span
+                            className={`truncate text-sm ${
+                              row.isFlaggedInactive
+                                ? "font-semibold text-danger"
+                                : row.student.isActive
+                                  ? "font-medium text-ink"
+                                  : "font-medium text-mute"
+                            }`}
+                          >
+                            {studentFullName}
+                          </span>
+                          {!row.student.isActive && (
+                            <Badge tone={row.isFlaggedInactive ? "danger" : "neutral"}>
+                              {t("duties.badges.inactive")}
+                            </Badge>
+                          )}
+                        </span>
+                      </span>
+                    </th>
+
+                    {matrix.columns.map((col, colIndex) => {
+                      const cell = row.cells[colIndex];
+                      const isActive = col.kind === "active";
+                      const isDraft = col.kind === "draft";
+
+                      if (isDraft && renderDraftCell) {
+                        return (
+                          <td
+                            key={col.key}
+                            className="border-s border-info-border/60 bg-info-soft/25 px-1.5 py-1 text-center align-middle"
+                          >
+                            {renderDraftCell(row, cell, rowIndex)}
+                          </td>
+                        );
+                      }
+
+                      const isMatched = cellMatchesHighlight(cell, highlightedDutyTypeId);
+                      const isDimmed = highlightedDutyTypeId !== null && !isMatched;
+                      const tooltip = formatCellTooltip(cell);
+
+                      return (
+                        <td
+                          key={col.key}
+                          className={`px-2 py-2 text-center align-middle transition-opacity ${
+                            isMatched
+                              ? "bg-pine-soft font-bold text-pine ring-1 ring-inset ring-pine-border"
+                              : isActive
+                                ? "border-x border-pine-border/40 bg-pine-subtle/70"
+                                : isDraft
+                                  ? "border-s border-info-border/60 bg-info-soft/25"
+                                  : ""
+                          } ${isDimmed ? "opacity-40" : ""}`}
+                        >
+                          {cell.isEmpty ? (
+                            <span
+                              aria-label={t("duties.matrix.unassignedCell")}
+                              className="text-xs text-faint"
+                            >
+                              -
+                            </span>
+                          ) : (
+                            <span
+                              tabIndex={0}
+                              title={tooltip}
+                              aria-label={tooltip}
+                              onFocus={(e) => showFocusTip(e.currentTarget, tooltip)}
+                              onBlur={clearFocusTip}
+                              className="inline-flex flex-wrap items-center justify-center gap-x-0.5 rounded px-1 py-0.5 text-xs leading-tight whitespace-nowrap"
+                            >
+                              {cell.duties.map((duty, dutyIdx) => (
+                                <span key={duty.dutyTypeId} className="inline-flex items-center">
+                                  {dutyIdx > 0 && (
+                                    <span className="me-0.5 text-faint" aria-hidden>
+                                      ,
+                                    </span>
+                                  )}
+                                  <span
+                                    className={
+                                      duty.isRetired
+                                        ? "font-medium text-faint line-through decoration-faint/60"
+                                        : isMatched
+                                          ? "font-bold text-pine"
+                                          : isActive
+                                            ? "font-bold text-ink-strong"
+                                            : "font-semibold text-ink"
+                                    }
+                                  >
+                                    {duty.code}
+                                  </span>
+                                </span>
+                              ))}
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Non-clipping floating tooltip for keyboard focus on round headers & duty cells */}
+      {focusTip &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="tooltip"
+            style={{ left: focusTip.x, top: focusTip.y }}
+            className="pointer-events-none fixed z-50 max-w-xs -translate-x-1/2 rounded-xl bg-ink-strong px-2.5 py-1 text-xs font-semibold text-surface shadow-[var(--shadow-lift)]"
+          >
+            {focusTip.text}
+          </div>,
+          document.body,
+        )}
+    </Card>
+  );
+}

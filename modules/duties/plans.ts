@@ -19,6 +19,7 @@ import {
   type DutyPlanStudent,
   type PublishDutyPlanResult,
 } from "./plans-model";
+import type { PublishedRound } from "./spreadsheet-model";
 
 export {
   DUTY_PLAN_TITLE_MAX,
@@ -30,12 +31,47 @@ export {
   type DutyPlanStatus,
   type DutyPlanStudent,
   type PublishDutyPlanResult,
+  type PublishedRound,
 };
 
 export type DutyPlanDetail = {
   plan: DutyPlanMeta;
   assignments: DutyAssignment[];
 };
+
+export type PublishedRoundsData = {
+  rounds: PublishedRound[];
+  students: DutyPlanStudent[];
+};
+
+const DEFAULT_PAGE_SIZE = 1000;
+const ID_CHUNK_SIZE = 100;
+
+function normalizePageSize(pageSize?: number): number {
+  if (pageSize == null || !Number.isFinite(pageSize)) return DEFAULT_PAGE_SIZE;
+  return Math.max(1, Math.min(DEFAULT_PAGE_SIZE, Math.floor(pageSize)));
+}
+
+async function fetchAllPages<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: Parameters<typeof check>[0]["error"] }>,
+  pageSize: number,
+): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data } = check(await fetchPage(from, from + pageSize - 1));
+    out.push(...data);
+    if (data.length < pageSize) break;
+  }
+  return out;
+}
+
+function chunkIds(ids: readonly number[], size = ID_CHUNK_SIZE): number[][] {
+  const chunks: number[][] = [];
+  for (let i = 0; i < ids.length; i += size) {
+    chunks.push(ids.slice(i, i + size));
+  }
+  return chunks;
+}
 
 type PlanRow = {
   id: number;
@@ -218,32 +254,120 @@ export async function studentsByIds(
 
 /**
  * All active Students plus any inactive Students referenced by `extraStudentIds` (e.g. still
- * sitting on the active plan or open draft), each with their Group and Club ids.
+ * sitting on the active plan, open draft, or historical rounds), each with their Group and Club ids.
  */
 export async function planStudents(
   supabase: Supabase,
   extraStudentIds: readonly number[] = [],
+  options: { pageSize?: number } = {},
 ): Promise<DutyPlanStudent[]> {
-  const [{ data: activeRows }, { data: membershipRows }] = await Promise.all([
-    supabase.from("students").select("id, first_name, last_name, is_active").eq("is_active", true).then(check),
-    supabase.from("group_members").select("student_id, group_id").then(check),
+  const pageSize = normalizePageSize(options.pageSize);
+  const [activeRows, membershipRows] = await Promise.all([
+    fetchAllPages<StudentRow>(
+      (from, to) =>
+        supabase
+          .from("students")
+          .select("id, first_name, last_name, is_active")
+          .eq("is_active", true)
+          .order("id", { ascending: true })
+          .range(from, to),
+      pageSize,
+    ),
+    fetchAllPages<MembershipRow>(
+      (from, to) =>
+        supabase
+          .from("group_members")
+          .select("student_id, group_id")
+          .order("student_id", { ascending: true })
+          .order("group_id", { ascending: true })
+          .range(from, to),
+      pageSize,
+    ),
   ]);
 
   const seen = new Set(activeRows.map((s) => s.id));
   const missingIds = [...new Set(extraStudentIds)].filter((id) => !seen.has(id));
 
-  let extraRows: typeof activeRows = [];
-  if (missingIds.length > 0) {
+  const extraRows: StudentRow[] = [];
+  for (const chunk of chunkIds(missingIds)) {
     const { data } = check(
       await supabase
         .from("students")
         .select("id, first_name, last_name, is_active")
-        .in("id", missingIds),
+        .in("id", chunk),
     );
-    extraRows = data;
+    extraRows.push(...data);
   }
 
   return toPlanStudents([...activeRows, ...extraRows], membershipRows);
+}
+
+/**
+ * Loads all published Duty plans (`active` and `archived`) in chronological order
+ * (`published_at asc, id asc`) with sequential round numbers (`1..N`), all their assignments
+ * (chunked & paginated past PostgREST's 1,000-row cap), and the required Students (all active
+ * Students plus any inactive Students referenced by published rounds or `extraStudentIds`).
+ */
+export async function publishedRounds(
+  supabase: Supabase,
+  options: { extraStudentIds?: readonly number[]; pageSize?: number } = {},
+): Promise<PublishedRoundsData> {
+  const pageSize = normalizePageSize(options.pageSize);
+  const planRows = await fetchAllPages<PlanRow>(
+    (from, to) =>
+      supabase
+        .from("duty_plans")
+        .select(PLAN_SELECT)
+        .in("status", ["active", "archived"])
+        .order("published_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    pageSize,
+  );
+  if (planRows.length === 0) {
+    return { rounds: [], students: [] };
+  }
+
+  const planIds = planRows.map((p) => p.id);
+  const byPlan = new Map<number, DutyAssignment[]>();
+  const referencedStudentIds = new Set<number>(options.extraStudentIds ?? []);
+
+  for (const chunk of chunkIds(planIds)) {
+    const assignmentRows = await fetchAllPages<{
+      id: number;
+      duty_plan_id: number;
+      duty_type_id: number;
+      student_id: number;
+    }>(
+      (from, to) =>
+        supabase
+          .from("duty_assignments")
+          .select("id, duty_plan_id, duty_type_id, student_id")
+          .in("duty_plan_id", chunk)
+          .order("id", { ascending: true })
+          .range(from, to),
+      pageSize,
+    );
+
+    for (const row of assignmentRows) {
+      let list = byPlan.get(row.duty_plan_id);
+      if (!list) {
+        list = [];
+        byPlan.set(row.duty_plan_id, list);
+      }
+      list.push({ dutyTypeId: row.duty_type_id, studentId: row.student_id });
+      referencedStudentIds.add(row.student_id);
+    }
+  }
+
+  const students = await planStudents(supabase, [...referencedStudentIds], { pageSize });
+  const rounds: PublishedRound[] = planRows.map((row, idx) => ({
+    roundNumber: idx + 1,
+    plan: mapPlan(row),
+    assignments: byPlan.get(row.id) ?? [],
+  }));
+
+  return { rounds, students };
 }
 
 /**
