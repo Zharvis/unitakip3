@@ -2,6 +2,7 @@
 // messages, and the real Module registry (Spec #134, Ticket #140). Drives only Duties' server-only
 // commands (`plans.ts` & `duty-types.ts`), never Server Actions; push transport delivery is covered
 // by the Core send suite (`lib/notification-sender.int.test.ts`, `lib/push-delivery.int.test.ts`).
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
@@ -56,9 +57,11 @@ async function cleanupNotifications() {
   await fx.db.from("notifications").delete().in("user_id", userIds);
 }
 
+const uniqueCode = () => randomUUID().replace(/-/g, "").slice(0, 4).toUpperCase();
+
 async function newDutyType(name: string) {
   const label = uniqueName(name);
-  const id = await catalog.addDutyType(admin, { name: label });
+  const id = await catalog.addDutyType(admin, { name: label, code: uniqueCode() });
   madeDutyTypes.push(id);
   return { id, name: label };
 }
@@ -255,9 +258,13 @@ describe("Duties Notifications on Duty type retirement and Settings edits", () =
     const benInitial = (await listInbox(benClient, { filter: "unread" })).items[0];
     const cyInitial = (await listInbox(cyClient, { filter: "unread" })).items[0];
 
-    // Settings edits (name, instructions, order) send zero Notifications.
+    // Settings edits (name, short code, instructions, order) send zero Notifications.
     const renamedTea = uniqueName("Tea renamed");
-    await catalog.updateDutyType(admin, tea.id, { name: renamedTea, description: "Boil kettle" });
+    await catalog.updateDutyType(admin, tea.id, {
+      name: renamedTea,
+      code: uniqueCode(),
+      description: "Boil kettle",
+    });
     await catalog.moveDutyType(admin, tea.id, true);
 
     // Retiring an unused Duty type or one assigned only in an open draft sends zero Notifications.

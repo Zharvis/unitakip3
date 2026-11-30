@@ -1236,6 +1236,8 @@
       "noTypes": "Noch keine Dienstarten. Füge die erste Aufgabe hinzu, damit Mitarbeiter Dienste zuteilen können.",
       "typeName": "Dienstname",
       "typePlaceholder": "z. B. Küchendienst",
+      "code": "Kürzel",
+      "codePlaceholder": "z. B. KD",
       "instructions": "Hinweise (optional)",
       "instructionsPlaceholder": "Optionale Hinweise für eingeteilte Studenten…",
       "addType": "Dienstart hinzufügen",
@@ -1254,6 +1256,10 @@
     "errors": {
       "nameTaken": "Eine andere Dienstart hat bereits diesen Namen.",
       "nameTooLong": "Ein Dienstname darf höchstens {max} Zeichen lang sein.",
+      "codeRequired": "Gib ein Kürzel ein.",
+      "codeTooLong": "Ein Kürzel darf höchstens {max} Zeichen lang sein.",
+      "codeInvalid": "Verwende nur Buchstaben und Ziffern ohne Leerzeichen.",
+      "codeTaken": "Eine andere Dienstart verwendet dieses Kürzel bereits.",
       "descriptionTooLong": "Hinweise dürfen höchstens {max} Zeichen lang sein.",
       "inUse": "Ein Dienstplan verwendet diese Dienstart. Mustere sie stattdessen aus.",
       "planTitleTooLong": "Ein Plantitel darf höchstens {max} Zeichen lang sein.",
@@ -1278,6 +1284,7 @@
         "published_at": "Veröffentlicht",
         "duty_names": "Dienste",
         "name": "Name",
+        "code": "Kürzel",
         "description": "Hinweise",
         "position": "Reihenfolge",
         "retired_at": "Ausgemustert"

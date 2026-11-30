@@ -1,6 +1,7 @@
 // Student My duties DAL integration tests against local Supabase (Spec #134, Ticket #138).
 // Cleans up test Duty plans and Duty types via service_role (`fx.db`) so singleton draft/active
 // slots never collide with other integration suites.
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
 import * as catalog from "@/modules/duties/duty-types";
@@ -77,8 +78,14 @@ afterAll(async () => {
   }
 });
 
+const uniqueCode = () => randomUUID().replace(/-/g, "").slice(0, 4).toUpperCase();
+
 async function newDutyType(name: string, description?: string | null) {
-  const id = await catalog.addDutyType(admin, { name: uniqueName(name), description: description ?? null });
+  const id = await catalog.addDutyType(admin, {
+    name: uniqueName(name),
+    code: uniqueCode(),
+    description: description ?? null,
+  });
   madeDutyTypes.push(id);
   return id;
 }
@@ -104,10 +111,15 @@ describe("myDuties server-only DAL", () => {
 
     const kitchen = await catalog.addDutyType(admin, {
       name: kitchenName,
+      code: uniqueCode(),
       description: "Wipe counters\nTake out bins",
     });
-    const tea = await catalog.addDutyType(admin, { name: teaName, description: null });
-    const hallway = await catalog.addDutyType(admin, { name: hallwayName, description: "Sweep stairs" });
+    const tea = await catalog.addDutyType(admin, { name: teaName, code: uniqueCode(), description: null });
+    const hallway = await catalog.addDutyType(admin, {
+      name: hallwayName,
+      code: uniqueCode(),
+      description: "Sweep stairs",
+    });
     madeDutyTypes.push(kitchen, tea, hallway);
 
     const plan1Id = await plans.createDutyPlanDraft(staff, { title: "Autumn Plan" });

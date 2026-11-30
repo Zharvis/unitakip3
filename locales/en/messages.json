@@ -1236,6 +1236,8 @@
       "noTypes": "No duty types yet. Add the first chore so staff can start assigning duties.",
       "typeName": "Duty name",
       "typePlaceholder": "e.g. Kitchen cleanup",
+      "code": "Code",
+      "codePlaceholder": "e.g. KC",
       "instructions": "Instructions (optional)",
       "instructionsPlaceholder": "Optional guidance shown to assigned students…",
       "addType": "Add duty type",
@@ -1254,6 +1256,10 @@
     "errors": {
       "nameTaken": "Another duty type already has this name.",
       "nameTooLong": "A duty name can be at most {max} characters.",
+      "codeRequired": "Enter a short code.",
+      "codeTooLong": "A short code can be at most {max} characters.",
+      "codeInvalid": "Use only letters and numbers with no spaces.",
+      "codeTaken": "Another duty type already uses this code.",
       "descriptionTooLong": "Instructions can be at most {max} characters.",
       "inUse": "A duty plan uses this duty type. Retire it instead.",
       "planTitleTooLong": "A plan title can be at most {max} characters.",
@@ -1278,6 +1284,7 @@
         "published_at": "Published",
         "duty_names": "Duties",
         "name": "Name",
+        "code": "Code",
         "description": "Instructions",
         "position": "Order",
         "retired_at": "Retired"

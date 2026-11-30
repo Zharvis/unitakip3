@@ -18,16 +18,16 @@ delete from public.duty_plans;
 select pg_temp.act_as_owner();
 
 -- Fixtures: three Duty types (two active, one retired) and three Students (two active, one inactive).
-insert into public.duty_types (name, description, position)
-  values (pg_temp.unique_name('Kitchen'), 'Wipe counters', 1);
+insert into public.duty_types (name, code, description, position)
+  values (pg_temp.unique_name('Kitchen'), 'KP1', 'Wipe counters', 1);
 select pg_temp.remember('kitchen', (select max(id) from public.duty_types));
 
-insert into public.duty_types (name, description, position)
-  values (pg_temp.unique_name('Tea'), 'Make tea', 2);
+insert into public.duty_types (name, code, description, position)
+  values (pg_temp.unique_name('Tea'), 'TP1', 'Make tea', 2);
 select pg_temp.remember('tea', (select max(id) from public.duty_types));
 
-insert into public.duty_types (name, description, position, retired_at)
-  values (pg_temp.unique_name('Old Chore'), null, 3, now());
+insert into public.duty_types (name, code, description, position, retired_at)
+  values (pg_temp.unique_name('Old Chore'), 'OP1', null, 3, now());
 select pg_temp.remember('old_chore', (select max(id) from public.duty_types));
 
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Active'));

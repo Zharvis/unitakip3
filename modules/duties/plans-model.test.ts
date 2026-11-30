@@ -16,9 +16,16 @@ import {
   type DutyPlanStudent,
 } from "./plans-model";
 
-const type = (id: number, name: string, position: number, retiredAt: string | null = null): DutyType => ({
+const type = (
+  id: number,
+  name: string,
+  position: number,
+  retiredAt: string | null = null,
+  code = `D${id}`,
+): DutyType => ({
   id,
   name,
+  code,
   description: null,
   position,
   retiredAt,

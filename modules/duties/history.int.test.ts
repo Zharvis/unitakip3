@@ -2,6 +2,7 @@
 // verifies zero audit rows for unpublished drafts, exact audit rows on publish and active-plan
 // Duty type retirement, Student History JSON filtering, and preserved Duty type name snapshots
 // even after a Duty type is retired and renamed — all read through lib/history-server.ts.
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
 import { readHistory } from "@/lib/history-server";
@@ -67,11 +68,14 @@ afterAll(async () => {
   }
 });
 
+const uniqueCode = () => randomUUID().replace(/-/g, "").slice(0, 4).toUpperCase();
+
 async function newDutyType(label: string) {
   const name = uniqueName(label);
-  const id = await catalog.addDutyType(admin, { name });
+  const code = uniqueCode();
+  const id = await catalog.addDutyType(admin, { name, code });
   madeDutyTypes.push(id);
-  return { id, name };
+  return { id, name, code };
 }
 
 describe("Duties in History", () => {
@@ -119,9 +123,9 @@ describe("Duties in History", () => {
     // 5. Retire Kitchen (active on Plan 2 for Ada AND on Draft 3 for Ada -> exactly ONE duty_assignments removal for Ada).
     await catalog.retireDutyType(admin, kitchen.id, true);
 
-    // Restore and rename Kitchen afterwards to verify History still reads the preserved snapshot name.
+    // Restore and rename/recode Kitchen afterwards to verify History still reads the preserved snapshot name.
     await catalog.retireDutyType(admin, kitchen.id, false);
-    await catalog.updateDutyType(admin, kitchen.id, { name: uniqueName("KitchenRenamed") });
+    await catalog.updateDutyType(admin, kitchen.id, { name: uniqueName("KitchenRenamed"), code: uniqueCode() });
 
     // Read Student History for Ada under Duties through the real readHistory seam.
     const adaPage = await readHistory(staff1, history, i18n, { module: "duties", studentId: adaId });

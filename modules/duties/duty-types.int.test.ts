@@ -1,6 +1,7 @@
 // Duties' managed catalog of Duty types through its server-only data layer, against the local
 // stack, signed in as admin, staff, and a linked Student account. The stack is shared, so tests
 // compare the entries they created and clean up in afterAll.
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
@@ -17,6 +18,8 @@ const made: number[] = [];
 let admin: UserClient;
 let staff: UserClient;
 let studentClient: UserClient;
+
+const uniqueCode = () => randomUUID().replace(/-/g, "").slice(0, 4).toUpperCase();
 
 beforeAll(async () => {
   const [adminUser, staffUser, student] = await Promise.all([
@@ -38,8 +41,12 @@ afterAll(async () => {
   }
 });
 
-async function newDutyType(name = "Kitchen cleanup", description?: string | null) {
-  const id = await catalog.addDutyType(admin, { name: uniqueName(name), description });
+async function newDutyType(
+  name = "Kitchen cleanup",
+  description?: string | null,
+  code: string = uniqueCode(),
+) {
+  const id = await catalog.addDutyType(admin, { name: uniqueName(name), code, description });
   made.push(id);
   return id;
 }
@@ -54,36 +61,58 @@ const ids = (list: catalog.DutyType[], only: number[]) =>
   list.map((e) => e.id).filter((id) => only.includes(id));
 
 describe("Duty types catalog", () => {
-  test("an admin adds Duty types with optional multiline instructions, and staff read them in order", async () => {
-    const first = await newDutyType("Kitchen cleanup", "Wipe counters\r\nSweep floor");
-    const second = await newDutyType("Tea service");
+  test("an admin adds Duty types with normalized short codes and optional multiline instructions, and staff read them in order", async () => {
+    const code1 = uniqueCode();
+    const first = await newDutyType("Kitchen cleanup", "Wipe counters\r\nSweep floor", `  ${code1.toLowerCase()}  `);
+    const second = await newDutyType("Tea service", undefined, "çö1");
 
     const all = await catalog.dutyTypes(staff);
 
     expect(ids(all, [first, second])).toEqual([first, second]);
-    expect(all.find((d) => d.id === first)?.description).toBe("Wipe counters\nSweep floor");
-    expect(all.find((d) => d.id === second)?.description).toBeNull();
+    expect(all.find((d) => d.id === first)).toMatchObject({
+      code: code1,
+      description: "Wipe counters\nSweep floor",
+    });
+    expect(all.find((d) => d.id === second)).toMatchObject({
+      code: "ÇÖ1",
+      description: null,
+    });
     expect(all.at(-1)?.id).toBe(second);
   });
 
-  test("an admin edits name and instructions in place and reorders entries", async () => {
-    const a = await newDutyType("Hallway care", "Sweep hallway");
-    const b = await newDutyType("Trash duty");
+  test("an admin edits name, short code, and instructions in place and reorders entries", async () => {
+    const codeA = uniqueCode();
+    const codeB = uniqueCode();
+    const newCodeA = uniqueCode();
+    const a = await newDutyType("Hallway care", "Sweep hallway", codeA);
+    const b = await newDutyType("Trash duty", undefined, codeB);
     const renamed = uniqueName("Hallway & stairs");
 
-    await catalog.updateDutyType(admin, a, { name: renamed, description: "Line 1\nLine 2" });
+    await catalog.updateDutyType(admin, a, {
+      name: renamed,
+      code: ` ${newCodeA.toLowerCase()} `,
+      description: "Line 1\nLine 2",
+    });
     expect(await catalog.moveDutyType(admin, b, true)).toBe(true);
 
     const all = await catalog.dutyTypes(staff);
     expect(ids(all, [a, b])).toEqual([b, a]);
     expect(all.find((d) => d.id === a)).toMatchObject({
       name: renamed,
+      code: newCodeA,
       description: "Line 1\nLine 2",
     });
 
-    // Clearing instructions stores null.
-    await catalog.updateDutyType(admin, a, { name: renamed, description: "   " });
-    expect((await catalog.dutyTypes(staff)).find((d) => d.id === a)?.description).toBeNull();
+    // Clearing instructions stores null while preserving the updated code.
+    await catalog.updateDutyType(admin, a, { name: renamed, code: newCodeA, description: "   " });
+    expect((await catalog.dutyTypes(staff)).find((d) => d.id === a)).toMatchObject({
+      code: newCodeA,
+      description: null,
+    });
+
+    // Updating a Duty type's code frees the previous code for reuse.
+    const reuseId = await newDutyType("Reused code duty", undefined, codeA);
+    expect((await catalog.dutyTypes(staff)).find((d) => d.id === reuseId)?.code).toBe(codeA);
   });
 
   test("retiring and restoring uses retire_duty_type and returns zero counts when unused", async () => {
@@ -109,56 +138,133 @@ describe("Duty types catalog", () => {
     expect((await catalog.dutyTypes(staff)).map((d) => d.id)).not.toContain(id);
   });
 
-  test("rejects blank, over-length, and case-insensitive duplicate names", async () => {
+  test("rejects blank, over-length, invalid, and duplicate names or codes (including retired codes)", async () => {
     const id = await newDutyType("Laundry room");
-    const taken = (await catalog.dutyTypes(staff)).find((d) => d.id === id)!;
+    const retiredId = await newDutyType("Retired room");
+    await catalog.retireDutyType(admin, retiredId, true);
 
-    expect((await failure(catalog.addDutyType(admin, { name: "   " }))).key).toBe("errors.nameRequired");
+    const all = await catalog.dutyTypes(staff);
+    const taken = all.find((d) => d.id === id)!;
+    const retiredTaken = all.find((d) => d.id === retiredId)!;
+
+    expect((await failure(catalog.addDutyType(admin, { name: "   ", code: uniqueCode() }))).key).toBe(
+      "errors.nameRequired",
+    );
     expect(
-      (await failure(catalog.addDutyType(admin, { name: "a".repeat(catalog.DUTY_TYPE_NAME_MAX + 1) }))).key,
+      (
+        await failure(
+          catalog.addDutyType(admin, {
+            name: "a".repeat(catalog.DUTY_TYPE_NAME_MAX + 1),
+            code: uniqueCode(),
+          }),
+        )
+      ).key,
     ).toBe("duties.errors.nameTooLong");
     expect(
       (
         await failure(
           catalog.addDutyType(admin, {
             name: uniqueName("Long desc"),
+            code: uniqueCode(),
             description: "b".repeat(catalog.DUTY_TYPE_DESCRIPTION_MAX + 1),
           }),
         )
       ).key,
     ).toBe("duties.errors.descriptionTooLong");
     expect(
-      (await failure(catalog.addDutyType(admin, { name: `  ${taken.name.toUpperCase()}  ` }))).key,
+      (
+        await failure(
+          catalog.addDutyType(admin, { name: `  ${taken.name.toUpperCase()}  `, code: uniqueCode() }),
+        )
+      ).key,
     ).toBe("duties.errors.nameTaken");
+
+    // Code validation errors.
+    expect((await failure(catalog.addDutyType(admin, { name: uniqueName("Blank code"), code: "   " }))).key).toBe(
+      "duties.errors.codeRequired",
+    );
+    expect((await failure(catalog.addDutyType(admin, { name: uniqueName("Long code"), code: "ABCDE" }))).key).toBe(
+      "duties.errors.codeTooLong",
+    );
+    expect((await failure(catalog.addDutyType(admin, { name: uniqueName("Spaced code"), code: "A B" }))).key).toBe(
+      "duties.errors.codeInvalid",
+    );
+    expect((await failure(catalog.addDutyType(admin, { name: uniqueName("Symbol code"), code: "AB-1" }))).key).toBe(
+      "duties.errors.codeInvalid",
+    );
+
+    // Duplicate code against active Duty type (case-insensitive).
+    expect(
+      (
+        await failure(
+          catalog.addDutyType(admin, { name: uniqueName("Dup active code"), code: taken.code.toLowerCase() }),
+        )
+      ).key,
+    ).toBe("duties.errors.codeTaken");
+
+    // Duplicate code against retired Duty type (both on add and on update).
+    expect(
+      (
+        await failure(
+          catalog.addDutyType(admin, {
+            name: uniqueName("Dup retired code"),
+            code: retiredTaken.code.toLowerCase(),
+          }),
+        )
+      ).key,
+    ).toBe("duties.errors.codeTaken");
+    expect(
+      (
+        await failure(
+          catalog.updateDutyType(admin, id, {
+            name: taken.name,
+            code: retiredTaken.code.toLowerCase(),
+          }),
+        )
+      ).key,
+    ).toBe("duties.errors.codeTaken");
   });
 
   test("non-admin staff cannot mutate Duty types, and Student accounts see nothing", async () => {
     const id = await newDutyType("Admin only");
 
-    expect((await failure(catalog.addDutyType(staff, { name: uniqueName("Sneaky") }))).key).toBe("errors.forbidden");
-    expect((await failure(catalog.updateDutyType(staff, id, { name: uniqueName("Sneaky") }))).key).toBe(
-      "errors.invalidSelection",
-    );
+    expect(
+      (await failure(catalog.addDutyType(staff, { name: uniqueName("Sneaky"), code: uniqueCode() }))).key,
+    ).toBe("errors.forbidden");
+    expect(
+      (await failure(catalog.updateDutyType(staff, id, { name: uniqueName("Sneaky"), code: uniqueCode() }))).key,
+    ).toBe("errors.invalidSelection");
     expect((await failure(catalog.moveDutyType(staff, id, true))).key).toBe("errors.forbidden");
     expect((await failure(catalog.retireDutyType(staff, id, true))).key).toBe("errors.forbidden");
     expect((await failure(catalog.deleteDutyType(staff, id))).key).toBe("errors.invalidSelection");
 
     // Student accounts see zero rows and cannot write.
     expect(await catalog.dutyTypes(studentClient)).toEqual([]);
-    expect((await failure(catalog.addDutyType(studentClient, { name: uniqueName("Student sneaky") }))).key).toBe(
-      "errors.forbidden",
-    );
+    expect(
+      (await failure(catalog.addDutyType(studentClient, { name: uniqueName("Student sneaky"), code: uniqueCode() })))
+        .key,
+    ).toBe("errors.forbidden");
   });
 
-  test("records create, edit, retire, restore, and delete in Core History under Duties → Duty types", async () => {
+  test("records create, edit (including code), retire, restore, and delete in Core History under Duties → Duty types", async () => {
     const i18n = createI18n(localeSettings("en"), en);
 
     const originalName = uniqueName("History chore");
     const updatedName = uniqueName("History chore v2");
-    const id = await catalog.addDutyType(admin, { name: originalName, description: "Step 1" });
+    const originalCode = uniqueCode();
+    const updatedCode = uniqueCode();
+    const id = await catalog.addDutyType(admin, {
+      name: originalName,
+      code: originalCode,
+      description: "Step 1",
+    });
     made.push(id);
 
-    await catalog.updateDutyType(admin, id, { name: updatedName, description: "Step 1\nStep 2" });
+    await catalog.updateDutyType(admin, id, {
+      name: updatedName,
+      code: updatedCode,
+      description: "Step 1\nStep 2",
+    });
     await catalog.retireDutyType(admin, id, true);
     await catalog.retireDutyType(admin, id, false);
     await catalog.deleteDutyType(admin, id);
@@ -167,9 +273,14 @@ describe("Duty types catalog", () => {
     const entries = page.items.filter((item) => item.rowId === id).reverse();
 
     expect(entries.map((e) => e.action)).toEqual(["insert", "update", "update", "update", "delete"]);
-    expect(entries[1].changes.map((c) => c.field)).toEqual(["name", "description"]);
-    expect(entries[2].summary).toBe(`${updatedName} · retired`);
-    expect(entries[3].summary).toBe(updatedName);
+    expect(entries[0].summary).toBe(`[${originalCode}] ${originalName}`);
+    expect(entries[1].changes).toEqual([
+      { field: "name", label: "Name", before: originalName, after: updatedName },
+      { field: "code", label: "Code", before: originalCode, after: updatedCode },
+      { field: "description", label: "Instructions", before: "Step 1", after: "Step 1\nStep 2" },
+    ]);
+    expect(entries[2].summary).toBe(`[${updatedCode}] ${updatedName} · retired`);
+    expect(entries[3].summary).toBe(`[${updatedCode}] ${updatedName}`);
     expect(entries[0].tableLabel).toBe("duty type");
   });
 });
