@@ -1229,6 +1229,26 @@
       "noAssignees": "No students assigned",
       "noRoundSelected": "No round available yet."
     },
+    "fairness": {
+      "title": "Fairness tally",
+      "openButton": "Fairness",
+      "windowLabel": "Round window",
+      "windowLast10": "Last 10",
+      "windowLast20": "Last 20",
+      "windowAll": "All",
+      "roundsIncluded": "{count, plural, =0 {No published rounds} one {# published round} other {# published rounds}}",
+      "roundsIncludedWithDraft": "{count, plural, =0 {Live draft only} one {# round + live draft} other {# rounds + live draft}}",
+      "totalColumn": "Total",
+      "legendLow": "Fewest",
+      "legendHigh": "Most",
+      "sortHint": "Click a duty code to sort fewest first.",
+      "sortByDuty": "Sort by {name} ({code})",
+      "sortByTotal": "Sort by total assignments",
+      "resetSort": "Reset sort",
+      "pin": "Pin side by side",
+      "unpin": "Unpin to drawer",
+      "cellLabel": "{student}, {duty}: {count}"
+    },
     "draft": {
       "title": "Draft duty plan",
       "back": "Duties",

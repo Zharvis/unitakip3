@@ -1229,6 +1229,26 @@
       "noAssignees": "Keine Studenten zugeteilt",
       "noRoundSelected": "Noch keine Runde vorhanden."
     },
+    "fairness": {
+      "title": "Fairness-Übersicht",
+      "openButton": "Fairness",
+      "windowLabel": "Rundenzeitraum",
+      "windowLast10": "Letzte 10",
+      "windowLast20": "Letzte 20",
+      "windowAll": "Alle",
+      "roundsIncluded": "{count, plural, =0 {Keine veröffentlichten Runden} one {# veröffentlichte Runde} other {# veröffentlichte Runden}}",
+      "roundsIncludedWithDraft": "{count, plural, =0 {Nur aktueller Entwurf} one {# Runde + Entwurf live} other {# Runden + Entwurf live}}",
+      "totalColumn": "Gesamt",
+      "legendLow": "Wenigste",
+      "legendHigh": "Meiste",
+      "sortHint": "Klicke auf ein Kürzel, um aufsteigend zu sortieren.",
+      "sortByDuty": "Nach {name} ({code}) sortieren",
+      "sortByTotal": "Nach Gesamtanzahl sortieren",
+      "resetSort": "Sortierung zurücksetzen",
+      "pin": "Nebeneinander anheften",
+      "unpin": "Als Schublade lösen",
+      "cellLabel": "{student}, {duty}: {count}"
+    },
     "draft": {
       "title": "Dienstplan-Entwurf",
       "back": "Dienste",

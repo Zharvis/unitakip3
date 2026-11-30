@@ -1229,6 +1229,26 @@
       "noAssignees": "Atanmış öğrenci yok",
       "noRoundSelected": "Henüz mevcut bir tur yok."
     },
+    "fairness": {
+      "title": "Adalet tablosu",
+      "openButton": "Adalet",
+      "windowLabel": "Tur aralığı",
+      "windowLast10": "Son 10",
+      "windowLast20": "Son 20",
+      "windowAll": "Tümü",
+      "roundsIncluded": "{count, plural, =0 {Yayınlanan tur yok} one {# yayınlanan tur} other {# yayınlanan tur}}",
+      "roundsIncludedWithDraft": "{count, plural, =0 {Yalnızca canlı taslak} one {# tur + canlı taslak} other {# tur + canlı taslak}}",
+      "totalColumn": "Toplam",
+      "legendLow": "En az",
+      "legendHigh": "En çok",
+      "sortHint": "En azdan çoğa sıralamak için bir görev koduna tıklayın.",
+      "sortByDuty": "{name} ({code}) sütununa göre sırala",
+      "sortByTotal": "Toplam atama sayısına göre sırala",
+      "resetSort": "Sıralamayı sıfırla",
+      "pin": "Yan yana sabitle",
+      "unpin": "Çekmeceye ayır",
+      "cellLabel": "{student}, {duty}: {count}"
+    },
     "draft": {
       "title": "Taslak görev planı",
       "back": "Görevler",
