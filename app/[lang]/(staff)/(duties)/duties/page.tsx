@@ -46,7 +46,7 @@ async function DutiesSection() {
   const activeTypes = catalog.activeDutyTypes(allTypes);
   const activeRound = rounds.find((r) => r.plan.status === "active") ?? null;
   const activeTitle = activeRound
-    ? formatRoundTitle(activeRound.plan, activeRound.roundNumber, f.date)
+    ? formatRoundTitle(activeRound.plan, activeRound.roundNumber, f.date, f.number)
     : null;
 
   return (

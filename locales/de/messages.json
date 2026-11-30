@@ -1243,7 +1243,6 @@
       "legendHigh": "Meiste",
       "sortHint": "Klicke auf ein Kürzel, um aufsteigend zu sortieren.",
       "sortByDuty": "Nach {name} ({code}) sortieren",
-      "sortByTotal": "Nach Gesamtanzahl sortieren",
       "resetSort": "Sortierung zurücksetzen",
       "pin": "Nebeneinander anheften",
       "unpin": "Als Schublade lösen",

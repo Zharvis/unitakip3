@@ -85,6 +85,19 @@ describe("formatShortRoundDate and formatRoundTitle", () => {
       "#2 · 17.11.2026",
     );
     expect(formatRoundTitle({ title: null, publishedAt: null }, 1, fixedDate)).toBe("#1");
+
+    const groupedNumber = (n: number) => new Intl.NumberFormat("de-DE").format(n);
+    expect(
+      formatRoundTitle(
+        { title: "Winter", publishedAt: "2026-11-17T10:00:00Z" },
+        1200,
+        fixedDate,
+        groupedNumber,
+      ),
+    ).toBe("Winter (#1.200)");
+    expect(
+      formatRoundTitle({ title: null, publishedAt: "2026-11-17T10:00:00Z" }, 1200, fixedDate, groupedNumber),
+    ).toBe("#1.200 · 17.11.2026");
   });
 });
 

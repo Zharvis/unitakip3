@@ -103,7 +103,7 @@ export function CoveragePanel({
                   compact ? "py-1.5" : "py-2"
                 } text-start transition-colors ${
                   isHighlighted
-                    ? "bg-pine-soft text-pine ring-1 ring-inset ring-pine-border"
+                    ? "bg-pine-soft text-pine"
                     : "hover:bg-surface-hover"
                 }`}
               >

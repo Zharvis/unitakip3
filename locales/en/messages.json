@@ -1243,7 +1243,6 @@
       "legendHigh": "Most",
       "sortHint": "Click a duty code to sort fewest first.",
       "sortByDuty": "Sort by {name} ({code})",
-      "sortByTotal": "Sort by total assignments",
       "resetSort": "Reset sort",
       "pin": "Pin side by side",
       "unpin": "Unpin to drawer",

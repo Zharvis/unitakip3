@@ -98,7 +98,7 @@ function AdminRow({
             spellCheck={false}
             aria-label={t("duties.settings.code")}
             placeholder={t("duties.settings.codePlaceholder")}
-            className={`${input} w-20 shrink-0 text-center font-semibold uppercase tracking-wide`}
+            className={`${input} w-20 shrink-0 text-center font-semibold uppercase`}
           />
           <input
             name="name"

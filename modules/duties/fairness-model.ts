@@ -2,7 +2,7 @@
 import { activeDutyTypes, type DutyType } from "./duty-types-validation";
 import type { DutyPlanStudent } from "./plans-model";
 import {
-  matchesDutiesFilter,
+  filterEligibleDutyStudents,
   type DraftRoundColumn,
   type DutiesFilter,
   type PublishedRound,
@@ -14,14 +14,13 @@ export const DEFAULT_FAIRNESS_WINDOW: FairnessWindow = "last10";
 
 export type FairnessHeatTier = "neutral" | 0 | 1 | 2 | 3 | 4;
 
-export type FairnessSortTarget =
-  | { kind: "duty"; dutyTypeId: number }
-  | { kind: "total" };
+/** Active Duty type ID targeted by clickable column sorting (Total stays strictly neutral). */
+export type FairnessSortTarget = number;
 
 export type FairnessSortDirection = "asc" | "desc";
 
 export type FairnessSort = {
-  target: FairnessSortTarget;
+  dutyTypeId: FairnessSortTarget;
   direction: FairnessSortDirection;
 } | null;
 
@@ -139,27 +138,21 @@ export function fairnessCountFor(
   return fairnessMap.get(studentId)?.get(dutyTypeId) ?? 0;
 }
 
-function sameSortTarget(a: FairnessSortTarget, b: FairnessSortTarget): boolean {
-  if (a.kind !== b.kind) return false;
-  if (a.kind === "duty" && b.kind === "duty") return a.dutyTypeId === b.dutyTypeId;
-  return true;
-}
-
 /**
- * Clickable column sort cycle:
- * - Unsorted or different column -> fewest first (`asc`)
- * - Same column `asc` -> most first (`desc`)
- * - Same column `desc` -> `null` (reset to default alphabetical)
+ * Clickable Duty column sort cycle:
+ * - Unsorted or different Duty column -> fewest first (`asc`)
+ * - Same Duty column `asc` -> most first (`desc`)
+ * - Same Duty column `desc` -> `null` (reset to default alphabetical)
  */
 export function nextFairnessSort(
   current: FairnessSort,
-  clicked: FairnessSortTarget,
+  clickedDutyTypeId: FairnessSortTarget,
 ): FairnessSort {
-  if (!current || !sameSortTarget(current.target, clicked)) {
-    return { target: clicked, direction: "asc" };
+  if (!current || current.dutyTypeId !== clickedDutyTypeId) {
+    return { dutyTypeId: clickedDutyTypeId, direction: "asc" };
   }
   if (current.direction === "asc") {
-    return { target: clicked, direction: "desc" };
+    return { dutyTypeId: clickedDutyTypeId, direction: "desc" };
   }
   return null;
 }
@@ -182,44 +175,19 @@ export function buildFairnessTally(input: FairnessTallyInput): FairnessTallyMode
   const selectedRounds = selectFairnessRounds(rounds, window);
   const countsByStudent = buildStudentFairnessMap({ rounds, draft, dutyTypes, window });
 
-  const activeRound = rounds.find((r) => r.plan.status === "active") ?? null;
-  const activeAssignedStudents = new Set((activeRound?.assignments ?? []).map((a) => a.studentId));
-  const draftAssignedStudents = new Set((draft?.assignments ?? []).map((a) => a.studentId));
-  const targetAssignedStudents = draft ? draftAssignedStudents : activeAssignedStudents;
-
-  let activeStudentCount = 0;
-  let hiddenInactiveCount = 0;
-  const eligible: { student: DutyPlanStudent; isFlaggedInactive: boolean }[] = [];
-
-  for (const student of students) {
-    if (student.isActive) {
-      activeStudentCount += 1;
-      eligible.push({ student, isFlaggedInactive: false });
-      continue;
-    }
-    const isFlaggedInactive =
-      activeAssignedStudents.has(student.id) || draftAssignedStudents.has(student.id);
-    if (isFlaggedInactive) {
-      eligible.push({ student, isFlaggedInactive: true });
-    } else {
-      hiddenInactiveCount += 1;
-      if (filter.showInactive) {
-        eligible.push({ student, isFlaggedInactive: false });
-      }
-    }
-  }
-
-  const filtered = eligible
-    .filter(({ student }) =>
-      matchesDutiesFilter(
-        student,
-        filter,
-        !targetAssignedStudents.has(student.id),
-        formatFullName,
-        locale,
-      ),
-    )
-    .sort((a, b) => compareNames(a.student, b.student));
+  const {
+    rows: filtered,
+    activeStudentCount,
+    hiddenInactiveCount,
+  } = filterEligibleDutyStudents({
+    rounds,
+    draft,
+    students,
+    filter,
+    compareNames,
+    formatFullName,
+    locale,
+  });
 
   const visibleActive = filtered.filter(({ student }) => student.isActive);
 
@@ -273,20 +241,13 @@ export function buildFairnessTally(input: FairnessTallyInput): FairnessTallyMode
 
   if (sort) {
     const dir = sort.direction === "asc" ? 1 : -1;
-    if (sort.target.kind === "total") {
+    const sortColIndex = columns.findIndex((c) => c.dutyType.id === sort.dutyTypeId);
+    if (sortColIndex !== -1) {
       unsortedRows.sort(
-        (a, b) => (a.total - b.total) * dir || compareNames(a.student, b.student),
+        (a, b) =>
+          (a.cells[sortColIndex].count - b.cells[sortColIndex].count) * dir ||
+          compareNames(a.student, b.student),
       );
-    } else {
-      const targetDutyId = sort.target.dutyTypeId;
-      const sortColIndex = columns.findIndex((c) => c.dutyType.id === targetDutyId);
-      if (sortColIndex !== -1) {
-        unsortedRows.sort(
-          (a, b) =>
-            (a.cells[sortColIndex].count - b.cells[sortColIndex].count) * dir ||
-            compareNames(a.student, b.student),
-        );
-      }
     }
   }
 

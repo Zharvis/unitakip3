@@ -36,16 +36,23 @@ export function formatCurrentRoundHeading(
   round: Pick<CurrentRoundSource, "kind" | "plan" | "roundNumber">,
   formatDate: (iso: string) => string,
   draftFallbackLabel: string,
+  formatNumber: (n: number) => string = String,
 ): string {
   if (round.kind === "draft" || round.roundNumber === null) {
     const trimmed = round.plan.title?.trim() ?? "";
     return trimmed.length > 0 ? trimmed : draftFallbackLabel;
   }
-  return formatRoundTitle(round.plan, round.roundNumber, formatDate);
+  return formatRoundTitle(round.plan, round.roundNumber, formatDate, formatNumber);
 }
 
 export type CurrentRoundInput = {
   round: CurrentRoundSource;
+  /**
+   * Optional assignment set used to evaluate `filter.unassignedOnly` (defaults to `round.assignments`).
+   * On `/duties`, pass the active round's assignments so "Unassigned only" stays consistent across
+   * Round Matrix, Fairness Tally, and Current Round even when inspecting a historical round.
+   */
+  unassignedTargetAssignments?: readonly DutyAssignment[];
   dutyTypes: readonly DutyType[];
   students: readonly DutyPlanStudent[];
   filter: DutiesFilter;
@@ -80,7 +87,16 @@ export type CurrentRoundStudentModel = {
  * - Applies the shared Group/Club, locale-aware name search, and Unassigned-only filters.
  */
 export function buildCurrentRoundByStudent(input: CurrentRoundInput): CurrentRoundStudentModel {
-  const { round, dutyTypes, students, filter, compareNames, formatFullName, locale } = input;
+  const {
+    round,
+    unassignedTargetAssignments,
+    dutyTypes,
+    students,
+    filter,
+    compareNames,
+    formatFullName,
+    locale,
+  } = input;
 
   const orderIndex = new Map(dutyTypes.map((d, idx) => [d.id, idx]));
   const dutyById = new Map(dutyTypes.map((d) => [d.id, d]));
@@ -117,9 +133,18 @@ export function buildCurrentRoundByStudent(input: CurrentRoundInput): CurrentRou
     }
   }
 
+  const targetAssignments = unassignedTargetAssignments ?? round.assignments;
+  const targetAssignedStudentIds = new Set(targetAssignments.map((a) => a.studentId));
+
   const filtered = eligible
-    .filter(({ student, duties }) =>
-      matchesDutiesFilter(student, filter, duties.length === 0, formatFullName, locale),
+    .filter(({ student }) =>
+      matchesDutiesFilter(
+        student,
+        filter,
+        !targetAssignedStudentIds.has(student.id),
+        formatFullName,
+        locale,
+      ),
     )
     .sort((a, b) => compareNames(a.student, b.student));
 
@@ -173,7 +198,16 @@ export type CurrentRoundDutyModel = {
  * - Respects the shared Group/Club, locale-aware Student name search, and Unassigned-only filters.
  */
 export function buildCurrentRoundByDuty(input: CurrentRoundInput): CurrentRoundDutyModel {
-  const { round, dutyTypes, students, filter, compareNames, formatFullName, locale } = input;
+  const {
+    round,
+    unassignedTargetAssignments,
+    dutyTypes,
+    students,
+    filter,
+    compareNames,
+    formatFullName,
+    locale,
+  } = input;
 
   const studentsById = new Map(students.map((s) => [s.id, s]));
   const assigneesByDuty = new Map<number, DutyPlanStudent[]>();
@@ -187,6 +221,20 @@ export function buildCurrentRoundByDuty(input: CurrentRoundInput): CurrentRoundD
       assigneesByDuty.set(a.dutyTypeId, list);
     }
     list.push(student);
+  }
+
+  const targetActiveCountsByDuty = unassignedTargetAssignments
+    ? new Map<number, number>()
+    : null;
+  if (targetActiveCountsByDuty && unassignedTargetAssignments) {
+    for (const a of unassignedTargetAssignments) {
+      const student = studentsById.get(a.studentId);
+      if (!student?.isActive) continue;
+      targetActiveCountsByDuty.set(
+        a.dutyTypeId,
+        (targetActiveCountsByDuty.get(a.dutyTypeId) ?? 0) + 1,
+      );
+    }
   }
 
   const hasStudentFilter = filter.groupId !== null || filter.search.trim().length > 0;
@@ -207,6 +255,9 @@ export function buildCurrentRoundByDuty(input: CurrentRoundInput): CurrentRoundD
       if (s.isActive) totalActiveCount += 1;
     }
     const isUnassigned = totalActiveCount === 0;
+    const isUnassignedInTarget = targetActiveCountsByDuty
+      ? !isRetired && (targetActiveCountsByDuty.get(dutyType.id) ?? 0) === 0
+      : isUnassigned;
 
     const visibleAssignees = (
       hasStudentFilter
@@ -225,7 +276,7 @@ export function buildCurrentRoundByDuty(input: CurrentRoundInput): CurrentRoundD
       .sort(compareNames);
 
     if (filter.unassignedOnly) {
-      if (!isUnassigned) continue;
+      if (!isUnassignedInTarget) continue;
       if (hasStudentFilter && visibleAssignees.length === 0) continue;
     } else if (hasStudentFilter && visibleAssignees.length === 0) {
       continue;

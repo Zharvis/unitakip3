@@ -2,13 +2,20 @@ import { describe, expect, test } from "vitest";
 import {
   applyStudentDraftDuties,
   buildDraftPickerOptions,
+  groupInactiveDraftAssignments,
+  resolvePickerKeyIntent,
   stepCyclicIndex,
   stepRowIndex,
   toggleDraftDutySelection,
 } from "./draft-picker-model";
 import type { DutyType } from "./duty-types-validation";
 import { buildStudentFairnessMap } from "./fairness-model";
-import type { DutyAssignment, DutyPlanMeta, DutyPlanStudent } from "./plans-model";
+import {
+  summarizeDraftPublish,
+  type DutyAssignment,
+  type DutyPlanMeta,
+  type DutyPlanStudent,
+} from "./plans-model";
 import { buildCoverage, type PublishedRound } from "./spreadsheet-model";
 
 const makeDuty = (
@@ -231,5 +238,139 @@ describe("keyboard stepping helpers", () => {
     expect(stepRowIndex(1, 3, -1)).toBe(0);
     expect(stepRowIndex(0, 3, -1)).toBeNull();
     expect(stepRowIndex(0, 0, 1)).toBeNull();
+  });
+
+  test("resolvePickerKeyIntent only intercepts Enter on search/option and lets Tab reach internal controls before stepping rows", () => {
+    const base = {
+      shiftKey: false,
+      isComposing: false,
+      useSheet: false,
+      isStudentActive: true,
+      focusRole: "search" as const,
+      atFirstControl: false,
+      atLastControl: false,
+      hasActiveOption: true,
+    };
+
+    // Escape always closes.
+    expect(resolvePickerKeyIntent({ ...base, key: "Escape", focusRole: "control" })).toBe("close");
+
+    // Enter selects active option ONLY from search or option, never from buttons (Multiple / Clear / Close).
+    expect(resolvePickerKeyIntent({ ...base, key: "Enter", focusRole: "search" })).toBe(
+      "selectActiveOption",
+    );
+    expect(resolvePickerKeyIntent({ ...base, key: "Enter", focusRole: "option" })).toBe(
+      "selectActiveOption",
+    );
+    expect(resolvePickerKeyIntent({ ...base, key: "Enter", focusRole: "control" })).toBe(
+      "passthrough",
+    );
+    expect(resolvePickerKeyIntent({ ...base, key: "Enter", focusRole: "container" })).toBe(
+      "passthrough",
+    );
+    expect(resolvePickerKeyIntent({ ...base, key: "Enter", isComposing: true })).toBe(
+      "passthrough",
+    );
+    expect(resolvePickerKeyIntent({ ...base, key: "Enter", hasActiveOption: false })).toBe(
+      "passthrough",
+    );
+
+    // Tab passes through while navigating internal controls, stepping rows only at popover boundaries.
+    expect(resolvePickerKeyIntent({ ...base, key: "Tab", atLastControl: false })).toBe(
+      "passthrough",
+    );
+    expect(resolvePickerKeyIntent({ ...base, key: "Tab", atLastControl: true })).toBe(
+      "stepRowNext",
+    );
+    expect(
+      resolvePickerKeyIntent({ ...base, key: "Tab", shiftKey: true, atFirstControl: false }),
+    ).toBe("passthrough");
+    expect(
+      resolvePickerKeyIntent({ ...base, key: "Tab", shiftKey: true, atFirstControl: true }),
+    ).toBe("stepRowPrev");
+    expect(
+      resolvePickerKeyIntent({
+        ...base,
+        key: "Tab",
+        shiftKey: true,
+        focusRole: "container",
+        atFirstControl: false,
+      }),
+    ).toBe("stepRowPrev");
+    // Mobile sheet never hijacks Tab.
+    expect(
+      resolvePickerKeyIntent({ ...base, key: "Tab", useSheet: true, atLastControl: true }),
+    ).toBe("passthrough");
+
+    // ArrowUp / ArrowDown cycle options only when focused on search/option for an active student.
+    expect(resolvePickerKeyIntent({ ...base, key: "ArrowDown", focusRole: "search" })).toBe(
+      "optionNext",
+    );
+    expect(resolvePickerKeyIntent({ ...base, key: "ArrowUp", focusRole: "option" })).toBe(
+      "optionPrev",
+    );
+    expect(resolvePickerKeyIntent({ ...base, key: "ArrowDown", focusRole: "control" })).toBe(
+      "passthrough",
+    );
+    expect(resolvePickerKeyIntent({ ...base, key: "ArrowDown", isStudentActive: false })).toBe(
+      "passthrough",
+    );
+  });
+});
+
+describe("groupInactiveDraftAssignments and atomic inactive-student clearing", () => {
+  test("groups a multi-duty inactive student into one banner entry in canonical duty order and clears all their duties atomically", () => {
+    const ab = makeDuty(1, "AB", "Abwasch", { position: 0 });
+    const lo = makeDuty(2, "LO", "Lounge", { position: 1 });
+    const yk = makeDuty(3, "YK", "Yemekhane", { position: 2 });
+
+    const activeAda = makeStudent(10, "Ada", true);
+    const inactiveBen = makeStudent(20, "Ben", false);
+    const inactiveCy = makeStudent(30, "Cy", false);
+    const studentsById = new Map([activeAda, inactiveBen, inactiveCy].map((s) => [s.id, s]));
+    const compareNames = (a: DutyPlanStudent, b: DutyPlanStudent) =>
+      a.firstName.localeCompare(b.firstName, "en");
+
+    // Inactive Ben holds 2 draft duties (out of canonical order); inactive Cy holds 1.
+    const draftAssignments: DutyAssignment[] = [
+      { dutyTypeId: lo.id, studentId: inactiveBen.id },
+      { dutyTypeId: ab.id, studentId: inactiveBen.id },
+      { dutyTypeId: yk.id, studentId: inactiveCy.id },
+      { dutyTypeId: ab.id, studentId: activeAda.id },
+    ];
+
+    const summaryBefore = summarizeDraftPublish({
+      dutyTypes: [ab, lo, yk],
+      activeAssignments: [],
+      draftAssignments,
+      studentsById,
+    });
+    expect(summaryBefore.canPublish).toBe(false);
+    expect(summaryBefore.inactiveAssignments).toHaveLength(3);
+
+    const grouped = groupInactiveDraftAssignments(summaryBefore.inactiveAssignments, compareNames);
+    expect(grouped.map((g) => [g.student.firstName, g.dutyTypes.map((d) => d.code)])).toEqual([
+      ["Ben", ["AB", "LO"]],
+      ["Cy", ["YK"]],
+    ]);
+
+    // Clearing Ben with [] atomically removes both of Ben's draft duties (never leaving a non-empty set
+    // that set_draft_student_duties would reject for an inactive student).
+    const afterBenCleared = applyStudentDraftDuties(draftAssignments, inactiveBen.id, []);
+    expect(afterBenCleared.filter((a) => a.studentId === inactiveBen.id)).toEqual([]);
+    expect(afterBenCleared).toEqual([
+      { dutyTypeId: yk.id, studentId: inactiveCy.id },
+      { dutyTypeId: ab.id, studentId: activeAda.id },
+    ]);
+
+    const afterAllCleared = applyStudentDraftDuties(afterBenCleared, inactiveCy.id, []);
+    const summaryAfter = summarizeDraftPublish({
+      dutyTypes: [ab, lo, yk],
+      activeAssignments: [],
+      draftAssignments: afterAllCleared,
+      studentsById,
+    });
+    expect(summaryAfter.canPublish).toBe(true);
+    expect(summaryAfter.inactiveAssignments).toEqual([]);
   });
 });

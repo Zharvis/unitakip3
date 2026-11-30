@@ -357,25 +357,18 @@ describe("buildFairnessTally", () => {
     expect(onlyInactive.rows[0].cells.every((c) => c.heatTier === "neutral" && c.heatRatio === null)).toBe(true);
   });
 
-  test("cycles clickable column sort (asc -> desc -> alphabetical reset) and breaks ties alphabetically", () => {
-    const duty1 = { kind: "duty", dutyTypeId: 1 } as const;
-    const duty2 = { kind: "duty", dutyTypeId: 2 } as const;
-    const total = { kind: "total" } as const;
+  test("cycles clickable Duty column sort (asc -> desc -> alphabetical reset) and breaks ties alphabetically", () => {
+    const duty1 = 1;
+    const duty2 = 2;
 
     const s1 = nextFairnessSort(null, duty1);
-    expect(s1).toEqual({ target: duty1, direction: "asc" });
+    expect(s1).toEqual({ dutyTypeId: duty1, direction: "asc" });
     const s2 = nextFairnessSort(s1, duty1);
-    expect(s2).toEqual({ target: duty1, direction: "desc" });
+    expect(s2).toEqual({ dutyTypeId: duty1, direction: "desc" });
     const s3 = nextFairnessSort(s2, duty1);
     expect(s3).toBeNull();
-    // Clicking a different column resets immediately to asc for the new column.
-    expect(nextFairnessSort(s2, duty2)).toEqual({ target: duty2, direction: "asc" });
-    expect(nextFairnessSort(s1, total)).toEqual({ target: total, direction: "asc" });
-    expect(nextFairnessSort({ target: total, direction: "asc" }, total)).toEqual({
-      target: total,
-      direction: "desc",
-    });
-    expect(nextFairnessSort({ target: total, direction: "desc" }, total)).toBeNull();
+    // Clicking a different Duty column resets immediately to asc for the new column.
+    expect(nextFairnessSort(s2, duty2)).toEqual({ dutyTypeId: duty2, direction: "asc" });
 
     const ab = dutyType(1, "Abwasch", "AB", 0);
     const lo = dutyType(2, "Lounge", "LO", 1);
@@ -433,7 +426,7 @@ describe("buildFairnessTally", () => {
     // Sort AB asc: Ben (0), Cy (0) [alphabetical tie-break], Dana (1), Ada (2)
     const abAsc = buildFairnessTally({
       ...base,
-      sort: { target: { kind: "duty", dutyTypeId: ab.id }, direction: "asc" },
+      sort: { dutyTypeId: ab.id, direction: "asc" },
     });
     expect(abAsc.rows.map((r) => [r.rowNumber, r.student.firstName, r.cells[0].count])).toEqual([
       [1, "Ben", 0],
@@ -445,7 +438,7 @@ describe("buildFairnessTally", () => {
     // Sort AB desc: Ada (2), Dana (1), Ben (0), Cy (0) [alphabetical tie-break]
     const abDesc = buildFairnessTally({
       ...base,
-      sort: { target: { kind: "duty", dutyTypeId: ab.id }, direction: "desc" },
+      sort: { dutyTypeId: ab.id, direction: "desc" },
     });
     expect(abDesc.rows.map((r) => [r.student.firstName, r.cells[0].count])).toEqual([
       ["Ada", 2],
@@ -454,22 +447,10 @@ describe("buildFairnessTally", () => {
       ["Cy", 0],
     ]);
 
-    // Sort Total asc: Cy (1), Dana (1), Ada (2), Ben (3)
-    const totalAsc = buildFairnessTally({
-      ...base,
-      sort: { target: { kind: "total" }, direction: "asc" },
-    });
-    expect(totalAsc.rows.map((r) => [r.student.firstName, r.total])).toEqual([
-      ["Cy", 1],
-      ["Dana", 1],
-      ["Ada", 2],
-      ["Ben", 3],
-    ]);
-
     // Sorting by a retired/unknown dutyTypeId falls back cleanly to alphabetical order.
     const unknownDuty = buildFairnessTally({
       ...base,
-      sort: { target: { kind: "duty", dutyTypeId: 999 }, direction: "asc" },
+      sort: { dutyTypeId: 999, direction: "asc" },
     });
     expect(unknownDuty.rows.map((r) => r.student.firstName)).toEqual(["Ada", "Ben", "Cy", "Dana"]);
   });

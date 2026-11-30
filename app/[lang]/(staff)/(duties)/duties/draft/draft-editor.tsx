@@ -6,8 +6,6 @@ import {
   Eye,
   LayoutList,
   LoaderCircle,
-  Pin,
-  PinOff,
   Save,
   Scale,
   Send,
@@ -26,6 +24,7 @@ import type { Message } from "@/lib/i18n/core";
 import type { CurrentRoundSource } from "@/modules/duties/current-round-model";
 import {
   applyStudentDraftDuties,
+  groupInactiveDraftAssignments,
   stepRowIndex,
 } from "@/modules/duties/draft-picker-model";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
@@ -63,7 +62,8 @@ import { CoveragePanel } from "../coverage-panel";
 import { CurrentRoundView } from "../current-round-view";
 import { DutiesDrawer } from "../duties-drawer";
 import { DutiesToolbar } from "../duties-toolbar";
-import { FairnessPanel } from "../fairness-panel";
+import { FairnessDrawer, PinnedFairnessAside } from "../fairness-drawer";
+import { HighlightBanner } from "../highlight-banner";
 import { RoundMatrix } from "../round-matrix";
 import { DraftCellPicker } from "./draft-cell-picker";
 
@@ -205,6 +205,7 @@ export function DraftEditor({
         compareNames,
         formatFullName: fullName,
         formatDate: f.date,
+        formatNumber: f.number,
         dateFormat: settings.dateFormat,
         locale,
       }),
@@ -218,6 +219,7 @@ export function DraftEditor({
       compareNames,
       fullName,
       f.date,
+      f.number,
       settings.dateFormat,
       locale,
     ],
@@ -276,6 +278,11 @@ export function DraftEditor({
         studentsById,
       }),
     [dutyTypes, activeRound, effectiveDraftAssignments, studentsById],
+  );
+
+  const inactiveStudentGroups = useMemo(
+    () => groupInactiveDraftAssignments(publishSummary.inactiveAssignments, compareNames),
+    [publishSummary.inactiveAssignments, compareNames],
   );
 
   const draftRoundSource = useMemo<CurrentRoundSource>(
@@ -436,10 +443,8 @@ export function DraftEditor({
     ],
   );
 
-  const handleRemoveInactiveAssignment = (dutyTypeId: number, studentId: number) => {
-    const current = draftDutyIdsByStudent.get(studentId) ?? [];
-    const remaining = current.filter((id) => id !== dutyTypeId);
-    commitStudentDuties(studentId, remaining);
+  const handleRemoveInactiveStudent = (studentId: number) => {
+    commitStudentDuties(studentId, []);
   };
 
   const handleToggleHighlight = (dutyTypeId: number) => {
@@ -513,14 +518,14 @@ export function DraftEditor({
         }}
         className={`inline-flex min-h-8 w-full min-w-[4.5rem] cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1 text-xs leading-tight whitespace-nowrap transition-all ${
           isOpen
-            ? "bg-pine-soft font-bold text-pine ring-2 ring-pine"
+            ? "bg-pine-soft font-bold text-pine shadow-[var(--shadow-lift)]"
             : isMatched
-              ? "bg-pine-soft font-bold text-pine ring-1 ring-inset ring-pine-border"
+              ? "bg-pine-soft font-bold text-pine"
               : row.isFlaggedInactive
                 ? "bg-danger-soft/70 font-semibold text-danger hover:bg-danger-soft"
                 : cell.isEmpty
                   ? "text-faint hover:bg-surface hover:text-ink hover:shadow-[var(--shadow-card)]"
-                  : "bg-surface/85 font-bold text-ink-strong shadow-[var(--shadow-card)] hover:bg-surface hover:ring-1 hover:ring-pine-border"
+                  : "bg-surface/85 font-bold text-ink-strong shadow-[var(--shadow-card)] hover:bg-surface hover:shadow-[var(--shadow-lift)]"
         } ${isDimmed && !isOpen ? "opacity-40" : ""}`}
       >
         {isSaving ? (
@@ -550,28 +555,33 @@ export function DraftEditor({
           <p className="text-sm font-bold text-danger">{t("duties.draft.inactiveBannerTitle")}</p>
           <p className="mt-1 text-xs text-danger">{t("duties.draft.inactiveBannerNote")}</p>
           <ul className="mt-3 flex flex-col gap-2">
-            {publishSummary.inactiveAssignments.map(({ dutyType, student }) => {
+            {inactiveStudentGroups.map(({ student, dutyTypes: studentDuties }) => {
               const busy = pendingOverrides.has(student.id);
               return (
                 <li
-                  key={`${dutyType.id}:${student.id}`}
+                  key={student.id}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2 text-sm shadow-[var(--shadow-card)]"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-ink">{fullName(student)}</span>
                     <Badge tone="danger">{t("duties.badges.inactive")}</Badge>
-                    <span className="inline-flex items-center gap-1 text-xs text-mute">
-                      <span>·</span>
-                      <span className="rounded-full bg-sunken px-1.5 py-0.5 font-bold text-ink-strong">
-                        {dutyType.code}
+                    {studentDuties.map((dutyType) => (
+                      <span
+                        key={dutyType.id}
+                        className="inline-flex items-center gap-1 text-xs text-mute"
+                      >
+                        <span>·</span>
+                        <span className="rounded-full bg-sunken px-1.5 py-0.5 font-bold text-ink-strong">
+                          {dutyType.code}
+                        </span>
+                        <span>{dutyType.name}</span>
                       </span>
-                      <span>{dutyType.name}</span>
-                    </span>
+                    ))}
                   </div>
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => handleRemoveInactiveAssignment(dutyType.id, student.id)}
+                    onClick={() => handleRemoveInactiveStudent(student.id)}
                     className={btn.danger}
                   >
                     {busy ? (
@@ -693,9 +703,7 @@ export function DraftEditor({
               onClick={handleToggleFairness}
               aria-expanded={fairnessOpen}
               className={`${btn.secondary} ${
-                fairnessOpen
-                  ? "ring-1 ring-inset ring-pine-border !bg-pine-subtle !text-pine"
-                  : ""
+                fairnessOpen ? "!bg-pine-soft !text-pine hover:!bg-pine-soft-hover" : ""
               }`}
             >
               <Scale aria-hidden />
@@ -716,22 +724,10 @@ export function DraftEditor({
       />
 
       {highlightedDuty && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-pine-soft px-3.5 py-2 text-xs font-semibold text-pine print:hidden">
-          <span>
-            {t("duties.matrix.highlightedBanner", {
-              code: highlightedDuty.code,
-              name: highlightedDuty.name,
-            })}
-          </span>
-          <button
-            type="button"
-            onClick={() => setHighlightedDutyTypeId(null)}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold text-pine hover:bg-pine-soft-hover"
-          >
-            <X className="size-3.5" aria-hidden />
-            <span>{t("duties.matrix.clearHighlight")}</span>
-          </button>
-        </div>
+        <HighlightBanner
+          duty={highlightedDuty}
+          onClear={() => setHighlightedDutyTypeId(null)}
+        />
       )}
 
       {/* Main workspace: Round Matrix + permanent desktop Coverage (+ optional pinned Fairness) */}
@@ -797,45 +793,16 @@ export function DraftEditor({
 
         {/* Pinned live Fairness Tally sidebar on wide screens (xl+) */}
         {isFairnessPinned && (
-          <aside
-            aria-label={t("duties.fairness.title")}
-            className="flex min-w-0 flex-col overflow-hidden rounded-[var(--radius-room)] bg-surface shadow-[var(--shadow-card)] xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] print:hidden"
-          >
-            <header className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3">
-              <h2 className="text-sm font-bold text-ink-strong">{t("duties.fairness.title")}</h2>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setFairnessPinned(false)}
-                  aria-label={t("duties.fairness.unpin")}
-                  title={t("duties.fairness.unpin")}
-                  className={btn.ghostIcon}
-                >
-                  <PinOff aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFairnessOpen(false)}
-                  aria-label={t("common.close")}
-                  title={t("common.close")}
-                  className={`${btn.ghostIcon} -me-1.5`}
-                >
-                  <X aria-hidden />
-                </button>
-              </div>
-            </header>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
-              <FairnessPanel
-                tally={fairnessTally}
-                window={fairnessWindow}
-                onWindowChange={setFairnessWindow}
-                sort={fairnessSort}
-                onSortChange={setFairnessSort}
-                highlightedDutyTypeId={highlightedDutyTypeId}
-                compact
-              />
-            </div>
-          </aside>
+          <PinnedFairnessAside
+            tally={fairnessTally}
+            window={fairnessWindow}
+            onWindowChange={setFairnessWindow}
+            sort={fairnessSort}
+            onSortChange={setFairnessSort}
+            highlightedDutyTypeId={highlightedDutyTypeId}
+            onUnpin={() => setFairnessPinned(false)}
+            onClose={() => setFairnessOpen(false)}
+          />
         )}
       </div>
 
@@ -872,33 +839,17 @@ export function DraftEditor({
 
       {/* On-demand live Fairness Tally drawer */}
       {fairnessOpen && !isFairnessPinned && (
-        <DutiesDrawer
-          title={t("duties.fairness.title")}
-          maxWidthClassName="sm:max-w-2xl lg:max-w-3xl"
-          headerActions={
-            isWideDesktop ? (
-              <button
-                type="button"
-                onClick={() => setFairnessPinned(true)}
-                aria-label={t("duties.fairness.pin")}
-                title={t("duties.fairness.pin")}
-                className={btn.ghostIcon}
-              >
-                <Pin aria-hidden />
-              </button>
-            ) : undefined
-          }
+        <FairnessDrawer
+          tally={fairnessTally}
+          window={fairnessWindow}
+          onWindowChange={setFairnessWindow}
+          sort={fairnessSort}
+          onSortChange={setFairnessSort}
+          highlightedDutyTypeId={highlightedDutyTypeId}
+          canPin={isWideDesktop}
+          onPin={() => setFairnessPinned(true)}
           onClose={() => setFairnessOpen(false)}
-        >
-          <FairnessPanel
-            tally={fairnessTally}
-            window={fairnessWindow}
-            onWindowChange={setFairnessWindow}
-            sort={fairnessSort}
-            onSortChange={setFairnessSort}
-            highlightedDutyTypeId={highlightedDutyTypeId}
-          />
-        </DutiesDrawer>
+        />
       )}
 
       {/* On-demand Current Round preview drawer (By Student / By Duty, Print, Copy as text) */}

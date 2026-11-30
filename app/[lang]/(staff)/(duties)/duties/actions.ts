@@ -34,32 +34,6 @@ export async function saveDraftTitle(_p: ActionState, form: FormData): Promise<A
   return { ok: true, notice: { key: "duties.draft.titleSaved" } };
 }
 
-/** Adds one active Student to one active Duty type on the open draft immediately. */
-export async function assignDraftStudent(
-  draftId: number,
-  dutyTypeId: number,
-  studentId: number,
-): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStaff();
-    await plans.addDraftAssignment(supabase, idArg(draftId), idArg(dutyTypeId), idArg(studentId));
-    refresh();
-  });
-}
-
-/** Removes one Student from one Duty type on the open draft immediately. */
-export async function unassignDraftStudent(
-  draftId: number,
-  dutyTypeId: number,
-  studentId: number,
-): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStaff();
-    await plans.removeDraftAssignment(supabase, idArg(draftId), idArg(dutyTypeId), idArg(studentId));
-    refresh();
-  });
-}
-
 /** Atomically replaces all draft Duty assignments for one Student immediately. */
 export async function setDraftStudentDutiesAction(
   draftId: number,

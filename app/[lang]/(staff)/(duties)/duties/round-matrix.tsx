@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef } from "react";
 import { History } from "lucide-react";
 import { Badge, Card, Empty, btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
@@ -14,12 +13,7 @@ import {
   type RoundMatrixRow,
   type RoundWindow,
 } from "@/modules/duties/spreadsheet-model";
-
-type FloatingTip = {
-  text: string;
-  x: number;
-  y: number;
-};
+import { useFocusTooltip } from "./focus-tooltip";
 
 /**
  * Reusable spreadsheet-familiar Round Matrix (used on `/duties` in #149–#151 and `/duties/draft`
@@ -51,7 +45,7 @@ export function RoundMatrix({
 }) {
   const { t, f } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [focusTip, setFocusTip] = useState<FloatingTip | null>(null);
+  const { showFocusTip, clearFocusTip, tooltip: focusTooltip } = useFocusTooltip();
 
   // Auto-scroll horizontally to the rightmost (active/draft) column on mount so mobile users land
   // immediately on today's active round or open draft.
@@ -61,18 +55,6 @@ export function RoundMatrix({
     const isRtl = getComputedStyle(el).direction === "rtl";
     el.scrollLeft = isRtl ? -el.scrollWidth : el.scrollWidth;
   }, [matrix.columns.length]);
-
-  const showFocusTip = (target: HTMLElement, text: string) => {
-    if (!text) return;
-    const rect = target.getBoundingClientRect();
-    setFocusTip({
-      text,
-      x: Math.min(window.innerWidth - 16, Math.max(16, rect.left + rect.width / 2)),
-      y: rect.bottom + 6,
-    });
-  };
-
-  const clearFocusTip = () => setFocusTip(null);
 
   const formatCellTooltip = (cell: RoundMatrixCell): string => {
     if (cell.isEmpty) return t("duties.matrix.unassignedCell");
@@ -165,9 +147,9 @@ export function RoundMatrix({
                       scope="col"
                       className={`min-w-[4.25rem] px-2 py-2 text-center align-bottom ${
                         isActive
-                          ? "border-x border-pine-border/50 bg-pine-subtle text-pine"
+                          ? "border-x border-line bg-pine-subtle text-pine"
                           : isDraft
-                            ? "border-s border-info-border/60 bg-info-soft/50 text-info"
+                            ? "border-s border-line bg-info-soft/50 text-info"
                             : "bg-surface text-mute"
                       }`}
                     >
@@ -279,7 +261,7 @@ export function RoundMatrix({
                         return (
                           <td
                             key={col.key}
-                            className="border-s border-info-border/60 bg-info-soft/25 px-1.5 py-1 text-center align-middle"
+                            className="border-s border-line bg-info-soft/25 px-1.5 py-1 text-center align-middle"
                           >
                             {renderDraftCell(row, cell, rowIndex)}
                           </td>
@@ -295,11 +277,11 @@ export function RoundMatrix({
                           key={col.key}
                           className={`px-2 py-2 text-center align-middle transition-opacity ${
                             isMatched
-                              ? "bg-pine-soft font-bold text-pine ring-1 ring-inset ring-pine-border"
+                              ? "bg-pine-soft font-bold text-pine"
                               : isActive
-                                ? "border-x border-pine-border/40 bg-pine-subtle/70"
+                                ? "border-x border-line bg-pine-subtle/70"
                                 : isDraft
-                                  ? "border-s border-info-border/60 bg-info-soft/25"
+                                  ? "border-s border-line bg-info-soft/25"
                                   : ""
                           } ${isDimmed ? "opacity-40" : ""}`}
                         >
@@ -354,19 +336,7 @@ export function RoundMatrix({
         </div>
       )}
 
-      {/* Non-clipping floating tooltip for keyboard focus on round headers & duty cells */}
-      {focusTip &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <div
-            role="tooltip"
-            style={{ left: focusTip.x, top: focusTip.y }}
-            className="pointer-events-none fixed z-50 max-w-xs -translate-x-1/2 rounded-xl bg-ink-strong px-2.5 py-1 text-xs font-semibold text-surface shadow-[var(--shadow-lift)]"
-          >
-            {focusTip.text}
-          </div>,
-          document.body,
-        )}
+      {focusTooltip}
     </Card>
   );
 }

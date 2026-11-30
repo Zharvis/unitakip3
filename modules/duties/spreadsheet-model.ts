@@ -86,6 +86,7 @@ export type RoundMatrixInput = {
   compareNames: (a: DutyPlanStudent, b: DutyPlanStudent) => number;
   formatFullName: (s: DutyPlanStudent) => string;
   formatDate: (iso: string) => string;
+  formatNumber?: (n: number) => string;
   dateFormat?: string;
   locale: string;
 };
@@ -115,15 +116,17 @@ export function formatRoundTitle(
   plan: Pick<DutyPlanMeta, "title" | "publishedAt">,
   roundNumber: number,
   formatDate: (iso: string) => string,
+  formatNumber: (n: number) => string = String,
 ): string {
+  const num = `#${formatNumber(roundNumber)}`;
   const trimmed = plan.title?.trim() ?? "";
   if (trimmed.length > 0) {
-    return `${trimmed} (#${roundNumber})`;
+    return `${trimmed} (${num})`;
   }
   if (plan.publishedAt) {
-    return `#${roundNumber} · ${formatDate(plan.publishedAt)}`;
+    return `${num} · ${formatDate(plan.publishedAt)}`;
   }
-  return `#${roundNumber}`;
+  return num;
 }
 
 function selectPublishedRounds(
@@ -164,6 +167,78 @@ export function matchesDutiesFilter(
   return true;
 }
 
+export type EligibleDutyStudent = {
+  student: DutyPlanStudent;
+  /** True when the Student is inactive and still assigned on the active plan or open draft. */
+  isFlaggedInactive: boolean;
+};
+
+export type FilteredDutyStudents = {
+  rows: readonly EligibleDutyStudent[];
+  activeStudentCount: number;
+  hiddenInactiveCount: number;
+};
+
+/**
+ * Resolves the visible Student roster shared by Round Matrix and Fairness Tally:
+ * - Always includes active Students and any inactive Students still assigned on the active plan or
+ *   open draft (flagged red).
+ * - Hides other historical inactive Students unless `filter.showInactive` is enabled.
+ * - Applies the shared Group/Club, locale-aware search, and "Unassigned only" filter against the
+ *   open draft (when present) or the active plan, sorted via `compareNames`.
+ */
+export function filterEligibleDutyStudents(input: {
+  rounds: readonly PublishedRound[];
+  draft?: DraftRoundColumn | null;
+  students: readonly DutyPlanStudent[];
+  filter: DutiesFilter;
+  compareNames: (a: DutyPlanStudent, b: DutyPlanStudent) => number;
+  formatFullName: (s: DutyPlanStudent) => string;
+  locale: string;
+}): FilteredDutyStudents {
+  const { rounds, draft = null, students, filter, compareNames, formatFullName, locale } = input;
+  const activeRound = rounds.find((r) => r.plan.status === "active") ?? null;
+  const activeAssignedStudents = new Set((activeRound?.assignments ?? []).map((a) => a.studentId));
+  const draftAssignedStudents = new Set((draft?.assignments ?? []).map((a) => a.studentId));
+  const targetAssignedStudents = draft ? draftAssignedStudents : activeAssignedStudents;
+
+  let activeStudentCount = 0;
+  let hiddenInactiveCount = 0;
+  const eligible: EligibleDutyStudent[] = [];
+
+  for (const student of students) {
+    if (student.isActive) {
+      activeStudentCount += 1;
+      eligible.push({ student, isFlaggedInactive: false });
+      continue;
+    }
+    const isFlaggedInactive =
+      activeAssignedStudents.has(student.id) || draftAssignedStudents.has(student.id);
+    if (isFlaggedInactive) {
+      eligible.push({ student, isFlaggedInactive: true });
+    } else {
+      hiddenInactiveCount += 1;
+      if (filter.showInactive) {
+        eligible.push({ student, isFlaggedInactive: false });
+      }
+    }
+  }
+
+  const rows = eligible
+    .filter(({ student }) =>
+      matchesDutiesFilter(
+        student,
+        filter,
+        !targetAssignedStudents.has(student.id),
+        formatFullName,
+        locale,
+      ),
+    )
+    .sort((a, b) => compareNames(a.student, b.student));
+
+  return { rows, activeStudentCount, hiddenInactiveCount };
+}
+
 /**
  * Builds the pure Round Matrix view-model: visible chronological columns (`recent` default 10 or
  * `all`, plus optional rightmost `draft` column), numbered Student rows, and formatted Duty cells.
@@ -180,6 +255,7 @@ export function buildRoundMatrix(input: RoundMatrixInput): RoundMatrixModel {
     compareNames,
     formatFullName,
     formatDate,
+    formatNumber = String,
     dateFormat = "DD.MM.YYYY",
     locale,
   } = input;
@@ -190,9 +266,9 @@ export function buildRoundMatrix(input: RoundMatrixInput): RoundMatrixModel {
     planId: round.plan.id,
     kind: round.plan.status === "active" ? "active" : "archived",
     roundNumber: round.roundNumber,
-    roundLabel: `#${round.roundNumber}`,
+    roundLabel: `#${formatNumber(round.roundNumber)}`,
     shortDate: round.plan.publishedAt ? formatShortRoundDate(round.plan.publishedAt, dateFormat) : "",
-    fullTitle: formatRoundTitle(round.plan, round.roundNumber, formatDate),
+    fullTitle: formatRoundTitle(round.plan, round.roundNumber, formatDate, formatNumber),
     customTitle: round.plan.title?.trim() || null,
     publishedAt: round.plan.publishedAt,
     publishedByName: round.plan.publishedByName,
@@ -243,44 +319,19 @@ export function buildRoundMatrix(input: RoundMatrixInput): RoundMatrixModel {
     indexPlanAssignments(draft.plan.id, draft.assignments);
   }
 
-  const activeRound = rounds.find((r) => r.plan.status === "active") ?? null;
-  const activeAssignedStudents = new Set((activeRound?.assignments ?? []).map((a) => a.studentId));
-  const draftAssignedStudents = new Set((draft?.assignments ?? []).map((a) => a.studentId));
-  const targetAssignedStudents = draft ? draftAssignedStudents : activeAssignedStudents;
-
-  let activeStudentCount = 0;
-  let hiddenInactiveCount = 0;
-
-  const eligibleStudents: { student: DutyPlanStudent; isFlaggedInactive: boolean }[] = [];
-  for (const student of students) {
-    if (student.isActive) {
-      activeStudentCount += 1;
-      eligibleStudents.push({ student, isFlaggedInactive: false });
-      continue;
-    }
-    const isFlaggedInactive =
-      activeAssignedStudents.has(student.id) || draftAssignedStudents.has(student.id);
-    if (isFlaggedInactive) {
-      eligibleStudents.push({ student, isFlaggedInactive: true });
-    } else {
-      hiddenInactiveCount += 1;
-      if (filter.showInactive) {
-        eligibleStudents.push({ student, isFlaggedInactive: false });
-      }
-    }
-  }
-
-  const filtered = eligibleStudents
-    .filter(({ student }) =>
-      matchesDutiesFilter(
-        student,
-        filter,
-        !targetAssignedStudents.has(student.id),
-        formatFullName,
-        locale,
-      ),
-    )
-    .sort((a, b) => compareNames(a.student, b.student));
+  const {
+    rows: filtered,
+    activeStudentCount,
+    hiddenInactiveCount,
+  } = filterEligibleDutyStudents({
+    rounds,
+    draft,
+    students,
+    filter,
+    compareNames,
+    formatFullName,
+    locale,
+  });
 
   const rows: RoundMatrixRow[] = filtered.map(({ student, isFlaggedInactive }, idx) => ({
     rowNumber: idx + 1,

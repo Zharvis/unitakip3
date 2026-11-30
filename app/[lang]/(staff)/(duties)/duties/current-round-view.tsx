@@ -14,7 +14,7 @@ import {
   type CurrentRoundSubView,
 } from "@/modules/duties/current-round-model";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
-import type { DutyPlanStudent } from "@/modules/duties/plans-model";
+import type { DutyAssignment, DutyPlanStudent } from "@/modules/duties/plans-model";
 import type { DutiesFilter } from "@/modules/duties/spreadsheet-model";
 
 /**
@@ -29,6 +29,7 @@ import type { DutiesFilter } from "@/modules/duties/spreadsheet-model";
  */
 export function CurrentRoundView({
   round,
+  unassignedTargetAssignments,
   dutyTypes,
   students,
   filter,
@@ -37,6 +38,8 @@ export function CurrentRoundView({
   compact = false,
 }: {
   round: CurrentRoundSource;
+  /** Optional active-round assignments so "Unassigned only" stays consistent on historical rounds. */
+  unassignedTargetAssignments?: readonly DutyAssignment[];
   dutyTypes: readonly DutyType[];
   students: readonly DutyPlanStudent[];
   filter: DutiesFilter;
@@ -75,8 +78,14 @@ export function CurrentRoundView({
   );
 
   const heading = useMemo(
-    () => formatCurrentRoundHeading(round, f.date, t("duties.currentRound.draftPreviewTitle")),
-    [round, f.date, t],
+    () =>
+      formatCurrentRoundHeading(
+        round,
+        f.date,
+        t("duties.currentRound.draftPreviewTitle"),
+        f.number,
+      ),
+    [round, f.date, f.number, t],
   );
 
   const subtitle = useMemo(() => {
@@ -98,6 +107,7 @@ export function CurrentRoundView({
     () =>
       buildCurrentRoundByStudent({
         round,
+        unassignedTargetAssignments,
         dutyTypes,
         students,
         filter,
@@ -105,13 +115,14 @@ export function CurrentRoundView({
         formatFullName: fullName,
         locale,
       }),
-    [round, dutyTypes, students, filter, compareNames, fullName, locale],
+    [round, unassignedTargetAssignments, dutyTypes, students, filter, compareNames, fullName, locale],
   );
 
   const dutyModel = useMemo(
     () =>
       buildCurrentRoundByDuty({
         round,
+        unassignedTargetAssignments,
         dutyTypes,
         students,
         filter,
@@ -119,7 +130,7 @@ export function CurrentRoundView({
         formatFullName: fullName,
         locale,
       }),
-    [round, dutyTypes, students, filter, compareNames, fullName, locale],
+    [round, unassignedTargetAssignments, dutyTypes, students, filter, compareNames, fullName, locale],
   );
 
   const showToast = (tone: ToastState["tone"], text: string) => {

@@ -1243,7 +1243,6 @@
       "legendHigh": "En çok",
       "sortHint": "En azdan çoğa sıralamak için bir görev koduna tıklayın.",
       "sortByDuty": "{name} ({code}) sütununa göre sırala",
-      "sortByTotal": "Toplam atama sayısına göre sırala",
       "resetSort": "Sıralamayı sıfırla",
       "pin": "Yan yana sabitle",
       "unpin": "Çekmeceye ayır",

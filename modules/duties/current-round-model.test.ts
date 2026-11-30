@@ -236,6 +236,48 @@ describe("buildCurrentRoundByStudent", () => {
     });
     expect(unassignedOnly.rows.map((r) => [r.rowNumber, r.student.id])).toEqual([[1, ben.id]]);
   });
+
+  test("evaluates unassignedOnly against unassignedTargetAssignments when inspecting a historical round", () => {
+    const ab = dutyType(1, "Abwasch", "AB", 0);
+    const lo = dutyType(2, "Lounge", "LO", 1);
+
+    const ada = student(10, "Ada", "Alpha");
+    const ben = student(20, "Ben", "Beta");
+    const cy = student(30, "Cy", "Gamma");
+
+    // Historical round #1: Ada has AB, Ben is unassigned, Cy has LO.
+    const historicalRound: CurrentRoundSource = {
+      kind: "archived",
+      roundNumber: 1,
+      plan: planMeta(101, "archived", "2026-10-01T10:00:00Z"),
+      assignments: [
+        { dutyTypeId: ab.id, studentId: ada.id },
+        { dutyTypeId: lo.id, studentId: cy.id },
+      ],
+    };
+
+    // Active round #2: Ben has AB; Ada and Cy are unassigned ("-").
+    const activeAssignments = [{ dutyTypeId: ab.id, studentId: ben.id }];
+
+    const byStudent = buildCurrentRoundByStudent({
+      round: historicalRound,
+      unassignedTargetAssignments: activeAssignments,
+      dutyTypes: [ab, lo],
+      students: [ada, ben, cy],
+      filter: { groupId: null, search: "", unassignedOnly: true, showInactive: false },
+      compareNames,
+      formatFullName,
+      locale: "en",
+    });
+
+    // Keeps Ada and Cy (unassigned in active round #2), showing their historical duties from #1.
+    expect(
+      byStudent.rows.map((r) => [r.rowNumber, r.student.firstName, r.duties.map((d) => d.code)]),
+    ).toEqual([
+      [1, "Ada", ["AB"]],
+      [2, "Cy", ["LO"]],
+    ]);
+  });
 });
 
 describe("buildCurrentRoundByDuty", () => {
@@ -372,6 +414,45 @@ describe("buildCurrentRoundByDuty", () => {
       locale: "en",
     });
     expect(unassigned.rows.map((r) => r.dutyType.code)).toEqual(["LO", "YK"]);
+  });
+
+  test("evaluates unassignedOnly against unassignedTargetAssignments when inspecting a historical round", () => {
+    const ab = dutyType(1, "Abwasch", "AB", 0);
+    const lo = dutyType(2, "Lounge", "LO", 1);
+    const retired = dutyType(3, "Old Stove", "OS", 2, { retiredAt: "2026-10-15T10:00:00Z" });
+
+    const ada = student(10, "Ada", "Alpha");
+    const ben = student(20, "Ben", "Beta");
+
+    // Historical round #1: AB has Ada, LO has nobody, retired OS has Ada.
+    const historicalRound: CurrentRoundSource = {
+      kind: "archived",
+      roundNumber: 1,
+      plan: planMeta(101, "archived", "2026-10-01T10:00:00Z"),
+      assignments: [
+        { dutyTypeId: ab.id, studentId: ada.id },
+        { dutyTypeId: retired.id, studentId: ada.id },
+      ],
+    };
+
+    // Active round #2: LO has Ben; AB is unassigned in the active round.
+    const activeAssignments = [{ dutyTypeId: lo.id, studentId: ben.id }];
+
+    const byDuty = buildCurrentRoundByDuty({
+      round: historicalRound,
+      unassignedTargetAssignments: activeAssignments,
+      dutyTypes: [ab, lo, retired],
+      students: [ada, ben],
+      filter: { groupId: null, search: "", unassignedOnly: true, showInactive: false },
+      compareNames,
+      formatFullName,
+      locale: "en",
+    });
+
+    // Shows AB (unassigned in active round #2) with its historical assignee Ada, omitting covered LO and retired OS.
+    expect(
+      byDuty.rows.map((r) => [r.dutyType.code, r.assignees.map((s) => s.firstName)]),
+    ).toEqual([["AB", ["Ada"]]]);
   });
 });
 

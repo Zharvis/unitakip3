@@ -9,6 +9,7 @@ import { COARSE_POINTER, useMediaQuery } from "@/lib/device";
 import { useI18n } from "@/lib/i18n/client";
 import {
   buildDraftPickerOptions,
+  resolvePickerKeyIntent,
   stepCyclicIndex,
   toggleDraftDutySelection,
 } from "@/modules/duties/draft-picker-model";
@@ -20,6 +21,9 @@ import type { CoverageSummary } from "@/modules/duties/spreadsheet-model";
 const POPOVER_WIDTH = 352;
 const POPOVER_GAP = 6;
 const POPOVER_EDGE = 12;
+
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), [href], select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 type PopoverPlace = {
   left: number;
@@ -193,42 +197,71 @@ export function DraftCellPicker({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      onClose(true);
-      return;
-    }
+    const container = popoverRef.current;
+    const target = e.target as HTMLElement | null;
+    const focusables = container
+      ? Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+      : [];
+    const focusIndex = target ? focusables.indexOf(target) : -1;
+    const atFirstControl = focusables.length === 0 || focusIndex === 0;
+    const atLastControl = focusables.length === 0 || focusIndex === focusables.length - 1;
+    const focusRole =
+      target === searchRef.current
+        ? "search"
+        : target?.getAttribute("role") === "option"
+          ? "option"
+          : target === container
+            ? "container"
+            : "control";
 
-    if (!useSheet && e.key === "Tab") {
-      e.preventDefault();
-      onStepRow(e.shiftKey ? -1 : 1);
-      return;
-    }
+    const intent = resolvePickerKeyIntent({
+      key: e.key,
+      shiftKey: e.shiftKey,
+      isComposing: e.nativeEvent.isComposing,
+      useSheet,
+      isStudentActive: student.isActive,
+      focusRole,
+      atFirstControl,
+      atLastControl,
+      hasActiveOption: safeActiveIndex >= 0 && Boolean(options[safeActiveIndex]),
+    });
 
-    if (!student.isActive) return;
-
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      const next = stepCyclicIndex(safeActiveIndex, options.length, 1);
-      setActiveIndex(next);
-      if (next >= 0) scrollOptionIntoView(options[next].dutyType.id);
-      return;
-    }
-
-    if (e.key === "ArrowUp") {
-      e.preventDefault();
-      const next = stepCyclicIndex(safeActiveIndex, options.length, -1);
-      setActiveIndex(next);
-      if (next >= 0) scrollOptionIntoView(options[next].dutyType.id);
-      return;
-    }
-
-    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-      if (safeActiveIndex >= 0 && options[safeActiveIndex]) {
+    switch (intent) {
+      case "close":
         e.preventDefault();
-        handleOptionSelect(options[safeActiveIndex].dutyType.id, { fromKeyboardEnter: true });
+        e.stopPropagation();
+        onClose(true);
+        return;
+      case "stepRowNext":
+        e.preventDefault();
+        onStepRow(1);
+        return;
+      case "stepRowPrev":
+        e.preventDefault();
+        onStepRow(-1);
+        return;
+      case "optionNext": {
+        e.preventDefault();
+        const next = stepCyclicIndex(safeActiveIndex, options.length, 1);
+        setActiveIndex(next);
+        if (next >= 0) scrollOptionIntoView(options[next].dutyType.id);
+        return;
       }
+      case "optionPrev": {
+        e.preventDefault();
+        const next = stepCyclicIndex(safeActiveIndex, options.length, -1);
+        setActiveIndex(next);
+        if (next >= 0) scrollOptionIntoView(options[next].dutyType.id);
+        return;
+      }
+      case "selectActiveOption":
+        if (safeActiveIndex >= 0 && options[safeActiveIndex]) {
+          e.preventDefault();
+          handleOptionSelect(options[safeActiveIndex].dutyType.id, { fromKeyboardEnter: true });
+        }
+        return;
+      case "passthrough":
+        return;
     }
   };
 
@@ -326,12 +359,14 @@ export function DraftCellPicker({
                 }}
                 type="button"
                 role="option"
+                tabIndex={-1}
                 aria-selected={opt.isSelected}
+                onFocus={() => setActiveIndex(idx)}
                 onMouseEnter={() => setActiveIndex(idx)}
                 onClick={() => handleOptionSelect(opt.dutyType.id)}
                 className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-start transition-colors ${
                   isHighlighted
-                    ? "bg-surface-hover ring-1 ring-inset ring-pine-border"
+                    ? "bg-pine-soft/70"
                     : opt.isSelected
                       ? "bg-pine-subtle/70"
                       : "hover:bg-surface-hover"
@@ -439,7 +474,7 @@ export function DraftCellPicker({
       aria-label={t("duties.draft.pickerTitle", { student: studentName })}
       onKeyDown={handleKeyDown}
       style={place}
-      className="fixed z-50 flex flex-col overflow-hidden rounded-[var(--radius-room)] bg-surface p-3 text-ink shadow-[var(--shadow-lift)] ring-1 ring-line outline-none print:hidden"
+      className="fixed z-50 flex flex-col overflow-hidden rounded-[var(--radius-room)] bg-surface p-3 text-ink shadow-[var(--shadow-lift)] outline-none print:hidden"
     >
       <div className="mb-2 flex shrink-0 items-center justify-between gap-2 border-b border-line pb-2">
         <p className="min-w-0 truncate text-xs font-bold text-ink-strong">{studentName}</p>

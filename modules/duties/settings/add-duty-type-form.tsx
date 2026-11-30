@@ -73,7 +73,7 @@ export function AddDutyTypeForm({ existingCodes }: { existingCodes: readonly str
             autoCapitalize="characters"
             spellCheck={false}
             placeholder={t("duties.settings.codePlaceholder")}
-            className={`${input} font-semibold uppercase tracking-wide sm:text-center`}
+            className={`${input} font-semibold uppercase sm:text-center`}
           />
         </label>
       </div>

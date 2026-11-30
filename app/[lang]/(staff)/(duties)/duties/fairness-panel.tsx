@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-import { createPortal } from "react-dom";
 import { ArrowDown, ArrowUp, ArrowUpDown, RotateCcw } from "lucide-react";
 import { Badge, Empty, btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
@@ -13,12 +11,7 @@ import {
   type FairnessTallyModel,
   type FairnessWindow,
 } from "@/modules/duties/fairness-model";
-
-type FloatingTip = {
-  text: string;
-  x: number;
-  y: number;
-};
+import { useFocusTooltip } from "./focus-tooltip";
 
 const WINDOW_OPTIONS: readonly {
   value: FairnessWindow;
@@ -42,17 +35,9 @@ const HEAT_CLASSES: Record<Exclude<FairnessHeatTier, "neutral">, string> = {
 
 function ariaSortFor(
   sort: FairnessSort,
-  target: FairnessSortTarget,
+  dutyTypeId: FairnessSortTarget,
 ): "ascending" | "descending" | "none" {
-  if (!sort) return "none";
-  if (sort.target.kind !== target.kind) return "none";
-  if (
-    sort.target.kind === "duty" &&
-    target.kind === "duty" &&
-    sort.target.dutyTypeId !== target.dutyTypeId
-  ) {
-    return "none";
-  }
+  if (!sort || sort.dutyTypeId !== dutyTypeId) return "none";
   return sort.direction === "asc" ? "ascending" : "descending";
 }
 
@@ -63,7 +48,7 @@ function ariaSortFor(
  *   full-name tooltips + neutral rightmost Total column
  * - Independent per-column green -> yellow -> red shading across visible active Students
  *   (neutral when tied, inactive, or zero visible active Students)
- * - Clickable column headers sorting fewest -> most -> most -> fewest -> alphabetical
+ * - Clickable Duty column headers sorting fewest -> most -> most -> fewest -> alphabetical
  */
 export function FairnessPanel({
   tally,
@@ -83,22 +68,10 @@ export function FairnessPanel({
   compact?: boolean;
 }) {
   const { t, f } = useI18n();
-  const [focusTip, setFocusTip] = useState<FloatingTip | null>(null);
+  const { showFocusTip, clearFocusTip, tooltip: focusTooltip } = useFocusTooltip();
 
-  const showFocusTip = (target: HTMLElement, text: string) => {
-    if (!text) return;
-    const rect = target.getBoundingClientRect();
-    setFocusTip({
-      text,
-      x: Math.min(window.innerWidth - 16, Math.max(16, rect.left + rect.width / 2)),
-      y: rect.bottom + 6,
-    });
-  };
-
-  const clearFocusTip = () => setFocusTip(null);
-
-  const handleSortClick = (target: FairnessSortTarget) => {
-    onSortChange(nextFairnessSort(sort, target));
+  const handleSortClick = (dutyTypeId: FairnessSortTarget) => {
+    onSortChange(nextFairnessSort(sort, dutyTypeId));
   };
 
   if (tally.columns.length === 0) {
@@ -108,8 +81,6 @@ export function FairnessPanel({
   const roundsCaption = tally.includesDraft
     ? t("duties.fairness.roundsIncludedWithDraft", { count: tally.includedPublishedRounds })
     : t("duties.fairness.roundsIncluded", { count: tally.includedPublishedRounds });
-
-  const totalAriaSort = ariaSortFor(sort, { kind: "total" });
 
   return (
     <div className="flex min-h-0 flex-col gap-3">
@@ -196,11 +167,7 @@ export function FairnessPanel({
                 </th>
 
                 {tally.columns.map((col) => {
-                  const target: FairnessSortTarget = {
-                    kind: "duty",
-                    dutyTypeId: col.dutyType.id,
-                  };
-                  const ariaSort = ariaSortFor(sort, target);
+                  const ariaSort = ariaSortFor(sort, col.dutyType.id);
                   const isSorted = ariaSort !== "none";
                   const isHighlighted = highlightedDutyTypeId === col.dutyType.id;
                   const tipText = `${col.dutyType.code} · ${col.dutyType.name}`;
@@ -220,7 +187,7 @@ export function FairnessPanel({
                     >
                       <button
                         type="button"
-                        onClick={() => handleSortClick(target)}
+                        onClick={() => handleSortClick(col.dutyType.id)}
                         onFocus={(e) => showFocusTip(e.currentTarget, tipText)}
                         onBlur={clearFocusTip}
                         title={tipText}
@@ -248,32 +215,9 @@ export function FairnessPanel({
 
                 <th
                   scope="col"
-                  aria-sort={totalAriaSort}
-                  className={`min-w-[3.5rem] border-s border-line px-1.5 py-1.5 text-center align-bottom ${
-                    totalAriaSort !== "none"
-                      ? "bg-sunken text-ink-strong"
-                      : "bg-sunken/45 text-mute"
-                  }`}
+                  className="min-w-[3.5rem] border-s border-line bg-sunken/45 px-2 py-2 text-center align-bottom text-xs font-bold text-mute"
                 >
-                  <button
-                    type="button"
-                    onClick={() => handleSortClick({ kind: "total" })}
-                    aria-label={t("duties.fairness.sortByTotal")}
-                    title={t("duties.fairness.sortByTotal")}
-                    className="group inline-flex w-full cursor-pointer items-center justify-center gap-0.5 rounded-lg px-1.5 py-1 text-xs font-bold transition-colors hover:bg-sunken-hover/70"
-                  >
-                    <span>{t("duties.fairness.totalColumn")}</span>
-                    {totalAriaSort === "ascending" ? (
-                      <ArrowUp className="size-3 shrink-0 text-pine" aria-hidden />
-                    ) : totalAriaSort === "descending" ? (
-                      <ArrowDown className="size-3 shrink-0 text-pine" aria-hidden />
-                    ) : (
-                      <ArrowUpDown
-                        className="size-3 shrink-0 text-faint opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-                        aria-hidden
-                      />
-                    )}
-                  </button>
+                  {t("duties.fairness.totalColumn")}
                 </th>
               </tr>
             </thead>
@@ -366,19 +310,7 @@ export function FairnessPanel({
         </div>
       )}
 
-      {/* Non-clipping floating tooltip for keyboard focus on Duty short-code headers */}
-      {focusTip &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <div
-            role="tooltip"
-            style={{ left: focusTip.x, top: focusTip.y }}
-            className="pointer-events-none fixed z-50 max-w-xs -translate-x-1/2 rounded-xl bg-ink-strong px-2.5 py-1 text-xs font-semibold text-surface shadow-[var(--shadow-lift)]"
-          >
-            {focusTip.text}
-          </div>,
-          document.body,
-        )}
+      {focusTooltip}
     </div>
   );
 }

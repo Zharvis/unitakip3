@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { LayoutList, Pin, PinOff, Scale, X } from "lucide-react";
+import { LayoutList, Scale } from "lucide-react";
 import { Badge, Card, Empty, btn } from "@/components/ui";
 import { BREAKPOINT, useMediaQuery } from "@/lib/device";
 import type { GroupKind } from "@/lib/group-kind";
@@ -27,7 +27,8 @@ import { CoveragePanel } from "./coverage-panel";
 import { CurrentRoundView } from "./current-round-view";
 import { DutiesDrawer } from "./duties-drawer";
 import { DutiesToolbar } from "./duties-toolbar";
-import { FairnessPanel } from "./fairness-panel";
+import { FairnessDrawer, PinnedFairnessAside } from "./fairness-drawer";
+import { HighlightBanner } from "./highlight-banner";
 import { RoundMatrix } from "./round-matrix";
 
 type PrimaryView = "matrix" | "currentRound";
@@ -122,6 +123,7 @@ export function DutiesWorkspace({
         compareNames,
         formatFullName: fullName,
         formatDate: f.date,
+        formatNumber: f.number,
         dateFormat: settings.dateFormat,
         locale,
       }),
@@ -134,6 +136,7 @@ export function DutiesWorkspace({
       compareNames,
       fullName,
       f.date,
+      f.number,
       settings.dateFormat,
       locale,
     ],
@@ -270,7 +273,7 @@ export function DutiesWorkspace({
               onClick={handleToggleFairness}
               aria-expanded={fairnessOpen}
               className={`${btn.secondary} ${
-                fairnessOpen ? "ring-1 ring-inset ring-pine-border !bg-pine-subtle !text-pine" : ""
+                fairnessOpen ? "!bg-pine-soft !text-pine hover:!bg-pine-soft-hover" : ""
               }`}
             >
               <Scale aria-hidden />
@@ -281,22 +284,10 @@ export function DutiesWorkspace({
       />
 
       {view === "matrix" && highlightedDuty && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-pine-soft px-3.5 py-2 text-xs font-semibold text-pine print:hidden">
-          <span>
-            {t("duties.matrix.highlightedBanner", {
-              code: highlightedDuty.code,
-              name: highlightedDuty.name,
-            })}
-          </span>
-          <button
-            type="button"
-            onClick={() => setHighlightedDutyTypeId(null)}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold text-pine hover:bg-pine-soft-hover"
-          >
-            <X className="size-3.5" aria-hidden />
-            <span>{t("duties.matrix.clearHighlight")}</span>
-          </button>
-        </div>
+        <HighlightBanner
+          duty={highlightedDuty}
+          onClear={() => setHighlightedDutyTypeId(null)}
+        />
       )}
 
       <div
@@ -318,6 +309,7 @@ export function DutiesWorkspace({
           ) : currentRoundSource ? (
             <CurrentRoundView
               round={currentRoundSource}
+              unassignedTargetAssignments={activeRound?.assignments}
               dutyTypes={dutyTypes}
               students={students}
               filter={filter}
@@ -332,45 +324,16 @@ export function DutiesWorkspace({
         </div>
 
         {isFairnessPinned && (
-          <aside
-            aria-label={t("duties.fairness.title")}
-            className="flex min-w-0 flex-col overflow-hidden rounded-[var(--radius-room)] bg-surface shadow-[var(--shadow-card)] xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] print:hidden"
-          >
-            <header className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3">
-              <h2 className="text-sm font-bold text-ink-strong">{t("duties.fairness.title")}</h2>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setFairnessPinned(false)}
-                  aria-label={t("duties.fairness.unpin")}
-                  title={t("duties.fairness.unpin")}
-                  className={btn.ghostIcon}
-                >
-                  <PinOff aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFairnessOpen(false)}
-                  aria-label={t("common.close")}
-                  title={t("common.close")}
-                  className={`${btn.ghostIcon} -me-1.5`}
-                >
-                  <X aria-hidden />
-                </button>
-              </div>
-            </header>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
-              <FairnessPanel
-                tally={fairnessTally}
-                window={fairnessWindow}
-                onWindowChange={setFairnessWindow}
-                sort={fairnessSort}
-                onSortChange={setFairnessSort}
-                highlightedDutyTypeId={highlightedDutyTypeId}
-                compact
-              />
-            </div>
-          </aside>
+          <PinnedFairnessAside
+            tally={fairnessTally}
+            window={fairnessWindow}
+            onWindowChange={setFairnessWindow}
+            sort={fairnessSort}
+            onSortChange={setFairnessSort}
+            highlightedDutyTypeId={highlightedDutyTypeId}
+            onUnpin={() => setFairnessPinned(false)}
+            onClose={() => setFairnessOpen(false)}
+          />
         )}
       </div>
 
@@ -389,33 +352,17 @@ export function DutiesWorkspace({
       )}
 
       {fairnessOpen && !isFairnessPinned && (
-        <DutiesDrawer
-          title={t("duties.fairness.title")}
-          maxWidthClassName="sm:max-w-2xl lg:max-w-3xl"
-          headerActions={
-            isWideDesktop ? (
-              <button
-                type="button"
-                onClick={() => setFairnessPinned(true)}
-                aria-label={t("duties.fairness.pin")}
-                title={t("duties.fairness.pin")}
-                className={btn.ghostIcon}
-              >
-                <Pin aria-hidden />
-              </button>
-            ) : undefined
-          }
+        <FairnessDrawer
+          tally={fairnessTally}
+          window={fairnessWindow}
+          onWindowChange={setFairnessWindow}
+          sort={fairnessSort}
+          onSortChange={setFairnessSort}
+          highlightedDutyTypeId={highlightedDutyTypeId}
+          canPin={isWideDesktop}
+          onPin={() => setFairnessPinned(true)}
           onClose={() => setFairnessOpen(false)}
-        >
-          <FairnessPanel
-            tally={fairnessTally}
-            window={fairnessWindow}
-            onWindowChange={setFairnessWindow}
-            sort={fairnessSort}
-            onSortChange={setFairnessSort}
-            highlightedDutyTypeId={highlightedDutyTypeId}
-          />
-        </DutiesDrawer>
+        />
       )}
     </div>
   );

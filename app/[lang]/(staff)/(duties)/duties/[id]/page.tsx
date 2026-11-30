@@ -62,7 +62,7 @@ async function ArchivedPlanSection({ params }: Pick<Props, "params">) {
   const roundNumber = roundNumbers.get(archived.plan.id) ?? null;
   const planTitle =
     roundNumber !== null
-      ? formatRoundTitle(archived.plan, roundNumber, f.date)
+      ? formatRoundTitle(archived.plan, roundNumber, f.date, f.number)
       : (archived.plan.title ?? (archived.plan.publishedAt ? f.date(archived.plan.publishedAt) : ""));
 
   return (
