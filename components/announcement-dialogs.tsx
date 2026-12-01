@@ -88,7 +88,7 @@ export function RemoveAnnouncementDialog({
           {t("announcements.removeConfirm", { title: item.title })}
         </p>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className={btn.ghost} autoFocus>
+          <button type="button" onClick={onClose} className={btn.ghost} data-autofocus>
             {t("common.cancel")}
           </button>
           <SubmitButton variant="danger">{t("announcements.removeAction")}</SubmitButton>

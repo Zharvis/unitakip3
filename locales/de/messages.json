@@ -477,7 +477,9 @@
       "deleted": "{name} wurde gelöscht",
       "undo": "Rückgängig",
       "undone": "Rückgängig gemacht",
-      "dismiss": "Schließen"
+      "dismiss": "Schließen",
+      "region": "Benachrichtigungen",
+      "actions": "Aktionen verfügbar"
     }
   },
   "waiting": {

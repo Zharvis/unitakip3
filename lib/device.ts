@@ -2,8 +2,9 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
-/** The Tailwind breakpoints the code reads, as media queries (Tailwind's defaults: lg 64rem, xl 80rem). */
+/** The Tailwind breakpoints the code reads, as media queries (Tailwind's defaults: md 48rem, lg 64rem, xl 80rem). */
 export const BREAKPOINT = {
+  md: "(width >= 48rem)",
   lg: "(width >= 64rem)",
   xl: "(width >= 80rem)",
 } as const;

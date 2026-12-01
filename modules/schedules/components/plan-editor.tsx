@@ -1,11 +1,12 @@
 "use client";
 
 // Calendar-style weekly plan editor: a Mon–Sun time grid. "Add entry", clicking an empty
-// hour, or clicking an entry opens a sidebar to create / edit / delete entries.
+// hour, or clicking an entry opens a modal sidebar to create / edit / delete entries.
 
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { SubmitButton } from "@/components/action-form";
+import { useModalDialog } from "@/components/dialog";
 import { TimeInput } from "@/components/date-time-inputs";
 import { Dot, Empty, btn, input, label } from "@/components/ui";
 import { TimeGrid, hourTime, type GridEntry } from "@/modules/schedules/components/weekly-plan";
@@ -89,25 +90,30 @@ export function PlanEditor(props: Props) {
         }
       />
 
-      {draft && (
-        <div className="fixed inset-0 z-40">
-          <div className="absolute inset-0 bg-scrim" onClick={close} aria-hidden />
-          <aside
-            role="dialog"
-            aria-modal
-            aria-label={draft.entry ? t("plan.editEntry") : t("plan.newEntry")}
-            onKeyDown={(e) => e.key === "Escape" && close()}
-            className="absolute inset-y-0 end-0 w-full max-w-sm border-s border-line bg-surface shadow-[var(--shadow-lift)]"
-          >
-            <EntryForm key={openCount} {...props} draft={draft} onClose={close} />
-          </aside>
-        </div>
-      )}
+      {draft && <EntrySidebar key={openCount} {...props} draft={draft} onClose={close} />}
     </div>
   );
 }
 
-// ── Sidebar form ──────────────────────────────────────────────
+// ── Sidebar ───────────────────────────────────────────────────
+
+type SidebarProps = Props & { draft: Draft; onClose: () => void };
+
+/** A native modal <dialog> along the end edge, open while mounted (see `useModalDialog`). */
+function EntrySidebar(props: SidebarProps) {
+  const modal = useModalDialog(props.onClose);
+  const titleId = useId();
+  return (
+    <dialog
+      // The form fills the dialog box, so a click on the dialog itself is one on the backdrop.
+      {...modal}
+      aria-labelledby={titleId}
+      className="my-0 ms-auto me-0 h-dvh max-h-none w-full max-w-sm overscroll-contain border-0 border-s border-line bg-surface p-0 text-ink shadow-[var(--shadow-lift)] backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-scrim"
+    >
+      <EntryForm {...props} titleId={titleId} />
+    </dialog>
+  );
+}
 
 function EntryForm({
   draft,
@@ -116,7 +122,8 @@ function EntryForm({
   actions,
   defaultTitle,
   titlePlaceholder,
-}: Props & { draft: Draft; onClose: () => void }) {
+  titleId,
+}: SidebarProps & { titleId: string }) {
   const { t, f } = useI18n();
   const entry = draft.entry;
   const editing = entry !== null;
@@ -164,7 +171,7 @@ function EntryForm({
       ))}
 
       <header className="flex items-center justify-between border-b border-line px-4 py-3">
-        <h2 className="text-base font-bold">{editing ? t("plan.editEntry") : t("plan.newEntry")}</h2>
+        <h2 id={titleId} className="text-base font-bold">{editing ? t("plan.editEntry") : t("plan.newEntry")}</h2>
         <button type="button" onClick={onClose} className={btn.ghost} title={t("common.close")} aria-label={t("common.close")}>
           <X aria-hidden />
         </button>
@@ -175,7 +182,7 @@ function EntryForm({
           {t("common.title")}
           <input
             name="title"
-            autoFocus
+            data-autofocus
             defaultValue={editing ? (entry.title ?? "") : defaultTitle}
             placeholder={titlePlaceholder ?? t("common.optional")}
             className={`${input} text-base`}

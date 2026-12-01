@@ -14,6 +14,9 @@ import { swipeDismisses } from "@/lib/swipe";
  * button call `onClose`; on closing, focus goes back to what had it before. On a phone it is a
  * sheet along the bottom edge, within reach of the thumb; from `sm` it is centred.
  *
+ * Initial focus: mark the control with `data-autofocus` (React's `autoFocus` runs before the
+ * dialog opens, so the browser would move focus to the close button instead).
+ *
  * `swipeToClose`: a finger dragging the dialog down from its top (scrolled to the start) moves it
  * along and, past a distance or with a flick, calls `onClose`; otherwise it springs back.
  */
@@ -29,8 +32,7 @@ export function Dialog({
   children: React.ReactNode;
 }) {
   const { t } = useI18n();
-  const ref = useRef<HTMLDialogElement>(null);
-  const selfClosed = useRef(false);
+  const modal = useModalDialog(onClose);
   const titleId = useId();
   const drag = useRef<{ y: number; at: number } | null>(null);
 
@@ -73,38 +75,12 @@ export function Dialog({
       }
     : {};
 
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog.showModal();
-    return () => {
-      // Marked, so the close event this fires (now or a task later) isn't taken for the user's.
-      selfClosed.current = true;
-      dialog.close();
-      opener?.focus();
-    };
-  }, []);
-
   // In <body>, so no live region or dimmed panel it is opened from wraps it.
   return createPortal(
     <dialog
-      ref={ref}
+      // The content below fills the dialog box, so a click on the dialog itself is one on the backdrop.
+      {...modal}
       aria-labelledby={titleId}
-      // Escape: let the parent close it, so its state stays the one source of truth.
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      // A close the cancel above didn't stop (Android back, a repeated Esc without user activation)
-      // leaves it shut while still mounted: report it so the parent's state follows. Skip the
-      // effect's own close() (Strict Mode re-runs it), whenever its event arrives.
-      onClose={(e) => {
-        if (selfClosed.current) selfClosed.current = false;
-        else if (!e.currentTarget.open) onClose();
-      }}
-      // The content fills the dialog box, so a click on the dialog itself is one on the backdrop.
-      onClick={(e) => e.target === e.currentTarget && onClose()}
       {...swipe}
       className={`${swipeToClose ? "transition-[translate] duration-200 ease-out motion-reduce:transition-none" : ""} mx-0 mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-y-auto overscroll-contain backdrop:overflow-hidden backdrop:overscroll-contain rounded-t-[var(--radius-room)] bg-surface p-0 text-ink shadow-[var(--shadow-lift)] backdrop:bg-scrim sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-lg sm:rounded-[var(--radius-room)]`}
     >
@@ -128,4 +104,48 @@ export function Dialog({
     </dialog>,
     document.body,
   );
+}
+
+/**
+ * Props for a native modal <dialog> that is open while it is mounted: it opens with `showModal()`
+ * (the page behind goes inert, focus stays inside) and closes on unmount, giving focus back to
+ * what had it. The parent's state stays the one source of truth: Escape, a click on the backdrop
+ * (on the dialog itself, so its content must fill the box) and any close the browser does on its
+ * own (Android back, a repeated Escape) call `onClose`. Focus starts on a `[data-autofocus]`
+ * element when there is one.
+ */
+export function useModalDialog(onClose: () => void) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const selfClosed = useRef(false);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog.showModal();
+    dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    return () => {
+      // Marked, so the close event this fires (now or a task later) isn't taken for the user's.
+      selfClosed.current = true;
+      dialog.close();
+      opener?.focus();
+    };
+  }, []);
+
+  return {
+    ref,
+    onCancel: (e: React.SyntheticEvent<HTMLDialogElement>) => {
+      e.preventDefault();
+      onClose();
+    },
+    // A close the cancel above didn't stop leaves it shut while still mounted: report it. Skip
+    // the effect's own close() (Strict Mode re-runs it), whenever its event arrives.
+    onClose: (e: React.SyntheticEvent<HTMLDialogElement>) => {
+      if (selfClosed.current) selfClosed.current = false;
+      else if (!e.currentTarget.open) onClose();
+    },
+    onClick: (e: React.MouseEvent<HTMLDialogElement>) => {
+      if (e.target === e.currentTarget) onClose();
+    },
+  };
 }
