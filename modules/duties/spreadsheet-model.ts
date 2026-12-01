@@ -64,9 +64,28 @@ export type RoundMatrixRow = {
   cells: readonly RoundMatrixCell[];
 };
 
+export type RoundMatrixGroup = {
+  id: number;
+  name: string;
+  kind: "group" | "club";
+  color?: string | null;
+};
+
+/** One Group's rows; `group` is null for the Students with no Group (or when not grouped). */
+export type RoundMatrixSection = {
+  group: RoundMatrixGroup | null;
+  rows: readonly RoundMatrixRow[];
+};
+
 export type RoundMatrixModel = {
   columns: readonly RoundMatrixColumn[];
+  /** All rows, in section order. */
   rows: readonly RoundMatrixRow[];
+  /**
+   * The rows split by Group when `groupBy` is given (Groups A–Z, then no Group; Clubs don't
+   * count, as in `lib/group-sections.ts`), else one section with every row.
+   */
+  sections: readonly RoundMatrixSection[];
   totalPublishedRounds: number;
   visiblePublishedRounds: number;
   hiddenRoundCount: number;
@@ -90,6 +109,11 @@ export type RoundMatrixInput = {
   formatNumber?: (n: number) => string;
   dateFormat?: string;
   locale: string;
+  /** Splits the rows into one section per Group (see `RoundMatrixModel.sections`). */
+  groupBy?: {
+    groups: readonly RoundMatrixGroup[];
+    compare: (a: string, b: string) => number;
+  };
 };
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -241,6 +265,27 @@ export function filterEligibleDutyStudents(input: {
 }
 
 /**
+ * Splits name-sorted rows by Group: Groups A–Z, then the Students with no Group, keeping each
+ * section's name order. Empty sections are left out. Without `groupBy`, one section holds all.
+ */
+function sectionByGroup(
+  rows: readonly EligibleDutyStudent[],
+  groupBy: RoundMatrixInput["groupBy"],
+): { group: RoundMatrixGroup | null; rows: EligibleDutyStudent[] }[] {
+  if (!groupBy) return [{ group: null, rows: [...rows] }];
+  const groups = groupBy.groups
+    .filter((g) => g.kind === "group")
+    .sort((a, b) => groupBy.compare(a.name, b.name));
+  const groupIds = new Set(groups.map((g) => g.id));
+  const groupOf = (row: EligibleDutyStudent) =>
+    row.student.groupIds.find((id) => groupIds.has(id)) ?? null;
+  return [
+    ...groups.map((group) => ({ group, rows: rows.filter((r) => groupOf(r) === group.id) })),
+    { group: null, rows: rows.filter((r) => groupOf(r) === null) },
+  ].filter((s) => s.rows.length > 0);
+}
+
+/**
  * Builds the pure Round Matrix view-model: visible chronological columns (`recent` default 10 or
  * `all`, plus optional rightmost `draft` column), numbered Student rows, and formatted Duty cells.
  */
@@ -259,6 +304,7 @@ export function buildRoundMatrix(input: RoundMatrixInput): RoundMatrixModel {
     formatNumber = String,
     dateFormat = "DD.MM.YYYY",
     locale,
+    groupBy,
   } = input;
 
   const visiblePublished = selectPublishedRounds(rounds, window, recentLimit);
@@ -333,7 +379,8 @@ export function buildRoundMatrix(input: RoundMatrixInput): RoundMatrixModel {
     locale,
   });
 
-  const rows: RoundMatrixRow[] = filtered.map(({ student, isFlaggedInactive }, idx) => ({
+  const sectioned = sectionByGroup(filtered, groupBy);
+  const rows: RoundMatrixRow[] = sectioned.flatMap((s) => s.rows).map(({ student, isFlaggedInactive }, idx) => ({
     rowNumber: idx + 1,
     student,
     isFlaggedInactive,
@@ -356,9 +403,17 @@ export function buildRoundMatrix(input: RoundMatrixInput): RoundMatrixModel {
     }),
   }));
 
+  let offset = 0;
+  const sections: RoundMatrixSection[] = sectioned.map((s) => {
+    const sectionRows = rows.slice(offset, offset + s.rows.length);
+    offset += s.rows.length;
+    return { group: s.group, rows: sectionRows };
+  });
+
   return {
     columns,
     rows,
+    sections,
     totalPublishedRounds: rounds.length,
     visiblePublishedRounds: visiblePublished.length,
     hiddenRoundCount: Math.max(0, rounds.length - visiblePublished.length),

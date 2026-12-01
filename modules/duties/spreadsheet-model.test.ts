@@ -431,3 +431,49 @@ describe("buildCoverage and cross-highlight helpers", () => {
     expect(cellMatchesHighlight(cell, 9)).toBe(false);
   });
 });
+
+describe("buildRoundMatrix grouped by Group", () => {
+  test("sections rows by Group A–Z then no Group, Students A–Z within each, ignoring Clubs", () => {
+    const groups = [
+      { id: 1, name: "Study hall B", kind: "group" as const },
+      { id: 2, name: "Study hall A", kind: "group" as const },
+      { id: 3, name: "Chess", kind: "club" as const },
+      { id: 4, name: "Empty hall", kind: "group" as const },
+    ];
+    const zoe = student(1, "Zoe", "Z", { groupIds: [1] });
+    const ada = student(2, "Ada", "A", { groupIds: [3, 1] });
+    const max = student(3, "Max", "M", { groupIds: [2] });
+    const cem = student(4, "Cem", "C", { groupIds: [3] });
+    const bob = student(5, "Bob", "B");
+
+    const matrix = buildRoundMatrix({
+      rounds: [],
+      draft: { plan: planMeta(1, "draft", null), assignments: [] },
+      dutyTypes: [],
+      students: [zoe, ada, max, cem, bob],
+      filter: { groupId: null, search: "", unassignedOnly: false, showInactive: false },
+      window: "recent",
+      compareNames,
+      formatFullName,
+      formatDate,
+      locale: "en",
+      groupBy: { groups, compare: (a, b) => a.localeCompare(b, "en") },
+    });
+
+    expect(
+      matrix.sections.map((s) => [s.group?.name ?? null, s.rows.map((r) => r.student.firstName)]),
+    ).toEqual([
+      ["Study hall A", ["Max"]],
+      ["Study hall B", ["Ada", "Zoe"]],
+      [null, ["Bob", "Cem"]],
+    ]);
+    // The flat rows follow the sections, numbered straight through, for keyboard navigation.
+    expect(matrix.rows.map((r) => [r.rowNumber, r.student.firstName])).toEqual([
+      [1, "Max"],
+      [2, "Ada"],
+      [3, "Zoe"],
+      [4, "Bob"],
+      [5, "Cem"],
+    ]);
+  });
+});
