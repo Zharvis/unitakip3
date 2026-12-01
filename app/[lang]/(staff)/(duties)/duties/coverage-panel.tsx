@@ -38,7 +38,7 @@ export function CoveragePanel({
         <Empty>{t("duties.active.noActiveTypes")}</Empty>
         {showSettingsLink && (
           <div>
-            <Link href="/settings#settings-duties" className={btn.secondary}>
+            <Link href="/settings/duties#types" className={btn.secondary}>
               <Settings aria-hidden />
               {t("duties.active.openSettings")}
             </Link>

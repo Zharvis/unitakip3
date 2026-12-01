@@ -33,6 +33,7 @@ import {
   type GuideCounts,
   type ManifestIcon,
   type ModuleManifest,
+  type SettingsCategory,
   type Shell,
   type ShellNavBadge,
   type ShellNavItem,
@@ -119,6 +120,8 @@ export type AppShellProps = {
   /** When set, shows the top-bar search and navigates here on submit from other pages. */
   searchHref?: string;
   modules: readonly ModuleManifest[];
+  /** Settings' categories, which the guide lists on Settings pages (staff only). */
+  settings?: readonly SettingsCategory[];
   /** Streamed server bridge that calls <ShellSessionSync /> inside Suspense. */
   sessionBridge?: React.ReactNode;
   bell: React.ReactNode;
@@ -311,6 +314,7 @@ function ShellChrome({
   landing,
   searchHref,
   modules,
+  settings,
   bell,
   account,
   footer,
@@ -339,6 +343,7 @@ function ShellChrome({
     activeModule: activeMod,
     home,
     coreItems,
+    settingsActive,
     sidebarItems,
     mobileTabs,
     overflowTabs,
@@ -348,12 +353,13 @@ function ShellChrome({
       shellNav(modules, {
         shell,
         path,
+        settings,
         isAdmin: session.isAdmin,
         counts: session.counts,
         unread: session.unread,
         pendingUsers: session.pendingUsers,
       }),
-    [modules, shell, path, session.isAdmin, session.counts, session.unread, session.pendingUsers],
+    [modules, shell, path, settings, session.isAdmin, session.counts, session.unread, session.pendingUsers],
   );
 
   const closeSwitcher = useCallback(() => setSwitcherAtPath(null), []);
@@ -634,10 +640,10 @@ function ShellChrome({
           <Wordmark href={landing} />
         </div>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-3 pb-4">
-          {activeMod && (
+          {(activeMod || settingsActive) && (
             <div className="mb-2 flex items-center gap-2 px-3 text-xs font-bold text-mute">
-              <NavIcon icon={activeMod.icon} current size="sm" />
-              <span className="truncate">{t(activeMod.name)}</span>
+              <NavIcon icon={activeMod ? activeMod.icon : CORE_ICONS.settings} current size="sm" />
+              <span className="truncate">{t(activeMod ? activeMod.name : "nav.settings")}</span>
             </div>
           )}
           <ul className="flex flex-col gap-0.5">

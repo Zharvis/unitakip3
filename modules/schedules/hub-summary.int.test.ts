@@ -60,6 +60,8 @@ describe("for staff", () => {
 
     expect(after?.tone).toBe("attention");
     expect(waiting(after!.line)).toBe(waiting(before!.line) + 1);
+    // The submissions list is reached from here (Settings no longer links to it).
+    expect(after?.links).toEqual([{ label: "All submissions", href: "/submissions" }]);
   });
 });
 

@@ -16,7 +16,12 @@ export const hubSummary: ModuleEntry["hubSummary"] = async (supabase, { t, f }, 
     const atFacility = t("schedules.hub.atFacility", { count: facility });
     if (!waiting) return { line: atFacility };
     const pending = t("nav.pendingSubmissions", { count: waiting });
-    return { line: t("schedules.hub.withWaiting", { atFacility, waiting: pending }), tone: "attention" };
+    return {
+      line: t("schedules.hub.withWaiting", { atFacility, waiting: pending }),
+      tone: "attention",
+      // The one way to the list of all waiting submissions; each is also on its student's page.
+      links: [{ label: t("submissions.allLink"), href: "/submissions" }],
+    };
   }
 
   if (viewer.studentId === null) return null;

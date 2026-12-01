@@ -13,6 +13,7 @@ import {
   findModule,
   type GuideCounts,
   type ModuleManifest,
+  type SettingsCategory,
   type Shell,
 } from "@/lib/module-manifest";
 import * as attendance from "@/modules/attendance";
@@ -42,8 +43,9 @@ export type ModuleEntry = {
   /** Count badges on the Module's staff navigation sections, keyed by section href. */
   guideCounts?(supabase: Client, i18n: I18n): Promise<GuideCounts>;
   /**
-   * The Module's section of Settings (a Server Component): read-only for staff, editable for admins.
-   * Its Server Actions check the admin role themselves.
+   * The Module's category of Settings (a Server Component), the whole body of `/settings/<id>`:
+   * built from components/settings-layout and settings-editor, read-only for staff and editable
+   * behind Edit for admins. Its Server Actions check the admin role themselves.
    */
   settingsSection?(props: SettingsSectionProps): Promise<ReactNode>;
   /** How History lists and reads the Module's audit entries; every table it audits is claimed here. */
@@ -99,6 +101,12 @@ export const shellLanding = (shell: Shell): string | undefined => manifests[0]?.
 export const settingsSections = registry.flatMap((e) =>
   e.settingsSection ? [{ module: e.manifest, Section: e.settingsSection }] : [],
 );
+
+/** Settings' categories: General, then one per Module with a Settings section, in display order. */
+export const settingsCategories: readonly SettingsCategory[] = [
+  { id: "general", label: "settings.general", coreIcon: "settings" },
+  ...settingsSections.map(({ module }) => ({ id: module.id, label: module.name, icon: module.icon })),
+];
 
 /** Every Module's staff navigation counts, keyed by Module id. */
 export async function guideCounts(supabase: Client, i18n: I18n): Promise<Record<string, GuideCounts>> {

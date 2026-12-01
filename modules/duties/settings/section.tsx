@@ -95,7 +95,7 @@ export async function DutiesSettings({ supabase, i18n, viewer }: SettingsSection
         )}
       </Card>
 
-      <Card title={t("duties.settings.types")}>
+      <Card id="types" title={t("duties.settings.types")} className="scroll-mt-20">
         <p className="mb-3 text-sm text-mute">{t("duties.settings.typesNote")}</p>
         {types.length === 0 ? (
           <Empty>{t("duties.settings.noTypes")}</Empty>
