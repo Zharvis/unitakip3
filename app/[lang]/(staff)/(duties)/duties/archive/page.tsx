@@ -27,10 +27,7 @@ export default async function DutyArchivePage() {
 
 async function ArchiveListSection() {
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
-  const [list, roundNumbers] = await Promise.all([
-    plans.archivedPlans(supabase),
-    plans.publishedRoundNumbers(supabase),
-  ]);
+  const list = await plans.archivedPlans(supabase);
 
   if (list.length === 0) {
     return (
@@ -44,7 +41,6 @@ async function ArchiveListSection() {
     <Card>
       <ul className="-my-2 flex flex-col divide-y divide-line">
         {list.map((item) => {
-          const roundNumber = roundNumbers.get(item.plan.id) ?? null;
           const planTitle =
             item.plan.title ?? (item.plan.publishedAt ? f.date(item.plan.publishedAt) : "");
           return (
@@ -55,9 +51,7 @@ async function ArchiveListSection() {
               >
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="flex flex-wrap items-center gap-2">
-                    {roundNumber !== null && (
-                      <Badge tone="neutral">#{f.number(roundNumber)}</Badge>
-                    )}
+                    <Badge tone="neutral">#{f.number(item.roundNumber)}</Badge>
                     <span className="truncate text-sm font-bold text-ink">{planTitle}</span>
                   </span>
                   {item.plan.publishedAt && (

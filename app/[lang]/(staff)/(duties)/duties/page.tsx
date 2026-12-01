@@ -5,11 +5,11 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Empty, PageHeader, btn } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
-import { getGroups } from "@/lib/data";
+import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
-import { formatRoundTitle } from "@/modules/duties/spreadsheet-model";
+import { formatRoundTitle } from "@/modules/duties/plans-model";
 import { startDraft } from "./actions";
 import { DutiesWorkspace } from "./duties-workspace";
 

@@ -128,8 +128,8 @@ describe("Duties Notifications on publish", () => {
     const discardedId = await plans.createDutyPlanDraft(staff, { title: "Draft to discard" });
     madePlans.push(discardedId);
     await plans.updateDraftTitle(staff, discardedId, "Renamed draft");
-    await plans.addDraftAssignment(staff, discardedId, kitchen.id, adaId);
-    await plans.removeDraftAssignment(staff, discardedId, kitchen.id, adaId);
+    await plans.setDraftStudentDuties(staff, discardedId, adaId, [kitchen.id]);
+    await plans.setDraftStudentDuties(staff, discardedId, adaId, []);
     await plans.discardDutyPlanDraft(staff, discardedId);
 
     expect(await unreadCount(adaClient)).toBe(0);
@@ -139,10 +139,9 @@ describe("Duties Notifications on publish", () => {
     // Plan 1: Ada -> Kitchen + Tea, Ben -> Kitchen, Unlinked -> Hallway, Cy -> none.
     const plan1 = await plans.createDutyPlanDraft(staff, { title: "Plan 1" });
     madePlans.push(plan1);
-    await plans.addDraftAssignment(staff, plan1, kitchen.id, adaId);
-    await plans.addDraftAssignment(staff, plan1, tea.id, adaId);
-    await plans.addDraftAssignment(staff, plan1, kitchen.id, benId);
-    await plans.addDraftAssignment(staff, plan1, hallway.id, unlinkedId);
+    await plans.setDraftStudentDuties(staff, plan1, adaId, [kitchen.id, tea.id]);
+    await plans.setDraftStudentDuties(staff, plan1, benId, [kitchen.id]);
+    await plans.setDraftStudentDuties(staff, plan1, unlinkedId, [hallway.id]);
 
     // Still zero notifications before publish.
     expect(await unreadCount(adaClient)).toBe(0);
@@ -191,9 +190,8 @@ describe("Duties Notifications on publish", () => {
     // - Cy gains Hallway (updated -> 1 duties_updated sent)
     const plan2 = await plans.createDutyPlanDraft(staff, { title: "Plan 2" });
     madePlans.push(plan2);
-    await plans.addDraftAssignment(staff, plan2, kitchen.id, adaId);
-    await plans.addDraftAssignment(staff, plan2, tea.id, adaId);
-    await plans.addDraftAssignment(staff, plan2, hallway.id, cyId);
+    await plans.setDraftStudentDuties(staff, plan2, adaId, [kitchen.id, tea.id]);
+    await plans.setDraftStudentDuties(staff, plan2, cyId, [hallway.id]);
     await plans.publishDutyPlanDraft(staff);
 
     // Ada was unchanged -> still only her original Notification (neither settled nor duplicated).
@@ -242,11 +240,10 @@ describe("Duties Notifications on Duty type retirement and Settings edits", () =
     await fx.db.from("students").update({ is_active: true }).eq("id", inactiveId);
     const plan1 = await plans.createDutyPlanDraft(staff, { title: "Active" });
     madePlans.push(plan1);
-    await plans.addDraftAssignment(staff, plan1, kitchen.id, adaId);
-    await plans.addDraftAssignment(staff, plan1, tea.id, adaId);
-    await plans.addDraftAssignment(staff, plan1, kitchen.id, benId);
-    await plans.addDraftAssignment(staff, plan1, tea.id, cyId);
-    await plans.addDraftAssignment(staff, plan1, kitchen.id, inactiveId);
+    await plans.setDraftStudentDuties(staff, plan1, adaId, [kitchen.id, tea.id]);
+    await plans.setDraftStudentDuties(staff, plan1, benId, [kitchen.id]);
+    await plans.setDraftStudentDuties(staff, plan1, cyId, [tea.id]);
+    await plans.setDraftStudentDuties(staff, plan1, inactiveId, [kitchen.id]);
     await plans.publishDutyPlanDraft(staff);
 
     // Deactivate Eli after publishing so Eli sits inactive on the active plan.
@@ -270,7 +267,7 @@ describe("Duties Notifications on Duty type retirement and Settings edits", () =
     // Retiring an unused Duty type or one assigned only in an open draft sends zero Notifications.
     const draft = await plans.createDutyPlanDraft(staff, { title: "Open draft" });
     madePlans.push(draft);
-    await plans.addDraftAssignment(staff, draft, draftOnly.id, cyId);
+    await plans.setDraftStudentDuties(staff, draft, cyId, [draftOnly.id]);
     await catalog.retireDutyType(admin, unused.id, true);
     await catalog.retireDutyType(admin, draftOnly.id, true);
     await catalog.retireDutyType(admin, unused.id, false); // restoring also sends nothing

@@ -7,11 +7,11 @@ import { DetailSkeleton } from "@/components/skeleton";
 import { Badge, Card, PageHeader, backLink, btn } from "@/components/ui";
 import { parseId } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
-import { getGroups } from "@/lib/data";
+import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
-import { formatRoundTitle } from "@/modules/duties/spreadsheet-model";
+import { formatRoundTitle } from "@/modules/duties/plans-model";
 import { startDraft } from "../actions";
 import { ArchivedPlanView } from "./archived-plan-view";
 
@@ -45,25 +45,15 @@ async function ArchivedPlanSection({ params }: Pick<Props, "params">) {
   if (id === null) notFound();
 
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
-  const [archived, draft, allTypes, groups, roundNumbers] = await Promise.all([
+  const [archived, draftOpen, allTypes, groups] = await Promise.all([
     plans.archivedPlan(supabase, id),
-    plans.draftPlan(supabase),
+    plans.hasOpenDraft(supabase),
     catalog.dutyTypes(supabase),
     getGroups(supabase),
-    plans.publishedRoundNumbers(supabase),
   ]);
   if (!archived) notFound();
 
-  const students = await plans.studentsByIds(
-    supabase,
-    archived.assignments.map((a) => a.studentId),
-  );
-
-  const roundNumber = roundNumbers.get(archived.plan.id) ?? null;
-  const planTitle =
-    roundNumber !== null
-      ? formatRoundTitle(archived.plan, roundNumber, f.date, f.number)
-      : (archived.plan.title ?? (archived.plan.publishedAt ? f.date(archived.plan.publishedAt) : ""));
+  const planTitle = formatRoundTitle(archived.plan, archived.roundNumber, f.date, f.number);
 
   return (
     <div className="flex flex-col gap-4">
@@ -87,7 +77,7 @@ async function ArchivedPlanSection({ params }: Pick<Props, "params">) {
               </p>
             )}
             <p className="mt-1 text-xs text-mute">{t("duties.archive.immutableNote")}</p>
-            {draft ? (
+            {draftOpen ? (
               <p className="mt-1 text-xs text-mute">{t("duties.archive.draftAlreadyOpen")}</p>
             ) : (
               <p className="mt-1 text-xs text-mute">{t("duties.archive.copyNote")}</p>
@@ -95,7 +85,7 @@ async function ArchivedPlanSection({ params }: Pick<Props, "params">) {
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {draft ? (
+            {draftOpen ? (
               <Link href="/duties/draft" className={btn.secondary}>
                 <FileEdit aria-hidden />
                 {t("duties.active.continueDraft")}
@@ -116,7 +106,7 @@ async function ArchivedPlanSection({ params }: Pick<Props, "params">) {
       <ArchivedPlanView
         dutyTypes={allTypes}
         assignments={archived.assignments}
-        students={students}
+        students={archived.students}
         groups={groups}
       />
     </div>

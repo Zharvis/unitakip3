@@ -7,6 +7,7 @@ import { PushLocaleSync } from "@/components/push-locale-sync";
 import { SiteFooter } from "@/components/site-footer";
 import { getI18n } from "@/lib/i18n/server";
 import { unreadCount } from "@/lib/notifications-server";
+import * as users from "@/lib/users";
 import { guideCounts, manifests, settingsCategories, shellLanding } from "@/modules/registry";
 
 /** Staff Home, reachable from the 9-dot app switcher. */
@@ -53,14 +54,12 @@ export default async function StaffLayout({ children }: LayoutProps<"/[lang]">) 
 const loadSession = cache(async () => {
   const [{ supabase, staff }, i18n] = await Promise.all([requireStaff(), getI18n()]);
   const isAdmin = staff.role === "admin";
-  const [counts, { count: pendingUsers }, unread] = await Promise.all([
+  const [counts, pendingUsers, unread] = await Promise.all([
     guideCounts(supabase, i18n),
-    isAdmin
-      ? supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "pending")
-      : { count: null },
+    isAdmin ? users.countPending(supabase) : 0,
     unreadCount(supabase),
   ]);
-  return { staff, isAdmin, pendingUsers: pendingUsers ?? 0, unread, counts };
+  return { staff, isAdmin, pendingUsers, unread, counts };
 });
 
 async function StaffSessionBridge() {

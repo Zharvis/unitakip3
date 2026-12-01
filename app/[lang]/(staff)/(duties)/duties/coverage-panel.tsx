@@ -5,7 +5,7 @@ import { Settings, X } from "lucide-react";
 import { Badge, Empty, btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { groupByDutyArea } from "@/modules/duties/duty-order";
-import type { CoverageSummary } from "@/modules/duties/spreadsheet-model";
+import type { CoverageSummary } from "@/modules/duties/workspace-model";
 
 /**
  * Reusable Coverage (`Verteilung`) panel showing live active-Student counts per active Duty type

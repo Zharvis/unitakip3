@@ -7,17 +7,19 @@ import { Dialog } from "@/components/dialog";
 import { Empty, Notice, btn, input } from "@/components/ui";
 import { COARSE_POINTER, useMediaQuery } from "@/lib/device";
 import { useI18n } from "@/lib/i18n/client";
+import { groupByDutyArea } from "@/modules/duties/duty-order";
+import type { DutyType } from "@/modules/duties/duty-types-validation";
 import {
-  buildDraftPickerOptions,
   resolvePickerKeyIntent,
   stepCyclicIndex,
   toggleDraftDutySelection,
-} from "@/modules/duties/draft-picker-model";
-import { groupByDutyArea } from "@/modules/duties/duty-order";
-import type { DutyType } from "@/modules/duties/duty-types-validation";
-import type { StudentFairnessMap } from "@/modules/duties/fairness-model";
+} from "@/modules/duties/picker-keys";
 import type { DutyPlanStudent } from "@/modules/duties/plans-model";
-import type { CoverageSummary } from "@/modules/duties/spreadsheet-model";
+import {
+  buildDraftPickerOptions,
+  type CoverageSummary,
+  type StudentFairnessMap,
+} from "@/modules/duties/workspace-model";
 
 const POPOVER_WIDTH = 352;
 const POPOVER_GAP = 6;
@@ -340,7 +342,7 @@ export function DraftCellPicker({
       )}
 
       {/* Active Duty options list */}
-      {dutyTypes.length === 0 ? (
+      {coverage.totalDutyTypes === 0 ? (
         <Empty>{t("duties.active.noActiveTypes")}</Empty>
       ) : options.length === 0 ? (
         <p className="py-4 text-center text-xs text-mute">{t("duties.draft.pickerNoMatch")}</p>

@@ -104,7 +104,7 @@ describe("myDuties server-only DAL", () => {
 
     const draftId = await plans.createDutyPlanDraft(staff, { title: "Draft Only" });
     madePlans.push(draftId);
-    await plans.addDraftAssignment(staff, draftId, kitchen, adaId);
+    await plans.setDraftStudentDuties(staff, draftId, adaId, [kitchen]);
 
     // Draft assignments stay completely invisible to Student accounts.
     expect(await myDuties(adaClient)).toEqual([]);
@@ -130,12 +130,11 @@ describe("myDuties server-only DAL", () => {
 
     const plan1Id = await plans.createDutyPlanDraft(staff, { title: "Autumn Plan" });
     madePlans.push(plan1Id);
-    await plans.addDraftAssignment(staff, plan1Id, tea, adaId);
-    await plans.addDraftAssignment(staff, plan1Id, kitchen, adaId);
-    await plans.addDraftAssignment(staff, plan1Id, kitchen, cem.id);
-    await plans.addDraftAssignment(staff, plan1Id, kitchen, ben.id);
-    await plans.addDraftAssignment(staff, plan1Id, kitchen, dana.id);
-    await plans.addDraftAssignment(staff, plan1Id, hallway, eveId);
+    await plans.setDraftStudentDuties(staff, plan1Id, adaId, [tea, kitchen]);
+    await plans.setDraftStudentDuties(staff, plan1Id, cem.id, [kitchen]);
+    await plans.setDraftStudentDuties(staff, plan1Id, ben.id, [kitchen]);
+    await plans.setDraftStudentDuties(staff, plan1Id, dana.id, [kitchen]);
+    await plans.setDraftStudentDuties(staff, plan1Id, eveId, [hallway]);
     await plans.publishDutyPlanDraft(staff);
 
     // Ada sees Kitchen (with Ben, Cem, Dana — never self or Eve) then Tea (solo).
@@ -190,7 +189,7 @@ describe("myDuties server-only DAL", () => {
     // Publishing Plan 2 archives Plan 1: Ada sees only Plan 2, Eve sees empty.
     const plan2Id = await plans.createDutyPlanDraft(staff, { title: "Winter Plan" });
     madePlans.push(plan2Id);
-    await plans.addDraftAssignment(staff, plan2Id, hallway, adaId);
+    await plans.setDraftStudentDuties(staff, plan2Id, adaId, [hallway]);
     await plans.publishDutyPlanDraft(staff);
 
     expect(await myDuties(adaClient)).toEqual([
@@ -224,9 +223,7 @@ describe("myDuties server-only DAL", () => {
 
     const planId = await plans.createDutyPlanDraft(staff, { title: "Ordered Plan" });
     madePlans.push(planId);
-    for (const dutyTypeId of [late2, banana, early1, apple, late1]) {
-      await plans.addDraftAssignment(staff, planId, dutyTypeId, adaId);
-    }
+    await plans.setDraftStudentDuties(staff, planId, adaId, [late2, banana, early1, apple, late1]);
     await plans.publishDutyPlanDraft(staff);
 
     const fromDatabase = (await myDuties(adaClient)).map((d) => d.dutyTypeId);
@@ -242,8 +239,8 @@ describe("myDuties server-only DAL", () => {
     const kitchen = await newDutyType("Kitchen");
     const planId = await plans.createDutyPlanDraft(staff, { title: "Active Plan" });
     madePlans.push(planId);
-    await plans.addDraftAssignment(staff, planId, kitchen, adaId);
-    await plans.addDraftAssignment(staff, planId, kitchen, ben.id);
+    await plans.setDraftStudentDuties(staff, planId, adaId, [kitchen]);
+    await plans.setDraftStudentDuties(staff, planId, ben.id, [kitchen]);
     await plans.publishDutyPlanDraft(staff);
 
     expect(await myDuties(staff)).toEqual([]);

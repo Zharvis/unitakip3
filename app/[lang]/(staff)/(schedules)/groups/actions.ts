@@ -3,61 +3,45 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
-import { UserError, check, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
+import { UserError, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
 import type { PlanEntry } from "@/modules/schedules/plan-entry";
-import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
+import { KIND, type GroupKind } from "@/lib/group-kind";
 import * as groupPlan from "@/modules/schedules/group-plan";
-import * as membership from "@/lib/membership";
+import * as groups from "@/lib/groups";
 
-// Shared by the Group and Club pages: the page binds the kind it shows. The kind comes from the
-// client, so it is checked again here.
-function kindArg(kind: unknown): GroupKind {
-  if (!isGroupKind(kind)) throw new Error("Invalid kind");
-  return kind;
-}
+// Shared by the Group and Club pages: the page binds the kind it shows. `lib/groups.ts` checks
+// the kind again because it comes from the client.
 
 export async function createGroup(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {
-  kind = kindArg(kind);
   let id = 0;
   const res = await runAction(async () => {
     const { supabase } = await requireAdmin();
-    const { data } = check(
-      await supabase
-        .from("groups")
-        .insert({ kind, name: str(form, "name"), color: optStr(form, "color"), description: optStr(form, "description") })
-        .select("id")
-        .single(),
-    );
-    id = data.id;
+    id = await groups.create(supabase, kind, {
+      name: str(form, "name"),
+      color: optStr(form, "color"),
+      description: optStr(form, "description"),
+    });
   });
   if (res?.error) return res;
   redirect(`${KIND[kind].path}/${id}`);
 }
 
 export async function updateGroup(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {
-  kind = kindArg(kind);
   return runAction(async () => {
     const { supabase } = await requireAdmin();
-    const { data } = check(
-      await supabase
-        .from("groups")
-        .update({ name: str(form, "name"), color: optStr(form, "color"), description: optStr(form, "description") })
-        .eq("id", idField(form, "id"))
-        .eq("kind", kind)
-        .select("id"),
-    );
-    // No row: the id is unknown or of the other kind (a Club through the Group page, or the other way round).
-    if (data.length === 0) throw new UserError(KIND[kind].invalid);
+    await groups.update(supabase, kind, idField(form, "id"), {
+      name: str(form, "name"),
+      color: optStr(form, "color"),
+      description: optStr(form, "description"),
+    });
     refresh();
   });
 }
 
 export async function deleteGroup(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {
-  kind = kindArg(kind);
   const res = await runAction(async () => {
     const { supabase } = await requireAdmin();
-    const { data } = check(await supabase.from("groups").delete().eq("id", idField(form, "id")).eq("kind", kind).select("id"));
-    if (data.length === 0) throw new UserError(KIND[kind].invalid);
+    await groups.remove(supabase, kind, idField(form, "id"));
   });
   if (res?.error) return res;
   redirect(KIND[kind].path);
@@ -67,11 +51,8 @@ export async function addMember(_p: ActionState, form: FormData): Promise<Action
   return runAction(async () => {
     const { supabase } = await requireStaff();
     if (!str(form, "student_id")) throw new UserError("errors.pickStudent");
-    const studentId = idField(form, "student_id");
-    const groupId = idField(form, "group_id");
-    const { data: group } = check(await supabase.from("groups").select("id, kind").eq("id", groupId).single());
     // Joining a Group moves the student out of their old one.
-    await membership.join(supabase, group, [studentId]);
+    await groups.join(supabase, idField(form, "group_id"), [idField(form, "student_id")]);
     refresh();
   });
 }
@@ -79,7 +60,7 @@ export async function addMember(_p: ActionState, form: FormData): Promise<Action
 export async function removeMember(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    await membership.leave(supabase, idField(form, "group_id"), [idField(form, "student_id")]);
+    await groups.leave(supabase, idField(form, "group_id"), [idField(form, "student_id")]);
     refresh();
   });
 }

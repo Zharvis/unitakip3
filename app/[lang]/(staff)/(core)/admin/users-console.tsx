@@ -7,7 +7,8 @@ import { foldForSearch } from "@/lib/search";
 import { Badge, Empty, btn, input, label } from "@/components/ui";
 import { Toast, type ToastState } from "@/components/toast";
 import { deletePendingUser, setRoles } from "./actions";
-import type { Role, RoleChange } from "./role-change";
+import type { Role } from "@/lib/access";
+import type { RoleChange } from "@/lib/users";
 
 /** The roles an admin picks between. Waiting for approval is not a role you give; it's what "Remove access" does. */
 const CHOICES = ["staff", "admin", "student"] as const satisfies readonly Role[];
@@ -30,7 +31,7 @@ export type AdminUser = {
   studentId: number | null;
   /** The linked Student, for student accounts. */
   student: { name: string; active: boolean } | null;
-  /** For a waiting account: the free Student it most likely belongs to (lib/account-match). */
+  /** For a waiting account: the free Student it most likely belongs to (lib/users). */
   match: { id: number; name: string } | null;
   /** Formatted sign-up time, for the waiting list. */
   signedUp: string;

@@ -88,8 +88,8 @@ describe("Duties in History", () => {
     const abandoned = await plans.createDutyPlanDraft(staff1, { title: "Abandoned Draft" });
     madePlans.push(abandoned);
     await plans.updateDraftTitle(staff1, abandoned, "Edited Draft");
-    await plans.addDraftAssignment(staff1, abandoned, kitchen.id, adaId);
-    await plans.removeDraftAssignment(staff1, abandoned, kitchen.id, adaId);
+    await plans.setDraftStudentDuties(staff1, abandoned, adaId, [kitchen.id]);
+    await plans.setDraftStudentDuties(staff1, abandoned, adaId, []);
     await plans.discardDutyPlanDraft(staff1, abandoned);
 
     const [draftPlansPage, draftAdaPage] = await Promise.all([
@@ -102,22 +102,21 @@ describe("Duties in History", () => {
     // 2. First publish: Ada -> Kitchen & Tea, Ben -> Tea, Cy -> none.
     const plan1 = await plans.createDutyPlanDraft(staff1, { title: "December 2026" });
     madePlans.push(plan1);
-    await plans.addDraftAssignment(staff1, plan1, kitchen.id, adaId);
-    await plans.addDraftAssignment(staff1, plan1, tea.id, adaId);
-    await plans.addDraftAssignment(staff1, plan1, tea.id, benId);
+    await plans.setDraftStudentDuties(staff1, plan1, adaId, [kitchen.id, tea.id]);
+    await plans.setDraftStudentDuties(staff1, plan1, benId, [tea.id]);
     await plans.publishDutyPlanDraft(staff1);
 
     // 3. Second publish as staff2: Ada -> Kitchen only (updated), Ben -> cleared (deleted), Cy -> unchanged (none).
     const plan2 = await plans.createDutyPlanDraft(staff2, { copyFromPlanId: plan1, title: "January 2027" });
     madePlans.push(plan2);
-    await plans.removeDraftAssignment(staff2, plan2, tea.id, adaId);
-    await plans.removeDraftAssignment(staff2, plan2, tea.id, benId);
+    await plans.setDraftStudentDuties(staff2, plan2, adaId, [kitchen.id]);
+    await plans.setDraftStudentDuties(staff2, plan2, benId, []);
     await plans.publishDutyPlanDraft(staff2);
 
     // 4. Open Draft 3 with Ben -> Hallway (draft-only), then retire Hallway (should write ZERO duty_assignments rows).
     const draft3 = await plans.createDutyPlanDraft(staff2, { copyFromPlanId: plan2, title: "Draft 3" });
     madePlans.push(draft3);
-    await plans.addDraftAssignment(staff2, draft3, hallway.id, benId);
+    await plans.setDraftStudentDuties(staff2, draft3, benId, [hallway.id]);
     await catalog.retireDutyType(admin, hallway.id, true);
 
     // 5. Retire Kitchen (active on Plan 2 for Ada AND on Draft 3 for Ada -> exactly ONE duty_assignments removal for Ada).

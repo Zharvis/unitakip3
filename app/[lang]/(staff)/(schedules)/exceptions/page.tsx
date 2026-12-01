@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
 import { groupFilter } from "@/lib/group-kind";
-import { getGroups } from "@/lib/data";
+import { getGroups } from "@/lib/groups";
 import { getLocations } from "@/modules/schedules/data";
 import * as exceptions from "@/modules/schedules/exceptions";
 import { byDay, periodDays, periodEnd } from "@/modules/schedules/exception-days";

@@ -18,7 +18,7 @@
 // shown. `t` is the caller's translator (getI18n().t), for the labels the board writes itself.
 import "server-only";
 import { UserError, check, idArg, throwFor } from "@/lib/action";
-import { groupOf } from "@/lib/membership";
+import { groupOf } from "@/lib/groups";
 import type { Supabase } from "@/lib/supabase";
 import { board } from "@/modules/schedules";
 import { NOTE_MAX } from "./marking";

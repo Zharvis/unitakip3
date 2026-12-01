@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { parseId } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
-import { getGroups } from "@/lib/data";
+import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as lists from "@/modules/attendance/lists";
 import * as rollCalls from "@/modules/attendance/roll-calls";

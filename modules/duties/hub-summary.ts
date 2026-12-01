@@ -2,65 +2,18 @@
 // count badge (Spec #134, Ticket #141).
 import "server-only";
 import { hasAppAccess } from "@/lib/access";
-import { check } from "@/lib/action";
 import type { I18n } from "@/lib/i18n/core";
 import type { GuideCounts } from "@/lib/module-manifest";
-import type { Supabase } from "@/lib/supabase";
 import type { HubLink, HubSummary, ModuleEntry } from "@/modules/registry";
-import * as catalog from "./duty-types";
-import { activeDutyTypes, type DutyType } from "./duty-types-validation";
 import { myDuties } from "./my-duties";
 import type { MyDuty } from "./my-duties-model";
 import * as plans from "./plans";
-import type { DutyAssignment } from "./plans-model";
+import type { CoverageSummary } from "./workspace-model";
 
-export type ActivePlanCoverage = {
-  /** Number of non-retired Duty types in the catalog. */
-  totalDutyTypeCount: number;
-  /** Number of non-retired Duty types with at least one active Student assigned. */
-  coveredDutyTypeCount: number;
-  /** Number of non-retired Duty types with zero active Students assigned. */
-  unassignedDutyTypeCount: number;
-  /** Number of distinct inactive Students still sitting on the active plan. */
-  inactiveStudentCount: number;
-  /** Unassigned non-retired Duty types plus distinct inactive Students on the active plan. */
-  gapCount: number;
-};
-
-/**
- * Computes active-plan coverage and gap counts across non-retired Duty types (Spec #134).
- * Retired Duty types are excluded. Gaps are the sum of unassigned Duty types and inactive
- * assigned Students, so a Duty type whose sole assignee became inactive counts as 2 gaps.
- */
-export function analyzeActivePlanCoverage(
-  dutyTypes: readonly DutyType[],
-  assignments: readonly DutyAssignment[],
-  activeStudentIds: ReadonlySet<number>,
-): ActivePlanCoverage {
-  const activeTypes = activeDutyTypes(dutyTypes);
-  const activeTypeIds = new Set(activeTypes.map((d) => d.id));
-
-  const coveredDutyTypeIds = new Set<number>();
-  const inactiveStudentIds = new Set<number>();
-
-  for (const assignment of assignments) {
-    if (!activeTypeIds.has(assignment.dutyTypeId)) continue;
-    if (activeStudentIds.has(assignment.studentId)) {
-      coveredDutyTypeIds.add(assignment.dutyTypeId);
-    } else {
-      inactiveStudentIds.add(assignment.studentId);
-    }
-  }
-
-  const unassignedDutyTypeCount = activeTypes.length - coveredDutyTypeIds.size;
-  return {
-    totalDutyTypeCount: activeTypes.length,
-    coveredDutyTypeCount: coveredDutyTypeIds.size,
-    unassignedDutyTypeCount,
-    inactiveStudentCount: inactiveStudentIds.size,
-    gapCount: unassignedDutyTypeCount + inactiveStudentIds.size,
-  };
-}
+export type ActivePlanCoverage = Pick<
+  CoverageSummary,
+  "totalDutyTypes" | "coveredCount" | "unassignedCount" | "inactiveStudentCount" | "gapCount"
+>;
 
 /** Formats the Staff guide badge on `/duties`, omitted when no active plan exists or no gaps exist. */
 export function formatGuideCounts(
@@ -90,24 +43,24 @@ export function formatStaffHubSummary(
     return links ? { line: t("duties.hub.noPlan"), links } : { line: t("duties.hub.noPlan") };
   }
 
-  if (coverage.totalDutyTypeCount === 0) {
+  if (coverage.totalDutyTypes === 0) {
     return links
       ? { line: t("duties.hub.noActiveTypes"), links }
       : { line: t("duties.hub.noActiveTypes") };
   }
 
   if (coverage.gapCount === 0) {
-    const line = t("duties.hub.allCovered", { count: coverage.totalDutyTypeCount });
+    const line = t("duties.hub.allCovered", { count: coverage.totalDutyTypes });
     return links ? { line, links } : { line };
   }
 
   const coverageText = t("duties.hub.coverage", {
-    covered: coverage.coveredDutyTypeCount,
-    total: coverage.totalDutyTypeCount,
+    covered: coverage.coveredCount,
+    total: coverage.totalDutyTypes,
   });
   const gapParts: string[] = [];
-  if (coverage.unassignedDutyTypeCount > 0) {
-    gapParts.push(t("duties.hub.unassigned", { count: coverage.unassignedDutyTypeCount }));
+  if (coverage.unassignedCount > 0) {
+    gapParts.push(t("duties.hub.unassigned", { count: coverage.unassignedCount }));
   }
   if (coverage.inactiveStudentCount > 0) {
     gapParts.push(t("duties.hub.inactiveStudents", { count: coverage.inactiveStudentCount }));
@@ -131,36 +84,6 @@ export function formatStudentHubSummary(
   return { line: duties.map((d) => d.dutyName).join(", ") };
 }
 
-async function loadActiveCoverage(supabase: Supabase): Promise<ActivePlanCoverage | null> {
-  const [active, allTypes] = await Promise.all([
-    plans.activePlan(supabase),
-    catalog.dutyTypes(supabase),
-  ]);
-  if (!active) return null;
-
-  const assignedStudentIds = [...new Set(active.assignments.map((a) => a.studentId))];
-  const activeStudentIds = new Set<number>();
-  if (assignedStudentIds.length > 0) {
-    const { data: rows } = check(
-      await supabase
-        .from("students")
-        .select("id")
-        .in("id", assignedStudentIds)
-        .eq("is_active", true),
-    );
-    for (const row of rows) activeStudentIds.add(row.id);
-  }
-
-  return analyzeActivePlanCoverage(allTypes, active.assignments, activeStudentIds);
-}
-
-async function hasOpenDraft(supabase: Supabase): Promise<boolean> {
-  const { data } = check(
-    await supabase.from("duty_plans").select("id").eq("status", "draft").maybeSingle(),
-  );
-  return data !== null;
-}
-
 /**
  * Duties' Home tile summary:
  * - Staff: active Duty plan coverage, gap attention tone, and a direct "Continue draft" link when
@@ -176,8 +99,8 @@ export const hubSummary: ModuleEntry["hubSummary"] = async (
 ): Promise<HubSummary> => {
   if (hasAppAccess(viewer.role)) {
     const [coverage, draftOpen] = await Promise.all([
-      loadActiveCoverage(supabase),
-      hasOpenDraft(supabase),
+      plans.activePlanCoverage(supabase),
+      plans.hasOpenDraft(supabase),
     ]);
     return formatStaffHubSummary(coverage, draftOpen, i18n);
   }
@@ -192,6 +115,6 @@ export const guideCounts: NonNullable<ModuleEntry["guideCounts"]> = async (
   supabase,
   i18n,
 ): Promise<GuideCounts> => {
-  const coverage = await loadActiveCoverage(supabase);
+  const coverage = await plans.activePlanCoverage(supabase);
   return formatGuideCounts(coverage, i18n);
 };

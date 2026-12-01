@@ -5,7 +5,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { DetailSkeleton } from "@/components/skeleton";
 import { Card, Empty, PageHeader, backLink, btn } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
-import { getGroups } from "@/lib/data";
+import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
@@ -79,24 +79,15 @@ async function DraftSection() {
     );
   }
 
-  const draftStudentIds = draft.assignments.map((a) => a.studentId);
-  const published = await plans.publishedRounds(supabase, { extraStudentIds: draftStudentIds });
-  // When zero published rounds exist yet on a brand-new facility, publishedRounds() returns
-  // `{ rounds: [], students: [] }`; fall back to planStudents() so active Students still populate
-  // the editable Draft column.
-  const students =
-    published.rounds.length > 0
-      ? published.students
-      : await plans.planStudents(supabase, draftStudentIds);
-  const activeTypes = catalog.activeDutyTypes(allTypes);
-
+  const { rounds, students } = await plans.publishedRounds(supabase, {
+    extraStudentIds: draft.assignments.map((a) => a.studentId),
+  });
   return (
     <DraftEditor
       draft={draft.plan}
       draftAssignments={draft.assignments}
-      rounds={published.rounds}
-      dutyTypes={activeTypes}
-      allDutyTypes={allTypes}
+      rounds={rounds}
+      dutyTypes={allTypes}
       students={students}
       groups={groups}
     />

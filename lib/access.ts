@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
+import { Constants, type Database } from "@/lib/database.types";
 import { check } from "@/lib/action";
 
 /** Pages under these prefixes are public: sign-in (with its OAuth callback) and the legal pages. */
@@ -14,6 +14,13 @@ export function isPublicPath(pathname: string) {
 }
 
 export type Role = Database["public"]["Enums"]["app_role"];
+
+/** Every role, in the order the admin console lists them. */
+export const ROLES = Constants.public.Enums.app_role;
+
+export function isRole(value: unknown): value is Role {
+  return (ROLES as readonly unknown[]).includes(value);
+}
 
 /** Roles that may use the staff app. `pending` waits for approval; students get My week instead. */
 export function hasAppAccess(role: Role) {

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { parseId } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
-import { getGroups } from "@/lib/data";
+import { getGroups } from "@/lib/groups";
 import { groupFilter } from "@/lib/group-kind";
 import { firstParam } from "@/lib/search-params";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
