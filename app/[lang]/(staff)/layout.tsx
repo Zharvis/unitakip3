@@ -77,7 +77,7 @@ async function SessionMenu() {
         name={staff.fullName}
         email={staff.email}
         isAdmin={isAdmin}
-        notificationsHref="/inbox/settings"
+        settings
       />
     </>
   );
