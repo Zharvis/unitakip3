@@ -13,13 +13,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { UserError, check, idArg, throwFor } from "@/lib/action";
 import type { Database } from "@/lib/database.types";
-import {
-  ARCHIVE_NAME_MAX,
-  type PlanEntry,
-  parsePlanEntries,
-  parsePlanEntry,
-  planEntryFromRow,
-} from "@/modules/schedules/plan-entry";
+import { ARCHIVE_NAME_MAX, parseArchiveName } from "@/modules/schedules/archive-name";
+import { type PlanEntry, parsePlanEntries, parsePlanEntry, planEntryFromRow } from "@/modules/schedules/plan-entry";
 
 type Client = SupabaseClient<Database>;
 
@@ -119,24 +114,16 @@ export async function remove(supabase: Client, entryId: number): Promise<void> {
   check(await supabase.from("group_schedule_entries").delete().eq("id", idArg(entryId)));
 }
 
-/** Outcome of activating an Archived plan into a Group or Club's active plan. */
-export type ActivateArchiveResult = {
-  activatedEntries: number;
-  outgoingArchiveId: number | null;
-};
-
 /**
  * Atomically snapshots a Group or Club's non-empty active plan into an immutable Archived plan and
  * clears the active timetable. Returns the new Archived plan's id.
  */
-export async function archive(supabase: Client, groupId: number, name?: string | null): Promise<number> {
-  const id = idArg(groupId);
-  const trimmed = parseArchiveName(name);
+export async function archive(supabase: Client, groupId: number, name?: unknown): Promise<number> {
   const { data, error } = await supabase.rpc("archive_group_plan", {
-    p_group: id,
-    p_name: trimmed ?? undefined,
+    p_group: idArg(groupId),
+    p_name: parseArchiveName(name) ?? undefined,
   });
-  if (error?.code === "22023") throw new UserError("errors.archiveNameTooLong", { max: ARCHIVE_NAME_MAX });
+  throwForArchiveName(error, "22023");
   throwFor(error, {
     "23503": "errors.invalidSelection",
     "55000": "errors.emptyPlanArchive",
@@ -146,51 +133,37 @@ export async function archive(supabase: Client, groupId: number, name?: string |
 }
 
 /**
- * Atomically activates an Archived plan into its Group or Club's active plan. If the active plan
- * currently has entries, it is archived first (with optional `outgoingName`, or archive-date
- * fallback when blank/null). The source Archived plan remains untouched.
+ * Atomically activates an Archived plan into its Group or Club's active plan, leaving the Archived
+ * plan untouched. If the active plan has entries, the caller must have confirmed replacing it
+ * (`replaceActive`); it is then archived first, named `outgoingName` (unnamed when blank). Without
+ * that confirmation the server refuses (`errors.activePlanHasEntries`), so a page that showed an
+ * empty active plan never replaces entries added since without offering the name prompt.
  */
 export async function activate(
   supabase: Client,
   archiveId: number,
-  outgoingName?: string | null,
-): Promise<ActivateArchiveResult> {
-  const id = idArg(archiveId);
-  const trimmed = parseArchiveName(outgoingName);
-  const { data, error } = await supabase.rpc("activate_group_plan_archive", {
-    p_archive: id,
-    p_outgoing_name: trimmed ?? undefined,
+  { replaceActive = false, outgoingName }: { replaceActive?: boolean; outgoingName?: unknown } = {},
+): Promise<void> {
+  const { error } = await supabase.rpc("activate_group_plan_archive", {
+    p_archive: idArg(archiveId),
+    p_outgoing_name: parseArchiveName(outgoingName) ?? undefined,
+    p_replace_active: replaceActive,
   });
-  if (error?.code === "22023") throw new UserError("errors.archiveNameTooLong", { max: ARCHIVE_NAME_MAX });
+  throwForArchiveName(error, "22023");
   throwFor(error, {
     "23503": "errors.invalidSelection",
+    "55000": "errors.activePlanHasEntries",
   });
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
-    throw new Error("activate_group_plan_archive returned invalid payload");
-  }
-  const { activated_entries, outgoing_archive_id } = data as Record<string, unknown>;
-  if (
-    typeof activated_entries !== "number" ||
-    (outgoing_archive_id !== null && typeof outgoing_archive_id !== "number")
-  ) {
-    throw new Error("activate_group_plan_archive returned invalid payload");
-  }
-  return {
-    activatedEntries: activated_entries,
-    outgoingArchiveId: outgoing_archive_id,
-  };
 }
 
-/** Updates an Archived plan's optional name (trimmed, blank → null, max 120 chars). */
-export async function renameArchive(supabase: Client, archiveId: number, name: string | null): Promise<void> {
-  const id = idArg(archiveId);
-  const trimmed = parseArchiveName(name);
+/** Updates an Archived plan's optional name (trimmed, blank → null, see archive-name.ts). */
+export async function renameArchive(supabase: Client, archiveId: number, name: unknown): Promise<void> {
   const { data, error } = await supabase
     .from("group_plan_archives")
-    .update({ name: trimmed })
-    .eq("id", id)
+    .update({ name: parseArchiveName(name) })
+    .eq("id", idArg(archiveId))
     .select("id");
-  if (error?.code === "23514") throw new UserError("errors.archiveNameTooLong", { max: ARCHIVE_NAME_MAX });
+  throwForArchiveName(error, "23514");
   throwFor(error, {});
   if (!data?.length) throw new UserError("errors.invalidSelection");
 }
@@ -203,11 +176,10 @@ export async function deleteArchive(supabase: Client, archiveId: number): Promis
   if (!data?.length) throw new UserError("errors.invalidSelection");
 }
 
-function parseArchiveName(name?: string | null): string | null {
-  if (name === undefined || name === null) return null;
-  if (typeof name !== "string") throw new UserError("errors.invalidSelection");
-  const trimmed = name.trim();
-  if (trimmed.length === 0) return null;
-  if (trimmed.length > ARCHIVE_NAME_MAX) throw new UserError("errors.archiveNameTooLong", { max: ARCHIVE_NAME_MAX });
-  return trimmed;
+/**
+ * The database's own name check (`code`: 22023 from the RPCs, 23514 from the table check) as the
+ * same error `parseArchiveName` gives, for input that only the database's rule rejects.
+ */
+function throwForArchiveName(error: { code?: string } | null, code: "22023" | "23514"): void {
+  if (error?.code === code) throw new UserError("errors.archiveNameTooLong", { max: ARCHIVE_NAME_MAX });
 }

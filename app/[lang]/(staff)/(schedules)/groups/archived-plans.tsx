@@ -6,6 +6,7 @@
 import { ChevronRight } from "lucide-react";
 import { Badge, Card } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
+import { archiveLabel } from "@/modules/schedules/archive-name";
 import { WeekView } from "@/modules/schedules/components/weekly-plan";
 import type { GroupPlanArchive } from "@/modules/schedules/group-plan";
 
@@ -29,7 +30,7 @@ export function ArchivedPlansCard({ archives, renderActions }: Props) {
     >
       <ul className="flex flex-col divide-y divide-line">
         {archives.map((archive) => {
-          const label = archive.name ?? f.date(archive.archived_at);
+          const label = archiveLabel(archive, f);
           const actions = renderActions?.(archive);
           return (
             <li key={archive.id} className="py-3 first:pt-0 last:pb-0">

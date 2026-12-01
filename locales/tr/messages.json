@@ -314,7 +314,6 @@
       "archivedAt": "Arşivlenme: {time}",
       "entryCount": "{count, plural, other {# kayıt}}",
       "activate": "Aktif yap",
-      "activateDialogTitle": "Arşivlenmiş planı aktif yap",
       "activateNote": "Önce mevcut aktif planı arşivler ve yerine “{name}” planının bir kopyasını koyar. Arşivlenmiş plan arşivde kalır; pano ve Haftam hemen güncellenir.",
       "outgoingName": "Mevcut aktif plan için ad (isteğe bağlı)",
       "activateConfirm": "Mevcut planı arşivle ve aktif yap",
@@ -336,7 +335,7 @@
       "title": "Grup planını düzenle",
       "archive": "Planı arşivle",
       "archiveDialogTitle": "Aktif planı arşivle",
-      "archiveNote": "Arşivlenmiş planlara salt okunur bir kopya kaydeder ve aktif haftalık planı temizler. Pano ve Haftam hemen güncellenir.",
+      "archiveNote": "Salt okunur bir kopyayı Arşivlenmiş plan olarak kaydeder ve aktif haftalık planı temizler. Pano ve Haftam hemen güncellenir.",
       "archiveName": "Ad (isteğe bağlı)",
       "archiveNamePlaceholder": "örn. Kış, Sınav haftası",
       "archiveNameHint": "Bugünün tarihiyle etiketlemek için boş bırakın."
@@ -533,7 +532,8 @@
     "invalidDays": "Geçerli bir ilk ve son gün girin.",
     "holidayPeriodOrder": "Son gün ilk günden önce olamaz.",
     "emptyPlanArchive": "Arşivlenecek aktif plan kaydı yok.",
-    "archiveNameTooLong": "Arşiv adı en fazla {max} karakter olabilir."
+    "archiveNameTooLong": "Arşivlenmiş plan adı en fazla {max} karakter olabilir.",
+    "activePlanHasEntries": "Aktif planda artık kayıtlar var. Önce adlandırıp arşivlemek için yeniden Aktif yap’a basın."
   },
   "history": {
     "title": "Geçmiş",

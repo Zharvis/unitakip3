@@ -4,12 +4,11 @@
 // non-empty active plan with an optional name and clears the active timetable atomically.
 import { useState } from "react";
 import { Archive } from "lucide-react";
-import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Dialog } from "@/components/dialog";
-import { btn, input, label } from "@/components/ui";
+import { btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
-import { ARCHIVE_NAME_MAX } from "@/modules/schedules/plan-entry";
 import { archiveGroupPlan } from "./actions";
+import { ArchiveNameForm } from "./archive-name-form";
 
 export function ArchivePlanControl({ groupId }: { groupId: number }) {
   const { t } = useI18n();
@@ -24,36 +23,21 @@ export function ArchivePlanControl({ groupId }: { groupId: number }) {
 
       {open && (
         <Dialog title={t("groups.plan.archiveDialogTitle")} onClose={() => setOpen(false)}>
-          <p className="text-sm text-mute">{t("groups.plan.archiveNote")}</p>
-          <ActionForm
+          <ArchiveNameForm
             action={archiveGroupPlan.bind(null, groupId)}
-            onSuccess={() => setOpen(false)}
-            fields={{ "errors.archiveNameTooLong": "name" }}
-            className="flex flex-col gap-4"
-          >
-            <div className="flex flex-col gap-1">
-              <label className={label}>
-                {t("groups.plan.archiveName")}
-                <input
-                  name="name"
-                  data-autofocus
-                  maxLength={ARCHIVE_NAME_MAX}
-                  placeholder={t("groups.plan.archiveNamePlaceholder")}
-                  className={input}
-                />
-              </label>
-              <p className="text-xs text-mute">{t("groups.plan.archiveNameHint")}</p>
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <button type="button" onClick={() => setOpen(false)} className={btn.secondary}>
-                {t("common.cancel")}
-              </button>
-              <SubmitButton>
+            name="name"
+            label={t("groups.plan.archiveName")}
+            hint={t("groups.plan.archiveNameHint")}
+            note={t("groups.plan.archiveNote")}
+            submit={
+              <>
                 <Archive aria-hidden />
                 {t("groups.plan.archive")}
-              </SubmitButton>
-            </div>
-          </ActionForm>
+              </>
+            }
+            onSuccess={() => setOpen(false)}
+            onCancel={() => setOpen(false)}
+          />
         </Dialog>
       )}
     </>

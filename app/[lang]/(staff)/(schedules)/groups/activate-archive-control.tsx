@@ -2,18 +2,21 @@
 
 // Single "Activate" control per Archived plan on Group and Club plan editors:
 // - When the active plan is empty (0 entries), clicking Activate submits immediately.
-// - When the active plan already has entries, clicking Activate opens a native modal <Dialog>
-//   confirmation with an optional name field for the outgoing active plan.
+// - When the active plan already has entries, clicking Activate opens an inline confirmation (like
+//   Rename) with an optional name for the outgoing active plan; only that form confirms replacing it.
+// - If the page was stale (the active plan gained entries since it rendered), the server refuses
+//   the immediate activation; the control then opens the inline confirmation with the reason.
 import { useState } from "react";
 import { Play } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Dialog } from "@/components/dialog";
-import { btn, input, label } from "@/components/ui";
+import { btn } from "@/components/ui";
+import type { ActionState } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
+import { archiveLabel } from "@/modules/schedules/archive-name";
 import type { GroupPlanArchive } from "@/modules/schedules/group-plan";
-import { ARCHIVE_NAME_MAX } from "@/modules/schedules/plan-entry";
 import { activateArchivedPlan } from "./actions";
 import { ArchiveManageControls } from "./archive-manage-controls";
+import { ArchiveNameForm, useInlineNamePanel } from "./archive-name-form";
 import { ArchivedPlansCard } from "./archived-plans";
 
 export function ActivateArchiveControl({
@@ -24,14 +27,23 @@ export function ActivateArchiveControl({
   hasActiveEntries: boolean;
 }) {
   const { t, f } = useI18n();
-  const [open, setOpen] = useState(false);
+  const confirm = useInlineNamePanel();
+  // The server refused an immediate activation because the active plan has entries now.
+  const [stale, setStale] = useState(false);
+  const activate = activateArchivedPlan.bind(null, archive.id);
 
-  if (!hasActiveEntries) {
+  if (!hasActiveEntries && !stale) {
+    const activateNow = async (prev: ActionState, form: FormData): Promise<ActionState> => {
+      const res = await activate(prev, form);
+      if (res?.error && "key" in res.error && res.error.key === "errors.activePlanHasEntries") {
+        setStale(true);
+        confirm.show();
+        return null;
+      }
+      return res;
+    };
     return (
-      <ActionForm
-        action={activateArchivedPlan.bind(null, archive.id)}
-        className="inline-flex flex-wrap items-center gap-2"
-      >
+      <ActionForm action={activateNow} className="inline-flex flex-wrap items-center gap-2">
         <SubmitButton variant="secondary">
           <Play aria-hidden />
           {t("groups.archives.activate")}
@@ -40,48 +52,45 @@ export function ActivateArchiveControl({
     );
   }
 
-  const archiveLabel = archive.name ?? f.date(archive.archived_at);
-
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={btn.secondary}>
+      <button {...confirm.toggleProps} className={btn.secondary}>
         <Play aria-hidden />
         {t("groups.archives.activate")}
       </button>
 
-      {open && (
-        <Dialog title={t("groups.archives.activateDialogTitle")} onClose={() => setOpen(false)}>
-          <p className="text-sm text-mute">{t("groups.archives.activateNote", { name: archiveLabel })}</p>
-          <ActionForm
-            action={activateArchivedPlan.bind(null, archive.id)}
-            onSuccess={() => setOpen(false)}
-            fields={{ "errors.archiveNameTooLong": "outgoing_name" }}
-            className="flex flex-col gap-4"
-          >
-            <div className="flex flex-col gap-1">
-              <label className={label}>
-                {t("groups.archives.outgoingName")}
-                <input
-                  name="outgoing_name"
-                  data-autofocus
-                  maxLength={ARCHIVE_NAME_MAX}
-                  placeholder={t("groups.plan.archiveNamePlaceholder")}
-                  className={input}
-                />
-              </label>
-              <p className="text-xs text-mute">{t("groups.plan.archiveNameHint")}</p>
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <button type="button" onClick={() => setOpen(false)} className={btn.secondary}>
-                {t("common.cancel")}
-              </button>
-              <SubmitButton>
+      {confirm.open && (
+        <div {...confirm.panelProps}>
+          <ArchiveNameForm
+            action={activate}
+            hidden={{ replace_active: "on" }}
+            name="outgoing_name"
+            label={t("groups.archives.outgoingName")}
+            hint={t("groups.plan.archiveNameHint")}
+            inputRef={confirm.inputRef}
+            note={
+              <>
+                {stale && (
+                  <span role="alert" className="mb-1 block text-danger">
+                    {t("errors.activePlanHasEntries")}
+                  </span>
+                )}
+                {t("groups.archives.activateNote", { name: archiveLabel(archive, f) })}
+              </>
+            }
+            submit={
+              <>
                 <Play aria-hidden />
                 {t("groups.archives.activateConfirm")}
-              </SubmitButton>
-            </div>
-          </ActionForm>
-        </Dialog>
+              </>
+            }
+            onSuccess={() => {
+              setStale(false);
+              confirm.close();
+            }}
+            onCancel={confirm.close}
+          />
+        </div>
       )}
     </>
   );

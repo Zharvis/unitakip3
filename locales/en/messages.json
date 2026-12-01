@@ -314,7 +314,6 @@
       "archivedAt": "Archived {time}",
       "entryCount": "{count, plural, one {# entry} other {# entries}}",
       "activate": "Activate",
-      "activateDialogTitle": "Activate archived plan",
       "activateNote": "Archives the current active plan first and replaces it with a copy of “{name}”. The archived plan stays in the archive, and the board and My week update immediately.",
       "outgoingName": "Name for current active plan (optional)",
       "activateConfirm": "Archive current & activate",
@@ -336,7 +335,7 @@
       "title": "Edit group plan",
       "archive": "Archive plan",
       "archiveDialogTitle": "Archive active plan",
-      "archiveNote": "Saves a read-only copy in archived plans and clears the active weekly plan. The board and My week update immediately.",
+      "archiveNote": "Saves a read-only copy as an Archived plan and clears the active weekly plan. The board and My week update immediately.",
       "archiveName": "Name (optional)",
       "archiveNamePlaceholder": "e.g. Winter, Exam week",
       "archiveNameHint": "Leave empty to label it with today’s date."
@@ -533,7 +532,8 @@
     "invalidDays": "Enter a valid first and last day.",
     "holidayPeriodOrder": "The last day can’t be before the first day.",
     "emptyPlanArchive": "There are no active plan entries to archive.",
-    "archiveNameTooLong": "The archive name can be at most {max} characters."
+    "archiveNameTooLong": "An Archived plan name can be at most {max} characters.",
+    "activePlanHasEntries": "The active plan has entries now. Activate again to name and archive it first."
   },
   "history": {
     "title": "History",

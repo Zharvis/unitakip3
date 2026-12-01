@@ -314,7 +314,6 @@
       "archivedAt": "Archiviert am {time}",
       "entryCount": "{count, plural, one {# Eintrag} other {# Einträge}}",
       "activate": "Aktivieren",
-      "activateDialogTitle": "Archivierten Plan aktivieren",
       "activateNote": "Archiviert zuerst den aktuellen aktiven Plan und ersetzt ihn durch eine Kopie von „{name}“. Der archivierte Plan bleibt im Archiv, und die Tafel sowie Meine Woche werden sofort aktualisiert.",
       "outgoingName": "Name für den aktuellen aktiven Plan (optional)",
       "activateConfirm": "Aktuellen archivieren & aktivieren",
@@ -336,7 +335,7 @@
       "title": "Gruppenplan bearbeiten",
       "archive": "Plan archivieren",
       "archiveDialogTitle": "Aktiven Plan archivieren",
-      "archiveNote": "Speichert eine schreibgeschützte Kopie unter den archivierten Plänen und leert den aktiven Wochenplan. Die Tafel und Meine Woche werden sofort aktualisiert.",
+      "archiveNote": "Speichert eine schreibgeschützte Kopie als Archivierten Plan und leert den aktiven Wochenplan. Die Tafel und Meine Woche werden sofort aktualisiert.",
       "archiveName": "Name (optional)",
       "archiveNamePlaceholder": "z. B. Winter, Prüfungszeit",
       "archiveNameHint": "Leer lassen, um stattdessen das heutige Datum zu verwenden."
@@ -533,7 +532,8 @@
     "invalidDays": "Gib einen gültigen ersten und letzten Tag ein.",
     "holidayPeriodOrder": "Der letzte Tag darf nicht vor dem ersten Tag liegen.",
     "emptyPlanArchive": "Es gibt keine aktiven Planeinträge zum Archivieren.",
-    "archiveNameTooLong": "Der Archivname darf höchstens {max} Zeichen lang sein."
+    "archiveNameTooLong": "Der Name eines Archivierten Plans darf höchstens {max} Zeichen lang sein.",
+    "activePlanHasEntries": "Der aktive Plan hat inzwischen Einträge. Aktiviere erneut, um ihn vorher zu benennen und zu archivieren."
   },
   "history": {
     "title": "Verlauf",

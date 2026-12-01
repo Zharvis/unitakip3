@@ -97,10 +97,13 @@ export async function deleteGroupEntry(id: number): Promise<ActionState> {
   });
 }
 
+// Archived plan names go to the module untrimmed: modules/schedules/archive-name.ts trims them by
+// the same rule as the database.
+
 export async function archiveGroupPlan(groupId: number, _p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    await groupPlan.archive(supabase, groupId, optStr(form, "name"));
+    await groupPlan.archive(supabase, groupId, form.get("name"));
     refresh();
   });
 }
@@ -108,7 +111,17 @@ export async function archiveGroupPlan(groupId: number, _p: ActionState, form: F
 export async function activateArchivedPlan(archiveId: number, _p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    await groupPlan.activate(supabase, archiveId, optStr(form, "outgoing_name"));
+    try {
+      await groupPlan.activate(supabase, archiveId, {
+        replaceActive: form.get("replace_active") === "on",
+        outgoingName: form.get("outgoing_name"),
+      });
+    } catch (e) {
+      // The page showed an empty active plan that has entries now: show it as it is, so activating
+      // again offers the outgoing-name prompt.
+      if (e instanceof UserError && e.key === "errors.activePlanHasEntries") refresh();
+      throw e;
+    }
     refresh();
   });
 }
@@ -116,14 +129,12 @@ export async function activateArchivedPlan(archiveId: number, _p: ActionState, f
 export async function renameArchivedPlan(archiveId: number, _p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    await groupPlan.renameArchive(supabase, archiveId, optStr(form, "name"));
+    await groupPlan.renameArchive(supabase, archiveId, form.get("name"));
     refresh();
   });
 }
 
-export async function deleteArchivedPlan(archiveId: number, _p: ActionState, _form: FormData): Promise<ActionState> {
-  void _p;
-  void _form;
+export async function deleteArchivedPlan(archiveId: number): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
     await groupPlan.deleteArchive(supabase, archiveId);

@@ -497,7 +497,7 @@ create trigger test_fail_group_entry_insert
 
 select pg_temp.act_as(:'activator_user');
 select pg_temp.assert_raises(
-  format('select public.activate_group_plan_archive(%s, ''ShouldRollback'')', pg_temp.fx('act_arch_b')),
+  format('select public.activate_group_plan_archive(%s, ''ShouldRollback'', true)', pg_temp.fx('act_arch_b')),
   'mid-activation failure raises error', 'P0001'
 );
 select pg_temp.act_as_owner();
@@ -518,7 +518,7 @@ select pg_temp.assert_eq(
 delete from public.audit_log where table_name in ('group_schedule_entries', 'group_plan_archives');
 
 select pg_temp.act_as(:'staff_user');
-select public.activate_group_plan_archive(pg_temp.fx('act_arch_b'), '  Outgoing Spring  ') as res_swap \gset
+select public.activate_group_plan_archive(pg_temp.fx('act_arch_b'), '  Outgoing Spring  ', true) as res_swap \gset
 select pg_temp.remember('outgoing_id', (:'res_swap'::jsonb ->> 'outgoing_archive_id')::bigint);
 
 select pg_temp.assert_eq(
@@ -610,7 +610,7 @@ select pg_temp.assert_eq(
 delete from public.audit_log where table_name in ('group_schedule_entries', 'group_plan_archives');
 select pg_temp.act_as(:'admin_user');
 select pg_temp.add_group_entry(pg_temp.fx('act_club'), 3, '17:00', '18:00', pg_temp.fx('act_gym'), 'Current club');
-select public.activate_group_plan_archive(pg_temp.fx('act_arch_club'), '   ') as res_club \gset
+select public.activate_group_plan_archive(pg_temp.fx('act_arch_club'), '   ', true) as res_club \gset
 select pg_temp.remember('club_outgoing_id', (:'res_club'::jsonb ->> 'outgoing_archive_id')::bigint);
 
 select pg_temp.assert(
@@ -819,4 +819,81 @@ select pg_temp.assert_eq(
   (select count(*) from public.audit_log where table_name = 'group_plan_archives' and action = 'delete' and row_id = pg_temp.fx('arch_club')),
   0::bigint,
   'parent Club cascade delete skips redundant per-archive delete audit_log rows'
+);
+
+-- ─────────────────────────────────────────────────────────────
+-- Name rules shared with the app (modules/schedules/archive-name.ts): trimmed of spaces, tabs and
+-- line breaks, at most 120 characters counted as code points (char_length).
+-- ─────────────────────────────────────────────────────────────
+select pg_temp.act_as_owner();
+select pg_temp.remember('rule_group', pg_temp.create_group('RuleGroup'));
+
+select pg_temp.assert_raises(
+  format('insert into public.group_plan_archives (group_id, name) values (%s, %L)', pg_temp.fx('rule_group'), E'\tWinter'),
+  'archive name with a leading tab is rejected', '23514'
+);
+select pg_temp.assert_raises(
+  format('insert into public.group_plan_archives (group_id, name) values (%s, %L)', pg_temp.fx('rule_group'), E'Winter\n'),
+  'archive name with a trailing line break is rejected', '23514'
+);
+select pg_temp.assert(
+  pg_temp.create_group_plan_archive(pg_temp.fx('rule_group'), repeat('🌲', 120)) is not null,
+  'archive name of 120 multi-unit characters is allowed'
+);
+select pg_temp.assert_raises(
+  format('insert into public.group_plan_archives (group_id, name) values (%s, %L)', pg_temp.fx('rule_group'), repeat('🌲', 121)),
+  'archive name of 121 multi-unit characters is rejected', '23514'
+);
+
+select pg_temp.act_as(:'staff_user');
+select pg_temp.add_group_entry(pg_temp.fx('rule_group'), 1, '09:00', '10:00', pg_temp.fx('act_hall'), 'Rule');
+select pg_temp.assert_raises(
+  format('select public.archive_group_plan(%s, %L)', pg_temp.fx('rule_group'), repeat('🌲', 121)),
+  'archive_group_plan rejects a name of 121 code points', '22023'
+);
+select pg_temp.remember('rule_arch', public.archive_group_plan(pg_temp.fx('rule_group'), E'\t Winter \r\n'));
+select pg_temp.assert_eq(
+  (select name from public.group_plan_archives where id = pg_temp.fx('rule_arch')),
+  'Winter',
+  'archive_group_plan trims tabs and line breaks from the name'
+);
+select pg_temp.assert_raises(
+  format('select public.activate_group_plan_archive(%s, %L, true)', pg_temp.fx('rule_arch'), repeat('🌲', 121)),
+  'activate_group_plan_archive rejects an outgoing name of 121 code points', '22023'
+);
+
+-- ─────────────────────────────────────────────────────────────
+-- Activating onto a non-empty active plan needs confirmation (`p_replace_active`): without it
+-- the RPC refuses, so a stale page that thought the active plan was empty always gets the
+-- outgoing-name prompt.
+-- ─────────────────────────────────────────────────────────────
+select pg_temp.add_group_entry(pg_temp.fx('rule_group'), 2, '11:00', '12:00', pg_temp.fx('act_hall'), 'Current');
+select pg_temp.assert_raises(
+  format('select public.activate_group_plan_archive(%s)', pg_temp.fx('rule_arch')),
+  'activating onto a non-empty active plan without confirmation is rejected', '55000'
+);
+select pg_temp.assert_raises(
+  format('select public.activate_group_plan_archive(%s, ''Named'', false)', pg_temp.fx('rule_arch')),
+  'an outgoing name alone does not confirm replacing the active plan', '55000'
+);
+select pg_temp.assert_eq(
+  (select count(*) from public.group_schedule_entries where group_id = pg_temp.fx('rule_group') and title = 'Current'),
+  1::bigint,
+  'a refused activation leaves the active plan untouched'
+);
+select pg_temp.assert_eq(
+  (select count(*) from public.group_plan_archives where group_id = pg_temp.fx('rule_group')),
+  2::bigint,
+  'a refused activation archives nothing'
+);
+select public.activate_group_plan_archive(pg_temp.fx('rule_arch'), E'\nOutgoing\t', true) as res_rule \gset
+select pg_temp.assert_eq(
+  (select name from public.group_plan_archives where id = (:'res_rule'::jsonb ->> 'outgoing_archive_id')::bigint),
+  'Outgoing',
+  'confirmed activation archives the outgoing plan with a tab/line-break-trimmed name'
+);
+select pg_temp.assert_eq(
+  (select string_agg(title, ',' order by weekday) from public.group_schedule_entries where group_id = pg_temp.fx('rule_group')),
+  'Rule',
+  'confirmed activation replaces the active plan'
 );

@@ -10,9 +10,6 @@ import { hhmm, normalizeTime } from "@/lib/time";
 /** Times are "HH:mm" (start before end, same day); weekday is 1 (Mon) – 7 (Sun). */
 export type PlanEntry = { weekday: number; start_time: string; end_time: string; title: string | null };
 
-/** Maximum length of an Archived plan's optional name (matches DB check constraint). */
-export const ARCHIVE_NAME_MAX = 120;
-
 /** Validates one entry from untrusted input (e.g. parsed JSON). Throws a UserError. */
 export function parsePlanEntry(raw: unknown): PlanEntry {
   if (typeof raw !== "object" || raw === null) throw new UserError("errors.invalidPlan");

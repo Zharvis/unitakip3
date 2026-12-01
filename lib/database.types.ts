@@ -1470,7 +1470,11 @@ export type Database = {
     }
     Functions: {
       activate_group_plan_archive: {
-        Args: { p_archive: number; p_outgoing_name?: string }
+        Args: {
+          p_archive: number
+          p_outgoing_name?: string
+          p_replace_active?: boolean
+        }
         Returns: Json
       }
       announcement_author_names: {

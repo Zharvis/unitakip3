@@ -362,6 +362,7 @@ describe("Archived plans in History", () => {
     const { data: actRes, error: actErr } = await staffClient.rpc("activate_group_plan_archive", {
       p_archive: winterId as number,
       p_outgoing_name: "Spring",
+      p_replace_active: true,
     });
     expect(actErr).toBeNull();
     const outgoingId = (actRes as { outgoing_archive_id: number }).outgoing_archive_id;

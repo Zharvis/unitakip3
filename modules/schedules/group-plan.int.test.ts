@@ -236,8 +236,7 @@ describe("activate", () => {
     const archiveId = await groupPlan.archive(staff, group.id, "Winter");
     expect(await groupPlan.of(staff, group.id)).toEqual([]);
 
-    const result = await groupPlan.activate(staff, archiveId);
-    expect(result).toEqual({ activatedEntries: 2, outgoingArchiveId: null });
+    await groupPlan.activate(staff, archiveId);
 
     const active = await groupPlan.of(staff, group.id);
     expect(active).toMatchObject([
@@ -264,7 +263,8 @@ describe("activate", () => {
     // Clubs share the same activation interface.
     await groupPlan.add(staff, club.id, [{ weekday: 5, start_time: "18:00", end_time: "19:30", title: "Match" }], hall.id);
     const clubArchiveId = await groupPlan.archive(staff, club.id, "Fall");
-    expect(await groupPlan.activate(staff, clubArchiveId)).toEqual({ activatedEntries: 1, outgoingArchiveId: null });
+    await groupPlan.activate(staff, clubArchiveId);
+    expect(await groupPlan.archives(staff, club.id)).toHaveLength(1);
     expect(await groupPlan.of(staff, club.id)).toMatchObject([
       { weekday: 5, start_time: "18:00", end_time: "19:30", title: "Match", location_id: hall.id },
     ]);
@@ -282,18 +282,15 @@ describe("activate", () => {
 
     await groupPlan.add(staff, group.id, [{ weekday: 4, start_time: "16:00", end_time: "17:30", title: "Summer slot" }], hall.id);
 
-    const swap1 = await groupPlan.activate(staff, winterId, "  Summer 2026  ");
-    expect(swap1.activatedEntries).toBe(1);
-    expect(typeof swap1.outgoingArchiveId).toBe("number");
+    await groupPlan.activate(staff, winterId, { replaceActive: true, outgoingName: "  Summer 2026  " });
 
     expect(await groupPlan.of(staff, group.id)).toMatchObject([
       { weekday: 1, start_time: "14:00", end_time: "15:30", title: "Winter slot", location_id: gym.id },
     ]);
 
     const archivesAfterSwap1 = await groupPlan.archives(staff, group.id);
-    expect(archivesAfterSwap1.map((a) => a.id)).toEqual([swap1.outgoingArchiveId, winterId]);
+    expect(archivesAfterSwap1).toHaveLength(2);
     expect(archivesAfterSwap1[0]).toMatchObject({
-      id: swap1.outgoingArchiveId,
       name: "Summer 2026",
       entry_count: 1,
       entries: [{ weekday: 4, start_time: "16:00", end_time: "17:30", title: "Summer slot", location_id: hall.id }],
@@ -306,12 +303,10 @@ describe("activate", () => {
     });
 
     // Blank outgoing name normalizes to null on the auto-archived plan.
-    const swap2 = await groupPlan.activate(staff, swap1.outgoingArchiveId!, "   ");
-    expect(swap2.activatedEntries).toBe(1);
-    expect(typeof swap2.outgoingArchiveId).toBe("number");
+    await groupPlan.activate(staff, archivesAfterSwap1[0].id, { replaceActive: true, outgoingName: "   " });
     const archivesAfterSwap2 = await groupPlan.archives(staff, group.id);
+    expect(archivesAfterSwap2).toHaveLength(3);
     expect(archivesAfterSwap2[0]).toMatchObject({
-      id: swap2.outgoingArchiveId,
       name: null,
       entry_count: 1,
       entries: [{ weekday: 1, start_time: "14:00", end_time: "15:30", title: "Winter slot", location_id: gym.id }],
@@ -325,7 +320,7 @@ describe("activate", () => {
 
     await expect(groupPlan.activate(staff, 2 ** 52)).rejects.toMatchObject({ key: "errors.invalidSelection" });
     await expect(groupPlan.activate(staff, 0)).rejects.toMatchObject({ key: "errors.invalidSelection" });
-    await expect(groupPlan.activate(staff, archiveId, "a".repeat(121))).rejects.toMatchObject({
+    await expect(groupPlan.activate(staff, archiveId, { replaceActive: true, outgoingName: "a".repeat(121) })).rejects.toMatchObject({
       key: "errors.archiveNameTooLong",
       values: { max: 120 },
     });
@@ -336,9 +331,33 @@ describe("activate", () => {
     // Exact 120 chars is accepted when auto-archiving a non-empty plan.
     await groupPlan.add(staff, group.id, [{ weekday: 2, start_time: "14:00", end_time: "15:00", title: "Current" }], loc.id);
     const maxName = "m".repeat(120);
-    const res = await groupPlan.activate(staff, archiveId, maxName);
-    const archives = await groupPlan.archives(staff, group.id);
-    expect(archives.find((a) => a.id === res.outgoingArchiveId)?.name).toBe(maxName);
+    await groupPlan.activate(staff, archiveId, { replaceActive: true, outgoingName: maxName });
+    expect((await groupPlan.archives(staff, group.id))[0].name).toBe(maxName);
+  });
+
+  test("refuses to replace a non-empty active plan without confirmation, so a stale page always gets the name prompt", async () => {
+    const [group, loc] = await Promise.all([fx.group("StaleActGroup"), fx.location("StaleActLoc")]);
+    await groupPlan.add(staff, group.id, [{ weekday: 1, start_time: "14:00", end_time: "15:00", title: "Saved" }], loc.id);
+    const archiveId = await groupPlan.archive(staff, group.id, "Saved");
+    // Someone else adds an entry after this user's page showed an empty active plan.
+    await groupPlan.add(staff, group.id, [{ weekday: 2, start_time: "14:00", end_time: "15:00", title: "Live" }], loc.id);
+
+    await expect(groupPlan.activate(staff, archiveId)).rejects.toMatchObject({ key: "errors.activePlanHasEntries" });
+    expect(await groupPlan.of(staff, group.id)).toMatchObject([{ title: "Live" }]);
+    expect(await groupPlan.archives(staff, group.id)).toHaveLength(1);
+
+    await groupPlan.activate(staff, archiveId, { replaceActive: true });
+    expect(await groupPlan.of(staff, group.id)).toMatchObject([{ title: "Saved" }]);
+  });
+
+  test("counts name length in characters like the database, and trims tabs and line breaks", async () => {
+    const [group, loc] = await Promise.all([fx.group("NameRuleGroup"), fx.location("NameRuleLoc")]);
+    await groupPlan.add(staff, group.id, [{ weekday: 1, start_time: "14:00", end_time: "15:00", title: "A" }], loc.id);
+    const emoji = "🌲".repeat(120);
+    const archiveId = await groupPlan.archive(staff, group.id, `\t${emoji}\n`);
+    expect((await groupPlan.archives(staff, group.id))[0].name).toBe(emoji);
+    await groupPlan.renameArchive(staff, archiveId, "\r\n Spring \t");
+    expect((await groupPlan.archives(staff, group.id))[0].name).toBe("Spring");
   });
 });
 
