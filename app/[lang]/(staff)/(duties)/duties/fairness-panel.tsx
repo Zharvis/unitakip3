@@ -82,6 +82,10 @@ export function FairnessPanel({
     ? t("duties.fairness.roundsIncludedWithDraft", { count: tally.includedPublishedRounds })
     : t("duties.fairness.roundsIncluded", { count: tally.includedPublishedRounds });
 
+  const areaStartIndices = new Set(
+    tally.showAreaHeaders ? tally.areaGroups.slice(1).map((g) => g.startIndex) : [],
+  );
+
   return (
     <div className="flex min-h-0 flex-col gap-3">
       {/* Window selector + round count summary */}
@@ -154,6 +158,35 @@ export function FairnessPanel({
         >
           <table className="w-full border-collapse text-sm">
             <thead>
+              {tally.showAreaHeaders && (
+                <tr className="border-b border-line/70">
+                  <th
+                    aria-hidden="true"
+                    className={`sticky start-0 z-20 border-e border-line bg-surface ${
+                      compact
+                        ? "min-w-[9rem] max-w-[10.5rem]"
+                        : "min-w-[10rem] max-w-[12rem] sm:min-w-[12.5rem] sm:max-w-[14rem]"
+                    }`}
+                  />
+                  {tally.areaGroups.map((group, idx) => (
+                    <th
+                      key={group.areaId}
+                      scope="colgroup"
+                      colSpan={group.colSpan}
+                      title={group.areaName}
+                      className={`max-w-[12rem] truncate bg-sunken/35 px-2 py-1 text-center text-[0.6875rem] font-bold text-mute ${
+                        idx > 0 ? "border-s border-line" : ""
+                      }`}
+                    >
+                      {group.areaName}
+                    </th>
+                  ))}
+                  <th
+                    aria-hidden="true"
+                    className="border-s border-line bg-sunken/45"
+                  />
+                </tr>
+              )}
               <tr className="border-b border-line">
                 <th
                   scope="col"
@@ -166,18 +199,19 @@ export function FairnessPanel({
                   {t("duties.matrix.studentColumn")}
                 </th>
 
-                {tally.columns.map((col) => {
+                {tally.columns.map((col, colIndex) => {
                   const ariaSort = ariaSortFor(sort, col.dutyType.id);
                   const isSorted = ariaSort !== "none";
                   const isHighlighted = highlightedDutyTypeId === col.dutyType.id;
                   const tipText = `${col.dutyType.code} · ${col.dutyType.name}`;
+                  const areaDivider = areaStartIndices.has(colIndex) ? "border-s border-line" : "";
 
                   return (
                     <th
                       key={col.dutyType.id}
                       scope="col"
                       aria-sort={ariaSort}
-                      className={`min-w-[3rem] px-1 py-1.5 text-center align-bottom ${
+                      className={`min-w-[3rem] px-1 py-1.5 text-center align-bottom ${areaDivider} ${
                         isHighlighted
                           ? "bg-pine-subtle text-pine"
                           : isSorted
@@ -287,12 +321,16 @@ export function FairnessPanel({
                             : "font-semibold text-ink"
                           : HEAT_CLASSES[cell.heatTier];
 
+                      const dividerClass = areaStartIndices.has(colIndex)
+                        ? "border-s border-line"
+                        : "border-s border-line/50";
+
                       return (
                         <td
                           key={cell.dutyTypeId}
                           title={cellLabel}
                           aria-label={cellLabel}
-                          className={`border-s border-line/50 px-2 py-1.5 text-center text-xs tabular-nums ${cellToneClass}`}
+                          className={`${dividerClass} px-2 py-1.5 text-center text-xs tabular-nums ${cellToneClass}`}
                         >
                           {countText}
                         </td>

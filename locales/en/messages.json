@@ -1282,7 +1282,7 @@
       "editCellLabel": "Edit draft duty for {student}: {duties}",
       "pickerTitle": "Assign duty for {student}",
       "pickerSearchLabel": "Filter duties",
-      "pickerSearchPlaceholder": "Filter by code or name…",
+      "pickerSearchPlaceholder": "Filter by code, name, or area…",
       "pickerNoMatch": "No duties match your filter.",
       "pickerMultiMode": "Multiple",
       "pickerMultiHint": "Click duties to toggle multiple assignments.",
@@ -1311,6 +1311,16 @@
       "noAssignments": "This archived plan has no assignments."
     },
     "settings": {
+      "areas": "Duty areas",
+      "areasNote": "Visual sections for grouping and sorting duty types in staff views. Every duty type belongs to one area; deleting an area moves its duty types into the default area.",
+      "area": "Area",
+      "areaName": "Area name",
+      "areaPlaceholder": "e.g. Kitchen",
+      "addArea": "Add area",
+      "defaultArea": "Default",
+      "areaDutyCount": "{count, plural, =0 {No duties} one {# duty} other {# duties}}",
+      "deleteAreaConfirmEmpty": "Delete the duty area {name}?",
+      "deleteAreaConfirmMove": "Delete the duty area {name}? {count, plural, one {# duty type will move} other {# duty types will move}} to {defaultArea}.",
       "types": "Duty types",
       "typesNote": "Standing daily chores assigned to students. Staff pick from active duty types when drafting a plan; a retired duty type is no longer offered but stays readable in archived plans and history.",
       "noTypes": "No duty types yet. Add the first chore so staff can start assigning duties.",
@@ -1340,6 +1350,8 @@
       "codeTooLong": "A short code can be at most {max} characters.",
       "codeInvalid": "Use only letters and numbers with no spaces.",
       "codeTaken": "Another duty type already uses this code.",
+      "areaNameTaken": "A duty area with this name already exists.",
+      "cannotDeleteDefaultArea": "The default duty area can't be deleted.",
       "descriptionTooLong": "Instructions can be at most {max} characters.",
       "inUse": "A duty plan uses this duty type. Retire it instead.",
       "planTitleTooLong": "A plan title can be at most {max} characters.",
@@ -1358,13 +1370,15 @@
       "tables": {
         "duty_plans": "duty plan",
         "duty_assignments": "duty assignment",
-        "duty_types": "duty type"
+        "duty_types": "duty type",
+        "duty_areas": "duty area"
       },
       "fields": {
         "published_at": "Published",
         "duty_names": "Duties",
         "name": "Name",
         "code": "Code",
+        "area_id": "Area",
         "description": "Instructions",
         "position": "Order",
         "retired_at": "Retired"

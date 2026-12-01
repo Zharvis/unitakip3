@@ -5,7 +5,7 @@ import { GroupFilterSelect } from "@/components/group-filter-select";
 import { Badge, Card, Empty, input, label } from "@/components/ui";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
-import type { DutyType } from "@/modules/duties/duty-types-validation";
+import { groupByDutyArea, type DutyType } from "@/modules/duties/duty-types-validation";
 import {
   filterStudentRows,
   groupArchivedByDuty,
@@ -58,6 +58,11 @@ export function ArchivedPlanView({
     [dutyTypes, assignments, studentsById, compareNames],
   );
 
+  const groupedDutyRows = useMemo(
+    () => groupByDutyArea(dutyRows, (row) => row.dutyType),
+    [dutyRows],
+  );
+
   const allStudentRows = useMemo(
     () => groupArchivedByStudent(dutyTypes, assignments, studentsById, compareNames),
     [dutyTypes, assignments, studentsById, compareNames],
@@ -80,6 +85,44 @@ export function ArchivedPlanView({
         ? "bg-surface font-bold text-ink-strong shadow-[var(--shadow-card)]"
         : "font-semibold text-mute hover:text-ink"
     }`;
+
+  const renderDutyCards = (rows: readonly (typeof dutyRows)[number][]) => (
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      {rows.map(({ dutyType, assignees }) => (
+        <Card key={dutyType.id}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={dutyType.retiredAt !== null ? "neutral" : "pine"}>
+              {dutyType.code}
+            </Badge>
+            <h3 className="text-base font-bold text-ink">{dutyType.name}</h3>
+            {dutyType.retiredAt !== null && (
+              <Badge tone="slate">{t("duties.badges.retired")}</Badge>
+            )}
+          </div>
+          {dutyType.description && (
+            <p className="mt-1 whitespace-pre-line text-xs text-mute">
+              {dutyType.description}
+            </p>
+          )}
+          {assignees.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {assignees.map((s) => (
+                <li
+                  key={s.id}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${
+                    s.isActive ? "bg-sunken text-ink" : "bg-danger-soft text-danger"
+                  }`}
+                >
+                  <span>{fullName(s)}</span>
+                  {!s.isActive && <Badge tone="red">{t("duties.badges.inactive")}</Badge>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      ))}
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -113,42 +156,17 @@ export function ArchivedPlanView({
           <Card>
             <Empty>{t("duties.archive.noAssignments")}</Empty>
           </Card>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {dutyRows.map(({ dutyType, assignees }) => (
-              <Card key={dutyType.id}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={dutyType.retiredAt !== null ? "neutral" : "pine"}>
-                    {dutyType.code}
-                  </Badge>
-                  <h3 className="text-base font-bold text-ink">{dutyType.name}</h3>
-                  {dutyType.retiredAt !== null && (
-                    <Badge tone="slate">{t("duties.badges.retired")}</Badge>
-                  )}
-                </div>
-                {dutyType.description && (
-                  <p className="mt-1 whitespace-pre-line text-xs text-mute">
-                    {dutyType.description}
-                  </p>
-                )}
-                {assignees.length > 0 && (
-                  <ul className="mt-3 flex flex-wrap gap-2">
-                    {assignees.map((s) => (
-                      <li
-                        key={s.id}
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${
-                          s.isActive ? "bg-sunken text-ink" : "bg-danger-soft text-danger"
-                        }`}
-                      >
-                        <span>{fullName(s)}</span>
-                        {!s.isActive && <Badge tone="red">{t("duties.badges.inactive")}</Badge>}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Card>
+        ) : groupedDutyRows.showHeaders ? (
+          <div className="flex flex-col gap-4">
+            {groupedDutyRows.groups.map((group) => (
+              <section key={group.areaId} className="flex flex-col gap-2">
+                <h2 className="px-1 text-xs font-bold text-mute">{group.areaName}</h2>
+                {renderDutyCards(group.items)}
+              </section>
             ))}
           </div>
+        ) : (
+          renderDutyCards(dutyRows)
         )
       ) : (
         <div className="flex flex-col gap-4">

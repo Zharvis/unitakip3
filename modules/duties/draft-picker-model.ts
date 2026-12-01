@@ -1,6 +1,6 @@
 // Pure, client-safe view-model for the inline Draft cell picker & optimistic draft assignment
 // updates on `/duties/draft` (Spec #147, Ticket #152).
-import { activeDutyTypes, type DutyType } from "./duty-types-validation";
+import { activeDutyTypes, groupByDutyArea, type DutyType } from "./duty-types-validation";
 import { fairnessCountFor, type StudentFairnessMap } from "./fairness-model";
 import type {
   DutyAssignment,
@@ -84,6 +84,7 @@ export function buildDraftPickerOptions(
   for (const dutyType of activeTypes) {
     const codeLower = dutyType.code.toLocaleLowerCase(locale);
     const nameLower = dutyType.name.toLocaleLowerCase(locale);
+    const areaLower = dutyType.areaName.toLocaleLowerCase(locale);
 
     let bucket: DraftPickerOption[] | null = null;
     if (needle.length === 0) {
@@ -92,7 +93,7 @@ export function buildDraftPickerOptions(
       bucket = exactCode;
     } else if (codeLower.startsWith(needle)) {
       bucket = prefixCode;
-    } else if (codeLower.includes(needle) || nameLower.includes(needle)) {
+    } else if (codeLower.includes(needle) || nameLower.includes(needle) || areaLower.includes(needle)) {
       bucket = otherMatches;
     }
 
@@ -109,7 +110,8 @@ export function buildDraftPickerOptions(
     });
   }
 
-  return [...exactCode, ...prefixCode, ...otherMatches];
+  const ranked = [...exactCode, ...prefixCode, ...otherMatches];
+  return groupByDutyArea(ranked, (opt) => opt.dutyType).groups.flatMap((group) => group.items);
 }
 
 /** Cyclic ArrowUp/ArrowDown option stepping inside the Draft cell picker. */

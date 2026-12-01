@@ -1,5 +1,5 @@
 // Pure, client-safe Current Round readout view-model & plain-text formatter (Spec #147, Ticket #150).
-import type { DutyType } from "./duty-types-validation";
+import { groupByDutyArea, type DutyType } from "./duty-types-validation";
 import type { DutyAssignment, DutyPlanMeta, DutyPlanStudent } from "./plans-model";
 import {
   formatRoundTitle,
@@ -367,13 +367,27 @@ export function formatCurrentRoundAsText(input: FormatCurrentRoundAsTextInput): 
       return `${row.rowNumber}. ${formatStudentLabel(row.student)} — ${dutiesText}`;
     });
   } else {
-    bodyLines = input.rows.map((row) => {
+    const formatRow = (row: CurrentRoundDutyRow) => {
       const assigneesText =
         row.assignees.length === 0
           ? labels.unassigned
           : row.assignees.map(formatStudentLabel).join(", ");
       return `${formatDutyLabel(row.dutyType)}: ${assigneesText}`;
-    });
+    };
+
+    const grouped = groupByDutyArea(input.rows, (row) => row.dutyType);
+    if (!grouped.showHeaders) {
+      bodyLines = input.rows.map(formatRow);
+    } else {
+      bodyLines = [];
+      grouped.groups.forEach((group, idx) => {
+        if (idx > 0) bodyLines.push("");
+        bodyLines.push(group.areaName);
+        for (const row of group.items) {
+          bodyLines.push(formatRow(row));
+        }
+      });
+    }
   }
 
   return [...headerLines, "", ...bodyLines].join("\n");

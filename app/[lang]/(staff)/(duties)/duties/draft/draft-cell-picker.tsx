@@ -13,7 +13,7 @@ import {
   stepCyclicIndex,
   toggleDraftDutySelection,
 } from "@/modules/duties/draft-picker-model";
-import type { DutyType } from "@/modules/duties/duty-types-validation";
+import { groupByDutyArea, type DutyType } from "@/modules/duties/duty-types-validation";
 import type { StudentFairnessMap } from "@/modules/duties/fairness-model";
 import type { DutyPlanStudent } from "@/modules/duties/plans-model";
 import type { CoverageSummary } from "@/modules/duties/spreadsheet-model";
@@ -125,6 +125,16 @@ export function DraftCellPicker({
         locale,
       }),
     [dutyTypes, coverage, fairnessMap, student.id, currentDutyIds, query, locale],
+  );
+
+  const groupedOptions = useMemo(
+    () => groupByDutyArea(options, (opt) => opt.dutyType),
+    [options],
+  );
+
+  const optionIndexById = useMemo(
+    () => new Map(options.map((opt, idx) => [opt.dutyType.id, idx])),
+    [options],
   );
 
   const safeActiveIndex =
@@ -339,93 +349,109 @@ export function DraftCellPicker({
           aria-multiselectable={multiMode || undefined}
           className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain pe-0.5"
         >
-          {options.map((opt, idx) => {
-            const isHighlighted = idx === safeActiveIndex;
-            const fairnessText = t("duties.draft.pickerFairnessBadge", {
-              count: f.number(opt.fairnessCount),
-            });
-            const fairnessTitle = t("duties.draft.pickerFairnessTitle", {
-              count: opt.fairnessCount,
-            });
-            const optionId = `${listboxId}-opt-${opt.dutyType.id}`;
-
-            return (
-              <button
-                key={opt.dutyType.id}
-                id={optionId}
-                ref={(el) => {
-                  if (el) optionRefs.current.set(opt.dutyType.id, el);
-                  else optionRefs.current.delete(opt.dutyType.id);
-                }}
-                type="button"
-                role="option"
-                tabIndex={-1}
-                aria-selected={opt.isSelected}
-                onFocus={() => setActiveIndex(idx)}
-                onMouseEnter={() => setActiveIndex(idx)}
-                onClick={() => handleOptionSelect(opt.dutyType.id)}
-                className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-start transition-colors ${
-                  isHighlighted
-                    ? "bg-pine-soft/70"
-                    : opt.isSelected
-                      ? "bg-pine-subtle/70"
-                      : "hover:bg-surface-hover"
-                }`}
-              >
-                {/* [Code] pill */}
-                <span
-                  className={`inline-flex min-w-10 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold ${
-                    opt.isSelected
-                      ? "bg-pine text-on-pine"
-                      : opt.isUnassigned
-                        ? "bg-warn-soft text-warn"
-                        : "bg-sunken text-ink-strong"
+          {groupedOptions.groups.map((group, groupIdx) => (
+            <div key={group.areaId} role="presentation" className="flex flex-col gap-0.5">
+              {groupedOptions.showHeaders && (
+                <div
+                  role="presentation"
+                  aria-hidden="true"
+                  className={`px-2 pb-0.5 text-[0.6875rem] font-bold text-mute ${
+                    groupIdx === 0 ? "pt-0.5" : "pt-2"
                   }`}
                 >
-                  {opt.dutyType.code}
-                </span>
+                  {group.areaName}
+                </div>
+              )}
+              {group.items.map((opt) => {
+                const idx = optionIndexById.get(opt.dutyType.id) ?? 0;
+                const isHighlighted = idx === safeActiveIndex;
+                const fairnessText = t("duties.draft.pickerFairnessBadge", {
+                  count: f.number(opt.fairnessCount),
+                });
+                const fairnessTitle = t("duties.draft.pickerFairnessTitle", {
+                  count: opt.fairnessCount,
+                });
+                const optionId = `${listboxId}-opt-${opt.dutyType.id}`;
 
-                {/* Full Duty name */}
-                <span
-                  title={opt.dutyType.name}
-                  className={`min-w-0 flex-1 truncate text-xs sm:text-sm ${
-                    opt.isSelected ? "font-bold text-pine" : "font-medium text-ink"
-                  }`}
-                >
-                  {opt.dutyType.name}
-                </span>
+                return (
+                  <button
+                    key={opt.dutyType.id}
+                    id={optionId}
+                    ref={(el) => {
+                      if (el) optionRefs.current.set(opt.dutyType.id, el);
+                      else optionRefs.current.delete(opt.dutyType.id);
+                    }}
+                    type="button"
+                    role="option"
+                    tabIndex={-1}
+                    aria-selected={opt.isSelected}
+                    onFocus={() => setActiveIndex(idx)}
+                    onMouseEnter={() => setActiveIndex(idx)}
+                    onClick={() => handleOptionSelect(opt.dutyType.id)}
+                    className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-start transition-colors ${
+                      isHighlighted
+                        ? "bg-pine-soft/70"
+                        : opt.isSelected
+                          ? "bg-pine-subtle/70"
+                          : "hover:bg-surface-hover"
+                    }`}
+                  >
+                    {/* [Code] pill */}
+                    <span
+                      className={`inline-flex min-w-10 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold ${
+                        opt.isSelected
+                          ? "bg-pine text-on-pine"
+                          : opt.isUnassigned
+                            ? "bg-warn-soft text-warn"
+                            : "bg-sunken text-ink-strong"
+                      }`}
+                    >
+                      {opt.dutyType.code}
+                    </span>
 
-                {/* Student's live fairness badge (0×, 1×, …) */}
-                <span
-                  title={fairnessTitle}
-                  aria-label={fairnessTitle}
-                  className={`inline-flex shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
-                    opt.fairnessCount === 0
-                      ? "bg-ok-soft text-ok"
-                      : "bg-sunken text-mute"
-                  }`}
-                >
-                  {fairnessText}
-                </span>
+                    {/* Full Duty name */}
+                    <span
+                      title={opt.dutyType.name}
+                      className={`min-w-0 flex-1 truncate text-xs sm:text-sm ${
+                        opt.isSelected ? "font-bold text-pine" : "font-medium text-ink"
+                      }`}
+                    >
+                      {opt.dutyType.name}
+                    </span>
 
-                {/* Live draft assigned count (0 highlighted amber) */}
-                <span
-                  title={t("duties.coverage.assignedCount", { count: opt.draftCount })}
-                  aria-label={t("duties.coverage.assignedCount", { count: opt.draftCount })}
-                  className={`inline-flex min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums ${
-                    opt.isUnassigned ? "bg-warn-soft text-warn" : "bg-sunken text-ink"
-                  }`}
-                >
-                  {f.number(opt.draftCount)}
-                </span>
+                    {/* Student's live fairness badge (0×, 1×, …) */}
+                    <span
+                      title={fairnessTitle}
+                      aria-label={fairnessTitle}
+                      className={`inline-flex shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
+                        opt.fairnessCount === 0
+                          ? "bg-ok-soft text-ok"
+                          : "bg-sunken text-mute"
+                      }`}
+                    >
+                      {fairnessText}
+                    </span>
 
-                {/* Selected indicator */}
-                <span className="inline-flex size-4 shrink-0 items-center justify-center">
-                  {opt.isSelected && <Check className="size-3.5 text-pine" aria-hidden />}
-                </span>
-              </button>
-            );
-          })}
+                    {/* Live draft assigned count (0 highlighted amber) */}
+                    <span
+                      title={t("duties.coverage.assignedCount", { count: opt.draftCount })}
+                      aria-label={t("duties.coverage.assignedCount", { count: opt.draftCount })}
+                      className={`inline-flex min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums ${
+                        opt.isUnassigned ? "bg-warn-soft text-warn" : "bg-sunken text-ink"
+                      }`}
+                    >
+                      {f.number(opt.draftCount)}
+                    </span>
+
+                    {/* Selected indicator */}
+                    <span className="inline-flex size-4 shrink-0 items-center justify-center">
+                      {opt.isSelected && <Check className="size-3.5 text-pine" aria-hidden />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
       )}
 

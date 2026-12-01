@@ -10,19 +10,33 @@ import {
   DUTY_TYPE_DESCRIPTION_MAX,
   DUTY_TYPE_NAME_MAX,
   suggestDutyTypeCode,
+  type DutyArea,
 } from "../duty-types-validation";
 import { addDutyType } from "./actions";
 
 /**
- * Admin form to add a Duty type in Settings. Auto-suggests a collision-free short code from the
- * typed name until the Admin edits the Code field manually.
+ * Admin form to add a Duty type in Settings. Pre-selects the default Duty area and auto-suggests
+ * a collision-free short code from the typed name until the Admin edits the Code field manually.
  */
-export function AddDutyTypeForm({ existingCodes }: { existingCodes: readonly string[] }) {
+export function AddDutyTypeForm({
+  areas,
+  defaultAreaId,
+  existingCodes,
+}: {
+  areas: readonly DutyArea[];
+  defaultAreaId: number;
+  existingCodes: readonly string[];
+}) {
   const { t } = useI18n();
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [codeTouched, setCodeTouched] = useState(false);
   const [description, setDescription] = useState("");
+  const [areaId, setAreaId] = useState(String(defaultAreaId));
+
+  const validAreaId = areas.some((a) => String(a.id) === areaId)
+    ? areaId
+    : String(defaultAreaId);
 
   function handleNameChange(nextName: string) {
     setName(nextName);
@@ -41,6 +55,7 @@ export function AddDutyTypeForm({ existingCodes }: { existingCodes: readonly str
     setCode("");
     setCodeTouched(false);
     setDescription("");
+    setAreaId(String(defaultAreaId));
   }
 
   return (
@@ -75,6 +90,21 @@ export function AddDutyTypeForm({ existingCodes }: { existingCodes: readonly str
             placeholder={t("duties.settings.codePlaceholder")}
             className={`${input} font-semibold uppercase sm:text-center`}
           />
+        </label>
+        <label className={`${label} sm:w-44 sm:shrink-0`}>
+          {t("duties.settings.area")}
+          <select
+            name="areaId"
+            value={validAreaId}
+            onChange={(e) => setAreaId(e.target.value)}
+            className={input}
+          >
+            {areas.map((area) => (
+              <option key={area.id} value={area.id}>
+                {area.name}
+              </option>
+            ))}
+          </select>
         </label>
       </div>
       <label className={label}>

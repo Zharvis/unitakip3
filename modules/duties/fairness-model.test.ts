@@ -17,11 +17,14 @@ const dutyType = (
   code: string,
   position: number,
   retiredAt: string | null = null,
+  area: { areaId: number; areaName: string } = { areaId: 1, areaName: "General" },
 ): DutyType => ({
   id,
   name,
   code,
   description: null,
+  areaId: area.areaId,
+  areaName: area.areaName,
   position,
   retiredAt,
 });
@@ -571,6 +574,53 @@ describe("buildFairnessTally", () => {
     });
     // Both İlayda (active, unassigned in draft) and Ece (still flagged from active plan, unassigned in draft) match.
     expect(unassignedDraft.rows.map((r) => r.student.id)).toEqual([inactiveActive.id, ilayda.id]);
+  });
+
+  test("computes areaGroups colSpans across active columns and hides area headers when <=1 area is active", () => {
+    const kitchen = { areaId: 10, areaName: "Kitchen" };
+    const hallway = { areaId: 20, areaName: "Hallway" };
+    const retiredOnlyArea = { areaId: 30, areaName: "Winter" };
+
+    const k1 = dutyType(1, "Dishes", "DS", 1, null, kitchen);
+    const k2 = dutyType(2, "Tea", "TE", 2, null, kitchen);
+    const h1 = dutyType(3, "Stairs", "ST", 1, null, hallway);
+    const r1 = dutyType(4, "Snow", "SN", 1, "2026-10-01T00:00:00Z", retiredOnlyArea);
+    const ada = student(10, "Ada", "Alpha");
+
+    // Single active area (plus a retired-only area) -> showAreaHeaders is false.
+    const singleArea = buildFairnessTally({
+      rounds: [],
+      dutyTypes: [k1, k2, r1],
+      students: [ada],
+      filter: { groupId: null, search: "", unassignedOnly: false },
+      window: "last10",
+      sort: null,
+      compareNames,
+      formatFullName,
+      locale: "en",
+    });
+    expect(singleArea.showAreaHeaders).toBe(false);
+    expect(singleArea.areaGroups).toEqual([
+      { areaId: 10, areaName: "Kitchen", startIndex: 0, colSpan: 2 },
+    ]);
+
+    // Two active areas (plus retired-only area omitted) -> showAreaHeaders is true with exact colSpans.
+    const multiArea = buildFairnessTally({
+      rounds: [],
+      dutyTypes: [k1, k2, h1, r1],
+      students: [ada],
+      filter: { groupId: null, search: "", unassignedOnly: false },
+      window: "last10",
+      sort: null,
+      compareNames,
+      formatFullName,
+      locale: "en",
+    });
+    expect(multiArea.showAreaHeaders).toBe(true);
+    expect(multiArea.areaGroups).toEqual([
+      { areaId: 10, areaName: "Kitchen", startIndex: 0, colSpan: 2 },
+      { areaId: 20, areaName: "Hallway", startIndex: 2, colSpan: 1 },
+    ]);
   });
 });
 

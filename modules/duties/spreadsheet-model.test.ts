@@ -24,6 +24,8 @@ const dutyType = (
   name,
   code,
   description: null,
+  areaId: 1,
+  areaName: "General",
   position,
   retiredAt,
 });

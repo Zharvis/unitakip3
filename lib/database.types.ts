@@ -124,6 +124,55 @@ export type Database = {
         }
         Relationships: []
       }
+      duty_areas: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: number
+          is_default: boolean
+          name: string
+          position: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          is_default?: boolean
+          name: string
+          position?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          is_default?: boolean
+          name?: string
+          position?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "duty_areas_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duty_areas_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       duty_assignments: {
         Row: {
           created_at: string
@@ -242,6 +291,7 @@ export type Database = {
       }
       duty_types: {
         Row: {
+          area_id: number
           code: string
           created_at: string
           created_by: string | null
@@ -255,6 +305,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          area_id: number
           code: string
           created_at?: string
           created_by?: string | null
@@ -267,6 +318,7 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          area_id?: number
           code?: string
           created_at?: string
           created_by?: string | null
@@ -279,6 +331,13 @@ export type Database = {
           updated_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "duty_types_area_id_fkey"
+            columns: ["area_id"]
+            isOneToOne: false
+            referencedRelation: "duty_areas"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "duty_types_created_by_fkey"
             columns: ["created_by"]
@@ -1453,6 +1512,7 @@ export type Database = {
         Returns: number
       }
       current_student_id: { Args: Record<PropertyKey, never>; Returns: number }
+      delete_duty_area: { Args: { p_id: number }; Returns: number }
       delete_pending_user: { Args: { p_id: string }; Returns: undefined }
       dispatch_scheduled_notifications: {
         Args: Record<PropertyKey, never>
@@ -1478,6 +1538,10 @@ export type Database = {
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      move_duty_area: {
+        Args: { p_id: number; p_up: boolean }
+        Returns: boolean
+      }
       move_duty_type: {
         Args: { p_id: number; p_up: boolean }
         Returns: boolean
