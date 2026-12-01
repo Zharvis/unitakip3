@@ -163,7 +163,12 @@ describe("kinds", () => {
   });
 
   test("a Group or Club filter lists its Membership changes, Announcements, and plan entries", () => {
-    expect(history.tables({ group: true })).toEqual(["group_members", "announcements", "group_schedule_entries"]);
+    expect(history.tables({ group: true })).toEqual([
+      "group_members",
+      "announcements",
+      "group_schedule_entries",
+      "group_plan_archives",
+    ]);
   });
 
   test("a student filter doesn't offer settings or announcements", () => {
@@ -210,6 +215,7 @@ describe("Module filter", () => {
       "student_schedule_entries",
       "student_travel_time",
       "group_schedule_entries",
+      "group_plan_archives",
       "schedules_settings",
       "app_settings",
       "holiday_periods",
@@ -254,7 +260,7 @@ describe("Module filter", () => {
 
   test("a Group or Club filter lists its Memberships and Announcements under Core and its plan entries under Schedules", () => {
     expect(history.tables({ module: "core", group: true })).toEqual(["group_members", "announcements"]);
-    expect(history.tables({ module: "schedules", group: true })).toEqual(["group_schedule_entries"]);
+    expect(history.tables({ module: "schedules", group: true })).toEqual(["group_schedule_entries", "group_plan_archives"]);
   });
 
   test("an unknown Module or kind lists nothing", () => {
@@ -274,6 +280,7 @@ describe("moduleOf", () => {
       "student_schedule_entries",
       "student_travel_time",
       "group_schedule_entries",
+      "group_plan_archives",
       // Settings logged before they moved to schedules_settings (#95) are all Schedules' settings.
       "app_settings",
       "schedules_settings",
@@ -692,6 +699,64 @@ describe("tableLabel", () => {
     expect(history.tableLabel(i18n, { ...removed, before: { student_id: 1, group_id: 3, group_kind: "club" } }, kindOf)).toBe(
       "club membership",
     );
+  });
+});
+
+describe("Archived plan entries", () => {
+  const namedGroup = {
+    id: 10,
+    group_id: 3,
+    group_kind: "group",
+    group_name: "Study hall",
+    name: "Winter",
+    archived_at: "2026-12-01T10:00:00Z",
+    entry_count: 3,
+    event: "archived",
+  };
+  const unnamedClub = {
+    id: 11,
+    group_id: 8,
+    group_kind: "club",
+    group_name: "Football",
+    name: null,
+    archived_at: "2026-12-01T10:00:00Z",
+    entry_count: 1,
+    event: "archived",
+  };
+
+  test("belong to Schedules under the Group/Club plans kind and target their Group or Club", () => {
+    expect(history.moduleOf("group_plan_archives")).toBe("schedules");
+    expect(history.tables({ kind: "group" })).toEqual(["group_schedule_entries", "group_plan_archives"]);
+    expect(history.subject("group_plan_archives", namedGroup)).toEqual({ type: "group", id: 3 });
+    expect(history.subject("group_plan_archives", unnamedClub)).toEqual({ type: "group", id: 8 });
+  });
+
+  test("render name or archive date fallback, entry count, action label, and Group vs Club labels in en, de, tr", () => {
+    const dottedEn = createI18n({ ...localeSettings("en"), dateFormat: "DD.MM.YYYY" }, en);
+    const deI18n = createI18n(localeSettings("de"), de);
+    const trI18n = createI18n(localeSettings("tr"), tr);
+    const groupEntry = { table: "group_plan_archives", action: "insert" as const, before: null, after: namedGroup };
+    const clubEntry = { table: "group_plan_archives", action: "insert" as const, before: null, after: unnamedClub };
+    // Even if live lookup falls back to "group" (deleted Club), snapshot group_kind preserves Club.
+    const fallbackGroup = () => "group" as const;
+
+    expect(history.summary("group_plan_archives", namedGroup, i18n, names)).toBe("Winter · 3 entries");
+    expect(history.summary("group_plan_archives", unnamedClub, dottedEn, names)).toBe("01.12.2026 · 1 entry");
+    expect(history.actionLabel(i18n, groupEntry)).toBe("archived");
+    expect(history.tableLabel(i18n, groupEntry, fallbackGroup)).toBe("archived group plan");
+    expect(history.tableLabel(i18n, clubEntry, fallbackGroup)).toBe("archived club plan");
+
+    expect(history.summary("group_plan_archives", namedGroup, deI18n, names)).toBe("Winter · 3 Einträge");
+    expect(history.summary("group_plan_archives", unnamedClub, deI18n, names)).toBe("2026-12-01 · 1 Eintrag");
+    expect(history.actionLabel(deI18n, groupEntry)).toBe("archiviert");
+    expect(history.tableLabel(deI18n, groupEntry, fallbackGroup)).toBe("archivierter Gruppenplan");
+    expect(history.tableLabel(deI18n, clubEntry, fallbackGroup)).toBe("archivierter Clubplan");
+
+    expect(history.summary("group_plan_archives", namedGroup, trI18n, names)).toBe("Winter · 3 kayıt");
+    expect(history.summary("group_plan_archives", unnamedClub, trI18n, names)).toBe("2026-12-01 · 1 kayıt");
+    expect(history.actionLabel(trI18n, groupEntry)).toBe("arşivlendi");
+    expect(history.tableLabel(trI18n, groupEntry, fallbackGroup)).toBe("arşivlenmiş grup planı");
+    expect(history.tableLabel(trI18n, clubEntry, fallbackGroup)).toBe("arşivlenmiş kulüp planı");
   });
 });
 

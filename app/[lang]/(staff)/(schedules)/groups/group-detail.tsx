@@ -15,6 +15,7 @@ import { DEFAULT_GROUP_COLOR } from "@/lib/color-swatches";
 import { WeekView } from "@/modules/schedules/components/weekly-plan";
 import { DetailSkeleton } from "@/components/skeleton";
 import { addMember, deleteGroup, removeMember, updateGroup } from "./actions";
+import { ArchivedPlansCard } from "./archived-plans";
 import { KIND, type GroupKind } from "@/lib/group-kind";
 
 type Props = {
@@ -49,8 +50,9 @@ async function Group({ kind, params }: Props) {
   );
   if (!group) notFound();
 
-  const [entries, students] = await Promise.all([
+  const [entries, archives, students] = await Promise.all([
     groupPlan.of(supabase, id),
+    groupPlan.archives(supabase, id),
     supabase.from("students").select("id, first_name, last_name").eq("is_active", true).order("last_name").then(check),
   ]);
 
@@ -88,6 +90,8 @@ async function Group({ kind, params }: Props) {
       >
         {entries.length === 0 ? <Empty>{t("groups.noEntries")}</Empty> : <WeekView entries={entries} />}
       </Card>
+
+      {archives.length > 0 && <ArchivedPlansCard archives={archives} />}
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card title={<>{t("groups.members")} <Badge>{f.number(members.length)}</Badge></>}>

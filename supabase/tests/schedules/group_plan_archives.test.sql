@@ -161,3 +161,187 @@ select pg_temp.assert_eq(
   1::bigint,
   'bulk suppression flag prevents per-entry audit rows'
 );
+
+-- ─────────────────────────────────────────────────────────────
+-- archive_group_plan() RPC: permissions, validation, atomicity, advisory lock, rollback, audit.
+-- ─────────────────────────────────────────────────────────────
+select pg_temp.act_as_owner();
+select pg_temp.remember('club_arch', pg_temp.create_club('ArchClub', array[pg_temp.fx('ada')]));
+select pg_temp.remember('empty_group', pg_temp.create_group('EmptyGroup'));
+select pg_temp.add_group_entry(pg_temp.fx('study'), 1, '15:00', '16:30', pg_temp.fx('gym'), 'Math');
+select pg_temp.add_group_entry(pg_temp.fx('study'), 3, '17:00', '18:00', pg_temp.fx('gym'), null);
+select pg_temp.add_group_entry(pg_temp.fx('club_arch'), 5, '16:00', '17:30', pg_temp.fx('gym'), 'Practice');
+
+-- Non-staff callers are denied.
+select pg_temp.act_as(:'ada_user');
+select pg_temp.assert_raises(
+  format('select public.archive_group_plan(%s, ''Winter'')', pg_temp.fx('study')),
+  'student: cannot archive a group plan', '42501'
+);
+select pg_temp.act_as_pending();
+select pg_temp.assert_raises(
+  format('select public.archive_group_plan(%s, ''Winter'')', pg_temp.fx('study')),
+  'pending: cannot archive a group plan', '42501'
+);
+select pg_temp.act_as_anon();
+select pg_temp.assert_raises(
+  format('select public.archive_group_plan(%s, ''Winter'')', pg_temp.fx('study')),
+  'anon: cannot archive a group plan', '42501'
+);
+
+-- Validation errors as Staff leave active plan untouched and create no archive.
+select pg_temp.act_as_staff() as staff_user \gset
+select pg_temp.assert_raises(
+  format('select public.archive_group_plan(%s, ''Winter'')', pg_temp.fx('empty_group')),
+  'archiving an empty active plan is rejected', '55000'
+);
+select pg_temp.assert_raises(
+  'select public.archive_group_plan(999999999, ''Winter'')',
+  'archiving an unknown Group ID is rejected', '23503'
+);
+select pg_temp.assert_raises(
+  format('select public.archive_group_plan(%s, %L)', pg_temp.fx('study'), repeat('a', 121)),
+  'archiving with a name > 120 chars is rejected', '22023'
+);
+select pg_temp.assert_eq(
+  (select count(*) from public.group_schedule_entries where group_id = pg_temp.fx('study')),
+  2::bigint,
+  'validation failures leave active entries untouched'
+);
+
+-- Rollback atomicity: a failure mid-RPC leaves neither archive rows nor deleted active entries.
+select pg_temp.act_as_owner();
+create function pg_temp.fail_archive_entry_insert() returns trigger language plpgsql as $$
+begin
+  raise exception 'simulated failure' using errcode = 'P0001';
+end;
+$$;
+create trigger test_fail_archive_entry_insert
+  before insert on public.group_plan_archive_entries
+  for each row execute function pg_temp.fail_archive_entry_insert();
+
+select pg_temp.act_as(:'staff_user');
+select pg_temp.assert_raises(
+  format('select public.archive_group_plan(%s, ''RollbackTest'')', pg_temp.fx('study')),
+  'simulated mid-RPC failure raises error', 'P0001'
+);
+select pg_temp.act_as_owner();
+drop trigger test_fail_archive_entry_insert on public.group_plan_archive_entries;
+select pg_temp.assert_eq(
+  (select count(*) from public.group_plan_archives where group_id = pg_temp.fx('study') and name = 'RollbackTest'),
+  0::bigint,
+  'failed archive rolls back archive header row'
+);
+select pg_temp.assert_eq(
+  (select count(*) from public.group_schedule_entries where group_id = pg_temp.fx('study')),
+  2::bigint,
+  'failed archive rolls back active entries deletion'
+);
+
+-- Clear audit log before verifying exact audit emission and suppression.
+delete from public.audit_log where table_name in ('group_schedule_entries', 'group_plan_archives');
+
+-- Happy path: Staff archives a Group plan with untrimmed name.
+select pg_temp.act_as(:'staff_user');
+select pg_temp.remember('arch_study', public.archive_group_plan(pg_temp.fx('study'), '  Winter 2026  '));
+
+-- Per-Group transaction advisory lock was acquired.
+select pg_temp.assert(
+  exists (
+    select 1
+    from pg_locks
+    where pid = pg_backend_pid()
+      and locktype = 'advisory'
+      and classid = hashtext('group_plan_archive')
+      and objid = hashtext(pg_temp.fx('study')::text)
+  ),
+  'archive_group_plan acquires per-Group transaction advisory lock'
+);
+
+select pg_temp.assert_eq(
+  (select count(*) from public.group_schedule_entries where group_id = pg_temp.fx('study')),
+  0::bigint,
+  'archiving clears active group_schedule_entries'
+);
+select pg_temp.assert_eq(
+  (select name from public.group_plan_archives where id = pg_temp.fx('arch_study')),
+  'Winter 2026'::text,
+  'archiving trims p_name'
+);
+select pg_temp.assert_eq(
+  (select created_by from public.group_plan_archives where id = pg_temp.fx('arch_study')),
+  :'staff_user'::uuid,
+  'archiving records calling Staff as created_by'
+);
+select pg_temp.assert_rows(
+  format('select weekday, start_time, end_time, location_id, title from public.group_plan_archive_entries where archive_id = %s', pg_temp.fx('arch_study')),
+  format('values (1::smallint, ''15:00''::time, ''16:30''::time, %s::bigint, ''Math''::text),
+                 (3::smallint, ''17:00''::time, ''18:00''::time, %s::bigint, null::text)', pg_temp.fx('gym'), pg_temp.fx('gym')),
+  'archiving snapshots all active entries verbatim'
+);
+
+-- Audit check: 0 per-entry deletes on group_schedule_entries, 1 clean insert on group_plan_archives.
+select pg_temp.act_as_owner();
+select pg_temp.assert_eq(
+  (select count(*) from public.audit_log where table_name = 'group_schedule_entries'),
+  0::bigint,
+  'archiving suppresses per-entry delete audit noise'
+);
+select pg_temp.assert_eq(
+  (select count(*) from public.audit_log where table_name = 'group_plan_archives' and row_id = pg_temp.fx('arch_study')),
+  1::bigint,
+  'archiving writes one audit_log row under group_plan_archives'
+);
+select pg_temp.assert(
+  exists (
+    select 1
+    from public.audit_log
+    where table_name = 'group_plan_archives'
+      and row_id = pg_temp.fx('arch_study')
+      and action = 'insert'
+      and actor_id = :'staff_user'::uuid
+      and old_data is null
+      and (new_data ->> 'group_id')::bigint = pg_temp.fx('study')
+      and new_data ->> 'group_kind' = 'group'
+      and new_data ->> 'name' = 'Winter 2026'
+      and (new_data ->> 'entry_count')::int = 2
+      and new_data ->> 'event' = 'archived'
+      and new_data ? 'archived_at'
+  ),
+  'group archive audit_log snapshot carries group_id, group_kind, name, archived_at, entry_count, and event'
+);
+
+-- Subsequent direct active-plan entry insert is still audited normally (suppression flag reset).
+select pg_temp.act_as(:'staff_user');
+select pg_temp.remember('after_arch_entry', pg_temp.add_group_entry(pg_temp.fx('study'), 4, '14:00', '15:00', pg_temp.fx('gym')));
+select pg_temp.act_as_owner();
+select pg_temp.assert_eq(
+  (select count(*) from public.audit_log where table_name = 'group_schedule_entries' and row_id = pg_temp.fx('after_arch_entry')),
+  1::bigint,
+  'direct active-plan edit after archiving still audits per entry'
+);
+
+-- Admin archives a Club plan with blank name -> normalized to null, group_kind = club.
+select pg_temp.act_as_admin() as admin_user \gset
+select pg_temp.remember('arch_club', public.archive_group_plan(pg_temp.fx('club_arch'), '   '));
+select pg_temp.assert(
+  (select name is null from public.group_plan_archives where id = pg_temp.fx('arch_club')),
+  'blank archive name normalizes to null'
+);
+select pg_temp.act_as_owner();
+select pg_temp.assert(
+  exists (
+    select 1
+    from public.audit_log
+    where table_name = 'group_plan_archives'
+      and row_id = pg_temp.fx('arch_club')
+      and action = 'insert'
+      and actor_id = :'admin_user'::uuid
+      and (new_data ->> 'group_id')::bigint = pg_temp.fx('club_arch')
+      and new_data ->> 'group_kind' = 'club'
+      and new_data -> 'name' = 'null'::jsonb
+      and (new_data ->> 'entry_count')::int = 1
+      and new_data ->> 'event' = 'archived'
+  ),
+  'club archive audit_log records group_kind = club and null name'
+);

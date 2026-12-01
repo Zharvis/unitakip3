@@ -31,7 +31,7 @@ async function GroupList({ kind }: { kind: GroupKind }) {
   const { data: groups } = check(
     await supabase
       .from("groups")
-      .select("id, name, color, description, group_members(count), group_schedule_entries(count)")
+      .select("id, name, color, description, group_members(count), group_schedule_entries(count), group_plan_archives(count)")
       .eq("kind", kind)
       .order("name"),
   );
@@ -68,6 +68,7 @@ async function GroupList({ kind }: { kind: GroupKind }) {
           {groups.map((g) => {
             const members = g.group_members[0]?.count ?? 0;
             const entries = g.group_schedule_entries[0]?.count ?? 0;
+            const archived = g.group_plan_archives[0]?.count ?? 0;
             return (
               <Link
                 key={g.id}
@@ -82,6 +83,7 @@ async function GroupList({ kind }: { kind: GroupKind }) {
                 {g.description && <p className="mt-1 text-sm text-mute">{g.description}</p>}
                 <p className="mt-2 text-xs font-semibold text-mute">
                   {t("groups.summary", { members, entries })}
+                  {archived > 0 && ` · ${t("groups.archivedCount", { count: archived })}`}
                 </p>
               </Link>
             );

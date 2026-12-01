@@ -306,8 +306,14 @@
     "addTitle": "Gruppe hinzufügen",
     "empty": "Noch keine Gruppen.",
     "summary": "{members, plural, one {# Mitglied} other {# Mitglieder}} · {entries, plural, =0 {Kein aktiver Plan} one {# Eintrag} other {# Einträge}}",
+    "archivedCount": "{count, plural, one {# archivierter Plan} other {# archivierte Pläne}}",
     "weeklyPlan": "Wochenplan",
     "noEntries": "Noch keine Einträge im aktiven Plan.",
+    "archives": {
+      "title": "Archivierte Pläne",
+      "archivedAt": "Archiviert am {time}",
+      "entryCount": "{count, plural, one {# Eintrag} other {# Einträge}}"
+    },
     "members": "Mitglieder",
     "noMembers": "Noch keine Mitglieder.",
     "removeMember": "Mitglied entfernen",
@@ -316,7 +322,13 @@
     "deleteConfirm": "Diese Gruppe mit ihrem aktiven Plan und allen archivierten Plänen löschen?",
     "delete": "Gruppe löschen",
     "plan": {
-      "title": "Gruppenplan bearbeiten"
+      "title": "Gruppenplan bearbeiten",
+      "archive": "Plan archivieren",
+      "archiveDialogTitle": "Aktiven Plan archivieren",
+      "archiveNote": "Speichert eine schreibgeschützte Kopie unter den archivierten Plänen und leert den aktiven Wochenplan. Die Tafel und Meine Woche werden sofort aktualisiert.",
+      "archiveName": "Name (optional)",
+      "archiveNamePlaceholder": "z. B. Winter, Prüfungszeit",
+      "archiveNameHint": "Leer lassen, um stattdessen das heutige Datum zu verwenden."
     }
   },
   "clubs": {
@@ -508,7 +520,9 @@
     "invalidDate": "Gib ein gültiges Datum ein.",
     "nameRequired": "Gib einen Namen ein.",
     "invalidDays": "Gib einen gültigen ersten und letzten Tag ein.",
-    "holidayPeriodOrder": "Der letzte Tag darf nicht vor dem ersten Tag liegen."
+    "holidayPeriodOrder": "Der letzte Tag darf nicht vor dem ersten Tag liegen.",
+    "emptyPlanArchive": "Es gibt keine aktiven Planeinträge zum Archivieren.",
+    "archiveNameTooLong": "Der Archivname darf höchstens {max} Zeichen lang sein."
   },
   "history": {
     "title": "Verlauf",
@@ -542,12 +556,14 @@
       "deactivated": "deaktiviert",
       "reactivated": "reaktiviert",
       "renamed": "umbenannt",
-      "notesChanged": "Notizen geändert"
+      "notesChanged": "Notizen geändert",
+      "archived": "archiviert"
     },
     "tables": {
       "student_exceptions": "einmaliger Eintrag",
       "student_schedule_entries": "Uni-Plan-Eintrag",
       "group_schedule_entries": "Gruppenplan-Eintrag",
+      "group_plan_archives": "archivierter Gruppenplan",
       "student_travel_time": "Wegzeit",
       "app_settings": "Einstellungen",
       "schedules_settings": "Einstellungen",
@@ -557,6 +573,8 @@
       "holiday_periods": "Ferienzeitraum"
     },
     "clubEntry": "Clubplan-Eintrag",
+    "clubPlanArchive": "archivierter Clubplan",
+    "planArchiveEntries": "{count, plural, one {# Eintrag} other {# Einträge}}",
     "clubMembership": "Clubmitgliedschaft",
     "membership": {
       "group": "Gruppe",

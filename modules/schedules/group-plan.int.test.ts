@@ -109,3 +109,107 @@ describe("of and commands", () => {
     });
   });
 });
+
+describe("archives and archive", () => {
+  test("archives non-empty Group and Club plans newest-first with trimmed/null/duplicate names and Location info", async () => {
+    const [adminUser, group, club, gym, hall] = await Promise.all([
+      fx.admin(),
+      fx.group("ArchGroup"),
+      fx.club("ArchClub"),
+      fx.location("ArchGym"),
+      fx.location("ArchHall"),
+    ]);
+    const admin = await signIn(adminUser);
+
+    expect(await groupPlan.archives(staff, group.id)).toEqual([]);
+
+    await groupPlan.add(
+      staff,
+      group.id,
+      [
+        { weekday: 4, start_time: "17:00", end_time: "18:30", title: "Late" },
+        { weekday: 1, start_time: "15:00", end_time: "16:30", title: "Early" },
+      ],
+      gym.id,
+    );
+
+    const firstId = await groupPlan.archive(staff, group.id, "  Winter  ");
+    expect(await groupPlan.of(staff, group.id)).toEqual([]);
+
+    // Add again and archive unnamed (blank string normalizes to null).
+    await groupPlan.add(staff, group.id, [{ weekday: 2, start_time: "14:00", end_time: "15:00", title: null }], hall.id);
+    const secondId = await groupPlan.archive(staff, group.id, "   ");
+    expect(await groupPlan.of(staff, group.id)).toEqual([]);
+
+    // Duplicate name within the same Group is allowed; Admin can archive too.
+    await groupPlan.add(staff, group.id, [{ weekday: 5, start_time: "10:00", end_time: "11:00", title: "Repeat" }], gym.id);
+    const thirdId = await groupPlan.archive(admin, group.id, "Winter");
+
+    const list = await groupPlan.archives(staff, group.id);
+    expect(list.map((a) => a.id)).toEqual([thirdId, secondId, firstId]);
+    expect(list[0]).toMatchObject({
+      id: thirdId,
+      group_id: group.id,
+      name: "Winter",
+      entry_count: 1,
+      entries: [{ weekday: 5, start_time: "10:00", end_time: "11:00", title: "Repeat", location_id: gym.id, location: { name: gym.name, color: gym.color } }],
+    });
+    expect(list[1]).toMatchObject({
+      id: secondId,
+      group_id: group.id,
+      name: null,
+      entry_count: 1,
+      entries: [{ weekday: 2, start_time: "14:00", end_time: "15:00", title: null, location_id: hall.id, location: { name: hall.name, color: hall.color } }],
+    });
+    expect(list[2]).toMatchObject({
+      id: firstId,
+      group_id: group.id,
+      name: "Winter",
+      entry_count: 2,
+      entries: [
+        { weekday: 1, start_time: "15:00", end_time: "16:30", title: "Early", location_id: gym.id, location: { name: gym.name, color: gym.color } },
+        { weekday: 4, start_time: "17:00", end_time: "18:30", title: "Late", location_id: gym.id, location: { name: gym.name, color: gym.color } },
+      ],
+    });
+
+    // Clubs share the same archive interface.
+    await groupPlan.add(staff, club.id, [{ weekday: 3, start_time: "18:00", end_time: "19:30", title: "Match" }], hall.id);
+    const clubArchiveId = await groupPlan.archive(staff, club.id);
+    expect(await groupPlan.of(staff, club.id)).toEqual([]);
+    expect(await groupPlan.archives(staff, club.id)).toMatchObject([
+      {
+        id: clubArchiveId,
+        group_id: club.id,
+        name: null,
+        entry_count: 1,
+        entries: [{ weekday: 3, start_time: "18:00", end_time: "19:30", title: "Match", location_id: hall.id }],
+      },
+    ]);
+  });
+
+  test("rejects empty plans, names over 120 chars, unknown Group IDs, and Student accounts", async () => {
+    const [group, loc] = await Promise.all([fx.group("ErrArchGroup"), fx.location("ErrArchLoc")]);
+
+    await expect(groupPlan.archive(staff, group.id, "Empty")).rejects.toMatchObject({
+      key: "errors.emptyPlanArchive",
+    });
+    await expect(groupPlan.archive(staff, 2 ** 52, "Missing")).rejects.toMatchObject({
+      key: "errors.invalidSelection",
+    });
+    await expect(groupPlan.archive(staff, 0, "Zero")).rejects.toMatchObject({
+      key: "errors.invalidSelection",
+    });
+
+    await groupPlan.add(staff, group.id, [{ weekday: 1, start_time: "14:00", end_time: "15:00", title: "Live" }], loc.id);
+    await expect(groupPlan.archive(staff, group.id, "a".repeat(121))).rejects.toMatchObject({
+      key: "errors.archiveNameTooLong",
+      values: { max: 120 },
+    });
+    // Exact 120 chars is accepted; first verify Student account is denied before archiving.
+    await expect(groupPlan.archive(studentClient, group.id, "Blocked")).rejects.toMatchObject({
+      key: "errors.forbidden",
+    });
+    await groupPlan.archive(staff, group.id, "a".repeat(120));
+    expect(await groupPlan.archives(studentClient, group.id)).toEqual([]);
+  });
+});

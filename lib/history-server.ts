@@ -7,7 +7,6 @@ import { getGroups } from "@/lib/groups";
 import type { GroupKind } from "@/lib/group-kind";
 import {
   groupHistoryLookups,
-  historyActionLabel,
   mentionedIds,
   type Action,
   type HistoryCatalog,
@@ -252,7 +251,7 @@ export async function readHistory(
       changedAt: r.changed_at,
       actorId: r.actor_id,
       actor,
-      actionLabel: historyActionLabel(i18n, entry),
+      actionLabel: catalog.actionLabel(i18n, entry),
       tableLabel: catalog.tableLabel(i18n, entry, groupKind),
       summary: catalog.summary(entry.table, snapshot, i18n, names),
       changes,

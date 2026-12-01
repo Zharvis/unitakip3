@@ -217,3 +217,59 @@ describe("readHistory", () => {
     expect(asStudent.hasNext).toBe(false);
   });
 });
+
+describe("Archived plans in History", () => {
+  const fx = setupFixtures();
+  const i18n = createI18n(localeSettings("en"), en);
+
+  test("logs one clean archive entry under the Club without per-entry delete noise, preserving Club labels after Club deletion", async () => {
+    const [staffUser, club, hall] = await Promise.all([
+      fx.staff(),
+      fx.club("HistoryArchClub", []),
+      fx.location("HistoryArchHall"),
+    ]);
+    const staffClient = await signIn(staffUser);
+
+    const { error: addErr } = await staffClient.from("group_schedule_entries").insert([
+      { group_id: club.id, weekday: 1, start_time: "15:00", end_time: "16:30", location_id: hall.id, title: "Drill" },
+      { group_id: club.id, weekday: 3, start_time: "17:00", end_time: "18:30", location_id: hall.id, title: "Match" },
+    ]);
+    expect(addErr).toBeNull();
+    const { data: archiveId, error: archErr } = await staffClient.rpc("archive_group_plan", {
+      p_group: club.id,
+      p_name: "Summer",
+    });
+    expect(archErr).toBeNull();
+    expect(typeof archiveId).toBe("number");
+
+    const livePage = await readHistory(staffClient, history, i18n, { module: "schedules", groupId: club.id });
+    expect(livePage.items.filter((i) => i.table === "group_schedule_entries" && i.action === "delete")).toEqual([]);
+    expect(livePage.items.filter((i) => i.table === "group_schedule_entries" && i.action === "insert")).toHaveLength(2);
+
+    const archiveItems = livePage.items.filter((i) => i.table === "group_plan_archives" && i.rowId === archiveId);
+    expect(archiveItems).toHaveLength(1);
+    expect(archiveItems[0]).toMatchObject({
+      action: "insert",
+      actorId: staffUser.id,
+      actionLabel: "archived",
+      tableLabel: "archived club plan",
+      summary: "Summer · 2 entries",
+      changes: [],
+      subject: { type: "group", group: { id: club.id, name: club.name, kind: "club", live: true } },
+    });
+
+    // Delete the Club; History still labels the archived plan entry as a Club plan and keeps the Club's name.
+    const { error: delErr } = await fx.db.from("groups").delete().eq("id", club.id);
+    expect(delErr).toBeNull();
+
+    const deletedPage = await readHistory(staffClient, history, i18n, { module: "schedules", groupId: club.id });
+    expect(deletedPage.target).toEqual({ type: "club", id: club.id, name: club.name });
+    const afterDelete = deletedPage.items.find((i) => i.table === "group_plan_archives" && i.rowId === archiveId);
+    expect(afterDelete).toMatchObject({
+      actionLabel: "archived",
+      tableLabel: "archived club plan",
+      summary: "Summer · 2 entries",
+      subject: { type: "group", group: { id: club.id, name: club.name, kind: "club", color: null, live: false } },
+    });
+  });
+});

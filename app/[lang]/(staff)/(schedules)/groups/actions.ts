@@ -96,3 +96,11 @@ export async function deleteGroupEntry(id: number): Promise<ActionState> {
     refresh();
   });
 }
+
+export async function archiveGroupPlan(groupId: number, _p: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    await groupPlan.archive(supabase, groupId, optStr(form, "name"));
+    refresh();
+  });
+}

@@ -4,6 +4,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
 import { getLocations, getSettings } from "@/modules/schedules/data";
+import * as groupPlan from "@/modules/schedules/group-plan";
 import * as location from "@/modules/schedules/location";
 import * as schedulesSettings from "@/modules/schedules/settings";
 
@@ -89,6 +90,22 @@ describe("Location commands", () => {
     expect((await getLocations(admin)).some((l) => l.id === archivedLoc.id)).toBe(false);
     // System locations can be renamed/recoloured, never deleted.
     await expect(location.remove(admin, facility.id)).rejects.toMatchObject({ key: "errors.inUse" });
+  });
+
+  test("protects a Location referenced only by an Archived plan created via groupPlan.archive", async () => {
+    const loc = await fx.location("ArchivedOnlyLoc");
+    const club = await fx.club("ArchiveLocClub");
+    await groupPlan.add(staff, club.id, [{ weekday: 3, start_time: "16:00", end_time: "17:30", title: "Drill" }], loc.id);
+    const archiveId = await groupPlan.archive(staff, club.id, "Saved");
+
+    // Active plan is now empty, yet Location stays protected by ON DELETE RESTRICT on archive entries.
+    expect(await groupPlan.of(staff, club.id)).toEqual([]);
+    await expect(location.remove(admin, loc.id)).rejects.toMatchObject({ key: "errors.inUse" });
+
+    // Deleting the Archived plan unblocks Location deletion.
+    await fx.db.from("group_plan_archives").delete().eq("id", archiveId);
+    await location.remove(admin, loc.id);
+    expect((await getLocations(admin)).some((l) => l.id === loc.id)).toBe(false);
   });
 
   test("denies non-admin staff via RLS", async () => {

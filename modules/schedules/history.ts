@@ -3,6 +3,7 @@
 // Locations they mention. Legacy Season fields degrade gracefully without querying the dropped
 // `seasons` table.
 import { check } from "@/lib/action";
+import { isGroupKind } from "@/lib/group-kind";
 import {
   fieldReader,
   joinSummary,
@@ -20,6 +21,7 @@ type Table =
   | "student_schedule_entries"
   | "student_travel_time"
   | "group_schedule_entries"
+  | "group_plan_archives"
   | "schedules_settings"
   | "app_settings"
   | "holiday_periods";
@@ -67,7 +69,7 @@ export const history: HistoryDescriber<Table, Names> = {
   kinds: {
     exceptions: { label: "history.kinds.exceptions", tables: ["student_exceptions"], student: true },
     uni: { label: "history.kinds.uni", tables: ["student_schedule_entries", "student_travel_time"], student: true },
-    group: { label: "history.kinds.group", tables: ["group_schedule_entries"], group: true },
+    group: { label: "history.kinds.group", tables: ["group_schedule_entries", "group_plan_archives"], group: true },
     settings: { label: "history.kinds.settings", tables: ["schedules_settings", "app_settings", "holiday_periods"] },
   },
   unlisted: ["uni_plan_submissions", "uni_plan_submission_entries"],
@@ -88,6 +90,7 @@ export const history: HistoryDescriber<Table, Names> = {
   subject(table, data) {
     switch (table) {
       case "group_schedule_entries":
+      case "group_plan_archives":
         return { type: "group", id: Number(data.group_id) };
       case "student_exceptions":
       case "student_schedule_entries":
@@ -117,6 +120,13 @@ export const history: HistoryDescriber<Table, Names> = {
         return joinSummary([slot(), title]);
       case "group_schedule_entries":
         return joinSummary([slot(), value("location_id", data.location_id), title]);
+      case "group_plan_archives": {
+        const archiveName = typeof data.name === "string" && data.name.trim() ? data.name.trim() : null;
+        const label = archiveName ?? (typeof data.archived_at === "string" ? f.date(data.archived_at) : null);
+        const count =
+          typeof data.entry_count === "number" ? t("history.planArchiveEntries", { count: data.entry_count }) : null;
+        return joinSummary([label, count]);
+      }
       case "schedules_settings":
       case "app_settings":
         // Entries from after Seasons were removed omit `active_season_id`; entries from before
@@ -138,8 +148,19 @@ export const history: HistoryDescriber<Table, Names> = {
   },
 
   tableLabel({ t }, table, data, groupKind) {
-    // Club plan entries share the group table.
+    // Club plan entries and Archived plans share the group tables.
     if (table === "group_schedule_entries" && groupKind(Number(data.group_id)) === "club") return t("history.clubEntry");
+    if (table === "group_plan_archives") {
+      const kind = isGroupKind(data.group_kind) ? data.group_kind : groupKind(Number(data.group_id));
+      return t(kind === "club" ? "history.clubPlanArchive" : "history.tables.group_plan_archives");
+    }
     return t(`history.tables.${table}`);
+  },
+
+  actionLabel({ t }, entry) {
+    if (entry.table !== "group_plan_archives") return null;
+    const event = (entry.after ?? entry.before)?.event;
+    if (event === "archived") return t("history.actions.archived");
+    return null;
   },
 };

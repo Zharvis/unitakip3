@@ -79,6 +79,8 @@ export type HistoryDescriber<T extends string = string, N extends object = objec
   summary(table: T, data: RowData, i18n: I18n, names: Names & N): string;
   /** What the entry changed, as shown next to its badge ("club plan entry", "settings" …). */
   tableLabel(i18n: I18n, table: T, data: RowData, groupKind: (id: number) => GroupKind): string;
+  /** Optional custom action badge label; returning null falls back to `historyActionLabel`. */
+  actionLabel?(i18n: I18n, entry: HistoryEntry): string | null;
 };
 
 /** A field's value as shown to the user, by its entry in `fields`. */
@@ -284,6 +286,9 @@ export function historyCatalog(core: HistorySource, modules: readonly HistorySou
     summary: (table: string, data: RowData, i18n: I18n, names: HistoryNames): string => describerOf(table).summary(table, data, i18n, names),
     tableLabel: (i18n: I18n, entry: HistoryEntry, groupKind: (id: number) => GroupKind): string =>
       describerOf(entry.table).tableLabel(i18n, entry.table, entry.after ?? entry.before ?? {}, groupKind),
+    /** The entry's action badge label, letting its owner describe custom lifecycle actions. */
+    actionLabel: (i18n: I18n, entry: HistoryEntry): string =>
+      describerOf(entry.table).actionLabel?.(i18n, entry) ?? historyActionLabel(i18n, entry),
     /** The fields an update changed, in display order; none for an added or removed entry. */
     changes: (entry: HistoryEntry): string[] => changedFields(entry, Object.keys(fieldsOf(entry.table))),
     fieldLabel: (table: string, field: string): MessageKey => fieldsOf(table)[field]?.label ?? unknownField(table, field),
@@ -313,7 +318,6 @@ export function groupHistoryLookups(
   const snapshotKinds = new Map<number, GroupKind>();
   const snapshotNames = new Map<number, string>();
   for (const entry of entries) {
-    if (entry.table !== "group_members" && entry.table !== "announcements") continue;
     for (const data of [entry.after, entry.before]) {
       if (!data || typeof data.group_id !== "number") continue;
       const id = data.group_id;

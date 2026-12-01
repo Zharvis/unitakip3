@@ -306,8 +306,14 @@
     "addTitle": "Add group",
     "empty": "No groups yet.",
     "summary": "{members, plural, one {# member} other {# members}} · {entries, plural, =0 {No active plan} one {# entry} other {# entries}}",
+    "archivedCount": "{count, plural, one {# archived plan} other {# archived plans}}",
     "weeklyPlan": "Weekly plan",
     "noEntries": "No active plan entries yet.",
+    "archives": {
+      "title": "Archived plans",
+      "archivedAt": "Archived {time}",
+      "entryCount": "{count, plural, one {# entry} other {# entries}}"
+    },
     "members": "Members",
     "noMembers": "No members yet.",
     "removeMember": "Remove member",
@@ -316,7 +322,13 @@
     "deleteConfirm": "Delete this group with its active and archived plans?",
     "delete": "Delete group",
     "plan": {
-      "title": "Edit group plan"
+      "title": "Edit group plan",
+      "archive": "Archive plan",
+      "archiveDialogTitle": "Archive active plan",
+      "archiveNote": "Saves a read-only copy in archived plans and clears the active weekly plan. The board and My week update immediately.",
+      "archiveName": "Name (optional)",
+      "archiveNamePlaceholder": "e.g. Winter, Exam week",
+      "archiveNameHint": "Leave empty to label it with today’s date."
     }
   },
   "clubs": {
@@ -508,7 +520,9 @@
     "invalidDate": "Enter a valid date.",
     "nameRequired": "Enter a name.",
     "invalidDays": "Enter a valid first and last day.",
-    "holidayPeriodOrder": "The last day can’t be before the first day."
+    "holidayPeriodOrder": "The last day can’t be before the first day.",
+    "emptyPlanArchive": "There are no active plan entries to archive.",
+    "archiveNameTooLong": "The archive name can be at most {max} characters."
   },
   "history": {
     "title": "History",
@@ -542,12 +556,14 @@
       "deactivated": "deactivated",
       "reactivated": "reactivated",
       "renamed": "renamed",
-      "notesChanged": "notes changed"
+      "notesChanged": "notes changed",
+      "archived": "archived"
     },
     "tables": {
       "student_exceptions": "one-off entry",
       "student_schedule_entries": "uni plan entry",
       "group_schedule_entries": "group plan entry",
+      "group_plan_archives": "archived group plan",
       "student_travel_time": "travel time",
       "app_settings": "settings",
       "schedules_settings": "settings",
@@ -557,6 +573,8 @@
       "holiday_periods": "holiday period"
     },
     "clubEntry": "club plan entry",
+    "clubPlanArchive": "archived club plan",
+    "planArchiveEntries": "{count, plural, one {# entry} other {# entries}}",
     "clubMembership": "club membership",
     "membership": {
       "group": "Group",

@@ -1476,6 +1476,10 @@ export type Database = {
           user_id: string
         }[]
       }
+      archive_group_plan: {
+        Args: { p_group: number; p_name?: string }
+        Returns: number
+      }
       attendance_report: {
         Args: {
           p_from: string

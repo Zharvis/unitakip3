@@ -306,8 +306,14 @@
     "addTitle": "Grup ekle",
     "empty": "Henüz grup yok.",
     "summary": "{members, plural, other {# üye}} · {entries, plural, =0 {Aktif plan yok} other {# kayıt}}",
+    "archivedCount": "{count, plural, other {# arşivlenmiş plan}}",
     "weeklyPlan": "Haftalık plan",
     "noEntries": "Henüz aktif plan kaydı yok.",
+    "archives": {
+      "title": "Arşivlenmiş planlar",
+      "archivedAt": "Arşivlenme: {time}",
+      "entryCount": "{count, plural, other {# kayıt}}"
+    },
     "members": "Üyeler",
     "noMembers": "Henüz üye yok.",
     "removeMember": "Üyeyi çıkar",
@@ -316,7 +322,13 @@
     "deleteConfirm": "Bu grup aktif ve arşivlenmiş planlarıyla birlikte silinsin mi?",
     "delete": "Grubu sil",
     "plan": {
-      "title": "Grup planını düzenle"
+      "title": "Grup planını düzenle",
+      "archive": "Planı arşivle",
+      "archiveDialogTitle": "Aktif planı arşivle",
+      "archiveNote": "Arşivlenmiş planlara salt okunur bir kopya kaydeder ve aktif haftalık planı temizler. Pano ve Haftam hemen güncellenir.",
+      "archiveName": "Ad (isteğe bağlı)",
+      "archiveNamePlaceholder": "örn. Kış, Sınav haftası",
+      "archiveNameHint": "Bugünün tarihiyle etiketlemek için boş bırakın."
     }
   },
   "clubs": {
@@ -508,7 +520,9 @@
     "invalidDate": "Geçerli bir tarih girin.",
     "nameRequired": "Bir ad girin.",
     "invalidDays": "Geçerli bir ilk ve son gün girin.",
-    "holidayPeriodOrder": "Son gün ilk günden önce olamaz."
+    "holidayPeriodOrder": "Son gün ilk günden önce olamaz.",
+    "emptyPlanArchive": "Arşivlenecek aktif plan kaydı yok.",
+    "archiveNameTooLong": "Arşiv adı en fazla {max} karakter olabilir."
   },
   "history": {
     "title": "Geçmiş",
@@ -542,12 +556,14 @@
       "deactivated": "pasif yapıldı",
       "reactivated": "yeniden aktif yapıldı",
       "renamed": "yeniden adlandırıldı",
-      "notesChanged": "notlar değiştirildi"
+      "notesChanged": "notlar değiştirildi",
+      "archived": "arşivlendi"
     },
     "tables": {
       "student_exceptions": "tek seferlik kayıt",
       "student_schedule_entries": "üniversite planı kaydı",
       "group_schedule_entries": "grup planı kaydı",
+      "group_plan_archives": "arşivlenmiş grup planı",
       "student_travel_time": "yol süresi",
       "app_settings": "ayarlar",
       "schedules_settings": "ayarlar",
@@ -557,6 +573,8 @@
       "holiday_periods": "tatil dönemi"
     },
     "clubEntry": "kulüp planı kaydı",
+    "clubPlanArchive": "arşivlenmiş kulüp planı",
+    "planArchiveEntries": "{count, plural, other {# kayıt}}",
     "clubMembership": "kulüp üyeliği",
     "membership": {
       "group": "Grup",

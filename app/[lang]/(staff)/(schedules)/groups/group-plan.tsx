@@ -11,6 +11,8 @@ import { Card, Dot, backLink, btn } from "@/components/ui";
 import { PlanEditor } from "@/modules/schedules/components/plan-editor";
 import { DetailSkeleton } from "@/components/skeleton";
 import { addGroupEntries, deleteGroupEntry, updateGroupEntry } from "./actions";
+import { ArchivePlanControl } from "./archive-plan-control";
+import { ArchivedPlansCard } from "./archived-plans";
 import { KIND, type GroupKind } from "@/lib/group-kind";
 
 type Props = {
@@ -37,9 +39,10 @@ async function EditGroupPlan({ kind, params }: Props) {
   const { data: group } = check(await supabase.from("groups").select("id, name, color").eq("id", id).eq("kind", kind).maybeSingle());
   if (!group) notFound();
 
-  const [locations, entries] = await Promise.all([
+  const [locations, entries, archives] = await Promise.all([
     getLocations(supabase),
     groupPlan.of(supabase, id),
+    groupPlan.archives(supabase, id),
   ]);
 
   const backHref = `${path}/${id}`;
@@ -59,7 +62,10 @@ async function EditGroupPlan({ kind, params }: Props) {
         </Link>
       </div>
 
-      <Card title={t("groups.weeklyPlan")}>
+      <Card
+        title={t("groups.weeklyPlan")}
+        actions={entries.length > 0 ? <ArchivePlanControl groupId={id} /> : undefined}
+      >
         <PlanEditor
           entries={entries}
           locations={locations}
@@ -71,6 +77,8 @@ async function EditGroupPlan({ kind, params }: Props) {
           defaultTitle={group.name}
         />
       </Card>
+
+      {archives.length > 0 && <ArchivedPlansCard archives={archives} />}
     </div>
   );
 }

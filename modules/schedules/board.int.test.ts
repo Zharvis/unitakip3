@@ -4,6 +4,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import * as board from "@/modules/schedules/board";
+import * as groupPlan from "@/modules/schedules/group-plan";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import { weekInstant } from "@/modules/schedules/my-week";
@@ -71,6 +72,33 @@ describe("now", () => {
       name: "Old",
       entries: [{ weekday: 1, start: "10:00", end: "12:00", locationId: hall.id, title: "Training" }],
     });
+
+    const [now, next, week] = await Promise.all([
+      board.now(staff, t, at("10:30"), student.id),
+      board.next(staff, t, at("09:00"), student.id),
+      board.week(staff, t, at("10:30"), student.id),
+    ]);
+
+    expect(now).toMatchObject({ locationId: facility.id, block: { source: "default" } });
+    expect(next).toBeNull();
+    expect(week[0].blocks).toMatchObject([{ locationId: facility.id, block: { source: "default" } }]);
+  });
+
+  test("archiving an active Group or Club plan immediately removes its Blocks from board resolution", async () => {
+    const { student, hall, group, club } = await studentWithPlans("ClearOnArchive");
+    const facility = await fx.systemLocation("facility");
+
+    expect(await board.now(staff, t, at("10:30"), student.id)).toMatchObject({
+      locationId: hall.id,
+      block: { source: "group", label: group.name },
+    });
+    expect(await board.next(staff, t, at("13:00"), student.id)).toMatchObject({
+      locationId: hall.id,
+      block: { source: "club", label: club.name, club: true },
+    });
+
+    await groupPlan.archive(staff, group.id, "Term 1");
+    await groupPlan.archive(staff, club.id, "Season A");
 
     const [now, next, week] = await Promise.all([
       board.now(staff, t, at("10:30"), student.id),
