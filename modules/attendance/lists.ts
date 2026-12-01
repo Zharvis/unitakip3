@@ -10,7 +10,7 @@
 // being deleted or retired and a used entry from being deleted. Ids may come straight from a form:
 // they are checked here.
 import "server-only";
-import { UserError, check, idArg, throwFor } from "@/lib/action";
+import { UserError, check, idArg, throwFor, type SupabaseResult } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
 
 /** One entry of either list. A retired one (`retiredAt` set) is kept for old Roll calls. */
@@ -146,3 +146,24 @@ export const retireMark = async (supabase: Supabase, id: number, retired: boolea
 
 /** Deletes a mark no Roll call uses. The seeded marks can't be deleted. */
 export const deleteMark = async (supabase: Supabase, id: number) => remove(supabase, "roll_call_marks", id);
+
+/**
+ * Which of the entries in `ids` something uses (`firstUse` finds one use of an entry): those can
+ * only be retired, not deleted. One indexed lookup per entry: the lists are short, the tables that
+ * use them are not.
+ */
+async function used(
+  ids: readonly number[],
+  firstUse: (id: number) => PromiseLike<SupabaseResult & { data: unknown[] | null }>,
+): Promise<Set<number>> {
+  const hits = await Promise.all(ids.map(async (id) => (check(await firstUse(idArg(id))).data.length > 0 ? id : null)));
+  return new Set(hits.filter((id) => id !== null));
+}
+
+/** The titles among `ids` that a Roll call is under. */
+export const usedTitles = (supabase: Supabase, ids: readonly number[]) =>
+  used(ids, (id) => supabase.from("roll_calls").select("id").eq("title_id", id).limit(1));
+
+/** The marks among `ids` that a student has in a Roll call. */
+export const usedMarks = (supabase: Supabase, ids: readonly number[]) =>
+  used(ids, (id) => supabase.from("roll_call_students").select("id").eq("mark_id", id).limit(1));
