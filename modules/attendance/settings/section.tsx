@@ -1,7 +1,15 @@
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ColorPicker } from "@/components/color-picker";
-import { AddRow, EditorAction, EditorActions, EditorForm, SettingsRow } from "@/components/settings-editor";
+import {
+  AddRow,
+  EditorAction,
+  EditorActions,
+  EditorDeleteAction,
+  EditorForm,
+  EditorMoveAction,
+  SettingsRow,
+} from "@/components/settings-editor";
 import { EntrySummary, SettingsEmpty, SettingsGroup, SettingsGroups } from "@/components/settings-layout";
 import { Badge, Dot, input, label } from "@/components/ui";
 import { DEFAULT_MARK_COLOR } from "@/lib/color-swatches";
@@ -193,17 +201,7 @@ function EntryActions({
   const retired = entry.retiredAt !== null;
   return (
     <EditorActions>
-      <EditorAction action={actions.move} stayOpen className="flex flex-wrap gap-2">
-        <input type="hidden" name="id" value={entry.id} />
-        <SubmitButton name="direction" value="up" variant="ghost" disabled={first}>
-          <ArrowUp aria-hidden />
-          {t("attendance.settings.moveUp")}
-        </SubmitButton>
-        <SubmitButton name="direction" value="down" variant="ghost" disabled={last}>
-          <ArrowDown aria-hidden />
-          {t("attendance.settings.moveDown")}
-        </SubmitButton>
-      </EditorAction>
+      <EditorMoveAction action={actions.move} id={entry.id} first={first} last={last} />
       {actions.retire && (
         <EditorAction action={actions.retire}>
           <input type="hidden" name="id" value={entry.id} />
@@ -215,13 +213,12 @@ function EntryActions({
         </EditorAction>
       )}
       {actions.remove && (
-        <EditorAction action={actions.remove} confirm={deleteConfirm} className="ms-auto">
-          <input type="hidden" name="id" value={entry.id} />
-          <SubmitButton variant="danger">
-            <Trash2 aria-hidden />
-            {t("attendance.settings.delete")}
-          </SubmitButton>
-        </EditorAction>
+        <EditorDeleteAction
+          action={actions.remove}
+          id={entry.id}
+          confirm={deleteConfirm}
+          label={t("attendance.settings.delete")}
+        />
       )}
       {note && <p className="w-full text-sm text-mute">{note}</p>}
     </EditorActions>

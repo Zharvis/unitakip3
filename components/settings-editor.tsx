@@ -4,7 +4,7 @@
 // which opens an inline editor (Cancel / Save) in the row. One editor is open per Settings page:
 // opening another closes the current one and drops what was typed in it.
 import { createContext, use, useEffect, useRef, useState } from "react";
-import { Pencil, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
@@ -132,7 +132,8 @@ function EditorPanel({ id, children }: { id: string; children: React.ReactNode }
         ref={ref}
         id={panelId(id)}
         onKeyDown={(e) => {
-          if (e.key === "Escape") {
+          // Not from a dialog opened inside the editor: React bubbles its keys through the portal.
+          if (e.key === "Escape" && ref.current?.contains(e.target as Node)) {
             e.stopPropagation();
             close();
           }
@@ -204,5 +205,56 @@ export function EditorAction({
     <ActionForm action={action} confirm={confirm} onSuccess={stayOpen ? undefined : close} className={className}>
       {children}
     </ActionForm>
+  );
+}
+
+/** An entry editor's Move up / Move down; the editor stays open, since reordering can take several presses. */
+export function EditorMoveAction({
+  action,
+  id,
+  first,
+  last,
+}: {
+  action: Action;
+  id: number;
+  first: boolean;
+  last: boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <EditorAction action={action} stayOpen className="flex flex-wrap gap-2">
+      <input type="hidden" name="id" value={id} />
+      <SubmitButton name="direction" value="up" variant="ghost" disabled={first}>
+        <ArrowUp aria-hidden />
+        {t("settings.moveUp")}
+      </SubmitButton>
+      <SubmitButton name="direction" value="down" variant="ghost" disabled={last}>
+        <ArrowDown aria-hidden />
+        {t("settings.moveDown")}
+      </SubmitButton>
+    </EditorAction>
+  );
+}
+
+/** An entry editor's Delete, at the end of its actions, after `confirm`. */
+export function EditorDeleteAction({
+  action,
+  id,
+  confirm,
+  label,
+}: {
+  action: Action;
+  id: number;
+  confirm: string;
+  label: string;
+}) {
+  return (
+    <EditorAction action={action} confirm={confirm} className="ms-auto">
+      <input type="hidden" name="id" value={id} />
+      <SubmitButton variant="danger">
+        <Trash2 aria-hidden />
+        {label}
+      </SubmitButton>
+    </EditorAction>
   );
 }

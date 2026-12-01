@@ -353,7 +353,6 @@
     "holidayMode": "Ferienmodus",
     "onBadge": "AN",
     "version": "Version",
-    "adminOnly": "Nur Admins können diese Einstellungen ändern.",
     "holidayNote": "Schalte ihn bei einer ungeplanten Schließung ein; geplante Ferien gehören unten in die Ferienzeiträume. Solange er an ist, ist der Uni-Plan jedes Studenten pausiert, sodass Studenten bei Gruppenaktivitäten oder in der Einrichtung angezeigt werden. Einmalige Einträge gelten weiterhin.",
     "activeSeasonNote": "Die Gruppenpläne der aktiven Saison werden auf der Tafel angezeigt.",
     "noneOption": "— keine —",
@@ -911,8 +910,6 @@
       "retired": "Ausgemustert",
       "retire": "Ausmustern",
       "restore": "Zurückholen",
-      "moveUp": "Nach oben",
-      "moveDown": "Nach unten",
       "delete": "Löschen"
     },
     "errors": {
@@ -1318,7 +1315,6 @@
       "areaPlaceholder": "z. B. Küche",
       "addArea": "Bereich hinzufügen",
       "defaultArea": "Standard",
-      "areaDutyCount": "{count, plural, =0 {Keine Dienste} one {# Dienst} other {# Dienste}}",
       "deleteAreaConfirmEmpty": "Den Dienstbereich {name} löschen?",
       "deleteAreaConfirmMove": "Den Dienstbereich {name} löschen? {count, plural, one {# Dienstart wechselt} other {# Dienstarten wechseln}} zu {defaultArea}.",
       "types": "Dienstarten",
@@ -1339,8 +1335,6 @@
       "retired": "Ausgemustert",
       "retire": "Ausmustern",
       "restore": "Zurückholen",
-      "moveUp": "Nach oben",
-      "moveDown": "Nach unten",
       "delete": "Löschen"
     },
     "errors": {

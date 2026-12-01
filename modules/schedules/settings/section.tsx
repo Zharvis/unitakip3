@@ -1,6 +1,14 @@
-import { ArrowDown, ArrowUp, Trash2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { SubmitButton } from "@/components/action-form";
-import { AddRow, EditorAction, EditorActions, EditorForm, SettingsRow } from "@/components/settings-editor";
+import {
+  AddRow,
+  EditorAction,
+  EditorActions,
+  EditorDeleteAction,
+  EditorForm,
+  EditorMoveAction,
+  SettingsRow,
+} from "@/components/settings-editor";
 import {
   EntrySummary,
   SettingSummary,
@@ -43,7 +51,7 @@ export async function SchedulesSettings({ supabase, i18n, viewer }: SettingsSect
   ]);
   const expectedFrom = settings.uni_plans_expected_from;
   // What admins get on a row; staff get none, so no Edit button.
-  const admin = (editor: React.ReactNode) => (isAdmin ? editor : undefined);
+  const adminOnly = (editor: React.ReactNode) => (isAdmin ? editor : undefined);
 
   return (
     <SettingsGroups>
@@ -51,7 +59,7 @@ export async function SchedulesSettings({ supabase, i18n, viewer }: SettingsSect
         <SettingsRow
           id="active-season"
           editLabel={t("settings.editEntry", { name: t("settings.activeSeason") })}
-          editor={admin(
+          editor={adminOnly(
             <EditorForm action={setActiveSeason}>
               <label className={label}>
                 {t("settings.activeSeason")}
@@ -81,7 +89,7 @@ export async function SchedulesSettings({ supabase, i18n, viewer }: SettingsSect
             key={s.id}
             id={`season-${s.id}`}
             editLabel={t("settings.editEntry", { name: s.name })}
-            editor={admin(
+            editor={adminOnly(
               <>
                 <EditorForm action={renameSeason}>
                   <input type="hidden" name="id" value={s.id} />
@@ -91,28 +99,13 @@ export async function SchedulesSettings({ supabase, i18n, viewer }: SettingsSect
                   </label>
                 </EditorForm>
                 <EditorActions>
-                  <EditorAction action={moveSeason} stayOpen className="flex flex-wrap gap-2">
-                    <input type="hidden" name="id" value={s.id} />
-                    <SubmitButton name="direction" value="up" variant="ghost" disabled={i === 0}>
-                      <ArrowUp aria-hidden />
-                      {t("settings.moveUp")}
-                    </SubmitButton>
-                    <SubmitButton name="direction" value="down" variant="ghost" disabled={i === seasons.length - 1}>
-                      <ArrowDown aria-hidden />
-                      {t("settings.moveDown")}
-                    </SubmitButton>
-                  </EditorAction>
-                  <EditorAction
+                  <EditorMoveAction action={moveSeason} id={s.id} first={i === 0} last={i === seasons.length - 1} />
+                  <EditorDeleteAction
                     action={deleteSeason}
+                    id={s.id}
                     confirm={t("settings.deleteSeasonConfirm", { name: s.name })}
-                    className="ms-auto"
-                  >
-                    <input type="hidden" name="id" value={s.id} />
-                    <SubmitButton variant="danger">
-                      <Trash2 aria-hidden />
-                      {t("settings.deleteSeason")}
-                    </SubmitButton>
-                  </EditorAction>
+                    label={t("settings.deleteSeason")}
+                  />
                 </EditorActions>
               </>,
             )}
@@ -145,7 +138,7 @@ export async function SchedulesSettings({ supabase, i18n, viewer }: SettingsSect
         <SettingsRow
           id="holiday-mode"
           editLabel={t("settings.editEntry", { name: t("settings.holidayMode") })}
-          editor={admin(
+          editor={adminOnly(
             <EditorForm action={setHolidayMode}>
               <fieldset className="flex flex-col gap-1">
                 <legend className="sr-only">{t("settings.holidayMode")}</legend>
@@ -184,7 +177,7 @@ export async function SchedulesSettings({ supabase, i18n, viewer }: SettingsSect
         <SettingsRow
           id="uni-plans-expected-from"
           editLabel={t("settings.editEntry", { name: t("settings.uniPlansExpectedFrom") })}
-          editor={admin(
+          editor={adminOnly(
             <>
               <EditorForm action={setUniPlansExpectedFrom}>
                 <label className={label}>
