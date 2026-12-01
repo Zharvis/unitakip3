@@ -242,6 +242,8 @@
       "placeholder": "Ada Lovelace\nTuring, Alan\nGrace\tHopper",
       "hint": "Write “First Last” (the last word is the last name), “Last, First”, or paste two columns (first name, last name) from a spreadsheet. Names that already exist are skipped.",
       "line": "Line",
+      "preview": "Preview",
+      "status": "Status",
       "exists": "already exists",
       "submit": "{count, plural, =0 {Add students} one {Add # student} other {Add # students}}",
       "willSkip": "{count, plural, one {# duplicate will be skipped} other {# duplicates will be skipped}}",

@@ -380,7 +380,7 @@ export function DraftEditor({
         } ${isDimmed && !isOpen ? "opacity-40" : ""}`}
       >
         {isSaving ? (
-          <LoaderCircle className="size-3.5 shrink-0 animate-spin text-pine" aria-hidden />
+          <LoaderCircle className="size-3.5 shrink-0 motion-safe:animate-spin text-pine" aria-hidden />
         ) : null}
         <span>{cell.displayText}</span>
       </button>
@@ -436,7 +436,7 @@ export function DraftEditor({
                     className={btn.danger}
                   >
                     {busy ? (
-                      <LoaderCircle className="animate-spin" aria-hidden />
+                      <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
                     ) : (
                       <X aria-hidden />
                     )}
@@ -562,7 +562,7 @@ export function DraftEditor({
               className={btn.secondary}
             >
               {fairAssignPending ? (
-                <LoaderCircle className="animate-spin" aria-hidden />
+                <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
               ) : (
                 <Sparkles aria-hidden />
               )}

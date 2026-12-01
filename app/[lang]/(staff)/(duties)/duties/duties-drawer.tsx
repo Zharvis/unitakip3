@@ -32,6 +32,7 @@ export function DutiesDrawer({
 }) {
   const { t } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const selfClosed = useRef(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const drag = useRef<{ y: number; at: number } | null>(null);
@@ -47,6 +48,8 @@ export function DutiesDrawer({
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialog.showModal();
     return () => {
+      // Marked, so the close event this fires (now or a task later) isn't taken for the user's.
+      selfClosed.current = true;
       dialog.close();
       opener?.focus();
     };
@@ -102,9 +105,15 @@ export function DutiesDrawer({
         e.preventDefault();
         onClose();
       }}
+      // A close the cancel above didn't stop (Android back, a repeated Esc without user activation).
+      // Skips the effect's own close() (Strict Mode re-runs it), whenever its event arrives.
+      onClose={(e) => {
+        if (selfClosed.current) selfClosed.current = false;
+        else if (!e.currentTarget.open) onClose();
+      }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       {...swipe}
-      className={`mx-0 mt-auto mb-0 flex max-h-[88dvh] w-full max-w-none flex-col overflow-hidden rounded-t-[var(--radius-room)] bg-surface p-0 text-ink shadow-[var(--shadow-lift)] transition-[translate] duration-200 ease-out backdrop:bg-scrim motion-reduce:transition-none sm:my-0 sm:ms-auto sm:me-0 sm:h-dvh sm:max-h-none sm:rounded-none sm:rounded-s-[var(--radius-room)] ${maxWidthClassName}`}
+      className={`mx-0 mt-auto mb-0 flex max-h-[88dvh] w-full max-w-none flex-col overflow-hidden overscroll-contain backdrop:overflow-hidden backdrop:overscroll-contain rounded-t-[var(--radius-room)] bg-surface p-0 text-ink shadow-[var(--shadow-lift)] transition-[translate] duration-200 ease-out backdrop:bg-scrim motion-reduce:transition-none sm:my-0 sm:ms-auto sm:me-0 sm:h-dvh sm:max-h-none sm:rounded-none sm:rounded-s-[var(--radius-room)] ${maxWidthClassName}`}
     >
       {/* Mobile swipe handle */}
       <div className="flex justify-center pt-2 pb-1 sm:hidden" aria-hidden>

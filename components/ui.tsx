@@ -20,7 +20,7 @@ export const btn = {
 export const backLink = "inline-flex items-center gap-1 text-sm font-semibold text-mute hover:text-ink hover:underline";
 
 export const input =
-  "rounded-[0.75rem] border-0 bg-surface px-3 py-1.5 text-sm text-ink shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-lift)] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-pine/30";
+  "rounded-[0.75rem] border-0 bg-surface px-3 py-1.5 text-sm text-ink shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-lift)] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-pine/30 user-invalid:ring-2 user-invalid:ring-danger/60";
 
 export const label = "flex flex-col gap-1 text-xs font-bold text-mute";
 

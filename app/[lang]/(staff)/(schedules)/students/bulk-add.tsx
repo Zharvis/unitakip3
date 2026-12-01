@@ -46,14 +46,23 @@ export function BulkAddStudents({ existing }: { existing: string[] }) {
       )}
 
       {rows.length > 0 && (
-        <div className="max-h-72 overflow-auto rounded-[0.75rem] border border-line">
+        // Focusable and named, so the scroller is reachable by keyboard (Safari does not make
+          // scrollers focusable on its own) and announced as what it is.
+          <div
+            role="region"
+            tabIndex={0}
+            aria-label={t("students.bulk.preview")}
+            className="max-h-72 overflow-auto rounded-[0.75rem] border border-line focus-visible:ring-2 focus-visible:ring-pine/30 focus-visible:outline-none"
+          >
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-sunken text-start text-xs text-mute">
               <tr>
-                <th className="px-2 py-1 font-medium">{t("students.bulk.line")}</th>
-                <th className="px-2 py-1 font-medium">{t("students.firstName")}</th>
-                <th className="px-2 py-1 font-medium">{t("students.lastName")}</th>
-                <th className="px-2 py-1" />
+                <th scope="col" className="px-2 py-1 font-medium">{t("students.bulk.line")}</th>
+                <th scope="col" className="px-2 py-1 font-medium">{t("students.firstName")}</th>
+                <th scope="col" className="px-2 py-1 font-medium">{t("students.lastName")}</th>
+                <th scope="col" className="px-2 py-1">
+                  <span className="sr-only">{t("students.bulk.status")}</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">

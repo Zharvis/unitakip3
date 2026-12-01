@@ -331,7 +331,7 @@ export function UsersConsole({
                     onClick={() => approveStaff([u])}
                     className={`${btn.secondary} max-sm:min-h-10`}
                   >
-                    {busy.has(u.id) ? <LoaderCircle aria-hidden className="animate-spin" /> : <Check aria-hidden />}
+                    {busy.has(u.id) ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : <Check aria-hidden />}
                     <span className="sm:hidden">{t("roles.staff")}</span>
                     <span className="max-sm:hidden">{t("admin.approve")}</span>
                   </button>
@@ -413,7 +413,7 @@ export function UsersConsole({
                       onClick={() => !busy.has(u.id) && setOpen((cur) => (cur === u.id ? null : u.id))}
                       className={`${btn.ghost} ${open === u.id ? "bg-sunken text-ink" : ""}`}
                     >
-                      {busy.has(u.id) ? <LoaderCircle aria-hidden className="animate-spin" /> : <Pencil aria-hidden />}
+                      {busy.has(u.id) ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : <Pencil aria-hidden />}
                       <span className="max-sm:sr-only">{t("admin.changeRole")}</span>
                     </button>
                   )}
@@ -606,7 +606,7 @@ function RoleEditor({
             {t("common.cancel")}
           </button>
           <button type="submit" disabled={!changed || !complete || busy} className={btn.primary}>
-            {busy ? <LoaderCircle aria-hidden className="animate-spin" /> : <Check aria-hidden />}
+            {busy ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : <Check aria-hidden />}
             {t("common.save")}
           </button>
         </div>

@@ -242,6 +242,8 @@
       "placeholder": "Ayşe Yılmaz\nKaya, Mehmet\nZeynep\tDemir",
       "hint": "“Ad Soyad” (son kelime soyadıdır), “Soyad, Ad” yazın veya bir tablodan iki sütun (ad, soyad) yapıştırın. Zaten var olan isimler atlanır.",
       "line": "Satır",
+      "preview": "Önizleme",
+      "status": "Durum",
       "exists": "zaten var",
       "submit": "{count, plural, =0 {Öğrenci ekle} other {# öğrenci ekle}}",
       "willSkip": "{count, plural, other {# tekrar eden kayıt atlanacak}}",
