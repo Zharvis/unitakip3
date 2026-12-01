@@ -16,12 +16,14 @@ const dutyType = (
   name: string,
   code: string,
   position: number,
-  options: { description?: string | null; retiredAt?: string | null } = {},
+  options: { description?: string | null; retiredAt?: string | null; areaId?: number; areaName?: string } = {},
 ): DutyType => ({
   id,
   name,
   code,
   description: options.description ?? null,
+  areaId: options.areaId ?? 1,
+  areaName: options.areaName ?? "General",
   position,
   retiredAt: options.retiredAt ?? null,
 });
@@ -569,6 +571,53 @@ describe("formatCurrentRoundAsText", () => {
         "[MF] Mutfak: Ada Aydın, Cem Eski (Pasif)",
         "[SL] Salon: Atanmamış",
         "[EO] Eski Ocak (Emekli): Ada Aydın",
+      ].join("\n"),
+    );
+  });
+
+  test("groups By Duty plain text under Area headings separated by blank lines when 2+ areas are visible", () => {
+    const k1 = dutyType(1, "Dishes", "DS", 1, { areaId: 10, areaName: "Kitchen" });
+    const k2 = dutyType(2, "Tea", "TE", 2, { areaId: 10, areaName: "Kitchen" });
+    const h1 = dutyType(3, "Stairs", "ST", 1, { areaId: 20, areaName: "Hallway" });
+    const ada = student(10, "Ada", "Alpha");
+    const ben = student(20, "Ben", "Beta");
+
+    const model = buildCurrentRoundByDuty({
+      round: {
+        kind: "active",
+        roundNumber: 5,
+        plan: planMeta(105, "active", "2026-11-20T10:00:00Z"),
+        assignments: [
+          { dutyTypeId: k1.id, studentId: ada.id },
+          { dutyTypeId: h1.id, studentId: ben.id },
+        ],
+      },
+      dutyTypes: [k1, k2, h1],
+      students: [ada, ben],
+      filter: { groupId: null, search: "", unassignedOnly: false, showInactive: false },
+      compareNames,
+      formatFullName,
+      locale: "en",
+    });
+
+    const text = formatCurrentRoundAsText({
+      view: "byDuty",
+      heading: "#5 · 20.11.2026",
+      rows: model.rows,
+      formatFullName,
+      labels,
+    });
+
+    expect(text).toBe(
+      [
+        "#5 · 20.11.2026",
+        "",
+        "Kitchen",
+        "[DS] Dishes: Ada Alpha",
+        "[TE] Tea: Unassigned",
+        "",
+        "Hallway",
+        "[ST] Stairs: Ben Beta",
       ].join("\n"),
     );
   });

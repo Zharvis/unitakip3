@@ -1,5 +1,5 @@
 // Pure, client-safe Fairness Tally heatmap view-model for Staff Duties (Spec #147, Ticket #151).
-import { activeDutyTypes, type DutyType } from "./duty-types-validation";
+import { activeDutyTypes, groupByDutyArea, type DutyType } from "./duty-types-validation";
 import type { DutyAssignment, DutyPlanStudent } from "./plans-model";
 import {
   filterEligibleDutyStudents,
@@ -55,9 +55,19 @@ export type FairnessRow = {
   total: number;
 };
 
+export type FairnessAreaGroup = {
+  areaId: number;
+  areaName: string;
+  startIndex: number;
+  colSpan: number;
+};
+
 export type FairnessTallyModel = {
   window: FairnessWindow;
   columns: readonly FairnessColumn[];
+  areaGroups: readonly FairnessAreaGroup[];
+  /** True only when 2+ distinct Duty areas have active columns in the heatmap. */
+  showAreaHeaders: boolean;
   rows: readonly FairnessRow[];
   totalPublishedRounds: number;
   includedPublishedRounds: number;
@@ -260,9 +270,24 @@ export function buildFairnessTally(input: FairnessTallyInput): FairnessTallyMode
     ...row,
   }));
 
+  const groupedCols = groupByDutyArea(columns, (col) => col.dutyType);
+  let cursor = 0;
+  const areaGroups: FairnessAreaGroup[] = groupedCols.groups.map((group) => {
+    const span: FairnessAreaGroup = {
+      areaId: group.areaId,
+      areaName: group.areaName,
+      startIndex: cursor,
+      colSpan: group.items.length,
+    };
+    cursor += group.items.length;
+    return span;
+  });
+
   return {
     window,
     columns,
+    areaGroups,
+    showAreaHeaders: groupedCols.showHeaders,
     rows,
     totalPublishedRounds: rounds.length,
     includedPublishedRounds: selectedRounds.length,

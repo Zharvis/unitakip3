@@ -22,12 +22,14 @@ const makeDuty = (
   id: number,
   code: string,
   name: string,
-  opts: { position?: number; retiredAt?: string | null } = {},
+  opts: { position?: number; retiredAt?: string | null; areaId?: number; areaName?: string } = {},
 ): DutyType => ({
   id,
   code,
   name,
   description: null,
+  areaId: opts.areaId ?? 1,
+  areaName: opts.areaName ?? "General",
   position: opts.position ?? id,
   retiredAt: opts.retiredAt ?? null,
 });
@@ -219,6 +221,47 @@ describe("buildDraftPickerOptions", () => {
       locale: "en",
     });
     expect(empty).toEqual([]);
+  });
+
+  test("matches Area name in search and keeps matched options grouped contiguously by Area", () => {
+    const multiAreaDuties: DutyType[] = [
+      makeDuty(1, "S1", "Sink", { areaId: 10, areaName: "Kitchen" }),
+      makeDuty(2, "K", "Counter", { areaId: 10, areaName: "Kitchen" }),
+      makeDuty(3, "KA", "Corridor", { areaId: 20, areaName: "Hallway" }),
+      makeDuty(4, "SW", "Sweep", { areaId: 20, areaName: "Hallway" }),
+    ];
+    const coverage = buildCoverage(multiAreaDuties, [], studentsById);
+    const fairnessMap = buildStudentFairnessMap({
+      rounds: [],
+      dutyTypes: multiAreaDuties,
+      window: "last10",
+    });
+
+    // Typing an area name surfaces every active duty in that area.
+    const byArea = buildDraftPickerOptions({
+      dutyTypes: multiAreaDuties,
+      coverage,
+      fairnessMap,
+      studentId: ada.id,
+      currentDutyIds: [],
+      query: "hall",
+      locale: "en",
+    });
+    expect(byArea.map((o) => o.dutyType.code)).toEqual(["KA", "SW"]);
+
+    // Searching "k": K (exact code in Kitchen), KA (prefix in Hallway), S1 (Kitchen area match).
+    // Grouping contiguously by area keeps exact match K first while keeping Kitchen options together
+    // so visual group order matches flat keyboard index order.
+    const groupedSearch = buildDraftPickerOptions({
+      dutyTypes: multiAreaDuties,
+      coverage,
+      fairnessMap,
+      studentId: ada.id,
+      currentDutyIds: [],
+      query: "k",
+      locale: "en",
+    });
+    expect(groupedSearch.map((o) => o.dutyType.code)).toEqual(["K", "S1", "KA"]);
   });
 });
 

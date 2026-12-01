@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Settings, X } from "lucide-react";
 import { Badge, Empty, btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
+import { groupByDutyArea } from "@/modules/duties/duty-types-validation";
 import type { CoverageSummary } from "@/modules/duties/spreadsheet-model";
 
 /**
@@ -52,6 +53,72 @@ export function CoveragePanel({
       ? null
       : (coverage.rows.find((row) => row.dutyType.id === highlightedDutyTypeId) ?? null);
 
+  const grouped = groupByDutyArea(coverage.rows, (row) => row.dutyType);
+
+  const renderRows = (rows: typeof coverage.rows) => (
+    <ul className="flex flex-col divide-y divide-line">
+      {rows.map((row) => {
+        const isHighlighted = highlightedDutyTypeId === row.dutyType.id;
+        return (
+          <li key={row.dutyType.id} className="py-1 first:pt-0 last:pb-0">
+            <button
+              type="button"
+              aria-pressed={isHighlighted}
+              onClick={() => onToggleHighlight(row.dutyType.id)}
+              className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 ${
+                compact ? "py-1.5" : "py-2"
+              } text-start transition-colors ${
+                isHighlighted
+                  ? "bg-pine-soft text-pine"
+                  : "hover:bg-surface-hover"
+              }`}
+            >
+              <span
+                className={`inline-flex min-w-10 shrink-0 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold ${
+                  isHighlighted
+                    ? "bg-pine text-on-pine"
+                    : row.isUnassigned
+                      ? "bg-warn-soft text-warn"
+                      : "bg-sunken text-ink-strong"
+                }`}
+              >
+                {row.dutyType.code}
+              </span>
+
+              <span
+                className={`min-w-0 flex-1 truncate text-sm ${
+                  isHighlighted ? "font-bold text-pine" : "font-medium text-ink"
+                }`}
+              >
+                {row.dutyType.name}
+              </span>
+
+              <span className="flex shrink-0 items-center gap-1.5">
+                {row.inactiveCount > 0 && (
+                  <Badge tone="danger">
+                    {t("duties.coverage.inactiveNote", { count: row.inactiveCount })}
+                  </Badge>
+                )}
+                <span
+                  className={`inline-flex min-w-7 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold ${
+                    row.isUnassigned
+                      ? "bg-warn-soft text-warn"
+                      : isHighlighted
+                        ? "bg-pine/15 text-pine"
+                        : "bg-sunken text-ink"
+                  }`}
+                  aria-label={t("duties.coverage.assignedCount", { count: row.activeCount })}
+                >
+                  {f.number(row.activeCount)}
+                </span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -90,67 +157,18 @@ export function CoveragePanel({
         </div>
       )}
 
-      <ul className="flex flex-col divide-y divide-line">
-        {coverage.rows.map((row) => {
-          const isHighlighted = highlightedDutyTypeId === row.dutyType.id;
-          return (
-            <li key={row.dutyType.id} className="py-1 first:pt-0 last:pb-0">
-              <button
-                type="button"
-                aria-pressed={isHighlighted}
-                onClick={() => onToggleHighlight(row.dutyType.id)}
-                className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 ${
-                  compact ? "py-1.5" : "py-2"
-                } text-start transition-colors ${
-                  isHighlighted
-                    ? "bg-pine-soft text-pine"
-                    : "hover:bg-surface-hover"
-                }`}
-              >
-                <span
-                  className={`inline-flex min-w-10 shrink-0 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold ${
-                    isHighlighted
-                      ? "bg-pine text-on-pine"
-                      : row.isUnassigned
-                        ? "bg-warn-soft text-warn"
-                        : "bg-sunken text-ink-strong"
-                  }`}
-                >
-                  {row.dutyType.code}
-                </span>
-
-                <span
-                  className={`min-w-0 flex-1 truncate text-sm ${
-                    isHighlighted ? "font-bold text-pine" : "font-medium text-ink"
-                  }`}
-                >
-                  {row.dutyType.name}
-                </span>
-
-                <span className="flex shrink-0 items-center gap-1.5">
-                  {row.inactiveCount > 0 && (
-                    <Badge tone="danger">
-                      {t("duties.coverage.inactiveNote", { count: row.inactiveCount })}
-                    </Badge>
-                  )}
-                  <span
-                    className={`inline-flex min-w-7 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold ${
-                      row.isUnassigned
-                        ? "bg-warn-soft text-warn"
-                        : isHighlighted
-                          ? "bg-pine/15 text-pine"
-                          : "bg-sunken text-ink"
-                    }`}
-                    aria-label={t("duties.coverage.assignedCount", { count: row.activeCount })}
-                  >
-                    {f.number(row.activeCount)}
-                  </span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      {grouped.showHeaders ? (
+        <div className="flex flex-col gap-3">
+          {grouped.groups.map((group) => (
+            <section key={group.areaId} className="flex flex-col gap-1">
+              <h4 className="px-1 text-xs font-bold text-mute">{group.areaName}</h4>
+              {renderRows(group.items)}
+            </section>
+          ))}
+        </div>
+      ) : (
+        renderRows(coverage.rows)
+      )}
     </div>
   );
 }

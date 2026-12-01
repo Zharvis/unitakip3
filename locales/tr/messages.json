@@ -1282,7 +1282,7 @@
       "editCellLabel": "{student} için taslak görevini düzenle: {duties}",
       "pickerTitle": "{student} için görev ata",
       "pickerSearchLabel": "Görevleri filtrele",
-      "pickerSearchPlaceholder": "Kod veya ada göre filtrele…",
+      "pickerSearchPlaceholder": "Kod, ad veya alana göre filtrele…",
       "pickerNoMatch": "Filtreye uyan görev yok.",
       "pickerMultiMode": "Çoklu",
       "pickerMultiHint": "Birden fazla görev atamak için görevlere tıklayın.",
@@ -1311,6 +1311,16 @@
       "noAssignments": "Bu arşivlenen planda hiç atama yok."
     },
     "settings": {
+      "areas": "Görev alanları",
+      "areasNote": "Personel ekranlarında görev türlerini gruplamak ve sıralamak için görsel bölümler. Her görev türü bir alana aittir; bir alan silindiğinde görev türleri varsayılan alana taşınır.",
+      "area": "Alan",
+      "areaName": "Alan adı",
+      "areaPlaceholder": "ör. Mutfak",
+      "addArea": "Alan ekle",
+      "defaultArea": "Varsayılan",
+      "areaDutyCount": "{count, plural, =0 {Görev yok} one {# görev} other {# görev}}",
+      "deleteAreaConfirmEmpty": "{name} görev alanı silinsin mi?",
+      "deleteAreaConfirmMove": "{name} görev alanı silinsin mi? {count, plural, one {# görev türü} other {# görev türü}} {defaultArea} alanına taşınacak.",
       "types": "Görev türleri",
       "typesNote": "Öğrencilere atanan günlük düzenli görevler. Personel yeni bir plan hazırlarken aktif görev türleri arasından seçim yapar; emekliye ayrılan bir görev türü artık sunulmaz ama arşivlenen planlarda ve geçmişte okunabilir kalır.",
       "noTypes": "Henüz görev türü yok. Personelin görev atayabilmesi için ilk görevi ekleyin.",
@@ -1340,6 +1350,8 @@
       "codeTooLong": "Kısa kod en fazla {max} karakter olabilir.",
       "codeInvalid": "Yalnızca boşluksuz harf ve rakam kullanın.",
       "codeTaken": "Bu kodu kullanan başka bir görev türü zaten var.",
+      "areaNameTaken": "Bu adda bir görev alanı zaten var.",
+      "cannotDeleteDefaultArea": "Varsayılan görev alanı silinemez.",
       "descriptionTooLong": "Açıklama en fazla {max} karakter olabilir.",
       "inUse": "Bir görev planı bu görev türünü kullanıyor. Bunun yerine emekliye ayırın.",
       "planTitleTooLong": "Plan başlığı en fazla {max} karakter olabilir.",
@@ -1358,13 +1370,15 @@
       "tables": {
         "duty_plans": "görev planı",
         "duty_assignments": "görev ataması",
-        "duty_types": "görev türü"
+        "duty_types": "görev türü",
+        "duty_areas": "görev alanı"
       },
       "fields": {
         "published_at": "Yayınlandı",
         "duty_names": "Görevler",
         "name": "Ad",
         "code": "Kod",
+        "area_id": "Alan",
         "description": "Açıklama",
         "position": "Sıra",
         "retired_at": "Emekli"

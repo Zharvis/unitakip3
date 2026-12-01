@@ -1,6 +1,7 @@
 // Pure, client-safe types, bounds, code suggestion, and validation for Duty types (Spec #134, #147).
 import { UserError } from "@/lib/action";
 
+export const DUTY_AREA_NAME_MAX = 120;
 export const DUTY_TYPE_NAME_MAX = 120;
 export const DUTY_TYPE_CODE_MAX = 4;
 export const DUTY_TYPE_DESCRIPTION_MAX = 1000;
@@ -8,12 +9,30 @@ export const DUTY_TYPE_DESCRIPTION_MAX = 1000;
 const CODE_PATTERN = /^[\p{L}\p{N}]+$/u;
 const WORD_PATTERN = /[\p{L}\p{N}]+/gu;
 
+/** One visual section for organizing Duty types in Settings and staff Duties views. */
+export type DutyArea = {
+  id: number;
+  name: string;
+  position: number;
+  isDefault: boolean;
+};
+
+export type DutyAreaInput = {
+  name: string;
+};
+
+export type ValidatedDutyAreaInput = {
+  name: string;
+};
+
 /** One entry of the Duty types catalog. A retired one (`retiredAt` set) is kept for archives and History. */
 export type DutyType = {
   id: number;
   name: string;
   code: string;
   description: string | null;
+  areaId: number;
+  areaName: string;
   position: number;
   retiredAt: string | null;
 };
@@ -22,12 +41,25 @@ export type DutyTypeInput = {
   name: string;
   code: string;
   description?: string | null;
+  areaId?: number;
 };
 
 export type ValidatedDutyTypeInput = {
   name: string;
   code: string;
   description: string | null;
+};
+
+export type DutyAreaGroup<T> = {
+  areaId: number;
+  areaName: string;
+  items: readonly T[];
+};
+
+export type GroupedByDutyArea<T> = {
+  groups: readonly DutyAreaGroup<T>[];
+  /** True only when 2+ distinct Duty areas have items (hides headers on single-area views). */
+  showHeaders: boolean;
 };
 
 export type AffectedDutyStudent = {
@@ -47,6 +79,40 @@ export type DutyTypeAssignmentCounts = Record<number, { active: number; draft: n
 /** The Duty types active planning offers: non-retired entries, in display order. */
 export const activeDutyTypes = (list: readonly DutyType[]): DutyType[] =>
   list.filter((entry) => entry.retiredAt === null);
+
+/**
+ * Groups items by their Duty area in first-seen canonical order, omitting empty areas and setting
+ * `showHeaders: true` only when 2+ distinct areas are present.
+ */
+export function groupByDutyArea<T>(
+  items: readonly T[],
+  getArea: (item: T) => Pick<DutyType, "areaId" | "areaName">,
+): GroupedByDutyArea<T> {
+  const buckets = new Map<number, { areaId: number; areaName: string; items: T[] }>();
+  for (const item of items) {
+    const { areaId, areaName } = getArea(item);
+    let bucket = buckets.get(areaId);
+    if (!bucket) {
+      bucket = { areaId, areaName, items: [] };
+      buckets.set(areaId, bucket);
+    }
+    bucket.items.push(item);
+  }
+  const groups = [...buckets.values()];
+  return { groups, showHeaders: groups.length > 1 };
+}
+
+/** Normalises and validates a Duty area's name (1–120 trimmed characters). */
+export function validateDutyAreaInput(input: DutyAreaInput): ValidatedDutyAreaInput {
+  const name = input.name.replace(/\r\n?/g, "\n").trim();
+  if (name.length === 0) {
+    throw new UserError("errors.nameRequired");
+  }
+  if (name.length > DUTY_AREA_NAME_MAX) {
+    throw new UserError("duties.errors.nameTooLong", { max: DUTY_AREA_NAME_MAX });
+  }
+  return { name };
+}
 
 /**
  * Normalises and validates a Duty type's short code: 1–4 trimmed uppercase Unicode letters or

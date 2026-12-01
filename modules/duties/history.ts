@@ -1,15 +1,22 @@
 // How Duties' audit entries read in History (lib/history.ts), contributed through its registry
 // entry: Duty plans (published plans and per-Student assignment changes or active-plan Duty type
-// retirements — unpublished drafts write nothing to History) and Duty types (Settings catalog).
+// retirements — unpublished drafts write nothing to History) and Duty types / Duty areas (Settings
+// catalog).
+import { check } from "@/lib/action";
 import {
   joinSummary,
+  lookupOr,
+  mentionedIds,
   unknownTable,
   type HistoryDescriber,
   type HistoryFields,
+  type Lookup,
 } from "@/lib/history";
 import type { I18n } from "@/lib/i18n/core";
 
-type Table = "duty_plans" | "duty_assignments" | "duty_types";
+type Table = "duty_plans" | "duty_assignments" | "duty_types" | "duty_areas";
+
+type Names = { dutyArea: Lookup };
 
 function formatDutyNames(value: unknown, t: I18n["t"]): string {
   if (!Array.isArray(value)) return "—";
@@ -28,9 +35,13 @@ const fields = {
     none: "duties.history.none",
     read: (v, { t }) => formatDutyNames(v, t),
   },
-  // Duty types catalog.
+  // Duty types & Duty areas catalog.
   name: { label: "duties.history.fields.name" },
   code: { label: "duties.history.fields.code" },
+  area_id: {
+    label: "duties.history.fields.area_id",
+    read: (v, _, names) => names.dutyArea(Number(v)),
+  },
   description: { label: "duties.history.fields.description" },
   position: { label: "duties.history.fields.position" },
   // Not retired is a state of its own, not a missing value.
@@ -39,20 +50,45 @@ const fields = {
     none: "duties.history.no",
     read: (v, { f }) => f.dateTime(String(v)),
   },
-} satisfies HistoryFields;
+} satisfies HistoryFields<Names>;
 
 /**
  * Duty plans are logged under `duty_plans` on publish (title, published_at, coverage counts) and
  * per-Student changes under `duty_assignments` (with numeric `student_id` and preserved Duty type
- * names so History stays readable even if a Duty type is later renamed or retired). Duty types are
- * logged under `duty_types` via the Core `write_audit_log` trigger.
+ * names so History stays readable even if a Duty type is later renamed or retired). Duty areas and
+ * Duty types are logged under `duty_areas` and `duty_types` via the Core `write_audit_log` trigger.
  */
-export const history: HistoryDescriber<Table, object> = {
+export const history: HistoryDescriber<Table, Names> = {
   kinds: {
     dutyPlans: { label: "duties.history.kinds.dutyPlans", tables: ["duty_plans", "duty_assignments"], student: true },
-    dutyTypes: { label: "duties.history.kinds.dutyTypes", tables: ["duty_types"] },
+    dutyTypes: { label: "duties.history.kinds.dutyTypes", tables: ["duty_types", "duty_areas"] },
   },
   fields,
+
+  async names(supabase, entries, i18n) {
+    const areaIds = mentionedIds(entries, ["area_id"]);
+    const map = new Map<number, { name: string }>();
+
+    // Recover names of recently deleted Duty areas from their audit snapshots when visible in the feed.
+    for (const entry of entries) {
+      if (entry.table !== "duty_areas") continue;
+      const snap = entry.after ?? entry.before;
+      if (typeof snap?.id === "number" && typeof snap?.name === "string" && !map.has(snap.id)) {
+        map.set(snap.id, { name: snap.name });
+      }
+    }
+
+    if (areaIds.length > 0) {
+      const { data: liveAreas } = check(
+        await supabase.from("duty_areas").select("id, name").in("id", areaIds),
+      );
+      for (const area of liveAreas) {
+        map.set(area.id, { name: area.name });
+      }
+    }
+
+    return { dutyArea: lookupOr(map, i18n) };
+  },
 
   subject(table, data) {
     switch (table) {
@@ -60,6 +96,7 @@ export const history: HistoryDescriber<Table, object> = {
         return { type: "student", id: Number(data.student_id) };
       case "duty_plans":
       case "duty_types":
+      case "duty_areas":
         return null;
       default:
         return unknownTable(table);
@@ -100,6 +137,8 @@ export const history: HistoryDescriber<Table, object> = {
         const label = code ? `[${code}] ${String(data.name)}` : String(data.name);
         return joinSummary([label, data.retired_at != null && t("duties.history.retired")]);
       }
+      case "duty_areas":
+        return String(data.name);
       default:
         return unknownTable(table);
     }

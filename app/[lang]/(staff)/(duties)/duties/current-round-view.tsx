@@ -13,7 +13,7 @@ import {
   type CurrentRoundSource,
   type CurrentRoundSubView,
 } from "@/modules/duties/current-round-model";
-import type { DutyType } from "@/modules/duties/duty-types-validation";
+import { groupByDutyArea, type DutyType } from "@/modules/duties/duty-types-validation";
 import type { DutyAssignment, DutyPlanStudent } from "@/modules/duties/plans-model";
 import type { DutiesFilter } from "@/modules/duties/spreadsheet-model";
 
@@ -133,6 +133,11 @@ export function CurrentRoundView({
     [round, unassignedTargetAssignments, dutyTypes, students, filter, compareNames, fullName, locale],
   );
 
+  const groupedDutyRows = useMemo(
+    () => groupByDutyArea(dutyModel.rows, (row) => row.dutyType),
+    [dutyModel.rows],
+  );
+
   const showToast = (tone: ToastState["tone"], text: string) => {
     toastId.current += 1;
     setToast({ id: toastId.current, tone, text });
@@ -207,6 +212,76 @@ export function CurrentRoundView({
     ) : (
       <Badge tone="neutral">{t("duties.badges.archived")}</Badge>
     );
+
+  const renderDutyGrid = (rows: typeof dutyModel.rows) => (
+    <div
+      className={`grid grid-cols-1 gap-3 ${
+        compact ? "" : "lg:grid-cols-2"
+      } print:grid-cols-1 print:gap-2`}
+    >
+      {rows.map((row) => (
+        <Card
+          key={row.dutyType.id}
+          className="duties-print-card print:rounded-none print:border-b print:border-line print:px-0 print:py-2 print:shadow-none"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex min-w-9 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold ${
+                row.isRetired
+                  ? "bg-sunken text-faint line-through"
+                  : row.isUnassigned
+                    ? "bg-warn-soft text-warn"
+                    : "bg-sunken text-ink-strong"
+              }`}
+            >
+              {row.dutyType.code}
+            </span>
+            <h4
+              className={`text-sm font-bold ${
+                row.isRetired ? "text-mute line-through decoration-faint/60" : "text-ink-strong"
+              }`}
+            >
+              {row.dutyType.name}
+            </h4>
+            {row.isUnassigned && (
+              <Badge tone="warn">{t("duties.badges.unassigned")}</Badge>
+            )}
+            {row.isRetired && (
+              <Badge tone="neutral">{t("duties.badges.retired")}</Badge>
+            )}
+          </div>
+
+          {row.dutyType.description && (
+            <p className="mt-1.5 line-clamp-3 whitespace-pre-line text-xs text-mute print:line-clamp-none">
+              {row.dutyType.description}
+            </p>
+          )}
+
+          {row.assignees.length === 0 ? (
+            <p className="mt-2.5 text-xs text-faint">
+              {t("duties.currentRound.noAssignees")}
+            </p>
+          ) : (
+            <ul className="mt-2.5 flex flex-wrap gap-1.5">
+              {row.assignees.map((s) => (
+                <li
+                  key={s.id}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-medium print:rounded-none print:bg-transparent print:px-0 print:py-0 print:after:content-[','] print:last:after:content-[''] ${
+                    s.isActive ? "bg-sunken text-ink" : "bg-danger-soft text-danger"
+                  }`}
+                >
+                  <span>{fullName(s)}</span>
+                  {!s.isActive && (
+                    <Badge tone="danger">{t("duties.badges.inactive")}</Badge>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      ))}
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -403,74 +478,19 @@ export function CurrentRoundView({
           <Card className="print:rounded-none print:shadow-none">
             <Empty>{t("duties.filters.noMatch")}</Empty>
           </Card>
-        ) : (
-          <div
-            className={`grid grid-cols-1 gap-3 ${
-              compact ? "" : "lg:grid-cols-2"
-            } print:grid-cols-1 print:gap-2`}
-          >
-            {dutyModel.rows.map((row) => (
-              <Card
-                key={row.dutyType.id}
-                className="duties-print-card print:rounded-none print:border-b print:border-line print:px-0 print:py-2 print:shadow-none"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`inline-flex min-w-9 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold ${
-                      row.isRetired
-                        ? "bg-sunken text-faint line-through"
-                        : row.isUnassigned
-                          ? "bg-warn-soft text-warn"
-                          : "bg-sunken text-ink-strong"
-                    }`}
-                  >
-                    {row.dutyType.code}
-                  </span>
-                  <h3
-                    className={`text-sm font-bold ${
-                      row.isRetired ? "text-mute line-through decoration-faint/60" : "text-ink-strong"
-                    }`}
-                  >
-                    {row.dutyType.name}
-                  </h3>
-                  {row.isUnassigned && (
-                    <Badge tone="warn">{t("duties.badges.unassigned")}</Badge>
-                  )}
-                  {row.isRetired && (
-                    <Badge tone="neutral">{t("duties.badges.retired")}</Badge>
-                  )}
-                </div>
-
-                {row.dutyType.description && (
-                  <p className="mt-1.5 line-clamp-3 whitespace-pre-line text-xs text-mute print:line-clamp-none">
-                    {row.dutyType.description}
-                  </p>
-                )}
-
-                {row.assignees.length === 0 ? (
-                  <p className="mt-2.5 text-xs text-faint">
-                    {t("duties.currentRound.noAssignees")}
-                  </p>
-                ) : (
-                  <ul className="mt-2.5 flex flex-wrap gap-1.5">
-                    {row.assignees.map((s) => (
-                      <li
-                        key={s.id}
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-medium print:rounded-none print:bg-transparent print:px-0 print:py-0 print:after:content-[','] print:last:after:content-[''] ${
-                          s.isActive ? "bg-sunken text-ink" : "bg-danger-soft text-danger"
-                        }`}
-                      >
-                        <span>{fullName(s)}</span>
-                        {!s.isActive && (
-                          <Badge tone="danger">{t("duties.badges.inactive")}</Badge>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Card>
+        ) : groupedDutyRows.showHeaders ? (
+          <div className="flex flex-col gap-4 print:gap-3">
+            {groupedDutyRows.groups.map((group) => (
+              <section key={group.areaId} className="flex flex-col gap-2 print:gap-1.5">
+                <h3 className="px-1 text-xs font-bold text-mute print:border-b print:border-line print:px-0 print:pb-1 print:text-sm print:text-ink-strong">
+                  {group.areaName}
+                </h3>
+                {renderDutyGrid(group.items)}
+              </section>
             ))}
           </div>
+        ) : (
+          renderDutyGrid(dutyModel.rows)
         )}
       </div>
 

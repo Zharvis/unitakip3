@@ -1282,7 +1282,7 @@
       "editCellLabel": "Entwurfsdienst für {student} bearbeiten: {duties}",
       "pickerTitle": "Dienst für {student} zuteilen",
       "pickerSearchLabel": "Dienste filtern",
-      "pickerSearchPlaceholder": "Nach Kürzel oder Name filtern…",
+      "pickerSearchPlaceholder": "Nach Kürzel, Name oder Bereich filtern…",
       "pickerNoMatch": "Keine Dienste passen zum Filter.",
       "pickerMultiMode": "Mehrere",
       "pickerMultiHint": "Klicke auf Dienste, um mehrere zuzuteilen.",
@@ -1311,6 +1311,16 @@
       "noAssignments": "Dieser archivierte Plan enthält keine Zuteilungen."
     },
     "settings": {
+      "areas": "Dienstbereiche",
+      "areasNote": "Übersichtliche Bereiche zum Gruppieren und Sortieren der Dienstarten für Mitarbeiter. Jede Dienstart gehört zu einem Bereich; beim Löschen eines Bereichs wechseln seine Dienstarten in den Standardbereich.",
+      "area": "Bereich",
+      "areaName": "Bereichsname",
+      "areaPlaceholder": "z. B. Küche",
+      "addArea": "Bereich hinzufügen",
+      "defaultArea": "Standard",
+      "areaDutyCount": "{count, plural, =0 {Keine Dienste} one {# Dienst} other {# Dienste}}",
+      "deleteAreaConfirmEmpty": "Den Dienstbereich {name} löschen?",
+      "deleteAreaConfirmMove": "Den Dienstbereich {name} löschen? {count, plural, one {# Dienstart wechselt} other {# Dienstarten wechseln}} zu {defaultArea}.",
       "types": "Dienstarten",
       "typesNote": "Regelmäßige tägliche Aufgaben für Studenten. Mitarbeiter wählen beim Erstellen eines Plans aus aktiven Dienstarten; eine ausgemusterte Dienstart wird nicht mehr angeboten, bleibt aber in archivierten Plänen und im Verlauf lesbar.",
       "noTypes": "Noch keine Dienstarten. Füge die erste Aufgabe hinzu, damit Mitarbeiter Dienste zuteilen können.",
@@ -1340,6 +1350,8 @@
       "codeTooLong": "Ein Kürzel darf höchstens {max} Zeichen lang sein.",
       "codeInvalid": "Verwende nur Buchstaben und Ziffern ohne Leerzeichen.",
       "codeTaken": "Eine andere Dienstart verwendet dieses Kürzel bereits.",
+      "areaNameTaken": "Ein Dienstbereich mit diesem Namen existiert bereits.",
+      "cannotDeleteDefaultArea": "Der Standard-Dienstbereich kann nicht gelöscht werden.",
       "descriptionTooLong": "Hinweise dürfen höchstens {max} Zeichen lang sein.",
       "inUse": "Ein Dienstplan verwendet diese Dienstart. Mustere sie stattdessen aus.",
       "planTitleTooLong": "Ein Plantitel darf höchstens {max} Zeichen lang sein.",
@@ -1358,13 +1370,15 @@
       "tables": {
         "duty_plans": "Dienstplan",
         "duty_assignments": "Dienstzuteilung",
-        "duty_types": "Dienstart"
+        "duty_types": "Dienstart",
+        "duty_areas": "Dienstbereich"
       },
       "fields": {
         "published_at": "Veröffentlicht",
         "duty_names": "Dienste",
         "name": "Name",
         "code": "Kürzel",
+        "area_id": "Bereich",
         "description": "Hinweise",
         "position": "Reihenfolge",
         "retired_at": "Ausgemustert"

@@ -206,9 +206,9 @@ describe("Module filter", () => {
     expect(history.tables({ module: "attendance", group: true })).toEqual([]);
   });
 
-  test("Duties lists its Duty plans and Duty types; Duty plans can belong to a student and nothing belongs to a Group or Club", () => {
+  test("Duties lists its Duty plans, Duty types, and Duty areas; Duty plans can belong to a student and nothing belongs to a Group or Club", () => {
     expect(history.kinds({ module: "duties" })).toEqual(["dutyPlans", "dutyTypes"]);
-    expect(history.tables({ module: "duties" })).toEqual(["duty_plans", "duty_assignments", "duty_types"]);
+    expect(history.tables({ module: "duties" })).toEqual(["duty_plans", "duty_assignments", "duty_types", "duty_areas"]);
     expect(history.kinds({ module: "duties", student: true })).toEqual(["dutyPlans"]);
     expect(history.tables({ module: "duties", group: true })).toEqual([]);
   });
