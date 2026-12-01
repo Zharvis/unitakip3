@@ -1,5 +1,5 @@
-// Pure, client-safe view-model for the inline Draft cell picker & optimistic draft assignment
-// updates on `/duties/draft` (Spec #147, Ticket #152).
+// Pure, client-safe view-model for the inline Draft cell picker on `/duties/draft` (Spec #147,
+// Ticket #152), including the per-Student assignment replace that pending draft edits replay.
 import { groupByDutyArea } from "./duty-order";
 import { activeDutyTypes, type DutyType } from "./duty-types-validation";
 import { fairnessCountFor, type StudentFairnessMap } from "./fairness-model";

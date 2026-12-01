@@ -24,7 +24,6 @@ import { useI18n } from "@/lib/i18n/client";
 import type { Message } from "@/lib/i18n/core";
 import type { CurrentRoundSource } from "@/modules/duties/current-round-model";
 import {
-  applyStudentDraftDuties,
   groupInactiveDraftAssignments,
   stepRowIndex,
 } from "@/modules/duties/draft-picker-model";
@@ -58,7 +57,6 @@ import {
   fairAssignDraftUnassignedAction,
   publishDraft,
   saveDraftTitle,
-  setDraftStudentDutiesAction,
 } from "../actions";
 import { CoveragePanel } from "../coverage-panel";
 import { CurrentRoundView } from "../current-round-view";
@@ -68,17 +66,7 @@ import { FairnessDrawer, PinnedFairnessAside } from "../fairness-drawer";
 import { HighlightBanner } from "../highlight-banner";
 import { RoundMatrix } from "../round-matrix";
 import { DraftCellPicker } from "./draft-cell-picker";
-
-type PendingOverride = {
-  dutyTypeIds: readonly number[];
-  seq: number;
-};
-
-function sameDutySet(a: readonly number[], b: readonly number[]): boolean {
-  if (a.length !== b.length) return false;
-  const setA = new Set(a);
-  return b.every((id) => setA.has(id));
-}
+import { usePendingDraftEdits } from "./use-pending-draft-edits";
 
 /**
  * Matrix-first shared draft Duty plan editor (`/duties/draft`, Spec #147, Ticket #152):
@@ -141,29 +129,44 @@ export function DraftEditor({
   const [publishOpen, setPublishOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
 
-  // Optimistic per-student draft overrides & error reporting.
-  const [pendingOverrides, setPendingOverrides] = useState<Map<number, PendingOverride>>(
-    () => new Map(),
-  );
+  // Toasts and the save error message.
   const [mutationError, setMutationError] = useState<Message | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
-  const [, startTransition] = useTransition();
   const [fairAssignPending, startFairAssignTransition] = useTransition();
 
-  const saveSeqRef = useRef(0);
   const toastIdRef = useRef(0);
   const cellButtonRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
 
-  const isFairnessPinned = fairnessOpen && fairnessPinned && isWideDesktop;
+  const pushToast = useCallback(
+    (tone: ToastState["tone"], msg: Message) => {
+      toastIdRef.current += 1;
+      setToast({ id: toastIdRef.current, tone, text: t.message(msg) });
+    },
+    [t],
+  );
 
-  const effectiveDraftAssignments = useMemo(() => {
-    if (pendingOverrides.size === 0) return draftAssignments;
-    let next: readonly DutyAssignment[] = draftAssignments;
-    for (const [studentId, override] of pendingOverrides) {
-      next = applyStudentDraftDuties(next, studentId, override.dutyTypeIds);
-    }
-    return next;
-  }, [draftAssignments, pendingOverrides]);
+  const pushErrorToast = useCallback(
+    (msg: Message) => pushToast("error", msg),
+    [pushToast],
+  );
+
+  const reportSaveError = useCallback(
+    (msg: Message) => {
+      setMutationError(msg);
+      pushErrorToast(msg);
+    },
+    [pushErrorToast],
+  );
+
+  // Optimistic per-Student draft edits, shown before the server confirms them.
+  const pendingEdits = usePendingDraftEdits({
+    draftId: draft.id,
+    serverAssignments: draftAssignments,
+    onError: reportSaveError,
+  });
+  const effectiveDraftAssignments = pendingEdits.effectiveAssignments;
+
+  const isFairnessPinned = fairnessOpen && fairnessPinned && isWideDesktop;
 
   const activeRound = useMemo(
     () => rounds.find((r) => r.plan.status === "active") ?? null,
@@ -327,19 +330,6 @@ export function DraftEditor({
   const activePickerRow =
     activePickerRowIndex >= 0 ? matrix.rows[activePickerRowIndex] : null;
 
-  const pushToast = useCallback(
-    (tone: ToastState["tone"], msg: Message) => {
-      toastIdRef.current += 1;
-      setToast({ id: toastIdRef.current, tone, text: t.message(msg) });
-    },
-    [t],
-  );
-
-  const pushErrorToast = useCallback(
-    (msg: Message) => pushToast("error", msg),
-    [pushToast],
-  );
-
   const unassignedActiveCount = useMemo(() => {
     const assigned = new Set(effectiveDraftAssignments.map((a) => a.studentId));
     let count = 0;
@@ -349,35 +339,12 @@ export function DraftEditor({
     return count;
   }, [effectiveDraftAssignments, students]);
 
+  const commitPendingEdit = pendingEdits.commit;
   const commitStudentDuties = useCallback(
     (studentId: number, dutyTypeIds: readonly number[]) => {
-      const current = draftDutyIdsByStudent.get(studentId) ?? [];
-      if (sameDutySet(current, dutyTypeIds)) return;
-
-      const seq = ++saveSeqRef.current;
-      setMutationError(null);
-      setPendingOverrides((prev) => {
-        const next = new Map(prev);
-        next.set(studentId, { dutyTypeIds, seq });
-        return next;
-      });
-
-      startTransition(async () => {
-        const res = await setDraftStudentDutiesAction(draft.id, studentId, dutyTypeIds);
-        setPendingOverrides((prev) => {
-          const cur = prev.get(studentId);
-          if (!cur || cur.seq !== seq) return prev;
-          const next = new Map(prev);
-          next.delete(studentId);
-          return next;
-        });
-        if (res?.error) {
-          setMutationError(res.error);
-          pushErrorToast(res.error);
-        }
-      });
+      if (commitPendingEdit(studentId, dutyTypeIds)) setMutationError(null);
     },
-    [draft.id, draftDutyIdsByStudent, pushErrorToast],
+    [commitPendingEdit],
   );
 
   const focusCellButton = useCallback((studentId: number) => {
@@ -469,7 +436,7 @@ export function DraftEditor({
       unassignedActiveCount === 0 ||
       dutyTypes.length === 0 ||
       fairAssignPending ||
-      pendingOverrides.size > 0
+      pendingEdits.hasPendingEdits
     ) {
       return;
     }
@@ -515,7 +482,7 @@ export function DraftEditor({
   const renderDraftCell = (row: RoundMatrixRow, cell: RoundMatrixCell, rowIndex: number) => {
     const studentId = row.student.id;
     const isOpen = pickerStudentId === studentId;
-    const isSaving = pendingOverrides.has(studentId);
+    const isSaving = pendingEdits.isSaving(studentId);
     const isMatched = cellMatchesHighlight(cell, highlightedDutyTypeId);
     const isDimmed = highlightedDutyTypeId !== null && !isMatched;
     const studentName = fullName(row.student);
@@ -595,7 +562,7 @@ export function DraftEditor({
           <p className="mt-1 text-xs text-danger">{t("duties.draft.inactiveBannerNote")}</p>
           <ul className="mt-3 flex flex-col gap-2">
             {inactiveStudentGroups.map(({ student, dutyTypes: studentDuties }) => {
-              const busy = pendingOverrides.has(student.id);
+              const busy = pendingEdits.isSaving(student.id);
               return (
                 <li
                   key={student.id}
@@ -744,7 +711,7 @@ export function DraftEditor({
                 unassignedActiveCount === 0 ||
                 dutyTypes.length === 0 ||
                 fairAssignPending ||
-                pendingOverrides.size > 0
+                pendingEdits.hasPendingEdits
               }
               title={t("duties.draft.fairAssignTitle")}
               className={btn.secondary}
