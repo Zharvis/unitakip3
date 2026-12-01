@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { History } from "lucide-react";
-import { Badge, Card, Empty, btn } from "@/components/ui";
+import { Badge, Card, Dot, Empty, btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import {
   DEFAULT_RECENT_ROUNDS,
@@ -70,6 +70,9 @@ export function RoundMatrix({
     const base = col.fullTitle;
     return col.kind === "active" ? t("duties.matrix.activeRoundLabel", { title: base }) : base;
   };
+
+  // Group headings only when the rows are split by Group (the Draft), as in Roll calls.
+  const headed = matrix.sections.some((s) => s.group);
 
   const canToggleRounds = matrix.totalPublishedRounds > DEFAULT_RECENT_ROUNDS;
 
@@ -204,133 +207,153 @@ export function RoundMatrix({
             </thead>
 
             <tbody className="divide-y divide-line">
-              {matrix.rows.map((row, rowIndex) => {
-                const studentFullName = t("common.fullName", {
-                  first: row.student.firstName,
-                  last: row.student.lastName,
-                });
-                const stickyBg = row.isFlaggedInactive ? "bg-danger-soft" : "bg-surface";
-
-                return (
-                  <tr
-                    key={row.student.id}
-                    className={
-                      row.isFlaggedInactive
-                        ? "bg-danger-soft/45"
-                        : "hover:bg-surface-hover/70"
-                    }
-                  >
+              {matrix.sections.flatMap((section) => [
+                headed && (
+                  <tr key={`section-${section.group?.id ?? "none"}`} className="bg-ground">
                     <th
-                      scope="row"
-                      title={
-                        row.isFlaggedInactive
-                          ? t("duties.matrix.inactiveOnActiveHint")
-                          : studentFullName
-                      }
-                      className={`sticky start-0 z-10 min-w-[10.5rem] max-w-[11.5rem] border-e border-line px-3 py-2 text-start font-normal sm:min-w-[14rem] sm:max-w-[16rem] ${stickyBg}`}
+                      scope="colgroup"
+                      colSpan={matrix.columns.length + 1}
+                      className="px-3 pb-1.5 pt-3 text-start text-xs font-bold text-mute"
                     >
-                      <span className="inline-grid w-full grid-cols-[1.6rem_minmax(0,1fr)] items-center gap-1.5">
-                        <span className="text-xs text-faint">{f.number(row.rowNumber)}</span>
-                        <span className="flex min-w-0 items-center gap-1.5">
-                          <span
-                            className={`truncate text-sm ${
-                              row.isFlaggedInactive
-                                ? "font-semibold text-danger"
-                                : row.student.isActive
-                                  ? "font-medium text-ink"
-                                  : "font-medium text-mute"
-                            }`}
-                          >
-                            {studentFullName}
-                          </span>
-                          {!row.student.isActive && (
-                            <Badge tone={row.isFlaggedInactive ? "danger" : "neutral"}>
-                              {t("duties.badges.inactive")}
-                            </Badge>
-                          )}
+                      <span className="sticky start-3 inline-flex max-w-[calc(100vw-4rem)] items-center gap-1.5">
+                        {section.group && <Dot color={section.group.color} />}
+                        <span className="truncate">
+                          {section.group?.name ?? t("students.groups.noGroup")}
                         </span>
+                        <span className="font-normal text-faint">{f.number(section.rows.length)}</span>
                       </span>
                     </th>
+                  </tr>
+                ),
+                ...section.rows.map((row) => {
+                  const rowIndex = row.rowNumber - 1;
+                  const studentFullName = t("common.fullName", {
+                    first: row.student.firstName,
+                    last: row.student.lastName,
+                  });
+                  const stickyBg = row.isFlaggedInactive ? "bg-danger-soft" : "bg-surface";
 
-                    {matrix.columns.map((col, colIndex) => {
-                      const cell = row.cells[colIndex];
-                      const isActive = col.kind === "active";
-                      const isDraft = col.kind === "draft";
+                  return (
+                    <tr
+                      key={row.student.id}
+                      className={
+                        row.isFlaggedInactive
+                          ? "bg-danger-soft/45"
+                          : "hover:bg-surface-hover/70"
+                      }
+                    >
+                      <th
+                        scope="row"
+                        title={
+                          row.isFlaggedInactive
+                            ? t("duties.matrix.inactiveOnActiveHint")
+                            : studentFullName
+                        }
+                        className={`sticky start-0 z-10 min-w-[10.5rem] max-w-[11.5rem] border-e border-line px-3 py-2 text-start font-normal sm:min-w-[14rem] sm:max-w-[16rem] ${stickyBg}`}
+                      >
+                        <span className="inline-grid w-full grid-cols-[1.6rem_minmax(0,1fr)] items-center gap-1.5">
+                          <span className="text-xs text-faint">{f.number(row.rowNumber)}</span>
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <span
+                              className={`truncate text-sm ${
+                                row.isFlaggedInactive
+                                  ? "font-semibold text-danger"
+                                  : row.student.isActive
+                                    ? "font-medium text-ink"
+                                    : "font-medium text-mute"
+                              }`}
+                            >
+                              {studentFullName}
+                            </span>
+                            {!row.student.isActive && (
+                              <Badge tone={row.isFlaggedInactive ? "danger" : "neutral"}>
+                                {t("duties.badges.inactive")}
+                              </Badge>
+                            )}
+                          </span>
+                        </span>
+                      </th>
 
-                      if (isDraft && renderDraftCell) {
+                      {matrix.columns.map((col, colIndex) => {
+                        const cell = row.cells[colIndex];
+                        const isActive = col.kind === "active";
+                        const isDraft = col.kind === "draft";
+
+                        if (isDraft && renderDraftCell) {
+                          return (
+                            <td
+                              key={col.key}
+                              className="border-s border-line bg-info-soft/25 px-1.5 py-1 text-center align-middle"
+                            >
+                              {renderDraftCell(row, cell, rowIndex)}
+                            </td>
+                          );
+                        }
+
+                        const isMatched = cellMatchesHighlight(cell, highlightedDutyTypeId);
+                        const isDimmed = highlightedDutyTypeId !== null && !isMatched;
+                        const tooltip = formatCellTooltip(cell);
+
                         return (
                           <td
                             key={col.key}
-                            className="border-s border-line bg-info-soft/25 px-1.5 py-1 text-center align-middle"
+                            className={`px-2 py-2 text-center align-middle transition-opacity ${
+                              isMatched
+                                ? "bg-pine-soft font-bold text-pine"
+                                : isActive
+                                  ? "border-x border-line bg-pine-subtle/70"
+                                  : isDraft
+                                    ? "border-s border-line bg-info-soft/25"
+                                    : ""
+                            } ${isDimmed ? "opacity-40" : ""}`}
                           >
-                            {renderDraftCell(row, cell, rowIndex)}
+                            {cell.isEmpty ? (
+                              <span
+                                aria-label={t("duties.matrix.unassignedCell")}
+                                className="text-xs text-faint"
+                              >
+                                -
+                              </span>
+                            ) : (
+                              <span
+                                tabIndex={0}
+                                title={tooltip}
+                                aria-label={tooltip}
+                                onFocus={(e) => showFocusTip(e.currentTarget, tooltip)}
+                                onBlur={clearFocusTip}
+                                className="inline-flex flex-wrap items-center justify-center gap-x-0.5 rounded px-1 py-0.5 text-xs leading-tight whitespace-nowrap"
+                              >
+                                {cell.duties.map((duty, dutyIdx) => (
+                                  <span key={duty.dutyTypeId} className="inline-flex items-center">
+                                    {dutyIdx > 0 && (
+                                      <span className="me-0.5 text-faint" aria-hidden>
+                                        ,
+                                      </span>
+                                    )}
+                                    <span
+                                      className={
+                                        duty.isRetired
+                                          ? "font-medium text-faint line-through decoration-faint/60"
+                                          : isMatched
+                                            ? "font-bold text-pine"
+                                            : isActive
+                                              ? "font-bold text-ink-strong"
+                                              : "font-semibold text-ink"
+                                      }
+                                    >
+                                      {duty.code}
+                                    </span>
+                                  </span>
+                                ))}
+                              </span>
+                            )}
                           </td>
                         );
-                      }
-
-                      const isMatched = cellMatchesHighlight(cell, highlightedDutyTypeId);
-                      const isDimmed = highlightedDutyTypeId !== null && !isMatched;
-                      const tooltip = formatCellTooltip(cell);
-
-                      return (
-                        <td
-                          key={col.key}
-                          className={`px-2 py-2 text-center align-middle transition-opacity ${
-                            isMatched
-                              ? "bg-pine-soft font-bold text-pine"
-                              : isActive
-                                ? "border-x border-line bg-pine-subtle/70"
-                                : isDraft
-                                  ? "border-s border-line bg-info-soft/25"
-                                  : ""
-                          } ${isDimmed ? "opacity-40" : ""}`}
-                        >
-                          {cell.isEmpty ? (
-                            <span
-                              aria-label={t("duties.matrix.unassignedCell")}
-                              className="text-xs text-faint"
-                            >
-                              -
-                            </span>
-                          ) : (
-                            <span
-                              tabIndex={0}
-                              title={tooltip}
-                              aria-label={tooltip}
-                              onFocus={(e) => showFocusTip(e.currentTarget, tooltip)}
-                              onBlur={clearFocusTip}
-                              className="inline-flex flex-wrap items-center justify-center gap-x-0.5 rounded px-1 py-0.5 text-xs leading-tight whitespace-nowrap"
-                            >
-                              {cell.duties.map((duty, dutyIdx) => (
-                                <span key={duty.dutyTypeId} className="inline-flex items-center">
-                                  {dutyIdx > 0 && (
-                                    <span className="me-0.5 text-faint" aria-hidden>
-                                      ,
-                                    </span>
-                                  )}
-                                  <span
-                                    className={
-                                      duty.isRetired
-                                        ? "font-medium text-faint line-through decoration-faint/60"
-                                        : isMatched
-                                          ? "font-bold text-pine"
-                                          : isActive
-                                            ? "font-bold text-ink-strong"
-                                            : "font-semibold text-ink"
-                                    }
-                                  >
-                                    {duty.code}
-                                  </span>
-                                </span>
-                              ))}
-                            </span>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
+                      })}
+                    </tr>
+                  );
+                  }),
+              ])}
             </tbody>
           </table>
         </div>

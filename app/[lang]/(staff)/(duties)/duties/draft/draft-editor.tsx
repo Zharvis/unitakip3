@@ -100,7 +100,7 @@ export function DraftEditor({
   /** All Duty types (active + retired) for historical matrix cells & Current Round preview. */
   allDutyTypes: readonly DutyType[];
   students: readonly DutyPlanStudent[];
-  groups: readonly { id: number; name: string; kind: GroupKind }[];
+  groups: readonly { id: number; name: string; kind: GroupKind; color: string | null }[];
 }) {
   const { locale, settings, t, f } = useI18n();
   const isDesktop = useMediaQuery(BREAKPOINT.lg);
@@ -214,6 +214,7 @@ export function DraftEditor({
         formatNumber: f.number,
         dateFormat: settings.dateFormat,
         locale,
+        groupBy: { groups, compare: f.compare },
       }),
     [
       rounds,
@@ -228,6 +229,8 @@ export function DraftEditor({
       f.number,
       settings.dateFormat,
       locale,
+      groups,
+      f.compare,
     ],
   );
 
