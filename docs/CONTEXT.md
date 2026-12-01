@@ -28,17 +28,16 @@ schedules we have on file, and nothing a Module records changes it.
 | **My week** | What a Student account sees: the resolution rule applied to them alone for the current week or, on a switch, the next one, never a past week or one further ahead (Exceptions, Uni, Group and Club activities, Facility), each block labelled by its source, plus "now / coming up next", which always describe the present, and a note when their Uni plan is paused. No board, other students, member lists or staff notes. |
 | **Exception** | A one-off, dated entry for one student at any location (doctor, exam, a trip home over the holidays). It overrides everything else for its time window. Staff can edit one in place (its start, end, location, title and note), also after it has ended while it is still listed; it can't be moved to another student (remove it and add it again). Every edit shows in History. Staff can add one for several students at once (up to 100, from the student list's selection): each active student gets their own, independent Exception, as if it were added on their page, and inactive students are skipped. It is added for all of them or for none; nothing links them afterwards, and History shows one entry per student. (`modules/schedules/exceptions.ts`) |
 | **Group** | A stable grouping that defines a student, like a class at school (e.g. "Study hall B"). Membership rarely changes. A student belongs to at most one Group; putting them in another Group moves them, like changing class. Some features look only at Groups. (`lib/groups.ts`) |
-| **Club** | A changeable activity students join (e.g. "Football", "Chess"). It works like a Group (members, a Club plan per Season, Blocks labelled by its name), but it is a separate thing: Clubs never count as Groups, and features that look at Groups ignore Clubs. Membership changes more often, and a student can be in any number of Clubs. Whether something is a Group or a Club is fixed when it is created; switching means recreating it. (`lib/groups.ts`) |
+| **Club** | A changeable activity students join (e.g. "Football", "Chess"). It works like a Group (members, a Club plan with Archived plans, Blocks labelled by its name), but it is a separate thing: Clubs never count as Groups, and features that look at Groups ignore Clubs. Membership changes more often, and a student can be in any number of Clubs. Whether something is a Group or a Club is fixed when it is created; switching means recreating it. (`lib/groups.ts`, ADR 0001) |
 | **Membership** | A Student's place in a Group or a Club. Joining a Group moves the Student out of their old one, like changing class; joining a Club adds to their Clubs. Setting a Student's Group or Clubs, or moving a selection into a Group, is all or nothing. (`lib/groups.ts`) |
 | **Group filter** | Narrows the board to the current members of one Group or one Club (one at a time), wherever they are at the shown time. The student list and the Upcoming Exceptions overview have the same filter, in their URL too. Every room stays on the board, and the other students are hidden. Not the same as the board's **search**, which narrows by name and hides rooms with no match. It filters by membership, not by the source of a student's Block. |
-| **Season** | A named period such as "Winter" or "Summer". Seasons are reused every year. Admins can rename a Season (its plans and its place as Active season stay) and change the order of Seasons; Season tabs and selects everywhere follow that order. |
-| **Group plan** | A group's weekly timetable *for one season*. A group can have one plan per season, and these plans are kept. Staff can start an empty plan as a copy of the group's plan in another season; the copies are normal entries by whoever copied them. A plan that has entries is never copied into or merged. |
-| **Club plan** | A Club's weekly timetable *for one season*, exactly like a Group plan. |
-| **Active season** | The single season currently in effect for the whole facility. An admin switches it by hand. |
+| **Group plan** | A Group's active weekly timetable: a set of plan entries (each with a Location). A Group has at most one active plan at a time, edited directly; it has no name of its own and may be empty (no active entries on the board). Staff can **archive** a non-empty active plan (creating an immutable **Archived plan** and clearing the active timetable) and **activate** any Archived plan later (ADR 0007). |
+| **Club plan** | A Club's active weekly timetable, working identically to a Group plan, including **Archived plans** (ADR 0001, ADR 0007). |
+| **Archived plan** | An immutable saved snapshot of a Group plan or Club plan, kept on that Group or Club with its archive timestamp and an optional, renameable name (trimmed, non-unique; falls back to the archive date when unnamed). Archived plans are read-only and never affect the board or My week. Staff can inspect them, rename them, permanently delete them (with confirmation), or **activate** one — copying its entries into the active plan (first auto-archiving the outgoing active plan, with an optional name prompt, if it has entries) while leaving the Archived plan intact. Archived plan entries still reference Locations with `ON DELETE RESTRICT`; deleting an unused Archived plan frees those references (ADR 0007). |
 | **Holiday mode** | In effect at time T while the global manual switch is on, or when T falls inside a Holiday period. While it's in effect, all Uni plans (and Travel time) are paused; Exceptions still apply. It depends on T, so the board's time slider shows a future holiday as paused (ADR 0002). Screens that say Holiday mode is in effect name the Holiday period, the manual switch, or both when the switch is on during a period. The switch stays for unplanned closures. (`holiday_at(timestamptz)`, `modules/schedules/holiday.ts`) |
 | **Holiday period** | A range of days, from a first to a last day (both included), with an optional name, during which Holiday mode is in effect by itself. It runs from facility midnight at the start of its first day to facility midnight after its last day, also across a daylight-saving change. A period that ends before it starts is rejected; periods may overlap. Admins add, edit and delete them on the Settings page, which lists the current and upcoming ones; staff and Student accounts read them. Every change shows in History under Settings. |
 | **Outside paused** | A per-student manual switch. While it's on, that student's uni plan is paused. |
-| **Module** | One self-contained area of unitakip with its own data, permissions and place in the navigation, built on the **Core**. It may read another Module only through that Module's published read interface, never write to it. The board, plans, Exceptions, Locations, Seasons and Holiday mode together form the first Module, **Schedules**, followed by **Attendance** and **Duties**; planned next: Laundry booking. There are no Module roles, and a Module can't be switched off (ADR 0003, ADR 0006). |
+| **Module** | One self-contained area of unitakip with its own data, permissions and place in the navigation, built on the **Core**. It may read another Module only through that Module's published read interface, never write to it. The board, plans, Exceptions, Locations and Holiday mode together form the first Module, **Schedules**, followed by **Attendance** and **Duties**; planned next: Laundry booking. There are no Module roles, and a Module can't be switched off (ADR 0003, ADR 0006). |
 | **Core** | What every Module shares: Users and roles, Students (active or not), Groups, Clubs and their Memberships, the audit log and History, localization, facility time, settings, Notifications and Announcements. It never depends on a Module. |
 | **Settings** | The Staff page where admins configure the facility, and where anyone sets this device's Appearance. It has a **General** category, then one category per Module that has settings, in Module order. Other Staff read every category but change nothing. Per-User Notification preferences are not part of it; they live in the inbox. |
 | **Notification** | A message from the Core or a Module to one User: it always lands in that User's inbox and may also be pushed to their devices. A sender addresses one User, all Staff, all active Student accounts, Everyone (all Staff and all active Student accounts), a Student's Student account, or the Student accounts of a Group's or Club's Members; Users without access are skipped. It can be scheduled for later and cancelled until then. When what it is about is handled, removed or expires, the sender **settles** it for everyone, and it stops counting as unread. A push never carries personal data. Notifications are kept for 90 days and are not part of History (ADR 0005). |
@@ -64,7 +63,7 @@ fixed, not a setting. The rules are checked in order, and the first match wins:
    S is on the way back. Both travel blocks are at the Uni location. Skipped when Holiday mode is
    in effect at T (the manual switch is on, or T falls inside a Holiday period, in facility time)
    or S is *outside paused*.
-3. **Group plan** or **Club plan** entry (active season) of any Group or Club S belongs to. In
+3. **Group plan** or **Club plan** entry (the active plan) of any Group or Club S belongs to. In
    practice these don't overlap; if they do, the entry that started earliest wins (ties are
    broken by name).
 4. **Facility**.
@@ -90,7 +89,8 @@ show one facility-local day of it (the board-read module's day narrowing).
 
 - All staff can **read** everything.
 - Staff and admins can edit **schedule data** (uni plans, travel times, exceptions, the per-student
-  pause switch, Group and Club memberships, and Group and Club plans), take, edit and delete Roll
+  pause switch, Group and Club memberships, and Group and Club plans — including archiving,
+  activating, renaming and deleting Archived plans), take, edit and delete Roll
   calls, and create, edit, discard and publish the shared draft **Duty plan**.
 - Student accounts read only their own My week, their own submissions, their own travel time, and
   their own active Duties on `/me/duties` (strictly read-only, via the narrow `my_duties()` RPC
@@ -101,15 +101,19 @@ show one facility-local day of it (the board-read module's day narrowing).
   entries follow the same rules as the staff plan editor. They can't edit any schedule data or
   Duties data directly.
 - Staff and admins confirm or reject Uni plan submissions.
-- Admins only: link a Student account to its Student; create or delete students, custom locations, Groups, Clubs and seasons; rename and reorder seasons; rename system locations; manage Roll call titles/marks, Duty areas and Duty types in Settings; change app settings
-  (active season, holiday mode, Uni plans expected from) and Holiday periods; assign user roles and delete pending Users (admin console).
+- Admins only: link a Student account to its Student; create or delete students, custom locations, Groups and Clubs; rename system locations; manage Roll call titles/marks, Duty areas and Duty types in Settings; change app settings
+  (holiday mode, Uni plans expected from) and Holiday periods; assign user roles and delete pending Users (admin console).
 - Holiday periods are readable by staff and Student accounts (My week depends on them).
 
 ## UI conventions
 
 - Detail pages (student, Group, Club) show plans **read-only**. Plans are edited on a dedicated page
   (`/students/[id]/plan`, `/groups/[id]/plan`, `/clubs/[id]/plan`), reached through an **Edit** button. Adding or
-  removing entries, pausing/resuming and clearing a plan happen only there.
+  removing entries, pausing/resuming, clearing a Uni plan, and archiving, activating, renaming or
+  deleting Group/Club Archived plans happen only there. Group and Club detail pages show a read-only
+  **Archived plans** section only when at least one Archived plan exists (single-plan Groups and
+  Clubs stay uncluttered). Group and Club list cards show member count, active plan entry count
+  (or "No active plan"), and the Archived plan count only when at least one exists.
 - Groups and Clubs have separate pages and nav entries. Group and Club memberships stay editable inline on the student page (Groups and Clubs in separate sections), since staff add
   them ad hoc.
 - Exceptions are added and changed in four places, all with the one exception form: inline on the
@@ -124,25 +128,29 @@ show one facility-local day of it (the board-read module's day narrowing).
   (`uniPlan.missing`, `arrangeRooms`)
 - Icons: `lucide-react` is the app's icon library. Don't add a second one.
 - Languages: every UI string comes from `locales/<code>/messages.json` and every date/time format
-  from `locales/<code>/locale.json` (see the README). User data (student, Group, Club, location and season
+  from `locales/<code>/locale.json` (see the README). User data (student, Group, Club, location and Archived plan
   names) is not translated. Names are shown through the `common.fullName` / `common.sortName`
   messages, so each language controls the name order.
 - IDs: every app table uses a `bigint generated always as identity` primary key, so URLs stay
-  short (`/students/42`, `/groups/7/plan?season=2`). Only `profiles` keeps a uuid, because it
+  short (`/students/42`, `/groups/7/plan`). Only `profiles` keeps a uuid, because it
   mirrors `auth.users`. Parse route params and form fields with `parseId` / `idField` from
   `lib/action.ts`. A malformed route ID gives a 404.
 - Authorship: exceptions and plan entries (uni, Group and Club) carry `created_by` / `updated_by` /
   `updated_at`, and every insert, update and delete on them is appended to `audit_log` with
   before/after snapshots. Triggers fill both from `auth.uid()`, so server actions don't (and
   can't) set them. `audit_log` is read-only for staff and has no foreign keys, so entries outlive
-  the deleted row or user. Deleting a Group or Club is logged too (its last row, kind included),
+  the deleted row or user. Archiving, activating, renaming and deleting a Group or Club **Archived
+  plan** each write a single clean `audit_log` entry under that Group's or Club's History rather
+  than logging per-entry deletes/inserts, while direct active-plan entry edits keep logging per
+  entry. Deleting a Group or Club is logged too (its last row, kind included),
   so History still shows a deleted Club's plan entries as Club changes. Changes to a Student's
   Travel time are logged in `audit_log` the same way (under `student_travel_time`), so History
-  shows them. Settings are audited too: turning Holiday mode on or off, switching the Active
-  season and setting or clearing **Uni plans expected from** are logged under `schedules_settings`
+  shows them. Settings are audited too: turning Holiday mode on or off and setting or clearing
+  **Uni plans expected from** are logged under `schedules_settings`
   (Schedules' own settings row, before and after); an update that changes none of them writes no
   entry. Entries from before those settings moved out of `app_settings` stay logged under
-  `app_settings` (just those three settings). Adding, editing and deleting a Holiday period is logged
+  `app_settings` (and historical entries mentioning the removed `season_id` / `active_season_id`
+  degrade gracefully). Adding, editing and deleting a Holiday period is logged
   under `holiday_periods` (with authorship on the row, like plan entries). History lists both under its "Settings" kind, never under
   a student, Group or Club. A Student's own record is audited under `students`: creating,
   renaming, deactivating or reactivating, turning *outside paused* on or off (History reads it as
@@ -185,7 +193,7 @@ show one facility-local day of it (the board-read module's day narrowing).
 
 ### Schedules
 
-- Plan history and versioning.
+- Automatic plan versioning, dated plan validity periods, editable inactive/draft Group or Club plans, or Uni plan archives.
 - Entries that run past midnight.
 - Importing from external calendars.
 - Per-group exceptions, such as cancelling one football session.
