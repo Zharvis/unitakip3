@@ -325,6 +325,8 @@ function ShellChrome({
   const path = useAppPath();
   const scrolled = useScrolled();
   const wide = useMediaQuery(WIDE);
+  // The mobile sheet only exists below md; widening the window closes it.
+  const mdUp = useMediaQuery(BREAKPOINT.md);
 
   // Scope overlay states to the pathname so any navigation dismisses them without an effect.
   const [drawerAtPath, setDrawerAtPath] = useState<string | null>(null);
@@ -335,7 +337,7 @@ function ShellChrome({
   const switcherRef = useRef<HTMLDivElement>(null);
   const drawerOpen = drawerAtPath === path && !wide;
   const switcherOpen = switcherAtPath === path;
-  const mobileSheetOpen = mobileSheetAtPath === path;
+  const mobileSheetOpen = mobileSheetAtPath === path && !mdUp;
   const searchOpen = searchAtPath === path;
 
   const {
@@ -367,7 +369,15 @@ function ShellChrome({
   const closeDrawer = useCallback(() => setDrawerAtPath(null), []);
 
   useDismiss(switcherOpen, closeSwitcher, switcherRef);
-  useDismiss(mobileSheetOpen, closeMobileSheet, undefined, true);
+  const mobileSheet = useRef<HTMLDialogElement>(null);
+  // A native modal <dialog>: the page behind goes inert, focus stays inside and goes back to the
+  // App Switcher button on closing, and the browser handles Escape and the back gesture.
+  useEffect(() => {
+    const sheet = mobileSheet.current;
+    if (!sheet || sheet.open === mobileSheetOpen) return;
+    if (mobileSheetOpen) sheet.showModal();
+    else sheet.close();
+  }, [mobileSheetOpen]);
   useDismiss(drawerOpen, closeDrawer, undefined, true);
 
   const iconBtn =
@@ -720,27 +730,29 @@ function ShellChrome({
         </nav>
       </div>
 
-      {/* Mobile Minimal 9-dot Bottom Sheet */}
-      <div
-        aria-hidden
-        onClick={closeMobileSheet}
-        className={`fixed inset-0 z-40 bg-scrim transition-opacity duration-200 md:hidden ${
-          mobileSheetOpen ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-      />
-      <div
-        role="dialog"
-        aria-modal={mobileSheetOpen || undefined}
+      {/* Mobile Minimal 9-dot Bottom Sheet. Kept mounted, so it slides out as well as in. */}
+      <dialog
+        ref={mobileSheet}
         aria-label={t("nav.main")}
-        inert={!mobileSheetOpen}
-        className={`fixed inset-x-0 bottom-0 z-50 max-h-[82dvh] overflow-y-auto overscroll-contain rounded-t-[var(--radius-room)] bg-surface px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-lift)] transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none md:hidden ${
-          mobileSheetOpen ? "visible translate-y-0" : "invisible translate-y-full"
-        }`}
+        // Escape: let the state close it, so it stays the one source of truth.
+        onCancel={(e) => {
+          e.preventDefault();
+          closeMobileSheet();
+        }}
+        // A close the browser did on its own (Android back, a repeated Escape): follow it.
+        onClose={(e) => {
+          if (!e.currentTarget.open) closeMobileSheet();
+        }}
+        // The content fills the dialog box, so a click on the dialog itself is one on the backdrop.
+        onClick={(e) => e.target === e.currentTarget && closeMobileSheet()}
+        className="inset-x-0 top-auto bottom-0 m-0 max-h-[82dvh] w-full max-w-none translate-y-full overflow-y-auto overscroll-contain rounded-t-[var(--radius-room)] border-0 bg-surface p-0 text-ink shadow-[var(--shadow-lift)] transition-[translate,display,overlay] transition-discrete duration-200 ease-out backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-scrim backdrop:opacity-0 backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:translate-y-0 open:backdrop:opacity-100 motion-reduce:transition-none motion-reduce:backdrop:transition-none starting:open:translate-y-full starting:open:backdrop:opacity-0 md:hidden"
       >
-        <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-line-strong" aria-hidden />
-        {appGridContent}
-        <div className="mt-3 border-t border-line pt-3">{footer}</div>
-      </div>
+        <div className="px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-line-strong" aria-hidden />
+          {appGridContent}
+          <div className="mt-3 border-t border-line pt-3">{footer}</div>
+        </div>
+      </dialog>
     </>
   );
 }

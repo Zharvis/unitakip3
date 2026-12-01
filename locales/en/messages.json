@@ -477,7 +477,9 @@
       "deleted": "{name} was deleted",
       "undo": "Undo",
       "undone": "Undone",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "region": "Notifications",
+      "actions": "Actions available"
     }
   },
   "waiting": {

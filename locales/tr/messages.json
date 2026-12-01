@@ -477,7 +477,9 @@
       "deleted": "{name} silindi",
       "undo": "Geri al",
       "undone": "Geri alındı",
-      "dismiss": "Kapat"
+      "dismiss": "Kapat",
+      "region": "Bildirimler",
+      "actions": "İşlemler mevcut"
     }
   },
   "waiting": {

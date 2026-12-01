@@ -1,11 +1,23 @@
 "use client";
 
-import { useActionState, useEffect, useEffectEvent, useRef } from "react";
+import { useActionState, useEffect, useEffectEvent, useId, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { LoaderCircle } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n/core";
+
+/**
+ * Server errors that are about one field, with that field's name. The field is marked invalid,
+ * described by the error and focused, so a screen reader reads the error with it. A form without
+ * a field of that name ignores the entry.
+ */
+const FIELD_ERRORS: Partial<Record<MessageKey, string>> = {
+  "errors.nameRequired": "name",
+  "errors.titleRequired": "title",
+  "errors.reasonTooLong": "reason",
+};
 
 type Props = {
   action: (prev: ActionState, form: FormData) => Promise<ActionState>;
@@ -17,9 +29,11 @@ type Props = {
   confirm?: string;
   /** Called after each successful submit. */
   onSuccess?: () => void;
+  /** More errors that are about one field (see FIELD_ERRORS), by message key. */
+  fields?: Partial<Record<MessageKey, string>>;
 };
 
-export function ActionForm({ action, children, className, resetOnSuccess, confirm, onSuccess }: Props) {
+export function ActionForm({ action, children, className, resetOnSuccess, confirm, onSuccess, fields }: Props) {
   const { t } = useI18n();
   // Whether the last submit succeeded. React resets a form after every action, also a failed one;
   // a failed one keeps what was entered instead, so it can be corrected.
@@ -51,6 +65,34 @@ export function ActionForm({ action, children, className, resetOnSuccess, confir
     if (state?.ok) succeeded();
   }, [state]);
 
+  const errorId = useId();
+  const fieldFor = useEffectEvent((key: MessageKey) => fields?.[key] ?? FIELD_ERRORS[key]);
+  // Ties an error about one field to that field until the field changes or the form is sent again.
+  useEffect(() => {
+    const error = state?.error;
+    const name = error && "key" in error ? fieldFor(error.key) : undefined;
+    const field = name ? ref.current?.elements.namedItem(name) : null;
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement)) {
+      return;
+    }
+    const invalid = field.getAttribute("aria-invalid");
+    const describedBy = field.getAttribute("aria-describedby");
+    const restore = (attr: string, value: string | null) =>
+      value === null ? field.removeAttribute(attr) : field.setAttribute(attr, value);
+    const clear = () => {
+      restore("aria-invalid", invalid);
+      restore("aria-describedby", describedBy);
+    };
+    field.setAttribute("aria-invalid", "true");
+    field.setAttribute("aria-describedby", describedBy ? `${describedBy} ${errorId}` : errorId);
+    field.focus();
+    field.addEventListener("input", clear, { once: true });
+    return () => {
+      field.removeEventListener("input", clear);
+      clear();
+    };
+  }, [state, errorId]);
+
   return (
     <form
       ref={ref}
@@ -62,7 +104,7 @@ export function ActionForm({ action, children, className, resetOnSuccess, confir
     >
       {children}
       {state?.error && (
-        <p role="alert" className="basis-full text-sm text-danger">
+        <p id={errorId} role="alert" className="basis-full text-sm text-danger">
           {t.message(state.error)}
         </p>
       )}

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useModalDialog } from "@/components/dialog";
 import { btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { swipeDismisses } from "@/lib/swipe";
@@ -31,8 +32,7 @@ export function DutiesDrawer({
   children: React.ReactNode;
 }) {
   const { t } = useI18n();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const selfClosed = useRef(false);
+  const modal = useModalDialog(onClose);
   const bodyRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const drag = useRef<{ y: number; at: number } | null>(null);
@@ -41,19 +41,6 @@ export function DutiesDrawer({
     dialog.style.translate = "";
     dialog.style.transition = "";
   };
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog.showModal();
-    return () => {
-      // Marked, so the close event this fires (now or a task later) isn't taken for the user's.
-      selfClosed.current = true;
-      dialog.close();
-      opener?.focus();
-    };
-  }, []);
 
   const canSwipeDown = () => {
     const body = bodyRef.current;
@@ -99,19 +86,8 @@ export function DutiesDrawer({
 
   return createPortal(
     <dialog
-      ref={dialogRef}
+      {...modal}
       aria-labelledby={titleId}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      // A close the cancel above didn't stop (Android back, a repeated Esc without user activation).
-      // Skips the effect's own close() (Strict Mode re-runs it), whenever its event arrives.
-      onClose={(e) => {
-        if (selfClosed.current) selfClosed.current = false;
-        else if (!e.currentTarget.open) onClose();
-      }}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
       {...swipe}
       className={`mx-0 mt-auto mb-0 flex max-h-[88dvh] w-full max-w-none flex-col overflow-hidden overscroll-contain backdrop:overflow-hidden backdrop:overscroll-contain rounded-t-[var(--radius-room)] bg-surface p-0 text-ink shadow-[var(--shadow-lift)] transition-[translate] duration-200 ease-out backdrop:bg-scrim motion-reduce:transition-none sm:my-0 sm:ms-auto sm:me-0 sm:h-dvh sm:max-h-none sm:rounded-none sm:rounded-s-[var(--radius-room)] ${maxWidthClassName}`}
     >
