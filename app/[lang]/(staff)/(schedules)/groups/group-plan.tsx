@@ -11,8 +11,8 @@ import { Card, Dot, backLink, btn } from "@/components/ui";
 import { PlanEditor } from "@/modules/schedules/components/plan-editor";
 import { DetailSkeleton } from "@/components/skeleton";
 import { addGroupEntries, deleteGroupEntry, updateGroupEntry } from "./actions";
+import { ArchivedPlansEditor } from "./archive-manage-controls";
 import { ArchivePlanControl } from "./archive-plan-control";
-import { ArchivedPlansCard } from "./archived-plans";
 import { KIND, type GroupKind } from "@/lib/group-kind";
 
 type Props = {
@@ -78,7 +78,7 @@ async function EditGroupPlan({ kind, params }: Props) {
         />
       </Card>
 
-      {archives.length > 0 && <ArchivedPlansCard archives={archives} />}
+      {archives.length > 0 && <ArchivedPlansEditor archives={archives} />}
     </div>
   );
 }

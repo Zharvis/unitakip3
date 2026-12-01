@@ -52,7 +52,7 @@ const fields = {
   },
   first_day: { label: "history.fields.first_day", read: (v, { f }) => f.isoDate(String(v)) },
   last_day: { label: "history.fields.last_day", read: (v, { f }) => f.isoDate(String(v)) },
-  name: { label: "history.fields.name" },
+  name: { label: "history.fields.name", none: "history.noName" },
   // Neither is clearing "Uni plans expected from": it flags nobody.
   uni_plans_expected_from: { label: "history.fields.uni_plans_expected_from", none: "history.noDate", read: (v, { f }) => f.isoDate(String(v)) },
 } satisfies HistoryFields<Names>;
@@ -161,6 +161,7 @@ export const history: HistoryDescriber<Table, Names> = {
     if (entry.table !== "group_plan_archives") return null;
     const event = (entry.after ?? entry.before)?.event;
     if (event === "archived") return t("history.actions.archived");
+    if (event === "renamed") return t("history.actions.renamed");
     return null;
   },
 };

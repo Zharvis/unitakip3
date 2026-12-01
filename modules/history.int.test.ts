@@ -271,5 +271,65 @@ describe("Archived plans in History", () => {
       summary: "Summer · 2 entries",
       subject: { type: "group", group: { id: club.id, name: club.name, kind: "club", color: null, live: false } },
     });
+    // Parent Club cascade delete emits no redundant archive delete History entry.
+    expect(
+      deletedPage.items.filter((i) => i.table === "group_plan_archives" && i.rowId === archiveId && i.action === "delete"),
+    ).toEqual([]);
+  });
+
+  test("logs rename diffs (ignoring no-ops) and direct archive deletion with pre-cascade entry_count", async () => {
+    const [staffUser, club, hall] = await Promise.all([
+      fx.staff(),
+      fx.club("HistoryMutateClub", []),
+      fx.location("HistoryMutateHall"),
+    ]);
+    const staffClient = await signIn(staffUser);
+
+    const { error: addErr } = await staffClient.from("group_schedule_entries").insert([
+      { group_id: club.id, weekday: 2, start_time: "15:00", end_time: "16:30", location_id: hall.id, title: "Session 1" },
+      { group_id: club.id, weekday: 4, start_time: "17:00", end_time: "18:30", location_id: hall.id, title: "Session 2" },
+    ]);
+    expect(addErr).toBeNull();
+    const { data: archiveId, error: archErr } = await staffClient.rpc("archive_group_plan", { p_group: club.id });
+    expect(archErr).toBeNull();
+    expect(typeof archiveId).toBe("number");
+
+    // Meaningful renames + a no-op rename that must not log.
+    for (const nextName of ["Autumn", "Autumn", "Winter", null]) {
+      const { error } = await staffClient.from("group_plan_archives").update({ name: nextName }).eq("id", archiveId!);
+      expect(error).toBeNull();
+    }
+
+    // Direct delete preserves pre-cascade entry_count = 2.
+    const { error: delErr } = await staffClient.from("group_plan_archives").delete().eq("id", archiveId!);
+    expect(delErr).toBeNull();
+
+    const page = await readHistory(staffClient, history, i18n, { module: "schedules", groupId: club.id });
+    const items = page.items.filter((i) => i.table === "group_plan_archives" && i.rowId === archiveId).reverse();
+
+    // 1 archive + 3 meaningful renames (no-op skipped) + 1 direct delete = 5 rows.
+    expect(items.map((i) => [i.action, i.actionLabel])).toEqual([
+      ["insert", "archived"],
+      ["update", "renamed"],
+      ["update", "renamed"],
+      ["update", "renamed"],
+      ["delete", "removed"],
+    ]);
+
+    expect(items[1].changes).toEqual([{ field: "name", label: "Name", before: "none", after: "Autumn" }]);
+    expect(items[1].summary).toBe("Autumn · 2 entries");
+    expect(items[2].changes).toEqual([{ field: "name", label: "Name", before: "Autumn", after: "Winter" }]);
+    expect(items[2].summary).toBe("Winter · 2 entries");
+    expect(items[3].changes).toEqual([{ field: "name", label: "Name", before: "Winter", after: "none" }]);
+    expect(items[3].summary).toMatch(/^\d{4}-\d{2}-\d{2} · 2 entries$/);
+
+    expect(items[4]).toMatchObject({
+      action: "delete",
+      actionLabel: "removed",
+      tableLabel: "archived club plan",
+      changes: [],
+      subject: { type: "group", group: { id: club.id, name: club.name, kind: "club", live: true } },
+    });
+    expect(items[4].summary).toMatch(/^\d{4}-\d{2}-\d{2} · 2 entries$/);
   });
 });

@@ -3,6 +3,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import * as groupPlan from "@/modules/schedules/group-plan";
+import * as location from "@/modules/schedules/location";
 
 const fx = setupFixtures();
 
@@ -211,5 +212,105 @@ describe("archives and archive", () => {
     });
     await groupPlan.archive(staff, group.id, "a".repeat(120));
     expect(await groupPlan.archives(studentClient, group.id)).toEqual([]);
+  });
+});
+
+describe("renameArchive and deleteArchive", () => {
+  test("renames (set, change, clear, duplicate, max 120) and validates length, unknown IDs, and Student RLS", async () => {
+    const [group, club, loc] = await Promise.all([
+      fx.group("RenameGroup"),
+      fx.club("RenameClub"),
+      fx.location("RenameLoc"),
+    ]);
+
+    await groupPlan.add(staff, group.id, [{ weekday: 1, start_time: "14:00", end_time: "15:00", title: "A" }], loc.id);
+    const firstId = await groupPlan.archive(staff, group.id, null);
+
+    await groupPlan.add(staff, group.id, [{ weekday: 2, start_time: "14:00", end_time: "15:00", title: "B" }], loc.id);
+    const secondId = await groupPlan.archive(staff, group.id, "Winter");
+
+    // Set name on unnamed archive (trimmed).
+    await groupPlan.renameArchive(staff, firstId, "  Winter  ");
+    // Duplicate name within the same Group is allowed.
+    expect((await groupPlan.archives(staff, group.id)).map((a) => [a.id, a.name])).toEqual([
+      [secondId, "Winter"],
+      [firstId, "Winter"],
+    ]);
+
+    // Change existing name to 120 chars.
+    const maxName = "m".repeat(120);
+    await groupPlan.renameArchive(staff, firstId, maxName);
+    expect((await groupPlan.archives(staff, group.id)).find((a) => a.id === firstId)?.name).toBe(maxName);
+
+    // Clear name via blank string and via null.
+    await groupPlan.renameArchive(staff, firstId, "   ");
+    await groupPlan.renameArchive(staff, secondId, null);
+    expect((await groupPlan.archives(staff, group.id)).map((a) => [a.id, a.name])).toEqual([
+      [secondId, null],
+      [firstId, null],
+    ]);
+
+    // Works on Clubs too.
+    await groupPlan.add(staff, club.id, [{ weekday: 3, start_time: "16:00", end_time: "17:00", title: "Club" }], loc.id);
+    const clubArchiveId = await groupPlan.archive(staff, club.id, "Fall");
+    await groupPlan.renameArchive(staff, clubArchiveId, "Spring");
+    expect((await groupPlan.archives(staff, club.id))[0]?.name).toBe("Spring");
+
+    // Validation & RLS rejections.
+    await expect(groupPlan.renameArchive(staff, firstId, "x".repeat(121))).rejects.toMatchObject({
+      key: "errors.archiveNameTooLong",
+      values: { max: 120 },
+    });
+    await expect(groupPlan.renameArchive(staff, 2 ** 52, "Missing")).rejects.toMatchObject({
+      key: "errors.invalidSelection",
+    });
+    await expect(groupPlan.renameArchive(staff, 0, "Zero")).rejects.toMatchObject({
+      key: "errors.invalidSelection",
+    });
+    await expect(groupPlan.renameArchive(studentClient, clubArchiveId, "Hacked")).rejects.toMatchObject({
+      key: "errors.invalidSelection",
+    });
+    expect((await groupPlan.archives(staff, club.id))[0]?.name).toBe("Spring");
+  });
+
+  test("permanently deletes an Archived plan, unblocks Location deletion, rejects unknown IDs, and denies Student RLS", async () => {
+    const [adminUser, club, exclusiveLoc] = await Promise.all([
+      fx.admin(),
+      fx.club("DeleteArchClub"),
+      fx.location("ExclusiveArchiveLoc"),
+    ]);
+    const admin = await signIn(adminUser);
+
+    await groupPlan.add(
+      staff,
+      club.id,
+      [
+        { weekday: 1, start_time: "15:00", end_time: "16:00", title: "Slot 1" },
+        { weekday: 4, start_time: "17:00", end_time: "18:00", title: "Slot 2" },
+      ],
+      exclusiveLoc.id,
+    );
+    const archiveId = await groupPlan.archive(staff, club.id, "Old Club Plan");
+
+    // Student account cannot delete the archive via RLS.
+    await expect(groupPlan.deleteArchive(studentClient, archiveId)).rejects.toMatchObject({
+      key: "errors.invalidSelection",
+    });
+    expect((await groupPlan.archives(staff, club.id)).map((a) => a.id)).toEqual([archiveId]);
+
+    // Location referenced only by the archive is blocked from deletion.
+    await expect(location.remove(admin, exclusiveLoc.id)).rejects.toMatchObject({ key: "errors.inUse" });
+
+    // Unknown/invalid IDs are rejected.
+    await expect(groupPlan.deleteArchive(staff, 2 ** 52)).rejects.toMatchObject({ key: "errors.invalidSelection" });
+    await expect(groupPlan.deleteArchive(staff, 0)).rejects.toMatchObject({ key: "errors.invalidSelection" });
+
+    // Staff deletes the archive: snapshot is removed, archive list becomes empty, Location becomes deletable.
+    await groupPlan.deleteArchive(staff, archiveId);
+    expect(await groupPlan.archives(staff, club.id)).toEqual([]);
+    await location.remove(admin, exclusiveLoc.id);
+
+    // Deleting the same ID again fails as unknown.
+    await expect(groupPlan.deleteArchive(staff, archiveId)).rejects.toMatchObject({ key: "errors.invalidSelection" });
   });
 });

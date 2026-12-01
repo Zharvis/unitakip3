@@ -139,6 +139,28 @@ export async function archive(supabase: Client, groupId: number, name?: string |
   return data;
 }
 
+/** Updates an Archived plan's optional name (trimmed, blank → null, max 120 chars). */
+export async function renameArchive(supabase: Client, archiveId: number, name: string | null): Promise<void> {
+  const id = idArg(archiveId);
+  const trimmed = parseArchiveName(name);
+  const { data, error } = await supabase
+    .from("group_plan_archives")
+    .update({ name: trimmed })
+    .eq("id", id)
+    .select("id");
+  if (error?.code === "23514") throw new UserError("errors.archiveNameTooLong", { max: ARCHIVE_NAME_MAX });
+  throwFor(error, {});
+  if (!data?.length) throw new UserError("errors.invalidSelection");
+}
+
+/** Permanently deletes an Archived plan and its immutable entry snapshot. */
+export async function deleteArchive(supabase: Client, archiveId: number): Promise<void> {
+  const id = idArg(archiveId);
+  const { data, error } = await supabase.from("group_plan_archives").delete().eq("id", id).select("id");
+  throwFor(error, {});
+  if (!data?.length) throw new UserError("errors.invalidSelection");
+}
+
 function parseArchiveName(name?: string | null): string | null {
   if (name === undefined || name === null) return null;
   if (typeof name !== "string") throw new UserError("errors.invalidSelection");

@@ -104,3 +104,21 @@ export async function archiveGroupPlan(groupId: number, _p: ActionState, form: F
     refresh();
   });
 }
+
+export async function renameArchivedPlan(archiveId: number, _p: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    await groupPlan.renameArchive(supabase, archiveId, optStr(form, "name"));
+    refresh();
+  });
+}
+
+export async function deleteArchivedPlan(archiveId: number, _p: ActionState, _form: FormData): Promise<ActionState> {
+  void _p;
+  void _form;
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    await groupPlan.deleteArchive(supabase, archiveId);
+    refresh();
+  });
+}

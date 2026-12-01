@@ -312,7 +312,13 @@
     "archives": {
       "title": "Archivierte Pläne",
       "archivedAt": "Archiviert am {time}",
-      "entryCount": "{count, plural, one {# Eintrag} other {# Einträge}}"
+      "entryCount": "{count, plural, one {# Eintrag} other {# Einträge}}",
+      "rename": "Umbenennen",
+      "renameHint": "Leer lassen, um stattdessen das Archivierungsdatum zu verwenden.",
+      "delete": "Löschen",
+      "deleteDialogTitle": "Archivierten Plan löschen",
+      "deleteConfirm": "„{name}“ und alle gespeicherten Einträge dauerhaft löschen? Dies kann nicht rückgängig gemacht werden.",
+      "deleteAction": "Dauerhaft löschen"
     },
     "members": "Mitglieder",
     "noMembers": "Noch keine Mitglieder.",
@@ -624,7 +630,8 @@
     "noMore": "Keine älteren Änderungen.",
     "newer": "Neuer",
     "older": "Älter",
-    "noDate": "keins"
+    "noDate": "keins",
+    "noName": "keiner"
   },
   "legal": {
     "footer": {

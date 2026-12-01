@@ -312,7 +312,13 @@
     "archives": {
       "title": "Archived plans",
       "archivedAt": "Archived {time}",
-      "entryCount": "{count, plural, one {# entry} other {# entries}}"
+      "entryCount": "{count, plural, one {# entry} other {# entries}}",
+      "rename": "Rename",
+      "renameHint": "Leave empty to use the archive date instead.",
+      "delete": "Delete",
+      "deleteDialogTitle": "Delete archived plan",
+      "deleteConfirm": "Permanently delete “{name}” and all its saved entries? This cannot be undone.",
+      "deleteAction": "Delete permanently"
     },
     "members": "Members",
     "noMembers": "No members yet.",
@@ -624,7 +630,8 @@
     "noMore": "No older changes.",
     "newer": "Newer",
     "older": "Older",
-    "noDate": "none"
+    "noDate": "none",
+    "noName": "none"
   },
   "legal": {
     "footer": {

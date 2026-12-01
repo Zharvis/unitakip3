@@ -758,6 +758,49 @@ describe("Archived plan entries", () => {
     expect(history.tableLabel(trI18n, groupEntry, fallbackGroup)).toBe("arşivlenmiş grup planı");
     expect(history.tableLabel(trI18n, clubEntry, fallbackGroup)).toBe("arşivlenmiş kulüp planı");
   });
+
+  test("render rename diffs (including cleared name as none and archive-date summary) and delete entries across en, de, tr", () => {
+    const deI18n = createI18n(localeSettings("de"), de);
+    const trI18n = createI18n(localeSettings("tr"), tr);
+    const fallbackGroup = () => "group" as const;
+
+    const renamedBefore = { ...namedGroup, event: "renamed" };
+    const renamedAfter = { ...namedGroup, name: "Spring", event: "renamed" };
+    const clearedAfter = { ...namedGroup, name: null, event: "renamed" };
+    const renameEntry = { table: "group_plan_archives", action: "update" as const, before: renamedBefore, after: renamedAfter };
+    const clearEntry = { table: "group_plan_archives", action: "update" as const, before: renamedAfter, after: clearedAfter };
+    const deleteClubEntry = {
+      table: "group_plan_archives",
+      action: "delete" as const,
+      before: { ...unnamedClub, event: undefined },
+      after: null,
+    };
+
+    expect(history.changes(renameEntry)).toEqual(["name"]);
+    expect(history.changes(clearEntry)).toEqual(["name"]);
+    expect(history.changes(deleteClubEntry)).toEqual([]);
+
+    // English
+    expect(history.actionLabel(i18n, renameEntry)).toBe("renamed");
+    expect(history.value(i18n, names, "group_plan_archives", "name", "Winter")).toBe("Winter");
+    expect(history.value(i18n, names, "group_plan_archives", "name", null)).toBe("none");
+    expect(history.summary("group_plan_archives", clearedAfter, i18n, names)).toBe("2026-12-01 · 3 entries");
+    expect(history.actionLabel(i18n, deleteClubEntry)).toBe("removed");
+    expect(history.tableLabel(i18n, deleteClubEntry, fallbackGroup)).toBe("archived club plan");
+    expect(history.summary("group_plan_archives", deleteClubEntry.before, i18n, names)).toBe("2026-12-01 · 1 entry");
+
+    // German
+    expect(history.actionLabel(deI18n, renameEntry)).toBe("umbenannt");
+    expect(history.value(deI18n, names, "group_plan_archives", "name", null)).toBe("keiner");
+    expect(history.actionLabel(deI18n, deleteClubEntry)).toBe("entfernt");
+    expect(history.tableLabel(deI18n, deleteClubEntry, fallbackGroup)).toBe("archivierter Clubplan");
+
+    // Turkish
+    expect(history.actionLabel(trI18n, renameEntry)).toBe("yeniden adlandırıldı");
+    expect(history.value(trI18n, names, "group_plan_archives", "name", null)).toBe("yok");
+    expect(history.actionLabel(trI18n, deleteClubEntry)).toBe("kaldırdı");
+    expect(history.tableLabel(trI18n, deleteClubEntry, fallbackGroup)).toBe("arşivlenmiş kulüp planı");
+  });
 });
 
 describe("Announcement entries", () => {

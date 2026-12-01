@@ -312,7 +312,13 @@
     "archives": {
       "title": "Arşivlenmiş planlar",
       "archivedAt": "Arşivlenme: {time}",
-      "entryCount": "{count, plural, other {# kayıt}}"
+      "entryCount": "{count, plural, other {# kayıt}}",
+      "rename": "Yeniden adlandır",
+      "renameHint": "Bunun yerine arşiv tarihini kullanmak için boş bırakın.",
+      "delete": "Sil",
+      "deleteDialogTitle": "Arşivlenmiş planı sil",
+      "deleteConfirm": "“{name}” ve kayıtlı tüm girdileri kalıcı olarak silinsin mi? Bu işlem geri alınamaz.",
+      "deleteAction": "Kalıcı olarak sil"
     },
     "members": "Üyeler",
     "noMembers": "Henüz üye yok.",
@@ -624,7 +630,8 @@
     "noMore": "Daha eski değişiklik yok.",
     "newer": "Daha yeni",
     "older": "Daha eski",
-    "noDate": "yok"
+    "noDate": "yok",
+    "noName": "yok"
   },
   "legal": {
     "footer": {

@@ -345,3 +345,189 @@ select pg_temp.assert(
   ),
   'club archive audit_log records group_kind = club and null name'
 );
+
+-- ─────────────────────────────────────────────────────────────
+-- Rename & Delete RLS, immutability, and custom audit triggers (Ticket #171).
+-- ─────────────────────────────────────────────────────────────
+select pg_temp.act_as_owner();
+delete from public.audit_log where table_name = 'group_plan_archives';
+
+-- Entries remain strictly immutable for Staff (no insert, update, or delete).
+select pg_temp.act_as(:'staff_user');
+select pg_temp.assert_raises(
+  format('update public.group_plan_archive_entries set title = ''Hacked'' where archive_id = %s', pg_temp.fx('arch_study')),
+  'staff: cannot update group_plan_archive_entries directly', '42501'
+);
+select pg_temp.assert_raises(
+  format('delete from public.group_plan_archive_entries where archive_id = %s', pg_temp.fx('arch_study')),
+  'staff: cannot delete group_plan_archive_entries directly', '42501'
+);
+
+-- Non-staff users cannot update or delete group_plan_archives.
+select pg_temp.act_as(:'ada_user');
+update public.group_plan_archives set name = 'StudentHack' where id = pg_temp.fx('arch_study');
+delete from public.group_plan_archives where id = pg_temp.fx('arch_study');
+
+select pg_temp.act_as_pending();
+update public.group_plan_archives set name = 'PendingHack' where id = pg_temp.fx('arch_study');
+delete from public.group_plan_archives where id = pg_temp.fx('arch_study');
+
+select pg_temp.act_as_anon();
+select pg_temp.assert_raises(
+  format('update public.group_plan_archives set name = ''AnonHack'' where id = %s', pg_temp.fx('arch_study')),
+  'anon: cannot update group_plan_archives', '42501'
+);
+select pg_temp.assert_raises(
+  format('delete from public.group_plan_archives where id = %s', pg_temp.fx('arch_study')),
+  'anon: cannot delete group_plan_archives', '42501'
+);
+
+select pg_temp.act_as_owner();
+select pg_temp.assert_eq(
+  (select name from public.group_plan_archives where id = pg_temp.fx('arch_study')),
+  'Winter 2026'::text,
+  'student/pending/anon update and delete attempts leave archive untouched'
+);
+select pg_temp.assert_eq(
+  (select count(*) from public.audit_log where table_name = 'group_plan_archives'),
+  0::bigint,
+  'denied update/delete attempts write no audit_log rows'
+);
+
+-- Staff cannot mutate immutable columns (group_id, archived_at, created_by).
+select pg_temp.act_as(:'staff_user');
+select pg_temp.assert_raises(
+  format('update public.group_plan_archives set group_id = %s where id = %s', pg_temp.fx('club_arch'), pg_temp.fx('arch_study')),
+  'staff: cannot change archive group_id', '23514'
+);
+select pg_temp.assert_raises(
+  format('update public.group_plan_archives set archived_at = now() - interval ''2 days'' where id = %s', pg_temp.fx('arch_study')),
+  'staff: cannot change archive archived_at', '23514'
+);
+update public.group_plan_archives
+set created_by = :'admin_user'::uuid
+where id = pg_temp.fx('arch_study');
+select pg_temp.assert_eq(
+  (select created_by from public.group_plan_archives where id = pg_temp.fx('arch_study')),
+  :'staff_user'::uuid,
+  'staff: created_by stays locked to original author'
+);
+
+-- Bookkeeping-only and no-op name updates write zero audit_log rows.
+update public.group_plan_archives set name = 'Winter 2026' where id = pg_temp.fx('arch_study');
+select pg_temp.act_as_owner();
+select pg_temp.assert_eq(
+  (select count(*) from public.audit_log where table_name = 'group_plan_archives'),
+  0::bigint,
+  'no-op rename and bookkeeping updates skip audit_log'
+);
+
+-- Staff renames a Group archive ('Winter 2026' -> 'Spring 2026') and clears it (-> null).
+select pg_temp.act_as(:'staff_user');
+update public.group_plan_archives set name = 'Spring 2026' where id = pg_temp.fx('arch_study');
+update public.group_plan_archives set name = null where id = pg_temp.fx('arch_study');
+
+-- Admin names an unnamed Club archive (null -> 'Summer Club').
+select pg_temp.act_as(:'admin_user');
+update public.group_plan_archives set name = 'Summer Club' where id = pg_temp.fx('arch_club');
+
+select pg_temp.act_as_owner();
+select pg_temp.assert_eq(
+  (select count(*) from public.audit_log where table_name = 'group_plan_archives' and action = 'update'),
+  3::bigint,
+  'three meaningful renames produce three update audit_log rows'
+);
+select pg_temp.assert(
+  exists (
+    select 1
+    from public.audit_log
+    where table_name = 'group_plan_archives'
+      and row_id = pg_temp.fx('arch_study')
+      and action = 'update'
+      and actor_id = :'staff_user'::uuid
+      and (old_data ->> 'group_id')::bigint = pg_temp.fx('study')
+      and old_data ->> 'group_kind' = 'group'
+      and old_data ->> 'group_name' = (select g.name from public.groups g where g.id = pg_temp.fx('study'))
+      and old_data ->> 'name' = 'Winter 2026'
+      and (old_data ->> 'entry_count')::int = 2
+      and new_data ->> 'name' = 'Spring 2026'
+      and (new_data ->> 'entry_count')::int = 2
+      and new_data ->> 'event' = 'renamed'
+      and new_data ? 'archived_at'
+  ),
+  'rename audit row captures before/after name, group metadata, archived_at, and entry_count'
+);
+select pg_temp.assert(
+  exists (
+    select 1
+    from public.audit_log
+    where table_name = 'group_plan_archives'
+      and row_id = pg_temp.fx('arch_study')
+      and action = 'update'
+      and old_data ->> 'name' = 'Spring 2026'
+      and new_data -> 'name' = 'null'::jsonb
+      and new_data ->> 'event' = 'renamed'
+  ),
+  'clearing archive name logs old name -> null'
+);
+select pg_temp.assert(
+  exists (
+    select 1
+    from public.audit_log
+    where table_name = 'group_plan_archives'
+      and row_id = pg_temp.fx('arch_club')
+      and action = 'update'
+      and actor_id = :'admin_user'::uuid
+      and old_data -> 'name' = 'null'::jsonb
+      and new_data ->> 'name' = 'Summer Club'
+      and new_data ->> 'group_kind' = 'club'
+      and (new_data ->> 'entry_count')::int = 1
+      and new_data ->> 'event' = 'renamed'
+  ),
+  'naming an unnamed Club archive logs null -> new name with group_kind = club'
+);
+
+-- Direct delete by Staff captures entry_count BEFORE ON DELETE CASCADE deletes entries.
+select pg_temp.act_as(:'staff_user');
+delete from public.group_plan_archives where id = pg_temp.fx('arch_study');
+
+select pg_temp.act_as_owner();
+select pg_temp.assert(
+  not exists (select 1 from public.group_plan_archives where id = pg_temp.fx('arch_study')),
+  'staff: deleted archive is removed'
+);
+select pg_temp.assert(
+  not exists (select 1 from public.group_plan_archive_entries where archive_id = pg_temp.fx('arch_study')),
+  'staff: deleted archive entries are cascade-removed'
+);
+select pg_temp.assert(
+  exists (
+    select 1
+    from public.audit_log
+    where table_name = 'group_plan_archives'
+      and row_id = pg_temp.fx('arch_study')
+      and action = 'delete'
+      and actor_id = :'staff_user'::uuid
+      and new_data is null
+      and (old_data ->> 'group_id')::bigint = pg_temp.fx('study')
+      and old_data ->> 'group_kind' = 'group'
+      and old_data ->> 'group_name' = (select g.name from public.groups g where g.id = pg_temp.fx('study'))
+      and old_data -> 'name' = 'null'::jsonb
+      and (old_data ->> 'entry_count')::int = 2
+      and old_data ? 'archived_at'
+  ),
+  'direct archive delete logs one clean audit_log row with pre-cascade entry_count = 2'
+);
+
+-- Parent Club cascade delete removes remaining archive cleanly without redundant archive delete audit noise.
+delete from public.audit_log where table_name = 'group_plan_archives' and action = 'delete';
+delete from public.groups where id = pg_temp.fx('club_arch');
+select pg_temp.assert(
+  not exists (select 1 from public.group_plan_archives where group_id = pg_temp.fx('club_arch')),
+  'parent Club delete cascades to its archives'
+);
+select pg_temp.assert_eq(
+  (select count(*) from public.audit_log where table_name = 'group_plan_archives' and action = 'delete' and row_id = pg_temp.fx('arch_club')),
+  0::bigint,
+  'parent Club cascade delete skips redundant per-archive delete audit_log rows'
+);

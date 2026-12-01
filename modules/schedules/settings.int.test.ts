@@ -102,8 +102,8 @@ describe("Location commands", () => {
     expect(await groupPlan.of(staff, club.id)).toEqual([]);
     await expect(location.remove(admin, loc.id)).rejects.toMatchObject({ key: "errors.inUse" });
 
-    // Deleting the Archived plan unblocks Location deletion.
-    await fx.db.from("group_plan_archives").delete().eq("id", archiveId);
+    // Deleting the Archived plan via groupPlan.deleteArchive unblocks Location deletion.
+    await groupPlan.deleteArchive(staff, archiveId);
     await location.remove(admin, loc.id);
     expect((await getLocations(admin)).some((l) => l.id === loc.id)).toBe(false);
   });
