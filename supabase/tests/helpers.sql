@@ -239,13 +239,6 @@ as $$
   returning id
 $$;
 
-create function pg_temp.create_season(p_name text default 'Season')
-returns bigint
-language sql
-as $$
-  insert into public.seasons (name) values (pg_temp.unique_name(p_name)) returning id
-$$;
-
 -- A Group (kind = 'group'), optionally with members.
 create function pg_temp.create_group(p_name text default 'Group', p_members bigint[] default '{}')
 returns bigint
@@ -288,15 +281,37 @@ as $$
 $$;
 
 create function pg_temp.add_group_entry(
-  p_group bigint, p_season bigint, p_weekday int, p_start time, p_end time,
+  p_group bigint, p_weekday int, p_start time, p_end time,
   p_location bigint, p_title text default null
 )
 returns bigint
 language sql
 as $$
   insert into public.group_schedule_entries
-    (group_id, season_id, weekday, start_time, end_time, location_id, title)
-  values (p_group, p_season, p_weekday, p_start, p_end, p_location, p_title)
+    (group_id, weekday, start_time, end_time, location_id, title)
+  values (p_group, p_weekday, p_start, p_end, p_location, p_title)
+  returning id
+$$;
+
+create function pg_temp.create_group_plan_archive(p_group bigint, p_name text default null)
+returns bigint
+language sql
+as $$
+  insert into public.group_plan_archives (group_id, name)
+  values (p_group, p_name)
+  returning id
+$$;
+
+create function pg_temp.add_group_plan_archive_entry(
+  p_archive bigint, p_weekday int, p_start time, p_end time,
+  p_location bigint, p_title text default null
+)
+returns bigint
+language sql
+as $$
+  insert into public.group_plan_archive_entries
+    (archive_id, weekday, start_time, end_time, location_id, title)
+  values (p_archive, p_weekday, p_start, p_end, p_location, p_title)
   returning id
 $$;
 
@@ -315,15 +330,13 @@ $$;
 -- Schedules' settings (schedules_settings) for this test. Pass only what the test depends on; null keeps the current value.
 -- The singleton row stays locked until the test's transaction ends.
 create function pg_temp.set_settings(
-  p_active_season bigint default null,
   p_holiday_mode boolean default null
 )
 returns void
 language sql
 as $$
   update public.schedules_settings set
-    active_season_id = coalesce(p_active_season, active_season_id),
-    holiday_mode     = coalesce(p_holiday_mode, holiday_mode)
+    holiday_mode = coalesce(p_holiday_mode, holiday_mode)
   where id = 1
 $$;
 

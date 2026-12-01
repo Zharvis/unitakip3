@@ -113,7 +113,6 @@
   "board": {
     "loading": "Loading board…",
     "holidayMode": "Holiday mode: uni plans paused",
-    "season": "Season: {name}",
     "addException": {
       "open": "Add one-off entry",
       "title": "One-off entry for {name}"
@@ -306,26 +305,18 @@
     "pageTitle": "Group",
     "addTitle": "Add group",
     "empty": "No groups yet.",
-    "summary": "{members, plural, one {# member} other {# members}} · plans for {seasons, plural, one {# season} other {# seasons}}",
-    "activeTab": "(active)",
-    "weeklyPlan": "Weekly plan per season",
-    "noSeasons": "No seasons yet. An admin can add them in <link>Settings</link>.",
-    "inactiveSeason": "This season isn’t active. The board won’t use it until that season is switched on.",
-    "noEntries": "No entries for this season yet.",
+    "summary": "{members, plural, one {# member} other {# members}} · {entries, plural, =0 {No active plan} one {# entry} other {# entries}}",
+    "weeklyPlan": "Weekly plan",
+    "noEntries": "No active plan entries yet.",
     "members": "Members",
     "noMembers": "No members yet.",
     "removeMember": "Remove member",
     "addStudent": "Add a student…",
     "details": "Details",
-    "deleteConfirm": "Delete this group with all its seasonal plans?",
+    "deleteConfirm": "Delete this group with its active and archived plans?",
     "delete": "Delete group",
     "plan": {
-      "title": "Edit group plan",
-      "inactiveSeason": "You’re editing a season that isn’t active. The board won’t use it until that season is switched on.",
-      "copyIntro": "This season’s plan is empty. You can start from the plan of another season and change it afterwards.",
-      "copyFrom": "Copy from…",
-      "copySource": "{name} ({count, plural, one {# entry} other {# entries}})",
-      "copy": "Copy plan"
+      "title": "Edit group plan"
     }
   },
   "clubs": {
@@ -334,7 +325,7 @@
     "pageTitle": "Club",
     "addTitle": "Add club",
     "empty": "No clubs yet.",
-    "deleteConfirm": "Delete this club with all its seasonal plans?",
+    "deleteConfirm": "Delete this club with its active and archived plans?",
     "delete": "Delete club",
     "plan": {
       "title": "Edit club plan"
@@ -351,27 +342,16 @@
   },
   "settings": {
     "title": "Settings",
-    "activeSeason": "Active season",
     "holidayMode": "Holiday mode",
     "onBadge": "ON",
     "version": "Version",
     "holidayNote": "Turn it on for an unplanned closure; planned holidays go in Holiday periods below. While on, every student’s uni plan is paused, so students show at group activities or at the facility. One-off entries still apply.",
-    "activeSeasonNote": "Group plans of the active season are shown on the board.",
-    "noneOption": "— none —",
-    "seasons": "Seasons",
-    "noSeasons": "No seasons yet.",
-    "active": "active",
-    "deleteSeasonConfirm": "Delete season “{name}” and all group plans for it?",
-    "deleteSeason": "Delete season",
-    "seasonPlaceholder": "e.g. Spring",
-    "addSeason": "Add season",
     "appearance": "Appearance",
     "appearanceNote": "Light, dark, or follow your device. Saved on this device.",
     "uniPlansExpectedFrom": "Uni plans expected from",
     "uniPlansExpectedFromNote": "When a new semester starts, set its first day. Uni plans that haven’t changed since then are marked out of date, and those students are asked on My week to send a new one. The board keeps using their plans. Clear the date to flag nobody.",
     "notSet": "not set",
     "clearDate": "Clear",
-    "seasonsNote": "Season tabs and lists everywhere follow this order.",
     "holidayPeriods": {
       "title": "Holiday periods",
       "note": "Holiday mode is in effect from the start of a period’s first day to the end of its last day, without anyone switching it on. One-off entries still apply.",
@@ -387,7 +367,6 @@
     "theme": "Theme",
     "about": "About",
     "editEntry": "Edit {name}",
-    "allSeasons": "All seasons",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "holidays": "Holidays",
@@ -437,7 +416,7 @@
     "roleFor": "Role for {name}",
     "roleHint": {
       "staff": "Sees the board and every student, and keeps plans and exceptions up to date.",
-      "admin": "Everything staff can do, plus adding and deleting students, locations, groups and seasons, settings and roles.",
+      "admin": "Everything staff can do, plus adding and deleting students, locations and groups, settings and roles.",
       "student": "Sees only the linked student's week and can submit a uni plan."
     },
     "linkedStudent": "Linked student",
@@ -527,10 +506,7 @@
     "titleRequired": "Enter a title.",
     "exceptionGone": "This one-off entry no longer exists, or you can’t change it.",
     "invalidDate": "Enter a valid date.",
-    "planNotEmpty": "This season already has a plan. Copying only fills an empty plan.",
-    "sameSeason": "Pick a different season to copy from.",
     "nameRequired": "Enter a name.",
-    "seasonNameTaken": "Another season already has this name.",
     "invalidDays": "Enter a valid first and last day.",
     "holidayPeriodOrder": "The last day can’t be before the first day."
   },
@@ -615,7 +591,6 @@
       "show_until": "Show until"
     },
     "changedTo": "changed to",
-    "season": "season {name}",
     "noSeason": "none",
     "on": "on",
     "off": "off",

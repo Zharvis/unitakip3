@@ -62,7 +62,6 @@ export function setupFixtures() {
     students: [] as number[],
     groups: [] as number[],
     locations: [] as number[],
-    seasons: [] as number[],
     holidayPeriods: [] as number[],
     rollCallTitles: [] as number[],
     rollCallMarks: [] as number[],
@@ -85,7 +84,6 @@ export function setupFixtures() {
     if (created.students.length) note("students")(await db.from("students").delete().in("id", created.students));
     if (created.groups.length) note("groups")(await db.from("groups").delete().in("id", created.groups));
     if (created.holidayPeriods.length) note("holiday periods")(await db.from("holiday_periods").delete().in("id", created.holidayPeriods));
-    if (created.seasons.length) note("seasons")(await db.from("seasons").delete().in("id", created.seasons));
     if (created.locations.length) note("locations")(await db.from("locations").delete().in("id", created.locations));
     if (errors.length) throw new Error(`Fixture cleanup failed:\n${errors.join("\n")}`);
   });
@@ -176,15 +174,9 @@ export function setupFixtures() {
       return must(await db.from("locations").select().eq("role", role).single(), `${role} location`);
     },
 
-    async season(name = "Season"): Promise<Row<"seasons">> {
-      const row = must(await db.from("seasons").insert({ name: uniqueName(name) }).select().single(), `season ${name}`);
-      created.seasons.push(row.id);
-      return row;
-    },
-
     /**
-     * The current Schedules settings (active season, holiday mode). Read-only on purpose: the
-     * settings are shared with every other run, so tests adapt to them instead of changing them.
+     * The current Schedules settings (holiday mode, Uni plans expected from). Read-only on purpose:
+     * the settings are shared with every other run, so tests adapt to them instead of changing them.
      */
     async settings(): Promise<Row<"schedules_settings">> {
       return must(await db.from("schedules_settings").select().single(), "settings");
@@ -218,24 +210,22 @@ export function setupFixtures() {
       );
     },
 
-    /** A plan entry of a Group or Club in a season. Times ("HH:MM") in facility time. */
+    /** An active plan entry of a Group or Club. Times ("HH:MM") in facility time. */
     async groupEntry(
       groupId: number,
       {
-        seasonId,
         weekday,
         start,
         end,
         locationId,
         title = null,
-      }: { seasonId: number; weekday: number; start: string; end: string; locationId: number; title?: string | null },
+      }: { weekday: number; start: string; end: string; locationId: number; title?: string | null },
     ): Promise<Row<"group_schedule_entries">> {
       return must(
         await db
           .from("group_schedule_entries")
           .insert({
             group_id: groupId,
-            season_id: seasonId,
             weekday,
             start_time: start,
             end_time: end,
@@ -246,6 +236,42 @@ export function setupFixtures() {
           .single(),
         "group plan entry",
       );
+    },
+
+    /** An Archived plan on a Group or Club, optionally with entries. Cascades when its Group/Club is deleted. */
+    async groupPlanArchive(
+      groupId: number,
+      {
+        name = null,
+        entries = [],
+      }: {
+        name?: string | null;
+        entries?: { weekday: number; start: string; end: string; locationId: number; title?: string | null }[];
+      } = {},
+    ): Promise<Row<"group_plan_archives">> {
+      const archive = must(
+        await db.from("group_plan_archives").insert({ group_id: groupId, name }).select().single(),
+        "group plan archive",
+      );
+      if (entries.length) {
+        must(
+          await db
+            .from("group_plan_archive_entries")
+            .insert(
+              entries.map((e) => ({
+                archive_id: archive.id,
+                weekday: e.weekday,
+                start_time: e.start,
+                end_time: e.end,
+                location_id: e.locationId,
+                title: e.title ?? null,
+              })),
+            )
+            .select(),
+          "group plan archive entries",
+        );
+      }
+      return archive;
     },
 
     /** An Exception: a one-off Block for one Student. Instants as ISO strings. */

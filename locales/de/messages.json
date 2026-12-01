@@ -113,7 +113,6 @@
   "board": {
     "loading": "Tafel wird geladen…",
     "holidayMode": "Ferienmodus: Uni-Pläne pausiert",
-    "season": "Saison: {name}",
     "addException": {
       "open": "Einmaligen Eintrag hinzufügen",
       "title": "Einmaliger Eintrag für {name}"
@@ -306,26 +305,18 @@
     "pageTitle": "Gruppe",
     "addTitle": "Gruppe hinzufügen",
     "empty": "Noch keine Gruppen.",
-    "summary": "{members, plural, one {# Mitglied} other {# Mitglieder}} · Pläne für {seasons, plural, one {# Saison} other {# Saisons}}",
-    "activeTab": "(aktiv)",
-    "weeklyPlan": "Wochenplan pro Saison",
-    "noSeasons": "Noch keine Saisons. Ein Admin kann sie in den <link>Einstellungen</link> hinzufügen.",
-    "inactiveSeason": "Diese Saison ist nicht aktiv. Die Tafel nutzt sie erst, wenn die Saison eingeschaltet wird.",
-    "noEntries": "Noch keine Einträge für diese Saison.",
+    "summary": "{members, plural, one {# Mitglied} other {# Mitglieder}} · {entries, plural, =0 {Kein aktiver Plan} one {# Eintrag} other {# Einträge}}",
+    "weeklyPlan": "Wochenplan",
+    "noEntries": "Noch keine Einträge im aktiven Plan.",
     "members": "Mitglieder",
     "noMembers": "Noch keine Mitglieder.",
     "removeMember": "Mitglied entfernen",
     "addStudent": "Student hinzufügen…",
     "details": "Details",
-    "deleteConfirm": "Diese Gruppe mit allen Saisonplänen löschen?",
+    "deleteConfirm": "Diese Gruppe mit ihrem aktiven Plan und allen archivierten Plänen löschen?",
     "delete": "Gruppe löschen",
     "plan": {
-      "title": "Gruppenplan bearbeiten",
-      "inactiveSeason": "Du bearbeitest eine Saison, die nicht aktiv ist. Die Tafel nutzt sie erst, wenn die Saison eingeschaltet wird.",
-      "copyIntro": "Der Plan dieser Saison ist leer. Du kannst mit dem Plan einer anderen Saison beginnen und ihn danach ändern.",
-      "copyFrom": "Kopieren aus…",
-      "copySource": "{name} ({count, plural, one {# Eintrag} other {# Einträge}})",
-      "copy": "Plan kopieren"
+      "title": "Gruppenplan bearbeiten"
     }
   },
   "clubs": {
@@ -334,7 +325,7 @@
     "pageTitle": "Club",
     "addTitle": "Club hinzufügen",
     "empty": "Noch keine Clubs.",
-    "deleteConfirm": "Diesen Club mit allen Saisonplänen löschen?",
+    "deleteConfirm": "Diesen Club mit seinem aktiven Plan und allen archivierten Plänen löschen?",
     "delete": "Club löschen",
     "plan": {
       "title": "Clubplan bearbeiten"
@@ -351,27 +342,16 @@
   },
   "settings": {
     "title": "Einstellungen",
-    "activeSeason": "Aktive Saison",
     "holidayMode": "Ferienmodus",
     "onBadge": "AN",
     "version": "Version",
     "holidayNote": "Schalte ihn bei einer ungeplanten Schließung ein; geplante Ferien gehören unten in die Ferienzeiträume. Solange er an ist, ist der Uni-Plan jedes Studenten pausiert, sodass Studenten bei Gruppenaktivitäten oder in der Einrichtung angezeigt werden. Einmalige Einträge gelten weiterhin.",
-    "activeSeasonNote": "Die Gruppenpläne der aktiven Saison werden auf der Tafel angezeigt.",
-    "noneOption": "— keine —",
-    "seasons": "Saisons",
-    "noSeasons": "Noch keine Saisons.",
-    "active": "aktiv",
-    "deleteSeasonConfirm": "Saison „{name}“ und alle zugehörigen Gruppenpläne löschen?",
-    "deleteSeason": "Saison löschen",
-    "seasonPlaceholder": "z. B. Frühling",
-    "addSeason": "Saison hinzufügen",
     "appearance": "Darstellung",
     "appearanceNote": "Hell, dunkel oder wie dein Gerät. Wird auf diesem Gerät gespeichert.",
     "uniPlansExpectedFrom": "Uni-Pläne erwartet ab",
     "uniPlansExpectedFromNote": "Wenn ein neues Semester beginnt, trag seinen ersten Tag ein. Uni-Pläne, die sich seitdem nicht geändert haben, werden als veraltet markiert, und diese Studenten werden unter Meine Woche gebeten, einen neuen zu schicken. Die Tafel nutzt ihre Pläne weiter. Lösch das Datum, damit niemand markiert wird.",
     "notSet": "nicht gesetzt",
     "clearDate": "Löschen",
-    "seasonsNote": "Saison-Reiter und Auswahllisten folgen überall dieser Reihenfolge.",
     "holidayPeriods": {
       "title": "Ferienzeiträume",
       "note": "Der Ferienmodus gilt vom Beginn des ersten Tages eines Zeitraums bis zum Ende seines letzten Tages, ohne dass ihn jemand einschalten muss. Einmalige Einträge gelten weiterhin.",
@@ -387,7 +367,6 @@
     "theme": "Design",
     "about": "Über",
     "editEntry": "{name} bearbeiten",
-    "allSeasons": "Alle Saisons",
     "moveUp": "Nach oben",
     "moveDown": "Nach unten",
     "holidays": "Ferien",
@@ -437,7 +416,7 @@
     "roleFor": "Rolle für {name}",
     "roleHint": {
       "staff": "Sieht die Tafel und jeden Studenten und hält Pläne und Ausnahmen aktuell.",
-      "admin": "Alles, was Mitarbeiter können, dazu Studenten, Orte, Gruppen und Saisons hinzufügen und löschen sowie Einstellungen und Rollen.",
+      "admin": "Alles, was Mitarbeiter können, dazu Studenten, Orte und Gruppen hinzufügen und löschen sowie Einstellungen und Rollen.",
       "student": "Sieht nur die Woche des verknüpften Studenten und kann einen Uni-Plan einreichen."
     },
     "linkedStudent": "Verknüpfter Student",
@@ -527,10 +506,7 @@
     "titleRequired": "Gib einen Titel ein.",
     "exceptionGone": "Diesen einmaligen Eintrag gibt es nicht mehr, oder du darfst ihn nicht ändern.",
     "invalidDate": "Gib ein gültiges Datum ein.",
-    "planNotEmpty": "Diese Saison hat schon einen Plan. Kopiert wird nur in einen leeren Plan.",
-    "sameSeason": "Wähle eine andere Saison zum Kopieren.",
     "nameRequired": "Gib einen Namen ein.",
-    "seasonNameTaken": "Eine andere Saison hat bereits diesen Namen.",
     "invalidDays": "Gib einen gültigen ersten und letzten Tag ein.",
     "holidayPeriodOrder": "Der letzte Tag darf nicht vor dem ersten Tag liegen."
   },
@@ -615,7 +591,6 @@
       "show_until": "Anzeigen bis"
     },
     "changedTo": "geändert zu",
-    "season": "Saison {name}",
     "noSeason": "keine",
     "on": "an",
     "off": "aus",

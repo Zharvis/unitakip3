@@ -68,20 +68,20 @@ describe("names", () => {
   const i18n = createI18n(localeSettings("en"), en);
   const core = { student: (id: number) => `Student ${id}`, group: (id: number) => `Group ${id}` };
 
-  test("each Module loads the names its entries mention, a deleted one by its fallback", async () => {
+  test("each Module loads the names its entries mention, a deleted one by its fallback, and degrades legacy Season rows without querying seasons", async () => {
     const staff = await signIn(await fx.staff());
-    const [hall, winter] = await Promise.all([fx.location("Hall"), fx.season("Winter")]);
+    const hall = await fx.location("Hall");
     const gone = 2_000_000_000;
     const exception = { student_id: 1, starts_at: "2026-11-24T10:00:00Z", ends_at: "2026-11-24T11:00:00Z", location_id: hall.id };
     const entries: HistoryEntry[] = [
       { table: "student_exceptions", action: "insert", before: null, after: exception },
-      { table: "schedules_settings", action: "update", before: { active_season_id: winter.id }, after: { active_season_id: gone } },
+      { table: "schedules_settings", action: "update", before: { active_season_id: 1 }, after: { active_season_id: gone } },
     ];
 
     const names = { ...(await history.names(staff, entries, i18n)), ...core };
 
     expect(history.summary("student_exceptions", exception, i18n, names)).toContain(hall.name);
-    expect(history.value(i18n, names, "schedules_settings", "active_season_id", winter.id)).toBe(winter.name);
+    expect(history.value(i18n, names, "schedules_settings", "active_season_id", 1)).toBe("deleted #1");
     expect(history.value(i18n, names, "schedules_settings", "active_season_id", gone)).toBe(`deleted #${gone}`);
   });
 });

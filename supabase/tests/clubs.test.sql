@@ -3,7 +3,6 @@
 
 select pg_temp.create_student('Ada', 'Club') as ada \gset
 select pg_temp.create_student('Ben', 'Club') as ben \gset
-select pg_temp.create_season() as season \gset
 select pg_temp.create_location('Pitch') as pitch \gset
 select pg_temp.create_group('Study hall') as study \gset
 select pg_temp.create_club('Football', array[:ada]::bigint[]) as football \gset
@@ -41,8 +40,8 @@ select pg_temp.assert_raises(
   'a student cannot add Club members', '42501'
 );
 select pg_temp.assert_raises(
-  format('insert into public.group_schedule_entries (group_id, season_id, weekday, start_time, end_time, location_id)
-          values (%s, %s, 1, ''16:00'', ''17:00'', %s)', :football, :season, :pitch),
+  format('insert into public.group_schedule_entries (group_id, weekday, start_time, end_time, location_id)
+          values (%s, 1, ''16:00'', ''17:00'', %s)', :football, :pitch),
   'a student cannot add Club plan entries', '42501'
 );
 update public.groups set name = 'Hacked' where id = :football;
@@ -68,11 +67,11 @@ update public.groups set name = 'Renamed by staff' where id = :football;
 delete from public.groups where id = :football;
 insert into public.group_members (group_id, student_id) values (:football, :ben);
 delete from public.group_members where group_id = :football and student_id = :ada;
-insert into public.group_schedule_entries (group_id, season_id, weekday, start_time, end_time, location_id)
-values (:football, :season, 1, '16:00', '17:00', :pitch);
+insert into public.group_schedule_entries (group_id, weekday, start_time, end_time, location_id)
+values (:football, 1, '16:00', '17:00', :pitch);
 select pg_temp.assert_raises(
-  format('insert into public.group_schedule_entries (group_id, season_id, weekday, start_time, end_time, location_id)
-          values (%s, %s, 1, ''17:00'', ''16:00'', %s)', :football, :season, :pitch),
+  format('insert into public.group_schedule_entries (group_id, weekday, start_time, end_time, location_id)
+          values (%s, 1, ''17:00'', ''16:00'', %s)', :football, :pitch),
   'Club plan entries follow the plan-entry rules', '23514'
 );
 select pg_temp.act_as_owner();

@@ -3,7 +3,7 @@ import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
 import * as board from "@/modules/schedules/board";
 import { getGroups, groupOf } from "@/lib/groups";
-import { getLocations, getSettings } from "@/modules/schedules/data";
+import { getLocations } from "@/modules/schedules/data";
 import { groupFilter } from "@/lib/group-kind";
 import * as holiday from "@/modules/schedules/holiday";
 import * as uniPlan from "@/modules/schedules/uni-plan";
@@ -27,7 +27,6 @@ export default async function BoardPage({ searchParams }: PageProps<"/[lang]/boa
 async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board">["searchParams"] }) {
   const [{ supabase }, { t }] = await Promise.all([requireStaff(), getI18n()]);
   const { at, group } = await searchParams;
-  const settings = await getSettings(supabase);
 
   const isLive = typeof at !== "string" || at === "";
   let instant = new Date();
@@ -103,7 +102,6 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
       localValue={dateToLocal(instant)}
       isLive={isLive}
       holidayMode={holidayMode}
-      seasonName={settings.active_season?.name ?? null}
       days={days}
     />
   );

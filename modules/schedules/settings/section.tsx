@@ -1,33 +1,22 @@
 import { X } from "lucide-react";
 import { SubmitButton } from "@/components/action-form";
 import {
-  AddRow,
   EditorAction,
   EditorActions,
-  EditorDeleteAction,
   EditorForm,
-  EditorMoveAction,
   SettingsRow,
 } from "@/components/settings-editor";
 import {
-  EntrySummary,
   SettingSummary,
-  SettingsEmpty,
   SettingsGroup,
   SettingsGroups,
-  SettingsSubheading,
 } from "@/components/settings-layout";
 import { Badge, input, label } from "@/components/ui";
 import { DateInput } from "@/components/date-time-inputs";
 import type { SettingsSectionProps } from "@/modules/registry";
-import { getLocations, getSeasons, getSettings } from "../data";
+import { getLocations, getSettings } from "../data";
 import * as holiday from "../holiday";
 import {
-  createSeason,
-  deleteSeason,
-  moveSeason,
-  renameSeason,
-  setActiveSeason,
   setHolidayMode,
   setUniPlansExpectedFrom,
 } from "./actions";
@@ -35,17 +24,15 @@ import { HolidayPeriodRows } from "./holiday-periods";
 import { LocationRows } from "./locations";
 
 /**
- * Schedules' category of Settings, in four groups: Seasons (the Active season and the Seasons),
- * Holidays (Holiday mode and Holiday periods), Uni plans (Uni plans expected from) and Locations.
- * Everyone reads them; admins change them behind each row's Edit button (the Server Actions check
- * it again).
+ * Schedules' category of Settings, in three groups: Holidays (Holiday mode and Holiday periods),
+ * Uni plans (Uni plans expected from) and Locations. Everyone reads them; admins change them behind
+ * each row's Edit button (the Server Actions check it again).
  */
 export async function SchedulesSettings({ supabase, i18n, viewer }: SettingsSectionProps) {
   const { t, f } = i18n;
   const isAdmin = viewer.role === "admin";
-  const [settings, seasons, periods, locations] = await Promise.all([
+  const [settings, periods, locations] = await Promise.all([
     getSettings(supabase),
-    getSeasons(supabase),
     holiday.list(supabase),
     getLocations(supabase),
   ]);
@@ -55,85 +42,6 @@ export async function SchedulesSettings({ supabase, i18n, viewer }: SettingsSect
 
   return (
     <SettingsGroups>
-      <SettingsGroup id="seasons" title={t("settings.seasons")} description={t("settings.seasonsNote")}>
-        <SettingsRow
-          id="active-season"
-          editLabel={t("settings.editEntry", { name: t("settings.activeSeason") })}
-          editor={adminOnly(
-            <EditorForm action={setActiveSeason}>
-              <label className={label}>
-                {t("settings.activeSeason")}
-                <select name="season_id" defaultValue={settings.active_season_id ?? ""} className={input}>
-                  <option value="">{t("settings.noneOption")}</option>
-                  {seasons.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </EditorForm>,
-          )}
-        >
-          <SettingSummary
-            label={t("settings.activeSeason")}
-            description={t("settings.activeSeasonNote")}
-            value={settings.active_season?.name ?? <span className="text-mute">{t("common.none")}</span>}
-          />
-        </SettingsRow>
-
-        <SettingsSubheading>{t("settings.allSeasons")}</SettingsSubheading>
-        {seasons.length === 0 && <SettingsEmpty>{t("settings.noSeasons")}</SettingsEmpty>}
-        {seasons.map((s, i) => (
-          <SettingsRow
-            key={s.id}
-            id={`season-${s.id}`}
-            editLabel={t("settings.editEntry", { name: s.name })}
-            editor={adminOnly(
-              <>
-                <EditorForm action={renameSeason}>
-                  <input type="hidden" name="id" value={s.id} />
-                  <label className={label}>
-                    {t("common.name")}
-                    <input name="name" required defaultValue={s.name} className={input} />
-                  </label>
-                </EditorForm>
-                <EditorActions>
-                  <EditorMoveAction action={moveSeason} id={s.id} first={i === 0} last={i === seasons.length - 1} />
-                  <EditorDeleteAction
-                    action={deleteSeason}
-                    id={s.id}
-                    confirm={t("settings.deleteSeasonConfirm", { name: s.name })}
-                    label={t("settings.deleteSeason")}
-                  />
-                </EditorActions>
-              </>,
-            )}
-          >
-            <EntrySummary>
-              <span className="font-medium">{s.name}</span>
-              {s.id === settings.active_season_id && <Badge tone="blue">{t("settings.active")}</Badge>}
-            </EntrySummary>
-          </SettingsRow>
-        ))}
-        {isAdmin && (
-          <AddRow
-            id="add-season"
-            label={t("settings.addSeason")}
-            editor={
-              <EditorForm action={createSeason} saveLabel={t("common.add")}>
-                {/* New seasons go last; the editor moves them. */}
-                <input type="hidden" name="sort_order" value={seasons.length + 1} />
-                <label className={label}>
-                  {t("common.name")}
-                  <input name="name" required placeholder={t("settings.seasonPlaceholder")} className={input} />
-                </label>
-              </EditorForm>
-            }
-          />
-        )}
-      </SettingsGroup>
-
       <SettingsGroup id="holidays" title={t("settings.holidays")}>
         <SettingsRow
           id="holiday-mode"

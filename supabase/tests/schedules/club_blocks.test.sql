@@ -10,11 +10,9 @@
 --   dan    Study hall (Group) 09:30–12:00 and Chess (Club) 09:00–11:00     → earlier start wins: Club
 --   eva    Study hall (Group) 09:30–12:00 and Late club 09:45–12:00        → earlier start wins: Group
 --   finn   Yard duty (Group) and Art (Club), both 09:00–11:00               → same start, name wins: Art
---   gus    Choir (Club), which only has an entry in an inactive season     → Facility
+--   gus    Choir (Club), which only has an Archived plan                   → Facility
 
-select pg_temp.remember('season', pg_temp.create_season('Winter'));
-select pg_temp.remember('old_season', pg_temp.create_season('Summer'));
-select pg_temp.set_settings(p_active_season => pg_temp.fx('season'), p_holiday_mode => false);
+select pg_temp.set_settings(p_holiday_mode => false);
 select pg_temp.remember('chess_room', pg_temp.create_location('Chess room'));
 select pg_temp.remember('art_room', pg_temp.create_location('Art room'));
 select pg_temp.remember('study_room', pg_temp.create_location('Study room'));
@@ -42,19 +40,20 @@ select pg_temp.remember('choir', pg_temp.create_club('Choir', pg_temp.fx_ids('gu
 select pg_temp.remember('study_hall', pg_temp.create_group('Study hall', pg_temp.fx_ids('dan', 'eva')));
 select pg_temp.remember('yard_duty', pg_temp.create_group('Yard duty', pg_temp.fx_ids('finn')));
 
-select pg_temp.add_group_entry(pg_temp.fx('chess'), pg_temp.fx('season'), 1, '09:00', '11:00',
+select pg_temp.add_group_entry(pg_temp.fx('chess'), 1, '09:00', '11:00',
                                pg_temp.fx('chess_room'), 'Openings');
-select pg_temp.add_group_entry(pg_temp.fx('painting'), pg_temp.fx('season'), 1, '11:00', '12:00',
+select pg_temp.add_group_entry(pg_temp.fx('painting'), 1, '11:00', '12:00',
                                pg_temp.fx('art_room'));
-select pg_temp.add_group_entry(pg_temp.fx('late_club'), pg_temp.fx('season'), 1, '09:45', '12:00',
+select pg_temp.add_group_entry(pg_temp.fx('late_club'), 1, '09:45', '12:00',
                                pg_temp.fx('chess_room'));
-select pg_temp.add_group_entry(pg_temp.fx('art'), pg_temp.fx('season'), 1, '09:00', '11:00',
+select pg_temp.add_group_entry(pg_temp.fx('art'), 1, '09:00', '11:00',
                                pg_temp.fx('art_room'));
-select pg_temp.add_group_entry(pg_temp.fx('choir'), pg_temp.fx('old_season'), 1, '08:00', '13:00',
-                               pg_temp.fx('art_room'), 'Last season');
-select pg_temp.add_group_entry(pg_temp.fx('study_hall'), pg_temp.fx('season'), 1, '09:30', '12:00',
+select pg_temp.remember('choir_archive', pg_temp.create_group_plan_archive(pg_temp.fx('choir'), 'Old plan'));
+select pg_temp.add_group_plan_archive_entry(pg_temp.fx('choir_archive'), 1, '08:00', '13:00',
+                                            pg_temp.fx('art_room'), 'Archived');
+select pg_temp.add_group_entry(pg_temp.fx('study_hall'), 1, '09:30', '12:00',
                                pg_temp.fx('study_room'), 'Homework');
-select pg_temp.add_group_entry(pg_temp.fx('yard_duty'), pg_temp.fx('season'), 1, '09:00', '11:00',
+select pg_temp.add_group_entry(pg_temp.fx('yard_duty'), 1, '09:00', '11:00',
                                pg_temp.fx('yard'));
 
 -- Untitled entries take the group's name as title (as for Group entries).

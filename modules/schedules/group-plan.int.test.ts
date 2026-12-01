@@ -18,20 +18,20 @@ beforeAll(async () => {
 describe("of and commands", () => {
   const slot = { weekday: 1, start_time: "14:00", end_time: "16:00", title: "Study" };
 
-  test("adds, reads in weekday/time order with Location info, updates, and removes entries", async () => {
-    const [group, season, gym, hall] = await Promise.all([
+  test("adds, reads in weekday/time order with Location info, updates, and removes entries for Groups and Clubs", async () => {
+    const [group, club, gym, hall] = await Promise.all([
       fx.group("StudyGroup"),
-      fx.season("GroupPlanSeason"),
+      fx.club("ChessClub"),
       fx.location("Gym"),
       fx.location("Hall"),
     ]);
 
-    expect(await groupPlan.of(staff, group.id, season.id)).toEqual([]);
+    expect(await groupPlan.of(staff, group.id)).toEqual([]);
+    expect(await groupPlan.of(staff, club.id)).toEqual([]);
 
     await groupPlan.add(
       staff,
       group.id,
-      season.id,
       [
         { weekday: 3, start_time: "18:00", end_time: "19:30", title: "  Evening  " },
         { weekday: 1, start_time: "14:00", end_time: "16:00", title: null },
@@ -39,7 +39,7 @@ describe("of and commands", () => {
       gym.id,
     );
 
-    const added = await groupPlan.of(staff, group.id, season.id);
+    const added = await groupPlan.of(staff, group.id);
     expect(added).toMatchObject([
       {
         weekday: 1,
@@ -60,7 +60,7 @@ describe("of and commands", () => {
     ]);
 
     await groupPlan.update(staff, added[0].id, { weekday: 2, start_time: "10:00", end_time: "11:30", title: "Moved" }, hall.id);
-    const updated = await groupPlan.of(staff, group.id, season.id);
+    const updated = await groupPlan.of(staff, group.id);
     expect(updated).toMatchObject([
       {
         id: added[0].id,
@@ -75,66 +75,37 @@ describe("of and commands", () => {
     ]);
 
     await groupPlan.remove(staff, added[0].id);
-    expect((await groupPlan.of(staff, group.id, season.id)).map((e) => e.id)).toEqual([added[1].id]);
+    expect((await groupPlan.of(staff, group.id)).map((e) => e.id)).toEqual([added[1].id]);
+
+    // Clubs share the same active plan interface.
+    await groupPlan.add(staff, club.id, [{ weekday: 5, start_time: "17:00", end_time: "18:30", title: "Match" }], hall.id);
+    expect(await groupPlan.of(staff, club.id)).toMatchObject([
+      { weekday: 5, start_time: "17:00", end_time: "18:30", title: "Match", location_id: hall.id },
+    ]);
   });
 
   test("validates entries, max add size, and ids", async () => {
-    const [club, season, loc] = await Promise.all([fx.club("Chess"), fx.season("ValSeason"), fx.location("Room")]);
+    const [club, loc] = await Promise.all([fx.club("Chess"), fx.location("Room")]);
 
-    await expect(groupPlan.add(staff, club.id, season.id, [{ ...slot, end_time: "13:00" }], loc.id)).rejects.toMatchObject({
+    await expect(groupPlan.add(staff, club.id, [{ ...slot, end_time: "13:00" }], loc.id)).rejects.toMatchObject({
       key: "errors.endAfterStart",
     });
-    await expect(groupPlan.add(staff, club.id, season.id, Array(8).fill(slot), loc.id)).rejects.toMatchObject({
+    await expect(groupPlan.add(staff, club.id, Array(8).fill(slot), loc.id)).rejects.toMatchObject({
       key: "errors.tooManyEntries",
     });
-    await expect(groupPlan.add(staff, club.id, season.id, [slot], null)).rejects.toMatchObject({
+    await expect(groupPlan.add(staff, club.id, [slot], null)).rejects.toMatchObject({
       key: "errors.invalidSelection",
     });
-    await expect(groupPlan.add(staff, club.id, season.id, [slot], 2 ** 52)).rejects.toMatchObject({
+    await expect(groupPlan.add(staff, club.id, [slot], 2 ** 52)).rejects.toMatchObject({
       key: "errors.invalidSelection",
     });
   });
 
   test("rejects writes from a Student account via RLS", async () => {
-    const [group, season, loc] = await Promise.all([fx.group("RlsGroup"), fx.season("RlsSeason"), fx.location("RlsLoc")]);
+    const [group, loc] = await Promise.all([fx.group("RlsGroup"), fx.location("RlsLoc")]);
 
-    await expect(groupPlan.add(studentClient, group.id, season.id, [slot], loc.id)).rejects.toMatchObject({
+    await expect(groupPlan.add(studentClient, group.id, [slot], loc.id)).rejects.toMatchObject({
       key: "errors.forbidden",
     });
-  });
-});
-
-describe("seasonsWithPlan and copy", () => {
-  test("lists Seasons with entries in order and copies into an empty Season", async () => {
-    const [club, s1, s2, s3, loc] = await Promise.all([
-      fx.club("Football"),
-      fx.season("Winter"),
-      fx.season("Summer"),
-      fx.season("Autumn"),
-      fx.location("Pitch"),
-    ]);
-
-    await groupPlan.add(
-      staff,
-      club.id,
-      s1.id,
-      [
-        { weekday: 2, start_time: "17:00", end_time: "18:30", title: "Training" },
-        { weekday: 5, start_time: "17:00", end_time: "18:30", title: "Match" },
-      ],
-      loc.id,
-    );
-
-    expect(await groupPlan.seasonsWithPlan(staff, club.id, [s3, s1, s2])).toEqual([{ ...s1, count: 2 }]);
-
-    await groupPlan.copy(staff, club.id, s1.id, s2.id);
-    const copied = await groupPlan.of(staff, club.id, s2.id);
-    expect(copied).toMatchObject([
-      { weekday: 2, start_time: "17:00", end_time: "18:30", title: "Training", location_id: loc.id },
-      { weekday: 5, start_time: "17:00", end_time: "18:30", title: "Match", location_id: loc.id },
-    ]);
-
-    await expect(groupPlan.copy(staff, club.id, s1.id, s2.id)).rejects.toMatchObject({ key: "errors.planNotEmpty" });
-    await expect(groupPlan.copy(staff, club.id, s1.id, s1.id)).rejects.toMatchObject({ key: "errors.sameSeason" });
   });
 });

@@ -22,7 +22,6 @@ const names: HistoryNames = {
   student: (id) => `Student ${id}`,
   group: (id) => `Group ${id}`,
   location: (id) => `Location ${id}`,
-  season: (id) => `Season ${id}`,
   rollCall: (id) => `Roll call ${id}`,
   rollCallTitle: (id) => `Title ${id}`,
   rollCallMark: (id) => `Mark ${id}`,
@@ -48,19 +47,41 @@ describe("summary", () => {
     ).toBe("Monday 08:15–09:45 · Analysis");
   });
 
-  test("a settings entry reads as Holiday mode and the Active season", () => {
+  test("a Group plan entry reads as its weekday, times, location and title without a Season", () => {
+    expect(
+      history.summary(
+        "group_schedule_entries",
+        { group_id: 3, weekday: 1, start_time: "08:15:00", end_time: "09:45:00", location_id: 2, title: "Homework" },
+        i18n,
+        names,
+      ),
+    ).toBe("Monday 08:15–09:45 · Location 2 · Homework");
+  });
+
+  test("a legacy settings entry with an Active season degrades gracefully without a Season lookup", () => {
     expect(history.summary("app_settings", { holiday_mode: true, active_season_id: 7 }, i18n, names)).toBe(
-      "Holiday mode: on · Active season: Season 7",
+      "Holiday mode: on · Active season: deleted #7",
     );
   });
 
-  test("a settings entry without an Active season says none", () => {
+  test("a legacy settings entry without an Active season says none", () => {
     expect(history.summary("app_settings", { holiday_mode: false, active_season_id: null }, i18n, names)).toBe(
       "Holiday mode: off · Active season: none",
     );
   });
 
-  test("a settings entry since the move to schedules_settings reads as before, bookkeeping left out", () => {
+  test("a schedules_settings entry reads Holiday mode and Uni plans expected from, omitting removed Active season", () => {
+    expect(
+      history.summary(
+        "schedules_settings",
+        { id: 1, holiday_mode: true, uni_plans_expected_from: null, updated_at: "2026-11-24T10:00:00Z" },
+        i18n,
+        names,
+      ),
+    ).toBe("Holiday mode: on · Uni plans expected from: none");
+  });
+
+  test("a legacy schedules_settings entry carrying active_season_id still degrades gracefully", () => {
     expect(
       history.summary(
         "schedules_settings",
@@ -68,7 +89,7 @@ describe("summary", () => {
         i18n,
         names,
       ),
-    ).toBe("Holiday mode: on · Active season: Season 7 · Uni plans expected from: none");
+    ).toBe("Holiday mode: on · Active season: deleted #7 · Uni plans expected from: none");
   });
 
   test("a Holiday period reads as its name and days, or just its days", () => {
@@ -84,15 +105,15 @@ describe("summary", () => {
     const dotted = createI18n({ ...localeSettings("en"), dateFormat: "DD.MM.YYYY" }, en);
     expect(
       history.summary(
-        "app_settings",
-        { holiday_mode: false, active_season_id: 7, uni_plans_expected_from: "2026-10-01" },
+        "schedules_settings",
+        { holiday_mode: false, uni_plans_expected_from: "2026-10-01" },
         dotted,
         names,
       ),
-    ).toBe("Holiday mode: off · Active season: Season 7 · Uni plans expected from: 01.10.2026");
+    ).toBe("Holiday mode: off · Uni plans expected from: 01.10.2026");
     expect(
-      history.summary("app_settings", { holiday_mode: false, active_season_id: 7, uni_plans_expected_from: null }, i18n, names),
-    ).toBe("Holiday mode: off · Active season: Season 7 · Uni plans expected from: none");
+      history.summary("schedules_settings", { holiday_mode: false, uni_plans_expected_from: null }, i18n, names),
+    ).toBe("Holiday mode: off · Uni plans expected from: none");
   });
 
   test("a Membership entry names the student and the Group it is about", () => {
@@ -119,10 +140,9 @@ describe("value", () => {
     expect(history.value(i18n, names, "schedules_settings", "holiday_mode", false)).toBe("off");
   });
 
-  test("the Active season reads as its Season's name, or its fallback once deleted", () => {
-    const withDeleted: HistoryNames = { ...names, season: (id) => (id === 9 ? "deleted #9" : `Season ${id}`) };
-    expect(history.value(i18n, withDeleted, "schedules_settings", "active_season_id", 7)).toBe("Season 7");
-    expect(history.value(i18n, withDeleted, "schedules_settings", "active_season_id", 9)).toBe("deleted #9");
+  test("legacy Season fields degrade gracefully to deleted fallback without a Season lookup", () => {
+    expect(history.value(i18n, names, "schedules_settings", "active_season_id", 7)).toBe("deleted #7");
+    expect(history.value(i18n, names, "group_schedule_entries", "season_id", 9)).toBe("deleted #9");
   });
 
   test("no Active season reads as none, not a blank", () => {

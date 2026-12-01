@@ -7,11 +7,9 @@
 --   ben    Football Mon 11:00–13:00 and Study hall Mon 11:30–14:00 (overlapping);
 --          Uni Wed 10:00–12:00
 --   cem    Uni Sun 01:00–02:30, which crosses the DST changes on 2026-03-29 and 2026-10-25
---   Study hall also has an entry Mon 08:00–13:00 in an inactive season, which must be ignored.
+--   Study hall also has an Archived plan entry Mon 08:00–13:00, which must be ignored.
 
-select pg_temp.remember('season', pg_temp.create_season('Winter'));
-select pg_temp.remember('old_season', pg_temp.create_season('Summer'));
-select pg_temp.set_settings(p_active_season => pg_temp.fx('season'), p_holiday_mode => false);
+select pg_temp.set_settings(p_holiday_mode => false);
 select pg_temp.remember('sports_hall', pg_temp.create_location('Sports hall'));
 select pg_temp.remember('study_room', pg_temp.create_location('Study room'));
 select pg_temp.remember('doctor', pg_temp.create_location('Doctor'));
@@ -28,12 +26,13 @@ select pg_temp.add_uni_entry(pg_temp.fx('cem'), 7, '01:00', '02:30');
 
 select pg_temp.remember('football', pg_temp.create_club('Football', array[pg_temp.fx('ada'), pg_temp.fx('ben')]));
 select pg_temp.remember('study_hall', pg_temp.create_group('Study hall', array[pg_temp.fx('ben')]));
-select pg_temp.add_group_entry(pg_temp.fx('football'), pg_temp.fx('season'), 1, '11:00', '13:00',
+select pg_temp.add_group_entry(pg_temp.fx('football'), 1, '11:00', '13:00',
                                pg_temp.fx('sports_hall'));
-select pg_temp.add_group_entry(pg_temp.fx('study_hall'), pg_temp.fx('season'), 1, '11:30', '14:00',
+select pg_temp.add_group_entry(pg_temp.fx('study_hall'), 1, '11:30', '14:00',
                                pg_temp.fx('study_room'), 'Homework');
-select pg_temp.add_group_entry(pg_temp.fx('study_hall'), pg_temp.fx('old_season'), 1, '08:00', '13:00',
-                               pg_temp.fx('doctor'), 'Last season');
+select pg_temp.remember('study_archive', pg_temp.create_group_plan_archive(pg_temp.fx('study_hall'), 'Old plan'));
+select pg_temp.add_group_plan_archive_entry(pg_temp.fx('study_archive'), 1, '08:00', '13:00',
+                                            pg_temp.fx('doctor'), 'Archived');
 
 select pg_temp.act_as_staff();
 
@@ -68,7 +67,7 @@ select pg_temp.assert_rows(
       pg_temp.fx('study_room'), 'Homework', 'group', pg_temp.fx('study_hall')),
      (pg_temp.fx('ben'), '2026-11-16 14:00 Europe/Berlin', '2026-11-17 00:00 Europe/Berlin',
       pg_temp.facility_id(), null, 'default', null) $$,
-  'board_week: Monday resolves Exception > Uni > earliest group > Facility, inactive season ignored'
+  'board_week: Monday resolves Exception > Uni > earliest group > Facility, archived plan ignored'
 );
 
 -- Every block of the week containing p_at agrees with board_at() sampled at its start, its middle

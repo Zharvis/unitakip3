@@ -71,13 +71,12 @@ export async function removeMember(_p: ActionState, form: FormData): Promise<Act
 
 export async function addGroupEntries(
   groupId: number,
-  seasonId: number,
   entries: PlanEntry[],
   locationId: number | null,
 ): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    await groupPlan.add(supabase, groupId, seasonId, entries, locationId);
+    await groupPlan.add(supabase, groupId, entries, locationId);
     refresh();
   });
 }
@@ -94,19 +93,6 @@ export async function deleteGroupEntry(id: number): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
     await groupPlan.remove(supabase, id);
-    refresh();
-  });
-}
-
-/**
- * Fills the empty plan of a Group or Club for `toSeason` with a copy of its plan in the Season
- * picked in the form (`from_season`). All or nothing; the database refuses a target that already
- * has entries and the same Season as source and target (see copy_group_plan).
- */
-export async function copyGroupPlan(groupId: number, toSeason: number, _p: ActionState, form: FormData): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStaff();
-    await groupPlan.copy(supabase, groupId, idField(form, "from_season"), toSeason);
     refresh();
   });
 }

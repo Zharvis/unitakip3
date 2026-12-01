@@ -16,8 +16,7 @@
 --
 -- Holiday mode is switched on at the end, which pauses every travel block.
 
-select pg_temp.remember('season', pg_temp.create_season('Winter'));
-select pg_temp.set_settings(p_active_season => pg_temp.fx('season'), p_holiday_mode => false);
+select pg_temp.set_settings(p_holiday_mode => false);
 
 select pg_temp.remember('study_room', pg_temp.create_location('Study room'));
 select pg_temp.remember('chess_room', pg_temp.create_location('Chess room'));
@@ -42,10 +41,10 @@ select pg_temp.add_uni_entry(pg_temp.fx('fay'), 1, '00:30', '01:30', 'Early'),
        pg_temp.add_uni_entry(pg_temp.fx('fay'), 1, '23:00', '23:30', 'Late');
 
 select pg_temp.remember('study_hall', pg_temp.create_group('Study hall', pg_temp.fx_ids('cy')));
-select pg_temp.add_group_entry(pg_temp.fx('study_hall'), pg_temp.fx('season'), 1, '07:00', '08:00',
+select pg_temp.add_group_entry(pg_temp.fx('study_hall'), 1, '07:00', '08:00',
                                pg_temp.fx('study_room'), 'Homework');
 select pg_temp.remember('chess', pg_temp.create_club('Chess', pg_temp.fx_ids('cy')));
-select pg_temp.add_group_entry(pg_temp.fx('chess'), pg_temp.fx('season'), 1, '14:00', '15:00',
+select pg_temp.add_group_entry(pg_temp.fx('chess'), 1, '14:00', '15:00',
                                pg_temp.fx('chess_room'), 'Openings');
 select pg_temp.add_exception(pg_temp.fx('dee'), '2026-11-16 07:30 Europe/Berlin', '2026-11-16 08:00 Europe/Berlin',
                              pg_temp.fx('doctor'), 'Doctor');

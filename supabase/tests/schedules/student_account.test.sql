@@ -6,8 +6,7 @@
 --   ben   Uni 09:00–11:00, Exception, member of Football, has staff notes
 --   Football: 14:00–16:00 at the sports hall. Chess (ben only): 16:00–17:00.
 
-select pg_temp.remember('season', pg_temp.create_season('Winter'));
-select pg_temp.set_settings(p_active_season => pg_temp.fx('season'), p_holiday_mode => false);
+select pg_temp.set_settings(p_holiday_mode => false);
 select pg_temp.remember('sports_hall', pg_temp.create_location('Sports hall'));
 select pg_temp.remember('doctor', pg_temp.create_location('Doctor'));
 
@@ -25,10 +24,12 @@ select pg_temp.remember('ben_exc', pg_temp.add_exception(pg_temp.fx('ben'),
 
 select pg_temp.remember('football', pg_temp.create_group('Football', array[pg_temp.fx('ada'), pg_temp.fx('ben')]));
 select pg_temp.remember('chess', pg_temp.create_club('Chess', array[pg_temp.fx('ben')]));
-select pg_temp.remember('football_entry', pg_temp.add_group_entry(pg_temp.fx('football'), pg_temp.fx('season'),
+select pg_temp.remember('football_entry', pg_temp.add_group_entry(pg_temp.fx('football'),
   1, '14:00', '16:00', pg_temp.fx('sports_hall')));
-select pg_temp.remember('chess_entry', pg_temp.add_group_entry(pg_temp.fx('chess'), pg_temp.fx('season'),
+select pg_temp.remember('chess_entry', pg_temp.add_group_entry(pg_temp.fx('chess'),
   1, '16:00', '17:00', pg_temp.fx('sports_hall')));
+select pg_temp.remember('football_archive', pg_temp.create_group_plan_archive(pg_temp.fx('football'), 'Archived'));
+select pg_temp.add_group_plan_archive_entry(pg_temp.fx('football_archive'), 1, '17:00', '18:00', pg_temp.fx('sports_hall'));
 
 -- What the board says as the owner (no RLS), to compare staff and student results against.
 create temp table expected_now as
@@ -108,7 +109,8 @@ select pg_temp.assert_rows('select id from public.group_schedule_entries', $$ se
   'student: reads only their own groups'' plans');
 select pg_temp.assert((select count(*) from public.schedules_settings) = 1, 'student: reads the Schedules settings');
 select pg_temp.assert(exists (select 1 from public.locations where id = pg_temp.fx('doctor')), 'student: reads locations');
-select pg_temp.assert(exists (select 1 from public.seasons where id = pg_temp.fx('season')), 'student: reads seasons');
+select pg_temp.assert_eq((select count(*) from public.group_plan_archives), 0::bigint, 'student: reads no archived plans');
+select pg_temp.assert_eq((select count(*) from public.group_plan_archive_entries), 0::bigint, 'student: reads no archived plan entries');
 select pg_temp.assert_rows('select id from public.profiles', format('select %L::uuid', :'ada_user'),
   'student: reads only their own profile');
 select pg_temp.assert_eq((select count(*) from public.audit_log), 0::bigint, 'student: reads no audit log');
@@ -126,8 +128,8 @@ select pg_temp.assert_raises(
   $$ insert into public.group_members (group_id, student_id) values (pg_temp.fx('chess'), pg_temp.fx('ada')) $$,
   'student: cannot join groups', '42501');
 select pg_temp.assert_raises(
-  $$ insert into public.group_schedule_entries (group_id, season_id, weekday, start_time, end_time, location_id)
-     values (pg_temp.fx('football'), pg_temp.fx('season'), 2, '08:00', '09:00', pg_temp.fx('sports_hall')) $$,
+  $$ insert into public.group_schedule_entries (group_id, weekday, start_time, end_time, location_id)
+     values (pg_temp.fx('football'), 2, '08:00', '09:00', pg_temp.fx('sports_hall')) $$,
   'student: cannot add group plan entries', '42501');
 update public.student_schedule_entries set end_time = '09:00';
 delete from public.student_exceptions;

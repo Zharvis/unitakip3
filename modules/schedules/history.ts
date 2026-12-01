@@ -1,6 +1,7 @@
 // How Schedules' audit entries read in History (lib/history.ts), contributed through its registry
 // entry: plans, Exceptions, Travel time, settings and Holiday periods, their fields, and the
-// Locations and Seasons they mention.
+// Locations they mention. Legacy Season fields degrade gracefully without querying the dropped
+// `seasons` table.
 import { check } from "@/lib/action";
 import {
   fieldReader,
@@ -23,14 +24,14 @@ type Table =
   | "app_settings"
   | "holiday_periods";
 
-/** The names Schedules' entries mention beyond the Core's: Locations and Seasons, deleted ones included. */
-type Names = { location: Lookup; season: Lookup };
+/** The names Schedules' entries mention beyond the Core's: Locations, deleted ones included. */
+type Names = { location: Lookup };
 
 const LOCATION_FIELDS = ["location_id"];
-const SEASON_FIELDS = ["season_id", "active_season_id"];
 
 const fields = {
-  season_id: { label: "history.fields.season_id", read: (v, _, names) => names.season(Number(v)) },
+  // Legacy field from before Seasons were removed (ADR 0007): always reads as a deleted fallback.
+  season_id: { label: "history.fields.season_id", read: (v, { t }) => t("history.deletedItem", { id: Number(v) }) },
   weekday: { label: "history.fields.weekday", read: (v, { f }) => f.weekday(Number(v), "long") },
   start_time: { label: "history.fields.start_time", read: (v, { f }) => f.clock(String(v)) },
   end_time: { label: "history.fields.end_time", read: (v, { f }) => f.clock(String(v)) },
@@ -41,8 +42,12 @@ const fields = {
   note: { label: "history.fields.note" },
   travel_minutes: { label: "history.fields.travel_minutes", read: (v, { t }) => t("students.travelTime.minutes", { minutes: Number(v) }) },
   holiday_mode: { label: "history.fields.holiday_mode", read: (v, { t }) => t(v ? "history.on" : "history.off") },
-  // No Active season is a state of its own, not a missing value.
-  active_season_id: { label: "history.fields.active_season_id", none: "history.noSeason", read: (v, _, names) => names.season(Number(v)) },
+  // Legacy field from before Seasons were removed (ADR 0007); no Active season stays "none".
+  active_season_id: {
+    label: "history.fields.active_season_id",
+    none: "history.noSeason",
+    read: (v, { t }) => t("history.deletedItem", { id: Number(v) }),
+  },
   first_day: { label: "history.fields.first_day", read: (v, { f }) => f.isoDate(String(v)) },
   last_day: { label: "history.fields.last_day", read: (v, { f }) => f.isoDate(String(v)) },
   name: { label: "history.fields.name" },
@@ -68,14 +73,16 @@ export const history: HistoryDescriber<Table, Names> = {
   unlisted: ["uni_plan_submissions", "uni_plan_submission_entries"],
   fields,
 
-  /** The Locations and Seasons the entries mention, by name; a deleted one by its fallback. */
+  /** The Locations the entries mention, by name; a deleted one by its fallback. */
   async names(supabase, entries, i18n) {
     const byId = ({ data }: { data: { id: number; name: string }[] }) => new Map(data.map((x) => [x.id, x]));
-    const [locations, seasons] = await Promise.all([
-      supabase.from("locations").select("id, name").in("id", mentionedIds(entries, LOCATION_FIELDS)).then(check).then(byId),
-      supabase.from("seasons").select("id, name").in("id", mentionedIds(entries, SEASON_FIELDS)).then(check).then(byId),
-    ]);
-    return { location: lookupOr(locations, i18n), season: lookupOr(seasons, i18n) };
+    const locations = await supabase
+      .from("locations")
+      .select("id, name")
+      .in("id", mentionedIds(entries, LOCATION_FIELDS))
+      .then(check)
+      .then(byId);
+    return { location: lookupOr(locations, i18n) };
   },
 
   subject(table, data) {
@@ -109,13 +116,14 @@ export const history: HistoryDescriber<Table, Names> = {
       case "student_schedule_entries":
         return joinSummary([slot(), title]);
       case "group_schedule_entries":
-        return joinSummary([slot(), value("location_id", data.location_id), title, t("history.season", { name: names.season(Number(data.season_id)) })]);
+        return joinSummary([slot(), value("location_id", data.location_id), title]);
       case "schedules_settings":
       case "app_settings":
-        // Entries from before "Uni plans expected from" existed don't carry it.
+        // Entries from after Seasons were removed omit `active_season_id`; entries from before
+        // "Uni plans expected from" existed don't carry it.
         return joinSummary([
           labelled("holiday_mode"),
-          labelled("active_season_id"),
+          "active_season_id" in data && labelled("active_season_id"),
           "uni_plans_expected_from" in data && labelled("uni_plans_expected_from"),
         ]);
       case "holiday_periods":

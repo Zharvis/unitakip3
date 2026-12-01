@@ -66,7 +66,6 @@ type Props = {
   isLive: boolean;
   /** Whether Holiday mode is in effect at the shown instant, and why. */
   holidayMode: HolidayMode;
-  seasonName: string | null;
   /** Every student's blocks on the shown day, streamed after the board for the card previews. */
   days: Promise<BoardDays>;
 };
@@ -84,7 +83,7 @@ function boardHref(at: string | null, group: number | null) {
 }
 
 export function BoardView(props: Props) {
-  const { students, locations, groups, instant, isLive, holidayMode, seasonName, days } = props;
+  const { students, locations, groups, instant, isLive, holidayMode, days } = props;
   const { t, f } = useI18n();
   const router = useRouter();
   // The search lives in the top bar; the board filters by it and owns what Enter does.
@@ -136,9 +135,6 @@ export function BoardView(props: Props) {
 
       <div className="flex flex-wrap items-center gap-2 text-sm text-mute">
         {holidayMode && <Badge tone="amber">{holidayModeText({ t, f }, holidayMode, "board")}</Badge>}
-        <span className="rounded-full bg-surface px-2.5 py-0.5 font-bold text-ink shadow-[var(--shadow-card)]">
-          {t("board.season", { name: seasonName ?? t("common.none") })}
-        </span>
         <GroupFilter groups={groups} url={url} />
         {/* Each part stays whole, so at phone width the row wraps between parts, not inside one. */}
         <span className="flex flex-wrap gap-x-1.5">
