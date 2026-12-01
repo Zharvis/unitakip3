@@ -1,6 +1,6 @@
 // Pure, client-safe view-model for the inline Draft cell picker on `/duties/draft` (Spec #147,
 // Ticket #152), including the per-Student assignment replace that pending draft edits replay.
-import { groupByDutyArea } from "./duty-order";
+import { groupByDutyArea, sortByDutyOrder } from "./duty-order";
 import { activeDutyTypes, type DutyType } from "./duty-types-validation";
 import { fairnessCountFor, type StudentFairnessMap } from "./fairness-model";
 import type {
@@ -228,8 +228,6 @@ export function groupInactiveDraftAssignments(
     .sort((a, b) => compareNames(a.student, b.student))
     .map(({ student, dutiesById }) => ({
       student,
-      dutyTypes: Array.from(dutiesById.values()).sort(
-        (a, b) => a.position - b.position || a.id - b.id,
-      ),
+      dutyTypes: sortByDutyOrder(Array.from(dutiesById.values())),
     }));
 }

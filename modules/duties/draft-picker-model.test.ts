@@ -417,4 +417,22 @@ describe("groupInactiveDraftAssignments and atomic inactive-student clearing", (
     expect(summaryAfter.canPublish).toBe(true);
     expect(summaryAfter.inactiveAssignments).toEqual([]);
   });
+
+  test("lists an inactive Student's Duty types across Duty areas in canonical order", () => {
+    const kitchen = { areaId: 10, areaName: "Kitchen", areaPosition: 1 };
+    const hallway = { areaId: 20, areaName: "Hallway", areaPosition: 2 };
+    // In-area positions interleave: Hallway's first Duty type sits before Kitchen's second.
+    const dishes = makeDuty(1, "DI", "Dishes", { ...kitchen, position: 1 });
+    const sweep = makeDuty(2, "SW", "Sweep", { ...hallway, position: 2 });
+    const mop = makeDuty(3, "MO", "Mop", { ...kitchen, position: 3 });
+    const shoes = makeDuty(4, "SH", "Shoes", { ...hallway, position: 1 });
+    const inactiveBen = makeStudent(20, "Ben", false);
+
+    const grouped = groupInactiveDraftAssignments(
+      [mop, shoes, sweep, dishes].map((dutyType) => ({ student: inactiveBen, dutyType })),
+      (a, b) => a.firstName.localeCompare(b.firstName, "en"),
+    );
+
+    expect(grouped.map((g) => g.dutyTypes.map((d) => d.code))).toEqual([["DI", "MO", "SH", "SW"]]);
+  });
 });
