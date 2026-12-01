@@ -47,6 +47,16 @@ describe("canonical Duty order", () => {
       second: { name: "Zebra", id: 1 },
     },
     {
+      tiebreak: "Duty type name the way the database collates it (case-insensitively first)",
+      first: { name: "apple", id: 9 },
+      second: { name: "Banana", id: 1 },
+    },
+    {
+      tiebreak: "Duty area name the way the database collates it",
+      first: { areaId: 20, areaName: "hallway" },
+      second: { areaId: 10, areaName: "Kitchen" },
+    },
+    {
       tiebreak: "Duty type id, when everything else ties",
       first: { id: 1 },
       second: { id: 2 },

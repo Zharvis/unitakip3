@@ -217,20 +217,24 @@ describe("myDuties server-only DAL", () => {
     const late1 = await newDutyType("Alpha one", null, late);
     const late2 = await newDutyType("Alpha two", null, late);
     const early1 = await newDutyType("Zulu one", null, early);
+    // Two more that tie on position, so the database collation decides: "apple" before "Banana".
+    const banana = await newDutyType("Banana", null, early);
+    const apple = await newDutyType("apple", null, early);
+    await fx.db.from("duty_types").update({ position: 99 }).in("id", [banana, apple]);
 
     const planId = await plans.createDutyPlanDraft(staff, { title: "Ordered Plan" });
     madePlans.push(planId);
-    for (const dutyTypeId of [late2, early1, late1]) {
+    for (const dutyTypeId of [late2, banana, early1, apple, late1]) {
       await plans.addDraftAssignment(staff, planId, dutyTypeId, adaId);
     }
     await plans.publishDutyPlanDraft(staff);
 
     const fromDatabase = (await myDuties(adaClient)).map((d) => d.dutyTypeId);
     const catalogEntries = (await catalog.dutyTypes(staff)).filter((d) =>
-      [late1, late2, early1].includes(d.id),
+      [late1, late2, early1, banana, apple].includes(d.id),
     );
 
-    expect(fromDatabase).toEqual([early1, late1, late2]);
+    expect(fromDatabase).toEqual([early1, apple, banana, late1, late2]);
     expect(sortByDutyOrder(catalogEntries).map((d) => d.id)).toEqual(fromDatabase);
   });
 

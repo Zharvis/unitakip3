@@ -1,4 +1,4 @@
-// Canonical Duty order (see **Duty type** in docs/CONTEXT.md): Duty area order first, then Duty
+// Canonical Duty order (Ticket #159; see **Duty type** in docs/CONTEXT.md): Duty area order first, then Duty
 // type order within the area. Pure and client-safe. The SQL functions keep their own matching
 // ORDER BY (ar.position, ar.name, ar.id, dt.position, dt.name, dt.id); an integration test
 // guards against drift.
@@ -10,7 +10,9 @@ export type DutyOrderKey = Pick<
   "areaPosition" | "areaName" | "areaId" | "position" | "name" | "id"
 >;
 
-const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+// Names tie-break the way the database's en_US collation orders them (case-insensitive first), not
+// by code unit. Positions rarely tie, so this only decides the edge cases.
+const compareText = new Intl.Collator("en-US").compare;
 
 /** Compares two Duty types by (area position, area name, area id, position, name, id). */
 export function compareDutyOrder(a: DutyOrderKey, b: DutyOrderKey): number {
