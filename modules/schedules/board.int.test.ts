@@ -98,7 +98,7 @@ describe("now", () => {
     });
 
     await groupPlan.archive(staff, group.id, "Term 1");
-    await groupPlan.archive(staff, club.id, "Season A");
+    await groupPlan.archive(staff, club.id, "Plan A");
 
     const [now, next, week] = await Promise.all([
       board.now(staff, t, at("10:30"), student.id),

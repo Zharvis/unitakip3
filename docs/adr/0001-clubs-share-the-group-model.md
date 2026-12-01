@@ -1,6 +1,10 @@
 # Clubs share the Group model, told apart by a kind
 
-Clubs behave exactly like Groups (members, one plan per Season, Blocks on the board), but they are a
+> Partly superseded by [ADR 0007](0007-per-group-plan-archives.md): Seasons are gone, so a Group or
+> Club has one active plan plus its own Archived plans, not one plan per Season. The shared Group
+> model with a `kind` stands.
+
+Clubs behave exactly like Groups (members, a weekly plan, Blocks on the board), but they are a
 separate domain concept: a Group defines a student like a school class, while Clubs change often, and
 some features look only at Groups. We store both in the existing group tables with a `kind`
 (`group` / `club`) fixed at creation, rather than in parallel `clubs` / `club_members` /
