@@ -76,7 +76,7 @@ async function EditGroupPlan({ kind, params, searchParams }: Props) {
           <Empty>
             {t.rich("groups.noSeasons", {
               link: (chunks) => (
-                <Link href="/settings" className="underline">
+                <Link href="/settings/schedules#seasons" className="underline">
                   {chunks}
                 </Link>
               ),

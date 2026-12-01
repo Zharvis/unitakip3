@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
-import { landingPath, manifests, moduleAt, notifications, settingsSections } from "@/modules/registry";
+import { landingPath, manifests, moduleAt, notifications, settingsCategories, settingsSections } from "@/modules/registry";
 import { currentSection, shellNav, shortcuts, type Shell } from "@/lib/module-manifest";
 
 const nav = (
@@ -159,6 +159,27 @@ describe("shellNav", () => {
     ]);
   });
 
+  it("shows the Settings categories in the sidebar and dock on Settings pages", () => {
+    const onSchedules = nav("staff", "/settings/schedules", { settings: settingsCategories });
+    expect(onSchedules.activeModule).toBeNull();
+    expect(onSchedules.settingsActive).toBe(true);
+    expect(onSchedules.sidebarItems.map((i) => [i.href, i.current])).toEqual([
+      ["/settings/general", false],
+      ["/settings/schedules", true],
+      ["/settings/attendance", false],
+      ["/settings/duties", false],
+    ]);
+    expect(onSchedules.sidebarItems[0].coreIcon).toBe("settings");
+    expect(onSchedules.mobileTabs.map((i) => i.href)).toEqual(onSchedules.sidebarItems.map((i) => i.href));
+    expect(onSchedules.overflowTabs).toEqual([]);
+    expect(onSchedules.coreItems.find((i) => i.href === "/settings")?.current).toBe(true);
+
+    // Elsewhere the categories don't show, and a path that merely starts with "settings" isn't Settings.
+    expect(nav("staff", "/history", { settings: settingsCategories }).settingsActive).toBe(false);
+    expect(nav("staff", "/settings-old", { settings: settingsCategories }).settingsActive).toBe(false);
+    expect(nav("student", "/me/inbox/settings", { settings: settingsCategories }).settingsActive).toBe(false);
+  });
+
   it("caps the mobile dock at 4 tabs and promotes an active overflow section into slot 4", () => {
     const onBoard = nav("staff", "/board");
     expect(onBoard.mobileTabs.map((i) => i.href)).toEqual(["/board", "/exceptions", "/students", "/groups"]);
@@ -245,6 +266,17 @@ describe("settingsSections", () => {
       expect.objectContaining({ id: "schedules", name: "nav.schedules" }),
       expect.objectContaining({ id: "attendance", name: "attendance.name" }),
       expect.objectContaining({ id: "duties", name: "duties.name" }),
+    ]);
+  });
+});
+
+describe("settingsCategories", () => {
+  it("puts General first, then one category per Module with settings, in registry order", () => {
+    expect(settingsCategories.map((c) => [c.id, c.label])).toEqual([
+      ["general", "settings.general"],
+      ["schedules", "nav.schedules"],
+      ["attendance", "attendance.name"],
+      ["duties", "duties.name"],
     ]);
   });
 });

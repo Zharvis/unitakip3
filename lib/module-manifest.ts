@@ -84,9 +84,26 @@ export type ShellModuleItem<M extends ModuleManifest = ModuleManifest> = {
   badge: { n: number; label: string } | null;
 };
 
+/**
+ * One category of Settings (`/settings/<id>`): General with the settings icon, then one per Module
+ * that has settings, with the Module's icon. On Settings pages the shell's guide lists these.
+ */
+export type SettingsCategory = { id: string; label: MessageKey } & (
+  | { coreIcon: CoreNavIcon; icon?: never }
+  | { icon: ManifestIcon; coreIcon?: never }
+);
+
+/** Where Settings lives; its categories are the pages below it. */
+export const SETTINGS_HREF = "/settings";
+
+/** The page of the Settings category `id`. */
+export const settingsHref = (id: string) => `${SETTINGS_HREF}/${id}`;
+
 export type ShellNavInput = {
   shell: Shell;
   path: string;
+  /** Settings' categories, in order (staff only); the guide shows them on Settings pages. */
+  settings?: readonly SettingsCategory[];
   isAdmin?: boolean;
   counts?: Record<string, GuideCounts>;
   unread?: number;
@@ -99,7 +116,9 @@ export type ShellNavState<M extends ModuleManifest = ModuleManifest> = {
   home: { href: string; current: boolean };
   /** Core utility links shown alongside Home in the 9-dot switcher. */
   coreItems: ShellNavItem[];
-  /** Focused sidebar and mini-rail items: active Module's sections, or Core tabs on Core pages. */
+  /** Whether the page is in Settings, whose categories the guide then shows. */
+  settingsActive: boolean;
+  /** Focused sidebar and mini-rail items: active Module's sections, Settings' categories on Settings pages, or Core tabs on other Core pages. */
   sidebarItems: ShellNavItem[];
   /** Up to 4 section tabs in the mobile floating dock (active overflow section promoted to slot 4). */
   mobileTabs: ShellNavItem[];
@@ -163,7 +182,7 @@ function moduleBadge(moduleId: string, counts: Record<string, GuideCounts>): { n
  */
 export function shellNav<M extends ModuleManifest>(
   modules: readonly M[],
-  { shell, path, isAdmin = false, counts = {}, unread = 0, pendingUsers = 0 }: ShellNavInput,
+  { shell, path, settings = [], isAdmin = false, counts = {}, unread = 0, pendingUsers = 0 }: ShellNavInput,
 ): ShellNavState<M> {
   const visible = modules.filter((m) => m.sections[shell].length > 0);
   const activeModule = findModule(visible, path);
@@ -202,10 +221,10 @@ export function shellNav<M extends ModuleManifest>(
           },
           {
             key: "settings",
-            href: "/settings",
+            href: SETTINGS_HREF,
             label: "nav.settings",
             coreIcon: "settings",
-            current: isCurrent(path, { href: "/settings" }),
+            current: isCurrent(path, { href: SETTINGS_HREF }),
             count: null,
           },
           ...(isAdmin
@@ -252,7 +271,17 @@ export function shellNav<M extends ModuleManifest>(
           ...coreItems,
         ];
 
-  const sidebarItems = activeModule ? moduleItems : coreBarItems;
+  // Settings is an area of its own: its guide lists the categories, like a Module's sections.
+  const settingsActive = shell === "staff" && settings.length > 0 && isCurrent(path, { href: SETTINGS_HREF });
+  const settingsItems: ShellNavItem[] = settingsActive
+    ? settings.map(({ id, label, icon, coreIcon }) => {
+        const href = settingsHref(id);
+        const base = { key: `settings:${id}`, href, label, current: isCurrent(path, { href }), count: null };
+        return coreIcon ? { ...base, coreIcon } : { ...base, icon: icon! };
+      })
+    : [];
+
+  const sidebarItems = activeModule ? moduleItems : settingsActive ? settingsItems : coreBarItems;
 
   // Cap mobile floating dock at 4 section tabs (+ rightmost circular 9-dot button = 5 targets).
   // If the current page is in the overflow (>= 4, e.g. Clubs in Schedules), promote it into slot 4.
@@ -285,6 +314,7 @@ export function shellNav<M extends ModuleManifest>(
     activeModule,
     home,
     coreItems,
+    settingsActive,
     sidebarItems,
     mobileTabs,
     overflowTabs,

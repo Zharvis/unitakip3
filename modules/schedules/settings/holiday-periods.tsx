@@ -1,89 +1,88 @@
-import { Plus, Save, Trash2 } from "lucide-react";
-import * as holiday from "../holiday";
+import { Trash2 } from "lucide-react";
 import { type HolidayPeriod, currentAndUpcoming, holidayPeriodLabel } from "../holiday-period";
 import type { I18n } from "@/lib/i18n/core";
 import { localDayKey } from "@/lib/time";
-import { ActionForm, SubmitButton } from "@/components/action-form";
+import { SubmitButton } from "@/components/action-form";
 import { DateInput } from "@/components/date-time-inputs";
-import { Badge, Card, Empty, input, label } from "@/components/ui";
+import { AddRow, EditorAction, EditorActions, EditorForm, SettingsRow } from "@/components/settings-editor";
+import { EntrySummary, SettingsEmpty, SettingsSubheading } from "@/components/settings-layout";
+import { Badge, input, label } from "@/components/ui";
 import { createHolidayPeriod, deleteHolidayPeriod, updateHolidayPeriod } from "./holiday-period-actions";
 
 /**
- * The Holiday periods section of Settings: the current and upcoming periods by first day, those in
- * effect today marked; past ones are left out (History keeps them). Admins edit, delete and add
- * them; other staff see them read-only.
+ * The Holiday periods in Settings' Holidays group: the current and upcoming periods by first day,
+ * those in effect today marked; past ones are left out (History keeps them). Admins edit, delete
+ * and add them; other staff read them.
  */
-export async function HolidayPeriodsSection({
-  supabase,
+export function HolidayPeriodRows({
+  periods: all,
   isAdmin,
   i18n,
-  className = "",
 }: {
-  supabase: Parameters<typeof holiday.list>[0];
+  periods: readonly HolidayPeriod[];
   isAdmin: boolean;
   i18n: Pick<I18n, "t" | "f">;
-  className?: string;
 }) {
   const { t } = i18n;
   const today = localDayKey(new Date());
-  const periods = currentAndUpcoming(await holiday.list(supabase), today);
-  const status = (p: HolidayPeriod) =>
-    p.firstDay <= today ? <Badge tone="amber">{t("settings.holidayPeriods.inEffect")}</Badge> : null;
+  const periods = currentAndUpcoming(all, today);
 
   return (
-    <div className={className}>
-      <Card title={t("settings.holidayPeriods.title")}>
-        <p className="mb-3 text-sm text-mute">{t("settings.holidayPeriods.note")}</p>
-        {periods.length === 0 ? (
-          <Empty>{t("settings.holidayPeriods.empty")}</Empty>
-        ) : (
-          <ul className={`flex flex-col divide-y divide-line ${isAdmin ? "mb-4" : ""}`}>
-            {periods.map((p) =>
+    <>
+      <SettingsSubheading description={t("settings.holidayPeriods.note")}>
+        {t("settings.holidayPeriods.title")}
+      </SettingsSubheading>
+      {periods.length === 0 && <SettingsEmpty>{t("settings.holidayPeriods.empty")}</SettingsEmpty>}
+      {periods.map((p) => {
+        const name = holidayPeriodLabel(i18n, p);
+        return (
+          <SettingsRow
+            key={p.id}
+            id={`holiday-period-${p.id}`}
+            editLabel={t("settings.editEntry", { name })}
+            editor={
               isAdmin ? (
-                <li key={p.id} className="flex flex-wrap items-end gap-3 py-3">
-                  <ActionForm action={updateHolidayPeriod} className="flex flex-wrap items-end gap-3">
+                <>
+                  <EditorForm action={updateHolidayPeriod}>
                     <input type="hidden" name="id" value={p.id} />
                     <PeriodFields t={t} p={p} />
-                    <SubmitButton variant="secondary">
-                      <Save aria-hidden />
-                      {t("common.save")}
-                    </SubmitButton>
-                  </ActionForm>
-                  {status(p)}
-                  <ActionForm
-                    action={deleteHolidayPeriod}
-                    confirm={t("settings.holidayPeriods.deleteConfirm", { period: holidayPeriodLabel(i18n, p) })}
-                    className="ms-auto"
-                  >
-                    <input type="hidden" name="id" value={p.id} />
-                    <SubmitButton variant="dangerIcon" title={t("settings.holidayPeriods.delete")}>
-                      <Trash2 aria-hidden />
-                    </SubmitButton>
-                  </ActionForm>
-                </li>
-              ) : (
-                <li key={p.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-                  <span className="font-medium">{holidayPeriodLabel(i18n, p)}</span>
-                  {status(p)}
-                </li>
-              ),
-            )}
-          </ul>
-        )}
-        {isAdmin && (
-          <div className="border-t border-line pt-4">
-            <h3 className="mb-2 text-sm font-bold">{t("settings.holidayPeriods.addTitle")}</h3>
-            <ActionForm action={createHolidayPeriod} resetOnSuccess className="flex flex-wrap items-end gap-3">
+                  </EditorForm>
+                  <EditorActions>
+                    <EditorAction
+                      action={deleteHolidayPeriod}
+                      confirm={t("settings.holidayPeriods.deleteConfirm", { period: name })}
+                      className="ms-auto"
+                    >
+                      <input type="hidden" name="id" value={p.id} />
+                      <SubmitButton variant="danger">
+                        <Trash2 aria-hidden />
+                        {t("settings.holidayPeriods.delete")}
+                      </SubmitButton>
+                    </EditorAction>
+                  </EditorActions>
+                </>
+              ) : undefined
+            }
+          >
+            <EntrySummary>
+              <span className="font-medium">{name}</span>
+              {p.firstDay <= today && <Badge tone="amber">{t("settings.holidayPeriods.inEffect")}</Badge>}
+            </EntrySummary>
+          </SettingsRow>
+        );
+      })}
+      {isAdmin && (
+        <AddRow
+          id="add-holiday-period"
+          label={t("settings.holidayPeriods.addTitle")}
+          editor={
+            <EditorForm action={createHolidayPeriod} saveLabel={t("common.add")}>
               <PeriodFields t={t} />
-              <SubmitButton>
-                <Plus aria-hidden />
-                {t("common.add")}
-              </SubmitButton>
-            </ActionForm>
-          </div>
-        )}
-      </Card>
-    </div>
+            </EditorForm>
+          }
+        />
+      )}
+    </>
   );
 }
 

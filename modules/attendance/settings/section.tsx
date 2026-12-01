@@ -1,7 +1,17 @@
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Plus, Save, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ColorPicker } from "@/components/color-picker";
-import { Badge, Card, Dot, Empty, input, label } from "@/components/ui";
+import {
+  AddRow,
+  EditorAction,
+  EditorActions,
+  EditorDeleteAction,
+  EditorForm,
+  EditorMoveAction,
+  SettingsRow,
+} from "@/components/settings-editor";
+import { EntrySummary, SettingsEmpty, SettingsGroup, SettingsGroups } from "@/components/settings-layout";
+import { Badge, Dot, input, label } from "@/components/ui";
 import { DEFAULT_MARK_COLOR } from "@/lib/color-swatches";
 import type { I18n } from "@/lib/i18n/core";
 import type { SettingsSectionProps } from "@/modules/registry";
@@ -22,188 +32,195 @@ import {
 type Action = Parameters<typeof ActionForm>[0]["action"];
 
 /**
- * Attendance's section of Settings: the Roll call titles and the Roll call marks. Admins add,
- * rename (and recolour marks), reorder, retire or bring back, and delete entries (the Server
- * Actions check it again); other staff read them. The seeded marks can't be retired or deleted,
- * and a used entry can't be deleted, only retired.
+ * Attendance's category of Settings, in two groups: the Roll call titles and the Roll call marks.
+ * Everyone reads them; admins add, rename (and recolour marks), reorder, retire or bring back, and
+ * delete entries behind each row's Edit button (the Server Actions check it again). The seeded
+ * marks can't be retired or deleted, and an entry a Roll call uses can only be retired.
  */
 export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSectionProps) {
   const { t } = i18n;
   const isAdmin = viewer.role === "admin";
   const [titles, marks] = await Promise.all([lists.titles(supabase), lists.marks(supabase)]);
+  // Only admins get an editor, so only they need to know what can't be deleted.
+  const [usedTitles, usedMarks] = isAdmin
+    ? await Promise.all([
+        lists.usedTitles(supabase, titles.map((e) => e.id)),
+        lists.usedMarks(supabase, marks.map((e) => e.id)),
+      ])
+    : [new Set<number>(), new Set<number>()];
 
   return (
-    <div className="grid gap-6 md:grid-cols-2">
-      <Card title={t("attendance.settings.titles")}>
-        <p className="mb-3 text-sm text-mute">{t("attendance.settings.titlesNote")}</p>
-        {titles.length === 0 ? (
-          <Empty>{t("attendance.settings.noTitles")}</Empty>
-        ) : (
-          <ul className={`flex flex-col divide-y divide-line text-sm ${isAdmin ? "mb-4" : ""}`}>
-            {titles.map((title, i) =>
-              isAdmin ? (
-                <AdminRow
-                  key={title.id}
-                  t={t}
-                  entry={title}
-                  first={i === 0}
-                  last={i === titles.length - 1}
-                  actions={{ move: moveTitle, retire: retireTitle, remove: deleteTitle }}
-                  deleteConfirm={t("attendance.settings.deleteTitleConfirm", { name: title.name })}
-                >
-                  <ActionForm key={title.name} action={renameTitle} className="flex min-w-0 items-center gap-1">
-                    <input type="hidden" name="id" value={title.id} />
-                    <input
-                      name="name"
-                      required
-                      defaultValue={title.name}
-                      aria-label={t("attendance.settings.titleName")}
-                      className={`${input} w-48 min-w-0 font-medium`}
+    <SettingsGroups>
+      <SettingsGroup id="titles" title={t("attendance.settings.titles")} description={t("attendance.settings.titlesNote")}>
+        {titles.length === 0 && <SettingsEmpty>{t("attendance.settings.noTitles")}</SettingsEmpty>}
+        {titles.map((title, i) => {
+          const used = usedTitles.has(title.id);
+          return (
+            <SettingsRow
+              key={title.id}
+              id={`title-${title.id}`}
+              editLabel={t("settings.editEntry", { name: title.name })}
+              editor={
+                isAdmin ? (
+                  <>
+                    <EditorForm action={renameTitle}>
+                      <input type="hidden" name="id" value={title.id} />
+                      <NameField caption={t("attendance.settings.titleName")} defaultValue={title.name} />
+                    </EditorForm>
+                    <EntryActions
+                      t={t}
+                      entry={title}
+                      first={i === 0}
+                      last={i === titles.length - 1}
+                      actions={{ move: moveTitle, retire: retireTitle, remove: used ? undefined : deleteTitle }}
+                      note={used ? t("attendance.settings.usedNote") : undefined}
+                      deleteConfirm={t("attendance.settings.deleteTitleConfirm", { name: title.name })}
                     />
-                    <SubmitButton variant="ghostIcon" title={t("common.save")}>
-                      <Save aria-hidden />
-                    </SubmitButton>
-                  </ActionForm>
-                </AdminRow>
-              ) : (
-                <li key={title.id} className="flex items-center gap-2 py-2">
-                  <span className="font-medium">{title.name}</span>
-                  {title.retiredAt && <Badge>{t("attendance.settings.retired")}</Badge>}
-                </li>
-              ),
-            )}
-          </ul>
+                  </>
+                ) : undefined
+              }
+            >
+              <EntrySummary>
+                <span className="font-medium">{title.name}</span>
+                {title.retiredAt && <Badge>{t("attendance.settings.retired")}</Badge>}
+              </EntrySummary>
+            </SettingsRow>
+          );
+        })}
+        {isAdmin && (
+          <AddRow
+            id="add-title"
+            label={t("attendance.settings.addTitle")}
+            editor={
+              <EditorForm action={addTitle} saveLabel={t("common.add")}>
+                <NameField caption={t("common.name")} placeholder={t("attendance.settings.titlePlaceholder")} />
+              </EditorForm>
+            }
+          />
         )}
-        {isAdmin ? (
-          <ActionForm action={addTitle} resetOnSuccess className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
-            <label className={label}>
-              {t("common.name")}
-              <input name="name" required placeholder={t("attendance.settings.titlePlaceholder")} className={input} />
-            </label>
-            <SubmitButton>
-              <Plus aria-hidden />
-              {t("attendance.settings.addTitle")}
-            </SubmitButton>
-          </ActionForm>
-        ) : (
-          <p className="mt-4 text-sm text-mute">{t("settings.adminOnly")}</p>
-        )}
-      </Card>
+      </SettingsGroup>
 
-      <Card title={t("attendance.settings.marks")}>
-        <p className="mb-3 text-sm text-mute">{t("attendance.settings.marksNote")}</p>
-        <ul className={`flex flex-col divide-y divide-line text-sm ${isAdmin ? "mb-4" : ""}`}>
-          {marks.map((mark, i) =>
-            isAdmin ? (
-              <AdminRow
-                key={mark.id}
-                t={t}
-                entry={mark}
-                first={i === 0}
-                last={i === marks.length - 1}
-                actions={{ move: moveMark, ...(mark.key ? {} : { retire: retireMark, remove: deleteMark }) }}
-                deleteConfirm={t("attendance.settings.deleteMarkConfirm", { name: mark.name })}
-              >
-                <ActionForm key={`${mark.name}${mark.color}`} action={updateMark} className="flex min-w-0 items-center gap-1">
-                  <input type="hidden" name="id" value={mark.id} />
-                  <ColorPicker defaultValue={mark.color} ariaLabel={t("common.colour")} className="shrink-0" />
-                  <input
-                    name="name"
-                    required
-                    defaultValue={mark.name}
-                    aria-label={t("attendance.settings.markName")}
-                    className={`${input} w-40 min-w-0 font-medium`}
-                  />
-                  <SubmitButton variant="ghostIcon" title={t("common.save")}>
-                    <Save aria-hidden />
-                  </SubmitButton>
-                </ActionForm>
-                {mark.key && <Badge tone="blue">{t("attendance.settings.seeded")}</Badge>}
-              </AdminRow>
-            ) : (
-              <li key={mark.id} className="flex items-center gap-2 py-2">
+      <SettingsGroup id="marks" title={t("attendance.settings.marks")} description={t("attendance.settings.marksNote")}>
+        {marks.map((mark, i) => {
+          // Why the mark can't be deleted, if it can't: seeded marks can't be retired either.
+          const lock = mark.key ? "seeded" : usedMarks.has(mark.id) ? "used" : null;
+          return (
+            <SettingsRow
+              key={mark.id}
+              id={`mark-${mark.id}`}
+              editLabel={t("settings.editEntry", { name: mark.name })}
+              editor={
+                isAdmin ? (
+                  <>
+                    <EditorForm action={updateMark}>
+                      <input type="hidden" name="id" value={mark.id} />
+                      <NameField caption={t("attendance.settings.markName")} defaultValue={mark.name} />
+                      <ColourField t={t} defaultValue={mark.color} />
+                    </EditorForm>
+                    <EntryActions
+                      t={t}
+                      entry={mark}
+                      first={i === 0}
+                      last={i === marks.length - 1}
+                      actions={{
+                        move: moveMark,
+                        retire: lock === "seeded" ? undefined : retireMark,
+                        remove: lock ? undefined : deleteMark,
+                      }}
+                      note={lock ? t(lock === "seeded" ? "attendance.settings.seededNote" : "attendance.settings.usedNote") : undefined}
+                      deleteConfirm={t("attendance.settings.deleteMarkConfirm", { name: mark.name })}
+                    />
+                  </>
+                ) : undefined
+              }
+            >
+              <EntrySummary>
                 <Dot color={mark.color} />
                 <span className="font-medium">{mark.name}</span>
                 {mark.retiredAt && <Badge>{t("attendance.settings.retired")}</Badge>}
-              </li>
-            ),
-          )}
-        </ul>
+              </EntrySummary>
+            </SettingsRow>
+          );
+        })}
         {isAdmin && (
-          <ActionForm action={addMark} resetOnSuccess className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
-            <label className={label}>
-              {t("common.name")}
-              <input name="name" required placeholder={t("attendance.settings.markPlaceholder")} className={input} />
-            </label>
-            <label className={label}>
-              {t("common.colour")}
-              <ColorPicker defaultValue={DEFAULT_MARK_COLOR} />
-            </label>
-            <SubmitButton>
-              <Plus aria-hidden />
-              {t("attendance.settings.addMark")}
-            </SubmitButton>
-          </ActionForm>
+          <AddRow
+            id="add-mark"
+            label={t("attendance.settings.addMark")}
+            editor={
+              <EditorForm action={addMark} saveLabel={t("common.add")}>
+                <NameField caption={t("common.name")} placeholder={t("attendance.settings.markPlaceholder")} />
+                <ColourField t={t} defaultValue={DEFAULT_MARK_COLOR} />
+              </EditorForm>
+            }
+          />
         )}
-      </Card>
-    </div>
+      </SettingsGroup>
+    </SettingsGroups>
+  );
+}
+
+function NameField({ caption, defaultValue, placeholder }: { caption: string; defaultValue?: string; placeholder?: string }) {
+  return (
+    <label className={label}>
+      {caption}
+      <input name="name" required defaultValue={defaultValue} placeholder={placeholder} className={input} />
+    </label>
+  );
+}
+
+function ColourField({ t, defaultValue }: { t: I18n["t"]; defaultValue: string }) {
+  return (
+    <label className={label}>
+      {t("common.colour")}
+      <ColorPicker defaultValue={defaultValue} />
+    </label>
   );
 }
 
 /**
- * One entry of a list, for admins: its edit form (`children`), then moving it up or down,
- * retiring it or bringing it back, and deleting it, each where `actions` allows.
+ * An entry's rarer actions in its editor: moving it up or down, retiring it or bringing it back,
+ * and deleting it, each where `actions` allows; `note` says why one is missing.
  */
-function AdminRow({
+function EntryActions({
   t,
   entry,
   first,
   last,
   actions,
+  note,
   deleteConfirm,
-  children,
 }: {
   t: I18n["t"];
   entry: lists.ListEntry;
   first: boolean;
   last: boolean;
   actions: { move: Action; retire?: Action; remove?: Action };
+  note?: string;
   deleteConfirm: string;
-  children: React.ReactNode;
 }) {
   const retired = entry.retiredAt !== null;
   return (
-    <li className="flex flex-wrap items-center gap-2 py-1.5">
-      {children}
-      {retired && <Badge>{t("attendance.settings.retired")}</Badge>}
-      <div className="ms-auto flex items-center">
-        <ActionForm action={actions.move} className="flex items-center">
+    <EditorActions>
+      <EditorMoveAction action={actions.move} id={entry.id} first={first} last={last} />
+      {actions.retire && (
+        <EditorAction action={actions.retire}>
           <input type="hidden" name="id" value={entry.id} />
-          <SubmitButton name="direction" value="up" variant="ghostIcon" title={t("attendance.settings.moveUp")} disabled={first}>
-            <ArrowUp aria-hidden />
+          <input type="hidden" name="retired" value={String(!retired)} />
+          <SubmitButton variant="ghost">
+            {retired ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
+            {t(retired ? "attendance.settings.restore" : "attendance.settings.retire")}
           </SubmitButton>
-          <SubmitButton name="direction" value="down" variant="ghostIcon" title={t("attendance.settings.moveDown")} disabled={last}>
-            <ArrowDown aria-hidden />
-          </SubmitButton>
-        </ActionForm>
-        {actions.retire && (
-          <ActionForm action={actions.retire}>
-            <input type="hidden" name="id" value={entry.id} />
-            <input type="hidden" name="retired" value={String(!retired)} />
-            <SubmitButton variant="ghostIcon" title={t(retired ? "attendance.settings.restore" : "attendance.settings.retire")}>
-              {retired ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
-            </SubmitButton>
-          </ActionForm>
-        )}
-        {actions.remove && (
-          <ActionForm action={actions.remove} confirm={deleteConfirm}>
-            <input type="hidden" name="id" value={entry.id} />
-            <SubmitButton variant="dangerIcon" title={t("attendance.settings.delete")}>
-              <Trash2 aria-hidden />
-            </SubmitButton>
-          </ActionForm>
-        )}
-      </div>
-    </li>
+        </EditorAction>
+      )}
+      {actions.remove && (
+        <EditorDeleteAction
+          action={actions.remove}
+          id={entry.id}
+          confirm={deleteConfirm}
+          label={t("attendance.settings.delete")}
+        />
+      )}
+      {note && <p className="w-full text-sm text-mute">{note}</p>}
+    </EditorActions>
   );
 }

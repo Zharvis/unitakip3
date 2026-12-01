@@ -7,7 +7,7 @@ import { PushLocaleSync } from "@/components/push-locale-sync";
 import { SiteFooter } from "@/components/site-footer";
 import { getI18n } from "@/lib/i18n/server";
 import { unreadCount } from "@/lib/notifications-server";
-import { guideCounts, manifests, shellLanding } from "@/modules/registry";
+import { guideCounts, manifests, settingsCategories, shellLanding } from "@/modules/registry";
 
 /** Staff Home, reachable from the 9-dot app switcher. */
 const HOME = "/home";
@@ -26,6 +26,7 @@ export default async function StaffLayout({ children }: LayoutProps<"/[lang]">) 
       landing={LANDING}
       searchHref={LANDING}
       modules={manifests}
+      settings={settingsCategories}
       sessionBridge={
         <Suspense fallback={null}>
           <StaffSessionBridge />
@@ -76,7 +77,7 @@ async function SessionMenu() {
         name={staff.fullName}
         email={staff.email}
         isAdmin={isAdmin}
-        notificationsHref="/inbox/settings"
+        settings
       />
     </>
   );

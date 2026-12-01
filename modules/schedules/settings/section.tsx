@@ -1,11 +1,27 @@
-import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUp, CalendarClock, Inbox, Plus, Save, Sun, SunDim, Trash2, X } from "lucide-react";
-import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Badge, Card, Empty, btn, input, label } from "@/components/ui";
+import { X } from "lucide-react";
+import { SubmitButton } from "@/components/action-form";
+import {
+  AddRow,
+  EditorAction,
+  EditorActions,
+  EditorDeleteAction,
+  EditorForm,
+  EditorMoveAction,
+  SettingsRow,
+} from "@/components/settings-editor";
+import {
+  EntrySummary,
+  SettingSummary,
+  SettingsEmpty,
+  SettingsGroup,
+  SettingsGroups,
+  SettingsSubheading,
+} from "@/components/settings-layout";
+import { Badge, input, label } from "@/components/ui";
 import { DateInput } from "@/components/date-time-inputs";
 import type { SettingsSectionProps } from "@/modules/registry";
-import { getSeasons, getSettings } from "../data";
-import { pendingCount } from "../uni-plan-submission";
+import { getLocations, getSeasons, getSettings } from "../data";
+import * as holiday from "../holiday";
 import {
   createSeason,
   deleteSeason,
@@ -15,210 +31,189 @@ import {
   setHolidayMode,
   setUniPlansExpectedFrom,
 } from "./actions";
-import { HolidayPeriodsSection } from "./holiday-periods";
-import { LocationsSection } from "./locations";
+import { HolidayPeriodRows } from "./holiday-periods";
+import { LocationRows } from "./locations";
 
 /**
- * Schedules' section of Settings: Holiday mode, the Active season and the Seasons, Uni plans
- * expected from, the way to submissions, Holiday periods and Locations. Admins change them (the
- * Server Actions check it again); other staff read them.
+ * Schedules' category of Settings, in four groups: Seasons (the Active season and the Seasons),
+ * Holidays (Holiday mode and Holiday periods), Uni plans (Uni plans expected from) and Locations.
+ * Everyone reads them; admins change them behind each row's Edit button (the Server Actions check
+ * it again).
  */
 export async function SchedulesSettings({ supabase, i18n, viewer }: SettingsSectionProps) {
   const { t, f } = i18n;
   const isAdmin = viewer.role === "admin";
-  const [settings, seasons, pending] = await Promise.all([
+  const [settings, seasons, periods, locations] = await Promise.all([
     getSettings(supabase),
     getSeasons(supabase),
-    pendingCount(supabase),
+    holiday.list(supabase),
+    getLocations(supabase),
   ]);
-  // Submissions are reviewed on each student's page; the whole list stays reachable from here.
-  const submissionList = (
-    <Card title={t("settings.submissions")}>
-      <p className="mb-3 text-sm text-mute">{t("settings.submissionsNote")}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/submissions" className={btn.secondary}>
-          <Inbox aria-hidden />
-          {t("settings.openSubmissions")}
-          <ArrowRight className="rtl:rotate-180" aria-hidden />
-        </Link>
-        {pending > 0 ? (
-          <Badge tone="amber">{t("nav.pendingSubmissions", { count: pending })}</Badge>
-        ) : (
-          <span className="text-sm text-mute">{t("submissions.none")}</span>
-        )}
-      </div>
-    </Card>
-  );
-
   const expectedFrom = settings.uni_plans_expected_from;
-
-  if (!isAdmin) {
-    return (
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-            <dt className="text-mute">{t("settings.activeSeason")}</dt>
-            <dd>{settings.active_season?.name ?? t("common.none")}</dd>
-            <dt className="text-mute">{t("settings.holidayMode")}</dt>
-            <dd>{settings.holiday_mode ? t("settings.on") : t("settings.off")}</dd>
-            <dt className="text-mute">{t("settings.uniPlansExpectedFrom")}</dt>
-            <dd>{expectedFrom ? f.isoDate(expectedFrom) : t("settings.notSet")}</dd>
-          </dl>
-          <p className="mt-4 text-sm text-mute">{t("settings.adminOnly")}</p>
-        </Card>
-        <Card title={t("settings.seasons")}>
-          {seasons.length === 0 ? (
-            <Empty>{t("settings.noSeasons")}</Empty>
-          ) : (
-            <ol className="flex flex-col divide-y divide-line text-sm">
-              {seasons.map((s) => (
-                <li key={s.id} className="flex items-center gap-2 py-1.5">
-                  <span className="font-medium">{s.name}</span>
-                  {s.id === settings.active_season_id && <Badge tone="blue">{t("settings.active")}</Badge>}
-                </li>
-              ))}
-            </ol>
-          )}
-        </Card>
-        {submissionList}
-        <HolidayPeriodsSection supabase={supabase} isAdmin={false} i18n={i18n} className="md:col-span-2" />
-        <LocationsSection supabase={supabase} isAdmin={false} t={t} className="md:col-span-2" />
-      </div>
-    );
-  }
+  // What admins get on a row; staff get none, so no Edit button.
+  const adminOnly = (editor: React.ReactNode) => (isAdmin ? editor : undefined);
 
   return (
-    <div className="grid gap-6 md:grid-cols-2">
-      <Card title={t("settings.holidayMode")}>
-        <p className="mb-3 text-sm text-mute">{t("settings.holidayNote")}</p>
-        <ActionForm action={setHolidayMode} className="flex items-center gap-3">
-          <input type="hidden" name="on" value={String(!settings.holiday_mode)} />
-          {settings.holiday_mode ? <Badge tone="amber">{t("settings.onBadge")}</Badge> : <Badge>{t("settings.off")}</Badge>}
-          <SubmitButton variant={settings.holiday_mode ? "primary" : "secondary"}>
-            {settings.holiday_mode ? <SunDim aria-hidden /> : <Sun aria-hidden />}
-            {settings.holiday_mode ? t("settings.endHoliday") : t("settings.startHoliday")}
-          </SubmitButton>
-        </ActionForm>
-      </Card>
-
-      <Card title={t("settings.activeSeason")}>
-        <p className="mb-3 text-sm text-mute">{t("settings.activeSeasonNote")}</p>
-        <ActionForm action={setActiveSeason} className="flex flex-wrap items-end gap-3">
-          <select name="season_id" defaultValue={settings.active_season_id ?? ""} className={input}>
-            <option value="">{t("settings.noneOption")}</option>
-            {seasons.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-          <SubmitButton variant="secondary">{t("settings.switch")}</SubmitButton>
-        </ActionForm>
-      </Card>
-
-      <Card title={t("settings.uniPlansExpectedFrom")}>
-        <p className="mb-3 text-sm text-mute">{t("settings.uniPlansExpectedFromNote")}</p>
-        <div className="flex flex-wrap items-end gap-3">
-          {/* Keyed by the saved date, so the field shows it again after a save or a clear. */}
-          <ActionForm key={expectedFrom ?? ""} action={setUniPlansExpectedFrom} className="flex flex-wrap items-end gap-3">
-            <DateInput
-              name="date"
-              required
-              defaultValue={expectedFrom ?? ""}
-              aria-label={t("settings.uniPlansExpectedFrom")}
-              className={input}
-            />
-            <SubmitButton variant="secondary">
-              <Save aria-hidden />
-              {t("settings.save")}
-            </SubmitButton>
-          </ActionForm>
-          {expectedFrom ? (
-            <ActionForm action={setUniPlansExpectedFrom}>
-              <input type="hidden" name="date" value="" />
-              <SubmitButton variant="ghost">
-                <X aria-hidden />
-                {t("settings.clearDate")}
-              </SubmitButton>
-            </ActionForm>
-          ) : (
-            <span className="inline-flex items-center gap-1 self-center text-sm text-mute">
-              <CalendarClock className="size-4" aria-hidden />
-              {t("settings.notSet")}
-            </span>
+    <SettingsGroups>
+      <SettingsGroup id="seasons" title={t("settings.seasons")} description={t("settings.seasonsNote")}>
+        <SettingsRow
+          id="active-season"
+          editLabel={t("settings.editEntry", { name: t("settings.activeSeason") })}
+          editor={adminOnly(
+            <EditorForm action={setActiveSeason}>
+              <label className={label}>
+                {t("settings.activeSeason")}
+                <select name="season_id" defaultValue={settings.active_season_id ?? ""} className={input}>
+                  <option value="">{t("settings.noneOption")}</option>
+                  {seasons.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </EditorForm>,
           )}
-        </div>
-      </Card>
+        >
+          <SettingSummary
+            label={t("settings.activeSeason")}
+            description={t("settings.activeSeasonNote")}
+            value={settings.active_season?.name ?? <span className="text-mute">{t("common.none")}</span>}
+          />
+        </SettingsRow>
 
-      <Card title={t("settings.seasons")}>
-        <p className="mb-3 text-sm text-mute">{t("settings.seasonsNote")}</p>
-        {seasons.length === 0 ? (
-          <Empty>{t("settings.noSeasons")}</Empty>
-        ) : (
-          <ul className="mb-4 flex flex-col divide-y divide-line text-sm">
-            {seasons.map((s, i) => (
-              <li key={s.id} className="flex flex-wrap items-center gap-2 py-1.5">
-                {/* Keyed by name so a rename elsewhere resets the field. */}
-                <ActionForm key={s.name} action={renameSeason} className="flex min-w-0 items-center gap-1">
+        <SettingsSubheading>{t("settings.allSeasons")}</SettingsSubheading>
+        {seasons.length === 0 && <SettingsEmpty>{t("settings.noSeasons")}</SettingsEmpty>}
+        {seasons.map((s, i) => (
+          <SettingsRow
+            key={s.id}
+            id={`season-${s.id}`}
+            editLabel={t("settings.editEntry", { name: s.name })}
+            editor={adminOnly(
+              <>
+                <EditorForm action={renameSeason}>
                   <input type="hidden" name="id" value={s.id} />
-                  <input
-                    name="name"
-                    required
-                    defaultValue={s.name}
-                    aria-label={t("settings.seasonName")}
-                    className={`${input} w-40 min-w-0 font-medium`}
+                  <label className={label}>
+                    {t("common.name")}
+                    <input name="name" required defaultValue={s.name} className={input} />
+                  </label>
+                </EditorForm>
+                <EditorActions>
+                  <EditorMoveAction action={moveSeason} id={s.id} first={i === 0} last={i === seasons.length - 1} />
+                  <EditorDeleteAction
+                    action={deleteSeason}
+                    id={s.id}
+                    confirm={t("settings.deleteSeasonConfirm", { name: s.name })}
+                    label={t("settings.deleteSeason")}
                   />
-                  <SubmitButton variant="ghostIcon" title={t("common.save")}>
-                    <Save aria-hidden />
-                  </SubmitButton>
-                </ActionForm>
-                {s.id === settings.active_season_id && <Badge tone="blue">{t("settings.active")}</Badge>}
-                <ActionForm action={moveSeason} className="ms-auto flex items-center">
-                  <input type="hidden" name="id" value={s.id} />
-                  <SubmitButton name="direction" value="up" variant="ghostIcon" title={t("settings.moveSeasonUp")} disabled={i === 0}>
-                    <ArrowUp aria-hidden />
-                  </SubmitButton>
-                  <SubmitButton
-                    name="direction"
-                    value="down"
-                    variant="ghostIcon"
-                    title={t("settings.moveSeasonDown")}
-                    disabled={i === seasons.length - 1}
-                  >
-                    <ArrowDown aria-hidden />
-                  </SubmitButton>
-                </ActionForm>
-                <ActionForm action={deleteSeason} confirm={t("settings.deleteSeasonConfirm", { name: s.name })}>
-                  <input type="hidden" name="id" value={s.id} />
-                  <SubmitButton variant="dangerIcon" title={t("settings.deleteSeason")}>
-                    <Trash2 aria-hidden />
-                  </SubmitButton>
-                </ActionForm>
-              </li>
-            ))}
-          </ul>
+                </EditorActions>
+              </>,
+            )}
+          >
+            <EntrySummary>
+              <span className="font-medium">{s.name}</span>
+              {s.id === settings.active_season_id && <Badge tone="blue">{t("settings.active")}</Badge>}
+            </EntrySummary>
+          </SettingsRow>
+        ))}
+        {isAdmin && (
+          <AddRow
+            id="add-season"
+            label={t("settings.addSeason")}
+            editor={
+              <EditorForm action={createSeason} saveLabel={t("common.add")}>
+                {/* New seasons go last; the editor moves them. */}
+                <input type="hidden" name="sort_order" value={seasons.length + 1} />
+                <label className={label}>
+                  {t("common.name")}
+                  <input name="name" required placeholder={t("settings.seasonPlaceholder")} className={input} />
+                </label>
+              </EditorForm>
+            }
+          />
         )}
-        <ActionForm action={createSeason} resetOnSuccess className="flex flex-wrap items-end gap-3">
-          <label className={label}>
-            {t("common.name")}
-            <input name="name" required placeholder={t("settings.seasonPlaceholder")} className={input} />
-          </label>
-          <label className={label}>
-            {t("settings.order")}
-            <input name="sort_order" type="number" defaultValue={seasons.length + 1} className={`${input} w-20`} />
-          </label>
-          <SubmitButton>
-            <Plus aria-hidden />
-            {t("settings.addSeason")}
-          </SubmitButton>
-        </ActionForm>
-      </Card>
+      </SettingsGroup>
 
-      {submissionList}
+      <SettingsGroup id="holidays" title={t("settings.holidays")}>
+        <SettingsRow
+          id="holiday-mode"
+          editLabel={t("settings.editEntry", { name: t("settings.holidayMode") })}
+          editor={adminOnly(
+            <EditorForm action={setHolidayMode}>
+              <fieldset className="flex flex-col gap-1">
+                <legend className="sr-only">{t("settings.holidayMode")}</legend>
+                {[true, false].map((on) => (
+                  <label key={String(on)} className="flex cursor-pointer items-center gap-2 text-sm text-ink">
+                    <input
+                      type="radio"
+                      name="on"
+                      value={String(on)}
+                      defaultChecked={settings.holiday_mode === on}
+                      className="size-4"
+                    />
+                    {on ? t("settings.onOption") : t("settings.offOption")}
+                  </label>
+                ))}
+              </fieldset>
+            </EditorForm>,
+          )}
+        >
+          <SettingSummary
+            label={t("settings.holidayMode")}
+            description={t("settings.holidayNote")}
+            value={
+              settings.holiday_mode ? (
+                <Badge tone="amber">{t("settings.onBadge")}</Badge>
+              ) : (
+                <span className="text-mute">{t("settings.offOption")}</span>
+              )
+            }
+          />
+        </SettingsRow>
+        <HolidayPeriodRows periods={periods} isAdmin={isAdmin} i18n={i18n} />
+      </SettingsGroup>
 
-      <HolidayPeriodsSection supabase={supabase} isAdmin i18n={i18n} className="md:col-span-2" />
+      <SettingsGroup id="uni-plans" title={t("settings.uniPlans")}>
+        <SettingsRow
+          id="uni-plans-expected-from"
+          editLabel={t("settings.editEntry", { name: t("settings.uniPlansExpectedFrom") })}
+          editor={adminOnly(
+            <>
+              <EditorForm action={setUniPlansExpectedFrom}>
+                <label className={label}>
+                  {t("settings.uniPlansExpectedFrom")}
+                  <DateInput name="date" required defaultValue={expectedFrom ?? ""} className={input} />
+                </label>
+              </EditorForm>
+              {expectedFrom && (
+                <EditorActions>
+                  <EditorAction action={setUniPlansExpectedFrom}>
+                    <input type="hidden" name="date" value="" />
+                    <SubmitButton variant="ghost">
+                      <X aria-hidden />
+                      {t("settings.clearDate")}
+                    </SubmitButton>
+                  </EditorAction>
+                </EditorActions>
+              )}
+            </>,
+          )}
+        >
+          <SettingSummary
+            label={t("settings.uniPlansExpectedFrom")}
+            description={t("settings.uniPlansExpectedFromNote")}
+            value={expectedFrom ? f.isoDate(expectedFrom) : <span className="text-mute">{t("settings.notSet")}</span>}
+          />
+        </SettingsRow>
+      </SettingsGroup>
 
-      <LocationsSection supabase={supabase} isAdmin t={t} className="md:col-span-2" />
-    </div>
+      <SettingsGroup
+        id="locations"
+        title={t("locations.title")}
+        description={t.rich("locations.intro", { b: (chunks) => <strong>{chunks}</strong> })}
+      >
+        <LocationRows locations={locations} isAdmin={isAdmin} t={t} />
+      </SettingsGroup>
+    </SettingsGroups>
   );
 }

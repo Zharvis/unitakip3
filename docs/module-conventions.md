@@ -83,12 +83,17 @@ lower case (`schedules`, `attendance`, …).
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
   from its entry (`hubSummary`, the line on its tile on Home and any links into its current
   items, shown before the shortcuts, and optionally `guideCounts`: count badges keyed by section
-  href, and `settingsSection`: a Server Component that Settings renders under the Module's name).
+  href, and `settingsSection`: a Server Component that is the whole of the Module's Settings
+  category, `/settings/<id>`, listed in the guide on Settings pages).
   Only the registry may import a Module's entry or manifest from outside the Modules; lint enforces
   it and finds the Modules from the `modules/*/` folders, so a new Module needs no lint change.
 - A Module's Settings section and its Server Actions live in the Module (Schedules:
   `modules/schedules/settings/`). Each action checks the role itself (`requireAdmin()`), since
-  the page showing the form is no guarantee of who calls the action.
+  the page showing the form is no guarantee of who calls the action. A section is built from
+  `components/settings-layout.tsx` (groups, one setting or entry per row) and
+  `components/settings-editor.tsx` (rows read-only until an admin presses Edit, one inline
+  Cancel / Save editor open per page, rarer actions inside it); staff get the same rows without
+  Edit or Add.
 - Every table the Module audits belongs to it in History: its entry's `history` describer
   (`HistoryDescriber` in `lib/history.ts`; Schedules: `modules/schedules/history.ts`) lists them
   under its kinds, or as `unlisted`, and says how their entries read: its `fields` (label and

@@ -4,7 +4,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
+import { localeSettings } from "@/lib/i18n/config";
+import { createI18n } from "@/lib/i18n/core";
 import * as lists from "@/modules/attendance/lists";
+import * as rollCalls from "@/modules/attendance/roll-calls";
+import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
 const made = { titles: [] as number[], marks: [] as number[] };
@@ -137,5 +141,25 @@ describe("Roll call marks", () => {
 
   test("an invalid colour is refused", async () => {
     expect(await failure(lists.addMark(admin, { name: uniqueName("Odd"), color: "red" }))).toBe("attendance.errors.invalidColour");
+  });
+});
+
+describe("which entries Roll calls use", () => {
+  test("a title or mark is used once a Roll call has it, and then can only be retired", async () => {
+    const { t } = createI18n(localeSettings("en"), en);
+    const [usedTitle, freeTitle] = await Promise.all([fx.rollCallTitle(), fx.rollCallTitle()]);
+    const [usedMark, freeMark] = await Promise.all([fx.rollCallMark(), fx.rollCallMark()]);
+    const student = await fx.student();
+    const rollCall = await rollCalls.start(admin, t, { titleId: usedTitle.id, scope: { kind: "selection" }, studentIds: [student.id] });
+    await rollCalls.setMark(admin, rollCall, student.id, usedMark.id);
+
+    expect(await lists.usedTitles(admin, [usedTitle.id, freeTitle.id])).toEqual(new Set([usedTitle.id]));
+    expect(await lists.usedMarks(admin, [usedMark.id, freeMark.id])).toEqual(new Set([usedMark.id]));
+    expect(await failure(lists.deleteTitle(admin, usedTitle.id))).toBe("attendance.errors.inUse");
+    expect(await failure(lists.deleteMark(admin, usedMark.id))).toBe("attendance.errors.inUse");
+    await lists.retireTitle(admin, usedTitle.id, true);
+    await lists.retireMark(admin, usedMark.id, true);
+    expect((await lists.titles(staff)).find((e) => e.id === usedTitle.id)?.retiredAt).not.toBeNull();
+    expect((await lists.marks(staff)).find((e) => e.id === usedMark.id)?.retiredAt).not.toBeNull();
   });
 });

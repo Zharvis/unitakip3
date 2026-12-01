@@ -28,7 +28,8 @@ export async function runAction(fn: () => Promise<void>): Promise<ActionState> {
   }
 }
 
-type SupabaseResult = { data: unknown; error: { message: string; code?: string } | null };
+/** What a Supabase query resolves to, as far as `check` cares. */
+export type SupabaseResult = { data: unknown; error: { message: string; code?: string } | null };
 
 /** Throws a readable error when a Supabase call failed; on success `data` is non-null. */
 export function check<T extends SupabaseResult>(res: T): T & { data: NonNullable<T["data"]>; error: null } {

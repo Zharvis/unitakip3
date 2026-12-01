@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Bell, Download, History, LogOut, Palette, Settings } from "lucide-react";
+import { Bell, Download, LogOut, Palette, Settings } from "lucide-react";
 import { useAppPath, useI18n } from "@/lib/i18n/client";
 import { signOut } from "@/app/[lang]/login/actions";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -12,12 +12,6 @@ import { unsubscribeCurrentDevice } from "@/lib/push-client";
 
 /** Close delay after the pointer leaves, so a diagonal move toward the menu doesn't drop it. */
 const LEAVE_DELAY = 180;
-
-/** Staff only: the less frequent sections (Settings holds Locations too). */
-const LINKS = [
-  { href: "/history", label: "nav.history", icon: History },
-  { href: "/settings", label: "nav.settings", icon: Settings },
-] as const;
 
 const row =
   "flex w-full items-center gap-2.5 rounded-[0.625rem] px-2.5 py-2 text-sm font-semibold transition-colors [&_svg]:size-4 [&_svg]:shrink-0";
@@ -31,22 +25,22 @@ function initials(name: string, email: string, locale: string) {
 
 /**
  * The account avatar in the top bar: a pill with the user's initials. Hovering (or tapping, or
- * pressing Enter) opens a panel with the name and email, then (staff, `sections`) History and
- * Settings, then install, language, theme and sign-out. The daily sections live in the guide and
+ * pressing Enter) opens a panel with the name and email, then a link to Settings (staff) or to
+ * notification settings (students), then install, language, theme and sign-out. The daily sections live in the guide and
  * Admin in the top bar (AppShell).
  */
 export function UserMenu({
   name,
   email,
   isAdmin = false,
-  sections = false,
+  settings = false,
   notificationsHref,
 }: {
   name: string;
   email: string;
   isAdmin?: boolean;
-  /** Staff: show History and Settings. */
-  sections?: boolean;
+  /** Staff: link to Settings (notification settings are reachable from the inbox). */
+  settings?: boolean;
   /** Link to personal notification settings (`/inbox/settings` or `/me/inbox/settings`). */
   notificationsHref?: "/inbox/settings" | "/me/inbox/settings";
 }) {
@@ -146,38 +140,27 @@ export function UserMenu({
             )}
           </div>
 
-          {(sections || notificationsHref) && (
+          {(settings || notificationsHref) && (
             <nav className="border-t border-line pt-1.5" aria-label={t("nav.more")}>
-              {notificationsHref && (() => {
-                const current = isCurrent(notificationsHref);
-                return (
-                  <Link
+              {settings ? (
+                <MenuLink
+                  href="/settings"
+                  icon={Settings}
+                  label={t("nav.settings")}
+                  current={isCurrent("/settings")}
+                  onClick={() => setOpen(false)}
+                />
+              ) : (
+                notificationsHref && (
+                  <MenuLink
                     href={notificationsHref}
-                    aria-current={current ? "page" : undefined}
+                    icon={Bell}
+                    label={t("inbox.settingsLink")}
+                    current={isCurrent(notificationsHref)}
                     onClick={() => setOpen(false)}
-                    className={`${row} ${current ? "bg-sunken text-ink-strong" : "text-ink hover:bg-surface-hover"}`}
-                  >
-                    <Bell aria-hidden className={current ? "" : "text-mute"} />
-                    {t("inbox.settingsLink")}
-                  </Link>
-                );
-              })()}
-              {sections &&
-                LINKS.map((l) => {
-                  const current = isCurrent(l.href);
-                  return (
-                    <Link
-                      key={l.href}
-                      href={l.href}
-                      aria-current={current ? "page" : undefined}
-                      onClick={() => setOpen(false)}
-                      className={`${row} ${current ? "bg-sunken text-ink-strong" : "text-ink hover:bg-surface-hover"}`}
-                    >
-                      <l.icon aria-hidden className={current ? "" : "text-mute"} />
-                      {t(l.label)}
-                    </Link>
-                  );
-                })}
+                  />
+                )
+              )}
             </nav>
           )}
 
@@ -246,5 +229,31 @@ function InstallRow({ onPrompt }: { onPrompt: () => void }) {
         </p>
       )}
     </>
+  );
+}
+
+function MenuLink({
+  href,
+  icon: Icon,
+  label,
+  current,
+  onClick,
+}: {
+  href: "/settings" | "/inbox/settings" | "/me/inbox/settings";
+  icon: typeof Settings;
+  label: string;
+  current: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={current ? "page" : undefined}
+      onClick={onClick}
+      className={`${row} ${current ? "bg-sunken text-ink-strong" : "text-ink hover:bg-surface-hover"}`}
+    >
+      <Icon aria-hidden className={current ? "" : "text-mute"} />
+      {label}
+    </Link>
   );
 }
