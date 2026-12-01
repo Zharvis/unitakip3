@@ -14,7 +14,7 @@ export function groupSections<S extends { name: string; groupId: number | null }
   const of = (id: number | null) =>
     students.filter((s) => s.groupId === id).sort((a, b) => compare(a.name, b.name));
   return [
-    ...[...groups].sort((a, b) => compare(a.name, b.name)).map((group) => ({ group, students: of(group.id) })),
+    ...groups.toSorted((a, b) => compare(a.name, b.name)).map((group) => ({ group, students: of(group.id) })),
     { group: null, students: of(null) },
   ].filter((s) => s.students.length > 0);
 }

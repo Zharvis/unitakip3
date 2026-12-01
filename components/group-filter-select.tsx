@@ -21,7 +21,7 @@ export function GroupFilterSelect({
 }) {
   const { t, f } = useI18n();
   const sections = useMemo(
-    () => kindSections([...groups].sort((a, b) => f.compare(a.name, b.name))).filter((s) => s.items.length > 0),
+    () => kindSections(groups.toSorted((a, b) => f.compare(a.name, b.name))).filter((s) => s.items.length > 0),
     [groups, f],
   );
   return (

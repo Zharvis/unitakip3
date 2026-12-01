@@ -79,8 +79,8 @@ export function arrangeRooms<L extends RoomLocation, S extends RoomStudent>({
   // The Facility first, then Uni, then custom locations by name. Keep in step with the SQL order
   // in `getLocations` (modules/schedules/data.ts).
   const order = (l: L) => (l.role === "facility" ? 0 : l.role === "uni" ? 1 : 2);
-  const rooms: Room<L, S>[] = [...locations]
-    .sort((a, b) => order(a) - order(b) || compare(a.name, b.name))
+  const rooms: Room<L, S>[] = locations
+    .toSorted((a, b) => order(a) - order(b) || compare(a.name, b.name))
     .map((l) => ({ location: l, students: byLocation.get(l.id) ?? [] }))
     // While searching only rooms with a match stay; otherwise every room shows, empty ones quietly.
     .filter((r) => r.students.length > 0 || !q);

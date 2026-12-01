@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { groupSections } from "@/lib/group-sections";
 import { useI18n } from "@/lib/i18n/client";
@@ -366,6 +366,11 @@ function AddStudents({
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-sm font-bold">
         <UserPlus aria-hidden className="size-4 text-mute" />
         {t("attendance.take.addStudents")}
+        {/* `list-none` drops the native marker, so this shows open and closed instead. */}
+        <ChevronDown
+          aria-hidden
+          className="ms-auto size-4 shrink-0 text-mute transition-transform group-open:rotate-180 motion-reduce:transition-none"
+        />
       </summary>
       <div className="px-4 pb-4">
         {addable.length === 0 ? (

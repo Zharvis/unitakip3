@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, Copy, Printer } from "lucide-react";
 import { Toast, type ToastState } from "@/components/toast";
 import { Badge, Card, Empty, btn } from "@/components/ui";
@@ -52,6 +52,7 @@ export function CurrentRoundView({
   compact?: boolean;
 }) {
   const { t, f } = useI18n();
+  const headingId = useId();
   const localeBundle = useDutiesLocale();
   const fullName = localeBundle.formatFullName;
   const [subView, setSubView] = useState<RoundReadoutSubView>("byStudent");
@@ -317,7 +318,9 @@ export function CurrentRoundView({
       <div data-duties-print-sheet className="duties-print-sheet flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 print:border-b print:border-line print:px-0 print:pb-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-bold text-ink-strong print:text-lg">{heading}</h2>
+            <h2 id={headingId} className="text-base font-bold text-ink-strong print:text-lg">
+              {heading}
+            </h2>
             <span className="print:hidden">{statusBadge}</span>
           </div>
           {subtitle && <p className="text-xs text-mute">{subtitle}</p>}
@@ -334,7 +337,12 @@ export function CurrentRoundView({
                 <Empty>{t("duties.filters.noMatch")}</Empty>
               </div>
             ) : (
-              <div className="overflow-x-auto print:overflow-visible">
+              <div
+                role="region"
+                tabIndex={0}
+                aria-labelledby={headingId}
+                className="overflow-x-auto focus-visible:ring-2 focus-visible:ring-pine/30 focus-visible:outline-none print:overflow-visible"
+              >
                 <table className="w-full border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-line">
@@ -371,7 +379,7 @@ export function CurrentRoundView({
                         <td className="px-3 py-2 align-top text-xs text-faint">
                           {f.number(row.rowNumber)}
                         </td>
-                        <td className="px-3 py-2 align-top">
+                        <th scope="row" className="px-3 py-2 text-start align-top font-normal">
                           <span className="inline-flex flex-wrap items-center gap-1.5">
                             <span
                               className={
@@ -390,7 +398,7 @@ export function CurrentRoundView({
                               </Badge>
                             )}
                           </span>
-                        </td>
+                        </th>
                         <td className="px-3 py-2 align-top">
                           {row.isEmpty ? (
                             <span

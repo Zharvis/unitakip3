@@ -30,6 +30,7 @@ export function Dialog({
 }) {
   const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
+  const selfClosed = useRef(false);
   const titleId = useId();
   const drag = useRef<{ y: number; at: number } | null>(null);
 
@@ -78,6 +79,8 @@ export function Dialog({
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialog.showModal();
     return () => {
+      // Marked, so the close event this fires (now or a task later) isn't taken for the user's.
+      selfClosed.current = true;
       dialog.close();
       opener?.focus();
     };
@@ -93,10 +96,17 @@ export function Dialog({
         e.preventDefault();
         onClose();
       }}
+      // A close the cancel above didn't stop (Android back, a repeated Esc without user activation)
+      // leaves it shut while still mounted: report it so the parent's state follows. Skip the
+      // effect's own close() (Strict Mode re-runs it), whenever its event arrives.
+      onClose={(e) => {
+        if (selfClosed.current) selfClosed.current = false;
+        else if (!e.currentTarget.open) onClose();
+      }}
       // The content fills the dialog box, so a click on the dialog itself is one on the backdrop.
       onClick={(e) => e.target === e.currentTarget && onClose()}
       {...swipe}
-      className={`${swipeToClose ? "transition-[translate] duration-200 ease-out motion-reduce:transition-none" : ""} mx-0 mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-[var(--radius-room)] bg-surface p-0 text-ink shadow-[var(--shadow-lift)] backdrop:bg-scrim sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-lg sm:rounded-[var(--radius-room)]`}
+      className={`${swipeToClose ? "transition-[translate] duration-200 ease-out motion-reduce:transition-none" : ""} mx-0 mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-y-auto overscroll-contain backdrop:overflow-hidden backdrop:overscroll-contain rounded-t-[var(--radius-room)] bg-surface p-0 text-ink shadow-[var(--shadow-lift)] backdrop:bg-scrim sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-lg sm:rounded-[var(--radius-room)]`}
     >
       <div className="flex flex-col gap-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-5">
         <header className="flex items-center gap-2">

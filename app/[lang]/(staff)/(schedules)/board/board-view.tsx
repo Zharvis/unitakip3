@@ -589,7 +589,7 @@ function useBoardUrl(localValue: string, isLive: boolean, groupId: number | null
 function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
   const { t, f } = useI18n();
   const sections = useMemo(() => {
-    const sorted = [...groups].sort((a, b) => f.compare(a.name, b.name));
+    const sorted = groups.toSorted((a, b) => f.compare(a.name, b.name));
     return kindSections(sorted).filter((s) => s.items.length > 0);
   }, [groups, f]);
   const current = groups.find((g) => g.id === url.groupId);

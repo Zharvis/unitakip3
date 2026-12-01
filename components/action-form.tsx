@@ -97,7 +97,7 @@ export function SubmitButton({
   const { pending } = useFormStatus();
   return (
     <button type="submit" name={name} value={value} disabled={pending || disabled} title={title} aria-label={title} className={`${btn[variant]} ${className}`}>
-      {pending ? <LoaderCircle className="animate-spin" aria-hidden /> : children}
+      {pending ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden /> : children}
     </button>
   );
 }

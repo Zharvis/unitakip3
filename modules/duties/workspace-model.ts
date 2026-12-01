@@ -353,7 +353,7 @@ export type BuildDraftPickerOptionsInput = {
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 const sortedKey = (ids: readonly number[] | undefined) =>
-  ids && ids.length > 0 ? [...ids].sort((a, b) => a - b).join(",") : "";
+  ids && ids.length > 0 ? ids.toSorted((a, b) => a - b).join(",") : "";
 
 function makeCompareNames(locale: Pick<DutiesLocale, "compare" | "formatSortName">) {
   return (a: DutyPlanStudent, b: DutyPlanStudent) =>
@@ -1146,9 +1146,7 @@ export function projectRoundReadout(input: RoundReadoutInput): RoundReadoutModel
             ),
           )
         : rawAssignees
-    )
-      .slice()
-      .sort(compareNames);
+    ).toSorted(compareNames);
 
     if (!assignedOnly) {
       if (filter.unassignedOnly) {

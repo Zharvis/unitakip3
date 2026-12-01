@@ -141,7 +141,7 @@ export function TimeGrid({
 
 /** Greedy lane assignment so overlapping entries sit side by side. */
 function layoutDay(entries: GridEntry[]) {
-  const sorted = [...entries].sort((a, b) => a.start_time.localeCompare(b.start_time));
+  const sorted = entries.toSorted((a, b) => a.start_time.localeCompare(b.start_time));
   const out: { e: GridEntry; lane: number; lanes: number }[] = [];
   let cluster: { e: GridEntry; lane: number }[] = [];
   let clusterEnd = -1;
