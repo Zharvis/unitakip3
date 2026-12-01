@@ -44,8 +44,8 @@ export function formatPartnerNames(
 ): string[] {
   if (partners.length === 0) return [];
   const { t, f } = i18n;
-  return [...partners]
-    .sort((a, b) =>
+  return partners
+    .toSorted((a, b) =>
       f.compare(
         t("common.sortName", { first: a.firstName, last: a.lastName }),
         t("common.sortName", { first: b.firstName, last: b.lastName }),

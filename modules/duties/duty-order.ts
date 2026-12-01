@@ -33,7 +33,7 @@ export function sortByDutyOrder<T>(
   items: readonly T[],
   getDutyType: (item: T) => DutyOrderKey = (item) => item as DutyOrderKey,
 ): T[] {
-  return [...items].sort((a, b) => compareDutyOrder(getDutyType(a), getDutyType(b)));
+  return items.toSorted((a, b) => compareDutyOrder(getDutyType(a), getDutyType(b)));
 }
 
 export type DutyAreaGroup<T> = {

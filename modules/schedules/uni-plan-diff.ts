@@ -32,8 +32,8 @@ const PAIRINGS: ((a: PlanEntry, b: PlanEntry) => boolean)[] = [
 
 /** Compares the current Uni plan with a submitted one. Each list is ordered by weekday and time. */
 export function diffUniPlan<E extends PlanEntry>(current: E[], submitted: E[]): UniPlanDiff<E> {
-  let removed = [...current].sort(order);
-  let added = [...submitted].sort(order);
+  let removed = current.toSorted(order);
+  let added = submitted.toSorted(order);
   const pairs: { from: E; to: E }[][] = PAIRINGS.map(() => []);
 
   PAIRINGS.forEach((matches, i) => {

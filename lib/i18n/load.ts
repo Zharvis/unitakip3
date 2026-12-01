@@ -35,7 +35,7 @@ function deepMerge(base: Messages, over: Messages): Messages {
 
 /** Loads and merges messages along `chain` (most-specific first, default last). */
 export async function loadMessagesForChain(chain: readonly string[]): Promise<Messages> {
-  const layers = await Promise.all([...chain].reverse().map(readMessages));
+  const layers = await Promise.all(chain.toReversed().map(readMessages));
   return layers.reduce(deepMerge, {});
 }
 

@@ -28,7 +28,7 @@ export function NewAnnouncementButton({ groups, onCreate }: Props) {
   const [audience, setAudience] = useState<AnnouncementAudience>("everyone");
 
   const sections = useMemo(
-    () => kindSections([...groups].sort((a, b) => f.compare(a.name, b.name))).filter((s) => s.items.length > 0),
+    () => kindSections(groups.toSorted((a, b) => f.compare(a.name, b.name))).filter((s) => s.items.length > 0),
     [groups, f],
   );
 

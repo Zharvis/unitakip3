@@ -16,7 +16,7 @@ export function discoverLocales(dir = path.join(process.cwd(), "locales")): Regi
     try {
       return JSON.parse(fs.readFileSync(file, "utf8"));
     } catch (e) {
-      throw new Error(`[i18n] Could not read ${path.relative(process.cwd(), file)}: ${(e as Error).message}`);
+      throw new Error(`[i18n] Could not read ${path.relative(process.cwd(), file)}: ${(e as Error).message}`, { cause: e });
     }
   };
 
