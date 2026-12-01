@@ -16,7 +16,7 @@ const dutyType = (
   name: string,
   code: string,
   position: number,
-  options: { description?: string | null; retiredAt?: string | null; areaId?: number; areaName?: string } = {},
+  options: { description?: string | null; retiredAt?: string | null; areaId?: number; areaName?: string; areaPosition?: number } = {},
 ): DutyType => ({
   id,
   name,
@@ -24,6 +24,7 @@ const dutyType = (
   description: options.description ?? null,
   areaId: options.areaId ?? 1,
   areaName: options.areaName ?? "General",
+  areaPosition: options.areaPosition ?? 0,
   position,
   retiredAt: options.retiredAt ?? null,
 });
@@ -576,9 +577,9 @@ describe("formatCurrentRoundAsText", () => {
   });
 
   test("groups By Duty plain text under Area headings separated by blank lines when 2+ areas are visible", () => {
-    const k1 = dutyType(1, "Dishes", "DS", 1, { areaId: 10, areaName: "Kitchen" });
-    const k2 = dutyType(2, "Tea", "TE", 2, { areaId: 10, areaName: "Kitchen" });
-    const h1 = dutyType(3, "Stairs", "ST", 1, { areaId: 20, areaName: "Hallway" });
+    const k1 = dutyType(1, "Dishes", "DS", 1, { areaId: 10, areaName: "Kitchen", areaPosition: 1 });
+    const k2 = dutyType(2, "Tea", "TE", 2, { areaId: 10, areaName: "Kitchen", areaPosition: 1 });
+    const h1 = dutyType(3, "Stairs", "ST", 1, { areaId: 20, areaName: "Hallway", areaPosition: 2 });
     const ada = student(10, "Ada", "Alpha");
     const ben = student(20, "Ben", "Beta");
 

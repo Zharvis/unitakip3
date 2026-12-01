@@ -4,12 +4,14 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
+import { sortByDutyOrder } from "@/modules/duties/duty-order";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
 import { myDuties } from "@/modules/duties/my-duties";
 
 const fx = setupFixtures();
 const madeDutyTypes: number[] = [];
+const madeAreas: number[] = [];
 const madePlans: number[] = [];
 
 let admin: UserClient;
@@ -76,15 +78,19 @@ afterAll(async () => {
   if (madeDutyTypes.length > 0) {
     await fx.db.from("duty_types").delete().in("id", madeDutyTypes);
   }
+  if (madeAreas.length > 0) {
+    await fx.db.from("duty_areas").delete().in("id", madeAreas);
+  }
 });
 
 const uniqueCode = () => randomUUID().replace(/-/g, "").slice(0, 4).toUpperCase();
 
-async function newDutyType(name: string, description?: string | null) {
+async function newDutyType(name: string, description?: string | null, areaId?: number) {
   const id = await catalog.addDutyType(admin, {
     name: uniqueName(name),
     code: uniqueCode(),
     description: description ?? null,
+    areaId,
   });
   madeDutyTypes.push(id);
   return id;
@@ -197,6 +203,35 @@ describe("myDuties server-only DAL", () => {
       }),
     ]);
     expect(await myDuties(eveClient)).toEqual([]);
+  });
+
+  test("returns Duties across Duty areas in the same order as the canonical Duty order comparator", async () => {
+    // Guards the SQL ORDER BY against drift from compareDutyOrder.
+    const late = await catalog.addDutyArea(admin, { name: uniqueName("Late area") });
+    const early = await catalog.addDutyArea(admin, { name: uniqueName("Early area") });
+    madeAreas.push(late, early);
+    // Move Early above Late so area order and creation order disagree.
+    expect(await catalog.moveDutyArea(admin, early, true)).toBe(true);
+
+    // Position within the area (then name) alone would interleave them: late1, early1, late2.
+    const late1 = await newDutyType("Alpha one", null, late);
+    const late2 = await newDutyType("Alpha two", null, late);
+    const early1 = await newDutyType("Zulu one", null, early);
+
+    const planId = await plans.createDutyPlanDraft(staff, { title: "Ordered Plan" });
+    madePlans.push(planId);
+    for (const dutyTypeId of [late2, early1, late1]) {
+      await plans.addDraftAssignment(staff, planId, dutyTypeId, adaId);
+    }
+    await plans.publishDutyPlanDraft(staff);
+
+    const fromDatabase = (await myDuties(adaClient)).map((d) => d.dutyTypeId);
+    const catalogEntries = (await catalog.dutyTypes(staff)).filter((d) =>
+      [late1, late2, early1].includes(d.id),
+    );
+
+    expect(fromDatabase).toEqual([early1, late1, late2]);
+    expect(sortByDutyOrder(catalogEntries).map((d) => d.id)).toEqual(fromDatabase);
   });
 
   test("returns empty for staff, admin, and pending callers without widening table RLS", async () => {

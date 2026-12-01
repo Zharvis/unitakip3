@@ -22,7 +22,7 @@ const makeDuty = (
   id: number,
   code: string,
   name: string,
-  opts: { position?: number; retiredAt?: string | null; areaId?: number; areaName?: string } = {},
+  opts: { position?: number; retiredAt?: string | null; areaId?: number; areaName?: string; areaPosition?: number } = {},
 ): DutyType => ({
   id,
   code,
@@ -30,6 +30,7 @@ const makeDuty = (
   description: null,
   areaId: opts.areaId ?? 1,
   areaName: opts.areaName ?? "General",
+  areaPosition: opts.areaPosition ?? 0,
   position: opts.position ?? id,
   retiredAt: opts.retiredAt ?? null,
 });
@@ -225,10 +226,10 @@ describe("buildDraftPickerOptions", () => {
 
   test("matches Area name in search and keeps matched options grouped contiguously by Area", () => {
     const multiAreaDuties: DutyType[] = [
-      makeDuty(1, "S1", "Sink", { areaId: 10, areaName: "Kitchen" }),
-      makeDuty(2, "K", "Counter", { areaId: 10, areaName: "Kitchen" }),
-      makeDuty(3, "KA", "Corridor", { areaId: 20, areaName: "Hallway" }),
-      makeDuty(4, "SW", "Sweep", { areaId: 20, areaName: "Hallway" }),
+      makeDuty(1, "S1", "Sink", { areaId: 10, areaName: "Kitchen", areaPosition: 1 }),
+      makeDuty(2, "K", "Counter", { areaId: 10, areaName: "Kitchen", areaPosition: 1 }),
+      makeDuty(3, "KA", "Corridor", { areaId: 20, areaName: "Hallway", areaPosition: 2 }),
+      makeDuty(4, "SW", "Sweep", { areaId: 20, areaName: "Hallway", areaPosition: 2 }),
     ];
     const coverage = buildCoverage(multiAreaDuties, [], studentsById);
     const fairnessMap = buildStudentFairnessMap({

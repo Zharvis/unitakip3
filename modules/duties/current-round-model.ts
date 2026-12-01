@@ -1,5 +1,6 @@
 // Pure, client-safe Current Round readout view-model & plain-text formatter (Spec #147, Ticket #150).
-import { groupByDutyArea, type DutyType } from "./duty-types-validation";
+import { compareDutyOrder, groupByDutyArea } from "./duty-order";
+import type { DutyType } from "./duty-types-validation";
 import type { DutyAssignment, DutyPlanMeta, DutyPlanStudent } from "./plans-model";
 import {
   formatRoundTitle,
@@ -98,7 +99,6 @@ export function buildCurrentRoundByStudent(input: CurrentRoundInput): CurrentRou
     locale,
   } = input;
 
-  const orderIndex = new Map(dutyTypes.map((d, idx) => [d.id, idx]));
   const dutyById = new Map(dutyTypes.map((d) => [d.id, d]));
   const dutiesByStudent = new Map<number, DutyType[]>();
 
@@ -113,7 +113,7 @@ export function buildCurrentRoundByStudent(input: CurrentRoundInput): CurrentRou
     list.push(duty);
   }
   for (const list of dutiesByStudent.values()) {
-    list.sort((a, b) => (orderIndex.get(a.id) ?? 0) - (orderIndex.get(b.id) ?? 0));
+    list.sort(compareDutyOrder);
   }
 
   let activeStudentCount = 0;
@@ -377,7 +377,7 @@ export function formatCurrentRoundAsText(input: FormatCurrentRoundAsTextInput): 
 
     const grouped = groupByDutyArea(input.rows, (row) => row.dutyType);
     if (!grouped.showHeaders) {
-      bodyLines = input.rows.map(formatRow);
+      bodyLines = grouped.groups.flatMap((group) => group.items).map(formatRow);
     } else {
       bodyLines = [];
       grouped.groups.forEach((group, idx) => {

@@ -1,5 +1,6 @@
 // Pure, client-safe spreadsheet view-models for Staff Duties (Spec #147, Ticket #149).
 import { zonedParts } from "@/lib/time";
+import { compareDutyOrder } from "./duty-order";
 import { activeDutyTypes, type DutyType } from "./duty-types-validation";
 import type { DutyAssignment, DutyPlanMeta, DutyPlanStudent } from "./plans-model";
 
@@ -289,7 +290,6 @@ export function buildRoundMatrix(input: RoundMatrixInput): RoundMatrixModel {
     });
   }
 
-  const orderIndex = new Map(dutyTypes.map((d, idx) => [d.id, idx]));
   const dutyById = new Map(dutyTypes.map((d) => [d.id, d]));
 
   // Map planId -> studentId -> DutyType[] (sorted canonically).
@@ -307,7 +307,7 @@ export function buildRoundMatrix(input: RoundMatrixInput): RoundMatrixModel {
       list.push(duty);
     }
     for (const list of byStudent.values()) {
-      list.sort((a, b) => (orderIndex.get(a.id) ?? 0) - (orderIndex.get(b.id) ?? 0));
+      list.sort(compareDutyOrder);
     }
     assignmentsByPlan.set(planId, byStudent);
   };

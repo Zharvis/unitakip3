@@ -1,6 +1,7 @@
 // Pure, client-safe types, validation, grouping, filtering, and publish preview helpers for
 // Duty plans (Spec #134, Ticket #136).
 import { UserError } from "@/lib/action";
+import { sortByDutyOrder } from "./duty-order";
 import { activeDutyTypes, type DutyType } from "./duty-types-validation";
 
 export const DUTY_PLAN_TITLE_MAX = 120;
@@ -151,7 +152,6 @@ export function groupByStudent(
   assignments: readonly DutyAssignment[],
   compareNames: (a: DutyPlanStudent, b: DutyPlanStudent) => number,
 ): StudentDutyRow[] {
-  const orderIndex = new Map(dutyTypes.map((d, i) => [d.id, i]));
   const dutyById = new Map(dutyTypes.map((d) => [d.id, d]));
   const dutiesByStudent = new Map<number, DutyType[]>();
 
@@ -170,9 +170,7 @@ export function groupByStudent(
     .filter((s) => s.isActive)
     .sort(compareNames)
     .map((student) => {
-      const duties = [...(dutiesByStudent.get(student.id) ?? [])].sort(
-        (a, b) => (orderIndex.get(a.id) ?? 0) - (orderIndex.get(b.id) ?? 0),
-      );
+      const duties = sortByDutyOrder(dutiesByStudent.get(student.id) ?? []);
       return { student, duties, dutyCount: duties.length };
     });
 }
@@ -333,7 +331,6 @@ export function groupArchivedByStudent(
   studentsById: ReadonlyMap<number, DutyPlanStudent>,
   compareNames: (a: DutyPlanStudent, b: DutyPlanStudent) => number,
 ): StudentDutyRow[] {
-  const orderIndex = new Map(dutyTypes.map((d, i) => [d.id, i]));
   const dutyById = new Map(dutyTypes.map((d) => [d.id, d]));
   const dutiesByStudent = new Map<number, DutyType[]>();
 
@@ -355,9 +352,7 @@ export function groupArchivedByStudent(
   }
 
   return assignedStudents.sort(compareNames).map((student) => {
-    const duties = [...(dutiesByStudent.get(student.id) ?? [])].sort(
-      (a, b) => (orderIndex.get(a.id) ?? 0) - (orderIndex.get(b.id) ?? 0),
-    );
+    const duties = sortByDutyOrder(dutiesByStudent.get(student.id) ?? []);
     return { student, duties, dutyCount: duties.length };
   });
 }

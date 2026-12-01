@@ -17,7 +17,7 @@ const dutyType = (
   code: string,
   position: number,
   retiredAt: string | null = null,
-  area: { areaId: number; areaName: string } = { areaId: 1, areaName: "General" },
+  area: { areaId: number; areaName: string; areaPosition?: number } = { areaId: 1, areaName: "General" },
 ): DutyType => ({
   id,
   name,
@@ -25,6 +25,7 @@ const dutyType = (
   description: null,
   areaId: area.areaId,
   areaName: area.areaName,
+  areaPosition: area.areaPosition ?? 0,
   position,
   retiredAt,
 });
@@ -577,9 +578,9 @@ describe("buildFairnessTally", () => {
   });
 
   test("computes areaGroups colSpans across active columns and hides area headers when <=1 area is active", () => {
-    const kitchen = { areaId: 10, areaName: "Kitchen" };
-    const hallway = { areaId: 20, areaName: "Hallway" };
-    const retiredOnlyArea = { areaId: 30, areaName: "Winter" };
+    const kitchen = { areaId: 10, areaName: "Kitchen", areaPosition: 1 };
+    const hallway = { areaId: 20, areaName: "Hallway", areaPosition: 2 };
+    const retiredOnlyArea = { areaId: 30, areaName: "Winter", areaPosition: 3 };
 
     const k1 = dutyType(1, "Dishes", "DS", 1, null, kitchen);
     const k2 = dutyType(2, "Tea", "TE", 2, null, kitchen);

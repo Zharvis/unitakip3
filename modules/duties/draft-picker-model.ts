@@ -1,6 +1,7 @@
 // Pure, client-safe view-model for the inline Draft cell picker & optimistic draft assignment
 // updates on `/duties/draft` (Spec #147, Ticket #152).
-import { activeDutyTypes, groupByDutyArea, type DutyType } from "./duty-types-validation";
+import { groupByDutyArea } from "./duty-order";
+import { activeDutyTypes, type DutyType } from "./duty-types-validation";
 import { fairnessCountFor, type StudentFairnessMap } from "./fairness-model";
 import type {
   DutyAssignment,
@@ -111,7 +112,9 @@ export function buildDraftPickerOptions(
   }
 
   const ranked = [...exactCode, ...prefixCode, ...otherMatches];
-  return groupByDutyArea(ranked, (opt) => opt.dutyType).groups.flatMap((group) => group.items);
+  return groupByDutyArea(ranked, (opt) => opt.dutyType, { preserveInputOrder: true }).groups.flatMap(
+    (group) => group.items,
+  );
 }
 
 /** Cyclic ArrowUp/ArrowDown option stepping inside the Draft cell picker. */

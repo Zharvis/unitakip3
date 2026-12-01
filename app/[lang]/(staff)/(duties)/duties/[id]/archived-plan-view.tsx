@@ -5,7 +5,8 @@ import { GroupFilterSelect } from "@/components/group-filter-select";
 import { Badge, Card, Empty, input, label } from "@/components/ui";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
-import { groupByDutyArea, type DutyType } from "@/modules/duties/duty-types-validation";
+import { groupByDutyArea } from "@/modules/duties/duty-order";
+import type { DutyType } from "@/modules/duties/duty-types-validation";
 import {
   filterStudentRows,
   groupArchivedByDuty,

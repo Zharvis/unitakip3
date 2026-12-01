@@ -13,7 +13,8 @@ import {
   type CurrentRoundSource,
   type CurrentRoundSubView,
 } from "@/modules/duties/current-round-model";
-import { groupByDutyArea, type DutyType } from "@/modules/duties/duty-types-validation";
+import { groupByDutyArea } from "@/modules/duties/duty-order";
+import type { DutyType } from "@/modules/duties/duty-types-validation";
 import type { DutyAssignment, DutyPlanStudent } from "@/modules/duties/plans-model";
 import type { DutiesFilter } from "@/modules/duties/spreadsheet-model";
 

@@ -13,7 +13,8 @@ import {
   stepCyclicIndex,
   toggleDraftDutySelection,
 } from "@/modules/duties/draft-picker-model";
-import { groupByDutyArea, type DutyType } from "@/modules/duties/duty-types-validation";
+import { groupByDutyArea } from "@/modules/duties/duty-order";
+import type { DutyType } from "@/modules/duties/duty-types-validation";
 import type { StudentFairnessMap } from "@/modules/duties/fairness-model";
 import type { DutyPlanStudent } from "@/modules/duties/plans-model";
 import type { CoverageSummary } from "@/modules/duties/spreadsheet-model";
@@ -128,7 +129,8 @@ export function DraftCellPicker({
   );
 
   const groupedOptions = useMemo(
-    () => groupByDutyArea(options, (opt) => opt.dutyType),
+    // Options arrive search-ranked; keep that order so headers match the keyboard index.
+    () => groupByDutyArea(options, (opt) => opt.dutyType, { preserveInputOrder: true }),
     [options],
   );
 
