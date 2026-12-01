@@ -104,3 +104,11 @@ export async function archiveGroupPlan(groupId: number, _p: ActionState, form: F
     refresh();
   });
 }
+
+export async function activateArchivedPlan(archiveId: number, _p: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    await groupPlan.activate(supabase, archiveId, optStr(form, "outgoing_name"));
+    refresh();
+  });
+}

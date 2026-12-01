@@ -312,7 +312,12 @@
     "archives": {
       "title": "Archivierte Pläne",
       "archivedAt": "Archiviert am {time}",
-      "entryCount": "{count, plural, one {# Eintrag} other {# Einträge}}"
+      "entryCount": "{count, plural, one {# Eintrag} other {# Einträge}}",
+      "activate": "Aktivieren",
+      "activateDialogTitle": "Archivierten Plan aktivieren",
+      "activateNote": "Archiviert zuerst den aktuellen aktiven Plan und ersetzt ihn durch eine Kopie von „{name}“. Der archivierte Plan bleibt im Archiv, und die Tafel sowie Meine Woche werden sofort aktualisiert.",
+      "outgoingName": "Name für den aktuellen aktiven Plan (optional)",
+      "activateConfirm": "Aktuellen archivieren & aktivieren"
     },
     "members": "Mitglieder",
     "noMembers": "Noch keine Mitglieder.",
@@ -557,7 +562,8 @@
       "reactivated": "reaktiviert",
       "renamed": "umbenannt",
       "notesChanged": "Notizen geändert",
-      "archived": "archiviert"
+      "archived": "archiviert",
+      "activated": "aktiviert"
     },
     "tables": {
       "student_exceptions": "einmaliger Eintrag",

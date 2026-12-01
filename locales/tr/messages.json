@@ -312,7 +312,12 @@
     "archives": {
       "title": "Arşivlenmiş planlar",
       "archivedAt": "Arşivlenme: {time}",
-      "entryCount": "{count, plural, other {# kayıt}}"
+      "entryCount": "{count, plural, other {# kayıt}}",
+      "activate": "Aktif yap",
+      "activateDialogTitle": "Arşivlenmiş planı aktif yap",
+      "activateNote": "Önce mevcut aktif planı arşivler ve yerine “{name}” planının bir kopyasını koyar. Arşivlenmiş plan arşivde kalır; pano ve Haftam hemen güncellenir.",
+      "outgoingName": "Mevcut aktif plan için ad (isteğe bağlı)",
+      "activateConfirm": "Mevcut planı arşivle ve aktif yap"
     },
     "members": "Üyeler",
     "noMembers": "Henüz üye yok.",
@@ -557,7 +562,8 @@
       "reactivated": "yeniden aktif yapıldı",
       "renamed": "yeniden adlandırıldı",
       "notesChanged": "notlar değiştirildi",
-      "archived": "arşivlendi"
+      "archived": "arşivlendi",
+      "activated": "aktif yapıldı"
     },
     "tables": {
       "student_exceptions": "tek seferlik kayıt",

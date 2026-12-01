@@ -12,7 +12,7 @@ import { PlanEditor } from "@/modules/schedules/components/plan-editor";
 import { DetailSkeleton } from "@/components/skeleton";
 import { addGroupEntries, deleteGroupEntry, updateGroupEntry } from "./actions";
 import { ArchivePlanControl } from "./archive-plan-control";
-import { ArchivedPlansCard } from "./archived-plans";
+import { EditableArchivedPlansCard } from "./activate-archive-control";
 import { KIND, type GroupKind } from "@/lib/group-kind";
 
 type Props = {
@@ -78,7 +78,9 @@ async function EditGroupPlan({ kind, params }: Props) {
         />
       </Card>
 
-      {archives.length > 0 && <ArchivedPlansCard archives={archives} />}
+      {archives.length > 0 && (
+        <EditableArchivedPlansCard archives={archives} hasActiveEntries={entries.length > 0} />
+      )}
     </div>
   );
 }

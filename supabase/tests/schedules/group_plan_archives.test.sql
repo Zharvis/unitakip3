@@ -345,3 +345,292 @@ select pg_temp.assert(
   ),
   'club archive audit_log records group_kind = club and null name'
 );
+
+-- ─────────────────────────────────────────────────────────────
+-- activate_group_plan_archive() RPC: permissions, validation, empty vs non-empty auto-archive,
+-- rollback atomicity, advisory lock, attribution, immutability, and audit emission/suppression.
+-- ─────────────────────────────────────────────────────────────
+select pg_temp.act_as_owner();
+select pg_temp.remember('act_hall', pg_temp.create_location('Activate hall'));
+select pg_temp.remember('act_gym', pg_temp.create_location('Activate gym'));
+select pg_temp.remember('act_group', pg_temp.create_group('ActivateGroup'));
+select pg_temp.remember('act_club', pg_temp.create_club('ActivateClub', array[pg_temp.fx('ada')]));
+
+-- Create two Archived plans for act_group and one for act_club; leave both active plans empty.
+select pg_temp.act_as(:'staff_user');
+select pg_temp.add_group_entry(pg_temp.fx('act_group'), 1, '09:00', '10:30', pg_temp.fx('act_hall'), 'Morning');
+select pg_temp.add_group_entry(pg_temp.fx('act_group'), 4, '16:00', '17:30', pg_temp.fx('act_gym'), null);
+select pg_temp.remember('act_arch_a', public.archive_group_plan(pg_temp.fx('act_group'), 'Plan A'));
+
+select pg_temp.add_group_entry(pg_temp.fx('act_group'), 2, '14:00', '15:30', pg_temp.fx('act_gym'), 'Afternoon');
+select pg_temp.remember('act_arch_b', public.archive_group_plan(pg_temp.fx('act_group'), 'Plan B'));
+
+select pg_temp.add_group_entry(pg_temp.fx('act_club'), 5, '18:00', '19:30', pg_temp.fx('act_hall'), 'Club session');
+select pg_temp.remember('act_arch_club', public.archive_group_plan(pg_temp.fx('act_club'), null));
+
+-- Non-staff callers are denied.
+select pg_temp.act_as(:'ada_user');
+select pg_temp.assert_raises(
+  format('select public.activate_group_plan_archive(%s)', pg_temp.fx('act_arch_a')),
+  'student: cannot activate an archived plan', '42501'
+);
+select pg_temp.act_as_pending();
+select pg_temp.assert_raises(
+  format('select public.activate_group_plan_archive(%s)', pg_temp.fx('act_arch_a')),
+  'pending: cannot activate an archived plan', '42501'
+);
+select pg_temp.act_as_anon();
+select pg_temp.assert_raises(
+  format('select public.activate_group_plan_archive(%s)', pg_temp.fx('act_arch_a')),
+  'anon: cannot activate an archived plan', '42501'
+);
+
+-- Validation errors as Staff: unknown ID, null ID, outgoing name > 120 chars.
+select pg_temp.act_as(:'staff_user');
+select pg_temp.assert_raises(
+  'select public.activate_group_plan_archive(999999999)',
+  'activating an unknown archive ID is rejected', '23503'
+);
+select pg_temp.assert_raises(
+  'select public.activate_group_plan_archive(null)',
+  'activating a null archive ID is rejected', '23503'
+);
+select pg_temp.assert_raises(
+  format('select public.activate_group_plan_archive(%s, %L)', pg_temp.fx('act_arch_a'), repeat('z', 121)),
+  'activating with outgoing name > 120 chars is rejected', '22023'
+);
+
+-- 1. Activate onto an EMPTY active plan (as a different Staff user to verify attribution).
+select pg_temp.act_as_owner();
+delete from public.audit_log where table_name in ('group_schedule_entries', 'group_plan_archives');
+
+select pg_temp.act_as_staff() as activator_user \gset
+select public.activate_group_plan_archive(pg_temp.fx('act_arch_a')) as res_empty \gset
+
+select pg_temp.assert_eq(
+  (:'res_empty'::jsonb ->> 'activated_entries')::int,
+  2,
+  'empty-active activation returns activated_entries = 2'
+);
+select pg_temp.assert(
+  (:'res_empty'::jsonb -> 'outgoing_archive_id') = 'null'::jsonb,
+  'empty-active activation returns outgoing_archive_id = null'
+);
+
+-- Advisory lock acquired on the same namespace/key as archive_group_plan.
+select pg_temp.assert(
+  exists (
+    select 1
+    from pg_locks
+    where pid = pg_backend_pid()
+      and locktype = 'advisory'
+      and classid = hashtext('group_plan_archive')
+      and objid = hashtext(pg_temp.fx('act_group')::text)
+  ),
+  'activate_group_plan_archive acquires per-Group transaction advisory lock'
+);
+
+-- Active entries copied verbatim and attributed to the activating Staff user.
+select pg_temp.assert_rows(
+  format('select weekday, start_time, end_time, location_id, title, created_by from public.group_schedule_entries where group_id = %s', pg_temp.fx('act_group')),
+  format('values (1::smallint, ''09:00''::time, ''10:30''::time, %s::bigint, ''Morning''::text, %L::uuid),
+                 (4::smallint, ''16:00''::time, ''17:30''::time, %s::bigint, null::text, %L::uuid)',
+         pg_temp.fx('act_hall'), :'activator_user', pg_temp.fx('act_gym'), :'activator_user'),
+  'empty-active activation copies archive entries verbatim attributed to activating staff'
+);
+
+-- Source Archived plan remains untouched and no outgoing archive was created.
+select pg_temp.assert_eq(
+  (select count(*) from public.group_plan_archives where group_id = pg_temp.fx('act_group')),
+  2::bigint,
+  'empty-active activation creates no outgoing archive and keeps source archives intact'
+);
+select pg_temp.assert_eq(
+  (select count(*) from public.group_plan_archive_entries where archive_id = pg_temp.fx('act_arch_a')),
+  2::bigint,
+  'source archived plan entries remain intact'
+);
+
+-- Audit check: 0 per-entry inserts on group_schedule_entries, 1 activation audit row on group_plan_archives.
+select pg_temp.act_as_owner();
+select pg_temp.assert_eq(
+  (select count(*) from public.audit_log where table_name = 'group_schedule_entries'),
+  0::bigint,
+  'empty-active activation suppresses per-entry insert audit noise'
+);
+select pg_temp.assert_eq(
+  (select count(*) from public.audit_log where table_name = 'group_plan_archives'),
+  1::bigint,
+  'empty-active activation writes exactly one audit_log row under group_plan_archives'
+);
+select pg_temp.assert(
+  exists (
+    select 1
+    from public.audit_log
+    where table_name = 'group_plan_archives'
+      and row_id = pg_temp.fx('act_arch_a')
+      and action = 'update'
+      and actor_id = :'activator_user'::uuid
+      and old_data is null
+      and (new_data ->> 'id')::bigint = pg_temp.fx('act_arch_a')
+      and (new_data ->> 'group_id')::bigint = pg_temp.fx('act_group')
+      and new_data ->> 'group_kind' = 'group'
+      and new_data ->> 'group_name' = (select name from public.groups where id = pg_temp.fx('act_group'))
+      and new_data ->> 'name' = 'Plan A'
+      and (new_data ->> 'entry_count')::int = 2
+      and new_data ->> 'event' = 'activated'
+      and new_data -> 'outgoing_archive_id' = 'null'::jsonb
+      and new_data ? 'archived_at'
+  ),
+  'activation audit_log row carries full metadata, event = activated, old_data = null, and outgoing_archive_id = null'
+);
+
+-- 2. Rollback atomicity when active plan is NON-EMPTY and a failure occurs mid-activation.
+create function pg_temp.fail_group_entry_insert() returns trigger language plpgsql as $$
+begin
+  raise exception 'simulated activation insert failure' using errcode = 'P0001';
+end;
+$$;
+create trigger test_fail_group_entry_insert
+  before insert on public.group_schedule_entries
+  for each row execute function pg_temp.fail_group_entry_insert();
+
+select pg_temp.act_as(:'activator_user');
+select pg_temp.assert_raises(
+  format('select public.activate_group_plan_archive(%s, ''ShouldRollback'')', pg_temp.fx('act_arch_b')),
+  'mid-activation failure raises error', 'P0001'
+);
+select pg_temp.act_as_owner();
+drop trigger test_fail_group_entry_insert on public.group_schedule_entries;
+
+select pg_temp.assert_eq(
+  (select count(*) from public.group_plan_archives where group_id = pg_temp.fx('act_group') and name = 'ShouldRollback'),
+  0::bigint,
+  'failed activation rolls back outgoing auto-archive'
+);
+select pg_temp.assert_eq(
+  (select count(*) from public.group_schedule_entries where group_id = pg_temp.fx('act_group')),
+  2::bigint,
+  'failed activation restores original active entries'
+);
+
+-- 3. Activate onto a NON-EMPTY active plan with untrimmed outgoing name -> auto-archives outgoing plan.
+delete from public.audit_log where table_name in ('group_schedule_entries', 'group_plan_archives');
+
+select pg_temp.act_as(:'staff_user');
+select public.activate_group_plan_archive(pg_temp.fx('act_arch_b'), '  Outgoing Spring  ') as res_swap \gset
+select pg_temp.remember('outgoing_id', (:'res_swap'::jsonb ->> 'outgoing_archive_id')::bigint);
+
+select pg_temp.assert_eq(
+  (:'res_swap'::jsonb ->> 'activated_entries')::int,
+  1,
+  'non-empty activation returns activated_entries = 1'
+);
+select pg_temp.assert(
+  pg_temp.fx('outgoing_id') is not null,
+  'non-empty activation returns new outgoing_archive_id'
+);
+select pg_temp.assert_eq(
+  (select name from public.group_plan_archives where id = pg_temp.fx('outgoing_id')),
+  'Outgoing Spring'::text,
+  'non-empty activation trims p_outgoing_name on auto-archived plan'
+);
+select pg_temp.assert_rows(
+  format('select weekday, start_time, end_time, location_id, title from public.group_plan_archive_entries where archive_id = %s', pg_temp.fx('outgoing_id')),
+  format('values (1::smallint, ''09:00''::time, ''10:30''::time, %s::bigint, ''Morning''::text),
+                 (4::smallint, ''16:00''::time, ''17:30''::time, %s::bigint, null::text)',
+         pg_temp.fx('act_hall'), pg_temp.fx('act_gym')),
+  'auto-archived outgoing plan snapshots the previous active entries verbatim'
+);
+select pg_temp.assert_rows(
+  format('select weekday, start_time, end_time, location_id, title, created_by from public.group_schedule_entries where group_id = %s', pg_temp.fx('act_group')),
+  format('values (2::smallint, ''14:00''::time, ''15:30''::time, %s::bigint, ''Afternoon''::text, %L::uuid)',
+         pg_temp.fx('act_gym'), :'staff_user'),
+  'active entries are replaced with target archive entries attributed to acting staff'
+);
+select pg_temp.assert_eq(
+  (select count(*) from public.group_plan_archive_entries where archive_id = pg_temp.fx('act_arch_b')),
+  1::bigint,
+  'target archive Plan B remains untouched after activation'
+);
+
+-- Audit check: 0 per-entry rows on group_schedule_entries, 2 rows on group_plan_archives (1 archived + 1 activated).
+select pg_temp.act_as_owner();
+select pg_temp.assert_eq(
+  (select count(*) from public.audit_log where table_name = 'group_schedule_entries'),
+  0::bigint,
+  'non-empty activation suppresses per-entry delete and insert audit noise'
+);
+select pg_temp.assert_eq(
+  (select count(*) from public.audit_log where table_name = 'group_plan_archives'),
+  2::bigint,
+  'non-empty activation writes exactly two audit_log rows (archived outgoing + activated target)'
+);
+select pg_temp.assert(
+  exists (
+    select 1
+    from public.audit_log
+    where table_name = 'group_plan_archives'
+      and row_id = pg_temp.fx('outgoing_id')
+      and action = 'insert'
+      and actor_id = :'staff_user'::uuid
+      and new_data ->> 'event' = 'archived'
+      and new_data ->> 'name' = 'Outgoing Spring'
+      and (new_data ->> 'entry_count')::int = 2
+  ),
+  'non-empty activation writes archived audit_log entry for outgoing plan'
+);
+select pg_temp.assert(
+  exists (
+    select 1
+    from public.audit_log
+    where table_name = 'group_plan_archives'
+      and row_id = pg_temp.fx('act_arch_b')
+      and action = 'update'
+      and actor_id = :'staff_user'::uuid
+      and old_data is null
+      and new_data ->> 'event' = 'activated'
+      and (new_data ->> 'outgoing_archive_id')::bigint = pg_temp.fx('outgoing_id')
+      and (new_data ->> 'entry_count')::int = 1
+  ),
+  'non-empty activation writes activated audit_log entry referencing outgoing_archive_id'
+);
+
+-- Subsequent direct edit to active plan is still audited normally (suppression flag reset).
+select pg_temp.act_as(:'staff_user');
+select pg_temp.remember('after_act_entry', pg_temp.add_group_entry(pg_temp.fx('act_group'), 6, '11:00', '12:00', pg_temp.fx('act_hall')));
+select pg_temp.act_as_owner();
+select pg_temp.assert_eq(
+  (select count(*) from public.audit_log where table_name = 'group_schedule_entries' and row_id = pg_temp.fx('after_act_entry')),
+  1::bigint,
+  'direct active-plan edit after activation still audits per entry'
+);
+
+-- 4. Club activation with blank outgoing name -> normalizes to null, group_kind = club.
+delete from public.audit_log where table_name in ('group_schedule_entries', 'group_plan_archives');
+select pg_temp.act_as(:'admin_user');
+select pg_temp.add_group_entry(pg_temp.fx('act_club'), 3, '17:00', '18:00', pg_temp.fx('act_gym'), 'Current club');
+select public.activate_group_plan_archive(pg_temp.fx('act_arch_club'), '   ') as res_club \gset
+select pg_temp.remember('club_outgoing_id', (:'res_club'::jsonb ->> 'outgoing_archive_id')::bigint);
+
+select pg_temp.assert(
+  (select name is null from public.group_plan_archives where id = pg_temp.fx('club_outgoing_id')),
+  'blank outgoing name normalizes to null on auto-archived Club plan'
+);
+select pg_temp.act_as_owner();
+select pg_temp.assert(
+  exists (
+    select 1
+    from public.audit_log
+    where table_name = 'group_plan_archives'
+      and row_id = pg_temp.fx('act_arch_club')
+      and action = 'update'
+      and actor_id = :'admin_user'::uuid
+      and (new_data ->> 'group_id')::bigint = pg_temp.fx('act_club')
+      and new_data ->> 'group_kind' = 'club'
+      and new_data -> 'name' = 'null'::jsonb
+      and new_data ->> 'event' = 'activated'
+      and (new_data ->> 'outgoing_archive_id')::bigint = pg_temp.fx('club_outgoing_id')
+  ),
+  'club activation audit_log records group_kind = club, null name, and outgoing_archive_id'
+);

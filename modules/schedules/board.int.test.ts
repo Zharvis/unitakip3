@@ -110,6 +110,56 @@ describe("now", () => {
     expect(next).toBeNull();
     expect(week[0].blocks).toMatchObject([{ locationId: facility.id, block: { source: "default" } }]);
   });
+
+  test("activating an Archived plan immediately restores its Blocks on board resolution, and later active edits do not mutate the archive", async () => {
+    const student = await fx.student({ firstName: "RestoreOnActivate" });
+    const [hall, gym] = await Promise.all([fx.location("RestoreHall"), fx.location("RestoreGym")]);
+    const club = await fx.club("RestoreClub", [student.id]);
+    const studentClient = await signIn(await fx.studentAccount(student.id));
+
+    await groupPlan.add(staff, club.id, [{ weekday: 1, start_time: "10:00", end_time: "12:00", title: "Training" }], hall.id);
+    const archiveId = await groupPlan.archive(staff, club.id, "Winter");
+
+    // Activate onto empty active plan -> immediately resolves for both Staff and Student account.
+    await groupPlan.activate(staff, archiveId);
+    const [staffNow, studentNext, studentWeek] = await Promise.all([
+      board.now(staff, t, at("10:30"), student.id),
+      board.next(studentClient, t, at("09:00"), student.id),
+      board.week(studentClient, t, at("10:30"), student.id),
+    ]);
+
+    expect(staffNow).toMatchObject({
+      locationId: hall.id,
+      block: { source: "club", label: club.name, detail: "Training", club: true },
+      startsAt: iso("10:00"),
+      endsAt: iso("12:00"),
+    });
+    expect(studentNext).toMatchObject({
+      locationId: hall.id,
+      block: { source: "club", label: club.name, detail: "Training", club: true },
+      startsAt: iso("10:00"),
+      endsAt: iso("12:00"),
+    });
+    expect(studentWeek[0].blocks).toContainEqual(
+      expect.objectContaining({
+        locationId: hall.id,
+        block: expect.objectContaining({ source: "club", label: club.name, detail: "Training" }),
+      }),
+    );
+
+    // Edit the newly activated active entry -> board updates immediately, Archived plan stays intact.
+    const [activeEntry] = await groupPlan.of(staff, club.id);
+    await groupPlan.update(staff, activeEntry.id, { weekday: 1, start_time: "10:00", end_time: "12:00", title: "Updated" }, gym.id);
+
+    expect(await board.now(staff, t, at("10:30"), student.id)).toMatchObject({
+      locationId: gym.id,
+      block: { source: "club", label: club.name, detail: "Updated", club: true },
+    });
+    const [archive] = await groupPlan.archives(staff, club.id);
+    expect(archive.entries).toMatchObject([
+      { weekday: 1, start_time: "10:00", end_time: "12:00", title: "Training", location_id: hall.id },
+    ]);
+  });
 });
 
 describe("a gap in the Uni day", () => {
