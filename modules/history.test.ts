@@ -823,6 +823,10 @@ describe("Archived plan entries", () => {
     expect(history.value(i18n, names, "group_plan_archives", "name", null)).toBe("none");
     expect(history.summary("group_plan_archives", clearedAfter, i18n, names)).toBe("2026-12-01 · 3 entries");
     expect(history.actionLabel(i18n, deleteClubEntry)).toBe("removed");
+    // A delete reads as removed whatever event its last snapshot carried.
+    expect(history.actionLabel(i18n, { ...deleteClubEntry, before: { ...unnamedClub, event: "renamed" } })).toBe("removed");
+    // An unknown event reads as the plain action.
+    expect(history.actionLabel(i18n, { ...renameEntry, after: { ...renamedAfter, event: "exploded" } })).toBe("changed");
     expect(history.tableLabel(i18n, deleteClubEntry, fallbackGroup)).toBe("archived club plan");
     expect(history.summary("group_plan_archives", deleteClubEntry.before, i18n, names)).toBe("2026-12-01 · 1 entry");
 
@@ -952,6 +956,44 @@ describe("Announcement entries", () => {
     // Unknown deleted id falls back to deleted group label.
     expect(groupKind(99)).toBe("group");
     expect(groupName(99)).toBe("Deleted group #99");
+  });
+});
+
+describe("groupHistoryLookups across tables", () => {
+  const none = new Map<number, { name: string; kind: "group" | "club" }>();
+  const noDeleted = new Map<number, RowData>();
+
+  test("Membership and Announcement snapshots label deleted Groups/Clubs as before, now alongside Archived plan snapshots", () => {
+    const entries = [
+      // Membership: kind only (no name), as before.
+      { table: "group_members", action: "delete" as const, before: { student_id: 1, group_id: 4, group_kind: "club" }, after: null },
+      // Announcement: kind and name, as before.
+      { table: "announcements", action: "delete" as const, before: { group_id: 5, group_kind: "club", group_name: "Chess" }, after: null },
+      // Archived plan: kind and name, newly read.
+      { table: "group_plan_archives", action: "insert" as const, before: null, after: { group_id: 6, group_kind: "club", group_name: "Football", event: "archived" } },
+      // Group plan entries carry neither: they leave the fallback alone.
+      { table: "group_schedule_entries", action: "delete" as const, before: { group_id: 7, weekday: 1 }, after: null },
+    ];
+    const { groupKind, groupName } = groupHistoryLookups(none, noDeleted, entries, i18n);
+
+    expect([groupKind(4), groupName(4)]).toEqual(["club", "Deleted club #4"]);
+    expect([groupKind(5), groupName(5)]).toEqual(["club", "Chess"]);
+    expect([groupKind(6), groupName(6)]).toEqual(["club", "Football"]);
+    expect([groupKind(7), groupName(7)]).toEqual(["group", "Deleted group #7"]);
+  });
+
+  test("an Archived plan or plan-entry snapshot never overrides the Membership kind or Announcement name read first", () => {
+    const entries = [
+      { table: "group_members", action: "delete" as const, before: { student_id: 1, group_id: 4, group_kind: "club" }, after: null },
+      { table: "announcements", action: "delete" as const, before: { group_id: 5, group_kind: "club", group_name: "Chess" }, after: null },
+      { table: "group_plan_archives", action: "insert" as const, before: null, after: { group_id: 4, group_kind: "group", group_name: "Other" } },
+      { table: "group_plan_archives", action: "insert" as const, before: null, after: { group_id: 5, group_kind: "group", group_name: "Other" } },
+      { table: "group_schedule_entries", action: "delete" as const, before: { group_id: 5, weekday: 1 }, after: null },
+    ];
+    const { groupKind, groupName } = groupHistoryLookups(none, noDeleted, entries, i18n);
+
+    expect(groupKind(4)).toBe("club");
+    expect([groupKind(5), groupName(5)]).toEqual(["club", "Chess"]);
   });
 });
 

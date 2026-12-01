@@ -14,6 +14,8 @@ import {
   type HistoryFields,
   type Lookup,
 } from "@/lib/history";
+import type { MessageKey } from "@/lib/i18n/core";
+import { archiveLabel } from "./archive-name";
 import { holidayPeriodLabel } from "./holiday-period";
 
 type Table =
@@ -25,6 +27,23 @@ type Table =
   | "schedules_settings"
   | "app_settings"
   | "holiday_periods";
+
+/**
+ * The lifecycle events an Archived plan's audit entries carry (`event` in the snapshot, written by
+ * the archive/activate RPCs and the rename trigger), by the action badge they read as. A delete
+ * carries none and reads as the plain "removed".
+ */
+const ARCHIVE_EVENT_LABELS = {
+  archived: "history.actions.archived",
+  activated: "history.actions.activated",
+  renamed: "history.actions.renamed",
+} as const satisfies Record<string, MessageKey>;
+
+type ArchiveEvent = keyof typeof ARCHIVE_EVENT_LABELS;
+
+function isArchiveEvent(v: unknown): v is ArchiveEvent {
+  return typeof v === "string" && Object.hasOwn(ARCHIVE_EVENT_LABELS, v);
+}
 
 /** The names Schedules' entries mention beyond the Core's: Locations, deleted ones included. */
 type Names = { location: Lookup };
@@ -121,8 +140,9 @@ export const history: HistoryDescriber<Table, Names> = {
       case "group_schedule_entries":
         return joinSummary([slot(), value("location_id", data.location_id), title]);
       case "group_plan_archives": {
-        const archiveName = typeof data.name === "string" && data.name.trim() ? data.name.trim() : null;
-        const label = archiveName ?? (typeof data.archived_at === "string" ? f.date(data.archived_at) : null);
+        const archiveName = typeof data.name === "string" && data.name ? data.name : null;
+        const label =
+          typeof data.archived_at === "string" ? archiveLabel({ name: archiveName, archived_at: data.archived_at }, f) : archiveName;
         const count =
           typeof data.entry_count === "number" ? t("history.planArchiveEntries", { count: data.entry_count }) : null;
         return joinSummary([label, count]);
@@ -159,10 +179,9 @@ export const history: HistoryDescriber<Table, Names> = {
 
   actionLabel({ t }, entry) {
     if (entry.table !== "group_plan_archives") return null;
-    const event = (entry.after ?? entry.before)?.event;
-    if (event === "archived") return t("history.actions.archived");
-    if (event === "activated") return t("history.actions.activated");
-    if (event === "renamed") return t("history.actions.renamed");
-    return null;
+    // A deleted Archived plan reads as plainly removed, whatever event its last snapshot carried.
+    if (entry.action === "delete") return null;
+    const event = entry.after?.event;
+    return isArchiveEvent(event) ? t(ARCHIVE_EVENT_LABELS[event]) : null;
   },
 };

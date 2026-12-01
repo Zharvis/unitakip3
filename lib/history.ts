@@ -306,8 +306,10 @@ export function membershipKind(data: RowData): GroupKind {
 
 /**
  * Builds Group/Club kind and name lookups for History: live rows win, then the `groups` delete
- * audit snapshot, then any snapshot carried on `announcements` or `group_members` entries, and
- * finally the localized "Deleted group/club #id" fallback.
+ * audit snapshot, then the first snapshot among the entries that carries one (`group_kind` on
+ * `group_members`, `announcements` and `group_plan_archives` entries; `group_name` on the latter
+ * two; entries without them, like Group plan entries, are skipped), and finally the localized
+ * "Deleted group/club #id" fallback.
  */
 export function groupHistoryLookups(
   groups: ReadonlyMap<number, { name: string; kind: GroupKind }>,
