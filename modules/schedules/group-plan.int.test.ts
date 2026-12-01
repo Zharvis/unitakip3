@@ -215,6 +215,133 @@ describe("archives and archive", () => {
   });
 });
 
+describe("activate", () => {
+  test("activates onto an empty active plan, leaves source archive intact, and subsequent active edits do not mutate the archive", async () => {
+    const [group, club, gym, hall] = await Promise.all([
+      fx.group("ActEmptyGroup"),
+      fx.club("ActEmptyClub"),
+      fx.location("ActGym"),
+      fx.location("ActHall"),
+    ]);
+
+    await groupPlan.add(
+      staff,
+      group.id,
+      [
+        { weekday: 1, start_time: "15:00", end_time: "16:30", title: "Study" },
+        { weekday: 3, start_time: "17:00", end_time: "18:00", title: null },
+      ],
+      gym.id,
+    );
+    const archiveId = await groupPlan.archive(staff, group.id, "Winter");
+    expect(await groupPlan.of(staff, group.id)).toEqual([]);
+
+    const result = await groupPlan.activate(staff, archiveId);
+    expect(result).toEqual({ activatedEntries: 2, outgoingArchiveId: null });
+
+    const active = await groupPlan.of(staff, group.id);
+    expect(active).toMatchObject([
+      { weekday: 1, start_time: "15:00", end_time: "16:30", title: "Study", location_id: gym.id },
+      { weekday: 3, start_time: "17:00", end_time: "18:00", title: null, location_id: gym.id },
+    ]);
+
+    // Modifying and deleting activated active entries leaves the Archived plan untouched.
+    await groupPlan.update(staff, active[0].id, { weekday: 2, start_time: "10:00", end_time: "11:00", title: "Edited" }, hall.id);
+    await groupPlan.remove(staff, active[1].id);
+
+    const archivesAfterEdit = await groupPlan.archives(staff, group.id);
+    expect(archivesAfterEdit).toHaveLength(1);
+    expect(archivesAfterEdit[0]).toMatchObject({
+      id: archiveId,
+      name: "Winter",
+      entry_count: 2,
+      entries: [
+        { weekday: 1, start_time: "15:00", end_time: "16:30", title: "Study", location_id: gym.id },
+        { weekday: 3, start_time: "17:00", end_time: "18:00", title: null, location_id: gym.id },
+      ],
+    });
+
+    // Clubs share the same activation interface.
+    await groupPlan.add(staff, club.id, [{ weekday: 5, start_time: "18:00", end_time: "19:30", title: "Match" }], hall.id);
+    const clubArchiveId = await groupPlan.archive(staff, club.id, "Fall");
+    expect(await groupPlan.activate(staff, clubArchiveId)).toEqual({ activatedEntries: 1, outgoingArchiveId: null });
+    expect(await groupPlan.of(staff, club.id)).toMatchObject([
+      { weekday: 5, start_time: "18:00", end_time: "19:30", title: "Match", location_id: hall.id },
+    ]);
+  });
+
+  test("auto-archives a non-empty active plan with trimmed or null outgoing name and replaces active entries atomically", async () => {
+    const [group, gym, hall] = await Promise.all([
+      fx.group("ActSwapGroup"),
+      fx.location("ActSwapGym"),
+      fx.location("ActSwapHall"),
+    ]);
+
+    await groupPlan.add(staff, group.id, [{ weekday: 1, start_time: "14:00", end_time: "15:30", title: "Winter slot" }], gym.id);
+    const winterId = await groupPlan.archive(staff, group.id, "Winter");
+
+    await groupPlan.add(staff, group.id, [{ weekday: 4, start_time: "16:00", end_time: "17:30", title: "Summer slot" }], hall.id);
+
+    const swap1 = await groupPlan.activate(staff, winterId, "  Summer 2026  ");
+    expect(swap1.activatedEntries).toBe(1);
+    expect(typeof swap1.outgoingArchiveId).toBe("number");
+
+    expect(await groupPlan.of(staff, group.id)).toMatchObject([
+      { weekday: 1, start_time: "14:00", end_time: "15:30", title: "Winter slot", location_id: gym.id },
+    ]);
+
+    const archivesAfterSwap1 = await groupPlan.archives(staff, group.id);
+    expect(archivesAfterSwap1.map((a) => a.id)).toEqual([swap1.outgoingArchiveId, winterId]);
+    expect(archivesAfterSwap1[0]).toMatchObject({
+      id: swap1.outgoingArchiveId,
+      name: "Summer 2026",
+      entry_count: 1,
+      entries: [{ weekday: 4, start_time: "16:00", end_time: "17:30", title: "Summer slot", location_id: hall.id }],
+    });
+    expect(archivesAfterSwap1[1]).toMatchObject({
+      id: winterId,
+      name: "Winter",
+      entry_count: 1,
+      entries: [{ weekday: 1, start_time: "14:00", end_time: "15:30", title: "Winter slot", location_id: gym.id }],
+    });
+
+    // Blank outgoing name normalizes to null on the auto-archived plan.
+    const swap2 = await groupPlan.activate(staff, swap1.outgoingArchiveId!, "   ");
+    expect(swap2.activatedEntries).toBe(1);
+    expect(typeof swap2.outgoingArchiveId).toBe("number");
+    const archivesAfterSwap2 = await groupPlan.archives(staff, group.id);
+    expect(archivesAfterSwap2[0]).toMatchObject({
+      id: swap2.outgoingArchiveId,
+      name: null,
+      entry_count: 1,
+      entries: [{ weekday: 1, start_time: "14:00", end_time: "15:30", title: "Winter slot", location_id: gym.id }],
+    });
+  });
+
+  test("rejects outgoing names over 120 chars, unknown archive IDs, and Student accounts", async () => {
+    const [group, loc] = await Promise.all([fx.group("ErrActGroup"), fx.location("ErrActLoc")]);
+    await groupPlan.add(staff, group.id, [{ weekday: 1, start_time: "14:00", end_time: "15:00", title: "Live" }], loc.id);
+    const archiveId = await groupPlan.archive(staff, group.id, "Saved");
+
+    await expect(groupPlan.activate(staff, 2 ** 52)).rejects.toMatchObject({ key: "errors.invalidSelection" });
+    await expect(groupPlan.activate(staff, 0)).rejects.toMatchObject({ key: "errors.invalidSelection" });
+    await expect(groupPlan.activate(staff, archiveId, "a".repeat(121))).rejects.toMatchObject({
+      key: "errors.archiveNameTooLong",
+      values: { max: 120 },
+    });
+    await expect(groupPlan.activate(studentClient, archiveId)).rejects.toMatchObject({
+      key: "errors.forbidden",
+    });
+
+    // Exact 120 chars is accepted when auto-archiving a non-empty plan.
+    await groupPlan.add(staff, group.id, [{ weekday: 2, start_time: "14:00", end_time: "15:00", title: "Current" }], loc.id);
+    const maxName = "m".repeat(120);
+    const res = await groupPlan.activate(staff, archiveId, maxName);
+    const archives = await groupPlan.archives(staff, group.id);
+    expect(archives.find((a) => a.id === res.outgoingArchiveId)?.name).toBe(maxName);
+  });
+});
+
 describe("renameArchive and deleteArchive", () => {
   test("renames (set, change, clear, duplicate, max 120) and validates length, unknown IDs, and Student RLS", async () => {
     const [group, club, loc] = await Promise.all([

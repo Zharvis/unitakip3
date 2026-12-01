@@ -759,6 +759,43 @@ describe("Archived plan entries", () => {
     expect(history.tableLabel(trI18n, clubEntry, fallbackGroup)).toBe("arşivlenmiş kulüp planı");
   });
 
+  test("distinguish activation from archiving across en, de, tr with no spurious field diff and preserved Club labels", () => {
+    const dottedEn = createI18n({ ...localeSettings("en"), dateFormat: "DD.MM.YYYY" }, en);
+    const deI18n = createI18n(localeSettings("de"), de);
+    const trI18n = createI18n(localeSettings("tr"), tr);
+    const fallbackGroup = () => "group" as const;
+
+    const activatedGroup = {
+      table: "group_plan_archives",
+      action: "update" as const,
+      before: null,
+      after: { ...namedGroup, event: "activated", outgoing_archive_id: 99 },
+    };
+    const activatedClub = {
+      table: "group_plan_archives",
+      action: "update" as const,
+      before: null,
+      after: { ...unnamedClub, event: "activated", outgoing_archive_id: null },
+    };
+
+    expect(history.changes(activatedGroup)).toEqual([]);
+    expect(history.changes(activatedClub)).toEqual([]);
+
+    expect(history.actionLabel(i18n, activatedGroup)).toBe("activated");
+    expect(history.tableLabel(i18n, activatedGroup, fallbackGroup)).toBe("archived group plan");
+    expect(history.tableLabel(i18n, activatedClub, fallbackGroup)).toBe("archived club plan");
+    expect(history.summary("group_plan_archives", activatedGroup.after, i18n, names)).toBe("Winter · 3 entries");
+    expect(history.summary("group_plan_archives", activatedClub.after, dottedEn, names)).toBe("01.12.2026 · 1 entry");
+
+    expect(history.actionLabel(deI18n, activatedGroup)).toBe("aktiviert");
+    expect(history.tableLabel(deI18n, activatedClub, fallbackGroup)).toBe("archivierter Clubplan");
+    expect(history.summary("group_plan_archives", activatedClub.after, deI18n, names)).toBe("2026-12-01 · 1 Eintrag");
+
+    expect(history.actionLabel(trI18n, activatedGroup)).toBe("aktif yapıldı");
+    expect(history.tableLabel(trI18n, activatedClub, fallbackGroup)).toBe("arşivlenmiş kulüp planı");
+    expect(history.summary("group_plan_archives", activatedClub.after, trI18n, names)).toBe("2026-12-01 · 1 kayıt");
+  });
+
   test("render rename diffs (including cleared name as none and archive-date summary) and delete entries across en, de, tr", () => {
     const deI18n = createI18n(localeSettings("de"), de);
     const trI18n = createI18n(localeSettings("tr"), tr);

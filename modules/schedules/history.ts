@@ -161,6 +161,7 @@ export const history: HistoryDescriber<Table, Names> = {
     if (entry.table !== "group_plan_archives") return null;
     const event = (entry.after ?? entry.before)?.event;
     if (event === "archived") return t("history.actions.archived");
+    if (event === "activated") return t("history.actions.activated");
     if (event === "renamed") return t("history.actions.renamed");
     return null;
   },

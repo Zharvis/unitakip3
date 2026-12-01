@@ -10,20 +10,6 @@ import { useI18n } from "@/lib/i18n/client";
 import type { GroupPlanArchive } from "@/modules/schedules/group-plan";
 import { ARCHIVE_NAME_MAX } from "@/modules/schedules/plan-entry";
 import { deleteArchivedPlan, renameArchivedPlan } from "./actions";
-import { ArchivedPlansCard } from "./archived-plans";
-
-/**
- * Editable Archived plans card for Group and Club plan editors: wraps `ArchivedPlansCard` on the
- * client side so `renderActions` stays inside the client boundary.
- */
-export function ArchivedPlansEditor({ archives }: { archives: GroupPlanArchive[] }) {
-  return (
-    <ArchivedPlansCard
-      archives={archives}
-      renderActions={(archive) => <ArchiveManageControls archive={archive} />}
-    />
-  );
-}
 
 /** Inline Rename form and native modal Delete confirmation for one Archived plan. */
 export function ArchiveManageControls({ archive }: { archive: GroupPlanArchive }) {

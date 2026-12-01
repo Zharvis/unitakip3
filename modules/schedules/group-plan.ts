@@ -1,6 +1,6 @@
 // The active weekly plan and Archived plans of a Group or Club (see docs/CONTEXT.md, "Group plan",
 // "Club plan", and "Archived plan"): reading and editing active Plan entries directly, reading
-// immutable Archived plans newest-first, and atomically archiving the active plan.
+// immutable Archived plans newest-first, and atomically archiving or activating plans.
 //
 //   import * as groupPlan from "@/modules/schedules/group-plan";
 //   const entries = await groupPlan.of(supabase, groupId);
@@ -119,6 +119,12 @@ export async function remove(supabase: Client, entryId: number): Promise<void> {
   check(await supabase.from("group_schedule_entries").delete().eq("id", idArg(entryId)));
 }
 
+/** Outcome of activating an Archived plan into a Group or Club's active plan. */
+export type ActivateArchiveResult = {
+  activatedEntries: number;
+  outgoingArchiveId: number | null;
+};
+
 /**
  * Atomically snapshots a Group or Club's non-empty active plan into an immutable Archived plan and
  * clears the active timetable. Returns the new Archived plan's id.
@@ -137,6 +143,42 @@ export async function archive(supabase: Client, groupId: number, name?: string |
   });
   if (typeof data !== "number") throw new Error("archive_group_plan returned no id");
   return data;
+}
+
+/**
+ * Atomically activates an Archived plan into its Group or Club's active plan. If the active plan
+ * currently has entries, it is archived first (with optional `outgoingName`, or archive-date
+ * fallback when blank/null). The source Archived plan remains untouched.
+ */
+export async function activate(
+  supabase: Client,
+  archiveId: number,
+  outgoingName?: string | null,
+): Promise<ActivateArchiveResult> {
+  const id = idArg(archiveId);
+  const trimmed = parseArchiveName(outgoingName);
+  const { data, error } = await supabase.rpc("activate_group_plan_archive", {
+    p_archive: id,
+    p_outgoing_name: trimmed ?? undefined,
+  });
+  if (error?.code === "22023") throw new UserError("errors.archiveNameTooLong", { max: ARCHIVE_NAME_MAX });
+  throwFor(error, {
+    "23503": "errors.invalidSelection",
+  });
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("activate_group_plan_archive returned invalid payload");
+  }
+  const { activated_entries, outgoing_archive_id } = data as Record<string, unknown>;
+  if (
+    typeof activated_entries !== "number" ||
+    (outgoing_archive_id !== null && typeof outgoing_archive_id !== "number")
+  ) {
+    throw new Error("activate_group_plan_archive returned invalid payload");
+  }
+  return {
+    activatedEntries: activated_entries,
+    outgoingArchiveId: outgoing_archive_id,
+  };
 }
 
 /** Updates an Archived plan's optional name (trimmed, blank → null, max 120 chars). */

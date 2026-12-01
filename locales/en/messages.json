@@ -313,6 +313,11 @@
       "title": "Archived plans",
       "archivedAt": "Archived {time}",
       "entryCount": "{count, plural, one {# entry} other {# entries}}",
+      "activate": "Activate",
+      "activateDialogTitle": "Activate archived plan",
+      "activateNote": "Archives the current active plan first and replaces it with a copy of “{name}”. The archived plan stays in the archive, and the board and My week update immediately.",
+      "outgoingName": "Name for current active plan (optional)",
+      "activateConfirm": "Archive current & activate",
       "rename": "Rename",
       "renameHint": "Leave empty to use the archive date instead.",
       "delete": "Delete",
@@ -563,7 +568,8 @@
       "reactivated": "reactivated",
       "renamed": "renamed",
       "notesChanged": "notes changed",
-      "archived": "archived"
+      "archived": "archived",
+      "activated": "activated"
     },
     "tables": {
       "student_exceptions": "one-off entry",
