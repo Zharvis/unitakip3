@@ -3,7 +3,7 @@
 // profiles and each Module's own names, and formats entries ready for HistoryPage and tests.
 import "server-only";
 import { check } from "@/lib/action";
-import { getGroups } from "@/lib/data";
+import { getGroups } from "@/lib/groups";
 import type { GroupKind } from "@/lib/group-kind";
 import {
   groupHistoryLookups,

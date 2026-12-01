@@ -12,7 +12,7 @@ import {
   type RoundMatrixModel,
   type RoundMatrixRow,
   type RoundWindow,
-} from "@/modules/duties/spreadsheet-model";
+} from "@/modules/duties/workspace-model";
 import { useFocusTooltip } from "./focus-tooltip";
 
 /**

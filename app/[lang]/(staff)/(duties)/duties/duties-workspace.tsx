@@ -3,26 +3,11 @@
 import { useMemo, useState } from "react";
 import { LayoutList, Scale } from "lucide-react";
 import { Badge, Card, Empty, btn } from "@/components/ui";
-import { BREAKPOINT, useMediaQuery } from "@/lib/device";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
-import { publishedRoundToSource } from "@/modules/duties/current-round-model";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
-import {
-  DEFAULT_FAIRNESS_WINDOW,
-  buildFairnessTally,
-  type FairnessSort,
-  type FairnessWindow,
-} from "@/modules/duties/fairness-model";
-import type { DutyPlanStudent } from "@/modules/duties/plans-model";
-import {
-  buildCoverage,
-  buildRoundMatrix,
-  toggleHighlightedDutyType,
-  type PublishedRound,
-  type RoundMatrixColumn,
-  type RoundWindow,
-} from "@/modules/duties/spreadsheet-model";
+import type { DutyPlanStudent, PublishedRound } from "@/modules/duties/plans-model";
+import type { RoundMatrixColumn, RoundSource } from "@/modules/duties/workspace-model";
 import { CoveragePanel } from "./coverage-panel";
 import { CurrentRoundView } from "./current-round-view";
 import { DutiesDrawer } from "./duties-drawer";
@@ -30,6 +15,7 @@ import { DutiesToolbar } from "./duties-toolbar";
 import { FairnessDrawer, PinnedFairnessAside } from "./fairness-drawer";
 import { HighlightBanner } from "./highlight-banner";
 import { RoundMatrix } from "./round-matrix";
+import { useDutiesWorkspace } from "./use-duties-workspace";
 
 type PrimaryView = "matrix" | "currentRound";
 
@@ -50,140 +36,37 @@ export function DutiesWorkspace({
   students: readonly DutyPlanStudent[];
   groups: readonly { id: number; name: string; kind: GroupKind }[];
 }) {
-  const { locale, settings, t, f } = useI18n();
-  const isWideDesktop = useMediaQuery(BREAKPOINT.xl);
-
+  const { t, f } = useI18n();
   const [view, setView] = useState<PrimaryView>("matrix");
   const [selectedRoundId, setSelectedRoundId] = useState<number | null>(null);
-  const [groupId, setGroupId] = useState<number | null>(null);
-  const [search, setSearch] = useState("");
-  const [unassignedOnly, setUnassignedOnly] = useState(false);
-  const [showInactive, setShowInactive] = useState(false);
-  const [roundWindow, setRoundWindow] = useState<RoundWindow>("recent");
-  const [highlightedDutyTypeId, setHighlightedDutyTypeId] = useState<number | null>(null);
   const [coverageOpen, setCoverageOpen] = useState(false);
-  const [fairnessOpen, setFairnessOpen] = useState(false);
-  const [fairnessPinned, setFairnessPinned] = useState(false);
-  const [fairnessWindow, setFairnessWindow] = useState<FairnessWindow>(DEFAULT_FAIRNESS_WINDOW);
-  const [fairnessSort, setFairnessSort] = useState<FairnessSort>(null);
 
-  const isFairnessPinned = fairnessOpen && fairnessPinned && isWideDesktop;
-
-  const activeRound = useMemo(
-    () => rounds.find((r) => r.plan.status === "active") ?? null,
-    [rounds],
-  );
+  const ws = useDutiesWorkspace({ rounds, dutyTypes, students });
 
   const selectedRound = useMemo(() => {
     if (selectedRoundId !== null) {
       const match = rounds.find((r) => r.plan.id === selectedRoundId);
       if (match) return match;
     }
-    return activeRound ?? rounds[rounds.length - 1] ?? null;
-  }, [rounds, selectedRoundId, activeRound]);
+    return ws.activeRound ?? rounds[rounds.length - 1] ?? null;
+  }, [rounds, selectedRoundId, ws.activeRound]);
 
-  const currentRoundSource = useMemo(
-    () => (selectedRound ? publishedRoundToSource(selectedRound) : null),
+  const currentRoundSource = useMemo<RoundSource | null>(
+    () =>
+      selectedRound
+        ? {
+            kind: selectedRound.plan.status === "active" ? "active" : "archived",
+            plan: selectedRound.plan,
+            roundNumber: selectedRound.roundNumber,
+            assignments: selectedRound.assignments,
+          }
+        : null,
     [selectedRound],
   );
 
   const isViewingHistorical = Boolean(
-    selectedRound && activeRound && selectedRound.plan.id !== activeRound.plan.id,
+    selectedRound && ws.activeRound && selectedRound.plan.id !== ws.activeRound.plan.id,
   );
-
-  const filter = useMemo(
-    () => ({ groupId, search, unassignedOnly, showInactive }),
-    [groupId, search, unassignedOnly, showInactive],
-  );
-
-  const studentsById = useMemo(() => new Map(students.map((s) => [s.id, s])), [students]);
-
-  const compareNames = useMemo(
-    () => (a: DutyPlanStudent, b: DutyPlanStudent) =>
-      f.compare(
-        t("common.sortName", { first: a.firstName, last: a.lastName }),
-        t("common.sortName", { first: b.firstName, last: b.lastName }),
-      ),
-    [f, t],
-  );
-
-  const fullName = useMemo(
-    () => (s: DutyPlanStudent) => t("common.fullName", { first: s.firstName, last: s.lastName }),
-    [t],
-  );
-
-  const matrix = useMemo(
-    () =>
-      buildRoundMatrix({
-        rounds,
-        dutyTypes,
-        students,
-        filter,
-        window: roundWindow,
-        compareNames,
-        formatFullName: fullName,
-        formatDate: f.date,
-        formatNumber: f.number,
-        dateFormat: settings.dateFormat,
-        locale,
-      }),
-    [
-      rounds,
-      dutyTypes,
-      students,
-      filter,
-      roundWindow,
-      compareNames,
-      fullName,
-      f.date,
-      f.number,
-      settings.dateFormat,
-      locale,
-    ],
-  );
-
-  const coverage = useMemo(
-    () => buildCoverage(dutyTypes, activeRound?.assignments ?? [], studentsById),
-    [dutyTypes, activeRound, studentsById],
-  );
-
-  const fairnessTally = useMemo(
-    () =>
-      buildFairnessTally({
-        rounds,
-        dutyTypes,
-        students,
-        filter,
-        window: fairnessWindow,
-        sort: fairnessSort,
-        compareNames,
-        formatFullName: fullName,
-        locale,
-      }),
-    [
-      rounds,
-      dutyTypes,
-      students,
-      filter,
-      fairnessWindow,
-      fairnessSort,
-      compareNames,
-      fullName,
-      locale,
-    ],
-  );
-
-  const highlightedDuty = useMemo(
-    () =>
-      highlightedDutyTypeId === null
-        ? null
-        : (dutyTypes.find((d) => d.id === highlightedDutyTypeId) ?? null),
-    [dutyTypes, highlightedDutyTypeId],
-  );
-
-  const handleToggleHighlight = (dutyTypeId: number) => {
-    setHighlightedDutyTypeId((current) => toggleHighlightedDutyType(current, dutyTypeId));
-  };
 
   const handleSelectRound = (column: RoundMatrixColumn) => {
     setSelectedRoundId(column.planId);
@@ -195,12 +78,12 @@ export function DutiesWorkspace({
   };
 
   const handleOpenCoverage = () => {
-    if (!isFairnessPinned) setFairnessOpen(false);
+    if (!ws.isFairnessPinned) ws.setFairnessOpen(false);
     setCoverageOpen(true);
   };
 
   const handleToggleFairness = () => {
-    setFairnessOpen((open) => {
+    ws.setFairnessOpen((open) => {
       if (!open) setCoverageOpen(false);
       return !open;
     });
@@ -217,14 +100,14 @@ export function DutiesWorkspace({
     <div className="flex flex-col gap-4">
       <DutiesToolbar
         groups={groups}
-        groupId={groupId}
-        onGroupChange={setGroupId}
-        search={search}
-        onSearchChange={setSearch}
-        unassignedOnly={unassignedOnly}
-        onUnassignedOnlyChange={setUnassignedOnly}
-        showInactive={showInactive}
-        onShowInactiveChange={setShowInactive}
+        groupId={ws.groupId}
+        onGroupChange={ws.setGroupId}
+        search={ws.search}
+        onSearchChange={ws.setSearch}
+        unassignedOnly={ws.unassignedOnly}
+        onUnassignedOnlyChange={ws.setUnassignedOnly}
+        showInactive={ws.showInactive}
+        onShowInactiveChange={ws.setShowInactive}
         leadingSlot={
           <div
             role="tablist"
@@ -264,16 +147,16 @@ export function DutiesWorkspace({
             >
               <LayoutList aria-hidden />
               <span>{t("duties.coverage.openButton")}</span>
-              {coverage.unassignedCount > 0 && (
-                <Badge tone="warn">{f.number(coverage.unassignedCount)}</Badge>
+              {ws.coverage.unassignedCount > 0 && (
+                <Badge tone="warn">{f.number(ws.coverage.unassignedCount)}</Badge>
               )}
             </button>
             <button
               type="button"
               onClick={handleToggleFairness}
-              aria-expanded={fairnessOpen}
+              aria-expanded={ws.fairnessOpen}
               className={`${btn.secondary} ${
-                fairnessOpen ? "!bg-pine-soft !text-pine hover:!bg-pine-soft-hover" : ""
+                ws.fairnessOpen ? "!bg-pine-soft !text-pine hover:!bg-pine-soft-hover" : ""
               }`}
             >
               <Scale aria-hidden />
@@ -283,16 +166,13 @@ export function DutiesWorkspace({
         }
       />
 
-      {view === "matrix" && highlightedDuty && (
-        <HighlightBanner
-          duty={highlightedDuty}
-          onClear={() => setHighlightedDutyTypeId(null)}
-        />
+      {view === "matrix" && ws.highlightedDuty && (
+        <HighlightBanner duty={ws.highlightedDuty} onClear={ws.clearHighlight} />
       )}
 
       <div
         className={
-          isFairnessPinned
+          ws.isFairnessPinned
             ? "grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(24rem,34rem)] xl:items-start print:block"
             : ""
         }
@@ -300,19 +180,19 @@ export function DutiesWorkspace({
         <div className="min-w-0">
           {view === "matrix" ? (
             <RoundMatrix
-              matrix={matrix}
-              highlightedDutyTypeId={highlightedDutyTypeId}
-              window={roundWindow}
-              onWindowChange={setRoundWindow}
+              matrix={ws.matrix}
+              highlightedDutyTypeId={ws.highlightedDutyTypeId}
+              window={ws.roundWindow}
+              onWindowChange={ws.setRoundWindow}
               onSelectRound={handleSelectRound}
             />
           ) : currentRoundSource ? (
             <CurrentRoundView
               round={currentRoundSource}
-              unassignedTargetAssignments={activeRound?.assignments}
+              unassignedTargetAssignments={ws.activeRound?.assignments}
               dutyTypes={dutyTypes}
               students={students}
-              filter={filter}
+              filter={ws.filter}
               isHistorical={isViewingHistorical}
               onReturnToActive={handleReturnToActive}
             />
@@ -323,16 +203,16 @@ export function DutiesWorkspace({
           )}
         </div>
 
-        {isFairnessPinned && (
+        {ws.isFairnessPinned && (
           <PinnedFairnessAside
-            tally={fairnessTally}
-            window={fairnessWindow}
-            onWindowChange={setFairnessWindow}
-            sort={fairnessSort}
-            onSortChange={setFairnessSort}
-            highlightedDutyTypeId={highlightedDutyTypeId}
-            onUnpin={() => setFairnessPinned(false)}
-            onClose={() => setFairnessOpen(false)}
+            tally={ws.fairness}
+            window={ws.fairnessWindow}
+            onWindowChange={ws.setFairnessWindow}
+            sort={ws.fairnessSort}
+            onSortChange={ws.setFairnessSort}
+            highlightedDutyTypeId={ws.highlightedDutyTypeId}
+            onUnpin={() => ws.setFairnessPinned(false)}
+            onClose={() => ws.setFairnessOpen(false)}
           />
         )}
       </div>
@@ -343,25 +223,25 @@ export function DutiesWorkspace({
           onClose={() => setCoverageOpen(false)}
         >
           <CoveragePanel
-            coverage={coverage}
-            highlightedDutyTypeId={highlightedDutyTypeId}
-            onToggleHighlight={handleToggleHighlight}
-            onClearHighlight={() => setHighlightedDutyTypeId(null)}
+            coverage={ws.coverage}
+            highlightedDutyTypeId={ws.highlightedDutyTypeId}
+            onToggleHighlight={ws.toggleHighlight}
+            onClearHighlight={ws.clearHighlight}
           />
         </DutiesDrawer>
       )}
 
-      {fairnessOpen && !isFairnessPinned && (
+      {ws.fairnessOpen && !ws.isFairnessPinned && (
         <FairnessDrawer
-          tally={fairnessTally}
-          window={fairnessWindow}
-          onWindowChange={setFairnessWindow}
-          sort={fairnessSort}
-          onSortChange={setFairnessSort}
-          highlightedDutyTypeId={highlightedDutyTypeId}
-          canPin={isWideDesktop}
-          onPin={() => setFairnessPinned(true)}
-          onClose={() => setFairnessOpen(false)}
+          tally={ws.fairness}
+          window={ws.fairnessWindow}
+          onWindowChange={ws.setFairnessWindow}
+          sort={ws.fairnessSort}
+          onSortChange={ws.setFairnessSort}
+          highlightedDutyTypeId={ws.highlightedDutyTypeId}
+          canPin={ws.isWideDesktop}
+          onPin={() => ws.setFairnessPinned(true)}
+          onClose={() => ws.setFairnessOpen(false)}
         />
       )}
     </div>

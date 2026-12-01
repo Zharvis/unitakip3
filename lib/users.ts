@@ -1,0 +1,236 @@
+// The Core Admin User and role management module (see docs/CONTEXT.md, "User" and "Student
+// account"): listing accounts with Student-link suggestions, counting pending Users, applying
+// ordered role/link changes with partial-batch progress for Undo, and deleting pending Users.
+//
+//   import * as users from "@/lib/users";
+//   const overview = await users.listForAdmin(supabase);
+//   const { done, error } = await users.setRoles(supabase, staff.id, changes);
+//
+// Every function takes the caller's Supabase client: RLS and database functions decide who may
+// read or change Users (`profiles` admin update policy, `keep_one_admin()`, `keep_student_link()`,
+// `delete_pending_user()`). Untrusted inputs are validated here and SQLSTATE contracts are mapped
+// to UserErrors.
+import "server-only";
+import { type Role, isRole } from "@/lib/access";
+import { UserError, check, idArg, throwFor } from "@/lib/action";
+import { foldForSearch } from "@/lib/search";
+import type { Supabase } from "@/lib/supabase";
+
+export const MAX_ROLE_CHANGES = 200;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const ROLE_UPDATE_ERRORS = {
+  "23505": "errors.studentAlreadyLinked",
+  "23514": "errors.studentInactive",
+} as const;
+
+const DELETE_PENDING_ERRORS = {
+  P0002: "errors.userAlreadyDeleted",
+  "55000": "errors.userNotPending",
+} as const;
+
+/** One account's new role; `studentId` is the linked Student for student accounts, else null. */
+export type RoleChange = { id: string; role: Role; studentId: number | null };
+
+export type RoleBatchResult = { done: string[]; error?: Error };
+
+export type MatchAccount = { id: string; fullName: string | null; email: string };
+export type MatchStudent = { id: number; first: string; last: string };
+
+export type AdminStudent = {
+  id: number;
+  firstName: string;
+  lastName: string;
+  isActive: boolean;
+};
+
+export type AdminProfile = {
+  id: string;
+  fullName: string;
+  email: string;
+  role: Role;
+  studentId: number | null;
+  student: AdminStudent | null;
+  suggestedStudent: AdminStudent | null;
+  createdAt: string;
+};
+
+export type AdminUsersOverview = {
+  profiles: AdminProfile[];
+  /** Active Students no account is linked to yet, ordered by last name then first name. */
+  unlinkedStudents: AdminStudent[];
+};
+
+// ── Pure helpers ─────────────────────────────────────────────
+
+/** Name parts as folded words, sorted, so word order and accents don't matter. */
+const words = (text: string) =>
+  foldForSearch(text)
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .sort()
+    .join(" ");
+
+/** The local part of an email as bare letters: "mehmet.kaya.2007@…" → "mehmetkaya". */
+const emailKey = (email: string) => foldForSearch(email.split("@")[0] ?? "").replace(/[^a-z]/g, "");
+
+/**
+ * Suggests the Student a new sign-in probably belongs to, so the admin confirms a match instead of
+ * hunting for it in a list. A Google account matches a Student when its name has the same words as
+ * the Student's first and last name, or its email's local part spells first+last (either order).
+ * Only unambiguous matches count: an account matching two Students, or a Student matched by two
+ * accounts, gets no suggestion. Returns account id → Student id.
+ */
+export function suggestStudentLinks(accounts: MatchAccount[], students: MatchStudent[]): Map<string, number> {
+  const keyed = students.map((s) => {
+    const first = foldForSearch(s.first).replace(/[^a-z]/g, "");
+    const last = foldForSearch(s.last).replace(/[^a-z]/g, "");
+    return { id: s.id, name: words(`${s.first} ${s.last}`), mails: new Set([first + last, last + first]) };
+  });
+
+  const found = new Map<string, number>();
+  const claims = new Map<number, number>();
+  for (const a of accounts) {
+    const name = a.fullName ? words(a.fullName) : "";
+    const mail = emailKey(a.email);
+    const hits = keyed.filter((s) => (name !== "" && s.name === name) || (mail !== "" && s.mails.has(mail)));
+    if (hits.length !== 1) continue;
+    found.set(a.id, hits[0].id);
+    claims.set(hits[0].id, (claims.get(hits[0].id) ?? 0) + 1);
+  }
+  for (const [account, student] of found) if (claims.get(student) !== 1) found.delete(account);
+  return found;
+}
+
+function parseUuid(value: unknown, errorKey: UserError["key"]): string {
+  if (typeof value !== "string" || !UUID.test(value)) throw new UserError(errorKey);
+  return value;
+}
+
+/** Validates one untrusted role change from the client. */
+function parseRoleChange(value: unknown): RoleChange {
+  if (!value || typeof value !== "object") throw new UserError("errors.invalidRole");
+  const { id, role, studentId } = value as Record<string, unknown>;
+  const validId = parseUuid(id, "errors.invalidRole");
+  if (typeof role !== "string" || !isRole(role)) throw new UserError("errors.invalidRole");
+  // A Student account is linked to one Student; the database clears the link for other roles.
+  if (role !== "student") return { id: validId, role, studentId: null };
+  // An unlinked Student account would just sit in the waiting room.
+  if (studentId === null || studentId === undefined) throw new UserError("errors.pickStudent");
+  return { id: validId, role, studentId: idArg(studentId) };
+}
+
+/**
+ * Validates a batch of untrusted role changes (1..MAX_ROLE_CHANGES) and blocks self-demotion when
+ * `actorId` is provided.
+ */
+export function parseRoleChanges(changes: unknown, actorId?: string): RoleChange[] {
+  if (!Array.isArray(changes) || changes.length === 0 || changes.length > MAX_ROLE_CHANGES) {
+    throw new UserError("errors.invalidSelection");
+  }
+  const parsed = changes.map(parseRoleChange);
+  if (actorId && parsed.some((c) => c.id === actorId && c.role !== "admin")) {
+    throw new UserError("errors.ownAdminRole");
+  }
+  return parsed;
+}
+
+// ── Reads ────────────────────────────────────────────────────
+
+/**
+ * Lists all Users (oldest sign-up first) and active unlinked Students for the admin console,
+ * attaching each User's linked Student and each pending User's suggested Student match.
+ */
+export async function listForAdmin(supabase: Supabase): Promise<AdminUsersOverview> {
+  const [{ data: profiles }, { data: rawStudents }] = await Promise.all([
+    supabase.from("profiles").select("id, full_name, email, role, student_id, created_at").order("created_at").order("id").then(check),
+    supabase.from("students").select("id, first_name, last_name, is_active").order("last_name").order("first_name").then(check),
+  ]);
+
+  const students: AdminStudent[] = rawStudents.map((s) => ({
+    id: s.id,
+    firstName: s.first_name,
+    lastName: s.last_name,
+    isActive: s.is_active,
+  }));
+  const studentById = new Map(students.map((s) => [s.id, s]));
+  const linked = new Set(profiles.map((u) => u.student_id).filter((id): id is number => id !== null));
+  // A Student account can be linked to an active Student nobody else is linked to.
+  const unlinkedStudents = students.filter((s) => s.isActive && !linked.has(s.id));
+  const suggested = suggestStudentLinks(
+    profiles.filter((u) => u.role === "pending").map((u) => ({ id: u.id, fullName: u.full_name, email: u.email })),
+    unlinkedStudents.map((s) => ({ id: s.id, first: s.firstName, last: s.lastName })),
+  );
+
+  return {
+    profiles: profiles.map((u) => {
+      const student = u.student_id !== null ? (studentById.get(u.student_id) ?? null) : null;
+      const matchId = suggested.get(u.id);
+      const suggestedStudent = matchId !== undefined ? (studentById.get(matchId) ?? null) : null;
+      return {
+        id: u.id,
+        fullName: u.full_name,
+        email: u.email,
+        role: u.role,
+        studentId: u.student_id,
+        student,
+        suggestedStudent,
+        createdAt: u.created_at,
+      };
+    }),
+    unlinkedStudents,
+  };
+}
+
+/** Counts Users awaiting admin approval (`role = 'pending'`). */
+export async function countPending(supabase: Supabase): Promise<number> {
+  const { count, error } = await supabase
+    .from("profiles")
+    .select("id", { count: "exact", head: true })
+    .eq("role", "pending");
+  if (error) check({ data: null, error });
+  return count ?? 0;
+}
+
+// ── Commands ─────────────────────────────────────────────────
+
+/**
+ * Applies role changes in order: approving one person or a batch, a role edit, removing access, and
+ * undoing any of those. Validates the whole batch (including self-demotion) before writing, then
+ * stops at the first change that fails and reports which ones went through (`done`), so callers can
+ * offer undo for exactly those.
+ */
+export async function setRoles(
+  supabase: Supabase,
+  actorId: string,
+  changes: unknown,
+): Promise<RoleBatchResult> {
+  const done: string[] = [];
+  try {
+    const parsed = parseRoleChanges(changes, actorId);
+    for (const { id, role, studentId } of parsed) {
+      const { data, error } = await supabase
+        .from("profiles")
+        .update({ role, student_id: studentId })
+        .eq("id", id)
+        .select("id");
+      throwFor(error, ROLE_UPDATE_ERRORS);
+      if (!data?.length) throw new UserError("errors.invalidSelection");
+      done.push(id);
+    }
+    return { done };
+  } catch (e) {
+    return { done, error: e instanceof Error ? e : new Error(String(e)) };
+  }
+}
+
+/**
+ * Deletes a pending User entirely (their sign-in record and profile); see delete_pending_user().
+ * If they sign in again they start over as a new pending User. There is no undo.
+ */
+export async function deletePending(supabase: Supabase, id: unknown): Promise<void> {
+  const userId = parseUuid(id, "errors.invalidSelection");
+  const { error } = await supabase.rpc("delete_pending_user", { p_id: userId });
+  throwFor(error, DELETE_PENDING_ERRORS);
+}

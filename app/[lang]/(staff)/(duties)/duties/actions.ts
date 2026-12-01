@@ -8,7 +8,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { UserError, idArg, idField, optIdField, optStr, runAction, type ActionState } from "@/lib/action";
-import { isFairnessWindow, type FairnessWindow } from "@/modules/duties/fairness-model";
+import { isFairnessWindow, type FairnessWindow } from "@/modules/duties/plans-model";
 import * as plans from "@/modules/duties/plans";
 
 /** Starts a new draft Duty plan (empty or copied from an active/archived plan) and opens /duties/draft. */

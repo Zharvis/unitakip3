@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
-import { getGroups } from "@/lib/data";
+import { getGroups } from "@/lib/groups";
 import { pageTitle } from "@/lib/i18n/server";
 import { NewAnnouncementButton } from "@/components/new-announcement-button";
 import { SharedInboxPage } from "@/app/[lang]/inbox-shared";

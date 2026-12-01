@@ -5,18 +5,18 @@ import { ArrowLeft, Check, Copy, Printer } from "lucide-react";
 import { Toast, type ToastState } from "@/components/toast";
 import { Badge, Card, Empty, btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
-import {
-  buildCurrentRoundByDuty,
-  buildCurrentRoundByStudent,
-  formatCurrentRoundAsText,
-  formatCurrentRoundHeading,
-  type CurrentRoundSource,
-  type CurrentRoundSubView,
-} from "@/modules/duties/current-round-model";
 import { groupByDutyArea } from "@/modules/duties/duty-order";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
 import type { DutyAssignment, DutyPlanStudent } from "@/modules/duties/plans-model";
-import type { DutiesFilter } from "@/modules/duties/spreadsheet-model";
+import {
+  formatRoundHeading,
+  formatRoundReadoutAsText,
+  projectRoundReadout,
+  type DutiesFilter,
+  type RoundReadoutSubView,
+  type RoundSource,
+} from "@/modules/duties/workspace-model";
+import { useDutiesLocale } from "./use-duties-workspace";
 
 /**
  * Reusable Current Round readout used on `/duties` (#150) and inside the Current Round preview
@@ -38,7 +38,7 @@ export function CurrentRoundView({
   onReturnToActive,
   compact = false,
 }: {
-  round: CurrentRoundSource;
+  round: RoundSource;
   /** Optional active-round assignments so "Unassigned only" stays consistent on historical rounds. */
   unassignedTargetAssignments?: readonly DutyAssignment[];
   dutyTypes: readonly DutyType[];
@@ -51,8 +51,10 @@ export function CurrentRoundView({
   /** Compact layout for rendering inside the `/duties/draft` preview drawer (#152). */
   compact?: boolean;
 }) {
-  const { locale, t, f } = useI18n();
-  const [subView, setSubView] = useState<CurrentRoundSubView>("byStudent");
+  const { t, f } = useI18n();
+  const localeBundle = useDutiesLocale();
+  const fullName = localeBundle.formatFullName;
+  const [subView, setSubView] = useState<RoundReadoutSubView>("byStudent");
   const [toast, setToast] = useState<ToastState | null>(null);
   const [copiedRecently, setCopiedRecently] = useState(false);
   const toastId = useRef(0);
@@ -64,23 +66,9 @@ export function CurrentRoundView({
     };
   }, []);
 
-  const compareNames = useMemo(
-    () => (a: DutyPlanStudent, b: DutyPlanStudent) =>
-      f.compare(
-        t("common.sortName", { first: a.firstName, last: a.lastName }),
-        t("common.sortName", { first: b.firstName, last: b.lastName }),
-      ),
-    [f, t],
-  );
-
-  const fullName = useMemo(
-    () => (s: DutyPlanStudent) => t("common.fullName", { first: s.firstName, last: s.lastName }),
-    [t],
-  );
-
   const heading = useMemo(
     () =>
-      formatCurrentRoundHeading(
+      formatRoundHeading(
         round,
         f.date,
         t("duties.currentRound.draftPreviewTitle"),
@@ -104,34 +92,17 @@ export function CurrentRoundView({
         });
   }, [round, f, t]);
 
-  const studentModel = useMemo(
+  const { byStudent: studentModel, byDuty: dutyModel } = useMemo(
     () =>
-      buildCurrentRoundByStudent({
+      projectRoundReadout({
         round,
         unassignedTargetAssignments,
         dutyTypes,
         students,
         filter,
-        compareNames,
-        formatFullName: fullName,
-        locale,
+        locale: localeBundle,
       }),
-    [round, unassignedTargetAssignments, dutyTypes, students, filter, compareNames, fullName, locale],
-  );
-
-  const dutyModel = useMemo(
-    () =>
-      buildCurrentRoundByDuty({
-        round,
-        unassignedTargetAssignments,
-        dutyTypes,
-        students,
-        filter,
-        compareNames,
-        formatFullName: fullName,
-        locale,
-      }),
-    [round, unassignedTargetAssignments, dutyTypes, students, filter, compareNames, fullName, locale],
+    [round, unassignedTargetAssignments, dutyTypes, students, filter, localeBundle],
   );
 
   const groupedDutyRows = useMemo(
@@ -161,7 +132,7 @@ export function CurrentRoundView({
 
     const text =
       subView === "byStudent"
-        ? formatCurrentRoundAsText({
+        ? formatRoundReadoutAsText({
             view: "byStudent",
             heading,
             subtitle,
@@ -169,7 +140,7 @@ export function CurrentRoundView({
             formatFullName: fullName,
             labels,
           })
-        : formatCurrentRoundAsText({
+        : formatRoundReadoutAsText({
             view: "byDuty",
             heading,
             subtitle,

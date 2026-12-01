@@ -3,11 +3,8 @@
 import { Pin, PinOff, X } from "lucide-react";
 import { btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
-import type {
-  FairnessSort,
-  FairnessTallyModel,
-  FairnessWindow,
-} from "@/modules/duties/fairness-model";
+import type { FairnessWindow } from "@/modules/duties/plans-model";
+import type { FairnessSort, FairnessTallyModel } from "@/modules/duties/workspace-model";
 import { DutiesDrawer } from "./duties-drawer";
 import { FairnessPanel } from "./fairness-panel";
 

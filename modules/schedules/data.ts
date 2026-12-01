@@ -3,7 +3,7 @@ import { cache } from "react";
 import { check } from "@/lib/action";
 import type { Supabase as Client } from "@/lib/supabase";
 
-// Schedules' settings, Locations and Seasons. Like the Core's reads (lib/data.ts) they are
+// Schedules' settings, Locations and Seasons. Like the Core's reads (lib/groups.ts) they are
 // memoised per request with React's `cache()`, keyed by the client `getSupabase()` shares within a
 // request; outside a render (Server Actions) every call queries.
 

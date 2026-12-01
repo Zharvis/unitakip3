@@ -15,6 +15,12 @@ export class UserError extends Error {
   }
 }
 
+/** Turns a thrown error into a client-translatable Message. */
+export function errorToMessage(e: unknown): Message {
+  if (e instanceof UserError) return { key: e.key, values: e.values };
+  return e instanceof Error && e.message ? { text: e.message } : { key: "errors.generic" };
+}
+
 /** Wraps a Server Action body: turns thrown errors / Supabase errors into a form message. */
 export async function runAction(fn: () => Promise<void>): Promise<ActionState> {
   try {
@@ -23,8 +29,7 @@ export async function runAction(fn: () => Promise<void>): Promise<ActionState> {
   } catch (e) {
     // Let Next.js redirect()/notFound() errors propagate.
     if (e && typeof e === "object" && "digest" in e) throw e;
-    if (e instanceof UserError) return { error: { key: e.key, values: e.values } };
-    return { error: e instanceof Error && e.message ? { text: e.message } : { key: "errors.generic" } };
+    return { error: errorToMessage(e) };
   }
 }
 

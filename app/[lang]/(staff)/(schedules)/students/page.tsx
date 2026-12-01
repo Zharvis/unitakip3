@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { Plus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
-import { getGroups } from "@/lib/data";
+import { getGroups } from "@/lib/groups";
 import { getLocations } from "@/modules/schedules/data";
 import { todayExceptionTimes } from "@/modules/schedules/exception-times";
 import { groupFilter } from "@/lib/group-kind";

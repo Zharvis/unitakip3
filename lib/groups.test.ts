@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupOf } from "@/lib/membership";
+import { groupOf } from "@/lib/groups";
 
 describe("groupOf", () => {
   it("is the student's Group, whatever Clubs come before it", () => {

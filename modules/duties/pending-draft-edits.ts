@@ -1,4 +1,3 @@
-import { applyStudentDraftDuties } from "./draft-picker-model";
 import type { DutyAssignment } from "./plans-model";
 
 /**
@@ -25,7 +24,7 @@ export function effectiveDraftAssignments(
 ): readonly DutyAssignment[] {
   let next = serverAssignments;
   for (const [studentId, edit] of edits.byStudent) {
-    next = applyStudentDraftDuties(next, studentId, edit.dutyTypeIds);
+    next = replaceStudentDuties(next, studentId, edit.dutyTypeIds);
   }
   return next;
 }
@@ -63,6 +62,21 @@ export function settleDraftEdit(edits: PendingDraftEdits, seq: number): PendingD
     return { lastSeq: edits.lastSeq, byStudent };
   }
   return edits;
+}
+
+function replaceStudentDuties(
+  assignments: readonly DutyAssignment[],
+  studentId: number,
+  dutyTypeIds: readonly number[],
+): DutyAssignment[] {
+  const next = assignments.filter((a) => a.studentId !== studentId);
+  const seen = new Set<number>();
+  for (const dutyTypeId of dutyTypeIds) {
+    if (seen.has(dutyTypeId)) continue;
+    seen.add(dutyTypeId);
+    next.push({ dutyTypeId, studentId });
+  }
+  return next;
 }
 
 function sameDutySet(a: readonly number[], b: readonly number[]): boolean {

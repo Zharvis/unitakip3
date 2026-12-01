@@ -7,13 +7,9 @@ import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import { groupByDutyArea } from "@/modules/duties/duty-order";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
-import {
-  filterStudentRows,
-  groupArchivedByDuty,
-  groupArchivedByStudent,
-  type DutyAssignment,
-  type DutyPlanStudent,
-} from "@/modules/duties/plans-model";
+import type { DutyAssignment, DutyPlanStudent } from "@/modules/duties/plans-model";
+import { projectRoundReadout } from "@/modules/duties/workspace-model";
+import { useDutiesLocale } from "../use-duties-workspace";
 
 type Tab = "byDuty" | "byStudent";
 
@@ -33,51 +29,29 @@ export function ArchivedPlanView({
   students: readonly DutyPlanStudent[];
   groups: readonly { id: number; name: string; kind: GroupKind }[];
 }) {
-  const { locale, t, f } = useI18n();
+  const { t } = useI18n();
+  const localeBundle = useDutiesLocale();
+  const fullName = localeBundle.formatFullName;
   const [tab, setTab] = useState<Tab>("byDuty");
   const [groupId, setGroupId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
 
-  const studentsById = useMemo(() => new Map(students.map((s) => [s.id, s])), [students]);
-
-  const compareNames = useMemo(
-    () => (a: DutyPlanStudent, b: DutyPlanStudent) =>
-      f.compare(
-        t("common.sortName", { first: a.firstName, last: a.lastName }),
-        t("common.sortName", { first: b.firstName, last: b.lastName }),
-      ),
-    [f, t],
-  );
-
-  const fullName = useMemo(
-    () => (s: DutyPlanStudent) => t("common.fullName", { first: s.firstName, last: s.lastName }),
-    [t],
-  );
-
-  const dutyRows = useMemo(
-    () => groupArchivedByDuty(dutyTypes, assignments, studentsById, compareNames),
-    [dutyTypes, assignments, studentsById, compareNames],
+  const { byDuty, byStudent } = useMemo(
+    () =>
+      projectRoundReadout({
+        round: { assignments },
+        dutyTypes,
+        students,
+        filter: { groupId, search, unassignedOnly: false },
+        assignedOnly: true,
+        locale: localeBundle,
+      }),
+    [assignments, dutyTypes, students, groupId, search, localeBundle],
   );
 
   const groupedDutyRows = useMemo(
-    () => groupByDutyArea(dutyRows, (row) => row.dutyType),
-    [dutyRows],
-  );
-
-  const allStudentRows = useMemo(
-    () => groupArchivedByStudent(dutyTypes, assignments, studentsById, compareNames),
-    [dutyTypes, assignments, studentsById, compareNames],
-  );
-
-  const filteredStudentRows = useMemo(
-    () =>
-      filterStudentRows(
-        allStudentRows,
-        { groupId, search, unassignedOnly: false },
-        fullName,
-        locale,
-      ),
-    [allStudentRows, groupId, search, fullName, locale],
+    () => groupByDutyArea(byDuty.rows, (row) => row.dutyType),
+    [byDuty.rows],
   );
 
   const tabClass = (active: boolean) =>
@@ -87,7 +61,7 @@ export function ArchivedPlanView({
         : "font-semibold text-mute hover:text-ink"
     }`;
 
-  const renderDutyCards = (rows: readonly (typeof dutyRows)[number][]) => (
+  const renderDutyCards = (rows: typeof byDuty.rows) => (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
       {rows.map(({ dutyType, assignees }) => (
         <Card key={dutyType.id}>
@@ -153,7 +127,7 @@ export function ArchivedPlanView({
       </div>
 
       {tab === "byDuty" ? (
-        dutyRows.length === 0 ? (
+        byDuty.rows.length === 0 ? (
           <Card>
             <Empty>{t("duties.archive.noAssignments")}</Empty>
           </Card>
@@ -167,7 +141,7 @@ export function ArchivedPlanView({
             ))}
           </div>
         ) : (
-          renderDutyCards(dutyRows)
+          renderDutyCards(byDuty.rows)
         )
       ) : (
         <div className="flex flex-col gap-4">
@@ -188,13 +162,13 @@ export function ArchivedPlanView({
           </Card>
 
           <Card>
-            {allStudentRows.length === 0 ? (
+            {byStudent.totalEligibleCount === 0 ? (
               <Empty>{t("duties.archive.noAssignments")}</Empty>
-            ) : filteredStudentRows.length === 0 ? (
+            ) : byStudent.rows.length === 0 ? (
               <Empty>{t("duties.filters.noMatch")}</Empty>
             ) : (
               <ul className="-my-2 flex flex-col divide-y divide-line">
-                {filteredStudentRows.map(({ student, duties, dutyCount }) => (
+                {byStudent.rows.map(({ student, duties }) => (
                   <li
                     key={student.id}
                     className="flex flex-col gap-1.5 py-2.5 sm:flex-row sm:items-center sm:justify-between"
@@ -207,7 +181,7 @@ export function ArchivedPlanView({
                       </span>
                       {!student.isActive && <Badge tone="red">{t("duties.badges.inactive")}</Badge>}
                       <Badge tone="slate">
-                        {t("duties.student.dutyCount", { count: dutyCount })}
+                        {t("duties.student.dutyCount", { count: duties.length })}
                       </Badge>
                     </div>
                     <div className="flex flex-wrap gap-1.5">

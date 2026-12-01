@@ -69,9 +69,14 @@ async function newDutyType(label: string) {
 }
 
 /** Ensures any pre-existing non-retired Duty types in the shared DB are covered in a draft. */
-async function coverBaselineTypes(draftId: number, studentId: number) {
-  for (const id of baselineActiveDutyTypeIds) {
-    await plans.addDraftAssignment(staff, draftId, id, studentId);
+async function coverBaselineTypes(
+  draftId: number,
+  studentId: number,
+  extraDutyTypeIds: readonly number[] = [],
+) {
+  const dutyTypeIds = [...baselineActiveDutyTypeIds, ...extraDutyTypeIds];
+  if (dutyTypeIds.length > 0) {
+    await plans.setDraftStudentDuties(staff, draftId, studentId, dutyTypeIds);
   }
 }
 
@@ -160,8 +165,8 @@ describe("Staff Home tile and guide gap badge", () => {
     const draftId = await plans.createDutyPlanDraft(staff, { title: "Clean Plan" });
     madePlans.push(draftId);
     await coverBaselineTypes(draftId, cyId);
-    await plans.addDraftAssignment(staff, draftId, kitchen.id, adaId);
-    await plans.addDraftAssignment(staff, draftId, tea.id, benId);
+    await plans.setDraftStudentDuties(staff, draftId, adaId, [kitchen.id]);
+    await plans.setDraftStudentDuties(staff, draftId, benId, [tea.id]);
     await plans.publishDutyPlanDraft(staff);
 
     expect(await duties.hubSummary(staff, i18n, staffViewer)).toEqual({
@@ -189,11 +194,10 @@ describe("Staff Home tile and guide gap badge", () => {
 
     const draftId = await plans.createDutyPlanDraft(staff, { title: "Partial Plan" });
     madePlans.push(draftId);
-    await coverBaselineTypes(draftId, cyId);
     // Kitchen has Ada (sole assignee); Tea has Ben + Cy; Hallway is left unassigned.
-    await plans.addDraftAssignment(staff, draftId, kitchen.id, adaId);
-    await plans.addDraftAssignment(staff, draftId, tea.id, benId);
-    await plans.addDraftAssignment(staff, draftId, tea.id, cyId);
+    await coverBaselineTypes(draftId, cyId, [tea.id]);
+    await plans.setDraftStudentDuties(staff, draftId, adaId, [kitchen.id]);
+    await plans.setDraftStudentDuties(staff, draftId, benId, [tea.id]);
     await plans.publishDutyPlanDraft(staff);
 
     // 1 unassigned active Duty type (Hallway).
@@ -247,7 +251,7 @@ describe("Student Home tile and privacy boundaries", () => {
 
     const draftId = await plans.createDutyPlanDraft(staff, { title: "Unpublished Draft" });
     madePlans.push(draftId);
-    await plans.addDraftAssignment(staff, draftId, kitchen.id, adaId);
+    await plans.setDraftStudentDuties(staff, draftId, adaId, [kitchen.id]);
 
     // Draft assignment stays invisible on Student Home.
     expect(await duties.hubSummary(adaClient, i18n, adaViewer)).toEqual({
@@ -264,9 +268,8 @@ describe("Student Home tile and privacy boundaries", () => {
 
     const plan1Id = await plans.createDutyPlanDraft(staff, { title: "Plan 1" });
     madePlans.push(plan1Id);
-    await plans.addDraftAssignment(staff, plan1Id, tea.id, adaId);
-    await plans.addDraftAssignment(staff, plan1Id, kitchen.id, adaId);
-    await plans.addDraftAssignment(staff, plan1Id, hallway.id, cyId);
+    await plans.setDraftStudentDuties(staff, plan1Id, adaId, [tea.id, kitchen.id]);
+    await plans.setDraftStudentDuties(staff, plan1Id, cyId, [hallway.id]);
     await plans.publishDutyPlanDraft(staff);
 
     // Ada sees Kitchen, Tea (in Duty type display order) — never Cy's Hallway.
@@ -281,7 +284,7 @@ describe("Student Home tile and privacy boundaries", () => {
     // Editing a new draft that removes Ada and assigns Ben does not change Student Home before publish.
     const plan2Id = await plans.createDutyPlanDraft(staff, { title: "Plan 2" });
     madePlans.push(plan2Id);
-    await plans.addDraftAssignment(staff, plan2Id, hallway.id, benId);
+    await plans.setDraftStudentDuties(staff, plan2Id, benId, [hallway.id]);
 
     expect(await duties.hubSummary(adaClient, i18n, adaViewer)).toEqual({
       line: `${kitchen.name}, ${tea.name}`,

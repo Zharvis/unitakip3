@@ -1,0 +1,482 @@
+import { describe, expect, it } from "vitest";
+import type { DutyType } from "./duty-types-validation";
+import type {
+  DraftRoundColumn,
+  DutyPlanMeta,
+  DutyPlanStudent,
+  PublishedRound,
+} from "./plans-model";
+import {
+  buildCoverage,
+  buildDraftPickerOptions,
+  cellMatchesHighlight,
+  formatRoundHeading,
+  formatRoundReadoutAsText,
+  nextFairnessSort,
+  projectDutiesWorkspace,
+  projectRoundReadout,
+  type DutiesFilter,
+  type DutiesLocale,
+  type RoundMatrixGroup,
+} from "./workspace-model";
+
+const enLocale: DutiesLocale = {
+  locale: "en",
+  dateFormat: "DD.MM.YYYY",
+  compare: (a, b) => a.localeCompare(b, "en"),
+  formatSortName: (s) => `${s.firstName} ${s.lastName}`,
+  formatFullName: (s) => `${s.firstName} ${s.lastName}`,
+  formatDate: (iso) => iso.slice(0, 10),
+  formatNumber: String,
+};
+
+const emptyFilter: DutiesFilter = { groupId: null, search: "", unassignedOnly: false };
+
+const dutyType = (
+  id: number,
+  code: string,
+  name: string,
+  opts: Partial<
+    Pick<DutyType, "position" | "retiredAt" | "areaId" | "areaName" | "areaPosition" | "description">
+  > = {},
+): DutyType => ({
+  id,
+  name,
+  code,
+  description: opts.description ?? null,
+  areaId: opts.areaId ?? 1,
+  areaName: opts.areaName ?? "General",
+  areaPosition: opts.areaPosition ?? 0,
+  position: opts.position ?? id,
+  retiredAt: opts.retiredAt ?? null,
+});
+
+const student = (
+  id: number,
+  firstName: string,
+  lastName: string,
+  opts: Partial<Pick<DutyPlanStudent, "isActive" | "groupIds">> = {},
+): DutyPlanStudent => ({
+  id,
+  firstName,
+  lastName,
+  isActive: opts.isActive ?? true,
+  groupIds: opts.groupIds ?? [],
+});
+
+const planMeta = (
+  id: number,
+  status: DutyPlanMeta["status"],
+  publishedAt: string | null,
+  title: string | null = null,
+): DutyPlanMeta => ({
+  id,
+  status,
+  title,
+  publishedAt,
+  publishedBy: null,
+  publishedByName: null,
+  createdAt: publishedAt ?? "2026-10-01T08:00:00Z",
+  updatedAt: publishedAt ?? "2026-10-01T08:00:00Z",
+});
+
+describe("buildCoverage", () => {
+  it("orders active Duty types canonically, ignores retired types, and counts distinct inactive Students in gapCount", () => {
+    const types = [
+      dutyType(3, "HL", "Hallway", { areaId: 2, areaName: "Hall", areaPosition: 2, position: 1 }),
+      dutyType(2, "TE", "Tea", { areaId: 1, areaName: "Kitchen", areaPosition: 1, position: 2 }),
+      dutyType(1, "KI", "Kitchen", { areaId: 1, areaName: "Kitchen", areaPosition: 1, position: 1 }),
+      dutyType(4, "OL", "Old", { retiredAt: "2026-09-01T00:00:00Z", position: 0 }),
+    ];
+    const assignments = [
+      { dutyTypeId: 1, studentId: 10 },
+      { dutyTypeId: 1, studentId: 99 }, // inactive on covered Kitchen
+      { dutyTypeId: 2, studentId: 99 }, // same inactive student is sole assignee on Tea
+      { dutyTypeId: 4, studentId: 88 }, // retired Duty type: ignored completely
+    ];
+
+    const cov = buildCoverage(types, assignments, new Set([10]));
+
+    expect(cov.rows.map((r) => [r.dutyType.code, r.activeCount, r.inactiveCount, r.isUnassigned])).toEqual([
+      ["KI", 1, 1, false],
+      ["TE", 0, 1, true],
+      ["HL", 0, 0, true],
+    ]);
+    expect(cov.totalDutyTypes).toBe(3);
+    expect(cov.coveredCount).toBe(1);
+    expect(cov.unassignedCount).toBe(2);
+    expect(cov.inactiveStudentCount).toBe(1);
+    expect(cov.gapCount).toBe(3); // 2 unassigned duties + 1 distinct inactive student
+  });
+});
+
+describe("projectDutiesWorkspace", () => {
+  it("projects Round matrix, Coverage, Fairness tally, shared fairnessMap, and Draft publish summary in sync", () => {
+    const kitchen = { areaId: 10, areaName: "Kitchen", areaPosition: 1 };
+    const hall = { areaId: 20, areaName: "Hallway", areaPosition: 2 };
+    const ab = dutyType(1, "AB", "Abwasch", { ...kitchen, position: 1 });
+    const te = dutyType(2, "TE", "Tea", { ...kitchen, position: 2 });
+    const st = dutyType(3, "ST", "Stairs", { ...hall, position: 1 });
+    const old = dutyType(4, "OL", "Old", { ...hall, position: 2, retiredAt: "2026-10-05T00:00:00Z" });
+
+    const ada = student(10, "Ada", "Alpha", { groupIds: [100] });
+    const ben = student(20, "Ben", "Beta", { groupIds: [101] });
+    const cem = student(30, "Cem", "Gamma", { groupIds: [] });
+    const inactiveOnDraft = student(40, "Old", "Draft", { isActive: false });
+    const inactiveHistorical = student(50, "Past", "Only", { isActive: false });
+
+    const rounds: PublishedRound[] = [
+      {
+        roundNumber: 1,
+        plan: planMeta(1, "archived", "2026-10-01T10:00:00Z", "Autumn"),
+        assignments: [
+          { dutyTypeId: old.id, studentId: ada.id },
+          { dutyTypeId: ab.id, studentId: ada.id },
+          { dutyTypeId: ab.id, studentId: ben.id },
+        ],
+      },
+      {
+        roundNumber: 2,
+        plan: planMeta(2, "active", "2026-10-08T10:00:00Z"),
+        assignments: [
+          { dutyTypeId: te.id, studentId: ada.id },
+          { dutyTypeId: ab.id, studentId: ben.id },
+        ],
+      },
+    ];
+
+    const draft: DraftRoundColumn = {
+      plan: planMeta(3, "draft", null, "Next"),
+      assignments: [
+        { dutyTypeId: st.id, studentId: ada.id },
+        { dutyTypeId: ab.id, studentId: ada.id },
+        { dutyTypeId: te.id, studentId: inactiveOnDraft.id },
+        { dutyTypeId: ab.id, studentId: inactiveOnDraft.id },
+      ],
+    };
+
+    const groups: RoundMatrixGroup[] = [
+      { id: 101, name: "Group B", kind: "group" },
+      { id: 100, name: "Group A", kind: "group" },
+      { id: 200, name: "Chess Club", kind: "club" },
+    ];
+
+    const ws = projectDutiesWorkspace({
+      rounds,
+      draft,
+      dutyTypes: [st, old, te, ab], // intentionally unsorted
+      students: [cem, ben, ada, inactiveOnDraft, inactiveHistorical],
+      filter: emptyFilter,
+      roundWindow: "recent",
+      fairnessWindow: "last10",
+      fairnessSort: null,
+      groupBy: groups,
+      locale: enLocale,
+    });
+
+    // Active round & matrix columns (archived #1, active #2, draft)
+    expect(ws.activeRound?.plan.id).toBe(2);
+    expect(ws.matrix.columns.map((c) => [c.kind, c.roundLabel, c.shortDate])).toEqual([
+      ["archived", "#1", "01.10"],
+      ["active", "#2", "08.10"],
+      ["draft", "", ""],
+    ]);
+
+    // Group sectioning delegates to Core groupSections: Group A, Group B, then No Group (Clubs ignored).
+    // Inactive student on draft is flagged visible; purely historical inactive student stays hidden.
+    expect(
+      ws.matrix.sections.map((s) => [s.group?.name ?? null, s.rows.map((r) => r.student.firstName)]),
+    ).toEqual([
+      ["Group A", ["Ada"]],
+      ["Group B", ["Ben"]],
+      [null, ["Cem", "Old"]],
+    ]);
+    expect(ws.matrix.rows.map((r) => [r.rowNumber, r.student.firstName, r.isFlaggedInactive])).toEqual([
+      [1, "Ada", false],
+      [2, "Ben", false],
+      [3, "Cem", false],
+      [4, "Old", true],
+    ]);
+    expect(ws.matrix.activeStudentCount).toBe(3);
+    expect(ws.matrix.hiddenInactiveCount).toBe(1);
+
+    // Multi-duty cells are canonically ordered, and retired duties remain visible in historical cells
+    const adaCells = ws.matrix.rows[0].cells;
+    expect(adaCells[0].displayText).toBe("AB, OL");
+    expect(adaCells[0].hasRetired).toBe(true);
+    expect(adaCells[2].displayText).toBe("AB, ST");
+    expect(cellMatchesHighlight(adaCells[2], st.id)).toBe(true);
+    expect(cellMatchesHighlight(adaCells[2], te.id)).toBe(false);
+
+    // Coverage reflects the live draft (active Duty types only): AB=1, TE=0 (1 inactive), ST=1
+    expect(ws.coverage.rows.map((r) => [r.dutyType.code, r.activeCount, r.inactiveCount])).toEqual([
+      ["AB", 1, 1],
+      ["TE", 0, 1],
+      ["ST", 1, 0],
+    ]);
+    expect(ws.coverage.gapCount).toBe(2); // TE unassigned + 1 distinct inactive student
+
+    // Fairness Tally live-includes the draft and computes multi-area colSpans
+    expect(ws.fairness.includesDraft).toBe(true);
+    expect(ws.fairness.showAreaHeaders).toBe(true);
+    expect(ws.fairness.areaGroups).toEqual([
+      { areaId: 10, areaName: "Kitchen", startIndex: 0, colSpan: 2 },
+      { areaId: 20, areaName: "Hallway", startIndex: 2, colSpan: 1 },
+    ]);
+    const adaFairness = ws.fairness.rows.find((r) => r.student.id === ada.id)!;
+    // Ada: AB=2 (R1+draft), TE=1 (R2), ST=1 (draft); OL is retired and omitted
+    expect(adaFairness.cells.map((c) => c.count)).toEqual([2, 1, 1]);
+    expect(adaFairness.total).toBe(4);
+    expect(ws.fairnessMap.get(ada.id)?.get(ab.id)).toBe(2);
+
+    // Inactive rows stay strictly neutral in heatmap shading
+    const oldFairness = ws.fairness.rows.find((r) => r.student.id === inactiveOnDraft.id)!;
+    expect(oldFairness.cells.every((c) => c.heatTier === "neutral")).toBe(true);
+
+    // Publish summary groups blocking inactive Students canonically and tracks unassigned active count
+    expect(ws.publishSummary).not.toBeNull();
+    expect(ws.publishSummary!.canPublish).toBe(false);
+    expect(ws.publishSummary!.updatedStudentCount).toBe(1); // Ada changed TE -> AB, ST
+    expect(ws.publishSummary!.clearedStudentCount).toBe(1); // Ben cleared AB -> []
+    expect(ws.publishSummary!.unassignedActiveStudentCount).toBe(2); // Ben and Cem
+    expect(ws.publishSummary!.unassignedDutyTypes.map((d) => d.code)).toEqual(["TE"]);
+    expect(ws.publishSummary!.inactiveStudents).toHaveLength(1);
+    expect(ws.publishSummary!.inactiveStudents[0].student.id).toBe(inactiveOnDraft.id);
+    expect(ws.publishSummary!.inactiveStudents[0].dutyTypes.map((d) => d.code)).toEqual(["AB", "TE"]);
+  });
+
+  it("caps recent Round matrix columns while preserving the active round and respects fairness sort & windows", () => {
+    const ab = dutyType(1, "AB", "Abwasch");
+    const ada = student(10, "Ada", "Alpha");
+    const ben = student(20, "Ben", "Beta");
+
+    // 12 published rounds; round #1 is active (defensive edge case), #2..#12 archived.
+    const rounds: PublishedRound[] = Array.from({ length: 12 }, (_, idx) => {
+      const n = idx + 1;
+      return {
+        roundNumber: n,
+        plan: planMeta(
+          n,
+          n === 1 ? "active" : "archived",
+          `2026-10-${String(n).padStart(2, "0")}T10:00:00Z`,
+        ),
+        assignments:
+          n <= 3
+            ? [{ dutyTypeId: ab.id, studentId: ada.id }]
+            : [{ dutyTypeId: ab.id, studentId: ben.id }],
+      };
+    });
+
+    const recent = projectDutiesWorkspace({
+      rounds,
+      dutyTypes: [ab],
+      students: [ada, ben],
+      filter: emptyFilter,
+      roundWindow: "recent",
+      recentLimit: 5,
+      fairnessWindow: "last10",
+      fairnessSort: { dutyTypeId: ab.id, direction: "desc" },
+      locale: { ...enLocale, dateFormat: "MM/DD/YYYY" },
+    });
+
+    // Active round #1 is kept alongside the last 5 (#8..#12), with MM/DD date formatting
+    expect(recent.matrix.columns.map((c) => c.roundNumber)).toEqual([1, 8, 9, 10, 11, 12]);
+    expect(recent.matrix.columns[0].shortDate).toBe("10/01");
+    expect(recent.matrix.hiddenRoundCount).toBe(6);
+
+    // Under last10 (#3..#12): Ben has 9, Ada has 1 -> desc puts Ben first with heatTier 4 vs 0
+    expect(recent.fairness.rows.map((r) => [r.student.firstName, r.cells[0].count, r.cells[0].heatTier])).toEqual([
+      ["Ben", 9, 4],
+      ["Ada", 1, 0],
+    ]);
+    expect(recent.publishSummary).toBeNull();
+  });
+
+  it("cycles fairness column sort asc -> desc -> null", () => {
+    const s1 = nextFairnessSort(null, 1);
+    expect(s1).toEqual({ dutyTypeId: 1, direction: "asc" });
+    const s2 = nextFairnessSort(s1, 1);
+    expect(s2).toEqual({ dutyTypeId: 1, direction: "desc" });
+    expect(nextFairnessSort(s2, 1)).toBeNull();
+    expect(nextFairnessSort(s2, 2)).toEqual({ dutyTypeId: 2, direction: "asc" });
+  });
+});
+
+describe("projectRoundReadout and formatRoundReadoutAsText", () => {
+  const kitchen = { areaId: 10, areaName: "Kitchen", areaPosition: 1 };
+  const hall = { areaId: 20, areaName: "Hallway", areaPosition: 2 };
+  const ab = dutyType(1, "AB", "Abwasch", { ...kitchen, position: 1 });
+  const st = dutyType(2, "ST", "Stairs", { ...hall, position: 1 });
+  const old = dutyType(3, "OL", "Old", { ...hall, position: 2, retiredAt: "2026-10-01T00:00:00Z" });
+  const ada = student(10, "Ada", "Alpha", { groupIds: [1] });
+  const ben = student(20, "Ben", "Beta", { groupIds: [2] });
+  const past = student(30, "Old", "Student", { isActive: false, groupIds: [1] });
+
+  const labels = {
+    unassigned: "Unassigned",
+    inactive: "Inactive",
+    retired: "Retired",
+    empty: "Nothing to show",
+  };
+
+  it("projects Current Round (including unassigned active Students & Duties) and formats plain text", () => {
+    const round = {
+      kind: "active" as const,
+      plan: planMeta(1, "active", "2026-10-10T10:00:00Z", "Week 1"),
+      roundNumber: 3,
+      assignments: [
+        { dutyTypeId: ab.id, studentId: ada.id },
+        { dutyTypeId: old.id, studentId: past.id },
+      ],
+    };
+
+    expect(formatRoundHeading(round, enLocale.formatDate, "Draft preview")).toBe("Week 1 (#3)");
+    expect(
+      formatRoundHeading(
+        { kind: "draft", plan: planMeta(2, "draft", null, null), roundNumber: null },
+        enLocale.formatDate,
+        "Draft preview",
+      ),
+    ).toBe("Draft preview");
+
+    const readout = projectRoundReadout({
+      round,
+      dutyTypes: [st, old, ab],
+      students: [ben, ada, past],
+      filter: emptyFilter,
+      locale: enLocale,
+    });
+
+    // By Student includes active Ada, active unassigned Ben, and assigned inactive Old
+    expect(readout.byStudent.rows.map((r) => [r.student.firstName, r.duties.map((d) => d.code)])).toEqual([
+      ["Ada", ["AB"]],
+      ["Ben", []],
+      ["Old", ["OL"]],
+    ]);
+    // By Duty includes active AB, active unassigned ST, and referenced retired OL
+    expect(readout.byDuty.rows.map((r) => [r.dutyType.code, r.isUnassigned, r.isRetired])).toEqual([
+      ["AB", false, false],
+      ["ST", true, false],
+      ["OL", true, true],
+    ]);
+
+    const byStudentText = formatRoundReadoutAsText({
+      view: "byStudent",
+      heading: "Week 1 (#3)",
+      subtitle: "Published Oct 10",
+      rows: readout.byStudent.rows,
+      formatFullName: enLocale.formatFullName,
+      labels,
+    });
+    expect(byStudentText).toBe(
+      [
+        "Week 1 (#3)",
+        "Published Oct 10",
+        "",
+        "1. Ada Alpha — [AB] Abwasch",
+        "2. Ben Beta — -",
+        "3. Old Student (Inactive) — [OL] Old (Retired)",
+      ].join("\n"),
+    );
+
+    const byDutyText = formatRoundReadoutAsText({
+      view: "byDuty",
+      heading: "Week 1 (#3)",
+      rows: readout.byDuty.rows,
+      formatFullName: enLocale.formatFullName,
+      labels,
+    });
+    expect(byDutyText).toBe(
+      [
+        "Week 1 (#3)",
+        "",
+        "Kitchen",
+        "[AB] Abwasch: Ada Alpha",
+        "",
+        "Hallway",
+        "[ST] Stairs: Unassigned",
+        "[OL] Old (Retired): Old Student (Inactive)",
+      ].join("\n"),
+    );
+  });
+
+  it("supports assignedOnly historical mode for immutable /duties/[id] archive views", () => {
+    const readout = projectRoundReadout({
+      round: {
+        assignments: [
+          { dutyTypeId: ab.id, studentId: ada.id },
+          { dutyTypeId: old.id, studentId: past.id },
+        ],
+      },
+      dutyTypes: [st, old, ab],
+      students: [ben, ada, past],
+      filter: { groupId: 1, search: "old", unassignedOnly: false },
+      assignedOnly: true,
+      locale: enLocale,
+    });
+
+    // By Duty omits unassigned ST while preserving retired OL
+    expect(readout.byDuty.rows.map((r) => r.dutyType.code)).toEqual(["AB", "OL"]);
+    // By Student omits unassigned Ben (totalEligibleCount=2: Ada & Old) and applies search/group filter
+    expect(readout.byStudent.totalEligibleCount).toBe(2);
+    expect(readout.byStudent.rows.map((r) => r.student.firstName)).toEqual(["Old"]);
+  });
+});
+
+describe("buildDraftPickerOptions", () => {
+  it("ranks exact code, code prefix, and area/name matches while grouping contiguously by Duty area", () => {
+    const duties = [
+      dutyType(1, "S1", "Sink", { areaId: 10, areaName: "Kitchen", areaPosition: 1, position: 1 }),
+      dutyType(2, "K", "Counter", { areaId: 10, areaName: "Kitchen", areaPosition: 1, position: 2 }),
+      dutyType(3, "KA", "Corridor", { areaId: 20, areaName: "Hallway", areaPosition: 2, position: 1 }),
+      dutyType(4, "SW", "Sweep", { areaId: 20, areaName: "Hallway", areaPosition: 2, position: 2 }),
+      dutyType(5, "OL", "Old", { retiredAt: "2026-10-01T00:00:00Z" }),
+    ];
+    const ada = student(10, "Ada", "Alpha");
+    const ws = projectDutiesWorkspace({
+      rounds: [
+        {
+          roundNumber: 1,
+          plan: planMeta(1, "active", "2026-10-01T10:00:00Z"),
+          assignments: [{ dutyTypeId: 2, studentId: ada.id }],
+        },
+      ],
+      draft: {
+        plan: planMeta(2, "draft", null),
+        assignments: [{ dutyTypeId: 2, studentId: ada.id }],
+      },
+      dutyTypes: duties,
+      students: [ada],
+      filter: emptyFilter,
+      roundWindow: "recent",
+      fairnessWindow: "last10",
+      fairnessSort: null,
+      locale: enLocale,
+    });
+
+    const ranked = buildDraftPickerOptions({
+      dutyTypes: duties,
+      coverage: ws.coverage,
+      fairnessMap: ws.fairnessMap,
+      studentId: ada.id,
+      currentDutyIds: [2],
+      query: "k",
+      locale: "en",
+    });
+
+    // K (exact code in Kitchen), S1 (Kitchen area match grouped with K), KA (prefix in Hallway); retired OL omitted
+    expect(ranked.map((o) => o.dutyType.code)).toEqual(["K", "S1", "KA"]);
+    expect(ranked[0]).toMatchObject({
+      draftCount: 1,
+      isUnassigned: false,
+      fairnessCount: 2, // R1 + draft
+      isSelected: true,
+    });
+    expect(ranked[2]).toMatchObject({
+      draftCount: 0,
+      isUnassigned: true,
+      fairnessCount: 0,
+      isSelected: false,
+    });
+  });
+});

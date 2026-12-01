@@ -17,13 +17,13 @@
 // Every question takes the caller's translator, for the labels the module writes itself (travel:
 // "To Uni", "From Uni"), and the caller's Supabase client. It does no role checks: RLS scopes the rows
 // (staff read every Student, a Student account only itself and its own Groups and Clubs). It reads
-// locations and Groups itself (memoised per request, lib/data.ts and modules/schedules/data.ts) in parallel with the board
+// locations and Groups itself (memoised per request, lib/groups.ts and modules/schedules/data.ts) in parallel with the board
 // read, and rejects on a database error.
 import "server-only";
 import { check } from "@/lib/action";
 import { type Block, type BlockRow, type TravelLabelKey, blockDescriber } from "@/modules/schedules/block";
 import { countHeads, type Headcount } from "@/modules/schedules/board-rooms";
-import { getGroups } from "@/lib/data";
+import { getGroups } from "@/lib/groups";
 import type { Supabase as Client } from "@/lib/supabase";
 import { getLocations } from "@/modules/schedules/data";
 import { missing as uniPlanMissing } from "@/modules/schedules/uni-plan";

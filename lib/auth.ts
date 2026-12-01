@@ -4,19 +4,11 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/utils/supabase/server";
-import { Constants } from "@/lib/database.types";
 import { UserError } from "@/lib/action";
-import { type Role, hasAppAccess, homePath, linkedStudentId } from "@/lib/access";
+import { ROLES, type Role, hasAppAccess, homePath, isRole, linkedStudentId } from "@/lib/access";
 import type { Supabase } from "@/lib/supabase";
 
-export type { Role };
-
-/** Every role, in the order the admin console lists them. */
-export const ROLES = Constants.public.Enums.app_role;
-
-export function isRole(value: unknown): value is Role {
-  return (ROLES as readonly unknown[]).includes(value);
-}
+export { ROLES, isRole, type Role };
 
 export type User = {
   id: string;
@@ -29,7 +21,7 @@ export type User = {
 
 /**
  * Supabase client bound to the current request's session (RLS applies). One client per request:
- * the layout, the page and any module share it, so memoised reads (lib/data.ts) share too.
+ * the layout, the page and any module share it, so memoised reads (lib/groups.ts) share too.
  * `cache()` memoises only within a render; a Server Action gets a fresh client per call, which
  * can still write the refreshed auth cookies.
  *

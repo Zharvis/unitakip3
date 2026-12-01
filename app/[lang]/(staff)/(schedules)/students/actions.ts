@@ -3,28 +3,21 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
-import { UserError, check, idField, optIdField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
+import { UserError, idField, optIdField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
 import type { PlanEntry } from "@/modules/schedules/plan-entry";
 import type { Message } from "@/lib/i18n/core";
-import * as membership from "@/lib/membership";
+import * as groups from "@/lib/groups";
+import * as students from "@/lib/students";
 import * as uniPlan from "@/modules/schedules/uni-plan";
-import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
 
 export async function createStudent(_p: ActionState, form: FormData): Promise<ActionState> {
   let id = 0;
   const res = await runAction(async () => {
     const { supabase } = await requireAdmin();
-    const { data } = check(
-      await supabase
-        .from("students")
-        .insert({
-          first_name: str(form, "first_name"),
-          last_name: str(form, "last_name"),
-        })
-        .select("id")
-        .single(),
-    );
-    id = data.id;
+    id = await students.create(supabase, {
+      firstName: str(form, "first_name"),
+      lastName: str(form, "last_name"),
+    });
   });
   if (res?.error) return res;
   redirect(`/students/${id}`);
@@ -36,21 +29,7 @@ export async function createStudents(_p: ActionState, form: FormData): Promise<A
   let skipped = 0;
   const res = await runAction(async () => {
     const { supabase } = await requireAdmin();
-    const { students, invalid, repeated } = parseStudentList(String(form.get("list") ?? ""));
-    if (invalid.length) throw new UserError("errors.unreadableLines", { lines: invalid.join(", ") });
-    if (students.length === 0) throw new UserError("errors.noStudentsInList");
-    if (students.length > MAX_BULK_STUDENTS) throw new UserError("errors.tooManyStudents", { max: MAX_BULK_STUDENTS });
-
-    const { data: existing } = check(await supabase.from("students").select("first_name, last_name"));
-    const have = new Set(existing.map((s) => nameKey(s.first_name, s.last_name)));
-    const fresh = students.filter((s) => !have.has(nameKey(s.first_name, s.last_name)));
-
-    if (fresh.length) {
-      // One insert, so the list is added completely or not at all.
-      check(await supabase.from("students").insert(fresh.map(({ first_name, last_name }) => ({ first_name, last_name }))));
-    }
-    added = fresh.length;
-    skipped = students.length - fresh.length + repeated.length;
+    ({ added, skipped } = await students.createMany(supabase, String(form.get("list") ?? "")));
     refresh();
   });
   if (res?.error) return res;
@@ -60,17 +39,12 @@ export async function createStudents(_p: ActionState, form: FormData): Promise<A
 export async function updateStudent(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(
-      await supabase
-        .from("students")
-        .update({
-          first_name: str(form, "first_name"),
-          last_name: str(form, "last_name"),
-          notes: optStr(form, "notes"),
-          is_active: form.get("is_active") === "on",
-        })
-        .eq("id", idField(form, "id")),
-    );
+    await students.update(supabase, idField(form, "id"), {
+      firstName: str(form, "first_name"),
+      lastName: str(form, "last_name"),
+      notes: optStr(form, "notes"),
+      isActive: form.get("is_active") === "on",
+    });
     refresh();
   });
 }
@@ -98,7 +72,7 @@ export async function setTravelTime(_p: ActionState, form: FormData): Promise<Ac
 export async function deleteStudent(_p: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
     const { supabase } = await requireAdmin();
-    check(await supabase.from("students").delete().eq("id", idField(form, "id")));
+    await students.remove(supabase, idField(form, "id"));
   });
   if (res?.error) return res;
   redirect("/students");
@@ -130,19 +104,16 @@ export async function bulkUpdateStudents(_p: ActionState, form: FormData): Promi
       const { supabase } = await requireStaff();
       if (!str(form, "group_id")) throw new UserError("errors.pickGroup");
       const groupId = idField(form, "group_id");
-      const { data: group } = check(await supabase.from("groups").select("id, name, kind").eq("id", groupId).single());
       // Adding to a Group moves each student out of their old one, all or nothing.
-      const count =
-        op === "add_group" ? await membership.join(supabase, group, ids) : await membership.leave(supabase, groupId, ids);
+      const { count, group } =
+        op === "add_group" ? await groups.join(supabase, groupId, ids) : await groups.leave(supabase, groupId, ids);
       const key = op === "add_group" ? "students.selection.addedToGroup" : "students.selection.removedFromGroup";
       notice = { key, values: { count, group: group.name } };
     } else if (op === "activate" || op === "deactivate") {
       const { supabase } = await requireAdmin();
-      const { data: changed } = check(
-        await supabase.from("students").update({ is_active: op === "activate" }).in("id", ids).select("id"),
-      );
+      const count = await students.setActive(supabase, ids, op === "activate");
       const key = op === "activate" ? "students.selection.activated" : "students.selection.deactivated";
-      notice = { key, values: { count: changed.length } };
+      notice = { key, values: { count } };
     } else {
       throw new UserError("errors.invalidSelection");
     }
@@ -194,7 +165,7 @@ export async function clearPlan(_p: ActionState, form: FormData): Promise<Action
 export async function setStudentGroup(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    await membership.setGroup(supabase, idField(form, "student_id"), optIdField(form, "group_id"));
+    await groups.setGroup(supabase, idField(form, "student_id"), optIdField(form, "group_id"));
     refresh();
   });
 }
@@ -208,7 +179,7 @@ export async function setStudentClubs(_p: ActionState, form: FormData): Promise<
       if (id === null) throw new UserError("errors.invalidClub");
       return id;
     });
-    await membership.setClubs(supabase, idField(form, "student_id"), clubIds);
+    await groups.setClubs(supabase, idField(form, "student_id"), clubIds);
     refresh();
   });
 }

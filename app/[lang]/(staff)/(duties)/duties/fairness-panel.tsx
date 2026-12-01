@@ -3,14 +3,14 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, RotateCcw } from "lucide-react";
 import { Badge, Empty, btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
+import type { FairnessWindow } from "@/modules/duties/plans-model";
 import {
   nextFairnessSort,
   type FairnessHeatTier,
   type FairnessSort,
   type FairnessSortTarget,
   type FairnessTallyModel,
-  type FairnessWindow,
-} from "@/modules/duties/fairness-model";
+} from "@/modules/duties/workspace-model";
 import { useFocusTooltip } from "./focus-tooltip";
 
 const WINDOW_OPTIONS: readonly {

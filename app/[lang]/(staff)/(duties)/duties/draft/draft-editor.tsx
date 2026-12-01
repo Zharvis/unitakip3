@@ -22,36 +22,21 @@ import { BREAKPOINT, useMediaQuery } from "@/lib/device";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import type { Message } from "@/lib/i18n/core";
-import type { CurrentRoundSource } from "@/modules/duties/current-round-model";
-import {
-  groupInactiveDraftAssignments,
-  stepRowIndex,
-} from "@/modules/duties/draft-picker-model";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
-import {
-  DEFAULT_FAIRNESS_WINDOW,
-  buildFairnessTally,
-  buildStudentFairnessMap,
-  type FairnessSort,
-  type FairnessWindow,
-} from "@/modules/duties/fairness-model";
+import { stepRowIndex } from "@/modules/duties/picker-keys";
 import {
   DUTY_PLAN_TITLE_MAX,
-  summarizeDraftPublish,
   type DutyAssignment,
   type DutyPlanMeta,
   type DutyPlanStudent,
+  type PublishedRound,
 } from "@/modules/duties/plans-model";
 import {
-  buildCoverage,
-  buildRoundMatrix,
   cellMatchesHighlight,
-  toggleHighlightedDutyType,
-  type PublishedRound,
   type RoundMatrixCell,
   type RoundMatrixRow,
-  type RoundWindow,
-} from "@/modules/duties/spreadsheet-model";
+  type RoundSource,
+} from "@/modules/duties/workspace-model";
 import {
   discardDraft,
   fairAssignDraftUnassignedAction,
@@ -65,6 +50,7 @@ import { DutiesToolbar } from "../duties-toolbar";
 import { FairnessDrawer, PinnedFairnessAside } from "../fairness-drawer";
 import { HighlightBanner } from "../highlight-banner";
 import { RoundMatrix } from "../round-matrix";
+import { useDutiesWorkspace } from "../use-duties-workspace";
 import { DraftCellPicker } from "./draft-cell-picker";
 import { usePendingDraftEdits } from "./use-pending-draft-edits";
 
@@ -88,39 +74,22 @@ export function DraftEditor({
   draftAssignments,
   rounds,
   dutyTypes,
-  allDutyTypes,
   students,
   groups,
 }: {
   draft: DutyPlanMeta;
   draftAssignments: readonly DutyAssignment[];
   rounds: readonly PublishedRound[];
-  /** Active (non-retired) Duty types in canonical display order. */
+  /** Full Duty type catalog (active + retired); active-only filtering happens in the projection. */
   dutyTypes: readonly DutyType[];
-  /** All Duty types (active + retired) for historical matrix cells & Current Round preview. */
-  allDutyTypes: readonly DutyType[];
   students: readonly DutyPlanStudent[];
   groups: readonly { id: number; name: string; kind: GroupKind; color: string | null }[];
 }) {
-  const { locale, settings, t, f } = useI18n();
+  const { t, f } = useI18n();
   const isDesktop = useMediaQuery(BREAKPOINT.lg);
-  const isWideDesktop = useMediaQuery(BREAKPOINT.xl);
   const isUltraWide = useMediaQuery("(width >= 96rem)");
 
-  // Shared toolbar filters.
-  const [groupId, setGroupId] = useState<number | null>(null);
-  const [search, setSearch] = useState("");
-  const [unassignedOnly, setUnassignedOnly] = useState(false);
-  const [showInactive, setShowInactive] = useState(false);
-
-  // Matrix & panels state.
-  const [roundWindow, setRoundWindow] = useState<RoundWindow>("recent");
-  const [highlightedDutyTypeId, setHighlightedDutyTypeId] = useState<number | null>(null);
   const [coverageDrawerOpen, setCoverageDrawerOpen] = useState(false);
-  const [fairnessOpen, setFairnessOpen] = useState(false);
-  const [fairnessPinned, setFairnessPinned] = useState(false);
-  const [fairnessWindow, setFairnessWindow] = useState<FairnessWindow>(DEFAULT_FAIRNESS_WINDOW);
-  const [fairnessSort, setFairnessSort] = useState<FairnessSort>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
   // Draft cell picker & confirmation dialogs.
@@ -166,135 +135,25 @@ export function DraftEditor({
   });
   const effectiveDraftAssignments = pendingEdits.effectiveAssignments;
 
-  const isFairnessPinned = fairnessOpen && fairnessPinned && isWideDesktop;
-
-  const activeRound = useMemo(
-    () => rounds.find((r) => r.plan.status === "active") ?? null,
-    [rounds],
-  );
-
-  const studentsById = useMemo(() => new Map(students.map((s) => [s.id, s])), [students]);
-
-  const filter = useMemo(
-    () => ({ groupId, search, unassignedOnly, showInactive }),
-    [groupId, search, unassignedOnly, showInactive],
-  );
-
-  const compareNames = useMemo(
-    () => (a: DutyPlanStudent, b: DutyPlanStudent) =>
-      f.compare(
-        t("common.sortName", { first: a.firstName, last: a.lastName }),
-        t("common.sortName", { first: b.firstName, last: b.lastName }),
-      ),
-    [f, t],
-  );
-
-  const fullName = useMemo(
-    () => (s: DutyPlanStudent) => t("common.fullName", { first: s.firstName, last: s.lastName }),
-    [t],
-  );
-
   const draftColumn = useMemo(
     () => ({ plan: draft, assignments: effectiveDraftAssignments }),
     [draft, effectiveDraftAssignments],
   );
 
-  const matrix = useMemo(
-    () =>
-      buildRoundMatrix({
-        rounds,
-        draft: draftColumn,
-        dutyTypes: allDutyTypes,
-        students,
-        filter,
-        window: roundWindow,
-        compareNames,
-        formatFullName: fullName,
-        formatDate: f.date,
-        formatNumber: f.number,
-        dateFormat: settings.dateFormat,
-        locale,
-        groupBy: { groups, compare: f.compare },
-      }),
-    [
-      rounds,
-      draftColumn,
-      allDutyTypes,
-      students,
-      filter,
-      roundWindow,
-      compareNames,
-      fullName,
-      f.date,
-      f.number,
-      settings.dateFormat,
-      locale,
-      groups,
-      f.compare,
-    ],
-  );
+  const ws = useDutiesWorkspace({
+    rounds,
+    draft: draftColumn,
+    dutyTypes,
+    students,
+    groupBy: groups,
+  });
 
-  const coverage = useMemo(
-    () => buildCoverage(dutyTypes, effectiveDraftAssignments, studentsById),
-    [dutyTypes, effectiveDraftAssignments, studentsById],
-  );
+  const fullName = ws.localeBundle.formatFullName;
+  const publishSummary = ws.publishSummary!;
+  const hasActiveDutyTypes = ws.coverage.totalDutyTypes > 0;
+  const unassignedActiveCount = publishSummary.unassignedActiveStudentCount;
 
-  const fairnessTally = useMemo(
-    () =>
-      buildFairnessTally({
-        rounds,
-        draft: draftColumn,
-        dutyTypes,
-        students,
-        filter,
-        window: fairnessWindow,
-        sort: fairnessSort,
-        compareNames,
-        formatFullName: fullName,
-        locale,
-      }),
-    [
-      rounds,
-      draftColumn,
-      dutyTypes,
-      students,
-      filter,
-      fairnessWindow,
-      fairnessSort,
-      compareNames,
-      fullName,
-      locale,
-    ],
-  );
-
-  const fairnessMap = useMemo(
-    () =>
-      buildStudentFairnessMap({
-        rounds,
-        draft: draftColumn,
-        dutyTypes,
-        window: fairnessWindow,
-      }),
-    [rounds, draftColumn, dutyTypes, fairnessWindow],
-  );
-
-  const publishSummary = useMemo(
-    () =>
-      summarizeDraftPublish({
-        dutyTypes,
-        activeAssignments: activeRound?.assignments ?? [],
-        draftAssignments: effectiveDraftAssignments,
-        studentsById,
-      }),
-    [dutyTypes, activeRound, effectiveDraftAssignments, studentsById],
-  );
-
-  const inactiveStudentGroups = useMemo(
-    () => groupInactiveDraftAssignments(publishSummary.inactiveAssignments, compareNames),
-    [publishSummary.inactiveAssignments, compareNames],
-  );
-
-  const draftRoundSource = useMemo<CurrentRoundSource>(
+  const draftRoundSource = useMemo<RoundSource>(
     () => ({
       kind: "draft",
       plan: draft,
@@ -302,14 +161,6 @@ export function DraftEditor({
       assignments: effectiveDraftAssignments,
     }),
     [draft, effectiveDraftAssignments],
-  );
-
-  const highlightedDuty = useMemo(
-    () =>
-      highlightedDutyTypeId === null
-        ? null
-        : (dutyTypes.find((d) => d.id === highlightedDutyTypeId) ?? null),
-    [dutyTypes, highlightedDutyTypeId],
   );
 
   const draftDutyIdsByStudent = useMemo(() => {
@@ -326,21 +177,12 @@ export function DraftEditor({
     () =>
       pickerStudentId === null
         ? -1
-        : matrix.rows.findIndex((r) => r.student.id === pickerStudentId),
-    [matrix.rows, pickerStudentId],
+        : ws.matrix.rows.findIndex((r) => r.student.id === pickerStudentId),
+    [ws.matrix.rows, pickerStudentId],
   );
 
   const activePickerRow =
-    activePickerRowIndex >= 0 ? matrix.rows[activePickerRowIndex] : null;
-
-  const unassignedActiveCount = useMemo(() => {
-    const assigned = new Set(effectiveDraftAssignments.map((a) => a.studentId));
-    let count = 0;
-    for (const s of students) {
-      if (s.isActive && !assigned.has(s.id)) count += 1;
-    }
-    return count;
-  }, [effectiveDraftAssignments, students]);
+    activePickerRowIndex >= 0 ? ws.matrix.rows[activePickerRowIndex] : null;
 
   const commitPendingEdit = pendingEdits.commit;
   const commitStudentDuties = useCallback(
@@ -382,14 +224,14 @@ export function DraftEditor({
         setPickerAnchorEl(null);
         return;
       }
-      const nextIdx = stepRowIndex(activePickerRowIndex, matrix.rows.length, delta);
+      const nextIdx = stepRowIndex(activePickerRowIndex, ws.matrix.rows.length, delta);
       if (nextIdx === null) {
         handleClosePicker(true);
         return;
       }
-      openPickerFor(matrix.rows[nextIdx].student.id);
+      openPickerFor(ws.matrix.rows[nextIdx].student.id);
     },
-    [activePickerRowIndex, matrix.rows, handleClosePicker, openPickerFor],
+    [activePickerRowIndex, ws.matrix.rows, handleClosePicker, openPickerFor],
   );
 
   const handlePickerSave = useCallback(
@@ -404,8 +246,12 @@ export function DraftEditor({
       // the "Unassigned only" filter immediately hides the just-assigned row.
       let nextStudentId: number | null = null;
       if (options.advanceRow) {
-        const nextIdx = stepRowIndex(activePickerRowIndex, matrix.rows.length, options.advanceRow);
-        nextStudentId = nextIdx !== null ? matrix.rows[nextIdx].student.id : null;
+        const nextIdx = stepRowIndex(
+          activePickerRowIndex,
+          ws.matrix.rows.length,
+          options.advanceRow,
+        );
+        nextStudentId = nextIdx !== null ? ws.matrix.rows[nextIdx].student.id : null;
       }
 
       commitStudentDuties(studentId, dutyTypeIds);
@@ -423,7 +269,7 @@ export function DraftEditor({
     [
       activePickerRow,
       activePickerRowIndex,
-      matrix.rows,
+      ws.matrix.rows,
       commitStudentDuties,
       handleClosePicker,
       openPickerFor,
@@ -437,7 +283,7 @@ export function DraftEditor({
   const handleFairAssignUnassigned = () => {
     if (
       unassignedActiveCount === 0 ||
-      dutyTypes.length === 0 ||
+      !hasActiveDutyTypes ||
       fairAssignPending ||
       pendingEdits.hasPendingEdits
     ) {
@@ -446,7 +292,7 @@ export function DraftEditor({
     handleClosePicker(false);
     setMutationError(null);
     startFairAssignTransition(async () => {
-      const res = await fairAssignDraftUnassignedAction(draft.id, fairnessWindow);
+      const res = await fairAssignDraftUnassignedAction(draft.id, ws.fairnessWindow);
       if (res?.error) {
         setMutationError(res.error);
         pushErrorToast(res.error);
@@ -456,12 +302,8 @@ export function DraftEditor({
     });
   };
 
-  const handleToggleHighlight = (dutyTypeId: number) => {
-    setHighlightedDutyTypeId((current) => toggleHighlightedDutyType(current, dutyTypeId));
-  };
-
   const handleToggleFairness = () => {
-    setFairnessOpen((open) => {
+    ws.setFairnessOpen((open) => {
       if (!open) {
         setCoverageDrawerOpen(false);
         setPreviewOpen(false);
@@ -472,13 +314,13 @@ export function DraftEditor({
 
   const handleOpenPreview = () => {
     setCoverageDrawerOpen(false);
-    if (!isFairnessPinned) setFairnessOpen(false);
+    if (!ws.isFairnessPinned) ws.setFairnessOpen(false);
     setPreviewOpen(true);
   };
 
   const handleOpenCoverageDrawer = () => {
     setPreviewOpen(false);
-    if (!isFairnessPinned) setFairnessOpen(false);
+    if (!ws.isFairnessPinned) ws.setFairnessOpen(false);
     setCoverageDrawerOpen(true);
   };
 
@@ -486,8 +328,8 @@ export function DraftEditor({
     const studentId = row.student.id;
     const isOpen = pickerStudentId === studentId;
     const isSaving = pendingEdits.isSaving(studentId);
-    const isMatched = cellMatchesHighlight(cell, highlightedDutyTypeId);
-    const isDimmed = highlightedDutyTypeId !== null && !isMatched;
+    const isMatched = cellMatchesHighlight(cell, ws.highlightedDutyTypeId);
+    const isDimmed = ws.highlightedDutyTypeId !== null && !isMatched;
     const studentName = fullName(row.student);
     const dutiesSummary = cell.isEmpty
       ? t("duties.matrix.unassignedCell")
@@ -516,11 +358,11 @@ export function DraftEditor({
             e.preventDefault();
             const nextIdx = stepRowIndex(
               rowIndex,
-              matrix.rows.length,
+              ws.matrix.rows.length,
               e.key === "ArrowDown" ? 1 : -1,
             );
             if (nextIdx !== null) {
-              const nextId = matrix.rows[nextIdx].student.id;
+              const nextId = ws.matrix.rows[nextIdx].student.id;
               cellButtonRefs.current.get(nextId)?.focus();
             }
           }
@@ -550,8 +392,8 @@ export function DraftEditor({
   // - Wide desktop (`2xl+`, Fairness pinned): 3-column layout (Matrix | Coverage | Fairness).
   // - Standard `xl` with Fairness pinned (1280px–1535px): compact Coverage card above the Matrix
   //   so neither the Matrix nor the pinned Fairness heatmap gets squeezed horizontally.
-  const showSidebarCoverage = isDesktop && (!isFairnessPinned || isUltraWide);
-  const showInlineStripCoverage = isDesktop && isFairnessPinned && !isUltraWide;
+  const showSidebarCoverage = isDesktop && (!ws.isFairnessPinned || isUltraWide);
+  const showInlineStripCoverage = isDesktop && ws.isFairnessPinned && !isUltraWide;
 
   return (
     <div className="flex flex-col gap-4">
@@ -564,7 +406,7 @@ export function DraftEditor({
           <p className="text-sm font-bold text-danger">{t("duties.draft.inactiveBannerTitle")}</p>
           <p className="mt-1 text-xs text-danger">{t("duties.draft.inactiveBannerNote")}</p>
           <ul className="mt-3 flex flex-col gap-2">
-            {inactiveStudentGroups.map(({ student, dutyTypes: studentDuties }) => {
+            {publishSummary.inactiveStudents.map(({ student, dutyTypes: studentDuties }) => {
               const busy = pendingEdits.isSaving(student.id);
               return (
                 <li
@@ -660,7 +502,7 @@ export function DraftEditor({
         </div>
       </Card>
 
-      {dutyTypes.length === 0 && (
+      {!hasActiveDutyTypes && (
         <Card className="print:hidden">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-mute">{t("duties.active.noTypesHint")}</p>
@@ -681,14 +523,14 @@ export function DraftEditor({
       {/* Shared toolbar filters + on-demand drawer triggers */}
       <DutiesToolbar
         groups={groups}
-        groupId={groupId}
-        onGroupChange={setGroupId}
-        search={search}
-        onSearchChange={setSearch}
-        unassignedOnly={unassignedOnly}
-        onUnassignedOnlyChange={setUnassignedOnly}
-        showInactive={showInactive}
-        onShowInactiveChange={setShowInactive}
+        groupId={ws.groupId}
+        onGroupChange={ws.setGroupId}
+        search={ws.search}
+        onSearchChange={ws.setSearch}
+        unassignedOnly={ws.unassignedOnly}
+        onUnassignedOnlyChange={ws.setUnassignedOnly}
+        showInactive={ws.showInactive}
+        onShowInactiveChange={ws.setShowInactive}
         actions={
           <>
             {/* Mobile/tablet on-demand Coverage drawer trigger (desktop has permanent sidebar) */}
@@ -701,8 +543,8 @@ export function DraftEditor({
               >
                 <LayoutList aria-hidden />
                 <span>{t("duties.coverage.openButton")}</span>
-                {coverage.unassignedCount > 0 && (
-                  <Badge tone="warn">{f.number(coverage.unassignedCount)}</Badge>
+                {ws.coverage.unassignedCount > 0 && (
+                  <Badge tone="warn">{f.number(ws.coverage.unassignedCount)}</Badge>
                 )}
               </button>
             )}
@@ -712,7 +554,7 @@ export function DraftEditor({
               onClick={handleFairAssignUnassigned}
               disabled={
                 unassignedActiveCount === 0 ||
-                dutyTypes.length === 0 ||
+                !hasActiveDutyTypes ||
                 fairAssignPending ||
                 pendingEdits.hasPendingEdits
               }
@@ -733,9 +575,9 @@ export function DraftEditor({
             <button
               type="button"
               onClick={handleToggleFairness}
-              aria-expanded={fairnessOpen}
+              aria-expanded={ws.fairnessOpen}
               className={`${btn.secondary} ${
-                fairnessOpen ? "!bg-pine-soft !text-pine hover:!bg-pine-soft-hover" : ""
+                ws.fairnessOpen ? "!bg-pine-soft !text-pine hover:!bg-pine-soft-hover" : ""
               }`}
             >
               <Scale aria-hidden />
@@ -755,17 +597,14 @@ export function DraftEditor({
         }
       />
 
-      {highlightedDuty && (
-        <HighlightBanner
-          duty={highlightedDuty}
-          onClear={() => setHighlightedDutyTypeId(null)}
-        />
+      {ws.highlightedDuty && (
+        <HighlightBanner duty={ws.highlightedDuty} onClear={ws.clearHighlight} />
       )}
 
       {/* Main workspace: Round Matrix + permanent desktop Coverage (+ optional pinned Fairness) */}
       <div
         className={
-          isFairnessPinned
+          ws.isFairnessPinned
             ? isUltraWide
               ? "grid grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,1fr)_16.5rem_minmax(22rem,28rem)] 2xl:items-start print:block"
               : "grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,30rem)] xl:items-start print:block"
@@ -781,20 +620,20 @@ export function DraftEditor({
                 </h2>
               </div>
               <CoveragePanel
-                coverage={coverage}
-                highlightedDutyTypeId={highlightedDutyTypeId}
-                onToggleHighlight={handleToggleHighlight}
-                onClearHighlight={() => setHighlightedDutyTypeId(null)}
+                coverage={ws.coverage}
+                highlightedDutyTypeId={ws.highlightedDutyTypeId}
+                onToggleHighlight={ws.toggleHighlight}
+                onClearHighlight={ws.clearHighlight}
                 compact
               />
             </Card>
           )}
 
           <RoundMatrix
-            matrix={matrix}
-            highlightedDutyTypeId={highlightedDutyTypeId}
-            window={roundWindow}
-            onWindowChange={setRoundWindow}
+            matrix={ws.matrix}
+            highlightedDutyTypeId={ws.highlightedDutyTypeId}
+            window={ws.roundWindow}
+            onWindowChange={ws.setRoundWindow}
             renderDraftCell={renderDraftCell}
           />
         </div>
@@ -807,16 +646,16 @@ export function DraftEditor({
           >
             <header className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3">
               <h2 className="text-sm font-bold text-ink-strong">{t("duties.coverage.title")}</h2>
-              {coverage.unassignedCount > 0 && (
-                <Badge tone="warn">{f.number(coverage.unassignedCount)}</Badge>
+              {ws.coverage.unassignedCount > 0 && (
+                <Badge tone="warn">{f.number(ws.coverage.unassignedCount)}</Badge>
               )}
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
               <CoveragePanel
-                coverage={coverage}
-                highlightedDutyTypeId={highlightedDutyTypeId}
-                onToggleHighlight={handleToggleHighlight}
-                onClearHighlight={() => setHighlightedDutyTypeId(null)}
+                coverage={ws.coverage}
+                highlightedDutyTypeId={ws.highlightedDutyTypeId}
+                onToggleHighlight={ws.toggleHighlight}
+                onClearHighlight={ws.clearHighlight}
                 compact
               />
             </div>
@@ -824,16 +663,16 @@ export function DraftEditor({
         )}
 
         {/* Pinned live Fairness Tally sidebar on wide screens (xl+) */}
-        {isFairnessPinned && (
+        {ws.isFairnessPinned && (
           <PinnedFairnessAside
-            tally={fairnessTally}
-            window={fairnessWindow}
-            onWindowChange={setFairnessWindow}
-            sort={fairnessSort}
-            onSortChange={setFairnessSort}
-            highlightedDutyTypeId={highlightedDutyTypeId}
-            onUnpin={() => setFairnessPinned(false)}
-            onClose={() => setFairnessOpen(false)}
+            tally={ws.fairness}
+            window={ws.fairnessWindow}
+            onWindowChange={ws.setFairnessWindow}
+            sort={ws.fairnessSort}
+            onSortChange={ws.setFairnessSort}
+            highlightedDutyTypeId={ws.highlightedDutyTypeId}
+            onUnpin={() => ws.setFairnessPinned(false)}
+            onClose={() => ws.setFairnessOpen(false)}
           />
         )}
       </div>
@@ -845,8 +684,8 @@ export function DraftEditor({
           student={activePickerRow.student}
           currentDutyIds={draftDutyIdsByStudent.get(activePickerRow.student.id) ?? []}
           dutyTypes={dutyTypes}
-          coverage={coverage}
-          fairnessMap={fairnessMap}
+          coverage={ws.coverage}
+          fairnessMap={ws.fairnessMap}
           anchorEl={pickerAnchorEl}
           onSave={handlePickerSave}
           onStepRow={handleStepRow}
@@ -861,26 +700,26 @@ export function DraftEditor({
           onClose={() => setCoverageDrawerOpen(false)}
         >
           <CoveragePanel
-            coverage={coverage}
-            highlightedDutyTypeId={highlightedDutyTypeId}
-            onToggleHighlight={handleToggleHighlight}
-            onClearHighlight={() => setHighlightedDutyTypeId(null)}
+            coverage={ws.coverage}
+            highlightedDutyTypeId={ws.highlightedDutyTypeId}
+            onToggleHighlight={ws.toggleHighlight}
+            onClearHighlight={ws.clearHighlight}
           />
         </DutiesDrawer>
       )}
 
       {/* On-demand live Fairness Tally drawer */}
-      {fairnessOpen && !isFairnessPinned && (
+      {ws.fairnessOpen && !ws.isFairnessPinned && (
         <FairnessDrawer
-          tally={fairnessTally}
-          window={fairnessWindow}
-          onWindowChange={setFairnessWindow}
-          sort={fairnessSort}
-          onSortChange={setFairnessSort}
-          highlightedDutyTypeId={highlightedDutyTypeId}
-          canPin={isWideDesktop}
-          onPin={() => setFairnessPinned(true)}
-          onClose={() => setFairnessOpen(false)}
+          tally={ws.fairness}
+          window={ws.fairnessWindow}
+          onWindowChange={ws.setFairnessWindow}
+          sort={ws.fairnessSort}
+          onSortChange={ws.setFairnessSort}
+          highlightedDutyTypeId={ws.highlightedDutyTypeId}
+          canPin={ws.isWideDesktop}
+          onPin={() => ws.setFairnessPinned(true)}
+          onClose={() => ws.setFairnessOpen(false)}
         />
       )}
 
@@ -893,9 +732,9 @@ export function DraftEditor({
         >
           <CurrentRoundView
             round={draftRoundSource}
-            dutyTypes={allDutyTypes}
+            dutyTypes={dutyTypes}
             students={students}
-            filter={filter}
+            filter={ws.filter}
             compact
           />
         </DutiesDrawer>

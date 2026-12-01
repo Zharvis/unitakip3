@@ -5,7 +5,7 @@ import { Pencil, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import { check } from "@/lib/action";
 import * as board from "@/modules/schedules/board";
-import { getGroups } from "@/lib/data";
+import { getGroups } from "@/lib/groups";
 import { holidayModeText } from "@/modules/schedules/holiday-period";
 import * as exceptions from "@/modules/schedules/exceptions";
 import * as uniPlan from "@/modules/schedules/uni-plan";
