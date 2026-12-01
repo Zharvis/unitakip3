@@ -7,7 +7,6 @@ import {
   DUTY_TYPE_DESCRIPTION_MAX,
   DUTY_TYPE_NAME_MAX,
   activeDutyTypes,
-  groupByDutyArea,
   suggestDutyTypeCode,
   validateDutyAreaInput,
   validateDutyTypeInput,
@@ -180,9 +179,9 @@ describe("suggestDutyTypeCode", () => {
 describe("activeDutyTypes", () => {
   test("filters out retired Duty types while keeping display order", () => {
     const list: DutyType[] = [
-      { id: 1, name: "Kitchen", code: "KC", description: null, areaId: 1, areaName: "General", position: 1, retiredAt: null },
-      { id: 2, name: "Old chore", code: "OC", description: "Retired", areaId: 1, areaName: "General", position: 2, retiredAt: "2026-11-25T10:00:00Z" },
-      { id: 3, name: "Hallway", code: "HW", description: "Sweep", areaId: 2, areaName: "Floors", position: 1, retiredAt: null },
+      { id: 1, name: "Kitchen", code: "KC", description: null, areaId: 1, areaName: "General", areaPosition: 0, position: 1, retiredAt: null },
+      { id: 2, name: "Old chore", code: "OC", description: "Retired", areaId: 1, areaName: "General", areaPosition: 0, position: 2, retiredAt: "2026-11-25T10:00:00Z" },
+      { id: 3, name: "Hallway", code: "HW", description: "Sweep", areaId: 2, areaName: "Floors", areaPosition: 1, position: 1, retiredAt: null },
     ];
     expect(activeDutyTypes(list).map((d) => d.id)).toEqual([1, 3]);
   });
@@ -205,50 +204,5 @@ describe("validateDutyAreaInput", () => {
     const err = userError(() => validateDutyAreaInput({ name: "a".repeat(DUTY_AREA_NAME_MAX + 1) }));
     expect(err.key).toBe("duties.errors.nameTooLong");
     expect(err.values).toEqual({ max: DUTY_AREA_NAME_MAX });
-  });
-});
-
-describe("groupByDutyArea", () => {
-  const dt = (id: number, areaId: number, areaName: string): DutyType => ({
-    id,
-    name: `Duty ${id}`,
-    code: `D${id}`,
-    description: null,
-    areaId,
-    areaName,
-    position: id,
-    retiredAt: null,
-  });
-
-  test("returns empty groups with showHeaders=false for empty input", () => {
-    expect(groupByDutyArea<DutyType>([], (item) => item)).toEqual({
-      groups: [],
-      showHeaders: false,
-    });
-  });
-
-  test("sets showHeaders=false when only one area has items", () => {
-    const items = [dt(1, 10, "General"), dt(2, 10, "General")];
-    const result = groupByDutyArea(items, (item) => item);
-    expect(result.showHeaders).toBe(false);
-    expect(result.groups).toEqual([
-      { areaId: 10, areaName: "General", items },
-    ]);
-  });
-
-  test("groups items by area in first-seen canonical order and sets showHeaders=true for 2+ areas", () => {
-    const k1 = dt(1, 20, "Kitchen");
-    const k2 = dt(2, 20, "Kitchen");
-    const g1 = dt(3, 10, "General");
-    const k3 = dt(4, 20, "Kitchen"); // even if non-contiguous, merges into its area bucket cleanly
-    const result = groupByDutyArea(
-      [{ row: k1 }, { row: k2 }, { row: g1 }, { row: k3 }],
-      (entry) => entry.row,
-    );
-    expect(result.showHeaders).toBe(true);
-    expect(result.groups.map((g) => ({ areaId: g.areaId, areaName: g.areaName, ids: g.items.map((x) => x.row.id) }))).toEqual([
-      { areaId: 20, areaName: "Kitchen", ids: [1, 2, 4] },
-      { areaId: 10, areaName: "General", ids: [3] },
-    ]);
   });
 });

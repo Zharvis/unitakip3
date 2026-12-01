@@ -29,6 +29,7 @@ const type = (
   description: null,
   areaId: 1,
   areaName: "General",
+  areaPosition: 0,
   position,
   retiredAt,
 });

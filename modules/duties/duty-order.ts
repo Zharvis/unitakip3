@@ -1,0 +1,75 @@
+// Canonical Duty order (Ticket #159; see **Duty type** in docs/CONTEXT.md): Duty area order first, then Duty
+// type order within the area. Pure and client-safe. The SQL functions keep their own matching
+// ORDER BY (ar.position, ar.name, ar.id, dt.position, dt.name, dt.id); an integration test
+// guards against drift.
+import type { DutyType } from "./duty-types-validation";
+
+/** The fields canonical Duty order reads. */
+export type DutyOrderKey = Pick<
+  DutyType,
+  "areaPosition" | "areaName" | "areaId" | "position" | "name" | "id"
+>;
+
+// Names tie-break the way the database's en_US collation orders them (case-insensitive first), not
+// by code unit. Positions rarely tie, so this only decides the edge cases.
+const compareText = new Intl.Collator("en-US").compare;
+
+/** Compares two Duty types by (area position, area name, area id, position, name, id). */
+export function compareDutyOrder(a: DutyOrderKey, b: DutyOrderKey): number {
+  return (
+    a.areaPosition - b.areaPosition ||
+    compareText(a.areaName, b.areaName) ||
+    a.areaId - b.areaId ||
+    a.position - b.position ||
+    compareText(a.name, b.name) ||
+    a.id - b.id
+  );
+}
+
+/** A new array of `items` in canonical Duty order; `getDutyType` defaults to the item itself. */
+export function sortByDutyOrder<T extends DutyOrderKey>(items: readonly T[]): T[];
+export function sortByDutyOrder<T>(items: readonly T[], getDutyType: (item: T) => DutyOrderKey): T[];
+export function sortByDutyOrder<T>(
+  items: readonly T[],
+  getDutyType: (item: T) => DutyOrderKey = (item) => item as DutyOrderKey,
+): T[] {
+  return [...items].sort((a, b) => compareDutyOrder(getDutyType(a), getDutyType(b)));
+}
+
+export type DutyAreaGroup<T> = {
+  areaId: number;
+  areaName: string;
+  items: readonly T[];
+};
+
+export type GroupedByDutyArea<T> = {
+  groups: readonly DutyAreaGroup<T>[];
+  /** True only when 2+ distinct Duty areas have items (hides headers on single-area views). */
+  showHeaders: boolean;
+};
+
+/**
+ * Groups items by Duty area, omitting empty areas. Groups and items come out in canonical Duty
+ * order whatever the input order. With `preserveInputOrder`, groups appear in first-seen order and
+ * items keep the caller's order instead (the Draft cell picker's search ranking needs this).
+ * `showHeaders` is true only when 2+ Duty areas have items.
+ */
+export function groupByDutyArea<T>(
+  items: readonly T[],
+  getDutyType: (item: T) => DutyOrderKey,
+  options: { preserveInputOrder?: boolean } = {},
+): GroupedByDutyArea<T> {
+  const ordered = options.preserveInputOrder ? items : sortByDutyOrder(items, getDutyType);
+  const buckets = new Map<number, { areaId: number; areaName: string; items: T[] }>();
+  for (const item of ordered) {
+    const { areaId, areaName } = getDutyType(item);
+    let bucket = buckets.get(areaId);
+    if (!bucket) {
+      bucket = { areaId, areaName, items: [] };
+      buckets.set(areaId, bucket);
+    }
+    bucket.items.push(item);
+  }
+  const groups = [...buckets.values()];
+  return { groups, showHeaders: groups.length > 1 };
+}

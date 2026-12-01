@@ -33,6 +33,9 @@ export type DutyType = {
   description: string | null;
   areaId: number;
   areaName: string;
+  /** The Duty area's position, so any subset of Duty types sorts canonically (see duty-order.ts). */
+  areaPosition: number;
+  /** Position within the Duty area, not across the catalog. */
   position: number;
   retiredAt: string | null;
 };
@@ -48,18 +51,6 @@ export type ValidatedDutyTypeInput = {
   name: string;
   code: string;
   description: string | null;
-};
-
-export type DutyAreaGroup<T> = {
-  areaId: number;
-  areaName: string;
-  items: readonly T[];
-};
-
-export type GroupedByDutyArea<T> = {
-  groups: readonly DutyAreaGroup<T>[];
-  /** True only when 2+ distinct Duty areas have items (hides headers on single-area views). */
-  showHeaders: boolean;
 };
 
 export type AffectedDutyStudent = {
@@ -79,28 +70,6 @@ export type DutyTypeAssignmentCounts = Record<number, { active: number; draft: n
 /** The Duty types active planning offers: non-retired entries, in display order. */
 export const activeDutyTypes = (list: readonly DutyType[]): DutyType[] =>
   list.filter((entry) => entry.retiredAt === null);
-
-/**
- * Groups items by their Duty area in first-seen canonical order, omitting empty areas and setting
- * `showHeaders: true` only when 2+ distinct areas are present.
- */
-export function groupByDutyArea<T>(
-  items: readonly T[],
-  getArea: (item: T) => Pick<DutyType, "areaId" | "areaName">,
-): GroupedByDutyArea<T> {
-  const buckets = new Map<number, { areaId: number; areaName: string; items: T[] }>();
-  for (const item of items) {
-    const { areaId, areaName } = getArea(item);
-    let bucket = buckets.get(areaId);
-    if (!bucket) {
-      bucket = { areaId, areaName, items: [] };
-      buckets.set(areaId, bucket);
-    }
-    bucket.items.push(item);
-  }
-  const groups = [...buckets.values()];
-  return { groups, showHeaders: groups.length > 1 };
-}
 
 /** Normalises and validates a Duty area's name (1–120 trimmed characters). */
 export function validateDutyAreaInput(input: DutyAreaInput): ValidatedDutyAreaInput {

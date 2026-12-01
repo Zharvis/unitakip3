@@ -1,5 +1,6 @@
 // Pure, client-safe Fairness Tally heatmap view-model for Staff Duties (Spec #147, Ticket #151).
-import { activeDutyTypes, groupByDutyArea, type DutyType } from "./duty-types-validation";
+import { groupByDutyArea, sortByDutyOrder } from "./duty-order";
+import { activeDutyTypes, type DutyType } from "./duty-types-validation";
 import type { DutyAssignment, DutyPlanStudent } from "./plans-model";
 import {
   filterEligibleDutyStudents,
@@ -185,7 +186,8 @@ export function buildFairnessTally(input: FairnessTallyInput): FairnessTallyMode
     locale,
   } = input;
 
-  const activeTypes = activeDutyTypes(dutyTypes);
+  // Columns must be canonical so the Duty area header spans below line up with them.
+  const activeTypes = sortByDutyOrder(activeDutyTypes(dutyTypes));
   const selectedRounds = selectFairnessRounds(rounds, window);
   const countsByStudent = buildStudentFairnessMap({ rounds, draft, dutyTypes, window });
 

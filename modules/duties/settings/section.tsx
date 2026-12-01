@@ -20,6 +20,7 @@ import {
 import { Badge, input, label } from "@/components/ui";
 import type { I18n } from "@/lib/i18n/core";
 import type { SettingsSectionProps } from "@/modules/registry";
+import { groupByDutyArea } from "../duty-order";
 import * as catalog from "../duty-types";
 import {
   addDutyArea,
@@ -52,7 +53,7 @@ export async function DutiesSettings({ supabase, i18n, viewer }: SettingsSection
   for (const entry of types) {
     dutyCountByArea.set(entry.areaId, (dutyCountByArea.get(entry.areaId) ?? 0) + 1);
   }
-  const grouped = catalog.groupByDutyArea(types, (entry) => entry);
+  const grouped = groupByDutyArea(types, (entry) => entry);
   // What admins get on a row; staff get none, so no Edit button.
   const adminOnly = (editor: React.ReactNode) => (isAdmin ? editor : undefined);
 

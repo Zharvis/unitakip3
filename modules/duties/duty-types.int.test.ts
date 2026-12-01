@@ -9,6 +9,7 @@ import { readHistory } from "@/lib/history-server";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
+import { sortByDutyOrder } from "@/modules/duties/duty-order";
 import * as catalog from "@/modules/duties/duty-types";
 import { history } from "@/modules/registry";
 
@@ -392,6 +393,27 @@ describe("Duty areas catalog", () => {
       dtARetired,
       dtB1,
     ]);
+  });
+
+  test("each Duty type carries its Duty area's position, so any subset sorts back into catalog order", async () => {
+    const areaA = await newDutyArea("Area Gamma");
+    const areaB = await newDutyArea("Area Delta");
+    // Move Delta above Gamma so area order and creation order disagree.
+    expect(await catalog.moveDutyArea(admin, areaB, true)).toBe(true);
+
+    const a1 = await newDutyType("Gamma One", null, uniqueCode(), areaA);
+    const a2 = await newDutyType("Gamma Two", null, uniqueCode(), areaA);
+    const b1 = await newDutyType("Delta One", null, uniqueCode(), areaB);
+
+    const [areas, list] = await Promise.all([catalog.dutyAreas(staff), catalog.dutyTypes(staff)]);
+    const positionOf = (areaId: number) => areas.find((a) => a.id === areaId)!.position;
+    const mine = list.filter((d) => [a1, a2, b1].includes(d.id));
+
+    for (const entry of mine) {
+      expect(entry.areaPosition).toBe(positionOf(entry.areaId));
+    }
+    expect(mine.map((d) => d.id)).toEqual([b1, a1, a2]);
+    expect(sortByDutyOrder([...mine].reverse()).map((d) => d.id)).toEqual([b1, a1, a2]);
   });
 
   test("records Duty area lifecycle and Duty type area changes with area names in Core History", async () => {
