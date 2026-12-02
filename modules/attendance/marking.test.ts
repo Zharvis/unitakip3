@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { nextMark, progress } from "./marking";
+import { nextMark, progress, suggestMarkCode } from "./marking";
 
 const present = { id: 1, retiredAt: null };
 const absent = { id: 2, retiredAt: null };
@@ -48,5 +48,31 @@ describe("progress", () => {
 
   test("an empty Roll call has nothing marked", () => {
     expect(progress([], marks)).toEqual({ total: 0, marked: 0, unmarked: 0, perMark: [] });
+  });
+});
+
+describe("suggesting a mark's code", () => {
+  test("is the name's first letter, lowercased", () => {
+    expect(suggestMarkCode("Uni", [])).toBe("u");
+    expect(suggestMarkCode("  Sick", ["p", "a", "e"])).toBe("s");
+    expect(suggestMarkCode("Çarşı", [])).toBe("ç");
+  });
+
+  test("when that's taken, the first two letters, or the initials of a two-word name", () => {
+    expect(suggestMarkCode("Sick", ["s"])).toBe("si");
+    expect(suggestMarkCode("Kranken Raum", ["k"])).toBe("kr");
+    expect(suggestMarkCode("Late arrival", ["l"])).toBe("la");
+  });
+
+  test("is nothing when both are taken or the name has no letters", () => {
+    expect(suggestMarkCode("Sick", ["s", "si"])).toBe("");
+    expect(suggestMarkCode("X", ["x"])).toBe("");
+    expect(suggestMarkCode("", [])).toBe("");
+    expect(suggestMarkCode(" -- ", [])).toBe("");
+  });
+
+  test("compares taken codes ignoring case", () => {
+    expect(suggestMarkCode("Sick", ["S"])).toBe("si");
+    expect(suggestMarkCode("Sick", ["S", "SI"])).toBe("");
   });
 });

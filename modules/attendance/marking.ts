@@ -36,3 +36,20 @@ export function progress(rows: readonly { markId: number | null }[], marks: read
 
 /** How long a student's note in a Roll call may be (the database checks it too). */
 export const NOTE_MAX = 200;
+
+/** The most characters a mark's code may have (the database checks it too). */
+export const MARK_CODE_MAX = 2;
+
+/**
+ * The code suggested for a mark called `name`: its first letter; when that's taken, its first two
+ * letters (the initials of a name of two or more words); when that's taken too, nothing. `taken`
+ * holds the codes other marks have, compared ignoring case. Letters here are any letters or digits.
+ */
+export function suggestMarkCode(name: string, taken: readonly string[]): string {
+  const words = (name.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map((w) => [...w]);
+  if (words.length === 0) return "";
+  const used = new Set(taken.map((c) => c.trim().toLowerCase()));
+  const first = words[0][0];
+  const two = words.length >= 2 ? first + words[1][0] : words[0].slice(0, 2).join("");
+  return [first, two].find((c) => !used.has(c)) ?? "";
+}

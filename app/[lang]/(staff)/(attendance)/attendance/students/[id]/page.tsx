@@ -6,9 +6,10 @@ import { parseId } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { BlockLine } from "@/modules/attendance/components/block-line";
+import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import { ofStudent } from "@/modules/attendance/student-roll-calls";
 import { ListSkeleton } from "@/components/skeleton";
-import { Badge, Card, Dot, Empty, PageHeader, backLink } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, backLink } from "@/components/ui";
 
 export const generateMetadata = pageTitle("attendance.student.pageTitle");
 
@@ -68,7 +69,7 @@ async function StudentRollCalls({ params }: Pick<Props, "params">) {
                   <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold">
                     {rc.mark ? (
                       <>
-                        <Dot color={rc.mark.color} />
+                        <MarkBadge mark={rc.mark} />
                         {rc.mark.name}
                       </>
                     ) : (

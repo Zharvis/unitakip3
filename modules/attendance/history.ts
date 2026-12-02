@@ -33,6 +33,7 @@ const fields = {
   // The lists.
   name: { label: "attendance.history.fields.name" },
   color: { label: "attendance.history.fields.color" },
+  code: { label: "attendance.history.fields.code" },
   position: { label: "attendance.history.fields.position" },
   // Not retired is a state of its own, not a missing value.
   retired_at: { label: "attendance.history.fields.retired_at", none: "attendance.history.no", read: (v, { f }) => f.dateTime(String(v)) },

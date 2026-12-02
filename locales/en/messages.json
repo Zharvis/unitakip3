@@ -921,6 +921,8 @@
       "marksNote": "What staff give each student in a roll call. Present, absent and excused always exist; a retired mark is no longer offered but stays on old roll calls.",
       "markName": "Mark",
       "markPlaceholder": "e.g. Late",
+      "code": "Code",
+      "codePlaceholder": "e.g. l",
       "addMark": "Add mark",
       "deleteMarkConfirm": "Delete the mark {name}? A mark that roll calls use can only be retired.",
       "seededNote": "One of the three marks that always exist: it can't be retired or deleted.",
@@ -936,6 +938,8 @@
       "seededMark": "Present, absent and excused can't be retired or deleted.",
       "inUse": "Roll calls use this. Retire it instead.",
       "invalidColour": "Pick a valid colour.",
+      "codeInvalid": "A code is one or two letters or digits, without spaces.",
+      "codeTaken": "Another roll call mark already uses this code.",
       "noteTooLong": "A note can be at most {max} characters.",
       "inactiveStudent": "Only active students can be added.",
       "pickTitle": "Pick a title."
@@ -961,6 +965,7 @@
         "note": "Note",
         "name": "Name",
         "color": "Colour",
+        "code": "Code",
         "position": "Order",
         "retired_at": "Retired"
       },

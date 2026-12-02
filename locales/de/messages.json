@@ -921,6 +921,8 @@
       "marksNote": "Was Mitarbeitende jedem Studierenden in einer Anwesenheitskontrolle geben. Anwesend, abwesend und entschuldigt gibt es immer; eine ausgemusterte Markierung wird nicht mehr angeboten, bleibt aber an alten Kontrollen stehen.",
       "markName": "Markierung",
       "markPlaceholder": "z. B. Verspätet",
+      "code": "Kürzel",
+      "codePlaceholder": "z. B. v",
       "addMark": "Markierung hinzufügen",
       "deleteMarkConfirm": "Die Markierung {name} löschen? Eine Markierung, die Kontrollen verwenden, kann nur ausgemustert werden.",
       "seededNote": "Eine der drei Markierungen, die immer vorhanden sind: Sie kann weder ausgemustert noch gelöscht werden.",
@@ -936,6 +938,8 @@
       "seededMark": "Anwesend, abwesend und entschuldigt können nicht ausgemustert oder gelöscht werden.",
       "inUse": "Anwesenheitskontrollen verwenden dies. Mustere es stattdessen aus.",
       "invalidColour": "Wähle eine gültige Farbe.",
+      "codeInvalid": "Ein Kürzel besteht aus ein oder zwei Buchstaben oder Ziffern, ohne Leerzeichen.",
+      "codeTaken": "Eine andere Markierung verwendet dieses Kürzel bereits.",
       "noteTooLong": "Eine Notiz darf höchstens {max} Zeichen haben.",
       "inactiveStudent": "Nur aktive Schüler:innen können hinzugefügt werden.",
       "pickTitle": "Wähle einen Titel."
@@ -961,6 +965,7 @@
         "note": "Notiz",
         "name": "Name",
         "color": "Farbe",
+        "code": "Kürzel",
         "position": "Reihenfolge",
         "retired_at": "Ausgemustert"
       },

@@ -20,7 +20,7 @@ select pg_temp.assert_raises($$ insert into public.roll_call_marks (key, name) v
   'no one adds a mark with a key', '23514');
 
 -- An added mark can't take a key either.
-insert into public.roll_call_marks (name) values (pg_temp.unique_name('Late'));
+insert into public.roll_call_marks (name, code) values (pg_temp.unique_name('Late'), 'ωl');
 select pg_temp.assert_raises(
   $$ update public.roll_call_marks set key = 'absent' where id = (select max(id) from public.roll_call_marks) $$,
   'an added mark cannot take a key', '23514');

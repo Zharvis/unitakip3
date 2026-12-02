@@ -33,7 +33,7 @@ import {
 } from "../actions";
 
 type TitleOption = { id: number; name: string; retiredAt: string | null };
-type Mark = { id: number; key: MarkKey | null; name: string; color: string; retiredAt: string | null };
+type Mark = { id: number; key: MarkKey | null; name: string; code: string; color: string; retiredAt: string | null };
 type GroupOption = { id: number; name: string; color: string | null; kind: GroupKind };
 type LocationOption = { id: number; name: string };
 type Patch = { markId?: number | null; note?: string | null; removed?: true };
@@ -654,7 +654,7 @@ function NoteSheet({
               style={{ "--c": m.color } as React.CSSProperties}
             >
               <span className={on ? "inline-flex" : "mark-tile-icon inline-flex"}>
-                <MarkIcon mark={m} className="size-6" />
+                <MarkIcon mark={m} size="lg" />
               </span>
               {m.name}
             </button>

@@ -11,7 +11,7 @@ select pg_temp.remember('old', pg_temp.create_student('Old', 'Rollcall', false))
 select pg_temp.remember('evening', pg_temp.create_roll_call_title('Evening roll call'));
 select pg_temp.remember('retired_title', pg_temp.create_roll_call_title('Old check'));
 update public.roll_call_titles set retired_at = now() where id = pg_temp.fx('retired_title');
-insert into public.roll_call_marks (name, color, position, retired_at) values (pg_temp.unique_name('Gone'), '#123456', 99, now());
+insert into public.roll_call_marks (name, code, color, position, retired_at) values (pg_temp.unique_name('Gone'), 'ωg', '#123456', 99, now());
 select pg_temp.remember('gone', (select max(id) from public.roll_call_marks));
 
 -- The fixtures' own entries are not what this file looks at.
@@ -216,7 +216,7 @@ select pg_temp.assert_rows(
 select pg_temp.act_as_admin();
 select pg_temp.assert_raises(format($$ delete from public.roll_call_titles where id = %s $$, pg_temp.fx('evening')),
   'a title a Roll call uses cannot be deleted', '23503');
-insert into public.roll_call_marks (name, color, position) values (pg_temp.unique_name('Late'), '#7c3aed', 98);
+insert into public.roll_call_marks (name, code, color, position) values (pg_temp.unique_name('Late'), 'ωl', '#7c3aed', 98);
 select pg_temp.remember('late', (select max(id) from public.roll_call_marks));
 select pg_temp.act_as(:'saver');
 update public.roll_call_students set mark_id = pg_temp.fx('late')

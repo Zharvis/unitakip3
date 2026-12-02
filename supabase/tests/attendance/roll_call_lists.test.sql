@@ -4,7 +4,7 @@
 
 insert into public.roll_call_titles (name, position) values (pg_temp.unique_name('Evening roll call'), 1);
 select pg_temp.remember('evening', (select max(id) from public.roll_call_titles));
-insert into public.roll_call_marks (name, color, position) values (pg_temp.unique_name('Late'), '#7c3aed', 4);
+insert into public.roll_call_marks (name, code, color, position) values (pg_temp.unique_name('Late'), 'ωl', '#7c3aed', 4);
 select pg_temp.remember('late', (select max(id) from public.roll_call_marks));
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Access'));
 

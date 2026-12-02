@@ -28,13 +28,14 @@ import {
   retireTitle,
   updateMark,
 } from "./actions";
+import { MarkFields } from "./mark-fields";
 
 type Action = Parameters<typeof ActionForm>[0]["action"];
 
 /**
  * Attendance's category of Settings, in two groups: the Roll call titles and the Roll call marks.
- * Everyone reads them; admins add, rename (and recolour marks), reorder, retire or bring back, and
- * delete entries behind each row's Edit button (the Server Actions check it again). The seeded
+ * Everyone reads them; admins add, rename (and recolour and recode marks), reorder, retire or bring
+ * back, and delete entries behind each row's Edit button (the Server Actions check it again). The seeded
  * marks can't be retired or deleted, and an entry a Roll call uses can only be retired.
  */
 export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSectionProps) {
@@ -114,7 +115,7 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
                   <>
                     <EditorForm action={updateMark}>
                       <input type="hidden" name="id" value={mark.id} />
-                      <NameField caption={t("attendance.settings.markName")} defaultValue={mark.name} />
+                      <MarkFields entry={mark} nameCaption={t("attendance.settings.markName")} />
                       <ColourField t={t} defaultValue={mark.color} />
                     </EditorForm>
                     <EntryActions
@@ -136,6 +137,7 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
             >
               <EntrySummary>
                 <Dot color={mark.color} />
+                <Badge>{mark.code}</Badge>
                 <span className="font-medium">{mark.name}</span>
                 {mark.retiredAt && <Badge>{t("attendance.settings.retired")}</Badge>}
               </EntrySummary>
@@ -148,7 +150,11 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
             label={t("attendance.settings.addMark")}
             editor={
               <EditorForm action={addMark} saveLabel={t("common.add")}>
-                <NameField caption={t("common.name")} placeholder={t("attendance.settings.markPlaceholder")} />
+                <MarkFields
+                  takenCodes={marks.map((m) => m.code)}
+                  nameCaption={t("common.name")}
+                  namePlaceholder={t("attendance.settings.markPlaceholder")}
+                />
                 <ColourField t={t} defaultValue={DEFAULT_MARK_COLOR} />
               </EditorForm>
             }

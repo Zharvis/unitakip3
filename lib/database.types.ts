@@ -825,6 +825,7 @@ export type Database = {
       }
       roll_call_marks: {
         Row: {
+          code: string
           color: string
           created_at: string
           created_by: string | null
@@ -838,6 +839,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          code: string
           color?: string
           created_at?: string
           created_by?: string | null
@@ -850,6 +852,7 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          code?: string
           color?: string
           created_at?: string
           created_by?: string | null
