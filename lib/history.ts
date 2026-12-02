@@ -127,6 +127,7 @@ const coreFields = {
   last_name: { label: "history.fields.last_name" },
   is_active: { label: "history.fields.is_active", read: (v, { t }) => t(v ? "history.active" : "history.inactive") },
   outside_paused: { label: "history.fields.outside_paused", read: (v, { t }) => t(v ? "history.on" : "history.off") },
+  roll_call_taker: { label: "history.fields.roll_call_taker", read: (v, { t }) => t(v ? "history.on" : "history.off") },
   notes: { label: "history.fields.notes" },
   group_id: { label: "history.fields.group_id", read: (v, _, names) => names.group(Number(v)) },
   title: { label: "history.fields.title" },
@@ -149,19 +150,24 @@ const coreFields = {
  * student's id as the row id). Announcements are logged under `announcements` (`title`, `body`,
  * `audience_type`, `group_id`, `show_until`, plus `group_kind` and `group_name` for Group/Club
  * Announcements). Groups and Clubs themselves are logged under `groups`, which History reads only
- * for a deleted one's name and kind.
+ * for a deleted one's name and kind. Granting, withdrawing or a lapse of Roll call taker on a
+ * Student account is logged under `roll_call_taker` (`student_id`, `roll_call_taker`), with the
+ * linked Student's id as the row id.
  */
-export const coreHistory: HistoryDescriber<"students" | "group_members" | "announcements", object> = {
+export const coreHistory: HistoryDescriber<"students" | "group_members" | "roll_call_taker" | "announcements", object> = {
   kinds: {
     students: { label: "history.kinds.students", tables: ["students"], student: true },
     memberships: { label: "history.kinds.memberships", tables: ["group_members"], student: true, group: true },
+    rollCallTakers: { label: "history.kinds.rollCallTakers", tables: ["roll_call_taker"], student: true },
     announcements: { label: "history.kinds.announcements", tables: ["announcements"], group: true },
   },
-  unlisted: ["groups"],
+  // `profiles` is audited only through Roll call taker, logged under `roll_call_taker`.
+  unlisted: ["groups", "profiles"],
   fields: coreFields,
   subject(table, data) {
     switch (table) {
       case "students":
+      case "roll_call_taker":
         return { type: "student", id: Number(data.student_id) };
       case "group_members":
         return { type: "membership", student: Number(data.student_id), group: Number(data.group_id), kind: membershipKind(data) };
@@ -187,6 +193,8 @@ export const coreHistory: HistoryDescriber<"students" | "group_members" | "annou
           value("student_id", data.student_id),
           `${t(`history.membership.${membershipKind(data)}`)}: ${value("group_id", data.group_id)}`,
         ]);
+      case "roll_call_taker":
+        return joinSummary([value("student_id", data.student_id), data.roll_call_taker === true && t("history.rollCallTaker")]);
       case "announcements": {
         const audience =
           data.audience_type === "group" && typeof data.group_id === "number"

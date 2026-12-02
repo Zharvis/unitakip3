@@ -46,6 +46,7 @@ async function AdminConsole() {
     match: u.suggestedStudent
       ? { id: u.suggestedStudent.id, name: t("common.fullName", { first: u.suggestedStudent.firstName, last: u.suggestedStudent.lastName }) }
       : null,
+    rollCallTaker: u.rollCallTaker,
     signedUp: f.dateTime(u.createdAt),
   }));
   const byName = new Intl.Collator(locale);

@@ -28,6 +28,21 @@ export async function setRoles(changes: unknown): Promise<RolesResult> {
   }
 }
 
+export type RollCallTakerResult = { error?: Message };
+
+/** Grants (`on`) or withdraws Roll call taker on a Student account (ADR 0008). */
+export async function setRollCallTaker(id: unknown, on: unknown): Promise<RollCallTakerResult> {
+  const res = await runAction(async () => {
+    const { supabase } = await requireAdmin();
+    try {
+      await users.setRollCallTaker(supabase, id, on);
+    } finally {
+      refresh();
+    }
+  });
+  return res?.error ? { error: res.error } : {};
+}
+
 export type DeleteResult = { error?: Message };
 
 /**

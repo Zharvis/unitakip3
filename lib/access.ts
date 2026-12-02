@@ -62,3 +62,12 @@ export async function linkedStudentId(supabase: SupabaseClient<Database>, role: 
   if (role !== "student") return null;
   return check(await supabase.rpc("current_student_id")).data ?? null;
 }
+
+/**
+ * Whether a `student`-role user holds Roll call taker and it is in effect (`is_roll_call_taker()`):
+ * only while they are linked to an active Student (ADR 0008). Always false for other roles.
+ */
+export async function isRollCallTaker(supabase: SupabaseClient<Database>, role: Role) {
+  if (role !== "student") return false;
+  return check(await supabase.rpc("is_roll_call_taker")).data === true;
+}

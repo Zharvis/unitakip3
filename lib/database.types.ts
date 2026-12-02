@@ -749,6 +749,7 @@ export type Database = {
           full_name: string
           id: string
           role: Database["public"]["Enums"]["app_role"]
+          roll_call_taker: boolean
           student_id: number | null
         }
         ComputedFields: never
@@ -758,6 +759,7 @@ export type Database = {
           full_name?: string
           id: string
           role?: Database["public"]["Enums"]["app_role"]
+          roll_call_taker?: boolean
           student_id?: number | null
         }
         Update: {
@@ -766,6 +768,7 @@ export type Database = {
           full_name?: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          roll_call_taker?: boolean
           student_id?: number | null
         }
         Relationships: [
@@ -1601,6 +1604,7 @@ export type Database = {
         }[]
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_roll_call_taker: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       move_duty_area: {
         Args: { p_id: number; p_up: boolean }

@@ -25,6 +25,10 @@ const ROLE_UPDATE_ERRORS = {
   "23514": "errors.studentInactive",
 } as const;
 
+const ROLL_CALL_TAKER_ERRORS = {
+  "23514": "errors.rollCallTakerNotStudent",
+} as const;
+
 const DELETE_PENDING_ERRORS = {
   P0002: "errors.userAlreadyDeleted",
   "55000": "errors.userNotPending",
@@ -53,6 +57,8 @@ export type AdminProfile = {
   studentId: number | null;
   student: AdminStudent | null;
   suggestedStudent: AdminStudent | null;
+  /** Holds the Roll call taker grant (ADR 0008); only ever true on a linked Student account. */
+  rollCallTaker: boolean;
   createdAt: string;
 };
 
@@ -144,7 +150,7 @@ export function parseRoleChanges(changes: unknown, actorId?: string): RoleChange
  */
 export async function listForAdmin(supabase: Supabase): Promise<AdminUsersOverview> {
   const [{ data: profiles }, { data: rawStudents }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, email, role, student_id, created_at").order("created_at").order("id").then(check),
+    supabase.from("profiles").select("id, full_name, email, role, student_id, roll_call_taker, created_at").order("created_at").order("id").then(check),
     supabase.from("students").select("id, first_name, last_name, is_active").order("last_name").order("first_name").then(check),
   ]);
 
@@ -176,6 +182,7 @@ export async function listForAdmin(supabase: Supabase): Promise<AdminUsersOvervi
         studentId: u.student_id,
         student,
         suggestedStudent,
+        rollCallTaker: u.roll_call_taker,
         createdAt: u.created_at,
       };
     }),
@@ -223,6 +230,23 @@ export async function setRoles(
   } catch (e) {
     return { done, error: e instanceof Error ? e : new Error(String(e)) };
   }
+}
+
+/**
+ * Grants (`on`) or withdraws Roll call taker on a Student account (ADR 0008). Admin-only: the
+ * database refuses anyone else and refuses the grant on any account that isn't linked to an active
+ * Student. Audited in Core History; no Notification is sent.
+ */
+export async function setRollCallTaker(supabase: Supabase, id: unknown, on: unknown): Promise<void> {
+  const userId = parseUuid(id, "errors.invalidSelection");
+  if (typeof on !== "boolean") throw new UserError("errors.invalidSelection");
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ roll_call_taker: on })
+    .eq("id", userId)
+    .select("id");
+  throwFor(error, ROLL_CALL_TAKER_ERRORS);
+  if (!data?.length) throw new UserError("errors.invalidSelection");
 }
 
 /**
