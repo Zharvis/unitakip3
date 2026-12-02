@@ -231,6 +231,7 @@ export function RollCallView({
             )}
             <p className="mt-1 text-xs text-mute">
               {f.dateTime(rollCall.startedAt)} · {scopeLine}
+              {rollCall.startedBy && ` · ${t("attendance.overview.startedBy", { name: rollCall.startedBy })}`}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">

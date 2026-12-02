@@ -2,6 +2,7 @@
 // starting it for each scope, marking, notes, adding and removing students, saving, and the
 // overview. The stack is shared, so tests look at their own Roll calls and students only.
 import { beforeAll, describe, expect, test } from "vitest";
+import { randomUUID } from "node:crypto";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
 import type { HistoryEntry } from "@/lib/history";
@@ -384,6 +385,35 @@ describe("the overview", () => {
     expect(list.map((r) => r.id)).toEqual([open, newer, older]);
     expect(list[0]).toMatchObject({ status: "open", title: own.name, startedBy: staffName, total: 3, unmarked: 3, counts: {} });
     expect(list[2]).toMatchObject({ status: "saved", total: 3, unmarked: 0, counts: { [marks.absent.id]: 2, [marks.present.id]: 1 } });
+  });
+
+  test("shows who took each Roll call; one whose starter was deleted still shows, with no name", async () => {
+    const [ada] = await students(1);
+    const own = await fx.rollCallTitle("Taken by");
+    // Made by hand rather than with fx.staff(), which would try to delete it again on cleanup.
+    const email = `int-${randomUUID()}@example.test`;
+    const password = randomUUID();
+    const { data } = await fx.db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: "Gone Starter" } });
+    const gone = data.user!;
+    await fx.db.from("profiles").update({ role: "staff" }).eq("id", gone.id).throwOnError();
+    const leaver = await signIn({ id: gone.id, email, password });
+    const kept = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    const orphan = await rollCalls.start(leaver, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    await rollCalls.setMark(leaver, orphan, ada.id, marks.present.id);
+    await rollCalls.save(leaver, orphan);
+
+    const before = (await rollCalls.overview(staff, { titleId: own.id })).rollCalls;
+    expect(before.find((r) => r.id === orphan)?.startedBy).toBe("Gone Starter");
+    expect(before.find((r) => r.id === kept)?.startedBy).toBe(staffName);
+
+    expect((await fx.db.auth.admin.deleteUser(gone.id)).error).toBeNull();
+
+    const after = (await rollCalls.overview(staff, { titleId: own.id })).rollCalls;
+    expect(after.map((r) => r.id).sort()).toEqual([kept, orphan].sort());
+    expect(after.find((r) => r.id === orphan)?.startedBy).toBeNull();
+    const rc = await rollCalls.read(staff, orphan);
+    expect(rc).toMatchObject({ status: "saved", startedBy: null });
+    expect(rc?.students).toEqual([expect.objectContaining({ studentId: ada.id, markId: marks.present.id, markedBy: null })]);
   });
 });
 
