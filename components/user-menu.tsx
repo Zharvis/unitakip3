@@ -10,9 +10,6 @@ import { ThemePicker } from "@/components/theme-picker";
 import { promptInstall, useInstallMode } from "@/lib/install-prompt";
 import { unsubscribeCurrentDevice } from "@/lib/push-client";
 
-/** Close delay after the pointer leaves, so a diagonal move toward the menu doesn't drop it. */
-const LEAVE_DELAY = 180;
-
 const row =
   "flex w-full items-center gap-2.5 rounded-[0.625rem] px-2.5 py-2 text-sm font-semibold transition-colors [&_svg]:size-4 [&_svg]:shrink-0";
 
@@ -24,10 +21,10 @@ function initials(name: string, email: string, locale: string) {
 }
 
 /**
- * The account avatar in the top bar: a pill with the user's initials. Hovering (or tapping, or
+ * The account avatar in the top bar: a pill with the user's initials. Clicking it (or tapping, or
  * pressing Enter) opens a panel with the name and email, then a link to Settings (staff) or to
  * notification settings (students), then install, language, theme and sign-out. The daily sections live in the guide and
- * Admin in the top bar (AppShell).
+ * Admin in the top bar (AppShell). A click or tap anywhere outside the panel, or Escape, closes it.
  */
 export function UserMenu({
   name,
@@ -51,7 +48,6 @@ export function UserMenu({
   const [signingOut, setSigningOut] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const leaveTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (!open) return;
@@ -71,34 +67,12 @@ export function UserMenu({
     };
   }, [open]);
 
-  useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
-
-  // Set when hover opened the menu, so the click that usually follows the hover keeps it open
-  // instead of toggling it shut again.
-  const openedByHover = useRef(false);
-  const hoverOpen = (e: React.PointerEvent) => {
-    if (e.pointerType !== "mouse") return;
-    window.clearTimeout(leaveTimer.current);
-    if (!open) openedByHover.current = true;
-    setOpen(true);
-  };
-  const hoverClose = (e: React.PointerEvent) => {
-    if (e.pointerType !== "mouse") return;
-    leaveTimer.current = window.setTimeout(() => {
-      // The native language list opens outside the page; keep the menu while it's in use.
-      if (document.activeElement instanceof HTMLSelectElement && root.current?.contains(document.activeElement)) return;
-      setOpen(false);
-    }, LEAVE_DELAY);
-  };
-
   const displayName = name || email;
 
   return (
     <div
       ref={root}
       className="relative"
-      onPointerEnter={hoverOpen}
-      onPointerLeave={hoverClose}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
       }}
@@ -109,23 +83,17 @@ export function UserMenu({
         aria-expanded={open}
         aria-controls="user-menu"
         aria-label={t("nav.account", { name: displayName })}
-        onClick={() => {
-          if (openedByHover.current) {
-            openedByHover.current = false;
-            setOpen(true);
-          } else setOpen((o) => !o);
-        }}
-        className={`relative grid size-9 place-items-center rounded-full text-[0.8125rem] font-bold tracking-[0.02em] transition-[background-color,color,box-shadow] ${
-          open ? "bg-ink-strong text-surface" : "bg-sunken text-ink-strong hover:bg-sunken-hover"
+        onClick={() => setOpen((o) => !o)}
+        className={`relative grid size-9 cursor-pointer place-items-center rounded-full text-[0.8125rem] font-bold tracking-[0.02em] transition-[background-color,color,box-shadow] ${
+          open ? "bg-pine text-on-pine" : "bg-sunken text-ink-strong hover:bg-pine-soft hover:text-pine"
         }`}
       >
         <span aria-hidden>{initials(name, email, locale)}</span>
       </button>
 
-      {/* pt-2 instead of a margin keeps the hover area continuous between avatar and panel. */}
       <div
         id="user-menu"
-        className={`absolute end-0 top-full z-40 w-72 max-w-[calc(100vw-2rem)] origin-top-right pt-2 transition-[opacity,translate,scale,visibility] duration-150 ease-out motion-reduce:transition-none ${
+        className={`absolute end-0 top-full z-40 w-72 max-w-[calc(100vw-2rem)] origin-top-right mt-2 transition-[opacity,translate,scale,visibility] duration-150 ease-out motion-reduce:transition-none ${
           open ? "visible translate-y-0 scale-100 opacity-100" : "invisible -translate-y-1 scale-[0.98] opacity-0"
         }`}
       >

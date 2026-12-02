@@ -114,7 +114,7 @@ export type ShellNavState<M extends ModuleManifest = ModuleManifest> = {
   visibleModules: ShellModuleItem<M>[];
   activeModule: M | null;
   home: { href: string; current: boolean };
-  /** Core utility links shown alongside Home in the 9-dot switcher. */
+  /** Core apps shown as tiles after the Modules in the 9-dot switcher (no Home or Settings; Admin only for admins). */
   coreItems: ShellNavItem[];
   /** Whether the page is in Settings, whose categories the guide then shows. */
   settingsActive: boolean;
@@ -207,39 +207,38 @@ export function shellNav<M extends ModuleManifest>(
     count: unread > 0 ? { n: unread, labelKey: "inbox.bellUnread" } : null,
   };
 
-  const coreItems: ShellNavItem[] =
-    shell === "student"
-      ? [inboxItem]
-      : [
-          {
-            key: "history",
-            href: "/history",
-            label: "nav.history",
-            coreIcon: "history",
-            current: isCurrent(path, { href: "/history" }),
-            count: null,
-          },
-          {
-            key: "settings",
-            href: SETTINGS_HREF,
-            label: "nav.settings",
-            coreIcon: "settings",
-            current: isCurrent(path, { href: SETTINGS_HREF }),
-            count: null,
-          },
-          ...(isAdmin
-            ? [
-                {
-                  key: "admin",
-                  href: "/admin",
-                  label: "nav.admin" as const,
-                  coreIcon: "admin" as const,
-                  current: isCurrent(path, { href: "/admin" }),
-                  count: pendingUsers > 0 ? { n: pendingUsers, labelKey: "nav.pendingUsers" as const } : null,
-                },
-              ]
-            : []),
-        ];
+  const settingsItem: ShellNavItem = {
+    key: "settings",
+    href: SETTINGS_HREF,
+    label: "nav.settings",
+    coreIcon: "settings",
+    current: isCurrent(path, { href: SETTINGS_HREF }),
+    count: null,
+  };
+
+  const historyItem: ShellNavItem = {
+    key: "history",
+    href: "/history",
+    label: "nav.history",
+    coreIcon: "history",
+    current: isCurrent(path, { href: "/history" }),
+    count: null,
+  };
+
+  const adminItems: ShellNavItem[] = isAdmin
+    ? [
+        {
+          key: "admin",
+          href: "/admin",
+          label: "nav.admin",
+          coreIcon: "admin",
+          current: isCurrent(path, { href: "/admin" }),
+          count: pendingUsers > 0 ? { n: pendingUsers, labelKey: "nav.pendingUsers" } : null,
+        },
+      ]
+    : [];
+
+  const coreItems: ShellNavItem[] = shell === "student" ? [inboxItem] : [historyItem, ...adminItems];
 
   const moduleItems: ShellNavItem[] = activeModule
     ? (() => {
@@ -258,7 +257,7 @@ export function shellNav<M extends ModuleManifest>(
 
   const coreBarItems: ShellNavItem[] =
     shell === "staff"
-      ? [inboxItem, ...coreItems]
+      ? [inboxItem, historyItem, settingsItem, ...adminItems]
       : [
           {
             key: "home",

@@ -134,7 +134,7 @@ export type AppShellProps = {
 /**
  * The platform shell:
  * - Desktop (`md+`): a calm top bar with wordmark, contextual search, bell, top-right 9-dot
- *   (`Grip`) app switcher popover (3-column Module icon grid + Core links), and account avatar;
+ *   (`Grip`) app switcher popover (3-column grid of Module and Core app tiles), and account avatar;
  *   plus a focused sidebar/mini-rail for the active Module (no Home tab, no hairline clutter).
  * - Mobile (`< md`): a fixed floating capsule bottom dock showing the active Module's tabs and
  *   the rightmost circular 9-dot (`Grip`) app switcher button opening the minimal bottom sheet.
@@ -343,7 +343,6 @@ function ShellChrome({
   const {
     visibleModules,
     activeModule: activeMod,
-    home,
     coreItems,
     settingsActive,
     sidebarItems,
@@ -367,6 +366,10 @@ function ShellChrome({
   const closeSwitcher = useCallback(() => setSwitcherAtPath(null), []);
   const closeMobileSheet = useCallback(() => setMobileSheetAtPath(null), []);
   const closeDrawer = useCallback(() => setDrawerAtPath(null), []);
+  const closeOverlays = useCallback(() => {
+    closeSwitcher();
+    closeMobileSheet();
+  }, [closeSwitcher, closeMobileSheet]);
 
   useDismiss(switcherOpen, closeSwitcher, switcherRef);
   const mobileSheet = useRef<HTMLDialogElement>(null);
@@ -386,42 +389,31 @@ function ShellChrome({
   const onSearchTarget = Boolean(searchHref && path === searchHref);
   const docked = wide && !collapsed;
 
-  /** Minimal Google Workspace-style 3-column Module grid shared by desktop popover and mobile sheet. */
+  /** Minimal Google Workspace-style 3-column app grid (Modules, then Core apps) shared by desktop popover and mobile sheet. */
   const appGridContent = (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-3 gap-1.5">
         {visibleModules.map(({ module: mod, firstHref, active, badge }) => (
-          <Link
+          <AppTile
             key={mod.id}
             href={firstHref}
-            onClick={() => {
-              closeSwitcher();
-              closeMobileSheet();
-            }}
-            aria-current={active ? "true" : undefined}
-            className={`group flex flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-center transition-colors ${
-              active ? "bg-pine-soft text-pine" : "text-ink hover:bg-surface-hover"
-            }`}
-          >
-            <span
-              className={`relative grid size-12 place-items-center rounded-2xl transition-colors ${
-                active
-                  ? "bg-pine text-on-pine"
-                  : "bg-sunken text-ink group-hover:bg-sunken-hover"
-              }`}
-            >
-              <NavIcon icon={mod.icon} size="lg" className={active ? "text-on-pine" : ""} />
-              {badge && (
-                <span
-                  title={badge.label}
-                  className="absolute -end-1 -top-1 min-w-5 rounded-full bg-warn-soft px-1 text-[0.6875rem] leading-4 font-bold text-warn ring-2 ring-surface"
-                >
-                  {badge.n}
-                </span>
-              )}
-            </span>
-            <span className="max-w-full truncate text-xs font-bold">{t(mod.name)}</span>
-          </Link>
+            icon={mod.icon}
+            label={t(mod.name)}
+            active={active}
+            badge={badge}
+            onNavigate={closeOverlays}
+          />
+        ))}
+        {coreItems.map((item) => (
+          <AppTile
+            key={item.key}
+            href={item.href}
+            icon={navItemIcon(item)}
+            label={t(item.label)}
+            active={item.current}
+            badge={resolveBadge(item.count, t)}
+            onNavigate={closeOverlays}
+          />
         ))}
       </div>
 
@@ -445,45 +437,6 @@ function ShellChrome({
           </div>
         </div>
       )}
-
-      {/* Compact Core utilities row */}
-      <div className="border-t border-line pt-2">
-        <div className="grid grid-cols-2 gap-1">
-          <Link
-            href={home.href}
-            onClick={() => {
-              closeSwitcher();
-              closeMobileSheet();
-            }}
-            className={`flex h-9 items-center gap-2 rounded-xl px-2.5 text-xs font-semibold transition-colors ${
-              home.current ? "bg-sunken font-bold text-ink-strong" : "text-mute hover:bg-surface-hover hover:text-ink"
-            }`}
-          >
-            <NavIcon icon={CORE_ICONS.home} current={home.current} size="sm" />
-            <span className="truncate">{t("nav.home")}</span>
-          </Link>
-          {coreItems.map((item) => {
-            const badge = resolveBadge(item.count, t);
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                onClick={() => {
-                  closeSwitcher();
-                  closeMobileSheet();
-                }}
-                className={`flex h-9 items-center gap-2 rounded-xl px-2.5 text-xs font-semibold transition-colors ${
-                  item.current ? "bg-sunken font-bold text-ink-strong" : "text-mute hover:bg-surface-hover hover:text-ink"
-                }`}
-              >
-                <NavIcon icon={navItemIcon(item)} current={item.current} size="sm" />
-                <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>
-                {badge && <CountPill n={badge.n} label={badge.label} />}
-              </Link>
-            );
-          })}
-        </div>
-      </div>
     </div>
   );
 
@@ -618,7 +571,8 @@ function ShellChrome({
                   </span>
                 )}
               </span>
-              <span className="max-w-full truncate">{label}</span>
+              {/* A few short lines rather than a cut-off label: the rail has the height, not the width. */}
+              <span className="line-clamp-3 max-w-full text-center break-words">{label}</span>
             </Link>
           );
         })}
@@ -754,6 +708,51 @@ function ShellChrome({
         </div>
       </dialog>
     </>
+  );
+}
+
+/** One app in the 9-dot switcher's grid: a Module, or a Core app such as History or Admin. */
+function AppTile({
+  href,
+  icon,
+  label,
+  active,
+  badge,
+  onNavigate,
+}: {
+  href: string;
+  icon: ManifestIcon;
+  label: string;
+  active: boolean;
+  badge: { n: number; label: string } | null;
+  onNavigate: () => void;
+}) {
+  return (
+    <Link
+      href={href}
+      onClick={onNavigate}
+      aria-current={active ? "true" : undefined}
+      className={`group flex flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-center transition-colors ${
+        active ? "bg-pine-soft text-pine" : "text-ink hover:bg-surface-hover"
+      }`}
+    >
+      <span
+        className={`relative grid size-12 place-items-center rounded-2xl transition-colors ${
+          active ? "bg-pine text-on-pine" : "bg-sunken text-ink group-hover:bg-sunken-hover"
+        }`}
+      >
+        <NavIcon icon={icon} size="lg" className={active ? "text-on-pine" : ""} />
+        {badge && (
+          <span
+            title={badge.label}
+            className="absolute -end-1 -top-1 min-w-5 rounded-full bg-warn-soft px-1 text-[0.6875rem] leading-4 font-bold text-warn ring-2 ring-surface"
+          >
+            {badge.n}
+          </span>
+        )}
+      </span>
+      <span className="max-w-full truncate text-xs font-bold">{label}</span>
+    </Link>
   );
 }
 

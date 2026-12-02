@@ -129,23 +129,22 @@ export function BoardView(props: Props) {
 
       {!isLive && (
         <TimeNotice action={t("board.backToNow")} onAction={url.goLive}>
-          {t("board.notLive", { when: f.dateTime(instant) })}
+          {t("board.notLive")}
         </TimeNotice>
       )}
 
       <div className="flex flex-wrap items-center gap-2 text-sm text-mute">
         {holidayMode && <Badge tone="amber">{holidayModeText({ t, f }, holidayMode, "board")}</Badge>}
         <GroupFilter groups={groups} url={url} />
-        {/* Each part stays whole, so at phone width the row wraps between parts, not inside one. */}
-        <span className="flex flex-wrap gap-x-1.5">
+        {/* Phone only: rooms stack there, so their counts aren't in view together. From lg every
+            room shows its own count on one screen. Each part stays whole, so the row wraps between
+            parts, not inside one. */}
+        <span className="flex flex-wrap gap-x-1.5 lg:hidden">
           <span className="whitespace-nowrap">
             {t("board.headcount", { facility: heads.facility, uni: heads.uni, elsewhere: heads.elsewhere })}
           </span>
           {heads.noUniPlan > 0 && (
             <span className="whitespace-nowrap">· {t("board.headcountNoUniPlan", { count: heads.noUniPlan })}</span>
-          )}
-          {isLive && !live.stale && (
-            <span className="whitespace-nowrap">· {t("board.liveUpdated", { time: f.time(instant) })}</span>
           )}
         </span>
       </div>
@@ -252,7 +251,7 @@ function TimeNotice({
 /** Rooms with nobody in them: as many columns as fit at a width that keeps the room name whole. */
 function EmptyRooms({ rooms, className = "" }: { rooms: BoardRoom[]; className?: string }) {
   return (
-    <div className={`grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2 ${className}`}>
+    <div className={`grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2 ${className}`}>
       {rooms.map((r) => (
         <QuietRoom key={r.location.id} location={r.location} />
       ))}
@@ -260,19 +259,17 @@ function EmptyRooms({ rooms, className = "" }: { rooms: BoardRoom[]; className?:
   );
 }
 
-/** A room with nobody in it: one quiet line. */
+/** A room with nobody in it: one quiet line, its name and a faint zero. */
 function QuietRoom({ location }: { location: BoardLocation }) {
-  const { t, f } = useI18n();
+  const { f } = useI18n();
   return (
     <section
-      className="room room-quiet @container flex items-center gap-2 px-4 py-2.5"
+      className="room room-quiet flex items-center gap-2 px-3.5 py-2.5"
       style={{ "--c": location.color ?? undefined } as React.CSSProperties}
       aria-label={location.name}
     >
       <Dot color={location.color} />
       <h2 className="truncate text-sm font-bold">{location.name}</h2>
-      {/* The name comes first: "nobody here" only shows where there is room beside it. */}
-      <span className="hidden min-w-0 truncate text-xs text-mute @[17rem]:inline">{t("board.nobodyHere")}</span>
       <span className="ms-auto text-base leading-none font-bold text-faint">{f.number(0)}</span>
     </section>
   );
@@ -360,15 +357,18 @@ function NoUniPlan({ students, instant }: { students: BoardStudent[]; instant: s
 
 /**
  * Why the student is where they are: the block's label and detail. The card already sits in the
- * block's location, so the place is left out, and the default block shows nothing.
+ * block's location, so the place is left out: the default block shows nothing, and a Uni plan block
+ * (labelled by its location) shows only its course.
  */
 function Reason({ s }: { s: BoardStudent }) {
   const { block } = s.now;
   if (block.source === "default") return null;
+  const text = block.source === "uni_plan" ? block.detail : labelWithDetail(block);
+  if (!text) return null;
   return (
     <>
       {(block.source === "group" || block.source === "club") && <Dot color={block.color} />}
-      <span className="truncate">{labelWithDetail(block)}</span>
+      <span className="truncate">{text}</span>
     </>
   );
 }
@@ -378,19 +378,24 @@ function labelWithDetail(block: Block) {
   return block.detail ? `${block.label} · ${block.detail}` : block.label;
 }
 
-function NextLine({ next, instant }: { next: BoardStudent["next"]; instant: string }) {
+/**
+ * What comes next. When it starts as the current block ends, the card's "until" time already says
+ * when, so the line names only what.
+ */
+function NextLine({ next, endsAt, instant }: { next: BoardStudent["next"]; endsAt: string | null; instant: string }) {
   const { t, f } = useI18n();
   if (!next) return null;
   const tomorrow = f.date(next.startsAt) !== f.date(instant);
+  const what = labelWithDetail(next.block);
+  const timeShown = !tomorrow && endsAt !== null && Date.parse(endsAt) === Date.parse(next.startsAt);
   return (
     <>
       <span className="sr-only">{t("next.title")}:</span>
       <Dot color={next.block.color} />
       <span className="truncate">
-        {t(tomorrow ? "next.shortTomorrow" : "next.short", {
-          time: f.time(next.startsAt),
-          what: labelWithDetail(next.block),
-        })}
+        {timeShown
+          ? what
+          : t(tomorrow ? "next.shortTomorrow" : "next.short", { time: f.time(next.startsAt), what })}
       </span>
     </>
   );
@@ -420,7 +425,7 @@ function StudentCard({ s, instant }: { s: BoardStudent; instant: string }) {
           tags={<Tags s={s} />}
           detail={<Reason s={s} />}
           time={s.now.endsAt ? t("board.untilTime", { time: f.time(s.now.endsAt) }) : undefined}
-          footer={<NextLine next={s.next} instant={instant} />}
+          footer={<NextLine next={s.next} endsAt={s.now.endsAt} instant={instant} />}
         />
       )}
     </DayPreview>
@@ -617,7 +622,7 @@ function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
       <span
         className={`relative inline-flex items-center gap-1 rounded-full bg-surface py-0.5 ps-2.5 pe-2 font-bold text-ink shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-lift)] ${focusRing}`}
       >
-        {t("board.groupFilterValue", { label: t("board.groupFilter"), name: t("board.allStudents") })}
+        {t("board.allStudents")}
         <ChevronDown className="size-3.5 text-mute" aria-hidden />
         {select}
       </span>
@@ -694,7 +699,8 @@ function TimeControls({ travel, isLive, stale }: { travel: BoardUrl; isLive: boo
           {f.clock(fromMinutes(minutes))}
         </p>
         <p className="mt-1 flex items-center gap-1.5 text-[0.8125rem] font-semibold text-mute">
-          {f.weekday(isoWeekday(date), "long")}, {f.isoDate(date)}
+          {/* The date itself is in the date field beside it. */}
+          {f.weekday(isoWeekday(date), "long")}
           {pending && <LoaderCircle className="size-3.5 motion-safe:animate-spin" aria-label={t("board.updating")} />}
         </p>
       </div>

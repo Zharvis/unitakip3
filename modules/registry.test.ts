@@ -121,11 +121,16 @@ describe("shellNav", () => {
     expect(currentSection(undefined, manifests[0].sections.staff)).toBeNull();
   });
 
+  it("lists Core apps after the Modules in the 9-dot switcher, without Home or Settings, and Admin only for admins", () => {
+    expect(nav("staff", "/home").coreItems.map((i) => i.href)).toEqual(["/history"]);
+    expect(nav("staff", "/home", { isAdmin: true }).coreItems.map((i) => i.href)).toEqual(["/history", "/admin"]);
+    expect(nav("student", "/me").coreItems.map((i) => i.href)).toEqual(["/me/inbox"]);
+  });
+
   it("shows Core tabs in the sidebar on Core pages and gates Admin to admins", () => {
     const staff = nav("staff", "/history", { isAdmin: false, unread: 3 });
     expect(staff.activeModule).toBeNull();
     expect(staff.home).toEqual({ href: "/home", current: false });
-    expect(staff.coreItems.map((i) => i.href)).toEqual(["/history", "/settings"]);
     expect(staff.sidebarItems.map((i) => [i.href, i.current])).toEqual([
       ["/inbox", false],
       ["/history", true],
@@ -134,7 +139,6 @@ describe("shellNav", () => {
     expect(staff.sidebarItems[0].count).toEqual({ n: 3, labelKey: "inbox.bellUnread" });
 
     const admin = nav("staff", "/admin", { isAdmin: true, pendingUsers: 2 });
-    expect(admin.coreItems.map((i) => i.href)).toEqual(["/history", "/settings", "/admin"]);
     expect(admin.sidebarItems.map((i) => [i.href, i.current])).toEqual([
       ["/inbox", false],
       ["/history", false],
@@ -145,7 +149,6 @@ describe("shellNav", () => {
 
     const studentHome = nav("student", "/me", { unread: 1 });
     expect(studentHome.home).toEqual({ href: "/me", current: true });
-    expect(studentHome.coreItems.map((i) => i.href)).toEqual(["/me/inbox"]);
     expect(studentHome.sidebarItems.map((i) => [i.href, i.current])).toEqual([
       ["/me", true],
       ["/me/inbox", false],
@@ -172,7 +175,6 @@ describe("shellNav", () => {
     expect(onSchedules.sidebarItems[0].coreIcon).toBe("settings");
     expect(onSchedules.mobileTabs.map((i) => i.href)).toEqual(onSchedules.sidebarItems.map((i) => i.href));
     expect(onSchedules.overflowTabs).toEqual([]);
-    expect(onSchedules.coreItems.find((i) => i.href === "/settings")?.current).toBe(true);
 
     // Elsewhere the categories don't show, and a path that merely starts with "settings" isn't Settings.
     expect(nav("staff", "/history", { settings: settingsCategories }).settingsActive).toBe(false);

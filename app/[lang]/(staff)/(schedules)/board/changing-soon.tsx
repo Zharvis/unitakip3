@@ -71,8 +71,9 @@ export function ChangingSoon<S extends SoonStudent & { id: number }>({ students,
               <Dot color={color(g.locationId)} />
               <span className="truncate">{g.destination || g.label}</span>
             </span>
+            {/* The colon sits tight against whatever comes before it, as in running text. */}
             {g.destination && g.label !== g.destination && <span className="text-mute">· {g.label}</span>}
-            <span className="text-mute" aria-hidden>
+            <span className="-ms-1.5 text-mute" aria-hidden>
               :
             </span>
             <span className="min-w-0">
