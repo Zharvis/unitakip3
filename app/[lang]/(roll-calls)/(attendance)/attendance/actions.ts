@@ -6,7 +6,7 @@
 // action: nothing is drafted on the client.
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRollCallAccess } from "@/lib/auth";
+import { requireRollCallAccess, requireStaff } from "@/lib/auth";
 import { UserError, idField, runAction, str, type ActionState } from "@/lib/action";
 import { getActionI18n } from "@/lib/i18n/server";
 import * as rollCalls from "@/modules/attendance/roll-calls";
@@ -138,12 +138,12 @@ export async function removeStudent(rollCallId: number, studentId: number): Prom
 }
 
 /**
- * Deletes a Roll call (open or saved) and goes back to the overview (or `redirectTo`). Staff only:
- * the database deletes nothing for a Roll call taker, so theirs fails as an invalid selection.
+ * Deletes a Roll call (open or saved) and goes back to the overview (or `redirectTo`). Staff only
+ * (the database deletes nothing for a Roll call taker either).
  */
 export async function deleteRollCall(rollCallId: number, redirectTo?: string): Promise<ActionState> {
   const res = await runAction(async () => {
-    const { supabase } = await requireRollCallAccess();
+    const { supabase } = await requireStaff();
     await rollCalls.remove(supabase, rollCallId);
   });
   if (res?.error) return res;

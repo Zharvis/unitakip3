@@ -6,9 +6,22 @@ and per-Module grants until a real case appeared, and this is that case. We add 
 role: the User keeps the `student` role, and with it My week and My duties. The account sees
 Attendance in its own shell (Roll calls only) and can start, mark, add or remove students in and
 save Roll calls, and edit any open Roll call (its own row included) but no saved one. It never
-deletes Roll calls, sees the Report or a student's attendance history, or sees Blocks or the board-based Location filter, so it learns nothing about other
-students' whereabouts. The grant lapses when the account stops being an active, linked Student
+deletes Roll calls, sees the Report or a student's attendance history, or sees Blocks, the
+board-based Location filter or a Roll call scoped to a Location, so it learns nothing about
+other students' whereabouts. The grant lapses when the account stops being an active, linked Student
 account. This replaces ADR 0003's "no per-Module grants" for this one grant only.
+
+Two more exceptions, on purpose:
+
+- **The grant lives in the Core.** The `profiles` column, the access helpers and its History
+  kind are Core, the one place where the Core refers to a Module (ADR 0003 says it never
+  does): the admin console and sign-in already live there, and one boolean doesn't justify a
+  Module-owned grants table.
+- **Roll call pages have one URL in both shells.** The Roll calls list, a Roll call and
+  starting one are served once, under `(roll-calls)`, whose layout picks the staff or the
+  Student account's shell from the signed-in User. This is the option ADR 0004 rejected; it
+  holds here because the layout only picks the shell and each page and Server Action checks
+  access itself, so a layout not re-run on navigation opens nothing.
 
 ## Considered options
 
