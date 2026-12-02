@@ -1545,11 +1545,11 @@ export type Database = {
           title: string
         }[]
       }
-      can_read_roll_call: { Args: { p_roll_call_id: number }; Returns: boolean }
       can_take_roll_calls: {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      can_use_roll_call: { Args: { p_roll_call_id: number }; Returns: boolean }
       cancel_scheduled_notification: {
         Args: { p_cancel_key?: string; p_id?: number; p_module?: string }
         Returns: number
@@ -1698,6 +1698,10 @@ export type Database = {
           name: string
         }[]
       }
+      roll_call_new_rows: {
+        Args: { p_scope_kind: string; p_students: Json }
+        Returns: Json
+      }
       roll_call_roster: {
         Args: { p_roll_call_id: number }
         Returns: {
@@ -1793,7 +1797,7 @@ export type Database = {
           p_scope_label: string
           p_students: Json
         }
-        Returns: undefined
+        Returns: number[]
       }
       set_student_clubs: {
         Args: { p_clubs: number[]; p_student: number }
@@ -1820,11 +1824,16 @@ export type Database = {
         }
         Returns: number
       }
+      store_roll_call_blocks: {
+        Args: { p_roll_call_id: number; p_students: Json }
+        Returns: undefined
+      }
+      student_group_id: { Args: { p_student_id: number }; Returns: number }
       student_is_active: { Args: { p_student_id: number }; Returns: boolean }
       student_notes: { Args: { p_student: number }; Returns: string }
       submit_uni_plan: { Args: { p_entries: Json }; Returns: number }
-      taker_may_read_roll_call: {
-        Args: { p_started_at: string; p_started_by: string; p_status: string }
+      taker_may_use_roll_call: {
+        Args: { p_scope_kind: string; p_status: string }
         Returns: boolean
       }
       travel_windows: {

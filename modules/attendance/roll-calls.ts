@@ -10,8 +10,9 @@
 //
 // Every function takes the caller's Supabase client and does no role checks: the database decides.
 // Staff read and write every Roll call; a Roll call taker (ADR 0008) starts Roll calls, and reads
-// and works in the open ones, but never deletes one, scopes one by Location or reads a Block (see
-// the attendance_roll_call_takers_read and _write migrations). The students a Roll call can hold,
+// and works in the open ones not scoped to a Location, but never deletes one, scopes one by
+// Location, or reads or writes a Block (see the attendance_roll_call_takers_read, _write and
+// _limits migrations). The students a Roll call can hold,
 // and the Groups and Clubs with their members, come from reads both may use (takers can't read the
 // students tables). A taker can't read the board either: the server reads the Blocks a new row
 // stores with a client of its own (`blocksFrom`). The database sets who
@@ -211,11 +212,33 @@ type NewRow = {
 };
 
 /**
- * Where new rows' Blocks come from: the board at `at` (by default now), read with `blocksFrom`
- * (by default the caller's client; the server passes its own for a Roll call taker, who can't
- * read the board).
+ * Where new rows' Blocks come from: the board at `at` (by default now), read with `blocksFrom`.
+ * By default that is the caller's client (staff), and the rows carry their Blocks from the start.
+ * A Roll call taker can't read the board, and the database stores no Block a taker sends: the
+ * server passes its own (service-role) client, which reads the board and stores the Blocks of the
+ * rows the taker added once they exist (store_roll_call_blocks).
  */
 export type Snapshot = { at?: Date; blocksFrom?: Supabase };
+
+/** The rows `ids` are added with: with their Blocks when the caller reads the board, else bare (see Snapshot). */
+async function newRows(supabase: Supabase, t: Translate, ids: readonly number[], at: Date, blocksFrom: Supabase) {
+  return blocksFrom === supabase ? studentRows(supabase, t, ids, at) : ids.map((student_id) => ({ student_id }));
+}
+
+/** For a taker's Roll call, stores the Blocks of the rows `added` got, with the server's client (see Snapshot). */
+async function storeBlocks(supabase: Supabase, t: Translate, rollCallId: number, added: readonly number[], at: Date, blocksFrom: Supabase) {
+  if (blocksFrom === supabase || added.length === 0) return;
+  const rows = await studentRows(blocksFrom, t, added, at);
+  check(await blocksFrom.rpc("store_roll_call_blocks", { p_roll_call_id: rollCallId, p_students: rows }));
+}
+
+/** How the database's refusals of a start or a refilter read. */
+const ROSTER_ERRORS = {
+  "22023": "errors.invalidSelection",
+  P0002: "errors.pickStudents",
+  "23503": "errors.invalidSelection",
+  "42501": "errors.forbidden",
+} as const;
 
 /**
  * The rows `studentIds` get in a Roll call, at the start or when added later: each with the
@@ -271,7 +294,7 @@ export async function start(
 ): Promise<number> {
   const ids = [...new Set(studentIds.map(idArg))];
   if (ids.length === 0) throw new UserError("errors.pickStudents");
-  const [label, rows] = await Promise.all([scopeLabel(supabase, scope), studentRows(blocksFrom, t, ids, at)]);
+  const [label, rows] = await Promise.all([scopeLabel(supabase, scope), newRows(supabase, t, ids, at, blocksFrom)]);
   const { data, error } = await supabase.rpc("start_roll_call", {
     // Generated RPC types mark SQL arguments non-nullable even though start_roll_call accepts null p_title_id.
     p_title_id: titleId == null ? (null as unknown as number) : idArg(titleId),
@@ -279,12 +302,8 @@ export async function start(
     p_scope_label: label ?? "",
     p_students: rows,
   });
-  throwFor(error, {
-    "22023": "errors.invalidSelection",
-    P0002: "errors.pickStudents",
-    "23503": "errors.invalidSelection",
-    "42501": "errors.forbidden",
-  });
+  throwFor(error, ROSTER_ERRORS);
+  await storeBlocks(supabase, t, data!, ids, at, blocksFrom);
   return data!;
 }
 
@@ -318,19 +337,15 @@ export async function setStudents(
   const id = idArg(rollCallId);
   const ids = [...new Set(studentIds.map(idArg))];
   if (ids.length === 0) throw new UserError("errors.pickStudents");
-  const [label, rows] = await Promise.all([scopeLabel(supabase, scope), studentRows(blocksFrom, t, ids, at)]);
-  const { error } = await supabase.rpc("set_roll_call_students", {
+  const [label, rows] = await Promise.all([scopeLabel(supabase, scope), newRows(supabase, t, ids, at, blocksFrom)]);
+  const { data, error } = await supabase.rpc("set_roll_call_students", {
     p_roll_call_id: id,
     p_scope_kind: scope.kind,
     p_scope_label: label ?? "",
     p_students: rows,
   });
-  throwFor(error, {
-    "22023": "errors.invalidSelection",
-    P0002: "errors.pickStudents",
-    "23503": "errors.invalidSelection",
-    "42501": "errors.forbidden",
-  });
+  throwFor(error, ROSTER_ERRORS);
+  await storeBlocks(supabase, t, id, data ?? [], at, blocksFrom);
 }
 
 /** Updates one student's row; a student who isn't in the Roll call is an invalid selection. */
@@ -371,11 +386,13 @@ export async function addStudents(
   const id = idArg(rollCallId);
   const ids = [...new Set(studentIds.map(idArg))];
   if (ids.length === 0) throw new UserError("errors.pickStudents");
-  const rows = await studentRows(blocksFrom, t, ids, at);
-  const { error } = await supabase
+  const rows = await newRows(supabase, t, ids, at, blocksFrom);
+  const { data, error } = await supabase
     .from("roll_call_students")
-    .upsert(rows.map((row) => ({ ...row, roll_call_id: id })), { onConflict: "roll_call_id,student_id", ignoreDuplicates: true });
+    .upsert(rows.map((row) => ({ ...row, roll_call_id: id })), { onConflict: "roll_call_id,student_id", ignoreDuplicates: true })
+    .select("student_id");
   throwFor(error, { "22023": "attendance.errors.inactiveStudent", "23503": "errors.invalidSelection" });
+  await storeBlocks(supabase, t, id, (data ?? []).map((r) => r.student_id), at, blocksFrom);
 }
 
 /** Takes a student out of a Roll call, their mark and note with them. */

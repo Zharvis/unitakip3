@@ -304,6 +304,131 @@ describe("a Roll call taker taking Roll calls", () => {
   });
 });
 
+describe("a Roll call taker kept off what they may not change", () => {
+  test("never reads or changes a Roll call scoped to a Location, even an open one staff started", async () => {
+    const [ada, location] = await Promise.all([fx.student({ firstName: "Ada" }), fx.location("Taker hidden place")]);
+    const { present } = await fx.seededMarks();
+    const title = await fx.rollCallTitle("Taker location hidden");
+    const id = await rollCalls.start(staff, t, { titleId: title.id, scope: { kind: "location", id: location.id }, studentIds: [ada.id] });
+
+    expect(await overviewIds(taker)).not.toContain(id);
+    expect(await rollCalls.read(taker, id)).toBeNull();
+    expect((await taker.rpc("roll_call_roster", { p_roll_call_id: id })).data ?? []).toEqual([]);
+    expect((await taker.from("roll_call_students").select("student_id").eq("roll_call_id", id)).data ?? []).toEqual([]);
+    const tile = await hubSummary(taker, i18n, { id: "x", email: "", fullName: "", role: "student", studentId: takerStudentId, rollCallTaker: true });
+    expect(tile?.links?.map((l) => l.href) ?? []).not.toContain(`/attendance/${id}`);
+
+    await expect(rollCalls.setMark(taker, id, ada.id, present.id)).rejects.toThrow();
+    await expect(rollCalls.setStudents(taker, t, id, { scope: { kind: "selection" }, studentIds: [ada.id] })).rejects.toThrow();
+    await expect(rollCalls.save(taker, id)).rejects.toThrow();
+    const rc = await rollCalls.read(staff, id);
+    expect(rc).toMatchObject({ status: "open", scope: { kind: "location", label: location.name } });
+    expect(rc!.students[0]).toMatchObject({ studentId: ada.id, markId: null });
+  });
+
+  test("can't write a Block of their own, directly or through the start and the filter", async () => {
+    const [ada, ben, cem] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" }), fx.student({ firstName: "Cem" })]);
+    const forged = {
+      block_label: "Forged",
+      block_source: "exception",
+      block_detail: "Forged detail",
+      block_location_name: "Forged place",
+      block_location_color: "#000000",
+    };
+
+    const start = await taker.rpc("start_roll_call", {
+      p_title_id: null as unknown as number,
+      p_scope_kind: "selection",
+      p_scope_label: "",
+      p_students: [{ student_id: ada.id, ...forged }],
+    });
+    expect(start.error).toBeNull();
+    const id = start.data!;
+    const set = await taker.rpc("set_roll_call_students", {
+      p_roll_call_id: id,
+      p_scope_kind: "selection",
+      p_scope_label: "",
+      p_students: [
+        { student_id: ada.id, ...forged },
+        { student_id: ben.id, ...forged },
+      ],
+    });
+    expect(set.error).toBeNull();
+    await taker.from("roll_call_students").insert({ roll_call_id: id, student_id: cem.id, ...forged });
+    await taker.from("roll_call_students").update(forged).eq("roll_call_id", id);
+
+    const rc = await rollCalls.read(staff, id);
+    expect(idsOf(rc)).toEqual(sorted([ada.id, ben.id, cem.id]));
+    expect(rc!.students.map((s) => s.block?.label ?? null)).not.toContain("Forged");
+    await rollCalls.remove(staff, id);
+  });
+
+  test("still gets the board's Blocks stored for the rows they add, by the server", async () => {
+    const [ada, ben, cem] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" }), fx.student({ firstName: "Cem" })]);
+    const id = await rollCalls.start(taker, t, { scope: { kind: "selection" }, studentIds: [ada.id], blocksFrom: fx.db });
+    await rollCalls.setStudents(taker, t, id, { scope: { kind: "selection" }, studentIds: [ada.id, ben.id], blocksFrom: fx.db });
+    await rollCalls.addStudents(taker, t, id, [cem.id], { blocksFrom: fx.db });
+
+    const rc = await rollCalls.read(staff, id);
+    expect(idsOf(rc)).toEqual(sorted([ada.id, ben.id, cem.id]));
+    expect(rc!.students.every((s) => s.block !== null)).toBe(true);
+    // The server's own path is out of the taker's reach.
+    const direct = await taker.rpc("store_roll_call_blocks", { p_roll_call_id: id, p_students: [{ student_id: ada.id, block_label: "Forged", block_source: "exception" }] });
+    expect(direct.error).not.toBeNull();
+    await rollCalls.remove(staff, id);
+  });
+
+  test("can't change how an open Roll call's students were chosen with a plain update", async () => {
+    const [ada, group] = await Promise.all([fx.student({ firstName: "Ada" }), fx.group("Taker scope kept", [])]);
+    const { id } = await staffRollCall([ada.id]);
+
+    const change = await taker.from("roll_calls").update({ scope_kind: "group", scope_label: group.name }).eq("id", id).select("id");
+    const toLocation = await taker.from("roll_calls").update({ scope_kind: "location", scope_label: "Somewhere" }).eq("id", id).select("id");
+
+    expect(change.data ?? []).toEqual([]);
+    expect(toLocation.data ?? []).toEqual([]);
+    expect((await rollCalls.read(staff, id))!.scope).toEqual({ kind: "selection", label: null });
+  });
+
+  test("can't start a Roll call with a plain insert", async () => {
+    const insert = await taker.from("roll_calls").insert({ scope_kind: "selection" }).select("id");
+
+    expect(insert.error).not.toBeNull();
+  });
+
+  test("can't mark, note, retitle or change the students of a saved Roll call, staff's or their own", async () => {
+    const [ada, ben] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" })]);
+    const { present } = await fx.seededMarks();
+    const other = await fx.rollCallTitle("Taker saved retitle");
+    const staffs = await staffRollCall([ada.id], { open: false });
+    const title = await fx.rollCallTitle("Taker own saved");
+    const own = await rollCalls.start(taker, t, { titleId: title.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    await rollCalls.save(taker, own);
+
+    for (const id of [staffs.id, own]) {
+      await expect(rollCalls.setMark(taker, id, ada.id, present.id)).rejects.toThrow();
+      await expect(rollCalls.setNote(taker, id, ada.id, "changed")).rejects.toThrow();
+      await expect(rollCalls.setTitle(taker, id, other.id)).rejects.toThrow();
+      await expect(rollCalls.addStudents(taker, t, id, [ben.id])).rejects.toThrow();
+      await expect(rollCalls.removeStudent(taker, id, ada.id)).rejects.toThrow();
+      await expect(rollCalls.setStudents(taker, t, id, { scope: { kind: "selection" }, studentIds: [ben.id] })).rejects.toThrow();
+      await expect(rollCalls.save(taker, id)).rejects.toThrow();
+
+      const rc = await rollCalls.read(staff, id);
+      expect(rc).toMatchObject({ status: "saved", students: [{ studentId: ada.id, markId: null, note: null }] });
+      expect(rc!.titleId).not.toBe(other.id);
+    }
+  });
+
+  test("asks whether a Student is active of nobody without taking Roll calls", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+
+    expect((await taker.rpc("student_is_active", { p_student_id: ada.id })).data).toBe(true);
+    const asked = await plain.rpc("student_is_active", { p_student_id: ada.id });
+    expect(asked.data ?? null).toBeNull();
+  });
+});
+
 describe("a plain Student account", () => {
   test("sees no Roll call, title, Group list or Attendance tile", async () => {
     const ada = await fx.student({ firstName: "Ada" });

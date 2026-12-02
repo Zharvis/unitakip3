@@ -42,3 +42,36 @@ select pg_temp.assert_eq(
   'Maths',
   'a saved Roll call keeps its Blocks'
 );
+
+-- A Roll call taker never writes a Block: their rows start with none, whatever they send. The
+-- server (service role) stores the board's into a row that has none, and only there.
+select pg_temp.act_as_owner();
+select pg_temp.remember('ben', pg_temp.create_student('Ben', 'Snapshot'));
+select pg_temp.remember('cem', pg_temp.create_student('Cem', 'Snapshot'));
+select pg_temp.create_student_account(pg_temp.fx('ben')) as taker \gset
+update public.profiles set roll_call_taker = true where id = :'taker';
+select pg_temp.act_as(:'taker');
+select pg_temp.remember('taken', public.start_roll_call(null, 'selection', null,
+  jsonb_build_array(jsonb_build_object('student_id', pg_temp.fx('ben'), 'block_label', 'Forged', 'block_source', 'uni'))));
+insert into public.roll_call_students (roll_call_id, student_id, block_label, block_source)
+  values (pg_temp.fx('taken'), pg_temp.fx('cem'), 'Forged', 'uni');
+select pg_temp.assert_raises(
+  format($$ select public.store_roll_call_blocks(%s, '[]') $$, pg_temp.fx('taken')),
+  'a taker cannot call the server''s Block store', '42501');
+
+select pg_temp.act_as_owner();
+select pg_temp.assert(
+  not exists (select 1 from public.roll_call_students where roll_call_id = pg_temp.fx('taken') and block_label is not null),
+  'a taker''s rows have no Block, through the start or a plain insert');
+
+select pg_temp.act_as_service_role();
+select public.store_roll_call_blocks(pg_temp.fx('taken'), jsonb_build_array(
+  jsonb_build_object('student_id', pg_temp.fx('ben'), 'block_label', 'Uni', 'block_source', 'uni')));
+select public.store_roll_call_blocks(pg_temp.fx('taken'), jsonb_build_array(
+  jsonb_build_object('student_id', pg_temp.fx('ben'), 'block_label', 'Later', 'block_source', 'group')));
+select pg_temp.act_as_owner();
+select pg_temp.assert_eq(
+  (select block_label from public.roll_call_students where roll_call_id = pg_temp.fx('taken') and student_id = pg_temp.fx('ben')),
+  'Uni',
+  'the server stores a Block into a row with none, and never replaces it'
+);
