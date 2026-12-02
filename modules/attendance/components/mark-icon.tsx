@@ -1,19 +1,41 @@
-import { Check, FileCheck, X, type LucideIcon } from "lucide-react";
+import { Check, X } from "lucide-react";
 import type { MarkKey } from "../lists";
+import { isPinnedMark } from "../marking";
 
-/** The icon of each seeded mark. */
-const ICONS: Record<MarkKey, LucideIcon> = { present: Check, absent: X, excused: FileCheck };
+type ShownMark = { key: MarkKey | null; code: string };
+
+const SIZES = {
+  sm: { icon: "size-3.5", code: "text-[0.6875rem]" },
+  md: { icon: "size-5", code: "text-sm" },
+  lg: { icon: "size-6", code: "text-base" },
+} as const;
 
 /**
- * A mark as an icon: the seeded marks have their own, and a mark an admin added shows its first
- * letter. Decorative: the button around it carries the mark's name for screen readers.
+ * A mark at a glance (docs/CONTEXT.md, "Roll call mark"): present and absent as ✓ and ✗, every
+ * other mark (excused included) as its code. Decorative: what's around it names the mark for
+ * screen readers.
  */
-export function MarkIcon({ mark, className = "size-5" }: { mark: { key: MarkKey | null; name: string }; className?: string }) {
-  const Icon = mark.key ? ICONS[mark.key] : null;
-  if (Icon) return <Icon aria-hidden className={className} strokeWidth={2.75} />;
+export function MarkIcon({ mark, size = "md" }: { mark: ShownMark; size?: keyof typeof SIZES }) {
+  if (isPinnedMark(mark)) {
+    const Icon = mark.key === "present" ? Check : X;
+    return <Icon aria-hidden className={SIZES[size].icon} strokeWidth={2.75} />;
+  }
   return (
-    <span aria-hidden className={`${className} inline-flex items-center justify-center text-sm leading-none font-extrabold`}>
-      {Array.from(mark.name.trim())[0]?.toLocaleUpperCase() ?? "?"}
+    <span aria-hidden className={`${SIZES[size].code} inline-flex items-center justify-center leading-none font-extrabold`}>
+      {mark.code}
+    </span>
+  );
+}
+
+/** A mark's icon or code in a small circle of its colour, for lists and tables beside its name. */
+export function MarkBadge({ mark }: { mark: ShownMark & { color: string } }) {
+  return (
+    <span
+      aria-hidden
+      className="mark-pill-on inline-flex size-6 shrink-0 items-center justify-center rounded-full"
+      style={{ "--c": mark.color } as React.CSSProperties}
+    >
+      <MarkIcon mark={mark} size="sm" />
     </span>
   );
 }

@@ -11,6 +11,7 @@
 import "server-only";
 import { check, idArg } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
+import type { MarkKey } from "./lists";
 import { blockKey, blocks, parseStatus, type BlockSnapshot, type Status } from "./roll-calls";
 
 /** The student a page is about. */
@@ -22,7 +23,7 @@ export type StudentRollCall = {
   title: string | null;
   status: Status;
   startedAt: string;
-  mark: { id: number; name: string; color: string } | null;
+  mark: { id: number; key: MarkKey | null; name: string; code: string; color: string } | null;
   note: string | null;
   block: BlockSnapshot | null;
 };
@@ -38,7 +39,7 @@ export async function ofStudent(supabase: Supabase, studentId: number): Promise<
       .from("roll_call_students")
       .select(
         `note,
-         mark:roll_call_marks(id, name, color),
+         mark:roll_call_marks(id, key, name, code, color),
          roll_call:roll_calls!inner(id, status, started_at, title:roll_call_titles(name))`,
       )
       .eq("student_id", id)
@@ -53,7 +54,7 @@ export async function ofStudent(supabase: Supabase, studentId: number): Promise<
         title: r.roll_call.title?.name ?? null,
         status: parseStatus(r.roll_call.status),
         startedAt: r.roll_call.started_at,
-        mark: r.mark,
+        mark: r.mark && { ...r.mark, key: r.mark.key as MarkKey | null },
         note: r.note,
         block: blocksByRow.get(blockKey(r.roll_call.id, id)) ?? null,
       }),

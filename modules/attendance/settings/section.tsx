@@ -16,6 +16,7 @@ import { DEFAULT_MARK_COLOR } from "@/lib/color-swatches";
 import type { I18n } from "@/lib/i18n/core";
 import type { SettingsSectionProps } from "@/modules/registry";
 import * as lists from "../lists";
+import { isPinnedMark } from "../marking";
 import {
   addMark,
   addTitle,
@@ -28,13 +29,14 @@ import {
   retireTitle,
   updateMark,
 } from "./actions";
+import { MarkFields } from "./mark-fields";
 
 type Action = Parameters<typeof ActionForm>[0]["action"];
 
 /**
  * Attendance's category of Settings, in two groups: the Roll call titles and the Roll call marks.
- * Everyone reads them; admins add, rename (and recolour marks), reorder, retire or bring back, and
- * delete entries behind each row's Edit button (the Server Actions check it again). The seeded
+ * Everyone reads them; admins add, rename (and recolour and recode marks), reorder, retire or bring
+ * back, and delete entries behind each row's Edit button (the Server Actions check it again). The seeded
  * marks can't be retired or deleted, and an entry a Roll call uses can only be retired.
  */
 export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSectionProps) {
@@ -48,6 +50,8 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
         lists.usedMarks(supabase, marks.map((e) => e.id)),
       ])
     : [new Set<number>(), new Set<number>()];
+  // Present and absent come first and don't move, so the first other mark (at this index) can't move up.
+  const firstOtherMarkIndex = marks.filter(isPinnedMark).length;
 
   return (
     <SettingsGroups>
@@ -114,16 +118,16 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
                   <>
                     <EditorForm action={updateMark}>
                       <input type="hidden" name="id" value={mark.id} />
-                      <NameField caption={t("attendance.settings.markName")} defaultValue={mark.name} />
+                      <MarkFields entry={mark} nameCaption={t("attendance.settings.markName")} />
                       <ColourField t={t} defaultValue={mark.color} />
                     </EditorForm>
                     <EntryActions
                       t={t}
                       entry={mark}
-                      first={i === 0}
+                      first={i === firstOtherMarkIndex}
                       last={i === marks.length - 1}
                       actions={{
-                        move: moveMark,
+                        move: isPinnedMark(mark) ? undefined : moveMark,
                         retire: lock === "seeded" ? undefined : retireMark,
                         remove: lock ? undefined : deleteMark,
                       }}
@@ -136,6 +140,7 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
             >
               <EntrySummary>
                 <Dot color={mark.color} />
+                <Badge>{mark.code}</Badge>
                 <span className="font-medium">{mark.name}</span>
                 {mark.retiredAt && <Badge>{t("attendance.settings.retired")}</Badge>}
               </EntrySummary>
@@ -148,7 +153,11 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
             label={t("attendance.settings.addMark")}
             editor={
               <EditorForm action={addMark} saveLabel={t("common.add")}>
-                <NameField caption={t("common.name")} placeholder={t("attendance.settings.markPlaceholder")} />
+                <MarkFields
+                  takenCodes={marks.map((m) => m.code)}
+                  nameCaption={t("common.name")}
+                  namePlaceholder={t("attendance.settings.markPlaceholder")}
+                />
                 <ColourField t={t} defaultValue={DEFAULT_MARK_COLOR} />
               </EditorForm>
             }
@@ -194,14 +203,14 @@ function EntryActions({
   entry: lists.ListEntry;
   first: boolean;
   last: boolean;
-  actions: { move: Action; retire?: Action; remove?: Action };
+  actions: { move?: Action; retire?: Action; remove?: Action };
   note?: string;
   deleteConfirm: string;
 }) {
   const retired = entry.retiredAt !== null;
   return (
     <EditorActions>
-      <EditorMoveAction action={actions.move} id={entry.id} first={first} last={last} />
+      {actions.move && <EditorMoveAction action={actions.move} id={entry.id} first={first} last={last} />}
       {actions.retire && (
         <EditorAction action={actions.retire}>
           <input type="hidden" name="id" value={entry.id} />

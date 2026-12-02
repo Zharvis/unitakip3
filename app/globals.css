@@ -338,6 +338,15 @@
   .mark-pill:hover {
     background-color: color-mix(in oklab, var(--c) 14%, var(--sunken));
   }
+  /* The other-marks button with none of its marks: what one tap gives, greyed out. */
+  .mark-pill-off {
+    background-color: var(--sunken);
+    color: var(--faint);
+  }
+  .mark-pill-off:hover {
+    background-color: var(--surface-hover);
+    color: var(--mute);
+  }
   .mark-pill-on {
     --c: var(--room-default);
     background-color: color-mix(in oklab, var(--c) 82%, #000);

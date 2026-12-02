@@ -4,7 +4,7 @@
 
 insert into public.roll_call_titles (name, position) values (pg_temp.unique_name('Evening roll call'), 1);
 select pg_temp.remember('evening', (select max(id) from public.roll_call_titles));
-insert into public.roll_call_marks (name, color, position) values (pg_temp.unique_name('Late'), '#7c3aed', 4);
+insert into public.roll_call_marks (name, code, color, position) values (pg_temp.unique_name('Late'), 'ωl', '#7c3aed', 4);
 select pg_temp.remember('late', (select max(id) from public.roll_call_marks));
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Access'));
 
@@ -95,17 +95,56 @@ select pg_temp.assert_eq(
 );
 
 -- Reordering swaps an entry with its neighbour and renumbers the list; at an end it does nothing.
+-- Present and absent always come first and second: they don't move, and nothing moves above them.
 update public.roll_call_marks set position = 100 + position;
 select pg_temp.act_as(:'admin');
-select pg_temp.assert_eq(public.move_roll_call_mark((select id from public.roll_call_marks where key = 'absent'), true), true,
-  'moving absent up succeeds');
+select pg_temp.assert_eq(public.move_roll_call_mark((select id from public.roll_call_marks where key = 'absent'), true), false,
+  'absent cannot move up');
+select pg_temp.assert_eq(public.move_roll_call_mark((select id from public.roll_call_marks where key = 'present'), false), false,
+  'present cannot move down');
+select pg_temp.assert_eq(public.move_roll_call_mark((select id from public.roll_call_marks where key = 'excused'), true), false,
+  'the first other mark cannot move above absent');
+select pg_temp.assert_eq(public.move_roll_call_mark(pg_temp.fx('late'), true), true,
+  'another mark moves up');
 select pg_temp.assert_rows(
   $$ select key, position from public.roll_call_marks where key is not null $$,
-  $$ values ('absent'::text, 1), ('present', 2), ('excused', 3) $$,
-  'absent moved above present, and the list is renumbered'
+  $$ values ('present'::text, 1), ('absent', 2), ('excused', 4) $$,
+  'the moved mark swapped with excused, and the list is renumbered behind present and absent'
 );
-select pg_temp.assert_eq(public.move_roll_call_mark((select id from public.roll_call_marks where key = 'absent'), true), false,
-  'the first mark cannot move up');
+
+-- Writing a position directly can't break that order either.
+select pg_temp.assert_raises($$ update public.roll_call_marks set position = 0 where id = pg_temp.fx('late') $$,
+  'another mark cannot be put above present', '23514');
+select pg_temp.assert_raises($$ update public.roll_call_marks set position = 2 where id = pg_temp.fx('late') $$,
+  'another mark cannot share a place with absent', '23514');
+select pg_temp.assert_raises($$ update public.roll_call_marks set position = 0 where key = 'absent' $$,
+  'absent cannot be put above present', '23514');
+select pg_temp.assert_raises($$ update public.roll_call_marks set position = 1000 where key = 'present' $$,
+  'present cannot be put below the other marks', '23514');
+select pg_temp.assert_raises(
+  format($$ insert into public.roll_call_marks (name, code, position) values (%L, 'ωe', 1) $$, pg_temp.unique_name('Early')),
+  'a mark cannot be added above absent', '23514');
+select pg_temp.assert_raises(
+  format($$ insert into public.roll_call_marks (name, code) values (%L, 'ωe') $$, pg_temp.unique_name('Early')),
+  'a mark added without a position (0) cannot come before present', '23514');
+update public.roll_call_marks set position = position + 10 where key is null or key not in ('present', 'absent');
+select pg_temp.assert_eq((select position from public.roll_call_marks where id = pg_temp.fx('late')), 13,
+  'the other marks can be renumbered behind present and absent');
+
+-- A code is 1–2 lowercase letters or decimal digits, stored composed (NFC), so a look-alike
+-- spelling can't get past uniqueness.
+update public.roll_call_marks set code = 'ω2' where id = pg_temp.fx('late');
+update public.roll_call_marks set code = chr(131072) || chr(131073) where id = pg_temp.fx('late');
+select pg_temp.assert_eq((select code from public.roll_call_marks where id = pg_temp.fx('late')), chr(131072) || chr(131073),
+  'a code may be a digit or two astral letters');
+select pg_temp.assert_raises($$ update public.roll_call_marks set code = 'Ω' where id = pg_temp.fx('late') $$,
+  'a code is lowercase', '23514');
+select pg_temp.assert_raises($$ update public.roll_call_marks set code = 'ω²' where id = pg_temp.fx('late') $$,
+  'a code has digits, not other numbers', '23514');
+select pg_temp.assert_raises($$ update public.roll_call_marks set code = chr(8049) where id = pg_temp.fx('late') $$,
+  'a code is composed: ά with oxia is ά with tonos', '23514');
+select pg_temp.assert_raises($$ update public.roll_call_marks set code = chr(4352) || chr(4449) where id = pg_temp.fx('late') $$,
+  'a code is composed: conjoining jamo are their syllable', '23514');
 select pg_temp.act_as_owner();
 insert into public.roll_call_titles (name, position) values (pg_temp.unique_name('Outing'), 1000);
 select pg_temp.remember('outing', (select max(id) from public.roll_call_titles));

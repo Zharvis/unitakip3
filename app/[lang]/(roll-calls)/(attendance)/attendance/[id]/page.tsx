@@ -58,7 +58,7 @@ async function RollCall({ params }: Pick<Props, "params">) {
     <RollCallView
       rollCall={rollCall}
       titles={titles.map(({ id, name, retiredAt }) => ({ id, name, retiredAt }))}
-      marks={marks.map(({ id, key, name, color, retiredAt }) => ({ id, key, name, color, retiredAt }))}
+      marks={marks.map(({ id, key, name, code, color, retiredAt }) => ({ id, key, name, code, color, retiredAt }))}
       groups={groups.filter((g) => g.kind === "group").map(({ id, name, color }) => ({ id, name, color }))}
       allGroups={groups.map(({ id, name, color, kind }) => ({ id, name, color, kind }))}
       locations={locations.map(({ id, name }) => ({ id, name }))}

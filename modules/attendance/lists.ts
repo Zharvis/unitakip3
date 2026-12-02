@@ -12,6 +12,7 @@
 import "server-only";
 import { UserError, check, idArg, throwFor, type SupabaseResult } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
+import { markCode } from "./marking";
 
 /** One entry of either list. A retired one (`retiredAt` set) is kept for old Roll calls. */
 export type ListEntry = { id: number; name: string; position: number; retiredAt: string | null };
@@ -21,7 +22,8 @@ export type RollCallTitle = ListEntry;
 /** The fixed keys of the three seeded marks, which always exist. */
 export type MarkKey = "present" | "absent" | "excused";
 
-export type RollCallMark = ListEntry & { key: MarkKey | null; color: string };
+/** `code`: 1–2 lowercase letters or digits, unique among all marks (retired ones included). */
+export type RollCallMark = ListEntry & { key: MarkKey | null; code: string; color: string };
 
 /** The entries a picker offers: those not retired, in list order. */
 export const active = <T extends ListEntry>(list: readonly T[]): T[] => list.filter((e) => e.retiredAt === null);
@@ -42,13 +44,14 @@ export async function titles(supabase: Supabase): Promise<RollCallTitle[]> {
 
 /** Every Roll call mark, retired ones included, in list order. */
 export async function marks(supabase: Supabase): Promise<RollCallMark[]> {
-  let query = supabase.from("roll_call_marks").select("id, key, name, color, position, retired_at");
+  let query = supabase.from("roll_call_marks").select("id, key, name, code, color, position, retired_at");
   for (const [column, opts] of ORDER) query = query.order(column, opts);
   const { data } = check(await query);
   return data.map((m) => ({
     id: m.id,
     key: m.key as MarkKey | null,
     name: m.name,
+    code: m.code,
     color: m.color,
     position: m.position,
     retiredAt: m.retired_at,
@@ -63,6 +66,18 @@ const ERRORS: Record<Table, Record<string, UserError["key"]>> = {
   roll_call_marks: { "23505": "attendance.errors.markTaken", "23514": "attendance.errors.seededMark", "23503": "attendance.errors.inUse" },
 };
 
+/** A mark's code breaks its own constraints, told apart from the name's by their names. */
+const CODE_ERRORS: Record<string, { constraint: string; key: UserError["key"] }> = {
+  "23505": { constraint: "roll_call_marks_code_idx", key: "attendance.errors.codeTaken" },
+  "23514": { constraint: "roll_call_marks_code_check", key: "attendance.errors.codeInvalid" },
+};
+
+function throwListError(table: Table, error: { message: string; code?: string; details?: string | null } | null) {
+  const codeError = table === "roll_call_marks" && error?.code ? CODE_ERRORS[error.code] : undefined;
+  if (codeError && `${error!.message} ${error!.details ?? ""}`.includes(codeError.constraint)) throw new UserError(codeError.key);
+  throwFor(error, ERRORS[table]);
+}
+
 function name(value: string) {
   const trimmed = value.trim();
   if (!trimmed) throw new UserError("errors.nameRequired");
@@ -74,20 +89,35 @@ function colour(value: string) {
   return value.toLowerCase();
 }
 
+/** A mark's code, trimmed, lowercased and composed: 1–2 letters or digits (`markCode`). */
+function code(value: string) {
+  const checked = markCode(value);
+  if (checked === null) throw new UserError("attendance.errors.codeInvalid");
+  return checked;
+}
+
 /** The place after the list's last entry. */
 async function nextPosition(supabase: Supabase, table: Table): Promise<number> {
   const { data } = check(await supabase.from(table).select("position").order("position", { ascending: false }).limit(1));
   return (data[0]?.position ?? 0) + 1;
 }
 
-// Both tables share the columns written here, except the colour, which only marks have; the
-// queries are typed as the marks table, the wider of the two.
+// Both tables share the columns written here, except the colour and code, which only marks have;
+// the queries are typed as the marks table, the wider of the two.
 const from = (supabase: Supabase, table: Table) => supabase.from(table as "roll_call_marks");
 
-async function insert(supabase: Supabase, table: Table, row: { name: string; color?: string }): Promise<number> {
+/** A new entry of either list: a title is just its name; a mark also has its colour and code. */
+type NewEntry =
+  | { table: "roll_call_titles"; row: { name: string } }
+  | { table: "roll_call_marks"; row: { name: string; color: string; code: string } };
+
+async function insert(supabase: Supabase, { table, row }: NewEntry): Promise<number> {
   const position = await nextPosition(supabase, table);
-  const { data, error } = await from(supabase, table).insert({ ...row, position }).select("id").single();
-  throwFor(error, ERRORS[table]);
+  const { data, error } =
+    table === "roll_call_marks"
+      ? await supabase.from(table).insert({ ...row, position }).select("id").single()
+      : await supabase.from(table).insert({ ...row, position }).select("id").single();
+  throwListError(table, error);
   return data!.id;
 }
 
@@ -96,16 +126,16 @@ async function update(
   supabase: Supabase,
   table: Table,
   id: number,
-  patch: { name?: string; color?: string; retired_at?: string | null },
+  patch: { name?: string; color?: string; code?: string; retired_at?: string | null },
 ): Promise<void> {
   const { data, error } = await from(supabase, table).update(patch).eq("id", idArg(id)).select("id");
-  throwFor(error, ERRORS[table]);
+  throwListError(table, error);
   if (!data?.length) throw new UserError("errors.invalidSelection");
 }
 
 async function remove(supabase: Supabase, table: Table, id: number): Promise<void> {
   const { data, error } = await supabase.from(table).delete().eq("id", idArg(id)).select("id");
-  throwFor(error, ERRORS[table]);
+  throwListError(table, error);
   if (!data?.length) throw new UserError("errors.invalidSelection");
 }
 
@@ -115,7 +145,7 @@ async function move(supabase: Supabase, fn: "move_roll_call_title" | "move_roll_
 }
 
 /** Adds a title at the end of the list; returns its id. */
-export const addTitle = async (supabase: Supabase, title: string) => insert(supabase, "roll_call_titles", { name: name(title) });
+export const addTitle = async (supabase: Supabase, title: string) => insert(supabase, { table: "roll_call_titles", row: { name: name(title) } });
 
 export const renameTitle = async (supabase: Supabase, id: number, title: string) =>
   update(supabase, "roll_call_titles", id, { name: name(title) });
@@ -130,14 +160,19 @@ export const retireTitle = async (supabase: Supabase, id: number, retired: boole
 /** Deletes a title no Roll call uses; a used one can only be retired. */
 export const deleteTitle = async (supabase: Supabase, id: number) => remove(supabase, "roll_call_titles", id);
 
+/** What an admin sets on a mark. The code is trimmed and lowercased before it's saved. */
+export type MarkInput = { name: string; color: string; code: string };
+
+const markRow = (mark: MarkInput) => ({ name: name(mark.name), color: colour(mark.color), code: code(mark.code) });
+
 /** Adds a mark at the end of the list; returns its id. */
-export const addMark = async (supabase: Supabase, mark: { name: string; color: string }) =>
-  insert(supabase, "roll_call_marks", { name: name(mark.name), color: colour(mark.color) });
+export const addMark = async (supabase: Supabase, mark: MarkInput) => insert(supabase, { table: "roll_call_marks", row: markRow(mark) });
 
-/** Renames and recolours a mark, a seeded one included. */
-export const updateMark = async (supabase: Supabase, id: number, mark: { name: string; color: string }) =>
-  update(supabase, "roll_call_marks", id, { name: name(mark.name), color: colour(mark.color) });
+/** Renames, recolours and recodes a mark, a seeded one included. */
+export const updateMark = async (supabase: Supabase, id: number, mark: MarkInput) =>
+  update(supabase, "roll_call_marks", id, markRow(mark));
 
+/** Moves a mark one place up or down; present and absent don't move, and nothing moves above them. */
 export const moveMark = async (supabase: Supabase, id: number, up: boolean) => move(supabase, "move_roll_call_mark", id, up);
 
 /** Retires a mark or brings it back. The seeded marks can't be retired. */

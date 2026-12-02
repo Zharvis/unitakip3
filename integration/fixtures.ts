@@ -44,6 +44,13 @@ export async function signIn(user: TestUser): Promise<UserClient> {
 /** A name with a random suffix, as in supabase/tests/helpers.sql. */
 export const uniqueName = (name: string) => `${name} #${randomUUID().slice(0, 8)}`;
 
+/**
+ * A Roll call mark code no other test picks: two random CJK ideographs (letters with no case), so
+ * test marks never take a Latin code such as `p` or one a test is checking.
+ */
+export const uniqueMarkCode = () =>
+  Array.from({ length: 2 }, () => String.fromCodePoint(0x4e00 + Math.floor(Math.random() * 0x5000))).join("");
+
 function must<T>(result: { data: T; error: { message: string } | null }, what: string): NonNullable<T> {
   if (result.error || result.data == null) {
     throw new Error(`Fixture ${what} failed: ${result.error?.message ?? "no data"}`);
@@ -319,7 +326,13 @@ export function setupFixtures() {
       const row = must(
         await db
           .from("roll_call_marks")
-          .insert({ name: uniqueName(name), color, position: 1000 + created.rollCallMarks.length, retired_at: retired ? new Date().toISOString() : null })
+          .insert({
+            name: uniqueName(name),
+            code: uniqueMarkCode(),
+            color,
+            position: 1000 + created.rollCallMarks.length,
+            retired_at: retired ? new Date().toISOString() : null,
+          })
           .select()
           .single(),
         `roll call mark ${name}`,

@@ -6,11 +6,12 @@ import { getGroups } from "@/lib/groups";
 import { groupFilter } from "@/lib/group-kind";
 import { firstParam } from "@/lib/search-params";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
+import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import * as lists from "@/modules/attendance/lists";
 import * as report from "@/modules/attendance/report";
 import { columns, period as periodOf } from "@/modules/attendance/report-period";
 import { ListSkeleton } from "@/components/skeleton";
-import { Badge, Card, Dot, Empty, PageHeader } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { ReportFilters } from "./report-filters";
 
 export const generateMetadata = pageTitle("attendance.report.title");
@@ -69,7 +70,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                   {shown.map((m) => (
                     <th key={m.id} scope="col" className="px-2 pb-2 text-end font-bold whitespace-nowrap">
                       <span className="inline-flex items-center gap-1">
-                        <Dot color={m.color} />
+                        <MarkBadge mark={m} />
                         {m.name}
                       </span>
                     </th>

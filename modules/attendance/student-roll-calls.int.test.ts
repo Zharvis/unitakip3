@@ -38,7 +38,7 @@ describe("a student's Roll calls", () => {
     expect(page?.student).toEqual({ id: ada.id, firstName: ada.first_name, lastName: ada.last_name, isActive: true });
     expect(page?.rollCalls.map((r) => r.rollCallId)).toEqual([third, first]);
     const [open, saved] = page!.rollCalls;
-    expect(open).toMatchObject({ title: evening.name, status: "open", mark: { id: present.id, name: present.name, color: present.color }, note: null });
+    expect(open).toMatchObject({ title: evening.name, status: "open", mark: { id: present.id, key: "present", name: present.name, code: "p", color: present.color }, note: null });
     expect(saved).toMatchObject({ title: evening.name, status: "saved", mark: { id: absent.id, name: absent.name }, note: "at the doctor" });
     expect(Date.parse(open.startedAt)).toBeGreaterThan(Date.parse(saved.startedAt));
   });
@@ -68,7 +68,7 @@ describe("a student's Roll calls", () => {
 
     const [entry] = (await ofStudent(staff, ada.id))!.rollCalls;
 
-    expect(entry).toMatchObject({ title: title.name, mark: { id: late.id, name: late.name, color: late.color } });
+    expect(entry).toMatchObject({ title: title.name, mark: { id: late.id, name: late.name, code: late.code, color: late.color } });
   });
 
   test("works for an inactive Student, who keeps their Roll calls", async () => {

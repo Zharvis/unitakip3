@@ -2,7 +2,7 @@
 // local stack, signed in as an admin and as staff. The stack is shared, so tests compare the
 // entries they created, never whole lists.
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
+import { setupFixtures, signIn, uniqueMarkCode, uniqueName, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
@@ -31,8 +31,8 @@ async function newTitle(name = "Evening roll call") {
   return id;
 }
 
-async function newMark(name = "Late", color = "#7c3aed") {
-  const id = await lists.addMark(admin, { name: uniqueName(name), color });
+async function newMark(name = "Late", color = "#7c3aed", code = uniqueMarkCode()) {
+  const id = await lists.addMark(admin, { name: uniqueName(name), color, code });
   made.marks.push(id);
   return id;
 }
@@ -42,6 +42,15 @@ async function failure(call: Promise<unknown>) {
   const error = await call.then(() => null, (e: unknown) => e);
   expect(error).toBeInstanceOf(UserError);
   return (error as UserError).key;
+}
+
+/** A mark's code, as staff read it. */
+const code = async (id: number) => (await lists.marks(staff)).find((m) => m.id === id)!.code;
+
+/** A one-letter Latin code no mark has. */
+async function freeLatinCode() {
+  const taken = new Set((await lists.marks(staff)).map((m) => m.code));
+  return [..."bcdfghijklmnoqrstuvwxyz"].find((c) => !taken.has(c))!;
 }
 
 const ids = <T extends { id: number }>(list: T[], only: number[]) => list.map((e) => e.id).filter((id) => only.includes(id));
@@ -112,11 +121,17 @@ describe("Roll call marks", () => {
     expect(keys).toEqual(expect.arrayContaining(["present", "absent", "excused"]));
   });
 
+  test("the seeded marks have the codes p, a and e", async () => {
+    const codes = Object.fromEntries((await lists.marks(staff)).filter((m) => m.key).map((m) => [m.key, m.code]));
+
+    expect(codes).toEqual({ present: "p", absent: "a", excused: "e" });
+  });
+
   test("an admin adds, renames and recolours a mark", async () => {
     const id = await newMark();
     const name = uniqueName("Sick");
 
-    await lists.updateMark(admin, id, { name, color: "#0891b2" });
+    await lists.updateMark(admin, id, { name, color: "#0891b2", code: await code(id) });
 
     expect((await lists.marks(staff)).find((m) => m.id === id)).toMatchObject({ name, color: "#0891b2", key: null });
   });
@@ -139,8 +154,76 @@ describe("Roll call marks", () => {
     expect(await failure(lists.retireMark(admin, present.id, true))).toBe("attendance.errors.seededMark");
   });
 
+  test("present and absent stay first and second whatever is moved", async () => {
+    const id = await newMark();
+    const keyed = (await lists.marks(staff)).filter((m) => m.key);
+    const present = keyed.find((m) => m.key === "present")!.id;
+    const absent = keyed.find((m) => m.key === "absent")!.id;
+
+    // A new mark goes at the end, after present and absent.
+    expect((await lists.marks(staff)).at(-1)!.id).toBe(id);
+
+    // Moving it up as far as it goes, and moving present and absent, leaves them first and second.
+    for (let i = (await lists.marks(staff)).length; i > 0; i--) await lists.moveMark(admin, id, true);
+    await lists.moveMark(admin, present, false);
+    await lists.moveMark(admin, absent, true);
+    await lists.moveMark(admin, absent, false);
+
+    expect((await lists.marks(staff)).slice(0, 3).map((m) => m.id)).toEqual([present, absent, id]);
+  });
+
   test("an invalid colour is refused", async () => {
-    expect(await failure(lists.addMark(admin, { name: uniqueName("Odd"), color: "red" }))).toBe("attendance.errors.invalidColour");
+    expect(await failure(lists.addMark(admin, { name: uniqueName("Odd"), color: "red", code: uniqueMarkCode() }))).toBe(
+      "attendance.errors.invalidColour",
+    );
+  });
+
+  test("an added mark has the code it was given, trimmed and lowercased", async () => {
+    const id = await newMark();
+    const free = await freeLatinCode();
+
+    await lists.updateMark(admin, id, { name: uniqueName("Uni"), color: "#7c3aed", code: ` ${free.toUpperCase()} ` });
+
+    expect(await code(id)).toBe(free);
+  });
+
+  test("a code is required and is 1–2 letters or digits", async () => {
+    const id = await newMark();
+    const mark = { name: uniqueName("Odd"), color: "#7c3aed" };
+
+    for (const bad of ["", "   ", "abc", "a b", "a-", "!"]) {
+      expect(await failure(lists.addMark(admin, { ...mark, code: bad }))).toBe("attendance.errors.codeInvalid");
+      expect(await failure(lists.updateMark(admin, id, { ...mark, code: bad }))).toBe("attendance.errors.codeInvalid");
+    }
+  });
+
+  test("a code another mark has, a retired one included, is refused", async () => {
+    const retired = await newMark();
+    await lists.retireMark(admin, retired, true);
+    const id = await newMark();
+    const taken = await code(retired);
+    const twin = () => ({ name: uniqueName("Twin"), color: "#7c3aed" });
+
+    expect(await failure(lists.addMark(admin, { ...twin(), code: taken }))).toBe("attendance.errors.codeTaken");
+    expect(await failure(lists.updateMark(admin, id, { ...twin(), code: taken }))).toBe("attendance.errors.codeTaken");
+    expect(await failure(lists.addMark(admin, { ...twin(), code: "P" }))).toBe("attendance.errors.codeTaken");
+  });
+
+  test("an admin changes a seeded mark's code; staff can't change codes", async () => {
+    const excused = (await lists.marks(staff)).find((m) => m.key === "excused")!;
+    const mark = { name: excused.name, color: excused.color };
+    const free = uniqueMarkCode();
+
+    expect(await failure(lists.updateMark(staff, excused.id, { ...mark, code: free }))).toBe("errors.invalidSelection");
+    expect(await failure(lists.addMark(staff, { name: uniqueName("Sneaky"), color: "#7c3aed", code: uniqueMarkCode() }))).toBe(
+      "errors.forbidden",
+    );
+    try {
+      await lists.updateMark(admin, excused.id, { ...mark, code: free });
+      expect(await code(excused.id)).toBe(free);
+    } finally {
+      await lists.updateMark(admin, excused.id, { ...mark, code: "e" });
+    }
   });
 });
 

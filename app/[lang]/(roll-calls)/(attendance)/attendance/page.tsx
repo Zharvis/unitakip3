@@ -3,11 +3,12 @@ import { Suspense } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { requireRollCallAccess } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
+import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import * as lists from "@/modules/attendance/lists";
 import { overviewFilter, overviewHref } from "@/modules/attendance/overview-filter";
 import * as rollCalls from "@/modules/attendance/roll-calls";
 import { ListSkeleton } from "@/components/skeleton";
-import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, btn } from "@/components/ui";
 import { NewRollCallButton } from "./new-roll-call-button";
 import { OverviewFilters } from "./overview-filters";
 
@@ -87,7 +88,7 @@ async function Overview({ searchParams }: Pick<Props, "searchParams">) {
                       .filter((m) => rc.counts[m.id])
                       .map((m) => (
                         <span key={m.id} className="inline-flex items-center gap-1">
-                          <Dot color={m.color} />
+                          <MarkBadge mark={m} />
                           {m.name} {f.number(rc.counts[m.id])}
                         </span>
                       ))}

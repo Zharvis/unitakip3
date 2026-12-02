@@ -921,6 +921,8 @@
       "marksNote": "Personelin yoklamada her öğrenciye verdiği işaret. Var, yok ve izinli her zaman vardır; emekliye ayrılan bir işaret artık sunulmaz ama eski yoklamalarda kalır.",
       "markName": "İşaret",
       "markPlaceholder": "ör. Geç",
+      "code": "Kod",
+      "codePlaceholder": "ör. g",
       "addMark": "İşaret ekle",
       "deleteMarkConfirm": "{name} işareti silinsin mi? Yoklamalarda kullanılan bir işaret yalnızca emekliye ayrılabilir.",
       "seededNote": "Her zaman var olan üç işaretten biri: emekliye ayrılamaz ve silinemez.",
@@ -936,6 +938,8 @@
       "seededMark": "Var, yok ve izinli emekliye ayrılamaz veya silinemez.",
       "inUse": "Yoklamalar bunu kullanıyor. Bunun yerine emekliye ayırın.",
       "invalidColour": "Geçerli bir renk seçin.",
+      "codeInvalid": "Kod, boşluksuz bir veya iki harf ya da rakamdan oluşur.",
+      "codeTaken": "Bu kodu kullanan başka bir yoklama işareti zaten var.",
       "noteTooLong": "Not en fazla {max} karakter olabilir.",
       "inactiveStudent": "Yalnızca aktif öğrenciler eklenebilir.",
       "pickTitle": "Bir başlık seçin."
@@ -961,6 +965,7 @@
         "note": "Not",
         "name": "Ad",
         "color": "Renk",
+        "code": "Kod",
         "position": "Sıra",
         "retired_at": "Emekli"
       },
@@ -1015,6 +1020,8 @@
         "selection": "Seçilen öğrenciler"
       },
       "cycle": "{name}: {mark}. Sonraki işaret için dokunun.",
+      "otherHeld": "Diğer işaretler: {mark}. Sonraki için dokunun.",
+      "otherGives": "Diğer işaretler: {mark} için dokunun.",
       "unmarked": "İşaretsiz",
       "note": "Not ve ayrıntılar",
       "clearMark": "İşareti kaldır",

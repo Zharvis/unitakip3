@@ -9,7 +9,7 @@ import * as lists from "../lists";
 
 const up = (form: FormData) => str(form, "direction") === "up";
 const retired = (form: FormData) => str(form, "retired") === "true";
-const mark = (form: FormData) => ({ name: str(form, "name"), color: str(form, "color") });
+const mark = (form: FormData) => ({ name: str(form, "name"), color: str(form, "color"), code: str(form, "code") });
 
 function admin(run: (supabase: Awaited<ReturnType<typeof requireAdmin>>["supabase"]) => Promise<unknown>) {
   return runAction(async () => {
