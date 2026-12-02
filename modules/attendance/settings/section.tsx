@@ -48,6 +48,8 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
         lists.usedMarks(supabase, marks.map((e) => e.id)),
       ])
     : [new Set<number>(), new Set<number>()];
+  // Present and absent come first and don't move; the first other mark can't move above them.
+  const firstOther = marks.filter(lists.isPinnedMark).length;
 
   return (
     <SettingsGroups>
@@ -120,10 +122,10 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
                     <EntryActions
                       t={t}
                       entry={mark}
-                      first={i === 0}
+                      first={i === firstOther}
                       last={i === marks.length - 1}
                       actions={{
-                        move: moveMark,
+                        move: lists.isPinnedMark(mark) ? undefined : moveMark,
                         retire: lock === "seeded" ? undefined : retireMark,
                         remove: lock ? undefined : deleteMark,
                       }}
@@ -194,14 +196,14 @@ function EntryActions({
   entry: lists.ListEntry;
   first: boolean;
   last: boolean;
-  actions: { move: Action; retire?: Action; remove?: Action };
+  actions: { move?: Action; retire?: Action; remove?: Action };
   note?: string;
   deleteConfirm: string;
 }) {
   const retired = entry.retiredAt !== null;
   return (
     <EditorActions>
-      <EditorMoveAction action={actions.move} id={entry.id} first={first} last={last} />
+      {actions.move && <EditorMoveAction action={actions.move} id={entry.id} first={first} last={last} />}
       {actions.retire && (
         <EditorAction action={actions.retire}>
           <input type="hidden" name="id" value={entry.id} />

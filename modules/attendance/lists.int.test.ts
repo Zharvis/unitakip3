@@ -139,6 +139,24 @@ describe("Roll call marks", () => {
     expect(await failure(lists.retireMark(admin, present.id, true))).toBe("attendance.errors.seededMark");
   });
 
+  test("present and absent stay first and second whatever is moved", async () => {
+    const id = await newMark();
+    const keyed = (await lists.marks(staff)).filter((m) => m.key);
+    const present = keyed.find((m) => m.key === "present")!.id;
+    const absent = keyed.find((m) => m.key === "absent")!.id;
+
+    // A new mark goes at the end, after present and absent.
+    expect((await lists.marks(staff)).at(-1)!.id).toBe(id);
+
+    // Moving it up as far as it goes, and moving present and absent, leaves them first and second.
+    for (let i = (await lists.marks(staff)).length; i > 0; i--) await lists.moveMark(admin, id, true);
+    await lists.moveMark(admin, present, false);
+    await lists.moveMark(admin, absent, true);
+    await lists.moveMark(admin, absent, false);
+
+    expect((await lists.marks(staff)).slice(0, 3).map((m) => m.id)).toEqual([present, absent, id]);
+  });
+
   test("an invalid colour is refused", async () => {
     expect(await failure(lists.addMark(admin, { name: uniqueName("Odd"), color: "red" }))).toBe("attendance.errors.invalidColour");
   });

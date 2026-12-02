@@ -95,17 +95,22 @@ select pg_temp.assert_eq(
 );
 
 -- Reordering swaps an entry with its neighbour and renumbers the list; at an end it does nothing.
+-- Present and absent always come first and second: they don't move, and nothing moves above them.
 update public.roll_call_marks set position = 100 + position;
 select pg_temp.act_as(:'admin');
-select pg_temp.assert_eq(public.move_roll_call_mark((select id from public.roll_call_marks where key = 'absent'), true), true,
-  'moving absent up succeeds');
+select pg_temp.assert_eq(public.move_roll_call_mark((select id from public.roll_call_marks where key = 'absent'), true), false,
+  'absent cannot move up');
+select pg_temp.assert_eq(public.move_roll_call_mark((select id from public.roll_call_marks where key = 'present'), false), false,
+  'present cannot move down');
+select pg_temp.assert_eq(public.move_roll_call_mark((select id from public.roll_call_marks where key = 'excused'), true), false,
+  'the first other mark cannot move above absent');
+select pg_temp.assert_eq(public.move_roll_call_mark(pg_temp.fx('late'), true), true,
+  'another mark moves up');
 select pg_temp.assert_rows(
   $$ select key, position from public.roll_call_marks where key is not null $$,
-  $$ values ('absent'::text, 1), ('present', 2), ('excused', 3) $$,
-  'absent moved above present, and the list is renumbered'
+  $$ values ('present'::text, 1), ('absent', 2), ('excused', 4) $$,
+  'the moved mark swapped with excused, and the list is renumbered behind present and absent'
 );
-select pg_temp.assert_eq(public.move_roll_call_mark((select id from public.roll_call_marks where key = 'absent'), true), false,
-  'the first mark cannot move up');
 select pg_temp.act_as_owner();
 insert into public.roll_call_titles (name, position) values (pg_temp.unique_name('Outing'), 1000);
 select pg_temp.remember('outing', (select max(id) from public.roll_call_titles));
