@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { requireStaff } from "@/lib/auth";
+import { requireRollCallAccess } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as lists from "@/modules/attendance/lists";
 import { overviewFilter, overviewHref } from "@/modules/attendance/overview-filter";
@@ -18,14 +18,17 @@ type Props = PageProps<"/[lang]/attendance">;
 /**
  * The Attendance overview: the Roll calls, filtered by title and start date (in the URL) and 50 per
  * page, open ones pinned on top, then saved ones newest first, each with its counts per mark and
- * its unmarked count. Staff only; the page checks it itself.
+ * its unmarked count. Staff see every Roll call; a Roll call taker (ADR 0008) the ones the database
+ * lets them read (the open ones). The page checks access itself.
  */
 export default async function AttendancePage({ searchParams }: Props) {
   const { t } = await getI18n();
   return (
     <>
       <PageHeader title={t("attendance.overview.title")}>
-        <NewRollCallButton />
+        <Suspense fallback={null}>
+          <StartAction />
+        </Suspense>
       </PageHeader>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={3} />}>
         <Overview searchParams={searchParams} />
@@ -34,9 +37,15 @@ export default async function AttendancePage({ searchParams }: Props) {
   );
 }
 
+/** New roll call, for staff only: Roll call takers don't start Roll calls. */
+async function StartAction() {
+  const { isStaff } = await requireRollCallAccess();
+  return isStaff ? <NewRollCallButton /> : null;
+}
+
 async function Overview({ searchParams }: Pick<Props, "searchParams">) {
   const filter = overviewFilter(await searchParams);
-  const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
+  const [{ supabase }, { t, f }] = await Promise.all([requireRollCallAccess(), getI18n()]);
   const [{ rollCalls: list, hasNext }, marks, titles] = await Promise.all([
     rollCalls.overview(supabase, filter),
     lists.marks(supabase),

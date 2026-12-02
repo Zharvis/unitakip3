@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Constants, type Database } from "@/lib/database.types";
+import type { Grant } from "@/lib/module-manifest";
 import { check } from "@/lib/action";
 
 /** Pages under these prefixes are public: sign-in (with its OAuth callback) and the legal pages. */
@@ -52,6 +53,19 @@ const OLD_MY_WEEK = "/my-week";
 export function movedPath(pathname: string): string | null {
   if (pathname !== OLD_MY_WEEK && !pathname.startsWith(`${OLD_MY_WEEK}/`)) return null;
   return `/me/week${pathname.slice(OLD_MY_WEEK.length)}`;
+}
+
+/**
+ * Whether a User can take Roll calls: staff, or a Student account whose Roll call taker grant is
+ * in effect (`rollCallTaker`, ADR 0008). The database checks the same (`can_take_roll_calls()`).
+ */
+export function canTakeRollCalls(user: { role: Role; rollCallTaker: boolean }) {
+  return hasAppAccess(user.role) || user.rollCallTaker;
+}
+
+/** The grants a User holds, which add sections to their shell (see GuideSection.grant). */
+export function grantsOf(user: { rollCallTaker: boolean }): Grant[] {
+  return user.rollCallTaker ? ["rollCallTaker"] : [];
 }
 
 /**

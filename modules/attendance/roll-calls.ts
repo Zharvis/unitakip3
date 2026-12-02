@@ -8,9 +8,10 @@
 //   await rollCalls.save(supabase, id);
 //   await rollCalls.remove(supabase, id); // open or saved, rows and all
 //
-// Every function takes the caller's Supabase client and does no role checks: RLS lets staff (and
-// only staff) read and write Roll calls. The database sets who started, marked and saved, and
-// keeps History (see the attendance_roll_calls migration). A student row is addressed by its Roll
+// Every function takes the caller's Supabase client and does no role checks: the database decides.
+// Staff read and write every Roll call; a Roll call taker (ADR 0008) reads the open ones, and
+// never a Block (see the attendance_roll_call_takers_read migration). The database sets who
+// started, marked and saved, and keeps History (see the attendance_roll_calls migration). A student row is addressed by its Roll
 // call and student. Ids may come straight from a client: they are checked here.
 //
 // Where the board expects each student comes from Schedules' board read (its published entry,
@@ -18,6 +19,7 @@
 // shown. `t` is the caller's translator (getI18n().t), for the labels the board writes itself.
 import "server-only";
 import { UserError, check, idArg, throwFor } from "@/lib/action";
+import type { GroupKind } from "@/lib/group-kind";
 import { groupOf } from "@/lib/groups";
 import type { Supabase } from "@/lib/supabase";
 import { board } from "@/modules/schedules";
@@ -163,8 +165,42 @@ async function scopeLabel(supabase: Supabase, scope: Scope): Promise<string | nu
   return data.name;
 }
 
-/** A row's Block snapshot columns, for a select (read back with `blockSnapshot`). */
-export const BLOCK_COLUMNS = "block_label, block_source, block_detail, block_location_name, block_location_color" as const;
+/**
+ * The Block snapshots of the rows of one Roll call or one student, keyed by `blockKey`. Staff
+ * only: for anyone else the database returns none, so their rows read with no Block.
+ */
+export async function blocks(
+  supabase: Supabase,
+  filter: { rollCallId: number } | { studentId: number },
+): Promise<Map<string, BlockSnapshot>> {
+  const { data } = check(
+    await supabase.rpc(
+      "roll_call_blocks",
+      "rollCallId" in filter ? { p_roll_call_id: idArg(filter.rollCallId) } : { p_student_id: idArg(filter.studentId) },
+    ),
+  );
+  const byRow = new Map<string, BlockSnapshot>();
+  for (const row of data) {
+    const block = blockSnapshot(row);
+    if (block) byRow.set(blockKey(row.roll_call_id, row.student_id), block);
+  }
+  return byRow;
+}
+
+/** How `blocks` keys a row: its Roll call and student. */
+export const blockKey = (rollCallId: number, studentId: number) => `${rollCallId}:${studentId}`;
+
+/** A Group or Club as a Roll call shows and filters by it. */
+export type RollCallGroup = { id: number; name: string; color: string | null; kind: GroupKind };
+
+/**
+ * Every Group and Club by name and colour, for whoever can take Roll calls (staff and Roll call
+ * takers; none for anyone else). Members aren't included.
+ */
+export async function groups(supabase: Supabase): Promise<RollCallGroup[]> {
+  const { data } = check(await supabase.rpc("roll_call_groups"));
+  return data.map(({ id, name, color, kind }) => ({ id, name, color, kind: kind as GroupKind }));
+}
 
 /** A student's row as it is added, the board's Block at that moment included. */
 type NewRow = {
@@ -352,23 +388,32 @@ export async function save(supabase: Supabase, rollCallId: number): Promise<void
 
 // ── Reads ─────────────────────────────────────────────────────
 
-/** One Roll call with its students; null when there is none the caller may read. */
+/**
+ * One Roll call with its students; null when there is none the caller may read. The students'
+ * names come from the Roll call's roster, which a Roll call taker may read too (they can't read
+ * the students themselves); their Blocks only reach staff. Names of who started and marked it
+ * read as null where the caller can't see that User.
+ */
 export async function read(supabase: Supabase, rollCallId: number): Promise<RollCall | null> {
-  const { data } = check(
-    await supabase
+  const id = idArg(rollCallId);
+  const [{ data }, { data: roster }, blocksByRow] = await Promise.all([
+    supabase
       .from("roll_calls")
       .select(
         `id, title_id, status, scope_kind, scope_label, started_at, saved_at,
          title:roll_call_titles(name),
          starter:profiles!roll_calls_started_by_fkey(full_name),
-         roll_call_students(student_id, mark_id, note, marked_by, marked_at, ${BLOCK_COLUMNS},
-           student:students!inner(first_name, last_name, is_active, group_members(group_id, group_kind)),
+         roll_call_students(student_id, mark_id, note, marked_by, marked_at,
            marker:profiles!roll_call_students_marked_by_fkey(full_name))`,
       )
-      .eq("id", idArg(rollCallId))
-      .maybeSingle(),
-  );
+      .eq("id", id)
+      .maybeSingle()
+      .then(check),
+    supabase.rpc("roll_call_roster", { p_roll_call_id: id }).then(check),
+    blocks(supabase, { rollCallId: id }),
+  ]);
   if (!data) return null;
+  const studentOf = new Map(roster.map((s) => [s.student_id, s]));
   return {
     id: data.id,
     titleId: data.title_id,
@@ -378,19 +423,25 @@ export async function read(supabase: Supabase, rollCallId: number): Promise<Roll
     startedAt: data.started_at,
     startedBy: data.starter?.full_name ?? null,
     savedAt: data.saved_at,
-    students: data.roll_call_students.map((s) => ({
-      studentId: s.student_id,
-      firstName: s.student.first_name,
-      lastName: s.student.last_name,
-      isActive: s.student.is_active,
-      groupId: groupOf(s.student.group_members),
-      markId: s.mark_id,
-      note: s.note,
-      markedBy: s.marker?.full_name ?? null,
-      markedById: s.marked_by,
-      markedAt: s.marked_at,
-      block: blockSnapshot(s),
-    })),
+    students: data.roll_call_students.flatMap((s) => {
+      const student = studentOf.get(s.student_id);
+      if (!student) return []; // added after the roster was read
+      return [
+        {
+          studentId: s.student_id,
+          firstName: student.first_name,
+          lastName: student.last_name,
+          isActive: student.is_active,
+          groupId: student.group_id,
+          markId: s.mark_id,
+          note: s.note,
+          markedBy: s.marker?.full_name ?? null,
+          markedById: s.marked_by,
+          markedAt: s.marked_at,
+          block: blocksByRow.get(blockKey(data.id, s.student_id)) ?? null,
+        },
+      ];
+    }),
   };
 }
 

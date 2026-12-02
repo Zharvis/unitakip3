@@ -1545,6 +1545,11 @@ export type Database = {
           title: string
         }[]
       }
+      can_read_roll_call: { Args: { p_roll_call_id: number }; Returns: boolean }
+      can_take_roll_calls: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       cancel_scheduled_notification: {
         Args: { p_cancel_key?: string; p_id?: number; p_module?: string }
         Returns: number
@@ -1662,6 +1667,37 @@ export type Database = {
         Args: { p_id: number; p_retired: boolean }
         Returns: Json
       }
+      roll_call_blocks: {
+        Args: { p_roll_call_id?: number; p_student_id?: number }
+        Returns: {
+          block_detail: string
+          block_label: string
+          block_location_color: string
+          block_location_name: string
+          block_source: string
+          roll_call_id: number
+          student_id: number
+        }[]
+      }
+      roll_call_groups: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          color: string
+          id: number
+          kind: string
+          name: string
+        }[]
+      }
+      roll_call_roster: {
+        Args: { p_roll_call_id: number }
+        Returns: {
+          first_name: string
+          group_id: number
+          is_active: boolean
+          last_name: string
+          student_id: number
+        }[]
+      }
       schedule_notification: {
         Args: {
           p_audience: Database["public"]["Enums"]["notification_audience"]
@@ -1775,6 +1811,10 @@ export type Database = {
       }
       student_notes: { Args: { p_student: number }; Returns: string }
       submit_uni_plan: { Args: { p_entries: Json }; Returns: number }
+      taker_may_read_roll_call: {
+        Args: { p_started_at: string; p_started_by: string; p_status: string }
+        Returns: boolean
+      }
       travel_windows: {
         Args: Record<PropertyKey, never>
         Returns: {

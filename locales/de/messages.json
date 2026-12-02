@@ -875,6 +875,7 @@
       "open": "{count, plural, one {# Anwesenheitskontrolle offen} other {# Anwesenheitskontrollen offen}}",
       "continue": "{title} fortsetzen ({when})",
       "none": "Noch keine Anwesenheitskontrollen",
+      "noneOpen": "Keine Anwesenheitskontrolle offen",
       "lastSaved": "{title} gespeichert {when}: {counts}",
       "lastSavedEmpty": "{title} gespeichert {when}",
       "markCount": "{name} {count}"

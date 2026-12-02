@@ -5,9 +5,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AlertCircle, ArrowUpRight } from "lucide-react";
+import { grantsOf } from "@/lib/access";
 import type { User } from "@/lib/auth";
 import type { I18n } from "@/lib/i18n/core";
-import { shortcuts, type ManifestIcon, type Shell } from "@/lib/module-manifest";
+import { sectionsFor, shortcuts, type Grant, type ManifestIcon, type Shell } from "@/lib/module-manifest";
 import type { Supabase } from "@/lib/supabase";
 import { Bone } from "@/components/skeleton";
 import { registry, type HubLink, type HubSummary, type ModuleEntry } from "@/modules/registry";
@@ -17,13 +18,17 @@ type Session = { supabase: Supabase; viewer: User };
 
 const grid = "grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3";
 
-/** The Modules that appear in `shell`: those with guide sections there (Attendance is staff only). */
-const tilesFor = (shell: Shell) => registry.filter((entry) => entry.manifest.sections[shell].length > 0);
+/**
+ * The Modules that appear in `shell` for a User holding `grants`: those with guide sections there
+ * for them (Attendance shows to staff and to Roll call takers).
+ */
+const tilesFor = (shell: Shell, grants: readonly Grant[] = []) =>
+  registry.filter((entry) => sectionsFor(entry.manifest, shell, grants).length > 0);
 const loading = <Bone className="h-4 w-44" />;
 
 /**
  * Every Module's tile frame for `shell`, from the manifests alone: what Home shows while the page
- * checks access and loads the viewer.
+ * checks access and loads the viewer. Tiles a grant adds come with the viewer.
  */
 export function HomeTileFrames({ shell, i18n }: { shell: Shell; i18n: I18n }) {
   return (
@@ -40,11 +45,12 @@ export function HomeTileFrames({ shell, i18n }: { shell: Shell; i18n: I18n }) {
  * its own, so a slow Module never holds up another.
  */
 export function HomeTiles({ shell, i18n, session }: { shell: Shell; i18n: I18n; session: Session }) {
+  const grants = grantsOf(session.viewer);
   return (
     <div className={grid}>
-      {tilesFor(shell).map((entry) => (
-        <Suspense key={entry.manifest.id} fallback={<Tile entry={entry} shell={shell} t={i18n.t} line={loading} />}>
-          <LiveTile entry={entry} shell={shell} i18n={i18n} session={session} />
+      {tilesFor(shell, grants).map((entry) => (
+        <Suspense key={entry.manifest.id} fallback={<Tile entry={entry} shell={shell} grants={grants} t={i18n.t} line={loading} />}>
+          <LiveTile entry={entry} shell={shell} grants={grants} i18n={i18n} session={session} />
         </Suspense>
       ))}
     </div>
@@ -58,11 +64,13 @@ export function HomeTiles({ shell, i18n, session }: { shell: Shell; i18n: I18n; 
 async function LiveTile({
   entry,
   shell,
+  grants,
   i18n,
   session: { supabase, viewer },
 }: {
   entry: ModuleEntry;
   shell: Shell;
+  grants: readonly Grant[];
   i18n: I18n;
   session: Session;
 }) {
@@ -77,6 +85,7 @@ async function LiveTile({
     <Tile
       entry={entry}
       shell={shell}
+      grants={grants}
       t={i18n.t}
       line={summary?.line}
       attention={summary?.tone === "attention"}
@@ -97,6 +106,7 @@ function TileIcon({ icon, className = "" }: { icon: ManifestIcon; className?: st
 function Tile({
   entry: { manifest },
   shell,
+  grants = [],
   t,
   line,
   attention = false,
@@ -104,13 +114,14 @@ function Tile({
 }: {
   entry: ModuleEntry;
   shell: Shell;
+  grants?: readonly Grant[];
   t: I18n["t"];
   line?: React.ReactNode;
   attention?: boolean;
   links?: readonly HubLink[];
 }) {
-  const manifestShortcuts = shortcuts(manifest, shell);
-  const primaryHref = manifest.sections[shell][0]?.href ?? "/home";
+  const manifestShortcuts = shortcuts(manifest, shell, grants);
+  const primaryHref = sectionsFor(manifest, shell, grants)[0]?.href ?? "/home";
   const name = t(manifest.name);
 
   return (

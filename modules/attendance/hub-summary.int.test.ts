@@ -24,6 +24,7 @@ const viewer = (user: TestUser, role: User["role"], studentId: number | null = n
   fullName: "Test",
   role,
   studentId,
+  rollCallTaker: false,
 });
 
 let staff: UserClient;

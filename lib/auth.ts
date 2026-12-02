@@ -5,7 +5,16 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { UserError } from "@/lib/action";
-import { ROLES, type Role, hasAppAccess, homePath, isRole, linkedStudentId } from "@/lib/access";
+import {
+  ROLES,
+  type Role,
+  canTakeRollCalls,
+  hasAppAccess,
+  homePath,
+  isRole,
+  isRollCallTaker,
+  linkedStudentId,
+} from "@/lib/access";
 import type { Supabase } from "@/lib/supabase";
 
 export { ROLES, isRole, type Role };
@@ -17,6 +26,8 @@ export type User = {
   role: Role;
   /** The linked, active Student of a Student account (`current_student_id()`); null otherwise. */
   studentId: number | null;
+  /** Holds Roll call taker and it is in effect (`is_roll_call_taker()`, ADR 0008); false for staff. */
+  rollCallTaker: boolean;
 };
 
 /**
@@ -52,7 +63,10 @@ async function loadViewer(supabase: Supabase): Promise<LoadedViewer> {
     .maybeSingle();
   if (!profile) return { status: "no-profile" };
 
-  const studentId = await linkedStudentId(supabase, profile.role);
+  const [studentId, rollCallTaker] = await Promise.all([
+    linkedStudentId(supabase, profile.role),
+    isRollCallTaker(supabase, profile.role),
+  ]);
   return {
     status: "ok",
     user: {
@@ -61,6 +75,7 @@ async function loadViewer(supabase: Supabase): Promise<LoadedViewer> {
       fullName: profile.full_name,
       role: profile.role,
       studentId,
+      rollCallTaker,
     },
   };
 }
@@ -103,6 +118,17 @@ export async function requireStudent() {
   const { supabase, user } = await requireUser();
   if (user.studentId === null) leaveShell(user);
   return { supabase, user, studentId: user.studentId };
+}
+
+/**
+ * Returns the signed-in User who can take Roll calls (canTakeRollCalls: staff, or a Roll call
+ * taker), with `isStaff` telling which. Everyone else leaves like from a shell that isn't theirs.
+ * For the Attendance pages takers share with staff; the rest of Attendance requires staff.
+ */
+export async function requireRollCallAccess() {
+  const { supabase, user } = await requireUser();
+  if (!canTakeRollCalls(user)) leaveShell(user);
+  return { supabase, user, isStaff: hasAppAccess(user.role) };
 }
 
 /** Like requireStaff, but also requires the admin role. Throws for other staff. */

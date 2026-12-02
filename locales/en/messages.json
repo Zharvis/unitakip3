@@ -875,6 +875,7 @@
       "open": "{count, plural, one {# roll call open} other {# roll calls open}}",
       "continue": "Continue {title} ({when})",
       "none": "No roll calls yet",
+      "noneOpen": "No roll calls open",
       "lastSaved": "{title} saved {when}: {counts}",
       "lastSavedEmpty": "{title} saved {when}",
       "markCount": "{name} {count}"

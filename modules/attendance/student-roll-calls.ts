@@ -5,12 +5,13 @@
 //   import { ofStudent } from "@/modules/attendance/student-roll-calls";
 //   const page = await ofStudent(supabase, studentId); // null: no such student
 //
-// Takes the caller's Supabase client and does no role checks: RLS lets staff (and only staff) read
-// Roll calls. Inactive Students keep theirs. Retired titles and marks read by their names.
+// Takes the caller's Supabase client and does no role checks: it is for staff (its page requires
+// them). RLS shows nobody else another student, and Blocks reach staff only. Inactive Students
+// keep theirs. Retired titles and marks read by their names.
 import "server-only";
 import { check, idArg } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
-import { BLOCK_COLUMNS, blockSnapshot, parseStatus, type BlockSnapshot, type Status } from "./roll-calls";
+import { blockKey, blocks, parseStatus, type BlockSnapshot, type Status } from "./roll-calls";
 
 /** The student a page is about. */
 export type StudentRef = { id: number; firstName: string; lastName: string; isActive: boolean };
@@ -31,17 +32,18 @@ export type StudentRollCalls = { student: StudentRef; rollCalls: StudentRollCall
 /** The student and every Roll call they were in, newest first; null when there's no such student. */
 export async function ofStudent(supabase: Supabase, studentId: number): Promise<StudentRollCalls | null> {
   const id = idArg(studentId);
-  const [{ data: student }, { data: rows }] = await Promise.all([
+  const [{ data: student }, { data: rows }, blocksByRow] = await Promise.all([
     supabase.from("students").select("id, first_name, last_name, is_active").eq("id", id).maybeSingle().then(check),
     supabase
       .from("roll_call_students")
       .select(
-        `note, ${BLOCK_COLUMNS},
+        `note,
          mark:roll_call_marks(id, name, color),
          roll_call:roll_calls!inner(id, status, started_at, title:roll_call_titles(name))`,
       )
       .eq("student_id", id)
       .then(check),
+    blocks(supabase, { studentId: id }),
   ]);
   if (!student) return null;
   const rollCalls = rows
@@ -53,7 +55,7 @@ export async function ofStudent(supabase: Supabase, studentId: number): Promise<
         startedAt: r.roll_call.started_at,
         mark: r.mark,
         note: r.note,
-        block: blockSnapshot(r),
+        block: blocksByRow.get(blockKey(r.roll_call.id, id)) ?? null,
       }),
     )
     .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt) || b.rollCallId - a.rollCallId);

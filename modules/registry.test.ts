@@ -253,6 +253,47 @@ describe("Attendance's shortcuts", () => {
   });
 });
 
+describe("Roll call takers' navigation", () => {
+  const attendance = manifests.find((m) => m.id === "attendance")!;
+  const ids = (state: ReturnType<typeof nav>) => state.visibleModules.map((m) => m.module.id);
+
+  it("adds Attendance, Roll calls only, to a taker's drawer, between Schedules and Duties", () => {
+    const taker = nav("student", "/me/week", { grants: ["rollCallTaker"] });
+    expect(taker.visibleModules.map((m) => ({ id: m.module.id, firstHref: m.firstHref }))).toEqual([
+      { id: "schedules", firstHref: "/me/week" },
+      { id: "attendance", firstHref: "/attendance" },
+      { id: "duties", firstHref: "/me/duties" },
+    ]);
+  });
+
+  it("guides a taker on Attendance's pages with Roll calls only, no Report", () => {
+    for (const path of ["/attendance", "/attendance/12"]) {
+      const taker = nav("student", path, { grants: ["rollCallTaker"] });
+      expect(taker.activeModule?.id).toBe("attendance");
+      expect(taker.sidebarItems.map((i) => ({ href: i.href, current: i.current }))).toEqual([{ href: "/attendance", current: true }]);
+      expect(taker.mobileTabs.map((i) => i.href)).toEqual(["/attendance"]);
+    }
+  });
+
+  it("puts Roll calls, not the Report, on a taker's Attendance tile", () => {
+    expect(shortcuts(attendance, "student", ["rollCallTaker"]).map((s) => s.href)).toEqual(["/attendance"]);
+  });
+
+  it("leaves a non-taker's drawer, guide and Home as they were", () => {
+    expect(ids(nav("student", "/me/week"))).toEqual(["schedules", "duties"]);
+    expect(ids(nav("student", "/me/week", { grants: [] }))).toEqual(["schedules", "duties"]);
+    expect(nav("student", "/attendance").activeModule).toBeNull();
+    expect(shortcuts(attendance, "student")).toEqual([]);
+  });
+
+  it("changes nothing for staff, who hold no grant", () => {
+    expect(nav("staff", "/attendance", { grants: ["rollCallTaker"] }).sidebarItems.map((i) => i.href)).toEqual([
+      "/attendance",
+      "/attendance/report",
+    ]);
+  });
+});
+
 describe("Duties' shortcuts", () => {
   const duties = manifests.find((m) => m.id === "duties")!;
 

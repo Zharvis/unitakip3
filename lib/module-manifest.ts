@@ -9,6 +9,12 @@ import type { MessageKey } from "@/lib/i18n/core";
 /** The two shells: the staff app and the Student account's. */
 export type Shell = "staff" | "student";
 
+/**
+ * A grant a User may hold on top of their role (ADR 0008): a section that names one appears only
+ * for Users holding it. Today the only one is Roll call taker, on a Student account.
+ */
+export type Grant = "rollCallTaker";
+
 /** An icon as an element (`<Users />`), so a manifest can pass from a Server to a Client Component. */
 export type ManifestIcon = ReactElement<LucideProps>;
 
@@ -19,6 +25,8 @@ export type GuideSection = {
   icon: ManifestIcon;
   /** Also a shortcut on the Module's tile on Home. */
   shortcut?: boolean;
+  /** Shown only to Users holding this grant (e.g. Roll calls for Roll call takers). */
+  grant?: Grant;
 };
 
 /** A Notification kind a Module (or Core) declares (client-safe metadata). */
@@ -50,7 +58,10 @@ export type ModuleManifest = {
   icon: ManifestIcon;
   /** The URL prefixes the Module owns; a page belongs to it at a prefix or below it. */
   prefixes: readonly string[];
-  /** Its sections per shell, in order; none for a shell the Module doesn't appear in. */
+  /**
+   * Its sections per shell, in order; none for a shell the Module doesn't appear in. A section
+   * with a `grant` is there only for Users holding it.
+   */
   sections: Record<Shell, readonly GuideSection[]>;
   /** Notification kinds this Module sends, in display order; empty/omitted if none. */
   notifications?: readonly NotificationKindMeta[];
@@ -105,6 +116,8 @@ export type ShellNavInput = {
   /** Settings' categories, in order (staff only); the guide shows them on Settings pages. */
   settings?: readonly SettingsCategory[];
   isAdmin?: boolean;
+  /** The grants the User holds, which add sections to the shell (see GuideSection.grant). */
+  grants?: readonly Grant[];
   counts?: Record<string, GuideCounts>;
   unread?: number;
   pendingUsers?: number;
@@ -138,9 +151,18 @@ export function findModule<M extends Pick<ModuleManifest, "prefixes">>(modules: 
   return modules.find((m) => m.prefixes.some((p) => under(path, p))) ?? null;
 }
 
-/** The shortcuts on a Module's tile on Home for `shell`: its sections marked `shortcut`, in order. */
-export function shortcuts(module: ModuleManifest, shell: Shell): readonly GuideSection[] {
-  return module.sections[shell].filter((s) => s.shortcut);
+/** A Module's sections in `shell` for a User holding `grants`: those without a grant, and those whose grant they hold. */
+export function sectionsFor(
+  module: Pick<ModuleManifest, "sections">,
+  shell: Shell,
+  grants: readonly Grant[] = [],
+): readonly GuideSection[] {
+  return module.sections[shell].filter((s) => !s.grant || grants.includes(s.grant));
+}
+
+/** The shortcuts on a Module's tile on Home for `shell` and `grants`: its sections marked `shortcut`, in order. */
+export function shortcuts(module: ModuleManifest, shell: Shell, grants: readonly Grant[] = []): readonly GuideSection[] {
+  return sectionsFor(module, shell, grants).filter((s) => s.shortcut);
 }
 
 /** Whether `path` is the page at `href` or below it. */
@@ -182,14 +204,15 @@ function moduleBadge(moduleId: string, counts: Record<string, GuideCounts>): { n
  */
 export function shellNav<M extends ModuleManifest>(
   modules: readonly M[],
-  { shell, path, settings = [], isAdmin = false, counts = {}, unread = 0, pendingUsers = 0 }: ShellNavInput,
+  { shell, path, settings = [], isAdmin = false, grants = [], counts = {}, unread = 0, pendingUsers = 0 }: ShellNavInput,
 ): ShellNavState<M> {
-  const visible = modules.filter((m) => m.sections[shell].length > 0);
+  const sectionsOf = (m: M) => sectionsFor(m, shell, grants);
+  const visible = modules.filter((m) => sectionsOf(m).length > 0);
   const activeModule = findModule(visible, path);
 
   const visibleModules: ShellModuleItem<M>[] = visible.map((mod) => ({
     module: mod,
-    firstHref: mod.sections[shell][0].href,
+    firstHref: sectionsOf(mod)[0].href,
     active: activeModule?.id === mod.id,
     badge: moduleBadge(mod.id, counts),
   }));
@@ -242,7 +265,7 @@ export function shellNav<M extends ModuleManifest>(
 
   const moduleItems: ShellNavItem[] = activeModule
     ? (() => {
-        const secs = activeModule.sections[shell];
+        const secs = sectionsOf(activeModule);
         const cur = currentSection(path, secs);
         return secs.map((s) => ({
           key: `${activeModule.id}:${s.href}`,
