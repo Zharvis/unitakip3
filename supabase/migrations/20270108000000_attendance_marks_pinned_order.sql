@@ -9,6 +9,9 @@
 -- 2. move_roll_call_mark() reads the list with present and absent first, refuses (returns false,
 --    no change) to move present or absent, or to move another mark above absent, and writes the
 --    order back as 1..n. Added marks already go after the last position, so after both.
+-- 3. The database keeps that order whoever writes a position: after any statement that adds marks
+--    or changes a position, present must come before absent and absent before every other mark
+--    (retired ones included), or the statement fails (check_violation).
 -- ─────────────────────────────────────────────────────────────
 
 -- 1. Renumber.
@@ -72,3 +75,31 @@ begin
   return true;
 end;
 $$;
+
+-- 3. Keeping the order. Checked once per statement, so a renumbering in one statement (as
+--    move_roll_call_mark() does) is judged by its result. A mark added without a position (0)
+--    would come before present, so the app adds marks after the last position.
+create function public.check_roll_call_mark_order()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_present int;
+  v_absent int;
+begin
+  select position into v_present from public.roll_call_marks where key = 'present';
+  select position into v_absent from public.roll_call_marks where key = 'absent';
+  if v_present >= v_absent
+     or exists (select 1 from public.roll_call_marks
+                where (key is null or key not in ('present', 'absent')) and position <= v_absent) then
+    raise exception 'Present and absent come first and second among the Roll call marks.'
+      using errcode = 'check_violation';
+  end if;
+  return null;
+end;
+$$;
+
+create trigger roll_call_marks_order
+  after insert or update of position on public.roll_call_marks
+  for each statement execute function public.check_roll_call_mark_order();
