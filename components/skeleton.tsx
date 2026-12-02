@@ -75,7 +75,7 @@ function SkeletonEmptyRoom({ w }: { w: string }) {
   );
 }
 
-/** The live board while it loads: controls, status line (Group filter, headcount), the fullest room and the others. */
+/** The live board while it loads: controls, status line (Group filter; headcount on phones), the fullest room and the others. */
 export function BoardSkeleton({ label }: { label: string }) {
   return (
     <Skeleton label={label} className="flex flex-col gap-4">
@@ -98,7 +98,7 @@ export function BoardSkeleton({ label }: { label: string }) {
         <div className="flex h-[1.375rem] items-center rounded-full bg-surface px-2.5 shadow-[var(--shadow-card)]">
           <Bone className="h-2.5 w-20" />
         </div>
-        <Bone className="h-2.5 w-36" />
+        <Bone className="h-2.5 w-36 lg:hidden" />
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[1.55fr_1fr]">
