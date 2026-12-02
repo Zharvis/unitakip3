@@ -1,7 +1,9 @@
 // How Schedules' audit entries read in History (lib/history.ts), contributed through its registry
 // entry: plans, Exceptions, Travel time, settings and Holiday periods, their fields, and the
-// Locations and Seasons they mention.
+// Locations they mention. Legacy Season fields degrade gracefully without querying the dropped
+// `seasons` table.
 import { check } from "@/lib/action";
+import { isGroupKind } from "@/lib/group-kind";
 import {
   fieldReader,
   joinSummary,
@@ -12,6 +14,8 @@ import {
   type HistoryFields,
   type Lookup,
 } from "@/lib/history";
+import type { MessageKey } from "@/lib/i18n/core";
+import { archiveLabel } from "./archive-name";
 import { holidayPeriodLabel } from "./holiday-period";
 
 type Table =
@@ -19,18 +23,36 @@ type Table =
   | "student_schedule_entries"
   | "student_travel_time"
   | "group_schedule_entries"
+  | "group_plan_archives"
   | "schedules_settings"
   | "app_settings"
   | "holiday_periods";
 
-/** The names Schedules' entries mention beyond the Core's: Locations and Seasons, deleted ones included. */
-type Names = { location: Lookup; season: Lookup };
+/**
+ * The lifecycle events an Archived plan's audit entries carry (`event` in the snapshot, written by
+ * the archive/activate RPCs and the rename trigger), by the action badge they read as. A delete
+ * carries none and reads as the plain "removed".
+ */
+const ARCHIVE_EVENT_LABELS = {
+  archived: "history.actions.archived",
+  activated: "history.actions.activated",
+  renamed: "history.actions.renamed",
+} as const satisfies Record<string, MessageKey>;
+
+type ArchiveEvent = keyof typeof ARCHIVE_EVENT_LABELS;
+
+function isArchiveEvent(v: unknown): v is ArchiveEvent {
+  return typeof v === "string" && Object.hasOwn(ARCHIVE_EVENT_LABELS, v);
+}
+
+/** The names Schedules' entries mention beyond the Core's: Locations, deleted ones included. */
+type Names = { location: Lookup };
 
 const LOCATION_FIELDS = ["location_id"];
-const SEASON_FIELDS = ["season_id", "active_season_id"];
 
 const fields = {
-  season_id: { label: "history.fields.season_id", read: (v, _, names) => names.season(Number(v)) },
+  // Legacy field from before Seasons were removed (ADR 0007): always reads as a deleted fallback.
+  season_id: { label: "history.fields.season_id", read: (v, { t }) => t("history.deletedItem", { id: Number(v) }) },
   weekday: { label: "history.fields.weekday", read: (v, { f }) => f.weekday(Number(v), "long") },
   start_time: { label: "history.fields.start_time", read: (v, { f }) => f.clock(String(v)) },
   end_time: { label: "history.fields.end_time", read: (v, { f }) => f.clock(String(v)) },
@@ -41,11 +63,15 @@ const fields = {
   note: { label: "history.fields.note" },
   travel_minutes: { label: "history.fields.travel_minutes", read: (v, { t }) => t("students.travelTime.minutes", { minutes: Number(v) }) },
   holiday_mode: { label: "history.fields.holiday_mode", read: (v, { t }) => t(v ? "history.on" : "history.off") },
-  // No Active season is a state of its own, not a missing value.
-  active_season_id: { label: "history.fields.active_season_id", none: "history.noSeason", read: (v, _, names) => names.season(Number(v)) },
+  // Legacy field from before Seasons were removed (ADR 0007); no Active season stays "none".
+  active_season_id: {
+    label: "history.fields.active_season_id",
+    none: "history.noSeason",
+    read: (v, { t }) => t("history.deletedItem", { id: Number(v) }),
+  },
   first_day: { label: "history.fields.first_day", read: (v, { f }) => f.isoDate(String(v)) },
   last_day: { label: "history.fields.last_day", read: (v, { f }) => f.isoDate(String(v)) },
-  name: { label: "history.fields.name" },
+  name: { label: "history.fields.name", none: "history.noName" },
   // Neither is clearing "Uni plans expected from": it flags nobody.
   uni_plans_expected_from: { label: "history.fields.uni_plans_expected_from", none: "history.noDate", read: (v, { f }) => f.isoDate(String(v)) },
 } satisfies HistoryFields<Names>;
@@ -62,25 +88,28 @@ export const history: HistoryDescriber<Table, Names> = {
   kinds: {
     exceptions: { label: "history.kinds.exceptions", tables: ["student_exceptions"], student: true },
     uni: { label: "history.kinds.uni", tables: ["student_schedule_entries", "student_travel_time"], student: true },
-    group: { label: "history.kinds.group", tables: ["group_schedule_entries"], group: true },
+    group: { label: "history.kinds.group", tables: ["group_schedule_entries", "group_plan_archives"], group: true },
     settings: { label: "history.kinds.settings", tables: ["schedules_settings", "app_settings", "holiday_periods"] },
   },
   unlisted: ["uni_plan_submissions", "uni_plan_submission_entries"],
   fields,
 
-  /** The Locations and Seasons the entries mention, by name; a deleted one by its fallback. */
+  /** The Locations the entries mention, by name; a deleted one by its fallback. */
   async names(supabase, entries, i18n) {
     const byId = ({ data }: { data: { id: number; name: string }[] }) => new Map(data.map((x) => [x.id, x]));
-    const [locations, seasons] = await Promise.all([
-      supabase.from("locations").select("id, name").in("id", mentionedIds(entries, LOCATION_FIELDS)).then(check).then(byId),
-      supabase.from("seasons").select("id, name").in("id", mentionedIds(entries, SEASON_FIELDS)).then(check).then(byId),
-    ]);
-    return { location: lookupOr(locations, i18n), season: lookupOr(seasons, i18n) };
+    const locations = await supabase
+      .from("locations")
+      .select("id, name")
+      .in("id", mentionedIds(entries, LOCATION_FIELDS))
+      .then(check)
+      .then(byId);
+    return { location: lookupOr(locations, i18n) };
   },
 
   subject(table, data) {
     switch (table) {
       case "group_schedule_entries":
+      case "group_plan_archives":
         return { type: "group", id: Number(data.group_id) };
       case "student_exceptions":
       case "student_schedule_entries":
@@ -109,13 +138,22 @@ export const history: HistoryDescriber<Table, Names> = {
       case "student_schedule_entries":
         return joinSummary([slot(), title]);
       case "group_schedule_entries":
-        return joinSummary([slot(), value("location_id", data.location_id), title, t("history.season", { name: names.season(Number(data.season_id)) })]);
+        return joinSummary([slot(), value("location_id", data.location_id), title]);
+      case "group_plan_archives": {
+        const archiveName = typeof data.name === "string" && data.name ? data.name : null;
+        const label =
+          typeof data.archived_at === "string" ? archiveLabel({ name: archiveName, archived_at: data.archived_at }, f) : archiveName;
+        const count =
+          typeof data.entry_count === "number" ? t("history.planArchiveEntries", { count: data.entry_count }) : null;
+        return joinSummary([label, count]);
+      }
       case "schedules_settings":
       case "app_settings":
-        // Entries from before "Uni plans expected from" existed don't carry it.
+        // Entries from after Seasons were removed omit `active_season_id`; entries from before
+        // "Uni plans expected from" existed don't carry it.
         return joinSummary([
           labelled("holiday_mode"),
-          labelled("active_season_id"),
+          "active_season_id" in data && labelled("active_season_id"),
           "uni_plans_expected_from" in data && labelled("uni_plans_expected_from"),
         ]);
       case "holiday_periods":
@@ -130,8 +168,20 @@ export const history: HistoryDescriber<Table, Names> = {
   },
 
   tableLabel({ t }, table, data, groupKind) {
-    // Club plan entries share the group table.
+    // Club plan entries and Archived plans share the group tables.
     if (table === "group_schedule_entries" && groupKind(Number(data.group_id)) === "club") return t("history.clubEntry");
+    if (table === "group_plan_archives") {
+      const kind = isGroupKind(data.group_kind) ? data.group_kind : groupKind(Number(data.group_id));
+      return t(kind === "club" ? "history.clubPlanArchive" : "history.tables.group_plan_archives");
+    }
     return t(`history.tables.${table}`);
+  },
+
+  actionLabel({ t }, entry) {
+    if (entry.table !== "group_plan_archives") return null;
+    // A deleted Archived plan reads as plainly removed, whatever event its last snapshot carried.
+    if (entry.action === "delete") return null;
+    const event = entry.after?.event;
+    return isArchiveEvent(event) ? t(ARCHIVE_EVENT_LABELS[event]) : null;
   },
 };

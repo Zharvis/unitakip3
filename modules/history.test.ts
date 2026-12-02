@@ -22,7 +22,6 @@ const names: HistoryNames = {
   student: (id) => `Student ${id}`,
   group: (id) => `Group ${id}`,
   location: (id) => `Location ${id}`,
-  season: (id) => `Season ${id}`,
   rollCall: (id) => `Roll call ${id}`,
   rollCallTitle: (id) => `Title ${id}`,
   rollCallMark: (id) => `Mark ${id}`,
@@ -48,19 +47,41 @@ describe("summary", () => {
     ).toBe("Monday 08:15–09:45 · Analysis");
   });
 
-  test("a settings entry reads as Holiday mode and the Active season", () => {
+  test("a Group plan entry reads as its weekday, times, location and title without a Season", () => {
+    expect(
+      history.summary(
+        "group_schedule_entries",
+        { group_id: 3, weekday: 1, start_time: "08:15:00", end_time: "09:45:00", location_id: 2, title: "Homework" },
+        i18n,
+        names,
+      ),
+    ).toBe("Monday 08:15–09:45 · Location 2 · Homework");
+  });
+
+  test("a legacy settings entry with an Active season degrades gracefully without a Season lookup", () => {
     expect(history.summary("app_settings", { holiday_mode: true, active_season_id: 7 }, i18n, names)).toBe(
-      "Holiday mode: on · Active season: Season 7",
+      "Holiday mode: on · Active season: deleted #7",
     );
   });
 
-  test("a settings entry without an Active season says none", () => {
+  test("a legacy settings entry without an Active season says none", () => {
     expect(history.summary("app_settings", { holiday_mode: false, active_season_id: null }, i18n, names)).toBe(
       "Holiday mode: off · Active season: none",
     );
   });
 
-  test("a settings entry since the move to schedules_settings reads as before, bookkeeping left out", () => {
+  test("a schedules_settings entry reads Holiday mode and Uni plans expected from, omitting removed Active season", () => {
+    expect(
+      history.summary(
+        "schedules_settings",
+        { id: 1, holiday_mode: true, uni_plans_expected_from: null, updated_at: "2026-11-24T10:00:00Z" },
+        i18n,
+        names,
+      ),
+    ).toBe("Holiday mode: on · Uni plans expected from: none");
+  });
+
+  test("a legacy schedules_settings entry carrying active_season_id still degrades gracefully", () => {
     expect(
       history.summary(
         "schedules_settings",
@@ -68,7 +89,7 @@ describe("summary", () => {
         i18n,
         names,
       ),
-    ).toBe("Holiday mode: on · Active season: Season 7 · Uni plans expected from: none");
+    ).toBe("Holiday mode: on · Active season: deleted #7 · Uni plans expected from: none");
   });
 
   test("a Holiday period reads as its name and days, or just its days", () => {
@@ -84,15 +105,15 @@ describe("summary", () => {
     const dotted = createI18n({ ...localeSettings("en"), dateFormat: "DD.MM.YYYY" }, en);
     expect(
       history.summary(
-        "app_settings",
-        { holiday_mode: false, active_season_id: 7, uni_plans_expected_from: "2026-10-01" },
+        "schedules_settings",
+        { holiday_mode: false, uni_plans_expected_from: "2026-10-01" },
         dotted,
         names,
       ),
-    ).toBe("Holiday mode: off · Active season: Season 7 · Uni plans expected from: 01.10.2026");
+    ).toBe("Holiday mode: off · Uni plans expected from: 01.10.2026");
     expect(
-      history.summary("app_settings", { holiday_mode: false, active_season_id: 7, uni_plans_expected_from: null }, i18n, names),
-    ).toBe("Holiday mode: off · Active season: Season 7 · Uni plans expected from: none");
+      history.summary("schedules_settings", { holiday_mode: false, uni_plans_expected_from: null }, i18n, names),
+    ).toBe("Holiday mode: off · Uni plans expected from: none");
   });
 
   test("a Membership entry names the student and the Group it is about", () => {
@@ -119,10 +140,9 @@ describe("value", () => {
     expect(history.value(i18n, names, "schedules_settings", "holiday_mode", false)).toBe("off");
   });
 
-  test("the Active season reads as its Season's name, or its fallback once deleted", () => {
-    const withDeleted: HistoryNames = { ...names, season: (id) => (id === 9 ? "deleted #9" : `Season ${id}`) };
-    expect(history.value(i18n, withDeleted, "schedules_settings", "active_season_id", 7)).toBe("Season 7");
-    expect(history.value(i18n, withDeleted, "schedules_settings", "active_season_id", 9)).toBe("deleted #9");
+  test("legacy Season fields degrade gracefully to deleted fallback without a Season lookup", () => {
+    expect(history.value(i18n, names, "schedules_settings", "active_season_id", 7)).toBe("deleted #7");
+    expect(history.value(i18n, names, "group_schedule_entries", "season_id", 9)).toBe("deleted #9");
   });
 
   test("no Active season reads as none, not a blank", () => {
@@ -143,7 +163,12 @@ describe("kinds", () => {
   });
 
   test("a Group or Club filter lists its Membership changes, Announcements, and plan entries", () => {
-    expect(history.tables({ group: true })).toEqual(["group_members", "announcements", "group_schedule_entries"]);
+    expect(history.tables({ group: true })).toEqual([
+      "group_members",
+      "announcements",
+      "group_schedule_entries",
+      "group_plan_archives",
+    ]);
   });
 
   test("a student filter doesn't offer settings or announcements", () => {
@@ -190,6 +215,7 @@ describe("Module filter", () => {
       "student_schedule_entries",
       "student_travel_time",
       "group_schedule_entries",
+      "group_plan_archives",
       "schedules_settings",
       "app_settings",
       "holiday_periods",
@@ -234,7 +260,7 @@ describe("Module filter", () => {
 
   test("a Group or Club filter lists its Memberships and Announcements under Core and its plan entries under Schedules", () => {
     expect(history.tables({ module: "core", group: true })).toEqual(["group_members", "announcements"]);
-    expect(history.tables({ module: "schedules", group: true })).toEqual(["group_schedule_entries"]);
+    expect(history.tables({ module: "schedules", group: true })).toEqual(["group_schedule_entries", "group_plan_archives"]);
   });
 
   test("an unknown Module or kind lists nothing", () => {
@@ -254,6 +280,7 @@ describe("moduleOf", () => {
       "student_schedule_entries",
       "student_travel_time",
       "group_schedule_entries",
+      "group_plan_archives",
       // Settings logged before they moved to schedules_settings (#95) are all Schedules' settings.
       "app_settings",
       "schedules_settings",
@@ -675,6 +702,148 @@ describe("tableLabel", () => {
   });
 });
 
+describe("Archived plan entries", () => {
+  const namedGroup = {
+    id: 10,
+    group_id: 3,
+    group_kind: "group",
+    group_name: "Study hall",
+    name: "Winter",
+    archived_at: "2026-12-01T10:00:00Z",
+    entry_count: 3,
+    event: "archived",
+  };
+  const unnamedClub = {
+    id: 11,
+    group_id: 8,
+    group_kind: "club",
+    group_name: "Football",
+    name: null,
+    archived_at: "2026-12-01T10:00:00Z",
+    entry_count: 1,
+    event: "archived",
+  };
+
+  test("belong to Schedules under the Group/Club plans kind and target their Group or Club", () => {
+    expect(history.moduleOf("group_plan_archives")).toBe("schedules");
+    expect(history.tables({ kind: "group" })).toEqual(["group_schedule_entries", "group_plan_archives"]);
+    expect(history.subject("group_plan_archives", namedGroup)).toEqual({ type: "group", id: 3 });
+    expect(history.subject("group_plan_archives", unnamedClub)).toEqual({ type: "group", id: 8 });
+  });
+
+  test("render name or archive date fallback, entry count, action label, and Group vs Club labels in en, de, tr", () => {
+    const dottedEn = createI18n({ ...localeSettings("en"), dateFormat: "DD.MM.YYYY" }, en);
+    const deI18n = createI18n(localeSettings("de"), de);
+    const trI18n = createI18n(localeSettings("tr"), tr);
+    const groupEntry = { table: "group_plan_archives", action: "insert" as const, before: null, after: namedGroup };
+    const clubEntry = { table: "group_plan_archives", action: "insert" as const, before: null, after: unnamedClub };
+    // Even if live lookup falls back to "group" (deleted Club), snapshot group_kind preserves Club.
+    const fallbackGroup = () => "group" as const;
+
+    expect(history.summary("group_plan_archives", namedGroup, i18n, names)).toBe("Winter · 3 entries");
+    expect(history.summary("group_plan_archives", unnamedClub, dottedEn, names)).toBe("01.12.2026 · 1 entry");
+    expect(history.actionLabel(i18n, groupEntry)).toBe("archived");
+    expect(history.tableLabel(i18n, groupEntry, fallbackGroup)).toBe("archived group plan");
+    expect(history.tableLabel(i18n, clubEntry, fallbackGroup)).toBe("archived club plan");
+
+    expect(history.summary("group_plan_archives", namedGroup, deI18n, names)).toBe("Winter · 3 Einträge");
+    expect(history.summary("group_plan_archives", unnamedClub, deI18n, names)).toBe("2026-12-01 · 1 Eintrag");
+    expect(history.actionLabel(deI18n, groupEntry)).toBe("archiviert");
+    expect(history.tableLabel(deI18n, groupEntry, fallbackGroup)).toBe("archivierter Gruppenplan");
+    expect(history.tableLabel(deI18n, clubEntry, fallbackGroup)).toBe("archivierter Clubplan");
+
+    expect(history.summary("group_plan_archives", namedGroup, trI18n, names)).toBe("Winter · 3 kayıt");
+    expect(history.summary("group_plan_archives", unnamedClub, trI18n, names)).toBe("2026-12-01 · 1 kayıt");
+    expect(history.actionLabel(trI18n, groupEntry)).toBe("arşivlendi");
+    expect(history.tableLabel(trI18n, groupEntry, fallbackGroup)).toBe("arşivlenmiş grup planı");
+    expect(history.tableLabel(trI18n, clubEntry, fallbackGroup)).toBe("arşivlenmiş kulüp planı");
+  });
+
+  test("distinguish activation from archiving across en, de, tr with no spurious field diff and preserved Club labels", () => {
+    const dottedEn = createI18n({ ...localeSettings("en"), dateFormat: "DD.MM.YYYY" }, en);
+    const deI18n = createI18n(localeSettings("de"), de);
+    const trI18n = createI18n(localeSettings("tr"), tr);
+    const fallbackGroup = () => "group" as const;
+
+    const activatedGroup = {
+      table: "group_plan_archives",
+      action: "update" as const,
+      before: null,
+      after: { ...namedGroup, event: "activated", outgoing_archive_id: 99 },
+    };
+    const activatedClub = {
+      table: "group_plan_archives",
+      action: "update" as const,
+      before: null,
+      after: { ...unnamedClub, event: "activated", outgoing_archive_id: null },
+    };
+
+    expect(history.changes(activatedGroup)).toEqual([]);
+    expect(history.changes(activatedClub)).toEqual([]);
+
+    expect(history.actionLabel(i18n, activatedGroup)).toBe("activated");
+    expect(history.tableLabel(i18n, activatedGroup, fallbackGroup)).toBe("archived group plan");
+    expect(history.tableLabel(i18n, activatedClub, fallbackGroup)).toBe("archived club plan");
+    expect(history.summary("group_plan_archives", activatedGroup.after, i18n, names)).toBe("Winter · 3 entries");
+    expect(history.summary("group_plan_archives", activatedClub.after, dottedEn, names)).toBe("01.12.2026 · 1 entry");
+
+    expect(history.actionLabel(deI18n, activatedGroup)).toBe("aktiviert");
+    expect(history.tableLabel(deI18n, activatedClub, fallbackGroup)).toBe("archivierter Clubplan");
+    expect(history.summary("group_plan_archives", activatedClub.after, deI18n, names)).toBe("2026-12-01 · 1 Eintrag");
+
+    expect(history.actionLabel(trI18n, activatedGroup)).toBe("aktif yapıldı");
+    expect(history.tableLabel(trI18n, activatedClub, fallbackGroup)).toBe("arşivlenmiş kulüp planı");
+    expect(history.summary("group_plan_archives", activatedClub.after, trI18n, names)).toBe("2026-12-01 · 1 kayıt");
+  });
+
+  test("render rename diffs (including cleared name as none and archive-date summary) and delete entries across en, de, tr", () => {
+    const deI18n = createI18n(localeSettings("de"), de);
+    const trI18n = createI18n(localeSettings("tr"), tr);
+    const fallbackGroup = () => "group" as const;
+
+    const renamedBefore = { ...namedGroup, event: "renamed" };
+    const renamedAfter = { ...namedGroup, name: "Spring", event: "renamed" };
+    const clearedAfter = { ...namedGroup, name: null, event: "renamed" };
+    const renameEntry = { table: "group_plan_archives", action: "update" as const, before: renamedBefore, after: renamedAfter };
+    const clearEntry = { table: "group_plan_archives", action: "update" as const, before: renamedAfter, after: clearedAfter };
+    const deleteClubEntry = {
+      table: "group_plan_archives",
+      action: "delete" as const,
+      before: { ...unnamedClub, event: undefined },
+      after: null,
+    };
+
+    expect(history.changes(renameEntry)).toEqual(["name"]);
+    expect(history.changes(clearEntry)).toEqual(["name"]);
+    expect(history.changes(deleteClubEntry)).toEqual([]);
+
+    // English
+    expect(history.actionLabel(i18n, renameEntry)).toBe("renamed");
+    expect(history.value(i18n, names, "group_plan_archives", "name", "Winter")).toBe("Winter");
+    expect(history.value(i18n, names, "group_plan_archives", "name", null)).toBe("none");
+    expect(history.summary("group_plan_archives", clearedAfter, i18n, names)).toBe("2026-12-01 · 3 entries");
+    expect(history.actionLabel(i18n, deleteClubEntry)).toBe("removed");
+    // A delete reads as removed whatever event its last snapshot carried.
+    expect(history.actionLabel(i18n, { ...deleteClubEntry, before: { ...unnamedClub, event: "renamed" } })).toBe("removed");
+    // An unknown event reads as the plain action.
+    expect(history.actionLabel(i18n, { ...renameEntry, after: { ...renamedAfter, event: "exploded" } })).toBe("changed");
+    expect(history.tableLabel(i18n, deleteClubEntry, fallbackGroup)).toBe("archived club plan");
+    expect(history.summary("group_plan_archives", deleteClubEntry.before, i18n, names)).toBe("2026-12-01 · 1 entry");
+
+    // German
+    expect(history.actionLabel(deI18n, renameEntry)).toBe("umbenannt");
+    expect(history.value(deI18n, names, "group_plan_archives", "name", null)).toBe("keiner");
+    expect(history.actionLabel(deI18n, deleteClubEntry)).toBe("entfernt");
+    expect(history.tableLabel(deI18n, deleteClubEntry, fallbackGroup)).toBe("archivierter Clubplan");
+
+    // Turkish
+    expect(history.actionLabel(trI18n, renameEntry)).toBe("yeniden adlandırıldı");
+    expect(history.value(trI18n, names, "group_plan_archives", "name", null)).toBe("yok");
+    expect(history.actionLabel(trI18n, deleteClubEntry)).toBe("kaldırdı");
+    expect(history.tableLabel(trI18n, deleteClubEntry, fallbackGroup)).toBe("arşivlenmiş kulüp planı");
+  });
+});
+
 describe("Announcement entries", () => {
   const everyone = {
     title: "Quiet hours",
@@ -787,6 +956,44 @@ describe("Announcement entries", () => {
     // Unknown deleted id falls back to deleted group label.
     expect(groupKind(99)).toBe("group");
     expect(groupName(99)).toBe("Deleted group #99");
+  });
+});
+
+describe("groupHistoryLookups across tables", () => {
+  const none = new Map<number, { name: string; kind: "group" | "club" }>();
+  const noDeleted = new Map<number, RowData>();
+
+  test("Membership and Announcement snapshots label deleted Groups/Clubs as before, now alongside Archived plan snapshots", () => {
+    const entries = [
+      // Membership: kind only (no name), as before.
+      { table: "group_members", action: "delete" as const, before: { student_id: 1, group_id: 4, group_kind: "club" }, after: null },
+      // Announcement: kind and name, as before.
+      { table: "announcements", action: "delete" as const, before: { group_id: 5, group_kind: "club", group_name: "Chess" }, after: null },
+      // Archived plan: kind and name, newly read.
+      { table: "group_plan_archives", action: "insert" as const, before: null, after: { group_id: 6, group_kind: "club", group_name: "Football", event: "archived" } },
+      // Group plan entries carry neither: they leave the fallback alone.
+      { table: "group_schedule_entries", action: "delete" as const, before: { group_id: 7, weekday: 1 }, after: null },
+    ];
+    const { groupKind, groupName } = groupHistoryLookups(none, noDeleted, entries, i18n);
+
+    expect([groupKind(4), groupName(4)]).toEqual(["club", "Deleted club #4"]);
+    expect([groupKind(5), groupName(5)]).toEqual(["club", "Chess"]);
+    expect([groupKind(6), groupName(6)]).toEqual(["club", "Football"]);
+    expect([groupKind(7), groupName(7)]).toEqual(["group", "Deleted group #7"]);
+  });
+
+  test("an Archived plan or plan-entry snapshot never overrides the Membership kind or Announcement name read first", () => {
+    const entries = [
+      { table: "group_members", action: "delete" as const, before: { student_id: 1, group_id: 4, group_kind: "club" }, after: null },
+      { table: "announcements", action: "delete" as const, before: { group_id: 5, group_kind: "club", group_name: "Chess" }, after: null },
+      { table: "group_plan_archives", action: "insert" as const, before: null, after: { group_id: 4, group_kind: "group", group_name: "Other" } },
+      { table: "group_plan_archives", action: "insert" as const, before: null, after: { group_id: 5, group_kind: "group", group_name: "Other" } },
+      { table: "group_schedule_entries", action: "delete" as const, before: { group_id: 5, weekday: 1 }, after: null },
+    ];
+    const { groupKind, groupName } = groupHistoryLookups(none, noDeleted, entries, i18n);
+
+    expect(groupKind(4)).toBe("club");
+    expect([groupKind(5), groupName(5)]).toEqual(["club", "Chess"]);
   });
 });
 

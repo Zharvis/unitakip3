@@ -51,15 +51,6 @@ insert into public.locations (id, name, color) overriding system value values
   (8, 'Home',          '#7e5db1');
 
 -- ─────────────────────────────────────────────────────────────
--- Seasons and settings
--- ─────────────────────────────────────────────────────────────
-insert into public.seasons (id, name, sort_order) overriding system value values
-  (1, 'Winter', 1),
-  (2, 'Summer', 2);
-
-update public.schedules_settings set active_season_id = 1;
-
--- ─────────────────────────────────────────────────────────────
 -- Students: 12, each with a different week
 -- ─────────────────────────────────────────────────────────────
 insert into public.students (id, first_name, last_name, notes, outside_paused) overriding system value values
@@ -141,8 +132,8 @@ insert into public.student_schedule_entries (student_id, weekday, start_time, en
   (12, 5, '09:30', '13:00', 'Business');
 
 -- ─────────────────────────────────────────────────────────────
--- Groups and Clubs and their Winter plans. A student is in at most one Group (Study hall) and
--- any number of Clubs.
+-- Groups and Clubs and their active weekly plans (plus an Archived plan on Football). A student
+-- is in at most one Group (Study hall) and any number of Clubs.
 -- ─────────────────────────────────────────────────────────────
 insert into public.groups (id, name, color, description, kind) overriding system value values
   (1, 'Football',   '#4b853e', 'Training twice a week in the sports hall.', 'club'),
@@ -156,20 +147,31 @@ insert into public.group_members (group_id, student_id) values
   (3, 3), (3, 5), (3, 9),
   (4, 4), (4, 7), (4, 12);
 
-insert into public.group_schedule_entries (group_id, season_id, weekday, start_time, end_time, location_id, title) values
-  (1, 1, 2, '16:30', '18:00', 3, 'Football training'),
-  (1, 1, 4, '16:30', '18:00', 3, 'Football training'),
-  (1, 1, 6, '10:00', '12:00', 3, 'Match'),
-  (2, 1, 1, '15:00', '16:30', 4, 'Homework'),
-  (2, 1, 2, '15:00', '16:30', 4, 'Homework'),
-  (2, 1, 3, '15:00', '16:30', 4, 'Homework'),
-  (2, 1, 4, '15:00', '16:30', 4, 'Homework'),
-  (3, 1, 3, '18:00', '19:30', 5, 'Choir rehearsal'),
-  (4, 1, 1, '19:00', '20:00', 6, 'Swimming'),
-  (4, 1, 5, '17:00', '18:30', 6, 'Swimming'),
-  -- Summer season (not active): football moves outdoors to the evening.
-  (1, 2, 2, '18:00', '19:30', 3, 'Football training'),
-  (1, 2, 4, '18:00', '19:30', 3, 'Football training');
+insert into public.group_schedule_entries (group_id, weekday, start_time, end_time, location_id, title) values
+  (1, 2, '16:30', '18:00', 3, 'Football training'),
+  (1, 4, '16:30', '18:00', 3, 'Football training'),
+  (1, 6, '10:00', '12:00', 3, 'Match'),
+  (2, 1, '15:00', '16:30', 4, 'Homework'),
+  (2, 2, '15:00', '16:30', 4, 'Homework'),
+  (2, 3, '15:00', '16:30', 4, 'Homework'),
+  (2, 4, '15:00', '16:30', 4, 'Homework'),
+  (3, 3, '18:00', '19:30', 5, 'Choir rehearsal'),
+  (4, 1, '19:00', '20:00', 6, 'Swimming'),
+  (4, 5, '17:00', '18:30', 6, 'Swimming');
+
+-- Archived plan on Football: summer timetable saved for later reuse.
+with summer as (
+  insert into public.group_plan_archives (group_id, name)
+  values (1, 'Summer')
+  returning id
+)
+insert into public.group_plan_archive_entries (archive_id, weekday, start_time, end_time, location_id, title)
+select summer.id, e.weekday, e.start_time, e.end_time, e.location_id, e.title
+from summer
+cross join (values
+  (2, '18:00'::time, '19:30'::time, 3, 'Football training'),
+  (4, '18:00'::time, '19:30'::time, 3, 'Football training')
+) as e(weekday, start_time, end_time, location_id, title);
 
 -- ─────────────────────────────────────────────────────────────
 -- One-off entries, relative to today in Berlin time
@@ -195,6 +197,5 @@ cross join (values
 -- Explicit ids bypass the identity sequences, so move them past the seeded rows.
 -- ─────────────────────────────────────────────────────────────
 select setval(pg_get_serial_sequence('public.locations', 'id'), (select max(id) from public.locations));
-select setval(pg_get_serial_sequence('public.seasons', 'id'), (select max(id) from public.seasons));
 select setval(pg_get_serial_sequence('public.students', 'id'), (select max(id) from public.students));
 select setval(pg_get_serial_sequence('public.groups', 'id'), (select max(id) from public.groups));

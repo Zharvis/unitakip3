@@ -71,13 +71,12 @@ export async function removeMember(_p: ActionState, form: FormData): Promise<Act
 
 export async function addGroupEntries(
   groupId: number,
-  seasonId: number,
   entries: PlanEntry[],
   locationId: number | null,
 ): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    await groupPlan.add(supabase, groupId, seasonId, entries, locationId);
+    await groupPlan.add(supabase, groupId, entries, locationId);
     refresh();
   });
 }
@@ -98,15 +97,47 @@ export async function deleteGroupEntry(id: number): Promise<ActionState> {
   });
 }
 
-/**
- * Fills the empty plan of a Group or Club for `toSeason` with a copy of its plan in the Season
- * picked in the form (`from_season`). All or nothing; the database refuses a target that already
- * has entries and the same Season as source and target (see copy_group_plan).
- */
-export async function copyGroupPlan(groupId: number, toSeason: number, _p: ActionState, form: FormData): Promise<ActionState> {
+// Archived plan names go to the module untrimmed: modules/schedules/archive-name.ts trims them by
+// the same rule as the database.
+
+export async function archiveGroupPlan(groupId: number, _p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    await groupPlan.copy(supabase, groupId, idField(form, "from_season"), toSeason);
+    await groupPlan.archive(supabase, groupId, form.get("name"));
+    refresh();
+  });
+}
+
+export async function activateArchivedPlan(archiveId: number, _p: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    try {
+      await groupPlan.activate(supabase, archiveId, {
+        replaceActive: form.get("replace_active") === "on",
+        outgoingName: form.get("outgoing_name"),
+      });
+    } catch (e) {
+      // The page showed an empty active plan that has entries now: show it as it is, so activating
+      // again offers the outgoing-name prompt.
+      if (e instanceof UserError && e.key === "errors.activePlanHasEntries") refresh();
+      throw e;
+    }
+    refresh();
+  });
+}
+
+export async function renameArchivedPlan(archiveId: number, _p: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    await groupPlan.renameArchive(supabase, archiveId, form.get("name"));
+    refresh();
+  });
+}
+
+export async function deleteArchivedPlan(archiveId: number): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    await groupPlan.deleteArchive(supabase, archiveId);
     refresh();
   });
 }

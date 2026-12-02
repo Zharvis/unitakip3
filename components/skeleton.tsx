@@ -75,7 +75,7 @@ function SkeletonEmptyRoom({ w }: { w: string }) {
   );
 }
 
-/** The live board while it loads: controls, season line, the fullest room and the others. */
+/** The live board while it loads: controls, status line (Group filter, headcount), the fullest room and the others. */
 export function BoardSkeleton({ label }: { label: string }) {
   return (
     <Skeleton label={label} className="flex flex-col gap-4">

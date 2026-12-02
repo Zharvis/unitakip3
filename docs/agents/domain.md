@@ -4,7 +4,7 @@ How the engineering skills should consume this repo's domain documentation when 
 
 ## Before exploring, read these
 
-- **`docs/CONTEXT.md`**: this repo's domain context. It holds the glossary (User, Student, Location, Uni plan, Exception, Group, Season, …) and the resolution rule for where a student should be at a given time. Treat it as this repo's `GLOSSARY.md`.
+- **`docs/CONTEXT.md`**: this repo's domain context. It holds the glossary (User, Student, Location, Uni plan, Exception, Group, Archived plan, …) and the resolution rule for where a student should be at a given time. Treat it as this repo's `GLOSSARY.md`.
 - **`GLOSSARY.md`** at the repo root, if one is ever added.
 - **`docs/module-conventions.md`**: where a Module puts its routes, migrations, SQL tests, cache tags and messages. Follow it when adding to the Core or a Module.
 - **`docs/adr/`**: read ADRs that touch the area you're about to work in. In multi-context repos, also check `src/<context>/docs/adr/` for context-scoped decisions.

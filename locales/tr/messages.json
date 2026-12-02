@@ -113,7 +113,6 @@
   "board": {
     "loading": "Pano yükleniyor…",
     "holidayMode": "Tatil modu: üniversite planları duraklatıldı",
-    "season": "Dönem: {name}",
     "addException": {
       "open": "Tek seferlik kayıt ekle",
       "title": "{name} için tek seferlik kayıt"
@@ -306,26 +305,40 @@
     "pageTitle": "Grup",
     "addTitle": "Grup ekle",
     "empty": "Henüz grup yok.",
-    "summary": "{members, plural, other {# üye}} · {seasons, plural, other {# dönem}} için plan",
-    "activeTab": "(aktif)",
-    "weeklyPlan": "Dönemlere göre haftalık plan",
-    "noSeasons": "Henüz dönem yok. Bir yönetici bunları <link>Ayarlar</link> sayfasından ekleyebilir.",
-    "inactiveSeason": "Bu dönem aktif değil. Bu dönem açılana kadar pano bu planı kullanmaz.",
-    "noEntries": "Bu dönem için henüz kayıt yok.",
+    "summary": "{members, plural, other {# üye}} · {entries, plural, =0 {Aktif plan yok} other {# kayıt}}",
+    "archivedCount": "{count, plural, other {# arşivlenmiş plan}}",
+    "weeklyPlan": "Haftalık plan",
+    "noEntries": "Henüz aktif plan kaydı yok.",
+    "archives": {
+      "title": "Arşivlenmiş planlar",
+      "archivedAt": "Arşivlenme: {time}",
+      "entryCount": "{count, plural, other {# kayıt}}",
+      "activate": "Aktif yap",
+      "activateNote": "Önce mevcut aktif planı arşivler ve yerine “{name}” planının bir kopyasını koyar. Arşivlenmiş plan arşivde kalır; pano ve Haftam hemen güncellenir.",
+      "outgoingName": "Mevcut aktif plan için ad (isteğe bağlı)",
+      "activateConfirm": "Mevcut planı arşivle ve aktif yap",
+      "rename": "Yeniden adlandır",
+      "renameHint": "Bunun yerine arşiv tarihini kullanmak için boş bırakın.",
+      "delete": "Sil",
+      "deleteDialogTitle": "Arşivlenmiş planı sil",
+      "deleteConfirm": "“{name}” ve kayıtlı tüm girdileri kalıcı olarak silinsin mi? Bu işlem geri alınamaz.",
+      "deleteAction": "Kalıcı olarak sil"
+    },
     "members": "Üyeler",
     "noMembers": "Henüz üye yok.",
     "removeMember": "Üyeyi çıkar",
     "addStudent": "Öğrenci ekle…",
     "details": "Ayrıntılar",
-    "deleteConfirm": "Bu grup tüm dönem planlarıyla birlikte silinsin mi?",
+    "deleteConfirm": "Bu grup aktif ve arşivlenmiş planlarıyla birlikte silinsin mi?",
     "delete": "Grubu sil",
     "plan": {
       "title": "Grup planını düzenle",
-      "inactiveSeason": "Aktif olmayan bir dönemi düzenliyorsunuz. Bu dönem açılana kadar pano bu planı kullanmaz.",
-      "copyIntro": "Bu dönemin planı boş. Başka bir dönemin planıyla başlayıp sonra değiştirebilirsiniz.",
-      "copyFrom": "Şuradan kopyala…",
-      "copySource": "{name} ({count} kayıt)",
-      "copy": "Planı kopyala"
+      "archive": "Planı arşivle",
+      "archiveDialogTitle": "Aktif planı arşivle",
+      "archiveNote": "Salt okunur bir kopyayı Arşivlenmiş plan olarak kaydeder ve aktif haftalık planı temizler. Pano ve Haftam hemen güncellenir.",
+      "archiveName": "Ad (isteğe bağlı)",
+      "archiveNamePlaceholder": "örn. Kış, Sınav haftası",
+      "archiveNameHint": "Bugünün tarihiyle etiketlemek için boş bırakın."
     }
   },
   "clubs": {
@@ -334,7 +347,7 @@
     "pageTitle": "Kulüp",
     "addTitle": "Kulüp ekle",
     "empty": "Henüz kulüp yok.",
-    "deleteConfirm": "Bu kulüp tüm dönem planlarıyla birlikte silinsin mi?",
+    "deleteConfirm": "Bu kulüp aktif ve arşivlenmiş planlarıyla birlikte silinsin mi?",
     "delete": "Kulübü sil",
     "plan": {
       "title": "Kulüp planını düzenle"
@@ -351,27 +364,16 @@
   },
   "settings": {
     "title": "Ayarlar",
-    "activeSeason": "Aktif dönem",
     "holidayMode": "Tatil modu",
     "onBadge": "AÇIK",
     "version": "Sürüm",
     "holidayNote": "Plansız bir kapanış için açın; planlı tatiller aşağıdaki tatil dönemlerine girilir. Açıkken tüm öğrencilerin üniversite planları duraklatılır; öğrenciler grup etkinliklerinde veya yurtta görünür. Tek seferlik kayıtlar yine geçerlidir.",
-    "activeSeasonNote": "Panoda aktif dönemin grup planları gösterilir.",
-    "noneOption": "— yok —",
-    "seasons": "Dönemler",
-    "noSeasons": "Henüz dönem yok.",
-    "active": "aktif",
-    "deleteSeasonConfirm": "“{name}” dönemi ve ona ait tüm grup planları silinsin mi?",
-    "deleteSeason": "Dönemi sil",
-    "seasonPlaceholder": "örn. Bahar",
-    "addSeason": "Dönem ekle",
     "appearance": "Görünüm",
     "appearanceNote": "Açık, koyu ya da cihazınızla aynı. Bu cihazda kaydedilir.",
     "uniPlansExpectedFrom": "Üniversite planlarının beklendiği tarih",
     "uniPlansExpectedFromNote": "Yeni bir dönem başladığında ilk gününü girin. O günden beri değişmeyen üniversite planları güncel değil olarak işaretlenir ve bu öğrencilerden Haftam sayfasında yeni bir plan göndermeleri istenir. Pano planlarını kullanmaya devam eder. Kimsenin işaretlenmemesi için tarihi silin.",
     "notSet": "ayarlanmadı",
     "clearDate": "Sil",
-    "seasonsNote": "Dönem sekmeleri ve listeler her yerde bu sırayı izler.",
     "holidayPeriods": {
       "title": "Tatil dönemleri",
       "note": "Tatil modu, bir dönemin ilk gününün başından son gününün sonuna kadar, kimsenin açmasına gerek kalmadan geçerlidir. Tek seferlik kayıtlar yine geçerlidir.",
@@ -387,7 +389,6 @@
     "theme": "Tema",
     "about": "Hakkında",
     "editEntry": "{name} düzenle",
-    "allSeasons": "Tüm dönemler",
     "moveUp": "Yukarı taşı",
     "moveDown": "Aşağı taşı",
     "holidays": "Tatiller",
@@ -437,7 +438,7 @@
     "roleFor": "{name} için rol",
     "roleHint": {
       "staff": "Panoyu ve tüm öğrencileri görür; planları ve istisnaları günceller.",
-      "admin": "Personelin yapabildiği her şey; ayrıca öğrenci, yer, grup ve dönem ekleyip siler, ayarları ve rolleri değiştirir.",
+      "admin": "Personelin yapabildiği her şey; ayrıca öğrenci, yer ve grup ekleyip siler, ayarları ve rolleri değiştirir.",
       "student": "Yalnızca bağlı öğrencinin haftasını görür ve üniversite planı gönderebilir."
     },
     "linkedStudent": "Bağlı öğrenci",
@@ -527,12 +528,12 @@
     "titleRequired": "Bir başlık girin.",
     "exceptionGone": "Bu tek seferlik kayıt artık yok ya da onu değiştiremezsiniz.",
     "invalidDate": "Geçerli bir tarih girin.",
-    "planNotEmpty": "Bu dönemin zaten bir planı var. Kopyalama yalnızca boş bir planı doldurur.",
-    "sameSeason": "Kopyalamak için farklı bir dönem seçin.",
     "nameRequired": "Bir ad girin.",
-    "seasonNameTaken": "Bu ada sahip başka bir dönem zaten var.",
     "invalidDays": "Geçerli bir ilk ve son gün girin.",
-    "holidayPeriodOrder": "Son gün ilk günden önce olamaz."
+    "holidayPeriodOrder": "Son gün ilk günden önce olamaz.",
+    "emptyPlanArchive": "Arşivlenecek aktif plan kaydı yok.",
+    "archiveNameTooLong": "Arşivlenmiş plan adı en fazla {max} karakter olabilir.",
+    "activePlanHasEntries": "Aktif planda artık kayıtlar var. Önce adlandırıp arşivlemek için yeniden Aktif yap’a basın."
   },
   "history": {
     "title": "Geçmiş",
@@ -566,12 +567,15 @@
       "deactivated": "pasif yapıldı",
       "reactivated": "yeniden aktif yapıldı",
       "renamed": "yeniden adlandırıldı",
-      "notesChanged": "notlar değiştirildi"
+      "notesChanged": "notlar değiştirildi",
+      "archived": "arşivlendi",
+      "activated": "aktif yapıldı"
     },
     "tables": {
       "student_exceptions": "tek seferlik kayıt",
       "student_schedule_entries": "üniversite planı kaydı",
       "group_schedule_entries": "grup planı kaydı",
+      "group_plan_archives": "arşivlenmiş grup planı",
       "student_travel_time": "yol süresi",
       "app_settings": "ayarlar",
       "schedules_settings": "ayarlar",
@@ -581,6 +585,8 @@
       "holiday_periods": "tatil dönemi"
     },
     "clubEntry": "kulüp planı kaydı",
+    "clubPlanArchive": "arşivlenmiş kulüp planı",
+    "planArchiveEntries": "{count, plural, other {# kayıt}}",
     "clubMembership": "kulüp üyeliği",
     "membership": {
       "group": "Grup",
@@ -615,7 +621,6 @@
       "show_until": "Gösterim bitiş tarihi"
     },
     "changedTo": "yeni değer",
-    "season": "{name} dönemi",
     "noSeason": "yok",
     "on": "açık",
     "off": "kapalı",
@@ -631,7 +636,8 @@
     "noMore": "Daha eski değişiklik yok.",
     "newer": "Daha yeni",
     "older": "Daha eski",
-    "noDate": "yok"
+    "noDate": "yok",
+    "noName": "yok"
   },
   "legal": {
     "footer": {

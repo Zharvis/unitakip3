@@ -74,7 +74,7 @@ export function SettingsEmpty({ children }: { children: React.ReactNode }) {
   return <p className="py-3 text-sm text-mute">{children}</p>;
 }
 
-/** A heading inside a group, above a list that follows a single setting (e.g. the Seasons). */
+/** A heading inside a group, above a list that follows a single setting (e.g. the Holiday periods). */
 export function SettingsSubheading({ children, description }: { children: React.ReactNode; description?: React.ReactNode }) {
   return (
     <div className="pt-4 pb-2">

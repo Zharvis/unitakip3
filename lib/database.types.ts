@@ -391,6 +391,105 @@ export type Database = {
           },
         ]
       }
+      group_plan_archive_entries: {
+        Row: {
+          archive_id: number
+          end_time: string
+          id: number
+          location_id: number
+          start_time: string
+          title: string | null
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          archive_id: number
+          end_time: string
+          id?: never
+          location_id: number
+          start_time: string
+          title?: string | null
+          weekday: number
+        }
+        Update: {
+          archive_id?: number
+          end_time?: string
+          id?: never
+          location_id?: number
+          start_time?: string
+          title?: string | null
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_plan_archive_entries_archive_id_fkey"
+            columns: ["archive_id"]
+            isOneToOne: false
+            referencedRelation: "group_plan_archives"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_plan_archive_entries_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_plan_archives: {
+        Row: {
+          archived_at: string
+          created_by: string | null
+          group_id: number
+          id: number
+          name: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string
+          created_by?: string | null
+          group_id: number
+          id?: never
+          name?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          archived_at?: string
+          created_by?: string | null
+          group_id?: number
+          id?: never
+          name?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_plan_archives_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_plan_archives_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_plan_archives_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_schedule_entries: {
         Row: {
           created_at: string
@@ -399,7 +498,6 @@ export type Database = {
           group_id: number
           id: number
           location_id: number
-          season_id: number
           start_time: string
           title: string | null
           updated_at: string
@@ -414,7 +512,6 @@ export type Database = {
           group_id: number
           id?: never
           location_id: number
-          season_id: number
           start_time: string
           title?: string | null
           updated_at?: string
@@ -428,7 +525,6 @@ export type Database = {
           group_id?: number
           id?: never
           location_id?: number
-          season_id?: number
           start_time?: string
           title?: string | null
           updated_at?: string
@@ -455,13 +551,6 @@ export type Database = {
             columns: ["location_id"]
             isOneToOne: false
             referencedRelation: "locations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "group_schedule_entries_season_id_fkey"
-            columns: ["season_id"]
-            isOneToOne: false
-            referencedRelation: "seasons"
             referencedColumns: ["id"]
           },
           {
@@ -1059,7 +1148,6 @@ export type Database = {
       }
       schedules_settings: {
         Row: {
-          active_season_id: number | null
           holiday_mode: boolean
           id: number
           uni_plans_expected_from: string | null
@@ -1067,48 +1155,16 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          active_season_id?: number | null
           holiday_mode?: boolean
           id?: number
           uni_plans_expected_from?: string | null
           updated_at?: string
         }
         Update: {
-          active_season_id?: number | null
           holiday_mode?: boolean
           id?: number
           uni_plans_expected_from?: string | null
           updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "schedules_settings_active_season_id_fkey"
-            columns: ["active_season_id"]
-            isOneToOne: false
-            referencedRelation: "seasons"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      seasons: {
-        Row: {
-          created_at: string
-          id: number
-          name: string
-          sort_order: number
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          id?: never
-          name: string
-          sort_order?: number
-        }
-        Update: {
-          created_at?: string
-          id?: never
-          name?: string
-          sort_order?: number
         }
         Relationships: []
       }
@@ -1413,12 +1469,24 @@ export type Database = {
       }
     }
     Functions: {
+      activate_group_plan_archive: {
+        Args: {
+          p_archive: number
+          p_outgoing_name?: string
+          p_replace_active?: boolean
+        }
+        Returns: Json
+      }
       announcement_author_names: {
         Args: { p_announcement_ids: number[] }
         Returns: {
           full_name: string
           user_id: string
         }[]
+      }
+      archive_group_plan: {
+        Args: { p_group: number; p_name?: string }
+        Returns: number
       }
       attendance_report: {
         Args: {
@@ -1503,10 +1571,6 @@ export type Database = {
         Args: { p_id: number }
         Returns: undefined
       }
-      copy_group_plan: {
-        Args: { p_from: number; p_group: number; p_to: number }
-        Returns: number
-      }
       create_duty_plan_draft: {
         Args: { p_copy_from_plan_id?: number; p_title?: string }
         Returns: number
@@ -1552,10 +1616,6 @@ export type Database = {
       }
       move_roll_call_title: {
         Args: { p_id: number; p_up: boolean }
-        Returns: boolean
-      }
-      move_season: {
-        Args: { p_season: number; p_up: boolean }
         Returns: boolean
       }
       my_duties: {

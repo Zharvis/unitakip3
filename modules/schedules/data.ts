@@ -3,14 +3,12 @@ import { cache } from "react";
 import { check } from "@/lib/action";
 import type { Supabase as Client } from "@/lib/supabase";
 
-// Schedules' settings, Locations and Seasons. Like the Core's reads (lib/groups.ts) they are
-// memoised per request with React's `cache()`, keyed by the client `getSupabase()` shares within a
-// request; outside a render (Server Actions) every call queries.
+// Schedules' settings and Locations. Like the Core's reads (lib/groups.ts) they are memoised per
+// request with React's `cache()`, keyed by the client `getSupabase()` shares within a request;
+// outside a render (Server Actions) every call queries.
 
 export const getSettings = cache(async (supabase: Client) => {
-  const { data } = check(
-    await supabase.from("schedules_settings").select("*, active_season:seasons(id, name)").single(),
-  );
+  const { data } = check(await supabase.from("schedules_settings").select("*").single());
   return data;
 });
 
@@ -22,8 +20,3 @@ export const getLocations = cache(async (supabase: Client) => {
   );
   return data;
 });
-
-export async function getSeasons(supabase: Client) {
-  const { data } = check(await supabase.from("seasons").select("*").order("sort_order").order("name"));
-  return data;
-}

@@ -4,6 +4,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import * as board from "@/modules/schedules/board";
+import * as groupPlan from "@/modules/schedules/group-plan";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import { weekInstant } from "@/modules/schedules/my-week";
@@ -16,7 +17,6 @@ const { t } = createI18n(localeSettings("en"), en);
 
 // A Monday. Plan entries are on weekday 1; times are facility-local.
 const MONDAY = "2026-11-16";
-let seasonId: number;
 /** The instant at `hhmm` facility time on MONDAY. */
 const at = (hhmm: string) => localToDate(`${MONDAY}T${hhmm}`);
 const iso = (hhmm: string) => at(hhmm).toISOString();
@@ -24,10 +24,6 @@ const iso = (hhmm: string) => at(hhmm).toISOString();
 let staff: UserClient;
 
 beforeAll(async () => {
-  // Settings are shared with other runs: adapt to them, never change them.
-  const settings = await fx.settings();
-  if (settings.active_season_id === null) throw new Error("These tests need an active season.");
-  seasonId = settings.active_season_id;
   staff = await signIn(await fx.staff());
 });
 
@@ -37,7 +33,7 @@ async function studentWithPlans(firstName = "Ada") {
   const hall = await fx.location("Hall");
   const group = await fx.group("Football", [student.id]);
   const club = await fx.club("Chess", [student.id]);
-  const monday = { seasonId, weekday: 1, locationId: hall.id };
+  const monday = { weekday: 1, locationId: hall.id };
   await fx.groupEntry(group.id, { ...monday, start: "10:00", end: "12:00" });
   await fx.groupEntry(club.id, { ...monday, start: "14:00", end: "15:00" });
   return { student, hall, group, club };
@@ -65,6 +61,104 @@ describe("now", () => {
     const now = await board.now(staff, t, at("13:00"), student.id);
 
     expect(now).toMatchObject({ locationId: facility.id, block: { source: "default" }, startsAt: null, endsAt: null });
+  });
+
+  test("Archived plans never affect board_at, board_next, or board_week", async () => {
+    const student = await fx.student({ firstName: "Archived" });
+    const hall = await fx.location("ArchivedHall");
+    const club = await fx.club("PausedClub", [student.id]);
+    const facility = await fx.systemLocation("facility");
+    await fx.groupPlanArchive(club.id, {
+      name: "Old",
+      entries: [{ weekday: 1, start: "10:00", end: "12:00", locationId: hall.id, title: "Training" }],
+    });
+
+    const [now, next, week] = await Promise.all([
+      board.now(staff, t, at("10:30"), student.id),
+      board.next(staff, t, at("09:00"), student.id),
+      board.week(staff, t, at("10:30"), student.id),
+    ]);
+
+    expect(now).toMatchObject({ locationId: facility.id, block: { source: "default" } });
+    expect(next).toBeNull();
+    expect(week[0].blocks).toMatchObject([{ locationId: facility.id, block: { source: "default" } }]);
+  });
+
+  test("archiving an active Group or Club plan immediately removes its Blocks from board resolution", async () => {
+    const { student, hall, group, club } = await studentWithPlans("ClearOnArchive");
+    const facility = await fx.systemLocation("facility");
+
+    expect(await board.now(staff, t, at("10:30"), student.id)).toMatchObject({
+      locationId: hall.id,
+      block: { source: "group", label: group.name },
+    });
+    expect(await board.next(staff, t, at("13:00"), student.id)).toMatchObject({
+      locationId: hall.id,
+      block: { source: "club", label: club.name, club: true },
+    });
+
+    await groupPlan.archive(staff, group.id, "Term 1");
+    await groupPlan.archive(staff, club.id, "Plan A");
+
+    const [now, next, week] = await Promise.all([
+      board.now(staff, t, at("10:30"), student.id),
+      board.next(staff, t, at("09:00"), student.id),
+      board.week(staff, t, at("10:30"), student.id),
+    ]);
+
+    expect(now).toMatchObject({ locationId: facility.id, block: { source: "default" } });
+    expect(next).toBeNull();
+    expect(week[0].blocks).toMatchObject([{ locationId: facility.id, block: { source: "default" } }]);
+  });
+
+  test("activating an Archived plan immediately restores its Blocks on board resolution, and later active edits do not mutate the archive", async () => {
+    const student = await fx.student({ firstName: "RestoreOnActivate" });
+    const [hall, gym] = await Promise.all([fx.location("RestoreHall"), fx.location("RestoreGym")]);
+    const club = await fx.club("RestoreClub", [student.id]);
+    const studentClient = await signIn(await fx.studentAccount(student.id));
+
+    await groupPlan.add(staff, club.id, [{ weekday: 1, start_time: "10:00", end_time: "12:00", title: "Training" }], hall.id);
+    const archiveId = await groupPlan.archive(staff, club.id, "Winter");
+
+    // Activate onto empty active plan -> immediately resolves for both Staff and Student account.
+    await groupPlan.activate(staff, archiveId);
+    const [staffNow, studentNext, studentWeek] = await Promise.all([
+      board.now(staff, t, at("10:30"), student.id),
+      board.next(studentClient, t, at("09:00"), student.id),
+      board.week(studentClient, t, at("10:30"), student.id),
+    ]);
+
+    expect(staffNow).toMatchObject({
+      locationId: hall.id,
+      block: { source: "club", label: club.name, detail: "Training", club: true },
+      startsAt: iso("10:00"),
+      endsAt: iso("12:00"),
+    });
+    expect(studentNext).toMatchObject({
+      locationId: hall.id,
+      block: { source: "club", label: club.name, detail: "Training", club: true },
+      startsAt: iso("10:00"),
+      endsAt: iso("12:00"),
+    });
+    expect(studentWeek[0].blocks).toContainEqual(
+      expect.objectContaining({
+        locationId: hall.id,
+        block: expect.objectContaining({ source: "club", label: club.name, detail: "Training" }),
+      }),
+    );
+
+    // Edit the newly activated active entry -> board updates immediately, Archived plan stays intact.
+    const [activeEntry] = await groupPlan.of(staff, club.id);
+    await groupPlan.update(staff, activeEntry.id, { weekday: 1, start_time: "10:00", end_time: "12:00", title: "Updated" }, gym.id);
+
+    expect(await board.now(staff, t, at("10:30"), student.id)).toMatchObject({
+      locationId: gym.id,
+      block: { source: "club", label: club.name, detail: "Updated", club: true },
+    });
+    const [archive] = await groupPlan.archives(staff, club.id);
+    expect(archive.entries).toMatchObject([
+      { weekday: 1, start_time: "10:00", end_time: "12:00", title: "Training", location_id: hall.id },
+    ]);
   });
 });
 
@@ -182,7 +276,7 @@ describe("for everyone", () => {
     const pool = await fx.location("Pool");
     const swimming = await fx.group("Swimming", [ben.id]);
     for (const [weekday, start, end] of [[1, "10:00", "12:00"], [2, "09:00", "11:00"]] as const) {
-      await fx.groupEntry(swimming.id, { seasonId, weekday, locationId: pool.id, start, end });
+      await fx.groupEntry(swimming.id, { weekday, locationId: pool.id, start, end });
     }
     const tuesdayAt = (hhmm: string) => localToDate(`2026-11-17T${hhmm}`);
 

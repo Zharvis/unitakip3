@@ -98,8 +98,11 @@ lower case (`schedules`, `attendance`, …).
   (`HistoryDescriber` in `lib/history.ts`; Schedules: `modules/schedules/history.ts`) lists them
   under its kinds, or as `unlisted`, and says how their entries read: its `fields` (label and
   how a value reads, after the Core's own), its summary line, and a `names` hook that loads the
-  names its entries mention (Schedules: Locations and Seasons). The Core's History knows none of a
-  Module's fields. The Module filter on History then offers the Module.
+  names its entries mention (Schedules: Locations). An optional `actionLabel` hook names an
+  entry's action badge when a plain added / changed / removed doesn't say what happened
+  (Schedules: an Archived plan's archived / activated / renamed); returning null keeps the
+  default. The Core's History knows none of a Module's fields. The Module filter on History then
+  offers the Module.
   `modules/history.int.test.ts` fails for an audited table nobody claims.
 - Notifications: a Module declares its kinds in its manifest (`notifications`), binds one sender
   to that manifest in its own Notifications module (`createNotificationSender` in

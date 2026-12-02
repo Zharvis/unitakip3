@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { ArrowLeft, History, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
-import { getSeasons, getSettings } from "@/modules/schedules/data";
 import * as groupPlan from "@/modules/schedules/group-plan";
 import { getI18n } from "@/lib/i18n/server";
 import { NameCard } from "@/components/name-card";
@@ -15,17 +14,16 @@ import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/componen
 import { DEFAULT_GROUP_COLOR } from "@/lib/color-swatches";
 import { WeekView } from "@/modules/schedules/components/weekly-plan";
 import { DetailSkeleton } from "@/components/skeleton";
-import { SeasonTabs, resolveSeason } from "./season-tabs";
 import { addMember, deleteGroup, removeMember, updateGroup } from "./actions";
+import { ArchivedPlansCard } from "./archived-plans";
 import { KIND, type GroupKind } from "@/lib/group-kind";
 
 type Props = {
   kind: GroupKind;
   params: Promise<{ id: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-/** The detail page of a Group (`/groups/[id]`) or a Club (`/clubs/[id]`): members and its plan per Season, read-only. */
+/** The detail page of a Group (`/groups/[id]`) or a Club (`/clubs/[id]`): members and its active weekly plan, read-only. */
 export async function GroupDetailPage(props: Props) {
   const { t } = await getI18n();
   return (
@@ -35,11 +33,10 @@ export async function GroupDetailPage(props: Props) {
   );
 }
 
-async function Group({ kind, params, searchParams }: Props) {
+async function Group({ kind, params }: Props) {
   const { path, ns, nav } = KIND[kind];
   const id = parseId((await params).id);
   if (id === null) notFound();
-  const { season: seasonParam } = await searchParams;
   const [{ supabase, staff }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
   const isAdmin = staff.role === "admin";
 
@@ -53,15 +50,11 @@ async function Group({ kind, params, searchParams }: Props) {
   );
   if (!group) notFound();
 
-  const [settings, seasons, students] = await Promise.all([
-    getSettings(supabase),
-    getSeasons(supabase),
+  const [entries, archives, students] = await Promise.all([
+    groupPlan.of(supabase, id),
+    groupPlan.archives(supabase, id),
     supabase.from("students").select("id, first_name, last_name").eq("is_active", true).order("last_name").then(check),
   ]);
-
-  const seasonId = resolveSeason(seasons, seasonParam, settings.active_season_id);
-
-  const entries = seasonId ? await groupPlan.of(supabase, id, seasonId) : [];
 
   const members = group.group_members
     .flatMap((m) => (m.student ? [m.student] : []))
@@ -89,34 +82,16 @@ async function Group({ kind, params, searchParams }: Props) {
       <Card
         title={t("groups.weeklyPlan")}
         actions={
-          seasonId && (
-            <Link href={`${path}/${id}/plan?season=${seasonId}`} className={btn.secondary}>
-              <Pencil aria-hidden />
-              {t("common.edit")}
-            </Link>
-          )
+          <Link href={`${path}/${id}/plan`} className={btn.secondary}>
+            <Pencil aria-hidden />
+            {t("common.edit")}
+          </Link>
         }
       >
-        {seasons.length === 0 ? (
-          <Empty>
-            {t.rich("groups.noSeasons", {
-              link: (chunks) => (
-                <Link href="/settings/schedules#seasons" className="underline">
-                  {chunks}
-                </Link>
-              ),
-            })}
-          </Empty>
-        ) : (
-          <>
-            <SeasonTabs seasons={seasons} current={seasonId} activeId={settings.active_season_id} basePath={`${path}/${id}`} />
-            {seasonId !== settings.active_season_id && (
-              <p className="mb-3 text-sm text-mute">{t("groups.inactiveSeason")}</p>
-            )}
-            {entries.length === 0 ? <Empty>{t("groups.noEntries")}</Empty> : <WeekView entries={entries} />}
-          </>
-        )}
+        {entries.length === 0 ? <Empty>{t("groups.noEntries")}</Empty> : <WeekView entries={entries} />}
       </Card>
+
+      {archives.length > 0 && <ArchivedPlansCard archives={archives} />}
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card title={<>{t("groups.members")} <Badge>{f.number(members.length)}</Badge></>}>

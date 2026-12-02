@@ -15,24 +15,25 @@ out.
   board): [#46](https://github.com/Zharvis/unitakip3/issues/46). Left out there: recurring
   Exceptions and templates, warnings when Exceptions overlap, and students requesting Exceptions
   (see below).
-- **History of every change that moves students on the board** (Holiday mode, Active season,
-  pausing, Memberships, Students): [#47](https://github.com/Zharvis/unitakip3/issues/47).
+- **History of every change that moves students on the board** (Holiday mode, the then Active
+  season, pausing, Memberships, Students): [#47](https://github.com/Zharvis/unitakip3/issues/47).
 - **The board on the phone** (a student's day in a sheet, Changing soon, headcount):
   [#48](https://github.com/Zharvis/unitakip3/issues/48). Left out there: instant updates through
   Supabase Realtime, and the day timeline, kiosk mode and print (see below).
-- **Keeping schedule data current** (renaming and reordering Seasons, copying a Group or Club plan
-  between Seasons, Needs attention, semester rollover, Holiday periods):
-  [#49](https://github.com/Zharvis/unitakip3/issues/49). Left out there: scheduled switching of the
-  Active season (see below).
+- **Keeping schedule data current** (Needs attention, semester rollover, Holiday periods, and the
+  since-removed Seasons): [#49](https://github.com/Zharvis/unitakip3/issues/49).
+- **Per-Group and per-Club Archived plans** replacing facility-wide Seasons (archive, activate,
+  rename, delete): [#167](https://github.com/Zharvis/unitakip3/issues/167), ADR 0007. Left out
+  there: scheduled activation of an Archived plan (see below).
 
 ## Open ideas
 
 ### Schedules
 
-1. **Scheduled Season switching.** Let an admin give each Season a start date instead of switching
-   the Active season by hand on the right day, the way Holiday periods made flipping Holiday
-   mode by hand mostly unnecessary. It needs its own decision on how a dated Season and the
-   manual setting combine in the resolution rule (see #49), probably an ADR.
+1. **Scheduled activation of an Archived plan.** Let staff pick a date on which a Group or Club's
+   Archived plan becomes its active plan, instead of pressing Activate on the right day, the way
+   Holiday periods made flipping Holiday mode by hand mostly unnecessary. It needs its own decision
+   on what happens to edits made to the active plan in between, probably an ADR.
 2. **Students requesting Exceptions.** A Student account proposes an Exception (a weekend at home, a
    doctor's visit) and staff confirm or reject it, like a Uni plan submission. Today students can't
    submit Exceptions at all, so this changes that rule in `CONTEXT.md`.

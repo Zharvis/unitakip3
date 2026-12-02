@@ -26,8 +26,8 @@ Needs Docker and the PostgreSQL client (`psql`).
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY>
    ```
 3. `pnpm db:reset` rebuilds the local database from the migrations and loads `supabase/seed.sql`:
-   12 Students with different uni plans (one without a plan, one paused), four activity groups,
-   locations, two seasons and a few one-off entries placed around the day of the reset. `supabase
+   12 Students with different uni plans (one without a plan, one paused), a Group and three Clubs
+   with active weekly plans (Football also has an Archived plan), locations and a few one-off entries placed around the day of the reset. `supabase
    start` loads it too on the first run. It only ever resets the local database: it refuses
    `--remote` and every other flag except `--no-seed` (see `scripts/db-reset.mjs`).
 4. `pnpm dev` and open http://localhost:3000. Google sign-in isn't configured locally; use the
@@ -162,7 +162,7 @@ Writing a test: name it `*.int.test.ts` and use the helpers in `integration/fixt
 
 - `const fx = setupFixtures()` at the top level of the file. Its helpers seed fixtures with a
   service-role client: `student`, `group(name, members)`, `club(name, members)`, `location`,
-  `season`, `uniEntry`, `groupEntry`, `exception`, `staff()` and `studentAccount(studentId)` (a
+  `holidayPeriod`, `uniEntry`, `groupEntry`, `groupPlanArchive`, `exception`, `staff()` and `studentAccount(studentId)` (a
   linked Student account), plus the read-only `systemLocation(role)` and `settings()`. Names get a
   random suffix. Everything created is deleted after the file's last test, also when a test fails.
   Tests never reset the database or change the settings, since other runs share them.
@@ -202,7 +202,8 @@ Writing a test: `supabase/tests/helpers.sql` is loaded first and documents the h
 `pg_temp`.
 
 - Fixtures: `pg_temp.create_user(role)`, `create_student`, `create_group(name, members)`, `create_club(name, members)` (Club plan entries go through `add_group_entry`),
-  `create_season`, `create_location`, `add_uni_entry`, `add_group_entry`, `add_exception`,
+  `create_location`, `add_uni_entry`, `add_group_entry`, `create_group_plan_archive`,
+  `add_group_plan_archive_entry`, `add_exception`,
   `set_settings`, `create_student_account(student)` (a linked Student account), plus `facility_id()` / `uni_id()`. Name an id with `pg_temp.remember('ada', …)`
   and use it as `pg_temp.fx('ada')` (or `pg_temp.fx_ids('ada', 'ben')` for a list), also inside
   query strings.

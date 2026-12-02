@@ -4,6 +4,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
 import { getLocations, getSettings } from "@/modules/schedules/data";
+import * as groupPlan from "@/modules/schedules/group-plan";
 import * as location from "@/modules/schedules/location";
 import * as schedulesSettings from "@/modules/schedules/settings";
 
@@ -12,11 +13,11 @@ const madeLocations: number[] = [];
 
 let admin: UserClient;
 let staff: UserClient;
-let initialSettings: { active_season_id: number | null; holiday_mode: boolean };
+let initialSettings: { holiday_mode: boolean };
 
 beforeAll(async () => {
   const [adminUser, staffUser, current] = await Promise.all([fx.admin(), fx.staff(), fx.settings()]);
-  initialSettings = { active_season_id: current.active_season_id, holiday_mode: current.holiday_mode };
+  initialSettings = { holiday_mode: current.holiday_mode };
   [admin, staff] = await Promise.all([signIn(adminUser), signIn(staffUser)]);
 });
 
@@ -56,14 +57,18 @@ describe("Location commands", () => {
 
   test("validates blank names, bad colours, duplicates, unknown ids, system locations, and in-use locations", async () => {
     const existing = await fx.location("Sports");
+    const archivedLoc = await fx.location("ArchivedPitch");
     const facility = await fx.systemLocation("facility");
-    const [group, season] = await Promise.all([fx.group("LocRefGroup"), fx.season("LocRefSeason")]);
+    const group = await fx.group("LocRefGroup");
     await fx.groupEntry(group.id, {
-      seasonId: season.id,
       weekday: 1,
       start: "15:00",
       end: "16:00",
       locationId: existing.id,
+    });
+    const archive = await fx.groupPlanArchive(group.id, {
+      name: "Old",
+      entries: [{ weekday: 2, start: "15:00", end: "16:00", locationId: archivedLoc.id }],
     });
 
     await expect(location.create(admin, { name: "   " })).rejects.toMatchObject({ key: "errors.nameRequired" });
@@ -76,10 +81,31 @@ describe("Location commands", () => {
     });
     await expect(location.remove(admin, 2 ** 52)).rejects.toMatchObject({ key: "errors.invalidSelection" });
 
-    // Referenced custom Location cannot be deleted.
+    // Referenced custom Location (active plan or archived plan) cannot be deleted.
     await expect(location.remove(admin, existing.id)).rejects.toMatchObject({ key: "errors.inUse" });
+    await expect(location.remove(admin, archivedLoc.id)).rejects.toMatchObject({ key: "errors.inUse" });
+    // Once the Archived plan is deleted, the Location can be deleted.
+    await fx.db.from("group_plan_archives").delete().eq("id", archive.id);
+    await location.remove(admin, archivedLoc.id);
+    expect((await getLocations(admin)).some((l) => l.id === archivedLoc.id)).toBe(false);
     // System locations can be renamed/recoloured, never deleted.
     await expect(location.remove(admin, facility.id)).rejects.toMatchObject({ key: "errors.inUse" });
+  });
+
+  test("protects a Location referenced only by an Archived plan created via groupPlan.archive", async () => {
+    const loc = await fx.location("ArchivedOnlyLoc");
+    const club = await fx.club("ArchiveLocClub");
+    await groupPlan.add(staff, club.id, [{ weekday: 3, start_time: "16:00", end_time: "17:30", title: "Drill" }], loc.id);
+    const archiveId = await groupPlan.archive(staff, club.id, "Saved");
+
+    // Active plan is now empty, yet Location stays protected by ON DELETE RESTRICT on archive entries.
+    expect(await groupPlan.of(staff, club.id)).toEqual([]);
+    await expect(location.remove(admin, loc.id)).rejects.toMatchObject({ key: "errors.inUse" });
+
+    // Deleting the Archived plan via groupPlan.deleteArchive unblocks Location deletion.
+    await groupPlan.deleteArchive(staff, archiveId);
+    await location.remove(admin, loc.id);
+    expect((await getLocations(admin)).some((l) => l.id === loc.id)).toBe(false);
   });
 
   test("denies non-admin staff via RLS", async () => {
@@ -98,33 +124,17 @@ describe("Location commands", () => {
 });
 
 describe("Schedules scalar settings commands", () => {
-  test("switches Active season and toggles Holiday mode, and rejects invalid Season ids", async () => {
-    const s = await fx.season("ActiveTest");
-
+  test("toggles Holiday mode", async () => {
     try {
-      await schedulesSettings.setActiveSeason(admin, s.id);
-      expect((await getSettings(admin)).active_season_id).toBe(s.id);
-
-      await schedulesSettings.setActiveSeason(admin, null);
-      expect((await getSettings(admin)).active_season_id).toBeNull();
-
-      await expect(schedulesSettings.setActiveSeason(admin, 2 ** 52)).rejects.toMatchObject({
-        key: "errors.invalidSelection",
-      });
-
       await schedulesSettings.setHolidayMode(admin, !initialSettings.holiday_mode);
       expect((await getSettings(admin)).holiday_mode).toBe(!initialSettings.holiday_mode);
     } finally {
-      await schedulesSettings.setActiveSeason(admin, initialSettings.active_season_id);
       await schedulesSettings.setHolidayMode(admin, initialSettings.holiday_mode);
     }
   });
 
   test("denies non-admin staff via RLS", async () => {
     await expect(schedulesSettings.setHolidayMode(staff, initialSettings.holiday_mode)).rejects.toMatchObject({
-      key: "errors.forbidden",
-    });
-    await expect(schedulesSettings.setActiveSeason(staff, initialSettings.active_season_id)).rejects.toMatchObject({
       key: "errors.forbidden",
     });
   });

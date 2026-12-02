@@ -31,11 +31,10 @@ test("staff read every Student", async () => {
 test("a Student account reads its own Club's plan, Uni plan and Exceptions, not another Student's", async () => {
   const ada = await fx.student({ firstName: "Ada" });
   const ben = await fx.student({ firstName: "Ben" });
-  const season = await fx.season();
   const hall = await fx.location("Sports hall");
   const chess = await fx.club("Chess", [ada.id]);
   const football = await fx.group("Football", [ben.id]);
-  const monday = { seasonId: season.id, weekday: 1, locationId: hall.id };
+  const monday = { weekday: 1, locationId: hall.id };
   const chessEntry = await fx.groupEntry(chess.id, { ...monday, start: "16:00", end: "17:00" });
   await fx.groupEntry(football.id, { ...monday, start: "14:00", end: "16:00" });
   const adaUni = await fx.uniEntry(ada.id, { weekday: 1, start: "08:00", end: "12:00", title: "Lecture" });
