@@ -1,0 +1,34 @@
+# Roll call taker is one narrow grant on a Student account
+
+At the facility, some students take Roll calls alongside staff. ADR 0003 ruled out Module roles
+and per-Module grants until a real case appeared, and this is that case. We add one yes/no grant,
+**Roll call taker**, that admins switch on for an active, linked Student account. It is not a
+role: the User keeps the `student` role, and with it My week and My duties. The account sees
+Attendance in its own shell (Roll calls only) and can start, mark, add or remove students in and
+save Roll calls, and edit any open Roll call (its own row included) but no saved one. It never
+deletes Roll calls, sees the Report or a student's attendance history, or sees Blocks, the
+board-based Location filter or a Roll call scoped to a Location, so it learns nothing about
+other students' whereabouts. The grant lapses when the account stops being an active, linked Student
+account. This replaces ADR 0003's "no per-Module grants" for this one grant only.
+
+Two more exceptions, on purpose:
+
+- **The grant lives in the Core.** The `profiles` column, the access helpers and its History
+  kind are Core, the one place where the Core refers to a Module (ADR 0003 says it never
+  does): the admin console and sign-in already live there, and one boolean doesn't justify a
+  Module-owned grants table.
+- **Roll call pages have one URL in both shells.** The Roll calls list, a Roll call and
+  starting one are served once, under `(roll-calls)`, whose layout picks the staff or the
+  Student account's shell from the signed-in User. This is the option ADR 0004 rejected; it
+  holds here because the layout only picks the shell and each page and Server Action checks
+  access itself, so a layout not re-run on navigation opens nothing.
+
+## Considered options
+
+- **A new role (e.g. `monitor`).** Rejected: a User has one role, and only the `student` role
+  links a Student, so the taker would lose My week and My duties.
+- **A general per-User Module grants system.** Deferred: one case doesn't justify it. Revisit
+  when a second Module (e.g. Laundry booking) needs a grant.
+- **Switching takers to the staff shell.** Rejected: staff pages read everything (the board, the
+  Report, other students' schedules), so hiding all of that would take more work than showing
+  Attendance in the Student account's shell.

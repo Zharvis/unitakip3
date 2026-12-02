@@ -30,6 +30,7 @@ import { BREAKPOINT, matchesMedia, storedBoolean, useMediaQuery, useStoredBoolea
 import {
   shellNav,
   type CoreNavIcon,
+  type Grant,
   type GuideCounts,
   type ManifestIcon,
   type ModuleManifest,
@@ -67,6 +68,8 @@ export function useShellSearch() {
 export type ShellSessionData = {
   counts: Record<string, GuideCounts>;
   isAdmin: boolean;
+  /** The grants the User holds, which add Module sections to their shell (ADR 0008). */
+  grants?: readonly Grant[];
   pendingUsers: number;
   unread: number;
 };
@@ -87,11 +90,11 @@ const ShellSessionContext = createContext<{
 });
 
 /** Streams server-fetched counts, admin flag, and unread count into the prerendered shell. */
-export function ShellSessionSync({ counts, isAdmin, pendingUsers, unread }: ShellSessionData) {
+export function ShellSessionSync({ counts, isAdmin, grants, pendingUsers, unread }: ShellSessionData) {
   const { setData } = use(ShellSessionContext);
   useEffect(() => {
-    setData({ counts, isAdmin, pendingUsers, unread });
-  }, [counts, isAdmin, pendingUsers, unread, setData]);
+    setData({ counts, isAdmin, grants, pendingUsers, unread });
+  }, [counts, isAdmin, grants, pendingUsers, unread, setData]);
   return null;
 }
 
@@ -356,11 +359,12 @@ function ShellChrome({
         path,
         settings,
         isAdmin: session.isAdmin,
+        grants: session.grants,
         counts: session.counts,
         unread: session.unread,
         pendingUsers: session.pendingUsers,
       }),
-    [modules, shell, path, settings, session.isAdmin, session.counts, session.unread, session.pendingUsers],
+    [modules, shell, path, settings, session.isAdmin, session.grants, session.counts, session.unread, session.pendingUsers],
   );
 
   const closeSwitcher = useCallback(() => setSwitcherAtPath(null), []);

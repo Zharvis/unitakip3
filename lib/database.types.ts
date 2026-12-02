@@ -749,6 +749,7 @@ export type Database = {
           full_name: string
           id: string
           role: Database["public"]["Enums"]["app_role"]
+          roll_call_taker: boolean
           student_id: number | null
         }
         ComputedFields: never
@@ -758,6 +759,7 @@ export type Database = {
           full_name?: string
           id: string
           role?: Database["public"]["Enums"]["app_role"]
+          roll_call_taker?: boolean
           student_id?: number | null
         }
         Update: {
@@ -766,6 +768,7 @@ export type Database = {
           full_name?: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          roll_call_taker?: boolean
           student_id?: number | null
         }
         Relationships: [
@@ -1542,6 +1545,11 @@ export type Database = {
           title: string
         }[]
       }
+      can_take_roll_calls: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      can_use_roll_call: { Args: { p_roll_call_id: number }; Returns: boolean }
       cancel_scheduled_notification: {
         Args: { p_cancel_key?: string; p_id?: number; p_module?: string }
         Returns: number
@@ -1601,6 +1609,7 @@ export type Database = {
         }[]
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_roll_call_taker: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       move_duty_area: {
         Args: { p_id: number; p_up: boolean }
@@ -1658,6 +1667,52 @@ export type Database = {
         Args: { p_id: number; p_retired: boolean }
         Returns: Json
       }
+      roll_call_blocks: {
+        Args: { p_roll_call_id?: number; p_student_id?: number }
+        Returns: {
+          block_detail: string
+          block_label: string
+          block_location_color: string
+          block_location_name: string
+          block_source: string
+          roll_call_id: number
+          student_id: number
+        }[]
+      }
+      roll_call_candidates: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          first_name: string
+          group_id: number
+          id: number
+          last_name: string
+        }[]
+      }
+      roll_call_groups: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          color: string
+          id: number
+          kind: string
+          member_ids: number[]
+          name: string
+        }[]
+      }
+      roll_call_new_rows: {
+        Args: { p_scope_kind: string; p_students: Json }
+        Returns: Json
+      }
+      roll_call_roster: {
+        Args: { p_roll_call_id: number }
+        Returns: {
+          first_name: string
+          group_id: number
+          is_active: boolean
+          last_name: string
+          student_id: number
+        }[]
+      }
+      save_roll_call: { Args: { p_roll_call_id: number }; Returns: boolean }
       schedule_notification: {
         Args: {
           p_audience: Database["public"]["Enums"]["notification_audience"]
@@ -1742,7 +1797,7 @@ export type Database = {
           p_scope_label: string
           p_students: Json
         }
-        Returns: undefined
+        Returns: number[]
       }
       set_student_clubs: {
         Args: { p_clubs: number[]; p_student: number }
@@ -1769,8 +1824,18 @@ export type Database = {
         }
         Returns: number
       }
+      store_roll_call_blocks: {
+        Args: { p_roll_call_id: number; p_students: Json }
+        Returns: undefined
+      }
+      student_group_id: { Args: { p_student_id: number }; Returns: number }
+      student_is_active: { Args: { p_student_id: number }; Returns: boolean }
       student_notes: { Args: { p_student: number }; Returns: string }
       submit_uni_plan: { Args: { p_entries: Json }; Returns: number }
+      taker_may_use_roll_call: {
+        Args: { p_scope_kind: string; p_status: string }
+        Returns: boolean
+      }
       travel_windows: {
         Args: Record<PropertyKey, never>
         Returns: {

@@ -180,6 +180,7 @@ describe("kinds", () => {
     expect(history.kinds({}).map((k) => i18n.t(history.kindLabel(k)))).toEqual([
       "Students",
       "Memberships",
+      "Roll call takers",
       "Announcements",
       "One-off entries",
       "Uni plans",
@@ -203,9 +204,9 @@ describe("Module filter", () => {
     ]);
   });
 
-  test("Core lists Students, Memberships and Announcements", () => {
-    expect(history.kinds({ module: "core" })).toEqual(["students", "memberships", "announcements"]);
-    expect(history.tables({ module: "core" })).toEqual(["students", "group_members", "announcements"]);
+  test("Core lists Students, Memberships, Roll call takers and Announcements", () => {
+    expect(history.kinds({ module: "core" })).toEqual(["students", "memberships", "rollCallTakers", "announcements"]);
+    expect(history.tables({ module: "core" })).toEqual(["students", "group_members", "roll_call_taker", "announcements"]);
   });
 
   test("Schedules lists plans, Exceptions, Travel time, settings and Holiday periods", () => {
@@ -254,7 +255,7 @@ describe("Module filter", () => {
   });
 
   test("a student filter offers each Module's kinds that can belong to a student", () => {
-    expect(history.kinds({ module: "core", student: true })).toEqual(["students", "memberships"]);
+    expect(history.kinds({ module: "core", student: true })).toEqual(["students", "memberships", "rollCallTakers"]);
     expect(history.kinds({ module: "schedules", student: true })).toEqual(["exceptions", "uni"]);
   });
 

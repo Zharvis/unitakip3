@@ -343,6 +343,16 @@ export function setupFixtures() {
     /** A Student account: a User with the `student` role, linked to an active Student. */
     studentAccount: (studentId: number): Promise<TestUser> => user("student", studentId),
 
+    /**
+     * A Roll call taker (ADR 0008): a Student account linked to `studentId` (an active Student)
+     * that holds the grant. Withdraw it, or deactivate the Student, through `db`.
+     */
+    async rollCallTaker(studentId: number): Promise<TestUser> {
+      const account = await user("student", studentId);
+      must(await db.from("profiles").update({ roll_call_taker: true }).eq("id", account.id).select().single(), "roll call taker grant");
+      return account;
+    },
+
     /** A User still waiting for access: the `pending` role, no linked Student. */
     pendingUser: (): Promise<TestUser> => user("pending"),
   };

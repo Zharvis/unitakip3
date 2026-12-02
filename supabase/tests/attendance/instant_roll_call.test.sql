@@ -86,8 +86,9 @@ select pg_temp.assert_rows(
 );
 
 select pg_temp.assert_rows(
-  format($$ select student_id, mark_id, note, block_label from public.roll_call_students
-            where roll_call_id = %s order by student_id $$, pg_temp.fx('rc2')),
+  format($$ select s.student_id, s.mark_id, s.note, b.block_label from public.roll_call_students s
+            join public.roll_call_blocks(%1$s) b on b.student_id = s.student_id
+            where s.roll_call_id = %1$s order by s.student_id $$, pg_temp.fx('rc2')),
   format($$ values (%s::bigint, %s::bigint, 'here early'::text, 'Facility'::text),
                    (%s::bigint, null::bigint, null::text, 'Sports hall'::text) $$,
     pg_temp.fx('ada'), pg_temp.mark('present'), pg_temp.fx('cem')),

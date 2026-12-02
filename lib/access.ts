@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Constants, type Database } from "@/lib/database.types";
+import type { Grant } from "@/lib/module-manifest";
 import { check } from "@/lib/action";
 
 /** Pages under these prefixes are public: sign-in (with its OAuth callback) and the legal pages. */
@@ -55,10 +56,32 @@ export function movedPath(pathname: string): string | null {
 }
 
 /**
+ * Whether a User can take Roll calls: staff, or a Student account whose Roll call taker grant is
+ * in effect (`rollCallTaker`, ADR 0008). The database checks the same (`can_take_roll_calls()`).
+ */
+export function canTakeRollCalls(user: { role: Role; rollCallTaker: boolean }) {
+  return hasAppAccess(user.role) || user.rollCallTaker;
+}
+
+/** The grants a User holds, which add sections to their shell (see GuideSection.grant). */
+export function grantsOf(user: { rollCallTaker: boolean }): Grant[] {
+  return user.rollCallTaker ? ["rollCallTaker"] : [];
+}
+
+/**
  * The linked, active Student of a `student`-role user (`current_student_id()`), else null:
  * unlinked accounts and those whose Student is inactive get null too.
  */
 export async function linkedStudentId(supabase: SupabaseClient<Database>, role: Role) {
   if (role !== "student") return null;
   return check(await supabase.rpc("current_student_id")).data ?? null;
+}
+
+/**
+ * Whether a `student`-role user holds Roll call taker and it is in effect (`is_roll_call_taker()`):
+ * only while they are linked to an active Student (ADR 0008). Always false for other roles.
+ */
+export async function isRollCallTaker(supabase: SupabaseClient<Database>, role: Role) {
+  if (role !== "student") return false;
+  return check(await supabase.rpc("is_roll_call_taker")).data === true;
 }

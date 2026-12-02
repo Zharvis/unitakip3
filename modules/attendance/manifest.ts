@@ -1,6 +1,6 @@
-// Attendance's manifest (ADR 0004): client-safe, read through the Module registry. Attendance is
-// for staff only: it owns /attendance and has no sections in the Student account's shell, so a
-// Student account's guide never lists it.
+// Attendance's manifest (ADR 0004): client-safe, read through the Module registry. It owns
+// /attendance. In the Student account's shell it shows only to Roll call takers (ADR 0008), with
+// Roll calls alone: a plain Student account's guide never lists it.
 import { createElement } from "react";
 import { ChartColumn, ClipboardCheck, ListChecks } from "./icons";
 import type { ModuleManifest } from "@/lib/module-manifest";
@@ -16,6 +16,14 @@ export const manifest = {
       { href: "/attendance", label: "attendance.nav.rollCalls", icon: createElement(ListChecks), shortcut: true },
       { href: "/attendance/report", label: "attendance.nav.report", icon: createElement(ChartColumn), shortcut: true },
     ],
-    student: [],
+    student: [
+      {
+        href: "/attendance",
+        label: "attendance.nav.rollCalls",
+        icon: createElement(ListChecks),
+        shortcut: true,
+        grant: "rollCallTaker",
+      },
+    ],
   },
 } satisfies ModuleManifest;

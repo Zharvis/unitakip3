@@ -13,7 +13,8 @@ The rules a Module follows:
 
 - **Core references.** A Module points at Core rows with foreign keys and cascades on delete by
   default; it may instead keep its record (set null plus a name snapshot) when it has a reason.
-  The Core never refers to a Module.
+  The Core never refers to a Module. (One exception since then: the Roll call taker grant,
+  ADR 0008.)
 - **Other Modules.** A Module may read another Module only through that Module's published read
   interface (e.g. the board-read module), never its tables, and never writes to it.
   Dependencies between Modules are acyclic. Attendance reading Locations from Schedules is the
@@ -22,6 +23,7 @@ The rules a Module follows:
   and snapshot rules, and adds its kinds to the one History, which gains a Module filter.
 - **Roles.** There are no Module roles or per-Module grants: `pending`, `student`, `staff` and
   `admin` stay the only roles, and each Module states its permissions in terms of them.
+  (One exception since then: the Roll call taker grant, ADR 0008.)
 - **Inactive Students.** A Module keeps an inactive Student's existing records but creates no new
   ones for them; their Student account stays in the waiting room everywhere.
 - **No switch.** A Module exists once it is shipped; admins cannot turn one on or off.

@@ -55,7 +55,8 @@ so a new Module copies Schedules' shape and the Core/Module rules are checked by
 - **URL prefix for Schedules too** (`/schedules/board`). Rejected: breaks existing links and
   bookmarks for no gain.
 - **One URL per Module for both roles, shell chosen by role in the layout.** Rejected: layouts
-  aren't re-checked on navigation, and the two shells stay separate.
+  aren't re-checked on navigation, and the two shells stay separate. (One exception since
+  then: the Roll call pages a Roll call taker shares with staff, ADR 0008.)
 - **A Postgres schema per Module.** Rejected: extra exposed schemas and grants for about 55 users;
   migration and test names carry the grouping instead.
 - **Generic key-value Module settings.** Rejected: loses typed columns, foreign keys

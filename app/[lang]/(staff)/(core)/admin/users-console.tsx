@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n/client";
 import { foldForSearch } from "@/lib/search";
 import { Badge, Empty, btn, input, label } from "@/components/ui";
 import { Toast, type ToastState } from "@/components/toast";
-import { deletePendingUser, setRoles } from "./actions";
+import { deletePendingUser, setRoles, setRollCallTaker } from "./actions";
 import type { Role } from "@/lib/access";
 import type { RoleChange } from "@/lib/users";
 
@@ -33,6 +33,8 @@ export type AdminUser = {
   student: { name: string; active: boolean } | null;
   /** For a waiting account: the free Student it most likely belongs to (lib/users). */
   match: { id: number; name: string } | null;
+  /** Holds the Roll call taker grant (ADR 0008); only a Student account linked to an active Student can. */
+  rollCallTaker: boolean;
   /** Formatted sign-up time, for the waiting list. */
   signedUp: string;
 };
@@ -241,6 +243,25 @@ export function UsersConsole({
     if (u.role !== "pending") requestAnimationFrame(() => document.getElementById(toggleId(u.id))?.focus());
   };
 
+  /** Grants or withdraws Roll call taker on `u`, with Undo in the toast. */
+  const setTaker = (u: AdminUser, on: boolean) => {
+    setBusy((b) => new Set([...b, u.id]));
+    startTransition(async () => {
+      const res = await setRollCallTaker(u.id, on);
+      setBusy((b) => without(b, [u.id]));
+      if (res.error) {
+        say("error", t.message(res.error));
+        return;
+      }
+      say("ok", t(on ? "admin.toast.takerGranted" : "admin.toast.takerWithdrawn", { name: u.name }), () =>
+        startTransition(async () => {
+          const back = await setRollCallTaker(u.id, !on);
+          say(back.error ? "error" : "ok", back.error ? t.message(back.error) : t("admin.toast.undone"));
+        }),
+      );
+    });
+  };
+
   const closeEditor = (u: AdminUser) => {
     setOpen(null);
     requestAnimationFrame(() => document.getElementById(u.role === "pending" ? studentToggleId(u.id) : toggleId(u.id))?.focus());
@@ -398,6 +419,13 @@ export function UsersConsole({
                 <span className="col-span-full row-start-2 flex flex-wrap items-center gap-1.5 sm:col-span-1 sm:col-start-2 sm:row-start-1">
                   <Badge tone={ROLE_TONE[u.role]}>{t(`roles.${u.role}`)}</Badge>
                   {u.role === "student" && <StudentLink user={u} />}
+                  {u.role === "student" && u.student?.active && (
+                    <TakerSwitch user={u} busy={busy.has(u.id)} onChange={(on) => setTaker(u, on)} />
+                  )}
+                  {u.role === "student" && u.student && !u.student.active && u.rollCallTaker && (
+                    // Stored but not in effect while the Student is inactive.
+                    <Badge>{t("admin.rollCallTaker")}</Badge>
+                  )}
                 </span>
                 <span className="col-start-2 row-start-1 flex justify-end sm:col-start-3">
                   {u.id === selfId ? (
@@ -477,6 +505,35 @@ function StudentLink({ user }: { user: AdminUser }) {
       <span className="truncate">{same ? t("admin.linked") : t("admin.linkedTo", { name: student.name })}</span>
       {!student.active && <Badge>{t("common.inactive")}</Badge>}
     </span>
+  );
+}
+
+/** The Roll call taker switch on an active Student account (ADR 0008). */
+function TakerSwitch({ user, busy, onChange }: { user: AdminUser; busy: boolean; onChange: (on: boolean) => void }) {
+  const { t } = useI18n();
+  const on = user.rollCallTaker;
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={t("admin.rollCallTakerFor", { name: user.name })}
+      disabled={busy}
+      onClick={() => onChange(!on)}
+      className="ms-1 inline-flex cursor-pointer items-center gap-1.5 rounded-full text-xs text-mute disabled:opacity-50"
+    >
+      <span
+        aria-hidden
+        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${on ? "bg-pine" : "bg-sunken"}`}
+      >
+        <span
+          className={`inline-block size-3.5 rounded-full bg-surface shadow-sm transition-transform ${
+            on ? "translate-x-[1.125rem] rtl:-translate-x-[1.125rem]" : "translate-x-0.5 rtl:-translate-x-0.5"
+          }`}
+        />
+      </span>
+      {t("admin.rollCallTaker")}
+    </button>
   );
 }
 

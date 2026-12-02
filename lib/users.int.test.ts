@@ -3,8 +3,17 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setupFixtures, signIn, type TestUser, type UserClient } from "@/integration/fixtures";
+import { homePath, isRollCallTaker, linkedStudentId } from "@/lib/access";
 import { UserError } from "@/lib/action";
+import { coreHistory, historyCatalog } from "@/lib/history";
+import { readHistory } from "@/lib/history-server";
+import { localeSettings } from "@/lib/i18n/config";
+import { createI18n } from "@/lib/i18n/core";
 import * as users from "@/lib/users";
+import en from "@/locales/en/messages.json";
+
+// The Core's own History (a Core test can't load the Module registry, ADR 0004).
+const history = historyCatalog({ id: "core", label: "history.modules.core", describer: coreHistory }, []);
 
 const fx = setupFixtures();
 
@@ -186,5 +195,120 @@ describe("deletePending", () => {
 
     // Malformed id fails validation before touching the database.
     await expect(users.deletePending(admin, "not-a-uuid")).rejects.toEqual(failsWith("errors.invalidSelection"));
+  });
+});
+
+describe("setRollCallTaker", () => {
+  const takerOf = async (id: string) =>
+    (await users.listForAdmin(admin)).profiles.find((p) => p.id === id)?.rollCallTaker;
+
+  it("lets an admin grant and withdraw Roll call taker on a Student account, shown in the overview", async () => {
+    const student = await fx.student({ firstName: "Taker", lastName: "Grant" });
+    const account = await fx.studentAccount(student.id);
+    expect(await takerOf(account.id)).toBe(false);
+
+    await users.setRollCallTaker(admin, account.id, true);
+    expect(await takerOf(account.id)).toBe(true);
+
+    await users.setRollCallTaker(admin, account.id, false);
+    expect(await takerOf(account.id)).toBe(false);
+  });
+
+  it("refuses staff and Student accounts, the taker included", async () => {
+    const student = await fx.student({ firstName: "Taker", lastName: "Self" });
+    const account = await fx.studentAccount(student.id);
+    const self = await signIn(account);
+
+    await expect(users.setRollCallTaker(staff, account.id, true)).rejects.toEqual(failsWith("errors.invalidSelection"));
+    await expect(users.setRollCallTaker(self, account.id, true)).rejects.toEqual(failsWith("errors.invalidSelection"));
+    expect(await takerOf(account.id)).toBe(false);
+
+    await users.setRollCallTaker(admin, account.id, true);
+    await expect(users.setRollCallTaker(staff, account.id, false)).rejects.toEqual(failsWith("errors.invalidSelection"));
+    await expect(users.setRollCallTaker(self, account.id, false)).rejects.toEqual(failsWith("errors.invalidSelection"));
+    expect(await takerOf(account.id)).toBe(true);
+  });
+
+  it("refuses the grant on staff, admin, pending and unlinked accounts", async () => {
+    const staffUser = await fx.staff();
+    const pending = await fx.pendingUser();
+    const unlinked = await fx.pendingUser();
+    await fx.db.from("profiles").update({ role: "student" }).eq("id", unlinked.id);
+
+    const inactive = await fx.student({ firstName: "Taker", lastName: "Inactive" });
+    const inactiveAccount = await fx.studentAccount(inactive.id);
+    await fx.db.from("students").update({ is_active: false }).eq("id", inactive.id);
+
+    for (const id of [staffUser.id, adminUser.id, pending.id, unlinked.id, inactiveAccount.id]) {
+      await expect(users.setRollCallTaker(admin, id, true)).rejects.toEqual(failsWith("errors.rollCallTakerNotStudent"));
+      expect(await takerOf(id)).toBe(false);
+    }
+  });
+
+  const grantedAccount = async (lastName: string) => {
+    const student = await fx.student({ firstName: "Taker", lastName });
+    const account = await fx.studentAccount(student.id);
+    await users.setRollCallTaker(admin, account.id, true);
+    return { student, account };
+  };
+
+  it("clears the grant when the role changes, the Student link changes or the Student is deleted", async () => {
+    const promoted = await grantedAccount("Promoted");
+    await users.setRoles(admin, adminUser.id, [{ id: promoted.account.id, role: "staff", studentId: null }]);
+    await users.setRoles(admin, adminUser.id, [
+      { id: promoted.account.id, role: "student", studentId: promoted.student.id },
+    ]);
+    expect(await takerOf(promoted.account.id)).toBe(false);
+
+    const relinked = await grantedAccount("Relinked");
+    const other = await fx.student({ firstName: "Other", lastName: "Student" });
+    await users.setRoles(admin, adminUser.id, [{ id: relinked.account.id, role: "student", studentId: other.id }]);
+    expect(await takerOf(relinked.account.id)).toBe(false);
+
+    const unchanged = await grantedAccount("Unchanged");
+    await users.setRoles(admin, adminUser.id, [
+      { id: unchanged.account.id, role: "student", studentId: unchanged.student.id },
+    ]);
+    expect(await takerOf(unchanged.account.id)).toBe(true);
+
+    const deleted = await grantedAccount("Deleted");
+    await admin.from("students").delete().eq("id", deleted.student.id);
+    expect(await takerOf(deleted.account.id)).toBe(false);
+  });
+
+  it("has no effect while the linked Student is inactive, and the account waits as before", async () => {
+    const { student, account } = await grantedAccount("Deactivated");
+    const taker = await signIn(account);
+    expect(await isRollCallTaker(taker, "student")).toBe(true);
+
+    await fx.db.from("students").update({ is_active: false }).eq("id", student.id);
+    expect(await isRollCallTaker(taker, "student")).toBe(false);
+    expect(homePath({ role: "student", studentId: await linkedStudentId(taker, "student") })).toBe("/waiting");
+
+    await fx.db.from("students").update({ is_active: true }).eq("id", student.id);
+    expect(await isRollCallTaker(taker, "student")).toBe(true);
+  });
+
+  it("records granting and withdrawing in History under the Student, attributed to the admin, with no Notification", async () => {
+    const { student, account } = await grantedAccount("History");
+    await users.setRollCallTaker(admin, account.id, false);
+
+    const i18n = createI18n(localeSettings("en"), en);
+    const page = await readHistory(staff, history, i18n, { studentId: student.id, kind: "rollCallTakers" });
+    const entries = page.items.filter((item) => item.table === "roll_call_taker").reverse();
+    expect(entries.map((e) => [e.actorId, e.summary, e.changes.map((c) => [c.label, c.before, c.after])])).toEqual([
+      [adminUser.id, `Taker ${student.last_name} · roll call taker`, [["Roll call taker", "off", "on"]]],
+      [adminUser.id, `Taker ${student.last_name}`, [["Roll call taker", "on", "off"]]],
+    ]);
+
+    const { data: notifications } = await fx.db.from("notifications").select("id").eq("user_id", account.id);
+    expect(notifications).toEqual([]);
+  });
+
+  it("is never in effect for a plain Student account or staff", async () => {
+    const student = await fx.student({ firstName: "Plain", lastName: "Student" });
+    const plain = await signIn(await fx.studentAccount(student.id));
+    expect(await isRollCallTaker(plain, "student")).toBe(false);
+    expect(await isRollCallTaker(staff, "staff")).toBe(false);
   });
 });
