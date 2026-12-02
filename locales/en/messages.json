@@ -883,7 +883,7 @@
       "title": "Roll calls",
       "empty": "No roll calls yet.",
       "new": "New roll call",
-      "startedBy": "by {name}",
+      "startedBy": "taken by {name}",
       "unmarked": "{count} unmarked",
       "filters": "Filter roll calls",
       "titleFilter": "Title",
