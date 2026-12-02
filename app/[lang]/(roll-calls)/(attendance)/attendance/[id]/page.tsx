@@ -18,7 +18,8 @@ type Props = PageProps<"/[lang]/attendance/[id]">;
 
 /**
  * Taking a Roll call: title dropdown, student filter dialog, student list grouped by Group, and
- * Save while open. Staff take it; a Roll call taker (ADR 0008) reads it, only while they may.
+ * Save while open. Staff take it; so does a Roll call taker (ADR 0008) while they may, without
+ * Blocks, the Location scope, deleting or links to a student's attendance history.
  */
 export default async function RollCallPage({ params }: Props) {
   const { t } = await getI18n();
@@ -39,17 +40,18 @@ async function RollCall({ params }: Pick<Props, "params">) {
   const id = parseId((await params).id);
   if (id === null) notFound();
   const { supabase, user, isStaff } = await requireRollCallAccess();
-  // Only staff change a Roll call; a Roll call taker reads it.
-  const readOnly = !isStaff;
+  // Staff change any Roll call; a Roll call taker the open ones (the database holds the rule), and
+  // never scopes one by Location (that reads the board).
   const [rollCall, titles, marks, active, groups, locations] = await Promise.all([
     rollCalls.read(supabase, id),
     lists.titles(supabase),
     lists.marks(supabase),
-    readOnly ? [] : rollCalls.activeStudents(supabase),
+    rollCalls.activeStudents(supabase),
     rollCalls.groups(supabase),
-    readOnly ? [] : board.locations(supabase),
+    isStaff ? board.locations(supabase) : [],
   ]);
   if (!rollCall) notFound();
+  const readOnly = !isStaff && rollCall.status !== "open";
   const inIt = new Set(rollCall.students.map((s) => s.studentId));
 
   return (
@@ -64,6 +66,7 @@ async function RollCall({ params }: Pick<Props, "params">) {
       addable={active.filter((s) => !inIt.has(s.id))}
       viewerId={user.id}
       readOnly={readOnly}
+      staff={isStaff}
     />
   );
 }

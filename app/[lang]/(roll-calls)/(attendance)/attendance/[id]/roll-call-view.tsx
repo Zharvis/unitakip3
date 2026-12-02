@@ -71,6 +71,7 @@ export function RollCallView({
   addable,
   viewerId,
   readOnly = false,
+  staff = true,
 }: {
   rollCall: RollCall;
   /** Every Roll call title in list order, retired ones included (old Roll calls may have one). */
@@ -90,6 +91,11 @@ export function RollCallView({
   viewerId: string;
   /** Shows the Roll call without changing anything (a Roll call taker reading one). */
   readOnly?: boolean;
+  /**
+   * Whether the viewer is staff. A Roll call taker (ADR 0008) gets no delete, no Location scope
+   * and no link to a student's attendance history.
+   */
+  staff?: boolean;
 }) {
   const { t, f } = useI18n();
   const [, startTransition] = useTransition();
@@ -370,7 +376,7 @@ export function RollCallView({
 
       {!readOnly && <AddStudents rollCallId={rollCall.id} addable={addable} groups={groups} />}
 
-      {!readOnly && (
+      {!readOnly && staff && (
         <button
           type="button"
           className={`${btn.danger} self-start`}
@@ -398,6 +404,7 @@ export function RollCallView({
           initialSelected={shown.map((s) => s.studentId)}
           groups={allGroups}
           locations={locations}
+          byLocation={staff}
           candidates={candidates}
           onClose={() => setFiltering(false)}
           onError={failed}
@@ -408,10 +415,12 @@ export function RollCallView({
         <Dialog title={t("attendance.take.untitledLeaveTitle")} onClose={() => setPendingLeaveHref(null)}>
           <p className="text-sm text-mute">{t("attendance.take.untitledLeaveBody")}</p>
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className={btn.danger} disabled={discarding} onClick={onDiscardAndLeave}>
-              <Trash2 aria-hidden />
-              {t("attendance.take.discardRollCall")}
-            </button>
+            {staff && (
+              <button type="button" className={btn.danger} disabled={discarding} onClick={onDiscardAndLeave}>
+                <Trash2 aria-hidden />
+                {t("attendance.take.discardRollCall")}
+              </button>
+            )}
             <button type="button" className={btn.secondary} disabled={discarding} onClick={onLeaveAnyway}>
               {t("attendance.take.leaveAnyway")}
             </button>
@@ -426,6 +435,7 @@ export function RollCallView({
         <NoteSheet
           row={sheetRow}
           marks={activeMarks}
+          historyLink={staff}
           onMark={(markId) => mark(sheetRow.studentId, markId)}
           onNote={(note) => change(sheetRow.studentId, { note: note.trim() || null }, () => setNote(rollCall.id, sheetRow.studentId, note))}
           onRemove={() => {
@@ -480,6 +490,7 @@ function StudentFilterDialog({
   initialSelected,
   groups,
   locations,
+  byLocation,
   candidates,
   onClose,
   onError,
@@ -489,6 +500,8 @@ function StudentFilterDialog({
   initialSelected: readonly number[];
   groups: readonly GroupOption[];
   locations: readonly LocationOption[];
+  /** Whether the Location scope is offered (staff only). */
+  byLocation: boolean;
   candidates: readonly ChecklistStudent[];
   onClose: () => void;
   onError: (res: ActionState) => void;
@@ -535,7 +548,7 @@ function StudentFilterDialog({
         {"id" in scope && picked !== null && <input type="hidden" name={pickParam(scope.kind)} value={picked} />}
 
         <div role="group" aria-label={t("attendance.start.studentsStep")} className="flex flex-wrap gap-2">
-          {SCOPES.map((kind) => (
+          {SCOPES.filter((kind) => byLocation || kind !== "location").map((kind) => (
             <button
               key={kind}
               type="button"
@@ -584,11 +597,12 @@ function StudentFilterDialog({
 
 /**
  * One student's sheet: large mark buttons, Clear mark, the note, who marked it and when. Its
- * title, the student's name, links to their Roll calls (the row's name itself steps the mark).
+ * title, the student's name, links to their Roll calls for staff (the row's name itself steps the mark).
  */
 function NoteSheet({
   row,
   marks,
+  historyLink,
   onMark,
   onNote,
   onRemove,
@@ -596,6 +610,8 @@ function NoteSheet({
 }: {
   row: Row;
   marks: readonly Mark[];
+  /** Whether the title links to the student's attendance history (staff only). */
+  historyLink: boolean;
   onMark: (markId: number | null) => void;
   onNote: (note: string) => void;
   onRemove: () => void;
@@ -606,14 +622,18 @@ function NoteSheet({
   return (
     <Dialog
       title={
-        <Link
-          href={`/attendance/students/${row.studentId}`}
-          title={t("attendance.student.open", { name: row.name })}
-          className="inline-flex max-w-full items-center gap-1 underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
-        >
-          <span className="truncate">{row.name}</span>
-          <ChevronRight aria-hidden className="size-4 shrink-0 text-mute rtl:-scale-x-100" />
-        </Link>
+        historyLink ? (
+          <Link
+            href={`/attendance/students/${row.studentId}`}
+            title={t("attendance.student.open", { name: row.name })}
+            className="inline-flex max-w-full items-center gap-1 underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
+          >
+            <span className="truncate">{row.name}</span>
+            <ChevronRight aria-hidden className="size-4 shrink-0 text-mute rtl:-scale-x-100" />
+          </Link>
+        ) : (
+          row.name
+        )
       }
       onClose={onClose}
       swipeToClose

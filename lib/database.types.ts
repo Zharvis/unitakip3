@@ -1679,12 +1679,22 @@ export type Database = {
           student_id: number
         }[]
       }
+      roll_call_candidates: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          first_name: string
+          group_id: number
+          id: number
+          last_name: string
+        }[]
+      }
       roll_call_groups: {
         Args: Record<PropertyKey, never>
         Returns: {
           color: string
           id: number
           kind: string
+          member_ids: number[]
           name: string
         }[]
       }
@@ -1698,6 +1708,7 @@ export type Database = {
           student_id: number
         }[]
       }
+      save_roll_call: { Args: { p_roll_call_id: number }; Returns: boolean }
       schedule_notification: {
         Args: {
           p_audience: Database["public"]["Enums"]["notification_audience"]
@@ -1809,6 +1820,7 @@ export type Database = {
         }
         Returns: number
       }
+      student_is_active: { Args: { p_student_id: number }; Returns: boolean }
       student_notes: { Args: { p_student: number }; Returns: string }
       submit_uni_plan: { Args: { p_entries: Json }; Returns: number }
       taker_may_read_roll_call: {

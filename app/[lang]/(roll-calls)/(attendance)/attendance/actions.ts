@@ -1,18 +1,29 @@
 "use server";
 
-// Attendance's Server Actions for taking a Roll call. Each checks staff, then calls one command
-// of the data layer (modules/attendance/roll-calls.ts). A tap is one action: nothing is drafted
-// on the client.
+// Attendance's Server Actions for taking a Roll call. Each checks that the caller can take Roll
+// calls (staff or a Roll call taker, ADR 0008), then calls one command of the
+// data layer (modules/attendance/roll-calls.ts), where the database decides the rest. A tap is one
+// action: nothing is drafted on the client.
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireStaff } from "@/lib/auth";
+import { requireRollCallAccess } from "@/lib/auth";
 import { UserError, idField, runAction, str, type ActionState } from "@/lib/action";
 import { getActionI18n } from "@/lib/i18n/server";
 import * as rollCalls from "@/modules/attendance/roll-calls";
+import { createAdminClient } from "@/utils/supabase/admin";
 
 /** The page's translator, for the board's own labels in a Block snapshot. */
 async function translator(): Promise<rollCalls.Translate> {
   return (await getActionI18n()).t;
+}
+
+/**
+ * The caller's client, and where new rows read their Blocks: staff read the board themselves; a
+ * Roll call taker can't, so the server reads it for them (the Blocks are stored, never sent back).
+ */
+async function taking() {
+  const { supabase, isStaff } = await requireRollCallAccess();
+  return { supabase, isStaff, snapshot: { blocksFrom: isStaff ? supabase : createAdminClient() } };
 }
 
 /** The scope a filter form chose (`scope`, and `group` for a Group or Club, `location` for a Location). */
@@ -32,6 +43,11 @@ function scopeFromForm(form: FormData): rollCalls.Scope {
   }
 }
 
+/** The Location scope reads the board: staff only (the database refuses it to takers too). */
+function checkScope(scope: rollCalls.Scope, isStaff: boolean) {
+  if (scope.kind === "location" && !isStaff) throw new UserError("errors.forbidden");
+}
+
 /** A safe relative path for post-delete navigation; anything external falls back to `/attendance`. */
 function safeRedirectPath(href?: string): string {
   if (!href || !href.startsWith("/") || href.startsWith("//")) return "/attendance";
@@ -42,12 +58,13 @@ function safeRedirectPath(href?: string): string {
 export async function createRollCall(): Promise<ActionState> {
   let id = 0;
   const res = await runAction(async () => {
-    const [{ supabase }, t] = await Promise.all([requireStaff(), translator()]);
+    const [{ supabase, snapshot }, t] = await Promise.all([taking(), translator()]);
     const studentIds = await rollCalls.scopeStudents(supabase, { kind: "everyone" });
     id = await rollCalls.start(supabase, t, {
       titleId: null,
       scope: { kind: "everyone" },
       studentIds,
+      ...snapshot,
     });
   });
   if (res?.error) return res;
@@ -56,7 +73,7 @@ export async function createRollCall(): Promise<ActionState> {
 
 export async function setRollCallTitle(rollCallId: number, titleId: number | null): Promise<ActionState> {
   return runAction(async () => {
-    const { supabase } = await requireStaff();
+    const { supabase } = await requireRollCallAccess();
     await rollCalls.setTitle(supabase, rollCallId, titleId);
     refresh();
   });
@@ -66,7 +83,8 @@ export async function setRollCallTitle(rollCallId: number, titleId: number | nul
 export async function scopeStudentIds(scope: rollCalls.Scope): Promise<{ ids?: number[]; error?: NonNullable<ActionState>["error"] }> {
   let ids: number[] = [];
   const res = await runAction(async () => {
-    const { supabase } = await requireStaff();
+    const { supabase, isStaff } = await requireRollCallAccess();
+    checkScope(scope, isStaff);
     ids = await rollCalls.scopeStudents(supabase, scope);
   });
   if (res?.error) return { error: res.error };
@@ -75,10 +93,13 @@ export async function scopeStudentIds(scope: rollCalls.Scope): Promise<{ ids?: n
 
 export async function updateRollCallStudents(rollCallId: number, _p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
-    const [{ supabase }, t] = await Promise.all([requireStaff(), translator()]);
+    const [{ supabase, isStaff, snapshot }, t] = await Promise.all([taking(), translator()]);
+    const scope = scopeFromForm(form);
+    checkScope(scope, isStaff);
     await rollCalls.setStudents(supabase, t, rollCallId, {
-      scope: scopeFromForm(form),
+      scope,
       studentIds: form.getAll("students").map(Number),
+      ...snapshot,
     });
     refresh();
   });
@@ -86,7 +107,7 @@ export async function updateRollCallStudents(rollCallId: number, _p: ActionState
 
 export async function setMark(rollCallId: number, studentId: number, markId: number | null): Promise<ActionState> {
   return runAction(async () => {
-    const { supabase } = await requireStaff();
+    const { supabase } = await requireRollCallAccess();
     await rollCalls.setMark(supabase, rollCallId, studentId, markId);
     refresh();
   });
@@ -94,7 +115,7 @@ export async function setMark(rollCallId: number, studentId: number, markId: num
 
 export async function setNote(rollCallId: number, studentId: number, note: string): Promise<ActionState> {
   return runAction(async () => {
-    const { supabase } = await requireStaff();
+    const { supabase } = await requireRollCallAccess();
     await rollCalls.setNote(supabase, rollCallId, studentId, note);
     refresh();
   });
@@ -102,24 +123,27 @@ export async function setNote(rollCallId: number, studentId: number, note: strin
 
 export async function addStudents(rollCallId: number, _p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
-    const [{ supabase }, t] = await Promise.all([requireStaff(), translator()]);
-    await rollCalls.addStudents(supabase, t, rollCallId, form.getAll("students").map(Number));
+    const [{ supabase, snapshot }, t] = await Promise.all([taking(), translator()]);
+    await rollCalls.addStudents(supabase, t, rollCallId, form.getAll("students").map(Number), snapshot);
     refresh();
   });
 }
 
 export async function removeStudent(rollCallId: number, studentId: number): Promise<ActionState> {
   return runAction(async () => {
-    const { supabase } = await requireStaff();
+    const { supabase } = await requireRollCallAccess();
     await rollCalls.removeStudent(supabase, rollCallId, studentId);
     refresh();
   });
 }
 
-/** Deletes a Roll call (open or saved) and goes back to the overview (or `redirectTo`). */
+/**
+ * Deletes a Roll call (open or saved) and goes back to the overview (or `redirectTo`). Staff only:
+ * the database deletes nothing for a Roll call taker, so theirs fails as an invalid selection.
+ */
 export async function deleteRollCall(rollCallId: number, redirectTo?: string): Promise<ActionState> {
   const res = await runAction(async () => {
-    const { supabase } = await requireStaff();
+    const { supabase } = await requireRollCallAccess();
     await rollCalls.remove(supabase, rollCallId);
   });
   if (res?.error) return res;
@@ -128,7 +152,7 @@ export async function deleteRollCall(rollCallId: number, redirectTo?: string): P
 
 export async function saveRollCall(rollCallId: number): Promise<ActionState> {
   return runAction(async () => {
-    const { supabase } = await requireStaff();
+    const { supabase } = await requireRollCallAccess();
     await rollCalls.save(supabase, rollCallId);
     refresh();
   });

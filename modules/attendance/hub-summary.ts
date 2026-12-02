@@ -1,7 +1,7 @@
 // Attendance's tile on Home and its count in the guide. Staff's tile names the open Roll calls
 // with a link into each, or, when none is open, the latest saved one with its counts per mark;
 // either way it links to starting a new one. A Roll call taker's (ADR 0008) names the open Roll
-// calls only, the ones they can read. Any other Student account gets no tile (a null summary; RLS
+// calls only, the ones they can read, and links to starting one too. Any other Student account gets no tile (a null summary; RLS
 // shows it no Roll call anyway). It never asks for attention. The guide's count is staff's.
 import "server-only";
 import { check } from "@/lib/action";
@@ -14,8 +14,7 @@ import { SUMMARY_COLUMNS, summaryFromRow, type Summary } from "./roll-calls";
 
 export const hubSummary: ModuleEntry["hubSummary"] = async (supabase, { t, f }, viewer): Promise<HubSummary> => {
   if (!canTakeRollCalls(viewer)) return null;
-  // Starting a Roll call is staff's for now.
-  const startNew: HubLink[] = hasAppAccess(viewer.role) ? [{ label: t("attendance.overview.new"), href: "/attendance/new" }] : [];
+  const startNew: HubLink[] = [{ label: t("attendance.overview.new"), href: "/attendance/new" }];
 
   const { data: open } = check(
     await supabase
@@ -41,7 +40,7 @@ export const hubSummary: ModuleEntry["hubSummary"] = async (supabase, { t, f }, 
       ],
     };
   }
-  if (!hasAppAccess(viewer.role)) return { line: t("attendance.hub.noneOpen"), links: [] };
+  if (!hasAppAccess(viewer.role)) return { line: t("attendance.hub.noneOpen"), links: startNew };
 
   const [{ data: saved }, marks] = await Promise.all([
     supabase

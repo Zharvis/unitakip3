@@ -37,10 +37,10 @@ export default async function AttendancePage({ searchParams }: Props) {
   );
 }
 
-/** New roll call, for staff only: Roll call takers don't start Roll calls. */
+/** New roll call, for staff and Roll call takers alike. */
 async function StartAction() {
-  const { isStaff } = await requireRollCallAccess();
-  return isStaff ? <NewRollCallButton /> : null;
+  await requireRollCallAccess();
+  return <NewRollCallButton />;
 }
 
 async function Overview({ searchParams }: Pick<Props, "searchParams">) {
