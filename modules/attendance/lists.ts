@@ -25,6 +25,12 @@ export type MarkKey = "present" | "absent" | "excused";
 /** `code`: 1–2 lowercase letters or digits, unique among all marks (retired ones included). */
 export type RollCallMark = ListEntry & { key: MarkKey | null; code: string; color: string };
 
+/**
+ * Present and absent, which always come first and second in the list and never move; every other
+ * mark (excused included) is an "other mark", in the order admins set.
+ */
+export const isPinnedMark = (mark: { key: MarkKey | null }) => mark.key === "present" || mark.key === "absent";
+
 /** The entries a picker offers: those not retired, in list order. */
 export const active = <T extends ListEntry>(list: readonly T[]): T[] => list.filter((e) => e.retiredAt === null);
 
@@ -168,6 +174,7 @@ export const addMark = async (supabase: Supabase, mark: MarkInput) => insert(sup
 export const updateMark = async (supabase: Supabase, id: number, mark: MarkInput) =>
   update(supabase, "roll_call_marks", id, markRow(mark));
 
+/** Moves a mark one place up or down; present and absent don't move, and nothing moves above them. */
 export const moveMark = async (supabase: Supabase, id: number, up: boolean) => move(supabase, "move_roll_call_mark", id, up);
 
 /** Retires a mark or brings it back. The seeded marks can't be retired. */
