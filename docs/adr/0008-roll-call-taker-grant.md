@@ -5,9 +5,8 @@ and per-Module grants until a real case appeared, and this is that case. We add 
 **Roll call taker**, that admins switch on for an active, linked Student account. It is not a
 role: the User keeps the `student` role, and with it My week and My duties. The account sees
 Attendance in its own shell (Roll calls only) and can start, mark, add or remove students in and
-save Roll calls, edit any open Roll call (its own row included), and edit Roll calls it started
-on the same facility day. It never deletes Roll calls, sees the Report or a student's attendance
-history, or sees Blocks or the board-based Location filter, so it learns nothing about other
+save Roll calls, and edit any open Roll call (its own row included) but no saved one. It never
+deletes Roll calls, sees the Report or a student's attendance history, or sees Blocks or the board-based Location filter, so it learns nothing about other
 students' whereabouts. The grant lapses when the account stops being an active, linked Student
 account. This replaces ADR 0003's "no per-Module grants" for this one grant only.
 
