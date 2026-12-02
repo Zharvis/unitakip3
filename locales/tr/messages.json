@@ -857,6 +857,7 @@
   },
   "attendance": {
     "name": "Yoklama",
+    "untitled": "Başlıksız yoklama",
     "nav": {
       "rollCalls": "Yoklamalar",
       "report": "Rapor"
@@ -1020,7 +1021,15 @@
       "empty": "Bu yoklamada öğrenci yok.",
       "expected": "Beklenen: {label}",
       "delete": "Yoklamayı sil",
-      "deleteConfirm": "Bu yoklama silinsin mi? İşaretleri ve notları da silinir. Geçmişte bir kaydı kalır."
+      "deleteConfirm": "Bu yoklama silinsin mi? İşaretleri ve notları da silinir. Geçmişte bir kaydı kalır.",
+      "chooseTitle": "Başlık seçin…",
+      "filterStudents": "Öğrencileri filtrele",
+      "applyFilter": "Uygula",
+      "untitledLeaveTitle": "Başlık seçilmedi",
+      "untitledLeaveBody": "Bu yoklamanın henüz bir başlığı yok. Bir başlık seçin, daha sonra devam etmek için açık bırakın veya yoklamayı silin.",
+      "stay": "Başlık seç",
+      "leaveAnyway": "Yine de ayrıl",
+      "discardRollCall": "Yoklamayı sil"
     },
     "student": {
       "pageTitle": "Öğrencinin yoklamaları",

@@ -1018,7 +1018,7 @@ export type Database = {
           started_at: string
           started_by: string | null
           status: string
-          title_id: number
+          title_id: number | null
           updated_at: string
           updated_by: string | null
         }
@@ -1034,7 +1034,7 @@ export type Database = {
           started_at?: string
           started_by?: string | null
           status?: string
-          title_id: number
+          title_id?: number | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -1049,7 +1049,7 @@ export type Database = {
           started_at?: string
           started_by?: string | null
           status?: string
-          title_id?: number
+          title_id?: number | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -1444,8 +1444,8 @@ export type Database = {
           started_by: string | null
           started_by_name: string | null
           status: string
-          title: string
-          title_id: number
+          title: string | null
+          title_id: number | null
           total: number | null
           unmarked: number | null
         }
@@ -1732,6 +1732,15 @@ export type Database = {
           p_draft_id: number
           p_duty_type_ids: number[]
           p_student_id: number
+        }
+        Returns: undefined
+      }
+      set_roll_call_students: {
+        Args: {
+          p_roll_call_id: number
+          p_scope_kind: string
+          p_scope_label: string
+          p_students: Json
         }
         Returns: undefined
       }

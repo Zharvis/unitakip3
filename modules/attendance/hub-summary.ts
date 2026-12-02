@@ -30,7 +30,7 @@ export const hubSummary: ModuleEntry["hubSummary"] = async (supabase, { t, f }, 
       links: [
         ...open.map(summaryFromRow).map((rc) => ({
           label: t("attendance.hub.continue", {
-            title: rc.title,
+            title: rc.title ?? t("attendance.untitled"),
             when: localDayKey(rc.startedAt) === today ? f.time(rc.startedAt) : f.dateTime(rc.startedAt),
           }),
           href: `/attendance/${rc.id}`,
@@ -58,10 +58,11 @@ export const hubSummary: ModuleEntry["hubSummary"] = async (supabase, { t, f }, 
     ...(latest.unmarked > 0 ? [t("attendance.overview.unmarked", { count: latest.unmarked })] : []),
   ];
   const when = f.dateTime(latest.savedAt ?? latest.startedAt);
+  const latestTitle = latest.title ?? t("attendance.untitled");
   return {
     line: counts.length
-      ? t("attendance.hub.lastSaved", { title: latest.title, when, counts: counts.join(", ") })
-      : t("attendance.hub.lastSavedEmpty", { title: latest.title, when }),
+      ? t("attendance.hub.lastSaved", { title: latestTitle, when, counts: counts.join(", ") })
+      : t("attendance.hub.lastSavedEmpty", { title: latestTitle, when }),
     links: [startNew],
   };
 };

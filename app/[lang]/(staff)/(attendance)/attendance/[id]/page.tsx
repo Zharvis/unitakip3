@@ -8,6 +8,7 @@ import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as lists from "@/modules/attendance/lists";
 import * as rollCalls from "@/modules/attendance/roll-calls";
+import { board } from "@/modules/schedules";
 import { DetailSkeleton } from "@/components/skeleton";
 import { backLink } from "@/components/ui";
 import { RollCallView } from "./roll-call-view";
@@ -16,7 +17,7 @@ export const generateMetadata = pageTitle("attendance.overview.title");
 
 type Props = PageProps<"/[lang]/attendance/[id]">;
 
-/** Taking a Roll call: its students grouped by Group, a pill per active mark, and Save while it is open. */
+/** Taking a Roll call: title dropdown, student filter dialog, student list grouped by Group, and Save while open. */
 export default async function RollCallPage({ params }: Props) {
   const { t } = await getI18n();
   return (
@@ -36,11 +37,13 @@ async function RollCall({ params }: Pick<Props, "params">) {
   const id = parseId((await params).id);
   if (id === null) notFound();
   const { supabase, staff } = await requireStaff();
-  const [rollCall, marks, active, groups] = await Promise.all([
+  const [rollCall, titles, marks, active, groups, locations] = await Promise.all([
     rollCalls.read(supabase, id),
+    lists.titles(supabase),
     lists.marks(supabase),
     rollCalls.activeStudents(supabase),
     getGroups(supabase),
+    board.locations(supabase),
   ]);
   if (!rollCall) notFound();
   const inIt = new Set(rollCall.students.map((s) => s.studentId));
@@ -48,8 +51,12 @@ async function RollCall({ params }: Pick<Props, "params">) {
   return (
     <RollCallView
       rollCall={rollCall}
+      titles={titles.map(({ id, name, retiredAt }) => ({ id, name, retiredAt }))}
       marks={marks.map(({ id, key, name, color, retiredAt }) => ({ id, key, name, color, retiredAt }))}
       groups={groups.filter((g) => g.kind === "group").map(({ id, name, color }) => ({ id, name, color }))}
+      allGroups={groups.map(({ id, name, color, kind }) => ({ id, name, color, kind }))}
+      locations={locations.map(({ id, name }) => ({ id, name }))}
+      candidates={active}
       addable={active.filter((s) => !inIt.has(s.id))}
       viewerId={staff.id}
     />

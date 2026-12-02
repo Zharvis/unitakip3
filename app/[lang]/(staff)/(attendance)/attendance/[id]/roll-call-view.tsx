@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, ChevronRight, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Filter, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
 import type { ActionState } from "@/lib/action";
+import type { GroupKind } from "@/lib/group-kind";
 import { groupSections } from "@/lib/group-sections";
 import { useI18n } from "@/lib/i18n/client";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -14,38 +15,74 @@ import { Badge, Card, Dot, Empty, btn, input, label } from "@/components/ui";
 import { BlockLine } from "@/modules/attendance/components/block-line";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import { StudentChecklist, type ChecklistGroup, type ChecklistStudent } from "@/modules/attendance/components/student-checklist";
+import { guardUntitledLeave } from "@/modules/attendance/leave-guard";
 import { NOTE_MAX, nextMark, progress } from "@/modules/attendance/marking";
 import { ROLL_CALL_REFRESH_MS, pollWhileVisible } from "@/modules/attendance/poll";
 import type { MarkKey } from "@/modules/attendance/lists";
-import type { RollCall, RollCallStudent } from "@/modules/attendance/roll-calls";
-import { addStudents, deleteRollCall, removeStudent, saveRollCall, setMark, setNote } from "../actions";
+import type { RollCall, RollCallStudent, Scope } from "@/modules/attendance/roll-calls";
+import {
+  addStudents,
+  deleteRollCall,
+  removeStudent,
+  saveRollCall,
+  scopeStudentIds,
+  setMark,
+  setNote,
+  setRollCallTitle,
+  updateRollCallStudents,
+} from "../actions";
 
+type TitleOption = { id: number; name: string; retiredAt: string | null };
 type Mark = { id: number; key: MarkKey | null; name: string; color: string; retiredAt: string | null };
+type GroupOption = { id: number; name: string; color: string | null; kind: GroupKind };
+type LocationOption = { id: number; name: string };
 type Patch = { markId?: number | null; note?: string | null; removed?: true };
 type Row = RollCallStudent & { name: string; removed?: true };
+type ScopeChoice = { kind: "everyone" | "selection" } | { kind: "group" | "club" | "location"; id: number | null };
+
+const SCOPES = ["everyone", "group", "club", "location", "selection"] as const;
+
+const PICK_LABEL = {
+  group: "attendance.start.pickGroup",
+  club: "attendance.start.pickClub",
+  location: "attendance.start.pickLocation",
+} as const;
+
+const chip =
+  "inline-flex min-h-10 cursor-pointer items-center rounded-full px-4 text-sm font-semibold shadow-[var(--shadow-card)] transition-[background-color,color,box-shadow] hover:shadow-[var(--shadow-lift)]";
+const chipOn = "bg-pine text-on-pine";
+const chipOff = "bg-surface text-ink";
 
 /**
- * Taking a Roll call on a phone (variant A of #83): a sticky header with the progress and Save,
- * then one row per student, under a heading per Group (Groups A–Z, then "No group", each section's
- * students A–Z). An icon button per active mark sets it, the active one clears
- * it, and tapping the name steps to the next mark. Each tap is its own Server Action, shown at once and
- * corrected by the page's next render; nothing is kept as a draft. Colleagues may mark the same
- * Roll call: the page refreshes while it is in view, the last write wins per student, and a row
- * someone else marked says who and when. A saved Roll call opens the same way, for corrections,
- * and any Roll call can be deleted from the foot of the page.
+ * Taking a Roll call on a phone: a sticky header with a title dropdown, a Filter button to limit
+ * students, progress and Save, then one row per student under a heading per Group (Groups A–Z,
+ * then "No group", each section's students A–Z). Leaving an open Roll call with no title warns
+ * before navigating away.
  */
 export function RollCallView({
   rollCall,
+  titles,
   marks,
   groups,
+  allGroups,
+  locations,
+  candidates,
   addable,
   viewerId,
 }: {
   rollCall: RollCall;
+  /** Every Roll call title in list order, retired ones included (old Roll calls may have one). */
+  titles: readonly TitleOption[];
   /** Every mark in list order, retired ones included (old rows may have one). */
   marks: readonly Mark[];
   /** Every Group (Clubs excluded), for subdividing the student list and checklist. */
   groups: readonly ChecklistGroup[];
+  /** Every Group and Club, for the student filter dialog. */
+  allGroups: readonly GroupOption[];
+  /** Every Location, in the board's order, for the student filter dialog. */
+  locations: readonly LocationOption[];
+  /** Every active Student, for the student filter dialog. */
+  candidates: readonly ChecklistStudent[];
   /** Active students not in the Roll call. */
   addable: readonly ChecklistStudent[];
   viewerId: string;
@@ -54,10 +91,20 @@ export function RollCallView({
   const [, startTransition] = useTransition();
   const [toast, setToast] = useState<ToastState | null>(null);
   const [sheet, setSheet] = useState<number | null>(null);
+  const [filtering, setFiltering] = useState(false);
+  const [titleError, setTitleError] = useState(false);
+  const [pendingLeaveHref, setPendingLeaveHref] = useState<string | null>(null);
+  const [bypassGuard, setBypassGuard] = useState(false);
+  const [discarding, startDiscard] = useTransition();
+  const titleSelectRef = useRef<HTMLSelectElement>(null);
+  const titleSelectId = useId();
+  const titleErrorId = useId();
   const router = useRouter();
+
   // No Realtime: fetch the rows again while the page is visible (never while hidden).
   useEffect(() => pollWhileVisible(document, () => router.refresh(), ROLL_CALL_REFRESH_MS), [router]);
 
+  const [optimisticTitleId, setOptimisticTitleId] = useOptimistic(rollCall.titleId, (_prev: number | null, next: number | null) => next);
   const named = useMemo<Row[]>(
     () => rollCall.students.map((s) => ({ ...s, name: t("common.sortName", { first: s.firstName, last: s.lastName }) })),
     [rollCall.students, t],
@@ -68,9 +115,20 @@ export function RollCallView({
   const shown = rows.filter((r) => !r.removed);
   const sections = groupSections(shown, groups, f.compare);
   const headed = sections.some((s) => s.group);
+  const activeTitles = titles.filter((tt) => tt.retiredAt === null);
+  const currentTitle = titles.find((tt) => tt.id === optimisticTitleId) ?? null;
+  const selectableTitles =
+    currentTitle && currentTitle.retiredAt !== null ? [...activeTitles, currentTitle] : activeTitles;
   const activeMarks = marks.filter((m) => m.retiredAt === null);
   const markOf = (id: number | null) => marks.find((m) => m.id === id) ?? null;
   const stats = progress(shown, marks);
+
+  // Warn before leaving when an open Roll call still has no title selected.
+  const shouldGuardLeave = rollCall.status === "open" && optimisticTitleId === null && !bypassGuard;
+  useEffect(() => {
+    if (!shouldGuardLeave) return;
+    return guardUntitledLeave(window, document, (href) => setPendingLeaveHref(href));
+  }, [shouldGuardLeave]);
 
   const failed = (res: ActionState) => {
     if (!res?.error) return;
@@ -84,31 +142,117 @@ export function RollCallView({
     });
   const mark = (studentId: number, markId: number | null) => change(studentId, { markId }, () => setMark(rollCall.id, studentId, markId));
 
+  const onTitleChange = (value: string) => {
+    const nextId = value ? Number(value) : null;
+    if (nextId !== null) setTitleError(false);
+    startTransition(async () => {
+      setOptimisticTitleId(nextId);
+      failed(await setRollCallTitle(rollCall.id, nextId));
+    });
+  };
+
+  const onSave = () => {
+    if (optimisticTitleId === null) {
+      setTitleError(true);
+      titleSelectRef.current?.focus();
+      return;
+    }
+    startTransition(async () => failed(await saveRollCall(rollCall.id)));
+  };
+
+  const onStayFromLeaveDialog = () => {
+    setPendingLeaveHref(null);
+    // Focus after dialog closes so the user can pick a title right away.
+    setTimeout(() => titleSelectRef.current?.focus(), 0);
+  };
+
+  const onLeaveAnyway = () => {
+    const href = pendingLeaveHref;
+    setBypassGuard(true);
+    setPendingLeaveHref(null);
+    if (href) router.push(href);
+  };
+
+  const onDiscardAndLeave = () => {
+    const href = pendingLeaveHref ?? "/attendance";
+    setBypassGuard(true);
+    startDiscard(async () => {
+      const res = await deleteRollCall(rollCall.id, href);
+      if (res?.error) {
+        setBypassGuard(false);
+        setPendingLeaveHref(null);
+        failed(res);
+      }
+    });
+  };
+
   const sheetRow = shown.find((r) => r.studentId === sheet) ?? null;
   const scopeLine = t(`attendance.take.scope.${rollCall.scope.kind}`, { name: rollCall.scope.label ?? "" });
+  const isFiltered = rollCall.scope.kind !== "everyone";
 
   return (
     <div className="flex flex-col gap-4">
       <header className="sticky top-14 z-20 -mx-4 flex flex-col gap-2 bg-ground/95 px-4 py-3 backdrop-blur-md sm:mx-0 sm:rounded-[var(--radius-room)] sm:bg-surface sm:shadow-[var(--shadow-card)]">
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xl font-bold tracking-[-0.01em]">{rollCall.title}</h1>
-            <p className="text-xs text-mute">
+        <div className="flex flex-wrap items-start gap-2 sm:flex-nowrap sm:gap-3">
+          <div className="min-w-0 flex-1 basis-48">
+            <label htmlFor={titleSelectId} className="sr-only">
+              {t("attendance.start.titleStep")}
+            </label>
+            {selectableTitles.length === 0 ? (
+              <p className="text-sm font-semibold text-warn">{t("attendance.start.noTitles")}</p>
+            ) : (
+              <select
+                ref={titleSelectRef}
+                id={titleSelectId}
+                name="title"
+                value={optimisticTitleId ?? ""}
+                onChange={(e) => onTitleChange(e.target.value)}
+                required
+                aria-invalid={titleError ? "true" : "false"}
+                aria-describedby={titleError ? titleErrorId : undefined}
+                className={`${input} w-full max-w-sm text-base font-bold`}
+              >
+                {optimisticTitleId === null && (
+                  <option value="" disabled>
+                    {t("attendance.take.chooseTitle")}
+                  </option>
+                )}
+                {selectableTitles.map((tt) => (
+                  <option key={tt.id} value={tt.id}>
+                    {tt.retiredAt === null ? tt.name : t("attendance.overview.retiredTitle", { name: tt.name })}
+                  </option>
+                ))}
+              </select>
+            )}
+            {titleError && (
+              <p id={titleErrorId} role="alert" className="mt-1 text-xs font-semibold text-danger">
+                {t("attendance.errors.pickTitle")}
+              </p>
+            )}
+            <p className="mt-1 text-xs text-mute">
               {f.dateTime(rollCall.startedAt)} · {scopeLine}
             </p>
           </div>
-          {rollCall.status === "open" ? (
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
-              className={btn.primary}
-              onClick={() => startTransition(async () => failed(await saveRollCall(rollCall.id)))}
+              onClick={() => setFiltering(true)}
+              aria-label={t("attendance.take.filterStudents")}
+              title={t("attendance.take.filterStudents")}
+              aria-haspopup="dialog"
+              className={`${btn.secondary} !px-2.5 ${isFiltered ? "!text-pine ring-1 ring-pine/30" : ""}`}
             >
-              <Check aria-hidden />
-              {t("attendance.take.save")}
+              <Filter aria-hidden />
             </button>
-          ) : (
-            <Badge>{t("attendance.take.savedAt", { time: f.dateTime(rollCall.savedAt!) })}</Badge>
-          )}
+            {rollCall.status === "open" ? (
+              <button type="button" className={btn.primary} onClick={onSave}>
+                <Check aria-hidden />
+                {t("attendance.take.save")}
+              </button>
+            ) : (
+              <Badge>{t("attendance.take.savedAt", { time: f.dateTime(rollCall.savedAt!) })}</Badge>
+            )}
+          </div>
         </div>
         <p className="text-sm font-semibold" aria-live="polite">
           {t("attendance.take.markedOf", { marked: stats.marked, total: stats.total })}
@@ -213,13 +357,52 @@ export function RollCallView({
       <button
         type="button"
         className={`${btn.danger} self-start`}
-        onClick={() =>
-          window.confirm(t("attendance.take.deleteConfirm")) && startTransition(async () => failed(await deleteRollCall(rollCall.id)))
-        }
+        onClick={() => {
+          if (!window.confirm(t("attendance.take.deleteConfirm"))) return;
+          setBypassGuard(true);
+          startTransition(async () => {
+            const res = await deleteRollCall(rollCall.id);
+            if (res?.error) {
+              setBypassGuard(false);
+              failed(res);
+            }
+          });
+        }}
       >
         <Trash2 aria-hidden />
         {t("attendance.take.delete")}
       </button>
+
+      {filtering && (
+        <StudentFilterDialog
+          rollCallId={rollCall.id}
+          initialScopeKind={rollCall.scope.kind}
+          initialSelected={shown.map((s) => s.studentId)}
+          groups={allGroups}
+          locations={locations}
+          candidates={candidates}
+          onClose={() => setFiltering(false)}
+          onError={failed}
+        />
+      )}
+
+      {pendingLeaveHref !== null && (
+        <Dialog title={t("attendance.take.untitledLeaveTitle")} onClose={() => setPendingLeaveHref(null)}>
+          <p className="text-sm text-mute">{t("attendance.take.untitledLeaveBody")}</p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" className={btn.danger} disabled={discarding} onClick={onDiscardAndLeave}>
+              <Trash2 aria-hidden />
+              {t("attendance.take.discardRollCall")}
+            </button>
+            <button type="button" className={btn.secondary} disabled={discarding} onClick={onLeaveAnyway}>
+              {t("attendance.take.leaveAnyway")}
+            </button>
+            <button type="button" data-autofocus className={btn.primary} disabled={discarding} onClick={onStayFromLeaveDialog}>
+              {t("attendance.take.stay")}
+            </button>
+          </div>
+        </Dialog>
+      )}
 
       {sheetRow && (
         <NoteSheet
@@ -237,6 +420,119 @@ export function RollCallView({
       )}
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
+  );
+}
+
+/**
+ * Modal dialog behind the Filter icon button: lets staff limit or change which students are in
+ * the Roll call by scope (Everyone, Group, Club, Expected at a Location now, or Pick students)
+ * and fine-tune via the searchable checklist.
+ */
+function StudentFilterDialog({
+  rollCallId,
+  initialScopeKind,
+  initialSelected,
+  groups,
+  locations,
+  candidates,
+  onClose,
+  onError,
+}: {
+  rollCallId: number;
+  initialScopeKind: Scope["kind"];
+  initialSelected: readonly number[];
+  groups: readonly GroupOption[];
+  locations: readonly LocationOption[];
+  candidates: readonly ChecklistStudent[];
+  onClose: () => void;
+  onError: (res: ActionState) => void;
+}) {
+  const { t, f } = useI18n();
+  const [scope, setScope] = useState<ScopeChoice>(() =>
+    initialScopeKind === "group" || initialScopeKind === "club" || initialScopeKind === "location"
+      ? { kind: "selection" }
+      : { kind: initialScopeKind },
+  );
+  const [chosen, setChosen] = useState<readonly number[]>(initialSelected);
+  const [checklistKey, setChecklistKey] = useState(0);
+  const [loadingScope, startLoad] = useTransition();
+
+  const ofKind = (kind: GroupKind) => groups.filter((g) => g.kind === kind).sort((a, b) => f.compare(a.name, b.name));
+  const picked = "id" in scope ? scope.id : null;
+  const options = scope.kind === "location" ? locations : scope.kind === "group" || scope.kind === "club" ? ofKind(scope.kind) : [];
+
+  const applyScopeChoice = (next: ScopeChoice) => {
+    setScope(next);
+    if ("id" in next && next.id === null) {
+      setChosen([]);
+      setChecklistKey((k) => k + 1);
+      return;
+    }
+    const resolved: Scope = "id" in next ? { kind: next.kind, id: next.id! } : next;
+    startLoad(async () => {
+      const res = await scopeStudentIds(resolved);
+      if (res.error) {
+        onError({ error: res.error });
+        return;
+      }
+      setChosen(res.ids ?? []);
+      setChecklistKey((k) => k + 1);
+    });
+  };
+
+  const pickParam = (kind: "group" | "club" | "location") => (kind === "location" ? "location" : "group");
+
+  return (
+    <Dialog title={t("attendance.take.filterStudents")} onClose={onClose} swipeToClose>
+      <ActionForm action={updateRollCallStudents.bind(null, rollCallId)} onSuccess={onClose} className="flex flex-col gap-3">
+        <input type="hidden" name="scope" value={scope.kind} />
+        {"id" in scope && picked !== null && <input type="hidden" name={pickParam(scope.kind)} value={picked} />}
+
+        <div role="group" aria-label={t("attendance.start.studentsStep")} className="flex flex-wrap gap-2">
+          {SCOPES.map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              aria-pressed={scope.kind === kind}
+              onClick={() => applyScopeChoice(kind === "everyone" || kind === "selection" ? { kind } : { kind, id: null })}
+              className={`${chip} ${scope.kind === kind ? chipOn : chipOff}`}
+            >
+              {t(`attendance.start.scope.${kind}`)}
+            </button>
+          ))}
+        </div>
+
+        {"id" in scope && (
+          <label className={`${label} max-w-xs`}>
+            {t(PICK_LABEL[scope.kind])}
+            <select
+              value={picked ?? ""}
+              onChange={(e) => applyScopeChoice({ kind: scope.kind, id: e.target.value ? Number(e.target.value) : null })}
+              className={input}
+            >
+              <option value="">{t("attendance.start.choose")}</option>
+              {options.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
+            {scope.kind === "location" && <span className="text-xs font-normal text-mute">{t("attendance.start.locationHint")}</span>}
+          </label>
+        )}
+
+        <div className={loadingScope ? "opacity-60" : undefined} aria-busy={loadingScope}>
+          <StudentChecklist key={checklistKey} students={candidates} groups={ofKind("group")} defaultChecked={chosen} />
+        </div>
+
+        <div className="flex justify-end gap-2">
+          <button type="button" className={btn.ghost} onClick={onClose}>
+            {t("common.cancel")}
+          </button>
+          <SubmitButton disabled={loadingScope || ("id" in scope && picked === null)}>{t("attendance.take.applyFilter")}</SubmitButton>
+        </div>
+      </ActionForm>
+    </Dialog>
   );
 }
 

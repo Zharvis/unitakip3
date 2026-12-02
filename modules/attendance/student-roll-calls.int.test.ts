@@ -99,4 +99,14 @@ describe("a student's Roll calls", () => {
 
     expect((await ofStudent(account, ada.id))?.rollCalls ?? []).toEqual([]);
   });
+
+  test("includes an untitled open Roll call with null title", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const id = await rollCalls.start(staff, t, { titleId: null, scope: { kind: "everyone" }, studentIds: [ada.id] });
+
+    const page = await ofStudent(staff, ada.id);
+    expect(page?.rollCalls).toEqual([
+      expect.objectContaining({ rollCallId: id, title: null, status: "open" }),
+    ]);
+  });
 });

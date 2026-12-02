@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as lists from "@/modules/attendance/lists";
@@ -8,6 +8,7 @@ import { overviewFilter, overviewHref } from "@/modules/attendance/overview-filt
 import * as rollCalls from "@/modules/attendance/roll-calls";
 import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
+import { NewRollCallButton } from "./new-roll-call-button";
 import { OverviewFilters } from "./overview-filters";
 
 export const generateMetadata = pageTitle("attendance.overview.title");
@@ -24,10 +25,7 @@ export default async function AttendancePage({ searchParams }: Props) {
   return (
     <>
       <PageHeader title={t("attendance.overview.title")}>
-        <Link href="/attendance/new" className={btn.primary}>
-          <Plus aria-hidden />
-          {t("attendance.overview.new")}
-        </Link>
+        <NewRollCallButton />
       </PageHeader>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={3} />}>
         <Overview searchParams={searchParams} />
@@ -67,7 +65,7 @@ async function Overview({ searchParams }: Pick<Props, "searchParams">) {
                 >
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="flex items-center gap-2 font-semibold">
-                      <span className="truncate">{rc.title}</span>
+                      <span className={`truncate ${rc.title ? "" : "text-mute"}`}>{rc.title ?? t("attendance.untitled")}</span>
                       <Badge tone={rc.status === "open" ? "amber" : "slate"}>{t(`attendance.status.${rc.status}`)}</Badge>
                     </span>
                     <span className="text-xs text-mute">

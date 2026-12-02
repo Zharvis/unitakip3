@@ -18,7 +18,7 @@ export type StudentRef = { id: number; firstName: string; lastName: string; isAc
 /** One Roll call the student was in, as their row in it reads. No `mark` is unmarked. */
 export type StudentRollCall = {
   rollCallId: number;
-  title: string;
+  title: string | null;
   status: Status;
   startedAt: string;
   mark: { id: number; name: string; color: string } | null;
@@ -38,7 +38,7 @@ export async function ofStudent(supabase: Supabase, studentId: number): Promise<
       .select(
         `note, ${BLOCK_COLUMNS},
          mark:roll_call_marks(id, name, color),
-         roll_call:roll_calls!inner(id, status, started_at, title:roll_call_titles!inner(name))`,
+         roll_call:roll_calls!inner(id, status, started_at, title:roll_call_titles(name))`,
       )
       .eq("student_id", id)
       .then(check),
@@ -48,7 +48,7 @@ export async function ofStudent(supabase: Supabase, studentId: number): Promise<
     .map(
       (r): StudentRollCall => ({
         rollCallId: r.roll_call.id,
-        title: r.roll_call.title.name,
+        title: r.roll_call.title?.name ?? null,
         status: parseStatus(r.roll_call.status),
         startedAt: r.roll_call.started_at,
         mark: r.mark,

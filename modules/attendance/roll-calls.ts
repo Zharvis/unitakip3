@@ -76,7 +76,8 @@ export type RollCallStudent = {
 
 export type RollCall = {
   id: number;
-  title: string;
+  titleId: number | null;
+  title: string | null;
   status: Status;
   /** How the students were chosen; `label` is the Group's or Club's name at the start. */
   scope: { kind: ScopeKind; label: string | null };
@@ -90,8 +91,8 @@ export type RollCall = {
 /** A Roll call as the overview lists it. `counts` maps a mark id to how many students have it. */
 export type Summary = {
   id: number;
-  titleId: number;
-  title: string;
+  titleId: number | null;
+  title: string | null;
   status: Status;
   startedAt: string;
   startedBy: string | null;
@@ -219,19 +220,60 @@ export function blockSnapshot(row: Omit<NewRow, "student_id">): BlockSnapshot | 
 export async function start(
   supabase: Supabase,
   t: Translate,
-  { titleId, scope, studentIds, at = new Date() }: { titleId: number; scope: Scope; studentIds: readonly unknown[]; at?: Date },
+  { titleId = null, scope, studentIds, at = new Date() }: { titleId?: number | null; scope: Scope; studentIds: readonly unknown[]; at?: Date },
 ): Promise<number> {
   const ids = [...new Set(studentIds.map(idArg))];
   if (ids.length === 0) throw new UserError("errors.pickStudents");
   const [label, rows] = await Promise.all([scopeLabel(supabase, scope), studentRows(supabase, t, ids, at)]);
   const { data, error } = await supabase.rpc("start_roll_call", {
-    p_title_id: idArg(titleId),
+    // Generated RPC types mark SQL arguments non-nullable even though start_roll_call accepts null p_title_id.
+    p_title_id: titleId == null ? (null as unknown as number) : idArg(titleId),
     p_scope_kind: scope.kind,
     p_scope_label: label ?? "",
     p_students: rows,
   });
   throwFor(error, { "22023": "errors.invalidSelection", P0002: "errors.pickStudents", "23503": "errors.invalidSelection" });
   return data!;
+}
+
+/** Sets or changes a Roll call's title (an active one; null is only allowed while open). */
+export async function setTitle(supabase: Supabase, rollCallId: number, titleId: number | null): Promise<void> {
+  const { data, error } = await supabase
+    .from("roll_calls")
+    .update({ title_id: titleId === null ? null : idArg(titleId) })
+    .eq("id", idArg(rollCallId))
+    .select("id");
+  throwFor(error, {
+    "22023": "errors.invalidSelection",
+    "23503": "errors.invalidSelection",
+    "23514": "attendance.errors.pickTitle",
+  });
+  if (!data?.length) throw new UserError("errors.invalidSelection");
+}
+
+/**
+ * Replaces a Roll call's student roster and scope atomically: students who remain keep their mark,
+ * note and original Block snapshot; dropped students leave; newly included active students enter
+ * unmarked with their Block at `at` (by default now). Inactive students are left out; with none
+ * left, nothing changes.
+ */
+export async function setStudents(
+  supabase: Supabase,
+  t: Translate,
+  rollCallId: number,
+  { scope, studentIds, at = new Date() }: { scope: Scope; studentIds: readonly unknown[]; at?: Date },
+): Promise<void> {
+  const id = idArg(rollCallId);
+  const ids = [...new Set(studentIds.map(idArg))];
+  if (ids.length === 0) throw new UserError("errors.pickStudents");
+  const [label, rows] = await Promise.all([scopeLabel(supabase, scope), studentRows(supabase, t, ids, at)]);
+  const { error } = await supabase.rpc("set_roll_call_students", {
+    p_roll_call_id: id,
+    p_scope_kind: scope.kind,
+    p_scope_label: label ?? "",
+    p_students: rows,
+  });
+  throwFor(error, { "22023": "errors.invalidSelection", P0002: "errors.pickStudents", "23503": "errors.invalidSelection" });
 }
 
 /** Updates one student's row; a student who isn't in the Roll call is an invalid selection. */
@@ -296,12 +338,16 @@ export async function remove(supabase: Supabase, rollCallId: number): Promise<vo
   if (!data.length) throw new UserError("errors.invalidSelection");
 }
 
-/** Saves an open Roll call, whatever is still unmarked. */
+/** Saves an open Roll call (requires a title), whatever is still unmarked. */
 export async function save(supabase: Supabase, rollCallId: number): Promise<void> {
-  const { data } = check(
-    await supabase.from("roll_calls").update({ status: "saved" }).eq("id", idArg(rollCallId)).eq("status", "open").select("id"),
-  );
-  if (!data.length) throw new UserError("errors.invalidSelection");
+  const { data, error } = await supabase
+    .from("roll_calls")
+    .update({ status: "saved" })
+    .eq("id", idArg(rollCallId))
+    .eq("status", "open")
+    .select("id");
+  throwFor(error, { "23514": "attendance.errors.pickTitle" });
+  if (!data?.length) throw new UserError("errors.invalidSelection");
 }
 
 // ── Reads ─────────────────────────────────────────────────────
@@ -312,8 +358,8 @@ export async function read(supabase: Supabase, rollCallId: number): Promise<Roll
     await supabase
       .from("roll_calls")
       .select(
-        `id, status, scope_kind, scope_label, started_at, saved_at,
-         title:roll_call_titles!inner(name),
+        `id, title_id, status, scope_kind, scope_label, started_at, saved_at,
+         title:roll_call_titles(name),
          starter:profiles!roll_calls_started_by_fkey(full_name),
          roll_call_students(student_id, mark_id, note, marked_by, marked_at, ${BLOCK_COLUMNS},
            student:students!inner(first_name, last_name, is_active, group_members(group_id, group_kind)),
@@ -325,7 +371,8 @@ export async function read(supabase: Supabase, rollCallId: number): Promise<Roll
   if (!data) return null;
   return {
     id: data.id,
-    title: data.title.name,
+    titleId: data.title_id,
+    title: data.title?.name ?? null,
     status: parseStatus(data.status),
     scope: { kind: data.scope_kind as ScopeKind, label: data.scope_label },
     startedAt: data.started_at,
@@ -400,8 +447,8 @@ type SummaryRow = {
 export function summaryFromRow(row: SummaryRow): Summary {
   return {
     id: row.id!,
-    titleId: row.title_id!,
-    title: row.title!,
+    titleId: row.title_id,
+    title: row.title,
     status: parseStatus(row.status),
     startedAt: row.started_at!,
     startedBy: row.started_by_name,

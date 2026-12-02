@@ -75,6 +75,9 @@ export function setupFixtures() {
       if (error) errors.push(`${what}: ${error.message}`);
     };
     // Roll calls restrict their titles and marks, so they go before them; their rows cascade.
+    if (created.users.length) {
+      note("user roll calls")(await db.from("roll_calls").delete().in("started_by", created.users));
+    }
     if (created.rollCallTitles.length) {
       note("roll calls")(await db.from("roll_calls").delete().in("title_id", created.rollCallTitles));
       note("roll call titles")(await db.from("roll_call_titles").delete().in("id", created.rollCallTitles));

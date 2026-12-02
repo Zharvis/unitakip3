@@ -22,7 +22,7 @@ type Names = { rollCall: Lookup; rollCallTitle: Lookup; rollCallMark: Lookup };
 
 const fields = {
   // Roll calls.
-  title_id: { label: "attendance.history.fields.title_id", read: (v, _, names) => names.rollCallTitle(Number(v)) },
+  title_id: { label: "attendance.history.fields.title_id", none: "attendance.untitled", read: (v, _, names) => names.rollCallTitle(Number(v)) },
   status: { label: "attendance.history.fields.status", read: (v, { t }) => t(v === "saved" ? "attendance.history.saved" : "attendance.history.open") },
   started_at: { label: "attendance.history.fields.started_at", read: (v, { f }) => f.dateTime(String(v)) },
   saved_at: { label: "attendance.history.fields.saved_at", read: (v, { f }) => f.dateTime(String(v)) },
@@ -69,13 +69,15 @@ export const history: HistoryDescriber<Table, Names> = {
     const { data: calls } = check(
       await supabase.from("roll_calls").select("id, title_id, started_at").in("id", mentionedIds(entries, ["roll_call_id"])),
     );
-    const titleIds = [...new Set([...mentionedIds(entries, ["title_id"]), ...calls.map((c) => c.title_id)])];
+    const titleIds = [...new Set([...mentionedIds(entries, ["title_id"]), ...calls.map((c) => c.title_id).filter((id): id is number => id !== null)])];
     const [{ data: titles }, { data: marks }] = await Promise.all([
       supabase.from("roll_call_titles").select("id, name").in("id", titleIds).then(check),
       supabase.from("roll_call_marks").select("id, name").in("id", [...new Set([...mentionedIds(entries, ["mark_id"]), ...countedMarks(entries)])]).then(check),
     ]);
     const title = lookupOr(new Map(titles.map((x) => [x.id, x])), i18n);
-    const rollCalls = new Map(calls.map((c) => [c.id, { name: `${title(c.title_id)} · ${f.dateTime(c.started_at)}` }]));
+    const rollCalls = new Map(
+      calls.map((c) => [c.id, { name: `${c.title_id === null ? i18n.t("attendance.untitled") : title(c.title_id)} · ${f.dateTime(c.started_at)}` }]),
+    );
     return { rollCall: lookupOr(rollCalls, i18n), rollCallTitle: title, rollCallMark: lookupOr(new Map(marks.map((x) => [x.id, x])), i18n) };
   },
 

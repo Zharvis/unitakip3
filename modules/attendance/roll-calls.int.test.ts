@@ -223,6 +223,59 @@ describe("taking a Roll call", () => {
     expect(rc!.savedAt).not.toBeNull();
     expect(await failure(rollCalls.save(staff, id))).toBe("errors.invalidSelection");
   });
+
+  test("can start untitled, requires a title to save, and accepts setting an active title", async () => {
+    const [ada] = await students(1);
+    const retired = await fx.rollCallTitle("Retired for setTitle", { retired: true });
+    const chosen = await fx.rollCallTitle("Picked later");
+
+    const id = await rollCalls.start(staff, t, { titleId: null, scope: { kind: "everyone" }, studentIds: [ada.id] });
+    const untitled = await rollCalls.read(staff, id);
+    expect(untitled).toMatchObject({ id, titleId: null, title: null, status: "open", scope: { kind: "everyone", label: null } });
+
+    expect(await failure(rollCalls.save(staff, id))).toBe("attendance.errors.pickTitle");
+    expect(await failure(rollCalls.setTitle(staff, id, retired.id))).toBe("errors.invalidSelection");
+
+    await rollCalls.setTitle(colleague, id, chosen.id);
+    expect(await rollCalls.read(staff, id)).toMatchObject({ titleId: chosen.id, title: chosen.name });
+
+    await rollCalls.save(staff, id);
+    expect(await rollCalls.read(staff, id)).toMatchObject({ status: "saved", titleId: chosen.id, title: chosen.name });
+  });
+
+  test("limiting students updates scope and roster while keeping existing marks and notes", async () => {
+    const [ada, ben, cem] = await students(3);
+    const away = await fx.student({ isActive: false });
+    const group = await fx.group("Evening floor", [ada.id, cem.id]);
+
+    const id = await rollCalls.start(staff, t, { titleId: null, scope: { kind: "everyone" }, studentIds: [ada.id, ben.id] });
+    await rollCalls.setMark(staff, id, ada.id, marks.present.id);
+    await rollCalls.setNote(staff, id, ada.id, "in room");
+    await rollCalls.setMark(staff, id, ben.id, marks.absent.id);
+
+    await rollCalls.setStudents(staff, t, id, {
+      scope: { kind: "group", id: group.id },
+      studentIds: [ada.id, cem.id, away.id],
+    });
+
+    const rc = await rollCalls.read(staff, id);
+    expect(rc!.scope).toEqual({ kind: "group", label: group.name });
+    expect(studentIds(rc)).toEqual(sorted([ada.id, cem.id]));
+    expect(rc!.students.find((s) => s.studentId === ada.id)).toMatchObject({
+      markId: marks.present.id,
+      note: "in room",
+    });
+    expect(rc!.students.find((s) => s.studentId === cem.id)).toMatchObject({
+      markId: null,
+      note: null,
+    });
+    expect(rc!.students.find((s) => s.studentId === cem.id)!.block).not.toBeNull();
+
+    expect(await failure(rollCalls.setStudents(staff, t, id, { scope: { kind: "selection" }, studentIds: [] }))).toBe("errors.pickStudents");
+    expect(await failure(rollCalls.setStudents(staff, t, id, { scope: { kind: "selection" }, studentIds: [away.id] }))).toBe(
+      "errors.pickStudents",
+    );
+  });
 });
 
 describe("correcting a saved Roll call", () => {
@@ -361,5 +414,16 @@ describe("History", () => {
     expect(benPage.items).toEqual([]);
     expect(entries[0].summary.startsWith(`${own.name} · `) && entries[0].summary.endsWith(" · open")).toBe(true);
     expect(entries[1].summary).toContain(`saved · ${marks.absent.name}: 1, unmarked: 1`);
+  });
+
+  test("an untitled open Roll call reads cleanly in History", async () => {
+    const [ada] = await students(1);
+    const id = await rollCalls.start(staff, t, { titleId: null, scope: { kind: "everyone" }, studentIds: [ada.id] });
+
+    const page = await readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls" });
+
+    const entry = page.items.find((item) => item.table === "roll_calls" && item.rowId === id);
+    expect(entry).toBeDefined();
+    expect(entry!.summary).toMatch(/^Untitled roll call · .+ · open$/);
   });
 });

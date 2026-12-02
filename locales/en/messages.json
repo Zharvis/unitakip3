@@ -857,6 +857,7 @@
   },
   "attendance": {
     "name": "Attendance",
+    "untitled": "Untitled roll call",
     "nav": {
       "rollCalls": "Roll calls",
       "report": "Report"
@@ -1020,7 +1021,15 @@
       "empty": "No students in this roll call.",
       "expected": "Expected: {label}",
       "delete": "Delete roll call",
-      "deleteConfirm": "Delete this roll call? Its marks and notes go with it. History keeps a record."
+      "deleteConfirm": "Delete this roll call? Its marks and notes go with it. History keeps a record.",
+      "chooseTitle": "Choose a title…",
+      "filterStudents": "Filter students",
+      "applyFilter": "Apply",
+      "untitledLeaveTitle": "No title selected",
+      "untitledLeaveBody": "This roll call doesn’t have a title yet. Pick a title, leave it open for later, or discard it.",
+      "stay": "Pick a title",
+      "leaveAnyway": "Leave anyway",
+      "discardRollCall": "Discard roll call"
     },
     "student": {
       "pageTitle": "A student’s roll calls",

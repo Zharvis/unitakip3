@@ -857,6 +857,7 @@
   },
   "attendance": {
     "name": "Anwesenheit",
+    "untitled": "Unbenannte Anwesenheitskontrolle",
     "nav": {
       "rollCalls": "Anwesenheitskontrollen",
       "report": "Bericht"
@@ -1020,7 +1021,15 @@
       "empty": "Niemand in dieser Kontrolle.",
       "expected": "Erwartet: {label}",
       "delete": "Kontrolle löschen",
-      "deleteConfirm": "Diese Kontrolle löschen? Markierungen und Notizen gehen mit. Der Verlauf behält einen Eintrag."
+      "deleteConfirm": "Diese Kontrolle löschen? Markierungen und Notizen gehen mit. Der Verlauf behält einen Eintrag.",
+      "chooseTitle": "Titel wählen…",
+      "filterStudents": "Schüler:innen filtern",
+      "applyFilter": "Übernehmen",
+      "untitledLeaveTitle": "Kein Titel gewählt",
+      "untitledLeaveBody": "Diese Anwesenheitskontrolle hat noch keinen Titel. Wähle einen Titel, lass sie für später offen oder verwirf sie.",
+      "stay": "Titel wählen",
+      "leaveAnyway": "Trotzdem verlassen",
+      "discardRollCall": "Kontrolle verwerfen"
     },
     "student": {
       "pageTitle": "Anwesenheitskontrollen einer Person",

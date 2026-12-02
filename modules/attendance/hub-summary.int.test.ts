@@ -95,6 +95,16 @@ describe("for staff", () => {
     await rollCalls.save(staff, id);
     expect(await openCount(staff)).toBe(before);
   });
+
+  test("an untitled open Roll call uses a fallback label instead of null", async () => {
+    const student = await fx.student();
+    const id = await rollCalls.start(staff, i18n.t, { titleId: null, scope: { kind: "everyone" }, studentIds: [student.id] });
+
+    const summary = await attendance.hubSummary(staff, i18n, staffViewer);
+
+    const link = summary?.links?.find((l) => l.href === `/attendance/${id}`);
+    expect(link?.label).toMatch(/^Continue Untitled roll call \(.+\)$/);
+  });
 });
 
 describe("a Student account", () => {
