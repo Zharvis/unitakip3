@@ -251,7 +251,7 @@ function TimeNotice({
 /** Rooms with nobody in them: as many columns as fit at a width that keeps the room name whole. */
 function EmptyRooms({ rooms, className = "" }: { rooms: BoardRoom[]; className?: string }) {
   return (
-    <div className={`grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2 ${className}`}>
+    <div className={`grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2 ${className}`}>
       {rooms.map((r) => (
         <QuietRoom key={r.location.id} location={r.location} />
       ))}
@@ -264,7 +264,7 @@ function QuietRoom({ location }: { location: BoardLocation }) {
   const { f } = useI18n();
   return (
     <section
-      className="room room-quiet flex items-center gap-2 px-4 py-2.5"
+      className="room room-quiet flex items-center gap-2 px-3.5 py-2.5"
       style={{ "--c": location.color ?? undefined } as React.CSSProperties}
       aria-label={location.name}
     >
@@ -357,15 +357,18 @@ function NoUniPlan({ students, instant }: { students: BoardStudent[]; instant: s
 
 /**
  * Why the student is where they are: the block's label and detail. The card already sits in the
- * block's location, so the place is left out, and the default block shows nothing.
+ * block's location, so the place is left out: the default block shows nothing, and a Uni plan block
+ * (labelled by its location) shows only its course.
  */
 function Reason({ s }: { s: BoardStudent }) {
   const { block } = s.now;
   if (block.source === "default") return null;
+  const text = block.source === "uni_plan" ? block.detail : labelWithDetail(block);
+  if (!text) return null;
   return (
     <>
       {(block.source === "group" || block.source === "club") && <Dot color={block.color} />}
-      <span className="truncate">{labelWithDetail(block)}</span>
+      <span className="truncate">{text}</span>
     </>
   );
 }

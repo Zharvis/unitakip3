@@ -618,7 +618,8 @@ function ShellChrome({
                   </span>
                 )}
               </span>
-              <span className="max-w-full truncate">{label}</span>
+              {/* A few short lines rather than a cut-off label: the rail has the height, not the width. */}
+              <span className="line-clamp-3 max-w-full text-center break-words">{label}</span>
             </Link>
           );
         })}

@@ -417,10 +417,10 @@ Pills in the Action style (0.875rem, 600), 6px by 14px, icon gap 6px, icons fixe
 ### Name Card (signature)
 The student, as a place card. Use `NameCard` for every student shown as an item: board rooms, group members, anywhere else a student is listed as a card. Don't build a second student card.
 - White, 12px radius, 8px by 12px, Card shadow at rest so the edge reads without hovering; the Lift shadow when its link is hovered (200ms).
-- Line 1: the name (Name style, truncates), followed by tags (Badges: one-off in danger, paused in warn).
-- Line 2 (Meta, Mute): the reason (a Dot plus group name, uni plan or one-off title); the "until" time sits tight against the end edge in Ink, weight 600.
+- Line 1: the name (Name style), followed by tags (Badges: one-off in danger, paused in warn). The name stays whole: tags that don't fit beside it drop below it, and only a name too long for the card on its own truncates.
+- Line 2 (Meta, Mute): the reason (a Dot plus group name, the uni course, or the one-off title; never the room the card already sits in); the "until" time sits tight against the end edge in Ink, weight 600.
 - Line 3 (Meta, Mute): what comes next, a Dot plus time and place. When it starts the moment the current block ends, the time is left out: the "until" time above already says it.
-- Everything truncates; the card never grows taller to fit long text.
+- Everything else truncates; the card grows taller only for tags that drop below the name.
 
 ### Day preview (board)
 `DayPreview` (`app/[lang]/(staff)/(schedules)/board/day-preview.tsx`) shows a board card's whole shown day without leaving the board. The card stays as dense as before; the preview carries the extra detail.
