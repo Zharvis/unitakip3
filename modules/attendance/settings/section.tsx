@@ -16,6 +16,7 @@ import { DEFAULT_MARK_COLOR } from "@/lib/color-swatches";
 import type { I18n } from "@/lib/i18n/core";
 import type { SettingsSectionProps } from "@/modules/registry";
 import * as lists from "../lists";
+import { isPinnedMark } from "../marking";
 import {
   addMark,
   addTitle,
@@ -49,8 +50,8 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
         lists.usedMarks(supabase, marks.map((e) => e.id)),
       ])
     : [new Set<number>(), new Set<number>()];
-  // Present and absent come first and don't move; the first other mark can't move above them.
-  const firstOther = marks.filter(lists.isPinnedMark).length;
+  // Present and absent come first and don't move, so the first other mark (at this index) can't move up.
+  const firstOtherMarkIndex = marks.filter(isPinnedMark).length;
 
   return (
     <SettingsGroups>
@@ -123,10 +124,10 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
                     <EntryActions
                       t={t}
                       entry={mark}
-                      first={i === firstOther}
+                      first={i === firstOtherMarkIndex}
                       last={i === marks.length - 1}
                       actions={{
-                        move: lists.isPinnedMark(mark) ? undefined : moveMark,
+                        move: isPinnedMark(mark) ? undefined : moveMark,
                         retire: lock === "seeded" ? undefined : retireMark,
                         remove: lock ? undefined : deleteMark,
                       }}

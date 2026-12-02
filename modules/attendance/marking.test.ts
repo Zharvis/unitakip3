@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { nextMark, nextOtherMark, otherMarksButton, progress, suggestMarkCode } from "./marking";
+import { markCode, nextMark, nextOtherMark, otherMarksButton, progress, suggestMarkCode } from "./marking";
 
 const present = { id: 1, retiredAt: null };
 const absent = { id: 2, retiredAt: null };
@@ -32,9 +32,9 @@ describe("tap-to-cycle", () => {
 
 describe("the other-marks button", () => {
   // In list order: present, absent, then the other marks (one retired).
-  const p = { id: 1, key: "present", retiredAt: null };
-  const a = { id: 2, key: "absent", retiredAt: null };
-  const e = { id: 3, key: "excused", retiredAt: null };
+  const p = { id: 1, key: "present" as const, retiredAt: null };
+  const a = { id: 2, key: "absent" as const, retiredAt: null };
+  const e = { id: 3, key: "excused" as const, retiredAt: null };
   const old = { id: 8, key: null, retiredAt: "2026-01-01T00:00:00Z" };
   const u = { id: 5, key: null, retiredAt: null };
   const kr = { id: 6, key: null, retiredAt: null };
@@ -122,8 +122,37 @@ describe("suggesting a mark's code", () => {
     expect(suggestMarkCode(" -- ", [])).toBe("");
   });
 
+  test("skips characters a code can't have", () => {
+    expect(suggestMarkCode("½ day", [])).toBe("d");
+  });
+
   test("compares taken codes ignoring case", () => {
     expect(suggestMarkCode("Sick", ["S"])).toBe("si");
     expect(suggestMarkCode("Sick", ["S", "SI"])).toBe("");
+  });
+});
+
+describe("a mark's code", () => {
+  test("is 1–2 letters or digits, trimmed and lowercased", () => {
+    expect(markCode(" P ")).toBe("p");
+    expect(markCode("Kr")).toBe("kr");
+    expect(markCode("2")).toBe("2");
+    expect(markCode("ÇŞ")).toBe("çş");
+    expect(markCode("٢")).toBe("٢");
+  });
+
+  test("counts characters, not UTF-16 units", () => {
+    expect(markCode("𠀀𠀁")).toBe("𠀀𠀁");
+    expect(markCode("𠀀𠀁𠀂")).toBeNull();
+  });
+
+  test("is stored composed, so a look-alike spelling is the same code", () => {
+    expect(markCode("e\u0301")).toBe("\u00e9");
+    expect(markCode("\u1f71")).toBe("\u03ac");
+    expect(markCode("\u1100\u1161")).toBe("\uac00");
+  });
+
+  test("refuses anything else", () => {
+    for (const bad of ["", "  ", "abc", "a b", "a-", "!", "²", "½", "ⅻ", "İ"]) expect(markCode(bad)).toBeNull();
   });
 });

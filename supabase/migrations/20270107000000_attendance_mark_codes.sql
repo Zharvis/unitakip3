@@ -10,7 +10,12 @@
 --    else its first two letters (the initials of a name of two or more words); when both are
 --    taken, the first free letter-and-digit or two-character code. Authorship and History are left
 --    alone: the backfill isn't anyone's change.
--- 2. Checks the format and uniqueness in the database.
+-- 2. Checks the format and uniqueness in the database. The format is the app's rule
+--    (modules/attendance/marking.ts, markCode): 1–2 characters, each a letter (\p{L}) or decimal
+--    digit (\p{Nd}), unchanged by lowercasing, composed (NFC) so a look-alike spelling of a code
+--    (a decomposed letter, conjoining jamo) can't get past uniqueness. Under an ICU collation
+--    `[[:alnum:]]` is exactly \p{L} plus \p{Nd}, and ICU's lowercasing is the app's; the check names
+--    the collation ("und-x-icu") so it holds whatever the database's default collation is.
 -- ─────────────────────────────────────────────────────────────
 
 alter table public.roll_call_marks
@@ -46,7 +51,7 @@ begin
   loop
     select array_agg(r.m[1] order by r.ord)
     into v_words
-    from regexp_matches(lower(normalize(v_row.name, nfc)), '[[:alnum:]]+', 'g') with ordinality as r(m, ord);
+    from regexp_matches(normalize(lower(v_row.name collate "und-x-icu"), nfc), '[[:alnum:]]+', 'g') with ordinality as r(m, ord);
 
     v_candidates := '{}';
     if v_words is not null and cardinality(v_words) > 0 then
@@ -104,12 +109,13 @@ $$;
 alter table public.roll_call_marks enable trigger set_authorship;
 alter table public.roll_call_marks enable trigger write_audit_log;
 
--- 2. Required, 1–2 lowercase letters or digits, unique across active and retired marks.
+-- 2. Required, 1–2 lowercase letters or digits, composed, unique across active and retired marks.
 alter table public.roll_call_marks
   alter column code set not null,
   add constraint roll_call_marks_code_check check (
-    code = lower(code)
-    and code ~ '^[[:alnum:]]{1,2}$'
+    code is nfc normalized
+    and code = lower(code collate "und-x-icu")
+    and code collate "und-x-icu" ~ '^[[:alnum:]]{1,2}$'
   );
 
 create unique index roll_call_marks_code_idx on public.roll_call_marks (code);

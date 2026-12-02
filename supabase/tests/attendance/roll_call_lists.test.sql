@@ -111,6 +111,40 @@ select pg_temp.assert_rows(
   $$ values ('present'::text, 1), ('absent', 2), ('excused', 4) $$,
   'the moved mark swapped with excused, and the list is renumbered behind present and absent'
 );
+
+-- Writing a position directly can't break that order either.
+select pg_temp.assert_raises($$ update public.roll_call_marks set position = 0 where id = pg_temp.fx('late') $$,
+  'another mark cannot be put above present', '23514');
+select pg_temp.assert_raises($$ update public.roll_call_marks set position = 2 where id = pg_temp.fx('late') $$,
+  'another mark cannot share a place with absent', '23514');
+select pg_temp.assert_raises($$ update public.roll_call_marks set position = 0 where key = 'absent' $$,
+  'absent cannot be put above present', '23514');
+select pg_temp.assert_raises($$ update public.roll_call_marks set position = 1000 where key = 'present' $$,
+  'present cannot be put below the other marks', '23514');
+select pg_temp.assert_raises(
+  format($$ insert into public.roll_call_marks (name, code, position) values (%L, 'ωe', 1) $$, pg_temp.unique_name('Early')),
+  'a mark cannot be added above absent', '23514');
+select pg_temp.assert_raises(
+  format($$ insert into public.roll_call_marks (name, code) values (%L, 'ωe') $$, pg_temp.unique_name('Early')),
+  'a mark added without a position (0) cannot come before present', '23514');
+update public.roll_call_marks set position = position + 10 where key is null or key not in ('present', 'absent');
+select pg_temp.assert_eq((select position from public.roll_call_marks where id = pg_temp.fx('late')), 13,
+  'the other marks can be renumbered behind present and absent');
+
+-- A code is 1–2 lowercase letters or decimal digits, stored composed (NFC), so a look-alike
+-- spelling can't get past uniqueness.
+update public.roll_call_marks set code = 'ω2' where id = pg_temp.fx('late');
+update public.roll_call_marks set code = chr(131072) || chr(131073) where id = pg_temp.fx('late');
+select pg_temp.assert_eq((select code from public.roll_call_marks where id = pg_temp.fx('late')), chr(131072) || chr(131073),
+  'a code may be a digit or two astral letters');
+select pg_temp.assert_raises($$ update public.roll_call_marks set code = 'Ω' where id = pg_temp.fx('late') $$,
+  'a code is lowercase', '23514');
+select pg_temp.assert_raises($$ update public.roll_call_marks set code = 'ω²' where id = pg_temp.fx('late') $$,
+  'a code has digits, not other numbers', '23514');
+select pg_temp.assert_raises($$ update public.roll_call_marks set code = chr(8049) where id = pg_temp.fx('late') $$,
+  'a code is composed: ά with oxia is ά with tonos', '23514');
+select pg_temp.assert_raises($$ update public.roll_call_marks set code = chr(4352) || chr(4449) where id = pg_temp.fx('late') $$,
+  'a code is composed: conjoining jamo are their syllable', '23514');
 select pg_temp.act_as_owner();
 insert into public.roll_call_titles (name, position) values (pg_temp.unique_name('Outing'), 1000);
 select pg_temp.remember('outing', (select max(id) from public.roll_call_titles));

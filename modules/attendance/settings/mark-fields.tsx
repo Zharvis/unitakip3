@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { input, label } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
-import { MARK_CODE_MAX, suggestMarkCode } from "../marking";
+import { suggestMarkCode } from "../marking";
 
 /**
  * A Roll call mark's name and code in its Settings editor. Adding a mark (no `entry`), the code
  * follows the suggestion from the name until the admin types one of their own; an existing mark's
- * code is the admin's own, so renaming it leaves the code alone.
+ * code is the admin's own, so renaming it leaves the code alone. The code field has no `maxLength`:
+ * it counts UTF-16 units, and a valid code may be two astral characters; saving checks the length.
  */
 export function MarkFields({
   entry,
@@ -43,7 +44,6 @@ export function MarkFields({
         <input
           name="code"
           required
-          maxLength={MARK_CODE_MAX}
           value={code}
           onChange={(e) => {
             setCode(e.target.value);

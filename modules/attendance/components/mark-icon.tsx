@@ -1,5 +1,6 @@
 import { Check, X } from "lucide-react";
 import type { MarkKey } from "../lists";
+import { isPinnedMark } from "../marking";
 
 type ShownMark = { key: MarkKey | null; code: string };
 
@@ -15,7 +16,7 @@ const SIZES = {
  * screen readers.
  */
 export function MarkIcon({ mark, size = "md" }: { mark: ShownMark; size?: keyof typeof SIZES }) {
-  if (mark.key === "present" || mark.key === "absent") {
+  if (isPinnedMark(mark)) {
     const Icon = mark.key === "present" ? Check : X;
     return <Icon aria-hidden className={SIZES[size].icon} strokeWidth={2.75} />;
   }

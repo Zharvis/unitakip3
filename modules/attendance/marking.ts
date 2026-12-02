@@ -1,5 +1,6 @@
 // Marking a Roll call, the pure part (client-safe): what tapping a student's name does, and how
 // far a Roll call is. Unmarked (no mark) is a state of its own, never a mark.
+import type { MarkKey } from "./lists";
 
 type Mark = { id: number; retiredAt: string | null };
 
@@ -14,13 +15,13 @@ export function nextMark(current: number | null, marks: readonly Mark[]): number
 }
 
 /** A mark with its seeded key (`present`, `absent`, `excused`, or none for an added mark). */
-type KeyedMark = Mark & { key: string | null };
+type KeyedMark = Mark & { key: MarkKey | null };
 
 /**
  * Present and absent, which always come first and second in the list; every other mark (excused
  * included) is an "other mark", identified by key, not position.
  */
-export const isPinnedMark = (mark: { key: string | null }) => mark.key === "present" || mark.key === "absent";
+export const isPinnedMark = (mark: { key: MarkKey | null }) => mark.key === "present" || mark.key === "absent";
 
 /**
  * The mark a tap on the other-marks button gives (docs/CONTEXT.md, "Roll call mark"): from
@@ -70,7 +71,23 @@ export function progress(rows: readonly { markId: number | null }[], marks: read
 export const NOTE_MAX = 200;
 
 /** The most characters a mark's code may have (the database checks it too). */
-export const MARK_CODE_MAX = 2;
+const MARK_CODE_MAX = 2;
+
+// What a code is made of: letters and decimal digits, the characters `[[:alnum:]]` matches under
+// the ICU collation the database checks codes with (20270107000000_attendance_mark_codes.sql).
+// Not `\p{N}`: `²` and `½` are numbers but not digits, and the database refuses them.
+const CODE_CHAR = String.raw`[\p{L}\p{Nd}]`;
+const CODE = new RegExp(`^${CODE_CHAR}{1,${MARK_CODE_MAX}}$`, "u");
+const WORD = new RegExp(`${CODE_CHAR}+`, "gu");
+
+/**
+ * `value` as a mark's code: trimmed, lowercased and composed (NFC, so a look-alike spelling is the
+ * same code), or `null` when that isn't 1–2 letters or digits. The database checks the same rule.
+ */
+export function markCode(value: string): string | null {
+  const code = value.trim().toLowerCase().normalize("NFC");
+  return CODE.test(code) ? code : null;
+}
 
 /**
  * The code suggested for a mark called `name`: its first letter; when that's taken, its first two
@@ -78,7 +95,7 @@ export const MARK_CODE_MAX = 2;
  * holds the codes other marks have, compared ignoring case. Letters here are any letters or digits.
  */
 export function suggestMarkCode(name: string, taken: readonly string[]): string {
-  const words = (name.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map((w) => [...w]);
+  const words = (name.normalize("NFC").toLowerCase().match(WORD) ?? []).map((w) => [...w]);
   if (words.length === 0) return "";
   const used = new Set(taken.map((c) => c.trim().toLowerCase()));
   const first = words[0][0];

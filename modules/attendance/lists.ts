@@ -12,7 +12,7 @@
 import "server-only";
 import { UserError, check, idArg, throwFor, type SupabaseResult } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
-import { MARK_CODE_MAX } from "./marking";
+import { markCode } from "./marking";
 
 /** One entry of either list. A retired one (`retiredAt` set) is kept for old Roll calls. */
 export type ListEntry = { id: number; name: string; position: number; retiredAt: string | null };
@@ -24,13 +24,6 @@ export type MarkKey = "present" | "absent" | "excused";
 
 /** `code`: 1–2 lowercase letters or digits, unique among all marks (retired ones included). */
 export type RollCallMark = ListEntry & { key: MarkKey | null; code: string; color: string };
-
-/**
- * Present and absent, which always come first and second in the list and never move; every other
- * mark (excused included) is an "other mark", in the order admins set. Lives in `marking.ts` so the
- * client can use it too.
- */
-export { isPinnedMark } from "./marking";
 
 /** The entries a picker offers: those not retired, in list order. */
 export const active = <T extends ListEntry>(list: readonly T[]): T[] => list.filter((e) => e.retiredAt === null);
@@ -96,11 +89,11 @@ function colour(value: string) {
   return value.toLowerCase();
 }
 
-/** A mark's code, trimmed and lowercased: 1–2 letters or digits (the database checks it too). */
+/** A mark's code, trimmed, lowercased and composed: 1–2 letters or digits (`markCode`). */
 function code(value: string) {
-  const lowered = value.trim().normalize("NFC").toLowerCase();
-  if (!new RegExp(`^[\\p{L}\\p{N}]{1,${MARK_CODE_MAX}}$`, "u").test(lowered)) throw new UserError("attendance.errors.codeInvalid");
-  return lowered;
+  const checked = markCode(value);
+  if (checked === null) throw new UserError("attendance.errors.codeInvalid");
+  return checked;
 }
 
 /** The place after the list's last entry. */
@@ -113,13 +106,17 @@ async function nextPosition(supabase: Supabase, table: Table): Promise<number> {
 // the queries are typed as the marks table, the wider of the two.
 const from = (supabase: Supabase, table: Table) => supabase.from(table as "roll_call_marks");
 
-async function insert(supabase: Supabase, table: Table, row: { name: string; color?: string; code?: string }): Promise<number> {
+/** A new entry of either list: a title is just its name; a mark also has its colour and code. */
+type NewEntry =
+  | { table: "roll_call_titles"; row: { name: string } }
+  | { table: "roll_call_marks"; row: { name: string; color: string; code: string } };
+
+async function insert(supabase: Supabase, { table, row }: NewEntry): Promise<number> {
   const position = await nextPosition(supabase, table);
-  // A title has no code; a mark always gets one (addMark).
-  const { data, error } = await from(supabase, table)
-    .insert({ ...row, position } as { name: string; code: string; position: number })
-    .select("id")
-    .single();
+  const { data, error } =
+    table === "roll_call_marks"
+      ? await supabase.from(table).insert({ ...row, position }).select("id").single()
+      : await supabase.from(table).insert({ ...row, position }).select("id").single();
   throwListError(table, error);
   return data!.id;
 }
@@ -148,7 +145,7 @@ async function move(supabase: Supabase, fn: "move_roll_call_title" | "move_roll_
 }
 
 /** Adds a title at the end of the list; returns its id. */
-export const addTitle = async (supabase: Supabase, title: string) => insert(supabase, "roll_call_titles", { name: name(title) });
+export const addTitle = async (supabase: Supabase, title: string) => insert(supabase, { table: "roll_call_titles", row: { name: name(title) } });
 
 export const renameTitle = async (supabase: Supabase, id: number, title: string) =>
   update(supabase, "roll_call_titles", id, { name: name(title) });
@@ -169,7 +166,7 @@ export type MarkInput = { name: string; color: string; code: string };
 const markRow = (mark: MarkInput) => ({ name: name(mark.name), color: colour(mark.color), code: code(mark.code) });
 
 /** Adds a mark at the end of the list; returns its id. */
-export const addMark = async (supabase: Supabase, mark: MarkInput) => insert(supabase, "roll_call_marks", markRow(mark));
+export const addMark = async (supabase: Supabase, mark: MarkInput) => insert(supabase, { table: "roll_call_marks", row: markRow(mark) });
 
 /** Renames, recolours and recodes a mark, a seeded one included. */
 export const updateMark = async (supabase: Supabase, id: number, mark: MarkInput) =>
