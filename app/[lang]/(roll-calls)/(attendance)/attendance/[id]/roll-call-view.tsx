@@ -16,7 +16,7 @@ import { BlockLine } from "@/modules/attendance/components/block-line";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import { StudentChecklist, type ChecklistGroup, type ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { guardUntitledLeave } from "@/modules/attendance/leave-guard";
-import { NOTE_MAX, nextMark, progress } from "@/modules/attendance/marking";
+import { NOTE_MAX, isPinnedMark, nextMark, nextOtherMark, otherMarksButton, progress } from "@/modules/attendance/marking";
 import { ROLL_CALL_REFRESH_MS, pollWhileVisible } from "@/modules/attendance/poll";
 import type { MarkKey } from "@/modules/attendance/lists";
 import type { RollCall, RollCallStudent, Scope } from "@/modules/attendance/roll-calls";
@@ -131,6 +131,7 @@ export function RollCallView({
     currentTitle && currentTitle.retiredAt !== null ? [...activeTitles, currentTitle] : activeTitles;
   const activeMarks = marks.filter((m) => m.retiredAt === null);
   const markOf = (id: number | null) => marks.find((m) => m.id === id) ?? null;
+  const pinnedMarks = activeMarks.filter(isPinnedMark);
   const stats = progress(shown, marks);
 
   // Warn before leaving when an open Roll call still has no title selected.
@@ -314,8 +315,9 @@ export function RollCallView({
                     {students.map((r) => {
                       const current = markOf(r.markId);
                       if (readOnly) return <ReadOnlyRow key={r.studentId} row={r} mark={current} />;
-                      // A retired mark still on the row gets a pill too, so it can be cleared.
-                      const pills = current && current.retiredAt !== null ? [...activeMarks, current] : activeMarks;
+                      // ✓ and ✗ toggle; the other-marks button steps through the rest (a retired one
+                      // still on the row shows on it).
+                      const other = otherMarksButton(r.markId, marks);
                       return (
                         <li key={r.studentId} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5">
                           <button
@@ -334,7 +336,7 @@ export function RollCallView({
                             )}
                           </button>
                           <div className="flex items-center gap-1">
-                            {pills.map((m) => {
+                            {pinnedMarks.map((m) => {
                               const on = r.markId === m.id;
                               return (
                                 <button
@@ -353,6 +355,23 @@ export function RollCallView({
                                 </button>
                               );
                             })}
+                            {other.mark && (
+                              <button
+                                type="button"
+                                aria-pressed={other.on}
+                                aria-label={t(other.on ? "attendance.take.otherHeld" : "attendance.take.otherGives", {
+                                  mark: other.mark.name,
+                                })}
+                                title={other.mark.name}
+                                onClick={() => mark(r.studentId, nextOtherMark(r.markId, marks))}
+                                className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${
+                                  other.on ? "mark-pill-on" : "mark-pill-off"
+                                }`}
+                                style={other.on ? ({ "--c": other.mark.color } as React.CSSProperties) : undefined}
+                              >
+                                <MarkIcon mark={other.mark} />
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => setSheet(r.studentId)}

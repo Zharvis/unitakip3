@@ -13,6 +13,38 @@ export function nextMark(current: number | null, marks: readonly Mark[]): number
   return marks.slice(at + 1).find((m) => m.retiredAt === null)?.id ?? null;
 }
 
+/** A mark with its seeded key (`present`, `absent`, `excused`, or none for an added mark). */
+type KeyedMark = Mark & { key: string | null };
+
+/**
+ * Present and absent, which always come first and second in the list; every other mark (excused
+ * included) is an "other mark", identified by key, not position.
+ */
+export const isPinnedMark = (mark: { key: string | null }) => mark.key === "present" || mark.key === "absent";
+
+/**
+ * The mark a tap on the other-marks button gives (docs/CONTEXT.md, "Roll call mark"): from
+ * unmarked, present or absent, the first active other mark; from an other mark, the next active
+ * one in list order; after the last, unmarked. Never present or absent.
+ */
+export function nextOtherMark(current: number | null, marks: readonly KeyedMark[]): number | null {
+  return nextMark(current, marks.filter((m) => !isPinnedMark(m)));
+}
+
+/**
+ * What the other-marks button shows: the other mark the row has (a retired one included), pressed;
+ * otherwise the first active other mark, not pressed (what one tap gives); `null` when neither exists.
+ */
+export function otherMarksButton<M extends KeyedMark>(
+  current: number | null,
+  marks: readonly M[],
+): { mark: M | null; on: boolean } {
+  const others = marks.filter((m) => !isPinnedMark(m));
+  const held = others.find((m) => m.id === current);
+  if (held) return { mark: held, on: true };
+  return { mark: others.find((m) => m.retiredAt === null) ?? null, on: false };
+}
+
 export type Progress = {
   total: number;
   marked: number;

@@ -27,9 +27,10 @@ export type RollCallMark = ListEntry & { key: MarkKey | null; code: string; colo
 
 /**
  * Present and absent, which always come first and second in the list and never move; every other
- * mark (excused included) is an "other mark", in the order admins set.
+ * mark (excused included) is an "other mark", in the order admins set. Lives in `marking.ts` so the
+ * client can use it too.
  */
-export const isPinnedMark = (mark: { key: MarkKey | null }) => mark.key === "present" || mark.key === "absent";
+export { isPinnedMark } from "./marking";
 
 /** The entries a picker offers: those not retired, in list order. */
 export const active = <T extends ListEntry>(list: readonly T[]): T[] => list.filter((e) => e.retiredAt === null);

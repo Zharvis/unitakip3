@@ -1020,6 +1020,8 @@
         "selection": "Ausgewählte Personen"
       },
       "cycle": "{name}: {mark}. Tippen für die nächste Markierung.",
+      "otherHeld": "Weitere Markierungen: {mark}. Tippen für die nächste.",
+      "otherGives": "Weitere Markierungen: tippen für {mark}.",
       "unmarked": "Ohne Markierung",
       "note": "Notiz und Details",
       "clearMark": "Markierung entfernen",

@@ -1020,6 +1020,8 @@
         "selection": "Picked students"
       },
       "cycle": "{name}: {mark}. Tap for the next mark.",
+      "otherHeld": "Other marks: {mark}. Tap for the next one.",
+      "otherGives": "Other marks: tap for {mark}.",
       "unmarked": "Unmarked",
       "note": "Note and details",
       "clearMark": "Clear mark",
