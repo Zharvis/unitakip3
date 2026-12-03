@@ -1158,7 +1158,7 @@
     "nav": {
       "active": "Dienste",
       "archive": "Archiv",
-      "myDuties": "Meine Dienste"
+      "myDuties": "Dienste"
     },
     "hub": {
       "noPlan": "Noch kein Dienstplan veröffentlicht",
@@ -1171,11 +1171,13 @@
       "guideGaps": "{count, plural, one {# Lücke im Dienstplan} other {# Lücken im Dienstplan}}"
     },
     "my": {
-      "title": "Meine Dienste",
+      "title": "Dienste",
       "empty": "Keine Dienste zugeteilt",
-      "emptyNote": "Im aktuellen Dienstplan sind dir derzeit keine Dienste zugeteilt.",
-      "partnersLabel": "{count, plural, one {Partner:} other {Partner:}}",
-      "planUpdated": "Aktualisiert am {date}"
+      "planUpdated": "Aktualisiert am {date}",
+      "noPlan": "Es wurde noch kein Dienstplan veröffentlicht.",
+      "noOwnDuty": "Du hast in diesem Plan keinen Dienst.",
+      "nobodyAssigned": "Niemand eingeteilt",
+      "you": "Du"
     },
     "views": {
       "label": "Ansicht",

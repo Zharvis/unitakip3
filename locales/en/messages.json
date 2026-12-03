@@ -1158,7 +1158,7 @@
     "nav": {
       "active": "Duties",
       "archive": "Archive",
-      "myDuties": "My duties"
+      "myDuties": "Duties"
     },
     "hub": {
       "noPlan": "No duty plan published yet",
@@ -1171,11 +1171,13 @@
       "guideGaps": "{count, plural, one {# duty gap} other {# duty gaps}}"
     },
     "my": {
-      "title": "My duties",
+      "title": "Duties",
       "empty": "No duties assigned",
-      "emptyNote": "You do not currently have any duties on the active duty plan.",
-      "partnersLabel": "{count, plural, one {Partner:} other {Partners:}}",
-      "planUpdated": "Updated {date}"
+      "planUpdated": "Updated {date}",
+      "noPlan": "No duty plan has been published yet.",
+      "noOwnDuty": "You have no duty in this plan.",
+      "nobodyAssigned": "Nobody assigned",
+      "you": "You"
     },
     "views": {
       "label": "View",

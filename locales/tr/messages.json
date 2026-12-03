@@ -1158,7 +1158,7 @@
     "nav": {
       "active": "Görevler",
       "archive": "Arşiv",
-      "myDuties": "Görevlerim"
+      "myDuties": "Görevler"
     },
     "hub": {
       "noPlan": "Henüz görev planı yayınlanmadı",
@@ -1171,11 +1171,13 @@
       "guideGaps": "{count, plural, one {# görev eksiği} other {# görev eksiği}}"
     },
     "my": {
-      "title": "Görevlerim",
+      "title": "Görevler",
       "empty": "Atanmış görev yok",
-      "emptyNote": "Aktif görev planında şu anda size atanmış bir görev bulunmuyor.",
-      "partnersLabel": "{count, plural, one {Görev arkadaşı:} other {Görev arkadaşları:}}",
-      "planUpdated": "{date} tarihinde güncellendi"
+      "planUpdated": "{date} tarihinde güncellendi",
+      "noPlan": "Henüz yayımlanmış bir görev planı yok.",
+      "noOwnDuty": "Bu planda size atanmış bir görev yok.",
+      "nobodyAssigned": "Kimse atanmadı",
+      "you": "Siz"
     },
     "views": {
       "label": "Görünüm",
