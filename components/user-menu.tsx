@@ -1,18 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Bell, Download, LogOut, Palette, Settings } from "lucide-react";
 import { useAppPath, useI18n } from "@/lib/i18n/client";
 import { signOut } from "@/app/[lang]/login/actions";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemePicker } from "@/components/theme-picker";
 import { COARSE_POINTER, useMediaQuery } from "@/lib/device";
-import { promptInstall, useInstallMode, useInstallReminder, type InstallMode } from "@/lib/install-prompt";
-import { unsubscribeCurrentDevice } from "@/lib/push-client";
+import { promptInstall, useInstallMode, useRunningAsApp, type InstallMode } from "@/lib/install-prompt";
+import { subscribeCurrentDevice, unsubscribeCurrentDevice, useNotificationPermission } from "@/lib/push-client";
+import { pushReminderEligible } from "@/lib/reminder";
+import { useReminder, type ReminderKind } from "@/lib/reminder-client";
+import { saveSubscriptionAction } from "@/app/[lang]/inbox-actions";
 
 const row =
   "flex w-full items-center gap-2.5 rounded-[0.625rem] px-2.5 py-2 text-sm font-semibold transition-colors [&_svg]:size-4 [&_svg]:shrink-0";
+/** A row a reminder points at, tinted; otherwise a plain row. */
+const reminderRow = (highlighted: boolean) =>
+  `${row} ${highlighted ? "bg-pine-soft text-pine ring-2 ring-pine-border hover:bg-pine-soft-hover" : "text-ink hover:bg-sunken"}`;
 
 /** Initials of the first and last name, uppercased in the UI locale (Turkish i → İ). */
 function initials(name: string, email: string, locale: string) {
@@ -27,8 +33,10 @@ function initials(name: string, email: string, locale: string) {
  * notification settings (students), then install, language, theme and sign-out. The daily sections live in the guide and
  * Admin in the top bar (AppShell). A click or tap anywhere outside the panel, or Escape, closes it.
  *
- * On a phone browsing in a tab, it now and then opens itself with the install row highlighted, as a
- * reminder to install the app (`useInstallReminder`); closing the panel ends the reminder.
+ * It now and then opens itself as a reminder (`useReminder`), with the row it's about highlighted: on
+ * a phone browsing in a tab, install the app; in the installed app, while notification permission is
+ * undecided, turn on notifications (the row asks for permission when tapped, as browsers require).
+ * Closing the panel ends the reminder.
  */
 export function UserMenu({
   name,
@@ -36,6 +44,7 @@ export function UserMenu({
   isAdmin = false,
   settings = false,
   notificationsHref,
+  vapidPublicKey = null,
 }: {
   name: string;
   email: string;
@@ -44,12 +53,14 @@ export function UserMenu({
   settings?: boolean;
   /** Link to personal notification settings (`/inbox/settings` or `/me/inbox/settings`). */
   notificationsHref?: "/inbox/settings" | "/me/inbox/settings";
+  /** Web Push public key; without it the menu doesn't offer notifications. */
+  vapidPublicKey?: string | null;
 }) {
   const { t, locale } = useI18n();
   const path = useAppPath();
   const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`);
-  // Why the panel is open: the user opened it, or it opened itself as an install reminder.
-  const [openAs, setOpenAs] = useState<false | "menu" | "reminder">(false);
+  // Why the panel is open: the user opened it, or it opened itself as a reminder.
+  const [openAs, setOpenAs] = useState<false | "menu" | ReminderKind>(false);
   const open = openAs !== false;
   const setOpen = (next: boolean) => setOpenAs(next && "menu");
   const [signingOut, setSigningOut] = useState(false);
@@ -57,7 +68,13 @@ export function UserMenu({
   const trigger = useRef<HTMLButtonElement>(null);
   const installMode = useInstallMode();
   const phone = useMediaQuery(COARSE_POINTER);
-  useInstallReminder(phone && installMode !== "none", () => setOpenAs((o) => o || "reminder"));
+  useReminder("install", phone && installMode !== "none", () => setOpenAs((o) => o || "install"));
+  const pushEligible = pushReminderEligible({
+    runningAsApp: useRunningAsApp(),
+    configured: vapidPublicKey !== null,
+    permission: useNotificationPermission(),
+  });
+  useReminder("push", pushEligible, () => setOpenAs((o) => o || "push"));
 
   useEffect(() => {
     if (!open) return;
@@ -143,7 +160,15 @@ export function UserMenu({
           )}
 
           <div className="mt-1.5 border-t border-line pt-1.5">
-            <InstallRow mode={installMode} highlighted={openAs === "reminder"} onPrompt={() => setOpen(false)} />
+            {vapidPublicKey && (
+              <PushRow
+                eligible={pushEligible}
+                vapidPublicKey={vapidPublicKey}
+                highlighted={openAs === "push"}
+                onEnabled={() => setOpen(false)}
+              />
+            )}
+            <InstallRow mode={installMode} highlighted={openAs === "install"} onPrompt={() => setOpen(false)} />
             <LanguageSwitcher variant="row" />
             <div className={`${row} py-1 text-ink`}>
               <Palette aria-hidden className="text-mute" />
@@ -206,11 +231,7 @@ function InstallRow({
           onPrompt();
           void promptInstall();
         }}
-        className={`${row} ${
-          highlighted
-            ? "bg-pine-soft text-pine ring-2 ring-pine-border hover:bg-pine-soft-hover"
-            : "text-ink hover:bg-sunken"
-        }`}
+        className={reminderRow(highlighted)}
       >
         <Download aria-hidden className={highlighted ? "" : "text-mute"} />
         {t("nav.installApp")}
@@ -219,6 +240,61 @@ function InstallRow({
       {mode === "ios" && hintOpen && (
         <p id="install-hint" className="pe-2.5 pb-2 ps-9 text-sm text-mute">
           {t("nav.installHintIos")}
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * "Turn on notifications": asks for notification permission and subscribes this device to push.
+ * Shown while `eligible` (the installed app, permission not yet decided), and kept after a failed
+ * save so its error shows. `highlighted` marks it as the reminder's target, with a line on why.
+ */
+function PushRow({
+  eligible,
+  vapidPublicKey,
+  highlighted,
+  onEnabled,
+}: {
+  eligible: boolean;
+  vapidPublicKey: string;
+  highlighted: boolean;
+  onEnabled: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const [pending, startTransition] = useTransition();
+  const [failed, setFailed] = useState(false);
+  if (!eligible && !failed) return null;
+
+  return (
+    <>
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => {
+          setFailed(false);
+          startTransition(async () => {
+            try {
+              const result = await subscribeCurrentDevice(vapidPublicKey);
+              if (result.status !== "subscribed") return;
+              const res = await saveSubscriptionAction({ ...result.subscription, locale });
+              if (res?.error) return setFailed(true);
+              onEnabled();
+            } catch {
+              setFailed(true);
+            }
+          });
+        }}
+        className={`${reminderRow(highlighted)} cursor-pointer disabled:opacity-50`}
+      >
+        <Bell aria-hidden className={highlighted ? "" : "text-mute"} />
+        {t("nav.enableNotifications")}
+      </button>
+      {highlighted && <p className="pe-2.5 pt-1.5 pb-1 ps-9 text-sm text-ink">{t("nav.notificationsReminder")}</p>}
+      {failed && (
+        <p role="alert" className="pe-2.5 pt-1.5 pb-1 ps-9 text-sm text-danger">
+          {t("errors.generic")}
         </p>
       )}
     </>

@@ -1,8 +1,10 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
+
 /**
  * Browser-side Web Push subscription helpers for the current device (ADR 0005).
- * Permission is requested ONLY when the User explicitly taps the enable toggle (`subscribeCurrentDevice`).
+ * Permission is requested ONLY when the User explicitly taps an enable button (`subscribeCurrentDevice`).
  */
 
 export type SerializedPushSubscription = {
@@ -23,6 +25,33 @@ export function isPushSupported(): boolean {
 export function getNotificationPermission(): NotificationPermission | "unsupported" {
   if (!isPushSupported()) return "unsupported";
   return Notification.permission;
+}
+
+const permissionListeners = new Set<() => void>();
+
+/** Listens for permission changes: ours (`subscribeCurrentDevice`) and, where the browser reports them, the user's. */
+function subscribePermission(listener: () => void) {
+  permissionListeners.add(listener);
+  let status: PermissionStatus | null = null;
+  let gone = false;
+  navigator.permissions
+    ?.query({ name: "notifications" })
+    .then((s) => {
+      if (gone) return;
+      status = s;
+      s.addEventListener("change", listener);
+    })
+    .catch(() => {});
+  return () => {
+    gone = true;
+    permissionListeners.delete(listener);
+    status?.removeEventListener("change", listener);
+  };
+}
+
+/** This browser's notification permission, kept current. `unsupported` on the server. */
+export function useNotificationPermission(): NotificationPermission | "unsupported" {
+  return useSyncExternalStore(subscribePermission, getNotificationPermission, () => "unsupported");
 }
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
@@ -69,6 +98,7 @@ export async function subscribeCurrentDevice(vapidPublicKey: string): Promise<Su
   let permission = Notification.permission;
   if (permission === "default") {
     permission = await Notification.requestPermission();
+    permissionListeners.forEach((l) => l());
   }
   if (permission === "denied") return { status: "denied" };
   if (permission !== "granted") return { status: "dismissed" };

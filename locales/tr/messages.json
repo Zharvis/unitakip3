@@ -73,6 +73,8 @@
     "installApp": "Uygulamayı yükle",
     "installHintIos": "Paylaş'a, ardından “Ana Ekrana Ekle”ye dokunun.",
     "installReminder": "Ana ekranınıza ekleyin, diğer uygulamalar gibi açın.",
+    "enableNotifications": "Bildirimleri aç",
+    "notificationsReminder": "Yeni bir şey geldiğinde bu cihazda bildirim alın.",
     "menu": "Menü",
     "main": "Bölümler",
     "showMore": "Daha fazla göster",

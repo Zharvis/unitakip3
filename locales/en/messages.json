@@ -73,6 +73,8 @@
     "installApp": "Install app",
     "installHintIos": "Tap Share, then “Add to Home Screen”.",
     "installReminder": "Add it to your Home Screen to open it like any other app.",
+    "enableNotifications": "Turn on notifications",
+    "notificationsReminder": "Get notified on this device when something new arrives.",
     "menu": "Menu",
     "main": "Sections",
     "showMore": "Show more",

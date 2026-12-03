@@ -6,7 +6,7 @@ import { UserMenu } from "@/components/user-menu";
 import { PushLocaleSync } from "@/components/push-locale-sync";
 import { SiteFooter } from "@/components/site-footer";
 import { getI18n } from "@/lib/i18n/server";
-import { unreadCount } from "@/lib/notifications-server";
+import { getVapidPublicKey, unreadCount } from "@/lib/notifications-server";
 import * as users from "@/lib/users";
 import { guideCounts, manifests, settingsCategories, shellLanding } from "@/modules/registry";
 
@@ -78,6 +78,7 @@ async function SessionMenu() {
         email={staff.email}
         isAdmin={isAdmin}
         settings
+        vapidPublicKey={getVapidPublicKey()}
       />
     </>
   );
