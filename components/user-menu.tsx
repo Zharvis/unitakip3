@@ -7,7 +7,8 @@ import { useAppPath, useI18n } from "@/lib/i18n/client";
 import { signOut } from "@/app/[lang]/login/actions";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemePicker } from "@/components/theme-picker";
-import { promptInstall, useInstallMode } from "@/lib/install-prompt";
+import { COARSE_POINTER, useMediaQuery } from "@/lib/device";
+import { promptInstall, useInstallMode, useInstallReminder, type InstallMode } from "@/lib/install-prompt";
 import { unsubscribeCurrentDevice } from "@/lib/push-client";
 
 const row =
@@ -25,6 +26,9 @@ function initials(name: string, email: string, locale: string) {
  * pressing Enter) opens a panel with the name and email, then a link to Settings (staff) or to
  * notification settings (students), then install, language, theme and sign-out. The daily sections live in the guide and
  * Admin in the top bar (AppShell). A click or tap anywhere outside the panel, or Escape, closes it.
+ *
+ * On a phone browsing in a tab, it now and then opens itself with the install row highlighted, as a
+ * reminder to install the app (`useInstallReminder`); closing the panel ends the reminder.
  */
 export function UserMenu({
   name,
@@ -44,10 +48,16 @@ export function UserMenu({
   const { t, locale } = useI18n();
   const path = useAppPath();
   const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`);
-  const [open, setOpen] = useState(false);
+  // Why the panel is open: the user opened it, or it opened itself as an install reminder.
+  const [openAs, setOpenAs] = useState<false | "menu" | "reminder">(false);
+  const open = openAs !== false;
+  const setOpen = (next: boolean) => setOpenAs(next && "menu");
   const [signingOut, setSigningOut] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const installMode = useInstallMode();
+  const phone = useMediaQuery(COARSE_POINTER);
+  useInstallReminder(phone && installMode !== "none", () => setOpenAs((o) => o || "reminder"));
 
   useEffect(() => {
     if (!open) return;
@@ -83,7 +93,7 @@ export function UserMenu({
         aria-expanded={open}
         aria-controls="user-menu"
         aria-label={t("nav.account", { name: displayName })}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen(!open)}
         className={`relative grid size-9 cursor-pointer place-items-center rounded-full text-[0.8125rem] font-bold tracking-[0.02em] transition-[background-color,color,box-shadow] ${
           open ? "bg-pine text-on-pine" : "bg-sunken text-ink-strong hover:bg-pine-soft hover:text-pine"
         }`}
@@ -133,7 +143,7 @@ export function UserMenu({
           )}
 
           <div className="mt-1.5 border-t border-line pt-1.5">
-            <InstallRow onPrompt={() => setOpen(false)} />
+            <InstallRow mode={installMode} highlighted={openAs === "reminder"} onPrompt={() => setOpen(false)} />
             <LanguageSwitcher variant="row" />
             <div className={`${row} py-1 text-ink`}>
               <Palette aria-hidden className="text-mute" />
@@ -167,31 +177,46 @@ export function UserMenu({
 /**
  * "Install app": on Chromium it opens the browser's install dialog; on iOS, which has none, it
  * reveals how to add the app from the Share sheet. Hidden when running as the installed app or
- * when the browser can't install it.
+ * when the browser can't install it. `highlighted` marks it as the reminder's target: tinted, with
+ * a line on why to install (and the Share sheet steps on iOS) underneath.
  */
-function InstallRow({ onPrompt }: { onPrompt: () => void }) {
+function InstallRow({
+  mode,
+  highlighted,
+  onPrompt,
+}: {
+  mode: InstallMode;
+  highlighted: boolean;
+  onPrompt: () => void;
+}) {
   const { t } = useI18n();
-  const mode = useInstallMode();
-  const [showHint, setShowHint] = useState(false);
+  // The user's own toggle of the iOS steps; until they tap, the steps show only during a reminder.
+  const [showHint, setShowHint] = useState<boolean | null>(null);
   if (mode === "none") return null;
+  const hintOpen = showHint ?? (highlighted && mode === "ios");
 
   return (
     <>
       <button
         type="button"
-        aria-expanded={mode === "ios" ? showHint : undefined}
+        aria-expanded={mode === "ios" ? hintOpen : undefined}
         aria-controls={mode === "ios" ? "install-hint" : undefined}
         onClick={() => {
-          if (mode === "ios") return setShowHint((s) => !s);
+          if (mode === "ios") return setShowHint(!hintOpen);
           onPrompt();
           void promptInstall();
         }}
-        className={`${row} text-ink hover:bg-sunken`}
+        className={`${row} ${
+          highlighted
+            ? "bg-pine-soft text-pine ring-2 ring-pine-border hover:bg-pine-soft-hover"
+            : "text-ink hover:bg-sunken"
+        }`}
       >
-        <Download aria-hidden className="text-mute" />
+        <Download aria-hidden className={highlighted ? "" : "text-mute"} />
         {t("nav.installApp")}
       </button>
-      {mode === "ios" && showHint && (
+      {highlighted && <p className="pe-2.5 pt-1.5 ps-9 text-sm text-ink">{t("nav.installReminder")}</p>}
+      {mode === "ios" && hintOpen && (
         <p id="install-hint" className="pe-2.5 pb-2 ps-9 text-sm text-mute">
           {t("nav.installHintIos")}
         </p>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { installReminderDue, type InstallReminderState } from "@/lib/install-reminder";
 
 /** Chromium's install event; not in the DOM typings. */
 type BeforeInstallPromptEvent = Event & {
@@ -70,4 +71,50 @@ export async function promptInstall() {
   emit();
   await event.prompt();
   await event.userChoice;
+}
+
+const REMINDER_KEY = "unitakip.install-reminder";
+/** How long after the page settles the reminder appears, so it doesn't fight the first paint. */
+const REMINDER_DELAY_MS = 3000;
+
+function readReminder(): InstallReminderState | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(REMINDER_KEY) ?? "null");
+    return typeof v?.firstSeenAt === "number" && typeof v.shown === "number" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeReminder(state: InstallReminderState) {
+  try {
+    localStorage.setItem(REMINDER_KEY, JSON.stringify(state));
+  } catch {}
+}
+
+/**
+ * Calls `onRemind` when it's time to remind the user to install the app. While `eligible`,
+ * remembers when this browser first saw the app and, when a reminder is due
+ * (`installReminderDue`), calls `onRemind` after a short delay and counts the reminder as shown.
+ */
+export function useInstallReminder(eligible: boolean, onRemind: () => void) {
+  const remind = useRef(onRemind);
+  useEffect(() => {
+    remind.current = onRemind;
+  });
+  useEffect(() => {
+    if (!eligible) return;
+    let state = readReminder();
+    if (!state) {
+      state = { firstSeenAt: Date.now(), shown: 0, lastShownAt: null };
+      writeReminder(state);
+    }
+    if (!installReminderDue(state, Date.now())) return;
+    const due = state;
+    const timer = setTimeout(() => {
+      writeReminder({ ...due, shown: due.shown + 1, lastShownAt: Date.now() });
+      remind.current();
+    }, REMINDER_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [eligible]);
 }
