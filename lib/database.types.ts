@@ -1597,6 +1597,20 @@ export type Database = {
         Args: { p_op: string; p_relid: unknown }
         Returns: boolean
       }
+      duty_plan_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          area_id: number
+          area_name: string
+          assignees: Json
+          duty_description: string
+          duty_name: string
+          duty_type_id: number
+          plan_id: number
+          plan_title: string
+          published_at: string
+        }[]
+      }
       duty_type_backfill_code: {
         Args: { p_name: string; p_taken?: string[] }
         Returns: string

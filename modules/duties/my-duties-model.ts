@@ -1,6 +1,4 @@
-// Pure types and formatting helpers for Student My duties (Spec #134, Ticket #138).
-import type { I18n } from "@/lib/i18n/core";
-
+// Pure types and helpers for the Student Home Duties tile (Spec #134, Ticket #138).
 export type DutyPartner = {
   firstName: string;
   lastName: string;
@@ -32,24 +30,4 @@ export function parsePartners(raw: unknown): DutyPartner[] {
     }
   }
   return out;
-}
-
-/**
- * Formats active co-assigned partner names via `common.fullName`, sorted locale-aware via
- * `common.sortName` + `i18n.f.compare`. Returns an empty array when assigned solo.
- */
-export function formatPartnerNames(
-  partners: readonly DutyPartner[],
-  i18n: Pick<I18n, "t" | "f">,
-): string[] {
-  if (partners.length === 0) return [];
-  const { t, f } = i18n;
-  return partners
-    .toSorted((a, b) =>
-      f.compare(
-        t("common.sortName", { first: a.firstName, last: a.lastName }),
-        t("common.sortName", { first: b.firstName, last: b.lastName }),
-      ),
-    )
-    .map((p) => t("common.fullName", { first: p.firstName, last: p.lastName }));
 }

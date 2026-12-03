@@ -1,47 +1,44 @@
 import { Suspense } from "react";
-import { Users } from "lucide-react";
 import { ListSkeleton } from "@/components/skeleton";
-import { Card, Empty, PageHeader } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { requireStudent } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
-import { formatPartnerNames, myDuties } from "@/modules/duties/my-duties";
+import { dutyPlanOverview, formatAssignees, hasOwnDuty } from "@/modules/duties/plan-overview";
 
 export const generateMetadata = pageTitle("duties.my.title");
 
 /**
- * Student My duties page (`/me/duties`): strictly read-only view of the signed-in active Student
- * account's own Duties on the active Duty plan, with instructions (line breaks preserved) and the
- * plain-text full names of active co-assigned partners (omitted when assigned solo).
+ * Student Duties page (`/me/duties`): strictly read-only view of the whole active Duty plan for a
+ * signed-in active Student account. Every active Duty type under its Duty area heading, with its
+ * instructions (line breaks preserved) and the plain-text full names of the active Students on it,
+ * or "Nobody assigned". The caller's own Duties and name are highlighted in place.
  */
-export default async function MyDutiesPage() {
+export default async function DutiesPage() {
   const { t } = await getI18n();
   return (
     <>
       <PageHeader title={t("duties.my.title")} />
       <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={3} />}>
-        <MyDutiesContent />
+        <DutiesContent />
       </Suspense>
     </>
   );
 }
 
-async function MyDutiesContent() {
+async function DutiesContent() {
   const [{ supabase }, i18n] = await Promise.all([requireStudent(), getI18n()]);
   const { t, f } = i18n;
-  const duties = await myDuties(supabase);
+  const overview = await dutyPlanOverview(supabase);
 
-  if (duties.length === 0) {
+  if (!overview) {
     return (
       <Card>
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-semibold text-ink">{t("duties.my.empty")}</p>
-          <Empty>{t("duties.my.emptyNote")}</Empty>
-        </div>
+        <Empty>{t("duties.my.noPlan")}</Empty>
       </Card>
     );
   }
 
-  const { planTitle, publishedAt } = duties[0];
+  const { planTitle, publishedAt, areas } = overview;
 
   return (
     <div className="flex flex-col gap-4">
@@ -53,32 +50,43 @@ async function MyDutiesContent() {
         </p>
       )}
 
-      <div className="flex flex-col gap-3">
-        {duties.map((duty) => {
-          const partnerNames = formatPartnerNames(duty.partners, i18n);
-          return (
-            <Card key={duty.dutyTypeId}>
-              <h2 className="text-base font-bold text-ink">{duty.dutyName}</h2>
+      {!hasOwnDuty(overview) && <p className="text-sm text-ink">{t("duties.my.noOwnDuty")}</p>}
 
-              {duty.dutyDescription && (
-                <p className="mt-1.5 whitespace-pre-line text-sm text-mute">{duty.dutyDescription}</p>
-              )}
+      {areas.map((area) => (
+        <section key={area.areaId} aria-labelledby={`duty-area-${area.areaId}`} className="flex flex-col gap-3">
+          <h2 id={`duty-area-${area.areaId}`} className="text-sm font-bold tracking-wide text-mute uppercase">
+            {area.areaName}
+          </h2>
+          {area.duties.map((duty) => {
+            const assignees = formatAssignees(duty.assignees, i18n);
+            const mine = assignees.some((a) => a.isMe);
+            return (
+              <Card key={duty.dutyTypeId} className={mine ? "ring-2 ring-pine" : ""}>
+                <h3 className="text-base font-bold text-ink">{duty.dutyName}</h3>
 
-              {partnerNames.length > 0 && (
-                <div className="mt-3 flex items-start gap-2 border-t border-line pt-3 text-sm">
-                  <Users aria-hidden className="mt-0.5 size-4 shrink-0 text-mute" />
-                  <p className="min-w-0 text-ink">
-                    <span className="font-semibold text-mute">
-                      {t("duties.my.partnersLabel", { count: partnerNames.length })}{" "}
-                    </span>
-                    <span>{f.list(partnerNames)}</span>
-                  </p>
+                {duty.dutyDescription && (
+                  <p className="mt-1.5 whitespace-pre-line text-sm text-mute">{duty.dutyDescription}</p>
+                )}
+
+                <div className="mt-3 border-t border-line pt-3 text-sm">
+                  {assignees.length === 0 ? (
+                    <Empty>{t("duties.my.nobodyAssigned")}</Empty>
+                  ) : (
+                    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-ink">
+                      {assignees.map((a, i) => (
+                        <li key={i} className={a.isMe ? "inline-flex items-center gap-1.5 font-bold" : ""}>
+                          {a.name}
+                          {a.isMe && <Badge tone="pine">{t("duties.my.you")}</Badge>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
-              )}
-            </Card>
-          );
-        })}
-      </div>
+              </Card>
+            );
+          })}
+        </section>
+      ))}
     </div>
   );
 }

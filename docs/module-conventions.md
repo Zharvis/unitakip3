@@ -13,7 +13,7 @@ lower case (`schedules`, `attendance`, …).
   locations, submissions; `(attendance)`: attendance; `(duties)`: duties).
 - Student account pages sit under `app/[lang]/(student)/`, the student shell, all under `/me`:
   `(core)/me` is their Home and each Module's pages are at `/me/<module>` in its own group
-  (Schedules: `(schedules)/me/week`, My week; Duties: `(duties)/me/duties`, My duties).
+  (Schedules: `(schedules)/me/week`, My week; Duties: `(duties)/me/duties`, Duties).
 - Every shell stays under the one `app/[lang]/layout.tsx` root layout. Never add a second root
   layout: moving between root layouts is a full page reload.
 - Route groups don't change URLs. Two groups must not resolve to the same path. Schedules keeps

@@ -1,4 +1,4 @@
-// Server-only Student My duties DAL (Spec #134, Ticket #138).
+// Server-only DAL for the Student Home Duties tile: the caller's own Duties (Spec #134, Ticket #138).
 //
 // Calls the narrow `security definer` RPC `my_duties()`, which resolves the signed-in caller via
 // `current_student_id()` and returns only their own active-plan Duties plus active co-assigned
@@ -7,13 +7,12 @@ import "server-only";
 import { check } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
 import {
-  formatPartnerNames,
   parsePartners,
   type DutyPartner,
   type MyDuty,
 } from "./my-duties-model";
 
-export { formatPartnerNames, parsePartners, type DutyPartner, type MyDuty };
+export { parsePartners, type DutyPartner, type MyDuty };
 
 /**
  * The signed-in active Student account's active Duties in Duty type display order, or an empty
