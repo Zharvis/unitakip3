@@ -65,7 +65,7 @@ Domain glossary and rules: `docs/CONTEXT.md`. Open feature ideas and links to th
 - Stack: Next.js 16 (App Router, Cache Components), Supabase (Postgres, Auth with Google only, RLS), Tailwind 4, pnpm.
 - Permissions: all staff can read everything. Staff and admins edit schedule data, take/edit/delete Roll calls, and draft/publish Duty plans. Only admins create or delete students, locations and groups, manage Roll call lists and Duty types in Settings, change settings, and assign roles. Student accounts remain strictly read-only on `/me/duties` (seeing only their own active Duties and active co-assigned partner names). Modules add no roles of their own.
 - Two system locations, **Facility** and **Uni**, can be renamed and recoloured but not deleted. Locations have user-chosen colours.
-- Fully localized. Every UI string lives in `locales/<code>/messages.json` and every date/time format in `locale.json`. **Turkish is the primary working language and the default locale**, with English (the source locale for message keys) and German also shipped. Layouts must handle Turkish string lengths and casing (dotted/dotless i). Name order comes from messages (`common.fullName` / `common.sortName`). User data is never translated.
+- Fully localized. Every UI string lives in `locales/<code>/messages.json` and every date/time format in `locale.json`. **Turkish is the primary working language and the default locale**, with English (the source locale for message keys) and German also shipped. Layouts must handle Turkish string lengths and casing (dotted/dotless i). Names always read "Firstname Lastname" (`common.fullName`), and lists sort by it. User data is never translated.
 - Icons: `lucide-react` only.
 
 ## Out of Scope

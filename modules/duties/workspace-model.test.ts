@@ -24,7 +24,6 @@ const enLocale: DutiesLocale = {
   locale: "en",
   dateFormat: "DD.MM.YYYY",
   compare: (a, b) => a.localeCompare(b, "en"),
-  formatSortName: (s) => `${s.firstName} ${s.lastName}`,
   formatFullName: (s) => `${s.firstName} ${s.lastName}`,
   formatDate: (iso) => iso.slice(0, 10),
   formatNumber: String,
@@ -243,6 +242,33 @@ describe("projectDutiesWorkspace", () => {
     expect(ws.publishSummary!.inactiveStudents).toHaveLength(1);
     expect(ws.publishSummary!.inactiveStudents[0].student.id).toBe(inactiveOnDraft.id);
     expect(ws.publishSummary!.inactiveStudents[0].dutyTypes.map((d) => d.code)).toEqual(["AB", "TE"]);
+  });
+
+  it("lists the Round matrix Students A–Z by first name, in and outside Groups", () => {
+    const zoe = student(1, "Zoe", "Adams", { groupIds: [100] });
+    const ada = student(2, "Ada", "Zane", { groupIds: [100] });
+    const yan = student(3, "Yan", "Abel");
+    const bo = student(4, "Bo", "Young");
+    const input = {
+      rounds: [],
+      draft: null,
+      dutyTypes: [],
+      students: [zoe, ada, yan, bo],
+      filter: emptyFilter,
+      roundWindow: "recent",
+      fairnessWindow: "last10",
+      fairnessSort: null,
+      locale: enLocale,
+    } as const;
+
+    const flat = projectDutiesWorkspace(input);
+    expect(flat.matrix.rows.map((r) => r.student.firstName)).toEqual(["Ada", "Bo", "Yan", "Zoe"]);
+
+    const grouped = projectDutiesWorkspace({ ...input, groupBy: [{ id: 100, name: "Group A", kind: "group" }] });
+    expect(grouped.matrix.sections.map((s) => s.rows.map((r) => r.student.firstName))).toEqual([
+      ["Ada", "Zoe"],
+      ["Bo", "Yan"],
+    ]);
   });
 
   it("caps recent Round matrix columns while preserving the active round and respects fairness sort & windows", () => {

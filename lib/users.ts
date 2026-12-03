@@ -151,7 +151,7 @@ export function parseRoleChanges(changes: unknown, actorId?: string): RoleChange
 export async function listForAdmin(supabase: Supabase): Promise<AdminUsersOverview> {
   const [{ data: profiles }, { data: rawStudents }] = await Promise.all([
     supabase.from("profiles").select("id, full_name, email, role, student_id, roll_call_taker, created_at").order("created_at").order("id").then(check),
-    supabase.from("students").select("id, first_name, last_name, is_active").order("last_name").order("first_name").then(check),
+    supabase.from("students").select("id, first_name, last_name, is_active").order("first_name").order("last_name").then(check),
   ]);
 
   const students: AdminStudent[] = rawStudents.map((s) => ({

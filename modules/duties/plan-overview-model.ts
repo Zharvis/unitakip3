@@ -72,8 +72,8 @@ export function hasOwnDuty(overview: DutyPlanOverview): boolean {
 }
 
 /**
- * Sorts assignees the way staff views sort Students (`common.sortName` + `i18n.f.compare`) and
- * formats each as `common.fullName`, keeping the caller's flag.
+ * Formats each assignee as `common.fullName` and sorts them by it (`i18n.f.compare`), the way staff
+ * views sort Students, keeping the caller's flag.
  */
 export function formatAssignees(
   assignees: readonly OverviewAssignee[],
@@ -83,8 +83,8 @@ export function formatAssignees(
   return assignees
     .toSorted((a, b) =>
       f.compare(
-        t("common.sortName", { first: a.firstName, last: a.lastName }),
-        t("common.sortName", { first: b.firstName, last: b.lastName }),
+        t("common.fullName", { first: a.firstName, last: a.lastName }),
+        t("common.fullName", { first: b.firstName, last: b.lastName }),
       ),
     )
     .map((a) => ({ name: t("common.fullName", { first: a.firstName, last: a.lastName }), isMe: a.isMe }));

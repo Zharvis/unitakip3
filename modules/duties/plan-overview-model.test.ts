@@ -83,7 +83,7 @@ describe("formatAssignees", () => {
       { firstName: "Sema", lastName: "Sarı", isMe: false },
     ] as const;
 
-    // Turkish collation on common.sortName ("{last}, {first}"): C < Ç and S < Ş.
+    // Turkish collation on common.fullName ("{first} {last}"): C < Ç and S < Ş.
     expect(formatAssignees(input, trI18n)).toEqual([
       { name: "Can Ceylan", isMe: true },
       { name: "Çınar Çelik", isMe: false },
@@ -95,12 +95,12 @@ describe("formatAssignees", () => {
     expect(input[0].firstName).toBe("Şule");
   });
 
-  it("sorts by surname first across English and German", () => {
+  it("sorts by first name across English and German", () => {
     const assignees = [
       { firstName: "Ada", lastName: "Weber", isMe: false },
       { firstName: "Zoe", lastName: "Lovelace", isMe: false },
     ];
-    const names = ["Zoe Lovelace", "Ada Weber"];
+    const names = ["Ada Weber", "Zoe Lovelace"];
     expect(formatAssignees(assignees, enI18n).map((a) => a.name)).toEqual(names);
     expect(formatAssignees(assignees, deI18n).map((a) => a.name)).toEqual(names);
   });

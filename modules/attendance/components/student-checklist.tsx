@@ -36,7 +36,7 @@ export function StudentChecklist({
   const sections = useMemo(
     () =>
       groupSections(
-        students.map((s) => ({ ...s, name: t("common.sortName", { first: s.firstName, last: s.lastName }) })),
+        students.map((s) => ({ ...s, name: t("common.fullName", { first: s.firstName, last: s.lastName }) })),
         groups,
         f.compare,
       ),

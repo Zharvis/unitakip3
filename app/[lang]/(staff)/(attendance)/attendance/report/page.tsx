@@ -45,7 +45,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
   const groupId = groupFilter(sp.group, groups);
 
   const rows = (await report.read(supabase, { period, titleId, groupId }))
-    .map((r) => ({ ...r, name: t("common.sortName", { first: r.firstName, last: r.lastName }) }))
+    .map((r) => ({ ...r, name: t("common.fullName", { first: r.firstName, last: r.lastName }) }))
     .sort((a, b) => f.compare(a.name, b.name));
   const shown = columns(marks, rows);
 

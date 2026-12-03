@@ -51,8 +51,8 @@ async function StudentList({ searchParams }: Pick<Props, "searchParams">) {
       .order("id", { referencedTable: "latest", ascending: false })
       .limit(1, { referencedTable: "latest" })
       .order("is_active", { ascending: false })
-      .order("last_name")
       .order("first_name")
+      .order("last_name")
       .then(check),
     getGroups(supabase),
     getLocations(supabase),

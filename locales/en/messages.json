@@ -44,7 +44,6 @@
     "inactive": "inactive",
     "holidayModeOn": "Holiday mode is on",
     "fullName": "{first} {last}",
-    "sortName": "{last}, {first}",
     "language": "Language",
     "holidayPeriodOn": "Holiday mode: {period}",
     "holidayPeriodAndModeOn": "Holiday mode: {period}, also switched on"

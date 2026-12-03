@@ -260,7 +260,7 @@ export function StudentTable({
 
             <ul className="-mx-4 divide-y divide-line text-sm">
               {rows.map((s) => {
-                const name = t("common.sortName", { first: s.first_name, last: s.last_name });
+                const name = t("common.fullName", { first: s.first_name, last: s.last_name });
                 const dim = s.is_active ? "" : "opacity-50";
                 const allGroups = kindSections(s.groups).flatMap((sec) => sec.items);
                 const hasBadges = s.pendingSubmission || s.uniPlanOutOfDate || !s.is_active || s.outside_paused;
@@ -370,7 +370,7 @@ export function StudentTable({
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((s) => {
-                  const name = t("common.sortName", { first: s.first_name, last: s.last_name });
+                  const name = t("common.fullName", { first: s.first_name, last: s.last_name });
                   const dim = s.is_active ? "" : "opacity-50";
                   return (
                     <tr key={s.id} className={picked.has(s.id) ? "bg-surface-hover" : ""}>

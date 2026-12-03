@@ -32,7 +32,6 @@ export type DutiesLocale = {
   locale: string;
   dateFormat?: string;
   compare: (a: string, b: string) => number;
-  formatSortName: (student: DutyPlanStudent) => string;
   formatFullName: (student: DutyPlanStudent) => string;
   formatDate: (iso: string) => string;
   formatNumber?: (n: number) => string;
@@ -257,7 +256,7 @@ export type RoundReadoutInput = {
    * actually had assignments in `round`, omitting unassigned Duty types and unassigned Students.
    */
   assignedOnly?: boolean;
-  locale: Pick<DutiesLocale, "locale" | "compare" | "formatSortName" | "formatFullName">;
+  locale: Pick<DutiesLocale, "locale" | "compare" | "formatFullName">;
 };
 
 export type RoundStudentRow = {
@@ -355,9 +354,9 @@ const pad2 = (n: number) => String(n).padStart(2, "0");
 const sortedKey = (ids: readonly number[] | undefined) =>
   ids && ids.length > 0 ? ids.toSorted((a, b) => a - b).join(",") : "";
 
-function makeCompareNames(locale: Pick<DutiesLocale, "compare" | "formatSortName">) {
+function makeCompareNames(locale: Pick<DutiesLocale, "compare" | "formatFullName">) {
   return (a: DutyPlanStudent, b: DutyPlanStudent) =>
-    locale.compare(locale.formatSortName(a), locale.formatSortName(b));
+    locale.compare(locale.formatFullName(a), locale.formatFullName(b));
 }
 
 function formatShortRoundDate(iso: string, dateFormat = "DD.MM.YYYY"): string {
@@ -430,7 +429,7 @@ function resolveEligibleStudents(
   draft: DraftRoundColumn | null,
   students: readonly DutyPlanStudent[],
   filter: DutiesFilter,
-  locale: Pick<DutiesLocale, "locale" | "compare" | "formatSortName" | "formatFullName">,
+  locale: Pick<DutiesLocale, "locale" | "compare" | "formatFullName">,
 ): FilteredDutyStudents {
   const activeAssigned = new Set((activeRound?.assignments ?? []).map((a) => a.studentId));
   const draftAssigned = new Set((draft?.assignments ?? []).map((a) => a.studentId));
@@ -807,7 +806,7 @@ export function projectDutiesWorkspace(input: DutiesWorkspaceInput): DutiesWorks
     const realGroupIds = new Set(realGroups.map((g) => g.id));
     const items = filtered.map((entry) => ({
       entry,
-      name: locale.formatSortName(entry.student),
+      name: locale.formatFullName(entry.student),
       groupId: entry.student.groupIds.find((id) => realGroupIds.has(id)) ?? null,
     }));
     sectioned = groupSections(items, realGroups, locale.compare).map((section) => ({

@@ -116,7 +116,7 @@ export function RollCallView({
 
   const [optimisticTitleId, setOptimisticTitleId] = useOptimistic(rollCall.titleId, (_prev: number | null, next: number | null) => next);
   const named = useMemo<Row[]>(
-    () => rollCall.students.map((s) => ({ ...s, name: t("common.sortName", { first: s.firstName, last: s.lastName }) })),
+    () => rollCall.students.map((s) => ({ ...s, name: t("common.fullName", { first: s.firstName, last: s.lastName }) })),
     [rollCall.students, t],
   );
   const [rows, apply] = useOptimistic(named, (state: Row[], { studentId, patch }: { studentId: number; patch: Patch }) =>

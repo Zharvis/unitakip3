@@ -44,7 +44,6 @@
     "inactive": "pasif",
     "holidayModeOn": "Tatil modu açık",
     "fullName": "{first} {last}",
-    "sortName": "{last}, {first}",
     "language": "Dil",
     "holidayPeriodOn": "Tatil modu: {period}",
     "holidayPeriodAndModeOn": "Tatil modu: {period}, ayrıca açık"

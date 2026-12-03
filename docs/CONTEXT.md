@@ -130,8 +130,8 @@ show one facility-local day of it (the board-read module's day narrowing).
 - Icons: `lucide-react` is the app's icon library. Don't add a second one.
 - Languages: every UI string comes from `locales/<code>/messages.json` and every date/time format
   from `locales/<code>/locale.json` (see the README). User data (student, Group, Club, location and Archived plan
-  names) is not translated. Names are shown through the `common.fullName` / `common.sortName`
-  messages, so each language controls the name order.
+  names) is not translated. A person's name always reads "Firstname Lastname" (`common.fullName`),
+  in every language, and lists of Students sort by it (`lib/i18n/names.test.ts` guards the order).
 - IDs: every app table uses a `bigint generated always as identity` primary key, so URLs stay
   short (`/students/42`, `/groups/7/plan`). Only `profiles` keeps a uuid, because it
   mirrors `auth.users`. Parse route params and form fields with `parseId` / `idField` from

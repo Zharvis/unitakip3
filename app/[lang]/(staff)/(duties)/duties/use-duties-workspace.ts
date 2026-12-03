@@ -27,11 +27,6 @@ import {
 export function useDutiesLocale(): DutiesLocale {
   const { locale, settings, t, f } = useI18n();
 
-  const formatSortName = useCallback(
-    (s: DutyPlanStudent) => t("common.sortName", { first: s.firstName, last: s.lastName }),
-    [t],
-  );
-
   const formatFullName = useCallback(
     (s: DutyPlanStudent) => t("common.fullName", { first: s.firstName, last: s.lastName }),
     [t],
@@ -42,12 +37,11 @@ export function useDutiesLocale(): DutiesLocale {
       locale,
       dateFormat: settings.dateFormat,
       compare: f.compare,
-      formatSortName,
       formatFullName,
       formatDate: f.date,
       formatNumber: f.number,
     }),
-    [locale, settings.dateFormat, f.compare, formatSortName, formatFullName, f.date, f.number],
+    [locale, settings.dateFormat, f.compare, formatFullName, f.date, f.number],
   );
 }
 

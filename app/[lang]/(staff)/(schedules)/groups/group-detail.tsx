@@ -53,12 +53,12 @@ async function Group({ kind, params }: Props) {
   const [entries, archives, students] = await Promise.all([
     groupPlan.of(supabase, id),
     groupPlan.archives(supabase, id),
-    supabase.from("students").select("id, first_name, last_name").eq("is_active", true).order("last_name").then(check),
+    supabase.from("students").select("id, first_name, last_name").eq("is_active", true).order("first_name").order("last_name").then(check),
   ]);
 
   const members = group.group_members
     .flatMap((m) => (m.student ? [m.student] : []))
-    .sort((a, b) => f.compare(a.last_name, b.last_name) || f.compare(a.first_name, b.first_name));
+    .sort((a, b) => f.compare(a.first_name, b.first_name) || f.compare(a.last_name, b.last_name));
   const memberIds = new Set(members.map((m) => m.id));
   const nonMembers = students.data.filter((s) => !memberIds.has(s.id));
 
@@ -105,7 +105,7 @@ async function Group({ kind, params }: Props) {
               {members.map((m) => (
                 <li key={m.id} className="grid">
                   <NameCard
-                    name={t("common.sortName", { first: m.first_name, last: m.last_name })}
+                    name={t("common.fullName", { first: m.first_name, last: m.last_name })}
                     href={studentHref(m.id)}
                     tags={
                       <ActionForm action={removeMember} className="relative z-10 ms-auto -me-1.5">
@@ -130,7 +130,7 @@ async function Group({ kind, params }: Props) {
                 </option>
                 {nonMembers.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {t("common.sortName", { first: s.first_name, last: s.last_name })}
+                    {t("common.fullName", { first: s.first_name, last: s.last_name })}
                   </option>
                 ))}
               </select>

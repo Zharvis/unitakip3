@@ -31,7 +31,7 @@ async function AdminConsole() {
   const { profiles, unlinkedStudents } = await users.listForAdmin(supabase);
   const unlinked: LinkableStudent[] = unlinkedStudents.map((s) => ({
     id: s.id,
-    name: t("common.sortName", { first: s.firstName, last: s.lastName }),
+    name: t("common.fullName", { first: s.firstName, last: s.lastName }),
   }));
 
   const rows: AdminUser[] = profiles.map((u) => ({
