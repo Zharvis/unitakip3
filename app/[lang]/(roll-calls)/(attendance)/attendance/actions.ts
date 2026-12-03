@@ -19,11 +19,12 @@ async function translator(): Promise<rollCalls.Translate> {
 
 /**
  * The caller's client, and where new rows read their Blocks: staff read the board themselves; a
- * Roll call taker can't, so the server reads it for them (the Blocks are stored, never sent back).
+ * Roll call taker can't, so the server passes `createAdminClient` lazily to read the board and
+ * backfill Blocks after the write (best-effort; the Blocks are stored, never sent back).
  */
 async function taking() {
   const { supabase, isStaff } = await requireRollCallAccess();
-  return { supabase, isStaff, snapshot: { blocksFrom: isStaff ? supabase : createAdminClient() } };
+  return { supabase, isStaff, snapshot: { blocksFrom: isStaff ? supabase : createAdminClient } };
 }
 
 /** The scope a filter form chose (`scope`, and `group` for a Group or Club, `location` for a Location). */

@@ -24,6 +24,7 @@ Needs Docker and the PostgreSQL client (`psql`).
    ```bash
    NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY>
+   SUPABASE_SECRET_KEY=<SECRET_KEY>
    ```
 3. `pnpm db:reset` rebuilds the local database from the migrations and loads `supabase/seed.sql`:
    12 Students with different uni plans (one without a plan, one paused), a Group and three Clubs
@@ -80,6 +81,11 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
 Never run `supabase/seed.sql` against production. Sign-up stays open: every new account
 starts as `pending` and waits until an admin assigns a role in the admin console (`/admin`).
 
+Configure `SUPABASE_SECRET_KEY` (Project Settings -> API -> Secret key) as a server-only runtime
+environment variable on the Next.js container — never bake it into Docker image build layers.
+The server admin client uses it for sending/settling Notifications and for storing schedule Block
+snapshots on Roll calls taken by Roll call takers.
+
 #### Notifications, Web Push, and Scheduled Delivery (once)
 
 1. Generate a VAPID key pair for Web Push:
@@ -90,9 +96,8 @@ starts as `pending` and waits until an admin assigns a role in the admin console
    ```bash
    openssl rand -hex 32
    ```
-3. Configure these server-only runtime environment variables on the Next.js container (never bake
-   them into Docker image build layers):
-   - `SUPABASE_SECRET_KEY`: the hosted project's secret key (Project Settings -> API).
+3. Configure these additional server-only runtime environment variables on the Next.js container
+   (alongside `SUPABASE_SECRET_KEY` above; never bake them into Docker image build layers):
    - `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`: from step 1 (`VAPID_PUBLIC_KEY` is passed from
      Server Components to notification settings at runtime).
    - `VAPID_SUBJECT`: contact URI, e.g. `mailto:admin@example.org` or `https://your-domain.example`.

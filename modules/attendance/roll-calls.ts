@@ -214,22 +214,37 @@ type NewRow = {
 /**
  * Where new rows' Blocks come from: the board at `at` (by default now), read with `blocksFrom`.
  * By default that is the caller's client (staff), and the rows carry their Blocks from the start.
- * A Roll call taker can't read the board, and the database stores no Block a taker sends: the
- * server passes its own (service-role) client, which reads the board and stores the Blocks of the
- * rows the taker added once they exist (store_roll_call_blocks).
+ * A Roll call taker can't read the board, and the database stores no Block a taker sends: pass
+ * either a service-role client or a getter (such as `createAdminClient`), which runs only after
+ * the rows exist to read the board and store their Blocks (store_roll_call_blocks). That backfill
+ * is best-effort: if the client isn't configured or fails, the failure is logged and the already
+ * committed Roll call succeeds without Blocks. Pass `null` to skip Block snapshots altogether.
  */
-export type Snapshot = { at?: Date; blocksFrom?: Supabase };
+export type Snapshot = { at?: Date; blocksFrom?: Supabase | (() => Supabase) | null };
 
 /** The rows `ids` are added with: with their Blocks when the caller reads the board, else bare (see Snapshot). */
-async function newRows(supabase: Supabase, t: Translate, ids: readonly number[], at: Date, blocksFrom: Supabase) {
+async function newRows(supabase: Supabase, t: Translate, ids: readonly number[], at: Date, blocksFrom: Snapshot["blocksFrom"]) {
   return blocksFrom === supabase ? studentRows(supabase, t, ids, at) : ids.map((student_id) => ({ student_id }));
 }
 
 /** For a taker's Roll call, stores the Blocks of the rows `added` got, with the server's client (see Snapshot). */
-async function storeBlocks(supabase: Supabase, t: Translate, rollCallId: number, added: readonly number[], at: Date, blocksFrom: Supabase) {
-  if (blocksFrom === supabase || added.length === 0) return;
-  const rows = await studentRows(blocksFrom, t, added, at);
-  check(await blocksFrom.rpc("store_roll_call_blocks", { p_roll_call_id: rollCallId, p_students: rows }));
+async function storeBlocks(
+  supabase: Supabase,
+  t: Translate,
+  rollCallId: number,
+  added: readonly number[],
+  at: Date,
+  blocksFrom: Snapshot["blocksFrom"],
+) {
+  if (!blocksFrom || blocksFrom === supabase || added.length === 0) return;
+  try {
+    const admin = typeof blocksFrom === "function" ? blocksFrom() : blocksFrom;
+    const rows = await studentRows(admin, t, added, at);
+    check(await admin.rpc("store_roll_call_blocks", { p_roll_call_id: rollCallId, p_students: rows }));
+  } catch (error) {
+    // Best-effort: the Roll call / roster write has already committed, and Blocks are informational only.
+    console.error("[attendance] block snapshot failed", { rollCallId, error });
+  }
 }
 
 /** How the database's refusals of a start or a refilter read. */
