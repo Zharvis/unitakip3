@@ -50,7 +50,7 @@ async function StudentRollCalls({ params, searchParams }: Props) {
   const [{ supabase }, { t, f }, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
   const [titles, marks, levels] = await Promise.all([
     lists.titles(supabase),
-    lists.marks(supabase),
+    lists.weightedMarks(supabase),
     lists.rateLevels(supabase),
   ]);
   const period = periodOf({ from: sp.from, to: sp.to });

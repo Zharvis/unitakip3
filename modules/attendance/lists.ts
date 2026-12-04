@@ -26,12 +26,15 @@ export type RollCallTitle = ListEntry;
 /** The fixed keys of the three seeded marks, which always exist. */
 export type MarkKey = "present" | "absent" | "excused";
 
+/** `code`: 1–2 lowercase letters or digits, unique among all marks (retired ones included). */
+export type RollCallMark = ListEntry & { key: MarkKey | null; code: string; color: string };
+
 /**
- * `code`: 1–2 lowercase letters or digits, unique among all marks (retired ones included).
- * `weight`: the Mark weight, a percentage in steps of 5 (0–100), or null for Not counted; present
- * is always 100 and absent always 0 (docs/CONTEXT.md, "Mark weight").
+ * A mark with its Mark weight: a percentage in steps of 5 (0–100), or null for Not counted;
+ * present is always 100 and absent always 0 (docs/CONTEXT.md, "Mark weight"). Staff only: a Roll
+ * call taker never sees weights.
  */
-export type RollCallMark = ListEntry & { key: MarkKey | null; code: string; color: string; weight: number | null };
+export type WeightedMark = RollCallMark & { weight: number | null };
 
 /** The entries a picker offers: those not retired, in list order. */
 export const active = <T extends ListEntry>(list: readonly T[]): T[] => list.filter((e) => e.retiredAt === null);
@@ -50,9 +53,9 @@ export async function titles(supabase: Supabase): Promise<RollCallTitle[]> {
   return data.map((t) => ({ id: t.id, name: t.name, position: t.position, retiredAt: t.retired_at }));
 }
 
-/** Every Roll call mark, retired ones included, in list order. */
+/** Every Roll call mark, retired ones included, in list order, without weights (`weightedMarks`). */
 export async function marks(supabase: Supabase): Promise<RollCallMark[]> {
-  let query = supabase.from("roll_call_marks").select("id, key, name, code, color, weight, position, retired_at");
+  let query = supabase.from("roll_call_marks").select("id, key, name, code, color, position, retired_at");
   for (const [column, opts] of ORDER) query = query.order(column, opts);
   const { data } = check(await query);
   return data.map((m) => ({
@@ -61,10 +64,20 @@ export async function marks(supabase: Supabase): Promise<RollCallMark[]> {
     name: m.name,
     code: m.code,
     color: m.color,
-    weight: m.weight,
     position: m.position,
     retiredAt: m.retired_at,
   }));
+}
+
+/**
+ * Every Roll call mark with its Mark weight, as `marks`. Staff only: no client selects the weight
+ * column, and the database hands weights to staff alone (for anyone else, every mark reads as Not
+ * counted).
+ */
+export async function weightedMarks(supabase: Supabase): Promise<WeightedMark[]> {
+  const [list, { data }] = await Promise.all([marks(supabase), supabase.rpc("roll_call_mark_weights").then(check)]);
+  const weights = new Map(data.map((w) => [w.id, w.weight]));
+  return list.map((m) => ({ ...m, weight: weights.get(m.id) ?? null }));
 }
 
 type Table = "roll_call_titles" | "roll_call_marks";

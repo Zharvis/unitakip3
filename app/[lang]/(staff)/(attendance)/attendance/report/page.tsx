@@ -45,7 +45,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
   const [{ supabase }, { t, f }, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
   const [titles, marks, groups, levels] = await Promise.all([
     lists.titles(supabase),
-    lists.marks(supabase),
+    lists.weightedMarks(supabase),
     getGroups(supabase),
     lists.rateLevels(supabase),
   ]);

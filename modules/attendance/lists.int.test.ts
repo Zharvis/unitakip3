@@ -233,8 +233,8 @@ describe("Roll call marks", () => {
 });
 
 describe("Mark weights", () => {
-  const weight = async (id: number) => (await lists.marks(staff)).find((m) => m.id === id)!.weight;
-  const keyed = async (key: lists.MarkKey) => (await lists.marks(staff)).find((m) => m.key === key)!;
+  const weight = async (id: number) => (await lists.weightedMarks(staff)).find((m) => m.id === id)!.weight;
+  const keyed = async (key: lists.MarkKey) => (await lists.weightedMarks(staff)).find((m) => m.key === key)!;
 
   test("present counts 100%, absent 0%, and excused starts Not counted", async () => {
     expect((await keyed("present")).weight).toBe(100);
@@ -295,6 +295,16 @@ describe("Mark weights", () => {
     expect(change?.actorId).toBe(adminId);
     expect(change?.changedAt).toBeTruthy();
     expect(change?.changes.map(({ label, before, after }) => [label, before, after])).toEqual([["Weight", "not counted", "75%"]]);
+  });
+
+  test("a Roll call taker reads the marks but never their weights; staff do", async () => {
+    const taker = await signIn(await fx.rollCallTaker((await fx.student()).id));
+
+    const present = (await lists.marks(taker)).find((m) => m.key === "present")!;
+    expect(present).not.toHaveProperty("weight");
+    expect((await taker.from("roll_call_marks").select("id, weight")).error?.code).toBe("42501");
+    expect((await taker.rpc("roll_call_mark_weights")).data).toEqual([]);
+    expect((await keyed("present")).weight).toBe(100);
   });
 
   test("only admins change weights: staff and Student accounts are refused", async () => {

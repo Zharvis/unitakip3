@@ -50,7 +50,7 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
   const isAdmin = viewer.role === "admin";
   const [titles, marks, links, locations, levels] = await Promise.all([
     lists.titles(supabase),
-    lists.marks(supabase),
+    lists.weightedMarks(supabase),
     lists.markLocations(supabase),
     board.locations(supabase),
     lists.rateLevels(supabase),

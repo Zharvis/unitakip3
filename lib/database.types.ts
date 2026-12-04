@@ -1806,6 +1806,13 @@ export type Database = {
           name: string
         }[]
       }
+      roll_call_mark_weights: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: number
+          weight: number
+        }[]
+      }
       roll_call_new_rows: {
         Args: { p_scope_kind: string; p_students: Json }
         Returns: Json
