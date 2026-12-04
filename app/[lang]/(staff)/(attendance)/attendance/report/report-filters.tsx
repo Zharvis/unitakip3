@@ -4,24 +4,12 @@ import { useRouter } from "next/navigation";
 import { useId, useTransition } from "react";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
-import type { ReportSort } from "@/modules/attendance/rate";
 import { PeriodFilters } from "@/modules/attendance/components/period-filters";
-import { periodParams, type Period } from "@/modules/attendance/report-period";
+import { reportHref, type Period, type ReportSort } from "@/modules/attendance/report-period";
 import { GroupFilterSelect } from "@/components/group-filter-select";
 import { label } from "@/components/ui";
 
 type Filters = { period: Period; titleId: number | null; groupId: number | null; sort: ReportSort };
-
-/**
- * The report's URL. The period is always spelled out, so a link keeps showing the same days; the
- * sort only when it isn't the default (name).
- */
-function reportHref({ period, titleId, groupId, sort }: Filters) {
-  const p = periodParams({ period, titleId });
-  if (groupId !== null) p.set("group", String(groupId));
-  if (sort !== "name") p.set("sort", sort);
-  return `/attendance/report?${p}`;
-}
 
 /**
  * The report's filters: the period (start days, facility time), the Roll call title, the Group or

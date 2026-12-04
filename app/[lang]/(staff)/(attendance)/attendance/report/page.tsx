@@ -1,16 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
-import { getGroups } from "@/lib/groups";
-import { groupFilter } from "@/lib/group-kind";
-import { groupSections } from "@/lib/group-sections";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import { RateValue } from "@/modules/attendance/components/rate-value";
-import * as lists from "@/modules/attendance/lists";
-import { average, byRate, rate, reportSort } from "@/modules/attendance/rate";
 import * as report from "@/modules/attendance/report";
-import { columns, period as periodOf, studentHref, titleParam } from "@/modules/attendance/report-period";
+import { studentHref } from "@/modules/attendance/report-period";
 import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Dot, Empty, PageHeader } from "@/components/ui";
 import { ReportFilters } from "./report-filters";
@@ -21,12 +16,11 @@ type Props = PageProps<"/[lang]/attendance/report">;
 
 /**
  * The attendance report: per student, their count per mark, their unmarked count and how many
- * Roll calls they were in, and their Attendance rate (modules/attendance/rate.ts) coloured by its
- * Rate band, with the average rate of each Group section and of every row shown, over the saved
- * Roll calls started in a period (`?from=&to=`, the current month by default), optionally under
- * one title (`?title=`) and for one Group's or Club's Members now (`?group=`), each Group section
- * by name or by rate (`?sort=rate`). Computed on read; no export.
- * Staff only; the page checks it itself.
+ * Roll calls they were in, and their Attendance rate coloured by its Rate band, with the average
+ * rate of each Group section and of every row shown, over the saved Roll calls started in a period
+ * (`?from=&to=`, the current month by default), optionally under one title (`?title=`) and for one
+ * Group's or Club's Members now (`?group=`), each Group section by name or by rate (`?sort=rate`).
+ * Computed on read by `modules/attendance/report.ts`; no export. Staff only; the page checks it.
  */
 export default async function ReportPage({ searchParams }: Props) {
   const { t } = await getI18n();
@@ -41,31 +35,15 @@ export default async function ReportPage({ searchParams }: Props) {
 }
 
 async function Report({ searchParams }: Pick<Props, "searchParams">) {
-  const [{ supabase }, { t, f }, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
-  const [titles, marks, groups, levels] = await Promise.all([
-    lists.titles(supabase),
-    lists.weightedMarks(supabase),
-    getGroups(supabase),
-    lists.rateLevels(supabase),
-  ]);
-  const period = periodOf({ from: sp.from, to: sp.to });
-  const titleId = titleParam(sp.title, titles);
-  const groupId = groupFilter(sp.group, groups);
-  const sort = reportSort(sp.sort);
-
-  const rows = (await report.read(supabase, { period, titleId, groupId })).map((r) => ({
-    ...r,
-    name: t("common.fullName", { first: r.firstName, last: r.lastName }),
-    // The marks' current weights apply, retired marks included (ADR 0010).
-    rate: rate(r.counts, marks),
-  }));
-  const realGroups = groups.filter((g) => g.kind === "group");
-  const byName = groupSections(rows, realGroups, f.compare);
-  const sections =
-    sort === "rate" ? byName.map((s) => ({ ...s, students: s.students.toSorted(byRate(f.compare)) })) : byName;
-  const headed = sections.some((s) => s.group !== null);
-  const shown = columns(marks, rows);
-  const totalCols = shown.length + 4;
+  const [{ supabase }, i18n, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
+  const { t, f } = i18n;
+  const { filters, titles, groups, levels, columns, rows, sections, headed, overallAverage } = await report.read(
+    supabase,
+    i18n,
+    sp,
+  );
+  const { period, titleId, groupId, sort } = filters;
+  const totalCols = columns.length + 4;
 
   return (
     <div className="flex flex-col gap-4">
@@ -95,7 +73,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                   <th scope="col" className="px-2 pb-2 text-end font-bold whitespace-nowrap">
                     {t("attendance.report.rate")}
                   </th>
-                  {shown.map((m) => (
+                  {columns.map((m) => (
                     <th key={m.id} scope="col" className="px-2 pb-2 text-end font-bold whitespace-nowrap">
                       <span className="inline-flex items-center gap-1">
                         <MarkBadge mark={m} />
@@ -112,7 +90,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {sections.flatMap(({ group, students: sectionRows }) => [
+                {sections.flatMap(({ group, students: sectionRows, average }) => [
                   headed && (
                     <tr key={`section-${group?.id ?? "none"}`} className="bg-ground">
                       <th
@@ -127,7 +105,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                       </th>
                       <td className="px-2 pt-3 pb-1.5 text-end text-xs whitespace-nowrap">
                         <span className="sr-only">{t("attendance.report.average")}: </span>
-                        <RateValue t={t} value={average(sectionRows.map((r) => r.rate))} levels={levels} />
+                        <RateValue t={t} value={average} levels={levels} />
                       </td>
                       <td colSpan={totalCols - 2} />
                     </tr>
@@ -148,7 +126,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                       <td className="px-2 py-1.5 text-end whitespace-nowrap">
                         <RateValue t={t} value={r.rate?.percent ?? null} counted={r.rate?.counted} levels={levels} />
                       </td>
-                      {shown.map((m) => (
+                      {columns.map((m) => (
                         <td key={m.id} className={`px-2 py-2 text-end ${r.counts[m.id] ? "" : "text-mute"}`}>
                           {f.number(r.counts[m.id] ?? 0)}
                         </td>
@@ -165,7 +143,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                     <span className="sticky start-0">{t("attendance.report.overall")}</span>
                   </th>
                   <td className="px-2 pt-2.5 text-end whitespace-nowrap">
-                    <RateValue t={t} value={average(rows.map((r) => r.rate))} levels={levels} />
+                    <RateValue t={t} value={overallAverage} levels={levels} />
                   </td>
                   <td colSpan={totalCols - 2} />
                 </tr>
