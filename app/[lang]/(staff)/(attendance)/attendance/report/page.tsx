@@ -92,6 +92,9 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                   <th scope="col" className="pb-2 text-start font-bold">
                     {t("attendance.report.student")}
                   </th>
+                  <th scope="col" className="px-2 pb-2 text-end font-bold whitespace-nowrap">
+                    {t("attendance.report.rate")}
+                  </th>
                   {shown.map((m) => (
                     <th key={m.id} scope="col" className="px-2 pb-2 text-end font-bold whitespace-nowrap">
                       <span className="inline-flex items-center gap-1">
@@ -106,9 +109,6 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                   <th scope="col" className="px-2 pb-2 text-end font-bold whitespace-nowrap">
                     {t("attendance.report.rollCalls")}
                   </th>
-                  <th scope="col" className="ps-2 pb-2 text-end font-bold whitespace-nowrap">
-                    {t("attendance.report.rate")}
-                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -117,7 +117,6 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                     <tr key={`section-${group?.id ?? "none"}`} className="bg-ground">
                       <th
                         scope="colgroup"
-                        colSpan={totalCols - 1}
                         className="px-2 pt-3 pb-1.5 text-start text-xs font-bold text-mute"
                       >
                         <span className="sticky start-2 inline-flex max-w-[calc(100vw-4rem)] items-center gap-1.5">
@@ -126,10 +125,11 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                           <span className="font-normal text-faint">{f.number(sectionRows.length)}</span>
                         </span>
                       </th>
-                      <td className="pt-3 pb-1.5 ps-2 text-end text-xs whitespace-nowrap">
+                      <td className="px-2 pt-3 pb-1.5 text-end text-xs whitespace-nowrap">
                         <span className="sr-only">{t("attendance.report.average")}: </span>
                         <RateValue t={t} value={average(sectionRows.map((r) => r.rate))} levels={levels} />
                       </td>
+                      <td colSpan={totalCols - 2} />
                     </tr>
                   ),
                   ...sectionRows.map((r) => (
@@ -145,6 +145,9 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                           {!r.isActive && <Badge>{t("common.inactive")}</Badge>}
                         </span>
                       </th>
+                      <td className="px-2 py-1.5 text-end whitespace-nowrap">
+                        <RateValue t={t} value={r.rate?.percent ?? null} counted={r.rate?.counted} levels={levels} />
+                      </td>
                       {shown.map((m) => (
                         <td key={m.id} className={`px-2 py-2 text-end ${r.counts[m.id] ? "" : "text-mute"}`}>
                           {f.number(r.counts[m.id] ?? 0)}
@@ -152,21 +155,19 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                       ))}
                       <td className={`px-2 py-2 text-end ${r.unmarked ? "" : "text-mute"}`}>{f.number(r.unmarked)}</td>
                       <td className="px-2 py-2 text-end font-semibold">{f.number(r.rollCalls)}</td>
-                      <td className="py-1.5 ps-2 text-end whitespace-nowrap">
-                        <RateValue t={t} value={r.rate?.percent ?? null} counted={r.rate?.counted} levels={levels} />
-                      </td>
                     </tr>
                   )),
                 ])}
               </tbody>
               <tfoot className="border-t-2 border-line">
                 <tr>
-                  <th scope="row" colSpan={totalCols - 1} className="pt-3 pe-2 text-start font-bold">
+                  <th scope="row" className="pt-3 pe-2 text-start font-bold">
                     <span className="sticky start-0">{t("attendance.report.overall")}</span>
                   </th>
-                  <td className="pt-2.5 ps-2 text-end whitespace-nowrap">
+                  <td className="px-2 pt-2.5 text-end whitespace-nowrap">
                     <RateValue t={t} value={average(rows.map((r) => r.rate))} levels={levels} />
                   </td>
+                  <td colSpan={totalCols - 2} />
                 </tr>
               </tfoot>
             </table>
