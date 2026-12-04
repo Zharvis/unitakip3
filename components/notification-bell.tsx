@@ -9,6 +9,7 @@ import {
   formatUnreadBadge,
   shouldRefreshUnread,
 } from "@/lib/notifications";
+import { syncAppBadge } from "@/lib/push-client";
 
 type Props = {
   href: "/inbox" | "/me/inbox";
@@ -39,6 +40,10 @@ function LiveNotificationBell({ href, initialCount }: { href: "/inbox" | "/me/in
   useEffect(() => {
     lastFetchedRef.current = Date.now();
   }, [initialCount]);
+
+  useEffect(() => {
+    void syncAppBadge(count);
+  }, [count]);
 
   const refreshCount = useCallback(
     async (force: boolean) => {
