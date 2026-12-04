@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columns, period, periodBounds, studentHref } from "./report-period";
+import { columns, period, periodBounds, studentHref, titleParam } from "./report-period";
 
 const mark = (id: number, retired = false) => ({ id, retiredAt: retired ? "2026-01-01T00:00:00Z" : null });
 
@@ -66,5 +66,20 @@ describe("studentHref", () => {
     expect(studentHref(7, { period: { from: "2026-03-01", to: "2026-03-31" }, titleId: 3 })).toBe(
       "/attendance/students/7?from=2026-03-01&to=2026-03-31&title=3",
     );
+  });
+});
+
+describe("titleParam", () => {
+  const titles = [{ id: 3 }, { id: 5 }];
+
+  it("is the asked-for title when it is one of the titles", () => {
+    expect(titleParam("5", titles)).toBe(5);
+    expect(titleParam(["3", "5"], titles)).toBe(3);
+  });
+
+  it("is every title (null) when none, an unknown one or no id is asked for", () => {
+    expect(titleParam(undefined, titles)).toBeNull();
+    expect(titleParam("4", titles)).toBeNull();
+    expect(titleParam("x", titles)).toBeNull();
   });
 });

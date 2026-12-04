@@ -1,18 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { parseId } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
 import { getGroups } from "@/lib/groups";
 import { groupFilter } from "@/lib/group-kind";
 import { groupSections } from "@/lib/group-sections";
-import { firstParam } from "@/lib/search-params";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import { RateValue } from "@/modules/attendance/components/rate-value";
 import * as lists from "@/modules/attendance/lists";
 import { average, byRate, rate, reportSort } from "@/modules/attendance/rate";
 import * as report from "@/modules/attendance/report";
-import { columns, period as periodOf, studentHref } from "@/modules/attendance/report-period";
+import { columns, period as periodOf, studentHref, titleParam } from "@/modules/attendance/report-period";
 import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Dot, Empty, PageHeader } from "@/components/ui";
 import { ReportFilters } from "./report-filters";
@@ -51,8 +49,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
     lists.rateLevels(supabase),
   ]);
   const period = periodOf({ from: sp.from, to: sp.to });
-  const wantedTitle = parseId(firstParam(sp.title));
-  const titleId = titles.some((title) => title.id === wantedTitle) ? wantedTitle : null;
+  const titleId = titleParam(sp.title, titles);
   const groupId = groupFilter(sp.group, groups);
   const sort = reportSort(sp.sort);
 

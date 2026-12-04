@@ -10,9 +10,8 @@ import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import { RateValue } from "@/modules/attendance/components/rate-value";
 import * as lists from "@/modules/attendance/lists";
 import { rate } from "@/modules/attendance/rate";
-import { period as periodOf } from "@/modules/attendance/report-period";
+import { period as periodOf, titleParam } from "@/modules/attendance/report-period";
 import { ofStudent, savedCounts } from "@/modules/attendance/student-roll-calls";
-import { firstParam } from "@/lib/search-params";
 import { StudentFilters } from "./student-filters";
 import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Empty, PageHeader, backLink } from "@/components/ui";
@@ -54,8 +53,7 @@ async function StudentRollCalls({ params, searchParams }: Props) {
     lists.rateLevels(supabase),
   ]);
   const period = periodOf({ from: sp.from, to: sp.to });
-  const wantedTitle = parseId(firstParam(sp.title));
-  const titleId = titles.some((title) => title.id === wantedTitle) ? wantedTitle : null;
+  const titleId = titleParam(sp.title, titles);
   const page = await ofStudent(supabase, id, { period, titleId });
   if (!page) notFound();
   const { student, rollCalls } = page;
