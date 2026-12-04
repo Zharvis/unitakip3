@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { band, byRate, rate, reportSort } from "./rate";
+import { average, band, byRate, rate, reportSort } from "./rate";
 
 // Present 100%, absent 0%, late 75%, home Not counted.
 const marks = [
@@ -92,5 +92,21 @@ describe("reportSort", () => {
     expect(reportSort("name")).toBe("name");
     expect(reportSort(undefined)).toBe("name");
     expect(reportSort("nonsense")).toBe("name");
+  });
+});
+
+describe("average", () => {
+  it("counts each student equally, however many Roll calls counted for them", () => {
+    // 100% out of 30 and 50% out of 2 average to 75%, not to a per-Roll-call 96.875%.
+    expect(average([{ rate: 100, counted: 30 }, { rate: 50, counted: 2 }])).toBe(75);
+  });
+
+  it("skips students with no rate", () => {
+    expect(average([{ rate: 80, counted: 5 }, null, { rate: 60, counted: 3 }, null])).toBe(70);
+  });
+
+  it("is none when no student has a rate", () => {
+    expect(average([null, null])).toBeNull();
+    expect(average([])).toBeNull();
   });
 });
