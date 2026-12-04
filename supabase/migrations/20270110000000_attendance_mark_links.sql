@@ -80,7 +80,9 @@ revoke execute on function public.set_roll_call_mark_locations(bigint, bigint[])
 grant execute on function public.set_roll_call_mark_locations(bigint, bigint[]) to authenticated;
 
 -- The mark a Block prefills: an Exception's, at a Location linked to an active mark; else null.
--- Security definer: whoever stores the Block (staff, the service role) needn't read the links.
+-- Security definer: whoever stores the Block needn't read the links. The trigger runs as the
+-- caller, so whoever writes a row (staff, a taker, the service role) must be able to call it; it
+-- tells no more than which mark a Location is linked to.
 create function public.roll_call_prefill_mark(p_block_source text, p_location_id bigint)
 returns bigint
 language sql
@@ -96,7 +98,8 @@ as $$
     and m.retired_at is null;
 $$;
 
-revoke execute on function public.roll_call_prefill_mark(text, bigint) from public, anon, authenticated;
+revoke execute on function public.roll_call_prefill_mark(text, bigint) from public, anon;
+grant execute on function public.roll_call_prefill_mark(text, bigint) to authenticated, service_role;
 
 -- 2.
 alter table public.roll_call_students

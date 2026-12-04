@@ -36,6 +36,17 @@ select pg_temp.assert_raises(
   format($$ select public.set_roll_call_mark_locations(%s, array[%s]::bigint[]) $$, pg_temp.fx('trip'), pg_temp.fx('home')),
   'a Location cannot be linked to two marks', '23505');
 
+-- A staff member's plain insert prefills too (first, so no security-definer call has planned the
+-- trigger's lookup in this session yet).
+with rc as (insert into public.roll_calls (title_id) values (pg_temp.fx('title')) returning id)
+select pg_temp.remember('plain', id) from rc;
+select pg_temp.act_as_staff();
+insert into public.roll_call_students (roll_call_id, student_id, block_label, block_source, block_location_id)
+  values (pg_temp.fx('plain'), pg_temp.fx('ada'), 'Home', 'exception', pg_temp.fx('home'));
+select pg_temp.assert(
+  (select mark_id = pg_temp.fx('ev') and mark_prefilled from public.roll_call_students where roll_call_id = pg_temp.fx('plain')),
+  'a plain insert by staff prefills');
+
 -- Staff start a Roll call: Ada at an Exception at Home, Ben in a Group Block at Home, Cem at an
 -- Exception elsewhere.
 select pg_temp.act_as_staff();
