@@ -56,8 +56,8 @@
     "board": "Canlı pano",
     "students": "Öğrenciler",
     "groups": "Gruplar",
-    "clubs": "Kulüpler",
-    "exceptions": "Tek seferlik kayıtlar",
+    "clubs": "Birimler",
+    "exceptions": "İzinler",
     "locations": "Konumlar",
     "settings": "Ayarlar",
     "signOut": "Çıkış yap",
@@ -210,7 +210,7 @@
       "noGroup": "Grup yok"
     },
     "clubs": {
-      "title": "Kulüpler",
+      "title": "Birimler",
       "none": "Henüz kulüp yok.",
       "noClubs": "Hiçbir kulüpte değil."
     },
@@ -344,14 +344,14 @@
     "addMember": "Üye ekle"
   },
   "clubs": {
-    "title": "Kulüpler",
-    "navTitle": "Kulüpler",
-    "pageTitle": "Kulüp",
+    "title": "Birimler",
+    "navTitle": "Birimler",
+    "pageTitle": "Birim",
     "empty": "Henüz kulüp yok.",
     "deleteConfirm": "Bu kulüp aktif ve arşivlenmiş planlarıyla birlikte silinsin mi?",
     "delete": "Kulübü sil",
     "plan": {
-      "title": "Kulüp planını düzenle"
+      "title": "Birim planını düzenle"
     },
     "new": "Yeni kulüp"
   },
@@ -599,7 +599,7 @@
     "clubMembership": "kulüp üyeliği",
     "membership": {
       "group": "Grup",
-      "club": "Kulüp"
+      "club": "Birim"
     },
     "fields": {
       "student_id": "Öğrenci",
@@ -1039,7 +1039,7 @@
         "selection": "Öğrenci seç"
       },
       "pickGroup": "Grup",
-      "pickClub": "Kulüp",
+      "pickClub": "Birim",
       "pickLocation": "Konum",
       "locationHint": "Panonun şu anda bu konumda gösterdiği herkes.",
       "choose": "Seçin…",
@@ -1061,7 +1061,7 @@
       "scope": {
         "everyone": "Herkes",
         "group": "Grup: {name}",
-        "club": "Kulüp: {name}",
+        "club": "Birim: {name}",
         "location": "{name} konumunda beklenenler",
         "selection": "Seçilen öğrenciler"
       },
@@ -1172,7 +1172,7 @@
       "group": "Bir grup veya kulüp"
     },
     "groupBadge": "Grup: {name}",
-    "clubBadge": "Kulüp: {name}",
+    "clubBadge": "Birim: {name}",
     "deletedAuthor": "Eski kullanıcı",
     "postedMeta": "{author} · {time}",
     "editedMeta": "Düzenlendi {time}",
@@ -1192,7 +1192,7 @@
       "description": "Personel sizin için yeni bir duyuru yayınladığında.",
       "inboxTitle": "Yeni duyuru",
       "inboxTitleGroup": "Yeni duyuru · Grup: {name}",
-      "inboxTitleClub": "Yeni duyuru · Kulüp: {name}",
+      "inboxTitleClub": "Yeni duyuru · Birim: {name}",
       "pushTitle": "Yeni duyuru",
       "pushBody": "Okumak için gelen kutunuzu açın."
     },
@@ -1206,34 +1206,34 @@
     }
   },
   "duties": {
-    "name": "Görevler",
+    "name": "temizlikler",
     "nav": {
-      "active": "Görevler",
+      "active": "Temizlikler",
       "archive": "Arşiv",
-      "myDuties": "Görevler"
+      "myDuties": "Temizlikler"
     },
     "hub": {
-      "noPlan": "Henüz görev planı yayınlanmadı",
-      "noActiveTypes": "Aktif görev türü yok",
-      "allCovered": "{count, plural, one {# görev atanmış} other {Tüm # görev atanmış}}",
-      "coverage": "{covered}/{total} görev atanmış",
+      "noPlan": "Henüz temizlik planı yayınlanmadı",
+      "noActiveTypes": "Aktif temizlik türü yok",
+      "allCovered": "{count, plural, one {# temizlik atanmış} other {Tüm # temizlik atanmış}}",
+      "coverage": "{covered}/{total} temizlik atanmış",
       "unassigned": "{count} atanmamış",
       "inactiveStudents": "{count, plural, one {# pasif öğrenci} other {# pasif öğrenci}}",
       "withGaps": "{coverage} · {gaps}",
-      "guideGaps": "{count, plural, one {# görev eksiği} other {# görev eksiği}}"
+      "guideGaps": "{count, plural, one {# temizlik eksiği} other {# temizlik eksiği}}"
     },
     "my": {
-      "title": "Görevler",
-      "empty": "Atanmış görev yok",
+      "title": "Temizlikler",
+      "empty": "Atanmış temizlik yok",
       "planUpdated": "{date} tarihinde güncellendi",
-      "noPlan": "Henüz yayımlanmış bir görev planı yok.",
-      "noOwnDuty": "Bu planda size atanmış bir görev yok.",
+      "noPlan": "Henüz yayımlanmış bir temizlik planı yok.",
+      "noOwnDuty": "Bu planda size atanmış bir temizlik yok.",
       "nobodyAssigned": "Kimse atanmadı",
       "you": "Siz"
     },
     "views": {
       "label": "Görünüm",
-      "byDuty": "Göreve göre",
+      "byDuty": "Temizlike göre",
       "byStudent": "Öğrenciye göre"
     },
     "badges": {
@@ -1252,19 +1252,19 @@
       "noMatch": "Bu filtrelere uyan öğrenci yok."
     },
     "student": {
-      "dutyCount": "{count, plural, =0 {Görev yok} one {# görev} other {# görev}}",
-      "noDuties": "Atanmış görev yok",
+      "dutyCount": "{count, plural, =0 {Temizlik yok} one {# temizlik} other {# temizlik}}",
+      "noDuties": "Atanmış temizlik yok",
       "currently": "Şu an: {duties}",
       "noStudents": "Henüz aktif öğrenci yok."
     },
     "active": {
-      "title": "Görevler",
+      "title": "Temizlikler",
       "publishedMeta": "{name} tarafından {time} tarihinde yayınlandı",
       "publishedMetaNoAuthor": "{time} tarihinde yayınlandı",
-      "empty": "Henüz bir görev planı yayınlanmadı.",
-      "noTypesHint": "Bir plan hazırlamadan önce Ayarlar’dan görev türlerini ekleyin.",
+      "empty": "Henüz bir temizlik planı yayınlanmadı.",
+      "noTypesHint": "Bir plan hazırlamadan önce Ayarlar’dan temizlik türlerini ekleyin.",
       "openSettings": "Ayarları aç",
-      "draftOpenTitle": "Açık bir taslak görev planı var",
+      "draftOpenTitle": "Açık bir taslak temizlik planı var",
       "draftOpenNamed": "Açık taslak: {title}",
       "draftOpenNote": "Taslaktaki değişiklikler tüm personel tarafından görülür; yayınlanana kadar öğrencilere gizlidir.",
       "continueDraft": "Taslağa devam et",
@@ -1272,7 +1272,7 @@
       "startNewRound": "Yeni tur başlat",
       "copyActive": "Aktif planı kopyala",
       "startEmpty": "Boş başlat",
-      "noActiveTypes": "Henüz aktif görev türü yok."
+      "noActiveTypes": "Henüz aktif temizlik türü yok."
     },
     "matrix": {
       "title": "Tur matrisi",
@@ -1293,15 +1293,15 @@
     "coverage": {
       "title": "Dağılım",
       "openButton": "Dağılım",
-      "hint": "Tur matrisinde eşleşen hücreleri vurgulamak için bir göreve tıklayın.",
-      "summary": "{covered}/{total} görev atanmış",
+      "hint": "Tur matrisinde eşleşen hücreleri vurgulamak için bir temizlike tıklayın.",
+      "summary": "{covered}/{total} temizlik atanmış",
       "unassignedBadge": "{count} atanmamış",
       "assignedCount": "{count, plural, =0 {0 atanmış} one {# öğrenci} other {# öğrenci}}",
       "inactiveNote": "{count, plural, one {+ # pasif} other {+ # pasif}}"
     },
     "currentRound": {
       "tabLabel": "Güncel tur",
-      "dutyColumn": "Görev",
+      "dutyColumn": "Temizlik",
       "copyAsText": "Metin olarak kopyala",
       "copied": "Panoya kopyalandı.",
       "copyFailed": "Panoya kopyalanamadı.",
@@ -1325,7 +1325,7 @@
       "totalColumn": "Toplam",
       "legendLow": "En az",
       "legendHigh": "En çok",
-      "sortHint": "En azdan çoğa sıralamak için bir görev koduna tıklayın.",
+      "sortHint": "En azdan çoğa sıralamak için bir temizlik koduna tıklayın.",
       "sortByDuty": "{name} ({code}) sütununa göre sırala",
       "resetSort": "Sıralamayı sıfırla",
       "pin": "Yan yana sabitle",
@@ -1333,130 +1333,130 @@
       "cellLabel": "{student}, {duty}: {count}"
     },
     "draft": {
-      "title": "Taslak görev planı",
-      "back": "Görevler",
-      "noOpenDraft": "Şu anda açık bir taslak görev planı yok.",
+      "title": "Taslak temizlik planı",
+      "back": "Temizlikler",
+      "noOpenDraft": "Şu anda açık bir taslak temizlik planı yok.",
       "planTitle": "Plan başlığı (isteğe bağlı)",
       "planTitlePlaceholder": "ör. Aralık 2026",
       "titleSaved": "Başlık kaydedildi.",
       "sharedHint": "Değişiklikler anında kaydedilir ve siz yayınlayana kadar öğrencilere gizli kalır.",
       "addStudent": "Öğrenci ekle",
-      "addToDuty": "{duty} görevine ekle",
+      "addToDuty": "{duty} temizlikine ekle",
       "add": "Ekle",
       "remove": "Kaldır",
-      "removeStudentFromDuty": "{name} adlı öğrenciyi {duty} görevinden kaldır",
-      "allAssigned": "Tüm aktif öğrenciler bu göreve zaten atanmış.",
+      "removeStudentFromDuty": "{name} adlı öğrenciyi {duty} temizlikinden kaldır",
+      "allAssigned": "Tüm aktif öğrenciler bu temizlike zaten atanmış.",
       "inactiveBannerTitle": "Yayınlamadan önce pasif öğrencileri kaldırın",
       "inactiveBannerNote": "Aşağıdaki öğrenciler bu taslağa eklendikten sonra pasif hale geldi. Yayınlamak için onları kaldırın.",
       "publish": "Yayınla",
-      "publishTitle": "Görev planı yayınlansın mı?",
+      "publishTitle": "Temizlik planı yayınlansın mı?",
       "publishConfirm": "Planı yayınla",
-      "publishUpdatedCount": "{count, plural, one {# aktif öğrencinin görevleri güncellenecek.} other {# aktif öğrencinin görevleri güncellenecek.}}",
-      "publishClearedCount": "{count, plural, one {# aktif öğrencinin görevleri kaldırılacak.} other {# aktif öğrencinin görevleri kaldırılacak.}}",
-      "publishNoChanges": "Mevcut plana göre hiçbir aktif öğrencinin görevleri değişmeyecek.",
+      "publishUpdatedCount": "{count, plural, one {# aktif öğrencinin temizlikleri güncellenecek.} other {# aktif öğrencinin temizlikleri güncellenecek.}}",
+      "publishClearedCount": "{count, plural, one {# aktif öğrencinin temizlikleri kaldırılacak.} other {# aktif öğrencinin temizlikleri kaldırılacak.}}",
+      "publishNoChanges": "Mevcut plana göre hiçbir aktif öğrencinin temizlikleri değişmeyecek.",
       "publishArchiveNote": "Mevcut aktif plan arşive taşınacak ve bu taslak hemen yürürlüğe girecek.",
-      "publishUnassignedWarning": "{count, plural, one {# aktif görev türünde hâlâ aktif atama yok: {names}.} other {# aktif görev türünde hâlâ aktif atama yok: {names}.}}",
+      "publishUnassignedWarning": "{count, plural, one {# aktif temizlik türünde hâlâ aktif atama yok: {names}.} other {# aktif temizlik türünde hâlâ aktif atama yok: {names}.}}",
       "discard": "Taslağı sil",
-      "discardTitle": "Taslak görev planı silinsin mi?",
-      "discardConfirm": "Bu taslak silinsin mi? Taslak kalıcı olarak silinir ve aktif görev planı değişmeden kalır.",
+      "discardTitle": "Taslak temizlik planı silinsin mi?",
+      "discardConfirm": "Bu taslak silinsin mi? Taslak kalıcı olarak silinir ve aktif temizlik planı değişmeden kalır.",
       "browseArchive": "Arşiv",
       "titleFallbackHint": "Boş bırakılırsa tur numarası ve yayın tarihi kullanılır.",
       "previewButton": "Önizleme",
       "previewTitle": "Taslak önizlemesi",
-      "editCellLabel": "{student} için taslak görevini düzenle: {duties}",
-      "pickerTitle": "{student} için görev ata",
-      "pickerSearchLabel": "Görevleri filtrele",
+      "editCellLabel": "{student} için taslak temizlikini düzenle: {duties}",
+      "pickerTitle": "{student} için temizlik ata",
+      "pickerSearchLabel": "Temizlikleri filtrele",
       "pickerSearchPlaceholder": "Kod, ad veya alana göre filtrele…",
-      "pickerNoMatch": "Filtreye uyan görev yok.",
+      "pickerNoMatch": "Filtreye uyan temizlik yok.",
       "pickerMultiMode": "Çoklu",
-      "pickerMultiHint": "Birden fazla görev atamak için görevlere tıklayın.",
+      "pickerMultiHint": "Birden fazla temizlik atamak için temizliklere tıklayın.",
       "pickerClear": "Temizle (-)",
       "pickerFairnessBadge": "{count}×",
       "pickerFairnessTitle": "{count, plural, =0 {Bu adalet aralığında hiç atanmadı} one {Bu adalet aralığında # kez atandı} other {Bu adalet aralığında # kez atandı}}",
       "pickerKeyboardHint": "↑↓ seç · Enter ata ve geç · Tab sonraki satır",
       "pickerInactiveNote": "Bu öğrenci pasif olduğu için yalnızca taslaktan kaldırılabilir.",
       "fairAssignButton": "Atanmamışları adil dağıt",
-      "fairAssignTitle": "Mevcut adalet aralığına göre taslakta görevi olmayan tüm aktif öğrencilere adil bir görev ata",
-      "fairAssignDone": "{count, plural, one {# atanmamış öğrenciye adil görev atandı.} other {# atanmamış öğrenciye adil görev atandı.}}",
-      "fairAssignNone": "Bu taslakta tüm aktif öğrencilerin zaten bir görevi var."
+      "fairAssignTitle": "Mevcut adalet aralığına göre taslakta temizliki olmayan tüm aktif öğrencilere adil bir temizlik ata",
+      "fairAssignDone": "{count, plural, one {# atanmamış öğrenciye adil temizlik atandı.} other {# atanmamış öğrenciye adil temizlik atandı.}}",
+      "fairAssignNone": "Bu taslakta tüm aktif öğrencilerin zaten bir temizliki var."
     },
     "archive": {
-      "title": "Görev arşivi",
-      "detailTitle": "Arşivlenen görev planı",
+      "title": "Temizlik arşivi",
+      "detailTitle": "Arşivlenen temizlik planı",
       "back": "Arşiv",
-      "empty": "Henüz arşivlenmiş bir görev planı yok.",
-      "dutyCount": "{count, plural, =0 {Görev yok} one {# görev} other {# görev}}",
+      "empty": "Henüz arşivlenmiş bir temizlik planı yok.",
+      "dutyCount": "{count, plural, =0 {Temizlik yok} one {# temizlik} other {# temizlik}}",
       "studentCount": "{count, plural, =0 {Öğrenci yok} one {# öğrenci} other {# öğrenci}}",
       "studentActiveCount": "{total} öğrenciden {active} aktif",
-      "immutableNote": "Arşivlenen görev planları salt okunurdur; düzenlenemez veya silinemez.",
+      "immutableNote": "Arşivlenen temizlik planları salt okunurdur; düzenlenemez veya silinemez.",
       "copyToDraft": "Yeni taslağa kopyala",
-      "copyNote": "Yeni taslağa yalnızca hâlâ aktif olan öğrenciler ve aktif görev türleri kopyalanır.",
-      "draftAlreadyOpen": "Zaten açık bir taslak görev planı var. Bu planı kopyalamadan önce mevcut taslağı tamamlayın veya silin.",
+      "copyNote": "Yeni taslağa yalnızca hâlâ aktif olan öğrenciler ve aktif temizlik türleri kopyalanır.",
+      "draftAlreadyOpen": "Zaten açık bir taslak temizlik planı var. Bu planı kopyalamadan önce mevcut taslağı tamamlayın veya silin.",
       "noAssignments": "Bu arşivlenen planda hiç atama yok."
     },
     "settings": {
-      "areas": "Görev alanları",
-      "areasNote": "Personel ekranlarında görev türlerini gruplamak ve sıralamak için görsel bölümler. Her görev türü bir alana aittir; bir alan silindiğinde görev türleri varsayılan alana taşınır.",
+      "areas": "Temizlik alanları",
+      "areasNote": "Personel ekranlarında temizlik türlerini gruplamak ve sıralamak için görsel bölümler. Her temizlik türü bir alana aittir; bir alan silindiğinde temizlik türleri varsayılan alana taşınır.",
       "area": "Alan",
       "areaName": "Alan adı",
       "areaPlaceholder": "ör. Mutfak",
       "addArea": "Alan ekle",
       "defaultArea": "Varsayılan",
-      "deleteAreaConfirmEmpty": "{name} görev alanı silinsin mi?",
-      "deleteAreaConfirmMove": "{name} görev alanı silinsin mi? {count, plural, one {# görev türü} other {# görev türü}} {defaultArea} alanına taşınacak.",
-      "types": "Görev türleri",
-      "typesNote": "Öğrencilere atanan günlük düzenli görevler. Personel yeni bir plan hazırlarken aktif görev türleri arasından seçim yapar; emekliye ayrılan bir görev türü artık sunulmaz ama arşivlenen planlarda ve geçmişte okunabilir kalır.",
-      "noTypes": "Henüz görev türü yok. Personelin görev atayabilmesi için ilk görevi ekleyin.",
-      "typeName": "Görev adı",
+      "deleteAreaConfirmEmpty": "{name} temizlik alanı silinsin mi?",
+      "deleteAreaConfirmMove": "{name} temizlik alanı silinsin mi? {count, plural, one {# temizlik türü} other {# temizlik türü}} {defaultArea} alanına taşınacak.",
+      "types": "Temizlik türleri",
+      "typesNote": "Öğrencilere atanan günlük düzenli temizlikler. Personel yeni bir plan hazırlarken aktif temizlik türleri arasından seçim yapar; emekliye ayrılan bir temizlik türü artık sunulmaz ama arşivlenen planlarda ve geçmişte okunabilir kalır.",
+      "noTypes": "Henüz temizlik türü yok. Personelin temizlik atayabilmesi için ilk temizliki ekleyin.",
+      "typeName": "Temizlik adı",
       "typePlaceholder": "ör. Mutfak temizliği",
       "code": "Kod",
       "codePlaceholder": "ör. MT",
       "instructions": "Açıklama (isteğe bağlı)",
       "instructionsPlaceholder": "Atanan öğrencilere gösterilecek isteğe bağlı yönlendirme…",
-      "addType": "Görev türü ekle",
-      "deleteTypeConfirm": "{name} görev türü silinsin mi? Herhangi bir görev planında kullanılan bir görev türü yalnızca emekliye ayrılabilir.",
-      "retireTitle": "Görev türü emekliye ayrılsın mı?",
-      "retireConfirmUnused": "{name} emekliye ayrılsın mı? Yeni görev planları hazırlanırken artık sunulmayacak.",
+      "addType": "Temizlik türü ekle",
+      "deleteTypeConfirm": "{name} temizlik türü silinsin mi? Herhangi bir temizlik planında kullanılan bir temizlik türü yalnızca emekliye ayrılabilir.",
+      "retireTitle": "Temizlik türü emekliye ayrılsın mı?",
+      "retireConfirmUnused": "{name} emekliye ayrılsın mı? Yeni temizlik planları hazırlanırken artık sunulmayacak.",
       "retireConfirmCounts": "{name} emekliye ayrılsın mı? Bu işlem aktif plandan {active, plural, =0 {hiç atama} one {# atamayı} other {# atamayı}} ve açık taslaktan {draft, plural, =0 {hiç atama} one {# atamayı} other {# atamayı}} kaldırır.",
-      "retireArchiveNote": "Arşivlenen görev planları değişmez ve bu görevin adını korur.",
+      "retireArchiveNote": "Arşivlenen temizlik planları değişmez ve bu temizlikin adını korur.",
       "retired": "Emekli",
       "retire": "Emekliye ayır",
       "restore": "Geri getir",
       "delete": "Sil"
     },
     "errors": {
-      "nameTaken": "Bu adda başka bir görev türü zaten var.",
-      "nameTooLong": "Görev adı en fazla {max} karakter olabilir.",
+      "nameTaken": "Bu adda başka bir temizlik türü zaten var.",
+      "nameTooLong": "Temizlik adı en fazla {max} karakter olabilir.",
       "codeRequired": "Kısa bir kod girin.",
       "codeTooLong": "Kısa kod en fazla {max} karakter olabilir.",
       "codeInvalid": "Yalnızca boşluksuz harf ve rakam kullanın.",
-      "codeTaken": "Bu kodu kullanan başka bir görev türü zaten var.",
-      "areaNameTaken": "Bu adda bir görev alanı zaten var.",
-      "cannotDeleteDefaultArea": "Varsayılan görev alanı silinemez.",
+      "codeTaken": "Bu kodu kullanan başka bir temizlik türü zaten var.",
+      "areaNameTaken": "Bu adda bir temizlik alanı zaten var.",
+      "cannotDeleteDefaultArea": "Varsayılan temizlik alanı silinemez.",
       "descriptionTooLong": "Açıklama en fazla {max} karakter olabilir.",
-      "inUse": "Bir görev planı bu görev türünü kullanıyor. Bunun yerine emekliye ayırın.",
+      "inUse": "Bir temizlik planı bu temizlik türünü kullanıyor. Bunun yerine emekliye ayırın.",
       "planTitleTooLong": "Plan başlığı en fazla {max} karakter olabilir.",
-      "draftExists": "Zaten açık bir taslak görev planı var.",
-      "noDraft": "Açık bir taslak görev planı yok.",
-      "alreadyAssigned": "Bu öğrenci bu göreve zaten atanmış.",
-      "cannotAssign": "Taslaktaki görevlere yalnızca aktif öğrenciler ve aktif görev türleri atanabilir.",
+      "draftExists": "Zaten açık bir taslak temizlik planı var.",
+      "noDraft": "Açık bir taslak temizlik planı yok.",
+      "alreadyAssigned": "Bu öğrenci bu temizlike zaten atanmış.",
+      "cannotAssign": "Taslaktaki temizliklere yalnızca aktif öğrenciler ve aktif temizlik türleri atanabilir.",
       "inactiveStudentsInDraft": "Yayınlamadan önce pasif öğrencileri taslaktan kaldırın.",
-      "retiredDutyTypesInDraft": "Yayınlamadan önce emekliye ayrılmış görev türlerini taslaktan kaldırın."
+      "retiredDutyTypesInDraft": "Yayınlamadan önce emekliye ayrılmış temizlik türlerini taslaktan kaldırın."
     },
     "history": {
       "kinds": {
-        "dutyPlans": "Görev planları",
-        "dutyTypes": "Görev türleri"
+        "dutyPlans": "Temizlik planları",
+        "dutyTypes": "Temizlik türleri"
       },
       "tables": {
-        "duty_plans": "görev planı",
-        "duty_assignments": "görev ataması",
-        "duty_types": "görev türü",
-        "duty_areas": "görev alanı"
+        "duty_plans": "temizlik planı",
+        "duty_assignments": "temizlik ataması",
+        "duty_types": "temizlik türü",
+        "duty_areas": "temizlik alanı"
       },
       "fields": {
         "published_at": "Yayınlandı",
-        "duty_names": "Görevler",
+        "duty_names": "Temizlikler",
         "name": "Ad",
         "code": "Kod",
         "area_id": "Alan",
@@ -1464,31 +1464,31 @@
         "position": "Sıra",
         "retired_at": "Emekli"
       },
-      "planCovered": "{count, plural, =0 {Hiç görev dolu değil} one {# görev dolu} other {# görev dolu}}",
+      "planCovered": "{count, plural, =0 {Hiç temizlik dolu değil} one {# temizlik dolu} other {# temizlik dolu}}",
       "planUnassigned": "{count, plural, one {# atanmamış} other {# atanmamış}}",
       "planStudents": "{count, plural, =0 {Öğrenci yok} one {# öğrenci} other {# öğrenci}}",
-      "dutyTypeRetired": "görev türü emekliye ayrıldı",
+      "dutyTypeRetired": "temizlik türü emekliye ayrıldı",
       "none": "yok",
       "retired": "emekli",
       "no": "hayır"
     },
     "notifications": {
       "updated": {
-        "label": "Görevler güncellendi",
-        "description": "Size atanan görevler değiştiğinde.",
-        "inboxTitle": "Görevleriniz güncellendi",
-        "inboxBody": "{count, plural, one {Göreviniz artık {duties}.} other {Görevleriniz artık {duties}.}}",
-        "inboxBodyFallback": "Güncel görevinizi görmek için Görevlerim sayfasını açın.",
-        "pushTitle": "Görevleriniz güncellendi",
-        "pushBody": "Görevinizi görmek için Görevlerim sayfasını açın."
+        "label": "Temizlikler güncellendi",
+        "description": "Size atanan temizlikler değiştiğinde.",
+        "inboxTitle": "Temizlikleriniz güncellendi",
+        "inboxBody": "{count, plural, one {Temizlikiniz artık {duties}.} other {Temizlikleriniz artık {duties}.}}",
+        "inboxBodyFallback": "Güncel temizlikinizi görmek için Temizliklerim sayfasını açın.",
+        "pushTitle": "Temizlikleriniz güncellendi",
+        "pushBody": "Temizlikinizi görmek için Temizliklerim sayfasını açın."
       },
       "cleared": {
-        "label": "Görevler kaldırıldı",
-        "description": "Artık size atanmış bir görev kalmadığında.",
-        "inboxTitle": "Atanmış görev yok",
-        "inboxBody": "Şu anda size atanmış bir görev bulunmuyor.",
-        "pushTitle": "Görevler kaldırıldı",
-        "pushBody": "Durumunuzu görmek için Görevlerim sayfasını açın."
+        "label": "Temizlikler kaldırıldı",
+        "description": "Artık size atanmış bir temizlik kalmadığında.",
+        "inboxTitle": "Atanmış temizlik yok",
+        "inboxBody": "Şu anda size atanmış bir temizlik bulunmuyor.",
+        "pushTitle": "Temizlikler kaldırıldı",
+        "pushBody": "Durumunuzu görmek için Temizliklerim sayfasını açın."
       }
     }
   }
