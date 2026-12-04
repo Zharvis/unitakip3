@@ -10,7 +10,7 @@ import { Card, btn } from "@/components/ui";
 /**
  * A card that shows its data read-only (`view`) with **Edit** in its header (docs/CONTEXT.md, "UI
  * conventions"). Edit turns the card into its form in place: `children` are the fields, then
- * Cancel and Save. Cancel drops what was typed; a successful save returns to the read-only view.
+ * Cancel and Save. Cancel or Escape drops what was typed; a successful save returns to the read-only view.
  * `extra` (such as a Delete form) shows below the form, only while editing. Without `canEdit` it is
  * a plain read-only card.
  */
@@ -67,17 +67,26 @@ export function EditableCard({
       }
     >
       {editing ? (
-        <div ref={formBox}>
+        // Escape cancels, as in the Settings editors.
+        <div
+          ref={formBox}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && !e.defaultPrevented) {
+              e.preventDefault();
+              setEditing(false);
+            }
+          }}
+        >
           <ActionForm action={action} onSuccess={() => setEditing(false)} className="flex flex-col gap-3">
             {children}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={() => setEditing(false)} className={btn.ghost}>
+                {t("common.cancel")}
+              </button>
               <SubmitButton>
                 <Save aria-hidden />
                 {t("common.save")}
               </SubmitButton>
-              <button type="button" onClick={() => setEditing(false)} className={btn.ghost}>
-                {t("common.cancel")}
-              </button>
             </div>
           </ActionForm>
           {extra}

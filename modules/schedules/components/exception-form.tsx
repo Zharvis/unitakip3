@@ -29,10 +29,6 @@ export type ExceptionFormProps = {
   onCancel?: () => void;
   /** Called after each successful save, with its result. */
   onSuccess?: (state: NonNullable<ActionState>) => void;
-  /** Clear the fields after a successful save (for an add form that stays open). */
-  resetOnSuccess?: boolean;
-  /** Render the submit button as a secondary one, when the view already has a main action. */
-  secondary?: boolean;
   /** Fields before the form's own, such as the student to add it for. */
   lead?: React.ReactNode;
   /** Lay it out for a dialog: one field per row, Cancel and the submit button at the end. */
@@ -51,8 +47,6 @@ export function ExceptionForm({
   submit = "add",
   onCancel,
   onSuccess,
-  resetOnSuccess,
-  secondary,
   lead,
   inDialog,
 }: ExceptionFormProps) {
@@ -61,7 +55,6 @@ export function ExceptionForm({
     <ActionForm
       action={action}
       onSuccess={onSuccess}
-      resetOnSuccess={resetOnSuccess}
       className={inDialog ? "grid gap-3 sm:grid-cols-2" : "flex flex-wrap items-end gap-3"}
     >
       {Object.entries(hidden).map(([name, value]) => (
@@ -106,7 +99,7 @@ export function ExceptionForm({
             {t("common.cancel")}
           </button>
         )}
-        <SubmitButton variant={secondary ? "secondary" : "primary"}>
+        <SubmitButton>
           {submit === "save" ? <Save aria-hidden /> : <Plus aria-hidden />}
           {t(submit === "save" ? "common.save" : "common.add")}
         </SubmitButton>

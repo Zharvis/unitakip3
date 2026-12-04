@@ -31,7 +31,7 @@ export default async function StudentsPage({ searchParams }: Props) {
     <>
       <PageHeader title={t("students.title")}>
         <Suspense fallback={null}>
-          <AdminButtons />
+          <NewStudentButtons />
         </Suspense>
       </PageHeader>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} />}>
@@ -42,7 +42,7 @@ export default async function StudentsPage({ searchParams }: Props) {
 }
 
 /** For admins: New student and Add several (bulk add), each opening its dialog. */
-async function AdminButtons() {
+async function NewStudentButtons() {
   const [{ supabase, staff }, { t }] = await Promise.all([requireStaff(), getI18n()]);
   if (staff.role !== "admin") return null;
   const { data: names } = check(await supabase.from("students").select("first_name, last_name"));

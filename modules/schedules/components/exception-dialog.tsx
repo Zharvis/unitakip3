@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { CalendarPlus } from "lucide-react";
 import type { ExceptionFields } from "@/modules/schedules/exception-times";
+import type { ActiveStudent } from "@/lib/students";
 import { useI18n } from "@/lib/i18n/client";
 import { addException, addExceptionForStudents } from "@/app/[lang]/(staff)/(schedules)/exceptions/actions";
 import { DialogButton, useCloseDialog } from "@/components/dialog-button";
@@ -14,12 +15,12 @@ export type ExceptionTarget =
   /** One Student, fixed (the student page, the board). */
   | { kind: "student"; studentId: number; name: string }
   /** One Student, picked at the top of the dialog (the Upcoming Exceptions overview). */
-  | { kind: "pick"; students: readonly { id: number; firstName: string; lastName: string }[] }
+  | { kind: "pick"; students: readonly ActiveStudent[] }
   /** Each of these Students gets their own (the student list's selection). */
   | { kind: "many"; studentIds: readonly number[] };
 
 /**
- * "Add one-off entry": a button that opens the one Exception dialog (docs/CONTEXT.md, "UI
+ * A button that adds an Exception (UI: "one-off entry") through the one Exception dialog (docs/CONTEXT.md, "UI
  * conventions"), for a fixed Student, a picked one or several. `initial` is taken when the dialog
  * opens (a function, for times that follow a moving instant such as the board's).
  */
@@ -92,7 +93,7 @@ function ExceptionDialogForm({
 }
 
 /** The required student dropdown at the top of the overview's dialog: starts empty, by full name. */
-function StudentPicker({ students }: { students: readonly { id: number; firstName: string; lastName: string }[] }) {
+function StudentPicker({ students }: { students: readonly ActiveStudent[] }) {
   const { t, f } = useI18n();
   const options = useMemo(
     () =>

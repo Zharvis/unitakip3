@@ -43,7 +43,7 @@ export default async function ExceptionsPage({ searchParams }: Props) {
 }
 
 /**
- * Add one-off entry for a student picked in the dialog: the active students, or with the Group
+ * Adds an Exception for a Student picked in the dialog: the active students, or with the Group
  * filter the active members of that Group or Club.
  */
 async function AddFromOverview({ searchParams }: Pick<Props, "searchParams">) {
