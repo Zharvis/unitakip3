@@ -917,7 +917,10 @@
       "rollCalls": "Roll calls",
       "rate": "Attendance rate",
       "rateValue": "{rate, number, percent} (of {counted, number})",
-      "noRate": "No rate: nothing counted"
+      "noRate": "No rate: nothing counted",
+      "sort": "Sort by",
+      "sortName": "Name",
+      "sortRate": "Attendance rate"
     },
     "settings": {
       "titles": "Roll call titles",

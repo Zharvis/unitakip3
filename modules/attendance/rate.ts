@@ -28,3 +28,26 @@ export function rate(counts: Readonly<Record<number, number>>, marks: readonly W
   }
   return counted === 0 ? null : { rate: sum / counted, counted };
 }
+
+/**
+ * Orders students by Attendance rate for the Report's rate sort: lowest first (the unrounded
+ * rate decides), students with no rate last, ties by name with `compare`.
+ *
+ *   rows.toSorted(byRate(f.compare))
+ */
+export function byRate(compare: (a: string, b: string) => number) {
+  return (a: { name: string; rate: Rate | null }, b: { name: string; rate: Rate | null }): number => {
+    const missing = (a.rate === null ? 1 : 0) - (b.rate === null ? 1 : 0);
+    if (missing !== 0) return missing;
+    const diff = a.rate && b.rate ? a.rate.rate - b.rate.rate : 0;
+    return diff !== 0 ? diff : compare(a.name, b.name);
+  };
+}
+
+/** How the Report orders the students in each Group section: by name (the default) or by rate. */
+export type ReportSort = "name" | "rate";
+
+/** The Report's sort from its `?sort=` search param: "rate" only when asked for, else "name". */
+export function reportSort(value: string | string[] | undefined): ReportSort {
+  return (Array.isArray(value) ? value[0] : value) === "rate" ? "rate" : "name";
+}

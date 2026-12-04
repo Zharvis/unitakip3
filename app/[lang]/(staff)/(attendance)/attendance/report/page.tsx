@@ -9,7 +9,7 @@ import { firstParam } from "@/lib/search-params";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import * as lists from "@/modules/attendance/lists";
-import { rate } from "@/modules/attendance/rate";
+import { byRate, rate, reportSort } from "@/modules/attendance/rate";
 import * as report from "@/modules/attendance/report";
 import { columns, period as periodOf } from "@/modules/attendance/report-period";
 import { ListSkeleton } from "@/components/skeleton";
@@ -24,7 +24,7 @@ type Props = PageProps<"/[lang]/attendance/report">;
  * The attendance report: per student, their count per mark, their unmarked count and how many
  * Roll calls they were in, and their Attendance rate (modules/attendance/rate.ts), over the saved Roll calls started in a period (`?from=&to=`, the
  * current month by default), optionally under one title (`?title=`) and for one Group's or Club's
- * Members now (`?group=`). Computed on read; no export. Staff only; the page checks it itself.
+ * Members now (`?group=`), each Group section by name or by rate (`?sort=rate`). Computed on read; no export. Staff only; the page checks it itself.
  */
 export default async function ReportPage({ searchParams }: Props) {
   const { t } = await getI18n();
@@ -45,6 +45,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
   const wantedTitle = parseId(firstParam(sp.title));
   const titleId = titles.some((title) => title.id === wantedTitle) ? wantedTitle : null;
   const groupId = groupFilter(sp.group, groups);
+  const sort = reportSort(sp.sort);
 
   const rows = (await report.read(supabase, { period, titleId, groupId })).map((r) => ({
     ...r,
@@ -53,7 +54,9 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
     rate: rate(r.counts, marks),
   }));
   const realGroups = groups.filter((g) => g.kind === "group");
-  const sections = groupSections(rows, realGroups, f.compare);
+  const byName = groupSections(rows, realGroups, f.compare);
+  const sections =
+    sort === "rate" ? byName.map((s) => ({ ...s, students: s.students.toSorted(byRate(f.compare)) })) : byName;
   const headed = sections.some((s) => s.group !== null);
   const shown = columns(marks, rows);
   const totalCols = shown.length + 4;
@@ -61,7 +64,14 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-mute">{t("attendance.report.note")}</p>
-      <ReportFilters period={period} titleId={titleId} groupId={groupId} titles={titles} groups={groups} />
+      <ReportFilters
+        period={period}
+        titleId={titleId}
+        groupId={groupId}
+        sort={sort}
+        titles={titles}
+        groups={groups}
+      />
       <Card>
         {rows.length === 0 ? (
           <Empty>{t("attendance.report.empty")}</Empty>
