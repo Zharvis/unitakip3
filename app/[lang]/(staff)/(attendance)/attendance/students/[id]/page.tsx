@@ -71,7 +71,7 @@ async function StudentRollCalls({ params, searchParams }: Props) {
       <div className="flex flex-col gap-1">
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-semibold">{t("attendance.report.rate")}</span>
-          <RateValue t={t} value={studentRate?.rate ?? null} counted={studentRate?.counted} levels={levels} />
+          <RateValue t={t} value={studentRate?.percent ?? null} counted={studentRate?.counted} levels={levels} />
         </p>
         <p className="text-xs text-mute">{t("attendance.student.rateNote")}</p>
       </div>

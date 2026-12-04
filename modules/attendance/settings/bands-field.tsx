@@ -2,9 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { useI18n } from "@/lib/i18n/client";
-import type { Levels } from "../rate";
-
-const STEP = 5;
+import { formatPercent, PERCENT_STEP as STEP, type Levels } from "../rate";
 
 /**
  * The Rate band levels in their Settings editor (docs/CONTEXT.md, "Rate band"): one two-handle
@@ -16,7 +14,7 @@ export function BandsField({ levels }: { levels: Levels }) {
   const { t } = useI18n();
   const [lower, setLower] = useState(levels.lower);
   const [upper, setUpper] = useState(levels.upper);
-  const percent = (value: number) => t("attendance.percent", { value: value / 100 });
+  const percent = (value: number) => formatPercent(t, value);
 
   return (
     <fieldset className="flex w-full flex-col gap-2">

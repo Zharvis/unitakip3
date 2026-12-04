@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from "react";
 import { input, label } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { suggestMarkCode } from "../marking";
+import { formatPercent, PERCENT_STEP } from "../rate";
 
 /**
  * A Roll call mark's name and code in its Settings editor. Adding a mark (no `entry`), the code
@@ -71,7 +72,7 @@ export function WeightField({ weight, fixed }: { weight: number | null; fixed: b
   const { t } = useI18n();
   const [counts, setCounts] = useState(weight !== null);
   const [value, setValue] = useState(weight ?? 100);
-  const percent = t("attendance.percent", { value: value / 100 });
+  const percent = formatPercent(t, value);
 
   return (
     <fieldset className="flex w-full flex-col gap-1.5">
@@ -103,7 +104,7 @@ export function WeightField({ weight, fixed }: { weight: number | null; fixed: b
             type="range"
             min={0}
             max={100}
-            step={5}
+            step={PERCENT_STEP}
             value={value}
             disabled={fixed}
             onChange={(e) => setValue(Number(e.target.value))}

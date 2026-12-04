@@ -24,9 +24,10 @@ type Props = PageProps<"/[lang]/attendance/report">;
 /**
  * The attendance report: per student, their count per mark, their unmarked count and how many
  * Roll calls they were in, and their Attendance rate (modules/attendance/rate.ts) coloured by its
- * Rate band, with the average rate of each Group section and of every row shown, over the saved Roll calls started in a period (`?from=&to=`, the current month by
- * default), optionally under one title (`?title=`) and for one Group's or Club's Members now
- * (`?group=`), each Group section by name or by rate (`?sort=rate`). Computed on read; no export.
+ * Rate band, with the average rate of each Group section and of every row shown, over the saved
+ * Roll calls started in a period (`?from=&to=`, the current month by default), optionally under
+ * one title (`?title=`) and for one Group's or Club's Members now (`?group=`), each Group section
+ * by name or by rate (`?sort=rate`). Computed on read; no export.
  * Staff only; the page checks it itself.
  */
 export default async function ReportPage({ searchParams }: Props) {
@@ -155,7 +156,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                       <td className={`px-2 py-2 text-end ${r.unmarked ? "" : "text-mute"}`}>{f.number(r.unmarked)}</td>
                       <td className="px-2 py-2 text-end font-semibold">{f.number(r.rollCalls)}</td>
                       <td className="py-1.5 ps-2 text-end whitespace-nowrap">
-                        <RateValue t={t} value={r.rate?.rate ?? null} counted={r.rate?.counted} levels={levels} />
+                        <RateValue t={t} value={r.rate?.percent ?? null} counted={r.rate?.counted} levels={levels} />
                       </td>
                     </tr>
                   )),

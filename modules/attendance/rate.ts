@@ -3,14 +3,26 @@
 // Pure and client-safe.
 //
 //   import { average, band, rate } from "@/modules/attendance/rate";
-//   const r = rate(row.counts, marks); // { rate: 92.6, counted: 27 } or null
-//   band(r.rate, levels); // "green" | "yellow" | "red"
+//   const r = rate(row.counts, marks); // { percent: 92.6, counted: 27 } or null
+//   band(r.percent, levels); // "green" | "yellow" | "red"
+import type { I18n } from "@/lib/i18n/core";
+import { firstParam } from "@/lib/search-params";
+
+/** Mark weights and Rate band levels are whole percentages from 0 to 100, in steps of this. */
+export const PERCENT_STEP = 5;
+
+/** Whether `n` is such a percentage: whole, 0–100, in steps of `PERCENT_STEP`. */
+export const isPercentStep = (n: unknown): n is number =>
+  typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 100 && n % PERCENT_STEP === 0;
+
+/** A percentage (0–100) as the locale writes it, e.g. "92%". */
+export const formatPercent = (t: I18n["t"], value: number): string => t("attendance.percent", { value: value / 100 });
 
 /** A mark's weight: a whole percentage (0–100, in steps of 5), or null for Not counted. */
 export type Weighted = { id: number; weight: number | null };
 
 /** A student's rate in percent (unrounded, 0–100) and how many Roll calls counted toward it. */
-export type Rate = { rate: number; counted: number };
+export type Rate = { percent: number; counted: number };
 
 /**
  * The rate from `counts` (mark id → how often the student got it; unmarked is never in it): the
@@ -27,7 +39,7 @@ export function rate(counts: Readonly<Record<number, number>>, marks: readonly W
     sum += weight * n;
     counted += n;
   }
-  return counted === 0 ? null : { rate: sum / counted, counted };
+  return counted === 0 ? null : { percent: sum / counted, counted };
 }
 
 /**
@@ -57,7 +69,7 @@ export function average(rates: readonly (Rate | null)[]): number | null {
   let n = 0;
   for (const r of rates) {
     if (r === null) continue;
-    sum += r.rate;
+    sum += r.percent;
     n += 1;
   }
   return n === 0 ? null : sum / n;
@@ -73,7 +85,7 @@ export function byRate(compare: (a: string, b: string) => number) {
   return (a: { name: string; rate: Rate | null }, b: { name: string; rate: Rate | null }): number => {
     const missing = (a.rate === null ? 1 : 0) - (b.rate === null ? 1 : 0);
     if (missing !== 0) return missing;
-    const diff = a.rate && b.rate ? a.rate.rate - b.rate.rate : 0;
+    const diff = a.rate && b.rate ? a.rate.percent - b.rate.percent : 0;
     return diff !== 0 ? diff : compare(a.name, b.name);
   };
 }
@@ -83,5 +95,5 @@ export type ReportSort = "name" | "rate";
 
 /** The Report's sort from its `?sort=` search param: "rate" only when asked for, else "name". */
 export function reportSort(value: string | string[] | undefined): ReportSort {
-  return (Array.isArray(value) ? value[0] : value) === "rate" ? "rate" : "name";
+  return firstParam(value) === "rate" ? "rate" : "name";
 }

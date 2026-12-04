@@ -8,6 +8,7 @@ import { readHistory } from "@/lib/history-server";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import * as lists from "@/modules/attendance/lists";
+import { type Levels } from "@/modules/attendance/rate";
 import * as rollCalls from "@/modules/attendance/roll-calls";
 import { history } from "@/modules/registry";
 import en from "@/locales/en/messages.json";
@@ -319,7 +320,7 @@ describe("Mark weights", () => {
 
 describe("Rate band levels", () => {
   // The levels are one row shared with every other run: put back whatever was there.
-  let before: lists.Levels;
+  let before: Levels;
   beforeAll(async () => {
     before = await lists.rateLevels(staff);
   });

@@ -1,6 +1,6 @@
 import { TriangleAlert } from "lucide-react";
 import type { I18n } from "@/lib/i18n/core";
-import { band, type Band, type Levels } from "../rate";
+import { band, formatPercent, type Band, type Levels } from "../rate";
 
 const TONES: Record<Band, string> = {
   green: "bg-ok-soft text-ok",
@@ -41,7 +41,7 @@ export function RateValue({
         <TriangleAlert className="size-3.5 shrink-0" role="img" aria-label={t("attendance.report.redBand", { level: levels.lower / 100 })} />
       )}
       {counted === undefined
-        ? t("attendance.percent", { value: value / 100 })
+        ? formatPercent(t, value)
         : t("attendance.report.rateValue", { rate: value / 100, counted })}
     </span>
   );

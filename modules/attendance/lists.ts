@@ -14,9 +14,7 @@ import "server-only";
 import { UserError, check, idArg, throwFor, type SupabaseResult } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
 import { markCode } from "./marking";
-import type { Levels } from "./rate";
-
-export type { Levels } from "./rate";
+import { isPercentStep, type Levels } from "./rate";
 
 /** One entry of either list. A retired one (`retiredAt` set) is kept for old Roll calls. */
 export type ListEntry = { id: number; name: string; position: number; retiredAt: string | null };
@@ -88,15 +86,19 @@ const ERRORS: Record<Table, Record<string, UserError["key"]>> = {
   roll_call_marks: { "23505": "attendance.errors.markTaken", "23514": "attendance.errors.seededMark", "23503": "attendance.errors.inUse" },
 };
 
-/** A mark's code breaks its own constraints, told apart from the name's by their names. */
-const CODE_ERRORS: Record<string, { constraint: string; key: UserError["key"] }> = {
-  "23505": { constraint: "roll_call_marks_code_idx", key: "attendance.errors.codeTaken" },
-  "23514": { constraint: "roll_call_marks_code_check", key: "attendance.errors.codeInvalid" },
-};
+/** A mark's code and weight break their own constraints, told apart from the name's by their names. */
+const MARK_ERRORS: { code: string; constraint: string; key: UserError["key"] }[] = [
+  { code: "23505", constraint: "roll_call_marks_code_idx", key: "attendance.errors.codeTaken" },
+  { code: "23514", constraint: "roll_call_marks_code_check", key: "attendance.errors.codeInvalid" },
+  { code: "23514", constraint: "roll_call_marks_weight_check", key: "attendance.errors.weightInvalid" },
+  { code: "23514", constraint: "roll_call_marks_fixed_weight", key: "attendance.errors.weightFixed" },
+];
 
 function throwListError(table: Table, error: { message: string; code?: string; details?: string | null } | null) {
-  const codeError = table === "roll_call_marks" && error?.code ? CODE_ERRORS[error.code] : undefined;
-  if (codeError && `${error!.message} ${error!.details ?? ""}`.includes(codeError.constraint)) throw new UserError(codeError.key);
+  const text = error ? `${error.message} ${error.details ?? ""}` : "";
+  const markError =
+    table === "roll_call_marks" ? MARK_ERRORS.find((e) => e.code === error?.code && text.includes(e.constraint)) : undefined;
+  if (markError) throw new UserError(markError.key);
   throwFor(error, ERRORS[table]);
 }
 
@@ -205,8 +207,7 @@ export const retireMark = async (supabase: Supabase, id: number, retired: boolea
 export const deleteMark = async (supabase: Supabase, id: number) => remove(supabase, "roll_call_marks", id);
 
 /** Whether `weight` is a Mark weight: null (Not counted) or a whole percentage 0–100 in steps of 5. */
-export const isMarkWeight = (weight: unknown): weight is number | null =>
-  weight === null || (typeof weight === "number" && Number.isInteger(weight) && weight >= 0 && weight <= 100 && weight % 5 === 0);
+export const isMarkWeight = (weight: unknown): weight is number | null => weight === null || isPercentStep(weight);
 
 /**
  * Sets a mark's Mark weight: a percentage in steps of 5 (0–100), or null for Not counted. It
@@ -215,11 +216,7 @@ export const isMarkWeight = (weight: unknown): weight is number | null =>
 export async function setMarkWeight(supabase: Supabase, id: number, weight: number | null): Promise<void> {
   if (!isMarkWeight(weight)) throw new UserError("attendance.errors.weightInvalid");
   const { data, error } = await supabase.from("roll_call_marks").update({ weight }).eq("id", idArg(id)).select("id");
-  if (error?.code === "23514") {
-    const fixed = `${error.message} ${error.details ?? ""}`.includes("roll_call_marks_fixed_weight");
-    throw new UserError(fixed ? "attendance.errors.weightFixed" : "attendance.errors.weightInvalid");
-  }
-  check({ data, error });
+  throwListError("roll_call_marks", error);
   if (!data?.length) throw new UserError("errors.invalidSelection");
 }
 
@@ -230,9 +227,7 @@ export async function rateLevels(supabase: Supabase): Promise<Levels> {
 }
 
 /** Whether `levels` are Rate band levels: whole percentages 0–100 in steps of 5, the lower below the upper. */
-export const isRateLevels = ({ lower, upper }: Levels): boolean => isStep(lower) && isStep(upper) && lower < upper;
-
-const isStep = (n: number) => Number.isInteger(n) && n >= 0 && n <= 100 && n % 5 === 0;
+export const isRateLevels = ({ lower, upper }: Levels): boolean => isPercentStep(lower) && isPercentStep(upper) && lower < upper;
 
 /** Sets both Rate band levels. They apply to every rate shown from then on. Admins only. */
 export async function setRateLevels(supabase: Supabase, levels: Levels): Promise<void> {

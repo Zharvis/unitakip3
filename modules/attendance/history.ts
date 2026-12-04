@@ -16,6 +16,7 @@ import {
 } from "@/lib/history";
 import type { I18n } from "@/lib/i18n/core";
 import { board } from "@/modules/schedules";
+import { formatPercent } from "./rate";
 
 type Table =
   | "roll_calls"
@@ -28,7 +29,7 @@ type Table =
 /** The names Attendance's entries mention: Roll calls (title and start time), titles, marks and Locations. */
 type Names = { rollCall: Lookup; rollCallTitle: Lookup; rollCallMark: Lookup; linkedLocation: Lookup };
 
-const percent = (v: unknown, { t }: I18n) => t("attendance.percent", { value: Number(v) / 100 });
+const percent = (v: unknown, { t }: I18n) => formatPercent(t, Number(v));
 
 const fields = {
   // Roll calls.
