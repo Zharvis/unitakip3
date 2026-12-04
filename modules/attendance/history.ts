@@ -1,6 +1,6 @@
 // How Attendance's audit entries read in History (lib/history.ts), contributed through its
 // registry entry: the Roll calls (their start, save, later changes and delete, and their student
-// rows once saved) and the Roll call lists (changes to the titles and marks).
+// rows once saved) and the Roll call lists (changes to the titles and marks, and the Mark links).
 import { check } from "@/lib/action";
 import {
   fieldReader,
@@ -14,11 +14,12 @@ import {
   type Lookup,
 } from "@/lib/history";
 import type { I18n } from "@/lib/i18n/core";
+import { board } from "@/modules/schedules";
 
-type Table = "roll_calls" | "roll_call_students" | "roll_call_titles" | "roll_call_marks";
+type Table = "roll_calls" | "roll_call_students" | "roll_call_titles" | "roll_call_marks" | "roll_call_mark_locations";
 
-/** The names Attendance's entries mention: Roll calls (title and start time), titles and marks. */
-type Names = { rollCall: Lookup; rollCallTitle: Lookup; rollCallMark: Lookup };
+/** The names Attendance's entries mention: Roll calls (title and start time), titles, marks and Locations. */
+type Names = { rollCall: Lookup; rollCallTitle: Lookup; rollCallMark: Lookup; linkedLocation: Lookup };
 
 const fields = {
   // Roll calls.
@@ -30,6 +31,10 @@ const fields = {
   roll_call_id: { label: "attendance.history.fields.roll_call_id", read: (v, _, names) => names.rollCall(Number(v)) },
   mark_id: { label: "attendance.history.fields.mark_id", none: "attendance.history.unmarked", read: (v, _, names) => names.rollCallMark(Number(v)) },
   note: { label: "attendance.history.fields.note" },
+  // Only a Prefilled mark (ADR 0009) carries it: no key reads as no.
+  mark_prefilled: { label: "attendance.history.fields.mark_prefilled", none: "attendance.history.no", read: (_, { t }) => t("attendance.history.yes") },
+  // The Mark links.
+  location_id: { label: "attendance.history.fields.location_id", read: (v, _, names) => names.linkedLocation(Number(v)) },
   // The lists.
   name: { label: "attendance.history.fields.name" },
   color: { label: "attendance.history.fields.color" },
@@ -54,13 +59,13 @@ function countsLine({ t }: I18n, data: Record<string, unknown>, names: Names): s
 /**
  * Roll calls are logged under `roll_calls` (their own fields; a save also carries `counts`,
  * `unmarked` and `total` at save) and their student rows under `roll_call_students` (`roll_call_id`,
- * `student_id`, `mark_id`, `note`). Titles and marks are logged under their own tables, the whole
- * row each time.
+ * `student_id`, `mark_id`, `note`, and `mark_prefilled` for a Prefilled mark). Titles, marks and
+ * Mark links are logged under their own tables, the whole row each time.
  */
 export const history: HistoryDescriber<Table, Names> = {
   kinds: {
     rollCalls: { label: "attendance.history.kinds.rollCalls", tables: ["roll_calls", "roll_call_students"], student: true },
-    rollCallLists: { label: "attendance.history.kinds.rollCallLists", tables: ["roll_call_titles", "roll_call_marks"] },
+    rollCallLists: { label: "attendance.history.kinds.rollCallLists", tables: ["roll_call_titles", "roll_call_marks", "roll_call_mark_locations"] },
   },
   fields,
 
@@ -71,15 +76,22 @@ export const history: HistoryDescriber<Table, Names> = {
       await supabase.from("roll_calls").select("id, title_id, started_at").in("id", mentionedIds(entries, ["roll_call_id"])),
     );
     const titleIds = [...new Set([...mentionedIds(entries, ["title_id"]), ...calls.map((c) => c.title_id).filter((id): id is number => id !== null)])];
-    const [{ data: titles }, { data: marks }] = await Promise.all([
+    const [{ data: titles }, { data: marks }, locations] = await Promise.all([
       supabase.from("roll_call_titles").select("id, name").in("id", titleIds).then(check),
       supabase.from("roll_call_marks").select("id, name").in("id", [...new Set([...mentionedIds(entries, ["mark_id"]), ...countedMarks(entries)])]).then(check),
+      // Locations are Schedules': read through its board read (ADR 0003), only when an entry mentions one.
+      mentionedIds(entries, ["location_id"]).length > 0 ? board.locations(supabase) : Promise.resolve([]),
     ]);
     const title = lookupOr(new Map(titles.map((x) => [x.id, x])), i18n);
     const rollCalls = new Map(
       calls.map((c) => [c.id, { name: `${c.title_id === null ? i18n.t("attendance.untitled") : title(c.title_id)} · ${f.dateTime(c.started_at)}` }]),
     );
-    return { rollCall: lookupOr(rollCalls, i18n), rollCallTitle: title, rollCallMark: lookupOr(new Map(marks.map((x) => [x.id, x])), i18n) };
+    return {
+      rollCall: lookupOr(rollCalls, i18n),
+      rollCallTitle: title,
+      rollCallMark: lookupOr(new Map(marks.map((x) => [x.id, x])), i18n),
+      linkedLocation: lookupOr(new Map(locations.map((x) => [x.id, x])), i18n),
+    };
   },
 
   subject(table, data) {
@@ -89,6 +101,7 @@ export const history: HistoryDescriber<Table, Names> = {
       case "roll_calls":
       case "roll_call_titles":
       case "roll_call_marks":
+      case "roll_call_mark_locations":
         return null;
       default:
         return unknownTable(table);
@@ -106,6 +119,8 @@ export const history: HistoryDescriber<Table, Names> = {
       case "roll_call_titles":
       case "roll_call_marks":
         return joinSummary([String(data.name), data.retired_at != null && t("attendance.history.retired")]);
+      case "roll_call_mark_locations":
+        return joinSummary([value("mark_id", data.mark_id), value("location_id", data.location_id)]);
       default:
         return unknownTable(table);
     }

@@ -126,3 +126,23 @@ describe("Expected at a Location now", () => {
     expect((error as UserError).key).toBe("errors.invalidSelection");
   });
 });
+
+describe("a Prefilled mark (ADR 0009)", () => {
+  test("an Exception at a linked Location gives its mark from no person; another Block there doesn't", async () => {
+    const [ada, ben] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" })]);
+    const home = await fx.location("Home");
+    const ev = await fx.rollCallMark("Ev");
+    await fx.db.from("roll_call_mark_locations").insert({ mark_id: ev.id, location_id: home.id }).throwOnError();
+    await expectedAt(ada.id, home.id, "Weekend at home");
+
+    const id = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+
+    expect(await rowOf(id, ada.id)).toMatchObject({ markId: ev.id, prefilled: true, markedById: null, markedBy: null });
+    expect((await rowOf(id, ada.id)).markedAt).not.toBeNull();
+    expect(await rowOf(id, ben.id)).toMatchObject({ markId: null, prefilled: false });
+
+    // Staff change it: their own mark now.
+    await rollCalls.setMark(staff, id, ada.id, null);
+    expect(await rowOf(id, ada.id)).toMatchObject({ markId: null, prefilled: false, markedById: expect.any(String) });
+  });
+});

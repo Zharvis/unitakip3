@@ -131,6 +131,7 @@ describe("best-effort Block snapshots for Roll call takers", () => {
               block_detail: "Room A",
               block_location_name: "Hall",
               block_location_color: "#224466",
+              block_location_id: 5,
             },
           ],
         },

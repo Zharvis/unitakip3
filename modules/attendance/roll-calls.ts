@@ -53,7 +53,9 @@ export function parseStatus(value: string | null): Status {
 /**
  * The board's Block for a student when they were added to a Roll call, as values: its label,
  * which rule gave it (Schedules' Block source, e.g. "exception" or "default"), the entry's title
- * when it isn't the label, and its Location. Information only: it never sets a mark.
+ * when it isn't the label, and its Location. It sets no mark, except a Prefilled mark: an
+ * Exception at a Location linked to a mark gives the student that mark when they are added (the
+ * database decides, from the Location id it stores with the Block; ADR 0009).
  */
 export type BlockSnapshot = {
   label: string;
@@ -71,6 +73,11 @@ export type RollCallStudent = {
   /** The student's current Group (Clubs don't count); null for none. */
   groupId: number | null;
   markId: number | null;
+  /**
+   * Whether the mark is a Prefilled mark (ADR 0009): given by the schedule, not a person, until
+   * someone changes it. While it's the last change, `markedBy` is null and `markedAt` is when.
+   */
+  prefilled: boolean;
   note: string | null;
   /** Who last changed the mark or note, and when; null while untouched. */
   markedBy: string | null;
@@ -209,6 +216,7 @@ type NewRow = {
   block_detail: string | null;
   block_location_name: string | null;
   block_location_color: string | null;
+  block_location_id: number | null;
 };
 
 /**
@@ -273,12 +281,13 @@ async function studentRows(supabase: Supabase, t: Translate, studentIds: readonl
       block_detail: timed?.block.detail ?? null,
       block_location_name: location?.name ?? null,
       block_location_color: location?.color ?? null,
+      block_location_id: location?.id ?? null,
     };
   });
 }
 
 /** A stored snapshot, from a row's block_* columns. */
-export function blockSnapshot(row: Omit<NewRow, "student_id">): BlockSnapshot | null {
+export function blockSnapshot(row: Omit<NewRow, "student_id" | "block_location_id">): BlockSnapshot | null {
   if (row.block_label === null || row.block_source === null) return null;
   return {
     label: row.block_label,
@@ -340,8 +349,8 @@ export async function setTitle(supabase: Supabase, rollCallId: number, titleId: 
 /**
  * Replaces a Roll call's student roster and scope atomically: students who remain keep their mark,
  * note and original Block snapshot; dropped students leave; newly included active students enter
- * unmarked with their Block (see Snapshot). Inactive students are left out; with none left,
- * nothing changes.
+ * unmarked (or with a Prefilled mark) with their Block (see Snapshot). Inactive students are left
+ * out; with none left, nothing changes.
  */
 export async function setStudents(
   supabase: Supabase,
@@ -388,8 +397,8 @@ export async function setNote(supabase: Supabase, rollCallId: number, studentId:
 }
 
 /**
- * Adds active students to a Roll call, unmarked, each with their Block (see Snapshot); those
- * already in it stay as they are, their Block too.
+ * Adds active students to a Roll call, unmarked (or with a Prefilled mark), each with their Block
+ * (see Snapshot); those already in it stay as they are, their Block too.
  */
 export async function addStudents(
   supabase: Supabase,
@@ -454,7 +463,7 @@ export async function read(supabase: Supabase, rollCallId: number): Promise<Roll
         `id, title_id, status, scope_kind, scope_label, started_at, saved_at,
          title:roll_call_titles(name),
          starter:profiles!roll_calls_started_by_fkey(full_name),
-         roll_call_students(student_id, mark_id, note, marked_by, marked_at,
+         roll_call_students(student_id, mark_id, mark_prefilled, note, marked_by, marked_at,
            marker:profiles!roll_call_students_marked_by_fkey(full_name))`,
       )
       .eq("id", id)
@@ -485,6 +494,7 @@ export async function read(supabase: Supabase, rollCallId: number): Promise<Roll
           isActive: student.is_active,
           groupId: student.group_id,
           markId: s.mark_id,
+          prefilled: s.mark_prefilled,
           note: s.note,
           markedBy: s.marker?.full_name ?? null,
           markedById: s.marked_by,

@@ -43,8 +43,13 @@ export async function addMark(_p: ActionState, form: FormData): Promise<ActionSt
   return admin((s) => lists.addMark(s, mark(form)));
 }
 
+/** Saves a mark's name, colour and code, then its Mark links (the editor's checked Locations). */
 export async function updateMark(_p: ActionState, form: FormData): Promise<ActionState> {
-  return admin((s) => lists.updateMark(s, idField(form, "id"), mark(form)));
+  return admin(async (s) => {
+    const id = idField(form, "id");
+    await lists.updateMark(s, id, mark(form));
+    if (form.has("links")) await lists.setMarkLocations(s, id, form.getAll("location").map(Number));
+  });
 }
 
 export async function moveMark(_p: ActionState, form: FormData): Promise<ActionState> {

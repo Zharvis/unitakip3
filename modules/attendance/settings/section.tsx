@@ -15,6 +15,7 @@ import { Badge, Dot, input, label } from "@/components/ui";
 import { DEFAULT_MARK_COLOR } from "@/lib/color-swatches";
 import type { I18n } from "@/lib/i18n/core";
 import type { SettingsSectionProps } from "@/modules/registry";
+import { board } from "@/modules/schedules";
 import * as lists from "../lists";
 import { isPinnedMark } from "../marking";
 import {
@@ -37,12 +38,22 @@ type Action = Parameters<typeof ActionForm>[0]["action"];
  * Attendance's category of Settings, in two groups: the Roll call titles and the Roll call marks.
  * Everyone reads them; admins add, rename (and recolour and recode marks), reorder, retire or bring
  * back, and delete entries behind each row's Edit button (the Server Actions check it again). The seeded
- * marks can't be retired or deleted, and an entry a Roll call uses can only be retired.
+ * marks can't be retired or deleted, and an entry a Roll call uses can only be retired. A mark's
+ * editor also sets its Mark links: the Locations whose Exceptions prefill it (ADR 0009).
  */
 export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSectionProps) {
   const { t } = i18n;
   const isAdmin = viewer.role === "admin";
-  const [titles, marks] = await Promise.all([lists.titles(supabase), lists.marks(supabase)]);
+  const [titles, marks, links, locations] = await Promise.all([
+    lists.titles(supabase),
+    lists.marks(supabase),
+    lists.markLocations(supabase),
+    board.locations(supabase),
+  ]);
+  const locationName = new Map(locations.map((l) => [l.id, l.name]));
+  // Which mark each linked Location is linked to.
+  const linkedTo = new Map([...links].flatMap(([markId, ids]) => ids.map((id) => [id, markId] as const)));
+  const markName = new Map(marks.map((m) => [m.id, m.name]));
   // Only admins get an editor, so only they need to know what can't be deleted.
   const [usedTitles, usedMarks] = isAdmin
     ? await Promise.all([
@@ -120,6 +131,17 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
                       <input type="hidden" name="id" value={mark.id} />
                       <MarkFields entry={mark} nameCaption={t("attendance.settings.markName")} />
                       <ColourField t={t} defaultValue={mark.color} />
+                      <LinksField
+                        t={t}
+                        locations={locations.map((l) => {
+                          const other = linkedTo.get(l.id);
+                          return {
+                            ...l,
+                            checked: other === mark.id,
+                            takenBy: other !== undefined && other !== mark.id ? (markName.get(other) ?? null) : null,
+                          };
+                        })}
+                      />
                     </EditorForm>
                     <EntryActions
                       t={t}
@@ -143,6 +165,13 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
                 <Badge>{mark.code}</Badge>
                 <span className="font-medium">{mark.name}</span>
                 {mark.retiredAt && <Badge>{t("attendance.settings.retired")}</Badge>}
+                {links.has(mark.id) && (
+                  <span className="text-sm text-mute">
+                    {t("attendance.settings.prefilledAt", {
+                      locations: links.get(mark.id)!.map((id) => locationName.get(id) ?? "—").join(", "),
+                    })}
+                  </span>
+                )}
               </EntrySummary>
             </SettingsRow>
           );
@@ -174,6 +203,36 @@ function NameField({ caption, defaultValue, placeholder }: { caption: string; de
       {caption}
       <input name="name" required defaultValue={defaultValue} placeholder={placeholder} className={input} />
     </label>
+  );
+}
+
+/**
+ * A mark's Mark links in its editor: every Location, checked when it is linked to this mark. A
+ * Location linked to another mark can't be checked here; it names that mark instead.
+ */
+function LinksField({
+  t,
+  locations,
+}: {
+  t: I18n["t"];
+  locations: readonly { id: number; name: string; color: string | null; checked: boolean; takenBy: string | null }[];
+}) {
+  return (
+    <fieldset className="flex w-full flex-col gap-1.5">
+      <legend className={label}>{t("attendance.settings.links")}</legend>
+      <p className="text-sm text-mute">{t("attendance.settings.linksNote")}</p>
+      <input type="hidden" name="links" value="1" />
+      <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+        {locations.map((l) => (
+          <label key={l.id} className="inline-flex items-center gap-1.5">
+            <input type="checkbox" name="location" value={l.id} defaultChecked={l.checked} disabled={l.takenBy !== null} />
+            <Dot color={l.color} />
+            {l.name}
+            {l.takenBy !== null && <span className="text-mute">{t("attendance.settings.linkedTo", { mark: l.takenBy })}</span>}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

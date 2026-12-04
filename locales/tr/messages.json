@@ -932,7 +932,11 @@
       "retired": "Emekli",
       "retire": "Emekliye ayır",
       "restore": "Geri getir",
-      "delete": "Sil"
+      "delete": "Sil",
+      "links": "Şu konumlardaki tek seferlik kayıtlardan önceden doldur",
+      "linksNote": "Bu konumlardan birinde tek seferlik bir kayıt sırasında yoklamaya eklenen öğrenci bu işareti hemen alır. Personel yine de değiştirebilir.",
+      "linkedTo": "({mark})",
+      "prefilledAt": "Önceden doldurulur: {locations}"
     },
     "errors": {
       "titleTaken": "Bu adda başka bir yoklama başlığı zaten var.",
@@ -944,7 +948,8 @@
       "codeTaken": "Bu kodu kullanan başka bir yoklama işareti zaten var.",
       "noteTooLong": "Not en fazla {max} karakter olabilir.",
       "inactiveStudent": "Yalnızca aktif öğrenciler eklenebilir.",
-      "pickTitle": "Bir başlık seçin."
+      "pickTitle": "Bir başlık seçin.",
+      "locationLinked": "Bu konumlardan biri zaten başka bir işarete bağlı."
     },
     "history": {
       "kinds": {
@@ -955,7 +960,8 @@
         "roll_calls": "yoklama",
         "roll_call_students": "yoklamadaki öğrenci",
         "roll_call_titles": "yoklama başlığı",
-        "roll_call_marks": "yoklama işareti"
+        "roll_call_marks": "yoklama işareti",
+        "roll_call_mark_locations": "işaret bağlantısı"
       },
       "fields": {
         "title_id": "Başlık",
@@ -969,13 +975,16 @@
         "color": "Renk",
         "code": "Kod",
         "position": "Sıra",
-        "retired_at": "Emekli"
+        "retired_at": "Emekli",
+        "mark_prefilled": "Önceden dolduruldu",
+        "location_id": "Konum"
       },
       "retired": "emekli",
       "no": "hayır",
       "open": "açık",
       "saved": "kaydedildi",
-      "unmarked": "işaretsiz"
+      "unmarked": "işaretsiz",
+      "yes": "evet"
     },
     "status": {
       "open": "Açık",
@@ -1048,7 +1057,9 @@
       "untitledLeaveBody": "Bu yoklamanın henüz bir başlığı yok. Bir başlık seçin, daha sonra devam etmek için açık bırakın veya yoklamayı silin.",
       "stay": "Başlık seç",
       "leaveAnyway": "Yine de ayrıl",
-      "discardRollCall": "Yoklamayı sil"
+      "discardRollCall": "Yoklamayı sil",
+      "prefilledFromException": "Tek seferlik kayıttan, {time}",
+      "prefilledAutomatically": "Otomatik ayarlandı, {time}"
     },
     "student": {
       "pageTitle": "Öğrencinin yoklamaları",

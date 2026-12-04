@@ -932,7 +932,11 @@
       "retired": "Ausgemustert",
       "retire": "Ausmustern",
       "restore": "Zurückholen",
-      "delete": "Löschen"
+      "delete": "Löschen",
+      "links": "Vorausfüllen bei einmaligen Einträgen an",
+      "linksNote": "Wer während eines einmaligen Eintrags an einem dieser Orte zu einer Anwesenheitskontrolle hinzugefügt wird, bekommt diese Markierung sofort. Mitarbeitende können sie weiterhin ändern.",
+      "linkedTo": "({mark})",
+      "prefilledAt": "Vorausgefüllt bei {locations}"
     },
     "errors": {
       "titleTaken": "Ein anderer Titel hat bereits diesen Namen.",
@@ -944,7 +948,8 @@
       "codeTaken": "Eine andere Markierung verwendet dieses Kürzel bereits.",
       "noteTooLong": "Eine Notiz darf höchstens {max} Zeichen haben.",
       "inactiveStudent": "Nur aktive Schüler:innen können hinzugefügt werden.",
-      "pickTitle": "Wähle einen Titel."
+      "pickTitle": "Wähle einen Titel.",
+      "locationLinked": "Einer dieser Orte ist bereits mit einer anderen Markierung verknüpft."
     },
     "history": {
       "kinds": {
@@ -955,7 +960,8 @@
         "roll_calls": "Anwesenheitskontrolle",
         "roll_call_students": "Person in Kontrolle",
         "roll_call_titles": "Kontrolltitel",
-        "roll_call_marks": "Markierung"
+        "roll_call_marks": "Markierung",
+        "roll_call_mark_locations": "Markierungsverknüpfung"
       },
       "fields": {
         "title_id": "Titel",
@@ -969,13 +975,16 @@
         "color": "Farbe",
         "code": "Kürzel",
         "position": "Reihenfolge",
-        "retired_at": "Ausgemustert"
+        "retired_at": "Ausgemustert",
+        "mark_prefilled": "Vorausgefüllt",
+        "location_id": "Ort"
       },
       "retired": "ausgemustert",
       "no": "nein",
       "open": "offen",
       "saved": "gespeichert",
-      "unmarked": "ohne Markierung"
+      "unmarked": "ohne Markierung",
+      "yes": "ja"
     },
     "status": {
       "open": "Offen",
@@ -1048,7 +1057,9 @@
       "untitledLeaveBody": "Diese Anwesenheitskontrolle hat noch keinen Titel. Wähle einen Titel, lass sie für später offen oder verwirf sie.",
       "stay": "Titel wählen",
       "leaveAnyway": "Trotzdem verlassen",
-      "discardRollCall": "Kontrolle verwerfen"
+      "discardRollCall": "Kontrolle verwerfen",
+      "prefilledFromException": "Aus einmaligem Eintrag, {time}",
+      "prefilledAutomatically": "Automatisch gesetzt, {time}"
     },
     "student": {
       "pageTitle": "Anwesenheitskontrollen einer Person",
