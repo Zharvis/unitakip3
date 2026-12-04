@@ -1086,6 +1086,8 @@
       "delete": "Delete roll call",
       "deleteConfirm": "Delete this roll call? Its marks and notes go with it. History keeps a record.",
       "chooseTitle": "Choose a title…",
+      "copy": "Copy",
+      "copyHint": "Start a new roll call with these students and marks",
       "filterStudents": "Filter students",
       "applyFilter": "Apply",
       "untitledLeaveTitle": "No title selected",

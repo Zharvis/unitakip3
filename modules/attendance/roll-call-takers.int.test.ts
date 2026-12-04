@@ -342,6 +342,39 @@ describe("a Roll call taker after saving", () => {
     expect(ids).not.toContain(theirs);
     expect(await rollCalls.read(taker, theirs)).toBeNull();
   });
+
+  test("copies a Roll call they saved into a new open one of their own, with its marks", async () => {
+    const [ada, ben] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" })]);
+    const { present, absent } = await fx.seededMarks();
+    const title = await fx.rollCallTitle("Taker copied");
+    const original = await rollCalls.start(taker, t, { titleId: title.id, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+    await rollCalls.setMark(taker, original, ada.id, present.id);
+    await rollCalls.setMark(taker, original, ben.id, absent.id);
+    await rollCalls.save(taker, original);
+
+    const copy = await rollCalls.copy(taker, t, original);
+
+    const seen = await rollCalls.read(taker, copy);
+    expect(seen).toMatchObject({ status: "open", titleId: null });
+    const byId = new Map(seen!.students.map((s) => [s.studentId, s]));
+    expect(byId.get(ada.id)).toMatchObject({ markId: present.id, markedById: takerId });
+    expect(byId.get(ben.id)).toMatchObject({ markId: absent.id, markedById: takerId });
+    await rollCalls.setTitle(taker, copy, title.id);
+    await rollCalls.save(taker, copy);
+  });
+
+  test("can't copy a Roll call they don't read: another taker's saved one, or a Location's", async () => {
+    const [ada, location] = await Promise.all([fx.student({ firstName: "Ada" }), fx.location("Taker copy place")]);
+    const title = await fx.rollCallTitle("Taker can't copy");
+    const otherTaker = await fx.student({ firstName: "Other taker" }).then((s) => fx.rollCallTaker(s.id)).then(signIn);
+    const theirs = await rollCalls.start(otherTaker, t, { titleId: title.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    await rollCalls.save(otherTaker, theirs);
+    const located = await rollCalls.start(staff, t, { titleId: title.id, scope: { kind: "location", id: location.id }, studentIds: [ada.id] });
+
+    await expect(rollCalls.copy(taker, t, theirs)).rejects.toThrow();
+    await expect(rollCalls.copy(taker, t, located)).rejects.toThrow();
+    await expect(rollCalls.copy(plain, t, located)).rejects.toThrow();
+  });
 });
 
 describe("a Roll call taker kept off what they may not change", () => {

@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, ChevronRight, Filter, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Copy, Filter, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import type { GroupKind } from "@/lib/group-kind";
 import { groupSections } from "@/lib/group-sections";
@@ -22,6 +22,7 @@ import type { MarkKey } from "@/modules/attendance/lists";
 import type { RollCall, RollCallStudent, Scope } from "@/modules/attendance/roll-calls";
 import {
   addStudents,
+  copyRollCall,
   deleteRollCall,
   removeStudent,
   saveRollCall,
@@ -58,7 +59,8 @@ const chipOff = "bg-surface text-ink";
  * students, progress and Save, then one row per student under a heading per Group (Groups A–Z,
  * then "No group", each section's students A–Z). Leaving an open Roll call with no title warns
  * before navigating away. `readOnly` shows the same Roll call without any control: its title,
- * progress and each student's mark and note.
+ * progress and each student's mark and note. A saved one can be copied into a new open one with
+ * the same students and marks (no title), for Roll calls taken back to back.
  */
 export function RollCallView({
   rollCall,
@@ -106,6 +108,7 @@ export function RollCallView({
   const [pendingLeaveHref, setPendingLeaveHref] = useState<string | null>(null);
   const [bypassGuard, setBypassGuard] = useState(false);
   const [discarding, startDiscard] = useTransition();
+  const [copying, startCopy] = useTransition();
   const titleSelectRef = useRef<HTMLSelectElement>(null);
   const titleSelectId = useId();
   const titleErrorId = useId();
@@ -276,7 +279,19 @@ export function RollCallView({
               </button>
             )}
             {rollCall.status !== "open" ? (
-              <Badge>{t("attendance.take.savedAt", { time: f.dateTime(rollCall.savedAt!) })}</Badge>
+              <>
+                <Badge>{t("attendance.take.savedAt", { time: f.dateTime(rollCall.savedAt!) })}</Badge>
+                <button
+                  type="button"
+                  className={btn.secondary}
+                  title={t("attendance.take.copyHint")}
+                  disabled={copying}
+                  onClick={() => startCopy(async () => failed(await copyRollCall(rollCall.id)))}
+                >
+                  <Copy aria-hidden />
+                  {t("attendance.take.copy")}
+                </button>
+              </>
             ) : readOnly ? (
               <Badge tone="amber">{t("attendance.status.open")}</Badge>
             ) : (

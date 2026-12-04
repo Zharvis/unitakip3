@@ -6,7 +6,8 @@ and per-Module grants until a real case appeared, and this is that case. We add 
 role: the User keeps the `student` role, and with it My week and My duties. The account sees
 Attendance in its own shell (Roll calls only) and can start, mark, add or remove students in and
 save Roll calls, and edit any open Roll call (its own row included) but no saved one; it still reads
-the Roll calls it started or saved for an hour after saving. It never
+the Roll calls it started or saved for an hour after saving, and can copy them into a new open
+one. It never
 deletes Roll calls, sees the Report or a student's attendance history, or sees Blocks, the
 board-based Location filter or a Roll call scoped to a Location, so it learns nothing about
 other students' whereabouts. The grant lapses when the account stops being an active, linked Student

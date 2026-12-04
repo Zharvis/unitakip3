@@ -1,11 +1,12 @@
 // Roll calls (docs/CONTEXT.md, "Roll call"): starting one for a set of students, marking them per
-// tap, adding and removing students, saving, and reading them back.
+// tap, adding and removing students, saving, copying, and reading them back.
 //
 //   import * as rollCalls from "@/modules/attendance/roll-calls";
 //   const studentIds = await rollCalls.scopeStudents(supabase, { kind: "group", id });
 //   const id = await rollCalls.start(supabase, t, { titleId, scope: { kind: "group", id }, studentIds });
 //   await rollCalls.setMark(supabase, id, studentId, markId); // null clears it to unmarked
 //   await rollCalls.save(supabase, id);
+//   const next = await rollCalls.copy(supabase, t, id); // open, untitled, same students and marks
 //   await rollCalls.remove(supabase, id); // open or saved, rows and all
 //
 // Every function takes the caller's Supabase client and does no role checks: the database decides.
@@ -326,6 +327,29 @@ export async function start(
     p_scope_label: label ?? "",
     p_students: rows,
   });
+  throwFor(error, ROSTER_ERRORS);
+  await storeBlocks(supabase, t, data!, ids, at, blocksFrom);
+  return data!;
+}
+
+/**
+ * Opens a copy of a Roll call the caller may read, and returns its id: a new open Roll call,
+ * untitled, chosen the same way for the same students (the active ones), each with the mark they
+ * had (unless that mark is retired). Notes don't carry over. Each row stores the student's Block
+ * now (see Snapshot).
+ */
+export async function copy(
+  supabase: Supabase,
+  t: Translate,
+  rollCallId: number,
+  { at = new Date(), blocksFrom = supabase }: Snapshot = {},
+): Promise<number> {
+  const id = idArg(rollCallId);
+  const { data: source } = check(await supabase.from("roll_call_students").select("student_id").eq("roll_call_id", id));
+  if (source.length === 0) throw new UserError("errors.invalidSelection");
+  const ids = source.map((s) => s.student_id);
+  const rows = await newRows(supabase, t, ids, at, blocksFrom);
+  const { data, error } = await supabase.rpc("copy_roll_call", { p_roll_call_id: id, p_students: rows });
   throwFor(error, ROSTER_ERRORS);
   await storeBlocks(supabase, t, data!, ids, at, blocksFrom);
   return data!;
