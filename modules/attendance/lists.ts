@@ -1,5 +1,6 @@
 // Attendance's managed lists (docs/CONTEXT.md, "Roll call title" and "Roll call mark"): the titles
-// a Roll call is started under and the marks staff give each student, in their list order.
+// a Roll call is started under and the marks staff give each student, in their list order; and
+// Attendance's one-row settings, the Rate band levels.
 //
 //   import * as lists from "@/modules/attendance/lists";
 //   const titles = lists.active(await lists.titles(supabase)); // what a picker offers
@@ -13,6 +14,9 @@ import "server-only";
 import { UserError, check, idArg, throwFor, type SupabaseResult } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
 import { markCode } from "./marking";
+import type { Levels } from "./rate";
+
+export type { Levels } from "./rate";
 
 /** One entry of either list. A retired one (`retiredAt` set) is kept for old Roll calls. */
 export type ListEntry = { id: number; name: string; position: number; retiredAt: string | null };
@@ -204,6 +208,30 @@ export async function setMarkWeight(supabase: Supabase, id: number, weight: numb
   }
   check({ data, error });
   if (!data?.length) throw new UserError("errors.invalidSelection");
+}
+
+/** The Rate band levels (docs/CONTEXT.md, "Rate band"), from Attendance's one-row settings. Staff only. */
+export async function rateLevels(supabase: Supabase): Promise<Levels> {
+  const { data } = check(await supabase.from("attendance_settings").select("yellow_from, green_from").eq("id", 1).single());
+  return { lower: data.yellow_from, upper: data.green_from };
+}
+
+/** Whether `levels` are Rate band levels: whole percentages 0–100 in steps of 5, the lower below the upper. */
+export const isRateLevels = ({ lower, upper }: Levels): boolean => isStep(lower) && isStep(upper) && lower < upper;
+
+const isStep = (n: number) => Number.isInteger(n) && n >= 0 && n <= 100 && n % 5 === 0;
+
+/** Sets both Rate band levels. They apply to every rate shown from then on. Admins only. */
+export async function setRateLevels(supabase: Supabase, levels: Levels): Promise<void> {
+  if (!isRateLevels(levels)) throw new UserError("attendance.errors.levelsInvalid");
+  const { data, error } = await supabase
+    .from("attendance_settings")
+    .update({ yellow_from: levels.lower, green_from: levels.upper })
+    .eq("id", 1)
+    .select("id");
+  if (error?.code === "23514") throw new UserError("attendance.errors.levelsInvalid");
+  check({ data, error });
+  if (!data?.length) throw new UserError("errors.forbidden");
 }
 
 /**

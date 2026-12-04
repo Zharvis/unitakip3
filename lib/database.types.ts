@@ -87,6 +87,28 @@ export type Database = {
         }
         Relationships: []
       }
+      attendance_settings: {
+        Row: {
+          green_from: number
+          id: number
+          updated_at: string
+          yellow_from: number
+        }
+        ComputedFields: never
+        Insert: {
+          green_from?: number
+          id?: number
+          updated_at?: string
+          yellow_from?: number
+        }
+        Update: {
+          green_from?: number
+          id?: number
+          updated_at?: string
+          yellow_from?: number
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string

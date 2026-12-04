@@ -917,7 +917,8 @@
       "rollCalls": "Roll calls",
       "rate": "Attendance rate",
       "rateValue": "{rate, number, percent} (of {counted, number})",
-      "noRate": "No rate: nothing counted"
+      "noRate": "No rate: nothing counted",
+      "redBand": "Below {level, number, percent}"
     },
     "settings": {
       "titles": "Roll call titles",
@@ -950,7 +951,13 @@
       "weightFixed": "Present always counts 100% and absent 0%.",
       "weightNote": "How much the mark counts as present. Changing a weight changes attendance rates for past periods too.",
       "weightSummary": "Counts {weight, number, percent}",
-      "notCounted": "Not counted"
+      "notCounted": "Not counted",
+      "rate": "Attendance rate",
+      "rateNote": "Every attendance rate is coloured by its band: green from the upper level, yellow from the lower one, red below it.",
+      "bands": "Rate bands",
+      "yellowFrom": "Yellow from",
+      "greenFrom": "Green from",
+      "bandsSummary": "Green from {upper, number, percent}, yellow from {lower, number, percent}, red below"
     },
     "errors": {
       "titleTaken": "Another roll call title already has this name.",
@@ -965,19 +972,22 @@
       "pickTitle": "Pick a title.",
       "locationLinked": "One of these locations is already linked to another mark.",
       "weightInvalid": "A weight is a percentage from 0 to 100 in steps of 5.",
-      "weightFixed": "Present always counts 100% and absent 0%."
+      "weightFixed": "Present always counts 100% and absent 0%.",
+      "levelsInvalid": "Each level is a percentage from 0 to 100 in steps of 5, and yellow starts below green."
     },
     "history": {
       "kinds": {
         "rollCalls": "Roll calls",
-        "rollCallLists": "Roll call lists"
+        "rollCallLists": "Roll call lists",
+        "attendanceSettings": "Attendance settings"
       },
       "tables": {
         "roll_calls": "roll call",
         "roll_call_students": "roll call student",
         "roll_call_titles": "roll call title",
         "roll_call_marks": "roll call mark",
-        "roll_call_mark_locations": "mark link"
+        "roll_call_mark_locations": "mark link",
+        "attendance_settings": "attendance settings"
       },
       "fields": {
         "title_id": "Title",
@@ -994,7 +1004,9 @@
         "retired_at": "Retired",
         "mark_prefilled": "Prefilled",
         "location_id": "Location",
-        "weight": "Weight"
+        "weight": "Weight",
+        "yellow_from": "Yellow from",
+        "green_from": "Green from"
       },
       "retired": "retired",
       "no": "no",

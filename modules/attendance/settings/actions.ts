@@ -1,7 +1,7 @@
 "use server";
 
-// The Settings actions for Attendance's Roll call titles and marks. Each checks the admin role
-// itself: the page showing the form is no guarantee of who calls the action.
+// The Settings actions for Attendance's Roll call titles and marks and its Rate band levels. Each
+// checks the admin role itself: the page showing the form is no guarantee of who calls the action.
 import { refresh } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { idField, runAction, str, type ActionState } from "@/lib/action";
@@ -69,4 +69,9 @@ export async function retireMark(_p: ActionState, form: FormData): Promise<Actio
 
 export async function deleteMark(_p: ActionState, form: FormData): Promise<ActionState> {
   return admin((s) => lists.deleteMark(s, idField(form, "id")));
+}
+
+/** Saves the Rate band levels: `lower` (yellow from) and `upper` (green from). */
+export async function setRateLevels(_p: ActionState, form: FormData): Promise<ActionState> {
+  return admin((s) => lists.setRateLevels(s, { lower: Number(str(form, "lower")), upper: Number(str(form, "upper")) }));
 }

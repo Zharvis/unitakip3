@@ -917,7 +917,8 @@
       "rollCalls": "Yoklama",
       "rate": "Katılım oranı",
       "rateValue": "{rate, number, percent} ({counted, number} yoklamadan)",
-      "noRate": "Oran yok: sayılan yoklama yok"
+      "noRate": "Oran yok: sayılan yoklama yok",
+      "redBand": "{level, number, percent} altında"
     },
     "settings": {
       "titles": "Yoklama başlıkları",
@@ -950,7 +951,13 @@
       "weightFixed": "Mevcut her zaman %100, yok her zaman %0 sayılır.",
       "weightNote": "İşaretin ne kadar mevcut sayıldığı. Bir ağırlığı değiştirmek geçmiş dönemlerin katılım oranlarını da değiştirir.",
       "weightSummary": "{weight, number, percent} sayılır",
-      "notCounted": "Sayılmaz"
+      "notCounted": "Sayılmaz",
+      "rate": "Katılım oranı",
+      "rateNote": "Her katılım oranı aralığına göre renklenir: üst eşikten itibaren yeşil, alt eşikten itibaren sarı, altında kırmızı.",
+      "bands": "Oran aralıkları",
+      "yellowFrom": "Sarı başlangıcı",
+      "greenFrom": "Yeşil başlangıcı",
+      "bandsSummary": "{upper, number, percent} ve üstü yeşil, {lower, number, percent} ve üstü sarı, altı kırmızı"
     },
     "errors": {
       "titleTaken": "Bu adda başka bir yoklama başlığı zaten var.",
@@ -965,19 +972,22 @@
       "pickTitle": "Bir başlık seçin.",
       "locationLinked": "Bu konumlardan biri zaten başka bir işarete bağlı.",
       "weightInvalid": "Ağırlık, 5'er adımlarla 0 ile 100 arasında bir yüzdedir.",
-      "weightFixed": "Mevcut her zaman %100, yok her zaman %0 sayılır."
+      "weightFixed": "Mevcut her zaman %100, yok her zaman %0 sayılır.",
+      "levelsInvalid": "Her eşik, 5'er adımlarla 0 ile 100 arasında bir yüzdedir ve sarı yeşilden önce başlar."
     },
     "history": {
       "kinds": {
         "rollCalls": "Yoklamalar",
-        "rollCallLists": "Yoklama listeleri"
+        "rollCallLists": "Yoklama listeleri",
+        "attendanceSettings": "Yoklama ayarları"
       },
       "tables": {
         "roll_calls": "yoklama",
         "roll_call_students": "yoklamadaki öğrenci",
         "roll_call_titles": "yoklama başlığı",
         "roll_call_marks": "yoklama işareti",
-        "roll_call_mark_locations": "işaret bağlantısı"
+        "roll_call_mark_locations": "işaret bağlantısı",
+        "attendance_settings": "yoklama ayarları"
       },
       "fields": {
         "title_id": "Başlık",
@@ -994,7 +1004,9 @@
         "retired_at": "Emekli",
         "mark_prefilled": "Önceden dolduruldu",
         "location_id": "Konum",
-        "weight": "Ağırlık"
+        "weight": "Ağırlık",
+        "yellow_from": "Sarı başlangıcı",
+        "green_from": "Yeşil başlangıcı"
       },
       "retired": "emekli",
       "no": "hayır",

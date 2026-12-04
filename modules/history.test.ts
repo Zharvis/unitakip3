@@ -188,6 +188,7 @@ describe("kinds", () => {
       "Settings",
       "Roll calls",
       "Roll call lists",
+      "Attendance settings",
       "Duty plans",
       "Duty types",
     ]);
@@ -223,9 +224,16 @@ describe("Module filter", () => {
     ]);
   });
 
-  test("Attendance lists its Roll calls and its Roll call lists", () => {
-    expect(history.kinds({ module: "attendance" })).toEqual(["rollCalls", "rollCallLists"]);
-    expect(history.tables({ module: "attendance" })).toEqual(["roll_calls", "roll_call_students", "roll_call_titles", "roll_call_marks", "roll_call_mark_locations"]);
+  test("Attendance lists its Roll calls, its Roll call lists and its settings", () => {
+    expect(history.kinds({ module: "attendance" })).toEqual(["rollCalls", "rollCallLists", "attendanceSettings"]);
+    expect(history.tables({ module: "attendance" })).toEqual([
+      "roll_calls",
+      "roll_call_students",
+      "roll_call_titles",
+      "roll_call_marks",
+      "roll_call_mark_locations",
+      "attendance_settings",
+    ]);
   });
 
   test("Attendance's Roll calls can belong to a student, its lists to no one, and nothing to a Group or Club", () => {
@@ -370,6 +378,15 @@ describe("Roll call list entries", () => {
     expect(history.value(i18n, names, "roll_call_marks", "weight", 75)).toBe("75%");
     expect(history.value(i18n, names, "roll_call_marks", "weight", 0)).toBe("0%");
     expect(history.value(i18n, names, "roll_call_marks", "weight", null)).toBe("not counted");
+  });
+
+  test("list changed Rate band levels as percentages, under Attendance settings", () => {
+    const levels = { id: 1, yellow_from: 75, green_from: 90, updated_at: "2026-12-01T10:00:00Z" };
+    const entry = { table: "attendance_settings", action: "update" as const, before: levels, after: { ...levels, yellow_from: 70 } };
+    expect(history.changes(entry).map((k) => i18n.t(history.fieldLabel(entry.table, k)))).toEqual(["Yellow from"]);
+    expect(history.value(i18n, names, "attendance_settings", "green_from", 90)).toBe("90%");
+    expect(history.summary("attendance_settings", levels, i18n, names)).toBe("Yellow from: 75% · Green from: 90%");
+    expect(history.subject("attendance_settings", levels)).toBeNull();
   });
 
   test("belong to no student, Group or Club", () => {
