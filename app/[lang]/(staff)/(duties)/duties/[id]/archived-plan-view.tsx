@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { GroupFilterSelect } from "@/components/group-filter-select";
-import { Badge, Card, Empty, input, label } from "@/components/ui";
+import { Badge, Card, Dot, Empty, input, label } from "@/components/ui";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import { groupByDutyArea } from "@/modules/duties/duty-order";
@@ -27,9 +27,9 @@ export function ArchivedPlanView({
   dutyTypes: readonly DutyType[];
   assignments: readonly DutyAssignment[];
   students: readonly DutyPlanStudent[];
-  groups: readonly { id: number; name: string; kind: GroupKind }[];
+  groups: readonly { id: number; name: string; kind: GroupKind; color: string | null }[];
 }) {
-  const { t } = useI18n();
+  const { t, f } = useI18n();
   const localeBundle = useDutiesLocale();
   const fullName = localeBundle.formatFullName;
   const [tab, setTab] = useState<Tab>("byDuty");
@@ -44,10 +44,12 @@ export function ArchivedPlanView({
         students,
         filter: { groupId, search, unassignedOnly: false },
         assignedOnly: true,
+        groupBy: groups,
         locale: localeBundle,
       }),
-    [assignments, dutyTypes, students, groupId, search, localeBundle],
+    [assignments, dutyTypes, students, groupId, search, groups, localeBundle],
   );
+  const headed = byStudent.sections.some((s) => s.group !== null);
 
   const groupedDutyRows = useMemo(
     () => groupByDutyArea(byDuty.rows, (row) => row.dutyType),
@@ -167,44 +169,60 @@ export function ArchivedPlanView({
             ) : byStudent.rows.length === 0 ? (
               <Empty>{t("duties.filters.noMatch")}</Empty>
             ) : (
-              <ul className="-my-2 flex flex-col divide-y divide-line">
-                {byStudent.rows.map(({ student, duties }) => (
-                  <li
-                    key={student.id}
-                    className="flex flex-col gap-1.5 py-2.5 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`text-sm font-semibold ${student.isActive ? "text-ink" : "text-danger"}`}
-                      >
-                        {fullName(student)}
-                      </span>
-                      {!student.isActive && <Badge tone="red">{t("duties.badges.inactive")}</Badge>}
-                      <Badge tone="slate">
-                        {t("duties.student.dutyCount", { count: duties.length })}
-                      </Badge>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {duties.map((d) => (
-                        <span
-                          key={d.id}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-ink"
-                        >
-                          <span
-                            className={`font-bold ${d.retiredAt !== null ? "text-faint line-through" : "text-ink-strong"}`}
+              <div className="flex flex-col gap-4">
+                {byStudent.sections.map(({ group, rows: sectionRows }) => {
+                  const heading = group?.name ?? t("students.groups.noGroup");
+                  return (
+                    <section key={group?.id ?? "none"} aria-label={headed ? heading : undefined}>
+                      {headed && (
+                        <h3 className="flex items-center gap-1.5 px-1 pb-1.5 text-xs font-bold text-mute">
+                          {group && <Dot color={group.color} />}
+                          <span className="truncate">{heading}</span>
+                          <span className="font-normal text-faint">{f.number(sectionRows.length)}</span>
+                        </h3>
+                      )}
+                      <ul className="-my-1 flex flex-col divide-y divide-line">
+                        {sectionRows.map(({ student, duties }) => (
+                          <li
+                            key={student.id}
+                            className="flex flex-col gap-1.5 py-2.5 sm:flex-row sm:items-center sm:justify-between"
                           >
-                            {d.code}
-                          </span>
-                          <span className={d.retiredAt !== null ? "text-mute" : ""}>{d.name}</span>
-                          {d.retiredAt !== null && (
-                            <Badge tone="slate">{t("duties.badges.retired")}</Badge>
-                          )}
-                        </span>
-                      ))}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`text-sm font-semibold ${student.isActive ? "text-ink" : "text-danger"}`}
+                              >
+                                {fullName(student)}
+                              </span>
+                              {!student.isActive && <Badge tone="red">{t("duties.badges.inactive")}</Badge>}
+                              <Badge tone="slate">
+                                {t("duties.student.dutyCount", { count: duties.length })}
+                              </Badge>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {duties.map((d) => (
+                                <span
+                                  key={d.id}
+                                  className="inline-flex items-center gap-1.5 rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-ink"
+                                >
+                                  <span
+                                    className={`font-bold ${d.retiredAt !== null ? "text-faint line-through" : "text-ink-strong"}`}
+                                  >
+                                    {d.code}
+                                  </span>
+                                  <span className={d.retiredAt !== null ? "text-mute" : ""}>{d.name}</span>
+                                  {d.retiredAt !== null && (
+                                    <Badge tone="slate">{t("duties.badges.retired")}</Badge>
+                                  )}
+                                </span>
+                              ))}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  );
+                })}
+              </div>
             )}
           </Card>
         </div>

@@ -71,7 +71,7 @@ export function RoundMatrix({
     return col.kind === "active" ? t("duties.matrix.activeRoundLabel", { title: base }) : base;
   };
 
-  // Group headings only when the rows are split by Group (the Draft), as in Roll calls.
+  // Group headings when any listed Student belongs to a Group, as in Roll calls.
   const headed = matrix.sections.some((s) => s.group);
 
   const canToggleRounds = matrix.totalPublishedRounds > DEFAULT_RECENT_ROUNDS;

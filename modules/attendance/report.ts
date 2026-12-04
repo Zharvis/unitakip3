@@ -18,6 +18,8 @@ export type ReportRow = {
   firstName: string;
   lastName: string;
   isActive: boolean;
+  /** The student's current Group (Clubs don't count); null for none. */
+  groupId: number | null;
   rollCalls: number;
   unmarked: number;
   counts: Record<number, number>;
@@ -46,11 +48,25 @@ export async function read(supabase: Supabase, { period, titleId = null, groupId
       ...(groupId === null ? {} : { p_group_id: idArg(groupId) }),
     }),
   );
+  if (data.length === 0) return [];
+  const studentIds = data.map((r) => r.student_id);
+  const groupByStudent = new Map<number, number>();
+  for (let i = 0; i < studentIds.length; i += 200) {
+    const { data: memberships } = check(
+      await supabase
+        .from("group_members")
+        .select("student_id, group_id")
+        .eq("group_kind", "group")
+        .in("student_id", studentIds.slice(i, i + 200)),
+    );
+    for (const m of memberships) groupByStudent.set(m.student_id, m.group_id);
+  }
   return data.map((r) => ({
     studentId: r.student_id,
     firstName: r.first_name,
     lastName: r.last_name,
     isActive: r.is_active,
+    groupId: groupByStudent.get(r.student_id) ?? null,
     rollCalls: r.roll_calls,
     unmarked: r.unmarked,
     counts: countsByMark(r.counts),
