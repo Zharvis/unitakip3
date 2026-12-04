@@ -3,14 +3,19 @@
 import { useMemo, useState } from "react";
 import { ListPlus } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { DialogActions, useCloseDialog } from "@/components/dialog-button";
 import { Badge, input, label } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
 import { createStudents } from "./actions";
 
-/** Paste a list of names to add many students at once. `existing` holds nameKey()s of current students. */
+/**
+ * Paste a list of names to add many students at once, in the Add several dialog (a DialogButton).
+ * `existing` holds nameKey()s of current students.
+ */
 export function BulkAddStudents({ existing }: { existing: string[] }) {
   const { t } = useI18n();
+  const close = useCloseDialog();
   const [text, setText] = useState("");
   const have = useMemo(() => new Set(existing), [existing]);
   const parsed = useMemo(() => parseStudentList(text), [text]);
@@ -20,7 +25,7 @@ export function BulkAddStudents({ existing }: { existing: string[] }) {
   const blocked = fresh === 0 || parsed.invalid.length > 0 || tooMany;
 
   return (
-    <ActionForm action={createStudents} onSuccess={() => setText("")} className="flex flex-col gap-3">
+    <ActionForm action={createStudents} onSuccess={(s) => close(s.notice)} className="flex flex-col gap-3">
       <label className={label}>
         {t("students.bulk.label")}
         <textarea
@@ -29,7 +34,8 @@ export function BulkAddStudents({ existing }: { existing: string[] }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={t("students.bulk.placeholder")}
-          className={`${input} `}
+          data-autofocus
+          className={input}
         />
       </label>
       <p className="text-xs text-mute">{t("students.bulk.hint")}</p>
@@ -79,17 +85,17 @@ export function BulkAddStudents({ existing }: { existing: string[] }) {
         </div>
       )}
 
-      <div className="flex items-center gap-3">
+      {(rows.length > fresh || parsed.repeated.length > 0) && (
+        <p className="text-xs text-mute">
+          {t("students.bulk.willSkip", { count: rows.length - fresh + parsed.repeated.length })}
+        </p>
+      )}
+      <DialogActions onCancel={() => close()}>
         <SubmitButton disabled={blocked}>
           <ListPlus aria-hidden />
           {t("students.bulk.submit", { count: fresh })}
         </SubmitButton>
-        {(rows.length > fresh || parsed.repeated.length > 0) && (
-          <span className="text-xs text-mute">
-            {t("students.bulk.willSkip", { count: rows.length - fresh + parsed.repeated.length })}
-          </span>
-        )}
-      </div>
+      </DialogActions>
     </ActionForm>
   );
 }

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Plus } from "lucide-react";
+import { ListPlus, Plus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
 import { getGroups } from "@/lib/groups";
@@ -7,7 +7,7 @@ import { getLocations } from "@/modules/schedules/data";
 import { todayExceptionTimes } from "@/modules/schedules/exception-times";
 import { groupFilter } from "@/lib/group-kind";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
-import { ActionForm, SubmitButton } from "@/components/action-form";
+import { DialogButton, DialogForm } from "@/components/dialog-button";
 import { Card, Empty, PageHeader, input, label } from "@/components/ui";
 import { nameKey } from "@/lib/student-list";
 import { attentionFilter, countAttention, needsAttention } from "@/modules/schedules/needs-attention";
@@ -29,11 +29,41 @@ export default async function StudentsPage({ searchParams }: Props) {
   const { t } = await getI18n();
   return (
     <>
-      <PageHeader title={t("students.title")} />
+      <PageHeader title={t("students.title")}>
+        <Suspense fallback={null}>
+          <AdminButtons />
+        </Suspense>
+      </PageHeader>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} />}>
         <StudentList searchParams={searchParams} />
       </Suspense>
     </>
+  );
+}
+
+/** For admins: New student and Add several (bulk add), each opening its dialog. */
+async function AdminButtons() {
+  const [{ supabase, staff }, { t }] = await Promise.all([requireStaff(), getI18n()]);
+  if (staff.role !== "admin") return null;
+  const { data: names } = check(await supabase.from("students").select("first_name, last_name"));
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <DialogButton label={t("students.bulk.open")} icon={<ListPlus aria-hidden />} title={t("students.bulk.title")} variant="secondary">
+        <BulkAddStudents existing={names.map((s) => nameKey(s.first_name, s.last_name))} />
+      </DialogButton>
+      <DialogButton label={t("students.new")} icon={<Plus aria-hidden />} title={t("students.new")}>
+        <DialogForm action={createStudent} submit={<><Plus aria-hidden />{t("common.add")}</>}>
+          <label className={label}>
+            {t("students.firstName")}
+            <input name="first_name" required data-autofocus className={input} />
+          </label>
+          <label className={label}>
+            {t("students.lastName")}
+            <input name="last_name" required className={input} />
+          </label>
+        </DialogForm>
+      </DialogButton>
+    </div>
   );
 }
 
@@ -84,33 +114,6 @@ async function StudentList({ searchParams }: Pick<Props, "searchParams">) {
 
   return (
     <div className="flex flex-col gap-6">
-      {staff.role === "admin" && (
-        <Card title={t("students.addTitle")}>
-          <ActionForm action={createStudent} className="flex flex-wrap items-end gap-3">
-            <label className={`${label} min-w-0 flex-1 basis-36 sm:flex-initial`}>
-              {t("students.firstName")}
-              <input name="first_name" required className={`${input} w-full`} />
-            </label>
-            <label className={`${label} min-w-0 flex-1 basis-36 sm:flex-initial`}>
-              {t("students.lastName")}
-              <input name="last_name" required className={`${input} w-full`} />
-            </label>
-            <SubmitButton>
-              <Plus aria-hidden />
-              {t("common.add")}
-            </SubmitButton>
-          </ActionForm>
-          <details className="mt-4 border-t border-line pt-3">
-            <summary className="cursor-pointer text-sm font-medium text-mute">
-              {t("students.bulk.title")}
-            </summary>
-            <div className="mt-3">
-              <BulkAddStudents existing={students.map((s) => nameKey(s.first_name, s.last_name))} />
-            </div>
-          </details>
-        </Card>
-      )}
-
       <Card>
         {students.length === 0 ? (
           <Empty>{t("students.empty")}</Empty>

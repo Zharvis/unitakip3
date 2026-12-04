@@ -221,3 +221,21 @@ describe("RLS enforcement", () => {
     expect(unchanged).toEqual({ first_name: "Ada", is_active: true });
   });
 });
+
+describe("active", () => {
+  test("lists the active Students, or only the active members of one Group or Club", async () => {
+    const [ada, alan, retired] = await Promise.all([
+      fx.student({ firstName: "Ada" }),
+      fx.student({ firstName: "Alan" }),
+      fx.student({ firstName: "Retired", isActive: false }),
+    ]);
+    const club = await fx.club("Chess", [ada.id, retired.id]);
+    const entry = (s: typeof ada) => ({ id: s.id, firstName: s.first_name, lastName: s.last_name });
+
+    const everyone = await students.active(staff, { groupId: null });
+    expect(everyone).toEqual(expect.arrayContaining([entry(ada), entry(alan)]));
+    expect(everyone.map((s) => s.id)).not.toContain(retired.id);
+
+    expect(await students.active(staff, { groupId: club.id })).toEqual([entry(ada)]);
+  });
+});

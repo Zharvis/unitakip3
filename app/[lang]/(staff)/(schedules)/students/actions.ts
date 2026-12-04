@@ -10,17 +10,16 @@ import * as groups from "@/lib/groups";
 import * as students from "@/lib/students";
 import * as uniPlan from "@/modules/schedules/uni-plan";
 
+/** Creates one Student; the admin stays on the student list. */
 export async function createStudent(_p: ActionState, form: FormData): Promise<ActionState> {
-  let id = 0;
-  const res = await runAction(async () => {
+  return runAction(async () => {
     const { supabase } = await requireAdmin();
-    id = await students.create(supabase, {
+    await students.create(supabase, {
       firstName: str(form, "first_name"),
       lastName: str(form, "last_name"),
     });
+    refresh();
   });
-  if (res?.error) return res;
-  redirect(`/students/${id}`);
 }
 
 /** Creates many students from a pasted list (see lib/student-list.ts). Existing names are skipped. */

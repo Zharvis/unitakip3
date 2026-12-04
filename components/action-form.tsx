@@ -27,8 +27,8 @@ type Props = {
   resetOnSuccess?: boolean;
   /** Ask for confirmation before submitting (for destructive actions). */
   confirm?: string;
-  /** Called after each successful submit. */
-  onSuccess?: () => void;
+  /** Called after each successful submit, with its result (such as a notice to show elsewhere). */
+  onSuccess?: (state: NonNullable<ActionState>) => void;
   /** More errors that are about one field (see FIELD_ERRORS), by message key. */
   fields?: Partial<Record<MessageKey, string>>;
 };
@@ -57,12 +57,12 @@ export function ActionForm({ action, children, className, resetOnSuccess, confir
     return () => form.removeEventListener("reset", onReset, { capture: true });
   }, []);
 
-  const succeeded = useEffectEvent(() => {
+  const succeeded = useEffectEvent((done: NonNullable<ActionState>) => {
     if (resetOnSuccess) ref.current?.reset();
-    onSuccess?.();
+    onSuccess?.(done);
   });
   useEffect(() => {
-    if (state?.ok) succeeded();
+    if (state?.ok) succeeded(state);
   }, [state]);
 
   const errorId = useId();
@@ -104,12 +104,12 @@ export function ActionForm({ action, children, className, resetOnSuccess, confir
     >
       {children}
       {state?.error && (
-        <p id={errorId} role="alert" className="basis-full text-sm text-danger">
+        <p id={errorId} role="alert" className="col-span-full basis-full text-sm text-danger">
           {t.message(state.error)}
         </p>
       )}
       {state?.notice && (
-        <p role="status" className="basis-full text-sm text-ok">
+        <p role="status" className="col-span-full basis-full text-sm text-ok">
           {t.message(state.notice)}
         </p>
       )}

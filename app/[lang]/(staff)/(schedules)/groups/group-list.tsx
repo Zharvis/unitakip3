@@ -4,9 +4,9 @@ import { Plus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check } from "@/lib/action";
 import { getI18n } from "@/lib/i18n/server";
-import { ActionForm, SubmitButton } from "@/components/action-form";
+import { DialogButton, DialogForm } from "@/components/dialog-button";
 import { ColorPicker } from "@/components/color-picker";
-import { Card, Dot, Empty, PageHeader, input, label } from "@/components/ui";
+import { Dot, Empty, PageHeader, input, label } from "@/components/ui";
 import { DEFAULT_GROUP_COLOR } from "@/lib/color-swatches";
 import { TilesSkeleton } from "@/components/skeleton";
 import { createGroup } from "./actions";
@@ -17,7 +17,11 @@ export async function GroupListPage({ kind }: { kind: GroupKind }) {
   const { t } = await getI18n();
   return (
     <>
-      <PageHeader title={t(`${KIND[kind].ns}.title`)} />
+      <PageHeader title={t(`${KIND[kind].ns}.title`)}>
+        <Suspense fallback={null}>
+          <NewGroupButton kind={kind} />
+        </Suspense>
+      </PageHeader>
       <Suspense fallback={<TilesSkeleton label={t("common.loading")} />}>
         <GroupList kind={kind} />
       </Suspense>
@@ -25,9 +29,34 @@ export async function GroupListPage({ kind }: { kind: GroupKind }) {
   );
 }
 
+/** For admins: New group / New club, opening its dialog. */
+async function NewGroupButton({ kind }: { kind: GroupKind }) {
+  const { ns } = KIND[kind];
+  const [{ staff }, { t }] = await Promise.all([requireStaff(), getI18n()]);
+  if (staff.role !== "admin") return null;
+  return (
+    <DialogButton label={t(`${ns}.new`)} icon={<Plus aria-hidden />} title={t(`${ns}.new`)}>
+      <DialogForm action={createGroup.bind(null, kind)} submit={<><Plus aria-hidden />{t("common.add")}</>}>
+        <label className={label}>
+          {t("common.name")}
+          <input name="name" required data-autofocus className={input} />
+        </label>
+        <label className={label}>
+          {t("common.colour")}
+          <ColorPicker defaultValue={DEFAULT_GROUP_COLOR} />
+        </label>
+        <label className={label}>
+          {t("common.description")}
+          <input name="description" placeholder={t("common.optional")} className={input} />
+        </label>
+      </DialogForm>
+    </DialogButton>
+  );
+}
+
 async function GroupList({ kind }: { kind: GroupKind }) {
   const { path, ns } = KIND[kind];
-  const [{ supabase, staff }, { t }] = await Promise.all([requireStaff(), getI18n()]);
+  const [{ supabase }, { t }] = await Promise.all([requireStaff(), getI18n()]);
   const { data: groups } = check(
     await supabase
       .from("groups")
@@ -38,29 +67,6 @@ async function GroupList({ kind }: { kind: GroupKind }) {
 
   return (
     <div className="flex flex-col gap-6">
-      {staff.role === "admin" && (
-        <Card title={t(`${ns}.addTitle`)}>
-          <ActionForm action={createGroup.bind(null, kind)} className="flex flex-wrap items-end gap-3">
-            <label className={label}>
-              {t("common.name")}
-              <input name="name" required className={input} />
-            </label>
-            <label className={label}>
-              {t("common.colour")}
-              <ColorPicker defaultValue={DEFAULT_GROUP_COLOR} />
-            </label>
-            <label className={label}>
-              {t("common.description")}
-              <input name="description" placeholder={t("common.optional")} className={input} />
-            </label>
-            <SubmitButton>
-              <Plus aria-hidden />
-              {t("common.add")}
-            </SubmitButton>
-          </ActionForm>
-        </Card>
-      )}
-
       {groups.length === 0 ? (
         <Empty>{t(`${ns}.empty`)}</Empty>
       ) : (

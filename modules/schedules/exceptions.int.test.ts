@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import * as board from "@/modules/schedules/board";
 import * as exceptions from "@/modules/schedules/exceptions";
+import * as students from "@/lib/students";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import { localToDate } from "@/lib/time";
@@ -310,6 +311,30 @@ describe("inPeriod", () => {
       title: "Trip",
       location: { id: doctor.id, name: doctor.name },
     });
+  });
+
+  test("an Exception added from the overview, for a Student picked under its Group filter, is listed there", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const group = await fx.group("Overview", [ada.id]);
+    const doctor = await fx.location("Doctor");
+
+    // The overview's dialog offers the filtered Group's active members.
+    const [picked] = await students.active(staff, { groupId: group.id });
+    expect(picked?.id).toBe(ada.id);
+    const form = new FormData();
+    for (const [k, v] of Object.entries({
+      starts_at: "2026-12-11T09:00",
+      ends_at: "2026-12-11T10:00",
+      location_id: String(doctor.id),
+      title: "Dentist",
+      note: "",
+    }))
+      form.set(k, v);
+    const id = await exceptions.add(staff, picked.id, exceptions.fieldsFromForm(form));
+
+    expect(await exceptions.inPeriod(staff, { from: NOW, until: UNTIL, groupId: group.id })).toMatchObject([
+      { id, studentId: ada.id, title: "Dentist", note: null, startsAt: iso("2026-12-11T09:00") },
+    ]);
   });
 
   test("leaves out inactive Students' Exceptions", async () => {

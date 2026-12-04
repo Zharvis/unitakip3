@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, CalendarPlus, CircleCheck, CircleOff, Inbox, UserMinus, UserPlus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, CircleCheck, CircleOff, Inbox, UserMinus, UserPlus, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { ExceptionForm, type ExceptionFormProps } from "@/modules/schedules/components/exception-form";
+import type { ExceptionFormProps } from "@/modules/schedules/components/exception-form";
+import { AddExceptionButton } from "@/modules/schedules/components/exception-dialog";
 import { GroupFilterSelect } from "@/components/group-filter-select";
 import { Badge, Dot, Empty, btn, input } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
@@ -13,7 +14,6 @@ import { KIND, kindSections, type GroupKind } from "@/lib/group-kind";
 import { ATTENTION_FLAGS, type AttentionFlag } from "@/modules/schedules/needs-attention";
 import { sectionStudentRows, type StudentSort } from "@/modules/schedules/student-rows";
 import { studentsHref } from "@/lib/routes";
-import { addExceptionForStudents } from "../exceptions/actions";
 import { bulkUpdateStudents } from "./actions";
 
 export type StudentRow = {
@@ -36,7 +36,7 @@ export type StudentRow = {
 /**
  * The student list with checkboxes; selected students can be added to or removed from a Group or a
  * Club at once (adding to a Group moves them out of their old Group), or each get their own
- * Exception from one exception form. The Group filter narrows the list to one Group's or Club's
+ * Exception from the one Exception dialog. The Group filter narrows the list to one Group's or Club's
  * members (in the URL's `group`), and a Needs attention filter to the active students with one flag
  * (in the URL's `attention`), so select-all picks exactly them.
  */
@@ -79,11 +79,8 @@ export function StudentTable({
   }));
   const studentSections = sectionStudentRows(namedStudents, groups, sort, f.compare);
   const headed = studentSections.some((s) => s.group !== null);
-  const [addingException, setAddingException] = useState(false);
   // Ignore ids of students that are no longer listed (e.g. deleted in another tab).
   const selected = students.filter((s) => picked.has(s.id)).map((s) => s.id);
-  // With nobody selected, the exception form closes, so the next selection starts without it.
-  if (selected.length === 0 && addingException) setAddingException(false);
   const all = students.length > 0 && selected.length === students.length;
   const waiting = students.filter((s) => s.pendingSubmission);
   const sections = kindSections(groups).filter((s) => s.items.length > 0);
@@ -132,15 +129,12 @@ export function StudentTable({
               </SubmitButton>
             </>
           )}
-          <button
-            type="button"
-            onClick={() => setAddingException(true)}
-            aria-expanded={addingException}
-            className={btn.secondary}
-          >
-            <CalendarPlus aria-hidden />
-            {t("students.selection.exception.add")}
-          </button>
+          {/* Its dialog is portalled into <body>, so its form isn't nested in this one. */}
+          <AddExceptionButton
+            target={{ kind: "many", studentIds: selected }}
+            locations={locations}
+            initial={exceptionDefaults}
+          />
           {isAdmin && (
             <>
               <SubmitButton variant="ghost" name="op" value="activate">
@@ -158,21 +152,6 @@ export function StudentTable({
             {t("students.selection.clear")}
           </button>
         </ActionForm>
-      )}
-
-      {selected.length > 0 && addingException && (
-        <div className="mb-3 rounded-[var(--radius-room)] bg-sunken p-4">
-          <p className="mb-3 text-sm text-mute">{t("students.selection.exception.hint")}</p>
-          <ExceptionForm
-            action={addExceptionForStudents}
-            locations={locations}
-            initial={exceptionDefaults}
-            hidden={{ student_ids: selected.join(",") }}
-            onCancel={() => setAddingException(false)}
-            resetOnSuccess
-            secondary
-          />
-        </div>
       )}
 
       <div className="mb-3 flex flex-wrap items-end gap-x-6 gap-y-3" aria-busy={filtering}>
