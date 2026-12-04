@@ -14,7 +14,6 @@ import { hubSummary } from "@/modules/attendance/hub-summary";
 import * as lists from "@/modules/attendance/lists";
 import * as report from "@/modules/attendance/report";
 import * as rollCalls from "@/modules/attendance/roll-calls";
-import { ofStudent } from "@/modules/attendance/student-roll-calls";
 import { history } from "@/modules/registry";
 import en from "@/locales/en/messages.json";
 
@@ -130,8 +129,11 @@ describe("a Roll call taker", () => {
     await staffRollCall([ada.id, takerStudentId]);
     const today = localDayKey(new Date());
 
-    expect(await report.read(taker, { period: { from: today, to: today } })).toEqual([]);
-    expect(await ofStudent(taker, ada.id)).toBeNull();
+    const empty = await report.read(taker, i18n, { from: today, to: today });
+    expect(empty.rows).toEqual([]);
+    expect(empty.sections).toEqual([]);
+    expect(empty.overallAverage).toBeNull();
+    expect(await report.ofStudent(taker, i18n, ada.id)).toBeNull();
   });
 
   test("sees the open Roll calls on Home's Attendance tile, with starting a new one", async () => {

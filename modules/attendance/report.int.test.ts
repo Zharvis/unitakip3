@@ -1,7 +1,12 @@
-// The attendance report through Attendance's data layer, against the local stack, signed in as
-// staff: the counts over saved Roll calls, each filter, open Roll calls left out, retired mark
-// columns and inactive Students. The stack is shared, so each test looks at Roll calls under its
-// own titles, or at its own students only.
+// Attendance reporting through `modules/attendance/report.ts` against the local stack: both the
+// facility Report (`report.read`) and one student's attendance history (`report.ofStudent`) —
+// counts, Mark weights and ADR 0010 Report-vs-Student rate agreement, Group sections and averages,
+// name vs rate sorting, retired mark columns, period clamping and Europe/Berlin DST bounds,
+// inactive Students, Blocks and RLS isolation.
+// The stack is shared, so each test looks at Roll calls under its own titles or its own students.
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
@@ -10,22 +15,26 @@ import { localDayKey } from "@/lib/time";
 import * as groups from "@/lib/groups";
 import * as lists from "@/modules/attendance/lists";
 import * as report from "@/modules/attendance/report";
-import { columns, type Period } from "@/modules/attendance/report-period";
 import * as rollCalls from "@/modules/attendance/roll-calls";
 import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
-const { t } = createI18n(localeSettings("en"), en);
+const i18n = createI18n(localeSettings("en"), en);
+const { t } = i18n;
 
 let staff: UserClient;
+let admin: UserClient;
 let marks: Awaited<ReturnType<typeof fx.seededMarks>>;
 
 const today = localDayKey(new Date());
-const todayOnly: Period = { from: today, to: today };
+const todayQuery = { from: today, to: today };
 
 beforeAll(async () => {
-  staff = await signIn(await fx.staff());
-  marks = await fx.seededMarks();
+  [staff, admin, marks] = await Promise.all([
+    fx.staff().then(signIn),
+    fx.admin().then(signIn),
+    fx.seededMarks(),
+  ]);
 });
 
 /** Takes a Roll call under `titleId`: each student with their mark (null for unmarked), saved unless `open`. */
@@ -36,52 +45,121 @@ async function take(titleId: number, marked: [studentId: number, markId: number 
   return id;
 }
 
+/**
+ * Moves Roll calls' start back in time. The database always starts a Roll call now, so this goes
+ * around its triggers, over psql as for `pnpm test:db` (TEST_DATABASE_URL in .env.test.local).
+ */
+function backdate(startedAt: Record<number, string>) {
+  const envFile = path.resolve(import.meta.dirname, "../..", ".env.test.local");
+  if (!process.env.TEST_DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
+  const url = new URL(process.env.TEST_DATABASE_URL!);
+  const values = Object.entries(startedAt)
+    .map(([id, at]) => `(${Number(id)}, '${new Date(at).toISOString()}'::timestamptz)`)
+    .join(", ");
+  const sql = `set session_replication_role = replica;
+    update public.roll_calls rc set started_at = v.at from (values ${values}) v(id, at) where rc.id = v.id;`;
+  const run = spawnSync("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", sql], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PGHOST: url.hostname,
+      PGPORT: url.port || "5432",
+      PGUSER: decodeURIComponent(url.username),
+      PGPASSWORD: decodeURIComponent(url.password),
+      PGDATABASE: url.pathname.slice(1) || "postgres",
+    },
+  });
+  if (run.status !== 0) throw new Error(`Backdating Roll calls failed: ${run.stderr || run.error}`);
+}
+
 const title = async () => (await fx.rollCallTitle("Report")).id;
 const byStudent = (rows: report.ReportRow[]) => new Map(rows.map((r) => [r.studentId, r]));
 
-describe("the report", () => {
-  test("counts each student's saved Roll calls per mark and unmarked, and leaves open ones out", async () => {
+describe("report.read", () => {
+  test("counts saved Roll calls per mark and unmarked, leaves open ones out, and computes Attendance rates", async () => {
     const [ada, ben] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" })]);
-    const t = await title();
-    await take(t, [[ada.id, marks.present.id], [ben.id, null]]);
-    await take(t, [[ada.id, marks.present.id]]);
-    await take(t, [[ada.id, marks.absent.id]]);
-    await take(t, [[ada.id, marks.absent.id], [ben.id, marks.present.id]], { open: true });
+    const titleId = await title();
+    await take(titleId, [[ada.id, marks.present.id], [ben.id, null]]);
+    await take(titleId, [[ada.id, marks.present.id]]);
+    await take(titleId, [[ada.id, marks.absent.id]]);
+    await take(titleId, [[ada.id, marks.absent.id], [ben.id, marks.present.id]], { open: true });
 
-    const rows = await report.read(staff, { period: todayOnly, titleId: t });
+    const res = await report.read(staff, i18n, { ...todayQuery, title: titleId });
 
-    expect(rows).toHaveLength(2);
-    expect(byStudent(rows).get(ada.id)).toEqual({
+    expect(res.rows).toHaveLength(2);
+    expect(byStudent(res.rows).get(ada.id)).toEqual({
       studentId: ada.id,
       firstName: "Ada",
       lastName: ada.last_name,
+      name: `Ada ${ada.last_name}`,
       isActive: true,
       groupId: null,
       rollCalls: 3,
       unmarked: 0,
       counts: { [marks.present.id]: 2, [marks.absent.id]: 1 },
+      rate: { percent: 200 / 3, counted: 3 },
     });
-    expect(byStudent(rows).get(ben.id)).toMatchObject({ rollCalls: 1, unmarked: 1, counts: {} });
+    expect(byStudent(res.rows).get(ben.id)).toMatchObject({
+      rollCalls: 1,
+      unmarked: 1,
+      counts: {},
+      rate: null,
+    });
+    expect(res.overallAverage).toBeCloseTo(200 / 3);
+    expect(res.headed).toBe(false);
+    expect(res.levels).toEqual(await lists.rateLevels(staff));
   });
 
-  test("a student in no counted Roll call has no row", async () => {
+  test("a student in no saved Roll call has no row", async () => {
     const [ada, ben] = await Promise.all([fx.student(), fx.student()]);
-    const t = await title();
-    await take(t, [[ada.id, marks.present.id]]);
-    await take(t, [[ben.id, marks.present.id]], { open: true });
+    const titleId = await title();
+    await take(titleId, [[ada.id, marks.present.id]]);
+    await take(titleId, [[ben.id, marks.present.id]], { open: true });
 
-    const rows = await report.read(staff, { period: todayOnly, titleId: t });
+    const res = await report.read(staff, i18n, { ...todayQuery, title: titleId });
 
-    expect(rows.map((r) => r.studentId)).toEqual([ada.id]);
+    expect(res.rows.map((r) => r.studentId)).toEqual([ada.id]);
   });
 
-  test("counts only Roll calls started in the period", async () => {
+  test("resolves default month, reversed ranges, invalid URL params and repeated params", async () => {
     const ada = await fx.student();
-    const t = await title();
-    await take(t, [[ada.id, marks.present.id]]);
+    const titleId = await title();
+    await take(titleId, [[ada.id, marks.present.id]]);
 
-    expect(await report.read(staff, { period: { from: "2020-01-01", to: "2020-01-31" }, titleId: t })).toEqual([]);
-    expect(await report.read(staff, { period: { from: "2020-01-01", to: today }, titleId: t })).toHaveLength(1);
+    // 31 Oct 2026 23:30 UTC is 1 Nov 2026 00:30 in Europe/Berlin.
+    const novNow = new Date("2026-10-31T23:30:00Z");
+    const defaulted = await report.read(
+      staff,
+      i18n,
+      { from: "2026-02-30", to: "nope", title: "999999", group: "bad", sort: "bogus" },
+      { now: novNow },
+    );
+    expect(defaulted.filters).toEqual({
+      period: { from: "2026-11-01", to: "2026-11-30" },
+      titleId: null,
+      groupId: null,
+      sort: "name",
+    });
+
+    // Reversed range is swapped; repeated params take their first value.
+    const swapped = await report.read(staff, i18n, {
+      from: [today, "2020-01-01"],
+      to: "2020-01-01",
+      title: [String(titleId), "999999"],
+      sort: ["rate", "name"],
+    });
+    expect(swapped.filters).toEqual({
+      period: { from: "2020-01-01", to: today },
+      titleId,
+      groupId: null,
+      sort: "rate",
+    });
+    expect(swapped.rows).toHaveLength(1);
+
+    // Outside the period yields no rows.
+    const outside = await report.read(staff, i18n, { from: "2020-01-01", to: "2020-01-31", title: titleId });
+    expect(outside.rows).toEqual([]);
+    expect(outside.overallAverage).toBeNull();
   });
 
   test("the title filter narrows to Roll calls under that title; without it every title counts", async () => {
@@ -90,22 +168,30 @@ describe("the report", () => {
     await take(evening, [[ada.id, marks.present.id]]);
     await take(morning, [[ada.id, marks.absent.id]]);
 
-    const evenings = await report.read(staff, { period: todayOnly, titleId: evening });
-    const all = await report.read(staff, { period: todayOnly });
+    const evenings = await report.read(staff, i18n, { ...todayQuery, title: evening });
+    const all = await report.read(staff, i18n, todayQuery);
 
-    expect(evenings).toEqual([expect.objectContaining({ studentId: ada.id, rollCalls: 1, counts: { [marks.present.id]: 1 } })]);
-    expect(byStudent(all).get(ada.id)).toMatchObject({ rollCalls: 2, counts: { [marks.present.id]: 1, [marks.absent.id]: 1 } });
+    expect(evenings.rows).toEqual([
+      expect.objectContaining({ studentId: ada.id, rollCalls: 1, counts: { [marks.present.id]: 1 }, rate: { percent: 100, counted: 1 } }),
+    ]);
+    expect(byStudent(all.rows).get(ada.id)).toMatchObject({
+      rollCalls: 2,
+      counts: { [marks.present.id]: 1, [marks.absent.id]: 1 },
+      rate: { percent: 50, counted: 2 },
+    });
   });
 
   test("the Group or Club filter narrows to its Members now", async () => {
     const [ada, ben, cem] = await Promise.all([fx.student(), fx.student(), fx.student()]);
-    const t = await title();
-    await take(t, [[ada.id, marks.present.id], [ben.id, marks.present.id], [cem.id, marks.absent.id]]);
+    const titleId = await title();
+    await take(titleId, [[ada.id, marks.present.id], [ben.id, marks.present.id], [cem.id, marks.absent.id]]);
     const group = await fx.group("Report group", [ada.id]);
     const club = await fx.club("Report club", [ben.id, cem.id]);
 
     const ids = async (groupId: number) =>
-      (await report.read(staff, { period: todayOnly, titleId: t, groupId })).map((r) => r.studentId).sort((a, b) => a - b);
+      (await report.read(staff, i18n, { ...todayQuery, title: titleId, group: groupId })).rows
+        .map((r) => r.studentId)
+        .sort((a, b) => a - b);
 
     expect(await ids(group.id)).toEqual([ada.id]);
     expect(await ids(club.id)).toEqual([ben.id, cem.id].sort((a, b) => a - b));
@@ -115,45 +201,103 @@ describe("the report", () => {
     expect(await ids(club.id)).toEqual([ben.id]);
   });
 
-  test("returns each student's current Group id (ignoring Clubs), or null when ungrouped", async () => {
-    const [inGroup, inGroupAndClub, clubOnly, ungrouped] = await Promise.all([
-      fx.student(),
-      fx.student(),
-      fx.student(),
-      fx.student(),
+  test("sections students by current Group (ignoring Clubs) with equal-weight section and overall averages", async () => {
+    const [ada, ben, cem, dee] = await Promise.all([
+      fx.student({ firstName: "Ada" }),
+      fx.student({ firstName: "Ben" }),
+      fx.student({ firstName: "Cem" }),
+      fx.student({ firstName: "Dee" }),
     ]);
-    const group = await fx.group("Report section group", [inGroup.id, inGroupAndClub.id]);
-    await fx.club("Report section club", [inGroupAndClub.id, clubOnly.id]);
-    const t = await title();
-    await take(t, [
-      [inGroup.id, marks.present.id],
-      [inGroupAndClub.id, marks.present.id],
-      [clubOnly.id, marks.present.id],
-      [ungrouped.id, marks.present.id],
-    ]);
+    const alpha = await fx.group("Alpha Section", [ada.id, ben.id]);
+    const beta = await fx.group("Beta Section", [cem.id]);
+    await fx.club("Section Club", [ben.id, dee.id]);
+    const titleId = await title();
 
-    const rows = byStudent(await report.read(staff, { period: todayOnly, titleId: t }));
-    expect(rows.get(inGroup.id)?.groupId).toBe(group.id);
-    expect(rows.get(inGroupAndClub.id)?.groupId).toBe(group.id);
-    expect(rows.get(clubOnly.id)?.groupId).toBeNull();
-    expect(rows.get(ungrouped.id)?.groupId).toBeNull();
+    // Ada: 3 present (100%, counted 3). Ben: 1 present + 1 absent (50%, counted 2).
+    // Equal-weight Alpha average = (100 + 50) / 2 = 75 (not per-Roll-call 80).
+    // Cem: unmarked (no rate, skipped by averages). Dee: 1 absent (0%, ungrouped).
+    // Overall average = (100 + 50 + 0) / 3 = 50.
+    await take(titleId, [[ada.id, marks.present.id], [ben.id, marks.present.id], [cem.id, null], [dee.id, marks.absent.id]]);
+    await take(titleId, [[ada.id, marks.present.id], [ben.id, marks.absent.id]]);
+    await take(titleId, [[ada.id, marks.present.id]]);
+
+    const res = await report.read(staff, i18n, { ...todayQuery, title: titleId });
+
+    expect(res.headed).toBe(true);
+    expect(res.sections.map((s) => s.group?.id ?? null)).toEqual([alpha.id, beta.id, null]);
+    expect(res.sections[0].average).toBe(75);
+    expect(res.sections[1].average).toBeNull();
+    expect(res.sections[2].average).toBe(0);
+    expect(res.overallAverage).toBe(50);
 
     // Reflects current Group after moving.
-    const otherGroup = await fx.group("Report other group");
-    await groups.setGroup(staff, inGroup.id, otherGroup.id);
-    const updated = byStudent(await report.read(staff, { period: todayOnly, titleId: t }));
-    expect(updated.get(inGroup.id)?.groupId).toBe(otherGroup.id);
+    await groups.setGroup(staff, ada.id, beta.id);
+    const moved = await report.read(staff, i18n, { ...todayQuery, title: titleId });
+    expect(byStudent(moved.rows).get(ada.id)?.groupId).toBe(beta.id);
+  });
+
+  test("orders each section by name by default, or lowest unrounded rate first with ties by name and no-rate last", async () => {
+    const [zoe, eli, bo, ada, cem] = await Promise.all([
+      fx.student({ firstName: "Zoe" }),
+      fx.student({ firstName: "Eli" }),
+      fx.student({ firstName: "Bo" }),
+      fx.student({ firstName: "Ada" }),
+      fx.student({ firstName: "Cem" }),
+    ]);
+    const titleId = await title();
+    // Cem: 0/1 = 0%. Bo & Eli: both 1/2 = 50% (tie -> Bo before Eli). Ada & Zoe: unmarked (no rate -> Ada before Zoe, last).
+    await take(titleId, [
+      [zoe.id, null],
+      [eli.id, marks.present.id],
+      [bo.id, marks.present.id],
+      [ada.id, null],
+      [cem.id, marks.absent.id],
+    ]);
+    await take(titleId, [[eli.id, marks.absent.id], [bo.id, marks.absent.id]]);
+
+    const byName = await report.read(staff, i18n, { ...todayQuery, title: titleId });
+    expect(byName.sections[0].students.map((s) => s.firstName)).toEqual(["Ada", "Bo", "Cem", "Eli", "Zoe"]);
+
+    const byRate = await report.read(staff, i18n, { ...todayQuery, title: titleId, sort: "rate" });
+    expect(byRate.sections[0].students.map((s) => s.firstName)).toEqual(["Cem", "Bo", "Eli", "Ada", "Zoe"]);
+  });
+
+  test("applies Mark weights, leaves Not counted marks out, treats 0% like absent, and shifts past rates on weight change (ADR 0010)", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const late = await fx.rollCallMark("Late");
+    const home = await fx.rollCallMark("Home");
+    const skip = await fx.rollCallMark("Skip");
+    await lists.setMarkWeight(admin, late.id, 75);
+    await lists.setMarkWeight(admin, skip.id, 0);
+    // `home` stays Not counted (null).
+
+    const titleId = await title();
+    await take(titleId, [[ada.id, marks.present.id]]);
+    await take(titleId, [[ada.id, late.id]]);
+    await take(titleId, [[ada.id, skip.id]]);
+    await take(titleId, [[ada.id, home.id]]);
+
+    // Counted: present (100) + late (75) + skip (0) = 175 / 3; home left out on both sides.
+    const before = await report.read(staff, i18n, { ...todayQuery, title: titleId });
+    expect(byStudent(before.rows).get(ada.id)?.rate).toEqual({ percent: 175 / 3, counted: 3 });
+
+    // Changing Late's weight to 50% immediately shifts the past Roll call's rate (ADR 0010).
+    await lists.setMarkWeight(admin, late.id, 50);
+    const after = await report.read(staff, i18n, { ...todayQuery, title: titleId });
+    expect(byStudent(after.rows).get(ada.id)?.rate).toEqual({ percent: 150 / 3, counted: 3 });
   });
 
   test("includes inactive Students, marked as such", async () => {
     const ada = await fx.student();
-    const t = await title();
-    await take(t, [[ada.id, marks.excused.id]]);
+    const titleId = await title();
+    await take(titleId, [[ada.id, marks.excused.id]]);
     await fx.db.from("students").update({ is_active: false }).eq("id", ada.id);
 
-    const rows = await report.read(staff, { period: todayOnly, titleId: t });
+    const res = await report.read(staff, i18n, { ...todayQuery, title: titleId });
 
-    expect(rows).toEqual([expect.objectContaining({ studentId: ada.id, isActive: false, counts: { [marks.excused.id]: 1 } })]);
+    expect(res.rows).toEqual([
+      expect.objectContaining({ studentId: ada.id, isActive: false, counts: { [marks.excused.id]: 1 }, rate: null }),
+    ]);
   });
 
   test("shows a retired mark's column only when it has a count in the range", async () => {
@@ -163,22 +307,162 @@ describe("the report", () => {
     await take(withLate, [[ada.id, late.id]]);
     await take(withoutLate, [[ada.id, marks.present.id]]);
     await fx.db.from("roll_call_marks").update({ retired_at: new Date().toISOString() }).eq("id", late.id);
-    const all = await lists.marks(staff);
 
-    const shown = async (titleId: number) => columns(all, await report.read(staff, { period: todayOnly, titleId })).map((m) => m.id);
+    const cols = async (titleId: number) =>
+      (await report.read(staff, i18n, { ...todayQuery, title: titleId })).columns.map((m) => m.id);
 
-    expect(await shown(withLate)).toContain(late.id);
-    expect(await shown(withoutLate)).not.toContain(late.id);
-    expect(await shown(withoutLate)).toEqual(expect.arrayContaining([marks.present.id, marks.absent.id, marks.excused.id]));
+    expect(await cols(withLate)).toContain(late.id);
+    expect(await cols(withoutLate)).not.toContain(late.id);
+    expect(await cols(withoutLate)).toEqual(expect.arrayContaining([marks.present.id, marks.absent.id, marks.excused.id]));
   });
 
-  test("shows nothing to a Student account or a pending user", async () => {
+  test("shows an empty Report to a Student account or a pending user", async () => {
     const ada = await fx.student();
-    const t = await title();
-    await take(t, [[ada.id, marks.present.id]]);
+    const titleId = await title();
+    await take(titleId, [[ada.id, marks.present.id]]);
 
     for (const user of [await fx.studentAccount(ada.id), await fx.pendingUser()]) {
-      expect(await report.read(await signIn(user), { period: todayOnly, titleId: t })).toEqual([]);
+      const res = await report.read(await signIn(user), i18n, { ...todayQuery, title: titleId });
+      expect(res.rows).toEqual([]);
+      expect(res.sections).toEqual([]);
+      expect(res.columns).toEqual([]);
+      expect(res.overallAverage).toBeNull();
     }
+  });
+});
+
+describe("report.ofStudent", () => {
+  const start = (titleId: number, studentIds: number[]) =>
+    rollCalls.start(staff, t, { titleId, scope: { kind: "selection" }, studentIds });
+
+  test("lists the student's Roll calls in the current month newest first, open ones tagged, with Blocks, notes and retired names", async () => {
+    const [ada, ben] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" })]);
+    const facility = await fx.systemLocation("facility");
+    const evening = await fx.rollCallTitle("Evening");
+    const late = await fx.rollCallMark("Late");
+
+    const first = await start(evening.id, [ada.id, ben.id]);
+    await rollCalls.setMark(staff, first, ada.id, late.id);
+    await rollCalls.setNote(staff, first, ada.id, "  at the doctor ");
+    await rollCalls.save(staff, first);
+    await start(evening.id, [ben.id]); // Ada isn't in this one
+    const untitled = await rollCalls.start(staff, t, { titleId: null, scope: { kind: "everyone" }, studentIds: [ada.id] });
+
+    const retiredAt = new Date().toISOString();
+    await fx.db.from("roll_call_titles").update({ retired_at: retiredAt }).eq("id", evening.id);
+    await fx.db.from("roll_call_marks").update({ retired_at: retiredAt }).eq("id", late.id);
+
+    const page = await report.ofStudent(staff, i18n, ada.id);
+
+    expect(page?.student).toEqual({
+      id: ada.id,
+      firstName: "Ada",
+      lastName: ada.last_name,
+      name: `Ada ${ada.last_name}`,
+      isActive: true,
+    });
+    expect(page?.rollCalls.map((r) => r.rollCallId)).toEqual([untitled, first]);
+    const [openEntry, savedEntry] = page!.rollCalls;
+    expect(openEntry).toMatchObject({
+      title: null,
+      status: "open",
+      mark: null,
+      note: null,
+      block: { label: facility.name, source: "default", detail: null, location: { name: facility.name, color: facility.color } },
+    });
+    expect(savedEntry).toMatchObject({
+      title: evening.name,
+      status: "saved",
+      mark: { id: late.id, name: late.name, code: late.code, color: late.color },
+      note: "at the doctor",
+    });
+    expect(Date.parse(openEntry.startedAt)).toBeGreaterThan(Date.parse(savedEntry.startedAt));
+  });
+
+  test("filters by facility-local day bounds (Europe/Berlin across DST) and by Roll call title", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const [evening, outing] = await Promise.all([fx.rollCallTitle("Evening"), fx.rollCallTitle("Outing")]);
+    const before = await start(evening.id, [ada.id]);
+    const first = await start(evening.id, [ada.id]);
+    const otherTitle = await start(outing.id, [ada.id]);
+    const last = await start(evening.id, [ada.id]);
+    const after = await start(evening.id, [ada.id]);
+    backdate({
+      [before]: "2026-02-28T22:59:00Z", // 23:59 on Feb 28 in Berlin
+      [first]: "2026-02-28T23:00:00Z", // midnight on Mar 1 in Berlin (CET)
+      [otherTitle]: "2026-03-15T12:00:00Z",
+      [last]: "2026-03-31T21:59:00Z", // 23:59 on Mar 31 in Berlin (CEST)
+      [after]: "2026-03-31T22:00:00Z", // midnight on Apr 1 in Berlin
+    });
+
+    // Without explicit params, defaults to the month of `now` (March 2026).
+    const marchAll = await report.ofStudent(staff, i18n, ada.id, {}, { now: new Date("2026-03-10T12:00:00Z") });
+    expect(marchAll?.filters).toEqual({ period: { from: "2026-03-01", to: "2026-03-31" }, titleId: null });
+    expect(marchAll?.rollCalls.map((r) => r.rollCallId)).toEqual([last, otherTitle, first]);
+
+    // With a title filter, only Roll calls under that title stay.
+    const marchEvening = await report.ofStudent(staff, i18n, ada.id, {
+      from: "2026-03-01",
+      to: "2026-03-31",
+      title: evening.id,
+    });
+    expect(marchEvening?.rollCalls.map((r) => r.rollCallId)).toEqual([last, first]);
+  });
+
+  test("its Attendance rate always matches the Report row for the same period, title and Mark weights (ADR 0010)", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const titleId = await title();
+    const late = await fx.rollCallMark("Late");
+    await lists.setMarkWeight(admin, late.id, 75);
+
+    await take(titleId, [[ada.id, marks.present.id]]);
+    await take(titleId, [[ada.id, marks.present.id]]);
+    await take(titleId, [[ada.id, late.id]]);
+    await take(titleId, [[ada.id, marks.absent.id]]);
+    await take(titleId, [[ada.id, marks.excused.id]]); // Not counted
+    await take(titleId, [[ada.id, null]]); // Unmarked
+    await take(titleId, [[ada.id, marks.absent.id]], { open: true }); // Open: excluded from rate
+    const outside = await take(titleId, [[ada.id, marks.absent.id]]);
+    backdate({ [outside]: "2020-01-15T12:00:00Z" });
+
+    const query = { from: "2026-01-01", to: "2099-12-31", title: titleId };
+    const [studentPage, reportPage] = await Promise.all([
+      report.ofStudent(staff, i18n, ada.id, query),
+      report.read(staff, i18n, query),
+    ]);
+    const row = byStudent(reportPage.rows).get(ada.id);
+
+    // (100 + 100 + 75 + 0) / 4 = 68.75, out of 4 counted marks.
+    expect(studentPage?.rate).toEqual({ percent: 68.75, counted: 4 });
+    expect(studentPage?.rate).toEqual(row?.rate);
+    expect(studentPage?.levels).toEqual(reportPage.levels);
+
+    // Changing the Mark weight updates both identically.
+    await lists.setMarkWeight(admin, late.id, 25);
+    const [studentAfter, reportAfter] = await Promise.all([
+      report.ofStudent(staff, i18n, ada.id, query),
+      report.read(staff, i18n, query),
+    ]);
+    expect(studentAfter?.rate).toEqual({ percent: 56.25, counted: 4 });
+    expect(studentAfter?.rate).toEqual(byStudent(reportAfter.rows).get(ada.id)?.rate);
+  });
+
+  test("works for an inactive Student, returns empty list when in no Roll calls, and null for unknown or Student accounts", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const titleId = await title();
+
+    expect((await report.ofStudent(staff, i18n, ada.id))?.rollCalls).toEqual([]);
+
+    const id = await take(titleId, [[ada.id, marks.present.id]]);
+    const account = await signIn(await fx.studentAccount(ada.id));
+    expect(await report.ofStudent(account, i18n, ada.id)).toBeNull();
+
+    await fx.db.from("students").update({ is_active: false }).eq("id", ada.id);
+    const inactive = await report.ofStudent(staff, i18n, ada.id);
+    expect(inactive?.student.isActive).toBe(false);
+    expect(inactive?.rollCalls.map((r) => r.rollCallId)).toEqual([id]);
+
+    await fx.db.from("students").delete().eq("id", ada.id);
+    expect(await report.ofStudent(staff, i18n, ada.id)).toBeNull();
   });
 });
