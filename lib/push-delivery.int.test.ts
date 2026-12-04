@@ -8,6 +8,7 @@ import { createNotificationSender } from "@/lib/notification-sender";
 import {
   hasPushSubscription,
   listInbox,
+  markNotificationRead,
   setNotificationPreference,
   upsertPushSubscription,
 } from "@/lib/notifications-server";
@@ -118,22 +119,26 @@ describe("Web Push delivery engine (integration)", () => {
       title: "Uni plan submission waiting",
       body: "A student sent a new uni plan for review.",
       link: "/submissions/77",
+      unreadCount: 1,
     });
     expect(byEndpoint.get(deEndpoint)).toEqual({
       title: "Uni-Plan-Einreichung offen",
       body: "Ein neuer Uni-Plan wartet auf Prüfung.",
       link: "/submissions/77",
+      unreadCount: 1,
     });
     expect(byEndpoint.get(trEndpoint)).toEqual({
       title: "Üniversite planı gönderimi bekliyor",
       body: "Bir öğrenci inceleme için yeni üniversite planı gönderdi.",
       link: "/submissions/77",
+      unreadCount: 1,
     });
     // Unknown locale falls back cleanly to the app's defaultLocale ("tr" in locales/config.json).
     expect(byEndpoint.get(unknownEndpoint)).toEqual({
       title: "Üniversite planı gönderimi bekliyor",
       body: "Bir öğrenci inceleme için yeni üniversite planı gönderdi.",
       link: "/submissions/77",
+      unreadCount: 1,
     });
 
     // Assert zero personal data leaks into any captured payload.
@@ -302,5 +307,60 @@ describe("Web Push delivery engine (integration)", () => {
     } finally {
       errSpy.mockRestore();
     }
+  });
+
+  it("includes each recipient's current unread count in PushPayload, excluding read and settled rows", async () => {
+    const staff1 = await fx.staff();
+    const staff2 = await fx.staff();
+    const s1Client = await signIn(staff1);
+    const s2Client = await signIn(staff2);
+
+    const s1Phone = uniqueEndpoint("s1-phone");
+    const s1Tablet = uniqueEndpoint("s1-tablet");
+    const s2Phone = uniqueEndpoint("s2-phone");
+
+    await upsertPushSubscription(s1Client, { endpoint: s1Phone, p256dh: "k1", auth: "a1", locale: "en" });
+    await upsertPushSubscription(s1Client, { endpoint: s1Tablet, p256dh: "k2", auth: "a2", locale: "de" });
+    await upsertPushSubscription(s2Client, { endpoint: s2Phone, p256dh: "k3", auth: "a3", locale: "en" });
+
+    const { transport: setupTransport } = createStubTransport();
+    const setupSender = senderWith(setupTransport);
+
+    // 1. Read notification (should not count).
+    const [readRow] = await setupSender.send({
+      kind: WAITING.id,
+      audience: { type: "user", userId: staff1.id },
+      link: "/submissions/101",
+    });
+    await markNotificationRead(s1Client, readRow.id);
+
+    // 2. Settled notification (should not count).
+    await setupSender.send({
+      kind: WAITING.id,
+      audience: { type: "user", userId: staff1.id },
+      link: "/submissions/102",
+      settleKey: "badge-settled-102",
+    });
+    await setupSender.settle("badge-settled-102");
+
+    // 3. Unread & unsettled notification for staff1 (counts as 1 before the next send).
+    await setupSender.send({
+      kind: WAITING.id,
+      audience: { type: "user", userId: staff1.id },
+      link: "/submissions/103",
+    });
+
+    // 4. Broadcast to all staff: staff1 now has 2 unread, staff2 has 1 unread.
+    const { transport, sent } = createStubTransport();
+    await senderWith(transport).send({
+      kind: WAITING.id,
+      audience: { type: "all_staff" },
+      link: "/submissions/104",
+    });
+
+    const byEndpoint = new Map(sent.map((entry) => [entry.subscription.endpoint, entry.payload]));
+    expect(byEndpoint.get(s1Phone)?.unreadCount).toBe(2);
+    expect(byEndpoint.get(s1Tablet)?.unreadCount).toBe(2);
+    expect(byEndpoint.get(s2Phone)?.unreadCount).toBe(1);
   });
 });

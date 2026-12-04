@@ -9,7 +9,12 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemePicker } from "@/components/theme-picker";
 import { COARSE_POINTER, useMediaQuery } from "@/lib/device";
 import { promptInstall, useInstallMode, useRunningAsApp, type InstallMode } from "@/lib/install-prompt";
-import { subscribeCurrentDevice, unsubscribeCurrentDevice, useNotificationPermission } from "@/lib/push-client";
+import {
+  subscribeCurrentDevice,
+  syncAppBadge,
+  unsubscribeCurrentDevice,
+  useNotificationPermission,
+} from "@/lib/push-client";
 import { pushReminderEligible } from "@/lib/reminder";
 import { useReminder, type ReminderKind } from "@/lib/reminder-client";
 import { saveSubscriptionAction } from "@/app/[lang]/inbox-actions";
@@ -181,7 +186,10 @@ export function UserMenu({
               onClick={async () => {
                 setSigningOut(true);
                 try {
-                  const endpoint = await unsubscribeCurrentDevice().catch(() => null);
+                  const [endpoint] = await Promise.all([
+                    unsubscribeCurrentDevice().catch(() => null),
+                    syncAppBadge(0),
+                  ]);
                   await signOut(endpoint ?? undefined);
                 } finally {
                   setSigningOut(false);

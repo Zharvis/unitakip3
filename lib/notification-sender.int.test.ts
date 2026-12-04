@@ -84,12 +84,13 @@ describe("Notification sender", () => {
       settle_key: "ping:1",
       params: { firstName: "Ada", reason: "Personal details" },
     });
-    // The push carries only the kind's fixed title and body, never params (ADR 0005).
+    // The push carries only the kind's fixed title, body, link, and unreadCount — never params (ADR 0005).
     expect(sent.filter((s) => s.subscription.endpoint === endpoint).map((s) => s.payload)).toEqual([
       {
         title: "Uni plan submission waiting",
         body: "A student sent a new uni plan for review.",
         link: "/home",
+        unreadCount: 1,
       },
     ]);
     expect(JSON.stringify(sent)).not.toMatch(/Ada|Personal details/);
@@ -260,8 +261,8 @@ describe("Cron delivery", () => {
 
     const payloads = sent.filter((s) => s.subscription.endpoint === endpoint).map((s) => s.payload);
     expect(payloads).toEqual([
-      { title: "New announcement", body: "Open your inbox to read it.", link: "/announcements" },
-      { title: "New announcement", body: "Open your inbox to read it.", link: "/announcements" },
+      { title: "New announcement", body: "Open your inbox to read it.", link: "/announcements", unreadCount: 1 },
+      { title: "New announcement", body: "Open your inbox to read it.", link: "/announcements", unreadCount: 2 },
     ]);
   });
 

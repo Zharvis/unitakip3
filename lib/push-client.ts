@@ -133,3 +133,28 @@ export async function unsubscribeCurrentDevice(): Promise<string | null> {
   await subscription.unsubscribe();
   return endpoint;
 }
+
+/** Narrow Badging API surface (`navigator` in browsers supporting the W3C Badging API). */
+export type AppBadgeTarget = {
+  setAppBadge?: (contents?: number) => Promise<void>;
+  clearAppBadge?: () => Promise<void>;
+};
+
+/**
+ * Syncs the OS / Home Screen app icon badge to `count` via the Badging API.
+ */
+export async function syncAppBadge(
+  count: number,
+  target: AppBadgeTarget | null = typeof navigator !== "undefined" ? navigator : null,
+): Promise<void> {
+  if (!target || !Number.isFinite(count)) return;
+  try {
+    if (count > 0) {
+      if (typeof target.setAppBadge === "function") await target.setAppBadge(Math.floor(count));
+    } else if (typeof target.clearAppBadge === "function") {
+      await target.clearAppBadge();
+    }
+  } catch {
+    // Ignore Badging API errors (e.g. non-installed tab or revoked permission).
+  }
+}

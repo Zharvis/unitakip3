@@ -17,14 +17,25 @@ self.addEventListener("push", (event) => {
   const body = typeof payload.body === "string" ? payload.body : "";
   const link = typeof payload.link === "string" && payload.link.startsWith("/") ? payload.link : "/";
 
-  event.waitUntil(
+  const tasks = [
     self.registration.showNotification(title, {
       body,
       icon: "/web-app-manifest-192x192.png",
       badge: "/web-app-manifest-192x192.png",
       data: { link },
     }),
-  );
+  ];
+
+  const unreadCount = payload.unreadCount;
+  if (typeof unreadCount === "number" && Number.isInteger(unreadCount) && unreadCount >= 0) {
+    if (unreadCount > 0 && typeof self.navigator?.setAppBadge === "function") {
+      tasks.push(Promise.resolve().then(() => self.navigator.setAppBadge(unreadCount)).catch(() => {}));
+    } else if (unreadCount === 0 && typeof self.navigator?.clearAppBadge === "function") {
+      tasks.push(Promise.resolve().then(() => self.navigator.clearAppBadge()).catch(() => {}));
+    }
+  }
+
+  event.waitUntil(Promise.all(tasks));
 });
 
 self.addEventListener("notificationclick", (event) => {

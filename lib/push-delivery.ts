@@ -19,6 +19,7 @@ export type PushPayload = {
   title: string;
   body: string;
   link: string;
+  unreadCount?: number;
 };
 
 /** Stored browser push subscription fields needed to deliver one Web Push message. */
@@ -214,8 +215,8 @@ export async function deliverPushForNotifications(
     else subsByUser.set(sub.user_id, [sub]);
   }
 
-  const deletedSubIds = new Set<number>();
-  const deliveries: Promise<void>[] = [];
+  const targets: Array<{ row: NotificationDeliveryRow; kindMeta: PushKindMeta; userSubs: typeof subscriptions }> = [];
+  const recipientUserIds = new Set<string>();
 
   for (const { row, kindMeta } of eligible) {
     const userPrefs = prefsByUser.get(row.user_id) ?? new Map<string, boolean>();
@@ -228,6 +229,33 @@ export async function deliverPushForNotifications(
     const userSubs = subsByUser.get(row.user_id);
     if (!userSubs || userSubs.length === 0) continue;
 
+    targets.push({ row, kindMeta, userSubs });
+    recipientUserIds.add(row.user_id);
+  }
+  if (targets.length === 0) return;
+
+  const unreadByUser = new Map<string, number>();
+  await Promise.all(
+    [...recipientUserIds].map(async (userId) => {
+      const { count, error } = await db
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .is("read_at", null)
+        .is("settled_at", null);
+      if (error) {
+        console.error("[push] Failed to count unread notifications for badge:", error);
+        return;
+      }
+      if (typeof count === "number") unreadByUser.set(userId, count);
+    }),
+  );
+
+  const deletedSubIds = new Set<number>();
+  const deliveries: Promise<void>[] = [];
+
+  for (const { row, kindMeta, userSubs } of targets) {
+    const unreadCount = unreadByUser.get(row.user_id);
     for (const sub of userSubs) {
       deliveries.push(
         (async () => {
@@ -235,6 +263,7 @@ export async function deliverPushForNotifications(
           const payload: PushPayload = {
             ...formatPushCopy(kindMeta, i18n),
             link: row.link,
+            ...(unreadCount !== undefined ? { unreadCount } : {}),
           };
 
           let outcome: PushSendOutcome;
