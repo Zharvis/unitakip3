@@ -117,13 +117,23 @@ show one facility-local day of it (the board-read module's day narrowing).
   **Archived plans** section only when at least one Archived plan exists (single-plan Groups and
   Clubs stay uncluttered). Group and Club list cards show member count, active plan entry count
   (or "No active plan"), and the Archived plan count only when at least one exists.
-- Groups and Clubs have separate pages and nav entries. Group and Club memberships stay editable inline on the student page (Groups and Clubs in separate sections), since staff add
-  them ad hoc.
-- Exceptions are added and changed in four places, all with the one exception form: inline on the
-  student page (add, edit, remove), from the student list's selection (one for each selected
-  student; the list's Group filter narrows it to one Group or Club first), on the Upcoming
-  Exceptions overview (`/exceptions`: edit, remove) and from the board's answer for a single
-  student (add, in a dialog).
+- No form is open by default. Every page shows its data read-only; creating something
+  (a Student, Group or Club) opens a dialog from a button, and changing something (details,
+  memberships, an Exception) starts from an **Edit** button. Bulk-adding students has its own button
+  and dialog next to the single **New student** one. **Edit** turns a card or row into its form in
+  place (Save, Cancel); a dialog is only for creating. Deleting a Student, Group or Club is offered
+  only while its details are being edited. Cancel, Escape or closing a dialog discards unsaved input
+  without asking. After saving, you stay where you were (also after creating a Student, Group or Club
+  from its list). Group and Club members are added from an **Add member** dialog on the Group's or
+  Club's page; each member keeps its own remove button.
+- Groups and Clubs have separate pages and nav entries. Group and Club memberships are shown on the
+  student page (Groups and Clubs in separate sections) and changed there behind **Edit**.
+- Exceptions are added through the one Exception dialog in four places: the student page (student
+  fixed), the Upcoming Exceptions overview (`/exceptions`, a required dropdown of active students,
+  narrowed by the overview's Group filter), the student list's selection (one for each selected
+  student; the list's Group filter narrows it to one Group or Club first) and the board's answer
+  for a single student. Listed Exceptions (student page, overview) are read-only rows with their
+  own Edit and Remove buttons.
 - **No Uni plan** on the board: a student in the Facility by default (nothing else applies) whose
   Uni plan is empty and not paused is listed apart from every room, as the board can't tell whether
   they are at Uni. An Exception, Group or Club block still places them in that room; while holiday
