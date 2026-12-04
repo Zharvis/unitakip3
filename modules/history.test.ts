@@ -225,7 +225,7 @@ describe("Module filter", () => {
 
   test("Attendance lists its Roll calls and its Roll call lists", () => {
     expect(history.kinds({ module: "attendance" })).toEqual(["rollCalls", "rollCallLists"]);
-    expect(history.tables({ module: "attendance" })).toEqual(["roll_calls", "roll_call_students", "roll_call_titles", "roll_call_marks"]);
+    expect(history.tables({ module: "attendance" })).toEqual(["roll_calls", "roll_call_students", "roll_call_titles", "roll_call_marks", "roll_call_mark_locations"]);
   });
 
   test("Attendance's Roll calls can belong to a student, its lists to no one, and nothing to a Group or Club", () => {

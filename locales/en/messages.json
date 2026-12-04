@@ -932,7 +932,11 @@
       "retired": "Retired",
       "retire": "Retire",
       "restore": "Bring back",
-      "delete": "Delete"
+      "delete": "Delete",
+      "links": "Prefill from one-off entries at",
+      "linksNote": "A student added to a roll call during a one-off entry at one of these locations gets this mark straight away. Staff can still change it.",
+      "linkedTo": "({mark})",
+      "prefilledAt": "Prefilled at {locations}"
     },
     "errors": {
       "titleTaken": "Another roll call title already has this name.",
@@ -944,7 +948,8 @@
       "codeTaken": "Another roll call mark already uses this code.",
       "noteTooLong": "A note can be at most {max} characters.",
       "inactiveStudent": "Only active students can be added.",
-      "pickTitle": "Pick a title."
+      "pickTitle": "Pick a title.",
+      "locationLinked": "One of these locations is already linked to another mark."
     },
     "history": {
       "kinds": {
@@ -955,7 +960,8 @@
         "roll_calls": "roll call",
         "roll_call_students": "roll call student",
         "roll_call_titles": "roll call title",
-        "roll_call_marks": "roll call mark"
+        "roll_call_marks": "roll call mark",
+        "roll_call_mark_locations": "mark link"
       },
       "fields": {
         "title_id": "Title",
@@ -969,13 +975,16 @@
         "color": "Colour",
         "code": "Code",
         "position": "Order",
-        "retired_at": "Retired"
+        "retired_at": "Retired",
+        "mark_prefilled": "Prefilled",
+        "location_id": "Location"
       },
       "retired": "retired",
       "no": "no",
       "open": "open",
       "saved": "saved",
-      "unmarked": "unmarked"
+      "unmarked": "unmarked",
+      "yes": "yes"
     },
     "status": {
       "open": "Open",
@@ -1048,7 +1057,9 @@
       "untitledLeaveBody": "This roll call doesn’t have a title yet. Pick a title, leave it open for later, or discard it.",
       "stay": "Pick a title",
       "leaveAnyway": "Leave anyway",
-      "discardRollCall": "Discard roll call"
+      "discardRollCall": "Discard roll call",
+      "prefilledFromException": "From one-off entry, {time}",
+      "prefilledAutomatically": "Set automatically, {time}"
     },
     "student": {
       "pageTitle": "A student’s roll calls",

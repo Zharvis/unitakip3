@@ -823,6 +823,66 @@ export type Database = {
           },
         ]
       }
+      roll_call_mark_locations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: number
+          location_id: number
+          mark_id: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          location_id: number
+          mark_id: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          location_id?: number
+          mark_id?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roll_call_mark_locations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_call_mark_locations_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: true
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_call_mark_locations_mark_id_fkey"
+            columns: ["mark_id"]
+            isOneToOne: false
+            referencedRelation: "roll_call_marks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_call_mark_locations_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       roll_call_marks: {
         Row: {
           code: string
@@ -886,10 +946,12 @@ export type Database = {
           block_detail: string | null
           block_label: string | null
           block_location_color: string | null
+          block_location_id: number | null
           block_location_name: string | null
           block_source: string | null
           id: number
           mark_id: number | null
+          mark_prefilled: boolean
           marked_at: string | null
           marked_by: string | null
           note: string | null
@@ -901,10 +963,12 @@ export type Database = {
           block_detail?: string | null
           block_label?: string | null
           block_location_color?: string | null
+          block_location_id?: number | null
           block_location_name?: string | null
           block_source?: string | null
           id?: never
           mark_id?: number | null
+          mark_prefilled?: boolean
           marked_at?: string | null
           marked_by?: string | null
           note?: string | null
@@ -915,10 +979,12 @@ export type Database = {
           block_detail?: string | null
           block_label?: string | null
           block_location_color?: string | null
+          block_location_id?: number | null
           block_location_name?: string | null
           block_source?: string | null
           id?: never
           mark_id?: number | null
+          mark_prefilled?: boolean
           marked_at?: string | null
           marked_by?: string | null
           note?: string | null
@@ -1719,6 +1785,10 @@ export type Database = {
         Args: { p_scope_kind: string; p_students: Json }
         Returns: Json
       }
+      roll_call_prefill_mark: {
+        Args: { p_block_source: string; p_location_id: number }
+        Returns: number
+      }
       roll_call_roster: {
         Args: { p_roll_call_id: number }
         Returns: {
@@ -1805,6 +1875,10 @@ export type Database = {
           p_duty_type_ids: number[]
           p_student_id: number
         }
+        Returns: undefined
+      }
+      set_roll_call_mark_locations: {
+        Args: { p_location_ids: number[]; p_mark_id: number }
         Returns: undefined
       }
       set_roll_call_students: {

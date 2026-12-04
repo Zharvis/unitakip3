@@ -202,3 +202,33 @@ export const usedTitles = (supabase: Supabase, ids: readonly number[]) =>
 /** The marks among `ids` that a student has in a Roll call. */
 export const usedMarks = (supabase: Supabase, ids: readonly number[]) =>
   used(ids, (id) => supabase.from("roll_call_students").select("id").eq("mark_id", id).limit(1));
+
+// ── Mark links ────────────────────────────────────────────────
+
+/**
+ * The Mark links (docs/CONTEXT.md, "Mark link"; ADR 0009): each mark's linked Location ids, by mark
+ * id; a mark with none has no entry. A Location's name and colour come from Schedules' board read.
+ */
+export async function markLocations(supabase: Supabase): Promise<Map<number, number[]>> {
+  const { data } = check(await supabase.from("roll_call_mark_locations").select("mark_id, location_id").order("location_id"));
+  const byMark = new Map<number, number[]>();
+  for (const { mark_id, location_id } of data) byMark.set(mark_id, [...(byMark.get(mark_id) ?? []), location_id]);
+  return byMark;
+}
+
+/**
+ * Links exactly `locationIds` to a mark (none unlinks them all). A Location linked to another mark
+ * is refused, and nothing changes.
+ */
+export async function setMarkLocations(supabase: Supabase, markId: number, locationIds: readonly unknown[]): Promise<void> {
+  const { error } = await supabase.rpc("set_roll_call_mark_locations", {
+    p_mark_id: idArg(markId),
+    p_location_ids: [...new Set(locationIds.map(idArg))],
+  });
+  throwFor(error, {
+    "23505": "attendance.errors.locationLinked",
+    "23503": "errors.invalidSelection",
+    "22023": "errors.invalidSelection",
+    "42501": "errors.forbidden",
+  });
+}

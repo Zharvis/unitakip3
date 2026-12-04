@@ -120,7 +120,18 @@ export function RollCallView({
     [rollCall.students, t],
   );
   const [rows, apply] = useOptimistic(named, (state: Row[], { studentId, patch }: { studentId: number; patch: Patch }) =>
-    state.map((r) => (r.studentId === studentId ? { ...r, ...patch, markedById: viewerId, markedAt: new Date().toISOString() } : r)),
+    state.map((r) =>
+      r.studentId === studentId
+        ? {
+            ...r,
+            ...patch,
+            // Changing the mark makes it the viewer's own (no longer a Prefilled mark).
+            prefilled: patch.markId === undefined ? r.prefilled : false,
+            markedById: viewerId,
+            markedAt: new Date().toISOString(),
+          }
+        : r,
+    ),
   );
   const shown = rows.filter((r) => !r.removed);
   const sections = groupSections(shown, groups, f.compare);
@@ -314,7 +325,7 @@ export function RollCallView({
                   <ul className="-my-1 flex flex-col divide-y divide-line">
                     {students.map((r) => {
                       const current = markOf(r.markId);
-                      if (readOnly) return <ReadOnlyRow key={r.studentId} row={r} mark={current} />;
+                      if (readOnly) return <ReadOnlyRow key={r.studentId} row={r} mark={current} staff={staff} />;
                       // ✓ and ✗ toggle; the other-marks button steps through the rest (a retired one
                       // still on the row shows on it).
                       const other = otherMarksButton(r.markId, marks);
@@ -330,9 +341,7 @@ export function RollCallView({
                             {r.block && <BlockLine block={r.block} />}
                             {r.note && <span className="truncate text-xs text-mute">{r.note}</span>}
                             {r.markedAt && r.markedById !== viewerId && (
-                              <span className="truncate text-xs text-mute">
-                                {t("attendance.take.markedBy", { name: r.markedBy ?? "—", time: f.time(r.markedAt) })}
-                              </span>
+                              <span className="truncate text-xs text-mute">{markedLine(t, r, staff, f.time(r.markedAt))}</span>
                             )}
                           </button>
                           <div className="flex items-center gap-1">
@@ -455,6 +464,7 @@ export function RollCallView({
           row={sheetRow}
           marks={activeMarks}
           historyLink={staff}
+          staff={staff}
           onMark={(markId) => mark(sheetRow.studentId, markId)}
           onNote={(note) => change(sheetRow.studentId, { note: note.trim() || null }, () => setNote(rollCall.id, sheetRow.studentId, note))}
           onRemove={() => {
@@ -470,19 +480,27 @@ export function RollCallView({
   );
 }
 
+/**
+ * Who last changed a row's mark or note, and when (`time`, formatted). A Prefilled mark (ADR 0009)
+ * has no person: staff read that it came from an Exception, a Roll call taker only that it was set
+ * automatically (they learn nothing of another student's whereabouts, ADR 0008).
+ */
+function markedLine(t: ReturnType<typeof useI18n>["t"], row: Row, staff: boolean, time: string): string {
+  if (row.prefilled && row.markedById === null) {
+    return t(staff ? "attendance.take.prefilledFromException" : "attendance.take.prefilledAutomatically", { time });
+  }
+  return t("attendance.take.markedBy", { name: row.markedBy ?? "—", time });
+}
+
 /** One student in a read-only Roll call: their name, note and mark, and who marked them. */
-function ReadOnlyRow({ row, mark }: { row: Row; mark: Mark | null }) {
+function ReadOnlyRow({ row, mark, staff }: { row: Row; mark: Mark | null; staff: boolean }) {
   const { t, f } = useI18n();
   return (
     <li className="flex items-center gap-2 py-1.5">
       <div className="flex min-h-11 min-w-0 flex-1 flex-col justify-center px-1">
         <span className="truncate text-sm font-semibold">{row.name}</span>
         {row.note && <span className="truncate text-xs text-mute">{row.note}</span>}
-        {row.markedAt && (
-          <span className="truncate text-xs text-mute">
-            {t("attendance.take.markedBy", { name: row.markedBy ?? "—", time: f.time(row.markedAt) })}
-          </span>
-        )}
+        {row.markedAt && <span className="truncate text-xs text-mute">{markedLine(t, row, staff, f.time(row.markedAt))}</span>}
       </div>
       {mark ? (
         <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
@@ -622,6 +640,7 @@ function NoteSheet({
   row,
   marks,
   historyLink,
+  staff,
   onMark,
   onNote,
   onRemove,
@@ -631,6 +650,8 @@ function NoteSheet({
   marks: readonly Mark[];
   /** Whether the title links to the student's attendance history (staff only). */
   historyLink: boolean;
+  /** Whether the viewer is staff, who learn that a Prefilled mark came from an Exception. */
+  staff: boolean;
   onMark: (markId: number | null) => void;
   onNote: (note: string) => void;
   onRemove: () => void;
@@ -710,9 +731,7 @@ function NoteSheet({
       </form>
 
       <p className="text-xs text-mute">
-        {row.markedAt
-          ? t("attendance.take.markedBy", { name: row.markedBy ?? "—", time: f.dateTime(row.markedAt) })
-          : t("attendance.take.notMarked")}
+        {row.markedAt ? markedLine(t, row, staff, f.dateTime(row.markedAt)) : t("attendance.take.notMarked")}
       </p>
 
       <button
