@@ -7,6 +7,7 @@ import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import { localDayKey } from "@/lib/time";
+import * as groups from "@/lib/groups";
 import * as lists from "@/modules/attendance/lists";
 import * as report from "@/modules/attendance/report";
 import { columns, type Period } from "@/modules/attendance/report-period";
@@ -55,6 +56,7 @@ describe("the report", () => {
       firstName: "Ada",
       lastName: ada.last_name,
       isActive: true,
+      groupId: null,
       rollCalls: 3,
       unmarked: 0,
       counts: { [marks.present.id]: 2, [marks.absent.id]: 1 },
@@ -111,6 +113,36 @@ describe("the report", () => {
     // Membership as it is now, not at the Roll call.
     await fx.db.from("group_members").delete().eq("group_id", club.id).eq("student_id", cem.id);
     expect(await ids(club.id)).toEqual([ben.id]);
+  });
+
+  test("returns each student's current Group id (ignoring Clubs), or null when ungrouped", async () => {
+    const [inGroup, inGroupAndClub, clubOnly, ungrouped] = await Promise.all([
+      fx.student(),
+      fx.student(),
+      fx.student(),
+      fx.student(),
+    ]);
+    const group = await fx.group("Report section group", [inGroup.id, inGroupAndClub.id]);
+    await fx.club("Report section club", [inGroupAndClub.id, clubOnly.id]);
+    const t = await title();
+    await take(t, [
+      [inGroup.id, marks.present.id],
+      [inGroupAndClub.id, marks.present.id],
+      [clubOnly.id, marks.present.id],
+      [ungrouped.id, marks.present.id],
+    ]);
+
+    const rows = byStudent(await report.read(staff, { period: todayOnly, titleId: t }));
+    expect(rows.get(inGroup.id)?.groupId).toBe(group.id);
+    expect(rows.get(inGroupAndClub.id)?.groupId).toBe(group.id);
+    expect(rows.get(clubOnly.id)?.groupId).toBeNull();
+    expect(rows.get(ungrouped.id)?.groupId).toBeNull();
+
+    // Reflects current Group after moving.
+    const otherGroup = await fx.group("Report other group");
+    await groups.setGroup(staff, inGroup.id, otherGroup.id);
+    const updated = byStudent(await report.read(staff, { period: todayOnly, titleId: t }));
+    expect(updated.get(inGroup.id)?.groupId).toBe(otherGroup.id);
   });
 
   test("includes inactive Students, marked as such", async () => {

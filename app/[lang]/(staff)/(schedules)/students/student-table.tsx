@@ -9,8 +9,9 @@ import { ExceptionForm, type ExceptionFormProps } from "@/modules/schedules/comp
 import { GroupFilterSelect } from "@/components/group-filter-select";
 import { Badge, Dot, Empty, btn, input } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
-import { kindSections, type GroupKind } from "@/lib/group-kind";
+import { KIND, kindSections, type GroupKind } from "@/lib/group-kind";
 import { ATTENTION_FLAGS, type AttentionFlag } from "@/modules/schedules/needs-attention";
+import { sectionStudentRows, type StudentSort } from "@/modules/schedules/student-rows";
 import { studentsHref } from "@/lib/routes";
 import { addExceptionForStudents } from "../exceptions/actions";
 import { bulkUpdateStudents } from "./actions";
@@ -21,7 +22,7 @@ export type StudentRow = {
   last_name: string;
   is_active: boolean;
   outside_paused: boolean;
-  /** The student's Group and Clubs; the table shows them in a column per kind. */
+  /** The student's Group (used to subdivide the list) and Clubs (shown in the Clubs column). */
   groups: { id: number; name: string; color: string | null; kind: GroupKind }[];
   uniEntries: number;
   /** When the Uni plan last changed (ISO timestamp), null when it was never entered. */
@@ -52,7 +53,7 @@ export function StudentTable({
 }: {
   /** The listed students: everyone, or those the Group filter and Needs attention filter keep. */
   students: StudentRow[];
-  groups: { id: number; name: string; kind: GroupKind }[];
+  groups: { id: number; name: string; color: string | null; kind: GroupKind }[];
   /** The Group filter (a Group or Club id) from the URL; null lists everyone. */
   groupId: number | null;
   /** The Needs attention filter from the URL; null for none. */
@@ -71,8 +72,13 @@ export function StudentTable({
   const router = useRouter();
   const [filtering, startFilter] = useTransition();
   const [picked, setPicked] = useState<Set<number>>(new Set());
-  const [sort, setSort] = useState<Sort>(null);
-  const rows = sortRows(students, sort);
+  const [sort, setSort] = useState<StudentSort>(null);
+  const namedStudents = students.map((s) => ({
+    ...s,
+    name: t("common.fullName", { first: s.first_name, last: s.last_name }),
+  }));
+  const studentSections = sectionStudentRows(namedStudents, groups, sort, f.compare);
+  const headed = studentSections.some((s) => s.group !== null);
   const [addingException, setAddingException] = useState(false);
   // Ignore ids of students that are no longer listed (e.g. deleted in another tab).
   const selected = students.filter((s) => picked.has(s.id)).map((s) => s.id);
@@ -258,71 +264,86 @@ export function StudentTable({
               </div>
             </div>
 
-            <ul className="-mx-4 divide-y divide-line text-sm">
-              {rows.map((s) => {
-                const name = t("common.fullName", { first: s.first_name, last: s.last_name });
-                const dim = s.is_active ? "" : "opacity-50";
-                const allGroups = kindSections(s.groups).flatMap((sec) => sec.items);
-                const hasBadges = s.pendingSubmission || s.uniPlanOutOfDate || !s.is_active || s.outside_paused;
+            <div className="flex flex-col gap-3">
+              {studentSections.map(({ group, students: sectionStudents }) => {
+                const heading = group?.name ?? t("students.groups.noGroup");
                 return (
-                  <li
-                    key={s.id}
-                    className={`flex items-start gap-3 px-4 py-3 ${picked.has(s.id) ? "bg-surface-hover" : ""}`}
-                  >
-                    <input
-                      type="checkbox"
-                      aria-label={t("students.selection.select", { name })}
-                      checked={picked.has(s.id)}
-                      onChange={() => toggle(s.id)}
-                      className="mt-1 shrink-0 cursor-pointer"
-                    />
-                    <div className={`flex min-w-0 flex-1 flex-col gap-1 ${dim}`}>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <Link href={`/students/${s.id}`} className="min-w-0 break-words font-semibold text-ink hover:underline">
-                          {name}
-                        </Link>
-                        {hasBadges && (
-                          <div className="flex flex-wrap gap-1">
-                            {s.pendingSubmission && <Badge tone="amber">{t("students.pending.badge")}</Badge>}
-                            {s.uniPlanOutOfDate && <Badge tone="amber">{t("students.outOfDate")}</Badge>}
-                            {!s.is_active && <Badge>{t("common.inactive")}</Badge>}
-                            {s.outside_paused && <Badge tone="amber">{t("students.planPaused")}</Badge>}
-                          </div>
-                        )}
-                      </div>
+                  <section key={group?.id ?? "none"} aria-label={headed ? heading : undefined}>
+                    {headed && (
+                      <h2 className="-mx-4 flex items-center gap-1.5 bg-ground px-4 pt-3 pb-1.5 text-xs font-bold text-mute">
+                        {group && <Dot color={group.color} />}
+                        <span className="truncate">{heading}</span>
+                        <span className="font-normal text-faint">{f.number(sectionStudents.length)}</span>
+                      </h2>
+                    )}
+                    <ul className="-mx-4 divide-y divide-line text-sm">
+                      {sectionStudents.map((s) => {
+                        const dim = s.is_active ? "" : "opacity-50";
+                        const clubs = s.groups.filter((g) => g.kind === "club");
+                        const hasBadges = s.pendingSubmission || s.uniPlanOutOfDate || !s.is_active || s.outside_paused;
+                        return (
+                          <li
+                            key={s.id}
+                            className={`flex items-start gap-3 px-4 py-3 ${picked.has(s.id) ? "bg-surface-hover" : ""}`}
+                          >
+                            <input
+                              type="checkbox"
+                              aria-label={t("students.selection.select", { name: s.name })}
+                              checked={picked.has(s.id)}
+                              onChange={() => toggle(s.id)}
+                              className="mt-1 shrink-0 cursor-pointer"
+                            />
+                            <div className={`flex min-w-0 flex-1 flex-col gap-1 ${dim}`}>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <Link href={`/students/${s.id}`} className="min-w-0 break-words font-semibold text-ink hover:underline">
+                                  {s.name}
+                                </Link>
+                                {hasBadges && (
+                                  <div className="flex flex-wrap gap-1">
+                                    {s.pendingSubmission && <Badge tone="amber">{t("students.pending.badge")}</Badge>}
+                                    {s.uniPlanOutOfDate && <Badge tone="amber">{t("students.outOfDate")}</Badge>}
+                                    {!s.is_active && <Badge>{t("common.inactive")}</Badge>}
+                                    {s.outside_paused && <Badge tone="amber">{t("students.planPaused")}</Badge>}
+                                  </div>
+                                )}
+                              </div>
 
-                      {allGroups.length > 0 && (
-                        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink">
-                          {allGroups.map((g) => (
-                            <span key={g.id} className="inline-flex min-w-0 items-center gap-1">
-                              <Dot color={g.color} />
-                              <span className="truncate">{g.name}</span>
-                            </span>
-                          ))}
-                        </div>
-                      )}
+                              {clubs.length > 0 && (
+                                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink">
+                                  {clubs.map((g) => (
+                                    <span key={g.id} className="inline-flex min-w-0 items-center gap-1">
+                                      <Dot color={g.color} />
+                                      <span className="truncate">{g.name}</span>
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
 
-                      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-mute">
-                        <span>
-                          {t("students.columns.uniEntries")}: <strong className="font-semibold text-ink">{s.uniEntries}</strong>
-                        </span>
-                        <span aria-hidden>·</span>
-                        <span>
-                          {t("students.columns.uniPlanChanged")}:{" "}
-                          {s.uniPlanChangedAt === null ? (
-                            t("students.uniPlanChanged.never")
-                          ) : (
-                            <time dateTime={s.uniPlanChangedAt} className="font-medium text-ink">
-                              {f.date(s.uniPlanChangedAt)}
-                            </time>
-                          )}
-                        </span>
-                      </p>
-                    </div>
-                  </li>
+                              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-mute">
+                                <span>
+                                  {t("students.columns.uniEntries")}: <strong className="font-semibold text-ink">{s.uniEntries}</strong>
+                                </span>
+                                <span aria-hidden>·</span>
+                                <span>
+                                  {t("students.columns.uniPlanChanged")}:{" "}
+                                  {s.uniPlanChangedAt === null ? (
+                                    t("students.uniPlanChanged.never")
+                                  ) : (
+                                    <time dateTime={s.uniPlanChangedAt} className="font-medium text-ink">
+                                      {f.date(s.uniPlanChangedAt)}
+                                    </time>
+                                  )}
+                                </span>
+                              </p>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
                 );
               })}
-            </ul>
+            </div>
           </div>
 
           {/* Desktop/tablet table (md+): wrapped in overflow-x-auto so intermediate widths stay clean */}
@@ -330,7 +351,7 @@ export function StudentTable({
             <table className="w-full text-sm">
               <thead className="text-start text-xs text-mute">
                 <tr>
-                  <th className="w-8 pb-2 pe-2">
+                  <th scope="col" className="w-8 pb-2 pe-2">
                     <input
                       type="checkbox"
                       aria-label={t("students.selection.all")}
@@ -342,18 +363,17 @@ export function StudentTable({
                       className="cursor-pointer"
                     />
                   </th>
-                  <th className="pb-2 pe-3 font-bold" aria-sort={sort === null ? "ascending" : undefined}>
+                  <th scope="col" className="pb-2 pe-3 font-bold" aria-sort={sort === null ? "ascending" : undefined}>
                     <SortButton active={sort === null} dir="asc" onClick={() => setSort(null)}>
                       {t("students.columns.name")}
                     </SortButton>
                   </th>
-                  {kindSections([]).map((s) => (
-                    <th key={s.kind} className="pb-2 pe-3 font-bold">
-                      {t(s.label)}
-                    </th>
-                  ))}
-                  <th className="pb-2 pe-3 font-bold">{t("students.columns.uniEntries")}</th>
+                  <th scope="col" className="pb-2 pe-3 font-bold">
+                    {t(KIND.club.label)}
+                  </th>
+                  <th scope="col" className="pb-2 pe-3 font-bold">{t("students.columns.uniEntries")}</th>
                   <th
+                    scope="col"
                     className="pb-2 pe-3 font-bold"
                     aria-sort={sort === null ? undefined : sort === "asc" ? "ascending" : "descending"}
                   >
@@ -365,33 +385,48 @@ export function StudentTable({
                       {t("students.columns.uniPlanChanged")}
                     </SortButton>
                   </th>
-                  <th className="pb-2 font-bold">{t("students.columns.status")}</th>
+                  <th scope="col" className="pb-2 font-bold">{t("students.columns.status")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {rows.map((s) => {
-                  const name = t("common.fullName", { first: s.first_name, last: s.last_name });
-                  const dim = s.is_active ? "" : "opacity-50";
-                  return (
-                    <tr key={s.id} className={picked.has(s.id) ? "bg-surface-hover" : ""}>
-                      <td className="py-2 pe-2">
-                        <input
-                          type="checkbox"
-                          aria-label={t("students.selection.select", { name })}
-                          checked={picked.has(s.id)}
-                          onChange={() => toggle(s.id)}
-                          className="cursor-pointer"
-                        />
-                      </td>
-                      <td className={`py-2 pe-3 ${dim}`}>
-                        <Link href={`/students/${s.id}`} className="font-medium hover:underline">
-                          {name}
-                        </Link>
-                      </td>
-                      {kindSections(s.groups).map((section) => (
-                        <td key={section.kind} className={`py-2 pe-3 ${dim}`}>
+                {studentSections.flatMap(({ group, students: sectionStudents }) => [
+                  headed && (
+                    <tr key={`section-${group?.id ?? "none"}`} className="bg-ground">
+                      <th
+                        scope="colgroup"
+                        colSpan={6}
+                        className="px-2 pt-3 pb-1.5 text-start text-xs font-bold text-mute"
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          {group && <Dot color={group.color} />}
+                          <span className="truncate">{group?.name ?? t("students.groups.noGroup")}</span>
+                          <span className="font-normal text-faint">{f.number(sectionStudents.length)}</span>
+                        </span>
+                      </th>
+                    </tr>
+                  ),
+                  ...sectionStudents.map((s) => {
+                    const dim = s.is_active ? "" : "opacity-50";
+                    const clubs = s.groups.filter((g) => g.kind === "club");
+                    return (
+                      <tr key={s.id} className={picked.has(s.id) ? "bg-surface-hover" : ""}>
+                        <td className="py-2 pe-2">
+                          <input
+                            type="checkbox"
+                            aria-label={t("students.selection.select", { name: s.name })}
+                            checked={picked.has(s.id)}
+                            onChange={() => toggle(s.id)}
+                            className="cursor-pointer"
+                          />
+                        </td>
+                        <th scope="row" className={`py-2 pe-3 text-start font-normal ${dim}`}>
+                          <Link href={`/students/${s.id}`} className="font-medium hover:underline">
+                            {s.name}
+                          </Link>
+                        </th>
+                        <td className={`py-2 pe-3 ${dim}`}>
                           <div className="flex flex-wrap gap-2">
-                            {section.items.map((g) => (
+                            {clubs.map((g) => (
                               <span key={g.id} className="inline-flex items-center gap-1">
                                 <Dot color={g.color} />
                                 {g.name}
@@ -399,26 +434,26 @@ export function StudentTable({
                             ))}
                           </div>
                         </td>
-                      ))}
-                      <td className={`py-2 pe-3 ${dim}`}>{s.uniEntries}</td>
-                      <td className={`py-2 pe-3 ${dim}`}>
-                        {s.uniPlanChangedAt === null ? (
-                          <span className="text-mute">{t("students.uniPlanChanged.never")}</span>
-                        ) : (
-                          <time dateTime={s.uniPlanChangedAt}>{f.date(s.uniPlanChangedAt)}</time>
-                        )}
-                      </td>
-                      <td className={`py-2 ${dim}`}>
-                        <div className="flex flex-wrap gap-1">
-                          {s.pendingSubmission && <Badge tone="amber">{t("students.pending.badge")}</Badge>}
-                          {s.uniPlanOutOfDate && <Badge tone="amber">{t("students.outOfDate")}</Badge>}
-                          {!s.is_active && <Badge>{t("common.inactive")}</Badge>}
-                          {s.outside_paused && <Badge tone="amber">{t("students.planPaused")}</Badge>}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                        <td className={`py-2 pe-3 ${dim}`}>{s.uniEntries}</td>
+                        <td className={`py-2 pe-3 ${dim}`}>
+                          {s.uniPlanChangedAt === null ? (
+                            <span className="text-mute">{t("students.uniPlanChanged.never")}</span>
+                          ) : (
+                            <time dateTime={s.uniPlanChangedAt}>{f.date(s.uniPlanChangedAt)}</time>
+                          )}
+                        </td>
+                        <td className={`py-2 ${dim}`}>
+                          <div className="flex flex-wrap gap-1">
+                            {s.pendingSubmission && <Badge tone="amber">{t("students.pending.badge")}</Badge>}
+                            {s.uniPlanOutOfDate && <Badge tone="amber">{t("students.outOfDate")}</Badge>}
+                            {!s.is_active && <Badge>{t("common.inactive")}</Badge>}
+                            {s.outside_paused && <Badge tone="amber">{t("students.planPaused")}</Badge>}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  }),
+                ])}
               </tbody>
             </table>
           </div>
@@ -426,23 +461,6 @@ export function StudentTable({
       )}
     </>
   );
-}
-
-/** By when the Uni plan last changed, oldest first ("asc") or newest first; null: by name. */
-type Sort = "asc" | "desc" | null;
-
-/**
- * The rows in the chosen order. By name is the order they come in (active first, then by name).
- * By Uni plan change, a plan that was never entered counts as the oldest; ties keep name order.
- */
-function sortRows(rows: StudentRow[], sort: Sort): StudentRow[] {
-  if (sort === null) return rows;
-  const at = (r: StudentRow) => (r.uniPlanChangedAt === null ? -Infinity : Date.parse(r.uniPlanChangedAt));
-  const sign = sort === "asc" ? 1 : -1;
-  return rows.toSorted((a, b) => {
-    const d = at(a) - at(b);
-    return d === 0 || Number.isNaN(d) ? 0 : sign * Math.sign(d);
-  });
 }
 
 /** A column header that sorts the table, with an arrow on the column it is sorted by. */

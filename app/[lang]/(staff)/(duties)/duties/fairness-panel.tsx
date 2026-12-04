@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ArrowUpDown, RotateCcw } from "lucide-react";
-import { Badge, Empty, btn } from "@/components/ui";
+import { Badge, Dot, Empty, btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import type { FairnessWindow } from "@/modules/duties/plans-model";
 import {
@@ -85,6 +85,7 @@ export function FairnessPanel({
   const areaStartIndices = new Set(
     tally.showAreaHeaders ? tally.areaGroups.slice(1).map((g) => g.startIndex) : [],
   );
+  const headed = tally.sections.some((s) => s.group !== null);
 
   return (
     <div className="flex min-h-0 flex-col gap-3">
@@ -257,92 +258,111 @@ export function FairnessPanel({
             </thead>
 
             <tbody className="divide-y divide-line">
-              {tally.rows.map((row) => {
-                const studentFullName = t("common.fullName", {
-                  first: row.student.firstName,
-                  last: row.student.lastName,
-                });
-                const stickyBg = row.isFlaggedInactive ? "bg-danger-soft" : "bg-surface";
-
-                return (
-                  <tr
-                    key={row.student.id}
-                    className={
-                      row.isFlaggedInactive
-                        ? "bg-danger-soft/35"
-                        : "hover:bg-surface-hover/50"
-                    }
-                  >
+              {tally.sections.flatMap((section) => [
+                headed && (
+                  <tr key={`section-${section.group?.id ?? "none"}`} className="bg-ground">
                     <th
-                      scope="row"
-                      title={
-                        row.isFlaggedInactive
-                          ? t("duties.matrix.inactiveOnActiveHint")
-                          : studentFullName
-                      }
-                      className={`sticky start-0 z-10 border-e border-line px-3 py-1.5 text-start font-normal ${
-                        compact
-                          ? "min-w-[9rem] max-w-[10.5rem]"
-                          : "min-w-[10rem] max-w-[12rem] sm:min-w-[12.5rem] sm:max-w-[14rem]"
-                      } ${stickyBg}`}
+                      scope="colgroup"
+                      colSpan={tally.columns.length + 2}
+                      className="px-3 pt-2.5 pb-1 text-start text-xs font-bold text-mute"
                     >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span
-                          className={`truncate text-xs sm:text-sm ${
-                            row.isFlaggedInactive
-                              ? "font-semibold text-danger"
-                              : row.student.isActive
-                                ? "font-medium text-ink"
-                                : "font-medium text-mute"
-                          }`}
-                        >
-                          {studentFullName}
+                      <span className="sticky start-3 inline-flex max-w-[calc(100vw-4rem)] items-center gap-1.5">
+                        {section.group && <Dot color={section.group.color} />}
+                        <span className="truncate">
+                          {section.group?.name ?? t("students.groups.noGroup")}
                         </span>
-                        {!row.student.isActive && (
-                          <Badge tone={row.isFlaggedInactive ? "danger" : "neutral"}>
-                            {t("duties.badges.inactive")}
-                          </Badge>
-                        )}
+                        <span className="font-normal text-faint">{f.number(section.rows.length)}</span>
                       </span>
                     </th>
-
-                    {row.cells.map((cell, colIndex) => {
-                      const col = tally.columns[colIndex];
-                      const countText = f.number(cell.count);
-                      const cellLabel = t("duties.fairness.cellLabel", {
-                        student: studentFullName,
-                        duty: col.dutyType.name,
-                        count: countText,
-                      });
-                      const cellToneClass =
-                        cell.heatTier === "neutral"
-                          ? !row.student.isActive || cell.count === 0
-                            ? "text-faint"
-                            : "font-semibold text-ink"
-                          : HEAT_CLASSES[cell.heatTier];
-
-                      const dividerClass = areaStartIndices.has(colIndex)
-                        ? "border-s border-line"
-                        : "border-s border-line/50";
-
-                      return (
-                        <td
-                          key={cell.dutyTypeId}
-                          title={cellLabel}
-                          aria-label={cellLabel}
-                          className={`${dividerClass} px-2 py-1.5 text-center text-xs tabular-nums ${cellToneClass}`}
-                        >
-                          {countText}
-                        </td>
-                      );
-                    })}
-
-                    <td className="border-s border-line bg-sunken/35 px-2.5 py-1.5 text-center text-xs font-bold text-ink-strong tabular-nums">
-                      {f.number(row.total)}
-                    </td>
                   </tr>
-                );
-              })}
+                ),
+                ...section.rows.map((row) => {
+                  const studentFullName = t("common.fullName", {
+                    first: row.student.firstName,
+                    last: row.student.lastName,
+                  });
+                  const stickyBg = row.isFlaggedInactive ? "bg-danger-soft" : "bg-surface";
+
+                  return (
+                    <tr
+                      key={row.student.id}
+                      className={
+                        row.isFlaggedInactive
+                          ? "bg-danger-soft/35"
+                          : "hover:bg-surface-hover/50"
+                      }
+                    >
+                      <th
+                        scope="row"
+                        title={
+                          row.isFlaggedInactive
+                            ? t("duties.matrix.inactiveOnActiveHint")
+                            : studentFullName
+                        }
+                        className={`sticky start-0 z-10 border-e border-line px-3 py-1.5 text-start font-normal ${
+                          compact
+                            ? "min-w-[9rem] max-w-[10.5rem]"
+                            : "min-w-[10rem] max-w-[12rem] sm:min-w-[12.5rem] sm:max-w-[14rem]"
+                        } ${stickyBg}`}
+                      >
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span
+                            className={`truncate text-xs sm:text-sm ${
+                              row.isFlaggedInactive
+                                ? "font-semibold text-danger"
+                                : row.student.isActive
+                                  ? "font-medium text-ink"
+                                  : "font-medium text-mute"
+                            }`}
+                          >
+                            {studentFullName}
+                          </span>
+                          {!row.student.isActive && (
+                            <Badge tone={row.isFlaggedInactive ? "danger" : "neutral"}>
+                              {t("duties.badges.inactive")}
+                            </Badge>
+                          )}
+                        </span>
+                      </th>
+
+                      {row.cells.map((cell, colIndex) => {
+                        const col = tally.columns[colIndex];
+                        const countText = f.number(cell.count);
+                        const cellLabel = t("duties.fairness.cellLabel", {
+                          student: studentFullName,
+                          duty: col.dutyType.name,
+                          count: countText,
+                        });
+                        const cellToneClass =
+                          cell.heatTier === "neutral"
+                            ? !row.student.isActive || cell.count === 0
+                              ? "text-faint"
+                              : "font-semibold text-ink"
+                            : HEAT_CLASSES[cell.heatTier];
+
+                        const dividerClass = areaStartIndices.has(colIndex)
+                          ? "border-s border-line"
+                          : "border-s border-line/50";
+
+                        return (
+                          <td
+                            key={cell.dutyTypeId}
+                            title={cellLabel}
+                            aria-label={cellLabel}
+                            className={`${dividerClass} px-2 py-1.5 text-center text-xs tabular-nums ${cellToneClass}`}
+                          >
+                            {countText}
+                          </td>
+                        );
+                      })}
+
+                      <td className="border-s border-line bg-sunken/35 px-2.5 py-1.5 text-center text-xs font-bold text-ink-strong tabular-nums">
+                        {f.number(row.total)}
+                      </td>
+                    </tr>
+                  );
+                }),
+              ])}
             </tbody>
           </table>
         </div>

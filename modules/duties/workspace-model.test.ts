@@ -326,6 +326,93 @@ describe("projectDutiesWorkspace", () => {
     expect(nextFairnessSort(s2, 1)).toBeNull();
     expect(nextFairnessSort(s2, 2)).toEqual({ dutyTypeId: 2, direction: "asc" });
   });
+
+  it("subdivides Fairness Tally rows by Group (ignoring Clubs) and sorts within each Group section", () => {
+    const ab = dutyType(1, "AB", "Abwasch");
+    const ada = student(10, "Ada", "Alpha", { groupIds: [100, 200] });
+    const zoe = student(11, "Zoe", "Zeta", { groupIds: [100] });
+    const ben = student(20, "Ben", "Beta", { groupIds: [101] });
+    const cem = student(30, "Cem", "Club", { groupIds: [200] });
+
+    const groups: readonly RoundMatrixGroup[] = [
+      { id: 101, name: "Group B", kind: "group" },
+      { id: 100, name: "Group A", kind: "group" },
+      { id: 200, name: "Chess Club", kind: "club" },
+    ];
+
+    const rounds: PublishedRound[] = [
+      {
+        roundNumber: 1,
+        plan: planMeta(1, "archived", "2026-10-01T10:00:00Z"),
+        assignments: [
+          { dutyTypeId: ab.id, studentId: ada.id },
+          { dutyTypeId: ab.id, studentId: cem.id },
+        ],
+      },
+      {
+        roundNumber: 2,
+        plan: planMeta(2, "active", "2026-10-08T10:00:00Z"),
+        assignments: [
+          { dutyTypeId: ab.id, studentId: ada.id },
+          { dutyTypeId: ab.id, studentId: ben.id },
+        ],
+      },
+    ];
+    // Counts for AB: Ada=2 (Group A), Zoe=0 (Group A), Ben=1 (Group B), Cem=1 (No group)
+
+    const defaultOrder = projectDutiesWorkspace({
+      rounds,
+      dutyTypes: [ab],
+      students: [cem, ben, zoe, ada],
+      filter: emptyFilter,
+      roundWindow: "recent",
+      fairnessWindow: "last10",
+      fairnessSort: null,
+      groupBy: groups,
+      locale: enLocale,
+    });
+
+    expect(
+      defaultOrder.fairness.sections.map((s) => [
+        s.group?.name ?? null,
+        s.rows.map((r) => [r.rowNumber, r.student.firstName]),
+      ]),
+    ).toEqual([
+      ["Group A", [[1, "Ada"], [2, "Zoe"]]],
+      ["Group B", [[3, "Ben"]]],
+      [null, [[4, "Cem"]]],
+    ]);
+
+    const sortedAsc = projectDutiesWorkspace({
+      rounds,
+      dutyTypes: [ab],
+      students: [cem, ben, zoe, ada],
+      filter: emptyFilter,
+      roundWindow: "recent",
+      fairnessWindow: "last10",
+      fairnessSort: { dutyTypeId: ab.id, direction: "asc" },
+      groupBy: groups,
+      locale: enLocale,
+    });
+
+    // Within Group A: Zoe (0) comes before Ada (2); Group order stays Group A, Group B, No group.
+    expect(
+      sortedAsc.fairness.sections.map((s) => [
+        s.group?.name ?? null,
+        s.rows.map((r) => [r.student.firstName, r.cells[0].count]),
+      ]),
+    ).toEqual([
+      ["Group A", [["Zoe", 0], ["Ada", 2]]],
+      ["Group B", [["Ben", 1]]],
+      [null, [["Cem", 1]]],
+    ]);
+    expect(sortedAsc.fairness.rows.map((r) => [r.rowNumber, r.student.firstName])).toEqual([
+      [1, "Zoe"],
+      [2, "Ada"],
+      [3, "Ben"],
+      [4, "Cem"],
+    ]);
+  });
 });
 
 describe("projectRoundReadout and formatRoundReadoutAsText", () => {
@@ -422,6 +509,64 @@ describe("projectRoundReadout and formatRoundReadoutAsText", () => {
         "Hallway",
         "[ST] Stairs: Unassigned",
         "[OL] Old (Retired): Old Student (Inactive)",
+      ].join("\n"),
+    );
+  });
+
+  it("subdivides By Student readout and plain-text export by Group (ignoring Clubs)", () => {
+    const groups: readonly RoundMatrixGroup[] = [
+      { id: 2, name: "Group B", kind: "group" },
+      { id: 1, name: "Group A", kind: "group" },
+      { id: 99, name: "Chess Club", kind: "club" },
+    ];
+    const ungrouped = student(40, "Cem", "Club", { groupIds: [99] });
+    const round = {
+      assignments: [
+        { dutyTypeId: ab.id, studentId: ada.id },
+        { dutyTypeId: st.id, studentId: ben.id },
+      ],
+    };
+
+    const readout = projectRoundReadout({
+      round,
+      dutyTypes: [ab, st],
+      students: [ungrouped, ben, ada],
+      filter: emptyFilter,
+      groupBy: groups,
+      locale: enLocale,
+    });
+
+    expect(
+      readout.byStudent.sections.map((s) => [
+        s.group?.name ?? null,
+        s.rows.map((r) => [r.rowNumber, r.student.firstName]),
+      ]),
+    ).toEqual([
+      ["Group A", [[1, "Ada"]]],
+      ["Group B", [[2, "Ben"]]],
+      [null, [[3, "Cem"]]],
+    ]);
+
+    const text = formatRoundReadoutAsText({
+      view: "byStudent",
+      heading: "Week 1 (#3)",
+      rows: readout.byStudent.rows,
+      sections: readout.byStudent.sections,
+      formatFullName: enLocale.formatFullName,
+      labels: { ...labels, noGroup: "No group" },
+    });
+    expect(text).toBe(
+      [
+        "Week 1 (#3)",
+        "",
+        "Group A",
+        "1. Ada Alpha — [AB] Abwasch",
+        "",
+        "Group B",
+        "2. Ben Beta — [ST] Stairs",
+        "",
+        "No group",
+        "3. Cem Club — -",
       ].join("\n"),
     );
   });

@@ -173,6 +173,12 @@ export type FairnessAreaGroup = {
   colSpan: number;
 };
 
+/** One Group's Fairness rows; `group` is null for the Students with no Group (or when not grouped). */
+export type FairnessSection = {
+  group: RoundMatrixGroup | null;
+  rows: readonly FairnessRow[];
+};
+
 export type FairnessTallyModel = {
   window: FairnessWindow;
   columns: readonly FairnessColumn[];
@@ -180,6 +186,11 @@ export type FairnessTallyModel = {
   /** True only when 2+ distinct Duty areas have active columns in the heatmap. */
   showAreaHeaders: boolean;
   rows: readonly FairnessRow[];
+  /**
+   * The rows split by Group when `groupBy` is given (Groups A–Z, then no Group; Clubs ignored,
+   * delegated to `lib/group-sections.ts`), else one section with every row.
+   */
+  sections: readonly FairnessSection[];
   totalPublishedRounds: number;
   includedPublishedRounds: number;
   includesDraft: boolean;
@@ -256,6 +267,8 @@ export type RoundReadoutInput = {
    * actually had assignments in `round`, omitting unassigned Duty types and unassigned Students.
    */
   assignedOnly?: boolean;
+  /** When given, splits By Student rows into one section per Group (Clubs ignored). */
+  groupBy?: readonly RoundMatrixGroup[];
   locale: Pick<DutiesLocale, "locale" | "compare" | "formatFullName">;
 };
 
@@ -268,8 +281,19 @@ export type RoundStudentRow = {
   isEmpty: boolean;
 };
 
+/** One Group's By Student readout rows; `group` is null for Students with no Group (or ungrouped). */
+export type RoundStudentSection = {
+  group: RoundMatrixGroup | null;
+  rows: readonly RoundStudentRow[];
+};
+
 export type RoundStudentReadout = {
   rows: readonly RoundStudentRow[];
+  /**
+   * The rows split by Group when `groupBy` is given (Groups A–Z, then no Group; Clubs ignored,
+   * delegated to `lib/group-sections.ts`), else one section with every row.
+   */
+  sections: readonly RoundStudentSection[];
   /** Total eligible Students before Group/Club, search, and Unassigned-only filters. */
   totalEligibleCount: number;
   activeStudentCount: number;
@@ -305,6 +329,7 @@ export type RoundTextLabels = {
   inactive: string;
   retired: string;
   empty: string;
+  noGroup?: string;
 };
 
 export type FormatRoundReadoutAsTextInput =
@@ -313,6 +338,7 @@ export type FormatRoundReadoutAsTextInput =
       heading: string;
       subtitle?: string | null;
       rows: readonly RoundStudentRow[];
+      sections?: readonly RoundStudentSection[];
       formatFullName: (s: DutyPlanStudent) => string;
       labels: RoundTextLabels;
     }
@@ -353,6 +379,25 @@ const pad2 = (n: number) => String(n).padStart(2, "0");
 
 const sortedKey = (ids: readonly number[] | undefined) =>
   ids && ids.length > 0 ? ids.toSorted((a, b) => a - b).join(",") : "";
+
+function sectionStudentsByGroup<T extends { student: DutyPlanStudent }>(
+  items: readonly T[],
+  groupBy: readonly RoundMatrixGroup[] | undefined,
+  locale: Pick<DutiesLocale, "compare" | "formatFullName">,
+): { group: RoundMatrixGroup | null; rows: T[] }[] {
+  if (!groupBy) return [{ group: null, rows: [...items] }];
+  const realGroups = groupBy.filter((g) => g.kind === "group");
+  const realGroupIds = new Set(realGroups.map((g) => g.id));
+  const tagged = items.map((entry) => ({
+    entry,
+    name: locale.formatFullName(entry.student),
+    groupId: entry.student.groupIds.find((id) => realGroupIds.has(id)) ?? null,
+  }));
+  return groupSections(tagged, realGroups, locale.compare).map((section) => ({
+    group: section.group,
+    rows: section.students.map((item) => item.entry),
+  }));
+}
 
 function makeCompareNames(locale: Pick<DutiesLocale, "compare" | "formatFullName">) {
   return (a: DutyPlanStudent, b: DutyPlanStudent) =>
@@ -800,22 +845,7 @@ export function projectDutiesWorkspace(input: DutiesWorkspaceInput): DutiesWorks
     indexPlanAssignments(draft.plan.id, draft.assignments);
   }
 
-  let sectioned: { group: RoundMatrixGroup | null; rows: readonly EligibleDutyStudent[] }[];
-  if (groupBy) {
-    const realGroups = groupBy.filter((g) => g.kind === "group");
-    const realGroupIds = new Set(realGroups.map((g) => g.id));
-    const items = filtered.map((entry) => ({
-      entry,
-      name: locale.formatFullName(entry.student),
-      groupId: entry.student.groupIds.find((id) => realGroupIds.has(id)) ?? null,
-    }));
-    sectioned = groupSections(items, realGroups, locale.compare).map((section) => ({
-      group: section.group,
-      rows: section.students.map((item) => item.entry),
-    }));
-  } else {
-    sectioned = [{ group: null, rows: filtered }];
-  }
+  const sectioned = sectionStudentsByGroup(filtered, groupBy, locale);
 
   const matrixRows: RoundMatrixRow[] = sectioned
     .flatMap((s) => s.rows)
@@ -921,22 +951,33 @@ export function projectDutiesWorkspace(input: DutiesWorkspaceInput): DutiesWorks
     },
   );
 
-  if (fairnessSort) {
-    const dir = fairnessSort.direction === "asc" ? 1 : -1;
-    const sortColIndex = fairnessColumns.findIndex((c) => c.dutyType.id === fairnessSort.dutyTypeId);
+  const sortColIndex = fairnessSort
+    ? fairnessColumns.findIndex((c) => c.dutyType.id === fairnessSort.dutyTypeId)
+    : -1;
+  const sortDir = fairnessSort?.direction === "asc" ? 1 : -1;
+
+  const fairnessByStudent = new Map(unsortedFairnessRows.map((row) => [row.student.id, row]));
+  let fairnessRowNumber = 0;
+  const fairnessSections: FairnessSection[] = sectioned.map((sec) => {
+    const secRows = sec.rows
+      .map((entry) => fairnessByStudent.get(entry.student.id)!)
+      .slice();
     if (sortColIndex !== -1) {
-      unsortedFairnessRows.sort(
+      secRows.sort(
         (a, b) =>
-          (a.cells[sortColIndex].count - b.cells[sortColIndex].count) * dir ||
+          (a.cells[sortColIndex].count - b.cells[sortColIndex].count) * sortDir ||
           compareNames(a.student, b.student),
       );
     }
-  }
-
-  const fairnessRows: FairnessRow[] = unsortedFairnessRows.map((row, idx) => ({
-    rowNumber: idx + 1,
-    ...row,
-  }));
+    return {
+      group: sec.group,
+      rows: secRows.map((row) => ({
+        rowNumber: ++fairnessRowNumber,
+        ...row,
+      })),
+    };
+  });
+  const fairnessRows: FairnessRow[] = fairnessSections.flatMap((s) => s.rows);
 
   const groupedCols = groupByDutyArea(fairnessColumns, (col) => col.dutyType);
   let cursor = 0;
@@ -957,6 +998,7 @@ export function projectDutiesWorkspace(input: DutiesWorkspaceInput): DutiesWorks
     areaGroups,
     showAreaHeaders: groupedCols.showHeaders,
     rows: fairnessRows,
+    sections: fairnessSections,
     totalPublishedRounds: rounds.length,
     includedPublishedRounds: selectedFairnessRounds.length,
     includesDraft: draft !== null,
@@ -1001,6 +1043,7 @@ export function projectRoundReadout(input: RoundReadoutInput): RoundReadoutModel
     students,
     filter,
     assignedOnly = false,
+    groupBy,
     locale,
   } = input;
 
@@ -1077,23 +1120,28 @@ export function projectRoundReadout(input: RoundReadoutInput): RoundReadoutModel
     )
     .sort((a, b) => compareNames(a.student, b.student));
 
+  const sectionedStudents = sectionStudentsByGroup(filteredStudents, groupBy, locale);
+
   let studentAssignedCount = 0;
   let studentUnassignedCount = 0;
+  let rowNumber = 0;
 
-  const studentRows: RoundStudentRow[] = filteredStudents.map(
-    ({ student, duties, isFlaggedInactive }, idx) => {
+  const studentSections: RoundStudentSection[] = sectionedStudents.map((sec) => ({
+    group: sec.group,
+    rows: sec.rows.map(({ student, duties, isFlaggedInactive }) => {
       const isEmpty = duties.length === 0;
       if (isEmpty) studentUnassignedCount += 1;
       else studentAssignedCount += 1;
       return {
-        rowNumber: idx + 1,
+        rowNumber: ++rowNumber,
         student,
         isFlaggedInactive,
         duties,
         isEmpty,
       };
-    },
-  );
+    }),
+  }));
+  const studentRows: RoundStudentRow[] = studentSections.flatMap((s) => s.rows);
 
   // By Duty
   const targetActiveCountsByDuty = unassignedTargetAssignments
@@ -1179,6 +1227,7 @@ export function projectRoundReadout(input: RoundReadoutInput): RoundReadoutModel
   return {
     byStudent: {
       rows: studentRows,
+      sections: studentSections,
       totalEligibleCount: eligible.length,
       activeStudentCount,
       assignedCount: studentAssignedCount,
@@ -1219,11 +1268,24 @@ export function formatRoundReadoutAsText(input: FormatRoundReadoutAsTextInput): 
   if (input.rows.length === 0) {
     bodyLines = [labels.empty];
   } else if (input.view === "byStudent") {
-    bodyLines = input.rows.map((row) => {
+    const formatRow = (row: RoundStudentRow) => {
       const dutiesText =
         row.duties.length === 0 ? "-" : row.duties.map(formatDutyLabel).join(", ");
       return `${row.rowNumber}. ${formatStudentLabel(row.student)} — ${dutiesText}`;
-    });
+    };
+    const grouped = input.sections && input.sections.some((s) => s.group !== null);
+    if (!grouped) {
+      bodyLines = input.rows.map(formatRow);
+    } else {
+      bodyLines = [];
+      input.sections!.forEach((section, idx) => {
+        if (idx > 0) bodyLines.push("");
+        bodyLines.push(section.group?.name ?? labels.noGroup ?? "");
+        for (const row of section.rows) {
+          bodyLines.push(formatRow(row));
+        }
+      });
+    }
   } else {
     const formatRow = (row: RoundDutyRow) => {
       const assigneesText =

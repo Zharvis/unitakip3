@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { ArrowLeft, History, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
+import { getGroups, groupOf } from "@/lib/groups";
+import { groupSections } from "@/lib/group-sections";
 import * as groupPlan from "@/modules/schedules/group-plan";
 import { getI18n } from "@/lib/i18n/server";
 import { NameCard } from "@/components/name-card";
@@ -43,22 +45,34 @@ async function Group({ kind, params }: Props) {
   const { data: group } = check(
     await supabase
       .from("groups")
-      .select("*, group_members(student:students(id, first_name, last_name))")
+      .select("*, group_members(student:students(id, first_name, last_name, group_members(group_id, group_kind)))")
       .eq("id", id)
       .eq("kind", kind)
       .maybeSingle(),
   );
   if (!group) notFound();
 
-  const [entries, archives, students] = await Promise.all([
+  const [entries, archives, students, allGroups] = await Promise.all([
     groupPlan.of(supabase, id),
     groupPlan.archives(supabase, id),
     supabase.from("students").select("id, first_name, last_name").eq("is_active", true).order("first_name").order("last_name").then(check),
+    kind === "club" ? getGroups(supabase) : Promise.resolve([]),
   ]);
 
-  const members = group.group_members
-    .flatMap((m) => (m.student ? [m.student] : []))
-    .sort((a, b) => f.compare(a.first_name, b.first_name) || f.compare(a.last_name, b.last_name));
+  const members = group.group_members.flatMap((m) =>
+    m.student
+      ? [
+          {
+            id: m.student.id,
+            name: t("common.fullName", { first: m.student.first_name, last: m.student.last_name }),
+            groupId: kind === "club" ? groupOf(m.student.group_members) : null,
+          },
+        ]
+      : [],
+  );
+  const realGroups = allGroups.filter((g) => g.kind === "group");
+  const memberSections = groupSections(members, realGroups, f.compare);
+  const headed = kind === "club" && memberSections.some((s) => s.group !== null);
   const memberIds = new Set(members.map((m) => m.id));
   const nonMembers = students.data.filter((s) => !memberIds.has(s.id));
 
@@ -98,28 +112,44 @@ async function Group({ kind, params }: Props) {
           {members.length === 0 ? (
             <Empty>{t("groups.noMembers")}</Empty>
           ) : (
-            <ul
-              className="room mb-4 grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-1.5 p-2"
+            <div
+              className="room mb-4 flex flex-col gap-3 p-2"
               style={{ "--c": group.color ?? undefined } as React.CSSProperties}
             >
-              {members.map((m) => (
-                <li key={m.id} className="grid">
-                  <NameCard
-                    name={t("common.fullName", { first: m.first_name, last: m.last_name })}
-                    href={studentHref(m.id)}
-                    tags={
-                      <ActionForm action={removeMember} className="relative z-10 ms-auto -me-1.5">
-                        <input type="hidden" name="group_id" value={id} />
-                        <input type="hidden" name="student_id" value={m.id} />
-                        <SubmitButton variant="dangerIcon" className="!py-0.5" title={t("groups.removeMember")}>
-                          <Trash2 aria-hidden />
-                        </SubmitButton>
-                      </ActionForm>
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
+              {memberSections.map(({ group: sectionGroup, students: sectionMembers }) => {
+                const heading = sectionGroup?.name ?? t("students.groups.noGroup");
+                return (
+                  <section key={sectionGroup?.id ?? "none"} aria-label={headed ? heading : undefined}>
+                    {headed && (
+                      <h3 className="flex items-center gap-1.5 px-1 pb-1.5 text-xs font-bold text-mute">
+                        {sectionGroup && <Dot color={sectionGroup.color} />}
+                        <span className="truncate">{heading}</span>
+                        <span className="text-faint">{f.number(sectionMembers.length)}</span>
+                      </h3>
+                    )}
+                    <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-1.5">
+                      {sectionMembers.map((m) => (
+                        <li key={m.id} className="grid">
+                          <NameCard
+                            name={m.name}
+                            href={studentHref(m.id)}
+                            tags={
+                              <ActionForm action={removeMember} className="relative z-10 ms-auto -me-1.5">
+                                <input type="hidden" name="group_id" value={id} />
+                                <input type="hidden" name="student_id" value={m.id} />
+                                <SubmitButton variant="dangerIcon" className="!py-0.5" title={t("groups.removeMember")}>
+                                  <Trash2 aria-hidden />
+                                </SubmitButton>
+                              </ActionForm>
+                            }
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })}
+            </div>
           )}
           {nonMembers.length > 0 && (
             <ActionForm action={addMember} className="flex flex-wrap items-end gap-2">

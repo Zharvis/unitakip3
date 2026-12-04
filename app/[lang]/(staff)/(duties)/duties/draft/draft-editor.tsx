@@ -734,6 +734,7 @@ export function DraftEditor({
             round={draftRoundSource}
             dutyTypes={dutyTypes}
             students={students}
+            groups={groups}
             filter={ws.filter}
             compact
           />

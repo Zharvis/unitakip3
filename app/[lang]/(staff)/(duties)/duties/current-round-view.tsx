@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, Copy, Printer } from "lucide-react";
 import { Toast, type ToastState } from "@/components/toast";
-import { Badge, Card, Empty, btn } from "@/components/ui";
+import { Badge, Card, Dot, Empty, btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { groupByDutyArea } from "@/modules/duties/duty-order";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
@@ -13,6 +13,7 @@ import {
   formatRoundReadoutAsText,
   projectRoundReadout,
   type DutiesFilter,
+  type RoundMatrixGroup,
   type RoundReadoutSubView,
   type RoundSource,
 } from "@/modules/duties/workspace-model";
@@ -33,6 +34,7 @@ export function CurrentRoundView({
   unassignedTargetAssignments,
   dutyTypes,
   students,
+  groups,
   filter,
   isHistorical = false,
   onReturnToActive,
@@ -43,6 +45,7 @@ export function CurrentRoundView({
   unassignedTargetAssignments?: readonly DutyAssignment[];
   dutyTypes: readonly DutyType[];
   students: readonly DutyPlanStudent[];
+  groups: readonly RoundMatrixGroup[];
   filter: DutiesFilter;
   /** True when inspecting a historical (archived) round from `/duties`. */
   isHistorical?: boolean;
@@ -101,10 +104,12 @@ export function CurrentRoundView({
         dutyTypes,
         students,
         filter,
+        groupBy: groups,
         locale: localeBundle,
       }),
-    [round, unassignedTargetAssignments, dutyTypes, students, filter, localeBundle],
+    [round, unassignedTargetAssignments, dutyTypes, students, filter, groups, localeBundle],
   );
+  const headed = studentModel.sections.some((s) => s.group !== null);
 
   const groupedDutyRows = useMemo(
     () => groupByDutyArea(dutyModel.rows, (row) => row.dutyType),
@@ -121,6 +126,7 @@ export function CurrentRoundView({
       unassigned: t("duties.badges.unassigned"),
       inactive: t("duties.badges.inactive"),
       retired: t("duties.badges.retired"),
+      noGroup: t("students.groups.noGroup"),
       empty:
         subView === "byStudent"
           ? studentModel.totalEligibleCount === 0
@@ -138,6 +144,7 @@ export function CurrentRoundView({
             heading,
             subtitle,
             rows: studentModel.rows,
+            sections: studentModel.sections,
             formatFullName: fullName,
             labels,
           })
@@ -367,84 +374,103 @@ export function CurrentRoundView({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
-                    {studentModel.rows.map((row) => (
-                      <tr
-                        key={row.student.id}
-                        className={
-                          row.isFlaggedInactive
-                            ? "bg-danger-soft/45"
-                            : "hover:bg-surface-hover/70"
-                        }
-                      >
-                        <td className="px-3 py-2 align-top text-xs text-faint">
-                          {f.number(row.rowNumber)}
-                        </td>
-                        <th scope="row" className="px-3 py-2 text-start align-top font-normal">
-                          <span className="inline-flex flex-wrap items-center gap-1.5">
-                            <span
-                              className={
-                                row.isFlaggedInactive
-                                  ? "font-semibold text-danger"
-                                  : row.student.isActive
-                                    ? "font-medium text-ink"
-                                    : "font-medium text-mute"
-                              }
-                            >
-                              {fullName(row.student)}
+                    {studentModel.sections.flatMap((section) => [
+                      headed && (
+                        <tr key={`section-${section.group?.id ?? "none"}`} className="bg-ground">
+                          <th
+                            scope="colgroup"
+                            colSpan={3}
+                            className="px-3 pt-3 pb-1.5 text-start text-xs font-bold text-mute"
+                          >
+                            <span className="inline-flex items-center gap-1.5">
+                              {section.group && <Dot color={section.group.color} />}
+                              <span className="truncate">
+                                {section.group?.name ?? t("students.groups.noGroup")}
+                              </span>
+                              <span className="font-normal text-faint">{f.number(section.rows.length)}</span>
                             </span>
-                            {!row.student.isActive && (
-                              <Badge tone={row.isFlaggedInactive ? "danger" : "neutral"}>
-                                {t("duties.badges.inactive")}
-                              </Badge>
+                          </th>
+                        </tr>
+                      ),
+                      ...section.rows.map((row) => (
+                        <tr
+                          key={row.student.id}
+                          className={
+                            row.isFlaggedInactive
+                              ? "bg-danger-soft/45"
+                              : "hover:bg-surface-hover/70"
+                          }
+                        >
+                          <td className="px-3 py-2 align-top text-xs text-faint">
+                            {f.number(row.rowNumber)}
+                          </td>
+                          <th scope="row" className="px-3 py-2 text-start align-top font-normal">
+                            <span className="inline-flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={
+                                  row.isFlaggedInactive
+                                    ? "font-semibold text-danger"
+                                    : row.student.isActive
+                                      ? "font-medium text-ink"
+                                      : "font-medium text-mute"
+                                }
+                              >
+                                {fullName(row.student)}
+                              </span>
+                              {!row.student.isActive && (
+                                <Badge tone={row.isFlaggedInactive ? "danger" : "neutral"}>
+                                  {t("duties.badges.inactive")}
+                                </Badge>
+                              )}
+                            </span>
+                          </th>
+                          <td className="px-3 py-2 align-top">
+                            {row.isEmpty ? (
+                              <span
+                                aria-label={t("duties.matrix.unassignedCell")}
+                                className="text-xs text-faint"
+                              >
+                                -
+                              </span>
+                            ) : (
+                              <ul className="flex flex-wrap gap-x-3 gap-y-1">
+                                {row.duties.map((duty) => {
+                                  const retired = duty.retiredAt !== null;
+                                  return (
+                                    <li
+                                      key={duty.id}
+                                      className="inline-flex flex-wrap items-center gap-1.5"
+                                    >
+                                      <span
+                                        className={`inline-flex min-w-8 items-center justify-center rounded-full px-1.5 py-0.5 text-[0.6875rem] leading-tight font-bold ${
+                                          retired
+                                            ? "bg-sunken text-faint line-through"
+                                            : "bg-sunken text-ink-strong"
+                                        }`}
+                                      >
+                                        {duty.code}
+                                      </span>
+                                      <span
+                                        className={
+                                          retired
+                                            ? "text-mute line-through decoration-faint/60"
+                                            : "text-ink"
+                                        }
+                                      >
+                                        {duty.name}
+                                      </span>
+                                      {retired && (
+                                        <Badge tone="neutral">{t("duties.badges.retired")}</Badge>
+                                      )}
+                                    </li>
+                                  );
+                                })}
+                              </ul>
                             )}
-                          </span>
-                        </th>
-                        <td className="px-3 py-2 align-top">
-                          {row.isEmpty ? (
-                            <span
-                              aria-label={t("duties.matrix.unassignedCell")}
-                              className="text-xs text-faint"
-                            >
-                              -
-                            </span>
-                          ) : (
-                            <ul className="flex flex-wrap gap-x-3 gap-y-1">
-                              {row.duties.map((duty) => {
-                                const retired = duty.retiredAt !== null;
-                                return (
-                                  <li
-                                    key={duty.id}
-                                    className="inline-flex flex-wrap items-center gap-1.5"
-                                  >
-                                    <span
-                                      className={`inline-flex min-w-8 items-center justify-center rounded-full px-1.5 py-0.5 text-[0.6875rem] leading-tight font-bold ${
-                                        retired
-                                          ? "bg-sunken text-faint line-through"
-                                          : "bg-sunken text-ink-strong"
-                                      }`}
-                                    >
-                                      {duty.code}
-                                    </span>
-                                    <span
-                                      className={
-                                        retired
-                                          ? "text-mute line-through decoration-faint/60"
-                                          : "text-ink"
-                                      }
-                                    >
-                                      {duty.name}
-                                    </span>
-                                    {retired && (
-                                      <Badge tone="neutral">{t("duties.badges.retired")}</Badge>
-                                    )}
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                          </td>
+                        </tr>
+                      )),
+                    ])}
                   </tbody>
                 </table>
               </div>

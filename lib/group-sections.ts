@@ -4,7 +4,8 @@ export type GroupSection<S, G> = { group: G | null; students: S[] };
 /**
  * Splits students by their Group (a student has at most one; Clubs don't count here): Groups A–Z,
  * then the students with no Group, each section's students A–Z, all by `compare`. A Group with no
- * students is left out. Used by the guide's Students list, the board's rooms and Roll calls.
+ * students is left out. Used across student rosters (Students page, Board rooms & No Uni plan,
+ * Club members, Roll calls & Attendance report, and Duties screens).
  */
 export function groupSections<S extends { name: string; groupId: number | null }, G extends { id: number; name: string }>(
   students: readonly S[],

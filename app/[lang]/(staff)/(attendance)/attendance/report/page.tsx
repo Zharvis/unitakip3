@@ -4,6 +4,7 @@ import { parseId } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
 import { getGroups } from "@/lib/groups";
 import { groupFilter } from "@/lib/group-kind";
+import { groupSections } from "@/lib/group-sections";
 import { firstParam } from "@/lib/search-params";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
@@ -11,7 +12,7 @@ import * as lists from "@/modules/attendance/lists";
 import * as report from "@/modules/attendance/report";
 import { columns, period as periodOf } from "@/modules/attendance/report-period";
 import { ListSkeleton } from "@/components/skeleton";
-import { Badge, Card, Empty, PageHeader } from "@/components/ui";
+import { Badge, Card, Dot, Empty, PageHeader } from "@/components/ui";
 import { ReportFilters } from "./report-filters";
 
 export const generateMetadata = pageTitle("attendance.report.title");
@@ -44,10 +45,15 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
   const titleId = titles.some((title) => title.id === wantedTitle) ? wantedTitle : null;
   const groupId = groupFilter(sp.group, groups);
 
-  const rows = (await report.read(supabase, { period, titleId, groupId }))
-    .map((r) => ({ ...r, name: t("common.fullName", { first: r.firstName, last: r.lastName }) }))
-    .sort((a, b) => f.compare(a.name, b.name));
+  const rows = (await report.read(supabase, { period, titleId, groupId })).map((r) => ({
+    ...r,
+    name: t("common.fullName", { first: r.firstName, last: r.lastName }),
+  }));
+  const realGroups = groups.filter((g) => g.kind === "group");
+  const sections = groupSections(rows, realGroups, f.compare);
+  const headed = sections.some((s) => s.group !== null);
   const shown = columns(marks, rows);
+  const totalCols = shown.length + 3;
 
   return (
     <div className="flex flex-col gap-4">
@@ -84,28 +90,45 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {rows.map((r) => (
-                  <tr key={r.studentId}>
-                    <th scope="row" className="py-2 pe-2 text-start font-semibold">
-                      <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <Link
-                          href={`/attendance/students/${r.studentId}`}
-                          className="underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
-                        >
-                          {r.name}
-                        </Link>
-                        {!r.isActive && <Badge>{t("common.inactive")}</Badge>}
-                      </span>
-                    </th>
-                    {shown.map((m) => (
-                      <td key={m.id} className={`px-2 py-2 text-end ${r.counts[m.id] ? "" : "text-mute"}`}>
-                        {f.number(r.counts[m.id] ?? 0)}
-                      </td>
-                    ))}
-                    <td className={`px-2 py-2 text-end ${r.unmarked ? "" : "text-mute"}`}>{f.number(r.unmarked)}</td>
-                    <td className="py-2 ps-2 text-end font-semibold">{f.number(r.rollCalls)}</td>
-                  </tr>
-                ))}
+                {sections.flatMap(({ group, students: sectionRows }) => [
+                  headed && (
+                    <tr key={`section-${group?.id ?? "none"}`} className="bg-ground">
+                      <th
+                        scope="colgroup"
+                        colSpan={totalCols}
+                        className="px-2 pt-3 pb-1.5 text-start text-xs font-bold text-mute"
+                      >
+                        <span className="sticky start-2 inline-flex max-w-[calc(100vw-4rem)] items-center gap-1.5">
+                          {group && <Dot color={group.color} />}
+                          <span className="truncate">{group?.name ?? t("students.groups.noGroup")}</span>
+                          <span className="font-normal text-faint">{f.number(sectionRows.length)}</span>
+                        </span>
+                      </th>
+                    </tr>
+                  ),
+                  ...sectionRows.map((r) => (
+                    <tr key={r.studentId}>
+                      <th scope="row" className="py-2 pe-2 text-start font-semibold">
+                        <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <Link
+                            href={`/attendance/students/${r.studentId}`}
+                            className="underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
+                          >
+                            {r.name}
+                          </Link>
+                          {!r.isActive && <Badge>{t("common.inactive")}</Badge>}
+                        </span>
+                      </th>
+                      {shown.map((m) => (
+                        <td key={m.id} className={`px-2 py-2 text-end ${r.counts[m.id] ? "" : "text-mute"}`}>
+                          {f.number(r.counts[m.id] ?? 0)}
+                        </td>
+                      ))}
+                      <td className={`px-2 py-2 text-end ${r.unmarked ? "" : "text-mute"}`}>{f.number(r.unmarked)}</td>
+                      <td className="py-2 ps-2 text-end font-semibold">{f.number(r.rollCalls)}</td>
+                    </tr>
+                  )),
+                ])}
               </tbody>
             </table>
           </div>

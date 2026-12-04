@@ -215,7 +215,7 @@ export function BoardView(props: Props) {
         )}
 
         {board.noUniPlan.length > 0 && (
-          <NoUniPlan students={board.noUniPlan} instant={instant} />
+          <NoUniPlan students={board.noUniPlan} groups={roomGroups} instant={instant} />
         )}
       </div>
     </div>
@@ -335,8 +335,18 @@ function RoomView({
  * Students in the Facility by default with no Uni plan on file: listed apart from every room, as
  * the board can't tell whether they are at Uni.
  */
-function NoUniPlan({ students, instant }: { students: BoardStudent[]; instant: string }) {
+function NoUniPlan({
+  students,
+  groups,
+  instant,
+}: {
+  students: BoardStudent[];
+  groups: readonly BoardGroup[];
+  instant: string;
+}) {
   const { t, f } = useI18n();
+  const sections = groupSections(students, groups, f.compare);
+  const headed = sections.some((s) => s.group);
   return (
     <section className="room room-quiet p-3.5" aria-label={t("board.noUniPlan")}>
       <header className="flex items-baseline gap-2 px-1 pb-1">
@@ -344,13 +354,29 @@ function NoUniPlan({ students, instant }: { students: BoardStudent[]; instant: s
         <span className="ms-auto text-[1.625rem] leading-none font-bold text-mute">{f.number(students.length)}</span>
       </header>
       <p className="px-1 pb-3 text-xs text-mute">{t("board.noUniPlanNote")}</p>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-2">
-        {students.map((s) => (
-          <li key={s.id} className="grid">
-            <StudentCard s={s} instant={instant} />
-          </li>
-        ))}
-      </ul>
+      <div className="flex flex-col gap-3">
+        {sections.map(({ group, students: sectionStudents }) => {
+          const name = group?.name ?? t("students.groups.noGroup");
+          return (
+            <section key={group?.id ?? "none"} aria-label={headed ? name : undefined}>
+              {headed && (
+                <h3 className="flex items-center gap-1.5 px-1 pb-1.5 text-xs font-bold text-mute">
+                  {group && <Dot color={group.color} />}
+                  <span className="truncate">{name}</span>
+                  <span className="text-faint">{f.number(sectionStudents.length)}</span>
+                </h3>
+              )}
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-2">
+                {sectionStudents.map((s) => (
+                  <li key={s.id} className="grid">
+                    <StudentCard s={s} instant={instant} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
     </section>
   );
 }

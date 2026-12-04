@@ -34,14 +34,14 @@ export function DutiesWorkspace({
   rounds: readonly PublishedRound[];
   dutyTypes: readonly DutyType[];
   students: readonly DutyPlanStudent[];
-  groups: readonly { id: number; name: string; kind: GroupKind }[];
+  groups: readonly { id: number; name: string; kind: GroupKind; color: string | null }[];
 }) {
   const { t, f } = useI18n();
   const [view, setView] = useState<PrimaryView>("matrix");
   const [selectedRoundId, setSelectedRoundId] = useState<number | null>(null);
   const [coverageOpen, setCoverageOpen] = useState(false);
 
-  const ws = useDutiesWorkspace({ rounds, dutyTypes, students });
+  const ws = useDutiesWorkspace({ rounds, dutyTypes, students, groupBy: groups });
 
   const selectedRound = useMemo(() => {
     if (selectedRoundId !== null) {
@@ -192,6 +192,7 @@ export function DutiesWorkspace({
               unassignedTargetAssignments={ws.activeRound?.assignments}
               dutyTypes={dutyTypes}
               students={students}
+              groups={groups}
               filter={ws.filter}
               isHistorical={isViewingHistorical}
               onReturnToActive={handleReturnToActive}
