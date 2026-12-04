@@ -36,8 +36,9 @@ so a new Module copies Schedules' shape and the Core/Module rules are checked by
   `write_audit_log` (one entry per row change) would log the wrong things; Attendance's Roll calls
   do (`docs/module-conventions.md`). SQL tests go in `supabase/tests/<id>/`.
 - **Settings.** A Module with scalar settings has its own one-row settings table (`<id>_settings`)
-  with typed columns, RLS and an audit trigger. A Module whose settings are only managed lists
-  (Attendance: Roll call titles and marks) keeps them in their own tables and has none. `app_settings` keeps only the Core's columns; all three of
+  with typed columns, RLS and an audit trigger. Managed lists keep their own tables and are not
+  part of it: Attendance's Roll call titles and marks have theirs, and its scalar settings (the
+  Rate band levels) are in `attendance_settings`. `app_settings` keeps only the Core's columns; all three of
   Schedules' settings (`active_season_id`, `holiday_mode` and `uni_plans_expected_from`) move to
   `schedules_settings`.
 - **Messages.** One `messages.json` per locale; each new Module gets one top-level namespace named

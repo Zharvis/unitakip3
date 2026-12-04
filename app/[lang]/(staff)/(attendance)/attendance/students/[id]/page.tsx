@@ -7,7 +7,12 @@ import { requireStaff } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { BlockLine } from "@/modules/attendance/components/block-line";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
-import { ofStudent } from "@/modules/attendance/student-roll-calls";
+import { RateValue } from "@/modules/attendance/components/rate-value";
+import * as lists from "@/modules/attendance/lists";
+import { rate } from "@/modules/attendance/rate";
+import { period as periodOf, titleParam } from "@/modules/attendance/report-period";
+import { ofStudent, savedCounts } from "@/modules/attendance/student-roll-calls";
+import { StudentFilters } from "./student-filters";
 import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Empty, PageHeader, backLink } from "@/components/ui";
 
@@ -16,11 +21,14 @@ export const generateMetadata = pageTitle("attendance.student.pageTitle");
 type Props = PageProps<"/[lang]/attendance/students/[id]">;
 
 /**
- * One student's Roll calls: every one they were in, newest first, open ones tagged, each with
+ * One student's Roll calls started in a period (`?from=&to=`, the current month by default, as
+ * the Report's), optionally under one title (`?title=`): newest first, open ones tagged, each with
  * their mark (or unmarked), note and the Block stored when they were added, linking to the Roll
- * call. Inactive Students keep theirs. Staff only; the page checks it itself.
+ * call. At the top, their Attendance rate for the period, from the saved ones only, so it matches
+ * the Report's row (modules/attendance/rate.ts). Inactive Students keep theirs. Staff only; the
+ * page checks it itself.
  */
-export default async function StudentRollCallsPage({ params }: Props) {
+export default async function StudentRollCallsPage({ params, searchParams }: Props) {
   const { t } = await getI18n();
   return (
     <>
@@ -29,26 +37,43 @@ export default async function StudentRollCallsPage({ params }: Props) {
         {t("attendance.take.back")}
       </Link>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={4} />}>
-        <StudentRollCalls params={params} />
+        <StudentRollCalls params={params} searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function StudentRollCalls({ params }: Pick<Props, "params">) {
+async function StudentRollCalls({ params, searchParams }: Props) {
   const id = parseId((await params).id);
   if (id === null) notFound();
-  const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
-  const page = await ofStudent(supabase, id);
+  const [{ supabase }, { t, f }, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
+  const [titles, marks, levels] = await Promise.all([
+    lists.titles(supabase),
+    lists.weightedMarks(supabase),
+    lists.rateLevels(supabase),
+  ]);
+  const period = periodOf({ from: sp.from, to: sp.to });
+  const titleId = titleParam(sp.title, titles);
+  const page = await ofStudent(supabase, id, { period, titleId });
   if (!page) notFound();
   const { student, rollCalls } = page;
+  // As in the Report: saved Roll calls only, the marks' current weights (ADR 0010).
+  const studentRate = rate(savedCounts(rollCalls), marks);
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t("common.fullName", { first: student.firstName, last: student.lastName })}>
         {!student.isActive && <Badge>{t("common.inactive")}</Badge>}
       </PageHeader>
-      <p className="-mt-2 text-sm text-mute">{t("attendance.student.count", { count: rollCalls.length })}</p>
+      <StudentFilters studentId={student.id} period={period} titleId={titleId} titles={titles} />
+      <div className="flex flex-col gap-1">
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-semibold">{t("attendance.report.rate")}</span>
+          <RateValue t={t} value={studentRate?.percent ?? null} counted={studentRate?.counted} levels={levels} />
+        </p>
+        <p className="text-xs text-mute">{t("attendance.student.rateNote")}</p>
+      </div>
+      <p className="text-sm text-mute">{t("attendance.student.count", { count: rollCalls.length })}</p>
       <Card>
         {rollCalls.length === 0 ? (
           <Empty>{t("attendance.student.empty")}</Empty>

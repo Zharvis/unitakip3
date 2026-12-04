@@ -588,6 +588,87 @@
   }
 
   /*
+   * Two range inputs on one painted track: a two-handle slider whose track shows the Rate bands.
+   * Set --lower and --upper (0%–100%) inline on .band-range. Only the thumbs take the pointer, so
+   * either input's thumb can be dragged where the two overlap.
+   */
+  .band-range {
+    --lower: 75%;
+    --upper: 90%;
+    --direction: to right;
+    position: relative;
+    height: 1.5rem;
+  }
+  .band-range:dir(rtl) {
+    --direction: to left;
+  }
+  .band-range::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: calc(50% - 3px);
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(
+      var(--direction),
+      var(--danger) var(--lower),
+      var(--warn) var(--lower) var(--upper),
+      var(--ok) var(--upper)
+    );
+  }
+  .band-range input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    appearance: none;
+    background: transparent;
+    pointer-events: none;
+  }
+  .band-range input::-webkit-slider-runnable-track {
+    height: 6px;
+    background: transparent;
+  }
+  .band-range input::-moz-range-track {
+    height: 6px;
+    background: transparent;
+  }
+  .band-range input::-webkit-slider-thumb {
+    appearance: none;
+    pointer-events: auto;
+    cursor: pointer;
+    margin-top: -7px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow-card);
+  }
+  .band-range input::-moz-range-thumb {
+    pointer-events: auto;
+    cursor: pointer;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow-card);
+  }
+  .band-range input:focus-visible {
+    outline: none;
+  }
+  .band-range input:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--pine);
+    outline-offset: 2px;
+  }
+  .band-range input:focus-visible::-moz-range-thumb {
+    outline: 2px solid var(--pine);
+    outline-offset: 2px;
+  }
+
+  /*
    * Loading placeholders. A bone is a translucent ink wash, so it sits correctly on Ground,
    * Surface and any room tint in both modes. The glint is fixed to the viewport, so one soft
    * band of light passes over the whole page at once instead of every bone flickering on its

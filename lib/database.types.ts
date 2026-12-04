@@ -87,6 +87,28 @@ export type Database = {
         }
         Relationships: []
       }
+      attendance_settings: {
+        Row: {
+          green_from: number
+          id: number
+          updated_at: string
+          yellow_from: number
+        }
+        ComputedFields: never
+        Insert: {
+          green_from?: number
+          id?: number
+          updated_at?: string
+          yellow_from?: number
+        }
+        Update: {
+          green_from?: number
+          id?: number
+          updated_at?: string
+          yellow_from?: number
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string
@@ -896,6 +918,7 @@ export type Database = {
           retired_at: string | null
           updated_at: string
           updated_by: string | null
+          weight: number | null
         }
         ComputedFields: never
         Insert: {
@@ -910,6 +933,7 @@ export type Database = {
           retired_at?: string | null
           updated_at?: string
           updated_by?: string | null
+          weight?: number | null
         }
         Update: {
           code?: string
@@ -923,6 +947,7 @@ export type Database = {
           retired_at?: string | null
           updated_at?: string
           updated_by?: string | null
+          weight?: number | null
         }
         Relationships: [
           {
@@ -1779,6 +1804,13 @@ export type Database = {
           kind: string
           member_ids: number[]
           name: string
+        }[]
+      }
+      roll_call_mark_weights: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: number
+          weight: number
         }[]
       }
       roll_call_new_rows: {

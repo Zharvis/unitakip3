@@ -10,7 +10,7 @@ import {
   EditorMoveAction,
   SettingsRow,
 } from "@/components/settings-editor";
-import { EntrySummary, SettingsEmpty, SettingsGroup, SettingsGroups } from "@/components/settings-layout";
+import { EntrySummary, SettingSummary, SettingsEmpty, SettingsGroup, SettingsGroups } from "@/components/settings-layout";
 import { Badge, Dot, input, label } from "@/components/ui";
 import { DEFAULT_MARK_COLOR } from "@/lib/color-swatches";
 import type { I18n } from "@/lib/i18n/core";
@@ -28,27 +28,32 @@ import {
   renameTitle,
   retireMark,
   retireTitle,
+  setRateLevels,
   updateMark,
 } from "./actions";
-import { MarkFields } from "./mark-fields";
+import { BandsField } from "./bands-field";
+import { MarkFields, WeightField } from "./mark-fields";
 
 type Action = Parameters<typeof ActionForm>[0]["action"];
 
 /**
- * Attendance's category of Settings, in two groups: the Roll call titles and the Roll call marks.
+ * Attendance's category of Settings: the Roll call titles, the Roll call marks and the Attendance rate.
  * Everyone reads them; admins add, rename (and recolour and recode marks), reorder, retire or bring
  * back, and delete entries behind each row's Edit button (the Server Actions check it again). The seeded
  * marks can't be retired or deleted, and an entry a Roll call uses can only be retired. A mark's
- * editor also sets its Mark links: the Locations whose Exceptions prefill it (ADR 0009).
+ * editor also sets its Mark weight (present's and absent's are fixed; ADR 0010) and its Mark
+ * links: the Locations whose Exceptions prefill it (ADR 0009). A third group, "Attendance rate",
+ * holds the Rate band levels, which admins set with one two-handle slider.
  */
 export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSectionProps) {
   const { t } = i18n;
   const isAdmin = viewer.role === "admin";
-  const [titles, marks, links, locations] = await Promise.all([
+  const [titles, marks, links, locations, levels] = await Promise.all([
     lists.titles(supabase),
-    lists.marks(supabase),
+    lists.weightedMarks(supabase),
     lists.markLocations(supabase),
     board.locations(supabase),
+    lists.rateLevels(supabase),
   ]);
   const locationName = new Map(locations.map((l) => [l.id, l.name]));
   // Which mark each linked Location is linked to.
@@ -131,6 +136,7 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
                       <input type="hidden" name="id" value={mark.id} />
                       <MarkFields entry={mark} nameCaption={t("attendance.settings.markName")} />
                       <ColourField t={t} defaultValue={mark.color} />
+                      <WeightField weight={mark.weight} fixed={isPinnedMark(mark)} />
                       <LinksField
                         t={t}
                         locations={locations.map((l) => {
@@ -165,6 +171,11 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
                 <Badge>{mark.code}</Badge>
                 <span className="font-medium">{mark.name}</span>
                 {mark.retiredAt && <Badge>{t("attendance.settings.retired")}</Badge>}
+                <span className="text-sm text-mute">
+                  {mark.weight === null
+                    ? t("attendance.settings.notCounted")
+                    : t("attendance.settings.weightSummary", { weight: mark.weight / 100 })}
+                </span>
                 {links.has(mark.id) && (
                   <span className="text-sm text-mute">
                     {t("attendance.settings.prefilledAt", {
@@ -192,6 +203,25 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
             }
           />
         )}
+      </SettingsGroup>
+
+      <SettingsGroup id="rate" title={t("attendance.settings.rate")} description={t("attendance.settings.rateNote")}>
+        <SettingsRow
+          id="rate-bands"
+          editLabel={t("settings.editEntry", { name: t("attendance.settings.bands") })}
+          editor={
+            isAdmin ? (
+              <EditorForm action={setRateLevels}>
+                <BandsField levels={levels} />
+              </EditorForm>
+            ) : undefined
+          }
+        >
+          <SettingSummary
+            label={t("attendance.settings.bands")}
+            value={t("attendance.settings.bandsSummary", { lower: levels.lower / 100, upper: levels.upper / 100 })}
+          />
+        </SettingsRow>
       </SettingsGroup>
     </SettingsGroups>
   );

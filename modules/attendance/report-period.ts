@@ -1,6 +1,7 @@
 // The attendance report, the pure part (client-safe): which mark columns it shows, and the period
 // it covers, from the page's URL (`?from=YYYY-MM-DD&to=YYYY-MM-DD`, facility-local days).
-import { dayParam } from "@/lib/search-params";
+import { parseId } from "@/lib/action";
+import { dayParam, firstParam } from "@/lib/search-params";
 import { localDayKey, localToDate, nextDayKey } from "@/lib/time";
 
 type Mark = { id: number; retiredAt: string | null };
@@ -34,6 +35,30 @@ export function period(params: { from?: string | string[]; to?: string | string[
   const from = dayParam(params.from) ?? fallback.from;
   const to = dayParam(params.to) ?? fallback.to;
   return from <= to ? { from, to } : { from: to, to: from };
+}
+
+/**
+ * A student's attendance page for a period (and Roll call title), so it shows the rate the
+ * Report's row for that student shows. The period is always spelled out.
+ */
+export function studentHref(studentId: number, filters: PeriodFilters) {
+  return `/attendance/students/${studentId}?${periodParams(filters)}`;
+}
+
+/** What the Report and a student's attendance page both filter by: a period and a Roll call title. */
+export type PeriodFilters = { period: Period; titleId?: number | null };
+
+/** Those filters as search params: the period always spelled out, the title only when there is one. */
+export function periodParams({ period, titleId = null }: PeriodFilters): URLSearchParams {
+  const p = new URLSearchParams({ from: period.from, to: period.to });
+  if (titleId !== null) p.set("title", String(titleId));
+  return p;
+}
+
+/** The Roll call title the URL asks for (`?title=`), when it is one of `titles`; else null (every title). */
+export function titleParam(value: string | string[] | undefined, titles: readonly { id: number }[]): number | null {
+  const wanted = parseId(firstParam(value));
+  return titles.some((title) => title.id === wanted) ? wanted : null;
 }
 
 /** The instants a period covers: from its first day's local midnight up to (not including) the one after its last. */

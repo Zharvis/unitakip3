@@ -1,0 +1,37 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useTransition } from "react";
+import { PeriodFilters } from "@/modules/attendance/components/period-filters";
+import { studentHref, type Period } from "@/modules/attendance/report-period";
+
+type Filters = { period: Period; titleId: number | null };
+
+/**
+ * A student's attendance page's filters, as the Report's: the period (start days, facility time)
+ * and the Roll call title. Each change goes to the URL, which the page reads.
+ */
+export function StudentFilters({
+  studentId,
+  period,
+  titleId,
+  titles,
+}: Filters & {
+  studentId: number;
+  /** Every Roll call title, retired ones included (old Roll calls keep them). */
+  titles: readonly { id: number; name: string; retiredAt: string | null }[];
+}) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const current: Filters = { period, titleId };
+  const go = (next: Partial<Filters>) => {
+    const href = studentHref(studentId, { ...current, ...next });
+    if (href !== studentHref(studentId, current)) start(() => router.push(href));
+  };
+
+  return (
+    <div className="flex flex-wrap items-end gap-3" aria-busy={pending}>
+      <PeriodFilters period={period} titleId={titleId} titles={titles} onChange={go} />
+    </div>
+  );
+}

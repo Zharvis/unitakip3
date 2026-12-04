@@ -914,7 +914,16 @@
       "caption": "Attendance from {from} to {to}",
       "student": "Student",
       "unmarked": "Unmarked",
-      "rollCalls": "Roll calls"
+      "rollCalls": "Roll calls",
+      "rate": "Attendance rate",
+      "rateValue": "{rate, number, percent} (of {counted, number})",
+      "noRate": "No rate: nothing counted",
+      "redBand": "Below {level, number, percent}",
+      "average": "Average attendance rate",
+      "overall": "Average of all students shown",
+      "sort": "Sort by",
+      "sortName": "Name",
+      "sortRate": "Attendance rate"
     },
     "settings": {
       "titles": "Roll call titles",
@@ -941,7 +950,19 @@
       "links": "Prefill from one-off entries at",
       "linksNote": "A student added to a roll call during a one-off entry at one of these locations gets this mark straight away. Staff can still change it.",
       "linkedTo": "({mark})",
-      "prefilledAt": "Prefilled at {locations}"
+      "prefilledAt": "Prefilled at {locations}",
+      "weight": "Counts toward attendance rate",
+      "weightSlider": "Weight",
+      "weightFixed": "Present always counts 100% and absent 0%.",
+      "weightNote": "How much the mark counts as present. Changing a weight changes attendance rates for past periods too.",
+      "weightSummary": "Counts {weight, number, percent}",
+      "notCounted": "Not counted",
+      "rate": "Attendance rate",
+      "rateNote": "Every attendance rate is coloured by its band: green from the upper level, yellow from the lower one, red below it.",
+      "bands": "Rate bands",
+      "yellowFrom": "Yellow from",
+      "greenFrom": "Green from",
+      "bandsSummary": "Green from {upper, number, percent}, yellow from {lower, number, percent}, red below"
     },
     "errors": {
       "titleTaken": "Another roll call title already has this name.",
@@ -954,19 +975,24 @@
       "noteTooLong": "A note can be at most {max} characters.",
       "inactiveStudent": "Only active students can be added.",
       "pickTitle": "Pick a title.",
-      "locationLinked": "One of these locations is already linked to another mark."
+      "locationLinked": "One of these locations is already linked to another mark.",
+      "weightInvalid": "A weight is a percentage from 0 to 100 in steps of 5.",
+      "weightFixed": "Present always counts 100% and absent 0%.",
+      "levelsInvalid": "Each level is a percentage from 0 to 100 in steps of 5, and yellow starts below green."
     },
     "history": {
       "kinds": {
         "rollCalls": "Roll calls",
-        "rollCallLists": "Roll call lists"
+        "rollCallLists": "Roll call lists",
+        "attendanceSettings": "Attendance settings"
       },
       "tables": {
         "roll_calls": "roll call",
         "roll_call_students": "roll call student",
         "roll_call_titles": "roll call title",
         "roll_call_marks": "roll call mark",
-        "roll_call_mark_locations": "mark link"
+        "roll_call_mark_locations": "mark link",
+        "attendance_settings": "attendance settings"
       },
       "fields": {
         "title_id": "Title",
@@ -982,14 +1008,18 @@
         "position": "Order",
         "retired_at": "Retired",
         "mark_prefilled": "Prefilled",
-        "location_id": "Location"
+        "location_id": "Location",
+        "weight": "Weight",
+        "yellow_from": "Yellow from",
+        "green_from": "Green from"
       },
       "retired": "retired",
       "no": "no",
       "open": "open",
       "saved": "saved",
       "unmarked": "unmarked",
-      "yes": "yes"
+      "yes": "yes",
+      "notCounted": "not counted"
     },
     "status": {
       "open": "Open",
@@ -1069,9 +1099,11 @@
     "student": {
       "pageTitle": "A student’s roll calls",
       "count": "{count, plural, one {In # roll call} other {In # roll calls}}",
-      "empty": "Not in any roll call yet.",
+      "empty": "Not in any roll call in this period.",
+      "rateNote": "From the saved roll calls below; open ones don't count yet.",
       "open": "Roll calls of {name}"
-    }
+    },
+    "percent": "{value, number, percent}"
   },
   "inbox": {
     "title": "Inbox",

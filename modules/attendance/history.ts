@@ -1,6 +1,7 @@
 // How Attendance's audit entries read in History (lib/history.ts), contributed through its
 // registry entry: the Roll calls (their start, save, later changes and delete, and their student
-// rows once saved) and the Roll call lists (changes to the titles and marks, and the Mark links).
+// rows once saved), the Roll call lists (changes to the titles and marks, and the Mark links) and
+// Attendance's settings (the Rate band levels).
 import { check } from "@/lib/action";
 import {
   fieldReader,
@@ -15,11 +16,20 @@ import {
 } from "@/lib/history";
 import type { I18n } from "@/lib/i18n/core";
 import { board } from "@/modules/schedules";
+import { formatPercent } from "./rate";
 
-type Table = "roll_calls" | "roll_call_students" | "roll_call_titles" | "roll_call_marks" | "roll_call_mark_locations";
+type Table =
+  | "roll_calls"
+  | "roll_call_students"
+  | "roll_call_titles"
+  | "roll_call_marks"
+  | "roll_call_mark_locations"
+  | "attendance_settings";
 
 /** The names Attendance's entries mention: Roll calls (title and start time), titles, marks and Locations. */
 type Names = { rollCall: Lookup; rollCallTitle: Lookup; rollCallMark: Lookup; linkedLocation: Lookup };
+
+const percent = (v: unknown, { t }: I18n) => formatPercent(t, Number(v));
 
 const fields = {
   // Roll calls.
@@ -40,6 +50,15 @@ const fields = {
   color: { label: "attendance.history.fields.color" },
   code: { label: "attendance.history.fields.code" },
   position: { label: "attendance.history.fields.position" },
+  // A mark's Mark weight; none is Not counted, which is not 0%.
+  weight: {
+    label: "attendance.history.fields.weight",
+    none: "attendance.history.notCounted",
+    read: percent,
+  },
+  // The Rate band levels.
+  yellow_from: { label: "attendance.history.fields.yellow_from", read: percent },
+  green_from: { label: "attendance.history.fields.green_from", read: percent },
   // Not retired is a state of its own, not a missing value.
   retired_at: { label: "attendance.history.fields.retired_at", none: "attendance.history.no", read: (v, { f }) => f.dateTime(String(v)) },
 } satisfies HistoryFields<Names>;
@@ -60,12 +79,14 @@ function countsLine({ t }: I18n, data: Record<string, unknown>, names: Names): s
  * Roll calls are logged under `roll_calls` (their own fields; a save also carries `counts`,
  * `unmarked` and `total` at save) and their student rows under `roll_call_students` (`roll_call_id`,
  * `student_id`, `mark_id`, `note`, and `mark_prefilled` for a Prefilled mark). Titles, marks and
- * Mark links are logged under their own tables, the whole row each time.
+ * Mark links are logged under their own tables, the whole row each time, and so is Attendance's
+ * settings row (`attendance_settings`, row id 1).
  */
 export const history: HistoryDescriber<Table, Names> = {
   kinds: {
     rollCalls: { label: "attendance.history.kinds.rollCalls", tables: ["roll_calls", "roll_call_students"], student: true },
     rollCallLists: { label: "attendance.history.kinds.rollCallLists", tables: ["roll_call_titles", "roll_call_marks", "roll_call_mark_locations"] },
+    attendanceSettings: { label: "attendance.history.kinds.attendanceSettings", tables: ["attendance_settings"] },
   },
   fields,
 
@@ -102,6 +123,7 @@ export const history: HistoryDescriber<Table, Names> = {
       case "roll_call_titles":
       case "roll_call_marks":
       case "roll_call_mark_locations":
+      case "attendance_settings":
         return null;
       default:
         return unknownTable(table);
@@ -121,6 +143,11 @@ export const history: HistoryDescriber<Table, Names> = {
         return joinSummary([String(data.name), data.retired_at != null && t("attendance.history.retired")]);
       case "roll_call_mark_locations":
         return joinSummary([value("mark_id", data.mark_id), value("location_id", data.location_id)]);
+      case "attendance_settings":
+        return joinSummary([
+          `${t("attendance.history.fields.yellow_from")}: ${value("yellow_from", data.yellow_from)}`,
+          `${t("attendance.history.fields.green_from")}: ${value("green_from", data.green_from)}`,
+        ]);
       default:
         return unknownTable(table);
     }

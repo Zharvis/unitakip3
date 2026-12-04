@@ -4,20 +4,26 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueMarkCode, uniqueName, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
+import { readHistory } from "@/lib/history-server";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import * as lists from "@/modules/attendance/lists";
+import { type Levels } from "@/modules/attendance/rate";
 import * as rollCalls from "@/modules/attendance/roll-calls";
+import { history } from "@/modules/registry";
 import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
 const made = { titles: [] as number[], marks: [] as number[] };
 
 let admin: UserClient;
+let adminId: string;
 let staff: UserClient;
 
 beforeAll(async () => {
-  [admin, staff] = await Promise.all([fx.admin().then(signIn), fx.staff().then(signIn)]);
+  const adminUser = await fx.admin();
+  adminId = adminUser.id;
+  [admin, staff] = await Promise.all([signIn(adminUser), fx.staff().then(signIn)]);
 });
 
 afterAll(async () => {
@@ -224,6 +230,170 @@ describe("Roll call marks", () => {
     } finally {
       await lists.updateMark(admin, excused.id, { ...mark, code: "e" });
     }
+  });
+});
+
+describe("Mark weights", () => {
+  const weight = async (id: number) => (await lists.weightedMarks(staff)).find((m) => m.id === id)!.weight;
+  const keyed = async (key: lists.MarkKey) => (await lists.weightedMarks(staff)).find((m) => m.key === key)!;
+
+  test("present counts 100%, absent 0%, and excused starts Not counted", async () => {
+    expect((await keyed("present")).weight).toBe(100);
+    expect((await keyed("absent")).weight).toBe(0);
+    expect((await keyed("excused")).weight).toBeNull();
+  });
+
+  test("a new mark starts Not counted", async () => {
+    expect(await weight(await newMark())).toBeNull();
+  });
+
+  test("an admin weighs a mark in 5% steps, 0% included, and makes it Not counted again", async () => {
+    const id = await newMark();
+
+    await lists.setMarkWeight(admin, id, 75);
+    expect(await weight(id)).toBe(75);
+    await lists.setMarkWeight(admin, id, 0);
+    expect(await weight(id)).toBe(0);
+    await lists.setMarkWeight(admin, id, null);
+    expect(await weight(id)).toBeNull();
+  });
+
+  test("a weight off the 5% steps or outside 0–100 is refused", async () => {
+    const id = await newMark();
+
+    for (const bad of [-5, 3, 72, 105, 50.5, Number.NaN]) {
+      expect(await failure(lists.setMarkWeight(admin, id, bad))).toBe("attendance.errors.weightInvalid");
+    }
+    expect(await weight(id)).toBeNull();
+  });
+
+  test("the database refuses an off-step weight written past the data layer", async () => {
+    const id = await newMark();
+
+    const { error } = await admin.from("roll_call_marks").update({ weight: 72 }).eq("id", id);
+
+    expect(error?.code).toBe("23514");
+    expect(await weight(id)).toBeNull();
+  });
+
+  test("present and absent keep their weights", async () => {
+    const [present, absent] = [await keyed("present"), await keyed("absent")];
+
+    expect(await failure(lists.setMarkWeight(admin, present.id, 90))).toBe("attendance.errors.weightFixed");
+    expect(await failure(lists.setMarkWeight(admin, present.id, null))).toBe("attendance.errors.weightFixed");
+    expect(await failure(lists.setMarkWeight(admin, absent.id, 5))).toBe("attendance.errors.weightFixed");
+    expect(await weight(present.id)).toBe(100);
+    expect(await weight(absent.id)).toBe(0);
+  });
+
+  test("a weight change shows in History, with who made it", async () => {
+    const id = await newMark();
+    await lists.setMarkWeight(admin, id, 75);
+
+    const page = await readHistory(staff, history, createI18n(localeSettings("en"), en), { module: "attendance", kind: "rollCallLists" });
+    const change = page.items.find((item) => item.table === "roll_call_marks" && item.rowId === id && item.action === "update");
+
+    expect(change?.actorId).toBe(adminId);
+    expect(change?.changedAt).toBeTruthy();
+    expect(change?.changes.map(({ label, before, after }) => [label, before, after])).toEqual([["Weight", "not counted", "75%"]]);
+  });
+
+  test("a Roll call taker reads the marks but never their weights; staff do", async () => {
+    const taker = await signIn(await fx.rollCallTaker((await fx.student()).id));
+
+    const present = (await lists.marks(taker)).find((m) => m.key === "present")!;
+    expect(present).not.toHaveProperty("weight");
+    expect((await taker.from("roll_call_marks").select("id, weight")).error?.code).toBe("42501");
+    expect((await taker.rpc("roll_call_mark_weights")).data).toEqual([]);
+    expect((await keyed("present")).weight).toBe(100);
+  });
+
+  test("only admins change weights: staff and Student accounts are refused", async () => {
+    const id = await newMark();
+    const student = await signIn(await fx.studentAccount((await fx.student()).id));
+
+    expect(await failure(lists.setMarkWeight(staff, id, 50))).toBe("errors.invalidSelection");
+    expect(await failure(lists.setMarkWeight(student, id, 50))).toBe("errors.invalidSelection");
+    expect(await weight(id)).toBeNull();
+  });
+});
+
+describe("Rate band levels", () => {
+  // The levels are one row shared with every other run: put back whatever was there.
+  let before: Levels;
+  beforeAll(async () => {
+    before = await lists.rateLevels(staff);
+  });
+  afterAll(async () => {
+    await fx.db.from("attendance_settings").update({ yellow_from: before.lower, green_from: before.upper }).eq("id", 1);
+  });
+
+  test("start at 75% (yellow from) and 90% (green from)", async () => {
+    // Every run puts the levels back, so they are still what the database started with.
+    expect(before).toEqual({ lower: 75, upper: 90 });
+  });
+
+  test("an admin sets both levels in 5% steps, and staff read them", async () => {
+    await lists.setRateLevels(admin, { lower: 60, upper: 80 });
+    expect(await lists.rateLevels(staff)).toEqual({ lower: 60, upper: 80 });
+    await lists.setRateLevels(admin, { lower: 0, upper: 100 });
+    expect(await lists.rateLevels(staff)).toEqual({ lower: 0, upper: 100 });
+  });
+
+  test("levels off the 5% steps, outside 0–100, or with the lower not below the upper are refused", async () => {
+    await lists.setRateLevels(admin, { lower: 70, upper: 85 });
+
+    for (const bad of [
+      { lower: 72, upper: 90 },
+      { lower: 75, upper: 91 },
+      { lower: -5, upper: 90 },
+      { lower: 75, upper: 105 },
+      { lower: 80, upper: 80 },
+      { lower: 90, upper: 75 },
+      { lower: Number.NaN, upper: 90 },
+    ]) {
+      expect(await failure(lists.setRateLevels(admin, bad))).toBe("attendance.errors.levelsInvalid");
+    }
+    expect(await lists.rateLevels(staff)).toEqual({ lower: 70, upper: 85 });
+  });
+
+  test("the database refuses invalid levels written past the data layer", async () => {
+    for (const bad of [{ yellow_from: 72 }, { green_from: 105 }, { yellow_from: 90, green_from: 90 }, { yellow_from: 95, green_from: 90 }]) {
+      const { error } = await admin.from("attendance_settings").update(bad).eq("id", 1);
+      expect(error?.code).toBe("23514");
+    }
+  });
+
+  test("only admins change them: staff, Student accounts and Roll call takers are refused, and Student accounts can't read them", async () => {
+    await lists.setRateLevels(admin, { lower: 65, upper: 85 });
+    const student = await fx.student();
+    const [account, taker] = await Promise.all([
+      fx.studentAccount(student.id).then(signIn),
+      fx.student().then((s) => fx.rollCallTaker(s.id)).then(signIn),
+    ]);
+
+    for (const user of [staff, account, taker]) {
+      expect(await failure(lists.setRateLevels(user, { lower: 50, upper: 60 }))).toBe("errors.forbidden");
+    }
+    for (const user of [account, taker]) {
+      const { data } = await user.from("attendance_settings").select("yellow_from");
+      expect(data ?? []).toEqual([]);
+    }
+    expect(await lists.rateLevels(staff)).toEqual({ lower: 65, upper: 85 });
+  });
+
+  test("a level change shows in History, with who made it", async () => {
+    await lists.setRateLevels(admin, { lower: 75, upper: 90 });
+    await lists.setRateLevels(admin, { lower: 70, upper: 95 });
+
+    const page = await readHistory(staff, history, createI18n(localeSettings("en"), en), { module: "attendance", kind: "attendanceSettings" });
+    const change = page.items.find((item) => item.table === "attendance_settings" && item.action === "update" && item.actorId === adminId);
+
+    expect(change?.changedAt).toBeTruthy();
+    expect(change?.changes.map(({ label, before, after }) => [label, before, after])).toEqual([
+      ["Yellow from", "75%", "70%"],
+      ["Green from", "90%", "95%"],
+    ]);
   });
 });
 

@@ -914,7 +914,16 @@
       "caption": "Anwesenheit vom {from} bis {to}",
       "student": "Student",
       "unmarked": "Ohne Markierung",
-      "rollCalls": "Kontrollen"
+      "rollCalls": "Kontrollen",
+      "rate": "Anwesenheitsquote",
+      "rateValue": "{rate, number, percent} (von {counted, number})",
+      "noRate": "Keine Quote: nichts gezählt",
+      "redBand": "Unter {level, number, percent}",
+      "average": "Durchschnittliche Anwesenheitsquote",
+      "overall": "Durchschnitt aller angezeigten Studenten",
+      "sort": "Sortieren nach",
+      "sortName": "Name",
+      "sortRate": "Anwesenheitsquote"
     },
     "settings": {
       "titles": "Titel für Anwesenheitskontrollen",
@@ -941,7 +950,19 @@
       "links": "Vorausfüllen bei einmaligen Einträgen an",
       "linksNote": "Wer während eines einmaligen Eintrags an einem dieser Orte zu einer Anwesenheitskontrolle hinzugefügt wird, bekommt diese Markierung sofort. Mitarbeitende können sie weiterhin ändern.",
       "linkedTo": "({mark})",
-      "prefilledAt": "Vorausgefüllt bei {locations}"
+      "prefilledAt": "Vorausgefüllt bei {locations}",
+      "weight": "Zählt zur Anwesenheitsquote",
+      "weightSlider": "Gewicht",
+      "weightFixed": "Anwesend zählt immer 100 % und abwesend 0 %.",
+      "weightNote": "Wie viel die Markierung als anwesend zählt. Eine Änderung des Gewichts ändert auch die Quoten vergangener Zeiträume.",
+      "weightSummary": "Zählt {weight, number, percent}",
+      "notCounted": "Nicht gezählt",
+      "rate": "Anwesenheitsquote",
+      "rateNote": "Jede Anwesenheitsquote wird nach ihrem Bereich gefärbt: grün ab der oberen Schwelle, gelb ab der unteren, rot darunter.",
+      "bands": "Quotenbereiche",
+      "yellowFrom": "Gelb ab",
+      "greenFrom": "Grün ab",
+      "bandsSummary": "Grün ab {upper, number, percent}, gelb ab {lower, number, percent}, darunter rot"
     },
     "errors": {
       "titleTaken": "Ein anderer Titel hat bereits diesen Namen.",
@@ -954,19 +975,24 @@
       "noteTooLong": "Eine Notiz darf höchstens {max} Zeichen haben.",
       "inactiveStudent": "Nur aktive Schüler:innen können hinzugefügt werden.",
       "pickTitle": "Wähle einen Titel.",
-      "locationLinked": "Einer dieser Orte ist bereits mit einer anderen Markierung verknüpft."
+      "locationLinked": "Einer dieser Orte ist bereits mit einer anderen Markierung verknüpft.",
+      "weightInvalid": "Ein Gewicht ist ein Prozentwert von 0 bis 100 in 5er-Schritten.",
+      "weightFixed": "Anwesend zählt immer 100 % und abwesend 0 %.",
+      "levelsInvalid": "Jede Schwelle ist ein Prozentwert von 0 bis 100 in 5er-Schritten, und Gelb beginnt unter Grün."
     },
     "history": {
       "kinds": {
         "rollCalls": "Anwesenheitskontrollen",
-        "rollCallLists": "Listen der Anwesenheitskontrolle"
+        "rollCallLists": "Listen der Anwesenheitskontrolle",
+        "attendanceSettings": "Anwesenheitseinstellungen"
       },
       "tables": {
         "roll_calls": "Anwesenheitskontrolle",
         "roll_call_students": "Person in Kontrolle",
         "roll_call_titles": "Kontrolltitel",
         "roll_call_marks": "Markierung",
-        "roll_call_mark_locations": "Markierungsverknüpfung"
+        "roll_call_mark_locations": "Markierungsverknüpfung",
+        "attendance_settings": "Anwesenheitseinstellungen"
       },
       "fields": {
         "title_id": "Titel",
@@ -982,14 +1008,18 @@
         "position": "Reihenfolge",
         "retired_at": "Ausgemustert",
         "mark_prefilled": "Vorausgefüllt",
-        "location_id": "Ort"
+        "location_id": "Ort",
+        "weight": "Gewicht",
+        "yellow_from": "Gelb ab",
+        "green_from": "Grün ab"
       },
       "retired": "ausgemustert",
       "no": "nein",
       "open": "offen",
       "saved": "gespeichert",
       "unmarked": "ohne Markierung",
-      "yes": "ja"
+      "yes": "ja",
+      "notCounted": "nicht gezählt"
     },
     "status": {
       "open": "Offen",
@@ -1069,9 +1099,11 @@
     "student": {
       "pageTitle": "Anwesenheitskontrollen einer Person",
       "count": "{count, plural, one {In # Anwesenheitskontrolle} other {In # Anwesenheitskontrollen}}",
-      "empty": "Noch in keiner Anwesenheitskontrolle.",
+      "empty": "In keiner Anwesenheitskontrolle in diesem Zeitraum.",
+      "rateNote": "Aus den gespeicherten Anwesenheitskontrollen unten; offene zählen noch nicht.",
       "open": "Anwesenheitskontrollen von {name}"
-    }
+    },
+    "percent": "{value, number, percent}"
   },
   "inbox": {
     "title": "Posteingang",
