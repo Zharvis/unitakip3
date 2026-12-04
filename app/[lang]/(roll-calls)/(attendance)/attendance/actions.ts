@@ -151,18 +151,11 @@ export async function deleteRollCall(rollCallId: number, redirectTo?: string): P
   redirect(safeRedirectPath(redirectTo));
 }
 
-/**
- * Saves a Roll call. Staff stay on it; a Roll call taker goes back to the overview, since a saved
- * Roll call is no longer theirs to read (ADR 0008) and re-rendering the page would 404.
- */
+/** Saves a Roll call and stays on it: a Roll call taker reads the ones they took for an hour (ADR 0008). */
 export async function saveRollCall(rollCallId: number): Promise<ActionState> {
-  let isStaff = false;
-  const res = await runAction(async () => {
-    const access = await requireRollCallAccess();
-    isStaff = access.isStaff;
-    await rollCalls.save(access.supabase, rollCallId);
-    if (isStaff) refresh();
+  return runAction(async () => {
+    const { supabase } = await requireRollCallAccess();
+    await rollCalls.save(supabase, rollCallId);
+    refresh();
   });
-  if (res?.error || isStaff) return res;
-  redirect("/attendance");
 }

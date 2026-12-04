@@ -242,8 +242,8 @@ describe("a Roll call taker taking Roll calls", () => {
     expect(rc).toMatchObject({ status: "saved", titleId: other.id });
     expect(idsOf(rc)).toEqual(sorted([ada.id, cem.id, takerStudentId]));
     expect(rc!.students.find((s) => s.studentId === ada.id)).toMatchObject({ markId: present.id, markedById: takerId });
-    // Saving it doesn't make it theirs: it is staff's and saved, so the taker no longer reads it.
-    expect(await rollCalls.read(taker, id)).toBeNull();
+    // Saving it makes it one they took: they still read it, for a while.
+    expect(await rollCalls.read(taker, id)).toMatchObject({ id, status: "saved" });
   });
 
   test("can't save one without a title, and can't add an inactive Student", async () => {
@@ -301,6 +301,46 @@ describe("a Roll call taker taking Roll calls", () => {
       ["insert", takerId],
       ["update", takerId],
     ]);
+  });
+});
+
+describe("a Roll call taker after saving", () => {
+  test("reads a Roll call they saved, with its marks", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const { present } = await fx.seededMarks();
+    const title = await fx.rollCallTitle("Taker just saved");
+    const id = await rollCalls.start(taker, t, { titleId: title.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    await rollCalls.setMark(taker, id, ada.id, present.id);
+    await rollCalls.save(taker, id);
+
+    const seen = await rollCalls.read(taker, id);
+
+    expect(seen).toMatchObject({ id, title: title.name, status: "saved", students: [{ studentId: ada.id, markId: present.id }] });
+  });
+
+  test("reads a Roll call they started that staff saved", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const title = await fx.rollCallTitle("Taker started, staff saved");
+    const id = await rollCalls.start(taker, t, { titleId: title.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    await rollCalls.save(staff, id);
+
+    expect(await rollCalls.read(taker, id)).toMatchObject({ id, status: "saved", students: [{ studentId: ada.id }] });
+  });
+
+  test("lists the Roll calls they took, but not another taker's saved one", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const title = await fx.rollCallTitle("Taker listed");
+    const otherTaker = await fx.student({ firstName: "Other taker" }).then((s) => fx.rollCallTaker(s.id)).then(signIn);
+    const mine = await rollCalls.start(taker, t, { titleId: title.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    await rollCalls.save(taker, mine);
+    const theirs = await rollCalls.start(otherTaker, t, { titleId: title.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    await rollCalls.save(otherTaker, theirs);
+
+    const ids = await overviewIds(taker);
+
+    expect(ids).toContain(mine);
+    expect(ids).not.toContain(theirs);
+    expect(await rollCalls.read(taker, theirs)).toBeNull();
   });
 });
 

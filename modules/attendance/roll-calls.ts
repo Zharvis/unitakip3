@@ -10,9 +10,9 @@
 //
 // Every function takes the caller's Supabase client and does no role checks: the database decides.
 // Staff read and write every Roll call; a Roll call taker (ADR 0008) starts Roll calls, and reads
-// and works in the open ones not scoped to a Location, but never deletes one, scopes one by
-// Location, or reads or writes a Block (see the attendance_roll_call_takers_read, _write and
-// _limits migrations). The students a Roll call can hold,
+// and works in the open ones not scoped to a Location, reads the ones they took for an hour after
+// saving, but never deletes one, scopes one by Location, or reads or writes a Block (see the
+// attendance_roll_call_takers_read, _write, _limits and _recent migrations). The students a Roll call can hold,
 // and the Groups and Clubs with their members, come from reads both may use (takers can't read the
 // students tables). A taker can't read the board either: the server reads the Blocks a new row
 // stores with a client of its own (`blocksFrom`). The database sets who

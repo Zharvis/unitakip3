@@ -20,7 +20,7 @@ type Props = PageProps<"/[lang]/attendance">;
  * The Attendance overview: the Roll calls, filtered by title and start date (in the URL) and 50 per
  * page, open ones pinned on top, then saved ones newest first, each with its counts per mark and
  * its unmarked count. Staff see every Roll call; a Roll call taker (ADR 0008) the ones the database
- * lets them read (the open ones). The page checks access itself.
+ * lets them read (the open ones, and those they took for an hour after saving). The page checks access itself.
  */
 export default async function AttendancePage({ searchParams }: Props) {
   const { t } = await getI18n();
