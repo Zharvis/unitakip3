@@ -918,7 +918,10 @@
       "rate": "Katılım oranı",
       "rateValue": "{rate, number, percent} ({counted, number} yoklamadan)",
       "noRate": "Oran yok: sayılan yoklama yok",
-      "redBand": "{level, number, percent} altında"
+      "redBand": "{level, number, percent} altında",
+      "sort": "Sıralama",
+      "sortName": "Ad",
+      "sortRate": "Katılım oranı"
     },
     "settings": {
       "titles": "Yoklama başlıkları",

@@ -918,7 +918,10 @@
       "rate": "Attendance rate",
       "rateValue": "{rate, number, percent} (of {counted, number})",
       "noRate": "No rate: nothing counted",
-      "redBand": "Below {level, number, percent}"
+      "redBand": "Below {level, number, percent}",
+      "sort": "Sort by",
+      "sortName": "Name",
+      "sortRate": "Attendance rate"
     },
     "settings": {
       "titles": "Roll call titles",

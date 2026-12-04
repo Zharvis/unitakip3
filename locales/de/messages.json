@@ -918,7 +918,10 @@
       "rate": "Anwesenheitsquote",
       "rateValue": "{rate, number, percent} (von {counted, number})",
       "noRate": "Keine Quote: nichts gezählt",
-      "redBand": "Unter {level, number, percent}"
+      "redBand": "Unter {level, number, percent}",
+      "sort": "Sortieren nach",
+      "sortName": "Name",
+      "sortRate": "Anwesenheitsquote"
     },
     "settings": {
       "titles": "Titel für Anwesenheitskontrollen",
