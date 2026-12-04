@@ -2,8 +2,9 @@
 // student's attendance over a period, from their count per mark and the marks' current weights.
 // Pure and client-safe.
 //
-//   import { rate } from "@/modules/attendance/rate";
+//   import { band, rate } from "@/modules/attendance/rate";
 //   const r = rate(row.counts, marks); // { rate: 92.6, counted: 27 } or null
+//   band(r.rate, levels); // "green" | "yellow" | "red"
 
 /** A mark's weight: a whole percentage (0–100, in steps of 5), or null for Not counted. */
 export type Weighted = { id: number; weight: number | null };
@@ -27,4 +28,19 @@ export function rate(counts: Readonly<Record<number, number>>, marks: readonly W
     counted += n;
   }
   return counted === 0 ? null : { rate: sum / counted, counted };
+}
+
+/**
+ * The two Rate band levels admins set (docs/CONTEXT.md, "Rate band"): yellow from `lower`, green
+ * from `upper`, both whole percentages in steps of 5 with `lower` below `upper`.
+ */
+export type Levels = { lower: number; upper: number };
+
+export type Band = "green" | "yellow" | "red";
+
+/** A rate's Rate band: green at or above `upper`, yellow at or above `lower`, red below. Pass the unrounded rate. */
+export function band(rate: number, levels: Levels): Band {
+  if (rate >= levels.upper) return "green";
+  if (rate >= levels.lower) return "yellow";
+  return "red";
 }

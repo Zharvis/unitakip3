@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rate } from "./rate";
+import { band, rate } from "./rate";
 
 // Present 100%, absent 0%, late 75%, home Not counted.
 const marks = [
@@ -32,5 +32,31 @@ describe("rate", () => {
   it("gives no rate when nothing is counted", () => {
     expect(rate({}, marks)).toBeNull();
     expect(rate({ 4: 3 }, marks)).toBeNull();
+  });
+});
+
+describe("band", () => {
+  const defaults = { lower: 75, upper: 90 };
+
+  it("is green from the upper level and yellow from the lower level (defaults 75 and 90)", () => {
+    expect(band(90, defaults)).toBe("green");
+    expect(band(100, defaults)).toBe("green");
+    expect(band(75, defaults)).toBe("yellow");
+    expect(band(89.99, defaults)).toBe("yellow");
+  });
+
+  it("is red below the lower level, decided by the unrounded rate", () => {
+    // 74.99 rounds to 75% on screen, but is still red.
+    expect(band(74.99, defaults)).toBe("red");
+    expect(band(0, defaults)).toBe("red");
+  });
+
+  it("follows custom levels", () => {
+    const levels = { lower: 50, upper: 60 };
+    expect(band(60, levels)).toBe("green");
+    expect(band(59.9, levels)).toBe("yellow");
+    expect(band(50, levels)).toBe("yellow");
+    expect(band(49.9, levels)).toBe("red");
+    expect(band(0, { lower: 0, upper: 5 })).toBe("yellow");
   });
 });
