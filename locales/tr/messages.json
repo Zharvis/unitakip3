@@ -919,6 +919,8 @@
       "rateValue": "{rate, number, percent} ({counted, number} yoklamadan)",
       "noRate": "Oran yok: sayılan yoklama yok",
       "redBand": "{level, number, percent} altında",
+      "average": "Ortalama katılım oranı",
+      "overall": "Gösterilen tüm öğrencilerin ortalaması",
       "sort": "Sıralama",
       "sortName": "Ad",
       "sortRate": "Katılım oranı"

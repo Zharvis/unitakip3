@@ -2,7 +2,7 @@
 // student's attendance over a period, from their count per mark and the marks' current weights.
 // Pure and client-safe.
 //
-//   import { band, rate } from "@/modules/attendance/rate";
+//   import { average, band, rate } from "@/modules/attendance/rate";
 //   const r = rate(row.counts, marks); // { rate: 92.6, counted: 27 } or null
 //   band(r.rate, levels); // "green" | "yellow" | "red"
 
@@ -43,6 +43,24 @@ export function band(rate: number, levels: Levels): Band {
   if (rate >= levels.upper) return "green";
   if (rate >= levels.lower) return "yellow";
   return "red";
+}
+
+/**
+ * The average Attendance rate of a set of students (a Report's Group section, or every row it
+ * shows): the mean of their rates, each student counting equally however many Roll calls
+ * counted for them. Students with no rate are skipped; null when none has one.
+ *
+ *   average(rows.map((r) => r.rate)); // 87.5 or null
+ */
+export function average(rates: readonly (Rate | null)[]): number | null {
+  let sum = 0;
+  let n = 0;
+  for (const r of rates) {
+    if (r === null) continue;
+    sum += r.rate;
+    n += 1;
+  }
+  return n === 0 ? null : sum / n;
 }
 
 /**

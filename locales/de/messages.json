@@ -919,6 +919,8 @@
       "rateValue": "{rate, number, percent} (von {counted, number})",
       "noRate": "Keine Quote: nichts gezählt",
       "redBand": "Unter {level, number, percent}",
+      "average": "Durchschnittliche Anwesenheitsquote",
+      "overall": "Durchschnitt aller angezeigten Studenten",
       "sort": "Sortieren nach",
       "sortName": "Name",
       "sortRate": "Anwesenheitsquote"

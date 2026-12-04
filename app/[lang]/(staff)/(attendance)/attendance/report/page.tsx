@@ -10,7 +10,7 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import { RateValue } from "@/modules/attendance/components/rate-value";
 import * as lists from "@/modules/attendance/lists";
-import { byRate, rate, reportSort } from "@/modules/attendance/rate";
+import { average, byRate, rate, reportSort } from "@/modules/attendance/rate";
 import * as report from "@/modules/attendance/report";
 import { columns, period as periodOf, studentHref } from "@/modules/attendance/report-period";
 import { ListSkeleton } from "@/components/skeleton";
@@ -24,7 +24,7 @@ type Props = PageProps<"/[lang]/attendance/report">;
 /**
  * The attendance report: per student, their count per mark, their unmarked count and how many
  * Roll calls they were in, and their Attendance rate (modules/attendance/rate.ts) coloured by its
- * Rate band, over the saved Roll calls started in a period (`?from=&to=`, the current month by
+ * Rate band, with the average rate of each Group section and of every row shown, over the saved Roll calls started in a period (`?from=&to=`, the current month by
  * default), optionally under one title (`?title=`) and for one Group's or Club's Members now
  * (`?group=`), each Group section by name or by rate (`?sort=rate`). Computed on read; no export.
  * Staff only; the page checks it itself.
@@ -119,7 +119,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                     <tr key={`section-${group?.id ?? "none"}`} className="bg-ground">
                       <th
                         scope="colgroup"
-                        colSpan={totalCols}
+                        colSpan={totalCols - 1}
                         className="px-2 pt-3 pb-1.5 text-start text-xs font-bold text-mute"
                       >
                         <span className="sticky start-2 inline-flex max-w-[calc(100vw-4rem)] items-center gap-1.5">
@@ -128,6 +128,10 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                           <span className="font-normal text-faint">{f.number(sectionRows.length)}</span>
                         </span>
                       </th>
+                      <td className="pt-3 pb-1.5 ps-2 text-end text-xs whitespace-nowrap">
+                        <span className="sr-only">{t("attendance.report.average")}: </span>
+                        <RateValue t={t} value={average(sectionRows.map((r) => r.rate))} levels={levels} />
+                      </td>
                     </tr>
                   ),
                   ...sectionRows.map((r) => (
@@ -157,6 +161,16 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                   )),
                 ])}
               </tbody>
+              <tfoot className="border-t-2 border-line">
+                <tr>
+                  <th scope="row" colSpan={totalCols - 1} className="pt-3 pe-2 text-start font-bold">
+                    <span className="sticky start-0">{t("attendance.report.overall")}</span>
+                  </th>
+                  <td className="pt-2.5 ps-2 text-end whitespace-nowrap">
+                    <RateValue t={t} value={average(rows.map((r) => r.rate))} levels={levels} />
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         )}
