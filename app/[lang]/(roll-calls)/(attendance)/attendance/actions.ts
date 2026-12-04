@@ -72,6 +72,17 @@ export async function createRollCall(): Promise<ActionState> {
   redirect(`/attendance/${id}`);
 }
 
+/** Opens an untitled copy of a Roll call (same students, their marks) and goes to it. */
+export async function copyRollCall(rollCallId: number): Promise<ActionState> {
+  let id = 0;
+  const res = await runAction(async () => {
+    const [{ supabase, snapshot }, t] = await Promise.all([taking(), translator()]);
+    id = await rollCalls.copy(supabase, t, rollCallId, snapshot);
+  });
+  if (res?.error) return res;
+  redirect(`/attendance/${id}`);
+}
+
 export async function setRollCallTitle(rollCallId: number, titleId: number | null): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireRollCallAccess();
@@ -151,6 +162,7 @@ export async function deleteRollCall(rollCallId: number, redirectTo?: string): P
   redirect(safeRedirectPath(redirectTo));
 }
 
+/** Saves a Roll call and stays on it: a Roll call taker reads the ones they took for an hour (ADR 0008). */
 export async function saveRollCall(rollCallId: number): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireRollCallAccess();

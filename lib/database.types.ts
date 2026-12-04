@@ -1639,6 +1639,7 @@ export type Database = {
           title: string
         }[]
       }
+      can_read_roll_call: { Args: { p_roll_call_id: number }; Returns: boolean }
       can_take_roll_calls: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -1672,6 +1673,10 @@ export type Database = {
       confirm_uni_plan_submission: {
         Args: { p_id: number }
         Returns: undefined
+      }
+      copy_roll_call: {
+        Args: { p_roll_call_id: number; p_students: Json }
+        Returns: number
       }
       create_duty_plan_draft: {
         Args: { p_copy_from_plan_id?: number; p_title?: string }
@@ -1955,6 +1960,16 @@ export type Database = {
       student_is_active: { Args: { p_student_id: number }; Returns: boolean }
       student_notes: { Args: { p_student: number }; Returns: string }
       submit_uni_plan: { Args: { p_entries: Json }; Returns: number }
+      taker_may_read_roll_call: {
+        Args: {
+          p_saved_at: string
+          p_saved_by: string
+          p_scope_kind: string
+          p_started_by: string
+          p_status: string
+        }
+        Returns: boolean
+      }
       taker_may_use_roll_call: {
         Args: { p_scope_kind: string; p_status: string }
         Returns: boolean

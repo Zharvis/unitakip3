@@ -1086,6 +1086,8 @@
       "delete": "Yoklamayı sil",
       "deleteConfirm": "Bu yoklama silinsin mi? İşaretleri ve notları da silinir. Geçmişte bir kaydı kalır.",
       "chooseTitle": "Başlık seçin…",
+      "copy": "Kopyala",
+      "copyHint": "Bu kişiler ve işaretlerle yeni bir yoklama başlat",
       "filterStudents": "Öğrencileri filtrele",
       "applyFilter": "Uygula",
       "untitledLeaveTitle": "Başlık seçilmedi",
