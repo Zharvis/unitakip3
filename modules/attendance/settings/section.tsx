@@ -30,7 +30,7 @@ import {
   retireTitle,
   updateMark,
 } from "./actions";
-import { MarkFields } from "./mark-fields";
+import { MarkFields, WeightField } from "./mark-fields";
 
 type Action = Parameters<typeof ActionForm>[0]["action"];
 
@@ -39,7 +39,8 @@ type Action = Parameters<typeof ActionForm>[0]["action"];
  * Everyone reads them; admins add, rename (and recolour and recode marks), reorder, retire or bring
  * back, and delete entries behind each row's Edit button (the Server Actions check it again). The seeded
  * marks can't be retired or deleted, and an entry a Roll call uses can only be retired. A mark's
- * editor also sets its Mark links: the Locations whose Exceptions prefill it (ADR 0009).
+ * editor also sets its Mark weight (present's and absent's are fixed; ADR 0010) and its Mark
+ * links: the Locations whose Exceptions prefill it (ADR 0009).
  */
 export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSectionProps) {
   const { t } = i18n;
@@ -131,6 +132,7 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
                       <input type="hidden" name="id" value={mark.id} />
                       <MarkFields entry={mark} nameCaption={t("attendance.settings.markName")} />
                       <ColourField t={t} defaultValue={mark.color} />
+                      <WeightField weight={mark.weight} fixed={isPinnedMark(mark)} />
                       <LinksField
                         t={t}
                         locations={locations.map((l) => {
@@ -165,6 +167,11 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
                 <Badge>{mark.code}</Badge>
                 <span className="font-medium">{mark.name}</span>
                 {mark.retiredAt && <Badge>{t("attendance.settings.retired")}</Badge>}
+                <span className="text-sm text-mute">
+                  {mark.weight === null
+                    ? t("attendance.settings.notCounted")
+                    : t("attendance.settings.weightSummary", { weight: mark.weight / 100 })}
+                </span>
                 {links.has(mark.id) && (
                   <span className="text-sm text-mute">
                     {t("attendance.settings.prefilledAt", {

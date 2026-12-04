@@ -896,6 +896,7 @@ export type Database = {
           retired_at: string | null
           updated_at: string
           updated_by: string | null
+          weight: number | null
         }
         ComputedFields: never
         Insert: {
@@ -910,6 +911,7 @@ export type Database = {
           retired_at?: string | null
           updated_at?: string
           updated_by?: string | null
+          weight?: number | null
         }
         Update: {
           code?: string
@@ -923,6 +925,7 @@ export type Database = {
           retired_at?: string | null
           updated_at?: string
           updated_by?: string | null
+          weight?: number | null
         }
         Relationships: [
           {

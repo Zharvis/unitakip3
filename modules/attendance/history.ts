@@ -40,6 +40,12 @@ const fields = {
   color: { label: "attendance.history.fields.color" },
   code: { label: "attendance.history.fields.code" },
   position: { label: "attendance.history.fields.position" },
+  // A mark's Mark weight; none is Not counted, which is not 0%.
+  weight: {
+    label: "attendance.history.fields.weight",
+    none: "attendance.history.notCounted",
+    read: (v, { t }) => t("attendance.percent", { value: Number(v) / 100 }),
+  },
   // Not retired is a state of its own, not a missing value.
   retired_at: { label: "attendance.history.fields.retired_at", none: "attendance.history.no", read: (v, { f }) => f.dateTime(String(v)) },
 } satisfies HistoryFields<Names>;

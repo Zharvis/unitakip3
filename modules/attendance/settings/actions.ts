@@ -43,11 +43,18 @@ export async function addMark(_p: ActionState, form: FormData): Promise<ActionSt
   return admin((s) => lists.addMark(s, mark(form)));
 }
 
-/** Saves a mark's name, colour and code, then its Mark links (the editor's checked Locations). */
+/** A submitted Mark weight: empty is Not counted; anything but a number fails as an invalid weight. */
+const weight = (form: FormData) => (str(form, "weight") === "" ? null : Number(str(form, "weight")));
+
+/**
+ * Saves a mark's name, colour and code, then its Mark weight (unless the editor sends none, as
+ * for present and absent) and its Mark links (the editor's checked Locations).
+ */
 export async function updateMark(_p: ActionState, form: FormData): Promise<ActionState> {
   return admin(async (s) => {
     const id = idField(form, "id");
     await lists.updateMark(s, id, mark(form));
+    if (form.has("weight")) await lists.setMarkWeight(s, id, weight(form));
     if (form.has("links")) await lists.setMarkLocations(s, id, form.getAll("location").map(Number));
   });
 }

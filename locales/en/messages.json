@@ -914,7 +914,10 @@
       "caption": "Attendance from {from} to {to}",
       "student": "Student",
       "unmarked": "Unmarked",
-      "rollCalls": "Roll calls"
+      "rollCalls": "Roll calls",
+      "rate": "Attendance rate",
+      "rateValue": "{rate, number, percent} (of {counted, number})",
+      "noRate": "No rate: nothing counted"
     },
     "settings": {
       "titles": "Roll call titles",
@@ -941,7 +944,13 @@
       "links": "Prefill from one-off entries at",
       "linksNote": "A student added to a roll call during a one-off entry at one of these locations gets this mark straight away. Staff can still change it.",
       "linkedTo": "({mark})",
-      "prefilledAt": "Prefilled at {locations}"
+      "prefilledAt": "Prefilled at {locations}",
+      "weight": "Counts toward attendance rate",
+      "weightSlider": "Weight",
+      "weightFixed": "Present always counts 100% and absent 0%.",
+      "weightNote": "How much the mark counts as present. Changing a weight changes attendance rates for past periods too.",
+      "weightSummary": "Counts {weight, number, percent}",
+      "notCounted": "Not counted"
     },
     "errors": {
       "titleTaken": "Another roll call title already has this name.",
@@ -954,7 +963,9 @@
       "noteTooLong": "A note can be at most {max} characters.",
       "inactiveStudent": "Only active students can be added.",
       "pickTitle": "Pick a title.",
-      "locationLinked": "One of these locations is already linked to another mark."
+      "locationLinked": "One of these locations is already linked to another mark.",
+      "weightInvalid": "A weight is a percentage from 0 to 100 in steps of 5.",
+      "weightFixed": "Present always counts 100% and absent 0%."
     },
     "history": {
       "kinds": {
@@ -982,14 +993,16 @@
         "position": "Order",
         "retired_at": "Retired",
         "mark_prefilled": "Prefilled",
-        "location_id": "Location"
+        "location_id": "Location",
+        "weight": "Weight"
       },
       "retired": "retired",
       "no": "no",
       "open": "open",
       "saved": "saved",
       "unmarked": "unmarked",
-      "yes": "yes"
+      "yes": "yes",
+      "notCounted": "not counted"
     },
     "status": {
       "open": "Open",
@@ -1071,7 +1084,8 @@
       "count": "{count, plural, one {In # roll call} other {In # roll calls}}",
       "empty": "Not in any roll call yet.",
       "open": "Roll calls of {name}"
-    }
+    },
+    "percent": "{value, number, percent}"
   },
   "inbox": {
     "title": "Inbox",

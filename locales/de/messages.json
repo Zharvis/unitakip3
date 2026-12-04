@@ -914,7 +914,10 @@
       "caption": "Anwesenheit vom {from} bis {to}",
       "student": "Student",
       "unmarked": "Ohne Markierung",
-      "rollCalls": "Kontrollen"
+      "rollCalls": "Kontrollen",
+      "rate": "Anwesenheitsquote",
+      "rateValue": "{rate, number, percent} (von {counted, number})",
+      "noRate": "Keine Quote: nichts gezählt"
     },
     "settings": {
       "titles": "Titel für Anwesenheitskontrollen",
@@ -941,7 +944,13 @@
       "links": "Vorausfüllen bei einmaligen Einträgen an",
       "linksNote": "Wer während eines einmaligen Eintrags an einem dieser Orte zu einer Anwesenheitskontrolle hinzugefügt wird, bekommt diese Markierung sofort. Mitarbeitende können sie weiterhin ändern.",
       "linkedTo": "({mark})",
-      "prefilledAt": "Vorausgefüllt bei {locations}"
+      "prefilledAt": "Vorausgefüllt bei {locations}",
+      "weight": "Zählt zur Anwesenheitsquote",
+      "weightSlider": "Gewicht",
+      "weightFixed": "Anwesend zählt immer 100 % und abwesend 0 %.",
+      "weightNote": "Wie viel die Markierung als anwesend zählt. Eine Änderung des Gewichts ändert auch die Quoten vergangener Zeiträume.",
+      "weightSummary": "Zählt {weight, number, percent}",
+      "notCounted": "Nicht gezählt"
     },
     "errors": {
       "titleTaken": "Ein anderer Titel hat bereits diesen Namen.",
@@ -954,7 +963,9 @@
       "noteTooLong": "Eine Notiz darf höchstens {max} Zeichen haben.",
       "inactiveStudent": "Nur aktive Schüler:innen können hinzugefügt werden.",
       "pickTitle": "Wähle einen Titel.",
-      "locationLinked": "Einer dieser Orte ist bereits mit einer anderen Markierung verknüpft."
+      "locationLinked": "Einer dieser Orte ist bereits mit einer anderen Markierung verknüpft.",
+      "weightInvalid": "Ein Gewicht ist ein Prozentwert von 0 bis 100 in 5er-Schritten.",
+      "weightFixed": "Anwesend zählt immer 100 % und abwesend 0 %."
     },
     "history": {
       "kinds": {
@@ -982,14 +993,16 @@
         "position": "Reihenfolge",
         "retired_at": "Ausgemustert",
         "mark_prefilled": "Vorausgefüllt",
-        "location_id": "Ort"
+        "location_id": "Ort",
+        "weight": "Gewicht"
       },
       "retired": "ausgemustert",
       "no": "nein",
       "open": "offen",
       "saved": "gespeichert",
       "unmarked": "ohne Markierung",
-      "yes": "ja"
+      "yes": "ja",
+      "notCounted": "nicht gezählt"
     },
     "status": {
       "open": "Offen",
@@ -1071,7 +1084,8 @@
       "count": "{count, plural, one {In # Anwesenheitskontrolle} other {In # Anwesenheitskontrollen}}",
       "empty": "Noch in keiner Anwesenheitskontrolle.",
       "open": "Anwesenheitskontrollen von {name}"
-    }
+    },
+    "percent": "{value, number, percent}"
   },
   "inbox": {
     "title": "Posteingang",

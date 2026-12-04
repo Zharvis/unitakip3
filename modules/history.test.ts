@@ -363,6 +363,15 @@ describe("Roll call list entries", () => {
     expect(history.value(i18n, names, "roll_call_titles", "retired_at", null)).toBe("no");
   });
 
+  test("list a changed Mark weight, read as a percentage or Not counted", () => {
+    const late = { ...present, key: null, name: "Late", weight: null };
+    const entry = { table: "roll_call_marks", action: "update" as const, before: late, after: { ...late, weight: 75 } };
+    expect(history.changes(entry).map((k) => i18n.t(history.fieldLabel(entry.table, k)))).toEqual(["Weight"]);
+    expect(history.value(i18n, names, "roll_call_marks", "weight", 75)).toBe("75%");
+    expect(history.value(i18n, names, "roll_call_marks", "weight", 0)).toBe("0%");
+    expect(history.value(i18n, names, "roll_call_marks", "weight", null)).toBe("not counted");
+  });
+
   test("belong to no student, Group or Club", () => {
     expect(history.subject("roll_call_titles", evening)).toBeNull();
     expect(history.subject("roll_call_marks", present)).toBeNull();

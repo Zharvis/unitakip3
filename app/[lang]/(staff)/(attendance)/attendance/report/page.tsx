@@ -9,6 +9,7 @@ import { firstParam } from "@/lib/search-params";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import * as lists from "@/modules/attendance/lists";
+import { rate } from "@/modules/attendance/rate";
 import * as report from "@/modules/attendance/report";
 import { columns, period as periodOf } from "@/modules/attendance/report-period";
 import { ListSkeleton } from "@/components/skeleton";
@@ -21,7 +22,7 @@ type Props = PageProps<"/[lang]/attendance/report">;
 
 /**
  * The attendance report: per student, their count per mark, their unmarked count and how many
- * Roll calls they were in, over the saved Roll calls started in a period (`?from=&to=`, the
+ * Roll calls they were in, and their Attendance rate (modules/attendance/rate.ts), over the saved Roll calls started in a period (`?from=&to=`, the
  * current month by default), optionally under one title (`?title=`) and for one Group's or Club's
  * Members now (`?group=`). Computed on read; no export. Staff only; the page checks it itself.
  */
@@ -48,12 +49,14 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
   const rows = (await report.read(supabase, { period, titleId, groupId })).map((r) => ({
     ...r,
     name: t("common.fullName", { first: r.firstName, last: r.lastName }),
+    // The marks' current weights apply, retired marks included (ADR 0010).
+    rate: rate(r.counts, marks),
   }));
   const realGroups = groups.filter((g) => g.kind === "group");
   const sections = groupSections(rows, realGroups, f.compare);
   const headed = sections.some((s) => s.group !== null);
   const shown = columns(marks, rows);
-  const totalCols = shown.length + 3;
+  const totalCols = shown.length + 4;
 
   return (
     <div className="flex flex-col gap-4">
@@ -84,8 +87,11 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                   <th scope="col" className="px-2 pb-2 text-end font-bold whitespace-nowrap">
                     {t("attendance.report.unmarked")}
                   </th>
-                  <th scope="col" className="ps-2 pb-2 text-end font-bold whitespace-nowrap">
+                  <th scope="col" className="px-2 pb-2 text-end font-bold whitespace-nowrap">
                     {t("attendance.report.rollCalls")}
+                  </th>
+                  <th scope="col" className="ps-2 pb-2 text-end font-bold whitespace-nowrap">
+                    {t("attendance.report.rate")}
                   </th>
                 </tr>
               </thead>
@@ -125,7 +131,17 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                         </td>
                       ))}
                       <td className={`px-2 py-2 text-end ${r.unmarked ? "" : "text-mute"}`}>{f.number(r.unmarked)}</td>
-                      <td className="py-2 ps-2 text-end font-semibold">{f.number(r.rollCalls)}</td>
+                      <td className="px-2 py-2 text-end font-semibold">{f.number(r.rollCalls)}</td>
+                      <td className="py-2 ps-2 text-end whitespace-nowrap">
+                        {r.rate ? (
+                          t("attendance.report.rateValue", { rate: r.rate.rate / 100, counted: r.rate.counted })
+                        ) : (
+                          <span className="text-mute" title={t("attendance.report.noRate")}>
+                            <span aria-hidden>—</span>
+                            <span className="sr-only">{t("attendance.report.noRate")}</span>
+                          </span>
+                        )}
+                      </td>
                     </tr>
                   )),
                 ])}

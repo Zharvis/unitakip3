@@ -914,7 +914,10 @@
       "caption": "{from} – {to} yoklama durumu",
       "student": "Öğrenci",
       "unmarked": "İşaretsiz",
-      "rollCalls": "Yoklama"
+      "rollCalls": "Yoklama",
+      "rate": "Katılım oranı",
+      "rateValue": "{rate, number, percent} ({counted, number} yoklamadan)",
+      "noRate": "Oran yok: sayılan yoklama yok"
     },
     "settings": {
       "titles": "Yoklama başlıkları",
@@ -941,7 +944,13 @@
       "links": "Şu konumlardaki tek seferlik kayıtlardan önceden doldur",
       "linksNote": "Bu konumlardan birinde tek seferlik bir kayıt sırasında yoklamaya eklenen öğrenci bu işareti hemen alır. Personel yine de değiştirebilir.",
       "linkedTo": "({mark})",
-      "prefilledAt": "Önceden doldurulur: {locations}"
+      "prefilledAt": "Önceden doldurulur: {locations}",
+      "weight": "Katılım oranına sayılır",
+      "weightSlider": "Ağırlık",
+      "weightFixed": "Mevcut her zaman %100, yok her zaman %0 sayılır.",
+      "weightNote": "İşaretin ne kadar mevcut sayıldığı. Bir ağırlığı değiştirmek geçmiş dönemlerin katılım oranlarını da değiştirir.",
+      "weightSummary": "{weight, number, percent} sayılır",
+      "notCounted": "Sayılmaz"
     },
     "errors": {
       "titleTaken": "Bu adda başka bir yoklama başlığı zaten var.",
@@ -954,7 +963,9 @@
       "noteTooLong": "Not en fazla {max} karakter olabilir.",
       "inactiveStudent": "Yalnızca aktif öğrenciler eklenebilir.",
       "pickTitle": "Bir başlık seçin.",
-      "locationLinked": "Bu konumlardan biri zaten başka bir işarete bağlı."
+      "locationLinked": "Bu konumlardan biri zaten başka bir işarete bağlı.",
+      "weightInvalid": "Ağırlık, 5'er adımlarla 0 ile 100 arasında bir yüzdedir.",
+      "weightFixed": "Mevcut her zaman %100, yok her zaman %0 sayılır."
     },
     "history": {
       "kinds": {
@@ -982,14 +993,16 @@
         "position": "Sıra",
         "retired_at": "Emekli",
         "mark_prefilled": "Önceden dolduruldu",
-        "location_id": "Konum"
+        "location_id": "Konum",
+        "weight": "Ağırlık"
       },
       "retired": "emekli",
       "no": "hayır",
       "open": "açık",
       "saved": "kaydedildi",
       "unmarked": "işaretsiz",
-      "yes": "evet"
+      "yes": "evet",
+      "notCounted": "sayılmaz"
     },
     "status": {
       "open": "Açık",
@@ -1071,7 +1084,8 @@
       "count": "{count, plural, one {# yoklamada} other {# yoklamada}}",
       "empty": "Henüz hiçbir yoklamada yok.",
       "open": "{name} adlı öğrencinin yoklamaları"
-    }
+    },
+    "percent": "{value, number, percent}"
   },
   "inbox": {
     "title": "Gelen kutusu",

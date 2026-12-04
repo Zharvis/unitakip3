@@ -22,8 +22,12 @@ export type RollCallTitle = ListEntry;
 /** The fixed keys of the three seeded marks, which always exist. */
 export type MarkKey = "present" | "absent" | "excused";
 
-/** `code`: 1–2 lowercase letters or digits, unique among all marks (retired ones included). */
-export type RollCallMark = ListEntry & { key: MarkKey | null; code: string; color: string };
+/**
+ * `code`: 1–2 lowercase letters or digits, unique among all marks (retired ones included).
+ * `weight`: the Mark weight, a percentage in steps of 5 (0–100), or null for Not counted; present
+ * is always 100 and absent always 0 (docs/CONTEXT.md, "Mark weight").
+ */
+export type RollCallMark = ListEntry & { key: MarkKey | null; code: string; color: string; weight: number | null };
 
 /** The entries a picker offers: those not retired, in list order. */
 export const active = <T extends ListEntry>(list: readonly T[]): T[] => list.filter((e) => e.retiredAt === null);
@@ -44,7 +48,7 @@ export async function titles(supabase: Supabase): Promise<RollCallTitle[]> {
 
 /** Every Roll call mark, retired ones included, in list order. */
 export async function marks(supabase: Supabase): Promise<RollCallMark[]> {
-  let query = supabase.from("roll_call_marks").select("id, key, name, code, color, position, retired_at");
+  let query = supabase.from("roll_call_marks").select("id, key, name, code, color, weight, position, retired_at");
   for (const [column, opts] of ORDER) query = query.order(column, opts);
   const { data } = check(await query);
   return data.map((m) => ({
@@ -53,6 +57,7 @@ export async function marks(supabase: Supabase): Promise<RollCallMark[]> {
     name: m.name,
     code: m.code,
     color: m.color,
+    weight: m.weight,
     position: m.position,
     retiredAt: m.retired_at,
   }));
@@ -181,6 +186,25 @@ export const retireMark = async (supabase: Supabase, id: number, retired: boolea
 
 /** Deletes a mark no Roll call uses. The seeded marks can't be deleted. */
 export const deleteMark = async (supabase: Supabase, id: number) => remove(supabase, "roll_call_marks", id);
+
+/** Whether `weight` is a Mark weight: null (Not counted) or a whole percentage 0–100 in steps of 5. */
+export const isMarkWeight = (weight: unknown): weight is number | null =>
+  weight === null || (typeof weight === "number" && Number.isInteger(weight) && weight >= 0 && weight <= 100 && weight % 5 === 0);
+
+/**
+ * Sets a mark's Mark weight: a percentage in steps of 5 (0–100), or null for Not counted. It
+ * applies to the mark's past uses too (ADR 0010). Present and absent keep 100 and 0.
+ */
+export async function setMarkWeight(supabase: Supabase, id: number, weight: number | null): Promise<void> {
+  if (!isMarkWeight(weight)) throw new UserError("attendance.errors.weightInvalid");
+  const { data, error } = await supabase.from("roll_call_marks").update({ weight }).eq("id", idArg(id)).select("id");
+  if (error?.code === "23514") {
+    const fixed = `${error.message} ${error.details ?? ""}`.includes("roll_call_marks_fixed_weight");
+    throw new UserError(fixed ? "attendance.errors.weightFixed" : "attendance.errors.weightInvalid");
+  }
+  check({ data, error });
+  if (!data?.length) throw new UserError("errors.invalidSelection");
+}
 
 /**
  * Which of the entries in `ids` something uses (`firstUse` finds one use of an entry): those can
