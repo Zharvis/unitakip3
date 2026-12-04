@@ -27,12 +27,12 @@ export type ExceptionFormProps = {
   submit?: "add" | "save";
   /** Shows a Cancel button that calls this; it never submits. */
   onCancel?: () => void;
-  /** Called after each successful save. */
-  onSuccess?: () => void;
-  /** Clear the fields after a successful save (for an add form that stays open). */
-  resetOnSuccess?: boolean;
-  /** Render the submit button as a secondary one, when the view already has a main action. */
-  secondary?: boolean;
+  /** Called after each successful save, with its result. */
+  onSuccess?: (state: NonNullable<ActionState>) => void;
+  /** Fields before the form's own, such as the student to add it for. */
+  lead?: React.ReactNode;
+  /** Lay it out for a dialog: one field per row, Cancel and the submit button at the end. */
+  inDialog?: boolean;
 };
 
 /**
@@ -47,15 +47,20 @@ export function ExceptionForm({
   submit = "add",
   onCancel,
   onSuccess,
-  resetOnSuccess,
-  secondary,
+  lead,
+  inDialog,
 }: ExceptionFormProps) {
   const { t } = useI18n();
   return (
-    <ActionForm action={action} onSuccess={onSuccess} resetOnSuccess={resetOnSuccess} className="flex flex-wrap items-end gap-3">
+    <ActionForm
+      action={action}
+      onSuccess={onSuccess}
+      className={inDialog ? "grid gap-3 sm:grid-cols-2" : "flex flex-wrap items-end gap-3"}
+    >
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
+      {lead}
       <label className={label}>
         {t("common.from")}
         <DateTimeInput name="starts_at" required defaultValue={initial.startsAt} className={input} aria-label={t("common.from")} />
@@ -81,20 +86,20 @@ export function ExceptionForm({
           required
           defaultValue={initial.title}
           placeholder={t("students.exceptions.titlePlaceholder")}
-          className={`${input} w-36`}
+          className={inDialog ? input : `${input} w-36`}
         />
       </label>
       <label className={label}>
         {t("students.exceptions.note")}
         <input name="note" defaultValue={initial.note ?? ""} placeholder={t("common.optional")} className={input} />
       </label>
-      <span className="flex gap-2">
+      <span className={inDialog ? "mt-1 flex justify-end gap-2 sm:col-span-2" : "flex gap-2"}>
         {onCancel && (
-          <button type="button" onClick={onCancel} className={btn.secondary}>
+          <button type="button" onClick={onCancel} className={inDialog ? btn.ghost : btn.secondary}>
             {t("common.cancel")}
           </button>
         )}
-        <SubmitButton variant={secondary ? "secondary" : "primary"}>
+        <SubmitButton>
           {submit === "save" ? <Save aria-hidden /> : <Plus aria-hidden />}
           {t(submit === "save" ? "common.save" : "common.add")}
         </SubmitButton>

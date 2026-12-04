@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, History, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, History, Pencil, Plus, Trash2, UserPlus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getGroups, groupOf } from "@/lib/groups";
@@ -11,6 +11,8 @@ import { getI18n } from "@/lib/i18n/server";
 import { NameCard } from "@/components/name-card";
 import { studentHref } from "@/lib/routes";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { DialogButton, DialogForm } from "@/components/dialog-button";
+import { EditableCard } from "@/components/editable-card";
 import { ColorPicker } from "@/components/color-picker";
 import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
 import { DEFAULT_GROUP_COLOR } from "@/lib/color-swatches";
@@ -108,12 +110,36 @@ async function Group({ kind, params }: Props) {
       {archives.length > 0 && <ArchivedPlansCard archives={archives} />}
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card title={<>{t("groups.members")} <Badge>{f.number(members.length)}</Badge></>}>
+        <Card
+          title={<>{t("groups.members")} <Badge>{f.number(members.length)}</Badge></>}
+          actions={
+            nonMembers.length > 0 && (
+              <DialogButton label={t("groups.addMember")} icon={<UserPlus aria-hidden />} title={t("groups.addMember")} variant="secondary">
+                <DialogForm action={addMember} submit={<><Plus aria-hidden />{t("common.add")}</>}>
+                  <input type="hidden" name="group_id" value={id} />
+                  <label className={label}>
+                    {t("common.student")}
+                    <select name="student_id" required defaultValue="" data-autofocus className={input}>
+                      <option value="" disabled>
+                        {t("common.pickStudent")}
+                      </option>
+                      {nonMembers.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {t("common.fullName", { first: s.first_name, last: s.last_name })}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </DialogForm>
+              </DialogButton>
+            )
+          }
+        >
           {members.length === 0 ? (
             <Empty>{t("groups.noMembers")}</Empty>
           ) : (
             <div
-              className="room mb-4 flex flex-col gap-3 p-2"
+              className="room flex flex-col gap-3 p-2"
               style={{ "--c": group.color ?? undefined } as React.CSSProperties}
             >
               {memberSections.map(({ group: sectionGroup, students: sectionMembers }) => {
@@ -151,60 +177,52 @@ async function Group({ kind, params }: Props) {
               })}
             </div>
           )}
-          {nonMembers.length > 0 && (
-            <ActionForm action={addMember} className="flex flex-wrap items-end gap-2">
-              <input type="hidden" name="group_id" value={id} />
-              <select name="student_id" required className={`${input} flex-1`} defaultValue="">
-                <option value="" disabled>
-                  {t("groups.addStudent")}
-                </option>
-                {nonMembers.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {t("common.fullName", { first: s.first_name, last: s.last_name })}
-                  </option>
-                ))}
-              </select>
-              <SubmitButton variant="secondary">
-                <Plus aria-hidden />
-                {t("common.add")}
-              </SubmitButton>
-            </ActionForm>
-          )}
         </Card>
 
         {isAdmin && (
-          <Card title={t("groups.details")}>
-            <ActionForm action={updateGroup.bind(null, kind)} className="flex flex-wrap items-end gap-3">
-              <input type="hidden" name="id" value={id} />
-              <label className={label}>
-                {t("common.name")}
-                <input name="name" required defaultValue={group.name} className={input} />
-              </label>
-              <label className={label}>
-                {t("common.colour")}
-                <ColorPicker defaultValue={group.color ?? DEFAULT_GROUP_COLOR} />
-              </label>
-              <label className={`${label} basis-full`}>
-                {t("common.description")}
-                <input name="description" defaultValue={group.description ?? ""} className={input} />
-              </label>
-              <SubmitButton variant="secondary">
-                <Save aria-hidden />
-                {t("common.save")}
-              </SubmitButton>
-            </ActionForm>
-            <ActionForm
-              action={deleteGroup.bind(null, kind)}
-              confirm={t(`${ns}.deleteConfirm`)}
-              className="mt-4 border-t border-line pt-4"
-            >
-              <input type="hidden" name="id" value={id} />
-              <SubmitButton variant="danger">
-                <Trash2 aria-hidden />
-                {t(`${ns}.delete`)}
-              </SubmitButton>
-            </ActionForm>
-          </Card>
+          <EditableCard
+            title={t("groups.details")}
+            action={updateGroup.bind(null, kind)}
+            view={
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                <dt className="text-mute">{t("common.name")}</dt>
+                <dd>{group.name}</dd>
+                <dt className="text-mute">{t("common.colour")}</dt>
+                <dd>
+                  <Dot color={group.color} />
+                </dd>
+                <dt className="text-mute">{t("common.description")}</dt>
+                <dd>{group.description || "—"}</dd>
+              </dl>
+            }
+            extra={
+              <ActionForm
+                action={deleteGroup.bind(null, kind)}
+                confirm={t(`${ns}.deleteConfirm`)}
+                className="mt-4 border-t border-line pt-4"
+              >
+                <input type="hidden" name="id" value={id} />
+                <SubmitButton variant="danger">
+                  <Trash2 aria-hidden />
+                  {t(`${ns}.delete`)}
+                </SubmitButton>
+              </ActionForm>
+            }
+          >
+            <input type="hidden" name="id" value={id} />
+            <label className={label}>
+              {t("common.name")}
+              <input name="name" required defaultValue={group.name} className={input} />
+            </label>
+            <label className={label}>
+              {t("common.colour")}
+              <ColorPicker defaultValue={group.color ?? DEFAULT_GROUP_COLOR} />
+            </label>
+            <label className={label}>
+              {t("common.description")}
+              <input name="description" defaultValue={group.description ?? ""} className={input} />
+            </label>
+          </EditableCard>
         )}
       </div>
     </div>

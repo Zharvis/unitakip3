@@ -46,7 +46,9 @@
     "fullName": "{first} {last}",
     "language": "Dil",
     "holidayPeriodOn": "Tatil modu: {period}",
-    "holidayPeriodAndModeOn": "Tatil modu: {period}, ayrıca açık"
+    "holidayPeriodAndModeOn": "Tatil modu: {period}, ayrıca açık",
+    "student": "Öğrenci",
+    "pickStudent": "Öğrenci seçin…"
   },
   "nav": {
     "home": "Ana sayfa",
@@ -115,10 +117,6 @@
   "board": {
     "loading": "Pano yükleniyor…",
     "holidayMode": "Tatil modu: üniversite planları duraklatıldı",
-    "addException": {
-      "open": "Tek seferlik kayıt ekle",
-      "title": "{name} için tek seferlik kayıt"
-    },
     "headcount": "Yurt {facility} · Üniversite {uni} · başka yerde {elsewhere}",
     "headcountNoUniPlan": "Üniversite planı yok {count}",
     "notLive": "Şu an değil.",
@@ -166,7 +164,6 @@
   "students": {
     "title": "Öğrenciler",
     "pageTitle": "Öğrenci",
-    "addTitle": "Öğrenci ekle",
     "firstName": "Ad",
     "lastName": "Soyad",
     "empty": "Henüz öğrenci yok.",
@@ -201,28 +198,31 @@
       "range": "ile",
       "remove": "Kaydı kaldır",
       "edit": "Kaydı düzenle",
-      "titlePlaceholder": "örn. Doktor"
+      "titlePlaceholder": "örn. Doktor",
+      "add": "Tek seferlik kayıt ekle",
+      "forName": "{name} için tek seferlik kayıt"
     },
     "groups": {
       "title": "Gruplar",
       "none": "Henüz grup yok.",
       "hint": "Bir öğrenci tek bir gruptadır. Başka bir grup seçmek onu mevcut grubundan çıkarır.",
       "group": "Grup",
-      "noGroup": "Grup yok",
-      "save": "Grubu kaydet"
+      "noGroup": "Grup yok"
     },
     "clubs": {
       "title": "Kulüpler",
       "none": "Henüz kulüp yok.",
-      "save": "Kulüpleri kaydet"
+      "noClubs": "Hiçbir kulüpte değil."
     },
     "details": {
       "title": "Ayrıntılar",
       "notes": "Notlar",
       "active": "Aktif (panoda gösterilir)",
-      "save": "Ayrıntıları kaydet",
       "deleteConfirm": "Bu öğrenci ve tüm planları silinsin mi? Bu işlem geri alınamaz.",
-      "delete": "Öğrenciyi sil"
+      "delete": "Öğrenciyi sil",
+      "status": "Durum",
+      "isActive": "Aktif",
+      "isInactive": "Pasif"
     },
     "plan": {
       "title": "Üniversite planını düzenle",
@@ -235,7 +235,7 @@
       "titlePlaceholder": "örn. Matematik dersi"
     },
     "bulk": {
-      "title": "Birden fazla öğrenci eklemek için liste yapıştırın",
+      "title": "Birden fazla öğrenci ekle",
       "label": "Öğrenciler, her satıra bir tane",
       "placeholder": "Ayşe Yılmaz\nKaya, Mehmet\nZeynep\tDemir",
       "hint": "“Ad Soyad” (son kelime soyadıdır), “Soyad, Ad” yazın veya bir tablodan iki sütun (ad, soyad) yapıştırın. Zaten var olan isimler atlanır.",
@@ -245,7 +245,8 @@
       "exists": "zaten var",
       "submit": "{count, plural, =0 {Öğrenci ekle} other {# öğrenci ekle}}",
       "willSkip": "{count, plural, other {# tekrar eden kayıt atlanacak}}",
-      "added": "{added, plural, other {# öğrenci eklendi}}{skipped, plural, =0 {.} other {, # tekrar eden kayıt atlandı.}}"
+      "added": "{added, plural, other {# öğrenci eklendi}}{skipped, plural, =0 {.} other {, # tekrar eden kayıt atlandı.}}",
+      "open": "Birden fazla ekle"
     },
     "selection": {
       "all": "Tüm öğrencileri seç",
@@ -265,7 +266,8 @@
       "exception": {
         "add": "Tek seferlik kayıt ekle",
         "hint": "Seçilen her öğrenci, kendi sayfasında eklenmiş gibi kendi kaydını alır. Aktif olmayan öğrenciler atlanır.",
-        "added": "{added, plural, =0 {Tek seferlik kayıt eklenmedi} other {Tek seferlik kayıt # öğrenciye eklendi}}{skipped, plural, =0 {.} other {, aktif olmayan # öğrenci atlandı.}}"
+        "added": "{added, plural, =0 {Tek seferlik kayıt eklenmedi} other {Tek seferlik kayıt # öğrenciye eklendi}}{skipped, plural, =0 {.} other {, aktif olmayan # öğrenci atlandı.}}",
+        "title": "{count, plural, one {# öğrenci} other {# öğrenci}} için tek seferlik kayıt"
       }
     },
     "account": {
@@ -296,13 +298,13 @@
       "unit": "dk"
     },
     "outOfDate": "Güncel değil",
-    "outOfDateNote": "Bu üniversite planı en son, yeni planların beklendiği {date} tarihinden önce değişti. Panoda geçerli olmaya devam eder."
+    "outOfDateNote": "Bu üniversite planı en son, yeni planların beklendiği {date} tarihinden önce değişti. Panoda geçerli olmaya devam eder.",
+    "new": "Yeni öğrenci"
   },
   "groups": {
     "title": "Gruplar",
     "navTitle": "Gruplar",
     "pageTitle": "Grup",
-    "addTitle": "Grup ekle",
     "empty": "Henüz grup yok.",
     "summary": "{members, plural, other {# üye}} · {entries, plural, =0 {Aktif plan yok} other {# kayıt}}",
     "archivedCount": "{count, plural, other {# arşivlenmiş plan}}",
@@ -326,7 +328,6 @@
     "members": "Üyeler",
     "noMembers": "Henüz üye yok.",
     "removeMember": "Üyeyi çıkar",
-    "addStudent": "Öğrenci ekle…",
     "details": "Ayrıntılar",
     "deleteConfirm": "Bu grup aktif ve arşivlenmiş planlarıyla birlikte silinsin mi?",
     "delete": "Grubu sil",
@@ -338,19 +339,21 @@
       "archiveName": "Ad (isteğe bağlı)",
       "archiveNamePlaceholder": "örn. Kış, Sınav haftası",
       "archiveNameHint": "Bugünün tarihiyle etiketlemek için boş bırakın."
-    }
+    },
+    "new": "Yeni grup",
+    "addMember": "Üye ekle"
   },
   "clubs": {
     "title": "Kulüpler",
     "navTitle": "Kulüpler",
     "pageTitle": "Kulüp",
-    "addTitle": "Kulüp ekle",
     "empty": "Henüz kulüp yok.",
     "deleteConfirm": "Bu kulüp aktif ve arşivlenmiş planlarıyla birlikte silinsin mi?",
     "delete": "Kulübü sil",
     "plan": {
       "title": "Kulüp planını düzenle"
-    }
+    },
+    "new": "Yeni kulüp"
   },
   "locations": {
     "title": "Konumlar",
@@ -782,7 +785,9 @@
     "day": "{date} {weekday}",
     "period": "Zaman aralığı",
     "periodOption": "{count, plural, =1 {Bugün ve yarın} other {Bugün ve sonraki # gün}}",
-    "empty": "Bu zaman aralığında kimsenin tek seferlik kaydı yok."
+    "empty": "Bu zaman aralığında kimsenin tek seferlik kaydı yok.",
+    "addTitle": "Yeni tek seferlik kayıt",
+    "noStudents": "Seçilebilecek aktif öğrenci yok."
   },
   "submissions": {
     "title": "Gönderimler",

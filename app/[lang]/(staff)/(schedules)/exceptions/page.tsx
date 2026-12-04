@@ -9,6 +9,9 @@ import { byDay, periodDays, periodEnd } from "@/modules/schedules/exception-days
 import { localToDate, localWeekday } from "@/lib/time";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { EditableException } from "@/modules/schedules/components/exception-form";
+import { AddExceptionButton } from "@/modules/schedules/components/exception-dialog";
+import { todayExceptionTimes } from "@/modules/schedules/exception-times";
+import * as students from "@/lib/students";
 import { ExceptionRow, ExceptionSummary } from "@/modules/schedules/components/exception-row";
 import { ListSkeleton } from "@/components/skeleton";
 import { Card, Empty, PageHeader } from "@/components/ui";
@@ -27,11 +30,33 @@ export default async function ExceptionsPage({ searchParams }: Props) {
   const { t } = await getI18n();
   return (
     <>
-      <PageHeader title={t("exceptionsOverview.title")} />
+      <PageHeader title={t("exceptionsOverview.title")}>
+        <Suspense fallback={null}>
+          <AddFromOverview searchParams={searchParams} />
+        </Suspense>
+      </PageHeader>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} />}>
         <Overview searchParams={searchParams} />
       </Suspense>
     </>
+  );
+}
+
+/**
+ * Adds an Exception for a Student picked in the dialog: the active students, or with the Group
+ * filter the active members of that Group or Club.
+ */
+async function AddFromOverview({ searchParams }: Pick<Props, "searchParams">) {
+  const [{ supabase }, sp] = await Promise.all([requireStaff(), searchParams]);
+  const [groups, locations] = await Promise.all([getGroups(supabase), getLocations(supabase)]);
+  const listed = await students.active(supabase, { groupId: groupFilter(sp.group, groups) });
+  return (
+    <AddExceptionButton
+      target={{ kind: "pick", students: listed }}
+      locations={locations}
+      initial={todayExceptionTimes(new Date())}
+      variant="primary"
+    />
   );
 }
 

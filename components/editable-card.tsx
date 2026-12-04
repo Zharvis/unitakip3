@@ -1,0 +1,99 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Pencil, Save } from "lucide-react";
+import type { ActionState } from "@/lib/action";
+import { useI18n } from "@/lib/i18n/client";
+import { ActionForm, SubmitButton } from "@/components/action-form";
+import { Card, btn } from "@/components/ui";
+
+/**
+ * A card that shows its data read-only (`view`) with **Edit** in its header (docs/CONTEXT.md, "UI
+ * conventions"). Edit turns the card into its form in place: `children` are the fields, then
+ * Cancel and Save. Cancel or Escape drops what was typed; a successful save returns to the read-only view.
+ * `extra` (such as a Delete form) shows below the form, only while editing. Without `canEdit` it is
+ * a plain read-only card.
+ */
+export function EditableCard({
+  title,
+  view,
+  action,
+  canEdit = true,
+  extra,
+  className,
+  children,
+}: {
+  title: React.ReactNode;
+  view: React.ReactNode;
+  action: (prev: ActionState, form: FormData) => Promise<ActionState>;
+  canEdit?: boolean;
+  extra?: React.ReactNode;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const { t } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const formBox = useRef<HTMLDivElement>(null);
+  const editButton = useRef<HTMLButtonElement>(null);
+  // Where focus goes when editing starts or ends; null on the first render, which moves nothing.
+  const moved = useRef<boolean | null>(null);
+
+  useEffect(() => {
+    if (moved.current === null) {
+      moved.current = editing;
+      return;
+    }
+    if (moved.current === editing) return;
+    moved.current = editing;
+    if (editing) {
+      formBox.current?.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea")?.focus();
+    } else {
+      editButton.current?.focus();
+    }
+  }, [editing]);
+
+  return (
+    <Card
+      title={title}
+      className={className}
+      actions={
+        canEdit &&
+        !editing && (
+          <button ref={editButton} type="button" onClick={() => setEditing(true)} className={btn.secondary}>
+            <Pencil aria-hidden />
+            {t("common.edit")}
+          </button>
+        )
+      }
+    >
+      {editing ? (
+        // Escape cancels, as in the Settings editors.
+        <div
+          ref={formBox}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && !e.defaultPrevented) {
+              e.preventDefault();
+              setEditing(false);
+            }
+          }}
+        >
+          <ActionForm action={action} onSuccess={() => setEditing(false)} className="flex flex-col gap-3">
+            {children}
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={() => setEditing(false)} className={btn.ghost}>
+                {t("common.cancel")}
+              </button>
+              <SubmitButton>
+                <Save aria-hidden />
+                {t("common.save")}
+              </SubmitButton>
+            </div>
+          </ActionForm>
+          {extra}
+        </div>
+      ) : (
+        view
+      )}
+    </Card>
+  );
+}

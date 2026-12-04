@@ -46,7 +46,9 @@
     "fullName": "{first} {last}",
     "language": "Language",
     "holidayPeriodOn": "Holiday mode: {period}",
-    "holidayPeriodAndModeOn": "Holiday mode: {period}, also switched on"
+    "holidayPeriodAndModeOn": "Holiday mode: {period}, also switched on",
+    "student": "Student",
+    "pickStudent": "Pick a student…"
   },
   "nav": {
     "home": "Home",
@@ -115,10 +117,6 @@
   "board": {
     "loading": "Loading board…",
     "holidayMode": "Holiday mode: uni plans paused",
-    "addException": {
-      "open": "Add one-off entry",
-      "title": "One-off entry for {name}"
-    },
     "headcount": "Facility {facility} · Uni {uni} · elsewhere {elsewhere}",
     "headcountNoUniPlan": "No Uni plan {count}",
     "notLive": "Not live.",
@@ -166,7 +164,6 @@
   "students": {
     "title": "Students",
     "pageTitle": "Student",
-    "addTitle": "Add student",
     "firstName": "First name",
     "lastName": "Last name",
     "empty": "No students yet.",
@@ -201,28 +198,31 @@
       "titlePlaceholder": "e.g. Doctor",
       "hint": "These override everything else for their time window, even in holiday mode. Entries that ended more than {days, plural, one {# day} other {# days}} ago are hidden.",
       "addedBy": "added by {name}",
-      "note": "Note"
+      "note": "Note",
+      "add": "Add one-off entry",
+      "forName": "One-off entry for {name}"
     },
     "groups": {
       "title": "Groups",
       "none": "No groups exist yet.",
       "hint": "A student is in one group. Picking another group moves them out of their current one.",
       "group": "Group",
-      "noGroup": "No group",
-      "save": "Save group"
+      "noGroup": "No group"
     },
     "clubs": {
       "title": "Clubs",
       "none": "No clubs exist yet.",
-      "save": "Save clubs"
+      "noClubs": "In no club."
     },
     "details": {
       "title": "Details",
       "notes": "Notes",
       "active": "Active (shown on the board)",
-      "save": "Save details",
       "deleteConfirm": "Delete this student and all of their plans? This can't be undone.",
-      "delete": "Delete student"
+      "delete": "Delete student",
+      "status": "Status",
+      "isActive": "Active",
+      "isInactive": "Inactive"
     },
     "plan": {
       "title": "Edit uni plan",
@@ -235,7 +235,7 @@
       "titlePlaceholder": "e.g. Math lecture"
     },
     "bulk": {
-      "title": "Paste a list to add several students",
+      "title": "Add several students",
       "label": "Students, one per line",
       "placeholder": "Ada Lovelace\nTuring, Alan\nGrace\tHopper",
       "hint": "Write “First Last” (the last word is the last name), “Last, First”, or paste two columns (first name, last name) from a spreadsheet. Names that already exist are skipped.",
@@ -245,7 +245,8 @@
       "exists": "already exists",
       "submit": "{count, plural, =0 {Add students} one {Add # student} other {Add # students}}",
       "willSkip": "{count, plural, one {# duplicate will be skipped} other {# duplicates will be skipped}}",
-      "added": "{added, plural, one {Added # student} other {Added # students}}{skipped, plural, =0 {.} one {, skipped # duplicate.} other {, skipped # duplicates.}}"
+      "added": "{added, plural, one {Added # student} other {Added # students}}{skipped, plural, =0 {.} one {, skipped # duplicate.} other {, skipped # duplicates.}}",
+      "open": "Add several"
     },
     "selection": {
       "all": "Select all students",
@@ -265,7 +266,8 @@
       "exception": {
         "add": "Add one-off entry",
         "hint": "Each selected student gets their own entry, as if it were added on their page. Inactive students are skipped.",
-        "added": "{added, plural, =0 {No one-off entry added} one {Added the one-off entry for # student} other {Added the one-off entry for # students}}{skipped, plural, =0 {.} one {, skipped # inactive student.} other {, skipped # inactive students.}}"
+        "added": "{added, plural, =0 {No one-off entry added} one {Added the one-off entry for # student} other {Added the one-off entry for # students}}{skipped, plural, =0 {.} one {, skipped # inactive student.} other {, skipped # inactive students.}}",
+        "title": "One-off entry for {count, plural, one {# student} other {# students}}"
       }
     },
     "account": {
@@ -296,13 +298,13 @@
       "unit": "min"
     },
     "outOfDate": "Out of date",
-    "outOfDateNote": "This Uni plan last changed before {date}, when new Uni plans were expected. It still counts on the board."
+    "outOfDateNote": "This Uni plan last changed before {date}, when new Uni plans were expected. It still counts on the board.",
+    "new": "New student"
   },
   "groups": {
     "title": "Groups",
     "navTitle": "Groups",
     "pageTitle": "Group",
-    "addTitle": "Add group",
     "empty": "No groups yet.",
     "summary": "{members, plural, one {# member} other {# members}} · {entries, plural, =0 {No active plan} one {# entry} other {# entries}}",
     "archivedCount": "{count, plural, one {# archived plan} other {# archived plans}}",
@@ -326,7 +328,6 @@
     "members": "Members",
     "noMembers": "No members yet.",
     "removeMember": "Remove member",
-    "addStudent": "Add a student…",
     "details": "Details",
     "deleteConfirm": "Delete this group with its active and archived plans?",
     "delete": "Delete group",
@@ -338,19 +339,21 @@
       "archiveName": "Name (optional)",
       "archiveNamePlaceholder": "e.g. Winter, Exam week",
       "archiveNameHint": "Leave empty to label it with today’s date."
-    }
+    },
+    "new": "New group",
+    "addMember": "Add member"
   },
   "clubs": {
     "title": "Clubs",
     "navTitle": "Clubs",
     "pageTitle": "Club",
-    "addTitle": "Add club",
     "empty": "No clubs yet.",
     "deleteConfirm": "Delete this club with its active and archived plans?",
     "delete": "Delete club",
     "plan": {
       "title": "Edit club plan"
-    }
+    },
+    "new": "New club"
   },
   "locations": {
     "title": "Locations",
@@ -782,7 +785,9 @@
     "day": "{weekday}, {date}",
     "period": "Period",
     "periodOption": "{count, plural, =1 {Today and tomorrow} other {Today and the next # days}}",
-    "empty": "Nobody has a one-off entry in this period."
+    "empty": "Nobody has a one-off entry in this period.",
+    "addTitle": "New one-off entry",
+    "noStudents": "No active student to pick."
   },
   "submissions": {
     "title": "Submissions",

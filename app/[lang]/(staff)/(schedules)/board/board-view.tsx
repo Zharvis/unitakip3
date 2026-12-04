@@ -3,15 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
-import { CalendarPlus, ChevronDown, LoaderCircle, X } from "lucide-react";
+import { ChevronDown, LoaderCircle, X } from "lucide-react";
 import { Badge, Dot, Notice, btn, input } from "@/components/ui";
 import { DateInput } from "@/components/date-time-inputs";
 import { NameCard } from "@/components/name-card";
 import { ComingUpNext } from "@/modules/schedules/components/coming-up-next";
-import { Dialog } from "@/components/dialog";
-import { ExceptionForm } from "@/modules/schedules/components/exception-form";
-import { defaultExceptionTimes, type ExceptionFields } from "@/modules/schedules/exception-times";
-import { addException } from "../exceptions/actions";
+import { AddExceptionButton } from "@/modules/schedules/components/exception-dialog";
+import { defaultExceptionTimes } from "@/modules/schedules/exception-times";
 import type { Block } from "@/modules/schedules/block";
 import type { TimedBlock } from "@/modules/schedules/board";
 import { type HolidayMode, holidayModeText } from "@/modules/schedules/holiday-period";
@@ -475,8 +473,6 @@ function Answer({
   instant: string;
 }) {
   const { t, f } = useI18n();
-  // The form's start and end, fixed when it opens: a live refresh moves the instant meanwhile.
-  const [adding, setAdding] = useState<Partial<ExceptionFields> | null>(null);
   return (
     <section
       className="room flex flex-col gap-2 p-4 sm:p-5"
@@ -502,23 +498,13 @@ function Answer({
         <ComingUpNext next={s.next} from={instant} />
       </div>
       <div>
-        <button type="button" onClick={() => setAdding(defaultExceptionTimes(instant))} className={btn.secondary}>
-          <CalendarPlus aria-hidden />
-          {t("board.addException.open")}
-        </button>
+        <AddExceptionButton
+          target={{ kind: "student", studentId: s.id, name: s.name }}
+          locations={locations}
+          // Fixed when it opens: a live refresh moves the instant meanwhile.
+          initial={() => defaultExceptionTimes(instant)}
+        />
       </div>
-      {adding && (
-        <Dialog title={t("board.addException.title", { name: s.name })} onClose={() => setAdding(null)}>
-          <ExceptionForm
-            action={addException}
-            locations={locations}
-            initial={adding}
-            hidden={{ student_id: s.id }}
-            onCancel={() => setAdding(null)}
-            onSuccess={() => setAdding(null)}
-          />
-        </Dialog>
-      )}
     </section>
   );
 }

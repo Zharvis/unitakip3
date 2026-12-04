@@ -12,18 +12,17 @@ import * as groups from "@/lib/groups";
 // Shared by the Group and Club pages: the page binds the kind it shows. `lib/groups.ts` checks
 // the kind again because it comes from the client.
 
+/** Creates a Group or Club; the admin stays on the list. */
 export async function createGroup(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {
-  let id = 0;
-  const res = await runAction(async () => {
+  return runAction(async () => {
     const { supabase } = await requireAdmin();
-    id = await groups.create(supabase, kind, {
+    await groups.create(supabase, kind, {
       name: str(form, "name"),
       color: optStr(form, "color"),
       description: optStr(form, "description"),
     });
+    refresh();
   });
-  if (res?.error) return res;
-  redirect(`${KIND[kind].path}/${id}`);
 }
 
 export async function updateGroup(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {

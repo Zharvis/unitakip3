@@ -62,6 +62,27 @@ async function fetchExistingStudentNames(supabase: Supabase): Promise<{ first_na
   }
 }
 
+// ── Queries ──────────────────────────────────────────────────
+
+export type ActiveStudent = { id: number; firstName: string; lastName: string };
+
+/**
+ * The active Students, to pick one from (such as the Upcoming Exceptions overview's Exception
+ * dialog); with a `groupId`, only that Group's or Club's active members. By first, then last name.
+ */
+export async function active(supabase: Supabase, { groupId }: { groupId: number | null }): Promise<ActiveStudent[]> {
+  const query =
+    groupId === null
+      ? supabase.from("students").select("id, first_name, last_name")
+      : supabase
+          .from("students")
+          .select("id, first_name, last_name, group_members!inner(group_id)")
+          .eq("group_members.group_id", groupId);
+  const { data } = check(await query.eq("is_active", true).order("first_name").order("last_name"));
+  const rows: { id: number; first_name: string; last_name: string }[] = data;
+  return rows.map((s) => ({ id: s.id, firstName: s.first_name, lastName: s.last_name }));
+}
+
 // ── Commands ─────────────────────────────────────────────────
 
 /** Creates one Student and returns its id. */
