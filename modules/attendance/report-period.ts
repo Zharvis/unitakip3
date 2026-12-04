@@ -36,6 +36,16 @@ export function period(params: { from?: string | string[]; to?: string | string[
   return from <= to ? { from, to } : { from: to, to: from };
 }
 
+/**
+ * A student's attendance page for a period (and Roll call title), so it shows the rate the
+ * Report's row for that student shows. The period is always spelled out.
+ */
+export function studentHref(studentId: number, { period, titleId = null }: { period: Period; titleId?: number | null }) {
+  const p = new URLSearchParams({ from: period.from, to: period.to });
+  if (titleId !== null) p.set("title", String(titleId));
+  return `/attendance/students/${studentId}?${p}`;
+}
+
 /** The instants a period covers: from its first day's local midnight up to (not including) the one after its last. */
 export function periodBounds({ from, to }: Period): { from: Date; until: Date } {
   return { from: localToDate(`${from}T00:00`), until: localToDate(`${nextDayKey(to)}T00:00`) };

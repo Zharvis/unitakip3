@@ -12,7 +12,7 @@ import { RateValue } from "@/modules/attendance/components/rate-value";
 import * as lists from "@/modules/attendance/lists";
 import { byRate, rate, reportSort } from "@/modules/attendance/rate";
 import * as report from "@/modules/attendance/report";
-import { columns, period as periodOf } from "@/modules/attendance/report-period";
+import { columns, period as periodOf, studentHref } from "@/modules/attendance/report-period";
 import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Dot, Empty, PageHeader } from "@/components/ui";
 import { ReportFilters } from "./report-filters";
@@ -135,7 +135,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                       <th scope="row" className="py-2 pe-2 text-start font-semibold">
                         <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
                           <Link
-                            href={`/attendance/students/${r.studentId}`}
+                            href={studentHref(r.studentId, { period, titleId })}
                             className="underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
                           >
                             {r.name}

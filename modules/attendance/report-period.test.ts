@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columns, period, periodBounds } from "./report-period";
+import { columns, period, periodBounds, studentHref } from "./report-period";
 
 const mark = (id: number, retired = false) => ({ id, retiredAt: retired ? "2026-01-01T00:00:00Z" : null });
 
@@ -52,5 +52,19 @@ describe("periodBounds", () => {
 
   it("rolls over the end of a year", () => {
     expect(periodBounds({ from: "2026-12-31", to: "2026-12-31" }).until.toISOString()).toBe("2026-12-31T23:00:00.000Z");
+  });
+});
+
+describe("studentHref", () => {
+  it("links to a student's attendance page for the period", () => {
+    expect(studentHref(7, { period: { from: "2026-03-01", to: "2026-03-31" } })).toBe(
+      "/attendance/students/7?from=2026-03-01&to=2026-03-31",
+    );
+  });
+
+  it("keeps the Roll call title when there is one", () => {
+    expect(studentHref(7, { period: { from: "2026-03-01", to: "2026-03-31" }, titleId: 3 })).toBe(
+      "/attendance/students/7?from=2026-03-01&to=2026-03-31&title=3",
+    );
   });
 });

@@ -1097,7 +1097,8 @@
     "student": {
       "pageTitle": "Öğrencinin yoklamaları",
       "count": "{count, plural, one {# yoklamada} other {# yoklamada}}",
-      "empty": "Henüz hiçbir yoklamada yok.",
+      "empty": "Bu dönemde hiçbir yoklamada yok.",
+      "rateNote": "Aşağıdaki kaydedilmiş yoklamalardan; açık olanlar henüz sayılmaz.",
       "open": "{name} adlı öğrencinin yoklamaları"
     },
     "percent": "{value, number, percent}"

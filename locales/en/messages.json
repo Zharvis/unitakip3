@@ -1097,7 +1097,8 @@
     "student": {
       "pageTitle": "A student’s roll calls",
       "count": "{count, plural, one {In # roll call} other {In # roll calls}}",
-      "empty": "Not in any roll call yet.",
+      "empty": "Not in any roll call in this period.",
+      "rateNote": "From the saved roll calls below; open ones don't count yet.",
       "open": "Roll calls of {name}"
     },
     "percent": "{value, number, percent}"

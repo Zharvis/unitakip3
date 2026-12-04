@@ -1097,7 +1097,8 @@
     "student": {
       "pageTitle": "Anwesenheitskontrollen einer Person",
       "count": "{count, plural, one {In # Anwesenheitskontrolle} other {In # Anwesenheitskontrollen}}",
-      "empty": "Noch in keiner Anwesenheitskontrolle.",
+      "empty": "In keiner Anwesenheitskontrolle in diesem Zeitraum.",
+      "rateNote": "Aus den gespeicherten Anwesenheitskontrollen unten; offene zählen noch nicht.",
       "open": "Anwesenheitskontrollen von {name}"
     },
     "percent": "{value, number, percent}"
