@@ -1134,7 +1134,14 @@
       "count": "{count, plural, one {# yoklamada} other {# yoklamada}}",
       "empty": "Bu dönemde hiçbir yoklamada yok.",
       "rateNote": "Aşağıdaki kaydedilmiş yoklamalardan; açık olanlar henüz sayılmaz.",
-      "open": "{name} adlı talebenin yoklamaları"
+      "open": "{name} adlı talebenin yoklamaları",
+      "roster": "Talebe sayfası"
+    },
+    "panel": {
+      "all": "Tüm yoklamalar",
+      "latest": "Son yoklamalar",
+      "rateNote": "Bu ayın kaydedilmiş yoklamalarından; açık olanlar henüz sayılmaz.",
+      "empty": "Henüz kayıt yok: bu talebe hiçbir yoklamada yer almadı."
     },
     "percent": "{value, number, percent}"
   },
@@ -1261,6 +1268,13 @@
       "noOwnDuty": "Bu planda size atanmış bir temizlik yok.",
       "nobodyAssigned": "Kimse atanmadı",
       "you": "Siz"
+    },
+    "panel": {
+      "title": "Etkin temizlik planındaki temizlikler",
+      "published": "{date} tarihinde yayımlandı",
+      "noPlan": "Henüz yayımlanmış bir temizlik planı yok.",
+      "noDuties": "Bu öğrencinin etkin temizlik planında temizliği yok.",
+      "openPlan": "Temizlik planını aç"
     },
     "views": {
       "label": "Görünüm",

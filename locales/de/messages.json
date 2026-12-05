@@ -1134,7 +1134,14 @@
       "count": "{count, plural, one {In # Anwesenheitskontrolle} other {In # Anwesenheitskontrollen}}",
       "empty": "In keiner Anwesenheitskontrolle in diesem Zeitraum.",
       "rateNote": "Aus den gespeicherten Anwesenheitskontrollen unten; offene zählen noch nicht.",
-      "open": "Anwesenheitskontrollen von {name}"
+      "open": "Anwesenheitskontrollen von {name}",
+      "roster": "Studentenseite"
+    },
+    "panel": {
+      "all": "Alle Anwesenheitskontrollen",
+      "latest": "Letzte Anwesenheitskontrollen",
+      "rateNote": "Aus den gespeicherten Anwesenheitskontrollen des Monats; offene zählen noch nicht.",
+      "empty": "Noch keine Einträge: Diese Person war noch in keiner Anwesenheitskontrolle."
     },
     "percent": "{value, number, percent}"
   },
@@ -1261,6 +1268,13 @@
       "noOwnDuty": "Du hast in diesem Plan keinen Dienst.",
       "nobodyAssigned": "Niemand eingeteilt",
       "you": "Du"
+    },
+    "panel": {
+      "title": "Dienste im aktiven Dienstplan",
+      "published": "Veröffentlicht am {date}",
+      "noPlan": "Es wurde noch kein Dienstplan veröffentlicht.",
+      "noDuties": "Im aktiven Dienstplan hat diese Person keinen Dienst.",
+      "openPlan": "Dienstplan öffnen"
     },
     "views": {
       "label": "Ansicht",

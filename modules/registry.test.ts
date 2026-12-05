@@ -409,8 +409,8 @@ describe("Panels", () => {
     expect(groupPanels.map((p) => p.module.id)).toEqual(["schedules"]);
   });
 
-  it("gives the Student page a Student panel from Schedules only, in Module order", () => {
-    expect(studentPanels.map((p) => p.module.id)).toEqual(["schedules"]);
+  it("gives the Student page a Student panel from Schedules, Attendance and Duties, in Module order", () => {
+    expect(studentPanels.map((p) => p.module.id)).toEqual(["schedules", "attendance", "duties"]);
   });
 });
 

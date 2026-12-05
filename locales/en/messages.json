@@ -1134,7 +1134,14 @@
       "count": "{count, plural, one {In # roll call} other {In # roll calls}}",
       "empty": "Not in any roll call in this period.",
       "rateNote": "From the saved roll calls below; open ones don't count yet.",
-      "open": "Roll calls of {name}"
+      "open": "Roll calls of {name}",
+      "roster": "Student page"
+    },
+    "panel": {
+      "all": "All roll calls",
+      "latest": "Latest roll calls",
+      "rateNote": "From the saved roll calls of the month; open ones don't count yet.",
+      "empty": "No marks yet: this student hasn't been in a roll call."
     },
     "percent": "{value, number, percent}"
   },
@@ -1261,6 +1268,13 @@
       "noOwnDuty": "You have no duty in this plan.",
       "nobodyAssigned": "Nobody assigned",
       "you": "You"
+    },
+    "panel": {
+      "title": "Duties on the active duty plan",
+      "published": "Published {date}",
+      "noPlan": "No duty plan has been published yet.",
+      "noDuties": "This student has no duty on the active duty plan.",
+      "openPlan": "Open the duty plan"
     },
     "views": {
       "label": "View",

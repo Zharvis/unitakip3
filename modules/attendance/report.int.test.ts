@@ -473,3 +473,73 @@ describe("report.ofStudent", () => {
     expect(await report.ofStudent(staff, i18n, ada.id)).toBeNull();
   });
 });
+
+describe("report.forStudentPanel", () => {
+  const march = { now: new Date("2026-03-10T12:00:00Z") };
+
+  test("gives the month's Attendance rate and the Student's latest Roll calls of any month, newest first", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const titleId = await title();
+    const february = await take(titleId, [[ada.id, marks.absent.id]]);
+    const first = await take(titleId, [[ada.id, marks.present.id]]);
+    const second = await take(titleId, [[ada.id, marks.absent.id]]);
+    const third = await take(titleId, [[ada.id, marks.present.id]]);
+    const open = await take(titleId, [[ada.id, marks.absent.id]], { open: true });
+    backdate({
+      [february]: "2026-02-20T12:00:00Z",
+      [first]: "2026-03-02T12:00:00Z",
+      [second]: "2026-03-03T12:00:00Z",
+      [third]: "2026-03-04T12:00:00Z",
+      [open]: "2026-03-05T12:00:00Z",
+    });
+
+    const panel = await report.forStudentPanel(staff, ada.id, { ...march, limit: 4 });
+
+    expect(panel?.period).toEqual({ from: "2026-03-01", to: "2026-03-31" });
+    // March's saved marks: present, absent, present. February's and the open one don't count.
+    expect(panel?.rate).toEqual({ percent: 200 / 3, counted: 3 });
+    expect(panel?.levels).toEqual(await lists.rateLevels(staff));
+    expect(panel?.latest.map((r) => r.rollCallId)).toEqual([open, third, second, first]);
+    expect(panel?.latest[0]).toMatchObject({ status: "open", mark: { id: marks.absent.id } });
+    expect(panel?.latest[1]).toMatchObject({ status: "saved", mark: { id: marks.present.id, name: marks.present.name } });
+    expect(new Date(panel!.latest[1].startedAt).toISOString()).toBe("2026-03-04T12:00:00.000Z");
+
+    // Past the limit the list goes on into earlier months.
+    const all = await report.forStudentPanel(staff, ada.id, march);
+    expect(all?.latest.map((r) => r.rollCallId)).toEqual([open, third, second, first, february]);
+  });
+
+  test("has no rate and nothing to list for a Student in no Roll call, and no rate while nothing is counted", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const titleId = await title();
+
+    expect(await report.forStudentPanel(staff, ada.id)).toMatchObject({ rate: null, latest: [] });
+
+    const excused = await take(titleId, [[ada.id, marks.excused.id]]); // Not counted
+    const unmarked = await take(titleId, [[ada.id, null]]);
+    const open = await take(titleId, [[ada.id, marks.present.id]], { open: true });
+
+    const panel = await report.forStudentPanel(staff, ada.id);
+    expect(panel?.rate).toBeNull();
+    expect(panel?.latest.map((r) => [r.rollCallId, r.mark?.id ?? null])).toEqual([
+      [open, marks.present.id],
+      [unmarked, null],
+      [excused, marks.excused.id],
+    ]);
+  });
+
+  test("keeps an inactive Student's rate and Roll calls, and reads nothing for a Student account", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const titleId = await title();
+    const present = await take(titleId, [[ada.id, marks.present.id]]);
+    const absent = await take(titleId, [[ada.id, marks.absent.id]]);
+
+    const account = await signIn(await fx.studentAccount(ada.id));
+    expect(await report.forStudentPanel(account, ada.id)).toBeNull();
+
+    await fx.db.from("students").update({ is_active: false }).eq("id", ada.id);
+    const panel = await report.forStudentPanel(staff, ada.id);
+    expect(panel?.rate).toEqual({ percent: 50, counted: 2 });
+    expect(panel?.latest.map((r) => r.rollCallId)).toEqual([absent, present]);
+  });
+});
