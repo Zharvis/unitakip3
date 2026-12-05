@@ -271,7 +271,6 @@
       }
     },
     "account": {
-      "title": "Konto und Einreichungen",
       "linked": "Verknüpftes Konto:",
       "none": "Kein Konto. Ein Admin kann eines in der Admin-Konsole verknüpfen.",
       "history": "Frühere Uni-Plan-Einreichungen",
@@ -356,7 +355,8 @@
     "new": "Neuer Club"
   },
   "roster": {
-    "panelFailed": "{module} konnte nicht geladen werden. Der Rest dieser Seite funktioniert weiterhin."
+    "panelFailed": "{module} konnte nicht geladen werden. Der Rest dieser Seite funktioniert weiterhin.",
+    "studentAccount": "Studentenkonto"
   },
   "locations": {
     "title": "Orte",

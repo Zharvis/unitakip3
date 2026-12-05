@@ -271,7 +271,6 @@
       }
     },
     "account": {
-      "title": "Account and submissions",
       "linked": "Account linked:",
       "none": "No account. An admin can link one in the admin console.",
       "history": "Past uni plan submissions",
@@ -356,7 +355,8 @@
     "new": "New club"
   },
   "roster": {
-    "panelFailed": "{module} could not be loaded. The rest of this page still works."
+    "panelFailed": "{module} could not be loaded. The rest of this page still works.",
+    "studentAccount": "Student account"
   },
   "locations": {
     "title": "Locations",

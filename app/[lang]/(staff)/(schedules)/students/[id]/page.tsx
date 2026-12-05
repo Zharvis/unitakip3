@@ -1,44 +1,31 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, ArrowRight, History, Inbox, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, History, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
-import * as board from "@/modules/schedules/board";
 import { kindSections } from "@/lib/group-kind";
 import { getGroups, groupOf } from "@/lib/groups";
-import { getLocations } from "@/modules/schedules/data";
-import { holidayModeText } from "@/modules/schedules/holiday-period";
-import * as exceptions from "@/modules/schedules/exceptions";
-import { todayExceptionTimes } from "@/modules/schedules/exception-times";
-import * as uniPlan from "@/modules/schedules/uni-plan";
-import * as submissions from "@/modules/schedules/uni-plan-submission";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { NowNextStrip } from "@/modules/schedules/components/now-next-strip";
-import { SubmissionDecision } from "@/modules/schedules/components/submission-decision";
-import { SubmissionDiff } from "@/modules/schedules/components/submission-diff";
-import { SubmissionHistory } from "@/modules/schedules/components/submission-history";
-import { EditableException } from "@/modules/schedules/components/exception-form";
-import { AddExceptionButton } from "@/modules/schedules/components/exception-dialog";
 import { EditableCard } from "@/components/editable-card";
-import { ExceptionRow, ExceptionSummary } from "@/modules/schedules/components/exception-row";
+import { PanelSlot } from "@/components/panel-slot";
+import { DetailSkeleton } from "@/components/skeleton";
 import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
-import { WeekView } from "@/modules/schedules/components/weekly-plan";
+import { studentPanels } from "@/modules/registry";
 import {
   deleteStudent,
   setStudentClubs,
   setStudentGroup,
   updateStudent,
 } from "../actions";
-import { DetailSkeleton } from "@/components/skeleton";
-import { TravelTime } from "@/modules/schedules/components/travel-time";
 
 export const generateMetadata = pageTitle("students.pageTitle");
 
-/** How many decided Uni plan submissions the student page lists. */
-const HISTORY_LIMIT = 10;
-
+/**
+ * The Student page: the Student's details, Student account and Group and Club memberships, which
+ * are the Core's, and each Module's Student panel (ADR 0011), read through the registry.
+ */
 export default async function StudentPage({ params }: PageProps<"/[lang]/students/[id]">) {
   const { t } = await getI18n();
   return (
@@ -52,46 +39,22 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
   const id = parseId((await params).id);
   if (id === null) notFound();
   const [{ supabase, staff }, i18n] = await Promise.all([requireStaff(), getI18n()]);
-  const { t, f } = i18n;
+  const { t } = i18n;
   const isAdmin = staff.role === "admin";
 
-  const [{ data: student }, plan, { expectedFrom, lastChanged: planChangedAt, outOfDate }] = await Promise.all([
+  const [{ data: student }, groups, { data: notes }, { data: account }] = await Promise.all([
     supabase
       .from("students")
       .select("id, first_name, last_name, is_active, group_members(group_id, group_kind)")
       .eq("id", id)
       .maybeSingle()
       .then(check),
-    uniPlan.of(supabase, id),
-    uniPlan.outOfDate(supabase, id),
-  ]);
-  if (!student || !plan) notFound();
-
-  const now = new Date();
-
-  const [
-    locations,
-    groups,
-    recent,
-    nowBlock,
-    nextBlock,
-    { data: notes },
-    submission,
-    { data: account },
-    decided,
-  ] = await Promise.all([
-    getLocations(supabase),
     getGroups(supabase),
-    exceptions.recentOf(supabase, id, now),
-    board.now(supabase, t, now, id),
-    board.next(supabase, t, now, id),
     // Staff notes aren't readable from the table (students must not see them).
     supabase.rpc("student_notes", { p_student: id }).then(check),
-    // A pending Uni plan submission, ready to review right here.
-    submissions.pendingFor(supabase, id).then((p) => (p ? submissions.forReview(supabase, p.id) : null)),
     supabase.from("profiles").select("email").eq("student_id", id).maybeSingle().then(check),
-    submissions.historyFor(supabase, id, { limit: HISTORY_LIMIT }),
   ]);
+  if (!student) notFound();
 
   const name = t("common.fullName", { first: student.first_name, last: student.last_name });
   const memberOf = new Set(student.group_members.map((m) => m.group_id));
@@ -105,131 +68,46 @@ async function Student({ params }: { params: PageProps<"/[lang]/students/[id]">[
         </Link>
         <h1 className="text-2xl font-bold tracking-[-0.01em]">{name}</h1>
         {!student.is_active && <Badge>{t("common.inactive")}</Badge>}
-        {plan.holiday && <Badge tone="amber">{holidayModeText(i18n, plan.holiday, "badge")}</Badge>}
         <Link href={`/history?student=${student.id}`} className={`${btn.secondary} ms-auto`}>
           <History aria-hidden />
           {t("nav.history")}
         </Link>
       </div>
 
-      {submission && (
-        <section
-          aria-labelledby="pending-submission"
-          className="flex flex-col gap-3 rounded-[var(--radius-room)] bg-warn-soft p-4 text-warn"
+      {studentPanels.map(({ module, Panel }) => (
+        <PanelSlot
+          key={module.id}
+          loading={t("common.loading")}
+          failed={t("roster.panelFailed", { module: t(module.name) })}
         >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Inbox className="size-5 shrink-0" aria-hidden />
-            <h2 id="pending-submission" className="text-base font-bold">
-              {t("students.pending.title")}
-            </h2>
-            <span className="text-sm">{t("submissions.submittedAt", { time: f.dateTime(submission.submitted_at) })}</span>
-            <Link
-              href={`/submissions/${submission.id}`}
-              className="ms-auto inline-flex items-center gap-1 text-sm font-semibold hover:underline"
-            >
-              {t("students.pending.fullView")}
-              <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
-            </Link>
-          </div>
-          <div className="rounded-[var(--radius-card)] bg-surface px-3 py-0.5 text-ink shadow-[var(--shadow-card)]">
-            {submission.submitted.length === 0 ? (
-              <p className="py-2 text-sm text-mute">{t("submissions.emptyPlan")}</p>
-            ) : (
-              <SubmissionDiff diff={submission.diff} />
-            )}
-          </div>
-          <p className="text-sm">{t("students.pending.note")}</p>
-          <SubmissionDecision id={submission.id} name={name} />
-        </section>
-      )}
-
-      {student.is_active && (
-        <NowNextStrip
-          now={nowBlock}
-          next={nextBlock}
-          from={now.toISOString()}
-        />
-      )}
-
-      <Card
-        title={t("students.uniPlan")}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {outOfDate && <Badge tone="amber">{t("students.outOfDate")}</Badge>}
-            {plan.outsidePaused && <Badge tone="amber">{t("common.paused")}</Badge>}
-            <Link href={`/students/${student.id}/plan`} className={btn.secondary}>
-              <Pencil aria-hidden />
-              {t("common.edit")}
-            </Link>
-          </div>
-        }
-      >
-        <p className="mb-3 text-sm text-mute">
-          {plan.outsidePaused ? t("students.pausedNote") : t("students.uniPlanNote")}
-        </p>
-        <TravelTime minutes={plan.travelMinutes} t={t} />
-        <p className="mb-3 text-sm">
-          <span className="font-semibold">{t("students.uniPlanChanged.label")}:</span>{" "}
-          {planChangedAt === null ? (
-            <span className="text-mute">{t("students.uniPlanChanged.never")}</span>
-          ) : (
-            <time dateTime={planChangedAt}>{f.dateTime(planChangedAt)}</time>
-          )}
-        </p>
-        {outOfDate && expectedFrom && (
-          <p className="mb-3 text-sm font-semibold text-warn">
-            {t("students.outOfDateNote", { date: f.isoDate(expectedFrom) })}
-          </p>
-        )}
-        {plan.entries.length === 0 ? (
-          <Empty>{t("students.noUniEntries")}</Empty>
-        ) : (
-          <WeekView entries={plan.entries} fixedLocation={plan.location} />
-        )}
-      </Card>
-
-      <Card title={t("students.account.title")}>
-        <p className="mb-3 text-sm">
-          {account ? (
-            <>
-              <span className="font-semibold">{t("students.account.linked")}</span>{" "}
-              <span className="text-mute">{account.email}</span>
-            </>
-          ) : (
-            <span className="text-mute">{t("students.account.none")}</span>
-          )}
-        </p>
-        <h3 className="mb-1 text-xs font-bold text-mute">{t("students.account.history")}</h3>
-        <SubmissionHistory items={decided} linked />
-      </Card>
-
-      <Card
-        title={t("students.exceptions.title")}
-        actions={
-          <AddExceptionButton
-            target={{ kind: "student", studentId: student.id, name }}
-            locations={locations}
-            initial={todayExceptionTimes(now)}
+          <Panel
+            supabase={supabase}
+            i18n={i18n}
+            viewer={staff}
+            student={{
+              id: student.id,
+              firstName: student.first_name,
+              lastName: student.last_name,
+              isActive: student.is_active,
+            }}
           />
-        }
-      >
-        <p className="mb-3 text-sm text-mute">{t("students.exceptions.hint", { days: exceptions.HIDE_AFTER_DAYS })}</p>
-        {recent.length === 0 ? (
-          <Empty>{t("common.noneFound")}</Empty>
-        ) : (
-          <ul className="flex flex-col divide-y divide-line text-sm">
-            {recent.map((e) => (
-              <ExceptionRow key={e.id} ended={new Date(e.endsAt) < now}>
-                <EditableException exception={e} locations={locations}>
-                  <ExceptionSummary exception={e} t={t} f={f} />
-                </EditableException>
-              </ExceptionRow>
-            ))}
-          </ul>
-        )}
-      </Card>
+        </PanelSlot>
+      ))}
 
       <div className="grid gap-6 md:grid-cols-2">
+        <Card title={t("roster.studentAccount")}>
+          <p className="text-sm">
+            {account ? (
+              <>
+                <span className="font-semibold">{t("students.account.linked")}</span>{" "}
+                <span className="text-mute">{account.email}</span>
+              </>
+            ) : (
+              <span className="text-mute">{t("students.account.none")}</span>
+            )}
+          </p>
+        </Card>
+
         {kindSections(groups).map(({ kind, items }) =>
           kind === "group" ? (
             <GroupCard key={kind} studentId={student.id} options={items} groupId={groupOf(student.group_members)} />

@@ -42,6 +42,14 @@ export type SettingsSectionProps = { supabase: Client; i18n: I18n; viewer: User 
  */
 export type GroupPanelProps = SettingsSectionProps & { group: { id: number; kind: GroupKind } };
 
+/**
+ * What a Module's Student panel (ADR 0011) is rendered with: the Student whose page it is on, whom
+ * the page has already found, and the signed-in staff member as `viewer`.
+ */
+export type StudentPanelProps = SettingsSectionProps & {
+  student: { id: number; firstName: string; lastName: string; isActive: boolean };
+};
+
 /** What each Module contributes to the Core's pages. */
 export type ModuleEntry = {
   manifest: ModuleManifest;
@@ -60,6 +68,11 @@ export type ModuleEntry = {
    * one's page. The page gives it a loading boundary of its own and shows a notice if it fails.
    */
   groupPanel?(props: GroupPanelProps): Promise<ReactNode>;
+  /**
+   * The Module's Student panel (a Server Component): what it shows about one Student on the
+   * Student page, under the same loading boundary and failure notice as a Group panel.
+   */
+  studentPanel?(props: StudentPanelProps): Promise<ReactNode>;
   /** How History lists and reads the Module's audit entries; every table it audits is claimed here. */
   history?: HistoryDescriber;
   /** Inbox renderers for the Notification kinds declared in `manifest.notifications`. */
@@ -117,6 +130,11 @@ export const settingsSections = registry.flatMap((e) =>
 /** The Modules with a Group panel, in display order, each with its Panel. */
 export const groupPanels = registry.flatMap((e) =>
   e.groupPanel ? [{ module: e.manifest, Panel: e.groupPanel }] : [],
+);
+
+/** The Modules with a Student panel, in display order, each with its Panel. */
+export const studentPanels = registry.flatMap((e) =>
+  e.studentPanel ? [{ module: e.manifest, Panel: e.studentPanel }] : [],
 );
 
 /** Settings' categories: General, then one per Module with a Settings section, in display order. */
