@@ -90,6 +90,11 @@ lower case (`schedules`, `attendance`, …).
   items, shown before the shortcuts, and optionally `guideCounts`: count badges keyed by section
   href, and `settingsSection`: a Server Component that is the whole of the Module's Settings
   category, `/settings/<id>`, listed in the guide on Settings pages).
+  For the Roster's pages (ADR 0011) an entry may also offer `groupPanel` and `studentPanel`:
+  Server Components showing what the Module knows about one Group or Club, or one Student, on
+  that one's page, each under a loading boundary and failure notice the page supplies; and
+  `studentBadges`: for a set of Students, a few short badges each, shown next to the name on the
+  Students list. A Module without one simply offers none.
   Only the registry may import a Module's entry or manifest from outside the Modules; lint enforces
   it and finds the Modules from the `modules/*/` folders, so a new Module needs no lint change.
 - A Module's Settings section and its Server Actions live in the Module (Schedules:
