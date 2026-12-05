@@ -114,7 +114,10 @@ export const notifications = notificationCatalog(
   })),
 );
 
-/** The Module whose page `path` (without a locale prefix) is, or null on a Core page. */
+/**
+ * The Module whose page `path` (without a locale prefix) is, or null on a Core page. The Roster's
+ * URLs (`/students`, `/groups`, `/clubs`) belong to no Module, the plan editors under them included.
+ */
 export const moduleAt = (path: string) => findModule(manifests, path);
 
 /**
