@@ -265,13 +265,7 @@
       "addedToGroup": "{count, plural, =0 {Seçilen talebeler zaten {group} grubundaydı.} other {# talebe {group} grubuna eklendi.}}",
       "removedFromGroup": "{count, plural, =0 {Seçilen talebelerin hiçbiri {group} grubunda değildi.} other {# talebe {group} grubundan çıkarıldı.}}",
       "activated": "{count, plural, other {# talebe aktif yapıldı.}}",
-      "deactivated": "{count, plural, other {# talebe pasif yapıldı.}}",
-      "exception": {
-        "add": "Tek seferlik kayıt ekle",
-        "hint": "Seçilen her talebe, kendi sayfasında eklenmiş gibi kendi kaydını alır. Aktif olmayan talebeler atlanır.",
-        "added": "{added, plural, =0 {Tek seferlik kayıt eklenmedi} other {Tek seferlik kayıt # talebeye eklendi}}{skipped, plural, =0 {.} other {, aktif olmayan # talebe atlandı.}}",
-        "title": "{count, plural, one {# talebe} other {# talebe}} için tek seferlik kayıt"
-      }
+      "deactivated": "{count, plural, other {# talebe pasif yapıldı.}}"
     },
     "account": {
       "linked": "Bağlı hesap:",

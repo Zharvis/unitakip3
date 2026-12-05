@@ -134,11 +134,9 @@ show one facility-local day of it (the board-read module's day narrowing).
   Club's page; each member keeps its own remove button.
 - Groups and Clubs have separate pages and nav entries. Group and Club memberships are shown on the
   student page (Groups and Clubs in separate sections) and changed there behind **Edit**.
-- Exceptions are added through the one Exception dialog in four places: the student page (student
+- Exceptions are added through the one Exception dialog in three places: the student page (student
   fixed), the Upcoming Exceptions overview (`/exceptions`, a required dropdown of active students,
-  narrowed by the overview's Group filter), the student list's selection (one for each selected
-  student; the list's Group filter narrows it to one Group or Club first) and the board's answer
-  for a single student. Listed Exceptions (student page, overview) are read-only rows with their
+  narrowed by the overview's Group filter) and the board's answer for a single student. Listed Exceptions (student page, overview) are read-only rows with their
   own Edit and Remove buttons.
 - **No Uni plan** on the board: a student in the Facility by default (nothing else applies) whose
   Uni plan is empty and not paused is listed apart from every room, as the board can't tell whether

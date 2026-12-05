@@ -265,13 +265,7 @@
       "addedToGroup": "{count, plural, =0 {The selected students were already in {group}.} one {Added # student to {group}.} other {Added # students to {group}.}}",
       "removedFromGroup": "{count, plural, =0 {None of the selected students were in {group}.} one {Removed # student from {group}.} other {Removed # students from {group}.}}",
       "activated": "{count, plural, one {Marked # student active.} other {Marked # students active.}}",
-      "deactivated": "{count, plural, one {Marked # student inactive.} other {Marked # students inactive.}}",
-      "exception": {
-        "add": "Add one-off entry",
-        "hint": "Each selected student gets their own entry, as if it were added on their page. Inactive students are skipped.",
-        "added": "{added, plural, =0 {No one-off entry added} one {Added the one-off entry for # student} other {Added the one-off entry for # students}}{skipped, plural, =0 {.} one {, skipped # inactive student.} other {, skipped # inactive students.}}",
-        "title": "One-off entry for {count, plural, one {# student} other {# students}}"
-      }
+      "deactivated": "{count, plural, one {Marked # student inactive.} other {Marked # students inactive.}}"
     },
     "account": {
       "linked": "Account linked:",

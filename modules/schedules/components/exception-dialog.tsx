@@ -5,7 +5,7 @@ import { CalendarPlus } from "lucide-react";
 import type { ExceptionFields } from "@/modules/schedules/exception-times";
 import type { ActiveStudent } from "@/lib/students";
 import { useI18n } from "@/lib/i18n/client";
-import { addException, addExceptionForStudents } from "@/app/[lang]/(staff)/(schedules)/exceptions/actions";
+import { addException } from "@/app/[lang]/(staff)/(schedules)/exceptions/actions";
 import { DialogButton, useCloseDialog } from "@/components/dialog-button";
 import { btn, input, label } from "@/components/ui";
 import { ExceptionForm, type ExceptionFormProps } from "./exception-form";
@@ -15,13 +15,11 @@ export type ExceptionTarget =
   /** One Student, fixed (the student page, the board). */
   | { kind: "student"; studentId: number; name: string }
   /** One Student, picked at the top of the dialog (the Upcoming Exceptions overview). */
-  | { kind: "pick"; students: readonly ActiveStudent[] }
-  /** Each of these Students gets their own (the student list's selection). */
-  | { kind: "many"; studentIds: readonly number[] };
+  | { kind: "pick"; students: readonly ActiveStudent[] };
 
 /**
  * A button that adds an Exception (UI: "one-off entry") through the one Exception dialog (docs/CONTEXT.md, "UI
- * conventions"), for a fixed Student, a picked one or several. `initial` is taken when the dialog
+ * conventions"), for a fixed Student or a picked one. `initial` is taken when the dialog
  * opens (a function, for times that follow a moving instant such as the board's).
  */
 export function AddExceptionButton({
@@ -40,9 +38,7 @@ export function AddExceptionButton({
   const title =
     target.kind === "student"
       ? t("students.exceptions.forName", { name: target.name })
-      : target.kind === "many"
-        ? t("students.selection.exception.title", { count: target.studentIds.length })
-        : t("exceptionsOverview.addTitle");
+      : t("exceptionsOverview.addTitle");
   return (
     <DialogButton
       label={t("students.exceptions.add")}
@@ -71,20 +67,6 @@ function ExceptionDialogForm({
 
   if (target.kind === "student") {
     return <ExceptionForm {...shared} action={addException} hidden={{ student_id: target.studentId }} />;
-  }
-  if (target.kind === "many") {
-    return (
-      <>
-        <p className="text-sm text-mute">{t("students.selection.exception.hint")}</p>
-        <ExceptionForm
-          {...shared}
-          action={addExceptionForStudents}
-          hidden={{ student_ids: target.studentIds.join(",") }}
-          // Says how many got one and how many were skipped, next to the button.
-          onSuccess={(s) => close(s.notice)}
-        />
-      </>
-    );
   }
   if (target.students.length === 0) {
     return <p className="text-sm text-mute">{t("exceptionsOverview.noStudents")}</p>;
