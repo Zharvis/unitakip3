@@ -21,10 +21,13 @@ import { localDayKey, localToDate, nextDayKey } from "@/lib/time";
 import * as lists from "./lists";
 import type { MarkKey, RollCallTitle, WeightedMark } from "./lists";
 import type { Levels, Rate } from "./rate";
+import { buildReportMatrix, EMPTY_MATRIX, type RawMatrixEntry, type RawMatrixRollCall, type ReportMatrix } from "./report-matrix";
 import type { Period, ReportSort } from "./report-period";
 import { blockKey, blocks, countsByMark, parseStatus, type BlockSnapshot, type Status } from "./roll-calls";
 
 const DEFAULT_LEVELS: Levels = { lower: 75, upper: 90 };
+const PAGE_SIZE = 1000;
+const ROLL_CALL_CHUNK = 50;
 
 type ParamValue = string | string[] | undefined;
 type IdParam = number | string | string[] | null | undefined;
@@ -87,6 +90,8 @@ export type ReportData = {
   headed: boolean;
   /** Equal-weight mean of all shown students' Attendance rates (unrounded), or null. */
   overallAverage: number | null;
+  /** Spreadsheet matrix of saved Roll calls (oldest -> newest) × shown students. */
+  matrix: ReportMatrix;
 };
 
 /** The student a per-student attendance page is about. */
@@ -210,6 +215,84 @@ async function readLevels(supabase: Supabase): Promise<Levels | null> {
   return data ? { lower: data.yellow_from, upper: data.green_from } : null;
 }
 
+/** Paginates a PostgREST query until a page comes back shorter than `PAGE_SIZE`. */
+async function readAllPages<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string; code?: string; details?: string | null } | null }>,
+): Promise<T[]> {
+  const all: T[] = [];
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const { data } = check(await fetchPage(offset, offset + PAGE_SIZE - 1));
+    all.push(...data);
+    if (data.length < PAGE_SIZE) return all;
+  }
+}
+
+/** Reads every saved Roll call in `[from, until)` (optionally under `titleId`), oldest first, plus entries for `studentIds`. */
+async function readMatrix(
+  supabase: Supabase,
+  { from, until }: { from: Date; until: Date },
+  titleId: number | null,
+  studentIds: readonly number[],
+  marks: readonly WeightedMark[],
+): Promise<ReportMatrix> {
+  if (studentIds.length === 0) return EMPTY_MATRIX;
+
+  const rawRollCalls = await readAllPages<{
+    id: number;
+    started_at: string;
+    title: { name: string } | null;
+  }>((start, end) => {
+    let q = supabase
+      .from("roll_calls")
+      .select("id, started_at, title:roll_call_titles(name)")
+      .eq("status", "saved")
+      .gte("started_at", from.toISOString())
+      .lt("started_at", until.toISOString())
+      .order("started_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(start, end);
+    if (titleId !== null) q = q.eq("title_id", idArg(titleId));
+    return q;
+  });
+
+  if (rawRollCalls.length === 0) return EMPTY_MATRIX;
+
+  const rollCallIds = rawRollCalls.map((rc) => rc.id);
+  const shownStudents = new Set(studentIds);
+  const filterByStudentsInSql = studentIds.length <= 200;
+  const rawEntries: RawMatrixEntry[] = [];
+
+  for (let i = 0; i < rollCallIds.length; i += ROLL_CALL_CHUNK) {
+    const rcChunk = rollCallIds.slice(i, i + ROLL_CALL_CHUNK);
+    const chunkRows = await readAllPages<{
+      roll_call_id: number;
+      student_id: number;
+      mark_id: number | null;
+    }>((start, end) => {
+      let q = supabase
+        .from("roll_call_students")
+        .select("roll_call_id, student_id, mark_id")
+        .in("roll_call_id", rcChunk)
+        .order("id", { ascending: true })
+        .range(start, end);
+      if (filterByStudentsInSql) q = q.in("student_id", studentIds);
+      return q;
+    });
+    for (const row of chunkRows) {
+      if (shownStudents.has(row.student_id)) {
+        rawEntries.push({ rollCallId: row.roll_call_id, studentId: row.student_id, markId: row.mark_id });
+      }
+    }
+  }
+
+  const normalizedRollCalls: RawMatrixRollCall[] = rawRollCalls.map((rc) => ({
+    id: rc.id,
+    startedAt: rc.started_at,
+    title: rc.title?.name ?? null,
+  }));
+  return buildReportMatrix(normalizedRollCalls, rawEntries, marks, shownStudents);
+}
+
 // ── Public reads ─────────────────────────────────────────────
 
 /**
@@ -243,6 +326,7 @@ export async function read(
       sections: [],
       headed: false,
       overallAverage: null,
+      matrix: EMPTY_MATRIX,
     };
   }
 
@@ -258,18 +342,24 @@ export async function read(
     }),
   );
 
-  const groupByStudent = new Map<number, number>();
   const studentIds = data.map((r) => r.student_id);
-  for (let i = 0; i < studentIds.length; i += 200) {
-    const { data: memberships } = check(
-      await supabase
-        .from("group_members")
-        .select("student_id, group_id")
-        .eq("group_kind", "group")
-        .in("student_id", studentIds.slice(i, i + 200)),
-    );
-    for (const m of memberships) groupByStudent.set(m.student_id, m.group_id);
-  }
+  const [groupByStudent, matrix] = await Promise.all([
+    (async () => {
+      const map = new Map<number, number>();
+      for (let i = 0; i < studentIds.length; i += 200) {
+        const { data: memberships } = check(
+          await supabase
+            .from("group_members")
+            .select("student_id, group_id")
+            .eq("group_kind", "group")
+            .in("student_id", studentIds.slice(i, i + 200)),
+        );
+        for (const m of memberships) map.set(m.student_id, m.group_id);
+      }
+      return map;
+    })(),
+    readMatrix(supabase, { from, until }, titleId, studentIds, marks),
+  ]);
 
   const rows: ReportRow[] = data.map((r) => {
     const counts = countsByMark(r.counts);
@@ -308,6 +398,7 @@ export async function read(
     sections,
     headed: sections.some((s) => s.group !== null),
     overallAverage: averageRates(rows.map((r) => r.rate)),
+    matrix,
   };
 }
 

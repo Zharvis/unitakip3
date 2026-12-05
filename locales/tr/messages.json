@@ -926,7 +926,14 @@
       "overall": "Gösterilen tüm talebelerin ortalaması",
       "sort": "Sıralama",
       "sortName": "Ad",
-      "sortRate": "Katılım oranı"
+      "sortRate": "Katılım oranı",
+      "view": "Görünüm",
+      "viewMatrix": "Tablo",
+      "viewSummary": "Özet",
+      "rateShort": "Oran",
+      "averageShort": "Ortalama",
+      "rollCallCount": "{count, plural, one {# yoklama} other {# yoklama}}",
+      "notInRollCall": "Bu yoklamada yok"
     },
     "settings": {
       "titles": "Yoklama başlıkları",
