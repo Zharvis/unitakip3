@@ -358,6 +358,9 @@
     "new": "New club"
   },
   "roster": {
+    "hub": {
+      "activeStudents": "{count, plural, one {# active student} other {# active students}}"
+    },
     "tabs": {
       "label": "Student page sections",
       "overview": "Overview"

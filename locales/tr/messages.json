@@ -358,6 +358,9 @@
     "new": "Yeni kulüp"
   },
   "roster": {
+    "hub": {
+      "activeStudents": "{count, plural, other {# aktif talebe}}"
+    },
     "tabs": {
       "label": "Sayfa bölümleri",
       "overview": "Genel bakış"
