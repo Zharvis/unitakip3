@@ -193,12 +193,12 @@ describe("formatStaffHubSummary", () => {
     };
 
     expect(formatStaffHubSummary(gaps, true, i18nTr)).toEqual({
-      line: "2/3 görev atanmış · 1 atanmamış · 1 pasif öğrenci",
+      line: "2/3 temizlik atanmış · 1 atanmamış · 1 pasif talebe",
       tone: "attention",
       links: [{ label: "Taslağa devam et", href: "/duties/draft" }],
     });
     expect(formatGuideCounts(gaps, i18nTr)).toEqual({
-      "/duties": { n: 2, label: "2 görev eksiği" },
+      "/duties": { n: 2, label: "2 temizlik eksiği" },
     });
 
     expect(formatStaffHubSummary(gaps, true, i18nDe)).toEqual({
@@ -226,7 +226,7 @@ describe("formatStudentHubSummary", () => {
 
   it("shows calm 'No duties assigned' when the Student has no active Duties", () => {
     expect(formatStudentHubSummary([], i18nEn)).toEqual({ line: "No duties assigned" });
-    expect(formatStudentHubSummary([], i18nTr)).toEqual({ line: "Atanmış görev yok" });
+    expect(formatStudentHubSummary([], i18nTr)).toEqual({ line: "Atanmış temizlik yok" });
     expect(formatStudentHubSummary([], i18nDe)).toEqual({ line: "Keine Dienste zugeteilt" });
   });
 

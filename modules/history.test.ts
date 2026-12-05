@@ -542,20 +542,20 @@ describe("Duty plan and assignment entries", () => {
     const trI18n = createI18n(localeSettings("tr"), tr);
     const deI18n = createI18n(localeSettings("de"), de);
 
-    expect(trI18n.t(history.kindLabel("dutyPlans"))).toBe("Görev planları");
+    expect(trI18n.t(history.kindLabel("dutyPlans"))).toBe("Temizlik planları");
     expect(deI18n.t(history.kindLabel("dutyPlans"))).toBe("Dienstpläne");
 
     expect(
       history.tableLabel(trI18n, { table: "duty_plans", action: "insert", before: null, after: published }, () => "group"),
-    ).toBe("görev planı");
+    ).toBe("Temizlik planı");
     expect(
       history.tableLabel(trI18n, { table: "duty_assignments", action: "delete", before: retiredRemoval, after: null }, () => "group"),
-    ).toBe("görev ataması");
+    ).toBe("Temizlik ataması");
     expect(history.summary("duty_plans", published, trI18n, names)).toBe(
-      "December 2026 · 2 görev dolu · 1 atanmamış · 3 öğrenci",
+      "December 2026 · 2 temizlik dolu · 1 atanmamış · 3 talebe",
     );
     expect(history.summary("duty_assignments", retiredRemoval, trI18n, names)).toBe(
-      "Student 4 · Kitchen cleanup · December 2026 · görev türü emekliye ayrıldı",
+      "Student 4 · Kitchen cleanup · December 2026 · Temizlik türü emekliye ayrıldı",
     );
 
     expect(

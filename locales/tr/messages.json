@@ -1,6 +1,6 @@
 {
   "meta": {
-    "description": "Her öğrencinin şu anda nerede olması gerektiğine dair canlı genel bakış."
+    "description": "Her talebenin şu anda nerede olması gerektiğine dair canlı genel bakış."
   },
   "common": {
     "loading": "Yükleniyor…",
@@ -47,14 +47,14 @@
     "language": "Dil",
     "holidayPeriodOn": "Tatil modu: {period}",
     "holidayPeriodAndModeOn": "Tatil modu: {period}, ayrıca açık",
-    "student": "Öğrenci",
-    "pickStudent": "Öğrenci seçin…"
+    "student": "Talebe",
+    "pickStudent": "Talebe seçin…"
   },
   "nav": {
     "home": "Ana sayfa",
     "schedules": "Programlar",
     "board": "Canlı pano",
-    "students": "Öğrenciler",
+    "students": "Talebeler",
     "groups": "Gruplar",
     "clubs": "Birimler",
     "exceptions": "İzinler",
@@ -81,8 +81,8 @@
     "showMore": "Daha fazla göster",
     "showFewer": "Daha az göster",
     "pendingSubmission": "İncelenecek üniversite planı",
-    "searchPlaceholder": "Öğrenci ara…",
-    "searchLabel": "Öğrenci ara",
+    "searchPlaceholder": "Talebe ara…",
+    "searchLabel": "Talebe ara",
     "clearSearch": "Aramayı temizle"
   },
   "login": {
@@ -105,8 +105,8 @@
   "landing": {
     "title": "Hoş geldiniz",
     "heading": "Yurdunuz tek bir yerde",
-    "body": "uniyurt, yurdunuzun günlük işleyişini tek bir yerde toplar. Personel planları ve programları güncel tutar, günün akışını takip eder. Öğrenciler kendi haftalarını görür ve planlarını güncel tutar.",
-    "description": "Öğrenciler ve personel için yurt yönetim platformu."
+    "body": "uniyurt, yurdunuzun günlük işleyişini tek bir yerde toplar. Personel planları ve programları güncel tutar, günün akışını takip eder. Talebeler kendi haftalarını görür ve planlarını güncel tutar.",
+    "description": "Talebeler ve personel için yurt yönetim platformu."
   },
   "location": {
     "role": {
@@ -123,7 +123,7 @@
     "backToNow": "Şimdiye dön",
     "stale": "Pano {time} saatinden beri güncellenmedi. Bağlantını kontrol et.",
     "retry": "Yenile",
-    "noFacility": "Yurt konumu tanımlanmamış: {count, plural, other {# öğrenci}} yerleştirilemiyor. <link>Konumları kontrol et</link>.",
+    "noFacility": "Yurt konumu tanımlanmamış: {count, plural, other {# talebe}} yerleştirilemiyor. <link>Konumları kontrol et</link>.",
     "noUniPlan": "Üniversite planı yok",
     "noUniPlanNote": "Kayıtlı bir plan olmadığı için yurtta görünüyorlar: üniversite planı olmadan üniversitede de olabilirler.",
     "oneOff": "tek seferlik",
@@ -136,18 +136,18 @@
     "timeOfDay": "Saat",
     "updating": "Güncelleniyor",
     "untilTime": "bitiş {time}",
-    "noMatch": "“{query}” ile eşleşen öğrenci yok",
+    "noMatch": "“{query}” ile eşleşen talebe yok",
     "daySchedule": "Günün programı",
     "dayNow": "şu an",
     "dayError": "Günün programı yüklenemedi.",
     "dayFor": "{name} için günün programı",
-    "openStudent": "Öğrenci sayfasını aç",
+    "openStudent": "Talebe sayfasını aç",
     "groupFilter": "Grup veya kulüp",
-    "allStudents": "Tüm öğrenciler",
-    "clearGroup": "Tüm öğrencileri göster ({name} filtresini kaldır)",
+    "allStudents": "Tüm talebeler",
+    "clearGroup": "Tüm talebeleri göster ({name} filtresini kaldır)",
     "changingSoon": {
       "title": "Yakında değişenler",
-      "count": "Önümüzdeki saatte {count, plural, other {# öğrenci}}"
+      "count": "Önümüzdeki saatte {count, plural, other {# talebe}}"
     },
     "holidayPeriod": "Tatil modu ({period}): üniversite planları duraklatıldı",
     "holidayPeriodAndMode": "Tatil modu ({period}, ayrıca açık): üniversite planları duraklatıldı"
@@ -162,21 +162,21 @@
     "shortTomorrow": "Yarın {time} · {what}"
   },
   "students": {
-    "title": "Öğrenciler",
-    "pageTitle": "Öğrenci",
+    "title": "Talebeler",
+    "pageTitle": "Talebe",
     "firstName": "Ad",
     "lastName": "Soyad",
-    "empty": "Henüz öğrenci yok.",
-    "groupFilterEmpty": "Bu grupta veya kulüpte öğrenci yok.",
+    "empty": "Henüz talebe yok.",
+    "groupFilterEmpty": "Bu grupta veya kulüpte talebe yok.",
     "attention": {
       "title": "İlgi gerektirenler",
       "noUniPlan": "Üniversite planı yok",
       "noTravelTime": "Yol süresi yok",
       "noGroup": "Grubu yok",
-      "noAccount": "Öğrenci hesabı yok",
+      "noAccount": "Talebe hesabı yok",
       "paused": "Üniversite planı duraklatıldı",
       "clear": "Filtreyi kaldır",
-      "empty": "Bu filtreye uyan aktif öğrenci yok.",
+      "empty": "Bu filtreye uyan aktif talebe yok.",
       "outOfDate": "Güncel değil"
     },
     "columns": {
@@ -188,7 +188,7 @@
     "planPaused": "plan duraklatıldı",
     "uniPlan": "Üniversite planı",
     "pausedNote": "Bu plan duraklatıldı. Devam ettirilene kadar pano bu planı dikkate almaz.",
-    "uniPlanNote": "Öğrencinin haftalık üniversite ders programı. Bu saatlerde pano öğrenciyi üniversitede gösterir.",
+    "uniPlanNote": "Talebenin haftalık üniversite ders programı. Bu saatlerde pano talebeyi üniversitede gösterir.",
     "noUniEntries": "Henüz üniversite planı kaydı yok.",
     "exceptions": {
       "title": "Tek seferlik kayıtlar",
@@ -205,7 +205,7 @@
     "groups": {
       "title": "Gruplar",
       "none": "Henüz grup yok.",
-      "hint": "Bir öğrenci tek bir gruptadır. Başka bir grup seçmek onu mevcut grubundan çıkarır.",
+      "hint": "Bir talebe tek bir gruptadır. Başka bir grup seçmek onu mevcut grubundan çıkarır.",
       "group": "Grup",
       "noGroup": "Grup yok"
     },
@@ -218,8 +218,8 @@
       "title": "Ayrıntılar",
       "notes": "Notlar",
       "active": "Aktif (panoda gösterilir)",
-      "deleteConfirm": "Bu öğrenci ve tüm planları silinsin mi? Bu işlem geri alınamaz.",
-      "delete": "Öğrenciyi sil",
+      "deleteConfirm": "Bu talebe ve tüm planları silinsin mi? Bu işlem geri alınamaz.",
+      "delete": "Talebeyi sil",
       "status": "Durum",
       "isActive": "Aktif",
       "isInactive": "Pasif"
@@ -229,28 +229,28 @@
       "card": "Haftalık üniversite programı",
       "resume": "Planı devam ettir",
       "pause": "Planı duraklat",
-      "clearConfirm": "Bu öğrencinin tüm üniversite planı kayıtları kaldırılsın mı?",
+      "clearConfirm": "Bu talebenin tüm üniversite planı kayıtları kaldırılsın mı?",
       "clear": "Planı temizle",
-      "note": "Bu saatlerde pano öğrenciyi üniversitede gösterir. Başlık isteğe bağlıdır, örn. bir ders adı.",
+      "note": "Bu saatlerde pano talebeyi üniversitede gösterir. Başlık isteğe bağlıdır, örn. bir ders adı.",
       "titlePlaceholder": "örn. Matematik dersi"
     },
     "bulk": {
-      "title": "Birden fazla öğrenci ekle",
-      "label": "Öğrenciler, her satıra bir tane",
+      "title": "Birden fazla talebe ekle",
+      "label": "Talebeler, her satıra bir tane",
       "placeholder": "Ayşe Yılmaz\nKaya, Mehmet\nZeynep\tDemir",
       "hint": "“Ad Soyad” (son kelime soyadıdır), “Soyad, Ad” yazın veya bir tablodan iki sütun (ad, soyad) yapıştırın. Zaten var olan isimler atlanır.",
       "line": "Satır",
       "preview": "Önizleme",
       "status": "Durum",
       "exists": "zaten var",
-      "submit": "{count, plural, =0 {Öğrenci ekle} other {# öğrenci ekle}}",
+      "submit": "{count, plural, =0 {Talebe ekle} other {# talebe ekle}}",
       "willSkip": "{count, plural, other {# tekrar eden kayıt atlanacak}}",
-      "added": "{added, plural, other {# öğrenci eklendi}}{skipped, plural, =0 {.} other {, # tekrar eden kayıt atlandı.}}",
+      "added": "{added, plural, other {# talebe eklendi}}{skipped, plural, =0 {.} other {, # tekrar eden kayıt atlandı.}}",
       "open": "Birden fazla ekle"
     },
     "selection": {
-      "all": "Tüm öğrencileri seç",
-      "select": "{name} öğrencisini seç",
+      "all": "Tüm talebeleri seç",
+      "select": "{name} talebesini seç",
       "count": "{count, plural, other {# seçildi}}",
       "group": "Grup veya kulüp",
       "pickGroup": "Bir grup veya kulüp seçin…",
@@ -259,15 +259,15 @@
       "activate": "Aktif yap",
       "deactivate": "Pasif yap",
       "clear": "Seçimi temizle",
-      "addedToGroup": "{count, plural, =0 {Seçilen öğrenciler zaten {group} grubundaydı.} other {# öğrenci {group} grubuna eklendi.}}",
-      "removedFromGroup": "{count, plural, =0 {Seçilen öğrencilerin hiçbiri {group} grubunda değildi.} other {# öğrenci {group} grubundan çıkarıldı.}}",
-      "activated": "{count, plural, other {# öğrenci aktif yapıldı.}}",
-      "deactivated": "{count, plural, other {# öğrenci pasif yapıldı.}}",
+      "addedToGroup": "{count, plural, =0 {Seçilen talebeler zaten {group} grubundaydı.} other {# talebe {group} grubuna eklendi.}}",
+      "removedFromGroup": "{count, plural, =0 {Seçilen talebelerin hiçbiri {group} grubunda değildi.} other {# talebe {group} grubundan çıkarıldı.}}",
+      "activated": "{count, plural, other {# talebe aktif yapıldı.}}",
+      "deactivated": "{count, plural, other {# talebe pasif yapıldı.}}",
       "exception": {
         "add": "Tek seferlik kayıt ekle",
-        "hint": "Seçilen her öğrenci, kendi sayfasında eklenmiş gibi kendi kaydını alır. Aktif olmayan öğrenciler atlanır.",
-        "added": "{added, plural, =0 {Tek seferlik kayıt eklenmedi} other {Tek seferlik kayıt # öğrenciye eklendi}}{skipped, plural, =0 {.} other {, aktif olmayan # öğrenci atlandı.}}",
-        "title": "{count, plural, one {# öğrenci} other {# öğrenci}} için tek seferlik kayıt"
+        "hint": "Seçilen her talebe, kendi sayfasında eklenmiş gibi kendi kaydını alır. Aktif olmayan talebeler atlanır.",
+        "added": "{added, plural, =0 {Tek seferlik kayıt eklenmedi} other {Tek seferlik kayıt # talebeye eklendi}}{skipped, plural, =0 {.} other {, aktif olmayan # talebe atlandı.}}",
+        "title": "{count, plural, one {# talebe} other {# talebe}} için tek seferlik kayıt"
       }
     },
     "account": {
@@ -282,9 +282,9 @@
     "pending": {
       "title": "Yeni üniversite planı gönderdi",
       "fullView": "Ayrıntılı görünüm",
-      "note": "Onaylarsanız öğrencinin üniversite planı tam olarak gönderildiği gibi bununla değiştirilir. Kayıtların değişmesi gerekiyorsa gerekçe yazarak reddedin; öğrenci yeniden gönderebilir.",
+      "note": "Onaylarsanız talebenin üniversite planı tam olarak gönderildiği gibi bununla değiştirilir. Kayıtların değişmesi gerekiyorsa gerekçe yazarak reddedin; talebe yeniden gönderebilir.",
       "badge": "Yeni plan",
-      "listNote": "{count, plural, one {Yeni üniversite planı bekleyen öğrenci:} other {Yeni üniversite planı bekleyen # öğrenci:}}"
+      "listNote": "{count, plural, one {Yeni üniversite planı bekleyen talebe:} other {Yeni üniversite planı bekleyen # talebe:}}"
     },
     "uniPlanChanged": {
       "label": "Son değişiklik",
@@ -294,12 +294,12 @@
       "label": "Yol süresi",
       "minutes": "{minutes, plural, one {# dakika} other {# dakika}}",
       "notSet": "henüz girilmedi",
-      "hint": "Öğrencinin yurt ile üniversite arasındaki yolu tek yönde ne kadar sürede aldığı, dakika olarak ({min}–{max}). Henüz bilinmiyorsa boş bırakın.",
+      "hint": "Talebenin yurt ile üniversite arasındaki yolu tek yönde ne kadar sürede aldığı, dakika olarak ({min}–{max}). Henüz bilinmiyorsa boş bırakın.",
       "unit": "dk"
     },
     "outOfDate": "Güncel değil",
     "outOfDateNote": "Bu üniversite planı en son, yeni planların beklendiği {date} tarihinden önce değişti. Panoda geçerli olmaya devam eder.",
-    "new": "Yeni öğrenci"
+    "new": "Yeni talebe"
   },
   "groups": {
     "title": "Gruplar",
@@ -358,7 +358,7 @@
   "locations": {
     "title": "Konumlar",
     "addTitle": "Konum ekle",
-    "intro": "İki sistem konumu her zaman vardır. Planlanmış bir şey yoksa öğrenciler <b>yurtta</b>, üniversite planları sırasında ise <b>üniversitede</b> görünür. Bu konumlar yeniden adlandırılabilir ama silinemez. Diğer tüm konumlar grup planları ve tek seferlik kayıtlar içindir.",
+    "intro": "İki sistem konumu her zaman vardır. Planlanmış bir şey yoksa talebeler <b>yurtta</b>, üniversite planları sırasında ise <b>üniversitede</b> görünür. Bu konumlar yeniden adlandırılabilir ama silinemez. Diğer tüm konumlar grup planları ve tek seferlik kayıtlar içindir.",
     "empty": "Henüz konum yok.",
     "deleteConfirm": "“{name}” silinsin mi?",
     "delete": "Konumu sil",
@@ -369,11 +369,11 @@
     "holidayMode": "Tatil modu",
     "onBadge": "AÇIK",
     "version": "Sürüm",
-    "holidayNote": "Plansız bir kapanış için açın; planlı tatiller aşağıdaki tatil dönemlerine girilir. Açıkken tüm öğrencilerin üniversite planları duraklatılır; öğrenciler grup etkinliklerinde veya yurtta görünür. Tek seferlik kayıtlar yine geçerlidir.",
+    "holidayNote": "Plansız bir kapanış için açın; planlı tatiller aşağıdaki tatil dönemlerine girilir. Açıkken tüm talebelerin üniversite planları duraklatılır; talebeler grup etkinliklerinde veya yurtta görünür. Tek seferlik kayıtlar yine geçerlidir.",
     "appearance": "Görünüm",
     "appearanceNote": "Açık, koyu ya da cihazınızla aynı. Bu cihazda kaydedilir.",
     "uniPlansExpectedFrom": "Üniversite planlarının beklendiği tarih",
-    "uniPlansExpectedFromNote": "Yeni bir dönem başladığında ilk gününü girin. O günden beri değişmeyen üniversite planları güncel değil olarak işaretlenir ve bu öğrencilerden Haftam sayfasında yeni bir plan göndermeleri istenir. Pano planlarını kullanmaya devam eder. Kimsenin işaretlenmemesi için tarihi silin.",
+    "uniPlansExpectedFromNote": "Yeni bir dönem başladığında ilk gününü girin. O günden beri değişmeyen üniversite planları güncel değil olarak işaretlenir ve bu talebelerden Haftam sayfasında yeni bir plan göndermeleri istenir. Pano planlarını kullanmaya devam eder. Kimsenin işaretlenmemesi için tarihi silin.",
     "notSet": "ayarlanmadı",
     "clearDate": "Sil",
     "holidayPeriods": {
@@ -425,7 +425,7 @@
   },
   "roles": {
     "pending": "Onay bekliyor",
-    "student": "Öğrenci",
+    "student": "Talebe",
     "staff": "Personel",
     "admin": "Yönetici"
   },
@@ -435,20 +435,20 @@
     "noPending": "Onay bekleyen kimse yok.",
     "signedUp": "Kayıt: {date}",
     "approve": "Personel olarak onayla",
-    "approveStudent": "Öğrenci olarak onayla…",
+    "approveStudent": "Talebe olarak onayla…",
     "usersTitle": "Kullanıcılar",
     "you": "siz",
     "changeRole": "Rolü değiştir",
     "changeRoleFor": "{name} için rolü değiştir",
     "roleFor": "{name} için rol",
     "roleHint": {
-      "staff": "Panoyu ve tüm öğrencileri görür; planları ve istisnaları günceller.",
-      "admin": "Personelin yapabildiği her şey; ayrıca öğrenci, yer ve grup ekleyip siler, ayarları ve rolleri değiştirir.",
-      "student": "Yalnızca bağlı öğrencinin haftasını görür ve üniversite planı gönderebilir."
+      "staff": "Panoyu ve tüm talebeleri görür; planları ve istisnaları günceller.",
+      "admin": "Personelin yapabildiği her şey; ayrıca talebe, yer ve grup ekleyip siler, ayarları ve rolleri değiştirir.",
+      "student": "Yalnızca bağlı talebenin haftasını görür ve üniversite planı gönderebilir."
     },
-    "linkedStudent": "Bağlı öğrenci",
-    "pickStudent": "Öğrenci seçin…",
-    "noLinkable": "Tüm aktif öğrencilerin zaten bağlı bir hesabı var.",
+    "linkedStudent": "Bağlı talebe",
+    "pickStudent": "Talebe seçin…",
+    "noLinkable": "Tüm aktif talebelerin zaten bağlı bir hesabı var.",
     "ownRole": "Kendi rolünüzü değiştiremezsiniz.",
     "revoke": "Erişimi kaldır",
     "confirmRevoke": "{name} için erişim kaldırılsın mı? Hesap yeniden onay bekleyecek; incelenmeyi bekleyen bir üniversite planı gönderdiyse geri çekilecek.",
@@ -461,14 +461,14 @@
     "notLinked": "bağlı değil",
     "linkedTo": "{name} ile bağlı",
     "approveFor": "{name} adlı kişiyi personel olarak onayla",
-    "approveStudentFor": "{name} adlı kişiyi öğrenci olarak onayla…",
-    "match": "Eşleşen öğrenci: {name}",
+    "approveStudentFor": "{name} adlı kişiyi talebe olarak onayla…",
+    "match": "Eşleşen talebe: {name}",
     "selectAll": "Onay bekleyenlerin hepsini seç",
     "select": "{name} adlı kişiyi seç",
     "selection": {
       "count": "{count} seçili",
       "approveStaff": "Personel olarak onayla",
-      "approveMatched": "{count, plural, one {Eşleşen # kişiyi öğrenci olarak onayla} other {Eşleşen # kişiyi öğrenci olarak onayla}}",
+      "approveMatched": "{count, plural, one {Eşleşen # kişiyi talebe olarak onayla} other {Eşleşen # kişiyi talebe olarak onayla}}",
       "clear": "Seçimi temizle"
     },
     "search": "Kullanıcı ara",
@@ -478,8 +478,8 @@
     "toast": {
       "approvedStaff": "{name} personel olarak onaylandı",
       "approvedStaffMany": "{count, plural, one {# kişi personel olarak onaylandı} other {# kişi personel olarak onaylandı}}",
-      "approvedStudent": "{name} öğrenci olarak onaylandı ({student})",
-      "approvedStudentMany": "{count, plural, one {# kişi öğrenci olarak onaylandı} other {# kişi öğrenci olarak onaylandı}}",
+      "approvedStudent": "{name} talebe olarak onaylandı ({student})",
+      "approvedStudentMany": "{count, plural, one {# kişi talebe olarak onaylandı} other {# kişi talebe olarak onaylandı}}",
       "roleChanged": "Yeni rol: {role} ({name})",
       "revoked": "{name} artık erişemiyor",
       "takerGranted": "{name} artık yoklama alabilir",
@@ -496,8 +496,8 @@
     "title": "Onay bekleniyor",
     "heading": "Hesabınız onay bekliyor",
     "body": "Kayıt olduğunuz için teşekkürler. uniyurt’u kullanabilmeniz için bir yöneticinin hesabınızı onaylaması gerekiyor. Daha sonra tekrar kontrol edin.",
-    "studentHeading": "Öğrenci hesabınız henüz hazır değil",
-    "studentBody": "Bir yöneticinin hesabınızı öğrenci kaydınıza bağlaması gerekiyor. Daha sonra tekrar kontrol edin.",
+    "studentHeading": "Talebe hesabınız henüz hazır değil",
+    "studentBody": "Bir yöneticinin hesabınızı talebe kaydınıza bağlaması gerekiyor. Daha sonra tekrar kontrol edin.",
     "signedInAs": "{email} olarak giriş yapıldı",
     "checkAgain": "Tekrar kontrol et"
   },
@@ -514,25 +514,25 @@
     "pickOneWeekday": "Tam olarak bir gün seçin.",
     "invalidGroup": "Geçersiz grup.",
     "invalidClub": "Geçersiz kulüp.",
-    "pickStudent": "Bir öğrenci seçin.",
+    "pickStudent": "Bir talebe seçin.",
     "invalidRole": "Geçersiz rol.",
     "ownAdminRole": "Kendi yönetici rolünüzü kaldıramazsınız.",
     "userAlreadyDeleted": "Bu kişi zaten silinmiş.",
     "userNotPending": "Yalnızca onay bekleyen kişiler silinebilir. Önce erişimini kaldırın.",
     "invalidDateTime": "Geçerli bir tarih ve saat girin.",
     "unreadableLines": "Şu satır(lar)da ad ve soyad okunamadı: {lines}.",
-    "noStudentsInList": "En az bir öğrenci yapıştırın.",
-    "tooManyStudents": "Tek seferde en fazla {max} öğrenci ekleyin.",
-    "pickStudents": "En az bir öğrenci seçin.",
-    "tooManySelected": "Tek seferde en fazla {max} öğrenci seçin.",
+    "noStudentsInList": "En az bir talebe yapıştırın.",
+    "tooManyStudents": "Tek seferde en fazla {max} talebe ekleyin.",
+    "pickStudents": "En az bir talebe seçin.",
+    "tooManySelected": "Tek seferde en fazla {max} talebe seçin.",
     "pickGroup": "Bir grup veya kulüp seçin.",
-    "studentAlreadyLinked": "Bu öğrenci zaten başka bir hesaba bağlı.",
-    "studentInactive": "Yalnızca aktif bir öğrenci bir hesaba bağlanabilir.",
-    "rollCallTakerNotStudent": "Yalnızca aktif bir öğrenciye bağlı bir öğrenci hesabı yoklama alabilir.",
+    "studentAlreadyLinked": "Bu talebe zaten başka bir hesaba bağlı.",
+    "studentInactive": "Yalnızca aktif bir talebe bir hesaba bağlanabilir.",
+    "rollCallTakerNotStudent": "Yalnızca aktif bir talebeye bağlı bir talebe hesabı yoklama alabilir.",
     "invalidPlan": "Üniversite planı okunamadı. Sayfayı yenileyip tekrar deneyin.",
     "tooManyEntries": "Bir üniversite planında en fazla {max} kayıt olabilir.",
     "noPendingSubmission": "Geri çekilecek bekleyen bir gönderim yok.",
-    "submissionNotPending": "Bu gönderim artık beklemede değil: biri inceledi ya da öğrenci geri çekti veya yenisini gönderdi.",
+    "submissionNotPending": "Bu gönderim artık beklemede değil: biri inceledi ya da talebe geri çekti veya yenisini gönderdi.",
     "reasonTooLong": "Gerekçe en fazla {max} karakter olabilir.",
     "invalidTravelTime": "Yol süresi {min} ile {max} arasında tam dakika olmalı ya da boş bırakılmalı.",
     "titleRequired": "Bir başlık girin.",
@@ -547,7 +547,7 @@
   },
   "history": {
     "title": "Geçmiş",
-    "note": "Öğrencilerde, tek seferlik kayıtlarda, üniversite planlarında, yol sürelerinde, grup planlarında, kulüp planlarında, üyeliklerde, duyurularda ve ayarlarda yapılan tüm değişiklikler, en yenisi üstte.",
+    "note": "Talebelerde, tek seferlik kayıtlarda, üniversite planlarında, yol sürelerinde, grup planlarında, kulüp planlarında, üyeliklerde, duyurularda ve ayarlarda yapılan tüm değişiklikler, en yenisi üstte.",
     "filterLabel": "Değişiklikleri göster",
     "moduleFilterLabel": "Değişiklikleri göster:",
     "modules": {
@@ -560,7 +560,7 @@
       "uni": "Üniversite planları",
       "group": "Grup ve kulüp planları",
       "settings": "Ayarlar",
-      "students": "Öğrenciler",
+      "students": "Talebeler",
       "memberships": "Üyelikler",
       "rollCallTakers": "Yoklama alanlar",
       "announcements": "Duyurular"
@@ -590,7 +590,7 @@
       "student_travel_time": "yol süresi",
       "app_settings": "ayarlar",
       "schedules_settings": "ayarlar",
-      "students": "öğrenci",
+      "students": "talebe",
       "group_members": "grup üyeliği",
       "roll_call_taker": "yoklama alma izni",
       "announcements": "duyuru",
@@ -605,7 +605,7 @@
       "club": "Birim"
     },
     "fields": {
-      "student_id": "Öğrenci",
+      "student_id": "Talebe",
       "group_id": "Grup",
       "season_id": "Dönem",
       "weekday": "Gün",
@@ -642,7 +642,7 @@
     "planPaused": "üniversite planı duraklatıldı",
     "rollCallTaker": "yoklama alabilir",
     "system": "Sistem",
-    "deletedStudent": "Silinmiş öğrenci #{id}",
+    "deletedStudent": "Silinmiş talebe #{id}",
     "deletedGroup": "Silinmiş grup #{id}",
     "deletedClub": "Silinmiş kulüp #{id}",
     "deletedItem": "silinmiş #{id}",
@@ -662,19 +662,19 @@
     "back": "Geri",
     "privacy": {
       "title": "Gizlilik politikası",
-      "intro": "uniyurt, bir yurdun personeline her öğrencinin programa göre nerede olması gerektiğini gösteren kurum içi bir araçtır. Bu politika, uygulamanın hangi verileri neden işlediğini açıklar.",
+      "intro": "uniyurt, bir yurdun personeline her talebenin programa göre nerede olması gerektiğini gösteren kurum içi bir araçtır. Bu politika, uygulamanın hangi verileri neden işlediğini açıklar.",
       "sections": {
         "collect": {
           "heading": "Hangi verileri topluyoruz",
-          "body": "Google ile giriş yaptığınızda adınızı ve e-posta adresinizi alırız. Bunları hesabınızla ve bir yöneticinin size verdiği rolle birlikte saklarız.\n\nPersonel, öğrencilerle ilgili veriler girer: adlar, üniversite ders programları, grup üyelikleri ve randevu ya da eve gidiş gibi tarihli istisnalar. Uygulama ayrıca kimin neyi ne zaman değiştirdiğini kaydeden bir değişiklik geçmişi tutar."
+          "body": "Google ile giriş yaptığınızda adınızı ve e-posta adresinizi alırız. Bunları hesabınızla ve bir yöneticinin size verdiği rolle birlikte saklarız.\n\nPersonel, talebelerle ilgili veriler girer: adlar, üniversite ders programları, grup üyelikleri ve randevu ya da eve gidiş gibi tarihli istisnalar. Uygulama ayrıca kimin neyi ne zaman değiştirdiğini kaydeden bir değişiklik geçmişi tutar."
         },
         "use": {
           "heading": "Verileri nasıl kullanıyoruz",
-          "body": "Veriler yalnızca uygulamayı çalıştırmak için kullanılır: giriş yapmanızı sağlamak, neyi görüp değiştirebileceğinizi belirlemek ve öğrencilerin nerede olması gerektiğini göstermek. Verileri reklam için kullanmaz, satmaz ve bunlardan profil oluşturmayız."
+          "body": "Veriler yalnızca uygulamayı çalıştırmak için kullanılır: giriş yapmanızı sağlamak, neyi görüp değiştirebileceğinizi belirlemek ve talebelerin nerede olması gerektiğini göstermek. Verileri reklam için kullanmaz, satmaz ve bunlardan profil oluşturmayız."
         },
         "sharing": {
           "heading": "Verileri kim görebilir",
-          "body": "Öğrenci verilerini yalnızca kurumun onaylı personeli görebilir. Adınız ve e-posta adresiniz diğer personele, örneğin değişiklik geçmişinde, görünür. Uygulamayı barındıran ve çalıştıran aşağıdaki hizmet sağlayıcılar dışında verileri üçüncü taraflarla paylaşmayız."
+          "body": "Talebe verilerini yalnızca kurumun onaylı personeli görebilir. Adınız ve e-posta adresiniz diğer personele, örneğin değişiklik geçmişinde, görünür. Uygulamayı barındıran ve çalıştıran aşağıdaki hizmet sağlayıcılar dışında verileri üçüncü taraflarla paylaşmayız."
         },
         "storage": {
           "heading": "Veriler nerede saklanıyor",
@@ -686,11 +686,11 @@
         },
         "retention": {
           "heading": "Verileri ne kadar süre saklıyoruz",
-          "body": "Verileri, kurumun programlarını yürütmek için gerekli olduğu sürece saklarız. Bir yönetici öğrenci kayıtlarını ve kullanıcı hesaplarını istediği zaman silebilir. Geçmiş değişikliklerin izlenebilir kalması için değişiklik geçmişi saklanır."
+          "body": "Verileri, kurumun programlarını yürütmek için gerekli olduğu sürece saklarız. Bir yönetici talebe kayıtlarını ve kullanıcı hesaplarını istediği zaman silebilir. Geçmiş değişikliklerin izlenebilir kalması için değişiklik geçmişi saklanır."
         },
         "rights": {
           "heading": "Haklarınız",
-          "body": "Hakkınızda ya da sorumlu olduğunuz bir öğrenci hakkında tuttuğumuz kişisel verileri görmeyi, düzeltilmesini veya silinmesini isteyebilirsiniz. Bunun için kurum yönetimine başvurun."
+          "body": "Hakkınızda ya da sorumlu olduğunuz bir talebe hakkında tuttuğumuz kişisel verileri görmeyi, düzeltilmesini veya silinmesini isteyebilirsiniz. Bunun için kurum yönetimine başvurun."
         },
         "changes": {
           "heading": "Değişiklikler",
@@ -708,11 +708,11 @@
         },
         "use": {
           "heading": "Kabul edilebilir kullanım",
-          "body": "Uygulamayı yalnızca kurumdaki işiniz için kullanın. Öğrenci verilerini gizli tutun, hesabınızı paylaşmayın ve size erişim verilmemiş verilere veya işlevlere ulaşmaya çalışmayın."
+          "body": "Uygulamayı yalnızca kurumdaki işiniz için kullanın. Talebe verilerini gizli tutun, hesabınızı paylaşmayın ve size erişim verilmemiş verilere veya işlevlere ulaşmaya çalışmayın."
         },
         "data": {
           "heading": "Doğruluk",
-          "body": "Pano, öğrencilerin kayıtlı programlara göre nerede olması gerektiğini gösterir. Kimsenin gerçek konumunu takip etmez. Bir programı giren kişi, onun doğru olmasından sorumludur."
+          "body": "Pano, talebelerin kayıtlı programlara göre nerede olması gerektiğini gösterir. Kimsenin gerçek konumunu takip etmez. Bir programı giren kişi, onun doğru olmasından sorumludur."
         },
         "availability": {
           "heading": "Erişilebilirlik",
@@ -783,23 +783,23 @@
   },
   "exceptionsOverview": {
     "title": "Yaklaşan tek seferlik kayıtlar",
-    "note": "Tüm aktif öğrencilerin süren ve yaklaşan tek seferlik kayıtları, başlangıca göre.",
+    "note": "Tüm aktif talebelerin süren ve yaklaşan tek seferlik kayıtları, başlangıca göre.",
     "now": "Şimdi",
     "day": "{date} {weekday}",
     "period": "Zaman aralığı",
     "periodOption": "{count, plural, =1 {Bugün ve yarın} other {Bugün ve sonraki # gün}}",
     "empty": "Bu zaman aralığında kimsenin tek seferlik kaydı yok.",
     "addTitle": "Yeni tek seferlik kayıt",
-    "noStudents": "Seçilebilecek aktif öğrenci yok."
+    "noStudents": "Seçilebilecek aktif talebe yok."
   },
   "submissions": {
     "title": "Gönderimler",
-    "note": "Öğrencilerin gönderdiği üniversite planları, en eskisi önce. Birini onaylamak öğrencinin tüm üniversite planının yerine geçer.",
+    "note": "Talebelerin gönderdiği üniversite planları, en eskisi önce. Birini onaylamak talebenin tüm üniversite planının yerine geçer.",
     "none": "İnceleme bekleyen gönderim yok.",
     "submittedAt": "Gönderildi: {time}",
     "entryCount": "{count, plural, =0 {kayıt yok} one {# kayıt} other {# kayıt}}",
     "review": "İncele",
-    "studentPage": "Öğrenci sayfası",
+    "studentPage": "Talebe sayfası",
     "status": {
       "pending": "Beklemede",
       "confirmed": "Onaylandı",
@@ -811,7 +811,7 @@
     "reasonIs": "Gerekçe: {reason}",
     "changes": "Üniversite planındaki değişiklikler",
     "changesNow": "Mevcut üniversite planından farklar",
-    "changesNote": "Öğrencinin şu anki üniversite planıyla karşılaştırılır.",
+    "changesNote": "Talebenin şu anki üniversite planıyla karşılaştırılır.",
     "noChanges": "Mevcut üniversite planıyla aynı.",
     "added": "Eklendi",
     "changed": "Değişti",
@@ -820,10 +820,10 @@
     "untitled": "Başlık yok",
     "unchangedCount": "{count, plural, one {# kayıt aynı kalıyor.} other {# kayıt aynı kalıyor.}}",
     "submittedPlan": "Gönderilen üniversite planı",
-    "emptyPlan": "Kayıt yok: öğrenci üniversitede dersi olmadığını bildiriyor.",
+    "emptyPlan": "Kayıt yok: talebe üniversitede dersi olmadığını bildiriyor.",
     "decision": "Karar",
-    "decisionNote": "Onaylarsanız öğrencinin üniversite planı tam olarak gönderildiği gibi bununla değiştirilir. Duraklatılmış bir üniversite planı duraklatılmış kalır. Kayıtların değişmesi gerekiyorsa gerekçe yazarak reddedin; öğrenci yeniden gönderebilir.",
-    "confirmPrompt": "{name} adlı öğrencinin üniversite planı gönderilenle değiştirilsin mi?",
+    "decisionNote": "Onaylarsanız talebenin üniversite planı tam olarak gönderildiği gibi bununla değiştirilir. Duraklatılmış bir üniversite planı duraklatılmış kalır. Kayıtların değişmesi gerekiyorsa gerekçe yazarak reddedin; talebe yeniden gönderebilir.",
+    "confirmPrompt": "{name} adlı talebenin üniversite planı gönderilenle değiştirilsin mi?",
     "confirm": "Onayla",
     "reason": "Reddetme gerekçesi",
     "reject": "Reddet",
@@ -841,7 +841,7 @@
   },
   "schedules": {
     "hub": {
-      "atFacility": "Şu an yurtta {count} öğrenci",
+      "atFacility": "Şu an yurtta {count} talebe",
       "withWaiting": "{atFacility} · {waiting}",
       "now": "Şimdi: {label}",
       "nowUntil": "Şimdi: {label}, {time} saatine kadar"
@@ -849,11 +849,11 @@
     "notifications": {
       "uniPlanWaiting": {
         "label": "Üniversite planı gönderimi bekliyor",
-        "description": "Bir öğrenci inceleme için yeni üniversite planı gönderdiğinde.",
+        "description": "Bir talebe inceleme için yeni üniversite planı gönderdiğinde.",
         "inboxTitle": "Üniversite planı gönderimi bekliyor",
         "inboxBody": "{name} inceleme için yeni bir üniversite planı gönderdi.",
         "pushTitle": "Üniversite planı gönderimi bekliyor",
-        "pushBody": "Bir öğrenci inceleme için yeni üniversite planı gönderdi."
+        "pushBody": "Bir talebe inceleme için yeni üniversite planı gönderdi."
       },
       "uniPlanConfirmed": {
         "label": "Üniversite planı onaylandı",
@@ -915,7 +915,7 @@
       "retiredTitle": "{name} (emekli)",
       "empty": "Bu filtrelere uyan kayıtlı yoklama yok.",
       "caption": "{from} – {to} yoklama durumu",
-      "student": "Öğrenci",
+      "student": "Talebe",
       "unmarked": "İşaretsiz",
       "rollCalls": "Yoklama",
       "rate": "Katılım oranı",
@@ -923,7 +923,7 @@
       "noRate": "Oran yok: sayılan yoklama yok",
       "redBand": "{level, number, percent} altında",
       "average": "Ortalama katılım oranı",
-      "overall": "Gösterilen tüm öğrencilerin ortalaması",
+      "overall": "Gösterilen tüm talebelerin ortalaması",
       "sort": "Sıralama",
       "sortName": "Ad",
       "sortRate": "Katılım oranı"
@@ -937,7 +937,7 @@
       "addTitle": "Başlık ekle",
       "deleteTitleConfirm": "{name} başlığı silinsin mi? Yoklamalarda kullanılan bir başlık yalnızca emekliye ayrılabilir.",
       "marks": "Yoklama işaretleri",
-      "marksNote": "Personelin yoklamada her öğrenciye verdiği işaret. Var, yok ve izinli her zaman vardır; emekliye ayrılan bir işaret artık sunulmaz ama eski yoklamalarda kalır.",
+      "marksNote": "Personelin yoklamada her talebeye verdiği işaret. Var, yok ve izinli her zaman vardır; emekliye ayrılan bir işaret artık sunulmaz ama eski yoklamalarda kalır.",
       "markName": "İşaret",
       "markPlaceholder": "ör. Geç",
       "code": "Kod",
@@ -951,7 +951,7 @@
       "restore": "Geri getir",
       "delete": "Sil",
       "links": "Şu konumlardaki tek seferlik kayıtlardan önceden doldur",
-      "linksNote": "Bu konumlardan birinde tek seferlik bir kayıt sırasında yoklamaya eklenen öğrenci bu işareti hemen alır. Personel yine de değiştirebilir.",
+      "linksNote": "Bu konumlardan birinde tek seferlik bir kayıt sırasında yoklamaya eklenen talebe bu işareti hemen alır. Personel yine de değiştirebilir.",
       "linkedTo": "({mark})",
       "prefilledAt": "Önceden doldurulur: {locations}",
       "weight": "Katılım oranına sayılır",
@@ -976,7 +976,7 @@
       "codeInvalid": "Kod, boşluksuz bir veya iki harf ya da rakamdan oluşur.",
       "codeTaken": "Bu kodu kullanan başka bir yoklama işareti zaten var.",
       "noteTooLong": "Not en fazla {max} karakter olabilir.",
-      "inactiveStudent": "Yalnızca aktif öğrenciler eklenebilir.",
+      "inactiveStudent": "Yalnızca aktif talebeler eklenebilir.",
       "pickTitle": "Bir başlık seçin.",
       "locationLinked": "Bu konumlardan biri zaten başka bir işarete bağlı.",
       "weightInvalid": "Ağırlık, 5'er adımlarla 0 ile 100 arasında bir yüzdedir.",
@@ -991,7 +991,7 @@
       },
       "tables": {
         "roll_calls": "yoklama",
-        "roll_call_students": "yoklamadaki öğrenci",
+        "roll_call_students": "yoklamadaki talebe",
         "roll_call_titles": "yoklama başlığı",
         "roll_call_marks": "yoklama işareti",
         "roll_call_mark_locations": "işaret bağlantısı",
@@ -1033,32 +1033,32 @@
       "back": "Yoklamalar",
       "titleStep": "Başlık",
       "noTitles": "Henüz yoklama başlığı yok. Ayarlar'dan bir başlık eklemesi için bir yöneticiye başvurun.",
-      "studentsStep": "Öğrenciler",
+      "studentsStep": "Talebeler",
       "scope": {
         "everyone": "Herkes",
         "group": "Bir grup",
         "club": "Bir kulüp",
         "location": "Şu an bir konumda beklenenler",
-        "selection": "Öğrenci seç"
+        "selection": "Talebe seç"
       },
       "pickGroup": "Grup",
       "pickClub": "Birim",
       "pickLocation": "Konum",
       "locationHint": "Panonun şu anda bu konumda gösterdiği herkes.",
       "choose": "Seçin…",
-      "search": "Öğrenci ara",
-      "selected": "{count, plural, one {# öğrenci} other {# öğrenci}} seçildi",
+      "search": "Talebe ara",
+      "selected": "{count, plural, one {# talebe} other {# talebe}} seçildi",
       "selectShown": "Gösterilenlerin hepsini seç",
       "clear": "Temizle",
-      "noMatch": "Eşleşen öğrenci yok.",
-      "allStudents": "{count, plural, other {Tüm # aktif öğrenci}}",
-      "chooseOther": "Başka öğrenciler seç",
-      "backToAll": "Tüm öğrenciler",
+      "noMatch": "Eşleşen talebe yok.",
+      "allStudents": "{count, plural, other {Tüm # aktif talebe}}",
+      "chooseOther": "Başka talebeler seç",
+      "backToAll": "Tüm talebeler",
       "submit": "Yoklamayı başlat"
     },
     "take": {
       "back": "Yoklamalar",
-      "markedOf": "{total} öğrenciden {marked} işaretlendi",
+      "markedOf": "{total} talebeden {marked} işaretlendi",
       "save": "Kaydet",
       "savedAt": "Kaydedildi {time}",
       "scope": {
@@ -1066,7 +1066,7 @@
         "group": "Grup: {name}",
         "club": "Birim: {name}",
         "location": "{name} konumunda beklenenler",
-        "selection": "Seçilen öğrenciler"
+        "selection": "Seçilen talebeler"
       },
       "cycle": "{name}: {mark}. Sonraki işaret için dokunun.",
       "otherHeld": "Diğer işaretler: {mark}. Sonraki için dokunun.",
@@ -1081,17 +1081,17 @@
       "notMarked": "Henüz işaretlenmedi.",
       "remove": "Yoklamadan çıkar",
       "removeConfirm": "{name} bu yoklamadan çıkarılsın mı? İşareti ve notu da silinir.",
-      "addStudents": "Öğrenci ekle",
+      "addStudents": "Talebe ekle",
       "add": "Ekle",
-      "nobodyToAdd": "Tüm aktif öğrenciler bu yoklamada.",
-      "empty": "Bu yoklamada öğrenci yok.",
+      "nobodyToAdd": "Tüm aktif talebeler bu yoklamada.",
+      "empty": "Bu yoklamada talebe yok.",
       "expected": "Beklenen: {label}",
       "delete": "Yoklamayı sil",
       "deleteConfirm": "Bu yoklama silinsin mi? İşaretleri ve notları da silinir. Geçmişte bir kaydı kalır.",
       "chooseTitle": "Başlık seçin…",
       "copy": "Kopyala",
       "copyHint": "Bu kişiler ve işaretlerle yeni bir yoklama başlat",
-      "filterStudents": "Öğrencileri filtrele",
+      "filterStudents": "Talebeleri filtrele",
       "applyFilter": "Uygula",
       "untitledLeaveTitle": "Başlık seçilmedi",
       "untitledLeaveBody": "Bu yoklamanın henüz bir başlığı yok. Bir başlık seçin, daha sonra devam etmek için açık bırakın veya yoklamayı silin.",
@@ -1102,11 +1102,11 @@
       "prefilledAutomatically": "Otomatik ayarlandı, {time}"
     },
     "student": {
-      "pageTitle": "Öğrencinin yoklamaları",
+      "pageTitle": "Talebenin yoklamaları",
       "count": "{count, plural, one {# yoklamada} other {# yoklamada}}",
       "empty": "Bu dönemde hiçbir yoklamada yok.",
       "rateNote": "Aşağıdaki kaydedilmiş yoklamalardan; açık olanlar henüz sayılmaz.",
-      "open": "{name} adlı öğrencinin yoklamaları"
+      "open": "{name} adlı talebenin yoklamaları"
     },
     "percent": "{value, number, percent}"
   },
@@ -1170,7 +1170,7 @@
     "untilBadge": "{date} tarihine kadar",
     "audience": {
       "everyone": "Herkes",
-      "all_students": "Tüm öğrenciler",
+      "all_students": "Tüm talebeler",
       "all_staff": "Tüm personel",
       "group": "Bir grup veya kulüp"
     },
@@ -1209,7 +1209,7 @@
     }
   },
   "duties": {
-    "name": "temizlikler",
+    "name": "Temizlikler",
     "nav": {
       "active": "Temizlikler",
       "archive": "Arşiv",
@@ -1221,7 +1221,7 @@
       "allCovered": "{count, plural, one {# temizlik atanmış} other {Tüm # temizlik atanmış}}",
       "coverage": "{covered}/{total} temizlik atanmış",
       "unassigned": "{count} atanmamış",
-      "inactiveStudents": "{count, plural, one {# pasif öğrenci} other {# pasif öğrenci}}",
+      "inactiveStudents": "{count, plural, one {# pasif talebe} other {# pasif talebe}}",
       "withGaps": "{coverage} · {gaps}",
       "guideGaps": "{count, plural, one {# temizlik eksiği} other {# temizlik eksiği}}"
     },
@@ -1237,7 +1237,7 @@
     "views": {
       "label": "Görünüm",
       "byDuty": "Temizlike göre",
-      "byStudent": "Öğrenciye göre"
+      "byStudent": "Talebeye göre"
     },
     "badges": {
       "active": "Aktif",
@@ -1248,17 +1248,17 @@
       "retired": "Emekli"
     },
     "filters": {
-      "search": "Öğrenci ara",
+      "search": "Talebe ara",
       "searchPlaceholder": "Ada göre ara…",
       "unassignedOnly": "Yalnızca atanmamışlar",
       "showInactive": "Pasifleri göster",
-      "noMatch": "Bu filtrelere uyan öğrenci yok."
+      "noMatch": "Bu filtrelere uyan talebe yok."
     },
     "student": {
       "dutyCount": "{count, plural, =0 {Temizlik yok} one {# temizlik} other {# temizlik}}",
       "noDuties": "Atanmış temizlik yok",
       "currently": "Şu an: {duties}",
-      "noStudents": "Henüz aktif öğrenci yok."
+      "noStudents": "Henüz aktif talebe yok."
     },
     "active": {
       "title": "Temizlikler",
@@ -1269,7 +1269,7 @@
       "openSettings": "Ayarları aç",
       "draftOpenTitle": "Açık bir taslak temizlik planı var",
       "draftOpenNamed": "Açık taslak: {title}",
-      "draftOpenNote": "Taslaktaki değişiklikler tüm personel tarafından görülür; yayınlanana kadar öğrencilere gizlidir.",
+      "draftOpenNote": "Taslaktaki değişiklikler tüm personel tarafından görülür; yayınlanana kadar talebelere gizlidir.",
       "continueDraft": "Taslağa devam et",
       "newDraft": "Yeni taslak",
       "startNewRound": "Yeni tur başlat",
@@ -1280,7 +1280,7 @@
     "matrix": {
       "title": "Tur matrisi",
       "numberColumn": "No.",
-      "studentColumn": "Öğrenci",
+      "studentColumn": "Talebe",
       "showingRecent": "Son {visible} / {total} tur gösteriliyor",
       "showingAll": "{count, plural, one {# tur gösteriliyor} other {Tüm # tur gösteriliyor}}",
       "showAllRounds": "Tüm turları göster",
@@ -1291,7 +1291,7 @@
       "inspectRound": "{title} turunu aç",
       "highlightedBanner": "Vurgulanan: {code} · {name}",
       "clearHighlight": "Vurguyu temizle",
-      "inactiveOnActiveHint": "Pasif öğrenci hâlâ aktif planda atanmış"
+      "inactiveOnActiveHint": "Pasif talebe hâlâ aktif planda atanmış"
     },
     "coverage": {
       "title": "Dağılım",
@@ -1299,7 +1299,7 @@
       "hint": "Tur matrisinde eşleşen hücreleri vurgulamak için bir temizlike tıklayın.",
       "summary": "{covered}/{total} temizlik atanmış",
       "unassignedBadge": "{count} atanmamış",
-      "assignedCount": "{count, plural, =0 {0 atanmış} one {# öğrenci} other {# öğrenci}}",
+      "assignedCount": "{count, plural, =0 {0 atanmış} one {# talebe} other {# talebe}}",
       "inactiveNote": "{count, plural, one {+ # pasif} other {+ # pasif}}"
     },
     "currentRound": {
@@ -1313,7 +1313,7 @@
       "backToActive": "Aktif tura dön",
       "draftPreviewTitle": "Taslak önizlemesi",
       "draftPreviewMeta": "Yayınlanmamış taslak önizlemesi",
-      "noAssignees": "Atanmış öğrenci yok",
+      "noAssignees": "Atanmış talebe yok",
       "noRoundSelected": "Henüz mevcut bir tur yok."
     },
     "fairness": {
@@ -1342,21 +1342,21 @@
       "planTitle": "Plan başlığı (isteğe bağlı)",
       "planTitlePlaceholder": "ör. Aralık 2026",
       "titleSaved": "Başlık kaydedildi.",
-      "sharedHint": "Değişiklikler anında kaydedilir ve siz yayınlayana kadar öğrencilere gizli kalır.",
-      "addStudent": "Öğrenci ekle",
+      "sharedHint": "Değişiklikler anında kaydedilir ve siz yayınlayana kadar talebelere gizli kalır.",
+      "addStudent": "Talebe ekle",
       "addToDuty": "{duty} temizlikine ekle",
       "add": "Ekle",
       "remove": "Kaldır",
-      "removeStudentFromDuty": "{name} adlı öğrenciyi {duty} temizlikinden kaldır",
-      "allAssigned": "Tüm aktif öğrenciler bu temizlike zaten atanmış.",
-      "inactiveBannerTitle": "Yayınlamadan önce pasif öğrencileri kaldırın",
-      "inactiveBannerNote": "Aşağıdaki öğrenciler bu taslağa eklendikten sonra pasif hale geldi. Yayınlamak için onları kaldırın.",
+      "removeStudentFromDuty": "{name} adlı talebeyi {duty} temizlikinden kaldır",
+      "allAssigned": "Tüm aktif talebeler bu temizlike zaten atanmış.",
+      "inactiveBannerTitle": "Yayınlamadan önce pasif talebeleri kaldırın",
+      "inactiveBannerNote": "Aşağıdaki talebeler bu taslağa eklendikten sonra pasif hale geldi. Yayınlamak için onları kaldırın.",
       "publish": "Yayınla",
       "publishTitle": "Temizlik planı yayınlansın mı?",
       "publishConfirm": "Planı yayınla",
-      "publishUpdatedCount": "{count, plural, one {# aktif öğrencinin temizlikleri güncellenecek.} other {# aktif öğrencinin temizlikleri güncellenecek.}}",
-      "publishClearedCount": "{count, plural, one {# aktif öğrencinin temizlikleri kaldırılacak.} other {# aktif öğrencinin temizlikleri kaldırılacak.}}",
-      "publishNoChanges": "Mevcut plana göre hiçbir aktif öğrencinin temizlikleri değişmeyecek.",
+      "publishUpdatedCount": "{count, plural, one {# aktif talebenin temizlikleri güncellenecek.} other {# aktif talebenin temizlikleri güncellenecek.}}",
+      "publishClearedCount": "{count, plural, one {# aktif talebenin temizlikleri kaldırılacak.} other {# aktif talebenin temizlikleri kaldırılacak.}}",
+      "publishNoChanges": "Mevcut plana göre hiçbir aktif talebenin temizlikleri değişmeyecek.",
       "publishArchiveNote": "Mevcut aktif plan arşive taşınacak ve bu taslak hemen yürürlüğe girecek.",
       "publishUnassignedWarning": "{count, plural, one {# aktif temizlik türünde hâlâ aktif atama yok: {names}.} other {# aktif temizlik türünde hâlâ aktif atama yok: {names}.}}",
       "discard": "Taslağı sil",
@@ -1377,11 +1377,11 @@
       "pickerFairnessBadge": "{count}×",
       "pickerFairnessTitle": "{count, plural, =0 {Bu adalet aralığında hiç atanmadı} one {Bu adalet aralığında # kez atandı} other {Bu adalet aralığında # kez atandı}}",
       "pickerKeyboardHint": "↑↓ seç · Enter ata ve geç · Tab sonraki satır",
-      "pickerInactiveNote": "Bu öğrenci pasif olduğu için yalnızca taslaktan kaldırılabilir.",
+      "pickerInactiveNote": "Bu talebe pasif olduğu için yalnızca taslaktan kaldırılabilir.",
       "fairAssignButton": "Atanmamışları adil dağıt",
-      "fairAssignTitle": "Mevcut adalet aralığına göre taslakta temizliki olmayan tüm aktif öğrencilere adil bir temizlik ata",
-      "fairAssignDone": "{count, plural, one {# atanmamış öğrenciye adil temizlik atandı.} other {# atanmamış öğrenciye adil temizlik atandı.}}",
-      "fairAssignNone": "Bu taslakta tüm aktif öğrencilerin zaten bir temizliki var."
+      "fairAssignTitle": "Mevcut adalet aralığına göre taslakta temizliki olmayan tüm aktif talebelere adil bir temizlik ata",
+      "fairAssignDone": "{count, plural, one {# atanmamış talebeye adil temizlik atandı.} other {# atanmamış talebeye adil temizlik atandı.}}",
+      "fairAssignNone": "Bu taslakta tüm aktif talebelerin zaten bir temizliki var."
     },
     "archive": {
       "title": "Temizlik arşivi",
@@ -1389,11 +1389,11 @@
       "back": "Arşiv",
       "empty": "Henüz arşivlenmiş bir temizlik planı yok.",
       "dutyCount": "{count, plural, =0 {Temizlik yok} one {# temizlik} other {# temizlik}}",
-      "studentCount": "{count, plural, =0 {Öğrenci yok} one {# öğrenci} other {# öğrenci}}",
-      "studentActiveCount": "{total} öğrenciden {active} aktif",
+      "studentCount": "{count, plural, =0 {Talebe yok} one {# talebe} other {# talebe}}",
+      "studentActiveCount": "{total} talebeden {active} aktif",
       "immutableNote": "Arşivlenen temizlik planları salt okunurdur; düzenlenemez veya silinemez.",
       "copyToDraft": "Yeni taslağa kopyala",
-      "copyNote": "Yeni taslağa yalnızca hâlâ aktif olan öğrenciler ve aktif temizlik türleri kopyalanır.",
+      "copyNote": "Yeni taslağa yalnızca hâlâ aktif olan talebeler ve aktif temizlik türleri kopyalanır.",
       "draftAlreadyOpen": "Zaten açık bir taslak temizlik planı var. Bu planı kopyalamadan önce mevcut taslağı tamamlayın veya silin.",
       "noAssignments": "Bu arşivlenen planda hiç atama yok."
     },
@@ -1408,14 +1408,14 @@
       "deleteAreaConfirmEmpty": "{name} temizlik alanı silinsin mi?",
       "deleteAreaConfirmMove": "{name} temizlik alanı silinsin mi? {count, plural, one {# temizlik türü} other {# temizlik türü}} {defaultArea} alanına taşınacak.",
       "types": "Temizlik türleri",
-      "typesNote": "Öğrencilere atanan günlük düzenli temizlikler. Personel yeni bir plan hazırlarken aktif temizlik türleri arasından seçim yapar; emekliye ayrılan bir temizlik türü artık sunulmaz ama arşivlenen planlarda ve geçmişte okunabilir kalır.",
+      "typesNote": "Talebelere atanan günlük düzenli temizlikler. Personel yeni bir plan hazırlarken aktif temizlik türleri arasından seçim yapar; emekliye ayrılan bir temizlik türü artık sunulmaz ama arşivlenen planlarda ve geçmişte okunabilir kalır.",
       "noTypes": "Henüz temizlik türü yok. Personelin temizlik atayabilmesi için ilk temizliki ekleyin.",
       "typeName": "Temizlik adı",
       "typePlaceholder": "ör. Mutfak temizliği",
       "code": "Kod",
       "codePlaceholder": "ör. MT",
       "instructions": "Açıklama (isteğe bağlı)",
-      "instructionsPlaceholder": "Atanan öğrencilere gösterilecek isteğe bağlı yönlendirme…",
+      "instructionsPlaceholder": "Atanan talebelere gösterilecek isteğe bağlı yönlendirme…",
       "addType": "Temizlik türü ekle",
       "deleteTypeConfirm": "{name} temizlik türü silinsin mi? Herhangi bir temizlik planında kullanılan bir temizlik türü yalnızca emekliye ayrılabilir.",
       "retireTitle": "Temizlik türü emekliye ayrılsın mı?",
@@ -1441,9 +1441,9 @@
       "planTitleTooLong": "Plan başlığı en fazla {max} karakter olabilir.",
       "draftExists": "Zaten açık bir taslak temizlik planı var.",
       "noDraft": "Açık bir taslak temizlik planı yok.",
-      "alreadyAssigned": "Bu öğrenci bu temizlike zaten atanmış.",
-      "cannotAssign": "Taslaktaki temizliklere yalnızca aktif öğrenciler ve aktif temizlik türleri atanabilir.",
-      "inactiveStudentsInDraft": "Yayınlamadan önce pasif öğrencileri taslaktan kaldırın.",
+      "alreadyAssigned": "Bu talebe bu temizlike zaten atanmış.",
+      "cannotAssign": "Taslaktaki temizliklere yalnızca aktif talebeler ve aktif temizlik türleri atanabilir.",
+      "inactiveStudentsInDraft": "Yayınlamadan önce pasif talebeleri taslaktan kaldırın.",
       "retiredDutyTypesInDraft": "Yayınlamadan önce emekliye ayrılmış temizlik türlerini taslaktan kaldırın."
     },
     "history": {
@@ -1452,10 +1452,10 @@
         "dutyTypes": "Temizlik türleri"
       },
       "tables": {
-        "duty_plans": "temizlik planı",
-        "duty_assignments": "temizlik ataması",
-        "duty_types": "temizlik türü",
-        "duty_areas": "temizlik alanı"
+        "duty_plans": "Temizlik planı",
+        "duty_assignments": "Temizlik ataması",
+        "duty_types": "Temizlik türü",
+        "duty_areas": "Temizlik alanı"
       },
       "fields": {
         "published_at": "Yayınlandı",
@@ -1469,8 +1469,8 @@
       },
       "planCovered": "{count, plural, =0 {Hiç temizlik dolu değil} one {# temizlik dolu} other {# temizlik dolu}}",
       "planUnassigned": "{count, plural, one {# atanmamış} other {# atanmamış}}",
-      "planStudents": "{count, plural, =0 {Öğrenci yok} one {# öğrenci} other {# öğrenci}}",
-      "dutyTypeRetired": "temizlik türü emekliye ayrıldı",
+      "planStudents": "{count, plural, =0 {Talebe yok} one {# talebe} other {# talebe}}",
+      "dutyTypeRetired": "Temizlik türü emekliye ayrıldı",
       "none": "yok",
       "retired": "emekli",
       "no": "hayır"
