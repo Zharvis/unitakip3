@@ -1266,6 +1266,13 @@
       "nobodyAssigned": "Nobody assigned",
       "you": "You"
     },
+    "panel": {
+      "title": "Duties on the active duty plan",
+      "published": "Published {date}",
+      "noPlan": "No duty plan has been published yet.",
+      "noDuties": "This student has no duty on the active duty plan.",
+      "openPlan": "Open the duty plan"
+    },
     "views": {
       "label": "View",
       "byDuty": "By duty",

@@ -1266,6 +1266,13 @@
       "nobodyAssigned": "Niemand eingeteilt",
       "you": "Du"
     },
+    "panel": {
+      "title": "Dienste im aktiven Dienstplan",
+      "published": "Veröffentlicht am {date}",
+      "noPlan": "Es wurde noch kein Dienstplan veröffentlicht.",
+      "noDuties": "Im aktiven Dienstplan hat diese Person keinen Dienst.",
+      "openPlan": "Dienstplan öffnen"
+    },
     "views": {
       "label": "Ansicht",
       "byDuty": "Nach Dienst",

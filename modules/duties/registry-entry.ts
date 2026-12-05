@@ -4,6 +4,7 @@ import type { ModuleEntry } from "@/modules/registry";
 import { history } from "./history";
 import { guideCounts, hubSummary } from "./hub-summary";
 import { dutiesNotifications } from "./notifications";
+import { StudentPanel } from "./panels/student-panel";
 import { DutiesSettings } from "./settings/section";
 
 export const registryEntry: Omit<ModuleEntry, "manifest"> = {
@@ -13,4 +14,5 @@ export const registryEntry: Omit<ModuleEntry, "manifest"> = {
   history,
   notifications: dutiesNotifications,
   settingsSection: DutiesSettings,
+  studentPanel: StudentPanel,
 };
