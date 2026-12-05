@@ -71,6 +71,7 @@
     "pendingSubmissions": "{count, plural, one {İncelenecek # üniversite planı} other {İncelenecek # üniversite planı}}",
     "myWeek": "Haftam",
     "uniPlan": "Üniversite planı",
+    "uniPlans": "Üniversite planları",
     "installApp": "Uygulamayı yükle",
     "installHintIos": "Paylaş'a, ardından “Ana Ekrana Ekle”ye dokunun.",
     "installReminder": "Ana ekranınıza ekleyin, diğer uygulamalar gibi açın.",
@@ -843,6 +844,13 @@
     "named": "{name}, {days}"
   },
   "schedules": {
+    "uniPlans": {
+      "waiting": "İnceleme bekleyenler",
+      "status": "Üniversite planlarının durumu",
+      "statusNote": "Her aktif talebenin üniversite planı: kaç kaydı olduğu ve en son ne zaman değiştiği.",
+      "group": "Grup",
+      "noStudents": "Henüz aktif talebe yok."
+    },
     "hub": {
       "atFacility": "Şu an yurtta {count} talebe",
       "withWaiting": "{atFacility} · {waiting}",

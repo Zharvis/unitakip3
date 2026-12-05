@@ -61,8 +61,31 @@ describe("for staff", () => {
 
     expect(after?.tone).toBe("attention");
     expect(waiting(after!.line)).toBe(waiting(before!.line) + 1);
-    // The submissions list is reached from here (Settings no longer links to it).
-    expect(after?.links).toEqual([{ label: "All submissions", href: "/submissions" }]);
+    // The waiting submissions are reached by the tile's Uni plans shortcut, so the summary adds no link.
+    expect(after?.links).toBeUndefined();
+  });
+
+  test("puts the count of waiting submissions on the Uni plans section, and on no other", async () => {
+    const student = await fx.student();
+    const account = await signIn(await fx.studentAccount(student.id));
+    await submissions.submit(account, "[]");
+
+    const counts = await schedules.guideCounts!(staff, i18n);
+
+    expect(Object.keys(counts)).toEqual(["/submissions"]);
+    expect(counts["/submissions"].n).toBeGreaterThanOrEqual(1);
+    expect(counts["/submissions"].label).toBe(i18n.t("nav.pendingSubmissions", { count: counts["/submissions"].n }));
+  });
+
+  test("lists a waiting submission in the review queue with its Student, to link to their page", async () => {
+    const student = await fx.student();
+    const account = await signIn(await fx.studentAccount(student.id));
+    await submissions.submit(account, "[]");
+
+    const queued = (await submissions.pendingQueue(staff)).filter((s) => s.student_id === student.id);
+
+    expect(queued).toHaveLength(1);
+    expect(queued[0].entryCount).toBe(0);
   });
 });
 

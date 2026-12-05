@@ -71,6 +71,7 @@
     "pendingSubmissions": "{count, plural, one {# uni plan submission to review} other {# uni plan submissions to review}}",
     "myWeek": "My week",
     "uniPlan": "Uni plan",
+    "uniPlans": "Uni plans",
     "installApp": "Install app",
     "installHintIos": "Tap Share, then “Add to Home Screen”.",
     "installReminder": "Add it to your Home Screen to open it like any other app.",
@@ -843,6 +844,13 @@
     "named": "{name}, {days}"
   },
   "schedules": {
+    "uniPlans": {
+      "waiting": "Waiting for review",
+      "status": "Uni plan status",
+      "statusNote": "The uni plan of every active student: how many entries it has and when it last changed.",
+      "group": "Group",
+      "noStudents": "No active students yet."
+    },
     "hub": {
       "atFacility": "{count} at the Facility now",
       "withWaiting": "{atFacility} · {waiting}",
