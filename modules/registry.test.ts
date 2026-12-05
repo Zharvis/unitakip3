@@ -11,6 +11,7 @@ import {
   moduleAt,
   notifications,
   settingsCategories,
+  registry,
   settingsSections,
   studentPanels,
 } from "@/modules/registry";
@@ -345,6 +346,12 @@ describe("Panels", () => {
 
   it("gives the Student page a Student panel from Schedules only, in Module order", () => {
     expect(studentPanels.map((p) => p.module.id)).toEqual(["schedules"]);
+  });
+});
+
+describe("Student badges", () => {
+  it("come from Schedules only", () => {
+    expect(registry.filter((e) => e.studentBadges).map((e) => e.manifest.id)).toEqual(["schedules"]);
   });
 });
 

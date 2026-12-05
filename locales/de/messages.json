@@ -42,6 +42,7 @@
     "location": "Ort",
     "paused": "pausiert",
     "inactive": "inaktiv",
+    "active": "aktiv",
     "holidayModeOn": "Ferienmodus ist an",
     "fullName": "{first} {last}",
     "language": "Sprache",
