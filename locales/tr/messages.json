@@ -285,8 +285,7 @@
       "title": "Yeni üniversite planı gönderdi",
       "fullView": "Ayrıntılı görünüm",
       "note": "Onaylarsanız talebenin üniversite planı tam olarak gönderildiği gibi bununla değiştirilir. Kayıtların değişmesi gerekiyorsa gerekçe yazarak reddedin; talebe yeniden gönderebilir.",
-      "badge": "Yeni plan",
-      "listNote": "{count, plural, one {Yeni üniversite planı bekleyen talebe:} other {Yeni üniversite planı bekleyen # talebe:}}"
+      "badge": "Yeni plan"
     },
     "uniPlanChanged": {
       "label": "Son değişiklik",
@@ -807,7 +806,6 @@
     "noStudents": "Seçilebilecek aktif talebe yok."
   },
   "submissions": {
-    "title": "Gönderimler",
     "note": "Talebelerin gönderdiği üniversite planları, en eskisi önce. Birini onaylamak talebenin tüm üniversite planının yerine geçer.",
     "none": "İnceleme bekleyen gönderim yok.",
     "submittedAt": "Gönderildi: {time}",

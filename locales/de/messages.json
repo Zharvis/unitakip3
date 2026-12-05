@@ -285,8 +285,7 @@
       "title": "Hat einen neuen Uni-Plan geschickt",
       "fullView": "Detailansicht",
       "note": "Bestätige, um den Uni-Plan des Studenten durch diesen zu ersetzen, genau wie geschickt. Um Einträge zu ändern, lehne ihn mit einer Begründung ab, damit der Student ihn erneut schicken kann.",
-      "badge": "Neuer Plan",
-      "listNote": "{count, plural, one {Wartet mit einem neuen Uni-Plan:} other {# Studenten warten mit einem neuen Uni-Plan:}}"
+      "badge": "Neuer Plan"
     },
     "uniPlanChanged": {
       "label": "Zuletzt geändert",
@@ -807,7 +806,6 @@
     "noStudents": "Kein aktiver Student zur Auswahl."
   },
   "submissions": {
-    "title": "Einreichungen",
     "note": "Von Studenten geschickte Uni-Pläne, älteste zuerst. Eine Bestätigung ersetzt den gesamten Uni-Plan des Studenten.",
     "none": "Keine Einreichungen warten auf Prüfung.",
     "submittedAt": "Geschickt {time}",

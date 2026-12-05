@@ -480,12 +480,14 @@ describe("report.forStudentPanel", () => {
   test("gives the month's Attendance rate and the Student's latest Roll calls of any month, newest first", async () => {
     const ada = await fx.student({ firstName: "Ada" });
     const titleId = await title();
+    const january = await take(titleId, [[ada.id, marks.present.id]]);
     const february = await take(titleId, [[ada.id, marks.absent.id]]);
     const first = await take(titleId, [[ada.id, marks.present.id]]);
     const second = await take(titleId, [[ada.id, marks.absent.id]]);
     const third = await take(titleId, [[ada.id, marks.present.id]]);
     const open = await take(titleId, [[ada.id, marks.absent.id]], { open: true });
     backdate({
+      [january]: "2026-01-20T12:00:00Z",
       [february]: "2026-02-20T12:00:00Z",
       [first]: "2026-03-02T12:00:00Z",
       [second]: "2026-03-03T12:00:00Z",
@@ -493,20 +495,17 @@ describe("report.forStudentPanel", () => {
       [open]: "2026-03-05T12:00:00Z",
     });
 
-    const panel = await report.forStudentPanel(staff, ada.id, { ...march, limit: 4 });
+    const panel = await report.forStudentPanel(staff, ada.id, march);
 
     expect(panel?.period).toEqual({ from: "2026-03-01", to: "2026-03-31" });
     // March's saved marks: present, absent, present. February's and the open one don't count.
     expect(panel?.rate).toEqual({ percent: 200 / 3, counted: 3 });
     expect(panel?.levels).toEqual(await lists.rateLevels(staff));
-    expect(panel?.latest.map((r) => r.rollCallId)).toEqual([open, third, second, first]);
+    // The latest five, going on into earlier months; January's is past the limit.
+    expect(panel?.latest.map((r) => r.rollCallId)).toEqual([open, third, second, first, february]);
     expect(panel?.latest[0]).toMatchObject({ status: "open", mark: { id: marks.absent.id } });
     expect(panel?.latest[1]).toMatchObject({ status: "saved", mark: { id: marks.present.id, name: marks.present.name } });
     expect(new Date(panel!.latest[1].startedAt).toISOString()).toBe("2026-03-04T12:00:00.000Z");
-
-    // Past the limit the list goes on into earlier months.
-    const all = await report.forStudentPanel(staff, ada.id, march);
-    expect(all?.latest.map((r) => r.rollCallId)).toEqual([open, third, second, first, february]);
   });
 
   test("has no rate and nothing to list for a Student in no Roll call, and no rate while nothing is counted", async () => {
