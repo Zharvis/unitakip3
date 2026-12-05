@@ -357,6 +357,11 @@
     "new": "Yeni kulüp"
   },
   "roster": {
+    "tabs": {
+      "label": "Sayfa bölümleri",
+      "overview": "Genel bakış"
+    },
+    "memberships": "Grup ve birimler",
     "panelFailed": "{module} yüklenemedi. Sayfanın geri kalanı çalışmaya devam ediyor.",
     "studentAccount": "Talebe hesabı"
   },

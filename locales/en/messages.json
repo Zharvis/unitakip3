@@ -357,6 +357,11 @@
     "new": "New club"
   },
   "roster": {
+    "tabs": {
+      "label": "Student page sections",
+      "overview": "Overview"
+    },
+    "memberships": "Group and Clubs",
     "panelFailed": "{module} could not be loaded. The rest of this page still works.",
     "studentAccount": "Student account"
   },
