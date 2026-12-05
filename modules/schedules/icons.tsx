@@ -5,10 +5,7 @@ import {
   CalendarDays as CalendarDaysIcon,
   CalendarRange as CalendarRangeIcon,
   GraduationCap as GraduationCapIcon,
-  Layers as LayersIcon,
   LayoutDashboard as LayoutDashboardIcon,
-  Shapes as ShapesIcon,
-  Users as UsersIcon,
   type LucideProps,
 } from "lucide-react";
 
@@ -20,7 +17,4 @@ export const CalendarClock = (props: LucideProps) => <CalendarClockIcon {...prop
 export const CalendarDays = (props: LucideProps) => <CalendarDaysIcon {...props} />;
 export const CalendarRange = (props: LucideProps) => <CalendarRangeIcon {...props} />;
 export const GraduationCap = (props: LucideProps) => <GraduationCapIcon {...props} />;
-export const Layers = (props: LucideProps) => <LayersIcon {...props} />;
 export const LayoutDashboard = (props: LucideProps) => <LayoutDashboardIcon {...props} />;
-export const Shapes = (props: LucideProps) => <ShapesIcon {...props} />;
-export const Users = (props: LucideProps) => <UsersIcon {...props} />;

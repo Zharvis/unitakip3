@@ -1,15 +1,17 @@
 // Schedules' manifest (ADR 0004): client-safe, read through the Module registry. The guide finds
 // Schedules by these prefixes and lists these sections for each shell; the sections marked
-// `shortcut` are also the shortcuts on its tile on Home.
+// `shortcut` are also the shortcuts on its tile on Home. Students, Groups and Clubs are the
+// Roster's (ADR 0011, lib/roster.ts): Schedules' plan editors live under those URLs, in its route
+// group, and the guide shows them as part of the Roster.
 import { createElement } from "react";
-import { CalendarClock, CalendarDays, CalendarRange, GraduationCap, Layers, LayoutDashboard, Shapes, Users } from "./icons";
+import { CalendarClock, CalendarDays, CalendarRange, GraduationCap, LayoutDashboard } from "./icons";
 import type { ModuleManifest } from "@/lib/module-manifest";
 
 export const manifest = {
   id: "schedules",
   name: "nav.schedules",
   icon: createElement(CalendarRange),
-  prefixes: ["/board", "/students", "/groups", "/clubs", "/exceptions", "/locations", "/submissions", "/me/week"],
+  prefixes: ["/board", "/exceptions", "/locations", "/submissions", "/me/week"],
   sections: {
     staff: [
       { href: "/board", label: "nav.board", icon: createElement(LayoutDashboard), shortcut: true },
@@ -18,9 +20,6 @@ export const manifest = {
       // The waiting Uni plan submissions and every active student's Uni plan status; carries the
       // count of waiting submissions (a guide count).
       { href: "/submissions", label: "nav.uniPlans", icon: createElement(GraduationCap), shortcut: true },
-      { href: "/students", label: "nav.students", icon: createElement(Users) },
-      { href: "/groups", label: "nav.groups", icon: createElement(Layers) },
-      { href: "/clubs", label: "nav.clubs", icon: createElement(Shapes) },
     ],
     // Student accounts: My week, and their own Uni plan.
     student: [
