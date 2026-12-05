@@ -1131,7 +1131,14 @@
       "count": "{count, plural, one {# yoklamada} other {# yoklamada}}",
       "empty": "Bu dönemde hiçbir yoklamada yok.",
       "rateNote": "Aşağıdaki kaydedilmiş yoklamalardan; açık olanlar henüz sayılmaz.",
-      "open": "{name} adlı talebenin yoklamaları"
+      "open": "{name} adlı talebenin yoklamaları",
+      "roster": "Talebe sayfası"
+    },
+    "panel": {
+      "all": "Tüm yoklamalar",
+      "latest": "Son yoklamalar",
+      "rateNote": "Bu ayın kaydedilmiş yoklamalarından; açık olanlar henüz sayılmaz.",
+      "empty": "Henüz kayıt yok: bu talebe hiçbir yoklamada yer almadı."
     },
     "percent": "{value, number, percent}"
   },

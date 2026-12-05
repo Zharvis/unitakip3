@@ -1131,7 +1131,14 @@
       "count": "{count, plural, one {In # Anwesenheitskontrolle} other {In # Anwesenheitskontrollen}}",
       "empty": "In keiner Anwesenheitskontrolle in diesem Zeitraum.",
       "rateNote": "Aus den gespeicherten Anwesenheitskontrollen unten; offene zählen noch nicht.",
-      "open": "Anwesenheitskontrollen von {name}"
+      "open": "Anwesenheitskontrollen von {name}",
+      "roster": "Studentenseite"
+    },
+    "panel": {
+      "all": "Alle Anwesenheitskontrollen",
+      "latest": "Letzte Anwesenheitskontrollen",
+      "rateNote": "Aus den gespeicherten Anwesenheitskontrollen des Monats; offene zählen noch nicht.",
+      "empty": "Noch keine Einträge: Diese Person war noch in keiner Anwesenheitskontrolle."
     },
     "percent": "{value, number, percent}"
   },
