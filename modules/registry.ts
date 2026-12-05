@@ -3,6 +3,7 @@
 // through it, and lint lets nothing else import a Module's entry or manifest.
 import "server-only";
 import type { ReactNode } from "react";
+import type { BadgeTone } from "@/components/ui";
 import type { User } from "@/lib/auth";
 import type { GroupKind } from "@/lib/group-kind";
 import { homePath } from "@/lib/access";
@@ -50,6 +51,9 @@ export type StudentPanelProps = SettingsSectionProps & {
   student: { id: number; firstName: string; lastName: string; isActive: boolean };
 };
 
+/** One Student badge: a short label next to a Student's name on the Students list. */
+export type StudentBadge = { label: string; tone?: BadgeTone };
+
 /** What each Module contributes to the Core's pages. */
 export type ModuleEntry = {
   manifest: ModuleManifest;
@@ -73,6 +77,11 @@ export type ModuleEntry = {
    * Student page, under the same loading boundary and failure notice as a Group panel.
    */
   studentPanel?(props: StudentPanelProps): Promise<ReactNode>;
+  /**
+   * The Module's Student badges for the Students list: for the given Students, a few short badges
+   * each, in the request's language. Students without a badge are left out.
+   */
+  studentBadges?(supabase: Client, i18n: I18n, studentIds: readonly number[]): Promise<Map<number, StudentBadge[]>>;
   /** How History lists and reads the Module's audit entries; every table it audits is claimed here. */
   history?: HistoryDescriber;
   /** Inbox renderers for the Notification kinds declared in `manifest.notifications`. */
@@ -149,4 +158,30 @@ export async function guideCounts(supabase: Client, i18n: I18n): Promise<Record<
     registry.map(async (e) => [e.manifest.id, await e.guideCounts?.(supabase, i18n)] as const),
   );
   return Object.fromEntries(loaded.filter((pair): pair is readonly [string, GuideCounts] => pair[1] !== undefined));
+}
+
+/**
+ * Every Module's Student badges for the given Students, each Student's in Module order. A Module
+ * whose badges fail is logged and left out, so the Students list still shows.
+ */
+export async function studentBadges(
+  supabase: Client,
+  i18n: I18n,
+  studentIds: readonly number[],
+): Promise<Map<number, StudentBadge[]>> {
+  const loaded = await Promise.all(
+    registry.map(async (e) => {
+      try {
+        return await e.studentBadges?.(supabase, i18n, studentIds);
+      } catch (error) {
+        console.error(`Student badges of ${e.manifest.id} failed`, error);
+        return undefined;
+      }
+    }),
+  );
+  const merged = new Map<number, StudentBadge[]>();
+  for (const badges of loaded) {
+    for (const [id, own] of badges ?? []) merged.set(id, [...(merged.get(id) ?? []), ...own]);
+  }
+  return merged;
 }

@@ -42,6 +42,7 @@
     "location": "Konum",
     "paused": "duraklatıldı",
     "inactive": "pasif",
+    "active": "aktif",
     "holidayModeOn": "Tatil modu açık",
     "fullName": "{first} {last}",
     "language": "Dil",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sectionStudentRows, type StudentSectionGroup } from "@/modules/schedules/student-rows";
+import { sectionStudentRows, type StudentSectionGroup } from "@/lib/student-rows";
 
 const compare = new Intl.Collator("en").compare;
 
@@ -14,7 +14,6 @@ function student(
   opts: {
     groups?: StudentSectionGroup[];
     is_active?: boolean;
-    uniPlanChangedAt?: string | null;
   } = {},
 ) {
   return {
@@ -22,7 +21,6 @@ function student(
     name,
     is_active: opts.is_active ?? true,
     groups: opts.groups ?? [],
-    uniPlanChangedAt: opts.uniPlanChangedAt ?? null,
   };
 }
 
@@ -37,7 +35,6 @@ describe("sectionStudentRows", () => {
     const sections = sectionStudentRows(
       [zeynep, ali, can, berk, deniz],
       [GROUP_B, CHESS, GROUP_EMPTY, GROUP_A],
-      null,
       compare,
     );
 
@@ -54,30 +51,10 @@ describe("sectionStudentRows", () => {
     const activeCan = student(3, "Can Gamma", { groups: [GROUP_A], is_active: true });
     const inactiveBerk = student(4, "Berk Delta", { groups: [GROUP_A], is_active: false });
 
-    const sections = sectionStudentRows([inactiveAda, activeZoe, activeCan, inactiveBerk], [GROUP_A], null, compare);
+    const sections = sectionStudentRows([inactiveAda, activeZoe, activeCan, inactiveBerk], [GROUP_A], compare);
 
     expect(sections).toEqual([
       { group: GROUP_A, students: [activeCan, activeZoe, inactiveAda, inactiveBerk] },
-    ]);
-  });
-
-  it("sorts by uniPlanChangedAt within each Group section, treating never as oldest", () => {
-    const never = student(1, "Zeynep Kaya", { groups: [GROUP_A], uniPlanChangedAt: null });
-    const older = student(2, "Berk Yilmaz", { groups: [GROUP_A], uniPlanChangedAt: "2026-01-01T10:00:00Z" });
-    const newer = student(3, "Ali Demir", { groups: [GROUP_A], uniPlanChangedAt: "2026-06-01T10:00:00Z" });
-    const bOlder = student(4, "Deniz Ak", { groups: [GROUP_B], uniPlanChangedAt: "2026-02-01T10:00:00Z" });
-    const bNewer = student(5, "Can Arslan", { groups: [GROUP_B], uniPlanChangedAt: "2026-05-01T10:00:00Z" });
-
-    const asc = sectionStudentRows([newer, older, never, bNewer, bOlder], [GROUP_A, GROUP_B], "asc", compare);
-    expect(asc).toEqual([
-      { group: GROUP_A, students: [never, older, newer] },
-      { group: GROUP_B, students: [bOlder, bNewer] },
-    ]);
-
-    const desc = sectionStudentRows([newer, older, never, bNewer, bOlder], [GROUP_A, GROUP_B], "desc", compare);
-    expect(desc).toEqual([
-      { group: GROUP_A, students: [newer, older, never] },
-      { group: GROUP_B, students: [bNewer, bOlder] },
     ]);
   });
 });

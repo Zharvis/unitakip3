@@ -42,6 +42,7 @@
     "location": "Location",
     "paused": "paused",
     "inactive": "inactive",
+    "active": "active",
     "holidayModeOn": "Holiday mode is on",
     "fullName": "{first} {last}",
     "language": "Language",
