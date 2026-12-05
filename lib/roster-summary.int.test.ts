@@ -40,3 +40,19 @@ test("leaves out an inactive Student", async () => {
 
   expect(await count()).toBe(before - 1);
 });
+
+test("counts no other Student for a Student account or a Roll call taker", async () => {
+  const [own, taking] = await Promise.all([fx.student(), fx.student()]);
+  const account = await signIn(await fx.studentAccount(own.id));
+  const taker = await signIn(await fx.rollCallTaker(taking.id));
+  const seen = async (client: UserClient) => activeStudents((await rosterSummary(client, i18n)).line);
+  const before = await count();
+
+  await fx.student();
+  await fx.student();
+
+  // Staff see the two new Students; neither account sees more than the Student it is linked to.
+  expect(await count()).toBe(before + 2);
+  expect(await seen(account)).toBeLessThanOrEqual(1);
+  expect(await seen(taker)).toBeLessThanOrEqual(1);
+});

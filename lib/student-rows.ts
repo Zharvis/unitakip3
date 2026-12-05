@@ -1,13 +1,6 @@
 import { groupSections, type GroupSection } from "@/lib/group-sections";
 import type { GroupKind } from "@/lib/group-kind";
 
-export type StudentSectionGroup = {
-  id: number;
-  name: string;
-  color: string | null;
-  kind: GroupKind;
-};
-
 type StudentLike = {
   name: string;
   is_active: boolean;

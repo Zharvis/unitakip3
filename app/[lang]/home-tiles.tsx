@@ -28,7 +28,7 @@ type TileSource = {
 };
 
 /** The Roster's tile: the Core's, after the Modules' as in the switcher. It has sections for staff only. */
-const rosterTile: TileSource = { manifest: roster, hubSummary: (supabase, i18n) => rosterSummary(supabase, i18n) };
+const rosterTile: TileSource = { manifest: roster, hubSummary: rosterSummary };
 
 /**
  * The tiles of `shell` for a User holding `grants`: the Modules with guide sections there for them

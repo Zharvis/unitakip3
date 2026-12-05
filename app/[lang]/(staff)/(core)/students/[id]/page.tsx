@@ -8,6 +8,7 @@ import { kindSections } from "@/lib/group-kind";
 import { getGroups, groupOf } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { studentHref } from "@/lib/routes";
+import type { Supabase } from "@/lib/supabase";
 import { OVERVIEW_TAB, STUDENT_TAB_PARAM, studentTab } from "@/lib/student-tabs";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { EditableCard } from "@/components/editable-card";
@@ -132,7 +133,7 @@ async function Student({ params, searchParams }: Pick<Props, "params" | "searchP
           />
         </PanelSlot>
       ) : (
-        <Overview student={student} name={name} groups={groups} memberOf={memberOf} />
+        <Overview supabase={supabase} isAdmin={staff.role === "admin"} student={student} name={name} groups={groups} memberOf={memberOf} />
       )}
     </div>
   );
@@ -140,11 +141,15 @@ async function Student({ params, searchParams }: Pick<Props, "params" | "searchP
 
 /** The Overview tab: the Core's parts of the Student page. */
 async function Overview({
+  supabase,
+  isAdmin,
   student,
   name,
   groups,
   memberOf,
 }: {
+  supabase: Supabase;
+  isAdmin: boolean;
   student: {
     id: number;
     first_name: string;
@@ -156,8 +161,7 @@ async function Overview({
   groups: Awaited<ReturnType<typeof getGroups>>;
   memberOf: Set<number>;
 }) {
-  const [{ supabase, staff }, { t }] = await Promise.all([requireStaff(), getI18n()]);
-  const isAdmin = staff.role === "admin";
+  const { t } = await getI18n();
   const [{ data: notes }, { data: account }] = await Promise.all([
     // Staff notes aren't readable from the table (students must not see them).
     supabase.rpc("student_notes", { p_student: student.id }).then(check),

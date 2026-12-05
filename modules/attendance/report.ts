@@ -474,8 +474,8 @@ export async function ofStudent(
   };
 }
 
-/** How many of a Student's latest Roll calls Attendance's Student panel lists by default. */
-export const PANEL_LATEST = 5;
+/** How many of a Student's latest Roll calls Attendance's Student panel lists. */
+const PANEL_LATEST = 5;
 
 /** What Attendance's Student panel shows of one Student. */
 export type StudentPanelData = {
@@ -497,7 +497,7 @@ export type StudentPanelData = {
 export async function forStudentPanel(
   supabase: Supabase,
   studentId: number,
-  { now = new Date(), limit = PANEL_LATEST }: ReadOptions & { limit?: number } = {},
+  { now = new Date() }: ReadOptions = {},
 ): Promise<StudentPanelData | null> {
   const id = idArg(studentId);
   const period = monthOf(now);
@@ -526,7 +526,7 @@ export async function forStudentPanel(
       .eq("rows.student_id", id)
       .order("started_at", { ascending: false })
       .order("id", { ascending: false })
-      .limit(limit)
+      .limit(PANEL_LATEST)
       .then(check),
   ]);
   if (!levels) return null;

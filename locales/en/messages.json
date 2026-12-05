@@ -285,8 +285,7 @@
       "title": "Sent a new uni plan",
       "fullView": "Detailed view",
       "note": "Confirm to replace the student’s uni plan with this one, exactly as sent. To change entries, reject it with a reason so the student can send it again.",
-      "badge": "New plan",
-      "listNote": "{count, plural, one {Waiting with a new uni plan:} other {# students waiting with a new uni plan:}}"
+      "badge": "New plan"
     },
     "uniPlanChanged": {
       "label": "Last changed",
@@ -807,7 +806,6 @@
     "noStudents": "No active student to pick."
   },
   "submissions": {
-    "title": "Submissions",
     "note": "Uni plans that students sent, oldest first. Confirming one replaces the student’s whole uni plan.",
     "none": "No submissions waiting for review.",
     "submittedAt": "Sent {time}",

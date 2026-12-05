@@ -129,4 +129,16 @@ describe("studentDuties", () => {
 
     expect((await studentDuties(staff, adaId))?.duties.map((d) => d.id)).toEqual([kitchen]);
   });
+
+  test("shows a Student account and a Roll call taker no other Student's Duties", async () => {
+    const kitchen = await newDutyType("Kitchen");
+    await publish("Ben only", [[benId, [kitchen]]]);
+    const [own, taking] = await Promise.all([fx.student(), fx.student()]);
+    const account = await signIn(await fx.studentAccount(own.id));
+    const taker = await signIn(await fx.rollCallTaker(taking.id));
+    expect((await studentDuties(staff, benId))?.duties.map((d) => d.id)).toEqual([kitchen]);
+
+    expect((await studentDuties(account, benId))?.duties ?? []).toEqual([]);
+    expect((await studentDuties(taker, benId))?.duties ?? []).toEqual([]);
+  });
 });

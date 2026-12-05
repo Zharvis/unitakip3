@@ -6,12 +6,13 @@ import { useState, useTransition } from "react";
 import { CircleCheck, CircleOff, UserMinus, UserPlus, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { GroupFilterSelect } from "@/components/group-filter-select";
-import { Badge, Dot, Empty, btn, input, type BadgeTone } from "@/components/ui";
+import { Badge, Dot, Empty, btn, input } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { KIND, kindSections, type GroupKind } from "@/lib/group-kind";
 import { ROSTER_FLAGS, type RosterFlag } from "@/lib/roster-attention";
 import { sectionStudentRows } from "@/lib/student-rows";
-import { studentsHref } from "@/lib/routes";
+import { studentHref, studentsHref } from "@/lib/routes";
+import type { StudentBadge } from "@/modules/registry";
 import { bulkUpdateStudents } from "./actions";
 
 export type StudentRow = {
@@ -22,7 +23,7 @@ export type StudentRow = {
   /** The student's Group (used to subdivide the list) and Clubs (shown in the Clubs column). */
   groups: { id: number; name: string; color: string | null; kind: GroupKind }[];
   /** The Modules' Student badges (the registry's `studentBadges`), shown next to the name. */
-  badges: { label: string; tone?: BadgeTone }[];
+  badges: StudentBadge[];
 };
 
 /**
@@ -221,7 +222,7 @@ export function StudentTable({
                             />
                             <div className={`flex min-w-0 flex-1 flex-col gap-1 ${dim}`}>
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                <Link href={`/students/${s.id}`} className="min-w-0 break-words font-semibold text-ink hover:underline">
+                                <Link href={studentHref(s.id)} className="min-w-0 break-words font-semibold text-ink hover:underline">
                                   {s.name}
                                 </Link>
                                 {s.badges.map((b) => (
@@ -312,7 +313,7 @@ export function StudentTable({
                         </td>
                         <th scope="row" className={`py-2 pe-3 text-start font-normal ${dim}`}>
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <Link href={`/students/${s.id}`} className="font-medium hover:underline">
+                            <Link href={studentHref(s.id)} className="font-medium hover:underline">
                               {s.name}
                             </Link>
                             {s.badges.map((b) => (

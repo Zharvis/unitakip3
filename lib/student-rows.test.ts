@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { sectionStudentRows, type StudentSectionGroup } from "@/lib/student-rows";
+import type { GroupKind } from "@/lib/group-kind";
+import { sectionStudentRows } from "@/lib/student-rows";
+
+type StudentSectionGroup = { id: number; name: string; color: string | null; kind: GroupKind };
 
 const compare = new Intl.Collator("en").compare;
 
