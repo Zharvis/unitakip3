@@ -50,6 +50,27 @@ describe("Module boundaries", { timeout: 60_000 }, () => {
     expect(await boundaryErrors("app/[lang]/(staff)/(schedules)/board/page.tsx", "@/modules/schedules")).toHaveLength(0);
   });
 
+  it("holds the Roster's pages to the Core's rule, and leaves the plan editors under their URLs to Schedules", async () => {
+    for (const file of [
+      "app/[lang]/(staff)/(core)/students/page.tsx",
+      "app/[lang]/(staff)/(core)/students/[id]/page.tsx",
+      "app/[lang]/(staff)/(core)/groups/group-detail.tsx",
+      "app/[lang]/(staff)/(core)/clubs/[id]/page.tsx",
+    ]) {
+      expect(await boundaryErrors(file, "@/modules/schedules"), file).toHaveLength(1);
+      expect(await boundaryErrors(file, "@/modules/schedules/uni-plan"), file).toHaveLength(1);
+      expect(await boundaryErrors(file, "@/modules/registry"), file).toHaveLength(0);
+    }
+    for (const file of [
+      "app/[lang]/(staff)/(schedules)/students/[id]/plan/page.tsx",
+      "app/[lang]/(staff)/(schedules)/groups/[id]/plan/page.tsx",
+      "app/[lang]/(staff)/(schedules)/clubs/[id]/plan/page.tsx",
+    ]) {
+      expect(await boundaryErrors(file, "@/modules/schedules/uni-plan"), file).toHaveLength(0);
+      expect(await boundaryErrors(file, "@/modules/schedules/group-plan"), file).toHaveLength(0);
+    }
+  });
+
   it("rejects a Module importing past another Module's entry", async () => {
     expect(await boundaryErrors("modules/attendance/example.ts", "@/modules/schedules/board")).toHaveLength(1);
     expect(await boundaryErrors("modules/attendance/example.ts", "@/modules/schedules")).toHaveLength(0);

@@ -34,6 +34,7 @@ import {
   type GuideCounts,
   type ManifestIcon,
   type ModuleManifest,
+  type RosterArea,
   type SettingsCategory,
   type Shell,
   type ShellNavBadge,
@@ -123,6 +124,8 @@ export type AppShellProps = {
   /** When set, shows the top-bar search and navigates here on submit from other pages. */
   searchHref?: string;
   modules: readonly ModuleManifest[];
+  /** The Roster (staff only): an entry in the switcher, and the guide on its pages. */
+  roster?: RosterArea;
   /** Settings' categories, which the guide lists on Settings pages (staff only). */
   settings?: readonly SettingsCategory[];
   /** Streamed server bridge that calls <ShellSessionSync /> inside Suspense. */
@@ -317,6 +320,7 @@ function ShellChrome({
   landing,
   searchHref,
   modules,
+  roster,
   settings,
   bell,
   account,
@@ -347,6 +351,7 @@ function ShellChrome({
     visibleModules,
     activeModule: activeMod,
     coreItems,
+    rosterActive,
     settingsActive,
     sidebarItems,
     mobileTabs,
@@ -357,6 +362,7 @@ function ShellChrome({
       shellNav(modules, {
         shell,
         path,
+        roster,
         settings,
         isAdmin: session.isAdmin,
         grants: session.grants,
@@ -364,8 +370,17 @@ function ShellChrome({
         unread: session.unread,
         pendingUsers: session.pendingUsers,
       }),
-    [modules, shell, path, settings, session.isAdmin, session.grants, session.counts, session.unread, session.pendingUsers],
+    [modules, shell, path, roster, settings, session.isAdmin, session.grants, session.counts, session.unread, session.pendingUsers],
   );
+
+  // The area the guide is showing, named above its rows: a Module, the Roster or Settings.
+  const area = activeMod
+    ? { name: activeMod.name, icon: activeMod.icon }
+    : rosterActive && roster
+      ? { name: roster.name, icon: roster.icon }
+      : settingsActive
+        ? { name: "nav.settings" as const, icon: CORE_ICONS.settings }
+        : null;
 
   const closeSwitcher = useCallback(() => setSwitcherAtPath(null), []);
   const closeMobileSheet = useCallback(() => setMobileSheetAtPath(null), []);
@@ -608,10 +623,10 @@ function ShellChrome({
           <Wordmark href={landing} />
         </div>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-3 pb-4">
-          {(activeMod || settingsActive) && (
+          {area && (
             <div className="mb-2 flex items-center gap-2 px-3 text-xs font-bold text-mute">
-              <NavIcon icon={activeMod ? activeMod.icon : CORE_ICONS.settings} current size="sm" />
-              <span className="truncate">{t(activeMod ? activeMod.name : "nav.settings")}</span>
+              <NavIcon icon={area.icon} current size="sm" />
+              <span className="truncate">{t(area.name)}</span>
             </div>
           )}
           <ul className="flex flex-col gap-0.5">

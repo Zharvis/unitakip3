@@ -8,16 +8,21 @@ lower case (`schedules`, `attendance`, …).
 ## Routes
 
 - Staff pages sit under `app/[lang]/(staff)/`, which holds the staff shell's `layout.tsx`. Inside
-  it, one route group per area: `(core)` for the Core's pages (home, admin, history, settings) and
-  `(<id>)` for each Module (`(schedules)`: board, students, groups, clubs, exceptions,
-  locations, submissions; `(attendance)`: attendance; `(duties)`: duties).
+  it, one route group per area: `(core)` for the Core's pages (home, admin, history, settings, and the Roster: students, groups,
+  clubs) and `(<id>)` for each Module (`(schedules)`: board, exceptions, locations, submissions;
+  `(attendance)`: attendance; `(duties)`: duties).
+- The Roster (ADR 0011, `lib/roster.ts`) owns `/students`, `/groups` and `/clubs`. The plan editors
+  under those URLs (`/students/[id]/plan`, `/groups/[id]/plan`, `/clubs/[id]/plan`) are Schedules'
+  pages and stay in `(schedules)`, next to their Server Actions; the guide shows them as part of
+  the Roster. A folder such as `students/[id]/` may exist in both groups as long as no two pages
+  resolve to the same URL.
 - Student account pages sit under `app/[lang]/(student)/`, the student shell, all under `/me`:
   `(core)/me` is their Home and each Module's pages are at `/me/<module>` in its own group
   (Schedules: `(schedules)/me/week`, My week; Duties: `(duties)/me/duties`, Duties).
 - Every shell stays under the one `app/[lang]/layout.tsx` root layout. Never add a second root
   layout: moving between root layouts is a full page reload.
 - Route groups don't change URLs. Two groups must not resolve to the same path. Schedules keeps
-  its unprefixed URLs (`/board`, `/students`, …); a new Module gets its own prefix
+  its unprefixed URLs (`/board`, `/exceptions`, …); a new Module gets its own prefix
   (`/attendance`, …).
 - Access is checked in the server-only data layer on every page and Server Action
   (`requireStaff()`, …), never in a layout or the proxy. A Core page that renders Module parts
