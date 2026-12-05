@@ -71,6 +71,7 @@
     "pendingSubmissions": "{count, plural, one {# Uni-Plan-Einreichung zu prüfen} other {# Uni-Plan-Einreichungen zu prüfen}}",
     "myWeek": "Meine Woche",
     "uniPlan": "Uni-Plan",
+    "uniPlans": "Uni-Pläne",
     "installApp": "App installieren",
     "installHintIos": "Tippe auf Teilen und dann auf „Zum Home-Bildschirm“.",
     "installReminder": "Leg sie auf deinen Home-Bildschirm und öffne sie wie jede andere App.",
@@ -840,6 +841,13 @@
     "named": "{name}, {days}"
   },
   "schedules": {
+    "uniPlans": {
+      "waiting": "Warten auf Prüfung",
+      "status": "Stand der Uni-Pläne",
+      "statusNote": "Der Uni-Plan jedes aktiven Studenten: wie viele Einträge er hat und wann er zuletzt geändert wurde.",
+      "group": "Gruppe",
+      "noStudents": "Noch keine aktiven Studenten."
+    },
     "hub": {
       "atFacility": "{count} jetzt in der Einrichtung",
       "withWaiting": "{atFacility} · {waiting}",

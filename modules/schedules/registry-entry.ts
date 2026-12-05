@@ -15,10 +15,10 @@ export const registryEntry: Omit<ModuleEntry, "manifest"> = {
 
   notifications: schedulesNotifications,
 
-  /** Students carries the Uni plan submissions waiting for review. */
+  /** Uni plans carries the Uni plan submissions waiting for review. */
   async guideCounts(supabase, { t }): Promise<GuideCounts> {
     const n = await pendingCount(supabase);
-    return n ? { "/students": { n, label: t("nav.pendingSubmissions", { count: n }) } } : {};
+    return n ? { "/submissions": { n, label: t("nav.pendingSubmissions", { count: n }) } } : {};
   },
 
   settingsSection: SchedulesSettings,

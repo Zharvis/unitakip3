@@ -85,10 +85,13 @@ describe("shellNav", () => {
     expect(schedules.sidebarItems.map((i) => [i.href, i.current])).toEqual([
       ["/board", false],
       ["/exceptions", false],
+      ["/submissions", false],
       ["/students", true],
       ["/groups", false],
       ["/clubs", false],
     ]);
+    // Uni plans keeps its place on the page of one submission.
+    expect(nav("staff", "/submissions/7").sidebarItems.find((i) => i.current)?.href).toBe("/submissions");
 
     const attendanceReport = nav("staff", "/attendance/report");
     expect(attendanceReport.sidebarItems.map((i) => [i.href, i.current])).toEqual([
@@ -184,17 +187,17 @@ describe("shellNav", () => {
 
   it("caps the mobile dock at 4 tabs and promotes an active overflow section into slot 4", () => {
     const onBoard = nav("staff", "/board");
-    expect(onBoard.mobileTabs.map((i) => i.href)).toEqual(["/board", "/exceptions", "/students", "/groups"]);
-    expect(onBoard.overflowTabs.map((i) => i.href)).toEqual(["/clubs"]);
+    expect(onBoard.mobileTabs.map((i) => i.href)).toEqual(["/board", "/exceptions", "/submissions", "/students"]);
+    expect(onBoard.overflowTabs.map((i) => i.href)).toEqual(["/groups", "/clubs"]);
 
     const onClubs = nav("staff", "/clubs/4");
     expect(onClubs.mobileTabs.map((i) => [i.href, i.current])).toEqual([
       ["/board", false],
       ["/exceptions", false],
-      ["/students", false],
+      ["/submissions", false],
       ["/clubs", true],
     ]);
-    expect(onClubs.overflowTabs.map((i) => i.href)).toEqual(["/groups"]);
+    expect(onClubs.overflowTabs.map((i) => i.href)).toEqual(["/students", "/groups"]);
 
     const onAttendance = nav("staff", "/attendance");
     expect(onAttendance.mobileTabs.map((i) => i.href)).toEqual(["/attendance", "/attendance/report"]);
@@ -204,7 +207,7 @@ describe("shellNav", () => {
   it("aggregates Module badges and counts attention outside the active Module and Admin page", () => {
     const counts = {
       schedules: {
-        "/students": { n: 2, label: "2 pending" },
+        "/submissions": { n: 2, label: "2 pending" },
         "/exceptions": { n: 0, label: "ignored" },
       },
       attendance: { "/attendance": { n: 1, label: "1 open" } },
@@ -219,7 +222,9 @@ describe("shellNav", () => {
     ]);
     // Excludes active Module (schedules: 2); includes attendance (1) + duties (3) + pendingUsers (4).
     expect(onBoard.otherAttention).toBe(8);
-    expect(onBoard.sidebarItems.find((i) => i.href === "/students")?.count).toEqual({ n: 2, label: "2 pending" });
+    // The waiting Uni plan submissions sit on Uni plans, not on Students.
+    expect(onBoard.sidebarItems.find((i) => i.href === "/submissions")?.count).toEqual({ n: 2, label: "2 pending" });
+    expect(onBoard.sidebarItems.find((i) => i.href === "/students")?.count).toBeNull();
 
     // On /admin, pendingUsers is no longer "other" attention; all three Modules are.
     const onAdmin = nav("staff", "/admin", { isAdmin: true, counts, pendingUsers: 4 });
@@ -235,8 +240,8 @@ describe("shortcuts", () => {
   const schedules = manifests.find((m) => m.id === "schedules")!;
   const of = (shell: "staff" | "student") => shortcuts(schedules, shell).map((s) => s.href);
 
-  it("puts the Board, Exceptions and Students on staff Home's Schedules tile", () => {
-    expect(of("staff")).toEqual(["/board", "/exceptions", "/students"]);
+  it("puts the Board, Exceptions and Uni plans on staff Home's Schedules tile", () => {
+    expect(of("staff")).toEqual(["/board", "/exceptions", "/submissions"]);
   });
 
   it("puts My week and the Uni plan on a Student account's Schedules tile", () => {
