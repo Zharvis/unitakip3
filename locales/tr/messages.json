@@ -356,6 +356,9 @@
     },
     "new": "Yeni kulüp"
   },
+  "roster": {
+    "panelFailed": "{module} yüklenemedi. Sayfanın geri kalanı çalışmaya devam ediyor."
+  },
   "locations": {
     "title": "Konumlar",
     "addTitle": "Konum ekle",

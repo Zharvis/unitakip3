@@ -356,6 +356,9 @@
     },
     "new": "New club"
   },
+  "roster": {
+    "panelFailed": "{module} could not be loaded. The rest of this page still works."
+  },
   "locations": {
     "title": "Locations",
     "addTitle": "Add location",
