@@ -4,6 +4,7 @@
 import "server-only";
 import type { ReactNode } from "react";
 import type { User } from "@/lib/auth";
+import type { GroupKind } from "@/lib/group-kind";
 import { homePath } from "@/lib/access";
 import type { I18n } from "@/lib/i18n/core";
 import type { Supabase as Client } from "@/lib/supabase";
@@ -35,6 +36,12 @@ export type HubSummary = { line: string; tone?: "attention"; links?: readonly Hu
 /** What a Module's Settings section is rendered with: the signed-in staff member as `viewer`. */
 export type SettingsSectionProps = { supabase: Client; i18n: I18n; viewer: User };
 
+/**
+ * What a Module's Group panel (ADR 0011) is rendered with: the Group or Club whose page it is on,
+ * which the page has already found, and the signed-in staff member as `viewer`.
+ */
+export type GroupPanelProps = SettingsSectionProps & { group: { id: number; kind: GroupKind } };
+
 /** What each Module contributes to the Core's pages. */
 export type ModuleEntry = {
   manifest: ModuleManifest;
@@ -48,6 +55,11 @@ export type ModuleEntry = {
    * behind Edit for admins. Its Server Actions check the admin role themselves.
    */
   settingsSection?(props: SettingsSectionProps): Promise<ReactNode>;
+  /**
+   * The Module's Group panel (a Server Component): what it shows about one Group or Club on that
+   * one's page. The page gives it a loading boundary of its own and shows a notice if it fails.
+   */
+  groupPanel?(props: GroupPanelProps): Promise<ReactNode>;
   /** How History lists and reads the Module's audit entries; every table it audits is claimed here. */
   history?: HistoryDescriber;
   /** Inbox renderers for the Notification kinds declared in `manifest.notifications`. */
@@ -100,6 +112,11 @@ export const shellLanding = (shell: Shell): string | undefined => manifests[0]?.
 /** The Modules with a Settings section, in display order, each with its section. */
 export const settingsSections = registry.flatMap((e) =>
   e.settingsSection ? [{ module: e.manifest, Section: e.settingsSection }] : [],
+);
+
+/** The Modules with a Group panel, in display order, each with its Panel. */
+export const groupPanels = registry.flatMap((e) =>
+  e.groupPanel ? [{ module: e.manifest, Panel: e.groupPanel }] : [],
 );
 
 /** Settings' categories: General, then one per Module with a Settings section, in display order. */

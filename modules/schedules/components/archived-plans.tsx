@@ -1,7 +1,7 @@
 "use client";
 
 // Read-only list of a Group or Club's Archived plans (newest first), each expandable with a native
-// <details> disclosure showing its read-only weekly timetable preview. Shared by the detail page
+// <details> disclosure showing its read-only weekly timetable preview. Shared by the Group panel
 // (strictly read-only) and the plan editor (where follow-up tickets can pass per-archive actions).
 import { ChevronRight } from "lucide-react";
 import { Badge, Card } from "@/components/ui";

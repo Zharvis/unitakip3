@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, History, Pencil, Plus, Trash2, UserPlus } from "lucide-react";
+import { ArrowLeft, History, Plus, Trash2, UserPlus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parseId } from "@/lib/action";
 import { getGroups, groupOf } from "@/lib/groups";
 import { groupSections } from "@/lib/group-sections";
-import * as groupPlan from "@/modules/schedules/group-plan";
 import { getI18n } from "@/lib/i18n/server";
 import { NameCard } from "@/components/name-card";
 import { studentHref } from "@/lib/routes";
@@ -16,10 +15,10 @@ import { EditableCard } from "@/components/editable-card";
 import { ColorPicker } from "@/components/color-picker";
 import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
 import { DEFAULT_GROUP_COLOR } from "@/lib/color-swatches";
-import { WeekView } from "@/modules/schedules/components/weekly-plan";
 import { DetailSkeleton } from "@/components/skeleton";
 import { addMember, deleteGroup, removeMember, updateGroup } from "./actions";
-import { ArchivedPlansCard } from "./archived-plans";
+import { PanelSlot } from "@/components/panel-slot";
+import { groupPanels } from "@/modules/registry";
 import { KIND, type GroupKind } from "@/lib/group-kind";
 
 type Props = {
@@ -27,7 +26,10 @@ type Props = {
   params: Promise<{ id: string }>;
 };
 
-/** The detail page of a Group (`/groups/[id]`) or a Club (`/clubs/[id]`): members and its active weekly plan, read-only. */
+/**
+ * The detail page of a Group (`/groups/[id]`) or a Club (`/clubs/[id]`): its members and details,
+ * which are the Core's, and each Module's Group panel (ADR 0011), read through the registry.
+ */
 export async function GroupDetailPage(props: Props) {
   const { t } = await getI18n();
   return (
@@ -41,7 +43,8 @@ async function Group({ kind, params }: Props) {
   const { path, ns, nav } = KIND[kind];
   const id = parseId((await params).id);
   if (id === null) notFound();
-  const [{ supabase, staff }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
+  const [{ supabase, staff }, i18n] = await Promise.all([requireStaff(), getI18n()]);
+  const { t, f } = i18n;
   const isAdmin = staff.role === "admin";
 
   const { data: group } = check(
@@ -54,9 +57,7 @@ async function Group({ kind, params }: Props) {
   );
   if (!group) notFound();
 
-  const [entries, archives, students, allGroups] = await Promise.all([
-    groupPlan.of(supabase, id),
-    groupPlan.archives(supabase, id),
+  const [students, allGroups] = await Promise.all([
     supabase.from("students").select("id, first_name, last_name").eq("is_active", true).order("first_name").order("last_name").then(check),
     kind === "club" ? getGroups(supabase) : Promise.resolve([]),
   ]);
@@ -95,19 +96,15 @@ async function Group({ kind, params }: Props) {
         </Link>
       </div>
 
-      <Card
-        title={t("groups.weeklyPlan")}
-        actions={
-          <Link href={`${path}/${id}/plan`} className={btn.secondary}>
-            <Pencil aria-hidden />
-            {t("common.edit")}
-          </Link>
-        }
-      >
-        {entries.length === 0 ? <Empty>{t("groups.noEntries")}</Empty> : <WeekView entries={entries} />}
-      </Card>
-
-      {archives.length > 0 && <ArchivedPlansCard archives={archives} />}
+      {groupPanels.map(({ module, Panel }) => (
+        <PanelSlot
+          key={module.id}
+          loading={t("common.loading")}
+          failed={t("roster.panelFailed", { module: t(module.name) })}
+        >
+          <Panel supabase={supabase} i18n={i18n} viewer={staff} group={{ id, kind }} />
+        </PanelSlot>
+      ))}
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card

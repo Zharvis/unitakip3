@@ -7,7 +7,7 @@ import { Archive } from "lucide-react";
 import { Dialog } from "@/components/dialog";
 import { btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
-import { archiveGroupPlan } from "./actions";
+import { archiveGroupPlan } from "./plan-actions";
 import { ArchiveNameForm } from "./archive-name-form";
 
 export function ArchivePlanControl({ groupId }: { groupId: number }) {
