@@ -10,12 +10,22 @@ export type PeriodFilters = { period: Period; titleId?: number | null };
 /** How the Report orders the students in each Group section: by name (the default) or by rate. */
 export type ReportSort = "name" | "rate";
 
+/** How the Report displays data: the per-Roll-call spreadsheet matrix (default) or the mark-counts summary. */
+export type ReportView = "matrix" | "summary";
+
+/** Resolves the `?view=` search param: `"summary"` or the default `"matrix"`. */
+export function resolveReportView(value: string | string[] | undefined): ReportView {
+  const first = Array.isArray(value) ? value[0] : value;
+  return first === "summary" ? "summary" : "matrix";
+}
+
 /** The Report's filters, as serialized in its URL. */
 export type ReportUrlFilters = {
   period: Period;
   titleId?: number | null;
   groupId?: number | null;
   sort?: ReportSort;
+  view?: ReportView;
 };
 
 /** Period + optional Roll call title as search params: the period is always spelled out. */
@@ -27,12 +37,13 @@ export function periodParams({ period, titleId = null }: PeriodFilters): URLSear
 
 /**
  * The Report's URL. The period is always spelled out, so a link keeps showing the same days; the
- * sort only when it isn't the default (name).
+ * sort and view only when they aren't their defaults (name, matrix).
  */
-export function reportHref({ period, titleId = null, groupId = null, sort = "name" }: ReportUrlFilters): string {
+export function reportHref({ period, titleId = null, groupId = null, sort = "name", view = "matrix" }: ReportUrlFilters): string {
   const p = periodParams({ period, titleId });
   if (groupId !== null) p.set("group", String(groupId));
   if (sort !== "name") p.set("sort", sort);
+  if (view !== "matrix") p.set("view", view);
   return `/attendance/report?${p}`;
 }
 

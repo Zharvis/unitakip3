@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { periodParams, reportHref, studentHref } from "./report-period";
+import { periodParams, reportHref, resolveReportView, studentHref } from "./report-period";
 
 const march = { from: "2026-03-01", to: "2026-03-31" };
+
+describe("resolveReportView", () => {
+  it("defaults to matrix and accepts summary", () => {
+    expect(resolveReportView(undefined)).toBe("matrix");
+    expect(resolveReportView("matrix")).toBe("matrix");
+    expect(resolveReportView("unknown")).toBe("matrix");
+    expect(resolveReportView("summary")).toBe("summary");
+    expect(resolveReportView(["summary", "matrix"])).toBe("summary");
+  });
+});
 
 describe("periodParams", () => {
   it("always spells out the period and includes title only when set", () => {
@@ -11,14 +21,16 @@ describe("periodParams", () => {
 });
 
 describe("reportHref", () => {
-  it("builds the Report URL, omitting default sort and unset filters", () => {
+  it("builds the Report URL, omitting defaults and unset filters", () => {
     expect(reportHref({ period: march })).toBe("/attendance/report?from=2026-03-01&to=2026-03-31");
-    expect(reportHref({ period: march, sort: "name" })).toBe("/attendance/report?from=2026-03-01&to=2026-03-31");
+    expect(reportHref({ period: march, sort: "name", view: "matrix" })).toBe(
+      "/attendance/report?from=2026-03-01&to=2026-03-31",
+    );
   });
 
-  it("includes title, group and rate sort when given", () => {
-    expect(reportHref({ period: march, titleId: 3, groupId: 9, sort: "rate" })).toBe(
-      "/attendance/report?from=2026-03-01&to=2026-03-31&title=3&group=9&sort=rate",
+  it("includes title, group, rate sort and summary view when given", () => {
+    expect(reportHref({ period: march, titleId: 3, groupId: 9, sort: "rate", view: "summary" })).toBe(
+      "/attendance/report?from=2026-03-01&to=2026-03-31&title=3&group=9&sort=rate&view=summary",
     );
   });
 });

@@ -5,22 +5,23 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import { RateValue } from "@/modules/attendance/components/rate-value";
 import * as report from "@/modules/attendance/report";
-import { studentHref } from "@/modules/attendance/report-period";
+import { resolveReportView, studentHref } from "@/modules/attendance/report-period";
 import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Dot, Empty, PageHeader } from "@/components/ui";
 import { ReportFilters } from "./report-filters";
+import { ReportMatrix } from "./report-matrix";
 
 export const generateMetadata = pageTitle("attendance.report.title");
 
 type Props = PageProps<"/[lang]/attendance/report">;
 
 /**
- * The attendance report: per student, their count per mark, their unmarked count and how many
- * Roll calls they were in, and their Attendance rate coloured by its Rate band, with the average
- * rate of each Group section and of every row shown, over the saved Roll calls started in a period
- * (`?from=&to=`, the current month by default), optionally under one title (`?title=`) and for one
- * Group's or Club's Members now (`?group=`), each Group section by name or by rate (`?sort=rate`).
- * Computed on read by `modules/attendance/report.ts`; no export. Staff only; the page checks it.
+ * The attendance report: by default, a spreadsheet matrix of saved Roll calls (grouped by day,
+ * oldest to newest) with sticky Student and Attendance rate columns and per-Roll-call averages;
+ * switchable (`?view=summary`) to the per-mark counts summary. Filtered by period (`?from=&to=`,
+ * the current month by default), Roll call title (`?title=`), Group or Club (`?group=`), and
+ * sorted per Group section by name or by rate (`?sort=rate`). Computed on read by
+ * `modules/attendance/report.ts`; staff only.
  */
 export default async function ReportPage({ searchParams }: Props) {
   const { t } = await getI18n();
@@ -37,7 +38,8 @@ export default async function ReportPage({ searchParams }: Props) {
 async function Report({ searchParams }: Pick<Props, "searchParams">) {
   const [{ supabase }, i18n, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
   const { t, f } = i18n;
-  const { filters, titles, groups, levels, columns, rows, sections, headed, overallAverage } = await report.read(
+  const view = resolveReportView(sp.view);
+  const { filters, titles, groups, levels, columns, rows, sections, headed, overallAverage, matrix } = await report.read(
     supabase,
     i18n,
     sp,
@@ -53,105 +55,147 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
         titleId={titleId}
         groupId={groupId}
         sort={sort}
+        view={view}
         titles={titles}
         groups={groups}
       />
-      <Card>
-        {rows.length === 0 ? (
+      {rows.length === 0 ? (
+        <Card>
           <Empty>{t("attendance.report.empty")}</Empty>
-        ) : (
-          <div className="-mx-1 overflow-x-auto px-1">
-            <table className="w-full text-sm tabular-nums">
-              <caption className="sr-only">
+        </Card>
+      ) : view === "matrix" && matrix.rollCalls.length > 0 ? (
+        <ReportMatrix
+          matrix={matrix}
+          sections={sections}
+          headed={headed}
+          levels={levels}
+          overallAverage={overallAverage}
+          period={period}
+          titleId={titleId}
+        />
+      ) : (
+        <Card className="overflow-hidden p-0">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="attendance-summary-caption"
+            className="report-matrix-scroll overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine"
+          >
+            <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
+              <caption id="attendance-summary-caption" className="sr-only">
                 {t("attendance.report.caption", { from: f.isoDate(period.from), to: f.isoDate(period.to) })}
               </caption>
               <thead className="text-xs text-mute">
                 <tr>
-                  <th scope="col" className="pb-2 text-start font-bold">
+                  <th
+                    scope="col"
+                    className="sticky start-0 z-20 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-b border-line bg-surface px-3 py-2.5 text-start font-bold"
+                  >
                     {t("attendance.report.student")}
                   </th>
-                  <th scope="col" className="px-2 pb-2 text-end font-bold whitespace-nowrap">
-                    {t("attendance.report.rate")}
+                  <th
+                    scope="col"
+                    title={t("attendance.report.rate")}
+                    className="report-matrix-pin-edge z-20 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-line bg-surface px-2 py-2.5 text-center font-bold whitespace-nowrap"
+                  >
+                    {t("attendance.report.rateShort")}
                   </th>
                   {columns.map((m) => (
-                    <th key={m.id} scope="col" className="px-2 pb-2 text-end font-bold whitespace-nowrap">
+                    <th key={m.id} scope="col" className="border-b border-line bg-surface px-3 py-2.5 text-end font-bold whitespace-nowrap">
                       <span className="inline-flex items-center gap-1">
                         <MarkBadge mark={m} />
                         {m.name}
                       </span>
                     </th>
                   ))}
-                  <th scope="col" className="px-2 pb-2 text-end font-bold whitespace-nowrap">
+                  <th scope="col" className="border-b border-line bg-surface px-3 py-2.5 text-end font-bold whitespace-nowrap">
                     {t("attendance.report.unmarked")}
                   </th>
-                  <th scope="col" className="px-2 pb-2 text-end font-bold whitespace-nowrap">
+                  <th scope="col" className="border-b border-line bg-surface px-3 py-2.5 text-end font-bold whitespace-nowrap">
                     {t("attendance.report.rollCalls")}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody>
                 {sections.flatMap(({ group, students: sectionRows, average }) => [
                   headed && (
-                    <tr key={`section-${group?.id ?? "none"}`} className="bg-ground">
+                    <tr key={`section-${group?.id ?? "none"}`}>
                       <th
                         scope="colgroup"
-                        className="px-2 pt-3 pb-1.5 text-start text-xs font-bold text-mute"
+                        className="sticky start-0 z-10 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-b border-line bg-ground px-3 pt-3 pb-1.5 text-start text-xs font-bold text-mute"
                       >
-                        <span className="sticky start-2 inline-flex max-w-[calc(100vw-4rem)] items-center gap-1.5">
+                        <span className="inline-flex max-w-full items-center gap-1.5">
                           {group && <Dot color={group.color} />}
                           <span className="truncate">{group?.name ?? t("students.groups.noGroup")}</span>
                           <span className="font-normal text-faint">{f.number(sectionRows.length)}</span>
                         </span>
                       </th>
-                      <td className="px-2 pt-3 pb-1.5 text-end text-xs whitespace-nowrap">
+                      <td className="report-matrix-pin-edge z-10 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-line bg-ground px-2 pt-3 pb-1.5 text-center text-xs whitespace-nowrap">
                         <span className="sr-only">{t("attendance.report.average")}: </span>
                         <RateValue t={t} value={average} levels={levels} />
                       </td>
-                      <td colSpan={totalCols - 2} />
+                      <td colSpan={totalCols - 2} className="border-b border-line bg-ground" />
                     </tr>
                   ),
                   ...sectionRows.map((r) => (
-                    <tr key={r.studentId}>
-                      <th scope="row" className="py-2 pe-2 text-start font-semibold">
-                        <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <tr key={r.studentId} className="group">
+                      <th
+                        scope="row"
+                        className="sticky start-0 z-10 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-b border-line bg-surface px-3 py-2 text-start font-semibold transition-colors group-hover:bg-surface-hover"
+                      >
+                        <span className="flex min-w-0 items-center gap-1.5">
                           <Link
                             href={studentHref(r.studentId, { period, titleId })}
-                            className="underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
+                            title={r.name}
+                            className="truncate underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
                           >
                             {r.name}
                           </Link>
                           {!r.isActive && <Badge>{t("common.inactive")}</Badge>}
                         </span>
                       </th>
-                      <td className="px-2 py-1.5 text-end whitespace-nowrap">
+                      <td className="report-matrix-pin-edge z-10 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-line bg-surface px-2 py-1.5 text-center text-xs whitespace-nowrap transition-colors group-hover:bg-surface-hover">
                         <RateValue t={t} value={r.rate?.percent ?? null} counted={r.rate?.counted} levels={levels} />
                       </td>
                       {columns.map((m) => (
-                        <td key={m.id} className={`px-2 py-2 text-end ${r.counts[m.id] ? "" : "text-mute"}`}>
+                        <td
+                          key={m.id}
+                          className={`border-b border-line bg-surface px-3 py-2 text-end transition-colors group-hover:bg-surface-hover ${r.counts[m.id] ? "" : "text-mute"}`}
+                        >
                           {f.number(r.counts[m.id] ?? 0)}
                         </td>
                       ))}
-                      <td className={`px-2 py-2 text-end ${r.unmarked ? "" : "text-mute"}`}>{f.number(r.unmarked)}</td>
-                      <td className="px-2 py-2 text-end font-semibold">{f.number(r.rollCalls)}</td>
+                      <td
+                        className={`border-b border-line bg-surface px-3 py-2 text-end transition-colors group-hover:bg-surface-hover ${r.unmarked ? "" : "text-mute"}`}
+                      >
+                        {f.number(r.unmarked)}
+                      </td>
+                      <td className="border-b border-line bg-surface px-3 py-2 text-end font-semibold transition-colors group-hover:bg-surface-hover">
+                        {f.number(r.rollCalls)}
+                      </td>
                     </tr>
                   )),
                 ])}
               </tbody>
-              <tfoot className="border-t-2 border-line">
+              <tfoot>
                 <tr>
-                  <th scope="row" className="pt-3 pe-2 text-start font-bold">
-                    <span className="sticky start-0">{t("attendance.report.overall")}</span>
+                  <th
+                    scope="row"
+                    title={t("attendance.report.overall")}
+                    className="sticky start-0 z-10 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-t-2 border-line bg-ground px-3 py-2.5 text-start text-xs font-bold text-ink-strong"
+                  >
+                    <span className="truncate">{t("attendance.report.averageShort")}</span>
                   </th>
-                  <td className="px-2 pt-2.5 text-end whitespace-nowrap">
+                  <td className="report-matrix-pin-edge z-10 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-t-2 border-e border-line bg-ground px-2 py-2.5 text-center text-xs whitespace-nowrap">
                     <RateValue t={t} value={overallAverage} levels={levels} />
                   </td>
-                  <td colSpan={totalCols - 2} />
+                  <td colSpan={totalCols - 2} className="border-t-2 border-line bg-ground" />
                 </tr>
               </tfoot>
             </table>
           </div>
-        )}
-      </Card>
+        </Card>
+      )}
     </div>
   );
 }

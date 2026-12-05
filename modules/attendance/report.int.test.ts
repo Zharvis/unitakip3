@@ -108,6 +108,12 @@ describe("report.read", () => {
     expect(res.overallAverage).toBeCloseTo(200 / 3);
     expect(res.headed).toBe(false);
     expect(res.levels).toEqual(await lists.rateLevels(staff));
+    // Saved roll calls only (3, not the open 4th), oldest -> newest, with per-roll-call rates and cells.
+    expect(res.matrix.rollCalls).toHaveLength(3);
+    expect(res.matrix.rollCalls.map((rc) => rc.rate)).toEqual([100, 100, 0]);
+    expect(res.matrix.days).toHaveLength(1);
+    expect(Object.keys(res.matrix.cells[ada.id] ?? {})).toHaveLength(3);
+    expect(Object.values(res.matrix.cells[ben.id] ?? {})).toEqual([null]);
   });
 
   test("a student in no saved Roll call has no row", async () => {
@@ -327,6 +333,7 @@ describe("report.read", () => {
       expect(res.sections).toEqual([]);
       expect(res.columns).toEqual([]);
       expect(res.overallAverage).toBeNull();
+      expect(res.matrix.rollCalls).toEqual([]);
     }
   });
 });

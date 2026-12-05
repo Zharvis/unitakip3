@@ -926,7 +926,14 @@
       "overall": "Average of all students shown",
       "sort": "Sort by",
       "sortName": "Name",
-      "sortRate": "Attendance rate"
+      "sortRate": "Attendance rate",
+      "view": "View",
+      "viewMatrix": "Table",
+      "viewSummary": "Summary",
+      "rateShort": "Rate",
+      "averageShort": "Average",
+      "rollCallCount": "{count, plural, one {# roll call} other {# roll calls}}",
+      "notInRollCall": "Not in this roll call"
     },
     "settings": {
       "titles": "Roll call titles",

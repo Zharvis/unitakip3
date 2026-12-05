@@ -926,7 +926,14 @@
       "overall": "Durchschnitt aller angezeigten Studenten",
       "sort": "Sortieren nach",
       "sortName": "Name",
-      "sortRate": "Anwesenheitsquote"
+      "sortRate": "Anwesenheitsquote",
+      "view": "Ansicht",
+      "viewMatrix": "Tabelle",
+      "viewSummary": "Übersicht",
+      "rateShort": "Quote",
+      "averageShort": "Durchschnitt",
+      "rollCallCount": "{count, plural, one {# Kontrolle} other {# Kontrollen}}",
+      "notInRollCall": "Nicht in dieser Kontrolle"
     },
     "settings": {
       "titles": "Titel für Anwesenheitskontrollen",

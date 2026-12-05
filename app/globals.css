@@ -370,6 +370,15 @@
     color: #ffffff;
     box-shadow: var(--shadow-card);
   }
+  /* Attendance report matrix cell: calm full-cell mark wash with hue-derived ink. */
+  .mark-cell {
+    --c: var(--room-default);
+    background-color: color-mix(in oklab, var(--c) 16%, var(--surface));
+    color: color-mix(in oklab, var(--c) 65%, var(--ink));
+  }
+  :root[data-theme="dark"] .mark-cell {
+    background-color: color-mix(in oklab, var(--c) 24%, var(--surface));
+  }
 
   @supports (color: oklch(from red l c h)) {
     .room {
@@ -481,6 +490,68 @@
     :root[data-theme="dark"] .mark-tile-icon {
       color: oklch(from var(--c) 0.78 min(c, 0.13) h);
     }
+
+    .mark-cell {
+      background-color: color-mix(
+        in oklab,
+        oklch(from var(--c) clamp(0.48, l, 0.72) min(c, 0.14) h) 17%,
+        var(--surface)
+      );
+      color: oklch(from var(--c) clamp(0.32, l, 0.44) min(c, 0.15) h);
+    }
+    :root[data-theme="dark"] .mark-cell {
+      background-color: color-mix(
+        in oklab,
+        oklch(from var(--c) clamp(0.42, l, 0.68) min(c, 0.14) h) 26%,
+        var(--surface)
+      );
+      color: oklch(from var(--c) clamp(0.8, l, 0.88) min(c, 0.13) h);
+    }
+  }
+
+  /*
+   * Attendance report sticky matrix geometry: pins Student + Rate columns at inline-start and
+   * adds a subtle trailing shadow only once horizontally scrolled.
+   */
+  .report-matrix-scroll {
+    --name-col: 9.75rem;
+    --rate-col: 4.5rem;
+    --date-row-h: 2rem;
+    scroll-padding-inline-start: calc(var(--name-col) + var(--rate-col));
+    scroll-padding-block-start: 4.5rem;
+  }
+  @media (min-width: 640px) {
+    .report-matrix-scroll {
+      --name-col: 14rem;
+      --rate-col: 4.75rem;
+    }
+  }
+  .report-matrix-pin-edge {
+    position: sticky;
+    inset-inline-start: var(--name-col);
+  }
+  .report-matrix-pin-edge::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: -10px;
+    width: 10px;
+    pointer-events: none;
+    background: linear-gradient(to right, rgb(0 0 0 / 0.08), transparent);
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+  }
+  :root[dir="rtl"] .report-matrix-pin-edge::after {
+    background: linear-gradient(to left, rgb(0 0 0 / 0.08), transparent);
+  }
+  :root[data-theme="dark"] .report-matrix-pin-edge::after {
+    background: linear-gradient(to right, rgb(0 0 0 / 0.34), transparent);
+  }
+  :root[data-theme="dark"][dir="rtl"] .report-matrix-pin-edge::after {
+    background: linear-gradient(to left, rgb(0 0 0 / 0.34), transparent);
+  }
+  .report-matrix-scroll[data-scrolled-x="true"] .report-matrix-pin-edge::after {
+    opacity: 1;
   }
   /*
    * Duties Fairness Tally heatmap cells (green -> yellow -> red across 5 perceptual OKLCH steps).
