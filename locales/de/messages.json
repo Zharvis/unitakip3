@@ -355,6 +355,11 @@
     "new": "Neuer Club"
   },
   "roster": {
+    "tabs": {
+      "label": "Bereiche der Seite",
+      "overview": "Übersicht"
+    },
+    "memberships": "Gruppe und Clubs",
     "panelFailed": "{module} konnte nicht geladen werden. Der Rest dieser Seite funktioniert weiterhin.",
     "studentAccount": "Studentenkonto"
   },
