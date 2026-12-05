@@ -7,6 +7,7 @@ import { getGroups } from "@/lib/groups";
 import { groupFilter } from "@/lib/group-kind";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { studentHref } from "@/lib/routes";
+import { manifest } from "@/modules/schedules/manifest";
 import { SCHEDULE_FLAGS, scheduleFlagFilter } from "@/modules/schedules/schedule-flags";
 import * as uniPlan from "@/modules/schedules/uni-plan";
 import { uniPlanRows, uniPlanSort, uniPlansHref, type UniPlanSort } from "@/modules/schedules/uni-plan-rows";
@@ -58,7 +59,7 @@ async function WaitingSubmissions() {
           {submissions.map((s) => (
             <li key={s.id} className="border-t border-line first:border-t-0">
               <Link
-                href={`${studentHref(s.student_id)}#pending-submission`}
+                href={`${studentHref(s.student_id, { tab: manifest.id })}#pending-submission`}
                 className="flex flex-wrap items-center gap-x-4 gap-y-0.5 rounded-[0.75rem] px-2 py-2.5 text-sm hover:bg-sunken"
               >
                 <span className="font-semibold">
