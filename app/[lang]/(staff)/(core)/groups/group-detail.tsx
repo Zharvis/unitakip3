@@ -96,16 +96,6 @@ async function Group({ kind, params }: Props) {
         </Link>
       </div>
 
-      {groupPanels.map(({ module, Panel }) => (
-        <PanelSlot
-          key={module.id}
-          loading={t("common.loading")}
-          failed={t("roster.panelFailed", { module: t(module.name) })}
-        >
-          <Panel supabase={supabase} i18n={i18n} viewer={staff} group={{ id, kind }} />
-        </PanelSlot>
-      ))}
-
       <div className="grid gap-6 md:grid-cols-2">
         <Card
           title={<>{t("groups.members")} <Badge>{f.number(members.length)}</Badge></>}
@@ -222,6 +212,16 @@ async function Group({ kind, params }: Props) {
           </EditableCard>
         )}
       </div>
+
+      {groupPanels.map(({ module, Panel }) => (
+        <PanelSlot
+          key={module.id}
+          loading={t("common.loading")}
+          failed={t("roster.panelFailed", { module: t(module.name) })}
+        >
+          <Panel supabase={supabase} i18n={i18n} viewer={staff} group={{ id, kind }} />
+        </PanelSlot>
+      ))}
     </div>
   );
 }
