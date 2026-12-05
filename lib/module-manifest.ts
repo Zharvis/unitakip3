@@ -170,8 +170,8 @@ export function sectionsFor(
   return module.sections[shell].filter((s) => !s.grant || grants.includes(s.grant));
 }
 
-/** The shortcuts on a Module's tile on Home for `shell` and `grants`: its sections marked `shortcut`, in order. */
-export function shortcuts(module: ModuleManifest, shell: Shell, grants: readonly Grant[] = []): readonly GuideSection[] {
+/** The shortcuts on a Module's (or the Roster's) tile on Home for `shell` and `grants`: its sections marked `shortcut`, in order. */
+export function shortcuts(module: Pick<ModuleManifest, "sections">, shell: Shell, grants: readonly Grant[] = []): readonly GuideSection[] {
   return sectionsFor(module, shell, grants).filter((s) => s.shortcut);
 }
 
