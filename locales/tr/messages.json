@@ -1258,6 +1258,13 @@
       "nobodyAssigned": "Kimse atanmadı",
       "you": "Siz"
     },
+    "panel": {
+      "title": "Etkin temizlik planındaki temizlikler",
+      "published": "{date} tarihinde yayımlandı",
+      "noPlan": "Henüz yayımlanmış bir temizlik planı yok.",
+      "noDuties": "Bu öğrencinin etkin temizlik planında temizliği yok.",
+      "openPlan": "Temizlik planını aç"
+    },
     "views": {
       "label": "Görünüm",
       "byDuty": "Temizlike göre",
