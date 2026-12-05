@@ -400,7 +400,11 @@
   },
   "plan": {
     "needLocation": "Add a location first before creating plan entries.",
-    "hint": "Click an empty slot to add an entry there, or an entry to edit it.",
+    "hint": "Drag across a day to draw an entry, or click a free time. Click an entry to change it; drag its bottom edge to change its length.",
+    "hintDay": "Tap a free time to add an entry. Tap an entry to select it: drag its bottom edge, or pull the sheet up to change it.",
+    "earlier": "15 minutes earlier",
+    "later": "15 minutes later",
+    "length": "Length",
     "addEntry": "Add entry",
     "addEntries": "{count, plural, one {Add entry} other {Add # entries}}",
     "editEntry": "Edit entry",
@@ -409,7 +413,6 @@
     "days": "Days",
     "workdays": "Weekdays",
     "everyDay": "Every day",
-    "noDays": "None",
     "endAfterStart": "End must be after start.",
     "deleteConfirm": "Delete this entry?"
   },

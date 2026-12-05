@@ -400,7 +400,11 @@
   },
   "plan": {
     "needLocation": "Plan kaydı oluşturmadan önce bir konum ekleyin.",
-    "hint": "Kayıt eklemek için boş bir alana, düzenlemek için bir kayda tıklayın.",
+    "hint": "Kayıt çizmek için bir günün üzerinde sürükleyin ya da boş bir saate tıklayın. Değiştirmek için bir kayda tıklayın; süresini değiştirmek için alt kenarından sürükleyin.",
+    "hintDay": "Yeni kayıt için boş bir saate dokunun. Bir kaydı seçmek için ona dokunun: alt kenarından sürükleyin ya da değiştirmek için alttaki paneli yukarı çekin.",
+    "earlier": "15 dakika erken",
+    "later": "15 dakika geç",
+    "length": "Süre",
     "addEntry": "Kayıt ekle",
     "addEntries": "{count, plural, one {Kayıt ekle} other {# kayıt ekle}}",
     "editEntry": "Kaydı düzenle",
@@ -409,7 +413,6 @@
     "days": "Günler",
     "workdays": "Hafta içi",
     "everyDay": "Her gün",
-    "noDays": "Hiçbiri",
     "endAfterStart": "Bitiş, başlangıçtan sonra olmalı.",
     "deleteConfirm": "Bu kayıt silinsin mi?"
   },
