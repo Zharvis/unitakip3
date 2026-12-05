@@ -63,4 +63,21 @@ describe("Schedules' Student badges", () => {
     expect([...badges.keys()]).toEqual([asked.id]);
     expect(badges.has(other.id)).toBe(false);
   });
+
+  test("show a Student account and a Roll call taker no other Student's badges", async () => {
+    const [own, taking, other] = await Promise.all([
+      fx.student(),
+      fx.student(),
+      fx.student({ outsidePaused: true }),
+    ]);
+    await submitPlan(other.id);
+    const account = await signIn(await fx.studentAccount(own.id));
+    const taker = await signIn(await fx.rollCallTaker(taking.id));
+    const ids = [own.id, taking.id, other.id];
+    // The other Student has both badges, as staff read them.
+    expect((await studentBadges(staff, i18n, ids)).get(other.id)).toHaveLength(2);
+
+    expect((await studentBadges(account, i18n, ids)).has(other.id)).toBe(false);
+    expect((await studentBadges(taker, i18n, ids)).has(other.id)).toBe(false);
+  });
 });
