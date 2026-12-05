@@ -79,8 +79,8 @@ describe("Duties Notification kinds and copy", () => {
         locales.tr,
       ),
     ).toEqual({
-      title: "Görevleriniz güncellendi",
-      body: "Görevleriniz artık Mutfak ve Çay.",
+      title: "Temizlikleriniz güncellendi",
+      body: "Temizlikleriniz artık Mutfak ve Çay.",
     });
 
     expect(
@@ -115,8 +115,8 @@ describe("Duties Notification kinds and copy", () => {
     expect(
       notifications.formatInbox({ module: "duties", kind: DUTIES_CLEARED, params: {} }, locales.tr),
     ).toEqual({
-      title: "Atanmış görev yok",
-      body: "Şu anda size atanmış bir görev bulunmuyor.",
+      title: "Atanmış temizlik yok",
+      body: "Şu anda size atanmış bir temizlik bulunmuyor.",
     });
 
     expect(

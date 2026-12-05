@@ -400,7 +400,11 @@
   },
   "plan": {
     "needLocation": "Füge zuerst einen Ort hinzu, bevor du Planeinträge anlegst.",
-    "hint": "Klicke auf einen freien Platz, um dort einen Eintrag hinzuzufügen, oder auf einen Eintrag, um ihn zu bearbeiten.",
+    "hint": "Ziehe über einen Tag, um einen Eintrag zu zeichnen, oder klicke auf eine freie Zeit. Klicke auf einen Eintrag, um ihn zu ändern; ziehe an seinem unteren Rand, um die Dauer zu ändern.",
+    "hintDay": "Tippe auf eine freie Zeit für einen neuen Eintrag. Tippe auf einen Eintrag, um ihn auszuwählen: Ziehe an seinem unteren Rand oder ziehe das Blatt hoch, um ihn zu ändern.",
+    "earlier": "15 Minuten früher",
+    "later": "15 Minuten später",
+    "length": "Dauer",
     "addEntry": "Eintrag hinzufügen",
     "addEntries": "{count, plural, one {Eintrag hinzufügen} other {# Einträge hinzufügen}}",
     "editEntry": "Eintrag bearbeiten",
@@ -409,7 +413,6 @@
     "days": "Tage",
     "workdays": "Werktage",
     "everyDay": "Jeden Tag",
-    "noDays": "Keine",
     "endAfterStart": "Das Ende muss nach dem Beginn liegen.",
     "deleteConfirm": "Diesen Eintrag löschen?"
   },

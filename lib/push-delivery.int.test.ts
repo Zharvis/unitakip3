@@ -129,14 +129,14 @@ describe("Web Push delivery engine (integration)", () => {
     });
     expect(byEndpoint.get(trEndpoint)).toEqual({
       title: "Üniversite planı gönderimi bekliyor",
-      body: "Bir öğrenci inceleme için yeni üniversite planı gönderdi.",
+      body: "Bir talebe inceleme için yeni üniversite planı gönderdi.",
       link: "/submissions/77",
       unreadCount: 1,
     });
     // Unknown locale falls back cleanly to the app's defaultLocale ("tr" in locales/config.json).
     expect(byEndpoint.get(unknownEndpoint)).toEqual({
       title: "Üniversite planı gönderimi bekliyor",
-      body: "Bir öğrenci inceleme için yeni üniversite planı gönderdi.",
+      body: "Bir talebe inceleme için yeni üniversite planı gönderdi.",
       link: "/submissions/77",
       unreadCount: 1,
     });

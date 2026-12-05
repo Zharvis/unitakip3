@@ -1,19 +1,23 @@
 "use client";
 
-// Calendar-style weekly plan editor: a Mon–Sun time grid. "Add entry", clicking an empty
-// hour, or clicking an entry opens a modal sidebar to create / edit / delete entries.
+// Weekly plan editor. A phone shows one day under a week strip and enters an entry in a sheet
+// from the bottom edge; a wide screen shows the week, takes a drag as a new entry and edits it in
+// a bar floating under the grid. The selected entry's bottom edge drags to change its length: on
+// a wide screen that is the entry open in the bar; on a phone the first tap selects an entry and
+// the sheet peeks over the bottom edge until it is pulled up (or tapped, or the entry tapped again).
 
-import { useActionState, useId, useState } from "react";
-import { Plus, Trash2, X } from "lucide-react";
-import { SubmitButton } from "@/components/action-form";
-import { useModalDialog } from "@/components/dialog";
-import { TimeInput } from "@/components/date-time-inputs";
-import { Dot, Empty, btn, input, label } from "@/components/ui";
-import { TimeGrid, hourTime, type GridEntry } from "@/modules/schedules/components/weekly-plan";
-import { idField, runAction, type ActionState } from "@/lib/action";
-import { planEntriesFromForm, planEntryFromForm, type PlanEntry } from "@/modules/schedules/plan-entry";
-import { WEEKDAY_NUMBERS } from "@/lib/time";
+import { useEffect, useRef, useState } from "react";
+import { Plus } from "lucide-react";
+import { Empty, btn } from "@/components/ui";
+import type { ActionState } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
+import type { Message } from "@/lib/i18n/core";
+import { DayStrip } from "@/modules/schedules/components/day-strip";
+import { ghostOf, useEntryForm } from "@/modules/schedules/components/plan-entry-form";
+import { EntrySheet, EntryTray, SheetPeek } from "@/modules/schedules/components/plan-entry-panels";
+import { TimeGrid, type GridEntry } from "@/modules/schedules/components/weekly-plan";
+import type { PlanEntry } from "@/modules/schedules/plan-entry";
+import { fromMin, timesOf } from "@/modules/schedules/plan-times";
 
 /**
  * Where the editor's changes go: staff Server Actions (with the owner bound) or a local draft.
@@ -27,7 +31,7 @@ export type PlanEditorActions = {
 };
 type Location = { id: number; name: string; color: string | null };
 
-type Props = {
+export type PlanEditorProps = {
   entries: GridEntry[];
   /** Location choices. Omit for plans whose entries have a fixed location (the uni plan). */
   locations?: Location[];
@@ -38,273 +42,151 @@ type Props = {
   titlePlaceholder?: string;
 };
 
-/** What the sidebar is showing: a new entry (any number of weekdays) or an existing one. */
-type Draft = {
-  entry: GridEntry | null;
-  weekdays: number[];
-  start: string;
-  end: string;
-};
+/** The editor's own width (px) from which it shows the week instead of one day: `@2xl` in the classes below. */
+const WEEK_FROM = 672;
 
-export function PlanEditor(props: Props) {
-  const { entries, locations } = props;
+/** Whether the element is at least `min` px wide (false until measured). */
+function useWide(min: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setWide(entry.contentRect.width >= min));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [min]);
+  return [ref, wide] as const;
+}
+
+export function PlanEditor(props: PlanEditorProps) {
+  const { entries, locations, actions } = props;
   const { t, f } = useI18n();
-  const [draft, setDraft] = useState<Draft | null>(null);
-  // Bumped on every open so the sidebar form remounts with fresh defaults.
-  const [openCount, setOpenCount] = useState(0);
+  const form = useEntryForm(props);
+  const { draft, close } = form;
+  const [day, setDay] = useState(f.week[0]);
+  // Day view: the entry a tap selected (it shows the resize grip, and the sheet peeks).
+  const [picked, setPicked] = useState<number | null>(null);
+  const [resizeError, setResizeError] = useState<Message | null>(null);
+  const [ref, wide] = useWide(WEEK_FROM);
 
-  const open = (d: Draft) => {
-    setDraft(d);
-    setOpenCount((n) => n + 1);
-  };
-  const close = () => setDraft(null);
+  // The floating bar isn't a dialog: Escape closes it from anywhere.
+  useEffect(() => {
+    if (!draft || !wide) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [draft, wide, close]);
 
   if (locations && locations.length === 0) {
     return <Empty>{t("plan.needLocation")}</Empty>;
   }
 
+  const pickedEntry = entries.find((e) => e.id === picked) ?? null;
+  const edit = (e: GridEntry) => {
+    setPicked(null);
+    form.open({ entry: e, weekdays: [e.weekday], start: e.start_time, end: e.end_time });
+  };
+  /** Free time picked on the grid: a new entry there, or (week view) the open new entry moved there. */
+  const place = (weekday: number, startMin: number, endMin: number) => {
+    const times = timesOf(startMin, endMin);
+    if (wide && draft && !form.editing) {
+      form.setDays([weekday]);
+      form.setTimes(times.start, times.end);
+    } else {
+      form.open({ entry: null, weekdays: [weekday], ...times });
+    }
+  };
+  /** The selected entry's bottom edge dragged in the day view: its new end is saved straight away. */
+  const resize = async (e: GridEntry, endMin: number) => {
+    const res = await actions.update(
+      e.id,
+      { weekday: e.weekday, start_time: e.start_time, end_time: fromMin(endMin), title: e.title },
+      locations ? (e.location_id ?? null) : null,
+    );
+    setResizeError(res?.error ?? null);
+  };
+  const grid = {
+    entries,
+    locations,
+    fixedLocation: props.fixedLocation,
+    ghost: ghostOf(form),
+    selectedId: form.entry?.id ?? null,
+  };
+
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-mute">{t("plan.hint")}</p>
+    <div ref={ref} className="@container flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs text-mute @2xl:hidden">{t("plan.hintDay")}</p>
+        <p className="hidden text-xs text-mute @2xl:block">{t("plan.hint")}</p>
         <button
           type="button"
-          onClick={() => open({ entry: null, weekdays: f.workdays, start: "08:00", end: "13:00" })}
-          className={btn.primary}
+          // The day view adds to the day it shows; the week view to the working days.
+          onClick={() => form.open({ entry: null, weekdays: wide ? f.workdays : [day], start: "08:00", end: "09:30" })}
+          className={`${btn.primary} shrink-0`}
         >
           <Plus aria-hidden />
           {t("plan.addEntry")}
         </button>
       </div>
 
-      <TimeGrid
-        entries={entries}
-        locations={locations}
-        fixedLocation={props.fixedLocation}
-        selectedId={draft?.entry?.id ?? null}
-        onEntryClick={(e) =>
-          open({ entry: e, weekdays: [e.weekday], start: e.start_time, end: e.end_time })
-        }
-        onSlotClick={(weekday, hour) =>
-          open({ entry: null, weekdays: [weekday], start: hourTime(hour), end: hour >= 23 ? "23:59" : hourTime(hour + 1) })
-        }
-      />
+      {resizeError && (
+        <p role="alert" className="text-sm font-semibold text-danger">
+          {t.message(resizeError)}
+        </p>
+      )}
 
-      {draft && <EntrySidebar key={openCount} {...props} draft={draft} onClose={close} />}
-    </div>
-  );
-}
-
-// ── Sidebar ───────────────────────────────────────────────────
-
-type SidebarProps = Props & { draft: Draft; onClose: () => void };
-
-/** A native modal <dialog> along the end edge, open while mounted (see `useModalDialog`). */
-function EntrySidebar(props: SidebarProps) {
-  const modal = useModalDialog(props.onClose);
-  const titleId = useId();
-  return (
-    <dialog
-      // The form fills the dialog box, so a click on the dialog itself is one on the backdrop.
-      {...modal}
-      aria-labelledby={titleId}
-      className="my-0 ms-auto me-0 h-dvh max-h-none w-full max-w-sm overscroll-contain border-0 border-s border-line bg-surface p-0 text-ink shadow-[var(--shadow-lift)] backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-scrim"
-    >
-      <EntryForm {...props} titleId={titleId} />
-    </dialog>
-  );
-}
-
-function EntryForm({
-  draft,
-  onClose,
-  locations,
-  actions,
-  defaultTitle,
-  titlePlaceholder,
-  titleId,
-}: SidebarProps & { titleId: string }) {
-  const { t, f } = useI18n();
-  const entry = draft.entry;
-  const editing = entry !== null;
-  const [days, setDays] = useState(draft.weekdays);
-  const [start, setStart] = useState(draft.start);
-  const [end, setEnd] = useState(draft.end);
-
-  // Reads the form (a validation error shows without calling `actions`), then closes the sidebar
-  // once the change was accepted.
-  const submit =
-    (change: (form: FormData) => Promise<ActionState>) =>
-    async (_prev: ActionState, form: FormData): Promise<ActionState> => {
-      let res = null as ActionState;
-      const read = await runAction(async () => {
-        res = await change(form);
-      });
-      const out = read?.error ? read : res;
-      if (out?.ok) onClose();
-      return out;
-    };
-  const locationOf = (form: FormData) => (locations ? idField(form, "location_id") : null);
-  const [saveState, save] = useActionState(
-    submit((form) =>
-      editing
-        ? actions.update(entry.id, planEntryFromForm(form), locationOf(form))
-        : actions.add(planEntriesFromForm(form), locationOf(form)),
-    ),
-    null,
-  );
-  const [deleteState, remove] = useActionState(
-    submit(() => (editing ? actions.remove(entry.id) : Promise.resolve(null))),
-    null,
-  );
-  const errorMessage = saveState?.error ?? deleteState?.error;
-  const error = errorMessage && t.message(errorMessage);
-
-  const toggleDay = (d: number) =>
-    setDays(editing ? [d] : days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort((a, b) => a - b));
-  const badTimes = start !== "" && end !== "" && end <= start;
-
-  return (
-    <form action={save} className="flex h-full flex-col">
-      {days.map((d) => (
-        <input key={d} type="hidden" name="weekday" value={d} />
-      ))}
-
-      <header className="flex items-center justify-between border-b border-line px-4 py-3">
-        <h2 id={titleId} className="text-base font-bold">{editing ? t("plan.editEntry") : t("plan.newEntry")}</h2>
-        <button type="button" onClick={onClose} className={btn.ghost} title={t("common.close")} aria-label={t("common.close")}>
-          <X aria-hidden />
-        </button>
-      </header>
-
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
-        <label className={label}>
-          {t("common.title")}
-          <input
-            name="title"
-            data-autofocus
-            defaultValue={editing ? (entry.title ?? "") : defaultTitle}
-            placeholder={titlePlaceholder ?? t("common.optional")}
-            className={`${input} text-base`}
-          />
-        </label>
-
-        <fieldset className={label}>
-          <legend className="mb-1">{editing ? t("plan.day") : t("plan.days")}</legend>
-          <div className="flex flex-wrap gap-1">
-            {f.week.map((d) => {
-              const on = days.includes(d);
-              return (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => toggleDay(d)}
-                  aria-pressed={on}
-                  title={f.weekday(d, "long")}
-                  className={`w-11 cursor-pointer rounded-full border py-1 text-xs font-bold ${
-                    on
-                      ? "border-pine bg-pine text-on-pine"
-                      : "border-line-strong bg-surface text-ink hover:bg-sunken"
-                  }`}
-                >
-                  {f.weekday(d, "short")}
-                </button>
-              );
-            })}
-          </div>
-          {!editing && (
-            <div className="mt-1 flex gap-3 text-xs font-normal text-mute">
-              <button type="button" className="cursor-pointer hover:underline" onClick={() => setDays(f.workdays)}>
-                {t("plan.workdays")}
-              </button>
-              <button type="button" className="cursor-pointer hover:underline" onClick={() => setDays([...WEEKDAY_NUMBERS])}>
-                {t("plan.everyDay")}
-              </button>
-              <button type="button" className="cursor-pointer hover:underline" onClick={() => setDays([])}>
-                {t("plan.noDays")}
-              </button>
-            </div>
-          )}
-        </fieldset>
-
-        <div className="flex items-end gap-2">
-          <label className={`${label} flex-1`}>
-            {t("common.from")}
-            <TimeInput name="start_time" required defaultValue={draft.start} onValue={setStart} className={input} />
-          </label>
-          <span className="pb-2 text-faint">–</span>
-          <label className={`${label} flex-1`}>
-            {t("common.to")}
-            <TimeInput name="end_time" required defaultValue={draft.end} onValue={setEnd} className={input} />
-          </label>
-        </div>
-        {badTimes && <p className="-mt-2 text-xs text-danger">{t("plan.endAfterStart")}</p>}
-
-        {locations && (
-          <fieldset className={label}>
-            <legend className="mb-1">{t("common.location")}</legend>
-            <div className="flex flex-col gap-1">
-              {locations.map((l, i) => (
-                <label
-                  key={l.id}
-                  className="flex cursor-pointer items-center gap-2 rounded-[0.75rem] border border-line px-2.5 py-1.5 text-sm font-semibold text-ink hover:bg-sunken has-checked:border-pine has-checked:bg-pine-soft"
-                >
-                  <input
-                    type="radio"
-                    name="location_id"
-                    value={l.id}
-                    required
-                    defaultChecked={editing ? entry.location_id === l.id : i === 0}
-                    className="sr-only"
-                  />
-                  <Dot color={l.color} />
-                  {l.name}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        )}
-
-        {error && (
-          <p role="alert" className="text-sm text-danger">
-            {error}
-          </p>
+      {/* Narrow: one day, picked from the week strip. */}
+      <div className="flex flex-col gap-2 @2xl:hidden">
+        <DayStrip
+          day={day}
+          onDay={(d) => {
+            setDay(d);
+            setPicked(null);
+          }}
+          counts={(d) => entries.filter((e) => e.weekday === d).length}
+        />
+        <TimeGrid
+          {...grid}
+          days={[day]}
+          hourPx={56}
+          header={false}
+          resizableId={picked}
+          onEntryClick={(e) => (picked === e.id ? edit(e) : setPicked(e.id))}
+          // A tap on free time lets go of the selected entry first.
+          onSlotClick={(weekday, minute) => (picked === null ? place(weekday, minute, minute + 60) : setPicked(null))}
+          onResize={resize}
+        />
+        {pickedEntry && !draft && (
+          <>
+            {/* Room to scroll the grid clear of the peeking sheet. */}
+            <div aria-hidden className="h-16" />
+            <SheetPeek
+              entry={pickedEntry}
+              fallbackTitle={
+                (pickedEntry.location ?? locations?.find((l) => l.id === pickedEntry.location_id) ?? props.fixedLocation)?.name ?? ""
+              }
+              onOpen={() => edit(pickedEntry)}
+              onDismiss={() => setPicked(null)}
+            />
+          </>
         )}
       </div>
 
-      <footer className="flex items-center gap-2 border-t border-line px-4 py-3">
-        {editing && (
-          <button
-            type="submit"
-            formAction={remove}
-            formNoValidate
-            onClick={(e) => {
-              if (!window.confirm(t("plan.deleteConfirm"))) e.preventDefault();
-            }}
-            className={btn.danger}
-          >
-            <Trash2 aria-hidden />
-            {t("common.delete")}
-          </button>
-        )}
-        <button type="button" onClick={onClose} className={`${btn.secondary} ms-auto`}>
-          {t("common.cancel")}
-        </button>
-        <SaveButton disabled={days.length === 0 || badTimes}>
-          {editing ? t("common.save") : t("plan.addEntries", { count: days.length })}
-        </SaveButton>
-      </footer>
-    </form>
-  );
-}
+      {/* Wide: the whole week, drawn on directly. */}
+      <div className="hidden @2xl:block">
+        <TimeGrid
+          {...grid}
+          fit
+          hourPx={44}
+          onEntryClick={edit}
+          onSlotClick={(weekday, minute) => place(weekday, minute, minute + 60)}
+          onRange={place}
+          onGhostResize={(endMin) => form.setTimes(form.start, fromMin(endMin))}
+        />
+      </div>
 
-function SaveButton({ disabled, children }: { disabled: boolean; children: React.ReactNode }) {
-  // SubmitButton shows a spinner while the form is pending; wrap it to also block invalid drafts.
-  return disabled ? (
-    <button type="button" disabled className={btn.primary}>
-      {children}
-    </button>
-  ) : (
-    <SubmitButton>{children}</SubmitButton>
+      {draft && (wide ? <EntryTray form={form} props={props} /> : <EntrySheet form={form} props={props} />)}
+    </div>
   );
 }
