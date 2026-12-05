@@ -355,6 +355,9 @@
     },
     "new": "Neuer Club"
   },
+  "roster": {
+    "panelFailed": "{module} konnte nicht geladen werden. Der Rest dieser Seite funktioniert weiterhin."
+  },
   "locations": {
     "title": "Orte",
     "addTitle": "Ort hinzufügen",

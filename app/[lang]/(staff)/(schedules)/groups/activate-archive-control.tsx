@@ -14,10 +14,10 @@ import type { ActionState } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
 import { archiveLabel } from "@/modules/schedules/archive-name";
 import type { GroupPlanArchive } from "@/modules/schedules/group-plan";
-import { activateArchivedPlan } from "./actions";
+import { activateArchivedPlan } from "./plan-actions";
 import { ArchiveManageControls } from "./archive-manage-controls";
 import { ArchiveNameForm, useInlineNamePanel } from "./archive-name-form";
-import { ArchivedPlansCard } from "./archived-plans";
+import { ArchivedPlansCard } from "@/modules/schedules/components/archived-plans";
 
 export function ActivateArchiveControl({
   archive,

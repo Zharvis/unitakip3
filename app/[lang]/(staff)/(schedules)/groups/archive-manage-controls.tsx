@@ -9,7 +9,7 @@ import { btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { archiveLabel } from "@/modules/schedules/archive-name";
 import type { GroupPlanArchive } from "@/modules/schedules/group-plan";
-import { deleteArchivedPlan, renameArchivedPlan } from "./actions";
+import { deleteArchivedPlan, renameArchivedPlan } from "./plan-actions";
 import { ArchiveNameForm, useInlineNamePanel } from "./archive-name-form";
 
 /** Inline Rename form and native modal Delete confirmation for one Archived plan. */

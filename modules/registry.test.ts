@@ -4,7 +4,15 @@ import { describe, expect, it } from "vitest";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
-import { landingPath, manifests, moduleAt, notifications, settingsCategories, settingsSections } from "@/modules/registry";
+import {
+  groupPanels,
+  landingPath,
+  manifests,
+  moduleAt,
+  notifications,
+  settingsCategories,
+  settingsSections,
+} from "@/modules/registry";
 import { currentSection, shellNav, shortcuts, type Shell } from "@/lib/module-manifest";
 
 const nav = (
@@ -321,6 +329,12 @@ describe("settingsCategories", () => {
       ["attendance", "attendance.name"],
       ["duties", "duties.name"],
     ]);
+  });
+});
+
+describe("Panels", () => {
+  it("gives the Group and Club pages a Group panel from Schedules only, in Module order", () => {
+    expect(groupPanels.map((p) => p.module.id)).toEqual(["schedules"]);
   });
 });
 
