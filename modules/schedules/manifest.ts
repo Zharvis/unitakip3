@@ -15,9 +15,10 @@ export const manifest = {
       { href: "/board", label: "nav.board", icon: createElement(LayoutDashboard), shortcut: true },
       // Everyone's running and upcoming Exceptions, for a shift handover.
       { href: "/exceptions", label: "nav.exceptions", icon: createElement(CalendarClock), shortcut: true },
-      // Uni plan submissions are reviewed on each student's page, so Students carries their count
-      // (a guide count). The full list of submissions lives behind Settings.
-      { href: "/students", label: "nav.students", icon: createElement(Users), shortcut: true },
+      // The waiting Uni plan submissions and every active student's Uni plan status; carries the
+      // count of waiting submissions (a guide count).
+      { href: "/submissions", label: "nav.uniPlans", icon: createElement(GraduationCap), shortcut: true },
+      { href: "/students", label: "nav.students", icon: createElement(Users) },
       { href: "/groups", label: "nav.groups", icon: createElement(Layers) },
       { href: "/clubs", label: "nav.clubs", icon: createElement(Shapes) },
     ],

@@ -145,7 +145,7 @@ export async function pendingQueue(supabase: Client) {
   const { data } = check(
     await supabase
       .from("uni_plan_submissions")
-      .select("id, submitted_at, student:students(first_name, last_name), entries:uni_plan_submission_entries(count)")
+      .select("id, submitted_at, student_id, student:students(first_name, last_name), entries:uni_plan_submission_entries(count)")
       .eq("status", "pending")
       .order("submitted_at")
       .order("id"),
