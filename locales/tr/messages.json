@@ -271,7 +271,6 @@
       }
     },
     "account": {
-      "title": "Hesap ve gönderimler",
       "linked": "Bağlı hesap:",
       "none": "Hesap yok. Bir yönetici, yönetim panelinden bir hesap bağlayabilir.",
       "history": "Geçmiş üniversite planı gönderimleri",
@@ -356,7 +355,8 @@
     "new": "Yeni kulüp"
   },
   "roster": {
-    "panelFailed": "{module} yüklenemedi. Sayfanın geri kalanı çalışmaya devam ediyor."
+    "panelFailed": "{module} yüklenemedi. Sayfanın geri kalanı çalışmaya devam ediyor.",
+    "studentAccount": "Talebe hesabı"
   },
   "locations": {
     "title": "Konumlar",

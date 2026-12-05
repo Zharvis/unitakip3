@@ -6,6 +6,7 @@ import { hubSummary } from "./hub-summary";
 import { history } from "./history";
 import { schedulesNotifications } from "./notifications";
 import { GroupPanel } from "./panels/group-panel";
+import { StudentPanel } from "./panels/student-panel";
 import { SchedulesSettings } from "./settings/section";
 import { pendingCount } from "./uni-plan-submission";
 
@@ -25,4 +26,6 @@ export const registryEntry: Omit<ModuleEntry, "manifest"> = {
   settingsSection: SchedulesSettings,
 
   groupPanel: GroupPanel,
+
+  studentPanel: StudentPanel,
 };

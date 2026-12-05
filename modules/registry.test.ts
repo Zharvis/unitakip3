@@ -12,6 +12,7 @@ import {
   notifications,
   settingsCategories,
   settingsSections,
+  studentPanels,
 } from "@/modules/registry";
 import { currentSection, shellNav, shortcuts, type Shell } from "@/lib/module-manifest";
 
@@ -335,6 +336,10 @@ describe("settingsCategories", () => {
 describe("Panels", () => {
   it("gives the Group and Club pages a Group panel from Schedules only, in Module order", () => {
     expect(groupPanels.map((p) => p.module.id)).toEqual(["schedules"]);
+  });
+
+  it("gives the Student page a Student panel from Schedules only, in Module order", () => {
+    expect(studentPanels.map((p) => p.module.id)).toEqual(["schedules"]);
   });
 });
 
