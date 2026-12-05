@@ -3,7 +3,9 @@
 // through it, and lint lets nothing else import a Module's entry or manifest.
 import "server-only";
 import type { ReactNode } from "react";
+import type { BadgeTone } from "@/components/ui";
 import type { User } from "@/lib/auth";
+import type { GroupKind } from "@/lib/group-kind";
 import { homePath } from "@/lib/access";
 import type { I18n } from "@/lib/i18n/core";
 import type { Supabase as Client } from "@/lib/supabase";
@@ -35,6 +37,23 @@ export type HubSummary = { line: string; tone?: "attention"; links?: readonly Hu
 /** What a Module's Settings section is rendered with: the signed-in staff member as `viewer`. */
 export type SettingsSectionProps = { supabase: Client; i18n: I18n; viewer: User };
 
+/**
+ * What a Module's Group panel (ADR 0011) is rendered with: the Group or Club whose page it is on,
+ * which the page has already found, and the signed-in staff member as `viewer`.
+ */
+export type GroupPanelProps = SettingsSectionProps & { group: { id: number; kind: GroupKind } };
+
+/**
+ * What a Module's Student panel (ADR 0011) is rendered with: the Student whose page it is on, whom
+ * the page has already found, and the signed-in staff member as `viewer`.
+ */
+export type StudentPanelProps = SettingsSectionProps & {
+  student: { id: number; firstName: string; lastName: string; isActive: boolean };
+};
+
+/** One Student badge: a short label next to a Student's name on the Students list. */
+export type StudentBadge = { label: string; tone?: BadgeTone };
+
 /** What each Module contributes to the Core's pages. */
 export type ModuleEntry = {
   manifest: ModuleManifest;
@@ -48,6 +67,21 @@ export type ModuleEntry = {
    * behind Edit for admins. Its Server Actions check the admin role themselves.
    */
   settingsSection?(props: SettingsSectionProps): Promise<ReactNode>;
+  /**
+   * The Module's Group panel (a Server Component): what it shows about one Group or Club on that
+   * one's page. The page gives it a loading boundary of its own and shows a notice if it fails.
+   */
+  groupPanel?(props: GroupPanelProps): Promise<ReactNode>;
+  /**
+   * The Module's Student panel (a Server Component): what it shows about one Student on the
+   * Student page, under the same loading boundary and failure notice as a Group panel.
+   */
+  studentPanel?(props: StudentPanelProps): Promise<ReactNode>;
+  /**
+   * The Module's Student badges for the Students list: for the given Students, a few short badges
+   * each, in the request's language. Students without a badge are left out.
+   */
+  studentBadges?(supabase: Client, i18n: I18n, studentIds: readonly number[]): Promise<Map<number, StudentBadge[]>>;
   /** How History lists and reads the Module's audit entries; every table it audits is claimed here. */
   history?: HistoryDescriber;
   /** Inbox renderers for the Notification kinds declared in `manifest.notifications`. */
@@ -80,7 +114,10 @@ export const notifications = notificationCatalog(
   })),
 );
 
-/** The Module whose page `path` (without a locale prefix) is, or null on a Core page. */
+/**
+ * The Module whose page `path` (without a locale prefix) is, or null on a Core page. The Roster's
+ * URLs (`/students`, `/groups`, `/clubs`) belong to no Module, the plan editors under them included.
+ */
 export const moduleAt = (path: string) => findModule(manifests, path);
 
 /**
@@ -102,6 +139,16 @@ export const settingsSections = registry.flatMap((e) =>
   e.settingsSection ? [{ module: e.manifest, Section: e.settingsSection }] : [],
 );
 
+/** The Modules with a Group panel, in display order, each with its Panel. */
+export const groupPanels = registry.flatMap((e) =>
+  e.groupPanel ? [{ module: e.manifest, Panel: e.groupPanel }] : [],
+);
+
+/** The Modules with a Student panel, in display order, each with its Panel. */
+export const studentPanels = registry.flatMap((e) =>
+  e.studentPanel ? [{ module: e.manifest, Panel: e.studentPanel }] : [],
+);
+
 /** Settings' categories: General, then one per Module with a Settings section, in display order. */
 export const settingsCategories: readonly SettingsCategory[] = [
   { id: "general", label: "settings.general", coreIcon: "settings" },
@@ -114,4 +161,30 @@ export async function guideCounts(supabase: Client, i18n: I18n): Promise<Record<
     registry.map(async (e) => [e.manifest.id, await e.guideCounts?.(supabase, i18n)] as const),
   );
   return Object.fromEntries(loaded.filter((pair): pair is readonly [string, GuideCounts] => pair[1] !== undefined));
+}
+
+/**
+ * Every Module's Student badges for the given Students, each Student's in Module order. A Module
+ * whose badges fail is logged and left out, so the Students list still shows.
+ */
+export async function studentBadges(
+  supabase: Client,
+  i18n: I18n,
+  studentIds: readonly number[],
+): Promise<Map<number, StudentBadge[]>> {
+  const loaded = await Promise.all(
+    registry.map(async (e) => {
+      try {
+        return await e.studentBadges?.(supabase, i18n, studentIds);
+      } catch (error) {
+        console.error(`Student badges of ${e.manifest.id} failed`, error);
+        return undefined;
+      }
+    }),
+  );
+  const merged = new Map<number, StudentBadge[]>();
+  for (const badges of loaded) {
+    for (const [id, own] of badges ?? []) merged.set(id, [...(merged.get(id) ?? []), ...own]);
+  }
+  return merged;
 }

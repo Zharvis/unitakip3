@@ -67,6 +67,12 @@ export type ModuleManifest = {
   notifications?: readonly NotificationKindMeta[];
 };
 
+/**
+ * The Roster (ADR 0011) as the shell sees it: described like a Module, but a Core area, so it is
+ * handed to `shellNav` beside the manifests and never found by `findModule`. Defined in lib/roster.ts.
+ */
+export type RosterArea = Pick<ModuleManifest, "id" | "name" | "icon" | "prefixes" | "sections">;
+
 /** What a Module adds to its navigation rows once the session is known, keyed by section href. */
 export type GuideCounts = Record<string, { n: number; label: string }>;
 
@@ -113,6 +119,8 @@ export const settingsHref = (id: string) => `${SETTINGS_HREF}/${id}`;
 export type ShellNavInput = {
   shell: Shell;
   path: string;
+  /** The Roster, where the shell has one (staff); its sections are the guide on its pages. */
+  roster?: RosterArea;
   /** Settings' categories, in order (staff only); the guide shows them on Settings pages. */
   settings?: readonly SettingsCategory[];
   isAdmin?: boolean;
@@ -127,15 +135,17 @@ export type ShellNavState<M extends ModuleManifest = ModuleManifest> = {
   visibleModules: ShellModuleItem<M>[];
   activeModule: M | null;
   home: { href: string; current: boolean };
-  /** Core apps shown as tiles after the Modules in the 9-dot switcher (no Home or Settings; Admin only for admins). */
+  /** Core apps shown as tiles after the Modules in the 9-dot switcher: the Roster first (staff), no Home or Settings, Admin only for admins. */
   coreItems: ShellNavItem[];
+  /** Whether the page is in the Roster (a plan editor under its URLs included), whose sections the guide then shows. */
+  rosterActive: boolean;
   /** Whether the page is in Settings, whose categories the guide then shows. */
   settingsActive: boolean;
-  /** Focused sidebar and mini-rail items: active Module's sections, Settings' categories on Settings pages, or Core tabs on other Core pages. */
+  /** Focused sidebar and mini-rail items: active Module's sections, the Roster's on its pages, Settings' categories on Settings pages, or Core tabs on other Core pages. */
   sidebarItems: ShellNavItem[];
   /** Up to 4 section tabs in the mobile floating dock (active overflow section promoted to slot 4). */
   mobileTabs: ShellNavItem[];
-  /** Active Module sections pushed out of the mobile dock into the mobile switcher sheet. */
+  /** Tabs pushed out of the mobile dock into the mobile switcher sheet (none today: no area has more than 4). */
   overflowTabs: ShellNavItem[];
   /** Total pending count across non-active Modules and Admin (when not already on `/admin`). */
   otherAttention: number;
@@ -160,8 +170,8 @@ export function sectionsFor(
   return module.sections[shell].filter((s) => !s.grant || grants.includes(s.grant));
 }
 
-/** The shortcuts on a Module's tile on Home for `shell` and `grants`: its sections marked `shortcut`, in order. */
-export function shortcuts(module: ModuleManifest, shell: Shell, grants: readonly Grant[] = []): readonly GuideSection[] {
+/** The shortcuts on a Module's (or the Roster's) tile on Home for `shell` and `grants`: its sections marked `shortcut`, in order. */
+export function shortcuts(module: Pick<ModuleManifest, "sections">, shell: Shell, grants: readonly Grant[] = []): readonly GuideSection[] {
   return sectionsFor(module, shell, grants).filter((s) => s.shortcut);
 }
 
@@ -204,11 +214,16 @@ function moduleBadge(moduleId: string, counts: Record<string, GuideCounts>): { n
  */
 export function shellNav<M extends ModuleManifest>(
   modules: readonly M[],
-  { shell, path, settings = [], isAdmin = false, grants = [], counts = {}, unread = 0, pendingUsers = 0 }: ShellNavInput,
+  { shell, path, roster, settings = [], isAdmin = false, grants = [], counts = {}, unread = 0, pendingUsers = 0 }: ShellNavInput,
 ): ShellNavState<M> {
   const sectionsOf = (m: M) => sectionsFor(m, shell, grants);
   const visible = modules.filter((m) => sectionsOf(m).length > 0);
-  const activeModule = findModule(visible, path);
+  // The Roster is an area of its own, like an active Module: its guide lists its sections. It is
+  // found by its own prefixes and never among the Modules, so a Module's page under one of its
+  // URLs (a plan editor) shows as the Roster.
+  const rosterSections = roster ? sectionsFor(roster, shell, grants) : [];
+  const rosterActive = rosterSections.length > 0 && findModule([roster!], path) !== null;
+  const activeModule = rosterActive ? null : findModule(visible, path);
 
   const visibleModules: ShellModuleItem<M>[] = visible.map((mod) => ({
     module: mod,
@@ -261,7 +276,32 @@ export function shellNav<M extends ModuleManifest>(
       ]
     : [];
 
-  const coreItems: ShellNavItem[] = shell === "student" ? [inboxItem] : [historyItem, ...adminItems];
+  const rosterEntry: ShellNavItem[] =
+    roster && rosterSections.length > 0
+      ? [
+          {
+            key: roster.id,
+            href: rosterSections[0].href,
+            label: roster.name,
+            icon: roster.icon,
+            current: rosterActive,
+            count: null,
+          },
+        ]
+      : [];
+  const rosterCurrent = rosterActive ? currentSection(path, rosterSections) : null;
+  const rosterItems: ShellNavItem[] = rosterActive
+    ? rosterSections.map((s) => ({
+        key: `${roster!.id}:${s.href}`,
+        href: s.href,
+        label: s.label,
+        icon: s.icon,
+        current: rosterCurrent === s.href,
+        count: null,
+      }))
+    : [];
+
+  const coreItems: ShellNavItem[] = shell === "student" ? [inboxItem] : [...rosterEntry, historyItem, ...adminItems];
 
   const moduleItems: ShellNavItem[] = activeModule
     ? (() => {
@@ -303,10 +343,10 @@ export function shellNav<M extends ModuleManifest>(
       })
     : [];
 
-  const sidebarItems = activeModule ? moduleItems : settingsActive ? settingsItems : coreBarItems;
+  const sidebarItems = activeModule ? moduleItems : rosterActive ? rosterItems : settingsActive ? settingsItems : coreBarItems;
 
   // Cap mobile floating dock at 4 section tabs (+ rightmost circular 9-dot button = 5 targets).
-  // If the current page is in the overflow (>= 4, e.g. Clubs in Schedules), promote it into slot 4.
+  // If the current page is in the overflow (>= 4), promote it into slot 4.
   let mobileTabs: ShellNavItem[];
   let overflowTabs: ShellNavItem[];
   if (sidebarItems.length <= MOBILE_DOCK_MAX_TABS) {
@@ -336,6 +376,7 @@ export function shellNav<M extends ModuleManifest>(
     activeModule,
     home,
     coreItems,
+    rosterActive,
     settingsActive,
     sidebarItems,
     mobileTabs,

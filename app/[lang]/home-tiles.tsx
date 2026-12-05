@@ -1,14 +1,17 @@
 // Home's tiles, shared by staff Home (/home) and a Student account's Home (/me): one tile per
 // Module that appears in the shell, in registry order, with its name, its live summary (a line and
-// any links it chooses) and its shortcuts for the shell. Home owns no data: each Module's registry
-// entry answers its own summary.
+// any links it chooses) and its shortcuts for the shell; then, for staff, the Roster's (ADR 0011),
+// which the Core supplies and Home renders like a Module's. Home owns no data: each Module's
+// registry entry answers its own summary, and the Roster's comes from lib/roster-summary.ts.
 import Link from "next/link";
 import { Suspense } from "react";
 import { AlertCircle, ArrowUpRight } from "lucide-react";
 import { grantsOf } from "@/lib/access";
 import type { User } from "@/lib/auth";
 import type { I18n } from "@/lib/i18n/core";
-import { sectionsFor, shortcuts, type Grant, type ManifestIcon, type Shell } from "@/lib/module-manifest";
+import { sectionsFor, shortcuts, type Grant, type ManifestIcon, type ModuleManifest, type Shell } from "@/lib/module-manifest";
+import { roster } from "@/lib/roster";
+import { rosterSummary } from "@/lib/roster-summary";
 import type { Supabase } from "@/lib/supabase";
 import { Bone } from "@/components/skeleton";
 import { registry, type HubLink, type HubSummary, type ModuleEntry } from "@/modules/registry";
@@ -18,16 +21,25 @@ type Session = { supabase: Supabase; viewer: User };
 
 const grid = "grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3";
 
+/** What a tile is made from: a Module's registry entry, or the Roster described the same way. */
+type TileSource = {
+  manifest: Pick<ModuleManifest, "id" | "name" | "icon" | "sections">;
+  hubSummary: ModuleEntry["hubSummary"];
+};
+
+/** The Roster's tile: the Core's, after the Modules' as in the switcher. It has sections for staff only. */
+const rosterTile: TileSource = { manifest: roster, hubSummary: rosterSummary };
+
 /**
- * The Modules that appear in `shell` for a User holding `grants`: those with guide sections there
- * for them (Attendance shows to staff and to Roll call takers).
+ * The tiles of `shell` for a User holding `grants`: the Modules with guide sections there for them
+ * (Attendance shows to staff and to Roll call takers), then the Roster where it has sections (staff).
  */
 const tilesFor = (shell: Shell, grants: readonly Grant[] = []) =>
-  registry.filter((entry) => sectionsFor(entry.manifest, shell, grants).length > 0);
+  [...registry, rosterTile].filter((entry: TileSource) => sectionsFor(entry.manifest, shell, grants).length > 0);
 const loading = <Bone className="h-4 w-44" />;
 
 /**
- * Every Module's tile frame for `shell`, from the manifests alone: what Home shows while the page
+ * Every tile's frame for `shell`, from the manifests and the Roster's definition alone: what Home shows while the page
  * checks access and loads the viewer. Tiles a grant adds come with the viewer.
  */
 export function HomeTileFrames({ shell, i18n }: { shell: Shell; i18n: I18n }) {
@@ -41,8 +53,8 @@ export function HomeTileFrames({ shell, i18n }: { shell: Shell; i18n: I18n }) {
 }
 
 /**
- * Every Module's tile for `shell`, for the `session` the page checked. Each summary streams in on
- * its own, so a slow Module never holds up another.
+ * Every tile for `shell`, for the `session` the page checked. Each summary streams in on its own,
+ * so a slow one never holds up another.
  */
 export function HomeTiles({ shell, i18n, session }: { shell: Shell; i18n: I18n; session: Session }) {
   const grants = grantsOf(session.viewer);
@@ -59,7 +71,7 @@ export function HomeTiles({ shell, i18n, session }: { shell: Shell; i18n: I18n; 
 
 /**
  * A tile with its summary. A null summary hides the tile (the viewer has no access to the
- * Module); one that fails leaves the tile with its name and shortcuts and no line.
+ * Module); one that fails (a Module's or the Roster's) leaves the tile with its name and shortcuts and no line.
  */
 async function LiveTile({
   entry,
@@ -68,7 +80,7 @@ async function LiveTile({
   i18n,
   session: { supabase, viewer },
 }: {
-  entry: ModuleEntry;
+  entry: TileSource;
   shell: Shell;
   grants: readonly Grant[];
   i18n: I18n;
@@ -112,7 +124,7 @@ function Tile({
   attention = false,
   links: chosen = [],
 }: {
-  entry: ModuleEntry;
+  entry: TileSource;
   shell: Shell;
   grants?: readonly Grant[];
   t: I18n["t"];

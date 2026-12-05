@@ -4,11 +4,12 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth";
 import { UserError, idField, optIdField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
-import type { PlanEntry } from "@/modules/schedules/plan-entry";
 import type { Message } from "@/lib/i18n/core";
 import * as groups from "@/lib/groups";
 import * as students from "@/lib/students";
-import * as uniPlan from "@/modules/schedules/uni-plan";
+
+// The Core actions on Students: the Student itself and its Group and Club memberships. Schedules'
+// actions on a Student's Uni plan are in ./plan-actions.
 
 /** Creates one Student; the admin stays on the student list. */
 export async function createStudent(_p: ActionState, form: FormData): Promise<ActionState> {
@@ -44,26 +45,6 @@ export async function updateStudent(_p: ActionState, form: FormData): Promise<Ac
       notes: optStr(form, "notes"),
       isActive: form.get("is_active") === "on",
     });
-    refresh();
-  });
-}
-
-export async function setOutsidePaused(_p: ActionState, form: FormData): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStaff();
-    await uniPlan.setOutsidePaused(supabase, idField(form, "id"), form.get("paused") === "true");
-    refresh();
-  });
-}
-
-/** Sets the Student's Travel time from the `travel_minutes` field; empty clears it. */
-export async function setTravelTime(_p: ActionState, form: FormData): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStaff();
-    const raw = str(form, "travel_minutes");
-    // Anything but whole digits goes through as text, for the module to reject.
-    const minutes = raw === "" ? null : /^\d+$/.test(raw) ? Number(raw) : raw;
-    await uniPlan.setTravelTime(supabase, idField(form, "id"), minutes);
     refresh();
   });
 }
@@ -119,43 +100,6 @@ export async function bulkUpdateStudents(_p: ActionState, form: FormData): Promi
     refresh();
   });
   return res?.error ? res : { ok: true, notice };
-}
-
-// ── Uni plan (entries are always at the Uni location) ─────────
-
-// Called by PlanEditor with typed arguments (the owner bound on the page). Arguments come from the
-// client: the Uni plan module checks them.
-
-export async function addPlanEntries(studentId: number, entries: PlanEntry[]): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStaff();
-    await uniPlan.add(supabase, studentId, entries);
-    refresh();
-  });
-}
-
-export async function updatePlanEntry(id: number, entry: PlanEntry): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStaff();
-    await uniPlan.update(supabase, id, entry);
-    refresh();
-  });
-}
-
-export async function deletePlanEntry(id: number): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStaff();
-    await uniPlan.remove(supabase, id);
-    refresh();
-  });
-}
-
-export async function clearPlan(_p: ActionState, form: FormData): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStaff();
-    await uniPlan.clear(supabase, idField(form, "student_id"));
-    refresh();
-  });
 }
 
 // ── Group and Club membership ─────────────────────────────────

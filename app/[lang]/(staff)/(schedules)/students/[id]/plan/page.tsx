@@ -10,7 +10,7 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, backLink, btn, input, label } from "@/components/ui";
 import { PlanEditor } from "@/modules/schedules/components/plan-editor";
-import { addPlanEntries, clearPlan, deletePlanEntry, setOutsidePaused, setTravelTime, updatePlanEntry } from "../../actions";
+import { addPlanEntries, clearPlan, deletePlanEntry, setOutsidePaused, setTravelTime, updatePlanEntry } from "../../plan-actions";
 import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("students.plan.title");

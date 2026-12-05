@@ -10,7 +10,7 @@ import { getI18n } from "@/lib/i18n/server";
 import { Card, Dot, backLink, btn } from "@/components/ui";
 import { PlanEditor } from "@/modules/schedules/components/plan-editor";
 import { DetailSkeleton } from "@/components/skeleton";
-import { addGroupEntries, deleteGroupEntry, updateGroupEntry } from "./actions";
+import { addGroupEntries, deleteGroupEntry, updateGroupEntry } from "./plan-actions";
 import { ArchivePlanControl } from "./archive-plan-control";
 import { EditableArchivedPlansCard } from "./activate-archive-control";
 import { KIND, type GroupKind } from "@/lib/group-kind";

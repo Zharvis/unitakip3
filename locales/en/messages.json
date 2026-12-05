@@ -42,6 +42,7 @@
     "location": "Location",
     "paused": "paused",
     "inactive": "inactive",
+    "active": "active",
     "holidayModeOn": "Holiday mode is on",
     "fullName": "{first} {last}",
     "language": "Language",
@@ -51,6 +52,7 @@
     "pickStudent": "Pick a student…"
   },
   "nav": {
+    "roster": "Roster",
     "home": "Home",
     "schedules": "Schedules",
     "board": "Live board",
@@ -71,6 +73,7 @@
     "pendingSubmissions": "{count, plural, one {# uni plan submission to review} other {# uni plan submissions to review}}",
     "myWeek": "My week",
     "uniPlan": "Uni plan",
+    "uniPlans": "Uni plans",
     "installApp": "Install app",
     "installHintIos": "Tap Share, then “Add to Home Screen”.",
     "installReminder": "Add it to your Home Screen to open it like any other app.",
@@ -262,16 +265,9 @@
       "addedToGroup": "{count, plural, =0 {The selected students were already in {group}.} one {Added # student to {group}.} other {Added # students to {group}.}}",
       "removedFromGroup": "{count, plural, =0 {None of the selected students were in {group}.} one {Removed # student from {group}.} other {Removed # students from {group}.}}",
       "activated": "{count, plural, one {Marked # student active.} other {Marked # students active.}}",
-      "deactivated": "{count, plural, one {Marked # student inactive.} other {Marked # students inactive.}}",
-      "exception": {
-        "add": "Add one-off entry",
-        "hint": "Each selected student gets their own entry, as if it were added on their page. Inactive students are skipped.",
-        "added": "{added, plural, =0 {No one-off entry added} one {Added the one-off entry for # student} other {Added the one-off entry for # students}}{skipped, plural, =0 {.} one {, skipped # inactive student.} other {, skipped # inactive students.}}",
-        "title": "One-off entry for {count, plural, one {# student} other {# students}}"
-      }
+      "deactivated": "{count, plural, one {Marked # student inactive.} other {Marked # students inactive.}}"
     },
     "account": {
-      "title": "Account and submissions",
       "linked": "Account linked:",
       "none": "No account. An admin can link one in the admin console.",
       "history": "Past uni plan submissions",
@@ -283,8 +279,7 @@
       "title": "Sent a new uni plan",
       "fullView": "Detailed view",
       "note": "Confirm to replace the student’s uni plan with this one, exactly as sent. To change entries, reject it with a reason so the student can send it again.",
-      "badge": "New plan",
-      "listNote": "{count, plural, one {Waiting with a new uni plan:} other {# students waiting with a new uni plan:}}"
+      "badge": "New plan"
     },
     "uniPlanChanged": {
       "label": "Last changed",
@@ -354,6 +349,18 @@
       "title": "Edit club plan"
     },
     "new": "New club"
+  },
+  "roster": {
+    "hub": {
+      "activeStudents": "{count, plural, one {# active student} other {# active students}}"
+    },
+    "tabs": {
+      "label": "Student page sections",
+      "overview": "Overview"
+    },
+    "memberships": "Group and Clubs",
+    "panelFailed": "{module} could not be loaded. The rest of this page still works.",
+    "studentAccount": "Student account"
   },
   "locations": {
     "title": "Locations",
@@ -793,7 +800,6 @@
     "noStudents": "No active student to pick."
   },
   "submissions": {
-    "title": "Submissions",
     "note": "Uni plans that students sent, oldest first. Confirming one replaces the student’s whole uni plan.",
     "none": "No submissions waiting for review.",
     "submittedAt": "Sent {time}",
@@ -840,6 +846,13 @@
     "named": "{name}, {days}"
   },
   "schedules": {
+    "uniPlans": {
+      "waiting": "Waiting for review",
+      "status": "Uni plan status",
+      "statusNote": "The uni plan of every active student: how many entries it has and when it last changed.",
+      "group": "Group",
+      "noStudents": "No active students yet."
+    },
     "hub": {
       "atFacility": "{count} at the Facility now",
       "withWaiting": "{atFacility} · {waiting}",
@@ -1113,7 +1126,14 @@
       "count": "{count, plural, one {In # roll call} other {In # roll calls}}",
       "empty": "Not in any roll call in this period.",
       "rateNote": "From the saved roll calls below; open ones don't count yet.",
-      "open": "Roll calls of {name}"
+      "open": "Roll calls of {name}",
+      "roster": "Student page"
+    },
+    "panel": {
+      "all": "All roll calls",
+      "latest": "Latest roll calls",
+      "rateNote": "From the saved roll calls of the month; open ones don't count yet.",
+      "empty": "No marks yet: this student hasn't been in a roll call."
     },
     "percent": "{value, number, percent}"
   },
@@ -1240,6 +1260,13 @@
       "noOwnDuty": "You have no duty in this plan.",
       "nobodyAssigned": "Nobody assigned",
       "you": "You"
+    },
+    "panel": {
+      "title": "Duties on the active duty plan",
+      "published": "Published {date}",
+      "noPlan": "No duty plan has been published yet.",
+      "noDuties": "This student has no duty on the active duty plan.",
+      "openPlan": "Open the duty plan"
     },
     "views": {
       "label": "View",

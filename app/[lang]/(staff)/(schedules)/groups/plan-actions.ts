@@ -1,68 +1,13 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
-import { requireAdmin, requireStaff } from "@/lib/auth";
-import { UserError, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
+import { requireStaff } from "@/lib/auth";
+import { UserError, runAction, type ActionState } from "@/lib/action";
 import type { PlanEntry } from "@/modules/schedules/plan-entry";
-import { KIND, type GroupKind } from "@/lib/group-kind";
 import * as groupPlan from "@/modules/schedules/group-plan";
-import * as groups from "@/lib/groups";
 
-// Shared by the Group and Club pages: the page binds the kind it shows. `lib/groups.ts` checks
-// the kind again because it comes from the client.
-
-/** Creates a Group or Club; the admin stays on the list. */
-export async function createGroup(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireAdmin();
-    await groups.create(supabase, kind, {
-      name: str(form, "name"),
-      color: optStr(form, "color"),
-      description: optStr(form, "description"),
-    });
-    refresh();
-  });
-}
-
-export async function updateGroup(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireAdmin();
-    await groups.update(supabase, kind, idField(form, "id"), {
-      name: str(form, "name"),
-      color: optStr(form, "color"),
-      description: optStr(form, "description"),
-    });
-    refresh();
-  });
-}
-
-export async function deleteGroup(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {
-  const res = await runAction(async () => {
-    const { supabase } = await requireAdmin();
-    await groups.remove(supabase, kind, idField(form, "id"));
-  });
-  if (res?.error) return res;
-  redirect(KIND[kind].path);
-}
-
-export async function addMember(_p: ActionState, form: FormData): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStaff();
-    if (!str(form, "student_id")) throw new UserError("errors.pickStudent");
-    // Joining a Group moves the student out of their old one.
-    await groups.join(supabase, idField(form, "group_id"), [idField(form, "student_id")]);
-    refresh();
-  });
-}
-
-export async function removeMember(_p: ActionState, form: FormData): Promise<ActionState> {
-  return runAction(async () => {
-    const { supabase } = await requireStaff();
-    await groups.leave(supabase, idField(form, "group_id"), [idField(form, "student_id")]);
-    refresh();
-  });
-}
+// Schedules' actions on a Group or Club's weekly plan and its Archived plans. The Core actions on
+// the Group itself (create, rename, delete, members) are in ./actions.
 
 // Called by PlanEditor with typed arguments (the owner bound on the page). Arguments come from the
 // client, so they are validated again here. Group and Club plans share these: both are rows of

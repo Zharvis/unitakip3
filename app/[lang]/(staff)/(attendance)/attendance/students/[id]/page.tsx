@@ -1,17 +1,22 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, UserRound } from "lucide-react";
 import { parseId } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
+import { studentHref } from "@/lib/routes";
+import { manifest } from "@/modules/attendance/manifest";
 import { BlockLine } from "@/modules/attendance/components/block-line";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import { RateValue } from "@/modules/attendance/components/rate-value";
 import * as report from "@/modules/attendance/report";
 import { StudentFilters } from "./student-filters";
 import { ListSkeleton } from "@/components/skeleton";
-import { Badge, Card, Empty, PageHeader, backLink } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, backLink, btn } from "@/components/ui";
+
+/** The Student page's tab showing Attendance's Student panel: the Module's id. */
+const ATTENDANCE_TAB = manifest.id;
 
 export const generateMetadata = pageTitle("attendance.student.pageTitle");
 
@@ -53,6 +58,11 @@ async function StudentRollCalls({ params, searchParams }: Props) {
     <div className="flex flex-col gap-4">
       <PageHeader title={student.name}>
         {!student.isActive && <Badge>{t("common.inactive")}</Badge>}
+        {/* Back to where the Roster shows this Student, on Attendance's tab. */}
+        <Link href={studentHref(student.id, { tab: ATTENDANCE_TAB })} className={`${btn.secondary} ms-auto`}>
+          <UserRound aria-hidden />
+          {t("attendance.student.roster")}
+        </Link>
       </PageHeader>
       <StudentFilters studentId={student.id} period={filters.period} titleId={filters.titleId} titles={titles} />
       <div className="flex flex-col gap-1">

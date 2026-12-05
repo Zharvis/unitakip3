@@ -5,6 +5,9 @@ import type { ModuleEntry } from "@/modules/registry";
 import { hubSummary } from "./hub-summary";
 import { history } from "./history";
 import { schedulesNotifications } from "./notifications";
+import { GroupPanel } from "./panels/group-panel";
+import { StudentPanel } from "./panels/student-panel";
+import { studentBadges } from "./student-badges";
 import { SchedulesSettings } from "./settings/section";
 import { pendingCount } from "./uni-plan-submission";
 
@@ -15,11 +18,17 @@ export const registryEntry: Omit<ModuleEntry, "manifest"> = {
 
   notifications: schedulesNotifications,
 
-  /** Students carries the Uni plan submissions waiting for review. */
+  /** Uni plans carries the Uni plan submissions waiting for review. */
   async guideCounts(supabase, { t }): Promise<GuideCounts> {
     const n = await pendingCount(supabase);
-    return n ? { "/students": { n, label: t("nav.pendingSubmissions", { count: n }) } } : {};
+    return n ? { "/submissions": { n, label: t("nav.pendingSubmissions", { count: n }) } } : {};
   },
 
   settingsSection: SchedulesSettings,
+
+  groupPanel: GroupPanel,
+
+  studentPanel: StudentPanel,
+
+  studentBadges,
 };

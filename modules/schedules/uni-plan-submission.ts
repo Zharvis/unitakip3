@@ -16,6 +16,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { UserError, check, throwFor } from "@/lib/action";
 import type { Database } from "@/lib/database.types";
+import { studentHref } from "@/lib/routes";
 import {
   UNI_PLAN_SUBMISSION_CONFIRMED,
   UNI_PLAN_SUBMISSION_REJECTED,
@@ -144,7 +145,7 @@ export async function pendingQueue(supabase: Client) {
   const { data } = check(
     await supabase
       .from("uni_plan_submissions")
-      .select("id, submitted_at, student:students(first_name, last_name), entries:uni_plan_submission_entries(count)")
+      .select("id, submitted_at, student_id, student:students(first_name, last_name), entries:uni_plan_submission_entries(count)")
       .eq("status", "pending")
       .order("submitted_at")
       .order("id"),
@@ -229,19 +230,20 @@ async function notifySubmissionWaiting(supabase: Client, submissionId: number): 
     const { data } = check(
       await supabase
         .from("uni_plan_submissions")
-        .select("student:students(first_name, last_name)")
+        .select("student_id, student:students(first_name, last_name)")
         .eq("id", submissionId)
         .single(),
     );
-    return { student: data.student };
+    return { studentId: data.student_id, student: data.student };
   });
   if (!read) return;
-  const { student } = read;
+  const { studentId, student } = read;
   await schedulesNotificationSender.send({
     kind: UNI_PLAN_SUBMISSION_WAITING,
     audience: { type: "all_staff" },
     params: student ? { firstName: student.first_name, lastName: student.last_name } : {},
-    link: `/submissions/${submissionId}`,
+    // The Student page reviews a pending submission on Schedules' tab.
+    link: studentHref(studentId, { tab: manifest.id }),
     settleKey: uniPlanSubmissionSettleKey(submissionId),
   });
 }

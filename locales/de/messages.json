@@ -42,6 +42,7 @@
     "location": "Ort",
     "paused": "pausiert",
     "inactive": "inaktiv",
+    "active": "aktiv",
     "holidayModeOn": "Ferienmodus ist an",
     "fullName": "{first} {last}",
     "language": "Sprache",
@@ -51,6 +52,7 @@
     "pickStudent": "Student auswählen…"
   },
   "nav": {
+    "roster": "Verzeichnis",
     "home": "Start",
     "schedules": "Zeitpläne",
     "board": "Live-Tafel",
@@ -71,6 +73,7 @@
     "pendingSubmissions": "{count, plural, one {# Uni-Plan-Einreichung zu prüfen} other {# Uni-Plan-Einreichungen zu prüfen}}",
     "myWeek": "Meine Woche",
     "uniPlan": "Uni-Plan",
+    "uniPlans": "Uni-Pläne",
     "installApp": "App installieren",
     "installHintIos": "Tippe auf Teilen und dann auf „Zum Home-Bildschirm“.",
     "installReminder": "Leg sie auf deinen Home-Bildschirm und öffne sie wie jede andere App.",
@@ -262,16 +265,9 @@
       "addedToGroup": "{count, plural, =0 {Die ausgewählten Studenten waren bereits in {group}.} one {# Student zu {group} hinzugefügt.} other {# Studenten zu {group} hinzugefügt.}}",
       "removedFromGroup": "{count, plural, =0 {Keiner der ausgewählten Studenten war in {group}.} one {# Student aus {group} entfernt.} other {# Studenten aus {group} entfernt.}}",
       "activated": "{count, plural, one {# Student als aktiv markiert.} other {# Studenten als aktiv markiert.}}",
-      "deactivated": "{count, plural, one {# Student als inaktiv markiert.} other {# Studenten als inaktiv markiert.}}",
-      "exception": {
-        "add": "Einmaligen Eintrag hinzufügen",
-        "hint": "Jeder ausgewählte Student bekommt einen eigenen Eintrag, als wäre er auf seiner Seite hinzugefügt worden. Inaktive Studenten werden übersprungen.",
-        "added": "{added, plural, =0 {Kein einmaliger Eintrag hinzugefügt} one {Einmaligen Eintrag für # Studenten hinzugefügt} other {Einmaligen Eintrag für # Studenten hinzugefügt}}{skipped, plural, =0 {.} one {, # inaktiven Studenten übersprungen.} other {, # inaktive Studenten übersprungen.}}",
-        "title": "Einmaliger Eintrag für {count, plural, one {# Studenten} other {# Studenten}}"
-      }
+      "deactivated": "{count, plural, one {# Student als inaktiv markiert.} other {# Studenten als inaktiv markiert.}}"
     },
     "account": {
-      "title": "Konto und Einreichungen",
       "linked": "Verknüpftes Konto:",
       "none": "Kein Konto. Ein Admin kann eines in der Admin-Konsole verknüpfen.",
       "history": "Frühere Uni-Plan-Einreichungen",
@@ -283,8 +279,7 @@
       "title": "Hat einen neuen Uni-Plan geschickt",
       "fullView": "Detailansicht",
       "note": "Bestätige, um den Uni-Plan des Studenten durch diesen zu ersetzen, genau wie geschickt. Um Einträge zu ändern, lehne ihn mit einer Begründung ab, damit der Student ihn erneut schicken kann.",
-      "badge": "Neuer Plan",
-      "listNote": "{count, plural, one {Wartet mit einem neuen Uni-Plan:} other {# Studenten warten mit einem neuen Uni-Plan:}}"
+      "badge": "Neuer Plan"
     },
     "uniPlanChanged": {
       "label": "Zuletzt geändert",
@@ -354,6 +349,18 @@
       "title": "Clubplan bearbeiten"
     },
     "new": "Neuer Club"
+  },
+  "roster": {
+    "hub": {
+      "activeStudents": "{count, plural, one {# aktiver Student} other {# aktive Studenten}}"
+    },
+    "tabs": {
+      "label": "Bereiche der Seite",
+      "overview": "Übersicht"
+    },
+    "memberships": "Gruppe und Clubs",
+    "panelFailed": "{module} konnte nicht geladen werden. Der Rest dieser Seite funktioniert weiterhin.",
+    "studentAccount": "Studentenkonto"
   },
   "locations": {
     "title": "Orte",
@@ -793,7 +800,6 @@
     "noStudents": "Kein aktiver Student zur Auswahl."
   },
   "submissions": {
-    "title": "Einreichungen",
     "note": "Von Studenten geschickte Uni-Pläne, älteste zuerst. Eine Bestätigung ersetzt den gesamten Uni-Plan des Studenten.",
     "none": "Keine Einreichungen warten auf Prüfung.",
     "submittedAt": "Geschickt {time}",
@@ -840,6 +846,13 @@
     "named": "{name}, {days}"
   },
   "schedules": {
+    "uniPlans": {
+      "waiting": "Warten auf Prüfung",
+      "status": "Stand der Uni-Pläne",
+      "statusNote": "Der Uni-Plan jedes aktiven Studenten: wie viele Einträge er hat und wann er zuletzt geändert wurde.",
+      "group": "Gruppe",
+      "noStudents": "Noch keine aktiven Studenten."
+    },
     "hub": {
       "atFacility": "{count} jetzt in der Einrichtung",
       "withWaiting": "{atFacility} · {waiting}",
@@ -1113,7 +1126,14 @@
       "count": "{count, plural, one {In # Anwesenheitskontrolle} other {In # Anwesenheitskontrollen}}",
       "empty": "In keiner Anwesenheitskontrolle in diesem Zeitraum.",
       "rateNote": "Aus den gespeicherten Anwesenheitskontrollen unten; offene zählen noch nicht.",
-      "open": "Anwesenheitskontrollen von {name}"
+      "open": "Anwesenheitskontrollen von {name}",
+      "roster": "Studentenseite"
+    },
+    "panel": {
+      "all": "Alle Anwesenheitskontrollen",
+      "latest": "Letzte Anwesenheitskontrollen",
+      "rateNote": "Aus den gespeicherten Anwesenheitskontrollen des Monats; offene zählen noch nicht.",
+      "empty": "Noch keine Einträge: Diese Person war noch in keiner Anwesenheitskontrolle."
     },
     "percent": "{value, number, percent}"
   },
@@ -1240,6 +1260,13 @@
       "noOwnDuty": "Du hast in diesem Plan keinen Dienst.",
       "nobodyAssigned": "Niemand eingeteilt",
       "you": "Du"
+    },
+    "panel": {
+      "title": "Dienste im aktiven Dienstplan",
+      "published": "Veröffentlicht am {date}",
+      "noPlan": "Es wurde noch kein Dienstplan veröffentlicht.",
+      "noDuties": "Im aktiven Dienstplan hat diese Person keinen Dienst.",
+      "openPlan": "Dienstplan öffnen"
     },
     "views": {
       "label": "Ansicht",

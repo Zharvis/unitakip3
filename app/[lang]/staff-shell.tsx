@@ -7,6 +7,7 @@ import { PushLocaleSync } from "@/components/push-locale-sync";
 import { SiteFooter } from "@/components/site-footer";
 import { getI18n } from "@/lib/i18n/server";
 import { getVapidPublicKey, unreadCount } from "@/lib/notifications-server";
+import { roster } from "@/lib/roster";
 import * as users from "@/lib/users";
 import { guideCounts, manifests, settingsCategories, shellLanding } from "@/modules/registry";
 
@@ -28,6 +29,7 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
       landing={LANDING}
       searchHref={LANDING}
       modules={manifests}
+      roster={roster}
       settings={settingsCategories}
       sessionBridge={
         <Suspense fallback={null}>

@@ -473,3 +473,81 @@ export async function ofStudent(
     rollCalls,
   };
 }
+
+/** How many of a Student's latest Roll calls Attendance's Student panel lists. */
+const PANEL_LATEST = 5;
+
+/** What Attendance's Student panel shows of one Student. */
+export type StudentPanelData = {
+  /** The period `rate` is over: the current facility-local month, the per-Student page's default. */
+  period: Period;
+  levels: Levels;
+  /** Attendance rate over the period's saved Roll calls (ADR 0010), or null when nothing counted. */
+  rate: Rate | null;
+  /** The latest Roll calls the Student was in, of any period, newest first, open ones included. */
+  latest: Omit<StudentRollCall, "block">[];
+};
+
+/**
+ * Reads what Attendance's Student panel shows of one Student: their Attendance rate for the
+ * current facility-local month (what `ofStudent` shows for the same Student by default) and their
+ * latest Roll calls regardless of period. Inactive Students keep theirs; a Student in no Roll call
+ * has an empty list and no rate. Returns null when RLS hides Attendance settings.
+ */
+export async function forStudentPanel(
+  supabase: Supabase,
+  studentId: number,
+  { now = new Date() }: ReadOptions = {},
+): Promise<StudentPanelData | null> {
+  const id = idArg(studentId);
+  const period = monthOf(now);
+  const { from, until } = periodBounds(period);
+  const [levels, marks, counted, latest] = await Promise.all([
+    readLevels(supabase),
+    lists.weightedMarks(supabase),
+    readAllPages<{ mark_id: number | null }>((start, end) =>
+      supabase
+        .from("roll_call_students")
+        .select("mark_id, roll_call:roll_calls!inner(id)")
+        .eq("student_id", id)
+        .not("mark_id", "is", null)
+        .eq("roll_call.status", "saved")
+        .gte("roll_call.started_at", from.toISOString())
+        .lt("roll_call.started_at", until.toISOString())
+        .order("id")
+        .range(start, end),
+    ),
+    supabase
+      .from("roll_calls")
+      .select(
+        `id, status, started_at, title:roll_call_titles(name),
+         rows:roll_call_students!inner(note, mark:roll_call_marks(id, key, name, code, color))`,
+      )
+      .eq("rows.student_id", id)
+      .order("started_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(PANEL_LATEST)
+      .then(check),
+  ]);
+  if (!levels) return null;
+
+  const counts: Record<number, number> = {};
+  for (const { mark_id } of counted) if (mark_id !== null) counts[mark_id] = (counts[mark_id] ?? 0) + 1;
+
+  return {
+    period,
+    levels,
+    rate: computeRate(counts, marks),
+    latest: latest.data.map((rc) => {
+      const row = rc.rows[0];
+      return {
+        rollCallId: rc.id,
+        title: rc.title?.name ?? null,
+        status: parseStatus(rc.status),
+        startedAt: rc.started_at,
+        mark: row?.mark ? { ...row.mark, key: row.mark.key as MarkKey | null } : null,
+        note: row?.note ?? null,
+      };
+    }),
+  };
+}
