@@ -4,6 +4,7 @@ import type { GuideCounts } from "@/lib/module-manifest";
 import type { ModuleEntry } from "@/modules/registry";
 import { hubSummary } from "./hub-summary";
 import { history } from "./history";
+import { studentHomeParts } from "./student-home";
 import { schedulesNotifications } from "./notifications";
 import { GroupPanel } from "./panels/group-panel";
 import { StudentPanel } from "./panels/student-panel";
@@ -34,4 +35,5 @@ export const registryEntry: Omit<ModuleEntry, "manifest"> = {
   studentBadges,
 
   groupSummaries,
+  studentHomeParts,
 };

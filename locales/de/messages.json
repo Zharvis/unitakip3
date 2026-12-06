@@ -886,6 +886,11 @@
         "pushTitle": "Uni-Plan abgelehnt",
         "pushBody": "Dein eingereichter Uni-Plan wurde abgelehnt."
       }
+    },
+    "home": {
+      "tomorrow": "Morgen",
+      "restOfToday": "Rest des Tages",
+      "nothingElseToday": "Heute steht nichts mehr an"
     }
   },
   "attendance": {
@@ -1544,5 +1549,8 @@
         "pushBody": "Öffne Meine Dienste, um deinen Stand zu sehen."
       }
     }
+  },
+  "studentHome": {
+    "partFailed": "Dieser Teil der Startseite konnte nicht geladen werden. Der Rest funktioniert weiterhin."
   }
 }

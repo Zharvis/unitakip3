@@ -886,6 +886,11 @@
         "pushTitle": "Üniversite planı reddedildi",
         "pushBody": "Gönderdiğiniz üniversite planı reddedildi."
       }
+    },
+    "home": {
+      "tomorrow": "Yarın",
+      "restOfToday": "Günün geri kalanı",
+      "nothingElseToday": "Bugün başka bir şey yok"
     }
   },
   "attendance": {
@@ -1544,5 +1549,8 @@
         "pushBody": "Durumunuzu görmek için Temizliklerim sayfasını açın."
       }
     }
+  },
+  "studentHome": {
+    "partFailed": "Ana sayfanın bu bölümü yüklenemedi. Geri kalanı çalışmaya devam ediyor."
   }
 }

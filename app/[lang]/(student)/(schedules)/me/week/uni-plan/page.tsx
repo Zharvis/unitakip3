@@ -18,7 +18,7 @@ import { SubmissionHistory } from "@/modules/schedules/components/submission-his
 import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
 import { WeekView } from "@/modules/schedules/components/weekly-plan";
 import { withdrawUniPlanSubmission } from "../actions";
-import { pausedNote } from "../paused-note";
+import { pausedNote } from "@/modules/schedules/paused-note";
 import { DetailSkeleton } from "@/components/skeleton";
 import { TravelTime } from "@/modules/schedules/components/travel-time";
 

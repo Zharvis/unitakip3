@@ -17,7 +17,8 @@ export const manifest = {
       { href: "/attendance/report", label: "attendance.nav.report", icon: createElement(ChartColumn), shortcut: true },
     ],
     student: [
-      { href: "/me/attendance", label: "attendance.nav.myAttendance", icon: createElement(CalendarCheck), shortcut: true },
+      // After Duties in the drawer (ADR 0012), though Attendance comes before Duties in Module order.
+      { href: "/me/attendance", label: "attendance.nav.myAttendance", icon: createElement(CalendarCheck), drawerOrder: 1 },
       {
         href: "/attendance",
         label: "attendance.nav.rollCalls",

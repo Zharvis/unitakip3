@@ -23,7 +23,7 @@ export function isRole(value: unknown): value is Role {
   return (ROLES as readonly unknown[]).includes(value);
 }
 
-/** Roles that may use the staff app. `pending` waits for approval; students get My week instead. */
+/** Roles that may use the staff app. `pending` waits for approval; students get their Home instead. */
 export function hasAppAccess(role: Role) {
   return role === "staff" || role === "admin";
 }
