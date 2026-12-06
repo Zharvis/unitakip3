@@ -24,6 +24,7 @@ import { PinnedAnnouncements } from "@/components/pinned-announcements";
 import { ListSkeleton } from "@/components/skeleton";
 import { PageHeader, btn } from "@/components/ui";
 import { notifications } from "@/modules/registry";
+import { dismissAnnouncementAction } from "@/app/[lang]/announcement-actions";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -101,6 +102,7 @@ async function SharedInboxContent({
         showAllAudienceBadges={shell === "staff"}
         onEdit={announcementActions?.onEdit}
         onDelete={announcementActions?.onDelete}
+        onDismiss={shell === "student" ? dismissAnnouncementAction : undefined}
       />
     ) : undefined;
 

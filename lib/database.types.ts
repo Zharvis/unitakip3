@@ -9,6 +9,40 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      announcement_dismissals: {
+        Row: {
+          announcement_id: number
+          dismissed_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          announcement_id: number
+          dismissed_at?: string
+          user_id?: string
+        }
+        Update: {
+          announcement_id?: number
+          dismissed_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcement_dismissals_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "announcements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "announcement_dismissals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       announcements: {
         Row: {
           audience_type: Database["public"]["Enums"]["announcement_audience"]

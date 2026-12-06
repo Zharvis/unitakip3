@@ -1235,6 +1235,8 @@
     "removeTitle": "Ankündigung entfernen",
     "removeConfirm": "„{title}“ entfernen? Sie verschwindet sofort aus allen Posteingängen.",
     "removeAction": "Entfernen",
+    "dismiss": "Ausblenden",
+    "dismissNamed": "„{title}“ ausblenden",
     "readMore": "Mehr lesen",
     "showLess": "Weniger anzeigen",
     "showAll": "Alle anzeigen ({count})",
