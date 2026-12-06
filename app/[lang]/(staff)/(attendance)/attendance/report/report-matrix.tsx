@@ -25,7 +25,8 @@ const FOOTER_BAND_TEXT: Record<Band, string> = {
 /**
  * Spreadsheet-style Attendance Report matrix:
  * - Sticky start columns: Student (# + Name) and Attendance rate (XY%)
- * - Two-row grouped header: facility-local Date spanning that day's saved Roll calls, oldest -> newest
+ * - Two-row grouped header: facility-local Date spanning that day's saved Roll calls, oldest -> newest;
+ *   Roll call titles run vertically (bottom-to-top) so each column is only as wide as a mark
  * - Color-tinted mark cells matching each mark's configured colour and icon/code
  * - Sticky bottom Average row with overall average and each Roll call's weighted rate
  * - Auto-scrolls horizontally to the latest Roll calls on mount and period changes
@@ -113,7 +114,7 @@ export function ReportMatrix({
         data-scrolled-x={scrolledX ? "true" : undefined}
         className="report-matrix-scroll relative max-h-[calc(100dvh-13.5rem)] md:max-h-[min(75vh,46rem)] overflow-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine"
       >
-        <table className="w-max min-w-full border-separate border-spacing-0 text-sm tabular-nums">
+        <table className="w-max border-separate [&_tr>:last-child]:border-e border-spacing-0 text-sm tabular-nums">
           <caption id={captionId} className="sr-only">
             {t("attendance.report.caption", { from: f.isoDate(period.from), to: f.isoDate(period.to) })}
           </caption>
@@ -123,7 +124,7 @@ export function ReportMatrix({
               <th
                 scope="col"
                 rowSpan={2}
-                className="sticky top-0 start-0 z-30 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-b border-line bg-surface px-2 py-2 align-bottom text-start text-xs font-bold text-mute sm:px-3"
+                className="sticky top-0 start-0 z-30 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-b border-(color:--grid) bg-surface px-2 py-2 align-bottom text-start text-xs font-bold text-mute sm:px-3"
               >
                 <span className="inline-grid w-full grid-cols-[minmax(0,1fr)] items-center gap-1.5 sm:grid-cols-[1.5rem_minmax(0,1fr)]">
                   <span className="hidden text-faint sm:inline" aria-hidden>
@@ -136,7 +137,7 @@ export function ReportMatrix({
                 scope="col"
                 rowSpan={2}
                 title={t("attendance.report.rate")}
-                className="report-matrix-pin-edge top-0 z-30 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-line bg-surface px-1 py-2 align-bottom text-center text-xs font-bold text-mute whitespace-nowrap sm:px-2"
+                className="report-matrix-pin-edge top-0 z-30 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-(color:--grid) bg-surface px-1 py-2 align-bottom text-center text-xs font-bold text-mute whitespace-nowrap sm:px-2"
               >
                 {t("attendance.report.rateShort")}
               </th>
@@ -146,15 +147,12 @@ export function ReportMatrix({
                   key={day.day}
                   scope="colgroup"
                   colSpan={day.rollCalls.length}
-                  className={`sticky top-0 z-20 h-[var(--date-row-h)] border-b border-line/70 bg-ground px-1 py-1 text-center text-[0.6875rem] font-bold text-mute whitespace-nowrap sm:px-2 ${
-                    dayIdx > 0 ? "border-s border-line-strong" : ""
+                  className={`sticky top-0 z-20 h-[var(--date-row-h)] border-b border-(color:--grid) bg-ground px-0 py-1 text-center text-[0.6875rem] font-bold text-mute whitespace-nowrap ${
+                    dayIdx > 0 ? "border-s border-s-(color:--grid-strong)" : ""
                   }`}
                 >
                   {sameYear ? (
-                    <>
-                      <span className="sm:hidden">{withoutYear(f.isoDate(day.day))}</span>
-                      <span className="hidden sm:inline">{f.isoDate(day.day)}</span>
-                    </>
+                    <span title={f.isoDate(day.day)}>{withoutYear(f.isoDate(day.day))}</span>
                   ) : (
                     f.isoDate(day.day)
                   )}
@@ -165,18 +163,19 @@ export function ReportMatrix({
             <tr>
               {matrix.days.flatMap((day, dayIdx) =>
                 day.rollCalls.map((rc, rcIdx) => {
-                  const divider = rcIdx === 0 ? (dayIdx > 0 ? "border-s border-line-strong" : "") : "border-s border-line/60";
+                  const divider = rcIdx === 0 ? (dayIdx > 0 ? "border-s border-s-(color:--grid-strong)" : "") : "border-s border-(color:--grid)";
                   const titleText = rc.title ?? t("attendance.untitled");
                   return (
                     <th
                       key={rc.id}
                       scope="col"
-                      className={`sticky top-[var(--date-row-h)] z-20 w-[var(--rc-col)] min-w-[var(--rc-col)] border-b border-line bg-surface px-0.5 py-1.5 text-center align-bottom text-[0.6875rem] leading-tight font-semibold text-ink sm:px-1 sm:text-xs ${divider}`}
+                      className={`sticky top-[var(--date-row-h)] z-20 h-[var(--rc-head-h)] w-[var(--rc-col)] min-w-[var(--rc-col)] max-w-[var(--rc-col)] border-b border-(color:--grid) bg-surface px-0 py-1.5 text-center align-bottom text-[0.6875rem] leading-tight font-semibold text-ink sm:text-xs ${divider}`}
                     >
+                      {/* Turned a quarter anticlockwise: reads bottom-to-top, start aligned to the body. */}
                       <Link
                         href={`/attendance/${rc.id}`}
                         title={`${titleText} · ${f.dateTime(rc.startedAt)}`}
-                        className="mx-auto line-clamp-2 max-w-[var(--rc-col)] rounded px-0.5 py-0.5 break-words hyphens-auto transition-colors hover:bg-surface-hover hover:text-pine sm:block sm:max-w-[4.75rem] sm:truncate sm:px-1"
+                        className="inline-block max-h-[calc(var(--rc-head-h)-0.75rem)] truncate align-bottom rotate-180 rounded px-0.5 py-1 [writing-mode:vertical-rl] transition-colors hover:bg-surface-hover hover:text-pine"
                       >
                         {titleText}
                       </Link>
@@ -193,7 +192,7 @@ export function ReportMatrix({
                 <tr key={`section-${group?.id ?? "none"}`}>
                   <th
                     scope="colgroup"
-                    className="sticky start-0 z-10 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-b border-line bg-ground px-2 pt-2.5 pb-1.5 text-start text-xs font-bold text-mute sm:px-3"
+                    className="sticky start-0 z-10 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-b border-(color:--grid) bg-ground px-2 pt-2.5 pb-1.5 text-start text-xs font-bold text-mute sm:px-3"
                   >
                     <span className="inline-flex max-w-full items-center gap-1.5">
                       {group && <Dot color={group.color} />}
@@ -201,11 +200,11 @@ export function ReportMatrix({
                       <span className="font-normal text-faint">{f.number(sectionRows.length)}</span>
                     </span>
                   </th>
-                  <td className="report-matrix-pin-edge z-10 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-line bg-ground px-0.5 pt-2.5 pb-1.5 text-center text-xs sm:px-1.5">
+                  <td className="report-matrix-pin-edge z-10 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-(color:--grid) bg-ground px-0.5 pt-2.5 pb-1.5 text-center text-xs sm:px-1.5">
                     <span className="sr-only">{t("attendance.report.average")}: </span>
                     <RateValue t={t} value={average} levels={levels} compact />
                   </td>
-                  <td colSpan={matrix.rollCalls.length} className="border-b border-line bg-ground" />
+                  <td colSpan={matrix.rollCalls.length} className="border-b border-(color:--grid) bg-ground" />
                 </tr>
               ),
               ...sectionRows.map((r) => {
@@ -213,10 +212,10 @@ export function ReportMatrix({
                 const studentCells = matrix.cells[r.studentId];
 
                 return (
-                  <tr key={r.studentId} className="group">
+                  <tr key={r.studentId} className="group h-[var(--rc-col)]">
                     <th
                       scope="row"
-                      className="sticky start-0 z-10 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-b border-line bg-surface px-2 py-1.5 text-start font-normal sm:px-3 transition-colors group-hover:bg-surface-hover"
+                      className="sticky start-0 z-10 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-b border-(color:--grid) bg-surface px-2 py-1.5 text-start font-normal sm:px-3 transition-colors group-hover:bg-surface-hover"
                     >
                       <span className="inline-grid w-full grid-cols-[minmax(0,1fr)] items-center gap-1.5 sm:grid-cols-[1.5rem_minmax(0,1fr)]">
                         <span className="hidden text-xs text-faint sm:inline">{f.number(currentNum)}</span>
@@ -233,14 +232,14 @@ export function ReportMatrix({
                       </span>
                     </th>
 
-                    <td className="report-matrix-pin-edge z-10 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-line bg-surface px-0.5 py-1.5 text-center text-xs transition-colors sm:px-1.5 group-hover:bg-surface-hover">
+                    <td className="report-matrix-pin-edge z-10 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-(color:--grid) bg-surface px-0.5 py-1.5 text-center text-xs transition-colors sm:px-1.5 group-hover:bg-surface-hover">
                       <RateValue t={t} value={r.rate?.percent ?? null} counted={r.rate?.counted} levels={levels} compact />
                     </td>
 
                     {matrix.days.flatMap((day, dayIdx) =>
                       day.rollCalls.map((rc, rcIdx) => {
                         const divider =
-                          rcIdx === 0 ? (dayIdx > 0 ? "border-s border-line-strong" : "") : "border-s border-line/60";
+                          rcIdx === 0 ? (dayIdx > 0 ? "border-s border-s-(color:--grid-strong)" : "") : "border-s border-(color:--grid)";
                         const inRollCall = studentCells !== undefined && rc.id in studentCells;
                         const markId = inRollCall ? studentCells[rc.id] : undefined;
                         const mark = markId !== undefined && markId !== null ? markById.get(markId) : undefined;
@@ -251,7 +250,7 @@ export function ReportMatrix({
                             <td
                               key={rc.id}
                               title={`${r.name} · ${titleText} (${f.isoDate(day.day)}): ${mark.name}`}
-                              className={`mark-cell border-b border-line px-0.5 py-1.5 text-center align-middle sm:px-1 ${divider}`}
+                              className={`mark-cell border-b border-(color:--grid) px-0.5 py-1.5 text-center align-middle sm:px-1 ${divider}`}
                               style={{ "--c": mark.color } as React.CSSProperties}
                             >
                               <span className="inline-flex items-center justify-center">
@@ -267,7 +266,7 @@ export function ReportMatrix({
                             <td
                               key={rc.id}
                               title={`${r.name} · ${titleText} (${f.isoDate(day.day)}): ${t("attendance.take.unmarked")}`}
-                              className={`border-b border-line bg-surface px-0.5 py-1.5 text-center align-middle sm:px-1 text-xs text-faint transition-colors group-hover:bg-surface-hover ${divider}`}
+                              className={`border-b border-(color:--grid) bg-surface px-0.5 py-1.5 text-center align-middle sm:px-1 text-xs text-faint transition-colors group-hover:bg-surface-hover ${divider}`}
                             >
                               <span aria-hidden>—</span>
                               <span className="sr-only">{t("attendance.take.unmarked")}</span>
@@ -278,7 +277,7 @@ export function ReportMatrix({
                         return (
                           <td
                             key={rc.id}
-                            className={`border-b border-line bg-ground/45 px-0.5 py-1.5 text-center align-middle sm:px-1 ${divider}`}
+                            className={`border-b border-(color:--grid) bg-ground/45 px-0.5 py-1.5 text-center align-middle sm:px-1 ${divider}`}
                           >
                             <span className="sr-only">{t("attendance.report.notInRollCall")}</span>
                           </td>
@@ -296,7 +295,7 @@ export function ReportMatrix({
               <th
                 scope="row"
                 title={t("attendance.report.overall")}
-                className="sticky bottom-0 start-0 z-30 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-t-2 border-line bg-ground px-2 py-2 text-start text-xs font-bold text-ink-strong sm:px-3"
+                className="sticky bottom-0 start-0 z-30 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-t-2 border-(color:--grid) bg-ground px-2 py-2 text-start text-xs font-bold text-ink-strong sm:px-3"
               >
                 <span className="inline-grid w-full grid-cols-[minmax(0,1fr)] items-center gap-1.5 sm:grid-cols-[1.5rem_minmax(0,1fr)]">
                   <span className="hidden text-faint sm:inline" aria-hidden>
@@ -306,19 +305,19 @@ export function ReportMatrix({
                 </span>
               </th>
 
-              <td className="report-matrix-pin-edge bottom-0 z-30 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-t-2 border-e border-line bg-ground px-0.5 py-2 text-center text-xs sm:px-1.5">
+              <td className="report-matrix-pin-edge bottom-0 z-30 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-t-2 border-e border-(color:--grid) bg-ground px-0.5 py-2 text-center text-xs sm:px-1.5">
                 <RateValue t={t} value={overallAverage} levels={levels} compact />
               </td>
 
               {matrix.days.flatMap((day, dayIdx) =>
                 day.rollCalls.map((rc, rcIdx) => {
                   const divider =
-                    rcIdx === 0 ? (dayIdx > 0 ? "border-s border-line-strong" : "") : "border-s border-line/60";
+                    rcIdx === 0 ? (dayIdx > 0 ? "border-s border-s-(color:--grid-strong)" : "") : "border-s border-(color:--grid)";
                   const tone = rc.rate === null ? "text-faint" : FOOTER_BAND_TEXT[band(rc.rate, levels)];
                   return (
                     <td
                       key={rc.id}
-                      className={`sticky bottom-0 z-20 border-t-2 border-line bg-ground px-0.5 py-2 text-center text-[0.6875rem] font-semibold whitespace-nowrap sm:px-1 sm:text-xs ${divider} ${tone}`}
+                      className={`sticky bottom-0 z-20 border-t-2 border-(color:--grid) bg-ground px-0 py-2 text-center text-[0.625rem] font-semibold whitespace-nowrap ${divider} ${tone}`}
                     >
                       {rc.rate === null ? (
                         <>
