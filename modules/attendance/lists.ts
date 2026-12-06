@@ -11,7 +11,7 @@
 // being deleted or retired and a used entry from being deleted. Ids may come straight from a form:
 // they are checked here.
 import "server-only";
-import { UserError, check, idArg, throwFor, type SupabaseResult } from "@/lib/action";
+import { UserError, check, idArg, throwFor } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
 import { markCode } from "./marking";
 import { isPercentStep, type Levels } from "./rate";
@@ -86,12 +86,15 @@ const ERRORS: Record<Table, Record<string, UserError["key"]>> = {
   roll_call_marks: { "23505": "attendance.errors.markTaken", "23514": "attendance.errors.seededMark", "23503": "attendance.errors.inUse" },
 };
 
-/** A mark's code and weight break their own constraints, told apart from the name's by their names. */
+/** A mark's code, weight and Mark links break their own constraints, told apart from the name's by their names. */
 const MARK_ERRORS: { code: string; constraint: string; key: UserError["key"] }[] = [
   { code: "23505", constraint: "roll_call_marks_code_idx", key: "attendance.errors.codeTaken" },
   { code: "23514", constraint: "roll_call_marks_code_check", key: "attendance.errors.codeInvalid" },
   { code: "23514", constraint: "roll_call_marks_weight_check", key: "attendance.errors.weightInvalid" },
   { code: "23514", constraint: "roll_call_marks_fixed_weight", key: "attendance.errors.weightFixed" },
+  // A mark's edit sets its Mark links too (`updateMark`).
+  { code: "23505", constraint: "roll_call_mark_locations_location_id_key", key: "attendance.errors.locationLinked" },
+  { code: "23503", constraint: "roll_call_mark_locations_location_id_fkey", key: "errors.invalidSelection" },
 ];
 
 function throwListError(table: Table, error: { message: string; code?: string; details?: string | null } | null) {
@@ -192,9 +195,38 @@ const markRow = (mark: MarkInput) => ({ name: name(mark.name), color: colour(mar
 /** Adds a mark at the end of the list; returns its id. */
 export const addMark = async (supabase: Supabase, mark: MarkInput) => insert(supabase, { table: "roll_call_marks", row: markRow(mark) });
 
-/** Renames, recolours and recodes a mark, a seeded one included. */
-export const updateMark = async (supabase: Supabase, id: number, mark: MarkInput) =>
-  update(supabase, "roll_call_marks", id, markRow(mark));
+/**
+ * A mark's edit: its name, colour and code, and optionally its Mark weight (left out, as for
+ * present and absent, it stays) and its Mark links (exactly these Locations; left out, they stay).
+ */
+export type MarkEdit = MarkInput & { weight?: number | null; locationIds?: readonly unknown[] };
+
+/**
+ * Renames, recolours and recodes a mark, a seeded one included, and sets its Mark weight and Mark
+ * links when `edit` has them: all at once or, on any error (an invalid or fixed weight, a Location
+ * linked to another mark), nothing at all, History included. The weight applies to the mark's
+ * past uses too (ADR 0010); present and absent keep 100 and 0.
+ */
+export async function updateMark(supabase: Supabase, id: number, edit: MarkEdit): Promise<void> {
+  const row = markRow(edit);
+  const setWeight = edit.weight !== undefined;
+  if (setWeight && !isMarkWeight(edit.weight)) throw new UserError("attendance.errors.weightInvalid");
+  const setLocations = edit.locationIds !== undefined;
+  const { error } = await supabase.rpc("update_roll_call_mark", {
+    p_id: idArg(id),
+    p_name: row.name,
+    p_color: row.color,
+    p_code: row.code,
+    p_set_weight: setWeight,
+    // null is Not counted; the generated type can't see that the argument takes it.
+    p_weight: (setWeight ? edit.weight : null) as number,
+    p_set_locations: setLocations,
+    p_location_ids: setLocations ? [...new Set(edit.locationIds!.map(idArg))] : [],
+  });
+  if (error?.code === "22023") throw new UserError("errors.invalidSelection");
+  if (error?.code === "42501") throw new UserError("errors.forbidden");
+  throwListError("roll_call_marks", error);
+}
 
 /** Moves a mark one place up or down; present and absent don't move, and nothing moves above them. */
 export const moveMark = async (supabase: Supabase, id: number, up: boolean) => move(supabase, "move_roll_call_mark", id, up);
@@ -210,20 +242,12 @@ export const deleteMark = async (supabase: Supabase, id: number) => remove(supab
 export const isMarkWeight = (weight: unknown): weight is number | null => weight === null || isPercentStep(weight);
 
 /**
- * Sets a mark's Mark weight: a percentage in steps of 5 (0–100), or null for Not counted. It
- * applies to the mark's past uses too (ADR 0010). Present and absent keep 100 and 0.
+ * The Rate band levels (docs/CONTEXT.md, "Rate band"), from Attendance's one-row settings. Staff
+ * only: for anyone else RLS hides the row, and this is null rather than an error.
  */
-export async function setMarkWeight(supabase: Supabase, id: number, weight: number | null): Promise<void> {
-  if (!isMarkWeight(weight)) throw new UserError("attendance.errors.weightInvalid");
-  const { data, error } = await supabase.from("roll_call_marks").update({ weight }).eq("id", idArg(id)).select("id");
-  throwListError("roll_call_marks", error);
-  if (!data?.length) throw new UserError("errors.invalidSelection");
-}
-
-/** The Rate band levels (docs/CONTEXT.md, "Rate band"), from Attendance's one-row settings. Staff only. */
-export async function rateLevels(supabase: Supabase): Promise<Levels> {
-  const { data } = check(await supabase.from("attendance_settings").select("yellow_from, green_from").eq("id", 1).single());
-  return { lower: data.yellow_from, upper: data.green_from };
+export async function rateLevels(supabase: Supabase): Promise<Levels | null> {
+  const { data } = check(await supabase.from("attendance_settings").select("yellow_from, green_from").eq("id", 1).maybeSingle());
+  return data ? { lower: data.yellow_from, upper: data.green_from } : null;
 }
 
 /** Whether `levels` are Rate band levels: whole percentages 0–100 in steps of 5, the lower below the upper. */
@@ -242,53 +266,42 @@ export async function setRateLevels(supabase: Supabase, levels: Levels): Promise
   if (!data?.length) throw new UserError("errors.forbidden");
 }
 
-/**
- * Which of the entries in `ids` something uses (`firstUse` finds one use of an entry): those can
- * only be retired, not deleted. One indexed lookup per entry: the lists are short, the tables that
- * use them are not.
- */
-async function used(
-  ids: readonly number[],
-  firstUse: (id: number) => PromiseLike<SupabaseResult & { data: unknown[] | null }>,
-): Promise<Set<number>> {
-  const hits = await Promise.all(ids.map(async (id) => (check(await firstUse(idArg(id))).data.length > 0 ? id : null)));
-  return new Set(hits.filter((id) => id !== null));
-}
+// ── Attendance Settings ───────────────────────────────────────
 
-/** The titles among `ids` that a Roll call is under. */
-export const usedTitles = (supabase: Supabase, ids: readonly number[]) =>
-  used(ids, (id) => supabase.from("roll_calls").select("id").eq("title_id", id).limit(1));
-
-/** The marks among `ids` that a student has in a Roll call. */
-export const usedMarks = (supabase: Supabase, ids: readonly number[]) =>
-  used(ids, (id) => supabase.from("roll_call_students").select("id").eq("mark_id", id).limit(1));
-
-// ── Mark links ────────────────────────────────────────────────
+/** A title in Settings: `used` when a Roll call is under it, so it can only be retired, not deleted. */
+export type SettingsTitle = RollCallTitle & { used: boolean };
 
 /**
- * The Mark links (docs/CONTEXT.md, "Mark link"; ADR 0009): each mark's linked Location ids, by mark
- * id; a mark with none has no entry. A Location's name and colour come from Schedules' board read.
+ * A mark in Settings: `used` when a student has it in a Roll call; `locationIds`, its Mark links
+ * (docs/CONTEXT.md, "Mark link"; ADR 0009), the Locations whose Exceptions prefill it, in id
+ * order. A Location's name and colour come from Schedules' board read.
  */
-export async function markLocations(supabase: Supabase): Promise<Map<number, number[]>> {
-  const { data } = check(await supabase.from("roll_call_mark_locations").select("mark_id, location_id").order("location_id"));
-  const byMark = new Map<number, number[]>();
-  for (const { mark_id, location_id } of data) byMark.set(mark_id, [...(byMark.get(mark_id) ?? []), location_id]);
-  return byMark;
-}
+export type SettingsMark = WeightedMark & { used: boolean; locationIds: number[] };
+
+/** `levels`: the Rate band levels, null for a caller RLS hides them from. */
+export type AttendanceSettings = { titles: SettingsTitle[]; marks: SettingsMark[]; levels: Levels | null };
 
 /**
- * Links exactly `locationIds` to a mark (none unlinks them all). A Location linked to another mark
- * is refused, and nothing changes.
+ * Everything Attendance's category of Settings shows: every title and mark, retired ones included,
+ * in list order, each mark with its weight and Mark links, which entries are in use, and the Rate
+ * band levels. A fixed handful of queries, whatever the lists' length. Staff only, as
+ * `weightedMarks`.
  */
-export async function setMarkLocations(supabase: Supabase, markId: number, locationIds: readonly unknown[]): Promise<void> {
-  const { error } = await supabase.rpc("set_roll_call_mark_locations", {
-    p_mark_id: idArg(markId),
-    p_location_ids: [...new Set(locationIds.map(idArg))],
-  });
-  throwFor(error, {
-    "23505": "attendance.errors.locationLinked",
-    "23503": "errors.invalidSelection",
-    "22023": "errors.invalidSelection",
-    "42501": "errors.forbidden",
-  });
+export async function settings(supabase: Supabase): Promise<AttendanceSettings> {
+  const [titleList, markList, { data: links }, { data: used }, levels] = await Promise.all([
+    titles(supabase),
+    weightedMarks(supabase),
+    supabase.from("roll_call_mark_locations").select("mark_id, location_id").order("location_id").then(check),
+    supabase.rpc("roll_call_lists_used").then(check),
+    rateLevels(supabase),
+  ]);
+  const usedIds = { title: new Set<number>(), mark: new Set<number>() };
+  for (const { list, id } of used) (list === "title" ? usedIds.title : usedIds.mark).add(id);
+  const linked = new Map<number, number[]>();
+  for (const { mark_id, location_id } of links) linked.set(mark_id, [...(linked.get(mark_id) ?? []), location_id]);
+  return {
+    titles: titleList.map((t) => ({ ...t, used: usedIds.title.has(t.id) })),
+    marks: markList.map((m) => ({ ...m, used: usedIds.mark.has(m.id), locationIds: linked.get(m.id) ?? [] })),
+    levels,
+  };
 }

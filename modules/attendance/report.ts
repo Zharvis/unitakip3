@@ -207,14 +207,6 @@ function savedCounts(rollCalls: readonly Pick<StudentRollCall, "status" | "mark"
   return counts;
 }
 
-/** Reads `attendance_settings` under RLS; returns null for non-staff callers rather than throwing. */
-async function readLevels(supabase: Supabase): Promise<Levels | null> {
-  const { data } = check(
-    await supabase.from("attendance_settings").select("yellow_from, green_from").eq("id", 1).maybeSingle(),
-  );
-  return data ? { lower: data.yellow_from, upper: data.green_from } : null;
-}
-
 /** Paginates a PostgREST query until a page comes back shorter than `PAGE_SIZE`. */
 async function readAllPages<T>(
   fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string; code?: string; details?: string | null } | null }>,
@@ -310,7 +302,7 @@ export async function read(
   const period = resolvePeriod(query, now);
   const sort = resolveSort(query.sort);
   const [levels, titles, marks, groups] = await Promise.all([
-    readLevels(supabase),
+    lists.rateLevels(supabase),
     lists.titles(supabase),
     lists.weightedMarks(supabase),
     getGroups(supabase),
@@ -418,7 +410,7 @@ export async function ofStudent(
   const id = idArg(studentId);
   const period = resolvePeriod(query, now);
   const [levels, titles, marks, { data: student }] = await Promise.all([
-    readLevels(supabase),
+    lists.rateLevels(supabase),
     lists.titles(supabase),
     lists.weightedMarks(supabase),
     supabase.from("students").select("id, first_name, last_name, is_active").eq("id", id).maybeSingle().then(check),
@@ -503,7 +495,7 @@ export async function forStudentPanel(
   const period = monthOf(now);
   const { from, until } = periodBounds(period);
   const [levels, marks, counted, latest] = await Promise.all([
-    readLevels(supabase),
+    lists.rateLevels(supabase),
     lists.weightedMarks(supabase),
     readAllPages<{ mark_id: number | null }>((start, end) =>
       supabase

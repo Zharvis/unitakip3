@@ -234,6 +234,11 @@ describe("Roll call marks", () => {
 });
 
 describe("Mark weights", () => {
+  /** Sets only a mark's weight, as `client`: its name, colour and code stay. */
+  const weigh = async (client: UserClient, id: number, weight: number | null) => {
+    const { name, color, code } = (await lists.marks(admin)).find((m) => m.id === id)!;
+    return lists.updateMark(client, id, { name, color, code, weight });
+  };
   const weight = async (id: number) => (await lists.weightedMarks(staff)).find((m) => m.id === id)!.weight;
   const keyed = async (key: lists.MarkKey) => (await lists.weightedMarks(staff)).find((m) => m.key === key)!;
 
@@ -250,11 +255,11 @@ describe("Mark weights", () => {
   test("an admin weighs a mark in 5% steps, 0% included, and makes it Not counted again", async () => {
     const id = await newMark();
 
-    await lists.setMarkWeight(admin, id, 75);
+    await weigh(admin, id, 75);
     expect(await weight(id)).toBe(75);
-    await lists.setMarkWeight(admin, id, 0);
+    await weigh(admin, id, 0);
     expect(await weight(id)).toBe(0);
-    await lists.setMarkWeight(admin, id, null);
+    await weigh(admin, id, null);
     expect(await weight(id)).toBeNull();
   });
 
@@ -262,7 +267,7 @@ describe("Mark weights", () => {
     const id = await newMark();
 
     for (const bad of [-5, 3, 72, 105, 50.5, Number.NaN]) {
-      expect(await failure(lists.setMarkWeight(admin, id, bad))).toBe("attendance.errors.weightInvalid");
+      expect(await failure(weigh(admin, id, bad))).toBe("attendance.errors.weightInvalid");
     }
     expect(await weight(id)).toBeNull();
   });
@@ -279,16 +284,16 @@ describe("Mark weights", () => {
   test("present and absent keep their weights", async () => {
     const [present, absent] = [await keyed("present"), await keyed("absent")];
 
-    expect(await failure(lists.setMarkWeight(admin, present.id, 90))).toBe("attendance.errors.weightFixed");
-    expect(await failure(lists.setMarkWeight(admin, present.id, null))).toBe("attendance.errors.weightFixed");
-    expect(await failure(lists.setMarkWeight(admin, absent.id, 5))).toBe("attendance.errors.weightFixed");
+    expect(await failure(weigh(admin, present.id, 90))).toBe("attendance.errors.weightFixed");
+    expect(await failure(weigh(admin, present.id, null))).toBe("attendance.errors.weightFixed");
+    expect(await failure(weigh(admin, absent.id, 5))).toBe("attendance.errors.weightFixed");
     expect(await weight(present.id)).toBe(100);
     expect(await weight(absent.id)).toBe(0);
   });
 
   test("a weight change shows in History, with who made it", async () => {
     const id = await newMark();
-    await lists.setMarkWeight(admin, id, 75);
+    await weigh(admin, id, 75);
 
     const page = await readHistory(staff, history, createI18n(localeSettings("en"), en), { module: "attendance", kind: "rollCallLists" });
     const change = page.items.find((item) => item.table === "roll_call_marks" && item.rowId === id && item.action === "update");
@@ -312,9 +317,119 @@ describe("Mark weights", () => {
     const id = await newMark();
     const student = await signIn(await fx.studentAccount((await fx.student()).id));
 
-    expect(await failure(lists.setMarkWeight(staff, id, 50))).toBe("errors.invalidSelection");
-    expect(await failure(lists.setMarkWeight(student, id, 50))).toBe("errors.invalidSelection");
+    expect(await failure(weigh(staff, id, 50))).toBe("errors.invalidSelection");
+    expect(await failure(weigh(student, id, 50))).toBe("errors.invalidSelection");
     expect(await weight(id)).toBeNull();
+  });
+});
+
+describe("Editing a mark", () => {
+  /** A mark as staff read it in Settings: its fields, weight and linked Locations. */
+  const read = async (id: number) => {
+    const m = (await lists.weightedMarks(staff)).find((e) => e.id === id)!;
+    const { data } = await staff.from("roll_call_mark_locations").select("location_id").eq("mark_id", id).order("location_id");
+    return { name: m.name, color: m.color, code: m.code, weight: m.weight, locations: (data ?? []).map((l) => l.location_id) };
+  };
+  const updates = async (id: number) => {
+    const page = await readHistory(staff, history, createI18n(localeSettings("en"), en), { module: "attendance", kind: "rollCallLists" });
+    return page.items.filter((item) => item.table === "roll_call_marks" && item.rowId === id && item.action === "update").length;
+  };
+
+  test("an admin saves the name, colour, code, weight and Mark links together", async () => {
+    const id = await newMark();
+    const [hall, yard] = await Promise.all([fx.location("Hall"), fx.location("Yard")]);
+    const edit = { name: uniqueName("Trip"), color: "#0891b2", code: uniqueMarkCode() };
+
+    await lists.updateMark(admin, id, { ...edit, weight: 50, locationIds: [yard.id, hall.id] });
+
+    expect(await read(id)).toEqual({ ...edit, weight: 50, locations: [hall.id, yard.id].sort((a, b) => a - b) });
+
+    // Leaving out the weight and the links keeps them.
+    await lists.updateMark(admin, id, { ...edit, name: `${edit.name}!` });
+    expect(await read(id)).toMatchObject({ name: `${edit.name}!`, weight: 50, locations: [hall.id, yard.id].sort((a, b) => a - b) });
+
+    // No links unlinks them all.
+    await lists.updateMark(admin, id, { ...edit, locationIds: [] });
+    expect((await read(id)).locations).toEqual([]);
+  });
+
+  test("an invalid weight changes nothing, and adds no History entry", async () => {
+    const id = await newMark();
+    const hall = await fx.location("Hall");
+    const before = await read(id);
+    const historyBefore = await updates(id);
+    const edit = { name: uniqueName("Changed"), color: "#0891b2", code: uniqueMarkCode(), locationIds: [hall.id] };
+
+    for (const bad of [72, -5, Number.NaN]) {
+      expect(await failure(lists.updateMark(admin, id, { ...edit, weight: bad }))).toBe("attendance.errors.weightInvalid");
+    }
+
+    expect(await read(id)).toEqual(before);
+    expect(await updates(id)).toBe(historyBefore);
+  });
+
+  test("a weight the database refuses rolls back the rest of the edit", async () => {
+    const id = await newMark();
+    const hall = await fx.location("Hall");
+    const before = await read(id);
+    const historyBefore = await updates(id);
+
+    // Past the data layer's own check, so the database's is the one that refuses.
+    const { error } = await admin.rpc("update_roll_call_mark", {
+      p_id: id,
+      p_name: uniqueName("Changed"),
+      p_color: "#0891b2",
+      p_code: uniqueMarkCode(),
+      p_set_weight: true,
+      p_weight: 72,
+      p_set_locations: true,
+      p_location_ids: [hall.id],
+    });
+
+    expect(error?.code).toBe("23514");
+    expect(await read(id)).toEqual(before);
+    expect(await updates(id)).toBe(historyBefore);
+  });
+
+  test("a fixed weight changes nothing: present keeps its name and 100%", async () => {
+    const present = (await lists.weightedMarks(staff)).find((m) => m.key === "present")!;
+    const before = await read(present.id);
+    const historyBefore = await updates(present.id);
+
+    expect(
+      await failure(lists.updateMark(admin, present.id, { name: uniqueName("Here"), color: present.color, code: present.code, weight: 90 })),
+    ).toBe("attendance.errors.weightFixed");
+
+    expect(await read(present.id)).toEqual(before);
+    expect(await updates(present.id)).toBe(historyBefore);
+  });
+
+  test("a Location linked to another mark changes nothing", async () => {
+    const [other, id] = [await newMark(), await newMark()];
+    const [hall, yard] = await Promise.all([fx.location("Hall"), fx.location("Yard")]);
+    await lists.updateMark(admin, other, { name: uniqueName("Other"), color: "#7c3aed", code: await code(other), locationIds: [hall.id] });
+    const before = await read(id);
+    const historyBefore = await updates(id);
+
+    expect(
+      await failure(
+        lists.updateMark(admin, id, { name: uniqueName("Clash"), color: "#0891b2", code: uniqueMarkCode(), weight: 25, locationIds: [yard.id, hall.id] }),
+      ),
+    ).toBe("attendance.errors.locationLinked");
+
+    expect(await read(id)).toEqual(before);
+    expect(await updates(id)).toBe(historyBefore);
+    expect((await read(other)).locations).toEqual([hall.id]);
+  });
+
+  test("an unknown Location is an invalid selection, and staff can't edit a mark", async () => {
+    const id = await newMark();
+    const before = await read(id);
+    const edit = { name: uniqueName("Nowhere"), color: "#0891b2", code: uniqueMarkCode() };
+
+    expect(await failure(lists.updateMark(admin, id, { ...edit, locationIds: [2 ** 40] }))).toBe("errors.invalidSelection");
+    expect(await failure(lists.updateMark(staff, id, { ...edit, weight: 50, locationIds: [] }))).toBe("errors.invalidSelection");
+    expect(await read(id)).toEqual(before);
   });
 });
 
@@ -322,7 +437,7 @@ describe("Rate band levels", () => {
   // The levels are one row shared with every other run: put back whatever was there.
   let before: Levels;
   beforeAll(async () => {
-    before = await lists.rateLevels(staff);
+    before = (await lists.rateLevels(staff))!;
   });
   afterAll(async () => {
     await fx.db.from("attendance_settings").update({ yellow_from: before.lower, green_from: before.upper }).eq("id", 1);
@@ -376,8 +491,7 @@ describe("Rate band levels", () => {
       expect(await failure(lists.setRateLevels(user, { lower: 50, upper: 60 }))).toBe("errors.forbidden");
     }
     for (const user of [account, taker]) {
-      const { data } = await user.from("attendance_settings").select("yellow_from");
-      expect(data ?? []).toEqual([]);
+      expect(await lists.rateLevels(user)).toBeNull();
     }
     expect(await lists.rateLevels(staff)).toEqual({ lower: 65, upper: 85 });
   });
@@ -406,13 +520,33 @@ describe("which entries Roll calls use", () => {
     const rollCall = await rollCalls.start(admin, t, { titleId: usedTitle.id, scope: { kind: "selection" }, studentIds: [student.id] });
     await rollCalls.setMark(admin, rollCall, student.id, usedMark.id);
 
-    expect(await lists.usedTitles(admin, [usedTitle.id, freeTitle.id])).toEqual(new Set([usedTitle.id]));
-    expect(await lists.usedMarks(admin, [usedMark.id, freeMark.id])).toEqual(new Set([usedMark.id]));
+    const read = await lists.settings(admin);
+    const used = (list: { id: number; used: boolean }[], only: number[]) =>
+      Object.fromEntries(list.filter((e) => only.includes(e.id)).map((e) => [e.id, e.used]));
+    expect(used(read.titles, [usedTitle.id, freeTitle.id])).toEqual({ [usedTitle.id]: true, [freeTitle.id]: false });
+    expect(used(read.marks, [usedMark.id, freeMark.id])).toEqual({ [usedMark.id]: true, [freeMark.id]: false });
     expect(await failure(lists.deleteTitle(admin, usedTitle.id))).toBe("attendance.errors.inUse");
     expect(await failure(lists.deleteMark(admin, usedMark.id))).toBe("attendance.errors.inUse");
     await lists.retireTitle(admin, usedTitle.id, true);
     await lists.retireMark(admin, usedMark.id, true);
     expect((await lists.titles(staff)).find((e) => e.id === usedTitle.id)?.retiredAt).not.toBeNull();
     expect((await lists.marks(staff)).find((e) => e.id === usedMark.id)?.retiredAt).not.toBeNull();
+  });
+});
+
+describe("Attendance Settings' read", () => {
+  test("has every title and mark in list order, each mark's weight and Mark links, and the Rate band levels", async () => {
+    const [title, id] = await Promise.all([newTitle(), newMark()]);
+    const hall = await fx.location("Hall");
+    await lists.updateMark(admin, id, { name: uniqueName("Linked"), color: "#0891b2", code: await code(id), weight: 40, locationIds: [hall.id] });
+
+    const read = await lists.settings(staff);
+
+    expect(read.titles.map((e) => e.id)).toEqual((await lists.titles(staff)).map((e) => e.id));
+    expect(read.marks.map((e) => e.id)).toEqual((await lists.marks(staff)).map((e) => e.id));
+    expect(read.titles.find((e) => e.id === title)).toMatchObject({ used: false });
+    expect(read.marks.find((e) => e.id === id)).toMatchObject({ weight: 40, locationIds: [hall.id], used: false });
+    expect(read.marks.find((e) => e.key === "present")).toMatchObject({ weight: 100, locationIds: [] });
+    expect(read.levels).toEqual(await lists.rateLevels(staff));
   });
 });

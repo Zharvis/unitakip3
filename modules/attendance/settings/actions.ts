@@ -47,16 +47,17 @@ export async function addMark(_p: ActionState, form: FormData): Promise<ActionSt
 const weight = (form: FormData) => (str(form, "weight") === "" ? null : Number(str(form, "weight")));
 
 /**
- * Saves a mark's name, colour and code, then its Mark weight (unless the editor sends none, as
- * for present and absent) and its Mark links (the editor's checked Locations).
+ * Saves a mark's name, colour and code, its Mark weight (unless the editor sends none, as for
+ * present and absent) and its Mark links (the editor's checked Locations), all or nothing.
  */
 export async function updateMark(_p: ActionState, form: FormData): Promise<ActionState> {
-  return admin(async (s) => {
-    const id = idField(form, "id");
-    await lists.updateMark(s, id, mark(form));
-    if (form.has("weight")) await lists.setMarkWeight(s, id, weight(form));
-    if (form.has("links")) await lists.setMarkLocations(s, id, form.getAll("location").map(Number));
-  });
+  return admin((s) =>
+    lists.updateMark(s, idField(form, "id"), {
+      ...mark(form),
+      weight: form.has("weight") ? weight(form) : undefined,
+      locationIds: form.has("links") ? form.getAll("location").map(Number) : undefined,
+    }),
+  );
 }
 
 export async function moveMark(_p: ActionState, form: FormData): Promise<ActionState> {

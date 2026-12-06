@@ -1811,6 +1811,13 @@ export type Database = {
           name: string
         }[]
       }
+      roll_call_lists_used: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: number
+          list: string
+        }[]
+      }
       roll_call_mark_weights: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1991,6 +1998,19 @@ export type Database = {
           changed_at: string
           student_id: number
         }[]
+      }
+      update_roll_call_mark: {
+        Args: {
+          p_code: string
+          p_color: string
+          p_id: number
+          p_location_ids?: number[]
+          p_name: string
+          p_set_locations?: boolean
+          p_set_weight?: boolean
+          p_weight?: number
+        }
+        Returns: undefined
       }
       upsert_push_subscription: {
         Args: {

@@ -273,8 +273,8 @@ describe("report.read", () => {
     const late = await fx.rollCallMark("Late");
     const home = await fx.rollCallMark("Home");
     const skip = await fx.rollCallMark("Skip");
-    await lists.setMarkWeight(admin, late.id, 75);
-    await lists.setMarkWeight(admin, skip.id, 0);
+    await lists.updateMark(admin, late.id, { ...late, weight: 75 });
+    await lists.updateMark(admin, skip.id, { ...skip, weight: 0 });
     // `home` stays Not counted (null).
 
     const titleId = await title();
@@ -288,7 +288,7 @@ describe("report.read", () => {
     expect(byStudent(before.rows).get(ada.id)?.rate).toEqual({ percent: 175 / 3, counted: 3 });
 
     // Changing Late's weight to 50% immediately shifts the past Roll call's rate (ADR 0010).
-    await lists.setMarkWeight(admin, late.id, 50);
+    await lists.updateMark(admin, late.id, { ...late, weight: 50 });
     const after = await report.read(staff, i18n, { ...todayQuery, title: titleId });
     expect(byStudent(after.rows).get(ada.id)?.rate).toEqual({ percent: 150 / 3, counted: 3 });
   });
@@ -420,7 +420,7 @@ describe("report.ofStudent", () => {
     const ada = await fx.student({ firstName: "Ada" });
     const titleId = await title();
     const late = await fx.rollCallMark("Late");
-    await lists.setMarkWeight(admin, late.id, 75);
+    await lists.updateMark(admin, late.id, { ...late, weight: 75 });
 
     await take(titleId, [[ada.id, marks.present.id]]);
     await take(titleId, [[ada.id, marks.present.id]]);
@@ -445,7 +445,7 @@ describe("report.ofStudent", () => {
     expect(studentPage?.levels).toEqual(reportPage.levels);
 
     // Changing the Mark weight updates both identically.
-    await lists.setMarkWeight(admin, late.id, 25);
+    await lists.updateMark(admin, late.id, { ...late, weight: 25 });
     const [studentAfter, reportAfter] = await Promise.all([
       report.ofStudent(staff, i18n, ada.id, query),
       report.read(staff, i18n, query),

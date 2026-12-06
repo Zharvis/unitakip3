@@ -48,24 +48,11 @@ type Action = Parameters<typeof ActionForm>[0]["action"];
 export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSectionProps) {
   const { t } = i18n;
   const isAdmin = viewer.role === "admin";
-  const [titles, marks, links, locations, levels] = await Promise.all([
-    lists.titles(supabase),
-    lists.weightedMarks(supabase),
-    lists.markLocations(supabase),
-    board.locations(supabase),
-    lists.rateLevels(supabase),
-  ]);
+  const [{ titles, marks, levels }, locations] = await Promise.all([lists.settings(supabase), board.locations(supabase)]);
   const locationName = new Map(locations.map((l) => [l.id, l.name]));
   // Which mark each linked Location is linked to.
-  const linkedTo = new Map([...links].flatMap(([markId, ids]) => ids.map((id) => [id, markId] as const)));
+  const linkedTo = new Map(marks.flatMap((m) => m.locationIds.map((id) => [id, m.id] as const)));
   const markName = new Map(marks.map((m) => [m.id, m.name]));
-  // Only admins get an editor, so only they need to know what can't be deleted.
-  const [usedTitles, usedMarks] = isAdmin
-    ? await Promise.all([
-        lists.usedTitles(supabase, titles.map((e) => e.id)),
-        lists.usedMarks(supabase, marks.map((e) => e.id)),
-      ])
-    : [new Set<number>(), new Set<number>()];
   // Present and absent come first and don't move, so the first other mark (at this index) can't move up.
   const firstOtherMarkIndex = marks.filter(isPinnedMark).length;
 
@@ -74,7 +61,6 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
       <SettingsGroup id="titles" title={t("attendance.settings.titles")} description={t("attendance.settings.titlesNote")}>
         {titles.length === 0 && <SettingsEmpty>{t("attendance.settings.noTitles")}</SettingsEmpty>}
         {titles.map((title, i) => {
-          const used = usedTitles.has(title.id);
           return (
             <SettingsRow
               key={title.id}
@@ -92,8 +78,8 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
                       entry={title}
                       first={i === 0}
                       last={i === titles.length - 1}
-                      actions={{ move: moveTitle, retire: retireTitle, remove: used ? undefined : deleteTitle }}
-                      note={used ? t("attendance.settings.usedNote") : undefined}
+                      actions={{ move: moveTitle, retire: retireTitle, remove: title.used ? undefined : deleteTitle }}
+                      note={title.used ? t("attendance.settings.usedNote") : undefined}
                       deleteConfirm={t("attendance.settings.deleteTitleConfirm", { name: title.name })}
                     />
                   </>
@@ -123,7 +109,7 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
       <SettingsGroup id="marks" title={t("attendance.settings.marks")} description={t("attendance.settings.marksNote")}>
         {marks.map((mark, i) => {
           // Why the mark can't be deleted, if it can't: seeded marks can't be retired either.
-          const lock = mark.key ? "seeded" : usedMarks.has(mark.id) ? "used" : null;
+          const lock = mark.key ? "seeded" : mark.used ? "used" : null;
           return (
             <SettingsRow
               key={mark.id}
@@ -176,10 +162,10 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
                     ? t("attendance.settings.notCounted")
                     : t("attendance.settings.weightSummary", { weight: mark.weight / 100 })}
                 </span>
-                {links.has(mark.id) && (
+                {mark.locationIds.length > 0 && (
                   <span className="text-sm text-mute">
                     {t("attendance.settings.prefilledAt", {
-                      locations: links.get(mark.id)!.map((id) => locationName.get(id) ?? "—").join(", "),
+                      locations: mark.locationIds.map((id) => locationName.get(id) ?? "—").join(", "),
                     })}
                   </span>
                 )}
@@ -205,24 +191,26 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
         )}
       </SettingsGroup>
 
-      <SettingsGroup id="rate" title={t("attendance.settings.rate")} description={t("attendance.settings.rateNote")}>
-        <SettingsRow
-          id="rate-bands"
-          editLabel={t("settings.editEntry", { name: t("attendance.settings.bands") })}
-          editor={
-            isAdmin ? (
-              <EditorForm action={setRateLevels}>
-                <BandsField levels={levels} />
-              </EditorForm>
-            ) : undefined
-          }
-        >
-          <SettingSummary
-            label={t("attendance.settings.bands")}
-            value={t("attendance.settings.bandsSummary", { lower: levels.lower / 100, upper: levels.upper / 100 })}
-          />
-        </SettingsRow>
-      </SettingsGroup>
+      {levels && (
+        <SettingsGroup id="rate" title={t("attendance.settings.rate")} description={t("attendance.settings.rateNote")}>
+          <SettingsRow
+            id="rate-bands"
+            editLabel={t("settings.editEntry", { name: t("attendance.settings.bands") })}
+            editor={
+              isAdmin ? (
+                <EditorForm action={setRateLevels}>
+                  <BandsField levels={levels} />
+                </EditorForm>
+              ) : undefined
+            }
+          >
+            <SettingSummary
+              label={t("attendance.settings.bands")}
+              value={t("attendance.settings.bandsSummary", { lower: levels.lower / 100, upper: levels.upper / 100 })}
+            />
+          </SettingsRow>
+        </SettingsGroup>
+      )}
     </SettingsGroups>
   );
 }
