@@ -218,10 +218,10 @@ describe("formatStudentHubSummary", () => {
     dutyName,
   });
 
-  it("shows calm 'No duties assigned' when the Student has no active Duties", () => {
-    expect(formatStudentHubSummary([], i18nEn)).toEqual({ line: "No duties assigned" });
-    expect(formatStudentHubSummary([], i18nTr)).toEqual({ line: "Atanmış temizlik yok" });
-    expect(formatStudentHubSummary([], i18nDe)).toEqual({ line: "Keine Dienste zugeteilt" });
+  it("shows calm 'No duties' when the Student has no active Duties", () => {
+    expect(formatStudentHubSummary([], i18nEn)).toEqual({ line: "No duties" });
+    expect(formatStudentHubSummary([], i18nTr)).toEqual({ line: "Temizlik yok" });
+    expect(formatStudentHubSummary([], i18nDe)).toEqual({ line: "Keine Dienste" });
   });
 
   it("lists the Student's active Duty name(s) in order without attention tone or extra links", () => {

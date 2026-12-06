@@ -1277,7 +1277,7 @@
     },
     "my": {
       "title": "Dienste",
-      "empty": "Keine Dienste zugeteilt",
+      "empty": "Keine Dienste",
       "planUpdated": "Aktualisiert am {date}",
       "noPlan": "Es wurde noch kein Dienstplan veröffentlicht.",
       "noOwnDuty": "Du hast in diesem Plan keinen Dienst.",

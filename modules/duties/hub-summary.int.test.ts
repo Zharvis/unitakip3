@@ -243,11 +243,11 @@ describe("Staff Home tile and guide gap badge", () => {
 });
 
 describe("Student Home tile and privacy boundaries", () => {
-  test("shows 'No duties assigned' before publish and never leaks draft assignments", async () => {
+  test("shows 'No duties' before publish and never leaks draft assignments", async () => {
     const kitchen = await newDutyType("Kitchen");
 
     expect(await duties.hubSummary(adaClient, i18n, adaViewer)).toEqual({
-      line: "No duties assigned",
+      line: "No duties",
     });
 
     const draftId = await plans.createDutyPlanDraft(staff, { title: "Unpublished Draft" });
@@ -256,7 +256,7 @@ describe("Student Home tile and privacy boundaries", () => {
 
     // Draft assignment stays invisible on Student Home.
     expect(await duties.hubSummary(adaClient, i18n, adaViewer)).toEqual({
-      line: "No duties assigned",
+      line: "No duties",
     });
     // Student accounts never get a guide badge.
     expect(await duties.guideCounts!(adaClient, i18n)).toEqual({});
@@ -279,7 +279,7 @@ describe("Student Home tile and privacy boundaries", () => {
     });
     // Ben has no duties on the active plan.
     expect(await duties.hubSummary(benClient, i18n, benViewer)).toEqual({
-      line: "No duties assigned",
+      line: "No duties",
     });
 
     // Editing a new draft that removes Ada and assigns Ben does not change Student Home before publish.
@@ -291,13 +291,13 @@ describe("Student Home tile and privacy boundaries", () => {
       line: `${kitchen.name}, ${tea.name}`,
     });
     expect(await duties.hubSummary(benClient, i18n, benViewer)).toEqual({
-      line: "No duties assigned",
+      line: "No duties",
     });
 
     // After publishing Plan 2, Plan 1 is archived and never leaks; Ada is cleared and Ben sees Hallway.
     await plans.publishDutyPlanDraft(staff);
     expect(await duties.hubSummary(adaClient, i18n, adaViewer)).toEqual({
-      line: "No duties assigned",
+      line: "No duties",
     });
     expect(await duties.hubSummary(benClient, i18n, benViewer)).toEqual({
       line: hallway.name,
