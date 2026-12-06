@@ -38,7 +38,7 @@ async function DutiesSection() {
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
   const [{ rounds, students }, draft, allTypes, groups] = await Promise.all([
     plans.publishedRounds(supabase),
-    plans.draftPlan(supabase),
+    plans.draftPlanMeta(supabase),
     catalog.dutyTypes(supabase),
     getGroups(supabase),
   ]);
@@ -60,8 +60,8 @@ async function DutiesSection() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="pine">{t("duties.badges.draft")}</Badge>
                   <p className="text-sm font-bold text-ink-strong">
-                    {draft.plan.title
-                      ? t("duties.active.draftOpenNamed", { title: draft.plan.title })
+                    {draft.title
+                      ? t("duties.active.draftOpenNamed", { title: draft.title })
                       : t("duties.active.draftOpenTitle")}
                   </p>
                 </div>

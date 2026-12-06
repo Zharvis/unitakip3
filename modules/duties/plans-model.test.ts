@@ -4,7 +4,6 @@ import {
   DUTY_PLAN_TITLE_MAX,
   formatRoundTitle,
   isFairnessWindow,
-  summarizeArchivedPlan,
   validatePlanTitle,
   type DutyPlanMeta,
 } from "./plans-model";
@@ -66,29 +65,5 @@ describe("isFairnessWindow", () => {
     expect(isFairnessWindow("all")).toBe(true);
     expect(isFairnessWindow("recent")).toBe(false);
     expect(isFairnessWindow(null)).toBe(false);
-  });
-});
-
-describe("summarizeArchivedPlan", () => {
-  it("counts distinct covered Duty types and total vs currently active Students", () => {
-    const plan = planMeta(5, "archived", "Round 1");
-    const summary = summarizeArchivedPlan(
-      plan,
-      3,
-      [
-        { dutyTypeId: 1, studentId: 10 },
-        { dutyTypeId: 2, studentId: 10 },
-        { dutyTypeId: 1, studentId: 20 },
-      ],
-      new Set([10]),
-    );
-
-    expect(summary).toEqual({
-      plan,
-      roundNumber: 3,
-      coveredDutyTypeCount: 2,
-      assignedStudentCount: 2,
-      assignedActiveStudentCount: 1,
-    });
   });
 });

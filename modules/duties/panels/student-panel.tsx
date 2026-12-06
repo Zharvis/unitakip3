@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { Card, Empty, btn } from "@/components/ui";
 import type { StudentPanelProps } from "@/modules/registry";
 import { groupByDutyArea } from "../duty-order";
-import { studentDuties } from "../student-panel";
+import { forStudentPanel } from "../plans";
 
 /**
  * Duties' Student panel (ADR 0011), on the Student page: the Student's Duties on the active Duty
@@ -13,7 +13,7 @@ import { studentDuties } from "../student-panel";
  */
 export async function StudentPanel({ supabase, i18n, student }: StudentPanelProps) {
   const { t, f } = i18n;
-  const result = await studentDuties(supabase, student.id);
+  const result = await forStudentPanel(supabase, student.id);
 
   if (!result) {
     return (
