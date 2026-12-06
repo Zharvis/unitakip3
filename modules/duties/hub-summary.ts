@@ -87,7 +87,7 @@ export function formatStudentHubSummary(
  * Duties' Home tile summary:
  * - Staff: active Duty plan coverage, gap attention tone, and a direct "Continue draft" link when
  *   a draft is open.
- * - Linked active Student account: current active Duty name(s) (or "No duties assigned") read
+ * - Linked active Student account: current active Duty name(s) (or "No duties") read
  *   strictly via `my_duties()`.
  * - Unlinked, inactive, or pending accounts: `null` (tile hidden).
  */

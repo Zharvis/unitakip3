@@ -1260,7 +1260,7 @@
     },
     "my": {
       "title": "Temizlikler",
-      "empty": "Atanmış temizlik yok",
+      "empty": "Temizlik yok",
       "planUpdated": "{date} tarihinde güncellendi",
       "noPlan": "Henüz yayımlanmış bir temizlik planı yok.",
       "noOwnDuty": "Bu planda size atanmış bir temizlik yok.",
