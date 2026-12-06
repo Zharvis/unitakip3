@@ -8,20 +8,16 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { GroupFilterSelect } from "@/components/group-filter-select";
 import { Badge, Dot, Empty, btn, input } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
-import { KIND, kindSections, type GroupKind } from "@/lib/group-kind";
-import { ROSTER_FLAGS, type RosterFlag } from "@/lib/roster-attention";
-import { sectionStudentRows } from "@/lib/student-rows";
+import { KIND, kindSections } from "@/lib/group-kind";
+import type { GroupSection } from "@/lib/group-sections";
+import { ROSTER_FLAGS, type RosterFlag } from "@/lib/roster";
 import { studentHref, studentsHref } from "@/lib/routes";
+import type { RosterGroup, RosterStudent } from "@/lib/students";
 import type { StudentBadge } from "@/modules/registry";
 import { bulkUpdateStudents } from "./actions";
 
-export type StudentRow = {
-  id: number;
-  first_name: string;
-  last_name: string;
-  is_active: boolean;
-  /** The student's Group (used to subdivide the list) and Clubs (shown in the Clubs column). */
-  groups: { id: number; name: string; color: string | null; kind: GroupKind }[];
+/** One listed student, as `students.list` gives them, with their badges. */
+export type StudentRow = RosterStudent & {
   /** The Modules' Student badges (the registry's `studentBadges`), shown next to the name. */
   badges: StudentBadge[];
 };
@@ -34,16 +30,19 @@ export type StudentRow = {
  * (in the URL's `attention`), so select-all picks exactly them.
  */
 export function StudentTable({
-  students,
+  sections: studentSections,
   groups,
   groupId,
   attention,
   attentionCounts,
   isAdmin,
 }: {
-  /** The listed students: everyone, or those the Group filter and Needs attention filter keep. */
-  students: StudentRow[];
-  groups: { id: number; name: string; color: string | null; kind: GroupKind }[];
+  /**
+   * The listed students (everyone, or those the Group filter and Needs attention filter keep) by
+   * their Group, as `students.list` sections them.
+   */
+  sections: GroupSection<StudentRow, RosterGroup>[];
+  groups: RosterGroup[];
   /** The Group filter (a Group or Club id) from the URL; null lists everyone. */
   groupId: number | null;
   /** The Needs attention filter from the URL; null for none. */
@@ -56,11 +55,7 @@ export function StudentTable({
   const router = useRouter();
   const [filtering, startFilter] = useTransition();
   const [picked, setPicked] = useState<Set<number>>(new Set());
-  const namedStudents = students.map((s) => ({
-    ...s,
-    name: t("common.fullName", { first: s.first_name, last: s.last_name }),
-  }));
-  const studentSections = sectionStudentRows(namedStudents, groups, f.compare);
+  const students = studentSections.flatMap((s) => s.students);
   const headed = studentSections.some((s) => s.group !== null);
   // Ignore ids of students that are no longer listed (e.g. deleted in another tab).
   const selected = students.filter((s) => picked.has(s.id)).map((s) => s.id);
@@ -206,7 +201,7 @@ export function StudentTable({
                     )}
                     <ul className="-mx-4 divide-y divide-line text-sm">
                       {sectionStudents.map((s) => {
-                        const dim = s.is_active ? "" : "opacity-50";
+                        const dim = s.isActive ? "" : "opacity-50";
                         const clubs = s.groups.filter((g) => g.kind === "club");
                         return (
                           <li
@@ -230,7 +225,7 @@ export function StudentTable({
                                     {b.label}
                                   </Badge>
                                 ))}
-                                {!s.is_active && <Badge>{t("common.inactive")}</Badge>}
+                                {!s.isActive && <Badge>{t("common.inactive")}</Badge>}
                               </div>
 
                               {clubs.length > 0 && (
@@ -298,7 +293,7 @@ export function StudentTable({
                     </tr>
                   ),
                   ...sectionStudents.map((s) => {
-                    const dim = s.is_active ? "" : "opacity-50";
+                    const dim = s.isActive ? "" : "opacity-50";
                     const clubs = s.groups.filter((g) => g.kind === "club");
                     return (
                       <tr key={s.id} className={picked.has(s.id) ? "bg-surface-hover" : ""}>
@@ -334,8 +329,8 @@ export function StudentTable({
                           </div>
                         </td>
                         <td className={`py-2 ${dim}`}>
-                          <Badge tone={s.is_active ? "ok" : "neutral"}>
-                            {t(s.is_active ? "common.active" : "common.inactive")}
+                          <Badge tone={s.isActive ? "ok" : "neutral"}>
+                            {t(s.isActive ? "common.active" : "common.inactive")}
                           </Badge>
                         </td>
                       </tr>

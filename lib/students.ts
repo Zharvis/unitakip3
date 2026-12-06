@@ -1,5 +1,6 @@
 // The Student lifecycle module (see docs/CONTEXT.md, "Student", and ADR 0003): creating, bulk
-// creating, updating, activating/deactivating and removing Core Students.
+// creating, updating, activating/deactivating and removing Core Students; and the Roster's reads of
+// them (ADR 0011): the Students list with its Needs attention, and the Roster's Home summary.
 //
 //   import * as students from "@/lib/students";
 //   const id = await students.create(supabase, { firstName: "Ada", lastName: "Lovelace" });
@@ -9,6 +10,10 @@
 // Ids and inputs may come straight from forms: they are checked here.
 import "server-only";
 import { UserError, check, idArg, throwFor } from "@/lib/action";
+import type { GroupKind } from "@/lib/group-kind";
+import { groupSections, type GroupSection } from "@/lib/group-sections";
+import type { I18n } from "@/lib/i18n/core";
+import { ROSTER_FLAGS, type RosterFlag } from "@/lib/roster";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
 import type { Supabase } from "@/lib/supabase";
 
@@ -81,6 +86,107 @@ export async function active(supabase: Supabase, { groupId }: { groupId: number 
   const { data } = check(await query.eq("is_active", true).order("first_name").order("last_name"));
   const rows: { id: number; first_name: string; last_name: string }[] = data;
   return rows.map((s) => ({ id: s.id, firstName: s.first_name, lastName: s.last_name }));
+}
+
+export type RosterGroup = { id: number; name: string; color: string | null; kind: GroupKind };
+
+/** One Student on the Roster's Students list. */
+export type RosterStudent = {
+  id: number;
+  /** As the caller's `name` spells it. */
+  name: string;
+  isActive: boolean;
+  /** Their Group (at most one) and Clubs. */
+  groups: RosterGroup[];
+};
+
+export type RosterList = {
+  /** How many Students the caller sees, before any filter. */
+  total: number;
+  /** How many Students in the Group filter have each Needs attention flag (inactive ones have none). */
+  counts: Record<RosterFlag, number>;
+  /**
+   * The listed Students (the Group filter's, then the Needs attention filter's), by their Group:
+   * Groups A–Z, then no Group (Clubs don't count); active Students first, each A–Z.
+   */
+  sections: GroupSection<RosterStudent, RosterGroup>[];
+  /** Every Student's name as `nameKey` spells it, for Bulk add to tell which names already exist. */
+  existingNames: string[];
+};
+
+/** A Student's Needs attention flags on the Roster: none while inactive. */
+function rosterFlags(groups: readonly RosterGroup[], hasAccount: boolean, isActive: boolean): RosterFlag[] {
+  if (!isActive) return [];
+  const flags: RosterFlag[] = [];
+  if (!groups.some((g) => g.kind === "group")) flags.push("noGroup");
+  if (!hasAccount) flags.push("noAccount");
+  return flags;
+}
+
+/**
+ * The Roster's Students list as the caller's RLS shows it. `groupId` narrows it to one Group's or
+ * Club's members, before the Needs attention counts, so they follow it; `attention` then to the
+ * Students with that flag. Names come from `name` and sort by `compare`.
+ */
+export async function list(
+  supabase: Supabase,
+  {
+    groupId,
+    attention,
+    name,
+    compare,
+  }: {
+    groupId: number | null;
+    attention: RosterFlag | null;
+    name: (first: string, last: string) => string;
+    compare: (a: string, b: string) => number;
+  },
+): Promise<RosterList> {
+  const { data } = check(
+    await supabase
+      .from("students")
+      .select("id, first_name, last_name, is_active, group_members(groups(id, name, color, kind)), account:profiles(id)"),
+  );
+  const inGroup = data
+    .map((s) => {
+      const groups: RosterGroup[] = s.group_members.flatMap((m) => (m.groups ? [m.groups] : []));
+      const student: RosterStudent = { id: s.id, name: name(s.first_name, s.last_name), isActive: s.is_active, groups };
+      return { student, flags: rosterFlags(groups, s.account !== null, s.is_active) };
+    })
+    .filter(({ student }) => groupId === null || student.groups.some((g) => g.id === groupId));
+
+  const counts = Object.fromEntries(ROSTER_FLAGS.map((flag) => [flag, 0])) as Record<RosterFlag, number>;
+  for (const { flags } of inGroup) for (const flag of flags) counts[flag]++;
+
+  const listed = inGroup.filter(({ flags }) => attention === null || flags.includes(attention)).map((r) => r.student);
+  const sectionGroups = new Map<number, RosterGroup>();
+  const tagged = listed.map((student) => {
+    const group = student.groups.find((g) => g.kind === "group") ?? null;
+    if (group) sectionGroups.set(group.id, group);
+    return { student, name: student.name, groupId: group?.id ?? null };
+  });
+  const sections = groupSections(tagged, [...sectionGroups.values()], compare).map(({ group, students: rows }) => ({
+    group,
+    students: rows.map((r) => r.student).toSorted((a, b) => Number(b.isActive) - Number(a.isActive)),
+  }));
+
+  return {
+    total: data.length,
+    counts,
+    sections,
+    existingNames: data.map((s) => nameKey(s.first_name, s.last_name)),
+  };
+}
+
+/**
+ * The Roster's tile on Home (ADR 0011), in the shape of a Module's Home summary: the number of
+ * active Students, as the caller's RLS shows them.
+ */
+export async function rosterSummary(supabase: Supabase, { t }: Pick<I18n, "t">): Promise<{ line: string }> {
+  const { count } = check(
+    await supabase.from("students").select("id", { count: "exact", head: true }).eq("is_active", true),
+  );
+  return { line: t("roster.hub.activeStudents", { count: count ?? 0 }) };
 }
 
 // ── Commands ─────────────────────────────────────────────────

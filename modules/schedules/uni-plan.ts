@@ -259,7 +259,7 @@ export async function missing(supabase: Client, instant: Date = new Date()): Pro
 
 // ── Needs attention ──────────────────────────────────────────
 // Schedules' kinds of Needs attention (docs/CONTEXT.md). The roster's (No Group, No Student
-// account) are the Core's, lib/roster-attention.ts.
+// account) are the Core's, `students.list` in lib/students.ts.
 
 /**
  * Whether a Student has no Uni plan on file (the "No Uni plan" flag, and what My week asks them

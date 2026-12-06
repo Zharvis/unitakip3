@@ -1,4 +1,4 @@
-import { STUDENT_TAB_PARAM } from "@/lib/student-tabs";
+import { STUDENT_TAB_PARAM } from "@/lib/roster";
 
 /** The Student page, on `tab` when given (a Module's id, or Overview), else on its default tab. */
 export function studentHref(id: number, { tab }: { tab?: string } = {}) {

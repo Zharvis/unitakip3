@@ -2,7 +2,7 @@
 // Module that appears in the shell, in registry order, with its name, its live summary (a line and
 // any links it chooses) and its shortcuts for the shell; then, for staff, the Roster's (ADR 0011),
 // which the Core supplies and Home renders like a Module's. Home owns no data: each Module's
-// registry entry answers its own summary, and the Roster's comes from lib/roster-summary.ts.
+// registry entry answers its own summary, and the Roster's is `rosterSummary` in lib/students.ts.
 import Link from "next/link";
 import { Suspense } from "react";
 import { AlertCircle, ArrowUpRight } from "lucide-react";
@@ -11,7 +11,7 @@ import type { User } from "@/lib/auth";
 import type { I18n } from "@/lib/i18n/core";
 import { sectionsFor, shortcuts, type Grant, type ManifestIcon, type ModuleManifest, type Shell } from "@/lib/module-manifest";
 import { roster } from "@/lib/roster";
-import { rosterSummary } from "@/lib/roster-summary";
+import { rosterSummary } from "@/lib/students";
 import type { Supabase } from "@/lib/supabase";
 import { Bone } from "@/components/skeleton";
 import { registry, type HubLink, type HubSummary, type ModuleEntry } from "@/modules/registry";

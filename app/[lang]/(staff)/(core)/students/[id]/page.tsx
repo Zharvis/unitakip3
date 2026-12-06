@@ -9,7 +9,7 @@ import { getGroups, groupOf } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { studentHref } from "@/lib/routes";
 import type { Supabase } from "@/lib/supabase";
-import { OVERVIEW_TAB, STUDENT_TAB_PARAM, studentTab } from "@/lib/student-tabs";
+import { OVERVIEW_TAB, STUDENT_TAB_PARAM, studentTab } from "@/lib/roster";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { EditableCard } from "@/components/editable-card";
 import { PanelSlot } from "@/components/panel-slot";

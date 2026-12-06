@@ -1,10 +1,14 @@
-// The Student lifecycle module (lib/students.ts) through its interface, against the local stack,
-// signed in as admin, staff, and a Student account so RLS applies.
+// The Student lifecycle module (lib/students.ts) through its interface (its commands, and the
+// Roster's Students list and Home summary), against the local stack, signed in as admin, staff, and
+// a Student account so RLS applies.
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
-import { MAX_BULK_STUDENTS } from "@/lib/student-list";
+import { localeSettings } from "@/lib/i18n/config";
+import { createI18n } from "@/lib/i18n/core";
+import { MAX_BULK_STUDENTS, nameKey } from "@/lib/student-list";
 import * as students from "@/lib/students";
+import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
 const madeStudentIds: number[] = [];
@@ -237,5 +241,130 @@ describe("active", () => {
     expect(everyone.map((s) => s.id)).not.toContain(retired.id);
 
     expect(await students.active(staff, { groupId: club.id })).toEqual([entry(ada)]);
+  });
+});
+
+describe("list", () => {
+  // Students A–Z by first name; sections as the Students list shows them.
+  const name = (first: string, last: string) => `${first} ${last}`;
+  const compare = new Intl.Collator("en").compare;
+  const read = (filters: { groupId: number | null; attention?: "noGroup" | "noAccount" | null }) =>
+    students.list(staff, { attention: null, ...filters, name, compare });
+  /** The listed Students' ids per section, a section named by its Group (null for no Group). */
+  const sectionIds = (list: Awaited<ReturnType<typeof read>>) =>
+    list.sections.map((s) => [s.group?.id ?? null, s.students.map((r) => r.id)]);
+
+  test("the Group filter lists one Group's members; a Club's lists them in their own Groups' sections", async () => {
+    const [ada, alan, grace] = await Promise.all([
+      fx.student({ firstName: "Ada" }),
+      fx.student({ firstName: "Alan" }),
+      fx.student({ firstName: "Grace" }),
+    ]);
+    const group = await fx.group("Blue", [ada.id, alan.id]);
+    const club = await fx.club("Chess", [alan.id, grace.id]);
+
+    expect(sectionIds(await read({ groupId: group.id }))).toEqual([[group.id, [ada.id, alan.id]]]);
+    expect(sectionIds(await read({ groupId: club.id }))).toEqual([
+      [group.id, [alan.id]],
+      [null, [grace.id]],
+    ]);
+  });
+
+  test("counts Needs attention in the Group filter: a Club is no Group, an inactive Student has no flags", async () => {
+    const [complete, clubOnly, noAccount, retired] = await Promise.all([
+      fx.student({ firstName: "Complete" }),
+      fx.student({ firstName: "ClubOnly" }),
+      fx.student({ firstName: "NoAccount" }),
+      fx.student({ firstName: "Retired", isActive: false }),
+    ]);
+    await Promise.all([fx.studentAccount(complete.id), fx.studentAccount(clubOnly.id)]);
+    const group = await fx.group("Blue", [complete.id, noAccount.id]);
+    const club = await fx.club("Chess", [complete.id, clubOnly.id, noAccount.id, retired.id]);
+
+    const all = await read({ groupId: club.id });
+    expect(all.counts).toEqual({ noGroup: 1, noAccount: 1 });
+    expect(all.sections.flatMap((s) => s.students.map((r) => r.id)).sort()).toEqual(
+      [complete.id, clubOnly.id, noAccount.id, retired.id].sort(),
+    );
+
+    // A flag filter lists exactly its Students and keeps the Group filter's counts.
+    const noGroup = await read({ groupId: club.id, attention: "noGroup" });
+    expect(sectionIds(noGroup)).toEqual([[null, [clubOnly.id]]]);
+    expect(noGroup.counts).toEqual({ noGroup: 1, noAccount: 1 });
+    expect(sectionIds(await read({ groupId: club.id, attention: "noAccount" }))).toEqual([
+      [group.id, [noAccount.id]],
+    ]);
+  });
+
+  test("lists active Students before inactive ones in a section, each A–Z, with their Groups and Clubs", async () => {
+    const [zoe, bea, ada, cem] = await Promise.all([
+      fx.student({ firstName: "Zoe" }),
+      fx.student({ firstName: "Bea", isActive: false }),
+      fx.student({ firstName: "Ada", isActive: false }),
+      fx.student({ firstName: "Cem" }),
+    ]);
+    const group = await fx.group("Blue", [zoe.id, bea.id, ada.id, cem.id]);
+    const club = await fx.club("Chess", [cem.id]);
+
+    const list = await read({ groupId: group.id });
+
+    expect(sectionIds(list)).toEqual([[group.id, [cem.id, zoe.id, ada.id, bea.id]]]);
+    expect(list.sections[0].students[0]).toEqual({
+      id: cem.id,
+      name: `Cem ${cem.last_name}`,
+      isActive: true,
+      groups: expect.arrayContaining([
+        { id: group.id, name: group.name, color: group.color, kind: "group" },
+        { id: club.id, name: club.name, color: club.color, kind: "club" },
+      ]),
+    });
+    expect(list.sections[0].students[2]).toMatchObject({ id: ada.id, isActive: false });
+  });
+
+  test("has every Student before the filters: the total and the names Bulk add finds existing", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const group = await fx.group("Empty");
+
+    const list = await read({ groupId: group.id });
+
+    expect(list.sections).toEqual([]);
+    expect(list.total).toBeGreaterThanOrEqual(1);
+    expect(list.existingNames).toContain(nameKey("ada", ada.last_name.toUpperCase()));
+    expect(list.existingNames).toHaveLength(list.total);
+  });
+});
+
+// The Roster's tile on Home. The count is facility-wide and other test runs on the shared stack
+// change it too, so the tests compare a before and an after read around their own fixtures.
+describe("rosterSummary", () => {
+  const i18n = createI18n(localeSettings("en"), en);
+  /** The number in the line ("12 active students"). */
+  const activeStudents = (line: string) => Number(/^(\d+) active students?$/.exec(line)?.[1]);
+  const seen = async (client: UserClient) => activeStudents((await students.rosterSummary(client, i18n)).line);
+
+  test("says how many Students are active, leaving out an inactive one", async () => {
+    const before = await seen(staff);
+    expect(before).toBeGreaterThanOrEqual(0);
+
+    const [, leaving] = await Promise.all([fx.student(), fx.student()]);
+    expect(await seen(staff)).toBe(before + 2);
+
+    await students.setActive(staff, [leaving.id], false);
+    expect(await seen(staff)).toBe(before + 1);
+  });
+
+  test("counts no other Student for a Student account or a Roll call taker", async () => {
+    const [own, taking] = await Promise.all([fx.student(), fx.student()]);
+    const account = await signIn(await fx.studentAccount(own.id));
+    const taker = await signIn(await fx.rollCallTaker(taking.id));
+    const before = await seen(staff);
+
+    await fx.student();
+    await fx.student();
+
+    // Staff see the two new Students; neither account sees more than the Student it is linked to.
+    expect(await seen(staff)).toBe(before + 2);
+    expect(await seen(account)).toBeLessThanOrEqual(1);
+    expect(await seen(taker)).toBeLessThanOrEqual(1);
   });
 });

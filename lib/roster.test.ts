@@ -1,7 +1,9 @@
-// The Roster's definition (lib/roster.ts) as Home reads it: the shortcuts on its tile.
+// The Roster's client-safe parts (lib/roster.ts): its shortcuts on Home, and what its pages read
+// from the URL.
 import { describe, expect, it } from "vitest";
 import { shortcuts } from "@/lib/module-manifest";
-import { roster } from "@/lib/roster";
+import { roster, rosterFlagFilter, studentTab } from "@/lib/roster";
+import { studentHref } from "@/lib/routes";
 
 describe("the Roster's shortcuts", () => {
   it("puts Students and Groups on staff Home's Roster tile", () => {
@@ -10,5 +12,53 @@ describe("the Roster's shortcuts", () => {
 
   it("has none for a Student account, which has no Roster", () => {
     expect(shortcuts(roster, "student")).toEqual([]);
+  });
+});
+
+describe("rosterFlagFilter", () => {
+  it("reads a roster flag from the URL", () => {
+    expect(rosterFlagFilter("noGroup")).toBe("noGroup");
+    expect(rosterFlagFilter("noAccount")).toBe("noAccount");
+  });
+
+  it("reads anything else as no filter, also a schedule flag from an old link", () => {
+    expect(rosterFlagFilter(undefined)).toBeNull();
+    expect(rosterFlagFilter("")).toBeNull();
+    expect(rosterFlagFilter("toString")).toBeNull();
+    expect(rosterFlagFilter("paused")).toBeNull();
+    expect(rosterFlagFilter(["noGroup", "noAccount"])).toBeNull();
+  });
+});
+
+describe("studentTab", () => {
+  const panels = ["schedules", "attendance"];
+
+  it("without a tab opens the first Module's tab", () => {
+    expect(studentTab(undefined, panels)).toBe("schedules");
+  });
+
+  it("opens each known tab: Overview and every Module offering a Student panel", () => {
+    expect(studentTab("overview", panels)).toBe("overview");
+    expect(studentTab("schedules", panels)).toBe("schedules");
+    expect(studentTab("attendance", panels)).toBe("attendance");
+  });
+
+  it("opens the default tab for an unknown one", () => {
+    expect(studentTab("duties", panels)).toBe("schedules");
+    expect(studentTab("", panels)).toBe("schedules");
+  });
+
+  it("reads a tab given twice as its first value", () => {
+    expect(studentTab(["overview", "attendance"], panels)).toBe("overview");
+  });
+
+  it("has only Overview with no Student panels", () => {
+    expect(studentTab(undefined, [])).toBe("overview");
+    expect(studentTab("schedules", [])).toBe("overview");
+  });
+
+  it("can be named in a link to the Student page", () => {
+    expect(studentHref(12)).toBe("/students/12");
+    expect(studentHref(12, { tab: "schedules" })).toBe("/students/12?tab=schedules");
   });
 });
