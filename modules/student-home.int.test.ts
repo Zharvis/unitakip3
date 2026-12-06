@@ -135,19 +135,43 @@ describe("a Student account's Home", () => {
     expect(preview).toMatchObject({ blocks: [], empty: "Nothing planned tomorrow" });
   });
 
-  test("puts My week's paused note over today while the student's Uni plan is paused", async () => {
-    const paused = await homeOf({ outsidePaused: true });
-    const running = await homeOf({ outsidePaused: false });
+  describe("My week's paused note over today", () => {
+    // Holiday mode is shared with every other run: each case sets it, and it's put back afterwards
+    // (as modules/schedules/settings.int.test.ts does). Holiday periods in tests lie far from today.
+    let holidayModeBefore: boolean;
+    beforeAll(async () => {
+      holidayModeBefore = (await fx.settings()).holiday_mode;
+    });
+    afterAll(() => setHolidayMode(holidayModeBefore));
+
+    async function setHolidayMode(on: boolean) {
+      const { error } = await fx.db.from("schedules_settings").update({ holiday_mode: on }).eq("id", 1);
+      expect(error).toBeNull();
+    }
 
     const note = async (ctx: StudentHomeContext) =>
       ((await studentHome(ctx)).find((p) => p.id === "today")?.data as Today).note;
 
-    expect(await note(paused.ctx)).toBe(
-      "Your uni plan is paused for you, so uni classes don’t show up. Ask staff if this is wrong.",
-    );
-    // Holiday mode, switched on by staff or by a Holiday period, would put its own note there instead.
-    const other = await note(running.ctx);
-    expect(other === null || other.startsWith("Holiday mode") || other.startsWith("It’s the holidays")).toBe(true);
+    test("shows the student's own paused note while their Uni plan is paused, and none while it runs", async () => {
+      await setHolidayMode(false);
+      const paused = await homeOf({ outsidePaused: true });
+      const running = await homeOf({ outsidePaused: false });
+
+      expect(await note(paused.ctx)).toBe(
+        "Your uni plan is paused for you, so uni classes don’t show up. Ask staff if this is wrong.",
+      );
+      expect(await note(running.ctx)).toBeNull();
+    });
+
+    test("shows Holiday mode's note instead, for every student, while staff have it switched on", async () => {
+      await setHolidayMode(true);
+      const paused = await homeOf({ outsidePaused: true });
+      const running = await homeOf({ outsidePaused: false });
+
+      const holiday = "Holiday mode is on: your uni plan is paused, so uni classes don’t show up.";
+      expect(await note(paused.ctx)).toBe(holiday);
+      expect(await note(running.ctx)).toBe(holiday);
+    });
   });
 
   test("says \"No duties\" when the student has no Duties, rather than hiding them", async () => {
