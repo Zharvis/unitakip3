@@ -47,14 +47,14 @@ export default async function DraftDutyPlanPage() {
 
 async function DraftSection() {
   const [{ supabase }, { t }] = await Promise.all([requireStaff(), getI18n()]);
-  const [draft, allTypes, groups] = await Promise.all([
-    plans.draftPlan(supabase),
+  const [workspace, allTypes, groups] = await Promise.all([
+    plans.draftWorkspace(supabase),
     catalog.dutyTypes(supabase),
     getGroups(supabase),
   ]);
 
-  if (!draft) {
-    const active = await plans.activePlan(supabase);
+  if (!workspace) {
+    const active = await plans.activePlanMeta(supabase);
     return (
       <Card>
         <Empty>{t("duties.draft.noOpenDraft")}</Empty>
@@ -67,7 +67,7 @@ async function DraftSection() {
           </ActionForm>
           {active && (
             <ActionForm action={startDraft}>
-              <input type="hidden" name="copyFromPlanId" value={active.plan.id} />
+              <input type="hidden" name="copyFromPlanId" value={active.id} />
               <SubmitButton variant="secondary">
                 <Copy aria-hidden />
                 {t("duties.active.copyActive")}
@@ -79,9 +79,7 @@ async function DraftSection() {
     );
   }
 
-  const { rounds, students } = await plans.publishedRounds(supabase, {
-    extraStudentIds: draft.assignments.map((a) => a.studentId),
-  });
+  const { draft, rounds, students } = workspace;
   return (
     <DraftEditor
       draft={draft.plan}

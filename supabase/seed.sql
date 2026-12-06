@@ -194,8 +194,207 @@ cross join (values
 ) as e(student_id, start_offset, end_offset, location_id, title, note);
 
 -- ─────────────────────────────────────────────────────────────
+-- Attendance: extra marks with weights and links, titles, and four weeks of saved Roll calls
+-- (relative to today in Berlin time) plus one open Roll call, so the Report has data to show.
+-- Present (1), absent (2) and excused (3) come from the migrations.
+-- ─────────────────────────────────────────────────────────────
+insert into public.roll_call_marks (id, name, code, color, weight, position) overriding system value values
+  (4, 'Late',   'l', '#ca8a04', 50,   4),
+  (5, 'Home',   'h', '#7e5db1', null, 5),
+  (6, 'At uni', 'u', '#2e76b4', null, 6),
+  (7, 'Sick',   's', '#0891b2', null, 7);
+
+-- Mark links: an Exception at Home prefills "Home", one at Uni prefills "At uni".
+insert into public.roll_call_mark_locations (mark_id, location_id) values (5, 8), (6, 2);
+
+insert into public.roll_call_titles (id, name, position) overriding system value values
+  (1, 'Morning roll call', 1),
+  (2, 'Study hall',        2),
+  (3, 'Evening roll call', 3),
+  (4, 'Night check',       4);
+
+-- Roll calls are backdated, which the app never does: their triggers stamp now() on start, save
+-- and every mark. Switch them off for the seed rows, so History has no entries for these.
+alter table public.roll_calls disable trigger user;
+alter table public.roll_call_students disable trigger user;
+
+-- Morning and evening every day, Study hall (its Group only) Mon–Thu, a night check Fri/Sat;
+-- only those started at least 15 minutes before the reset.
+create temporary table seed_roll_calls as
+select row_number() over (order by x.started_at)::bigint as id, x.*
+from (
+  select s.title_id, s.scope_kind, s.scope_label, n as days_ago,
+         extract(isodow from t.today - make_interval(days => n))::int as weekday,
+         (t.today - make_interval(days => n) + s.at) at time zone 'Europe/Berlin' as started_at
+  from (select date_trunc('day', now() at time zone 'Europe/Berlin') as today) t
+  cross join generate_series(0, 27) as n
+  cross join (values
+    (1::bigint, interval '7 hours 30 minutes',  'everyone', null::text,   array[1, 2, 3, 4, 5, 6, 7]),
+    (2::bigint, interval '15 hours',            'group',    'Study hall', array[1, 2, 3, 4]),
+    (3::bigint, interval '21 hours 30 minutes', 'everyone', null::text,   array[1, 2, 3, 4, 5, 6, 7]),
+    (4::bigint, interval '23 hours',            'everyone', null::text,   array[5, 6])
+  ) as s(title_id, at, scope_kind, scope_label, weekdays)
+  where extract(isodow from t.today - make_interval(days => n))::int = any(s.weekdays)
+) x
+where x.started_at < now() - interval '15 minutes';
+
+-- Staff take most Roll calls, the admin every third.
+insert into public.roll_calls (
+  id, title_id, status, scope_kind, scope_label, started_at, started_by, saved_at, saved_by,
+  created_at, created_by, updated_at, updated_by
+) overriding system value
+select rc.id, rc.title_id, 'saved', rc.scope_kind, rc.scope_label, rc.started_at, u.id,
+       rc.started_at + interval '10 minutes', u.id, rc.started_at, u.id, rc.started_at + interval '10 minutes', u.id
+from seed_roll_calls rc
+cross join lateral (
+  select case when rc.id % 3 = 0 then '00000000-0000-0000-0000-00000000a001'
+              else '00000000-0000-0000-0000-00000000a002' end::uuid as id
+) u;
+
+-- Marks are a deterministic hash of (Roll call, student), skewed by how often each student
+-- misses (Ben most, Mia least). Sofia's "Sick at home" Exception gave her a Prefilled "Home";
+-- Can goes home at weekends; about one row in a hundred is left unmarked.
+insert into public.roll_call_students (
+  roll_call_id, student_id, mark_id, note, marked_by, marked_at, mark_prefilled,
+  block_label, block_source, block_location_name, block_location_color, block_location_id
+)
+select r.roll_call_id, r.student_id, r.mark_id,
+       case when r.mark_id = 4 and r.h % 4 = 0 then 'Missed the bus'
+            when r.mark_id = 2 and r.h % 3 = 0 then 'Not in the room, phone off' end,
+       case when r.mark_id is null or r.prefilled then null else r.taker end,
+       case when r.mark_id is null then null
+            when r.prefilled then r.started_at
+            else r.started_at + make_interval(mins => r.h % 8) end,
+       r.prefilled,
+       case when r.prefilled then 'Sick at home' end,
+       case when r.prefilled then 'exception' end,
+       case when r.prefilled then 'Home' end,
+       case when r.prefilled then '#7e5db1' end,
+       case when r.prefilled then 8 end
+from (
+  select rc.id as roll_call_id, st.id as student_id, rc.started_at, p.started_by as taker, h.h,
+         sofia_sick as prefilled,
+         case
+           when sofia_sick then 5
+           when st.id = 6 and rc.weekday in (6, 7) then 5
+           when h.h = 99 then null
+           when h.h < m.miss then 2
+           when h.h < m.miss + 5 then 4
+           when h.h < m.miss + 7 then 3
+           when h.h < m.miss + 8 then 7
+           when rc.weekday in (6, 7) and h.h >= 92 then 5
+           when rc.title_id = 1 and st.id in (1, 3, 11) and rc.weekday <= 5 and h.h >= 88 then 6
+           else 1
+         end as mark_id
+  from seed_roll_calls rc
+  join public.roll_calls p on p.id = rc.id
+  join public.students st
+    on rc.scope_kind = 'everyone'
+    or st.id in (select student_id from public.group_members where group_id = 2)
+  cross join lateral (select abs(hashtext(rc.id || ':' || st.id)) % 100 as h) h
+  cross join lateral (select st.id = 7 and rc.days_ago in (5, 6) as sofia_sick) s
+  join (values (1, 2), (2, 8), (3, 4), (4, 6), (5, 1), (6, 5), (7, 10), (8, 3), (9, 7), (10, 12), (11, 2), (12, 22))
+    as m(student_id, miss) on m.student_id = st.id
+  where st.is_active
+) r;
+
+-- One open, untitled Roll call started a few minutes ago, half marked.
+insert into public.roll_calls (
+  id, title_id, status, scope_kind, started_at, started_by, created_at, created_by, updated_at, updated_by
+) overriding system value
+select (select count(*) + 1 from seed_roll_calls), null, 'open', 'everyone', now() - interval '5 minutes',
+       '00000000-0000-0000-0000-00000000a002', now() - interval '5 minutes',
+       '00000000-0000-0000-0000-00000000a002', now(), '00000000-0000-0000-0000-00000000a002';
+
+insert into public.roll_call_students (roll_call_id, student_id, mark_id, marked_by, marked_at)
+select (select max(id) from public.roll_calls), s.id,
+       case when s.id <= 6 then 1 end,
+       case when s.id <= 6 then '00000000-0000-0000-0000-00000000a002'::uuid end,
+       case when s.id <= 6 then now() - interval '3 minutes' end
+from public.students s
+where s.is_active;
+
+drop table seed_roll_calls;
+alter table public.roll_calls enable trigger user;
+alter table public.roll_call_students enable trigger user;
+
+-- ─────────────────────────────────────────────────────────────
+-- Duties: areas and types (one retired), six archived weekly rounds, the active round published
+-- three days ago, and an open draft with one Duty type left unassigned. The default area
+-- "General" (1) comes from the migrations.
+-- ─────────────────────────────────────────────────────────────
+-- General goes last: a Duty type added in the app lands in the default area, so it shows at the end.
+insert into public.duty_areas (id, name, position) overriding system value values
+  (2, 'Kitchen',     1),
+  (3, 'Hallways',    2),
+  (4, 'Common room', 3);
+update public.duty_areas set position = 4 where is_default;
+
+insert into public.duty_types (id, area_id, name, code, description, position, retired_at) overriding system value values
+  (1,  2, 'Breakfast setup', 'BRK',  'Lay the tables by 7:00 and put out bread, cheese and tea.',          1, null),
+  (2,  2, 'Dinner cleanup',  'DIN',  'Clear and wipe the tables, sweep the dining room.',                    2, null),
+  (3,  2, 'Dishwasher',      'DW',   'Run the dishwasher after dinner and empty it in the morning.',         3, null),
+  (4,  2, 'Tea service',     'TEA',  'Make tea for the evening study hour.',                                 4, null),
+  (5,  3, 'Hallway sweep',   'HALL', 'Sweep and mop the ground-floor hallway.',                              1, null),
+  (6,  3, 'Stairs',          'STR',  null,                                                                   2, null),
+  (7,  3, 'Trash out',       'TR',   'Take the bins to the street on Monday and Thursday evenings.',        3, null),
+  (8,  4, 'Tidy up',         'TIDY', 'Cushions, books and games back in place before 22:00.',               1, null),
+  (9,  4, 'Plants',          'PLT',  'Water the plants twice a week.',                                       2, null),
+  (10, 1, 'Shoe rack',       'SHOE', null,                                                                   1, null),
+  (11, 1, 'Laundry room',    'LND',  'Retired: the laundry room got its own booking system.',               2, now() - interval '20 days');
+
+-- Plans skip their guards the same way: published plans can't be inserted directly.
+alter table public.duty_plans disable trigger user;
+alter table public.duty_assignments disable trigger user;
+
+-- Rounds 1–6 archived and 7 active, a week apart; 8 is the open draft.
+insert into public.duty_plans (id, status, title, published_at, published_by, created_at, created_by, updated_at, updated_by)
+overriding system value
+select r, status, title, published_at, case when status = 'draft' then null else actor end, coalesce(published_at, now()) - interval '1 day', actor,
+       coalesce(published_at, now()), actor
+from (values
+  (1, 'archived'::public.duty_plan_status, 'Start of term'),
+  (2, 'archived', null),
+  (3, 'archived', null),
+  (4, 'archived', 'Exam weeks'),
+  (5, 'archived', null),
+  (6, 'archived', null),
+  (7, 'active',   null),
+  (8, 'draft',    'Next week')
+) as p(r, status, title)
+cross join lateral (
+  select case when p.status = 'draft' then null
+              else now() - interval '3 days' - make_interval(weeks => 7 - p.r) end as published_at,
+         '00000000-0000-0000-0000-00000000a002'::uuid as actor
+) x;
+
+-- Each Duty type rotates through the students, one per round; the busier kitchen Duties take two.
+-- The retired Laundry room only appears in rounds before it was retired; the draft leaves Plants open.
+insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id, created_at, created_by)
+select p.id, t.id, ((t.id * 5 + p.id * 3 + extra) % 12) + 1, coalesce(p.published_at, now()) - interval '1 day',
+       '00000000-0000-0000-0000-00000000a002'
+from public.duty_plans p
+cross join public.duty_types t
+cross join lateral (select unnest(case when t.id in (2, 3) then array[0, 6] else array[0] end) as extra) e
+where (t.retired_at is null or p.id <= 4)
+  and not (p.status = 'draft' and t.id = 9);
+
+-- Mia (the student login) also makes tea this round, so her Duties page has something to highlight.
+insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id, created_at, created_by)
+values (7, 4, 5, now() - interval '4 days', '00000000-0000-0000-0000-00000000a002');
+
+alter table public.duty_plans enable trigger user;
+alter table public.duty_assignments enable trigger user;
+
+-- ─────────────────────────────────────────────────────────────
 -- Explicit ids bypass the identity sequences, so move them past the seeded rows.
 -- ─────────────────────────────────────────────────────────────
 select setval(pg_get_serial_sequence('public.locations', 'id'), (select max(id) from public.locations));
 select setval(pg_get_serial_sequence('public.students', 'id'), (select max(id) from public.students));
 select setval(pg_get_serial_sequence('public.groups', 'id'), (select max(id) from public.groups));
+select setval(pg_get_serial_sequence('public.roll_call_marks', 'id'), (select max(id) from public.roll_call_marks));
+select setval(pg_get_serial_sequence('public.roll_call_titles', 'id'), (select max(id) from public.roll_call_titles));
+select setval(pg_get_serial_sequence('public.roll_calls', 'id'), (select max(id) from public.roll_calls));
+select setval(pg_get_serial_sequence('public.duty_areas', 'id'), (select max(id) from public.duty_areas));
+select setval(pg_get_serial_sequence('public.duty_types', 'id'), (select max(id) from public.duty_types));
+select setval(pg_get_serial_sequence('public.duty_plans', 'id'), (select max(id) from public.duty_plans));

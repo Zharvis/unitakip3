@@ -514,7 +514,7 @@ function ShellChrome({
             )}
 
             {/* End cluster: mobile search + Bell + Desktop 9-dot App Switcher + Account Avatar */}
-            <div className="ms-auto flex shrink-0 items-center gap-1 md:ms-0">
+            <div className="ms-auto flex shrink-0 items-center gap-1">
               {searchHref && (
                 <button
                   type="button"

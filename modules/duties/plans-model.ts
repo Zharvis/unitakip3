@@ -105,31 +105,3 @@ export function formatRoundTitle(
   }
   return num;
 }
-
-/** Summarises an archived plan's distinct covered Duty types and total vs currently active Students. */
-export function summarizeArchivedPlan(
-  plan: DutyPlanMeta,
-  roundNumber: number,
-  assignments: readonly DutyAssignment[],
-  activeStudentIds: ReadonlySet<number>,
-): ArchivedDutyPlanSummary {
-  const dutyTypeIds = new Set<number>();
-  const studentIds = new Set<number>();
-  const activeAssignedIds = new Set<number>();
-
-  for (const a of assignments) {
-    dutyTypeIds.add(a.dutyTypeId);
-    studentIds.add(a.studentId);
-    if (activeStudentIds.has(a.studentId)) {
-      activeAssignedIds.add(a.studentId);
-    }
-  }
-
-  return {
-    plan,
-    roundNumber,
-    coveredDutyTypeCount: dutyTypeIds.size,
-    assignedStudentCount: studentIds.size,
-    assignedActiveStudentCount: activeAssignedIds.size,
-  };
-}

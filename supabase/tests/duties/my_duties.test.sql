@@ -1,10 +1,11 @@
--- Student My duties RPC (Spec #134, Ticket #138):
+-- Student-account Duties RPCs (ADR 0006; Issue #220):
 -- - my_duties() resolves the caller strictly via current_student_id() and returns only the
---   caller's own Duties on the single `active` Duty plan, ordered by Duty type (position, name, id).
--- - Draft and archived plans, other Students' Duties, and unassigned Duties are never returned.
--- - Co-assigned partners include ONLY active Students on the same Duty in the active plan,
---   excluding self and inactive Students, and exposing ONLY { first_name, last_name }.
--- - anon cannot execute my_duties(); pending, unlinked student, inactive student, staff, and
+--   caller's own active Duty ids and names on the single `active` Duty plan, in canonical order.
+-- - duty_plan_overview() resolves the caller strictly via current_student_id() and returns every
+--   active Duty type on the active Duty plan with active Student assignees exposing ONLY
+--   { first_name, last_name, is_me }.
+-- - Draft and archived plans, inactive Students, and retired Duty types never leak.
+-- - anon cannot execute either RPC; pending, unlinked student, inactive student, staff, and
 --   admin callers receive zero rows.
 -- - Direct SELECTs on public.students (other Students), duty_plans, duty_assignments, and
 --   duty_types remain strictly closed for Student accounts.
@@ -15,20 +16,25 @@ delete from public.duty_plans;
 select pg_temp.act_as_owner();
 
 -- Fixtures: four active Duty types in explicit display order (10, 20, 30, 40).
+select pg_temp.unique_name('Kitchen') as kitchen_name \gset
+select pg_temp.unique_name('Tea')     as tea_name     \gset
+select pg_temp.unique_name('Hallway') as hallway_name \gset
+select pg_temp.unique_name('Garden')  as garden_name  \gset
+
 insert into public.duty_types (name, code, description, position)
-  values (pg_temp.unique_name('Kitchen'), 'KM1', E'Wipe counters\nTake out bins', 10);
+  values (:'kitchen_name', 'KM1', E'Wipe counters\nTake out bins', 10);
 select pg_temp.remember('kitchen', (select max(id) from public.duty_types));
 
 insert into public.duty_types (name, code, description, position)
-  values (pg_temp.unique_name('Tea'), 'TM1', null, 20);
+  values (:'tea_name', 'TM1', null, 20);
 select pg_temp.remember('tea', (select max(id) from public.duty_types));
 
 insert into public.duty_types (name, code, description, position)
-  values (pg_temp.unique_name('Hallway'), 'HM1', 'Sweep stairs', 30);
+  values (:'hallway_name', 'HM1', 'Sweep stairs', 30);
 select pg_temp.remember('hallway', (select max(id) from public.duty_types));
 
 insert into public.duty_types (name, code, description, position)
-  values (pg_temp.unique_name('Garden'), 'GM1', 'Water plants', 40);
+  values (:'garden_name', 'GM1', 'Water plants', 40);
 select pg_temp.remember('garden', (select max(id) from public.duty_types));
 
 -- Fixtures: five Students (all active initially) and linked Student accounts.
@@ -42,7 +48,7 @@ select pg_temp.create_student_account(pg_temp.fx('ada'))  as ada_user  \gset
 select pg_temp.create_student_account(pg_temp.fx('dana')) as dana_user \gset
 select pg_temp.create_student_account(pg_temp.fx('eve'))  as eve_user  \gset
 
--- 1. Before any active plan exists: even with an open draft assigning Ada, my_duties() is empty.
+-- 1. Before any active plan exists: even with an open draft assigning Ada, both RPCs are empty.
 select pg_temp.act_as_staff() as staff1 \gset
 select pg_temp.remember('plan1', public.create_duty_plan_draft(null, 'Autumn Rota'));
 insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id) values
@@ -59,72 +65,60 @@ select pg_temp.assert_eq(
   0::bigint,
   'draft plan is invisible to Student account via my_duties()'
 );
+select pg_temp.assert_eq(
+  (select count(*) from public.duty_plan_overview()),
+  0::bigint,
+  'draft plan is invisible to Student account via duty_plan_overview()'
+);
 
--- 2. Publish Plan 1: Ada sees Kitchen (with partners Ben, Cem, Dana) then Tea (solo),
---    ordered by Duty type (position, name, id). Hallway (Eve) and Garden (unassigned) are hidden.
+-- 2. Publish Plan 1:
+--    - my_duties() returns ONLY Ada's own Duties (id + name) in display order.
+--    - duty_plan_overview() returns active assignees with ONLY { first_name, last_name, is_me }.
 select pg_temp.act_as(:'staff1'::uuid);
 select public.publish_duty_plan_draft();
 
 select pg_temp.act_as(:'ada_user'::uuid);
 select pg_temp.assert_rows(
-  $$
-    select
-      duty_type_id,
-      duty_description,
-      duty_position,
-      plan_id,
-      plan_title,
-      published_at is not null as has_published_at,
-      partners
-    from public.my_duties()
-  $$,
-  $$
-    values
-      (
-        pg_temp.fx('kitchen'),
-        E'Wipe counters\nTake out bins',
-        10,
-        pg_temp.fx('plan1'),
-        'Autumn Rota',
-        true,
-        '[
-          {"first_name": "Ben", "last_name": "Parker"},
-          {"first_name": "Cem", "last_name": "Yilmaz"},
-          {"first_name": "Dana", "last_name": "Scully"}
-        ]'::jsonb
-      ),
-      (
-        pg_temp.fx('tea'),
-        null::text,
-        20,
-        pg_temp.fx('plan1'),
-        'Autumn Rota',
-        true,
-        '[]'::jsonb
-      )
-  $$,
-  'active Student sees only own active Duties in display order with active partners excluding self'
+  $$ select duty_type_id, duty_name from public.my_duties() $$,
+  format(
+    'values (%s, %L), (%s, %L)',
+    pg_temp.fx('kitchen'), :'kitchen_name',
+    pg_temp.fx('tea'),     :'tea_name'
+  ),
+  'my_duties() returns only the caller''s own active Duties (id and name) in display order'
 );
 
--- Verify partner objects contain strictly first_name and last_name keys (no ids, notes, etc.).
+-- Verify duty_plan_overview() assignee objects expose strictly first_name, is_me, last_name.
 select pg_temp.assert_rows(
   $$
     select distinct k
-    from public.my_duties() d,
-         jsonb_array_elements(d.partners) elem,
+    from public.duty_plan_overview() d,
+         jsonb_array_elements(d.assignees) elem,
          jsonb_object_keys(elem) k
+    where d.duty_type_id in (pg_temp.fx('kitchen'), pg_temp.fx('tea'), pg_temp.fx('hallway'), pg_temp.fx('garden'))
     order by k
   $$,
-  $$ values ('first_name'), ('last_name') $$,
-  'partner objects expose only first_name and last_name keys'
+  $$ values ('first_name'), ('is_me'), ('last_name') $$,
+  'duty_plan_overview() assignees expose only first_name, is_me, and last_name keys'
 );
 
--- Eve sees only Hallway solo (no partners, does not see Kitchen or Tea).
+select pg_temp.assert_eq(
+  (select assignees from public.duty_plan_overview() where duty_type_id = pg_temp.fx('kitchen')),
+  '[
+    {"first_name": "Ada",  "last_name": "Lovelace", "is_me": true},
+    {"first_name": "Ben",  "last_name": "Parker",   "is_me": false},
+    {"first_name": "Dana", "last_name": "Scully",   "is_me": false},
+    {"first_name": "Cem",  "last_name": "Yilmaz",   "is_me": false}
+  ]'::jsonb,
+  'duty_plan_overview() returns active assignees on Kitchen with caller flagged is_me'
+);
+
+-- Eve sees only Hallway in my_duties().
 select pg_temp.act_as(:'eve_user'::uuid);
 select pg_temp.assert_rows(
-  $$ select duty_type_id, partners from public.my_duties() $$,
-  $$ values (pg_temp.fx('hallway'), '[]'::jsonb) $$,
-  'other Student sees only their own Duty with empty partners when solo'
+  $$ select duty_type_id, duty_name from public.my_duties() $$,
+  format('values (%s, %L)', pg_temp.fx('hallway'), :'hallway_name'),
+  'other Student sees only their own Duty in my_duties()'
 );
 
 -- 3. Direct table RLS remains strictly closed for Student accounts.
@@ -132,7 +126,7 @@ select pg_temp.act_as(:'ada_user'::uuid);
 select pg_temp.assert_eq(
   (select count(*) from public.students),
   1::bigint,
-  'students RLS still exposes only the Student account''s own row (partners stay hidden)'
+  'students RLS still exposes only the Student account''s own row'
 );
 select pg_temp.assert_eq(
   (select id from public.students),
@@ -155,16 +149,20 @@ select pg_temp.assert_eq(
   'Student account cannot read duty_types directly'
 );
 
--- 4. Deactivating a co-assigned partner hides them immediately from active partners,
---    and the deactivated Student's own account receives zero rows.
+-- 4. Deactivating Dana hides Dana from duty_plan_overview() assignees immediately,
+--    and Dana's own account receives zero rows from both RPCs.
 select pg_temp.act_as_owner();
 update public.students set is_active = false where id = pg_temp.fx('dana');
 
 select pg_temp.act_as(:'ada_user'::uuid);
 select pg_temp.assert_eq(
-  (select partners from public.my_duties() where duty_type_id = pg_temp.fx('kitchen')),
-  '[{"first_name": "Ben", "last_name": "Parker"}, {"first_name": "Cem", "last_name": "Yilmaz"}]'::jsonb,
-  'inactive co-assigned partner is excluded from partners list'
+  (select assignees from public.duty_plan_overview() where duty_type_id = pg_temp.fx('kitchen')),
+  '[
+    {"first_name": "Ada", "last_name": "Lovelace", "is_me": true},
+    {"first_name": "Ben", "last_name": "Parker",   "is_me": false},
+    {"first_name": "Cem", "last_name": "Yilmaz",   "is_me": false}
+  ]'::jsonb,
+  'inactive Student is excluded from duty_plan_overview() assignees'
 );
 
 select pg_temp.act_as(:'dana_user'::uuid);
@@ -172,6 +170,11 @@ select pg_temp.assert_eq(
   (select count(*) from public.my_duties()),
   0::bigint,
   'inactive Student account receives zero rows from my_duties()'
+);
+select pg_temp.assert_eq(
+  (select count(*) from public.duty_plan_overview()),
+  0::bigint,
+  'inactive Student account receives zero rows from duty_plan_overview()'
 );
 
 -- 5. An open draft modifying assignments does not affect my_duties() until published.
@@ -184,24 +187,20 @@ insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id) val
 
 select pg_temp.act_as(:'ada_user'::uuid);
 select pg_temp.assert_rows(
-  $$ select duty_type_id, plan_id from public.my_duties() $$,
-  $$ values (pg_temp.fx('kitchen'), pg_temp.fx('plan1')), (pg_temp.fx('tea'), pg_temp.fx('plan1')) $$,
+  $$ select duty_type_id from public.my_duties() $$,
+  $$ values (pg_temp.fx('kitchen')), (pg_temp.fx('tea')) $$,
   'open draft does not leak into my_duties() before publish'
 );
 
 -- 6. Publishing Plan 2 archives Plan 1: Ada sees only Plan 2, never archived Plan 1;
---    Eve now has zero duties on the active plan and gets zero rows.
+--    Eve now has zero duties on the active plan and gets zero rows from my_duties().
 select pg_temp.act_as(:'staff1'::uuid);
 select public.publish_duty_plan_draft();
 
 select pg_temp.act_as(:'ada_user'::uuid);
 select pg_temp.assert_rows(
-  $$ select duty_type_id, plan_id, plan_title from public.my_duties() $$,
-  $$
-    values
-      (pg_temp.fx('hallway'), pg_temp.fx('plan2'), 'Winter Rota'),
-      (pg_temp.fx('garden'),  pg_temp.fx('plan2'), 'Winter Rota')
-  $$,
+  $$ select duty_type_id from public.my_duties() $$,
+  $$ values (pg_temp.fx('hallway')), (pg_temp.fx('garden')) $$,
   'after publishing Plan 2, my_duties() returns only Plan 2 and never archived Plan 1'
 );
 
@@ -209,7 +208,7 @@ select pg_temp.act_as(:'eve_user'::uuid);
 select pg_temp.assert_eq(
   (select count(*) from public.my_duties()),
   0::bigint,
-  'active Student with no assignments on the active plan gets zero rows'
+  'active Student with no assignments on the active plan gets zero rows from my_duties()'
 );
 
 -- 7. Reordering Duty types updates the ordering returned by my_duties().
@@ -223,7 +222,7 @@ select pg_temp.assert_rows(
   'my_duties() follows updated Duty type display order'
 );
 
--- 8. Retiring a Duty type removes it from my_duties().
+-- 8. Retiring a Duty type removes it from both my_duties() and duty_plan_overview().
 select pg_temp.act_as(:'admin1'::uuid);
 select public.retire_duty_type(pg_temp.fx('garden'), true);
 
@@ -233,6 +232,11 @@ select pg_temp.assert_rows(
   $$ values (pg_temp.fx('hallway')) $$,
   'retiring a Duty type removes it from my_duties()'
 );
+select pg_temp.assert_eq(
+  (select count(*) from public.duty_plan_overview() where duty_type_id = pg_temp.fx('garden')),
+  0::bigint,
+  'retiring a Duty type removes it from duty_plan_overview()'
+);
 
 -- 9. Role boundaries: anon cannot execute; pending, unlinked student, staff, and admin get 0 rows.
 select pg_temp.act_as_anon();
@@ -241,31 +245,24 @@ select pg_temp.assert_raises(
   'anon cannot execute my_duties()',
   '42501'
 );
+select pg_temp.assert_raises(
+  'select * from public.duty_plan_overview()',
+  'anon cannot execute duty_plan_overview()',
+  '42501'
+);
 
 select pg_temp.act_as_pending();
-select pg_temp.assert_eq(
-  (select count(*) from public.my_duties()),
-  0::bigint,
-  'pending user receives zero rows from my_duties()'
-);
+select pg_temp.assert_eq((select count(*) from public.my_duties()), 0::bigint, 'pending user receives zero rows from my_duties()');
+select pg_temp.assert_eq((select count(*) from public.duty_plan_overview()), 0::bigint, 'pending user receives zero rows from duty_plan_overview()');
 
 select pg_temp.act_as_student_role();
-select pg_temp.assert_eq(
-  (select count(*) from public.my_duties()),
-  0::bigint,
-  'unlinked student user receives zero rows from my_duties()'
-);
+select pg_temp.assert_eq((select count(*) from public.my_duties()), 0::bigint, 'unlinked student user receives zero rows from my_duties()');
+select pg_temp.assert_eq((select count(*) from public.duty_plan_overview()), 0::bigint, 'unlinked student user receives zero rows from duty_plan_overview()');
 
 select pg_temp.act_as(:'staff1'::uuid);
-select pg_temp.assert_eq(
-  (select count(*) from public.my_duties()),
-  0::bigint,
-  'staff user receives zero rows from my_duties()'
-);
+select pg_temp.assert_eq((select count(*) from public.my_duties()), 0::bigint, 'staff user receives zero rows from my_duties()');
+select pg_temp.assert_eq((select count(*) from public.duty_plan_overview()), 0::bigint, 'staff user receives zero rows from duty_plan_overview()');
 
 select pg_temp.act_as(:'admin1'::uuid);
-select pg_temp.assert_eq(
-  (select count(*) from public.my_duties()),
-  0::bigint,
-  'admin user receives zero rows from my_duties()'
-);
+select pg_temp.assert_eq((select count(*) from public.my_duties()), 0::bigint, 'admin user receives zero rows from my_duties()');
+select pg_temp.assert_eq((select count(*) from public.duty_plan_overview()), 0::bigint, 'admin user receives zero rows from duty_plan_overview()');

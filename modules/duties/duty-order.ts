@@ -10,6 +10,9 @@ export type DutyOrderKey = Pick<
   "areaPosition" | "areaName" | "areaId" | "position" | "name" | "id"
 >;
 
+/** The fields grouping already-ordered items by Duty area reads. */
+export type DutyAreaKey = Pick<DutyOrderKey, "areaId" | "areaName">;
+
 // Names tie-break the way the database's en_US collation orders them (case-insensitive first), not
 // by code unit. Positions rarely tie, so this only decides the edge cases.
 const compareText = new Intl.Collator("en-US").compare;
@@ -51,15 +54,27 @@ export type GroupedByDutyArea<T> = {
 /**
  * Groups items by Duty area, omitting empty areas. Groups and items come out in canonical Duty
  * order whatever the input order. With `preserveInputOrder`, groups appear in first-seen order and
- * items keep the caller's order instead (the Draft cell picker's search ranking needs this).
- * `showHeaders` is true only when 2+ Duty areas have items.
+ * items keep the caller's order instead (so pre-ordered SQL rows or the Draft cell picker's search
+ * ranking need only an area id and name). `showHeaders` is true only when 2+ Duty areas have items.
  */
 export function groupByDutyArea<T>(
   items: readonly T[],
+  getDutyType: (item: T) => DutyAreaKey,
+  options: { preserveInputOrder: true },
+): GroupedByDutyArea<T>;
+export function groupByDutyArea<T>(
+  items: readonly T[],
   getDutyType: (item: T) => DutyOrderKey,
+  options?: { preserveInputOrder?: false },
+): GroupedByDutyArea<T>;
+export function groupByDutyArea<T>(
+  items: readonly T[],
+  getDutyType: (item: T) => DutyOrderKey | DutyAreaKey,
   options: { preserveInputOrder?: boolean } = {},
 ): GroupedByDutyArea<T> {
-  const ordered = options.preserveInputOrder ? items : sortByDutyOrder(items, getDutyType);
+  const ordered = options.preserveInputOrder
+    ? items
+    : sortByDutyOrder(items, getDutyType as (item: T) => DutyOrderKey);
   const buckets = new Map<number, { areaId: number; areaName: string; items: T[] }>();
   for (const item of ordered) {
     const { areaId, areaName } = getDutyType(item);

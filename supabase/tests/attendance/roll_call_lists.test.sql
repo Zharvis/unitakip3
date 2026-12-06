@@ -96,6 +96,8 @@ select pg_temp.assert_eq(
 
 -- Reordering swaps an entry with its neighbour and renumbers the list; at an end it does nothing.
 -- Present and absent always come first and second: they don't move, and nothing moves above them.
+-- Marks already in the database (such as the dev seed's) go last, so 'late' follows excused.
+update public.roll_call_marks set position = 1000 + position where key is null and id <> pg_temp.fx('late');
 update public.roll_call_marks set position = 100 + position;
 select pg_temp.act_as(:'admin');
 select pg_temp.assert_eq(public.move_roll_call_mark((select id from public.roll_call_marks where key = 'absent'), true), false,

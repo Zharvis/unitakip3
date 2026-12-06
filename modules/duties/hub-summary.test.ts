@@ -9,7 +9,7 @@ import {
   formatStaffHubSummary,
   formatStudentHubSummary,
 } from "./hub-summary";
-import type { MyDuty } from "./my-duties-model";
+import type { MyDuty } from "./student-duties";
 
 const i18nEn = createI18n(localeSettings("en"), en);
 const i18nTr = createI18n(localeSettings("tr"), tr);
@@ -216,12 +216,6 @@ describe("formatStudentHubSummary", () => {
   const myDuty = (dutyTypeId: number, dutyName: string): MyDuty => ({
     dutyTypeId,
     dutyName,
-    dutyDescription: null,
-    dutyPosition: dutyTypeId,
-    planId: 1,
-    planTitle: null,
-    publishedAt: "2026-11-20T12:00:00Z",
-    partners: [],
   });
 
   it("shows calm 'No duties assigned' when the Student has no active Duties", () => {

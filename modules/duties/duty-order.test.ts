@@ -127,4 +127,22 @@ describe("groupByDutyArea", () => {
       { areaName: "Kitchen", ids: [2, 1] },
     ]);
   });
+
+  test("groups pre-ordered rows by area id and name alone when preserveInputOrder is true", () => {
+    const rows = [
+      { id: 1, areaId: 20, areaName: "Hallway" },
+      { id: 2, areaId: 20, areaName: "Hallway" },
+      { id: 3, areaId: 10, areaName: "Kitchen" },
+    ];
+
+    const result = groupByDutyArea(rows, (row) => ({ areaId: row.areaId, areaName: row.areaName }), {
+      preserveInputOrder: true,
+    });
+
+    expect(result.showHeaders).toBe(true);
+    expect(result.groups).toEqual([
+      { areaId: 20, areaName: "Hallway", items: [rows[0], rows[1]] },
+      { areaId: 10, areaName: "Kitchen", items: [rows[2]] },
+    ]);
+  });
 });

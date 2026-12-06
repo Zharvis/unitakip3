@@ -517,16 +517,29 @@
     /* Phone: a narrow Student + Rate pin so at least four Roll call columns show beside it. */
     --name-col: 7rem;
     --rate-col: 3.25rem;
-    --rc-col: 2.75rem;
+    /*
+     * Roll call column width, and also each student row's height, so every mark sits in a square.
+     * A touch taller than a row's content (about 33px, depending on fonts), so the content never
+     * stretches the row past it.
+     */
+    --rc-col: 2.125rem;
     --date-row-h: 2rem;
+    /* Roll call titles run bottom-to-top, so their column needs no room for them. */
+    --rc-head-h: 6.5rem;
+    /*
+     * Gridlines darken (or, in dark mode, lighten) whatever they sit on, so they read the same over
+     * white, grey and every mark tint; an opaque hairline vanishes into tints of similar lightness.
+     */
+    --grid: color-mix(in oklab, var(--ink-strong) 12%, transparent);
+    --grid-strong: color-mix(in oklab, var(--ink-strong) 26%, transparent);
     scroll-padding-inline-start: calc(var(--name-col) + var(--rate-col));
-    scroll-padding-block-start: 4.5rem;
+    scroll-padding-block-start: calc(var(--date-row-h) + var(--rc-head-h));
   }
   @media (min-width: 640px) {
     .report-matrix-scroll {
       --name-col: 14rem;
       --rate-col: 4.75rem;
-      --rc-col: 3.75rem;
+      --rc-head-h: 8rem;
     }
   }
   .report-matrix-pin-edge {

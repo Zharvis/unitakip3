@@ -95,7 +95,7 @@ describe("Duty plans DAL lifecycle", () => {
     const kitchen = await newDutyType("Kitchen");
     const tea = await newDutyType("Tea");
 
-    expect(await plans.activePlan(staff1)).toBeNull();
+    expect(await plans.activePlanMeta(staff1)).toBeNull();
     expect(await plans.draftPlan(staff1)).toBeNull();
     expect(await plans.hasOpenDraft(staff1)).toBe(false);
     expect(await plans.activePlanCoverage(staff1)).toBeNull();
@@ -138,12 +138,12 @@ describe("Duty plans DAL lifecycle", () => {
 
     expect(await plans.draftPlan(staff1)).toBeNull();
     expect(await plans.hasOpenDraft(staff1)).toBe(false);
-    const active = await plans.activePlan(staff1);
-    expect(active?.plan.id).toBe(draftId);
-    expect(active?.plan.status).toBe("active");
-    expect(active?.plan.publishedBy).toBe(staff1Id);
-    expect(active?.plan.publishedByName).toBe("Test staff");
-    expect(active?.plan.publishedAt).not.toBeNull();
+    const active = await plans.activePlanMeta(staff1);
+    expect(active?.id).toBe(draftId);
+    expect(active?.status).toBe("active");
+    expect(active?.publishedBy).toBe(staff1Id);
+    expect(active?.publishedByName).toBe("Test staff");
+    expect(active?.publishedAt).not.toBeNull();
 
     // activePlanCoverage evaluates active plan coverage and blocks Student accounts.
     const coverage = await plans.activePlanCoverage(staff1, { pageSize: 2 });
@@ -209,17 +209,74 @@ describe("Duty plans DAL lifecycle", () => {
     await plans.discardDutyPlanDraft(staff2, draft);
 
     expect(await plans.draftPlan(staff1)).toBeNull();
-    expect((await plans.activePlan(staff1))?.plan.id).toBe(plan1);
+    expect((await plans.activePlanMeta(staff1))?.id).toBe(plan1);
   });
 
-  test("publishedRounds populates active and extra students for Staff even before any plan is published, while blocking Student accounts", async () => {
-    const data = await plans.publishedRounds(staff1, { extraStudentIds: [inactiveId], pageSize: 2 });
+  test("publishedRounds populates active students for Staff even before any plan is published, while blocking Student accounts", async () => {
+    const data = await plans.publishedRounds(staff1, { pageSize: 2 });
     expect(data.students.find((s) => s.id === adaId)).toMatchObject({
       isActive: true,
       groupIds: expect.arrayContaining([groupId]),
     });
-    expect(data.students.find((s) => s.id === inactiveId)).toMatchObject({ isActive: false });
+    expect(data.students.some((s) => s.id === inactiveId)).toBe(false);
     expect(await plans.publishedRounds(studentClient)).toEqual({ rounds: [], students: [] });
+  });
+
+  test("draftWorkspace loads the open draft, published rounds, and every Student the draft names, including one deactivated after being assigned", async () => {
+    expect(await plans.draftWorkspace(staff1)).toBeNull();
+
+    const kitchen = await newDutyType("Kitchen workspace");
+    const plan1 = await plans.createDutyPlanDraft(staff1, { title: "Published" });
+    madePlans.push(plan1);
+    await plans.setDraftStudentDuties(staff1, plan1, adaId, [kitchen]);
+    await plans.publishDutyPlanDraft(staff1);
+
+    const draftId = await plans.createDutyPlanDraft(staff1, { title: "Next round" });
+    madePlans.push(draftId);
+    await plans.setDraftStudentDuties(staff1, draftId, cyId, [kitchen]);
+    // Cy is now named only by the open draft and no longer active: publish would refuse.
+    await fx.db.from("students").update({ is_active: false }).eq("id", cyId);
+
+    const workspace = await plans.draftWorkspace(staff1, { pageSize: 2 });
+
+    expect(workspace?.draft.plan).toMatchObject({ id: draftId, status: "draft", title: "Next round" });
+    expect(workspace?.draft.assignments).toEqual([{ dutyTypeId: kitchen, studentId: cyId }]);
+    expect(workspace?.rounds.map((r) => r.plan.id)).toContain(plan1);
+    expect(workspace?.rounds.map((r) => r.plan.id)).not.toContain(draftId);
+    expect(workspace?.students.find((s) => s.id === cyId)).toMatchObject({ isActive: false });
+    expect(workspace?.students.find((s) => s.id === adaId)).toMatchObject({
+      isActive: true,
+      groupIds: expect.arrayContaining([groupId]),
+    });
+    // An inactive Student named by no plan stays out.
+    expect(workspace?.students.some((s) => s.id === inactiveId)).toBe(false);
+
+    expect(await plans.draftWorkspace(studentClient)).toBeNull();
+  });
+
+  test("draftPlanMeta and activePlanMeta read the open draft's and the active plan's metadata, and nothing for Student accounts", async () => {
+    expect(await plans.draftPlanMeta(staff1)).toBeNull();
+    expect(await plans.activePlanMeta(staff1)).toBeNull();
+
+    const kitchen = await newDutyType("Kitchen meta");
+    const plan1 = await plans.createDutyPlanDraft(staff1, { title: "Live round" });
+    madePlans.push(plan1);
+    await plans.setDraftStudentDuties(staff1, plan1, adaId, [kitchen]);
+    await plans.publishDutyPlanDraft(staff1);
+    const draftId = await plans.createDutyPlanDraft(staff2, { title: "Upcoming" });
+    madePlans.push(draftId);
+
+    expect(await plans.draftPlanMeta(staff1)).toMatchObject({ id: draftId, status: "draft", title: "Upcoming" });
+    expect(await plans.activePlanMeta(staff1)).toMatchObject({
+      id: plan1,
+      status: "active",
+      title: "Live round",
+      publishedBy: staff1Id,
+      publishedByName: "Test staff",
+    });
+
+    expect(await plans.draftPlanMeta(studentClient)).toBeNull();
+    expect(await plans.activePlanMeta(studentClient)).toBeNull();
   });
 
   test("retiring a Duty type reports counts, clears active & draft while keeping archived intact, and blocks delete when in use", async () => {
@@ -278,7 +335,7 @@ describe("Duty plans DAL lifecycle", () => {
     await plans.setDraftStudentDuties(staff1, plan1, adaId, [kitchen]);
     await plans.publishDutyPlanDraft(staff1);
 
-    expect(await plans.activePlan(studentClient)).toBeNull();
+    expect(await plans.activePlanMeta(studentClient)).toBeNull();
     expect(await plans.draftPlan(studentClient)).toBeNull();
     expect(await plans.hasOpenDraft(studentClient)).toBe(false);
     expect(await plans.activePlanCoverage(studentClient)).toBeNull();
@@ -418,7 +475,7 @@ describe("Duty plans DAL lifecycle", () => {
     await catalog.retireDutyType(admin, kitchen, true);
 
     // Test with a small pageSize (2) to exercise multi-page PostgREST range pagination against real DB.
-    const data = await plans.publishedRounds(staff1, { extraStudentIds: [inactiveId], pageSize: 2 });
+    const data = await plans.publishedRounds(staff1, { pageSize: 2 });
 
     // Sequential round numbers 1..N across all published plans.
     expect(data.rounds.map((r) => r.roundNumber)).toEqual(data.rounds.map((_, idx) => idx + 1));
@@ -447,13 +504,13 @@ describe("Duty plans DAL lifecycle", () => {
     expect(ours[1].assignments).toHaveLength(2);
     expect(ours[2].assignments).toEqual([{ dutyTypeId: tea, studentId: adaId }]);
 
-    // Required Students: active Ada & Cy, historical inactive Ben, and extraStudentIds inactive Dana.
+    // Required Students: active Ada & Cy and historical inactive Ben; never-assigned inactive Dana is left out.
     const adaRow = data.students.find((s) => s.id === adaId);
     const benRow = data.students.find((s) => s.id === benId);
-    const extraRow = data.students.find((s) => s.id === inactiveId);
+
     expect(adaRow).toMatchObject({ isActive: true, groupIds: expect.arrayContaining([groupId]) });
     expect(benRow).toMatchObject({ isActive: false, groupIds: expect.arrayContaining([groupId]) });
-    expect(extraRow).toMatchObject({ isActive: false });
+    expect(data.students.some((s) => s.id === inactiveId)).toBe(false);
 
     // archivedPlans and archivedPlan report the exact same chronological round numbers.
     const archivedList = await plans.archivedPlans(staff1, { pageSize: 2 });
@@ -601,7 +658,7 @@ describe("Duty plans DAL lifecycle", () => {
       await plans.publishDutyPlanDraft(staff1);
     }
 
-    const activeId = (await plans.activePlan(staff1))!.plan.id;
+    const activeId = (await plans.activePlanMeta(staff1))!.id;
 
     // Open a new draft and manually assign Cy to Kitchen (coverage: Kitchen=1, Tea=0).
     // Ada (2x Kitchen, 0x Tea) and Ben (0x Kitchen, 0x Tea) are unassigned active students;
