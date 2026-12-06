@@ -83,10 +83,10 @@ lower case (`schedules`, `attendance`, …).
   (`export { X } from "lucide-react"`). In dev, a client reference to a re-export can resolve to
   undefined in a tab left open across a server restart, and React fails with "Element type is
   invalid".
-  A Module with no sections for a shell (Attendance has none for Student accounts) gets no guide
-  row and no tile on staff Home in that shell. A Student account's drawer is one flat list (ADR
-  0012): Home, every Module's student sections in Module order, Inbox, then the sections a grant
-  adds; it never names a Module.
+  A Module with no sections for a shell gets no guide row and no tile on staff Home in that shell.
+  A Student account's drawer is one flat list (ADR 0012): Home, every Module's student sections in
+  Module order (a section's `drawerOrder` can move it, as My attendance goes after Duties), Inbox,
+  then the sections a grant adds; it never names a Module.
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
   from its entry (`hubSummary`, the line on its tile on Home and any links into its current
   items, shown before the shortcuts, and optionally `guideCounts`: count badges keyed by section

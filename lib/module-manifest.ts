@@ -27,6 +27,11 @@ export type GuideSection = {
   shortcut?: boolean;
   /** Shown only to Users holding this grant (e.g. Roll calls for Roll call takers). */
   grant?: Grant;
+  /**
+   * Where a Student account's flat drawer lists it among the sections without a grant: lower
+   * first, 0 by default, ties in Module order (e.g. My attendance after Duties).
+   */
+  drawerOrder?: number;
 };
 
 /** A Notification kind a Module (or Core) declares (client-safe metadata). */
@@ -382,7 +387,7 @@ export function shellNav<M extends ModuleManifest>(
 
 /**
  * A Student account's flat drawer (ADR 0012): Home, every Module's sections for it in Module
- * order, the Inbox, then the sections a grant adds (Roll calls for a Roll call taker). Home is
+ * order (unless a section's `drawerOrder` moves it), the Inbox, then the sections a grant adds (Roll calls for a Roll call taker). Home is
  * current only on itself; elsewhere the longest matching href is.
  */
 function studentDrawer<M extends ModuleManifest>(
@@ -394,7 +399,10 @@ function studentDrawer<M extends ModuleManifest>(
   inboxItem: ShellNavItem,
 ): ShellNavItem[] {
   const sections = modules.flatMap((m) => sectionsOf(m).map((s) => ({ module: m, section: s })));
-  const ordered = [...sections.filter((e) => !e.section.grant), null, ...sections.filter((e) => e.section.grant)];
+  const ungranted = sections
+    .filter((e) => !e.section.grant)
+    .toSorted((a, b) => (a.section.drawerOrder ?? 0) - (b.section.drawerOrder ?? 0));
+  const ordered = [...ungranted, null, ...sections.filter((e) => e.section.grant)];
   const current = currentSection(path, [...sections.map((e) => e.section), inboxItem]);
   return [
     { key: "home", href: home.href, label: "nav.home", coreIcon: "home", current: home.current, count: null },

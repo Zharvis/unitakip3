@@ -18,6 +18,15 @@ export const formatPercent = (t: I18n["t"], value: number): string =>
 export type Rate = { percent: number; counted: number };
 
 /**
+ * The Attendance rate from its two sides: the sum of the Mark weights of the counted marks and
+ * how many there are (Not counted marks and unmarked rows already left out of both). No rate
+ * with nothing counted. Every rate staff or a student sees goes through here.
+ */
+export function rateOf(weightSum: number, counted: number): Rate | null {
+  return counted === 0 ? null : { percent: weightSum / counted, counted };
+}
+
+/**
  * The two Rate band levels admins set (docs/CONTEXT.md, "Rate band"): yellow from `lower`, green
  * from `upper`, both whole percentages in steps of 5 with `lower` below `upper`.
  */
