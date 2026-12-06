@@ -82,6 +82,12 @@ export type ModuleEntry = {
    * each, in the request's language. Students without a badge are left out.
    */
   studentBadges?(supabase: Client, i18n: I18n, studentIds: readonly number[]): Promise<Map<number, StudentBadge[]>>;
+  /**
+   * The Module's Group summaries for the Groups and Clubs lists: for the given Groups or Clubs,
+   * short summary parts each (shown after Core's member count), in the request's language.
+   * Groups or Clubs without summary parts are left out.
+   */
+  groupSummaries?(supabase: Client, i18n: I18n, groupIds: readonly number[]): Promise<Map<number, string[]>>;
   /** How History lists and reads the Module's audit entries; every table it audits is claimed here. */
   history?: HistoryDescriber;
   /** Inbox renderers for the Notification kinds declared in `manifest.notifications`. */
@@ -164,27 +170,60 @@ export async function guideCounts(supabase: Client, i18n: I18n): Promise<Record<
 }
 
 /**
- * Every Module's Student badges for the given Students, each Student's in Module order. A Module
- * whose badges fail is logged and left out, so the Students list still shows.
+ * Runs a per-id read across `entries`, logging and dropping any Module that throws, and merges
+ * each id's non-empty items in Module order.
  */
-export async function studentBadges(
-  supabase: Client,
-  i18n: I18n,
-  studentIds: readonly number[],
-): Promise<Map<number, StudentBadge[]>> {
+export async function mergeModuleItems<T, E extends { manifest: { id: string } }>(
+  entries: readonly E[],
+  label: string,
+  ids: readonly number[],
+  read: (entry: E) => Promise<Map<number, T[]> | undefined> | undefined,
+): Promise<Map<number, T[]>> {
+  const merged = new Map<number, T[]>();
+  if (ids.length === 0) return merged;
   const loaded = await Promise.all(
-    registry.map(async (e) => {
+    entries.map(async (e) => {
       try {
-        return await e.studentBadges?.(supabase, i18n, studentIds);
+        return await read(e);
       } catch (error) {
-        console.error(`Student badges of ${e.manifest.id} failed`, error);
+        console.error(`${label} of ${e.manifest.id} failed`, error);
         return undefined;
       }
     }),
   );
-  const merged = new Map<number, StudentBadge[]>();
-  for (const badges of loaded) {
-    for (const [id, own] of badges ?? []) merged.set(id, [...(merged.get(id) ?? []), ...own]);
+  for (const map of loaded) {
+    for (const [id, own] of map ?? []) {
+      if (own.length === 0) continue;
+      merged.set(id, [...(merged.get(id) ?? []), ...own]);
+    }
   }
   return merged;
+}
+
+/**
+ * Every Module's Student badges for the given Students, each Student's in Module order. A Module
+ * whose badges fail is logged and left out, so the Students list still shows.
+ */
+export function studentBadges(
+  supabase: Client,
+  i18n: I18n,
+  studentIds: readonly number[],
+): Promise<Map<number, StudentBadge[]>> {
+  return mergeModuleItems(registry, "Student badges", studentIds, (e) =>
+    e.studentBadges?.(supabase, i18n, studentIds),
+  );
+}
+
+/**
+ * Every Module's Group summary parts for the given Groups or Clubs, each Group's in Module order.
+ * A Module whose summaries fail is logged and left out, so the list still shows Core data.
+ */
+export function groupSummaries(
+  supabase: Client,
+  i18n: I18n,
+  groupIds: readonly number[],
+): Promise<Map<number, string[]>> {
+  return mergeModuleItems(registry, "Group summaries", groupIds, (e) =>
+    e.groupSummaries?.(supabase, i18n, groupIds),
+  );
 }

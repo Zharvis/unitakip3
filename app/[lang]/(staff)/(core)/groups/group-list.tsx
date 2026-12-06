@@ -2,13 +2,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Plus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { check } from "@/lib/action";
+import * as groups from "@/lib/groups";
 import { getI18n } from "@/lib/i18n/server";
 import { DialogButton, DialogForm } from "@/components/dialog-button";
 import { ColorPicker } from "@/components/color-picker";
 import { Dot, Empty, PageHeader, input, label } from "@/components/ui";
 import { DEFAULT_GROUP_COLOR } from "@/lib/color-swatches";
 import { TilesSkeleton } from "@/components/skeleton";
+import { groupSummaries } from "@/modules/registry";
 import { createGroup } from "./actions";
 import { KIND, type GroupKind } from "@/lib/group-kind";
 
@@ -56,25 +57,23 @@ async function NewGroupButton({ kind }: { kind: GroupKind }) {
 
 async function GroupList({ kind }: { kind: GroupKind }) {
   const { path, ns } = KIND[kind];
-  const [{ supabase }, { t }] = await Promise.all([requireStaff(), getI18n()]);
-  const { data: groups } = check(
-    await supabase
-      .from("groups")
-      .select("id, name, color, description, group_members(count), group_schedule_entries(count), group_plan_archives(count)")
-      .eq("kind", kind)
-      .order("name"),
+  const [{ supabase }, i18n] = await Promise.all([requireStaff(), getI18n()]);
+  const { t } = i18n;
+  const items = await groups.list(supabase, kind);
+  const summaries = await groupSummaries(
+    supabase,
+    i18n,
+    items.map((g) => g.id),
   );
 
   return (
     <div className="flex flex-col gap-6">
-      {groups.length === 0 ? (
+      {items.length === 0 ? (
         <Empty>{t(`${ns}.empty`)}</Empty>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {groups.map((g) => {
-            const members = g.group_members[0]?.count ?? 0;
-            const entries = g.group_schedule_entries[0]?.count ?? 0;
-            const archived = g.group_plan_archives[0]?.count ?? 0;
+          {items.map((g) => {
+            const parts = [t("groups.memberCount", { count: g.memberCount }), ...(summaries.get(g.id) ?? [])];
             return (
               <Link
                 key={g.id}
@@ -87,10 +86,7 @@ async function GroupList({ kind }: { kind: GroupKind }) {
                   {g.name}
                 </div>
                 {g.description && <p className="mt-1 text-sm text-mute">{g.description}</p>}
-                <p className="mt-2 text-xs font-semibold text-mute">
-                  {t("groups.summary", { members, entries })}
-                  {archived > 0 && ` · ${t("groups.archivedCount", { count: archived })}`}
-                </p>
+                <p className="mt-2 text-xs font-semibold text-mute">{parts.join(" · ")}</p>
               </Link>
             );
           })}

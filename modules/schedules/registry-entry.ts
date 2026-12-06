@@ -7,6 +7,7 @@ import { history } from "./history";
 import { schedulesNotifications } from "./notifications";
 import { GroupPanel } from "./panels/group-panel";
 import { StudentPanel } from "./panels/student-panel";
+import { groupSummaries } from "./group-summaries";
 import { studentBadges } from "./student-badges";
 import { SchedulesSettings } from "./settings/section";
 import { pendingCount } from "./uni-plan-submission";
@@ -31,4 +32,6 @@ export const registryEntry: Omit<ModuleEntry, "manifest"> = {
   studentPanel: StudentPanel,
 
   studentBadges,
+
+  groupSummaries,
 };

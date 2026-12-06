@@ -42,6 +42,31 @@ export type GroupSummary = {
   kind: GroupKind;
 };
 
+export type GroupListItem = {
+  id: number;
+  name: string;
+  color: string | null;
+  description: string | null;
+  memberCount: number;
+};
+
+export type GroupMember = {
+  id: number;
+  firstName: string;
+  lastName: string;
+  /** The member's own Group id, or null when they belong to no Group. */
+  groupId: number | null;
+};
+
+export type GroupDetail = {
+  id: number;
+  kind: GroupKind;
+  name: string;
+  color: string | null;
+  description: string | null;
+  members: GroupMember[];
+};
+
 /** A membership row as read through `group_members(group_id, group_kind)`. */
 export type Membership = {
   group_id: number;
@@ -105,6 +130,65 @@ export const getGroups = cache(async (supabase: Supabase) => {
   const { data } = check(await supabase.from("groups").select("id, name, color, kind").order("name"));
   return data;
 });
+
+/** Lists Groups or Clubs of `kind`, by name, with their Core fields and member counts. */
+export async function list(supabase: Supabase, kind: GroupKind): Promise<GroupListItem[]> {
+  const groupKind = parseGroupKind(kind);
+  const { data } = check(
+    await supabase
+      .from("groups")
+      .select("id, name, color, description, group_members(count)")
+      .eq("kind", groupKind)
+      .order("name"),
+  );
+  return data.map((g) => ({
+    id: g.id,
+    name: g.name,
+    color: g.color,
+    description: g.description,
+    memberCount: g.group_members[0]?.count ?? 0,
+  }));
+}
+
+/**
+ * Loads one Group or Club of `kind` with its members (and each member's own Group id).
+ * Returns null if no Group or Club of `kind` with `id` is visible.
+ */
+export async function detail(supabase: Supabase, kind: GroupKind, id: number): Promise<GroupDetail | null> {
+  const groupKind = parseGroupKind(kind);
+  const groupId = idArg(id);
+  const { data } = check(
+    await supabase
+      .from("groups")
+      .select(
+        "id, kind, name, color, description, group_members(student:students(id, first_name, last_name, group_members(group_id, group_kind)))",
+      )
+      .eq("id", groupId)
+      .eq("kind", groupKind)
+      .maybeSingle(),
+  );
+  if (!data) return null;
+  const members: GroupMember[] = data.group_members.flatMap((m) =>
+    m.student
+      ? [
+          {
+            id: m.student.id,
+            firstName: m.student.first_name,
+            lastName: m.student.last_name,
+            groupId: groupKind === "club" ? groupOf(m.student.group_members) : data.id,
+          },
+        ]
+      : [],
+  );
+  return {
+    id: data.id,
+    kind: data.kind,
+    name: data.name,
+    color: data.color,
+    description: data.description,
+    members,
+  };
+}
 
 /** The student's Group among their memberships, if any. Clubs don't count. */
 export function groupOf(memberships: readonly Membership[]): number | null {

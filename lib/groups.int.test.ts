@@ -144,6 +144,117 @@ describe("Group and Club CRUD", () => {
   });
 });
 
+describe("list", () => {
+  test("lists Groups or Clubs of the requested kind ordered by name with member counts", async () => {
+    const [ada, ben] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" })]);
+    const betaName = uniqueName("B-ListHall");
+    const alphaName = uniqueName("A-ListHall");
+    const clubName = uniqueName("A-ListClub");
+
+    const betaId = await groups.create(admin, "group", {
+      name: betaName,
+      color: "#2e76b4",
+      description: "West wing",
+    });
+    const alphaId = await groups.create(admin, "group", {
+      name: alphaName,
+      color: null,
+      description: null,
+    });
+    const clubId = await groups.create(admin, "club", {
+      name: clubName,
+      color: "#4b853e",
+      description: "Fridays",
+    });
+    madeGroupIds.push(betaId, alphaId, clubId);
+
+    await groups.join(staff, betaId, [ada.id, ben.id]);
+    await groups.join(staff, clubId, [ada.id]);
+
+    const listedGroups = await groups.list(staff, "group");
+    const relevantGroups = listedGroups.filter((g) => g.id === alphaId || g.id === betaId);
+    expect(relevantGroups).toEqual([
+      { id: alphaId, name: alphaName, color: null, description: null, memberCount: 0 },
+      { id: betaId, name: betaName, color: "#2e76b4", description: "West wing", memberCount: 2 },
+    ]);
+    expect(listedGroups.some((g) => g.id === clubId)).toBe(false);
+
+    const listedClubs = await groups.list(staff, "club");
+    expect(listedClubs.find((c) => c.id === clubId)).toEqual({
+      id: clubId,
+      name: clubName,
+      color: "#4b853e",
+      description: "Fridays",
+      memberCount: 1,
+    });
+    expect(listedClubs.some((c) => c.id === betaId)).toBe(false);
+
+    await expect(groups.list(staff, "team" as unknown as GroupKind)).rejects.toEqual(
+      failsWith("errors.invalidSelection"),
+    );
+  });
+});
+
+describe("detail", () => {
+  test("loads a Group or Club with its members (and each Club member's Group id) and isolates kinds", async () => {
+    const [ada, ben] = await Promise.all([
+      fx.student({ firstName: "Ada", lastName: "Lovelace" }),
+      fx.student({ firstName: "Ben", lastName: "Franklin" }),
+    ]);
+    const hallName = uniqueName("DetailHall");
+    const clubName = uniqueName("DetailClub");
+    const hallId = await groups.create(admin, "group", {
+      name: hallName,
+      color: "#2e76b4",
+      description: "Main hall",
+    });
+    const clubId = await groups.create(admin, "club", {
+      name: clubName,
+      color: "#4b853e",
+      description: null,
+    });
+    const otherClub = await fx.club("SideClub", [ben.id]);
+    madeGroupIds.push(hallId, clubId);
+
+    await groups.join(staff, hallId, [ada.id]);
+    await groups.join(staff, clubId, [ada.id, ben.id]);
+
+    const hallDetail = await groups.detail(staff, "group", hallId);
+    expect(hallDetail).toEqual({
+      id: hallId,
+      kind: "group",
+      name: hallName,
+      color: "#2e76b4",
+      description: "Main hall",
+      members: [{ id: ada.id, firstName: ada.first_name, lastName: ada.last_name, groupId: hallId }],
+    });
+
+    const clubDetail = await groups.detail(staff, "club", clubId);
+    expect(clubDetail?.id).toBe(clubId);
+    expect(clubDetail?.kind).toBe("club");
+    expect(clubDetail?.name).toBe(clubName);
+    expect(clubDetail?.color).toBe("#4b853e");
+    expect(clubDetail?.description).toBeNull();
+    expect(clubDetail?.members.toSorted((a, b) => a.id - b.id)).toEqual(
+      [
+        { id: ada.id, firstName: ada.first_name, lastName: ada.last_name, groupId: hallId },
+        // Ben is in another Club only, so his Group id is null.
+        { id: ben.id, firstName: ben.first_name, lastName: ben.last_name, groupId: null },
+      ].toSorted((a, b) => a.id - b.id),
+    );
+    expect(otherClub.id).toBeGreaterThan(0);
+
+    // Cross-kind and missing ids return null; malformed kind/id reject.
+    expect(await groups.detail(staff, "club", hallId)).toBeNull();
+    expect(await groups.detail(staff, "group", clubId)).toBeNull();
+    expect(await groups.detail(staff, "group", 2 ** 52)).toBeNull();
+    await expect(groups.detail(staff, "group", 0)).rejects.toEqual(failsWith("errors.invalidSelection"));
+    await expect(groups.detail(staff, "team" as unknown as GroupKind, hallId)).rejects.toEqual(
+      failsWith("errors.invalidSelection"),
+    );
+  });
+});
+
 describe("join", () => {
   test("joining a Group moves the students out of their old one, keeps their Clubs, and returns summary", async () => {
     const ada = await fx.student({ firstName: "Ada" });
@@ -304,6 +415,10 @@ describe("RLS enforcement", () => {
 
     const visible = await groups.getGroups(student);
     expect(visible.map((g) => g.id).sort((a, b) => a - b)).toEqual(sorted(ownHall.id, ownClub.id));
+    expect((await groups.list(student, "group")).map((g) => g.id)).toEqual([ownHall.id]);
+    expect((await groups.list(student, "club")).map((g) => g.id)).toEqual([ownClub.id]);
+    expect(await groups.detail(student, "group", otherHall.id)).toBeNull();
+    expect(await groups.detail(student, "club", otherClub.id)).toBeNull();
 
     await expect(groups.create(student, "club", { name: uniqueName("StudentClub") })).rejects.toEqual(
       failsWith("errors.forbidden"),

@@ -1,6 +1,6 @@
 // The Module registry's contract (ADR 0004), against the real registry and manifests: which Module
 // a page belongs to, what the guide lists there, and which Modules have a Settings section.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
@@ -8,6 +8,7 @@ import {
   groupPanels,
   landingPath,
   manifests,
+  mergeModuleItems,
   moduleAt,
   notifications,
   settingsCategories,
@@ -417,6 +418,76 @@ describe("Panels", () => {
 describe("Student badges", () => {
   it("come from Schedules only", () => {
     expect(registry.filter((e) => e.studentBadges).map((e) => e.manifest.id)).toEqual(["schedules"]);
+  });
+});
+
+describe("Group summaries", () => {
+  it("come from Schedules only", () => {
+    expect(registry.filter((e) => e.groupSummaries).map((e) => e.manifest.id)).toEqual(["schedules"]);
+  });
+
+  it("merges summary parts in Module order and skips Modules without a hook", async () => {
+    const entries = [
+      {
+        manifest: manifests[0],
+        read: async () =>
+          new Map([
+            [1, ["2 entries", "1 archived plan"]],
+            [2, ["No active plan"]],
+          ]),
+      },
+      { manifest: manifests[1] },
+      {
+        manifest: manifests[2],
+        read: async () =>
+          new Map([
+            [1, ["Active duty"]],
+            [3, []],
+          ]),
+      },
+    ];
+
+    const merged = await mergeModuleItems(entries, "Group summaries", [1, 2, 3], (e) => e.read?.());
+
+    expect(merged).toEqual(
+      new Map([
+        [1, ["2 entries", "1 archived plan", "Active duty"]],
+        [2, ["No active plan"]],
+      ]),
+    );
+  });
+
+  it("isolates a failing Module so other Modules and Core cards still render", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const entries = [
+        {
+          manifest: manifests[0],
+          read: async (): Promise<Map<number, string[]>> => {
+            throw new Error("db down");
+          },
+        },
+        {
+          manifest: manifests[1],
+          read: async () => new Map([[7, ["OK"]]]),
+        },
+      ];
+
+      const merged = await mergeModuleItems(entries, "Group summaries", [7], (e) => e.read());
+
+      expect(merged).toEqual(new Map([[7, ["OK"]]]));
+      expect(errSpy).toHaveBeenCalledOnce();
+    } finally {
+      errSpy.mockRestore();
+    }
+  });
+
+  it("skips Module hooks and returns an empty map when given no ids", async () => {
+    const hook = vi.fn(async () => new Map([[1, ["unreachable"]]]));
+    const entries = [{ manifest: manifests[0], read: hook }];
+
+    expect(await mergeModuleItems(entries, "Group summaries", [], (e) => e.read())).toEqual(new Map());
+    expect(hook).not.toHaveBeenCalled();
   });
 });
 

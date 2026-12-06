@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, History, Plus, Trash2, UserPlus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { check, parseId } from "@/lib/action";
-import { getGroups, groupOf } from "@/lib/groups";
+import { parseId } from "@/lib/action";
+import * as groups from "@/lib/groups";
 import { groupSections } from "@/lib/group-sections";
+import * as students from "@/lib/students";
 import { getI18n } from "@/lib/i18n/server";
 import { NameCard } from "@/components/name-card";
 import { studentHref } from "@/lib/routes";
@@ -47,37 +48,24 @@ async function Group({ kind, params }: Props) {
   const { t, f } = i18n;
   const isAdmin = staff.role === "admin";
 
-  const { data: group } = check(
-    await supabase
-      .from("groups")
-      .select("*, group_members(student:students(id, first_name, last_name, group_members(group_id, group_kind)))")
-      .eq("id", id)
-      .eq("kind", kind)
-      .maybeSingle(),
-  );
+  const group = await groups.detail(supabase, kind, id);
   if (!group) notFound();
 
-  const [students, allGroups] = await Promise.all([
-    supabase.from("students").select("id, first_name, last_name").eq("is_active", true).order("first_name").order("last_name").then(check),
-    kind === "club" ? getGroups(supabase) : Promise.resolve([]),
+  const [activeStudents, allGroups] = await Promise.all([
+    students.active(supabase, { groupId: null }),
+    kind === "club" ? groups.getGroups(supabase) : Promise.resolve([]),
   ]);
 
-  const members = group.group_members.flatMap((m) =>
-    m.student
-      ? [
-          {
-            id: m.student.id,
-            name: t("common.fullName", { first: m.student.first_name, last: m.student.last_name }),
-            groupId: kind === "club" ? groupOf(m.student.group_members) : null,
-          },
-        ]
-      : [],
-  );
+  const members = group.members.map((m) => ({
+    id: m.id,
+    name: t("common.fullName", { first: m.firstName, last: m.lastName }),
+    groupId: kind === "club" ? m.groupId : null,
+  }));
   const realGroups = allGroups.filter((g) => g.kind === "group");
   const memberSections = groupSections(members, realGroups, f.compare);
   const headed = kind === "club" && memberSections.some((s) => s.group !== null);
   const memberIds = new Set(members.map((m) => m.id));
-  const nonMembers = students.data.filter((s) => !memberIds.has(s.id));
+  const nonMembers = activeStudents.filter((s) => !memberIds.has(s.id));
 
   return (
     <div className="flex flex-col gap-6">
@@ -112,7 +100,7 @@ async function Group({ kind, params }: Props) {
                       </option>
                       {nonMembers.map((s) => (
                         <option key={s.id} value={s.id}>
-                          {t("common.fullName", { first: s.first_name, last: s.last_name })}
+                          {t("common.fullName", { first: s.firstName, last: s.lastName })}
                         </option>
                       ))}
                     </select>

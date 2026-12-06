@@ -92,9 +92,11 @@ lower case (`schedules`, `attendance`, …).
   category, `/settings/<id>`, listed in the guide on Settings pages).
   For the Roster's pages (ADR 0011) an entry may also offer `groupPanel` and `studentPanel`:
   Server Components showing what the Module knows about one Group or Club, or one Student, on
-  that one's page, each under a loading boundary and failure notice the page supplies; and
+  that one's page, each under a loading boundary and failure notice the page supplies;
   `studentBadges`: for a set of Students, a few short badges each, shown next to the name on the
-  Students list. A Module without one simply offers none.
+  Students list; and `groupSummaries`: for a set of Groups or Clubs, short summary parts each,
+  shown after Core's member count on the Groups and Clubs list cards. A Module without one simply
+  offers none.
   Only the registry may import a Module's entry or manifest from outside the Modules; lint enforces
   it and finds the Modules from the `modules/*/` folders, so a new Module needs no lint change.
 - A Module's Settings section and its Server Actions live in the Module (Schedules:
