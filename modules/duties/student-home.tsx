@@ -13,7 +13,7 @@ type OwnDuties = { duties: MyDuty[]; empty: string | null };
 
 async function loadOwnDuties({ supabase, i18n }: StudentHomeContext): Promise<OwnDuties> {
   const duties = await myDuties(supabase);
-  return { duties, empty: duties.length === 0 ? i18n.t("duties.my.empty") : null };
+  return { duties, empty: duties.length === 0 ? i18n.t("duties.my.none") : null };
 }
 
 function OwnDutiesPart({ data, ctx: { i18n } }: { data: OwnDuties; ctx: StudentHomeContext }) {

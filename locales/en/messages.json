@@ -1278,7 +1278,8 @@
     },
     "my": {
       "title": "Duties",
-      "empty": "No duties",
+      "empty": "No duties assigned",
+      "none": "No duties",
       "planUpdated": "Updated {date}",
       "noPlan": "No duty plan has been published yet.",
       "noOwnDuty": "You have no duty in this plan.",
