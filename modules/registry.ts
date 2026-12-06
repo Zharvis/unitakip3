@@ -171,11 +171,11 @@ const coreStudentHomeParts: readonly StudentHomePart[] = [pinnedAnnouncementsPar
 
 /**
  * The parts of a Student account's Home, the Core's and every Module's, in page order (main
- * column, then side, each by order). `module` is "core" for the Core's own.
+ * column, then side, each by order).
  */
-export const studentHomeParts: readonly (StudentHomePart & { module: string })[] = inPageOrder([
-  ...coreStudentHomeParts.map((part) => ({ ...part, module: "core" })),
-  ...registry.flatMap((e) => (e.studentHomeParts ?? []).map((part) => ({ ...part, module: e.manifest.id }))),
+export const studentHomeParts: readonly StudentHomePart[] = inPageOrder([
+  ...coreStudentHomeParts,
+  ...registry.flatMap((e) => e.studentHomeParts ?? []),
 ]);
 
 /**
