@@ -4,6 +4,8 @@
 // here. Rendering isn't tested; each part's data is.
 import { describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type TestUser } from "@/integration/fixtures";
+import { dismissAnnouncement, listAnnouncements } from "@/lib/announcements-server";
+import type { AnnouncementView } from "@/lib/announcements";
 import type { User } from "@/lib/auth";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
@@ -32,18 +34,35 @@ async function homeOf(options: Parameters<typeof fx.student>[0] = {}, now = new 
   return { student, ctx };
 }
 
+/** An Announcement to a new Club of `members`, showing until `showUntil` (open-ended when null). */
+async function announceTo(members: number | number[], title: string, showUntil: string | null = null) {
+  const group = await fx.club("Announced", [members].flat());
+  const { data, error } = await fx.db
+    .from("announcements")
+    .insert({ title, body: "Read me.", audience_type: "group", group_id: group.id, show_until: showUntil })
+    .select("id")
+    .single();
+  if (error) throw new Error(`announcement ${title}: ${error.message}`);
+  return data.id;
+}
+
+const pinned = async (ctx: StudentHomeContext) =>
+  ((await studentHome(ctx)).find((p) => p.id === "pinned-announcements")?.data ?? []) as AnnouncementView[];
+
 type Today = { note: string | null; now: { block: { label: string } } | null; rest: { block: { label: string } }[] };
 type Tomorrow = { blocks: { block: { label: string }; startsAt: string }[] };
 
 const MINUTE = 60_000;
 
 describe("a Student account's Home", () => {
-  test("shows today and tomorrow in the main column, then Duties' summary in the side column", async () => {
-    const { ctx } = await homeOf({ outsidePaused: true });
+  test("shows pinned Announcements, today and tomorrow in the main column, then Duties' summary in the side column", async () => {
+    const { student, ctx } = await homeOf({ outsidePaused: true });
+    await announceTo(student.id, "Fire drill");
 
     const parts = await studentHome(ctx);
 
     expect(parts.map((p) => [p.column, p.id])).toEqual([
+      ["main", "pinned-announcements"],
       ["main", "today"],
       ["main", "tomorrow"],
       ["side", "duties-summary"],
@@ -106,5 +125,64 @@ describe("a Student account's Home", () => {
 
     expect(duties?.column).toBe("side");
     expect(duties?.data).toEqual({ line: "No duties assigned" });
+  });
+
+  test("pins the Announcements to the student's audiences, within their Show until date", async () => {
+    const { student, ctx } = await homeOf({ outsidePaused: true });
+    const other = await homeOf({ outsidePaused: true });
+    // Show until is inclusive; a past one can't be written (the database refuses it), and the
+    // inbox's read that Home shares drops it once it passes.
+    const lastDay = await announceTo(student.id, "Trip on Friday", localDayKey(ctx.now));
+    const elsewhere = await announceTo(other.student.id, "Other club's trip");
+
+    const ids = (await pinned(ctx)).map((a) => a.id);
+
+    expect(ids).toContain(lastDay);
+    expect(ids).not.toContain(elsewhere);
+  });
+
+  test("takes no space when no Announcement is pinned", async () => {
+    const { ctx } = await homeOf({ outsidePaused: true });
+    // Announcements to everyone posted elsewhere show here too: dismissing them leaves none.
+    for (const a of await pinned(ctx)) await dismissAnnouncement(ctx.supabase, a.id);
+
+    const parts = await studentHome(ctx);
+
+    expect(parts.map((p) => p.id)).not.toContain("pinned-announcements");
+  });
+
+  test("dismissing an Announcement hides it on Home and in the inbox, for that Student account only", async () => {
+    const { student, ctx } = await homeOf({ outsidePaused: true });
+    const classmate = await fx.student();
+    const classmateAccount = await fx.studentAccount(classmate.id);
+    const id = await announceTo([student.id, classmate.id], "Lost keys");
+    const kept = await announceTo(student.id, "Found keys");
+
+    await dismissAnnouncement(ctx.supabase, id);
+
+    expect((await pinned(ctx)).map((a) => a.id)).not.toContain(id);
+    expect((await pinned(ctx)).map((a) => a.id)).toContain(kept);
+    expect((await listAnnouncements(ctx.supabase)).map((a) => a.id)).not.toContain(id);
+    expect((await listAnnouncements(await signIn(classmateAccount))).map((a) => a.id)).toContain(id);
+  });
+
+  test("dismissing in the inbox hides it on Home, and dismissing twice is harmless", async () => {
+    const { student, ctx } = await homeOf({ outsidePaused: true });
+    const id = await announceTo(student.id, "Laundry day");
+    expect((await pinned(ctx)).map((a) => a.id)).toContain(id);
+
+    await dismissAnnouncement(ctx.supabase, id);
+    await dismissAnnouncement(ctx.supabase, id);
+
+    expect((await pinned(ctx)).map((a) => a.id)).not.toContain(id);
+  });
+
+  test("a Student account can't dismiss an Announcement it can't read", async () => {
+    const { ctx } = await homeOf({ outsidePaused: true });
+    const other = await homeOf({ outsidePaused: true });
+    const id = await announceTo(other.student.id, "Not yours");
+
+    await expect(dismissAnnouncement(ctx.supabase, id)).rejects.toThrow();
+    expect((await pinned(other.ctx)).map((a) => a.id)).toContain(id);
   });
 });

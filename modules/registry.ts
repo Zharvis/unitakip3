@@ -12,6 +12,7 @@ import type { Supabase as Client } from "@/lib/supabase";
 import { coreHistory, historyCatalog, type HistoryDescriber } from "@/lib/history";
 import { coreNotifications, notificationCatalog, type NotificationRenderer } from "@/lib/notifications";
 import { inPageOrder, type StudentHomeContext, type StudentHomePart } from "@/lib/student-home";
+import { pinnedAnnouncementsPart } from "@/components/pinned-announcements-part";
 import {
   findModule,
   type GuideCounts,
@@ -165,10 +166,17 @@ export const studentPanels = registry.flatMap((e) =>
   e.studentPanel ? [{ module: e.manifest, Panel: e.studentPanel }] : [],
 );
 
-/** Every Module's parts of a Student account's Home, in page order (main column, then side, each by order). */
-export const studentHomeParts: readonly (StudentHomePart & { module: string })[] = inPageOrder(
-  registry.flatMap((e) => (e.studentHomeParts ?? []).map((part) => ({ ...part, module: e.manifest.id }))),
-);
+/** The Core's own parts of a Student account's Home: its pinned Announcements. */
+const coreStudentHomeParts: readonly StudentHomePart[] = [pinnedAnnouncementsPart];
+
+/**
+ * The parts of a Student account's Home, the Core's and every Module's, in page order (main
+ * column, then side, each by order). `module` is "core" for the Core's own.
+ */
+export const studentHomeParts: readonly (StudentHomePart & { module: string })[] = inPageOrder([
+  ...coreStudentHomeParts.map((part) => ({ ...part, module: "core" })),
+  ...registry.flatMap((e) => (e.studentHomeParts ?? []).map((part) => ({ ...part, module: e.manifest.id }))),
+]);
 
 /**
  * A Student account's Home for `ctx`: the parts with something to show, in page order, each with

@@ -1219,6 +1219,8 @@
     "removeTitle": "Duyuruyu kaldır",
     "removeConfirm": "“{title}” kaldırılsın mı? Herkesin gelen kutusundan hemen kalkar.",
     "removeAction": "Kaldır",
+    "dismiss": "Gizle",
+    "dismissNamed": "“{title}” duyurusunu gizle",
     "readMore": "Devamını oku",
     "showLess": "Daha az göster",
     "showAll": "Tümünü göster ({count})",

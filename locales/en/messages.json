@@ -1219,6 +1219,8 @@
     "removeTitle": "Remove announcement",
     "removeConfirm": "Remove “{title}”? It will disappear from everyone’s inbox right away.",
     "removeAction": "Remove",
+    "dismiss": "Dismiss",
+    "dismissNamed": "Dismiss “{title}”",
     "readMore": "Read more",
     "showLess": "Show less",
     "showAll": "Show all ({count})",

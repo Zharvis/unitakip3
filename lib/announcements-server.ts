@@ -35,8 +35,8 @@ type AnnouncementWithGroupRow = Pick<
 };
 
 /**
- * Lists active Announcements visible to the signed-in viewer, newest first (`created_at desc, id desc`),
- * with Group/Club metadata and author display names resolved.
+ * Lists active Announcements visible to the signed-in viewer and not dismissed by them, newest
+ * first (`created_at desc, id desc`), with Group/Club metadata and author display names resolved.
  */
 export async function listAnnouncements(supabase: Supabase): Promise<AnnouncementView[]> {
   const today = localDayKey(new Date());
@@ -44,8 +44,10 @@ export async function listAnnouncements(supabase: Supabase): Promise<Announcemen
     await supabase
       .from("announcements")
       .select(
-        "id, title, body, audience_type, group_id, show_until, created_at, updated_at, created_by, groups (id, name, color, kind)",
+        "id, title, body, audience_type, group_id, show_until, created_at, updated_at, created_by, groups (id, name, color, kind), announcement_dismissals (announcement_id)",
       )
+      // RLS shows the viewer only their own dismissals, so this keeps what they haven't dismissed.
+      .is("announcement_dismissals", null)
       .or(`show_until.is.null,show_until.gte.${today}`)
       .order("created_at", { ascending: false })
       .order("id", { ascending: false }),
@@ -80,6 +82,17 @@ export async function listAnnouncements(supabase: Supabase): Promise<Announcemen
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }));
+}
+
+/**
+ * Dismisses an Announcement for the signed-in viewer only: it no longer shows pinned for them, on
+ * Home or in the inbox. Dismissing again is harmless; one they can't read is not found.
+ */
+export async function dismissAnnouncement(supabase: Supabase, id: number): Promise<void> {
+  const res = await supabase
+    .from("announcement_dismissals")
+    .upsert({ announcement_id: idArg(id) }, { onConflict: "user_id,announcement_id", ignoreDuplicates: true });
+  throwFor(res.error, { "42501": "announcements.errors.notFound", "23503": "announcements.errors.notFound" });
 }
 
 /**

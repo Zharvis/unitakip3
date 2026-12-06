@@ -106,7 +106,8 @@ lower case (`schedules`, `attendance`, …).
   nothing, and a Server Component that renders it. The Home page gives each part its own loading
   boundary and failure notice; `studentHome(ctx)` in the registry reads all parts' data in page
   order, which `modules/student-home.int.test.ts` tests without a DOM. Parts are named for what
-  they show, never for the Module.
+  they show, never for the Module. The Core's own part (pinned Announcements,
+  `components/pinned-announcements-part.tsx`) joins them in the registry the same way.
   Only the registry may import a Module's entry or manifest from outside the Modules; lint enforces
   it and finds the Modules from the `modules/*/` folders, so a new Module needs no lint change.
 - A Module's Settings section and its Server Actions live in the Module (Schedules:

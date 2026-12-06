@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Calendar, ChevronDown, ChevronUp, Megaphone, Pencil, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Calendar, ChevronDown, ChevronUp, Megaphone, Pencil, Trash2, X } from "lucide-react";
+import type { ActionState } from "@/lib/action";
 import {
   FOCUS_ANNOUNCEMENT_EVENT,
   PINNED_ANNOUNCEMENTS_LIMIT,
@@ -10,6 +11,7 @@ import {
   type AnnouncementView,
 } from "@/lib/announcements";
 import { useI18n } from "@/lib/i18n/client";
+import type { Message } from "@/lib/i18n/core";
 import {
   EditAnnouncementDialog,
   RemoveAnnouncementDialog,
@@ -18,7 +20,7 @@ import {
   AnnouncementAudienceBadge,
   type AnnouncementFormAction,
 } from "@/components/announcement-form-fields";
-import { Badge, Card, btn } from "@/components/ui";
+import { Badge, Card, Notice, btn } from "@/components/ui";
 
 const HIGHLIGHT_DURATION_MS = 2200;
 const CLAMP_LINES = 4;
@@ -31,6 +33,8 @@ type Props = {
   onEdit?: AnnouncementFormAction;
   /** Staff-only delete action; omitted for Student accounts. */
   onDelete?: AnnouncementFormAction;
+  /** Dismisses one for the viewer alone (Student accounts), wherever it is pinned for them. */
+  onDismiss?: (id: number) => Promise<ActionState>;
 };
 
 export function PinnedAnnouncements({
@@ -38,8 +42,11 @@ export function PinnedAnnouncements({
   showAllAudienceBadges,
   onEdit,
   onDelete,
+  onDismiss,
 }: Props) {
   const { t, f } = useI18n();
+  const [dismissing, startDismiss] = useTransition();
+  const [dismissError, setDismissError] = useState<Message | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<number>>(() => new Set());
   const [highlightedId, setHighlightedId] = useState<number | null>(null);
@@ -119,6 +126,21 @@ export function PinnedAnnouncements({
   const canFold = announcements.length > PINNED_ANNOUNCEMENTS_LIMIT;
   const visible = canFold && !showAll ? announcements.slice(0, PINNED_ANNOUNCEMENTS_LIMIT) : announcements;
 
+  function dismiss(id: number) {
+    if (!onDismiss) return;
+    setDismissError(null);
+    startDismiss(async () => {
+      const res = await onDismiss(id);
+      if (res?.error) setDismissError(res.error);
+    });
+  }
+
+  const dismissErrorText = dismissError
+    ? "text" in dismissError
+      ? dismissError.text
+      : t(dismissError.key, dismissError.values)
+    : null;
+
   function toggleExpanded(id: number) {
     setExpandedIds((prev) => {
       const next = new Set(prev);
@@ -137,6 +159,12 @@ export function PinnedAnnouncements({
             {t("announcements.sectionTitle")}
           </h2>
         </header>
+
+        {dismissErrorText && (
+          <div className="px-4 pt-3">
+            <Notice tone="red">{dismissErrorText}</Notice>
+          </div>
+        )}
 
         <ul className="divide-y divide-line">
           {visible.map((item) => {
@@ -165,6 +193,19 @@ export function PinnedAnnouncements({
                         </Badge>
                       )}
                     </div>
+
+                    {onDismiss && (
+                      <button
+                        type="button"
+                        onClick={() => dismiss(item.id)}
+                        disabled={dismissing}
+                        title={t("announcements.dismiss")}
+                        aria-label={t("announcements.dismissNamed", { title: item.title })}
+                        className={`${btn.ghostIcon} shrink-0 -my-1 -me-1.5`}
+                      >
+                        <X aria-hidden />
+                      </button>
+                    )}
 
                     {(onEdit || onDelete) && (
                       <div className="flex shrink-0 items-center gap-0.5 -my-1 -me-1.5">
