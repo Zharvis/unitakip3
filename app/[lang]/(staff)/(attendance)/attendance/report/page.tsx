@@ -74,12 +74,12 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
           titleId={titleId}
         />
       ) : (
-        <Card className="overflow-hidden p-0">
+        <Card className="overflow-hidden !p-0">
           <div
             tabIndex={0}
             role="region"
             aria-labelledby="attendance-summary-caption"
-            className="report-matrix-scroll overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine"
+            className="report-matrix-scroll relative overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine"
           >
             <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
               <caption id="attendance-summary-caption" className="sr-only">
@@ -96,7 +96,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                   <th
                     scope="col"
                     title={t("attendance.report.rate")}
-                    className="report-matrix-pin-edge z-20 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-line bg-surface px-2 py-2.5 text-center font-bold whitespace-nowrap"
+                    className="report-matrix-pin-edge z-20 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-line bg-surface px-1 py-2.5 text-center font-bold whitespace-nowrap sm:px-2"
                   >
                     {t("attendance.report.rateShort")}
                   </th>
@@ -130,9 +130,9 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                           <span className="font-normal text-faint">{f.number(sectionRows.length)}</span>
                         </span>
                       </th>
-                      <td className="report-matrix-pin-edge z-10 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-line bg-ground px-2 pt-3 pb-1.5 text-center text-xs whitespace-nowrap">
+                      <td className="report-matrix-pin-edge z-10 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-line bg-ground px-0.5 pt-3 pb-1.5 text-center sm:px-2 text-xs whitespace-nowrap">
                         <span className="sr-only">{t("attendance.report.average")}: </span>
-                        <RateValue t={t} value={average} levels={levels} />
+                        <RateValue t={t} value={average} levels={levels} compact />
                       </td>
                       <td colSpan={totalCols - 2} className="border-b border-line bg-ground" />
                     </tr>
@@ -154,8 +154,8 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                           {!r.isActive && <Badge>{t("common.inactive")}</Badge>}
                         </span>
                       </th>
-                      <td className="report-matrix-pin-edge z-10 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-line bg-surface px-2 py-1.5 text-center text-xs whitespace-nowrap transition-colors group-hover:bg-surface-hover">
-                        <RateValue t={t} value={r.rate?.percent ?? null} counted={r.rate?.counted} levels={levels} />
+                      <td className="report-matrix-pin-edge z-10 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-line bg-surface px-0.5 py-1.5 text-center text-xs sm:px-2 whitespace-nowrap transition-colors group-hover:bg-surface-hover">
+                        <RateValue t={t} value={r.rate?.percent ?? null} counted={r.rate?.counted} levels={levels} compact />
                       </td>
                       {columns.map((m) => (
                         <td
@@ -186,8 +186,8 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                   >
                     <span className="truncate">{t("attendance.report.averageShort")}</span>
                   </th>
-                  <td className="report-matrix-pin-edge z-10 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-t-2 border-e border-line bg-ground px-2 py-2.5 text-center text-xs whitespace-nowrap">
-                    <RateValue t={t} value={overallAverage} levels={levels} />
+                  <td className="report-matrix-pin-edge z-10 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-t-2 border-e border-line bg-ground px-0.5 py-2.5 text-center text-xs sm:px-2 whitespace-nowrap">
+                    <RateValue t={t} value={overallAverage} levels={levels} compact />
                   </td>
                   <td colSpan={totalCols - 2} className="border-t-2 border-line bg-ground" />
                 </tr>

@@ -514,8 +514,10 @@
    * adds a subtle trailing shadow only once horizontally scrolled.
    */
   .report-matrix-scroll {
-    --name-col: 9.75rem;
-    --rate-col: 4.5rem;
+    /* Phone: a narrow Student + Rate pin so at least four Roll call columns show beside it. */
+    --name-col: 7rem;
+    --rate-col: 3.25rem;
+    --rc-col: 2.75rem;
     --date-row-h: 2rem;
     scroll-padding-inline-start: calc(var(--name-col) + var(--rate-col));
     scroll-padding-block-start: 4.5rem;
@@ -524,6 +526,7 @@
     .report-matrix-scroll {
       --name-col: 14rem;
       --rate-col: 4.75rem;
+      --rc-col: 3.75rem;
     }
   }
   .report-matrix-pin-edge {
