@@ -39,7 +39,7 @@ const ROSTER_PAGES = [
 ] as const;
 
 /** A Student account's flat drawer: Home, then every Module's sections for it, then the Inbox. */
-const STUDENT_DRAWER = ["/me", "/me/week", "/me/week/uni-plan", "/me/duties", "/me/inbox"];
+const STUDENT_DRAWER = ["/me", "/me/week", "/me/week/uni-plan", "/me/duties", "/me/attendance", "/me/inbox"];
 
 describe("landingPath", () => {
   it("opens the Live board for staff and admins", () => {
@@ -65,7 +65,7 @@ describe("moduleAt", () => {
   });
 
   it("finds Attendance on its pages and below them", () => {
-    for (const path of ["/attendance", "/attendance/new", "/attendance/12", "/attendance/students/4", "/attendance/report"]) {
+    for (const path of ["/attendance", "/attendance/new", "/attendance/12", "/attendance/students/4", "/attendance/report", "/me/attendance"]) {
       expect(moduleAt(path)?.id, path).toBe("attendance");
     }
   });
@@ -328,7 +328,7 @@ describe("Attendance's shortcuts", () => {
 
 describe("A Student account's drawer", () => {
   it("is one flat list on every page, without a Module's name over it", () => {
-    for (const path of ["/me", "/me/week", "/me/week/uni-plan", "/me/duties", "/me/inbox", "/attendance"]) {
+    for (const path of ["/me", "/me/week", "/me/week/uni-plan", "/me/duties", "/me/attendance", "/me/inbox", "/attendance"]) {
       const state = nav("student", path);
       expect(state.activeModule, path).toBeNull();
       expect(state.sidebarItems.map((i) => i.href), path).toEqual(STUDENT_DRAWER);
@@ -341,6 +341,7 @@ describe("A Student account's drawer", () => {
     expect(current("/me/week")).toEqual(["/me/week"]);
     expect(current("/me/week/uni-plan/edit")).toEqual(["/me/week/uni-plan"]);
     expect(current("/me/duties")).toEqual(["/me/duties"]);
+    expect(current("/me/attendance")).toEqual(["/me/attendance"]);
     expect(current("/me/inbox/settings")).toEqual(["/me/inbox"]);
   });
 

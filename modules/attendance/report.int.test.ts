@@ -4,10 +4,8 @@
 // name vs rate sorting, retired mark columns, period clamping and Europe/Berlin DST bounds,
 // inactive Students, Blocks and RLS isolation.
 // The stack is shared, so each test looks at Roll calls under its own titles or its own students.
-import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import path from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
+import { backdateRollCalls } from "@/integration/backdate";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
@@ -45,32 +43,7 @@ async function take(titleId: number, marked: [studentId: number, markId: number 
   return id;
 }
 
-/**
- * Moves Roll calls' start back in time. The database always starts a Roll call now, so this goes
- * around its triggers, over psql as for `pnpm test:db` (TEST_DATABASE_URL in .env.test.local).
- */
-function backdate(startedAt: Record<number, string>) {
-  const envFile = path.resolve(import.meta.dirname, "../..", ".env.test.local");
-  if (!process.env.TEST_DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
-  const url = new URL(process.env.TEST_DATABASE_URL!);
-  const values = Object.entries(startedAt)
-    .map(([id, at]) => `(${Number(id)}, '${new Date(at).toISOString()}'::timestamptz)`)
-    .join(", ");
-  const sql = `set session_replication_role = replica;
-    update public.roll_calls rc set started_at = v.at from (values ${values}) v(id, at) where rc.id = v.id;`;
-  const run = spawnSync("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", sql], {
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      PGHOST: url.hostname,
-      PGPORT: url.port || "5432",
-      PGUSER: decodeURIComponent(url.username),
-      PGPASSWORD: decodeURIComponent(url.password),
-      PGDATABASE: url.pathname.slice(1) || "postgres",
-    },
-  });
-  if (run.status !== 0) throw new Error(`Backdating Roll calls failed: ${run.stderr || run.error}`);
-}
+const backdate = backdateRollCalls;
 
 const title = async () => (await fx.rollCallTitle("Report")).id;
 const byStudent = (rows: report.ReportRow[]) => new Map(rows.map((r) => [r.studentId, r]));

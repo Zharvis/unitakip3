@@ -898,7 +898,8 @@
     "untitled": "Untitled roll call",
     "nav": {
       "rollCalls": "Roll calls",
-      "report": "Report"
+      "report": "Report",
+      "myAttendance": "My attendance"
     },
     "hub": {
       "open": "{count, plural, one {# roll call open} other {# roll calls open}}",
@@ -1141,7 +1142,21 @@
       "rateNote": "From the saved roll calls of the month; open ones don't count yet.",
       "empty": "No marks yet: this student hasn't been in a roll call."
     },
-    "percent": "{value, number}%"
+    "percent": "{value, number}%",
+    "my": {
+      "title": "My attendance",
+      "rate": "Attendance rate",
+      "window": "Last 4 weeks, {from} – {to}",
+      "counted": "{count, plural, one {# roll call counted} other {# roll calls counted}}",
+      "noneCounted": "Nothing counted yet",
+      "list": "Roll calls",
+      "filter": "Show",
+      "all": "All",
+      "notPresent": "Not present",
+      "empty": "No roll calls yet",
+      "emptyNotPresent": "Present at every roll call",
+      "markedAs": "Marked {mark}"
+    }
   },
   "inbox": {
     "title": "Inbox",
