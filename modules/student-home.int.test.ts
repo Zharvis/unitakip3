@@ -306,8 +306,8 @@ describe("a Student account's Duties on Home", () => {
 
     expect((await pinned(ctx)).map((a) => a.id)).not.toContain(id);
     expect((await pinned(ctx)).map((a) => a.id)).toContain(kept);
-    expect((await listAnnouncements(ctx.supabase)).map((a) => a.id)).not.toContain(id);
-    expect((await listAnnouncements(await signIn(classmateAccount))).map((a) => a.id)).toContain(id);
+    expect((await listAnnouncements(ctx.supabase, { student: true })).map((a) => a.id)).not.toContain(id);
+    expect((await listAnnouncements(await signIn(classmateAccount), { student: true })).map((a) => a.id)).toContain(id);
   });
 
   test("dismissing in the inbox hides it on Home, and dismissing twice is harmless", async () => {
@@ -319,6 +319,15 @@ describe("a Student account's Duties on Home", () => {
     await dismissAnnouncement(ctx.supabase, id);
 
     expect((await pinned(ctx)).map((a) => a.id)).not.toContain(id);
+  });
+
+  test("only Student accounts dismiss: staff can't, and it stays pinned for them", async () => {
+    const { student } = await homeOf({ outsidePaused: true });
+    const staff = await signIn(await fx.staff());
+    const id = await announceTo(student.id, "Staff meeting moved");
+
+    await expect(dismissAnnouncement(staff, id)).rejects.toThrow();
+    expect((await listAnnouncements(staff)).map((a) => a.id)).toContain(id);
   });
 
   test("a Student account can't dismiss an Announcement it can't read", async () => {

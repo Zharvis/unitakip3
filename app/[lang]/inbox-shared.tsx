@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { Settings } from "lucide-react";
 import type { ActionState } from "@/lib/action";
+import { dismissAnnouncementAction } from "@/lib/announcement-actions";
 import { listAnnouncements } from "@/lib/announcements-server";
 import { requireStaff, requireStudent } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
@@ -24,7 +25,6 @@ import { PinnedAnnouncements } from "@/components/pinned-announcements";
 import { ListSkeleton } from "@/components/skeleton";
 import { PageHeader, btn } from "@/components/ui";
 import { notifications } from "@/modules/registry";
-import { dismissAnnouncementAction } from "@/app/[lang]/announcement-actions";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -79,7 +79,7 @@ async function SharedInboxContent({
   const [{ items, hasNext }, unreadTotal, announcements] = await Promise.all([
     listInbox(supabase, { filter, page }),
     unreadCount(supabase),
-    page === 1 ? listAnnouncements(supabase) : Promise.resolve([]),
+    page === 1 ? listAnnouncements(supabase, { student: shell === "student" }) : Promise.resolve([]),
   ]);
 
   const viewItems: InboxItemView[] = items.map((row) => {

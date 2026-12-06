@@ -34,20 +34,29 @@ type AnnouncementWithGroupRow = Pick<
   groups: AnnouncementGroupRef | null;
 };
 
+const ANNOUNCEMENT_COLUMNS =
+  "id, title, body, audience_type, group_id, show_until, created_at, updated_at, created_by, groups (id, name, color, kind)";
+
 /**
- * Lists active Announcements visible to the signed-in viewer and not dismissed by them, newest
- * first (`created_at desc, id desc`), with Group/Club metadata and author display names resolved.
+ * Lists active Announcements visible to the signed-in viewer, newest first (`created_at desc, id
+ * desc`), with Group/Club metadata and author display names resolved. For a Student account
+ * (`student`), the only kind of User who dismisses (docs/CONTEXT.md, "Announcement"), leaves out
+ * the ones it dismissed.
  */
-export async function listAnnouncements(supabase: Supabase): Promise<AnnouncementView[]> {
+export async function listAnnouncements(
+  supabase: Supabase,
+  { student = false }: { student?: boolean } = {},
+): Promise<AnnouncementView[]> {
   const today = localDayKey(new Date());
+  const query = student
+    ? supabase
+        .from("announcements")
+        .select(`${ANNOUNCEMENT_COLUMNS}, announcement_dismissals (announcement_id)`)
+        // RLS shows the viewer only their own dismissals, so this keeps what they haven't dismissed.
+        .is("announcement_dismissals", null)
+    : supabase.from("announcements").select(ANNOUNCEMENT_COLUMNS);
   const { data } = check(
-    await supabase
-      .from("announcements")
-      .select(
-        "id, title, body, audience_type, group_id, show_until, created_at, updated_at, created_by, groups (id, name, color, kind), announcement_dismissals (announcement_id)",
-      )
-      // RLS shows the viewer only their own dismissals, so this keeps what they haven't dismissed.
-      .is("announcement_dismissals", null)
+    await query
       .or(`show_until.is.null,show_until.gte.${today}`)
       .order("created_at", { ascending: false })
       .order("id", { ascending: false }),
@@ -85,8 +94,9 @@ export async function listAnnouncements(supabase: Supabase): Promise<Announcemen
 }
 
 /**
- * Dismisses an Announcement for the signed-in viewer only: it no longer shows pinned for them, on
- * Home or in the inbox. Dismissing again is harmless; one they can't read is not found.
+ * Dismisses an Announcement for the signed-in Student account only: it no longer shows pinned for
+ * it, on Home or in the inbox. Dismissing again is harmless; one it can't read, or any dismissal by
+ * someone who isn't a Student account (RLS refuses it), is not found.
  */
 export async function dismissAnnouncement(supabase: Supabase, id: number): Promise<void> {
   const res = await supabase

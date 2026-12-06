@@ -1,4 +1,4 @@
--- Core Announcements: RLS on announcement_dismissals (#228). A User reads only their own
+-- Core Announcements: RLS on announcement_dismissals (#228). Only Student accounts dismiss; one reads only its own
 -- dismissals and dismisses only Announcements they can read; nobody undoes or edits one.
 
 do $$
@@ -42,6 +42,21 @@ begin
   perform pg_temp.assert_raises(
     format('insert into public.announcement_dismissals (announcement_id) values (%s)', v_chess),
     'a Student account cannot dismiss an Announcement it cannot read', '42501');
+
+  -- Only Student accounts dismiss: staff, admins and unlinked student-role users can't, even what
+  -- they can read.
+  perform pg_temp.act_as_staff();
+  perform pg_temp.assert_raises(
+    format('insert into public.announcement_dismissals (announcement_id) values (%s)', v_everyone),
+    'staff cannot dismiss an Announcement', '42501');
+  perform pg_temp.act_as_admin();
+  perform pg_temp.assert_raises(
+    format('insert into public.announcement_dismissals (announcement_id) values (%s)', v_everyone),
+    'an admin cannot dismiss an Announcement', '42501');
+  perform pg_temp.act_as_student_role();
+  perform pg_temp.assert_raises(
+    format('insert into public.announcement_dismissals (announcement_id) values (%s)', v_everyone),
+    'an unlinked student-role user cannot dismiss an Announcement', '42501');
 
   -- Removing the Announcement removes its dismissals.
   perform pg_temp.act_as_owner();
