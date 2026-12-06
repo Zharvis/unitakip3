@@ -1775,7 +1775,7 @@ export type Database = {
         Returns: boolean
       }
       my_attendance: {
-        Args: Record<PropertyKey, never>
+        Args: { p_from?: string }
         Returns: {
           mark_code: string
           mark_color: string

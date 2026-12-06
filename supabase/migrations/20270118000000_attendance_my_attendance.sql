@@ -7,9 +7,11 @@
 -- (null for staff, pending users, unlinked accounts and inactive Students, who get no rows), as
 -- Duties' my_duties() does. Roll call takers get only their own rows here too.
 --
--- 1. my_attendance(): the caller's marked rows of saved Roll calls, newest first: Roll call title,
---    start time and the current mark (a corrected mark is simply the current one). Never notes,
---    who marked, the Prefilled flag, unmarked rows, open Roll calls or another student's rows.
+-- 1. my_attendance(p_from): the caller's marked rows of saved Roll calls, newest first: Roll call
+--    title, start time and the current mark (a corrected mark is simply the current one). Never
+--    notes, who marked, the Prefilled flag, unmarked rows, open Roll calls or another student's
+--    rows. With p_from, only Roll calls started from then on (Home's 4-week calendar); without it
+--    (null, the default), the whole history (the My attendance page).
 -- 2. my_attendance_rate(p_from, p_until): the two sides of the caller's Attendance rate over saved
 --    Roll calls started in [p_from, p_until): the sum of the current Mark weights of their counted
 --    marks and how many there are, Not counted marks and unmarked rows left out of both (ADR 0010).
@@ -19,7 +21,7 @@
 -- ─────────────────────────────────────────────────────────────
 
 -- 1.
-create function public.my_attendance()
+create function public.my_attendance(p_from timestamptz default null)
 returns table (
   roll_call_id bigint,
   title        text,
@@ -55,6 +57,7 @@ as $$
   join public.roll_calls rc
     on rc.id = rcs.roll_call_id
    and rc.status = 'saved'
+   and (p_from is null or rc.started_at >= p_from)
   join public.roll_call_titles t
     on t.id = rc.title_id
   join public.roll_call_marks m
@@ -62,11 +65,11 @@ as $$
   order by rc.started_at desc, rc.id desc;
 $$;
 
-revoke execute on function public.my_attendance() from public, anon;
-grant execute on function public.my_attendance() to authenticated;
+revoke execute on function public.my_attendance(timestamptz) from public, anon;
+grant execute on function public.my_attendance(timestamptz) to authenticated;
 
-comment on function public.my_attendance() is
-  'Attendance: the signed-in active Student account''s own marked rows of saved Roll calls (title, start, current mark), newest first; no notes, marker or Prefilled flag. Empty for anyone else.';
+comment on function public.my_attendance(timestamptz) is
+  'Attendance: the signed-in active Student account''s own marked rows of saved Roll calls (title, start, current mark) started from p_from on (all when null), newest first; no notes, marker or Prefilled flag. Empty for anyone else.';
 
 -- 2.
 create function public.my_attendance_rate(p_from timestamptz, p_until timestamptz)

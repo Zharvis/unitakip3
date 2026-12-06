@@ -4,8 +4,11 @@
 import { localDayKey, localWeekday } from "@/lib/time";
 import type { Period } from "./report-period";
 
-/** First and last day ("YYYY-MM-DD", inclusive) of the 4 weeks ending on `now`'s facility day. */
-export function lastFourWeeks(now: Date): Period {
+/**
+ * First and last day ("YYYY-MM-DD", inclusive) of the Monday-aligned 4-week grid ending on `now`'s
+ * facility day: from the Monday three weeks before this week's, so 22 to 28 days.
+ */
+export function mondayAlignedFourWeeks(now: Date): Period {
   const to = localDayKey(now);
   const [y, m, d] = to.split("-").map(Number);
   const back = localWeekday(now) - 1 + 21;

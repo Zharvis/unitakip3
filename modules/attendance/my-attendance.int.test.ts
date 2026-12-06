@@ -8,7 +8,7 @@ import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import { localToDate } from "@/lib/time";
-import { lastFourWeeks } from "@/modules/attendance/four-weeks";
+import { mondayAlignedFourWeeks } from "@/modules/attendance/four-weeks";
 import * as lists from "@/modules/attendance/lists";
 import { myAttendance } from "@/modules/attendance/my-attendance";
 import * as report from "@/modules/attendance/report";
@@ -114,7 +114,7 @@ describe("myAttendance", () => {
     const old = await take([[ada.id, marks.absent.id]]);
     const recent = await take([[ada.id, marks.present.id]]);
     // The Monday 3 weeks before this week's starts the window; the Sunday before it is outside.
-    const { from } = lastFourWeeks(now);
+    const { from } = mondayAlignedFourWeeks(now);
     const before = new Date(localToDate(`${from}T00:00`).getTime() - 60_000).toISOString();
     backdateRollCalls({ [old]: before });
 

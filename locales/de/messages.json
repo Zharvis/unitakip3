@@ -890,7 +890,8 @@
     "home": {
       "tomorrow": "Morgen",
       "restOfToday": "Rest des Tages",
-      "nothingElseToday": "Heute steht nichts mehr an"
+      "nothingElseToday": "Heute steht nichts mehr an",
+      "nothingTomorrow": "Morgen ist nichts geplant"
     }
   },
   "attendance": {
@@ -1154,6 +1155,7 @@
       "all": "Alle",
       "notPresent": "Nicht anwesend",
       "empty": "Noch keine Anwesenheitskontrollen",
+      "noneInWindow": "Keine in den letzten 4 Wochen",
       "emptyNotPresent": "Bei jeder Anwesenheitskontrolle anwesend",
       "markedAs": "Erfasst als {mark}",
       "legend": "Erfassungen"

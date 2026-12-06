@@ -1,4 +1,4 @@
--- My attendance (docs/CONTEXT.md, "My attendance"; ADR 0012; #226): my_attendance() and
+-- My attendance (docs/CONTEXT.md, "My attendance"; ADR 0012; #226): my_attendance([p_from]) and
 -- my_attendance_rate() return only the caller's own linked, active Student's rows and rate,
 -- nothing to anyone else, and never to anon. Student RLS on Roll call tables stays closed.
 -- (Rate rules and staff parity: modules/attendance/my-attendance.int.test.ts.)
@@ -22,6 +22,12 @@ select pg_temp.assert_rows(
   format('select %s::bigint, %L::text', pg_temp.fx('saved'), 'present'),
   'student: own mark only'
 );
+select pg_temp.assert_eq((select count(*) from public.my_attendance(now() - interval '1 day')), 1::bigint,
+  'student: p_from keeps Roll calls started from then on');
+select pg_temp.assert_eq((select count(*) from public.my_attendance(now() + interval '1 day')), 0::bigint,
+  'student: p_from leaves out Roll calls started before it');
+select pg_temp.assert_eq((select count(*) from public.my_attendance(null)), 1::bigint,
+  'student: a null p_from is the whole history');
 select pg_temp.assert_rows(
   $$ select weight_sum, counted from public.my_attendance_rate('-infinity', 'infinity') $$,
   'select 100::bigint, 1',

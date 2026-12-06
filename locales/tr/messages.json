@@ -890,7 +890,8 @@
     "home": {
       "tomorrow": "Yarın",
       "restOfToday": "Günün geri kalanı",
-      "nothingElseToday": "Bugün başka bir şey yok"
+      "nothingElseToday": "Bugün başka bir şey yok",
+      "nothingTomorrow": "Yarın için plan yok"
     }
   },
   "attendance": {
@@ -1154,6 +1155,7 @@
       "all": "Tümü",
       "notPresent": "Mevcut değil",
       "empty": "Henüz yoklama yok",
+      "noneInWindow": "Son 4 haftada yok",
       "emptyNotPresent": "Her yoklamada mevcut",
       "markedAs": "{mark} olarak işaretlendi",
       "legend": "İşaretler"

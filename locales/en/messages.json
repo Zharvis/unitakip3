@@ -890,7 +890,8 @@
     "home": {
       "tomorrow": "Tomorrow",
       "restOfToday": "Rest of today",
-      "nothingElseToday": "Nothing else today"
+      "nothingElseToday": "Nothing else today",
+      "nothingTomorrow": "Nothing planned tomorrow"
     }
   },
   "attendance": {
@@ -1154,6 +1155,7 @@
       "all": "All",
       "notPresent": "Not present",
       "empty": "No roll calls yet",
+      "noneInWindow": "None in the last 4 weeks",
       "emptyNotPresent": "Present at every roll call",
       "markedAs": "Marked {mark}",
       "legend": "Marks"

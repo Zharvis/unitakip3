@@ -271,6 +271,19 @@ describe("a Student account's Duties on Home", () => {
     expect(calendar.empty).toBe("No roll calls yet");
   });
 
+  test("shows an empty calendar without claiming there are no roll calls when the student's marks are all older", async () => {
+    const { student, ctx } = await homeOf({ outsidePaused: true });
+    const marks = await fx.seededMarks();
+    const twoMonthsAgo = new Date(ctx.now.getTime() - 60 * 86_400_000).toISOString();
+    await fx.savedRollCall(student.id, marks.absent.id, twoMonthsAgo);
+
+    const calendar = (await studentHome(ctx)).find((p) => p.id === "my-attendance")?.data as Calendar;
+
+    expect(calendar.days.every((d) => d.marks.length === 0)).toBe(true);
+    expect(calendar.legend).toEqual([]);
+    expect(calendar.empty).toBe("None in the last 4 weeks");
+  });
+
   test("pins the Announcements to the student's audiences, within their Show until date", async () => {
     const { student, ctx } = await homeOf({ outsidePaused: true });
     const other = await homeOf({ outsidePaused: true });
