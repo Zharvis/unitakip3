@@ -26,7 +26,9 @@
 import "server-only";
 import { UserError, check, idArg, throwFor } from "@/lib/action";
 import type { GroupKind } from "@/lib/group-kind";
+import type { I18n } from "@/lib/i18n/core";
 import type { Supabase } from "@/lib/supabase";
+import { localDayKey } from "@/lib/time";
 import { board } from "@/modules/schedules";
 import { NOTE_MAX } from "./marking";
 import { OVERVIEW_PAGE_SIZE, startedWithin, type OverviewFilter } from "./overview-filter";
@@ -556,6 +558,37 @@ export async function overview(
   if (range.before) query = query.lt("started_at", range.before);
   const { data } = check(await query);
   return { rollCalls: data.slice(0, OVERVIEW_PAGE_SIZE).map(summaryFromRow), hasNext: data.length > OVERVIEW_PAGE_SIZE };
+}
+
+/**
+ * The open Roll calls the caller can read, newest first: every one for staff; for a Roll call
+ * taker, RLS leaves out those scoped to a Location (ADR 0008).
+ */
+export async function open(supabase: Supabase): Promise<Summary[]> {
+  const { data } = check(
+    await supabase
+      .from("roll_call_summaries")
+      .select(SUMMARY_COLUMNS)
+      .eq("status", "open")
+      .order("started_at", { ascending: false })
+      .order("id", { ascending: false }),
+  );
+  return data.map(summaryFromRow);
+}
+
+/**
+ * How an open Roll call is offered to continue (staff's Home tile, a Roll call taker's Home): its
+ * title, or "Untitled roll call", and when it started, as a time today or a date and time before.
+ */
+export function continueLabel(
+  { t, f }: Pick<I18n, "t" | "f">,
+  rc: { title: string | null; startedAt: string },
+  now: Date = new Date(),
+): string {
+  return t("attendance.hub.continue", {
+    title: rc.title ?? t("attendance.untitled"),
+    when: localDayKey(rc.startedAt) === localDayKey(now) ? f.time(rc.startedAt) : f.dateTime(rc.startedAt),
+  });
 }
 
 /** The columns of roll_call_summaries a Summary is read from. */

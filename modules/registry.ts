@@ -11,6 +11,8 @@ import type { I18n } from "@/lib/i18n/core";
 import type { Supabase as Client } from "@/lib/supabase";
 import { coreHistory, historyCatalog, type HistoryDescriber } from "@/lib/history";
 import { coreNotifications, notificationCatalog, type NotificationRenderer } from "@/lib/notifications";
+import { inPageOrder, type StudentHomeContext, type StudentHomePart } from "@/lib/student-home";
+import { pinnedAnnouncementsPart } from "@/components/pinned-announcements-part";
 import {
   findModule,
   type GuideCounts,
@@ -88,6 +90,11 @@ export type ModuleEntry = {
    * Groups or Clubs without summary parts are left out.
    */
   groupSummaries?(supabase: Client, i18n: I18n, groupIds: readonly number[]): Promise<Map<number, string[]>>;
+  /**
+   * The Module's parts of a Student account's Home (ADR 0012), each with its column and order
+   * there; named for what they show, never for the Module.
+   */
+  studentHomeParts?: readonly StudentHomePart[];
   /** How History lists and reads the Module's audit entries; every table it audits is claimed here. */
   history?: HistoryDescriber;
   /** Inbox renderers for the Notification kinds declared in `manifest.notifications`. */
@@ -127,9 +134,9 @@ export const notifications = notificationCatalog(
 export const moduleAt = (path: string) => findModule(manifests, path);
 
 /**
- * Where a signed-in user opens the app (from "/" and after sign-in): the first Module's first
- * section for their shell (staff: the Live board, Student accounts: My week). Home stays a page of
- * its own, reached from the switcher. Users without access get their homePath (the waiting room).
+ * Where a signed-in user opens the app (from "/" and after sign-in), their shell's landing: staff
+ * on the Live board, Student accounts on their Home (ADR 0012). Users without access get their
+ * homePath (the waiting room).
  */
 export function landingPath(user: Parameters<typeof homePath>[0]): string {
   const home = homePath(user);
@@ -137,8 +144,12 @@ export function landingPath(user: Parameters<typeof homePath>[0]): string {
   return (shell && shellLanding(shell)) || home;
 }
 
-/** Where `shell` opens: the first Module's first section for it (also the wordmark's target). */
-export const shellLanding = (shell: Shell): string | undefined => manifests[0]?.sections[shell][0]?.href;
+/**
+ * Where `shell` opens (also the wordmark's target): for staff the first Module's first section,
+ * for a Student account its Home, which is one page of its own data (ADR 0012).
+ */
+export const shellLanding = (shell: Shell): string | undefined =>
+  shell === "student" ? "/me" : manifests[0]?.sections[shell][0]?.href;
 
 /** The Modules with a Settings section, in display order, each with its section. */
 export const settingsSections = registry.flatMap((e) =>
@@ -154,6 +165,32 @@ export const groupPanels = registry.flatMap((e) =>
 export const studentPanels = registry.flatMap((e) =>
   e.studentPanel ? [{ module: e.manifest, Panel: e.studentPanel }] : [],
 );
+
+/** The Core's own parts of a Student account's Home: its pinned Announcements. */
+const coreStudentHomeParts: readonly StudentHomePart[] = [pinnedAnnouncementsPart];
+
+/**
+ * The parts of a Student account's Home, the Core's and every Module's, in page order (main
+ * column, then side, each by order).
+ */
+export const studentHomeParts: readonly StudentHomePart[] = inPageOrder([
+  ...coreStudentHomeParts,
+  ...registry.flatMap((e) => e.studentHomeParts ?? []),
+]);
+
+/**
+ * A Student account's Home for `ctx`: the parts with something to show, in page order, each with
+ * its data and view. The Home page loads each part in a boundary of its own instead.
+ */
+export async function studentHome(ctx: StudentHomeContext) {
+  const loaded = await Promise.all(
+    studentHomeParts.map(async ({ id, column, load }) => {
+      const part = await load(ctx);
+      return part && { id, column, ...part };
+    }),
+  );
+  return loaded.filter((p) => p !== null);
+}
 
 /** Settings' categories: General, then one per Module with a Settings section, in display order. */
 export const settingsCategories: readonly SettingsCategory[] = [

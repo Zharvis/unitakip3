@@ -11,10 +11,10 @@ import { SiteFooter } from "@/components/site-footer";
 import { getVapidPublicKey, unreadCount } from "@/lib/notifications-server";
 import { manifests, shellLanding } from "@/modules/registry";
 
-/** The Student account's Home, reachable from the 9-dot app switcher. */
+/** The Student account's Home, first in its drawer. */
 const HOME = "/me";
 
-/** Where the wordmark goes: My week, where Student accounts open the app. */
+/** Where the wordmark goes: Home, where Student accounts open the app (ADR 0012). */
 const LANDING = shellLanding("student") ?? HOME;
 
 /**

@@ -9,6 +9,40 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      announcement_dismissals: {
+        Row: {
+          announcement_id: number
+          dismissed_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          announcement_id: number
+          dismissed_at?: string
+          user_id?: string
+        }
+        Update: {
+          announcement_id?: number
+          dismissed_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcement_dismissals_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "announcements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "announcement_dismissals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       announcements: {
         Row: {
           audience_type: Database["public"]["Enums"]["announcement_audience"]
@@ -1739,6 +1773,28 @@ export type Database = {
       move_roll_call_title: {
         Args: { p_id: number; p_up: boolean }
         Returns: boolean
+      }
+      my_attendance: {
+        Args: { p_from?: string }
+        Returns: {
+          mark_code: string
+          mark_color: string
+          mark_id: number
+          mark_key: string
+          mark_name: string
+          roll_call_id: number
+          started_at: string
+          title: string
+        }[]
+      }
+      my_attendance_rate: {
+        Args: { p_from: string; p_until: string }
+        Returns: {
+          counted: number
+          green_from: number
+          weight_sum: number
+          yellow_from: number
+        }[]
       }
       my_duties: {
         Args: Record<PropertyKey, never>

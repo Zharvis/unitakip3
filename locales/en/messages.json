@@ -886,6 +886,12 @@
         "pushTitle": "Uni plan rejected",
         "pushBody": "Staff rejected your submitted uni plan."
       }
+    },
+    "home": {
+      "tomorrow": "Tomorrow",
+      "restOfToday": "Rest of today",
+      "nothingElseToday": "Nothing else today",
+      "nothingTomorrow": "Nothing planned tomorrow"
     }
   },
   "attendance": {
@@ -893,7 +899,8 @@
     "untitled": "Untitled roll call",
     "nav": {
       "rollCalls": "Roll calls",
-      "report": "Report"
+      "report": "Report",
+      "myAttendance": "My attendance"
     },
     "hub": {
       "open": "{count, plural, one {# roll call open} other {# roll calls open}}",
@@ -1136,7 +1143,23 @@
       "rateNote": "From the saved roll calls of the month; open ones don't count yet.",
       "empty": "No marks yet: this student hasn't been in a roll call."
     },
-    "percent": "{value, number}%"
+    "percent": "{value, number}%",
+    "my": {
+      "title": "My attendance",
+      "rate": "Attendance rate",
+      "window": "Last 4 weeks, {from} – {to}",
+      "counted": "{count, plural, one {# roll call counted} other {# roll calls counted}}",
+      "noneCounted": "Nothing counted yet",
+      "list": "Roll calls",
+      "filter": "Show",
+      "all": "All",
+      "notPresent": "Not present",
+      "empty": "No roll calls yet",
+      "noneInWindow": "None in the last 4 weeks",
+      "emptyNotPresent": "Present at every roll call",
+      "markedAs": "Marked {mark}",
+      "legend": "Marks"
+    }
   },
   "inbox": {
     "title": "Inbox",
@@ -1214,6 +1237,8 @@
     "removeTitle": "Remove announcement",
     "removeConfirm": "Remove “{title}”? It will disappear from everyone’s inbox right away.",
     "removeAction": "Remove",
+    "dismiss": "Dismiss",
+    "dismissNamed": "Dismiss “{title}”",
     "readMore": "Read more",
     "showLess": "Show less",
     "showAll": "Show all ({count})",
@@ -1256,6 +1281,7 @@
     "my": {
       "title": "Duties",
       "empty": "No duties assigned",
+      "none": "No duties",
       "planUpdated": "Updated {date}",
       "noPlan": "No duty plan has been published yet.",
       "noOwnDuty": "You have no duty in this plan.",
@@ -1529,5 +1555,8 @@
         "pushBody": "Open My duties to check your assignments."
       }
     }
+  },
+  "studentHome": {
+    "partFailed": "This part of Home could not be loaded. The rest still works."
   }
 }

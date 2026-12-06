@@ -886,6 +886,12 @@
         "pushTitle": "Üniversite planı reddedildi",
         "pushBody": "Gönderdiğiniz üniversite planı reddedildi."
       }
+    },
+    "home": {
+      "tomorrow": "Yarın",
+      "restOfToday": "Günün geri kalanı",
+      "nothingElseToday": "Bugün başka bir şey yok",
+      "nothingTomorrow": "Yarın için plan yok"
     }
   },
   "attendance": {
@@ -893,7 +899,8 @@
     "untitled": "Başlıksız yoklama",
     "nav": {
       "rollCalls": "Yoklamalar",
-      "report": "Rapor"
+      "report": "Rapor",
+      "myAttendance": "Yoklama durumum"
     },
     "hub": {
       "open": "{count, plural, one {# açık yoklama} other {# açık yoklama}}",
@@ -1136,7 +1143,23 @@
       "rateNote": "Bu ayın kaydedilmiş yoklamalarından; açık olanlar henüz sayılmaz.",
       "empty": "Henüz kayıt yok: bu talebe hiçbir yoklamada yer almadı."
     },
-    "percent": "{value, number}%"
+    "percent": "{value, number}%",
+    "my": {
+      "title": "Yoklama durumum",
+      "rate": "Katılım oranı",
+      "window": "Son 4 hafta, {from} – {to}",
+      "counted": "{count, plural, one {# yoklama sayıldı} other {# yoklama sayıldı}}",
+      "noneCounted": "Henüz sayılan yoklama yok",
+      "list": "Yoklamalar",
+      "filter": "Göster",
+      "all": "Tümü",
+      "notPresent": "Mevcut değil",
+      "empty": "Henüz yoklama yok",
+      "noneInWindow": "Son 4 haftada yok",
+      "emptyNotPresent": "Her yoklamada mevcut",
+      "markedAs": "{mark} olarak işaretlendi",
+      "legend": "İşaretler"
+    }
   },
   "inbox": {
     "title": "Gelen kutusu",
@@ -1214,6 +1237,8 @@
     "removeTitle": "Duyuruyu kaldır",
     "removeConfirm": "“{title}” kaldırılsın mı? Herkesin gelen kutusundan hemen kalkar.",
     "removeAction": "Kaldır",
+    "dismiss": "Gizle",
+    "dismissNamed": "“{title}” duyurusunu gizle",
     "readMore": "Devamını oku",
     "showLess": "Daha az göster",
     "showAll": "Tümünü göster ({count})",
@@ -1256,6 +1281,7 @@
     "my": {
       "title": "Temizlikler",
       "empty": "Atanmış temizlik yok",
+      "none": "Temizlik yok",
       "planUpdated": "{date} tarihinde güncellendi",
       "noPlan": "Henüz yayımlanmış bir temizlik planı yok.",
       "noOwnDuty": "Bu planda size atanmış bir temizlik yok.",
@@ -1529,5 +1555,8 @@
         "pushBody": "Durumunuzu görmek için Temizliklerim sayfasını açın."
       }
     }
+  },
+  "studentHome": {
+    "partFailed": "Ana sayfanın bu bölümü yüklenemedi. Geri kalanı çalışmaya devam ediyor."
   }
 }
