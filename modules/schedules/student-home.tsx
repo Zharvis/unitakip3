@@ -101,13 +101,18 @@ export type Tomorrow = {
   /** Tomorrow's facility-local midnight, as an instant. */
   startsAt: string;
   blocks: board.WeekBlock[];
+  /** "Nothing planned tomorrow" when the Student isn't on the board then, else null. */
+  empty: string | null;
 };
 
-/** Tomorrow's Blocks, or null when the Student isn't on the board then (nothing to preview). */
-async function loadTomorrow({ supabase, i18n, studentId, now }: StudentHomeContext): Promise<Tomorrow | null> {
+async function loadTomorrow({ supabase, i18n, studentId, now }: StudentHomeContext): Promise<Tomorrow> {
   const startsAt = localToDate(`${nextDayKey(localDayKey(now))}T00:00`);
   const blocks = await board.day(supabase, i18n.t, startsAt, studentId);
-  return blocks.length > 0 ? { startsAt: startsAt.toISOString(), blocks } : null;
+  return {
+    startsAt: startsAt.toISOString(),
+    blocks,
+    empty: blocks.length === 0 ? i18n.t("schedules.home.nothingTomorrow") : null,
+  };
 }
 
 function TomorrowPart({ data, ctx: { i18n } }: { data: Tomorrow; ctx: StudentHomeContext }) {
@@ -124,7 +129,7 @@ function TomorrowPart({ data, ctx: { i18n } }: { data: Tomorrow; ctx: StudentHom
         </span>
       }
     >
-      <DayBlocks blocks={data.blocks} i18n={i18n} />
+      {data.empty !== null ? <Empty>{data.empty}</Empty> : <DayBlocks blocks={data.blocks} i18n={i18n} />}
     </Card>
   );
 }

@@ -62,7 +62,7 @@ const pinned = async (ctx: StudentHomeContext) =>
   ((await studentHome(ctx)).find((p) => p.id === "pinned-announcements")?.data ?? []) as AnnouncementView[];
 
 type Today = { note: string | null; now: { block: { label: string } } | null; rest: { block: { label: string } }[] };
-type Tomorrow = { blocks: { block: { label: string }; startsAt: string }[] };
+type Tomorrow = { blocks: { block: { label: string }; startsAt: string }[]; empty: string | null };
 
 type Calendar = {
   from: string;
@@ -122,6 +122,17 @@ describe("a Student account's Home", () => {
 
     expect(preview.blocks.find((b) => b.block.label === "Field trip")?.startsAt).toBe(localToDate(`${tomorrow}T10:00`).toISOString());
     expect(preview.blocks.every((b) => localDayKey(b.startsAt) === tomorrow)).toBe(true);
+  });
+
+  test("says \"Nothing planned tomorrow\" when the student has no Blocks tomorrow, rather than hiding the preview", async () => {
+    const { student, ctx } = await homeOf({ outsidePaused: true });
+    // A Student taken off the board (made inactive) has no Blocks on any day.
+    const { error } = await fx.db.from("students").update({ is_active: false }).eq("id", student.id);
+    expect(error).toBeNull();
+
+    const preview = (await studentHome(ctx)).find((p) => p.id === "tomorrow")?.data as Tomorrow;
+
+    expect(preview).toMatchObject({ blocks: [], empty: "Nothing planned tomorrow" });
   });
 
   test("puts My week's paused note over today while the student's Uni plan is paused", async () => {
