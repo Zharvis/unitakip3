@@ -4,12 +4,12 @@
 // open, gets no part.
 import "server-only";
 import Link from "next/link";
-import { ArrowRight, ClipboardCheck } from "lucide-react";
+import { ClipboardCheck } from "lucide-react";
+import { HomePartCard } from "@/components/home-part-card";
+import { btn } from "@/components/ui";
 import { canTakeRollCalls } from "@/lib/access";
 import { studentHomePart, type StudentHomeContext } from "@/lib/student-home";
-import { localDayKey } from "@/lib/time";
-import { Card, btn } from "@/components/ui";
-import { open } from "./roll-calls";
+import { continueLabel, open } from "./roll-calls";
 
 /** An open Roll call on Home: its title (or "Untitled roll call"), when it started, and its page. */
 export type OpenRollCall = { id: number; title: string; startedAt: string; href: string };
@@ -27,34 +27,24 @@ async function loadOpen({ supabase, i18n: { t }, viewer }: StudentHomeContext): 
 }
 
 function OpenPart({ data, ctx: { i18n, now } }: { data: OpenRollCall[]; ctx: StudentHomeContext }) {
-  const { t, f } = i18n;
-  const today = localDayKey(now);
+  const { t } = i18n;
   return (
-    <Card
-      aria-labelledby="home-open-roll-calls"
-      title={<span id="home-open-roll-calls">{t("attendance.hub.open", { count: data.length })}</span>}
-      actions={
-        <Link href="/attendance" className={btn.ghost} aria-label={t("attendance.nav.rollCalls")}>
-          <ArrowRight aria-hidden className="rtl:-scale-x-100" />
-        </Link>
-      }
+    <HomePartCard
+      id="open-roll-calls"
+      title={t("attendance.hub.open", { count: data.length })}
+      link={{ href: "/attendance", label: t("attendance.nav.rollCalls") }}
     >
       <ul className="flex flex-col gap-2">
         {data.map((rc) => (
           <li key={rc.id}>
             <Link href={rc.href} className={`${btn.secondary} w-full justify-start`}>
               <ClipboardCheck aria-hidden />
-              <span className="min-w-0 truncate">
-                {t("attendance.hub.continue", {
-                  title: rc.title,
-                  when: localDayKey(rc.startedAt) === today ? f.time(rc.startedAt) : f.dateTime(rc.startedAt),
-                })}
-              </span>
+              <span className="min-w-0 truncate">{continueLabel(i18n, rc, now)}</span>
             </Link>
           </li>
         ))}
       </ul>
-    </Card>
+    </HomePartCard>
   );
 }
 

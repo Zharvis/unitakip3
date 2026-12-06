@@ -2,11 +2,10 @@
 // day, under My week's paused / Holiday mode note) and a preview of tomorrow. Both read what My
 // week reads, for the signed-in Student account's own Student.
 import "server-only";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { studentHomePart, type StudentHomeContext } from "@/lib/student-home";
 import { localDayKey, localToDate, localWeekday, nextDayKey } from "@/lib/time";
-import { Card, Empty, Notice, btn } from "@/components/ui";
+import { HomePartCard } from "@/components/home-part-card";
+import { Empty, Notice } from "@/components/ui";
 import * as board from "./board";
 import { BlockCard, DayBlocks } from "./components/day-blocks";
 import { pausedNote } from "./paused-note";
@@ -40,16 +39,7 @@ async function loadToday({ supabase, i18n, studentId, now }: StudentHomeContext)
 function TodayPart({ data, ctx: { i18n, now } }: { data: Today; ctx: StudentHomeContext }) {
   const { t, f } = i18n;
   return (
-    <Card
-      aria-labelledby="home-today"
-      title={<span id="home-today">{t("myWeek.today")}</span>}
-      actions={
-        <Link href="/me/week" className={btn.ghost}>
-          {t("nav.myWeek")}
-          <ArrowRight aria-hidden className="rtl:-scale-x-100" />
-        </Link>
-      }
-    >
+    <HomePartCard id="today" title={t("myWeek.today")} link={{ href: "/me/week", label: t("nav.myWeek"), showLabel: true }}>
       <div className="flex flex-col gap-4">
         {data.note && <Notice tone="amber">{data.note}</Notice>}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -58,8 +48,7 @@ function TodayPart({ data, ctx: { i18n, now } }: { data: Today; ctx: StudentHome
               heading={t("next.now")}
               block={data.now.block}
               when={data.now.endsAt && t("myWeek.until", { time: f.time(data.now.endsAt) })}
-              oneOffLabel={t("board.oneOff")}
-              clubLabel={t("board.club")}
+              i18n={i18n}
               level={3}
             />
           )}
@@ -70,8 +59,7 @@ function TodayPart({ data, ctx: { i18n, now } }: { data: Today; ctx: StudentHome
               when={t(localDayKey(data.next.startsAt) !== localDayKey(now) ? "myWeek.fromTomorrow" : "myWeek.from", {
                 time: f.time(data.next.startsAt),
               })}
-              oneOffLabel={t("board.oneOff")}
-              clubLabel={t("board.club")}
+              i18n={i18n}
               level={3}
             />
           ) : (
@@ -92,7 +80,7 @@ function TodayPart({ data, ctx: { i18n, now } }: { data: Today; ctx: StudentHome
           )}
         </section>
       </div>
-    </Card>
+    </HomePartCard>
   );
 }
 
@@ -118,10 +106,10 @@ async function loadTomorrow({ supabase, i18n, studentId, now }: StudentHomeConte
 function TomorrowPart({ data, ctx: { i18n } }: { data: Tomorrow; ctx: StudentHomeContext }) {
   const { t, f } = i18n;
   return (
-    <Card
-      aria-labelledby="home-tomorrow"
+    <HomePartCard
+      id="tomorrow"
       title={
-        <span id="home-tomorrow" className="flex flex-wrap items-baseline gap-x-2">
+        <span className="inline-flex flex-wrap items-baseline gap-x-2">
           {t("schedules.home.tomorrow")}
           <span className="text-sm font-semibold text-mute">
             {t("myWeek.dayHeading", { weekday: f.weekday(localWeekday(data.startsAt), "long"), date: f.date(data.startsAt) })}
@@ -130,7 +118,7 @@ function TomorrowPart({ data, ctx: { i18n } }: { data: Tomorrow; ctx: StudentHom
       }
     >
       {data.empty !== null ? <Empty>{data.empty}</Empty> : <DayBlocks blocks={data.blocks} i18n={i18n} />}
-    </Card>
+    </HomePartCard>
   );
 }
 

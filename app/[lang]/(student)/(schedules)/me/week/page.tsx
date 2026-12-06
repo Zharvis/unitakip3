@@ -126,8 +126,7 @@ async function MyWeek({ searchParams }: Pick<Props, "searchParams">) {
             heading={t("next.now")}
             block={current.block}
             when={current.endsAt && t("myWeek.until", { time: f.time(current.endsAt) })}
-            oneOffLabel={t("board.oneOff")}
-            clubLabel={t("board.club")}
+            i18n={i18n}
           />
         )}
 
@@ -138,8 +137,7 @@ async function MyWeek({ searchParams }: Pick<Props, "searchParams">) {
             when={t(f.date(next.startsAt) !== f.date(now) ? "myWeek.fromTomorrow" : "myWeek.from", {
               time: f.time(next.startsAt),
             })}
-            oneOffLabel={t("board.oneOff")}
-            clubLabel={t("board.club")}
+            i18n={i18n}
           />
         ) : (
           <Card title={t("next.title")}>

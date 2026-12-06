@@ -10,15 +10,13 @@ export function BlockCard({
   heading,
   block,
   when,
-  oneOffLabel,
-  clubLabel,
+  i18n: { t },
   level = 2,
 }: {
   heading: string;
   block: Block;
   when: string | null;
-  oneOffLabel: string;
-  clubLabel: string;
+  i18n: Pick<I18n, "t">;
   /** The heading's level: 3 inside a card that has its own heading. */
   level?: 2 | 3;
 }) {
@@ -32,8 +30,8 @@ export function BlockCard({
       <p className="flex flex-wrap items-center gap-2">
         <Dot color={block.color} />
         <span className="room-ink text-xl font-bold">{block.label}</span>
-        {block.oneOff && <Badge tone="red">{oneOffLabel}</Badge>}
-        {block.club && <Badge>{clubLabel}</Badge>}
+        {block.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
+        {block.club && <Badge>{t("board.club")}</Badge>}
       </p>
       {(block.detail || block.place) && (
         <p className="flex flex-wrap items-center gap-x-2 text-sm text-mute">
