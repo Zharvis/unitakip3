@@ -558,6 +558,22 @@ export async function overview(
   return { rollCalls: data.slice(0, OVERVIEW_PAGE_SIZE).map(summaryFromRow), hasNext: data.length > OVERVIEW_PAGE_SIZE };
 }
 
+/**
+ * The open Roll calls the caller can read, newest first: every one for staff; for a Roll call
+ * taker, RLS leaves out those scoped to a Location (ADR 0008).
+ */
+export async function open(supabase: Supabase): Promise<Summary[]> {
+  const { data } = check(
+    await supabase
+      .from("roll_call_summaries")
+      .select(SUMMARY_COLUMNS)
+      .eq("status", "open")
+      .order("started_at", { ascending: false })
+      .order("id", { ascending: false }),
+  );
+  return data.map(summaryFromRow);
+}
+
 /** The columns of roll_call_summaries a Summary is read from. */
 export const SUMMARY_COLUMNS = "id, title_id, title, status, started_at, started_by_name, saved_at, total, unmarked, counts" as const;
 

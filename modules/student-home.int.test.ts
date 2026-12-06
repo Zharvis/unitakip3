@@ -2,8 +2,8 @@
 // which parts appear for one signed-in Student account, in which column and order, and what they
 // hold. Later parts (open Roll calls, pinned Announcements, Duties, My attendance) add their cases
 // here. Rendering isn't tested; each part's data is.
-import { describe, expect, test } from "vitest";
-import { setupFixtures, signIn, type TestUser } from "@/integration/fixtures";
+import { afterEach, beforeAll, describe, expect, test } from "vitest";
+import { setupFixtures, signIn, type TestUser, type UserClient } from "@/integration/fixtures";
 import { dismissAnnouncement, listAnnouncements } from "@/lib/announcements-server";
 import type { AnnouncementView } from "@/lib/announcements";
 import type { User } from "@/lib/auth";
@@ -17,20 +17,30 @@ import en from "@/locales/en/messages.json";
 const fx = setupFixtures();
 const i18n = createI18n(localeSettings("en"), en);
 
-const viewer = (user: TestUser, studentId: number): User => ({
+const viewer = (user: TestUser, studentId: number, rollCallTaker = false): User => ({
   id: user.id,
   email: user.email,
   fullName: "Test",
   role: "student",
   studentId,
-  rollCallTaker: false,
+  rollCallTaker,
 });
 
-/** A Student account of a new Student and what Home is read with, at `now`. */
-async function homeOf(options: Parameters<typeof fx.student>[0] = {}, now = new Date()) {
-  const student = await fx.student(options);
-  const user = await fx.studentAccount(student.id);
-  const ctx: StudentHomeContext = { supabase: await signIn(user), i18n, viewer: viewer(user, student.id), studentId: student.id, now };
+/**
+ * A Student account of a new Student and what Home is read with, at `now`; with `taker`, the
+ * account holds the Roll call taker grant (ADR 0008).
+ */
+async function homeOf(options: Parameters<typeof fx.student>[0] & { taker?: boolean } = {}, now = new Date()) {
+  const { taker = false, ...studentOptions } = options;
+  const student = await fx.student(studentOptions);
+  const user = await (taker ? fx.rollCallTaker(student.id) : fx.studentAccount(student.id));
+  const ctx: StudentHomeContext = {
+    supabase: await signIn(user),
+    i18n,
+    viewer: viewer(user, student.id, taker),
+    studentId: student.id,
+    now,
+  };
   return { student, ctx };
 }
 
@@ -184,5 +194,82 @@ describe("a Student account's Home", () => {
 
     await expect(dismissAnnouncement(ctx.supabase, id)).rejects.toThrow();
     expect((await pinned(other.ctx)).map((a) => a.id)).toContain(id);
+  });
+});
+
+type OpenRollCalls = { id: number; title: string; href: string }[];
+
+describe("open Roll calls on a Student account's Home", () => {
+  let staff: UserClient;
+  beforeAll(async () => {
+    staff = await fx.staff().then(signIn);
+  });
+  // Deleted after each test, so a later one can see none open.
+  const started: number[] = [];
+  afterEach(async () => {
+    const { error } = await staff.from("roll_calls").delete().in("id", started.splice(0));
+    expect(error).toBeNull();
+  });
+
+  /**
+   * Staff start an open Roll call for a new student, under a title of its own, scoped as `kind`
+   * (straight through the database: this file sits outside Attendance and reads it only through
+   * the registry).
+   */
+  async function openRollCall(kind: "selection" | "location" = "selection") {
+    const [ada, title] = await Promise.all([fx.student({ firstName: "Ada" }), fx.rollCallTitle("Home roll call")]);
+    const { data: id, error } = await staff.rpc("start_roll_call", {
+      p_title_id: title.id,
+      p_scope_kind: kind,
+      p_scope_label: kind === "location" ? (await fx.location("Home place")).name : "",
+      p_students: [{ student_id: ada.id }],
+    });
+    expect(error).toBeNull();
+    started.push(id!);
+    return { id, title };
+  }
+
+  const openCount = async () =>
+    (await staff.from("roll_calls").select("id", { count: "exact", head: true }).eq("status", "open")).count ?? 0;
+
+  test("puts a Roll call taker's open Roll calls at the very top, each opening that Roll call", async () => {
+    const { ctx } = await homeOf({ outsidePaused: true, taker: true });
+    const { id, title } = await openRollCall();
+
+    const parts = await studentHome(ctx);
+
+    expect(parts[0]).toMatchObject({ id: "open-roll-calls", column: "main" });
+    expect((parts[0].data as OpenRollCalls).find((rc) => rc.id === id)).toEqual({
+      id,
+      title: title.name,
+      href: `/attendance/${id}`,
+      startedAt: expect.any(String),
+    });
+  });
+
+  test("never shows a Roll call taker a Roll call scoped to a Location", async () => {
+    const { ctx } = await homeOf({ outsidePaused: true, taker: true });
+    const scoped = await openRollCall("location");
+    const other = await openRollCall();
+
+    const open = (await studentHome(ctx)).find((p) => p.id === "open-roll-calls")?.data as OpenRollCalls;
+
+    expect(open.map((rc) => rc.id)).toContain(other.id);
+    expect(open.map((rc) => rc.id)).not.toContain(scoped.id);
+  });
+
+  test("never shows the section to a Student account without the grant, even while one is open", async () => {
+    const { ctx } = await homeOf({ outsidePaused: true });
+    await openRollCall();
+
+    expect((await studentHome(ctx)).map((p) => p.id)).not.toContain("open-roll-calls");
+  });
+
+  test("hides the section from a Roll call taker while none is open", async (t) => {
+    const { ctx } = await homeOf({ outsidePaused: true, taker: true });
+    // The stack is shared: another run's open Roll call would show here.
+    if ((await openCount()) > 0) t.skip("another Roll call is open in this database");
+
+    expect((await studentHome(ctx)).map((p) => p.id)).not.toContain("open-roll-calls");
   });
 });
