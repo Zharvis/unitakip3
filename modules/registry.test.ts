@@ -62,7 +62,7 @@ describe("moduleAt", () => {
   });
 
   it("finds Attendance on its pages and below them", () => {
-    for (const path of ["/attendance", "/attendance/new", "/attendance/12", "/attendance/students/4", "/attendance/report"]) {
+    for (const path of ["/attendance", "/attendance/new", "/attendance/12", "/attendance/students/4", "/attendance/report", "/me/attendance"]) {
       expect(moduleAt(path)?.id, path).toBe("attendance");
     }
   });
@@ -95,7 +95,7 @@ describe("moduleAt", () => {
 });
 
 describe("shellNav", () => {
-  it("lists visible Modules in registry order and hides Attendance from Student accounts", () => {
+  it("lists visible Modules in registry order, with only My attendance of Attendance for Student accounts", () => {
     expect(nav("staff", "/board").visibleModules.map((m) => ({ id: m.module.id, firstHref: m.firstHref, active: m.active }))).toEqual([
       { id: "schedules", firstHref: "/board", active: true },
       { id: "attendance", firstHref: "/attendance", active: false },
@@ -104,7 +104,13 @@ describe("shellNav", () => {
 
     expect(nav("student", "/me/week").visibleModules.map((m) => ({ id: m.module.id, firstHref: m.firstHref, active: m.active }))).toEqual([
       { id: "schedules", firstHref: "/me/week", active: true },
+      { id: "attendance", firstHref: "/me/attendance", active: false },
       { id: "duties", firstHref: "/me/duties", active: false },
+    ]);
+    expect(nav("student", "/me/attendance").sidebarItems.map((i) => [i.href, i.current])).toEqual([["/me/attendance", true]]);
+    expect(nav("student", "/me/attendance", { grants: ["rollCallTaker"] }).sidebarItems.map((i) => [i.href, i.current])).toEqual([
+      ["/me/attendance", true],
+      ["/attendance", false],
     ]);
   });
 
@@ -328,9 +334,9 @@ describe("shortcuts", () => {
 describe("Attendance's shortcuts", () => {
   const attendance = manifests.find((m) => m.id === "attendance")!;
 
-  it("puts Roll calls and the Report on staff Home's Attendance tile, and nothing on a Student account's", () => {
+  it("puts Roll calls and the Report on staff Home's Attendance tile, and My attendance on a Student account's", () => {
     expect(shortcuts(attendance, "staff").map((s) => s.href)).toEqual(["/attendance", "/attendance/report"]);
-    expect(shortcuts(attendance, "student")).toEqual([]);
+    expect(shortcuts(attendance, "student").map((s) => s.href)).toEqual(["/me/attendance"]);
   });
 });
 
@@ -338,33 +344,36 @@ describe("Roll call takers' navigation", () => {
   const attendance = manifests.find((m) => m.id === "attendance")!;
   const ids = (state: ReturnType<typeof nav>) => state.visibleModules.map((m) => m.module.id);
 
-  it("adds Attendance, Roll calls only, to a taker's drawer, between Schedules and Duties", () => {
+  it("adds Roll calls after My attendance in a taker's drawer, between Schedules and Duties", () => {
     const taker = nav("student", "/me/week", { grants: ["rollCallTaker"] });
     expect(taker.visibleModules.map((m) => ({ id: m.module.id, firstHref: m.firstHref }))).toEqual([
       { id: "schedules", firstHref: "/me/week" },
-      { id: "attendance", firstHref: "/attendance" },
+      { id: "attendance", firstHref: "/me/attendance" },
       { id: "duties", firstHref: "/me/duties" },
     ]);
   });
 
-  it("guides a taker on Attendance's pages with Roll calls only, no Report", () => {
+  it("guides a taker on Attendance's pages with My attendance and Roll calls, no Report", () => {
     for (const path of ["/attendance", "/attendance/12"]) {
       const taker = nav("student", path, { grants: ["rollCallTaker"] });
       expect(taker.activeModule?.id).toBe("attendance");
-      expect(taker.sidebarItems.map((i) => ({ href: i.href, current: i.current }))).toEqual([{ href: "/attendance", current: true }]);
-      expect(taker.mobileTabs.map((i) => i.href)).toEqual(["/attendance"]);
+      expect(taker.sidebarItems.map((i) => ({ href: i.href, current: i.current }))).toEqual([
+        { href: "/me/attendance", current: false },
+        { href: "/attendance", current: true },
+      ]);
+      expect(taker.mobileTabs.map((i) => i.href)).toEqual(["/me/attendance", "/attendance"]);
     }
   });
 
-  it("puts Roll calls, not the Report, on a taker's Attendance tile", () => {
-    expect(shortcuts(attendance, "student", ["rollCallTaker"]).map((s) => s.href)).toEqual(["/attendance"]);
+  it("puts My attendance and Roll calls, not the Report, on a taker's Attendance tile", () => {
+    expect(shortcuts(attendance, "student", ["rollCallTaker"]).map((s) => s.href)).toEqual(["/me/attendance", "/attendance"]);
   });
 
-  it("leaves a non-taker's drawer, guide and Home as they were", () => {
-    expect(ids(nav("student", "/me/week"))).toEqual(["schedules", "duties"]);
-    expect(ids(nav("student", "/me/week", { grants: [] }))).toEqual(["schedules", "duties"]);
-    expect(nav("student", "/attendance").activeModule).toBeNull();
-    expect(shortcuts(attendance, "student")).toEqual([]);
+  it("gives a non-taker My attendance only, never Roll calls", () => {
+    expect(ids(nav("student", "/me/week"))).toEqual(["schedules", "attendance", "duties"]);
+    expect(ids(nav("student", "/me/week", { grants: [] }))).toEqual(["schedules", "attendance", "duties"]);
+    expect(nav("student", "/attendance").sidebarItems.map((i) => i.href)).not.toContain("/attendance");
+    expect(shortcuts(attendance, "student").map((s) => s.href)).toEqual(["/me/attendance"]);
   });
 
   it("changes nothing for staff, who hold no grant", () => {

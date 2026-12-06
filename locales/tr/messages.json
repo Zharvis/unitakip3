@@ -893,7 +893,8 @@
     "untitled": "Başlıksız yoklama",
     "nav": {
       "rollCalls": "Yoklamalar",
-      "report": "Rapor"
+      "report": "Rapor",
+      "myAttendance": "Yoklama durumum"
     },
     "hub": {
       "open": "{count, plural, one {# açık yoklama} other {# açık yoklama}}",
@@ -1136,7 +1137,21 @@
       "rateNote": "Bu ayın kaydedilmiş yoklamalarından; açık olanlar henüz sayılmaz.",
       "empty": "Henüz kayıt yok: bu talebe hiçbir yoklamada yer almadı."
     },
-    "percent": "{value, number}%"
+    "percent": "{value, number}%",
+    "my": {
+      "title": "Yoklama durumum",
+      "rate": "Katılım oranı",
+      "window": "Son 4 hafta, {from} – {to}",
+      "counted": "{count, plural, one {# yoklama sayıldı} other {# yoklama sayıldı}}",
+      "noneCounted": "Henüz sayılan yoklama yok",
+      "list": "Yoklamalar",
+      "filter": "Göster",
+      "all": "Tümü",
+      "notPresent": "Mevcut değil",
+      "empty": "Henüz yoklama yok",
+      "emptyNotPresent": "Her yoklamada mevcut",
+      "markedAs": "{mark} olarak işaretlendi"
+    }
   },
   "inbox": {
     "title": "Gelen kutusu",

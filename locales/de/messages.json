@@ -893,7 +893,8 @@
     "untitled": "Unbenannte Anwesenheitskontrolle",
     "nav": {
       "rollCalls": "Anwesenheitskontrollen",
-      "report": "Bericht"
+      "report": "Bericht",
+      "myAttendance": "Meine Anwesenheit"
     },
     "hub": {
       "open": "{count, plural, one {# Anwesenheitskontrolle offen} other {# Anwesenheitskontrollen offen}}",
@@ -1136,7 +1137,21 @@
       "rateNote": "Aus den gespeicherten Anwesenheitskontrollen des Monats; offene zählen noch nicht.",
       "empty": "Noch keine Einträge: Diese Person war noch in keiner Anwesenheitskontrolle."
     },
-    "percent": "{value, number}%"
+    "percent": "{value, number}%",
+    "my": {
+      "title": "Meine Anwesenheit",
+      "rate": "Anwesenheitsquote",
+      "window": "Letzte 4 Wochen, {from} – {to}",
+      "counted": "{count, plural, one {# Anwesenheitskontrolle gezählt} other {# Anwesenheitskontrollen gezählt}}",
+      "noneCounted": "Noch nichts gezählt",
+      "list": "Anwesenheitskontrollen",
+      "filter": "Anzeigen",
+      "all": "Alle",
+      "notPresent": "Nicht anwesend",
+      "empty": "Noch keine Anwesenheitskontrollen",
+      "emptyNotPresent": "Bei jeder Anwesenheitskontrolle anwesend",
+      "markedAs": "Erfasst als {mark}"
+    }
   },
   "inbox": {
     "title": "Posteingang",
