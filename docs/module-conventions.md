@@ -84,7 +84,9 @@ lower case (`schedules`, `attendance`, …).
   undefined in a tab left open across a server restart, and React fails with "Element type is
   invalid".
   A Module with no sections for a shell (Attendance has none for Student accounts) gets no guide
-  row and no tile on Home in that shell.
+  row and no tile on staff Home in that shell. A Student account's drawer is one flat list (ADR
+  0012): Home, every Module's student sections in Module order, Inbox, then the sections a grant
+  adds; it never names a Module.
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
   from its entry (`hubSummary`, the line on its tile on Home and any links into its current
   items, shown before the shortcuts, and optionally `guideCounts`: count badges keyed by section
@@ -97,6 +99,14 @@ lower case (`schedules`, `attendance`, …).
   Students list; and `groupSummaries`: for a set of Groups or Clubs, short summary parts each,
   shown after Core's member count on the Groups and Clubs list cards. A Module without one simply
   offers none.
+  For a Student account's Home (ADR 0012) an entry may offer `studentHomeParts`, each defined with
+  `studentHomePart` (`lib/student-home.ts`): an id, a column (`main` or `side`), an order within
+  it across Modules (main: 10 open Roll calls, 20 pinned Announcements, 30 today, 40 tomorrow;
+  side: 10 Duties, 20 My attendance), a `load` that reads the part's data or null to show
+  nothing, and a Server Component that renders it. The Home page gives each part its own loading
+  boundary and failure notice; `studentHome(ctx)` in the registry reads all parts' data in page
+  order, which `modules/student-home.int.test.ts` tests without a DOM. Parts are named for what
+  they show, never for the Module.
   Only the registry may import a Module's entry or manifest from outside the Modules; lint enforces
   it and finds the Modules from the `modules/*/` folders, so a new Module needs no lint change.
 - A Module's Settings section and its Server Actions live in the Module (Schedules:

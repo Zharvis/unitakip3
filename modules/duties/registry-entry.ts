@@ -2,6 +2,7 @@
 import "server-only";
 import type { ModuleEntry } from "@/modules/registry";
 import { history } from "./history";
+import { studentHomeParts } from "./student-home";
 import { guideCounts, hubSummary } from "./hub-summary";
 import { dutiesNotifications } from "./notifications";
 import { StudentPanel } from "./panels/student-panel";
@@ -15,4 +16,5 @@ export const registryEntry: Omit<ModuleEntry, "manifest"> = {
   notifications: dutiesNotifications,
   settingsSection: DutiesSettings,
   studentPanel: StudentPanel,
+  studentHomeParts,
 };

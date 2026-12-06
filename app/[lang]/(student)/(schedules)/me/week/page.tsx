@@ -6,13 +6,13 @@ import { requireStudent } from "@/lib/auth";
 import * as board from "@/modules/schedules/board";
 import * as uniPlan from "@/modules/schedules/uni-plan";
 import { shownWeek, weekInstant } from "@/modules/schedules/my-week";
-import type { Block } from "@/modules/schedules/block";
+import { BlockCard, DayBlocks } from "@/modules/schedules/components/day-blocks";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
+import { Badge, Card, Empty, Notice, btn } from "@/components/ui";
 import { localDayKey, localWeekday } from "@/lib/time";
 import { withdrawUniPlanSubmission } from "./actions";
-import { pausedNote } from "./paused-note";
+import { pausedNote } from "@/modules/schedules/paused-note";
 import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("myWeek.title");
@@ -20,7 +20,7 @@ export const generateMetadata = pageTitle("myWeek.title");
 type Props = PageProps<"/[lang]/me/week">;
 
 /**
- * My week: the home page of a Student account (see docs/CONTEXT.md), in the student shell
+ * My week: a Student account's week (see docs/CONTEXT.md), in the student shell
  * (./layout.tsx). RLS scopes every query to the student's own data; the board-read module
  * (modules/schedules/board.ts) answers now, next and the week. The prompt to send a uni plan shows while the
  * student has none, or while theirs is out of date and they haven't sent a new one; otherwise the
@@ -175,82 +175,11 @@ async function MyWeek({ searchParams }: Pick<Props, "searchParams">) {
                 </span>
               }
             >
-              <ol className="-mx-2 flex flex-col">
-                {day.blocks.map(({ block, startsAt, endsAt }) => {
-                  const isNow = thisWeek && Date.parse(startsAt) <= now.getTime() && now.getTime() < Date.parse(endsAt);
-                  return (
-                    <li
-                      key={startsAt}
-                      aria-current={isNow ? "time" : undefined}
-                      className={`flex items-baseline gap-3 border-t border-line px-2 py-2 text-sm first:border-t-0 ${
-                        isNow ? "rounded-[0.75rem] bg-sunken" : ""
-                      }`}
-                    >
-                      <span className={`${f.is12h ? "w-[9.5rem]" : "w-[6.5rem]"} shrink-0 tabular-nums text-mute`}>
-                        {t("myWeek.timeRange", { start: f.time(startsAt), end: f.time(endsAt) })}
-                      </span>
-                      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <Dot color={block.color} />
-                        <span className={block.source === "default" ? "text-mute" : "font-semibold"}>{block.label}</span>
-                        {block.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
-                        {block.club && <Badge>{t("board.club")}</Badge>}
-                        {block.detail && <span className="text-mute">{block.detail}</span>}
-                        {block.place && (
-                          <span className="inline-flex items-center gap-1 text-mute">
-                            <Dot color={block.place.color} />
-                            {block.place.name}
-                          </span>
-                        )}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
+              <DayBlocks blocks={day.blocks} now={thisWeek ? now : undefined} i18n={i18n} />
             </Card>
           ))}
         </div>
       </section>
     </div>
-  );
-}
-
-function BlockCard({
-  heading,
-  block,
-  when,
-  oneOffLabel,
-  clubLabel,
-}: {
-  heading: string;
-  block: Block;
-  when: string | null;
-  oneOffLabel: string;
-  clubLabel: string;
-}) {
-  return (
-    <section
-      className="room flex flex-col gap-1 p-4"
-      style={{ "--c": block.color ?? undefined } as React.CSSProperties}
-    >
-      <h2 className="text-sm font-bold text-mute">{heading}</h2>
-      <p className="flex flex-wrap items-center gap-2">
-        <Dot color={block.color} />
-        <span className="room-ink text-xl font-bold">{block.label}</span>
-        {block.oneOff && <Badge tone="red">{oneOffLabel}</Badge>}
-        {block.club && <Badge>{clubLabel}</Badge>}
-      </p>
-      {(block.detail || block.place) && (
-        <p className="flex flex-wrap items-center gap-x-2 text-sm text-mute">
-          {block.detail && <span>{block.detail}</span>}
-          {block.place && (
-            <span className="inline-flex items-center gap-1">
-              <Dot color={block.place.color} />
-              {block.place.name}
-            </span>
-          )}
-        </p>
-      )}
-      {when && <p className="text-sm font-semibold">{when}</p>}
-    </section>
   );
 }

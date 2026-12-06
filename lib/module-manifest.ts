@@ -141,11 +141,15 @@ export type ShellNavState<M extends ModuleManifest = ModuleManifest> = {
   rosterActive: boolean;
   /** Whether the page is in Settings, whose categories the guide then shows. */
   settingsActive: boolean;
-  /** Focused sidebar and mini-rail items: active Module's sections, the Roster's on its pages, Settings' categories on Settings pages, or Core tabs on other Core pages. */
+  /**
+   * Focused sidebar and mini-rail items. Staff: the active Module's sections, the Roster's on its
+   * pages, Settings' categories on Settings pages, or Core tabs on other Core pages. A Student
+   * account: one flat list on every page (ADR 0012).
+   */
   sidebarItems: ShellNavItem[];
   /** Up to 4 section tabs in the mobile floating dock (active overflow section promoted to slot 4). */
   mobileTabs: ShellNavItem[];
-  /** Tabs pushed out of the mobile dock into the mobile switcher sheet (none today: no area has more than 4). */
+  /** Tabs pushed out of the mobile dock into the mobile switcher sheet (a Student account's drawer, which has more than 4). */
   overflowTabs: ShellNavItem[];
   /** Total pending count across non-active Modules and Admin (when not already on `/admin`). */
   otherAttention: number;
@@ -217,7 +221,9 @@ export function shellNav<M extends ModuleManifest>(
   { shell, path, roster, settings = [], isAdmin = false, grants = [], counts = {}, unread = 0, pendingUsers = 0 }: ShellNavInput,
 ): ShellNavState<M> {
   const sectionsOf = (m: M) => sectionsFor(m, shell, grants);
-  const visible = modules.filter((m) => sectionsOf(m).length > 0);
+  // A Student account sees no Modules (ADR 0012): its drawer lists every page it may open, flat.
+  const student = shell === "student";
+  const visible = student ? [] : modules.filter((m) => sectionsOf(m).length > 0);
   // The Roster is an area of its own, like an active Module: its guide lists its sections. It is
   // found by its own prefixes and never among the Modules, so a Module's page under one of its
   // URLs (a plan editor) shows as the Roster.
@@ -301,7 +307,7 @@ export function shellNav<M extends ModuleManifest>(
       }))
     : [];
 
-  const coreItems: ShellNavItem[] = shell === "student" ? [inboxItem] : [...rosterEntry, historyItem, ...adminItems];
+  const coreItems: ShellNavItem[] = student ? [] : [...rosterEntry, historyItem, ...adminItems];
 
   const moduleItems: ShellNavItem[] = activeModule
     ? (() => {
@@ -318,20 +324,9 @@ export function shellNav<M extends ModuleManifest>(
       })()
     : [];
 
-  const coreBarItems: ShellNavItem[] =
-    shell === "staff"
-      ? [inboxItem, historyItem, settingsItem, ...adminItems]
-      : [
-          {
-            key: "home",
-            href: homeHref,
-            label: "nav.home",
-            coreIcon: "home",
-            current: home.current,
-            count: null,
-          },
-          ...coreItems,
-        ];
+  const coreBarItems: ShellNavItem[] = student
+    ? studentDrawer(modules, sectionsOf, path, counts, home, inboxItem)
+    : [inboxItem, historyItem, settingsItem, ...adminItems];
 
   // Settings is an area of its own: its guide lists the categories, like a Module's sections.
   const settingsActive = shell === "staff" && settings.length > 0 && isCurrent(path, { href: SETTINGS_HREF });
@@ -343,7 +338,7 @@ export function shellNav<M extends ModuleManifest>(
       })
     : [];
 
-  const sidebarItems = activeModule ? moduleItems : rosterActive ? rosterItems : settingsActive ? settingsItems : coreBarItems;
+  const sidebarItems = student ? coreBarItems : activeModule ? moduleItems : rosterActive ? rosterItems : settingsActive ? settingsItems : coreBarItems;
 
   // Cap mobile floating dock at 4 section tabs (+ rightmost circular 9-dot button = 5 targets).
   // If the current page is in the overflow (>= 4), promote it into slot 4.
@@ -383,4 +378,37 @@ export function shellNav<M extends ModuleManifest>(
     overflowTabs,
     otherAttention,
   };
+}
+
+/**
+ * A Student account's flat drawer (ADR 0012): Home, every Module's sections for it in Module
+ * order, the Inbox, then the sections a grant adds (Roll calls for a Roll call taker). Home is
+ * current only on itself; elsewhere the longest matching href is.
+ */
+function studentDrawer<M extends ModuleManifest>(
+  modules: readonly M[],
+  sectionsOf: (m: M) => readonly GuideSection[],
+  path: string,
+  counts: Record<string, GuideCounts>,
+  home: { href: string; current: boolean },
+  inboxItem: ShellNavItem,
+): ShellNavItem[] {
+  const sections = modules.flatMap((m) => sectionsOf(m).map((s) => ({ module: m, section: s })));
+  const ordered = [...sections.filter((e) => !e.section.grant), null, ...sections.filter((e) => e.section.grant)];
+  const current = currentSection(path, [...sections.map((e) => e.section), inboxItem]);
+  return [
+    { key: "home", href: home.href, label: "nav.home", coreIcon: "home", current: home.current, count: null },
+    ...ordered.map((e): ShellNavItem =>
+      e === null
+        ? { ...inboxItem, current: current === inboxItem.href }
+        : {
+            key: `${e.module.id}:${e.section.href}`,
+            href: e.section.href,
+            label: e.section.label,
+            icon: e.section.icon,
+            current: current === e.section.href,
+            count: counts[e.module.id]?.[e.section.href] ?? null,
+          },
+    ),
+  ];
 }

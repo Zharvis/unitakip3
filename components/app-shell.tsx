@@ -408,37 +408,43 @@ function ShellChrome({
   const onSearchTarget = Boolean(searchHref && path === searchHref);
   const docked = wide && !collapsed;
 
+  // A Student account's switcher has no apps: its flat drawer lists every page (ADR 0012), and
+  // the mobile sheet only holds what the dock has no room for.
+  const hasApps = visibleModules.length + coreItems.length > 0;
+
   /** Minimal Google Workspace-style 3-column app grid (Modules, then Core apps) shared by desktop popover and mobile sheet. */
   const appGridContent = (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-3 gap-1.5">
-        {visibleModules.map(({ module: mod, firstHref, active, badge }) => (
-          <AppTile
-            key={mod.id}
-            href={firstHref}
-            icon={mod.icon}
-            label={t(mod.name)}
-            active={active}
-            badge={badge}
-            onNavigate={closeOverlays}
-          />
-        ))}
-        {coreItems.map((item) => (
-          <AppTile
-            key={item.key}
-            href={item.href}
-            icon={navItemIcon(item)}
-            label={t(item.label)}
-            active={item.current}
-            badge={resolveBadge(item.count, t)}
-            onNavigate={closeOverlays}
-          />
-        ))}
-      </div>
+      {hasApps && (
+        <div className="grid grid-cols-3 gap-1.5">
+          {visibleModules.map(({ module: mod, firstHref, active, badge }) => (
+            <AppTile
+              key={mod.id}
+              href={firstHref}
+              icon={mod.icon}
+              label={t(mod.name)}
+              active={active}
+              badge={badge}
+              onNavigate={closeOverlays}
+            />
+          ))}
+          {coreItems.map((item) => (
+            <AppTile
+              key={item.key}
+              href={item.href}
+              icon={navItemIcon(item)}
+              label={t(item.label)}
+              active={item.current}
+              badge={resolveBadge(item.count, t)}
+              onNavigate={closeOverlays}
+            />
+          ))}
+        </div>
+      )}
 
-      {/* Overflow sections of the active module on mobile */}
+      {/* Overflow sections of the active area on mobile */}
       {overflowTabs.length > 0 && (
-        <div className="border-t border-line pt-2.5 md:hidden">
+        <div className={`md:hidden ${hasApps ? "border-t border-line pt-2.5" : ""}`}>
           <div className="flex flex-wrap gap-1.5">
             {overflowTabs.map((item) => (
               <Link
@@ -528,32 +534,34 @@ function ShellChrome({
               {bell}
 
               {/* Desktop top-right 9-dot App Switcher */}
-              <div ref={switcherRef} className="relative hidden md:block">
-                <button
-                  type="button"
-                  onClick={() => setSwitcherAtPath((prev) => (prev === path ? null : path))}
-                  aria-expanded={switcherOpen}
-                  aria-haspopup="dialog"
-                  aria-label={t("nav.main")}
-                  title={t("nav.main")}
-                  className={`${iconBtn} ${switcherOpen ? "bg-sunken text-ink-strong" : ""}`}
-                >
-                  <Grip aria-hidden />
-                  {otherAttention > 0 && !switcherOpen && (
-                    <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-warn ring-2 ring-chrome" />
-                  )}
-                </button>
-
-                {switcherOpen && (
-                  <div
-                    role="dialog"
+              {hasApps && (
+                <div ref={switcherRef} className="relative hidden md:block">
+                  <button
+                    type="button"
+                    onClick={() => setSwitcherAtPath((prev) => (prev === path ? null : path))}
+                    aria-expanded={switcherOpen}
+                    aria-haspopup="dialog"
                     aria-label={t("nav.main")}
-                    className="absolute end-0 top-full z-40 mt-2 w-72 rounded-[1.25rem] bg-surface p-3 shadow-[var(--shadow-lift)]"
+                    title={t("nav.main")}
+                    className={`${iconBtn} ${switcherOpen ? "bg-sunken text-ink-strong" : ""}`}
                   >
-                    {appGridContent}
-                  </div>
-                )}
-              </div>
+                    <Grip aria-hidden />
+                    {otherAttention > 0 && !switcherOpen && (
+                      <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-warn ring-2 ring-chrome" />
+                    )}
+                  </button>
+
+                  {switcherOpen && (
+                    <div
+                      role="dialog"
+                      aria-label={t("nav.main")}
+                      className="absolute end-0 top-full z-40 mt-2 w-72 rounded-[1.25rem] bg-surface p-3 shadow-[var(--shadow-lift)]"
+                    >
+                      {appGridContent}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {account}
             </div>

@@ -886,6 +886,11 @@
         "pushTitle": "Uni plan rejected",
         "pushBody": "Staff rejected your submitted uni plan."
       }
+    },
+    "home": {
+      "tomorrow": "Tomorrow",
+      "restOfToday": "Rest of today",
+      "nothingElseToday": "Nothing else today"
     }
   },
   "attendance": {
@@ -1529,5 +1534,8 @@
         "pushBody": "Open My duties to check your assignments."
       }
     }
+  },
+  "studentHome": {
+    "partFailed": "This part of Home could not be loaded. The rest still works."
   }
 }

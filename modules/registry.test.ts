@@ -38,14 +38,17 @@ const ROSTER_PAGES = [
   ["/clubs/4/plan", "/clubs"],
 ] as const;
 
+/** A Student account's flat drawer: Home, then every Module's sections for it, then the Inbox. */
+const STUDENT_DRAWER = ["/me", "/me/week", "/me/week/uni-plan", "/me/duties", "/me/inbox"];
+
 describe("landingPath", () => {
   it("opens the Live board for staff and admins", () => {
     expect(landingPath({ role: "staff", studentId: null })).toBe("/board");
     expect(landingPath({ role: "admin", studentId: null })).toBe("/board");
   });
 
-  it("opens My week for a linked Student account", () => {
-    expect(landingPath({ role: "student", studentId: 7 })).toBe("/me/week");
+  it("opens Home for a linked Student account", () => {
+    expect(landingPath({ role: "student", studentId: 7 })).toBe("/me");
   });
 
   it("keeps everyone else in the waiting room", () => {
@@ -95,17 +98,16 @@ describe("moduleAt", () => {
 });
 
 describe("shellNav", () => {
-  it("lists visible Modules in registry order and hides Attendance from Student accounts", () => {
+  it("lists visible Modules in registry order, and none to a Student account", () => {
     expect(nav("staff", "/board").visibleModules.map((m) => ({ id: m.module.id, firstHref: m.firstHref, active: m.active }))).toEqual([
       { id: "schedules", firstHref: "/board", active: true },
       { id: "attendance", firstHref: "/attendance", active: false },
       { id: "duties", firstHref: "/duties", active: false },
     ]);
 
-    expect(nav("student", "/me/week").visibleModules.map((m) => ({ id: m.module.id, firstHref: m.firstHref, active: m.active }))).toEqual([
-      { id: "schedules", firstHref: "/me/week", active: true },
-      { id: "duties", firstHref: "/me/duties", active: false },
-    ]);
+    for (const grants of [[], ["rollCallTaker"]] as const) {
+      expect(nav("student", "/me/week", { grants }).visibleModules).toEqual([]);
+    }
   });
 
   it("shows the active Module's sections in the sidebar with longest-prefix current highlighting", () => {
@@ -139,14 +141,6 @@ describe("shellNav", () => {
       expect(nav("staff", path).sidebarItems.find((i) => i.current)?.href, path).toBe("/duties");
     }
 
-    expect(nav("student", "/me/week/uni-plan/edit").sidebarItems.map((i) => [i.href, i.current])).toEqual([
-      ["/me/week", false],
-      ["/me/week/uni-plan", true],
-    ]);
-    expect(nav("student", "/me/duties").sidebarItems.map((i) => [i.href, i.current])).toEqual([
-      ["/me/duties", true],
-    ]);
-
     expect(currentSection("/boards", manifests[0].sections.staff)).toBeNull();
     expect(currentSection(undefined, manifests[0].sections.staff)).toBeNull();
   });
@@ -154,7 +148,8 @@ describe("shellNav", () => {
   it("lists Core apps after the Modules in the 9-dot switcher, without Home or Settings, and Admin only for admins", () => {
     expect(nav("staff", "/home").coreItems.map((i) => i.href)).toEqual(["/students", "/history"]);
     expect(nav("staff", "/home", { isAdmin: true }).coreItems.map((i) => i.href)).toEqual(["/students", "/history", "/admin"]);
-    expect(nav("student", "/me").coreItems.map((i) => i.href)).toEqual(["/me/inbox"]);
+    // A Student account's drawer already lists everything it may open, so its switcher has no apps.
+    expect(nav("student", "/me").coreItems).toEqual([]);
   });
 
   it("puts the Roster first among the staff switcher's Core apps, current on its pages, and never in a Student account's", () => {
@@ -164,7 +159,7 @@ describe("shellNav", () => {
 
     for (const grants of [[], ["rollCallTaker"]] as const) {
       const student = nav("student", "/me", { grants });
-      expect(student.coreItems.map((i) => i.key)).toEqual(["inbox"]);
+      expect(student.coreItems).toEqual([]);
       expect(student.rosterActive).toBe(false);
     }
   });
@@ -186,7 +181,7 @@ describe("shellNav", () => {
     // A path that merely starts like a Roster page isn't one, and a Student account has no Roster.
     expect(nav("staff", "/students-old").rosterActive).toBe(false);
     expect(nav("student", "/students").rosterActive).toBe(false);
-    expect(nav("student", "/students").sidebarItems.map((i) => i.href)).toEqual(["/me", "/me/inbox"]);
+    expect(nav("student", "/students").sidebarItems.map((i) => i.href)).toEqual(STUDENT_DRAWER);
   });
 
   it("shows Core tabs in the sidebar on Core pages and gates Admin to admins", () => {
@@ -211,17 +206,14 @@ describe("shellNav", () => {
 
     const studentHome = nav("student", "/me", { unread: 1 });
     expect(studentHome.home).toEqual({ href: "/me", current: true });
-    expect(studentHome.sidebarItems.map((i) => [i.href, i.current])).toEqual([
-      ["/me", true],
-      ["/me/inbox", false],
-    ]);
+    expect(studentHome.sidebarItems.map((i) => [i.href, i.current])).toEqual(STUDENT_DRAWER.map((href) => [href, href === "/me"]));
+    expect(studentHome.sidebarItems.find((i) => i.href === "/me/inbox")?.count).toEqual({ n: 1, labelKey: "inbox.bellUnread" });
 
     const studentInbox = nav("student", "/me/inbox/settings");
     expect(studentInbox.home.current).toBe(false);
-    expect(studentInbox.sidebarItems.map((i) => [i.href, i.current])).toEqual([
-      ["/me", false],
-      ["/me/inbox", true],
-    ]);
+    expect(studentInbox.sidebarItems.map((i) => [i.href, i.current])).toEqual(
+      STUDENT_DRAWER.map((href) => [href, href === "/me/inbox"]),
+    );
   });
 
   it("shows the Settings categories in the sidebar and dock on Settings pages", () => {
@@ -334,25 +326,44 @@ describe("Attendance's shortcuts", () => {
   });
 });
 
-describe("Roll call takers' navigation", () => {
-  const attendance = manifests.find((m) => m.id === "attendance")!;
-  const ids = (state: ReturnType<typeof nav>) => state.visibleModules.map((m) => m.module.id);
-
-  it("adds Attendance, Roll calls only, to a taker's drawer, between Schedules and Duties", () => {
-    const taker = nav("student", "/me/week", { grants: ["rollCallTaker"] });
-    expect(taker.visibleModules.map((m) => ({ id: m.module.id, firstHref: m.firstHref }))).toEqual([
-      { id: "schedules", firstHref: "/me/week" },
-      { id: "attendance", firstHref: "/attendance" },
-      { id: "duties", firstHref: "/me/duties" },
-    ]);
+describe("A Student account's drawer", () => {
+  it("is one flat list on every page, without a Module's name over it", () => {
+    for (const path of ["/me", "/me/week", "/me/week/uni-plan", "/me/duties", "/me/inbox", "/attendance"]) {
+      const state = nav("student", path);
+      expect(state.activeModule, path).toBeNull();
+      expect(state.sidebarItems.map((i) => i.href), path).toEqual(STUDENT_DRAWER);
+    }
   });
 
-  it("guides a taker on Attendance's pages with Roll calls only, no Report", () => {
+  it("marks the page it is on, Home only on Home and My week not on the Uni plan", () => {
+    const current = (path: string) => nav("student", path).sidebarItems.filter((i) => i.current).map((i) => i.href);
+    expect(current("/me")).toEqual(["/me"]);
+    expect(current("/me/week")).toEqual(["/me/week"]);
+    expect(current("/me/week/uni-plan/edit")).toEqual(["/me/week/uni-plan"]);
+    expect(current("/me/duties")).toEqual(["/me/duties"]);
+    expect(current("/me/inbox/settings")).toEqual(["/me/inbox"]);
+  });
+
+  it("puts the first four in the mobile dock and the rest in its overflow", () => {
+    const state = nav("student", "/me");
+    expect(state.mobileTabs.map((i) => i.href)).toEqual(STUDENT_DRAWER.slice(0, 4));
+    expect(state.overflowTabs.map((i) => i.href)).toEqual(STUDENT_DRAWER.slice(4));
+  });
+});
+
+describe("Roll call takers' navigation", () => {
+  const attendance = manifests.find((m) => m.id === "attendance")!;
+
+  it("adds Roll calls, not the Report, to the end of a taker's flat drawer", () => {
+    const taker = nav("student", "/me/week", { grants: ["rollCallTaker"] });
+    expect(taker.sidebarItems.map((i) => i.href)).toEqual([...STUDENT_DRAWER, "/attendance"]);
+  });
+
+  it("marks Roll calls on Attendance's pages in a taker's drawer", () => {
     for (const path of ["/attendance", "/attendance/12"]) {
       const taker = nav("student", path, { grants: ["rollCallTaker"] });
-      expect(taker.activeModule?.id).toBe("attendance");
-      expect(taker.sidebarItems.map((i) => ({ href: i.href, current: i.current }))).toEqual([{ href: "/attendance", current: true }]);
-      expect(taker.mobileTabs.map((i) => i.href)).toEqual(["/attendance"]);
+      expect(taker.activeModule).toBeNull();
+      expect(taker.sidebarItems.filter((i) => i.current).map((i) => i.href)).toEqual(["/attendance"]);
     }
   });
 
@@ -360,10 +371,9 @@ describe("Roll call takers' navigation", () => {
     expect(shortcuts(attendance, "student", ["rollCallTaker"]).map((s) => s.href)).toEqual(["/attendance"]);
   });
 
-  it("leaves a non-taker's drawer, guide and Home as they were", () => {
-    expect(ids(nav("student", "/me/week"))).toEqual(["schedules", "duties"]);
-    expect(ids(nav("student", "/me/week", { grants: [] }))).toEqual(["schedules", "duties"]);
-    expect(nav("student", "/attendance").activeModule).toBeNull();
+  it("leaves Roll calls out of a non-taker's drawer", () => {
+    expect(nav("student", "/me/week").sidebarItems.map((i) => i.href)).toEqual(STUDENT_DRAWER);
+    expect(nav("student", "/me/week", { grants: [] }).sidebarItems.map((i) => i.href)).toEqual(STUDENT_DRAWER);
     expect(shortcuts(attendance, "student")).toEqual([]);
   });
 
