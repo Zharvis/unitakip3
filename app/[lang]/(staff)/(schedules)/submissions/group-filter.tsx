@@ -4,8 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { GroupFilterSelect } from "@/components/group-filter-select";
 import type { GroupKind } from "@/lib/group-kind";
-import type { ScheduleFlag } from "@/modules/schedules/schedule-flags";
-import { uniPlansHref, type UniPlanSort } from "@/modules/schedules/uni-plan-rows";
+import { uniPlansHref, type ScheduleFlag, type UniPlanSort } from "@/modules/schedules/uni-plans-url";
 
 /** The status table's Group filter: picking a Group or Club puts it in the URL's `group`. */
 export function UniPlansGroupFilter({

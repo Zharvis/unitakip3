@@ -33,10 +33,9 @@ export async function StudentPanel({ supabase, i18n, student }: StudentPanelProp
   const { id } = student;
   const now = new Date();
 
-  const [plan, { expectedFrom, lastChanged: planChangedAt, outOfDate }, locations, recent, nowBlock, nextBlock, submission, decided] =
+  const [plan, locations, recent, nowBlock, nextBlock, submission, decided] =
     await Promise.all([
-      uniPlan.of(supabase, id),
-      uniPlan.outOfDate(supabase, id),
+      uniPlan.withStatus(supabase, id),
       getLocations(supabase),
       exceptions.recentOf(supabase, id, now),
       board.now(supabase, t, now, id),
@@ -47,6 +46,7 @@ export async function StudentPanel({ supabase, i18n, student }: StudentPanelProp
     ]);
   // The Student was deleted between the page's read and this one.
   if (!plan) return null;
+  const { expectedFrom, lastChanged: planChangedAt, outOfDate } = plan;
 
   const name = t("common.fullName", { first: student.firstName, last: student.lastName });
 

@@ -4,9 +4,7 @@ import { Suspense } from "react";
 import { Send, Undo2 } from "lucide-react";
 import { requireStudent } from "@/lib/auth";
 import * as board from "@/modules/schedules/board";
-import { lacksUniPlan } from "@/modules/schedules/needs-attention";
 import * as uniPlan from "@/modules/schedules/uni-plan";
-import { latestFor } from "@/modules/schedules/uni-plan-submission";
 import { shownWeek, weekInstant } from "@/modules/schedules/my-week";
 import type { Block } from "@/modules/schedules/block";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -46,18 +44,17 @@ async function MyWeek({ searchParams }: Pick<Props, "searchParams">) {
   // Today and the current Block are only in this week.
   const thisWeek = shown === "this";
 
-  const [plan, current, next, week, latest, freshness] = await Promise.all([
-      uniPlan.of(supabase, studentId),
+  const [plan, current, next, week] = await Promise.all([
+      // The plan with its freshness and latest submission: pending, or how staff decided it.
+      uniPlan.withStatus(supabase, studentId),
       board.now(supabase, t, now, studentId),
       board.next(supabase, t, now, studentId),
       // The facility-local week (Monday to Sunday) shown: this one or the next.
       board.week(supabase, t, weekInstant(now, shown), studentId),
-      // The latest submission: pending, or how staff decided it.
-      latestFor(supabase, studentId),
-      uniPlan.outOfDate(supabase, studentId),
     ]);
   if (!plan) notFound();
 
+  const { latest, ask, expectedFrom } = plan;
   const pending = latest?.status === "pending" ? latest : null;
   // Only confirmed and rejected submissions have a review time.
   const decision = latest?.reviewed_at
@@ -68,12 +65,9 @@ async function MyWeek({ searchParams }: Pick<Props, "searchParams">) {
       }
     : null;
 
-  const missing = lacksUniPlan(plan.entries.length, latest?.status ?? null);
   // A new semester: a plan not changed since "Uni plans expected from" is asked for again, paused
   // or not, until they send one (a pending submission) or it changes.
-  const { expectedFrom } = freshness;
-  const outOfDate = !missing && !pending && freshness.outOfDate;
-  const askForUniPlan = missing || outOfDate;
+  const outOfDate = ask === "outOfDate";
   const paused = pausedNote(i18n, plan);
 
   return (
@@ -82,7 +76,7 @@ async function MyWeek({ searchParams }: Pick<Props, "searchParams">) {
 
       {paused && <Notice tone="amber">{paused}</Notice>}
 
-      {askForUniPlan && (
+      {ask !== null && (
         <Card
           title={
             <span className="flex items-center gap-2">

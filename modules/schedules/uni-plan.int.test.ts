@@ -1,8 +1,9 @@
 // The Uni plan module (modules/schedules/uni-plan.ts) through its interface, against the local stack, signed in
 // as staff and as Student accounts, so RLS applies. Plan entry validation itself is covered by
 // modules/schedules/plan-entry.test.ts; these cover what the module adds: the read's shape, what pauses it,
-// the commands, when the plan last changed, and scoping.
-import { beforeAll, describe, expect, test } from "vitest";
+// the commands, when the plan last changed, scoping, and the
+// Uni plan status reads (Needs attention, Out of date, filters and sorting).
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import * as holiday from "@/modules/schedules/holiday";
 import * as uniPlan from "@/modules/schedules/uni-plan";
@@ -11,12 +12,20 @@ import * as submissions from "@/modules/schedules/uni-plan-submission";
 const fx = setupFixtures();
 
 let staff: UserClient;
+let admin: UserClient;
 let holidayMode: boolean;
+let expectedFrom: string | null;
 
 beforeAll(async () => {
   // Settings and Holiday periods are shared with other runs: adapt to Holiday mode, never change it.
-  staff = await signIn(await fx.staff());
+  // "Uni plans expected from" is changed only to test Out of date, and put back after.
+  [staff, admin] = await Promise.all([signIn(await fx.staff()), signIn(await fx.admin())]);
   holidayMode = (await holiday.at(staff)) !== null;
+  expectedFrom = (await fx.settings()).uni_plans_expected_from;
+});
+
+afterAll(async () => {
+  await uniPlan.setExpectedFrom(admin, expectedFrom);
 });
 
 describe("of", () => {
@@ -308,5 +317,167 @@ describe("lastChanged", () => {
 
     await expect(uniPlan.lastChanged(pending, student.id)).rejects.toMatchObject({ key: "errors.forbidden" });
     await expect(uniPlan.lastChangedAll(pending)).rejects.toMatchObject({ key: "errors.forbidden" });
+  });
+});
+
+describe("statusAll", () => {
+  const name = (first: string, last: string) => `${first} ${last}`;
+  const compare = new Intl.Collator("en").compare;
+  const all = { groupId: null, flag: null, sort: null, name, compare };
+
+  test("flags No Uni plan for an empty plan unless the latest submission confirmed it empty", async () => {
+    const never = await fx.student({ travelMinutes: 30 });
+    const confirmedEmpty = await fx.student({ travelMinutes: 30 });
+    const rejected = await fx.student({ travelMinutes: 30 });
+    const planned = await fx.student({ travelMinutes: 30 });
+    await fx.uniEntry(planned.id, { weekday: 1, start: "09:00", end: "10:00" });
+    const confirming = await signIn(await fx.studentAccount(confirmedEmpty.id));
+    await submissions.confirm(staff, await submissions.submit(confirming, "[]"));
+    // A later rejected submission after a confirmed one: the latest is what counts.
+    const rejecting = await signIn(await fx.studentAccount(rejected.id));
+    await submissions.confirm(staff, await submissions.submit(rejecting, "[]"));
+    await submissions.reject(staff, await submissions.submit(rejecting, "[]"), null);
+    const group = await fx.group("Uni plans", [never.id, confirmedEmpty.id, rejected.id, planned.id]);
+
+    const { rows } = await uniPlan.statusAll(staff, { ...all, groupId: group.id });
+    const flagsOf = (id: number) => rows.find((r) => r.id === id)?.flags;
+
+    expect(flagsOf(never.id)).toContain("noUniPlan");
+    expect(flagsOf(confirmedEmpty.id)).not.toContain("noUniPlan");
+    expect(flagsOf(rejected.id)).toContain("noUniPlan");
+    expect(flagsOf(planned.id)).not.toContain("noUniPlan");
+  });
+
+  test("flags Out of date against Uni plans expected from, and nobody without one", async () => {
+    const changed = await fx.student({ travelMinutes: 30 });
+    await fx.uniEntry(changed.id, { weekday: 1, start: "09:00", end: "10:00" });
+    const never = await fx.student({ travelMinutes: 30 });
+    const group = await fx.group("Uni plans", [changed.id, never.id]);
+    const read = () => uniPlan.statusAll(staff, { ...all, groupId: group.id });
+    const flagsOf = (rows: uniPlan.UniPlanStatusRow[], id: number) => rows.find((r) => r.id === id)?.flags;
+
+    // Changed today, before a day far ahead: out of date.
+    await uniPlan.setExpectedFrom(admin, "2999-01-01");
+    const ahead = await read();
+    expect(ahead.expectedFrom).toBe("2999-01-01");
+    expect(flagsOf(ahead.rows, changed.id)).toContain("outOfDate");
+    expect(flagsOf(ahead.rows, never.id)).toContain("outOfDate");
+    expect(ahead.counts.outOfDate).toBe(2);
+
+    // Changed since a day long past: current; never changed is out of date all the same.
+    await uniPlan.setExpectedFrom(admin, "2000-01-01");
+    const past = await read();
+    expect(flagsOf(past.rows, changed.id)).not.toContain("outOfDate");
+    expect(flagsOf(past.rows, never.id)).toContain("outOfDate");
+
+    await uniPlan.setExpectedFrom(admin, null);
+    const none = await read();
+    expect(none.expectedFrom).toBeNull();
+    expect(none.counts.outOfDate).toBe(0);
+  });
+
+  test("narrows to the Group filter before counting, then the Needs attention filter narrows the rows only", async () => {
+    await uniPlan.setExpectedFrom(admin, null);
+    const ready = await fx.student({ firstName: "Ali", travelMinutes: 30 });
+    await fx.uniEntry(ready.id, { weekday: 1, start: "09:00", end: "10:00" });
+    await fx.uniEntry(ready.id, { weekday: 2, start: "09:00", end: "10:00" });
+    const paused = await fx.student({ firstName: "Berk", outsidePaused: true });
+    const inactive = await fx.student({ firstName: "Can", isActive: false });
+    const outside = await fx.student({ firstName: "Deniz" });
+    const club = await fx.club("Chess", [ready.id, paused.id, inactive.id, outside.id]);
+    const group = await fx.group("Uni plans", [ready.id]);
+
+    const inClub = await uniPlan.statusAll(staff, { ...all, groupId: club.id });
+
+    // An inactive Student isn't listed or counted; a Club isn't the row's Group.
+    expect(inClub.rows).toEqual([
+      { id: ready.id, name: name("Ali", ready.last_name), group: expect.objectContaining({ id: group.id, kind: "group" }), uniEntries: 2, lastChanged: expect.any(String), flags: [] },
+      { id: paused.id, name: name("Berk", paused.last_name), group: null, uniEntries: 0, lastChanged: null, flags: ["noUniPlan", "noTravelTime", "paused"] },
+      { id: outside.id, name: name("Deniz", outside.last_name), group: null, uniEntries: 0, lastChanged: null, flags: ["noUniPlan", "noTravelTime"] },
+    ]);
+    expect(inClub.counts).toEqual({ noUniPlan: 2, outOfDate: 0, noTravelTime: 2, paused: 1 });
+    expect(inClub.total).toBeGreaterThanOrEqual(3);
+
+    const pausedOnly = await uniPlan.statusAll(staff, { ...all, groupId: club.id, flag: "paused" });
+    expect(pausedOnly.rows.map((r) => r.id)).toEqual([paused.id]);
+    expect(pausedOnly.counts).toEqual(inClub.counts);
+
+    const inGroup = await uniPlan.statusAll(staff, { ...all, groupId: group.id });
+    expect(inGroup.rows.map((r) => r.id)).toEqual([ready.id]);
+    expect(inGroup.counts).toEqual({ noUniPlan: 0, outOfDate: 0, noTravelTime: 0, paused: 0 });
+  });
+
+  test("sorts A–Z by name, or by last change with never the oldest and ties by name", async () => {
+    const never = await fx.student({ firstName: "Zeynep" });
+    const neverToo = await fx.student({ firstName: "Ali" });
+    const first = await fx.student({ firstName: "Can" });
+    await fx.uniEntry(first.id, { weekday: 1, start: "09:00", end: "10:00" });
+    const second = await fx.student({ firstName: "Berk" });
+    await fx.uniEntry(second.id, { weekday: 1, start: "09:00", end: "10:00" });
+    const group = await fx.group("Uni plans", [never.id, neverToo.id, first.id, second.id]);
+    const ids = async (sort: "asc" | "desc" | null) =>
+      (await uniPlan.statusAll(staff, { ...all, groupId: group.id, sort })).rows.map((r) => r.id);
+
+    expect(await ids(null)).toEqual([neverToo.id, second.id, first.id, never.id]);
+    expect(await ids("asc")).toEqual([neverToo.id, never.id, first.id, second.id]);
+    expect(await ids("desc")).toEqual([second.id, first.id, neverToo.id, never.id]);
+  });
+});
+
+describe("withStatus", () => {
+  const nine = { weekday: 1, start_time: "09:00", end_time: "10:00", title: null };
+
+  test("asks for a Uni plan while it is empty and the latest submission wasn't confirmed", async () => {
+    await uniPlan.setExpectedFrom(admin, null);
+    const student = await fx.student();
+    const db = await signIn(await fx.studentAccount(student.id));
+
+    expect(await uniPlan.withStatus(db, student.id)).toMatchObject({ entries: [], latest: null, ask: "noUniPlan" });
+
+    const id = await submissions.submit(db, "[]");
+    expect(await uniPlan.withStatus(db, student.id)).toMatchObject({ latest: { id, status: "pending" }, ask: "noUniPlan" });
+
+    // A confirmed empty submission means "no uni classes".
+    await submissions.confirm(staff, id);
+    expect(await uniPlan.withStatus(db, student.id)).toMatchObject({ latest: { id, status: "confirmed" }, ask: null });
+  });
+
+  test("asks for a new Uni plan while it is out of date, until one is pending", async () => {
+    const student = await fx.student({ outsidePaused: true });
+    await fx.uniEntry(student.id, { weekday: 1, start: "09:00", end: "10:00" });
+    const db = await signIn(await fx.studentAccount(student.id));
+
+    await uniPlan.setExpectedFrom(admin, "2000-01-01");
+    expect(await uniPlan.withStatus(db, student.id)).toMatchObject({
+      expectedFrom: "2000-01-01",
+      lastChanged: expect.any(String),
+      outOfDate: false,
+      ask: null,
+    });
+
+    // Asked also while the plan is paused.
+    await uniPlan.setExpectedFrom(admin, "2999-01-01");
+    expect(await uniPlan.withStatus(db, student.id)).toMatchObject({ outOfDate: true, outsidePaused: true, ask: "outOfDate" });
+
+    await submissions.submit(db, JSON.stringify([nine]));
+    expect(await uniPlan.withStatus(db, student.id)).toMatchObject({ outOfDate: true, ask: null });
+  });
+
+  test("an inactive Student's plan is never out of date", async () => {
+    await uniPlan.setExpectedFrom(admin, "2999-01-01");
+    const student = await fx.student({ isActive: false });
+
+    expect(await uniPlan.withStatus(staff, student.id)).toMatchObject({ lastChanged: null, outOfDate: false });
+  });
+
+  test("is the Uni plan as `of` reads it, and null for a missing Student or another Student's", async () => {
+    const own = await fx.student();
+    const other = await fx.student();
+    await fx.uniEntry(own.id, { weekday: 1, start: "09:00", end: "10:00" });
+    const db = await signIn(await fx.studentAccount(own.id));
+
+    expect(await uniPlan.withStatus(db, own.id)).toMatchObject((await uniPlan.of(staff, own.id))!);
+    expect(await uniPlan.withStatus(db, other.id)).toBeNull();
+    expect(await uniPlan.withStatus(staff, 2 ** 52)).toBeNull();
   });
 });

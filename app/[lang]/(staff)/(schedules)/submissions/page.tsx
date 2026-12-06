@@ -2,15 +2,20 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, X } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { check } from "@/lib/action";
 import { getGroups } from "@/lib/groups";
 import { groupFilter } from "@/lib/group-kind";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { studentHref } from "@/lib/routes";
 import { manifest } from "@/modules/schedules/manifest";
-import { SCHEDULE_FLAGS, scheduleFlagFilter } from "@/modules/schedules/schedule-flags";
 import * as uniPlan from "@/modules/schedules/uni-plan";
-import { uniPlanRows, uniPlanSort, uniPlansHref, type UniPlanSort } from "@/modules/schedules/uni-plan-rows";
+import {
+  SCHEDULE_FLAGS,
+  scheduleFlagFilter,
+  uniPlanSort,
+  uniPlansHref,
+  type ScheduleFlag,
+  type UniPlanSort,
+} from "@/modules/schedules/uni-plans-url";
 import { pendingQueue } from "@/modules/schedules/uni-plan-submission";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeleton";
@@ -24,7 +29,7 @@ type Props = PageProps<"/[lang]/submissions">;
  * Schedules' Uni plans section: the Uni plan submissions waiting for review first (see
  * docs/CONTEXT.md), then every active Student's Uni plan status. `?group=` narrows the status
  * table to one Group or Club, `?attention=` to the Students with one schedule flag
- * (`modules/schedules/schedule-flags.ts`), and `?sort=` orders it by last change.
+ * (`uniPlan.statusAll`), and `?sort=` orders it by last change.
  */
 export default async function UniPlansPage({ searchParams }: Props) {
   const { t } = await getI18n();
@@ -85,43 +90,20 @@ async function WaitingSubmissions() {
 /** Every active Student's Uni plan status, with the schedule flags as counted filters. */
 async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
   const [{ supabase }, { t, f }, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
-  const [{ data: students }, groups, freshness] = await Promise.all([
-    supabase
-      .from("students")
-      .select(
-        "id, first_name, last_name, is_active, outside_paused, travel_minutes, group_members(groups(id, name, color, kind)), student_schedule_entries(count), latest:uni_plan_submissions(status)",
-      )
-      .eq("is_active", true)
-      // The latest submission of any status, as My week reads it.
-      .order("submitted_at", { referencedTable: "latest", ascending: false })
-      .order("id", { referencedTable: "latest", ascending: false })
-      .limit(1, { referencedTable: "latest" })
-      .then(check),
-    getGroups(supabase),
-    uniPlan.outOfDateAll(supabase),
-  ]);
+  const groups = await getGroups(supabase);
   const groupId = groupFilter(sp.group, groups);
   const attention = scheduleFlagFilter(sp.attention);
   const sort = uniPlanSort(sp.sort);
-  const { rows, counts } = uniPlanRows(
-    students.map((s) => ({
-      id: s.id,
-      name: t("common.fullName", { first: s.first_name, last: s.last_name }),
-      groups: s.group_members.flatMap((m) => (m.groups ? [m.groups] : [])),
-      lastChanged: freshness.lastChanged.get(s.id) ?? null,
-      isActive: s.is_active,
-      uniEntries: s.student_schedule_entries[0]?.count ?? 0,
-      latestSubmission: s.latest[0]?.status ?? null,
-      travelMinutes: s.travel_minutes,
-      outsidePaused: s.outside_paused,
-      uniPlanOutOfDate: freshness.outOfDate.has(s.id),
-    })),
-    { groupId, flag: attention, sort },
-    f.compare,
-  );
+  const { expectedFrom, total, rows, counts } = await uniPlan.statusAll(supabase, {
+    groupId,
+    flag: attention,
+    sort,
+    name: (first, last) => t("common.fullName", { first, last }),
+    compare: f.compare,
+  });
   // Without "Uni plans expected from", nobody is out of date: no filter to offer.
   const offered = SCHEDULE_FLAGS.filter(
-    (flag) => flag !== "outOfDate" || freshness.expectedFrom !== null || attention === flag,
+    (flag) => flag !== "outOfDate" || expectedFrom !== null || attention === flag,
   );
   const changed = (at: string | null) =>
     at === null ? (
@@ -129,7 +111,7 @@ async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
     ) : (
       <time dateTime={at}>{f.date(at)}</time>
     );
-  const flagBadges = (flags: readonly (typeof SCHEDULE_FLAGS)[number][]) =>
+  const flagBadges = (flags: readonly ScheduleFlag[]) =>
     flags.map((flag) => (
       <Badge key={flag} tone="amber">
         {t(`students.attention.${flag}`)}
@@ -143,7 +125,7 @@ async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
     <Card>
       <h2 className="text-base font-bold">{t("schedules.uniPlans.status")}</h2>
       <p className="mt-1 mb-3 text-sm text-mute">{t("schedules.uniPlans.statusNote")}</p>
-      {students.length === 0 ? (
+      {total === 0 ? (
         <Empty>{t("schedules.uniPlans.noStudents")}</Empty>
       ) : (
         <>
