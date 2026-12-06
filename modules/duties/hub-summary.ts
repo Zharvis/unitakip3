@@ -5,8 +5,7 @@ import { hasAppAccess } from "@/lib/access";
 import type { I18n } from "@/lib/i18n/core";
 import type { GuideCounts } from "@/lib/module-manifest";
 import type { HubLink, HubSummary, ModuleEntry } from "@/modules/registry";
-import { myDuties } from "./my-duties";
-import type { MyDuty } from "./my-duties-model";
+import { myDuties, type MyDuty } from "./my-duties";
 import * as plans from "./plans";
 import type { CoverageSummary } from "./workspace-model";
 

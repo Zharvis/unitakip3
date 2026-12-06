@@ -1,34 +1,137 @@
-// Server-only DAL for the Student Home Duties tile: the caller's own Duties (Spec #134, Ticket #138).
+// Server-only Student-account Duties reads (ADR 0006; docs/CONTEXT.md, "Duty").
 //
-// Calls the narrow `security definer` RPC `my_duties()`, which resolves the signed-in caller via
-// `current_student_id()` and returns only their own active-plan Duties plus active co-assigned
-// partners' first/last names without widening RLS on `students` or Duties tables.
+// Both reads go through narrow `security definer` RPCs (`my_duties()` and `duty_plan_overview()`)
+// that resolve the signed-in caller via `current_student_id()` and expose only active-plan data
+// for active Students, without widening RLS on `students` or Duties tables:
+// - `myDuties`: the caller's own active Duty names for the Student Home tile.
+// - `dutyPlanOverview`: the whole active Duty plan for `/me/duties`, grouped by Duty area in
+//   canonical order with locale-formatted, sorted assignees and own-Duty highlight flags.
 import "server-only";
 import { check } from "@/lib/action";
+import type { I18n } from "@/lib/i18n/core";
 import type { Supabase } from "@/lib/supabase";
-import {
-  parsePartners,
-  type DutyPartner,
-  type MyDuty,
-} from "./my-duties-model";
+import { groupByDutyArea } from "./duty-order";
 
-export { parsePartners, type DutyPartner, type MyDuty };
+/** One of the caller's own active Duties, for the Student Home tile. */
+export type MyDuty = {
+  dutyTypeId: number;
+  dutyName: string;
+};
+
+/** One formatted active Student assigned to a Duty on `/me/duties`. */
+export type OverviewAssignee = {
+  name: string;
+  isMe: boolean;
+};
+
+/** One active Duty type on the active Duty plan as `/me/duties` renders it. */
+export type OverviewDuty = {
+  dutyTypeId: number;
+  dutyName: string;
+  dutyDescription: string | null;
+  assignees: readonly OverviewAssignee[];
+  isMine: boolean;
+};
+
+export type OverviewArea = {
+  areaId: number;
+  areaName: string;
+  duties: readonly OverviewDuty[];
+};
+
+export type DutyPlanOverview = {
+  planTitle: string | null;
+  publishedAt: string | null;
+  hasOwnDuty: boolean;
+  areas: readonly OverviewArea[];
+};
+
+type RawAssignee = {
+  firstName: string;
+  lastName: string;
+  isMe: boolean;
+};
 
 /**
- * The signed-in active Student account's active Duties in Duty type display order, or an empty
- * array when no active Duty plan exists, the Student has no Duties, or the caller is not a linked
- * active Student account.
+ * Extracts strictly `{ firstName, lastName, isMe }` entries from the JSONB `assignees` array
+ * returned by `duty_plan_overview()`, dropping malformed entries and any unexpected keys.
+ */
+function parseAssignees(raw: unknown): RawAssignee[] {
+  if (!Array.isArray(raw)) return [];
+  const out: RawAssignee[] = [];
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null) continue;
+    const record = item as Record<string, unknown>;
+    if (typeof record.first_name === "string" && typeof record.last_name === "string") {
+      out.push({ firstName: record.first_name, lastName: record.last_name, isMe: record.is_me === true });
+    }
+  }
+  return out;
+}
+
+/** Formats raw assignees as `common.fullName` and sorts them locale-aware (`i18n.f.compare`). */
+function formatAssignees(
+  entries: readonly RawAssignee[],
+  { t, f }: Pick<I18n, "t" | "f">,
+): OverviewAssignee[] {
+  return entries
+    .map((entry) => ({
+      name: t("common.fullName", { first: entry.firstName, last: entry.lastName }),
+      isMe: entry.isMe,
+    }))
+    .toSorted((a, b) => f.compare(a.name, b.name));
+}
+
+/**
+ * The signed-in active Student account's active Duties in canonical Duty order, or an empty array
+ * when no active Duty plan exists, the Student has no Duties, or the caller is not a linked active
+ * Student account.
  */
 export async function myDuties(supabase: Supabase): Promise<MyDuty[]> {
   const { data } = check(await supabase.rpc("my_duties"));
   return (data ?? []).map((row) => ({
     dutyTypeId: Number(row.duty_type_id),
     dutyName: row.duty_name,
-    dutyDescription: row.duty_description ?? null,
-    dutyPosition: Number(row.duty_position),
-    planId: Number(row.plan_id),
-    planTitle: row.plan_title ?? null,
-    publishedAt: row.published_at ?? null,
-    partners: parsePartners(row.partners),
   }));
+}
+
+/**
+ * The active Duty plan as the signed-in active Student account sees it, or `null` when no Duty plan
+ * is active or the caller is not a linked active Student account.
+ */
+export async function dutyPlanOverview(
+  supabase: Supabase,
+  i18n: Pick<I18n, "t" | "f">,
+): Promise<DutyPlanOverview | null> {
+  const { data } = check(await supabase.rpc("duty_plan_overview"));
+  const rows = data ?? [];
+  if (rows.length === 0) return null;
+
+  const { groups } = groupByDutyArea(
+    rows,
+    (row) => ({ areaId: Number(row.area_id), areaName: row.area_name }),
+    { preserveInputOrder: true },
+  );
+
+  const areas: OverviewArea[] = groups.map((group) => ({
+    areaId: group.areaId,
+    areaName: group.areaName,
+    duties: group.items.map((row) => {
+      const assignees = formatAssignees(parseAssignees(row.assignees), i18n);
+      return {
+        dutyTypeId: Number(row.duty_type_id),
+        dutyName: row.duty_name,
+        dutyDescription: row.duty_description ?? null,
+        assignees,
+        isMine: assignees.some((a) => a.isMe),
+      };
+    }),
+  }));
+
+  return {
+    planTitle: rows[0].plan_title ?? null,
+    publishedAt: rows[0].published_at ?? null,
+    hasOwnDuty: areas.some((area) => area.duties.some((duty) => duty.isMine)),
+    areas,
+  };
 }
