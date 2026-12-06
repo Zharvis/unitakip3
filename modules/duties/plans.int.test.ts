@@ -95,7 +95,7 @@ describe("Duty plans DAL lifecycle", () => {
     const kitchen = await newDutyType("Kitchen");
     const tea = await newDutyType("Tea");
 
-    expect(await plans.activePlan(staff1)).toBeNull();
+    expect(await plans.activePlanMeta(staff1)).toBeNull();
     expect(await plans.draftPlan(staff1)).toBeNull();
     expect(await plans.hasOpenDraft(staff1)).toBe(false);
     expect(await plans.activePlanCoverage(staff1)).toBeNull();
@@ -138,12 +138,12 @@ describe("Duty plans DAL lifecycle", () => {
 
     expect(await plans.draftPlan(staff1)).toBeNull();
     expect(await plans.hasOpenDraft(staff1)).toBe(false);
-    const active = await plans.activePlan(staff1);
-    expect(active?.plan.id).toBe(draftId);
-    expect(active?.plan.status).toBe("active");
-    expect(active?.plan.publishedBy).toBe(staff1Id);
-    expect(active?.plan.publishedByName).toBe("Test staff");
-    expect(active?.plan.publishedAt).not.toBeNull();
+    const active = await plans.activePlanMeta(staff1);
+    expect(active?.id).toBe(draftId);
+    expect(active?.status).toBe("active");
+    expect(active?.publishedBy).toBe(staff1Id);
+    expect(active?.publishedByName).toBe("Test staff");
+    expect(active?.publishedAt).not.toBeNull();
 
     // activePlanCoverage evaluates active plan coverage and blocks Student accounts.
     const coverage = await plans.activePlanCoverage(staff1, { pageSize: 2 });
@@ -209,7 +209,7 @@ describe("Duty plans DAL lifecycle", () => {
     await plans.discardDutyPlanDraft(staff2, draft);
 
     expect(await plans.draftPlan(staff1)).toBeNull();
-    expect((await plans.activePlan(staff1))?.plan.id).toBe(plan1);
+    expect((await plans.activePlanMeta(staff1))?.id).toBe(plan1);
   });
 
   test("publishedRounds populates active students for Staff even before any plan is published, while blocking Student accounts", async () => {
@@ -335,7 +335,7 @@ describe("Duty plans DAL lifecycle", () => {
     await plans.setDraftStudentDuties(staff1, plan1, adaId, [kitchen]);
     await plans.publishDutyPlanDraft(staff1);
 
-    expect(await plans.activePlan(studentClient)).toBeNull();
+    expect(await plans.activePlanMeta(studentClient)).toBeNull();
     expect(await plans.draftPlan(studentClient)).toBeNull();
     expect(await plans.hasOpenDraft(studentClient)).toBe(false);
     expect(await plans.activePlanCoverage(studentClient)).toBeNull();
@@ -658,7 +658,7 @@ describe("Duty plans DAL lifecycle", () => {
       await plans.publishDutyPlanDraft(staff1);
     }
 
-    const activeId = (await plans.activePlan(staff1))!.plan.id;
+    const activeId = (await plans.activePlanMeta(staff1))!.id;
 
     // Open a new draft and manually assign Cy to Kitchen (coverage: Kitchen=1, Tea=0).
     // Ada (2x Kitchen, 0x Tea) and Ben (0x Kitchen, 0x Tea) are unassigned active students;

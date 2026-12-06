@@ -350,14 +350,6 @@ async function planMetaByStatus(
   return data ? mapPlan(data as PlanRow) : null;
 }
 
-/** The current active Duty plan and its assignments, or null if none has been published yet. */
-export async function activePlan(
-  supabase: Supabase,
-  options: { pageSize?: number } = {},
-): Promise<DutyPlanDetail | null> {
-  return planByStatus(supabase, "active", normalizePageSize(options.pageSize));
-}
-
 /** The shared open draft Duty plan and its assignments, or null when no draft is open. */
 export async function draftPlan(
   supabase: Supabase,
