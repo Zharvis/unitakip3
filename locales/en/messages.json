@@ -1135,7 +1135,7 @@
       "rateNote": "From the saved roll calls of the month; open ones don't count yet.",
       "empty": "No marks yet: this student hasn't been in a roll call."
     },
-    "percent": "{value, number, percent}"
+    "percent": "{value, number}%"
   },
   "inbox": {
     "title": "Inbox",

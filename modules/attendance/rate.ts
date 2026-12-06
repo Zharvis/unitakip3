@@ -11,7 +11,8 @@ export const isPercentStep = (n: unknown): n is number =>
   typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 100 && n % PERCENT_STEP === 0;
 
 /** A percentage (0–100) as the locale writes it, e.g. "92%". */
-export const formatPercent = (t: I18n["t"], value: number): string => t("attendance.percent", { value: value / 100 });
+export const formatPercent = (t: I18n["t"], value: number): string =>
+  t("attendance.percent", { value: Math.round(value) });
 
 /** A student's Attendance rate in percent (unrounded, 0–100) and how many Roll calls counted toward it. */
 export type Rate = { percent: number; counted: number };

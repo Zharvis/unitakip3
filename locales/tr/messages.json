@@ -1135,7 +1135,7 @@
       "rateNote": "Bu ayın kaydedilmiş yoklamalarından; açık olanlar henüz sayılmaz.",
       "empty": "Henüz kayıt yok: bu talebe hiçbir yoklamada yer almadı."
     },
-    "percent": "{value, number, percent}"
+    "percent": "{value, number}%"
   },
   "inbox": {
     "title": "Gelen kutusu",
