@@ -10,9 +10,6 @@ const nextConfig: NextConfig = {
     I18N_REGISTRY: JSON.stringify(discoverLocales()),
     APP_VERSION: pkg.version,
   },
-  experimental: {
-    agentFeedback: true,
-  },
   cacheComponents: true,
   partialPrefetching: true,
   async headers() {
