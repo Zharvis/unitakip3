@@ -20,7 +20,7 @@ import type { Supabase } from "@/lib/supabase";
 import { localDayKey, localToDate, nextDayKey } from "@/lib/time";
 import * as lists from "./lists";
 import type { MarkKey, RollCallTitle, WeightedMark } from "./lists";
-import type { Levels, Rate } from "./rate";
+import { rateOf, type Levels, type Rate } from "./rate";
 import { buildReportMatrix, EMPTY_MATRIX, type RawMatrixEntry, type RawMatrixRollCall, type ReportMatrix } from "./report-matrix";
 import type { Period, ReportSort } from "./report-period";
 import { blockKey, blocks, countsByMark, parseStatus, type BlockSnapshot, type Status } from "./roll-calls";
@@ -165,7 +165,7 @@ function computeRate(
     sum += weight * n;
     counted += n;
   }
-  return counted === 0 ? null : { percent: sum / counted, counted };
+  return rateOf(sum, counted);
 }
 
 function averageRates(rates: readonly (Rate | null)[]): number | null {

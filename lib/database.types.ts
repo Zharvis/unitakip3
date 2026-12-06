@@ -1740,6 +1740,28 @@ export type Database = {
         Args: { p_id: number; p_up: boolean }
         Returns: boolean
       }
+      my_attendance: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          mark_code: string
+          mark_color: string
+          mark_id: number
+          mark_key: string
+          mark_name: string
+          roll_call_id: number
+          started_at: string
+          title: string
+        }[]
+      }
+      my_attendance_rate: {
+        Args: { p_from: string; p_until: string }
+        Returns: {
+          counted: number
+          green_from: number
+          weight_sum: number
+          yellow_from: number
+        }[]
+      }
       my_duties: {
         Args: Record<PropertyKey, never>
         Returns: {
