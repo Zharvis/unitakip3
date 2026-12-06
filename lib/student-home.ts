@@ -7,10 +7,7 @@ import type { User } from "@/lib/auth";
 import type { I18n } from "@/lib/i18n/core";
 import type { Supabase } from "@/lib/supabase";
 
-/**
- * Where a part sits: the main column (open Roll calls, pinned Announcements, today, tomorrow) or
- * the side column (Duties, My attendance), which stacks after the main one on a phone.
- */
+/** Where a part sits: the main column, or the side column, which stacks after the main one on a phone. */
 export type StudentHomeColumn = "main" | "side";
 
 /** What a part is read with: the signed-in Student account, its Student, and the moment of the request. */
@@ -26,9 +23,8 @@ export type StudentHomeContext = {
 export type LoadedStudentHomePart = { data: unknown; view: ReactNode };
 
 /**
- * One part of a Student account's Home. `order` places it within its column, across Modules:
- * main 10 open Roll calls, 20 pinned Announcements, 30 today, 40 tomorrow; side 10 Duties,
- * 20 My attendance.
+ * One part of a Student account's Home. `order` places it within its column, across Modules; the
+ * parts' orders are listed in docs/module-conventions.md.
  */
 export type StudentHomePart = {
   id: string;
