@@ -1155,7 +1155,8 @@
       "notPresent": "Mevcut değil",
       "empty": "Henüz yoklama yok",
       "emptyNotPresent": "Her yoklamada mevcut",
-      "markedAs": "{mark} olarak işaretlendi"
+      "markedAs": "{mark} olarak işaretlendi",
+      "legend": "İşaretler"
     }
   },
   "inbox": {

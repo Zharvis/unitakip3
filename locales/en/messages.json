@@ -1155,7 +1155,8 @@
       "notPresent": "Not present",
       "empty": "No roll calls yet",
       "emptyNotPresent": "Present at every roll call",
-      "markedAs": "Marked {mark}"
+      "markedAs": "Marked {mark}",
+      "legend": "Marks"
     }
   },
   "inbox": {
