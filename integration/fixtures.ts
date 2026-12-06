@@ -14,6 +14,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, inject } from "vitest";
 import type { Database } from "@/lib/database.types";
+import { backdateRollCalls } from "./backdate";
 
 type Tables = Database["public"]["Tables"];
 type Row<T extends keyof Tables> = Tables[T]["Row"];
@@ -339,6 +340,23 @@ export function setupFixtures() {
       );
       created.rollCallMarks.push(row.id);
       return row;
+    },
+
+    /**
+     * A saved Roll call under a new `rollCallTitle`, in which `studentId` was given `markId`,
+     * started at `startedAt`: for reads of saved marks from outside Attendance, such as student Home.
+     */
+    async savedRollCall(studentId: number, markId: number, startedAt: string): Promise<number> {
+      const title = must(
+        await db.from("roll_call_titles").insert({ name: uniqueName("Saved"), position: 1000 + created.rollCallTitles.length }).select().single(),
+        "roll call title",
+      );
+      created.rollCallTitles.push(title.id);
+      const { id } = must(await db.from("roll_calls").insert({ title_id: title.id }).select("id").single(), "roll call");
+      must(await db.from("roll_call_students").insert({ roll_call_id: id, student_id: studentId, mark_id: markId }).select(), "roll call student");
+      must(await db.from("roll_calls").update({ status: "saved" }).eq("id", id).select(), "saved roll call");
+      backdateRollCalls({ [id]: startedAt });
+      return id;
     },
 
     /** The seeded Roll call marks (present, absent, excused), by key. */

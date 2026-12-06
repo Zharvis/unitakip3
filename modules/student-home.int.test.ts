@@ -8,7 +8,7 @@ import type { User } from "@/lib/auth";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import type { StudentHomeContext } from "@/lib/student-home";
-import { localDayKey, localToDate, nextDayKey } from "@/lib/time";
+import { localDayKey, localToDate, localWeekday, nextDayKey } from "@/lib/time";
 import { studentHome } from "@/modules/registry";
 import en from "@/locales/en/messages.json";
 
@@ -35,7 +35,16 @@ async function homeOf(options: Parameters<typeof fx.student>[0] = {}, now = new 
 type Today = { note: string | null; now: { block: { label: string } } | null; rest: { block: { label: string } }[] };
 type Tomorrow = { blocks: { block: { label: string }; startsAt: string }[] };
 
+type Calendar = {
+  from: string;
+  to: string;
+  days: { day: string; marks: { rollCallId: number; title: string; mark: { name: string; color: string } }[] }[];
+  legend: { name: string; code: string; color: string }[];
+  empty: string | null;
+};
+
 const MINUTE = 60_000;
+
 
 describe("a Student account's Home", () => {
   test("shows today and tomorrow in the main column, then Duties' summary in the side column", async () => {
@@ -47,6 +56,7 @@ describe("a Student account's Home", () => {
       ["main", "today"],
       ["main", "tomorrow"],
       ["side", "duties-summary"],
+      ["side", "my-attendance"],
     ]);
   });
 
@@ -106,5 +116,50 @@ describe("a Student account's Home", () => {
 
     expect(duties?.column).toBe("side");
     expect(duties?.data).toEqual({ line: "No duties assigned" });
+  });
+
+  test("shows the last 4 weeks of the student's marks as a calendar, one block per marked Roll call in time order, with a legend", async () => {
+    const { student, ctx } = await homeOf({ outsidePaused: true });
+    const marks = await fx.seededMarks();
+    // Monday three weeks before this week's Monday, through today (facility days).
+    const today = localDayKey(ctx.now);
+    let from = today;
+    for (let i = 0; i < 21 + localWeekday(ctx.now) - 1; i++) from = localDayKey(new Date(localToDate(`${from}T12:00`).getTime() - 86_400_000));
+    const window = { from, to: today };
+    const evening = await fx.savedRollCall(student.id, marks.absent.id, localToDate(`${today}T00:20`).toISOString());
+    const morning = await fx.savedRollCall(student.id, marks.present.id, localToDate(`${today}T00:10`).toISOString());
+    const first = await fx.savedRollCall(student.id, marks.excused.id, localToDate(`${window.from}T08:00`).toISOString());
+    // The minute before the 4 weeks: on the My attendance page, not in the calendar.
+    await fx.savedRollCall(student.id, marks.absent.id, new Date(localToDate(`${window.from}T00:00`).getTime() - MINUTE).toISOString());
+
+    const part = (await studentHome(ctx)).find((p) => p.id === "my-attendance");
+    const calendar = part?.data as Calendar;
+
+    expect(part?.column).toBe("side");
+    expect([calendar.from, calendar.to]).toEqual([window.from, window.to]);
+    expect(calendar.days[0].day).toBe(window.from);
+    expect(calendar.days.at(-1)?.day).toBe(today);
+    expect(calendar.days).toHaveLength(21 + localWeekday(ctx.now));
+    expect(calendar.days[0].marks.map((m) => m.rollCallId)).toEqual([first]);
+    expect(calendar.days.at(-1)?.marks.map((m) => [m.rollCallId, m.mark.name])).toEqual([
+      [morning, marks.present.name],
+      [evening, marks.absent.name],
+    ]);
+    expect(calendar.days.slice(1, -1).every((d) => d.marks.length === 0)).toBe(true);
+    expect(calendar.legend.map((m) => m.name).toSorted()).toEqual(
+      [marks.present.name, marks.absent.name, marks.excused.name].toSorted(),
+    );
+    expect(calendar.empty).toBeNull();
+  });
+
+  test("shows an empty calendar saying so when the student has no marks", async () => {
+    const { ctx } = await homeOf({ outsidePaused: true });
+
+    const calendar = (await studentHome(ctx)).find((p) => p.id === "my-attendance")?.data as Calendar;
+
+    expect(calendar.days).toHaveLength(21 + localWeekday(ctx.now));
+    expect(calendar.days.every((d) => d.marks.length === 0)).toBe(true);
+    expect(calendar.legend).toEqual([]);
+    expect(calendar.empty).toBe("No roll calls yet");
   });
 });

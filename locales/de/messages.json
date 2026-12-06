@@ -1155,7 +1155,8 @@
       "notPresent": "Nicht anwesend",
       "empty": "Noch keine Anwesenheitskontrollen",
       "emptyNotPresent": "Bei jeder Anwesenheitskontrolle anwesend",
-      "markedAs": "Erfasst als {mark}"
+      "markedAs": "Erfasst als {mark}",
+      "legend": "Erfassungen"
     }
   },
   "inbox": {
