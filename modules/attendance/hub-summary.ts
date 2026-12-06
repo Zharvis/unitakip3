@@ -10,26 +10,19 @@ import type { GuideCounts } from "@/lib/module-manifest";
 import { localDayKey } from "@/lib/time";
 import type { HubLink, HubSummary, ModuleEntry } from "@/modules/registry";
 import * as lists from "./lists";
-import { SUMMARY_COLUMNS, summaryFromRow, type Summary } from "./roll-calls";
+import { SUMMARY_COLUMNS, open as openRollCalls, summaryFromRow, type Summary } from "./roll-calls";
 
 export const hubSummary: ModuleEntry["hubSummary"] = async (supabase, { t, f }, viewer): Promise<HubSummary> => {
   if (!canTakeRollCalls(viewer)) return null;
   const startNew: HubLink[] = [{ label: t("attendance.overview.new"), href: "/attendance/new" }];
 
-  const { data: open } = check(
-    await supabase
-      .from("roll_call_summaries")
-      .select(SUMMARY_COLUMNS)
-      .eq("status", "open")
-      .order("started_at", { ascending: false })
-      .order("id", { ascending: false }),
-  );
+  const open = await openRollCalls(supabase);
   if (open.length > 0) {
     const today = localDayKey(new Date());
     return {
       line: t("attendance.hub.open", { count: open.length }),
       links: [
-        ...open.map(summaryFromRow).map((rc) => ({
+        ...open.map((rc) => ({
           label: t("attendance.hub.continue", {
             title: rc.title ?? t("attendance.untitled"),
             when: localDayKey(rc.startedAt) === today ? f.time(rc.startedAt) : f.dateTime(rc.startedAt),

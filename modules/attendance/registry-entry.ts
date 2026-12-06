@@ -4,6 +4,7 @@ import type { ModuleEntry } from "@/modules/registry";
 import { history } from "./history";
 import { guideCounts, hubSummary } from "./hub-summary";
 import { StudentPanel } from "./panels/student-panel";
+import { studentHomeParts } from "./student-home";
 import { AttendanceSettings } from "./settings/section";
 
 export const registryEntry: Omit<ModuleEntry, "manifest"> = {
@@ -13,4 +14,6 @@ export const registryEntry: Omit<ModuleEntry, "manifest"> = {
   /** Roll calls carries the number of open Roll calls. */
   guideCounts,
   settingsSection: AttendanceSettings,
+  /** A Roll call taker's open Roll calls, at the top of Home. */
+  studentHomeParts,
 };
