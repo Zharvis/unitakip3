@@ -1,5 +1,5 @@
 // Student-account Duties DAL integration tests against local Supabase (ADR 0006; docs/CONTEXT.md,
-// "Duty"). Covers both narrow `security definer` reads in `modules/duties/my-duties.ts`:
+// "Duty"). Covers both narrow `security definer` reads in `modules/duties/student-duties.ts`:
 // - `myDuties`: the caller's own active Duty names for the Student Home tile
 // - `dutyPlanOverview`: the whole active Duty plan for `/me/duties`, with locale-formatted and
 //   locale-sorted assignees, `hasOwnDuty` and per-Duty `isMine` flags, grouped by Duty area
@@ -21,7 +21,7 @@ import {
   dutyPlanOverview,
   myDuties,
   type DutyPlanOverview,
-} from "@/modules/duties/my-duties";
+} from "@/modules/duties/student-duties";
 import * as plans from "@/modules/duties/plans";
 
 const i18nEn = createI18n(localeSettings("en"), en);

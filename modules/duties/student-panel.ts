@@ -2,7 +2,7 @@
 // Duties on the active Duty plan, as staff see them on the Student page.
 //
 // Reads the Duties tables directly under the staff read policies. The Student account's own view
-// (`my-duties.ts`) goes through an RPC that resolves the caller, so it cannot serve this.
+// (`student-duties.ts`) goes through an RPC that resolves the caller, so it cannot serve this.
 import "server-only";
 import { check } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";

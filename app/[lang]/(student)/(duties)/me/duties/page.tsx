@@ -3,7 +3,7 @@ import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { requireStudent } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
-import { dutyPlanOverview } from "@/modules/duties/my-duties";
+import { dutyPlanOverview } from "@/modules/duties/student-duties";
 
 export const generateMetadata = pageTitle("duties.my.title");
 

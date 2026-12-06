@@ -9,7 +9,7 @@ import {
   formatStaffHubSummary,
   formatStudentHubSummary,
 } from "./hub-summary";
-import type { MyDuty } from "./my-duties";
+import type { MyDuty } from "./student-duties";
 
 const i18nEn = createI18n(localeSettings("en"), en);
 const i18nTr = createI18n(localeSettings("tr"), tr);
