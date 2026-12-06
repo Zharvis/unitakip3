@@ -402,21 +402,20 @@ function studentDrawer<M extends ModuleManifest>(
   const ungranted = sections
     .filter((e) => !e.section.grant)
     .toSorted((a, b) => (a.section.drawerOrder ?? 0) - (b.section.drawerOrder ?? 0));
-  const ordered = [...ungranted, null, ...sections.filter((e) => e.section.grant)];
+  const granted = sections.filter((e) => e.section.grant);
   const current = currentSection(path, [...sections.map((e) => e.section), inboxItem]);
+  const sectionItem = (e: (typeof sections)[number]): ShellNavItem => ({
+    key: `${e.module.id}:${e.section.href}`,
+    href: e.section.href,
+    label: e.section.label,
+    icon: e.section.icon,
+    current: current === e.section.href,
+    count: counts[e.module.id]?.[e.section.href] ?? null,
+  });
   return [
     { key: "home", href: home.href, label: "nav.home", coreIcon: "home", current: home.current, count: null },
-    ...ordered.map((e): ShellNavItem =>
-      e === null
-        ? { ...inboxItem, current: current === inboxItem.href }
-        : {
-            key: `${e.module.id}:${e.section.href}`,
-            href: e.section.href,
-            label: e.section.label,
-            icon: e.section.icon,
-            current: current === e.section.href,
-            count: counts[e.module.id]?.[e.section.href] ?? null,
-          },
-    ),
+    ...ungranted.map(sectionItem),
+    { ...inboxItem, current: current === inboxItem.href },
+    ...granted.map(sectionItem),
   ];
 }
