@@ -9,6 +9,7 @@ import { firstParam } from "@/lib/search-params";
 import { localDayKey, localWeekday } from "@/lib/time";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import { myAttendance, type MyAttendance, type MyRollCall } from "@/modules/attendance/my-attendance";
+import { rateWindowCaption } from "@/modules/attendance/my-attendance-window";
 import { band, formatPercent, type Band } from "@/modules/attendance/rate";
 
 export const generateMetadata = pageTitle("attendance.my.title");
@@ -20,10 +21,11 @@ const NOT_PRESENT = "not-present";
 
 /**
  * My attendance (`/me/attendance`, docs/CONTEXT.md "My attendance"; ADR 0012): the signed-in
- * Student account's Attendance rate over the last 4 weeks with its Rate band, then every saved
- * Roll call they were given a mark in, newest first, grouped by day, filterable to those not
- * present. Only their own marks; never notes, who marked, unmarked rows or open Roll calls (the
- * read, `modules/attendance/my-attendance.ts`, never returns them).
+ * Student account's Attendance rate over the current Cycle (or Monday-aligned 4 weeks when none
+ * covers today) with its Rate band, then every saved Roll call they were given a mark in, newest
+ * first, grouped by day, filterable to those not present. Only their own marks; never notes, who
+ * marked, unmarked rows or open Roll calls (the read, `modules/attendance/my-attendance.ts`, never
+ * returns them).
  */
 export default async function MyAttendancePage({ searchParams }: Props) {
   const { t } = await getI18n();
@@ -61,8 +63,9 @@ async function MyAttendanceContent({ searchParams }: Pick<Props, "searchParams">
 
 const BAND_TEXT: Record<Band, string> = { green: "text-ok", yellow: "text-warn", red: "text-danger" };
 
-/** The 4-week rate as a ring in its Rate band's colour, or "—" with nothing counted. */
-function RateCard({ i18n: { t, f }, mine: { rate, levels, window } }: { i18n: I18n; mine: MyAttendance }) {
+/** The current-period rate as a ring in its Rate band's colour, or "—" with nothing counted. */
+function RateCard({ i18n, mine: { rate, levels, window, windowSource } }: { i18n: I18n; mine: MyAttendance }) {
+  const { t } = i18n;
   const shown = rate && levels ? band(rate.percent, levels) : null;
   const r = 44;
   const c = 2 * Math.PI * r;
@@ -105,9 +108,7 @@ function RateCard({ i18n: { t, f }, mine: { rate, levels, window } }: { i18n: I1
               {shown === "red" && `, ${t("attendance.report.redBand", { level: levels.lower / 100 })}`}
             </p>
           )}
-          <p className="text-mute">
-            {t("attendance.my.window", { from: f.isoDate(window.from), to: f.isoDate(window.to) })}
-          </p>
+          <p className="text-mute">{rateWindowCaption(i18n, window, windowSource)}</p>
           <p className="text-ink">{rate ? t("attendance.my.counted", { count: rate.counted }) : t("attendance.my.noneCounted")}</p>
         </div>
       </div>
