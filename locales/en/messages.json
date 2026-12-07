@@ -1168,6 +1168,7 @@
       "title": "My attendance",
       "rate": "Attendance rate",
       "window": "Last 4 weeks, {from} – {to}",
+      "cycleWindow": "Current cycle, {cycle}",
       "counted": "{count, plural, one {# roll call counted} other {# roll calls counted}}",
       "noneCounted": "Nothing counted yet",
       "list": "Roll calls",
