@@ -10,6 +10,7 @@ import path from "node:path";
 import { afterAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn } from "@/integration/fixtures";
 import { createAnnouncement, updateAnnouncement } from "@/lib/announcements-server";
+import * as cycles from "@/lib/cycles-server";
 import type { HistoryEntry } from "@/lib/history";
 import { readHistory } from "@/lib/history-server";
 import { localeSettings } from "@/lib/i18n/config";
@@ -53,8 +54,10 @@ describe("audited tables", () => {
       order by 1`);
     expect(audited).toContain("students");
     expect(audited).toContain("announcements");
+    expect(audited).toContain("cycles");
     expect(audited).toContain("duty_types");
     expect(history.moduleOf("announcements")).toBe("core");
+    expect(history.moduleOf("cycles")).toBe("core");
     expect(history.moduleOf("duty_types")).toBe("duties");
     expect(history.moduleOf("duty_plans")).toBe("duties");
     expect(history.moduleOf("duty_assignments")).toBe("duties");
@@ -151,6 +154,55 @@ describe("Announcements in History", () => {
       group: { id: club.id, name: club.name, kind: "club", color: null, live: false },
     });
     expect(annItems[2].summary).toBe(`Lab kickoff (updated) · Club: ${club.name}`);
+  });
+});
+
+describe("Cycles in History", () => {
+  const fx = setupFixtures();
+  const dotted = createI18n({ ...localeSettings("en"), dateFormat: "DD.MM.YYYY" }, en);
+  const createdCycleIds: number[] = [];
+
+  afterAll(async () => {
+    if (createdCycleIds.length > 0) {
+      const { error } = await fx.db.from("cycles").delete().in("id", createdCycleIds);
+      if (error) throw new Error(`Cycle cleanup failed: ${error.message}`);
+    }
+  });
+
+  test("claims cycles under Core and formats insert, update, and delete entries with no subject", async () => {
+    const [adminUser, staffUser] = await Promise.all([fx.admin(), fx.staff()]);
+    const [adminClient, staffClient] = await Promise.all([signIn(adminUser), signIn(staffUser)]);
+
+    const created = await cycles.add(adminClient, { firstDay: "2099-10-01", lastDay: "2099-10-20" });
+    createdCycleIds.push(created.id);
+    await cycles.update(adminClient, created.id, { firstDay: "2099-10-02", lastDay: "2099-10-25" });
+    await cycles.remove(adminClient, created.id);
+
+    const single = await cycles.add(adminClient, { firstDay: "2099-11-15", lastDay: "2099-11-15" });
+    createdCycleIds.push(single.id);
+    await cycles.remove(adminClient, single.id);
+
+    const page = await readHistory(staffClient, history, dotted, { module: "core", kind: "cycles" });
+    expect(page.filter).toEqual({ studentId: null, groupId: null, module: "core", kind: "cycles", page: 1 });
+    expect(page.target).toBeNull();
+
+    const multiItems = page.items.filter((i) => i.table === "cycles" && i.rowId === created.id).reverse();
+    expect(multiItems.map((i) => i.action)).toEqual(["insert", "update", "delete"]);
+    for (const item of multiItems) {
+      expect(item.actorId).toBe(adminUser.id);
+      expect(item.tableLabel).toBe("cycle");
+      expect(item.subject).toBeNull();
+    }
+    expect(multiItems[0].summary).toBe("01.10.2099 – 20.10.2099");
+    expect(multiItems[1].summary).toBe("02.10.2099 – 25.10.2099");
+    expect(multiItems[1].changes).toEqual([
+      { field: "first_day", label: "First day", before: "01.10.2099", after: "02.10.2099" },
+      { field: "last_day", label: "Last day", before: "20.10.2099", after: "25.10.2099" },
+    ]);
+    expect(multiItems[2].summary).toBe("02.10.2099 – 25.10.2099");
+
+    const singleInsert = page.items.find((i) => i.table === "cycles" && i.rowId === single.id && i.action === "insert");
+    expect(singleInsert?.summary).toBe("15.11.2099");
   });
 });
 

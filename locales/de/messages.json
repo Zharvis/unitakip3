@@ -395,6 +395,18 @@
       "deleteConfirm": "Den Ferienzeitraum {period} löschen?",
       "inEffect": "gilt gerade"
     },
+    "cycles": {
+      "title": "Zyklen",
+      "note": "Einrichtungszeiträume, festgelegt durch ihren ersten und letzten Tag, ohne Überschneidung. Anwesenheitsansichten zeigen standardmäßig den aktuellen Zyklus.",
+      "empty": "Keine aktuellen oder kommenden Zyklen.",
+      "firstDay": "Erster Tag",
+      "lastDay": "Letzter Tag",
+      "addTitle": "Zyklus hinzufügen",
+      "delete": "Zyklus löschen",
+      "deleteConfirm": "Den Zyklus {cycle} löschen?",
+      "current": "aktuell",
+      "past": "Vergangene Zyklen"
+    },
     "general": "Allgemein",
     "theme": "Design",
     "about": "Über",
@@ -549,6 +561,9 @@
     "nameRequired": "Gib einen Namen ein.",
     "invalidDays": "Gib einen gültigen ersten und letzten Tag ein.",
     "holidayPeriodOrder": "Der letzte Tag darf nicht vor dem ersten Tag liegen.",
+    "cycleOrder": "Der letzte Tag darf nicht vor dem ersten Tag liegen.",
+    "cycleOverlap": "Dieser Zeitraum überschneidet sich mit einem anderen Zyklus.",
+    "cycleGone": "Diesen Zyklus gibt es nicht mehr, oder du darfst ihn nicht ändern.",
     "emptyPlanArchive": "Es gibt keine aktiven Planeinträge zum Archivieren.",
     "archiveNameTooLong": "Der Name eines Archivierten Plans darf höchstens {max} Zeichen lang sein.",
     "activePlanHasEntries": "Der aktive Plan hat inzwischen Einträge. Aktiviere erneut, um ihn vorher zu benennen und zu archivieren."
@@ -571,7 +586,8 @@
       "students": "Studenten",
       "memberships": "Mitgliedschaften",
       "rollCallTakers": "Kontrollberechtigte",
-      "announcements": "Ankündigungen"
+      "announcements": "Ankündigungen",
+      "cycles": "Zyklen"
     },
     "forStudent": "Änderungen für {name}",
     "forGroup": "Änderungen für Gruppe {name}",
@@ -602,6 +618,7 @@
       "group_members": "Gruppenmitgliedschaft",
       "roll_call_taker": "Kontrollberechtigung",
       "announcements": "Ankündigung",
+      "cycles": "Zyklus",
       "holiday_periods": "Ferienzeitraum"
     },
     "clubEntry": "Clubplan-Eintrag",
@@ -845,6 +862,9 @@
   "holiday": {
     "days": "{from} – {to}",
     "named": "{name}, {days}"
+  },
+  "cycles": {
+    "days": "{from} – {to}"
   },
   "schedules": {
     "uniPlans": {

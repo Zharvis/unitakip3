@@ -182,6 +182,7 @@ describe("kinds", () => {
       "Memberships",
       "Roll call takers",
       "Announcements",
+      "Cycles",
       "One-off entries",
       "Uni plans",
       "Group and club plans",
@@ -205,9 +206,9 @@ describe("Module filter", () => {
     ]);
   });
 
-  test("Core lists Students, Memberships, Roll call takers and Announcements", () => {
-    expect(history.kinds({ module: "core" })).toEqual(["students", "memberships", "rollCallTakers", "announcements"]);
-    expect(history.tables({ module: "core" })).toEqual(["students", "group_members", "roll_call_taker", "announcements"]);
+  test("Core lists Students, Memberships, Roll call takers, Announcements and Cycles", () => {
+    expect(history.kinds({ module: "core" })).toEqual(["students", "memberships", "rollCallTakers", "announcements", "cycles"]);
+    expect(history.tables({ module: "core" })).toEqual(["students", "group_members", "roll_call_taker", "announcements", "cycles"]);
   });
 
   test("Schedules lists plans, Exceptions, Travel time, settings and Holiday periods", () => {
@@ -1021,6 +1022,47 @@ describe("groupHistoryLookups across tables", () => {
 
     expect(groupKind(4)).toBe("club");
     expect([groupKind(5), groupName(5)]).toEqual(["club", "Chess"]);
+  });
+});
+
+describe("Cycle entries", () => {
+  const multiDay = { id: 1, first_day: "2026-12-01", last_day: "2026-12-28" };
+  const singleDay = { id: 2, first_day: "2026-12-08", last_day: "2026-12-08" };
+
+  test("belong to Core under their own kind, with no Student or Group filter support and no subject", () => {
+    expect(history.moduleOf("cycles")).toBe("core");
+    expect(history.tables({ kind: "cycles" })).toEqual(["cycles"]);
+    expect(history.kinds({ module: "core" })).toContain("cycles");
+    expect(history.kinds({ student: true })).not.toContain("cycles");
+    expect(history.kinds({ group: true })).not.toContain("cycles");
+    expect(history.subject("cycles", multiDay)).toBeNull();
+  });
+
+  test("summarize as a formatted date range (or single date) and format first_day / last_day changes", () => {
+    const dotted = createI18n({ ...localeSettings("en"), dateFormat: "DD.MM.YYYY" }, en);
+    const deI18n = createI18n(localeSettings("de"), de);
+    const trI18n = createI18n(localeSettings("tr"), tr);
+
+    expect(history.summary("cycles", multiDay, dotted, names)).toBe("01.12.2026 – 28.12.2026");
+    expect(history.summary("cycles", singleDay, dotted, names)).toBe("08.12.2026");
+
+    expect(history.tableLabel(i18n, { table: "cycles", action: "insert", before: null, after: multiDay }, () => "group")).toBe(
+      "cycle",
+    );
+    expect(history.tableLabel(deI18n, { table: "cycles", action: "insert", before: null, after: multiDay }, () => "group")).toBe(
+      "Zyklus",
+    );
+    expect(history.tableLabel(trI18n, { table: "cycles", action: "insert", before: null, after: multiDay }, () => "group")).toBe(
+      "döngü",
+    );
+
+    const before = { ...multiDay, updated_at: "a", updated_by: "u1" };
+    const after = { id: 1, first_day: "2026-12-02", last_day: "2026-12-30", updated_at: "b", updated_by: "u2" };
+    const entry = { table: "cycles", action: "update" as const, before, after };
+    expect(history.changes(entry)).toEqual(["first_day", "last_day"]);
+    expect(history.changes(entry).map((k) => i18n.t(history.fieldLabel("cycles", k)))).toEqual(["First day", "Last day"]);
+    expect(history.value(dotted, names, "cycles", "first_day", "2026-12-02")).toBe("02.12.2026");
+    expect(history.value(dotted, names, "cycles", "last_day", "2026-12-30")).toBe("30.12.2026");
   });
 });
 

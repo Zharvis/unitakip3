@@ -71,6 +71,7 @@ export function setupFixtures() {
     groups: [] as number[],
     locations: [] as number[],
     holidayPeriods: [] as number[],
+    cycles: [] as number[],
     rollCallTitles: [] as number[],
     rollCallMarks: [] as number[],
   };
@@ -95,6 +96,7 @@ export function setupFixtures() {
     if (created.students.length) note("students")(await db.from("students").delete().in("id", created.students));
     if (created.groups.length) note("groups")(await db.from("groups").delete().in("id", created.groups));
     if (created.holidayPeriods.length) note("holiday periods")(await db.from("holiday_periods").delete().in("id", created.holidayPeriods));
+    if (created.cycles.length) note("cycles")(await db.from("cycles").delete().in("id", created.cycles));
     if (created.locations.length) note("locations")(await db.from("locations").delete().in("id", created.locations));
     if (errors.length) throw new Error(`Fixture cleanup failed:\n${errors.join("\n")}`);
   });
@@ -203,6 +205,19 @@ export function setupFixtures() {
         "holiday period",
       );
       created.holidayPeriods.push(row.id);
+      return row;
+    },
+
+    /**
+     * A Cycle, days as "YYYY-MM-DD". Cycles are shared with every other run and may not overlap
+     * (and alter Attendance defaults when covering today), so tests use isolated far-future dates.
+     */
+    async cycle(firstDay: string, lastDay: string): Promise<Row<"cycles">> {
+      const row = must(
+        await db.from("cycles").insert({ first_day: firstDay, last_day: lastDay }).select().single(),
+        "cycle",
+      );
+      created.cycles.push(row.id);
       return row;
     },
 

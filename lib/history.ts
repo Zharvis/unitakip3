@@ -5,6 +5,7 @@
 // History page. The Core names no Module's fields.
 import type { I18n, MessageKey } from "@/lib/i18n/core";
 import { isAnnouncementAudience } from "@/lib/announcements";
+import { cycleLabel } from "@/lib/cycles";
 import { isGroupKind, type GroupKind } from "@/lib/group-kind";
 import type { Supabase } from "@/lib/supabase";
 
@@ -141,6 +142,8 @@ const coreFields = {
     none: "history.noDate",
     read: (v, { f }) => f.isoDate(String(v)),
   },
+  first_day: { label: "history.fields.first_day", read: (v, { f }) => f.isoDate(String(v)) },
+  last_day: { label: "history.fields.last_day", read: (v, { f }) => f.isoDate(String(v)) },
 } satisfies HistoryFields;
 
 /**
@@ -152,14 +155,15 @@ const coreFields = {
  * Announcements). Groups and Clubs themselves are logged under `groups`, which History reads only
  * for a deleted one's name and kind. Granting, withdrawing or a lapse of Roll call taker on a
  * Student account is logged under `roll_call_taker` (`student_id`, `roll_call_taker`), with the
- * linked Student's id as the row id.
+ * linked Student's id as the row id. Facility Cycles are logged under `cycles` (`first_day`, `last_day`).
  */
-export const coreHistory: HistoryDescriber<"students" | "group_members" | "roll_call_taker" | "announcements", object> = {
+export const coreHistory: HistoryDescriber<"students" | "group_members" | "roll_call_taker" | "announcements" | "cycles", object> = {
   kinds: {
     students: { label: "history.kinds.students", tables: ["students"], student: true },
     memberships: { label: "history.kinds.memberships", tables: ["group_members"], student: true, group: true },
     rollCallTakers: { label: "history.kinds.rollCallTakers", tables: ["roll_call_taker"], student: true },
     announcements: { label: "history.kinds.announcements", tables: ["announcements"], group: true },
+    cycles: { label: "history.kinds.cycles", tables: ["cycles"] },
   },
   // `profiles` is audited only through Roll call taker, logged under `roll_call_taker`.
   unlisted: ["groups", "profiles"],
@@ -173,6 +177,8 @@ export const coreHistory: HistoryDescriber<"students" | "group_members" | "roll_
         return { type: "membership", student: Number(data.student_id), group: Number(data.group_id), kind: membershipKind(data) };
       case "announcements":
         return typeof data.group_id === "number" ? { type: "group", id: data.group_id } : null;
+      case "cycles":
+        return null;
       default:
         return unknownTable(table);
     }
@@ -206,6 +212,8 @@ export const coreHistory: HistoryDescriber<"students" | "group_members" | "roll_
           data.show_until != null && `${t(coreFields.show_until.label)}: ${value("show_until", data.show_until)}`,
         ]);
       }
+      case "cycles":
+        return cycleLabel(i18n, { firstDay: String(data.first_day), lastDay: String(data.last_day) });
       default:
         return unknownTable(table);
     }

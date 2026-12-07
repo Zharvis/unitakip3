@@ -395,6 +395,18 @@
       "deleteConfirm": "{period} tatil dönemi silinsin mi?",
       "inEffect": "şu an geçerli"
     },
+    "cycles": {
+      "title": "Döngüler",
+      "note": "İlk ve son günleriyle tanımlanan, çakışmayan yurt dönemleri. Yoklama görünümleri varsayılan olarak bugünü kapsayan döngüyü açar.",
+      "empty": "Geçerli veya yaklaşan döngü yok.",
+      "firstDay": "İlk gün",
+      "lastDay": "Son gün",
+      "addTitle": "Döngü ekle",
+      "delete": "Döngüyü sil",
+      "deleteConfirm": "{cycle} döngüsü silinsin mi?",
+      "current": "geçerli",
+      "past": "Geçmiş döngüler"
+    },
     "general": "Genel",
     "theme": "Tema",
     "about": "Hakkında",
@@ -549,6 +561,9 @@
     "nameRequired": "Bir ad girin.",
     "invalidDays": "Geçerli bir ilk ve son gün girin.",
     "holidayPeriodOrder": "Son gün ilk günden önce olamaz.",
+    "cycleOrder": "Son gün ilk günden önce olamaz.",
+    "cycleOverlap": "Bu tarihler başka bir döngüyle çakışıyor.",
+    "cycleGone": "Bu döngü artık yok ya da onu değiştiremezsiniz.",
     "emptyPlanArchive": "Arşivlenecek aktif plan kaydı yok.",
     "archiveNameTooLong": "Arşivlenmiş plan adı en fazla {max} karakter olabilir.",
     "activePlanHasEntries": "Aktif planda artık kayıtlar var. Önce adlandırıp arşivlemek için yeniden Aktif yap’a basın."
@@ -571,7 +586,8 @@
       "students": "Talebeler",
       "memberships": "Üyelikler",
       "rollCallTakers": "Yoklama alanlar",
-      "announcements": "Duyurular"
+      "announcements": "Duyurular",
+      "cycles": "Döngüler"
     },
     "forStudent": "{name} için değişiklikler",
     "forGroup": "{name} grubu için değişiklikler",
@@ -602,6 +618,7 @@
       "group_members": "grup üyeliği",
       "roll_call_taker": "yoklama alma izni",
       "announcements": "duyuru",
+      "cycles": "döngü",
       "holiday_periods": "tatil dönemi"
     },
     "clubEntry": "kulüp planı kaydı",
@@ -845,6 +862,9 @@
   "holiday": {
     "days": "{from} – {to}",
     "named": "{name}, {days}"
+  },
+  "cycles": {
+    "days": "{from} – {to}"
   },
   "schedules": {
     "uniPlans": {

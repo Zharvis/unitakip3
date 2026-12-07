@@ -395,6 +395,18 @@
       "deleteConfirm": "Delete the holiday period {period}?",
       "inEffect": "in effect"
     },
+    "cycles": {
+      "title": "Cycles",
+      "note": "Facility tracking periods defined by their first and last days, without overlapping. Attendance views default to the cycle covering today.",
+      "empty": "No current or upcoming cycles.",
+      "firstDay": "First day",
+      "lastDay": "Last day",
+      "addTitle": "Add cycle",
+      "delete": "Delete cycle",
+      "deleteConfirm": "Delete the cycle {cycle}?",
+      "current": "current",
+      "past": "Past cycles"
+    },
     "general": "General",
     "theme": "Theme",
     "about": "About",
@@ -549,6 +561,9 @@
     "nameRequired": "Enter a name.",
     "invalidDays": "Enter a valid first and last day.",
     "holidayPeriodOrder": "The last day can’t be before the first day.",
+    "cycleOrder": "The last day can’t be before the first day.",
+    "cycleOverlap": "These dates overlap another cycle.",
+    "cycleGone": "This cycle no longer exists, or you can’t change it.",
     "emptyPlanArchive": "There are no active plan entries to archive.",
     "archiveNameTooLong": "An Archived plan name can be at most {max} characters.",
     "activePlanHasEntries": "The active plan has entries now. Activate again to name and archive it first."
@@ -571,7 +586,8 @@
       "students": "Students",
       "memberships": "Memberships",
       "rollCallTakers": "Roll call takers",
-      "announcements": "Announcements"
+      "announcements": "Announcements",
+      "cycles": "Cycles"
     },
     "forStudent": "Changes for {name}",
     "forGroup": "Changes for group {name}",
@@ -602,6 +618,7 @@
       "group_members": "group membership",
       "roll_call_taker": "roll call taker",
       "announcements": "announcement",
+      "cycles": "cycle",
       "holiday_periods": "holiday period"
     },
     "clubEntry": "club plan entry",
@@ -845,6 +862,9 @@
   "holiday": {
     "days": "{from} – {to}",
     "named": "{name}, {days}"
+  },
+  "cycles": {
+    "days": "{from} – {to}"
   },
   "schedules": {
     "uniPlans": {
