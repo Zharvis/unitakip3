@@ -3,8 +3,10 @@ import { matchingCycle } from "@/lib/cycles";
 import {
   cyclePeriod,
   defaultPeriod,
+  matchingQuickPeriod,
   periodBounds,
   periodParams,
+  quickPeriod,
   reportHref,
   resolvePeriod,
   resolveReportView,
@@ -159,5 +161,106 @@ describe("periodBounds", () => {
     const single = periodBounds({ from: "2026-12-08", to: "2026-12-08" });
     expect(single.from.toISOString()).toBe("2026-12-07T23:00:00.000Z");
     expect(single.until.toISOString()).toBe("2026-12-08T23:00:00.000Z");
+  });
+});
+
+describe("quickPeriod", () => {
+  it("resolves today in Europe/Berlin across facility midnight boundaries", () => {
+    // 2026-03-04 23:00 UTC is 2026-03-05 00:00 CET.
+    expect(quickPeriod("today", new Date("2026-03-04T23:00:00Z"))).toEqual({
+      from: "2026-03-05",
+      to: "2026-03-05",
+    });
+    // 2026-03-04 22:59 UTC is 2026-03-04 23:59 CET.
+    expect(quickPeriod("today", new Date("2026-03-04T22:59:00Z"))).toEqual({
+      from: "2026-03-04",
+      to: "2026-03-04",
+    });
+    // 2026-03-29 22:00 UTC is 2026-03-30 00:00 CEST (after spring-forward DST).
+    expect(quickPeriod("today", new Date("2026-03-29T22:00:00Z"))).toEqual({
+      from: "2026-03-30",
+      to: "2026-03-30",
+    });
+  });
+
+  it("resolves yesterday in Europe/Berlin across month, year, leap-day and DST boundaries", () => {
+    expect(quickPeriod("yesterday", new Date("2026-03-05T12:00:00Z"))).toEqual({
+      from: "2026-03-04",
+      to: "2026-03-04",
+    });
+    expect(quickPeriod("yesterday", new Date("2026-01-01T00:30:00Z"))).toEqual({
+      from: "2025-12-31",
+      to: "2025-12-31",
+    });
+    expect(quickPeriod("yesterday", new Date("2028-03-01T12:00:00Z"))).toEqual({
+      from: "2028-02-29",
+      to: "2028-02-29",
+    });
+    expect(quickPeriod("yesterday", new Date("2026-03-29T22:00:00Z"))).toEqual({
+      from: "2026-03-29",
+      to: "2026-03-29",
+    });
+  });
+
+  it("resolves thisWeek as Monday through Sunday in Europe/Berlin", () => {
+    expect(quickPeriod("thisWeek", new Date("2026-04-01T12:00:00Z"))).toEqual({
+      from: "2026-03-30",
+      to: "2026-04-05",
+    });
+    expect(quickPeriod("thisWeek", new Date("2026-03-29T22:00:00Z"))).toEqual({
+      from: "2026-03-30",
+      to: "2026-04-05",
+    });
+    expect(quickPeriod("thisWeek", new Date("2026-03-29T21:59:00Z"))).toEqual({
+      from: "2026-03-23",
+      to: "2026-03-29",
+    });
+    expect(quickPeriod("thisWeek", new Date("2026-01-01T12:00:00Z"))).toEqual({
+      from: "2025-12-29",
+      to: "2026-01-04",
+    });
+  });
+
+  it("resolves lastWeek as the previous Monday through Sunday in Europe/Berlin", () => {
+    expect(quickPeriod("lastWeek", new Date("2026-04-01T12:00:00Z"))).toEqual({
+      from: "2026-03-23",
+      to: "2026-03-29",
+    });
+    expect(quickPeriod("lastWeek", new Date("2026-03-29T22:00:00Z"))).toEqual({
+      from: "2026-03-23",
+      to: "2026-03-29",
+    });
+    expect(quickPeriod("lastWeek", new Date("2026-03-29T21:59:00Z"))).toEqual({
+      from: "2026-03-16",
+      to: "2026-03-22",
+    });
+    expect(quickPeriod("lastWeek", new Date("2026-01-05T12:00:00Z"))).toEqual({
+      from: "2025-12-29",
+      to: "2026-01-04",
+    });
+  });
+});
+
+describe("matchingQuickPeriod", () => {
+  it("matches exact quick-filter periods and returns null for custom or Cycle periods", () => {
+    const monday = new Date("2026-03-30T10:00:00Z");
+    expect(matchingQuickPeriod({ from: "2026-03-30", to: "2026-03-30" }, monday)).toBe("today");
+    expect(matchingQuickPeriod({ from: "2026-03-29", to: "2026-03-29" }, monday)).toBe("yesterday");
+    expect(matchingQuickPeriod({ from: "2026-03-30", to: "2026-04-05" }, monday)).toBe("thisWeek");
+    expect(matchingQuickPeriod({ from: "2026-03-23", to: "2026-03-29" }, monday)).toBe("lastWeek");
+    expect(matchingQuickPeriod({ from: "2026-03-05", to: "2026-04-04" }, monday)).toBeNull();
+    expect(matchingQuickPeriod({ from: "2026-03-30", to: "2026-04-01" }, monday)).toBeNull();
+  });
+
+  it("preserves title, group, sort and view in reportHref when selecting a quick period", () => {
+    expect(
+      reportHref({
+        period: quickPeriod("lastWeek", new Date("2026-04-01T12:00:00Z")),
+        titleId: 3,
+        groupId: 9,
+        sort: "rate",
+        view: "summary",
+      }),
+    ).toBe("/attendance/report?from=2026-03-23&to=2026-03-29&title=3&group=9&sort=rate&view=summary");
   });
 });

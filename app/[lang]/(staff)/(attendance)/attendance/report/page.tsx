@@ -42,10 +42,11 @@ export default async function ReportPage({ searchParams }: Props) {
 
 async function Report({ searchParams }: Pick<Props, "searchParams">) {
   const [{ supabase }, i18n, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
+  const now = new Date();
   const { t, f } = i18n;
   const view = resolveReportView(sp.view);
   const { filters, cycles, titles, groups, levels, columns, rows, sections, headed, overallAverage, matrix } =
-    await report.read(supabase, i18n, sp);
+    await report.read(supabase, i18n, sp, { now });
   const { period, titleId, groupId, sort } = filters;
   const totalCols = columns.length + 4;
   const selectedGroupName = groupId === null ? null : (groups.find((g) => g.id === groupId)?.name ?? null);
@@ -74,6 +75,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
       <p className="text-sm text-mute">{t("attendance.report.note")}</p>
       <ReportFilters
         period={period}
+        nowIso={now.toISOString()}
         titleId={titleId}
         groupId={groupId}
         sort={sort}

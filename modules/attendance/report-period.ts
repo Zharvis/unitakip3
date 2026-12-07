@@ -2,7 +2,7 @@
 // and a student's attendance page (`?from=YYYY-MM-DD&to=YYYY-MM-DD`, facility-local days).
 import { cycleCoveringDay, type CycleRange } from "@/lib/cycles";
 import { dayParam } from "@/lib/search-params";
-import { localDayKey, localToDate, nextDayKey } from "@/lib/time";
+import { localDayKey, localToDate, localWeekday, nextDayKey, shiftDayKey } from "@/lib/time";
 
 /** A period of whole facility-local days, both ends included, as "YYYY-MM-DD". */
 export type Period = { from: string; to: string };
@@ -23,6 +23,33 @@ export function monthOf(now: Date): Period {
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const mm = String(m).padStart(2, "0");
   return { from: `${y}-${mm}-01`, to: `${y}-${mm}-${String(last).padStart(2, "0")}` };
+}
+
+export const QUICK_PERIODS = ["today", "yesterday", "thisWeek", "lastWeek"] as const;
+export type QuickPeriod = (typeof QUICK_PERIODS)[number];
+
+/**
+ * Resolves a quick-filter preset to an inclusive facility-local `Period` ("YYYY-MM-DD") for `now`.
+ */
+export function quickPeriod(preset: QuickPeriod, now: Date): Period {
+  const today = localDayKey(now);
+  if (preset === "today") return { from: today, to: today };
+  if (preset === "yesterday") {
+    const day = shiftDayKey(today, -1);
+    return { from: day, to: day };
+  }
+  const monday = shiftDayKey(today, -(localWeekday(now) - 1));
+  if (preset === "thisWeek") return { from: monday, to: shiftDayKey(monday, 6) };
+  return { from: shiftDayKey(monday, -7), to: shiftDayKey(monday, -1) };
+}
+
+/** Returns the quick-filter preset matching `period` exactly for `now`, or `null`. */
+export function matchingQuickPeriod(period: Period, now: Date): QuickPeriod | null {
+  for (const preset of QUICK_PERIODS) {
+    const candidate = quickPeriod(preset, now);
+    if (candidate.from === period.from && candidate.to === period.to) return preset;
+  }
+  return null;
 }
 
 /**
