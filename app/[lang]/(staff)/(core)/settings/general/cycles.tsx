@@ -1,12 +1,12 @@
 import { ChevronRight } from "lucide-react";
-import { DateInput } from "@/components/date-time-inputs";
 import { AddRow, EditorActions, EditorDeleteAction, EditorForm, SettingsRow } from "@/components/settings-editor";
 import { EntrySummary, SettingsEmpty } from "@/components/settings-layout";
-import { Badge, input, label } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import { type Cycle, cycleLabel, isCycleCoveringDay, partitionCycles } from "@/lib/cycles";
 import type { I18n } from "@/lib/i18n/core";
 import { localDayKey } from "@/lib/time";
 import { createCycle, deleteCycle, updateCycle } from "./cycle-actions";
+import { CycleRangeCalendar } from "./cycle-range-calendar";
 
 /**
  * Facility Cycles in Settings → General: current and upcoming Cycles listed ascending with the
@@ -30,7 +30,7 @@ export function CycleRows({
     <>
       {currentAndUpcoming.length === 0 && <SettingsEmpty>{t("settings.cycles.empty")}</SettingsEmpty>}
       {currentAndUpcoming.map((c) => (
-        <CycleRow key={c.id} cycle={c} today={today} isAdmin={isAdmin} i18n={i18n} />
+        <CycleRow key={c.id} cycle={c} allCycles={all} today={today} isAdmin={isAdmin} i18n={i18n} />
       ))}
       {isAdmin && (
         <AddRow
@@ -38,7 +38,7 @@ export function CycleRows({
           label={t("settings.cycles.addTitle")}
           editor={
             <EditorForm action={createCycle} saveLabel={t("common.add")}>
-              <CycleFields t={t} />
+              <CycleRangeCalendar cycles={all} today={today} />
             </EditorForm>
           }
         />
@@ -55,7 +55,7 @@ export function CycleRows({
           </summary>
           <div className="mt-2 divide-y divide-line">
             {past.map((c) => (
-              <CycleRow key={c.id} cycle={c} today={today} isAdmin={isAdmin} i18n={i18n} />
+              <CycleRow key={c.id} cycle={c} allCycles={all} today={today} isAdmin={isAdmin} i18n={i18n} />
             ))}
           </div>
         </details>
@@ -66,11 +66,13 @@ export function CycleRows({
 
 function CycleRow({
   cycle,
+  allCycles,
   today,
   isAdmin,
   i18n,
 }: {
   cycle: Cycle;
+  allCycles: readonly Cycle[];
   today: string;
   isAdmin: boolean;
   i18n: Pick<I18n, "t" | "f">;
@@ -88,7 +90,7 @@ function CycleRow({
           <>
             <EditorForm action={updateCycle}>
               <input type="hidden" name="id" value={cycle.id} />
-              <CycleFields t={t} cycle={cycle} />
+              <CycleRangeCalendar cycles={allCycles} today={today} cycle={cycle} />
             </EditorForm>
             <EditorActions>
               <EditorDeleteAction
@@ -107,20 +109,5 @@ function CycleRow({
         {isCurrent && <Badge tone="pine">{t("settings.cycles.current")}</Badge>}
       </EntrySummary>
     </SettingsRow>
-  );
-}
-
-function CycleFields({ t, cycle }: { t: I18n["t"]; cycle?: Cycle }) {
-  return (
-    <>
-      <label className={label}>
-        {t("settings.cycles.firstDay")}
-        <DateInput name="first_day" required defaultValue={cycle?.firstDay} className={input} />
-      </label>
-      <label className={label}>
-        {t("settings.cycles.lastDay")}
-        <DateInput name="last_day" required defaultValue={cycle?.lastDay} className={input} />
-      </label>
-    </>
   );
 }
