@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { matchingCycle } from "@/lib/cycles";
-import { cyclePeriod, defaultPeriod, periodParams, reportHref, resolvePeriod, resolveReportView, studentHref } from "./report-period";
+import {
+  cyclePeriod,
+  defaultPeriod,
+  periodBounds,
+  periodParams,
+  reportHref,
+  resolvePeriod,
+  resolveReportView,
+  studentHref,
+} from "./report-period";
 
 const march = { from: "2026-03-01", to: "2026-03-31" };
 const febCycle = { id: 1, firstDay: "2096-02-10", lastDay: "2096-03-04" };
@@ -137,5 +146,18 @@ describe("period-to-Cycle matching and date-only URLs", () => {
     expect(studentHref(7, { period: cyclePeriod(singleCycle) })).toBe(
       "/attendance/students/7?from=2096-04-10&to=2096-04-10",
     );
+  });
+});
+
+describe("periodBounds", () => {
+  it("converts inclusive facility-local days to half-open UTC [from, until) instants across DST", () => {
+    // 2026-03-28 is CET (UTC+1), 2026-03-30 is CEST (UTC+2) after the March 29 spring-forward.
+    const { from, until } = periodBounds({ from: "2026-03-28", to: "2026-03-29" });
+    expect(from.toISOString()).toBe("2026-03-27T23:00:00.000Z");
+    expect(until.toISOString()).toBe("2026-03-29T22:00:00.000Z");
+
+    const single = periodBounds({ from: "2026-12-08", to: "2026-12-08" });
+    expect(single.from.toISOString()).toBe("2026-12-07T23:00:00.000Z");
+    expect(single.until.toISOString()).toBe("2026-12-08T23:00:00.000Z");
   });
 });

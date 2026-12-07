@@ -186,18 +186,27 @@ describe("myAttendance", () => {
       [afterCycle]: localToDate("2097-04-29T00:05").toISOString(),
     });
 
-    const mine = await myAttendance(await account(ada.id), { now });
-    const staffStudent = await report.ofStudent(staff, i18n, ada.id, { from: "2097-04-05", to: "2097-04-28" }, { now });
-    const staffReport = await report.read(staff, i18n, { from: "2097-04-05", to: "2097-04-28" }, { now });
+    const adaClient = await account(ada.id);
+    const [mine, staffStudent, staffReport, staffPanel] = await Promise.all([
+      myAttendance(adaClient, { now }),
+      report.ofStudent(staff, i18n, ada.id, {}, { now }),
+      report.read(staff, i18n, {}, { now }),
+      report.forStudentPanel(staff, ada.id, { now }),
+    ]);
     const staffRow = staffReport.rows.find((r) => r.studentId === ada.id);
 
     expect(mine.window).toEqual({ from: "2097-04-05", to: "2097-04-28" });
     expect(mine.windowSource).toBe("cycle");
+    expect(staffStudent?.filters.period).toEqual(mine.window);
+    expect(staffReport.filters.period).toEqual(mine.window);
+    expect(staffPanel?.period).toEqual(mine.window);
     // (100 + 75) / 2; excused is not counted, and marks just outside firstDay/lastDay are excluded.
     expect(mine.rate).toEqual({ percent: 87.5, counted: 2 });
     expect(mine.rate).toEqual(staffStudent?.rate);
     expect(mine.rate).toEqual(staffRow?.rate);
+    expect(mine.rate).toEqual(staffPanel?.rate);
     expect(mine.levels).toEqual(staffStudent?.levels);
+    expect(mine.levels).toEqual(staffPanel?.levels);
     // Full marked Roll call timeline remains returned regardless of Cycle bounds.
     expect(mine.rollCalls.map((r) => r.rollCallId)).toEqual([
       afterCycle,

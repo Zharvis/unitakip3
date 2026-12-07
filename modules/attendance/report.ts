@@ -19,12 +19,12 @@ import { groupSections } from "@/lib/group-sections";
 import type { I18n } from "@/lib/i18n/core";
 import { firstParam } from "@/lib/search-params";
 import type { Supabase } from "@/lib/supabase";
-import { localDayKey, localToDate, nextDayKey } from "@/lib/time";
+import { localDayKey } from "@/lib/time";
 import * as lists from "./lists";
 import type { MarkKey, RollCallTitle, WeightedMark } from "./lists";
 import { rateOf, type Levels, type Rate } from "./rate";
 import { buildReportMatrix, EMPTY_MATRIX, type RawMatrixEntry, type RawMatrixRollCall, type ReportMatrix } from "./report-matrix";
-import { defaultPeriod, resolvePeriod, type Period, type ReportSort } from "./report-period";
+import { defaultPeriod, periodBounds, resolvePeriod, type Period, type ReportSort } from "./report-period";
 import { blockKey, blocks, countsByMark, parseStatus, type BlockSnapshot, type Status } from "./roll-calls";
 
 const DEFAULT_LEVELS: Levels = { lower: 75, upper: 90 };
@@ -125,10 +125,6 @@ export type StudentAttendance = {
 };
 
 // ── Internal period, filter & rate calculations ──────────────
-
-function periodBounds({ from, to }: Period): { from: Date; until: Date } {
-  return { from: localToDate(`${from}T00:00`), until: localToDate(`${nextDayKey(to)}T00:00`) };
-}
 
 function asSearchParam(value: IdParam): ParamValue {
   if (value === null || value === undefined) return undefined;

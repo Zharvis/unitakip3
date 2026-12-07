@@ -2,10 +2,15 @@
 // and a student's attendance page (`?from=YYYY-MM-DD&to=YYYY-MM-DD`, facility-local days).
 import { cycleCoveringDay, type CycleRange } from "@/lib/cycles";
 import { dayParam } from "@/lib/search-params";
-import { localDayKey } from "@/lib/time";
+import { localDayKey, localToDate, nextDayKey } from "@/lib/time";
 
 /** A period of whole facility-local days, both ends included, as "YYYY-MM-DD". */
 export type Period = { from: string; to: string };
+
+/** Half-open `[from, until)` UTC instants for an inclusive facility-local `Period`. */
+export function periodBounds({ from, to }: Period): { from: Date; until: Date } {
+  return { from: localToDate(`${from}T00:00`), until: localToDate(`${nextDayKey(to)}T00:00`) };
+}
 
 /** Converts a Core Cycle's inclusive bounds to an Attendance `Period`. */
 export function cyclePeriod(cycle: CycleRange): Period {

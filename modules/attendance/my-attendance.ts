@@ -14,12 +14,12 @@ import "server-only";
 import { check } from "@/lib/action";
 import { currentForDay } from "@/lib/cycles-server";
 import type { Supabase } from "@/lib/supabase";
-import { localDayKey, localToDate, nextDayKey } from "@/lib/time";
+import { localDayKey, localToDate } from "@/lib/time";
 import { mondayAlignedFourWeeks } from "./four-weeks";
 import type { MarkKey } from "./lists";
 import type { MyAttendanceWindowSource } from "./my-attendance-window";
 import { rateOf, type Levels, type Rate } from "./rate";
-import type { Period } from "./report-period";
+import { cyclePeriod, periodBounds, type Period } from "./report-period";
 
 export type { MyAttendanceWindowSource };
 
@@ -47,15 +47,14 @@ export type MyAttendance = {
 /** The signed-in Student account's own attendance; empty for anyone else. */
 export async function myAttendance(supabase: Supabase, { now = new Date() }: { now?: Date } = {}): Promise<MyAttendance> {
   const activeCycle = await currentForDay(supabase, localDayKey(now));
-  const window: Period = activeCycle
-    ? { from: activeCycle.firstDay, to: activeCycle.lastDay }
-    : mondayAlignedFourWeeks(now);
+  const window = activeCycle ? cyclePeriod(activeCycle) : mondayAlignedFourWeeks(now);
   const windowSource: MyAttendanceWindowSource = activeCycle ? "cycle" : "fourWeeks";
+  const { from, until } = periodBounds(window);
   const [rollCalls, rates] = await Promise.all([
     myRollCalls(supabase),
     supabase.rpc("my_attendance_rate", {
-      p_from: localToDate(`${window.from}T00:00`).toISOString(),
-      p_until: localToDate(`${nextDayKey(window.to)}T00:00`).toISOString(),
+      p_from: from.toISOString(),
+      p_until: until.toISOString(),
     }),
   ]);
   const rate = (check(rates).data ?? [])[0];
