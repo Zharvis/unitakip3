@@ -72,10 +72,19 @@ export function localDayKey(iso: string | Date) {
   return `${p.year}-${pad2(p.month)}-${pad2(p.day)}`;
 }
 
+function weekdayOfParts(year: number, month: number, day: number): number {
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay() || 7;
+}
+
+/** Shifts a "YYYY-MM-DD" calendar day by `deltaDays` calendar days. */
+export function shiftDayKey(day: string, deltaDays: number): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + deltaDays)).toISOString().slice(0, 10);
+}
+
 /** The day after a "YYYY-MM-DD" day, in the same shape. */
 export function nextDayKey(day: string): string {
-  const [y, m, d] = day.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  return shiftDayKey(day, 1);
 }
 
 /** Whether `value` is a real calendar day as "YYYY-MM-DD" (the shape of `localDayKey`). */
@@ -86,10 +95,16 @@ export function isDayKey(value: string) {
   return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
 }
 
+/** Weekday number (1 = Monday … 7 = Sunday) of a "YYYY-MM-DD" calendar day. */
+export function dayWeekday(day: string): number {
+  const [y, m, d] = day.split("-").map(Number);
+  return weekdayOfParts(y, m, d);
+}
+
 /** Facility-local weekday of an instant, numbered as in plans (1 = Monday … 7 = Sunday). */
 export function localWeekday(iso: string | Date) {
   const p = parts(new Date(iso));
-  return ((new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay() + 6) % 7) + 1;
+  return weekdayOfParts(p.year, p.month, p.day);
 }
 
 // ── Locale-driven patterns ────────────────────────────────────

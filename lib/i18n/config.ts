@@ -23,10 +23,12 @@ export type RawLocaleConfig = {
   workdays?: number[];
   /** Override weekday names (Monday first) if the runtime's Intl data is lacking. */
   weekdayNames?: { short?: string[]; long?: string[] };
+  /** Override long month names (January first) if the runtime's Intl data is lacking. */
+  monthNames?: string[];
 };
 
-export type LocaleSettings = Required<Omit<RawLocaleConfig, "fallback" | "dayPeriods" | "weekdayNames">> &
-  Pick<RawLocaleConfig, "dayPeriods" | "weekdayNames"> & { code: string };
+export type LocaleSettings = Required<Omit<RawLocaleConfig, "fallback" | "dayPeriods" | "weekdayNames" | "monthNames">> &
+  Pick<RawLocaleConfig, "dayPeriods" | "weekdayNames" | "monthNames"> & { code: string };
 
 export type Registry = { defaultLocale: string; locales: Record<string, RawLocaleConfig> };
 

@@ -87,6 +87,17 @@ function createFormatters(s: LocaleSettings) {
     // 2024-01-01 was a Monday, so day n of that week is weekday n.
     new Intl.DateTimeFormat(code, { weekday: width, timeZone: "UTC" }).format(Date.UTC(2024, 0, n));
 
+  const monthYear = (year: number, month: number) => {
+    const override = s.monthNames?.[month - 1];
+    const fmt = new Intl.DateTimeFormat(code, { month: "long", year: "numeric", timeZone: "UTC" });
+    const utc = Date.UTC(year, month - 1, 1);
+    if (!override) return fmt.format(utc);
+    return fmt
+      .formatToParts(utc)
+      .map((p) => (p.type === "month" ? override : p.value))
+      .join("");
+  };
+
   const dayPeriods: [string, string] =
     s.dayPeriods ??
     ([0, 13].map(
@@ -127,6 +138,8 @@ function createFormatters(s: LocaleSettings) {
     parseTime: (text: string) => parseClock(text, dayPeriods),
     is12h: is12h(s.timeFormat),
     weekday: weekdayName,
+    /** Localized month and year heading for 1-based `month` (e.g. "December 2026"). */
+    monthYear,
     /** Weekday numbers (1 = Mon … 7 = Sun) in display order, starting at the locale's first day. */
     week: [...WEEKDAY_NUMBERS.slice(s.weekStart - 1), ...WEEKDAY_NUMBERS.slice(0, s.weekStart - 1)] as number[],
     workdays: s.workdays,

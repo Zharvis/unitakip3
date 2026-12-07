@@ -4,47 +4,39 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Badge, btn } from "@/components/ui";
 import {
+  type CalendarContext,
   type CalendarMonth,
-  type Cycle,
   type CycleDayState,
   type CycleRangeSelection,
   addMonths,
   buildMonthWeeks,
   compareMonths,
+  createCalendarContext,
   cycleDayCount,
-  cycleLabel,
   ensureFocusableDay,
   getCalendarDayState,
   monthOfDay,
   moveCalendarFocus,
-  otherCyclesFor,
-  previewCalendarRange,
   selectCalendarDay,
   syncViewMonthForFocus,
-} from "@/lib/cycles";
+} from "@/lib/cycle-range-calendar";
+import { type Cycle, cycleLabel } from "@/lib/cycles";
 import { useI18n } from "@/lib/i18n/client";
+import type { I18n } from "@/lib/i18n/core";
+import { dayWeekday } from "@/lib/time";
 
-function formatMonthTitle(month: CalendarMonth, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(
-    new Date(Date.UTC(month.year, month.month - 1, 1)),
-  );
+function formatFullDay(day: string, { t, f }: Pick<I18n, "t" | "f">): string {
+  return t("settings.cycles.fullDay", {
+    weekday: f.weekday(dayWeekday(day), "long"),
+    date: f.isoDate(day),
+  });
 }
 
-function formatFullDay(day: string, locale: string): string {
-  const [year, month, date] = day.split("-").map(Number);
-  return new Intl.DateTimeFormat(locale, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(year, month - 1, date)));
-}
-
-function monthRangeAriaLabel(month: CalendarMonth, visibleCount: 1 | 2, locale: string): string {
-  const first = formatMonthTitle(month, locale);
+function monthRangeAriaLabel(month: CalendarMonth, visibleCount: 1 | 2, f: I18n["f"]): string {
+  const first = f.monthYear(month.year, month.month);
   if (visibleCount === 1) return first;
-  return `${first}, ${formatMonthTitle(addMonths(month, 1), locale)}`;
+  const second = addMonths(month, 1);
+  return `${first}, ${f.monthYear(second.year, second.month)}`;
 }
 
 /**
@@ -62,7 +54,7 @@ export function CycleRangeCalendar({
   cycle?: Cycle;
 }) {
   const i18n = useI18n();
-  const { t, f, locale, settings } = i18n;
+  const { t, f, settings } = i18n;
   const isRtl = settings.dir === "rtl";
   const weekStart = settings.weekStart;
   const editingId = cycle?.id;
@@ -134,8 +126,7 @@ export function CycleRangeCalendar({
     return () => ro.disconnect();
   }, []);
 
-  const blockingCycles = otherCyclesFor(cycles, editingId);
-  const preview = previewCalendarRange(selection, hoverDay, cycles, editingId);
+  const calendar = createCalendarContext({ today, selection, hoverDay, cycles, editingId });
   const secondMonth = addMonths(viewMonth, 1);
 
   // Determine the single roving-tabindex day inside the rendered grid(s).
@@ -149,7 +140,7 @@ export function CycleRangeCalendar({
     setFocusedDay((prev) => ensureFocusableDay(prev, nextMonth, count));
     setAnnouncement(
       t("settings.cycles.monthsVisibleAnnouncement", {
-        months: monthRangeAriaLabel(nextMonth, count, locale),
+        months: monthRangeAriaLabel(nextMonth, count, f),
       }),
     );
   };
@@ -158,10 +149,10 @@ export function CycleRangeCalendar({
     setFocusedDay(day);
     if (state.isDisabled) {
       const reason = state.isOtherCycle ? t("settings.cycles.dayOtherCycle") : t("settings.cycles.daySpanBlocked");
-      setAnnouncement(t("settings.cycles.blockedAnnouncement", { date: formatFullDay(day, locale), reason }));
+      setAnnouncement(t("settings.cycles.blockedAnnouncement", { date: formatFullDay(day, i18n), reason }));
       return;
     }
-    const next = selectCalendarDay(selection, day, cycles, editingId);
+    const next = selectCalendarDay(selection, day, calendar.blockingCycles);
     setSelection(next);
     if (next.start !== null && next.end !== null) {
       const range = { firstDay: next.start, lastDay: next.end };
@@ -174,7 +165,7 @@ export function CycleRangeCalendar({
       );
       setHoverDay(null);
     } else if (next.start !== null) {
-      setAnnouncement(t("settings.cycles.startSelectedAnnouncement", { date: formatFullDay(next.start, locale) }));
+      setAnnouncement(t("settings.cycles.startSelectedAnnouncement", { date: formatFullDay(next.start, i18n) }));
     }
   };
 
@@ -264,13 +255,7 @@ export function CycleRangeCalendar({
           >
             <MonthGrid
               month={viewMonth}
-              today={today}
-              selection={selection}
-              hoverDay={hoverDay}
-              preview={preview}
-              cycles={cycles}
-              blockingCycles={blockingCycles}
-              editingId={editingId}
+              calendar={calendar}
               activeFocusDay={activeFocusDay}
               onSelectDay={handleSelectDay}
               onHoverDay={setHoverDay}
@@ -280,13 +265,7 @@ export function CycleRangeCalendar({
             <div ref={secondMonthRef} className="hidden @[32rem]:block">
               <MonthGrid
                 month={secondMonth}
-                today={today}
-                selection={selection}
-                hoverDay={hoverDay}
-                preview={preview}
-                cycles={cycles}
-                blockingCycles={blockingCycles}
-                editingId={editingId}
+                calendar={calendar}
                 activeFocusDay={activeFocusDay}
                 onSelectDay={handleSelectDay}
                 onHoverDay={setHoverDay}
@@ -319,13 +298,7 @@ export function CycleRangeCalendar({
 
 function MonthGrid({
   month,
-  today,
-  selection,
-  hoverDay,
-  preview,
-  cycles,
-  blockingCycles,
-  editingId,
+  calendar,
   activeFocusDay,
   onSelectDay,
   onHoverDay,
@@ -333,20 +306,15 @@ function MonthGrid({
   onDayKeyDown,
 }: {
   month: CalendarMonth;
-  today: string;
-  selection: CycleRangeSelection;
-  hoverDay: string | null;
-  preview: { firstDay: string; lastDay: string } | null;
-  cycles: readonly Cycle[];
-  blockingCycles: readonly Cycle[];
-  editingId?: number;
+  calendar: CalendarContext;
   activeFocusDay: string;
   onSelectDay: (day: string, state: CycleDayState) => void;
   onHoverDay: (day: string) => void;
   onFocusDay: (day: string) => void;
   onDayKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>, day: string) => void;
 }) {
-  const { t, f, locale, settings } = useI18n();
+  const i18n = useI18n();
+  const { f, settings } = i18n;
   const headingId = useId();
   const weeks = buildMonthWeeks(month, settings.weekStart);
 
@@ -356,7 +324,7 @@ function MonthGrid({
         id={headingId}
         className="mb-2 flex h-8 items-center justify-center px-9 text-center text-sm font-bold text-ink-strong"
       >
-        {formatMonthTitle(month, locale)}
+        {f.monthYear(month.year, month.month)}
       </h3>
       <div role="grid" aria-labelledby={headingId}>
         <div role="row" className="grid grid-cols-7">
@@ -377,12 +345,10 @@ function MonthGrid({
             {week.map((day, colIdx) => {
               if (!day) return <div key={`empty-${rowIdx}-${colIdx}`} role="gridcell" aria-hidden="true" />;
 
-              const state = getCalendarDayState(day, { today, selection, hoverDay, cycles, editingId });
-              const isBlockedStart = state.isOtherCycle && blockingCycles.some((c) => c.firstDay === day);
-              const isBlockedEnd = state.isOtherCycle && blockingCycles.some((c) => c.lastDay === day);
-              const cellClass = cellBandClass(state, preview, isBlockedStart, isBlockedEnd);
+              const state = getCalendarDayState(day, calendar);
+              const cellClass = cellBandClass(state);
               const buttonClass = dayButtonClass(state);
-              const label = dayAriaLabel(day, state, locale, t);
+              const label = dayAriaLabel(day, state, i18n);
 
               return (
                 <div
@@ -424,19 +390,14 @@ function MonthGrid({
   );
 }
 
-function cellBandClass(
-  state: CycleDayState,
-  preview: { firstDay: string; lastDay: string } | null,
-  isBlockedStart: boolean,
-  isBlockedEnd: boolean,
-): string {
+function cellBandClass(state: CycleDayState): string {
   if (state.isOtherCycle) {
-    return `bg-sunken ${isBlockedStart ? "rounded-s-lg" : ""} ${isBlockedEnd ? "rounded-e-lg" : ""}`;
+    return `bg-sunken ${state.isOtherCycleStart ? "rounded-s-lg" : ""} ${state.isOtherCycleEnd ? "rounded-e-lg" : ""}`;
   }
   if (state.isInRange && !(state.isStart && state.isEnd)) {
     return `bg-pine-soft ${state.isStart ? "rounded-s-lg" : ""} ${state.isEnd ? "rounded-e-lg" : ""}`;
   }
-  if (state.isInPreview && preview && preview.firstDay < preview.lastDay) {
+  if (state.isInPreview && !(state.isStart && state.isPreviewEnd)) {
     return `bg-pine-subtle ${state.isStart ? "rounded-s-lg" : ""} ${state.isPreviewEnd ? "rounded-e-lg" : ""}`;
   }
   return "";
@@ -468,13 +429,9 @@ function dayButtonClass(state: CycleDayState): string {
   return `${base} cursor-pointer text-ink hover:bg-sunken ${todayRing}`;
 }
 
-function dayAriaLabel(
-  day: string,
-  state: CycleDayState,
-  locale: string,
-  t: ReturnType<typeof useI18n>["t"],
-): string {
-  const parts = [formatFullDay(day, locale)];
+function dayAriaLabel(day: string, state: CycleDayState, i18n: Pick<I18n, "t" | "f">): string {
+  const { t } = i18n;
+  const parts = [formatFullDay(day, i18n)];
   if (state.isToday) parts.push(t("settings.cycles.today"));
   if (state.isOtherCycle) parts.push(t("settings.cycles.dayOtherCycle"));
   else if (state.isSpanBlocked) parts.push(t("settings.cycles.daySpanBlocked"));
