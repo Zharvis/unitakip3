@@ -1170,6 +1170,7 @@
       "title": "Meine Anwesenheit",
       "rate": "Anwesenheitsquote",
       "window": "Letzte 4 Wochen, {from} – {to}",
+      "cycleWindow": "Aktueller Zyklus, {cycle}",
       "counted": "{count, plural, one {# Anwesenheitskontrolle gezählt} other {# Anwesenheitskontrollen gezählt}}",
       "noneCounted": "Noch nichts gezählt",
       "list": "Anwesenheitskontrollen",

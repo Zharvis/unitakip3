@@ -4,13 +4,14 @@
 // The stack is shared, so each test uses its own students (and its own marks for weight changes).
 import { beforeAll, describe, expect, test } from "vitest";
 import { backdateRollCalls } from "@/integration/backdate";
-import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
+import { setupFixtures, signIn, type TestUser, type UserClient } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import { localToDate } from "@/lib/time";
 import { mondayAlignedFourWeeks } from "@/modules/attendance/four-weeks";
 import * as lists from "@/modules/attendance/lists";
 import { myAttendance } from "@/modules/attendance/my-attendance";
+import { studentHomeParts, type Calendar } from "@/modules/attendance/my-attendance-calendar";
 import * as report from "@/modules/attendance/report";
 import * as rollCalls from "@/modules/attendance/roll-calls";
 import en from "@/locales/en/messages.json";
@@ -38,6 +39,17 @@ async function take(marked: [studentId: number, markId: number | null][], { open
 
 async function account(studentId: number) {
   return signIn(await fx.studentAccount(studentId));
+}
+
+function studentViewer(user: TestUser, studentId: number) {
+  return {
+    id: user.id,
+    email: user.email,
+    fullName: "Test Student",
+    role: "student" as const,
+    studentId,
+    rollCallTaker: false,
+  };
 }
 
 describe("myAttendance", () => {
@@ -153,6 +165,124 @@ describe("myAttendance", () => {
     expect(sixths.rate).toEqual(staffSixths?.rate);
     expect(sixths.rate).toEqual({ percent: 350 / 6, counted: 6 });
   });
+
+  test("evaluates the rate over the active Cycle covering now (in Europe/Berlin) and agrees with staff", async () => {
+    const ada = await fx.student();
+    const late = await fx.rollCallMark("Cycle Late");
+    await lists.updateMark(admin, late.id, { ...late, weight: 75 });
+    await fx.cycle("2097-04-05", "2097-04-28");
+    const now = localToDate("2097-04-20T12:00");
+
+    const beforeCycle = await take([[ada.id, marks.absent.id]]);
+    const onFirstDay = await take([[ada.id, marks.present.id]]);
+    const insideNotCounted = await take([[ada.id, marks.excused.id]]);
+    const onLastDay = await take([[ada.id, late.id]]);
+    const afterCycle = await take([[ada.id, marks.absent.id]]);
+    backdateRollCalls({
+      [beforeCycle]: localToDate("2097-04-04T23:55").toISOString(),
+      [onFirstDay]: localToDate("2097-04-05T00:05").toISOString(),
+      [insideNotCounted]: localToDate("2097-04-15T10:00").toISOString(),
+      [onLastDay]: localToDate("2097-04-28T23:55").toISOString(),
+      [afterCycle]: localToDate("2097-04-29T00:05").toISOString(),
+    });
+
+    const mine = await myAttendance(await account(ada.id), { now });
+    const staffStudent = await report.ofStudent(staff, i18n, ada.id, { from: "2097-04-05", to: "2097-04-28" }, { now });
+    const staffReport = await report.read(staff, i18n, { from: "2097-04-05", to: "2097-04-28" }, { now });
+    const staffRow = staffReport.rows.find((r) => r.studentId === ada.id);
+
+    expect(mine.window).toEqual({ from: "2097-04-05", to: "2097-04-28" });
+    expect(mine.windowSource).toBe("cycle");
+    // (100 + 75) / 2; excused is not counted, and marks just outside firstDay/lastDay are excluded.
+    expect(mine.rate).toEqual({ percent: 87.5, counted: 2 });
+    expect(mine.rate).toEqual(staffStudent?.rate);
+    expect(mine.rate).toEqual(staffRow?.rate);
+    expect(mine.levels).toEqual(staffStudent?.levels);
+    // Full marked Roll call timeline remains returned regardless of Cycle bounds.
+    expect(mine.rollCalls.map((r) => r.rollCallId)).toEqual([
+      afterCycle,
+      onLastDay,
+      insideNotCounted,
+      onFirstDay,
+      beforeCycle,
+    ]);
+  });
+
+  test("falls back to the Monday-aligned 4-week window when no Cycle covers now and switches at Europe/Berlin midnight", async () => {
+    const ada = await fx.student();
+    await fx.cycle("2097-06-05", "2097-06-20");
+    await fx.cycle("2097-06-25", "2097-06-25"); // Single-day Cycle
+    const client = await account(ada.id);
+
+    const beforeStart = await take([[ada.id, marks.absent.id]]);
+    const insideCycle = await take([[ada.id, marks.present.id]]);
+    const singleDay = await take([[ada.id, marks.present.id]]);
+    backdateRollCalls({
+      [beforeStart]: localToDate("2097-06-04T12:00").toISOString(),
+      [insideCycle]: localToDate("2097-06-15T12:00").toISOString(),
+      [singleDay]: localToDate("2097-06-25T12:00").toISOString(),
+    });
+
+    // 2097-06-04 23:30 Berlin (21:30 UTC): Cycle hasn't started yet -> 4-week fallback (Tue 4 Jun -> Mon 13 May .. Tue 4 Jun).
+    const beforeMidnight = await myAttendance(client, { now: new Date("2097-06-04T21:30:00Z") });
+    expect(beforeMidnight.window).toEqual({ from: "2097-05-13", to: "2097-06-04" });
+    expect(beforeMidnight.windowSource).toBe("fourWeeks");
+    expect(beforeMidnight.rate).toEqual({ percent: 0, counted: 1 });
+
+    // 2097-06-05 00:30 Berlin (22:30 UTC on 4 Jun): Cycle is now active.
+    const afterStartMidnight = await myAttendance(client, { now: new Date("2097-06-04T22:30:00Z") });
+    expect(afterStartMidnight.window).toEqual({ from: "2097-06-05", to: "2097-06-20" });
+    expect(afterStartMidnight.windowSource).toBe("cycle");
+    expect(afterStartMidnight.rate).toEqual({ percent: 100, counted: 1 });
+
+    // 2097-06-21 00:30 Berlin (22:30 UTC on 20 Jun): gap day after Cycle -> 4-week fallback (Fri 21 Jun -> Mon 27 May .. Fri 21 Jun).
+    const afterEndMidnight = await myAttendance(client, { now: new Date("2097-06-20T22:30:00Z") });
+    expect(afterEndMidnight.window).toEqual({ from: "2097-05-27", to: "2097-06-21" });
+    expect(afterEndMidnight.windowSource).toBe("fourWeeks");
+    // Includes both 2097-06-04 (absent) and 2097-06-15 (present) inside the 4-week window.
+    expect(afterEndMidnight.rate).toEqual({ percent: 50, counted: 2 });
+
+    // Single-day Cycle covers only its own day.
+    const onSingleDay = await myAttendance(client, { now: localToDate("2097-06-25T15:00") });
+    expect(onSingleDay.window).toEqual({ from: "2097-06-25", to: "2097-06-25" });
+    expect(onSingleDay.windowSource).toBe("cycle");
+    expect(onSingleDay.rate).toEqual({ percent: 100, counted: 1 });
+  });
+
+  test("keeps Student Home's 4-week calendar unchanged even while an active Cycle covers now", async () => {
+    const ada = await fx.student();
+    const user = await fx.studentAccount(ada.id);
+    const client = await signIn(user);
+    // Cycle starts earlier than the 4-week grid ending Mon 2097-09-02 (grid is 2097-08-12 .. 2097-09-02).
+    await fx.cycle("2097-08-01", "2097-09-10");
+    const now = localToDate("2097-09-02T12:00");
+
+    const inCycleBeforeFourWeeks = await take([[ada.id, marks.absent.id]]);
+    const inBoth = await take([[ada.id, marks.present.id]]);
+    backdateRollCalls({
+      [inCycleBeforeFourWeeks]: localToDate("2097-08-05T12:00").toISOString(),
+      [inBoth]: localToDate("2097-08-20T12:00").toISOString(),
+    });
+
+    const mine = await myAttendance(client, { now });
+    expect(mine.window).toEqual({ from: "2097-08-01", to: "2097-09-10" });
+    expect(mine.windowSource).toBe("cycle");
+    expect(mine.rate).toEqual({ percent: 50, counted: 2 });
+
+    const homeCalendarPart = studentHomeParts[0];
+    const loaded = await homeCalendarPart.load({
+      supabase: client,
+      i18n,
+      viewer: studentViewer(user, ada.id),
+      studentId: ada.id,
+      now,
+    });
+    const calendar = loaded?.data as Calendar;
+    expect(calendar.from).toBe("2097-08-12");
+    expect(calendar.to).toBe("2097-09-02");
+    expect(calendar.days).toHaveLength(22);
+    expect(calendar.days.flatMap((d) => d.marks).map((m) => m.rollCallId)).toEqual([inBoth]);
+  });
 });
 
 describe("myAttendance for anyone else", () => {
@@ -166,6 +296,18 @@ describe("myAttendance for anyone else", () => {
 
     for (const client of [staff, admin, pending, adaClient, benClient]) {
       expect(await myAttendance(client)).toMatchObject({ rollCalls: [], rate: null, levels: null });
+    }
+
+    // Even when an active Cycle covers `now`, blocked accounts cannot read Cycles via RLS and stay on the 4-week fallback.
+    await fx.cycle("2097-10-01", "2097-10-31");
+    const duringCycle = localToDate("2097-10-15T12:00");
+    for (const blocked of [pending, adaClient, benClient]) {
+      expect(await myAttendance(blocked, { now: duringCycle })).toMatchObject({
+        windowSource: "fourWeeks",
+        rollCalls: [],
+        rate: null,
+        levels: null,
+      });
     }
   });
 

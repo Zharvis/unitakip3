@@ -2,7 +2,7 @@
 // behind the My attendance page and the 4-week calendar on student Home, so both always agree.
 //
 //   import { myAttendance, myRollCalls } from "@/modules/attendance/my-attendance";
-//   const mine = await myAttendance(supabase); // { window, levels, rate, rollCalls }
+//   const mine = await myAttendance(supabase); // { window, windowSource, levels, rate, rollCalls }
 //   const recent = await myRollCalls(supabase, { from: "2026-11-16" }); // Home's calendar
 //
 // Both RPCs are `security definer` and resolve the caller through current_student_id()
@@ -12,12 +12,16 @@
 // divides, as for the staff Report: both rates agree for the same period.
 import "server-only";
 import { check } from "@/lib/action";
+import { currentForDay } from "@/lib/cycles-server";
 import type { Supabase } from "@/lib/supabase";
-import { localToDate, nextDayKey } from "@/lib/time";
+import { localDayKey, localToDate, nextDayKey } from "@/lib/time";
 import { mondayAlignedFourWeeks } from "./four-weeks";
 import type { MarkKey } from "./lists";
+import type { MyAttendanceWindowSource } from "./my-attendance-window";
 import { rateOf, type Levels, type Rate } from "./rate";
 import type { Period } from "./report-period";
+
+export type { MyAttendanceWindowSource };
 
 /** One saved Roll call in which the student was given a mark, with its current mark. */
 export type MyRollCall = {
@@ -28,8 +32,10 @@ export type MyRollCall = {
 };
 
 export type MyAttendance = {
-  /** The Monday-aligned 4 weeks (facility days, inclusive) the rate covers and Home's calendar shows. */
+  /** The active Cycle or Monday-aligned 4-week fallback (facility days, inclusive) the rate covers. */
   window: Period;
+  /** Whether `window` comes from an active Cycle or the Monday-aligned 4-week fallback. */
+  windowSource: MyAttendanceWindowSource;
   /** Rate band levels, or null when the caller isn't an active, linked Student account. */
   levels: Levels | null;
   /** Attendance rate over `window` (unrounded), or null when nothing in it counts. */
@@ -40,7 +46,11 @@ export type MyAttendance = {
 
 /** The signed-in Student account's own attendance; empty for anyone else. */
 export async function myAttendance(supabase: Supabase, { now = new Date() }: { now?: Date } = {}): Promise<MyAttendance> {
-  const window = mondayAlignedFourWeeks(now);
+  const activeCycle = await currentForDay(supabase, localDayKey(now));
+  const window: Period = activeCycle
+    ? { from: activeCycle.firstDay, to: activeCycle.lastDay }
+    : mondayAlignedFourWeeks(now);
+  const windowSource: MyAttendanceWindowSource = activeCycle ? "cycle" : "fourWeeks";
   const [rollCalls, rates] = await Promise.all([
     myRollCalls(supabase),
     supabase.rpc("my_attendance_rate", {
@@ -51,6 +61,7 @@ export async function myAttendance(supabase: Supabase, { now = new Date() }: { n
   const rate = (check(rates).data ?? [])[0];
   return {
     window,
+    windowSource,
     levels: rate ? { lower: rate.yellow_from, upper: rate.green_from } : null,
     rate: rate ? rateOf(Number(rate.weight_sum), rate.counted) : null,
     rollCalls,

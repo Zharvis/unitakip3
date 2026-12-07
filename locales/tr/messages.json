@@ -1170,6 +1170,7 @@
       "title": "Yoklama durumum",
       "rate": "Katılım oranı",
       "window": "Son 4 hafta, {from} – {to}",
+      "cycleWindow": "Geçerli döngü, {cycle}",
       "counted": "{count, plural, one {# yoklama sayıldı} other {# yoklama sayıldı}}",
       "noneCounted": "Henüz sayılan yoklama yok",
       "list": "Yoklamalar",
