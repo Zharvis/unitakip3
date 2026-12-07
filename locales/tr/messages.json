@@ -954,6 +954,8 @@
       "titleFilter": "Yoklama başlığı",
       "allTitles": "Tüm başlıklar",
       "retiredTitle": "{name} (emekli)",
+      "cycleFilter": "Döngü",
+      "customCycle": "Özel",
       "empty": "Bu filtrelere uyan kayıtlı yoklama yok.",
       "caption": "{from} – {to} yoklama durumu",
       "student": "Talebe",
@@ -1160,7 +1162,7 @@
     "panel": {
       "all": "Tüm yoklamalar",
       "latest": "Son yoklamalar",
-      "rateNote": "Bu ayın kaydedilmiş yoklamalarından; açık olanlar henüz sayılmaz.",
+      "rateNote": "Bu dönemin kaydedilmiş yoklamalarından; açık olanlar henüz sayılmaz.",
       "empty": "Henüz kayıt yok: bu talebe hiçbir yoklamada yer almadı."
     },
     "percent": "{value, number}%",

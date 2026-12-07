@@ -23,12 +23,12 @@ export const generateMetadata = pageTitle("attendance.student.pageTitle");
 type Props = PageProps<"/[lang]/attendance/students/[id]">;
 
 /**
- * One student's Roll calls started in a period (`?from=&to=`, the current month by default, as
- * the Report's), optionally under one title (`?title=`): newest first, open ones tagged, each with
- * their mark (or unmarked), note and the Block stored when they were added, linking to the Roll
- * call. At the top, their Attendance rate for the period, from the saved ones only, computed by
- * `modules/attendance/report.ts` so it matches the Report's row. Inactive Students keep theirs.
- * Staff only; the page checks it itself.
+ * One student's Roll calls started in a period (`?from=&to=`, the Cycle covering today by default
+ * or the current month when none covers today, as the Report's), optionally under one title
+ * (`?title=`): newest first, open ones tagged, each with their mark (or unmarked), note and the
+ * Block stored when they were added, linking to the Roll call. At the top, their Attendance rate
+ * for the period, from the saved ones only, computed by `modules/attendance/report.ts` so it
+ * matches the Report's row. Inactive Students keep theirs. Staff only; the page checks it itself.
  */
 export default async function StudentRollCallsPage({ params, searchParams }: Props) {
   const { t } = await getI18n();
@@ -52,7 +52,7 @@ async function StudentRollCalls({ params, searchParams }: Props) {
   const { t, f } = i18n;
   const data = await report.ofStudent(supabase, i18n, id, sp);
   if (!data) notFound();
-  const { student, filters, titles, levels, rate, rollCalls } = data;
+  const { student, filters, cycles, titles, levels, rate, rollCalls } = data;
 
   return (
     <div className="flex flex-col gap-4">
@@ -64,7 +64,13 @@ async function StudentRollCalls({ params, searchParams }: Props) {
           {t("attendance.student.roster")}
         </Link>
       </PageHeader>
-      <StudentFilters studentId={student.id} period={filters.period} titleId={filters.titleId} titles={titles} />
+      <StudentFilters
+        studentId={student.id}
+        period={filters.period}
+        titleId={filters.titleId}
+        cycles={cycles}
+        titles={titles}
+      />
       <div className="flex flex-col gap-1">
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-semibold">{t("attendance.report.rate")}</span>

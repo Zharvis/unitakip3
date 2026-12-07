@@ -10,10 +10,10 @@ import { studentHref } from "../report-period";
 
 /**
  * Attendance's Student panel (ADR 0011), on the Student page: the Student's Attendance rate for
- * the current month and the latest Roll calls they were in with their marks, linking to their
- * attendance page, which opens on the same month and so on the same rate. A Student in no Roll
- * call reads "no marks yet"; an inactive Student keeps theirs. The page has already found the
- * Student.
+ * the current Cycle (or the current month when no Cycle covers today) and the latest Roll calls
+ * they were in with their marks, linking to their attendance page, which opens on the same period
+ * and so on the same rate. A Student in no Roll call reads "no marks yet"; an inactive Student
+ * keeps theirs. The page has already found the Student.
  */
 export async function StudentPanel({ supabase, i18n, student }: StudentPanelProps) {
   const { t, f } = i18n;

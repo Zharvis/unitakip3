@@ -11,18 +11,20 @@
 // ADR 0008) get an empty Report or null.
 import "server-only";
 import { check, idArg, parseId } from "@/lib/action";
+import { cyclesNewestFirst, type Cycle } from "@/lib/cycles";
+import * as cycles from "@/lib/cycles-server";
 import { groupFilter, type GroupKind } from "@/lib/group-kind";
 import { getGroups } from "@/lib/groups";
 import { groupSections } from "@/lib/group-sections";
 import type { I18n } from "@/lib/i18n/core";
-import { dayParam, firstParam } from "@/lib/search-params";
+import { firstParam } from "@/lib/search-params";
 import type { Supabase } from "@/lib/supabase";
 import { localDayKey, localToDate, nextDayKey } from "@/lib/time";
 import * as lists from "./lists";
 import type { MarkKey, RollCallTitle, WeightedMark } from "./lists";
 import { rateOf, type Levels, type Rate } from "./rate";
 import { buildReportMatrix, EMPTY_MATRIX, type RawMatrixEntry, type RawMatrixRollCall, type ReportMatrix } from "./report-matrix";
-import type { Period, ReportSort } from "./report-period";
+import { defaultPeriod, resolvePeriod, type Period, type ReportSort } from "./report-period";
 import { blockKey, blocks, countsByMark, parseStatus, type BlockSnapshot, type Status } from "./roll-calls";
 
 const DEFAULT_LEVELS: Levels = { lower: 75, upper: 90 };
@@ -79,6 +81,8 @@ export type ReadOptions = {
 
 export type ReportData = {
   filters: { period: Period; titleId: number | null; groupId: number | null; sort: ReportSort };
+  /** Facility Cycles, newest first by `firstDay`. */
+  cycles: Cycle[];
   titles: RollCallTitle[];
   groups: ReportGroup[];
   levels: Levels;
@@ -111,6 +115,8 @@ export type StudentRollCall = {
 export type StudentAttendance = {
   student: StudentRef;
   filters: { period: Period; titleId: number | null };
+  /** Facility Cycles, newest first by `firstDay`. */
+  cycles: Cycle[];
   titles: RollCallTitle[];
   levels: Levels;
   /** Attendance rate over the saved Roll calls in this period and title (ADR 0010), or null. */
@@ -119,20 +125,6 @@ export type StudentAttendance = {
 };
 
 // ── Internal period, filter & rate calculations ──────────────
-
-function monthOf(now: Date): Period {
-  const [y, m] = localDayKey(now).split("-").map(Number);
-  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const mm = String(m).padStart(2, "0");
-  return { from: `${y}-${mm}-01`, to: `${y}-${mm}-${String(last).padStart(2, "0")}` };
-}
-
-function resolvePeriod(params: { from?: ParamValue; to?: ParamValue }, now: Date): Period {
-  const fallback = monthOf(now);
-  const from = dayParam(params.from) ?? fallback.from;
-  const to = dayParam(params.to) ?? fallback.to;
-  return from <= to ? { from, to } : { from: to, to: from };
-}
 
 function periodBounds({ from, to }: Period): { from: Date; until: Date } {
   return { from: localToDate(`${from}T00:00`), until: localToDate(`${nextDayKey(to)}T00:00`) };
@@ -299,17 +291,19 @@ export async function read(
   query: ReportQuery = {},
   { now = new Date() }: ReadOptions = {},
 ): Promise<ReportData> {
-  const period = resolvePeriod(query, now);
   const sort = resolveSort(query.sort);
-  const [levels, titles, marks, groups] = await Promise.all([
+  const [levels, titles, marks, groups, allCycles] = await Promise.all([
     lists.rateLevels(supabase),
     lists.titles(supabase),
     lists.weightedMarks(supabase),
     getGroups(supabase),
+    cycles.list(supabase),
   ]);
+  const period = resolvePeriod(query, now, levels ? allCycles : []);
   if (!levels) {
     return {
       filters: { period, titleId: null, groupId: null, sort },
+      cycles: [],
       titles: [],
       groups: [],
       levels: DEFAULT_LEVELS,
@@ -382,6 +376,7 @@ export async function read(
 
   return {
     filters: { period, titleId, groupId, sort },
+    cycles: cyclesNewestFirst(allCycles),
     titles,
     groups,
     levels,
@@ -395,10 +390,11 @@ export async function read(
 }
 
 /**
- * Reads one student's Roll calls for the given period (defaulting to the current facility-local
- * month, matching the Report) and optional Roll call title, newest first, open Roll calls
- * included, along with their Attendance rate over the saved Roll calls using current Mark weights
- * (ADR 0010). Returns null when the student doesn't exist or RLS hides Attendance settings.
+ * Reads one student's Roll calls for the given period (defaulting to the Cycle covering `now` in
+ * facility time, or the current facility-local month when none covers `now`, matching the Report)
+ * and optional Roll call title, newest first, open Roll calls included, along with their Attendance
+ * rate over the saved Roll calls using current Mark weights (ADR 0010). Returns null when the
+ * student doesn't exist or RLS hides Attendance settings.
  */
 export async function ofStudent(
   supabase: Supabase,
@@ -408,14 +404,16 @@ export async function ofStudent(
   { now = new Date() }: ReadOptions = {},
 ): Promise<StudentAttendance | null> {
   const id = idArg(studentId);
-  const period = resolvePeriod(query, now);
-  const [levels, titles, marks, { data: student }] = await Promise.all([
+  const [levels, titles, marks, allCycles, { data: student }] = await Promise.all([
     lists.rateLevels(supabase),
     lists.titles(supabase),
     lists.weightedMarks(supabase),
+    cycles.list(supabase),
     supabase.from("students").select("id, first_name, last_name, is_active").eq("id", id).maybeSingle().then(check),
   ]);
   if (!levels || !student) return null;
+
+  const period = resolvePeriod(query, now, allCycles);
 
   const titleId = resolveTitleId(query.title, titles);
   const { from, until } = periodBounds(period);
@@ -459,6 +457,7 @@ export async function ofStudent(
       isActive: student.is_active,
     },
     filters: { period, titleId },
+    cycles: cyclesNewestFirst(allCycles),
     titles,
     levels,
     rate: computeRate(savedCounts(rollCalls), marks),
@@ -471,7 +470,10 @@ const PANEL_LATEST = 5;
 
 /** What Attendance's Student panel shows of one Student. */
 export type StudentPanelData = {
-  /** The period `rate` is over: the current facility-local month, the per-Student page's default. */
+  /**
+   * The period `rate` is over: the Cycle covering `now` in facility time, or the current
+   * facility-local month when none covers `now`, matching `ofStudent`'s default.
+   */
   period: Period;
   levels: Levels;
   /** Attendance rate over the period's saved Roll calls (ADR 0010), or null when nothing counted. */
@@ -481,10 +483,11 @@ export type StudentPanelData = {
 };
 
 /**
- * Reads what Attendance's Student panel shows of one Student: their Attendance rate for the
- * current facility-local month (what `ofStudent` shows for the same Student by default) and their
- * latest Roll calls regardless of period. Inactive Students keep theirs; a Student in no Roll call
- * has an empty list and no rate. Returns null when RLS hides Attendance settings.
+ * Reads what Attendance's Student panel shows of one Student: their Attendance rate for the Cycle
+ * covering `now` in facility time (or the current facility-local month when none covers `now`,
+ * matching `ofStudent`) and their latest Roll calls regardless of period. Inactive Students keep
+ * theirs; a Student in no Roll call has an empty list and no rate. Returns null when RLS hides
+ * Attendance settings.
  */
 export async function forStudentPanel(
   supabase: Supabase,
@@ -492,23 +495,10 @@ export async function forStudentPanel(
   { now = new Date() }: ReadOptions = {},
 ): Promise<StudentPanelData | null> {
   const id = idArg(studentId);
-  const period = monthOf(now);
-  const { from, until } = periodBounds(period);
-  const [levels, marks, counted, latest] = await Promise.all([
+  const [levels, marks, activeCycle, latest] = await Promise.all([
     lists.rateLevels(supabase),
     lists.weightedMarks(supabase),
-    readAllPages<{ mark_id: number | null }>((start, end) =>
-      supabase
-        .from("roll_call_students")
-        .select("mark_id, roll_call:roll_calls!inner(id)")
-        .eq("student_id", id)
-        .not("mark_id", "is", null)
-        .eq("roll_call.status", "saved")
-        .gte("roll_call.started_at", from.toISOString())
-        .lt("roll_call.started_at", until.toISOString())
-        .order("id")
-        .range(start, end),
-    ),
+    cycles.currentForDay(supabase, localDayKey(now)),
     supabase
       .from("roll_calls")
       .select(
@@ -522,6 +512,21 @@ export async function forStudentPanel(
       .then(check),
   ]);
   if (!levels) return null;
+
+  const period = defaultPeriod(now, activeCycle ? [activeCycle] : []);
+  const { from, until } = periodBounds(period);
+  const counted = await readAllPages<{ mark_id: number | null }>((start, end) =>
+    supabase
+      .from("roll_call_students")
+      .select("mark_id, roll_call:roll_calls!inner(id)")
+      .eq("student_id", id)
+      .not("mark_id", "is", null)
+      .eq("roll_call.status", "saved")
+      .gte("roll_call.started_at", from.toISOString())
+      .lt("roll_call.started_at", until.toISOString())
+      .order("id")
+      .range(start, end),
+  );
 
   const counts: Record<number, number> = {};
   for (const { mark_id } of counted) if (mark_id !== null) counts[mark_id] = (counts[mark_id] ?? 0) + 1;

@@ -19,9 +19,9 @@ type Props = PageProps<"/[lang]/attendance/report">;
  * The attendance report: by default, a spreadsheet matrix of saved Roll calls (grouped by day,
  * oldest to newest) with sticky Student and Attendance rate columns and per-Roll-call averages;
  * switchable (`?view=summary`) to the per-mark counts summary. Filtered by period (`?from=&to=`,
- * the current month by default), Roll call title (`?title=`), Group or Club (`?group=`), and
- * sorted per Group section by name or by rate (`?sort=rate`). Computed on read by
- * `modules/attendance/report.ts`; staff only.
+ * the active Cycle covering today by default, or the current month when none covers today), Roll
+ * call title (`?title=`), Group or Club (`?group=`), and sorted per Group section by name or by
+ * rate (`?sort=rate`). Computed on read by `modules/attendance/report.ts`; staff only.
  */
 export default async function ReportPage({ searchParams }: Props) {
   const { t } = await getI18n();
@@ -39,11 +39,8 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
   const [{ supabase }, i18n, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
   const { t, f } = i18n;
   const view = resolveReportView(sp.view);
-  const { filters, titles, groups, levels, columns, rows, sections, headed, overallAverage, matrix } = await report.read(
-    supabase,
-    i18n,
-    sp,
-  );
+  const { filters, cycles, titles, groups, levels, columns, rows, sections, headed, overallAverage, matrix } =
+    await report.read(supabase, i18n, sp);
   const { period, titleId, groupId, sort } = filters;
   const totalCols = columns.length + 4;
 
@@ -56,6 +53,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
         groupId={groupId}
         sort={sort}
         view={view}
+        cycles={cycles}
         titles={titles}
         groups={groups}
       />

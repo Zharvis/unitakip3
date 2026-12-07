@@ -1,8 +1,48 @@
-// Client-safe filter types and URL builders shared by the Attendance Report and a student's
-// attendance page (`?from=YYYY-MM-DD&to=YYYY-MM-DD`, facility-local days).
+// Client-safe filter types, period resolution, and URL builders shared by the Attendance Report
+// and a student's attendance page (`?from=YYYY-MM-DD&to=YYYY-MM-DD`, facility-local days).
+import { cycleCoveringDay, type CycleRange } from "@/lib/cycles";
+import { dayParam } from "@/lib/search-params";
+import { localDayKey } from "@/lib/time";
 
 /** A period of whole facility-local days, both ends included, as "YYYY-MM-DD". */
 export type Period = { from: string; to: string };
+
+/** Converts a Core Cycle's inclusive bounds to an Attendance `Period`. */
+export function cyclePeriod(cycle: CycleRange): Period {
+  return { from: cycle.firstDay, to: cycle.lastDay };
+}
+
+/** The calendar month containing `now` in facility time (`Europe/Berlin`). */
+export function monthOf(now: Date): Period {
+  const [y, m] = localDayKey(now).split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const mm = String(m).padStart(2, "0");
+  return { from: `${y}-${mm}-01`, to: `${y}-${mm}-${String(last).padStart(2, "0")}` };
+}
+
+/**
+ * Default Attendance period for `now` in facility time (`Europe/Berlin`): the Cycle covering `now`
+ * when one exists, or the current calendar month otherwise.
+ */
+export function defaultPeriod(now: Date, cycles: readonly CycleRange[]): Period {
+  const active = cycleCoveringDay(cycles, localDayKey(now));
+  return active ? cyclePeriod(active) : monthOf(now);
+}
+
+/**
+ * Resolves `from`/`to` URL params against the default period (`defaultPeriod(now, cycles)`),
+ * swapping reversed bounds. Explicit valid dates always override the active Cycle.
+ */
+export function resolvePeriod(
+  params: { from?: string | string[]; to?: string | string[] },
+  now: Date,
+  cycles: readonly CycleRange[],
+): Period {
+  const fallback = defaultPeriod(now, cycles);
+  const from = dayParam(params.from) ?? fallback.from;
+  const to = dayParam(params.to) ?? fallback.to;
+  return from <= to ? { from, to } : { from: to, to: from };
+}
 
 /** What the Report and a student's attendance page both filter by: a period and a Roll call title. */
 export type PeriodFilters = { period: Period; titleId?: number | null };
