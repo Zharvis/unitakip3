@@ -995,7 +995,16 @@
       "rateShort": "Quote",
       "averageShort": "Durchschnitt",
       "rollCallCount": "{count, plural, one {# Kontrolle} other {# Kontrollen}}",
-      "notInRollCall": "Nicht in dieser Kontrolle"
+      "notInRollCall": "Nicht in dieser Kontrolle",
+      "export": "Exportieren",
+      "exporting": "Exportiere…",
+      "exportPdf": "Als PDF exportieren",
+      "exportJpeg": "Als JPEG exportieren",
+      "exportedAt": "Exportiert am {time}",
+      "exportPageOf": "Seite {page, number} von {total, number}",
+      "exportFilterSort": "Sortiert nach {sort}",
+      "exportJpegTooLarge": "Diese Tabelle ist zu groß für ein einzelnes JPEG-Bild. Exportiere als PDF oder wähle einen kürzeren Zeitraum.",
+      "exportFailed": "Die Exportdatei konnte nicht erstellt werden. Bitte versuche es erneut."
     },
     "settings": {
       "titles": "Titel für Anwesenheitskontrollen",

@@ -8,6 +8,7 @@ import * as report from "@/modules/attendance/report";
 import { resolveReportView, studentHref } from "@/modules/attendance/report-period";
 import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Dot, Empty, PageHeader } from "@/components/ui";
+import { ReportExportMenu } from "./report-export-menu";
 import { ReportFilters } from "./report-filters";
 import { ReportMatrix } from "./report-matrix";
 
@@ -26,12 +27,16 @@ type Props = PageProps<"/[lang]/attendance/report">;
 export default async function ReportPage({ searchParams }: Props) {
   const { t } = await getI18n();
   return (
-    <>
-      <PageHeader title={t("attendance.report.title")} />
-      <Suspense fallback={<ListSkeleton label={t("common.loading")} />}>
-        <Report searchParams={searchParams} />
-      </Suspense>
-    </>
+    <Suspense
+      fallback={
+        <>
+          <PageHeader title={t("attendance.report.title")} />
+          <ListSkeleton label={t("common.loading")} />
+        </>
+      }
+    >
+      <Report searchParams={searchParams} />
+    </Suspense>
   );
 }
 
@@ -43,9 +48,29 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
     await report.read(supabase, i18n, sp);
   const { period, titleId, groupId, sort } = filters;
   const totalCols = columns.length + 4;
+  const selectedGroupName = groupId === null ? null : (groups.find((g) => g.id === groupId)?.name ?? null);
+  const selectedTitleName = titleId === null ? null : (titles.find((item) => item.id === titleId)?.name ?? null);
+  const canExportMatrix = rows.length > 0 && matrix.rollCalls.length > 0;
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
+      <PageHeader title={t("attendance.report.title")}>
+        {view === "matrix" && (
+          <ReportExportMenu
+            matrix={matrix}
+            sections={sections}
+            headed={headed}
+            levels={levels}
+            overallAverage={overallAverage}
+            period={period}
+            sort={sort}
+            groupName={selectedGroupName}
+            titleName={selectedTitleName}
+            disabled={!canExportMatrix}
+          />
+        )}
+      </PageHeader>
+      <div className="flex flex-col gap-4">
       <p className="text-sm text-mute">{t("attendance.report.note")}</p>
       <ReportFilters
         period={period}
@@ -194,6 +219,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
           </div>
         </Card>
       )}
-    </div>
+      </div>
+    </>
   );
 }

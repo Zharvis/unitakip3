@@ -995,7 +995,16 @@
       "rateShort": "Oran",
       "averageShort": "Ortalama",
       "rollCallCount": "{count, plural, one {# yoklama} other {# yoklama}}",
-      "notInRollCall": "Bu yoklamada yok"
+      "notInRollCall": "Bu yoklamada yok",
+      "export": "Dışa aktar",
+      "exporting": "Dışa aktarılıyor…",
+      "exportPdf": "PDF olarak dışa aktar",
+      "exportJpeg": "JPEG olarak dışa aktar",
+      "exportedAt": "Dışa aktarma: {time}",
+      "exportPageOf": "Sayfa {page, number} / {total, number}",
+      "exportFilterSort": "Sıralama: {sort}",
+      "exportJpegTooLarge": "Bu tablo tek bir JPEG görseli için fazla büyük. PDF olarak dışa aktarın veya daha kısa bir dönem seçin.",
+      "exportFailed": "Dışa aktarma dosyası oluşturulamadı. Lütfen tekrar deneyin."
     },
     "settings": {
       "titles": "Yoklama başlıkları",

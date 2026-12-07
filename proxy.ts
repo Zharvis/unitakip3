@@ -44,8 +44,8 @@ export const config = {
          * - _next/image (image optimization files)
          * - favicon.ico, manifest.json, sw.js (favicon, web app manifest, service worker)
          * - api/* (JSON API route handlers enforce their own auth in the server-only DAL)
-         * - image files (svg, png, jpg, jpeg, gif, webp, ico)
+         * - static media and font files (svg, png, jpg, jpeg, gif, webp, ico, ttf, otf, woff, woff2)
          */
-        "/((?!_next/static|_next/image|favicon.ico|manifest.json|sw\\.js$|api(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+        "/((?!_next/static|_next/image|favicon.ico|manifest.json|sw\\.js$|api(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|ttf|otf|woff|woff2)$).*)",
     ],
 };
