@@ -2,22 +2,27 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+import type { Cycle } from "@/lib/cycles";
 import { PeriodFilters } from "@/modules/attendance/components/period-filters";
 import { studentHref, type Period } from "@/modules/attendance/report-period";
 
 type Filters = { period: Period; titleId: number | null };
 
 /**
- * A student's attendance page's filters, as the Report's: the period (start days, facility time)
- * and the Roll call title. Each change goes to the URL, which the page reads.
+ * A student's attendance page's filters, as the Report's: the period (start days, facility time,
+ * plus the quick Cycle selector when Cycles exist) and the Roll call title. Each change goes to
+ * the URL, which the page reads.
  */
 export function StudentFilters({
   studentId,
   period,
   titleId,
+  cycles,
   titles,
 }: Filters & {
   studentId: number;
+  /** Facility Cycles, newest first. */
+  cycles: readonly Cycle[];
   /** Every Roll call title, retired ones included (old Roll calls keep them). */
   titles: readonly { id: number; name: string; retiredAt: string | null }[];
 }) {
@@ -31,7 +36,7 @@ export function StudentFilters({
 
   return (
     <div className="flex flex-wrap items-end gap-3" aria-busy={pending}>
-      <PeriodFilters period={period} titleId={titleId} titles={titles} onChange={go} />
+      <PeriodFilters period={period} titleId={titleId} titles={titles} cycles={cycles} onChange={go} />
     </div>
   );
 }

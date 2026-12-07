@@ -4,9 +4,10 @@
 // name vs rate sorting, retired mark columns, period clamping and Europe/Berlin DST bounds,
 // inactive Students, Blocks and RLS isolation.
 // The stack is shared, so each test looks at Roll calls under its own titles or its own students.
-import { beforeAll, describe, expect, test } from "vitest";
+import { afterEach, beforeAll, describe, expect, test } from "vitest";
 import { backdateRollCalls } from "@/integration/backdate";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
+import * as cyclesServer from "@/lib/cycles-server";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import { localDayKey } from "@/lib/time";
@@ -47,6 +48,21 @@ const backdate = backdateRollCalls;
 
 const title = async () => (await fx.rollCallTitle("Report")).id;
 const byStudent = (rows: report.ReportRow[]) => new Map(rows.map((r) => [r.studentId, r]));
+
+const createdCycleIds: number[] = [];
+async function createCycle(firstDay: string, lastDay: string) {
+  const row = await fx.cycle(firstDay, lastDay);
+  createdCycleIds.push(row.id);
+  return { id: row.id, firstDay: row.first_day, lastDay: row.last_day };
+}
+
+afterEach(async () => {
+  if (createdCycleIds.length > 0) {
+    const ids = createdCycleIds.splice(0, createdCycleIds.length);
+    const { error } = await fx.db.from("cycles").delete().in("id", ids);
+    if (error) throw new Error(`Cycle cleanup failed: ${error.message}`);
+  }
+});
 
 describe("report.read", () => {
   test("counts saved Roll calls per mark and unmarked, leaves open ones out, and computes Attendance rates", async () => {
@@ -307,7 +323,59 @@ describe("report.read", () => {
       expect(res.columns).toEqual([]);
       expect(res.overallAverage).toBeNull();
       expect(res.matrix.rollCalls).toEqual([]);
+      expect(res.cycles).toEqual([]);
     }
+  });
+
+  test("defaults to the Cycle covering now (Europe/Berlin), falls back to calendar month outside Cycles, lets explicit from/to override, and returns Cycles newest-first", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const titleId = await title();
+    const pastCycle = await createCycle("2096-01-10", "2096-02-09");
+    const activeCycle = await createCycle("2096-03-05", "2096-04-04");
+    const singleCycle = await createCycle("2096-04-20", "2096-04-20");
+
+    const beforeCycle = await take(titleId, [[ada.id, marks.absent.id]]);
+    const insideFirstDay = await take(titleId, [[ada.id, marks.present.id]]);
+    const insideLastDay = await take(titleId, [[ada.id, marks.present.id]]);
+    const afterCycle = await take(titleId, [[ada.id, marks.absent.id]]);
+    backdate({
+      [beforeCycle]: "2096-03-04T22:59:00Z", // 2096-03-04 23:59 CET (just outside activeCycle)
+      [insideFirstDay]: "2096-03-04T23:00:00Z", // 2096-03-05 00:00 CET (firstDay of activeCycle)
+      [insideLastDay]: "2096-04-04T21:59:00Z", // 2096-04-04 23:59 CEST (lastDay of activeCycle)
+      [afterCycle]: "2096-04-04T22:00:00Z", // 2096-04-05 00:00 CEST (just outside activeCycle)
+    });
+
+    // Exact firstDay and lastDay boundaries resolve to activeCycle and include only its Roll calls.
+    for (const now of [new Date("2096-03-04T23:00:00Z"), new Date("2096-04-04T21:59:00Z")]) {
+      const res = await report.read(staff, i18n, { title: titleId }, { now });
+      expect(res.filters.period).toEqual({ from: "2096-03-05", to: "2096-04-04" });
+      expect(byStudent(res.rows).get(ada.id)).toMatchObject({ rollCalls: 2, rate: { percent: 100, counted: 2 } });
+
+      const mine = new Set([pastCycle.id, activeCycle.id, singleCycle.id]);
+      expect(res.cycles.filter((c) => mine.has(c.id))).toEqual([singleCycle, activeCycle, pastCycle]);
+      for (let i = 1; i < res.cycles.length; i++) {
+        expect(res.cycles[i - 1].firstDay >= res.cycles[i].firstDay).toBe(true);
+      }
+    }
+
+    // Just before firstDay or just after lastDay falls back to that instant's Berlin calendar month.
+    const beforeFallback = await report.read(staff, i18n, { title: titleId }, { now: new Date("2096-03-04T22:59:00Z") });
+    expect(beforeFallback.filters.period).toEqual({ from: "2096-03-01", to: "2096-03-31" });
+    expect(byStudent(beforeFallback.rows).get(ada.id)).toMatchObject({ rollCalls: 2, rate: { percent: 50, counted: 2 } });
+
+    const afterFallback = await report.read(staff, i18n, { title: titleId }, { now: new Date("2096-04-04T22:00:00Z") });
+    expect(afterFallback.filters.period).toEqual({ from: "2096-04-01", to: "2096-04-30" });
+    expect(byStudent(afterFallback.rows).get(ada.id)).toMatchObject({ rollCalls: 2, rate: { percent: 50, counted: 2 } });
+
+    // Explicit from/to always override the active Cycle.
+    const overridden = await report.read(
+      staff,
+      i18n,
+      { from: "2096-03-01", to: "2096-04-05", title: titleId },
+      { now: new Date("2096-03-15T12:00:00Z") },
+    );
+    expect(overridden.filters.period).toEqual({ from: "2096-03-01", to: "2096-04-05" });
+    expect(byStudent(overridden.rows).get(ada.id)).toMatchObject({ rollCalls: 4, rate: { percent: 50, counted: 4 } });
   });
 });
 
@@ -445,6 +513,59 @@ describe("report.ofStudent", () => {
     await fx.db.from("students").delete().eq("id", ada.id);
     expect(await report.ofStudent(staff, i18n, ada.id)).toBeNull();
   });
+
+  test("defaults to the active Cycle, returns Cycles newest-first, lets explicit from/to override, and keeps Roll calls intact when a Cycle is edited or deleted", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const titleId = await title();
+    const earlier = await createCycle("2096-05-01", "2096-05-28");
+    const active = await createCycle("2096-06-05", "2096-07-04");
+    const upcoming = await createCycle("2096-08-01", "2096-08-25");
+
+    const inMay = await take(titleId, [[ada.id, marks.absent.id]]);
+    const inCycle = await take(titleId, [[ada.id, marks.present.id]]);
+    const laterInCycle = await take(titleId, [[ada.id, marks.present.id]]);
+    backdate({
+      [inMay]: "2096-05-20T12:00:00Z",
+      [inCycle]: "2096-06-10T12:00:00Z",
+      [laterInCycle]: "2096-07-02T12:00:00Z",
+    });
+
+    const juneMid = new Date("2096-06-15T12:00:00Z");
+    const defaulted = await report.ofStudent(staff, i18n, ada.id, { title: titleId }, { now: juneMid });
+    expect(defaulted?.filters.period).toEqual({ from: "2096-06-05", to: "2096-07-04" });
+    expect(defaulted?.rollCalls.map((r) => r.rollCallId)).toEqual([laterInCycle, inCycle]);
+    expect(defaulted?.rate).toEqual({ percent: 100, counted: 2 });
+    const mine = new Set([earlier.id, active.id, upcoming.id]);
+    expect(defaulted?.cycles.filter((c) => mine.has(c.id))).toEqual([upcoming, active, earlier]);
+
+    // Explicit from/to overrides the active Cycle.
+    const overridden = await report.ofStudent(
+      staff,
+      i18n,
+      ada.id,
+      { from: "2096-05-01", to: "2096-07-04", title: titleId },
+      { now: juneMid },
+    );
+    expect(overridden?.filters.period).toEqual({ from: "2096-05-01", to: "2096-07-04" });
+    expect(overridden?.rollCalls.map((r) => r.rollCallId)).toEqual([laterInCycle, inCycle, inMay]);
+    expect(overridden?.rate).toEqual({ percent: 200 / 3, counted: 3 });
+
+    // Editing or deleting the Cycle leaves Roll calls and marks completely untouched.
+    await cyclesServer.update(admin, active.id, { firstDay: "2096-06-05", lastDay: "2096-06-20" });
+    const afterEdit = await report.ofStudent(staff, i18n, ada.id, { title: titleId }, { now: juneMid });
+    expect(afterEdit?.filters.period).toEqual({ from: "2096-06-05", to: "2096-06-20" });
+    expect(afterEdit?.rollCalls.map((r) => r.rollCallId)).toEqual([inCycle]);
+
+    await cyclesServer.remove(admin, active.id);
+    const afterDelete = await report.ofStudent(staff, i18n, ada.id, { title: titleId }, { now: juneMid });
+    expect(afterDelete?.filters.period).toEqual({ from: "2096-06-01", to: "2096-06-30" });
+    expect(afterDelete?.rollCalls.map((r) => r.rollCallId)).toEqual([inCycle]);
+
+    // Original explicit range still reads every Roll call and mark.
+    const preserved = await report.ofStudent(staff, i18n, ada.id, { from: "2096-06-05", to: "2096-07-04", title: titleId });
+    expect(preserved?.rollCalls.map((r) => r.rollCallId)).toEqual([laterInCycle, inCycle]);
+    expect(preserved?.rate).toEqual({ percent: 100, counted: 2 });
+  });
 });
 
 describe("report.forStudentPanel", () => {
@@ -513,5 +634,46 @@ describe("report.forStudentPanel", () => {
     const panel = await report.forStudentPanel(staff, ada.id);
     expect(panel?.rate).toEqual({ percent: 50, counted: 2 });
     expect(panel?.latest.map((r) => r.rollCallId)).toEqual([absent, present]);
+  });
+
+  test("defaults to the Cycle covering now and agrees identically with ofStudent", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const titleId = await title();
+    await createCycle("2096-09-10", "2096-10-09");
+
+    const beforeSep = await take(titleId, [[ada.id, marks.absent.id]]);
+    const inSep = await take(titleId, [[ada.id, marks.present.id]]);
+    const inOctCycle = await take(titleId, [[ada.id, marks.present.id]]);
+    const afterCycleOct = await take(titleId, [[ada.id, marks.absent.id]]);
+    backdate({
+      [beforeSep]: "2096-09-05T12:00:00Z", // Sep 5 (in Sep month, before Cycle)
+      [inSep]: "2096-09-15T12:00:00Z", // inside Cycle
+      [inOctCycle]: "2096-10-05T12:00:00Z", // inside Cycle (in Oct)
+      [afterCycleOct]: "2096-10-15T12:00:00Z", // Oct 15 (in Oct month, after Cycle)
+    });
+
+    const duringCycle = { now: new Date("2096-09-20T12:00:00Z") };
+    const [panel, pageDefault, pageLinked] = await Promise.all([
+      report.forStudentPanel(staff, ada.id, duringCycle),
+      report.ofStudent(staff, i18n, ada.id, {}, duringCycle),
+      report.ofStudent(staff, i18n, ada.id, { from: "2096-09-10", to: "2096-10-09" }),
+    ]);
+
+    expect(panel?.period).toEqual({ from: "2096-09-10", to: "2096-10-09" });
+    expect(panel?.rate).toEqual({ percent: 100, counted: 2 });
+    expect(panel?.period).toEqual(pageDefault?.filters.period);
+    expect(panel?.rate).toEqual(pageDefault?.rate);
+    expect(panel?.rate).toEqual(pageLinked?.rate);
+
+    // On a gap day (no Cycle covers now), both fall back to the calendar month and agree.
+    const gapDay = { now: new Date("2096-10-15T12:00:00Z") };
+    const [gapPanel, gapPage] = await Promise.all([
+      report.forStudentPanel(staff, ada.id, gapDay),
+      report.ofStudent(staff, i18n, ada.id, {}, gapDay),
+    ]);
+    expect(gapPanel?.period).toEqual({ from: "2096-10-01", to: "2096-10-31" });
+    expect(gapPanel?.rate).toEqual({ percent: 50, counted: 2 });
+    expect(gapPanel?.period).toEqual(gapPage?.filters.period);
+    expect(gapPanel?.rate).toEqual(gapPage?.rate);
   });
 });

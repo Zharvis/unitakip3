@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useTransition } from "react";
 import { List, Table2 } from "lucide-react";
+import type { Cycle } from "@/lib/cycles";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import { PeriodFilters } from "@/modules/attendance/components/period-filters";
@@ -23,9 +24,12 @@ export function ReportFilters({
   groupId,
   sort,
   view,
+  cycles,
   titles,
   groups,
 }: Filters & {
+  /** Facility Cycles, newest first. */
+  cycles: readonly Cycle[];
   /** Every Roll call title, retired ones included (old Roll calls keep them). */
   titles: readonly { id: number; name: string; retiredAt: string | null }[];
   groups: readonly { id: number; name: string; kind: GroupKind }[];
@@ -43,7 +47,7 @@ export function ReportFilters({
 
   return (
     <div className="flex flex-wrap items-end gap-3" aria-busy={pending}>
-      <PeriodFilters period={period} titleId={titleId} titles={titles} onChange={go} />
+      <PeriodFilters period={period} titleId={titleId} titles={titles} cycles={cycles} onChange={go} />
       <GroupFilterSelect value={groupId} groups={groups} onChange={(g) => go({ groupId: g })} />
       <div className={label}>
         <span id={sortLabel}>{t("attendance.report.sort")}</span>

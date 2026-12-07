@@ -974,6 +974,8 @@
       "titleFilter": "Kontrolltitel",
       "allTitles": "Alle Titel",
       "retiredTitle": "{name} (ausgemustert)",
+      "cycleFilter": "Zyklus",
+      "customCycle": "Eigener Zeitraum",
       "empty": "Keine gespeicherte Anwesenheitskontrolle passt zu diesen Filtern.",
       "caption": "Anwesenheit vom {from} bis {to}",
       "student": "Student",
@@ -1180,7 +1182,7 @@
     "panel": {
       "all": "Alle Anwesenheitskontrollen",
       "latest": "Letzte Anwesenheitskontrollen",
-      "rateNote": "Aus den gespeicherten Anwesenheitskontrollen des Monats; offene zählen noch nicht.",
+      "rateNote": "Aus den gespeicherten Anwesenheitskontrollen dieses Zeitraums; offene zählen noch nicht.",
       "empty": "Noch keine Einträge: Diese Person war noch in keiner Anwesenheitskontrolle."
     },
     "percent": "{value, number}%",

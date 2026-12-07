@@ -974,6 +974,8 @@
       "titleFilter": "Roll call title",
       "allTitles": "All titles",
       "retiredTitle": "{name} (retired)",
+      "cycleFilter": "Cycle",
+      "customCycle": "Custom",
       "empty": "No saved roll calls match these filters.",
       "caption": "Attendance from {from} to {to}",
       "student": "Student",
@@ -1180,7 +1182,7 @@
     "panel": {
       "all": "All roll calls",
       "latest": "Latest roll calls",
-      "rateNote": "From the saved roll calls of the month; open ones don't count yet.",
+      "rateNote": "From the saved roll calls of this period; open ones don't count yet.",
       "empty": "No marks yet: this student hasn't been in a roll call."
     },
     "percent": "{value, number}%",
