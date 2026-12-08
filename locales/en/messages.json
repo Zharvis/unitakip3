@@ -1009,7 +1009,22 @@
       "exportPageOf": "Page {page, number} of {total, number}",
       "exportFilterSort": "Sorted by {sort}",
       "exportJpegTooLarge": "This table is too large for a single JPEG image. Export as PDF or choose a shorter period.",
-      "exportFailed": "Could not create the export file. Please try again."
+      "exportFailed": "Could not create the export file. Please try again.",
+      "saveChanges": "Save changes ({count, number})",
+      "editBarHint": "Select a cell to change its mark",
+      "editCellLabel": "{student}, {rollCall} ({date}): {mark}",
+      "editCellEdited": "{label} (edited)",
+      "editMarkShortcut": "{name} (key {key})",
+      "editCellContext": "{student} · {rollCall} ({date})",
+      "confirmTitle": "Save report changes",
+      "confirmSummary": "{changes, plural, one {# change} other {# changes}} across {rollCalls, plural, one {# roll call} other {# roll calls}}.",
+      "confirmArrow": "to",
+      "backToEditing": "Back to editing",
+      "confirmAndSave": "Confirm & save",
+      "saving": "Saving…",
+      "savedToast": "{count, plural, one {Saved # change.} other {Saved # changes.}}",
+      "saveConflict": "Some cells changed elsewhere while you were editing. Reload the report to see the latest marks.",
+      "reloadReport": "Reload report"
     },
     "settings": {
       "titles": "Roll call titles",

@@ -1009,7 +1009,22 @@
       "exportPageOf": "Seite {page, number} von {total, number}",
       "exportFilterSort": "Sortiert nach {sort}",
       "exportJpegTooLarge": "Diese Tabelle ist zu groß für ein einzelnes JPEG-Bild. Exportiere als PDF oder wähle einen kürzeren Zeitraum.",
-      "exportFailed": "Die Exportdatei konnte nicht erstellt werden. Bitte versuche es erneut."
+      "exportFailed": "Die Exportdatei konnte nicht erstellt werden. Bitte versuche es erneut.",
+      "saveChanges": "Änderungen speichern ({count, number})",
+      "editBarHint": "Zelle auswählen, um die Markierung zu ändern",
+      "editCellLabel": "{student}, {rollCall} ({date}): {mark}",
+      "editCellEdited": "{label} (geändert)",
+      "editMarkShortcut": "{name} (Taste {key})",
+      "editCellContext": "{student} · {rollCall} ({date})",
+      "confirmTitle": "Berichtsänderungen speichern",
+      "confirmSummary": "{changes, plural, one {# Änderung} other {# Änderungen}} in {rollCalls, plural, one {# Kontrolle} other {# Kontrollen}}.",
+      "confirmArrow": "zu",
+      "backToEditing": "Zurück zum Bearbeiten",
+      "confirmAndSave": "Bestätigen & speichern",
+      "saving": "Speichere…",
+      "savedToast": "{count, plural, one {# Änderung gespeichert.} other {# Änderungen gespeichert.}}",
+      "saveConflict": "Einige Zellen wurden zwischenzeitlich anderweitig geändert. Lade den Bericht neu, um die aktuellen Markierungen zu sehen.",
+      "reloadReport": "Bericht neu laden"
     },
     "settings": {
       "titles": "Titel für Anwesenheitskontrollen",

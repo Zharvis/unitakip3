@@ -8,6 +8,15 @@ import { RateValue } from "@/modules/attendance/components/rate-value";
 import { band, formatPercent, type Band, type Levels } from "@/modules/attendance/rate";
 import type { ReportSection } from "@/modules/attendance/report";
 import type { ReportMatrix as ReportMatrixData } from "@/modules/attendance/report-matrix";
+import {
+  activeMatrixMarks,
+  effectiveCellMark,
+  isCellDirty,
+  isCellEditable,
+  shortcutKeyForMark,
+  type MatrixCellCoord,
+  type MatrixCellOverrides,
+} from "@/modules/attendance/report-matrix-edit";
 import { studentHref, type Period } from "@/modules/attendance/report-period";
 import { Badge, Card, Dot } from "@/components/ui";
 
@@ -22,12 +31,16 @@ const FOOTER_BAND_TEXT: Record<Band, string> = {
   red: "text-danger",
 };
 
+const EMPTY_OVERRIDES: MatrixCellOverrides = {};
+
 /**
  * Spreadsheet-style Attendance Report matrix:
  * - Sticky start columns: Student (# + Name) and Attendance rate (XY%)
  * - Two-row grouped header: facility-local Date spanning that day's saved Roll calls, oldest -> newest;
  *   Roll call titles run vertically (bottom-to-top) so each column is only as wide as a mark
  * - Color-tinted mark cells matching each mark's configured colour and icon/code
+ * - Optional Edit mode transforming the legend strip into an interactive mark bar and enabling
+ *   cell selection & local edits
  * - Sticky bottom Average row with overall average and each Roll call's weighted rate
  * - Auto-scrolls horizontally to the latest Roll calls on mount and period changes
  */
@@ -39,6 +52,11 @@ export function ReportMatrix({
   overallAverage,
   period,
   titleId,
+  isEditing = false,
+  selectedCell = null,
+  overrides = EMPTY_OVERRIDES,
+  onSelectCell,
+  onApplyMark,
 }: {
   matrix: ReportMatrixData;
   sections: readonly ReportSection[];
@@ -47,6 +65,11 @@ export function ReportMatrix({
   overallAverage: number | null;
   period: Period;
   titleId: number | null;
+  isEditing?: boolean;
+  selectedCell?: MatrixCellCoord | null;
+  overrides?: MatrixCellOverrides;
+  onSelectCell?: (coord: MatrixCellCoord) => void;
+  onApplyMark?: (markId: number | null) => void;
 }) {
   const { t, f } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -55,16 +78,21 @@ export function ReportMatrix({
   const sameYear = period.from.slice(0, 4) === period.to.slice(0, 4);
 
   const markById = useMemo(() => new Map(matrix.marks.map((m) => [m.id, m])), [matrix.marks]);
-  const rowNumberByStudent = useMemo(() => {
-    const map = new Map<number, number>();
+  const activeMarks = useMemo(() => activeMatrixMarks(matrix.marks), [matrix.marks]);
+  const rollCallById = useMemo(() => new Map(matrix.rollCalls.map((rc) => [rc.id, rc])), [matrix.rollCalls]);
+
+  const { rowNumberByStudent, studentById } = useMemo(() => {
+    const numMap = new Map<number, number>();
+    const sMap = new Map<number, ReportSection["students"][number]>();
     let n = 0;
     for (const s of sections) {
       for (const r of s.students) {
         n += 1;
-        map.set(r.studentId, n);
+        numMap.set(r.studentId, n);
+        sMap.set(r.studentId, r);
       }
     }
-    return map;
+    return { rowNumberByStudent: numMap, studentById: sMap };
   }, [sections]);
 
   useEffect(() => {
@@ -82,28 +110,110 @@ export function ReportMatrix({
     setScrolledX((prev) => (prev === next ? prev : next));
   };
 
+  const selectedStudent = selectedCell ? studentById.get(selectedCell.studentId) : undefined;
+  const selectedRollCall = selectedCell ? rollCallById.get(selectedCell.rollCallId) : undefined;
+  const selectedEditable = selectedCell ? isCellEditable(matrix, selectedCell) : false;
+  const selectedEffectiveMark =
+    selectedCell && selectedEditable ? effectiveCellMark(matrix, overrides, selectedCell) : undefined;
+
   return (
     <Card className="overflow-hidden !p-0">
-      {/* Compact mark legend & Roll call count strip */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-line px-3 py-2 sm:px-4 sm:py-2.5">
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-mute sm:gap-x-3">
-          {matrix.marks.map((m) => (
-            <span key={m.id} className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden
-                className="mark-cell inline-flex size-5 shrink-0 items-center justify-center rounded-md"
-                style={{ "--c": m.color } as React.CSSProperties}
-              >
-                <MarkIcon mark={m} size="sm" />
-              </span>
-              <span>{m.name}</span>
-            </span>
-          ))}
+      {/* Top strip: interactive mark edit bar while editing, or compact mark legend in view mode */}
+      {isEditing ? (
+        <div
+          role="toolbar"
+          aria-label={t("attendance.report.editBarHint")}
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-ground/60 px-3 py-2 sm:px-4 sm:py-2.5"
+        >
+          <div className="flex flex-wrap items-center gap-1.5">
+            {activeMarks.map((m) => {
+              const shortcut = shortcutKeyForMark(m);
+              const isActive = selectedEditable && selectedEffectiveMark === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  disabled={!selectedEditable}
+                  aria-pressed={isActive}
+                  aria-label={t("attendance.report.editMarkShortcut", {
+                    name: m.name,
+                    key: shortcut.toLocaleUpperCase(),
+                  })}
+                  onClick={() => onApplyMark?.(m.id)}
+                  style={{ "--c": m.color } as React.CSSProperties}
+                  className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                    isActive ? "mark-pill-on" : "mark-pill"
+                  }`}
+                >
+                  <MarkIcon mark={m} size="sm" />
+                  <span>{m.name}</span>
+                  {shortcut && (
+                    <kbd
+                      aria-hidden
+                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded px-1 font-sans text-[0.625rem] font-bold uppercase ${
+                        isActive ? "bg-black/20 text-current" : "border border-line bg-surface/90 text-mute"
+                      }`}
+                    >
+                      {shortcut}
+                    </kbd>
+                  )}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              disabled={!selectedEditable}
+              aria-pressed={selectedEditable && selectedEffectiveMark === null}
+              onClick={() => onApplyMark?.(null)}
+              className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                selectedEditable && selectedEffectiveMark === null
+                  ? "bg-ink-strong text-surface shadow-[var(--shadow-card)]"
+                  : "bg-sunken text-mute hover:bg-sunken-hover hover:text-ink"
+              }`}
+            >
+              <span aria-hidden>—</span>
+              <span>{t("attendance.take.unmarked")}</span>
+            </button>
+          </div>
+
+          <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-xs text-mute">
+            {selectedStudent && selectedRollCall ? (
+              <>
+                <span className="font-semibold text-ink">
+                  {t("attendance.report.editCellContext", {
+                    student: selectedStudent.name,
+                    rollCall: selectedRollCall.title ?? t("attendance.untitled"),
+                    date: f.isoDate(selectedRollCall.day),
+                  })}
+                </span>
+                {!selectedEditable && <Badge tone="warn">{t("attendance.report.notInRollCall")}</Badge>}
+              </>
+            ) : (
+              <span>{t("attendance.report.editBarHint")}</span>
+            )}
+          </div>
         </div>
-        <span className="text-xs font-semibold text-mute whitespace-nowrap">
-          {t("attendance.report.rollCallCount", { count: matrix.rollCalls.length })}
-        </span>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-line px-3 py-2 sm:px-4 sm:py-2.5">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-mute sm:gap-x-3">
+            {matrix.marks.map((m) => (
+              <span key={m.id} className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden
+                  className="mark-cell inline-flex size-5 shrink-0 items-center justify-center rounded-md"
+                  style={{ "--c": m.color } as React.CSSProperties}
+                >
+                  <MarkIcon mark={m} size="sm" />
+                </span>
+                <span>{m.name}</span>
+              </span>
+            ))}
+          </div>
+          <span className="text-xs font-semibold text-mute whitespace-nowrap">
+            {t("attendance.report.rollCallCount", { count: matrix.rollCalls.length })}
+          </span>
+        </div>
+      )}
 
       <div
         ref={scrollRef}
@@ -240,46 +350,109 @@ export function ReportMatrix({
                       day.rollCalls.map((rc, rcIdx) => {
                         const divider =
                           rcIdx === 0 ? (dayIdx > 0 ? "border-s border-s-(color:--grid-strong)" : "") : "border-s border-(color:--grid)";
-                        const inRollCall = studentCells !== undefined && rc.id in studentCells;
-                        const markId = inRollCall ? studentCells[rc.id] : undefined;
-                        const mark = markId !== undefined && markId !== null ? markById.get(markId) : undefined;
+                        const coord: MatrixCellCoord = { studentId: r.studentId, rollCallId: rc.id };
                         const titleText = rc.title ?? t("attendance.untitled");
 
-                        if (mark) {
+                        if (!isEditing) {
+                          const inRollCall = studentCells !== undefined && rc.id in studentCells;
+                          const markId = inRollCall ? studentCells[rc.id] : undefined;
+                          const mark = markId !== undefined && markId !== null ? markById.get(markId) : undefined;
+
+                          if (mark) {
+                            return (
+                              <td
+                                key={rc.id}
+                                title={`${r.name} · ${titleText} (${f.isoDate(day.day)}): ${mark.name}`}
+                                className={`mark-cell border-b border-(color:--grid) px-0.5 py-1.5 text-center align-middle sm:px-1 ${divider}`}
+                                style={{ "--c": mark.color } as React.CSSProperties}
+                              >
+                                <span className="inline-flex items-center justify-center">
+                                  <MarkIcon mark={mark} size="sm" />
+                                  <span className="sr-only">{mark.name}</span>
+                                </span>
+                              </td>
+                            );
+                          }
+
+                          if (inRollCall) {
+                            return (
+                              <td
+                                key={rc.id}
+                                title={`${r.name} · ${titleText} (${f.isoDate(day.day)}): ${t("attendance.take.unmarked")}`}
+                                className={`border-b border-(color:--grid) bg-surface px-0.5 py-1.5 text-center align-middle sm:px-1 text-xs text-faint transition-colors group-hover:bg-surface-hover ${divider}`}
+                              >
+                                <span aria-hidden>—</span>
+                                <span className="sr-only">{t("attendance.take.unmarked")}</span>
+                              </td>
+                            );
+                          }
+
                           return (
                             <td
                               key={rc.id}
-                              title={`${r.name} · ${titleText} (${f.isoDate(day.day)}): ${mark.name}`}
-                              className={`mark-cell border-b border-(color:--grid) px-0.5 py-1.5 text-center align-middle sm:px-1 ${divider}`}
-                              style={{ "--c": mark.color } as React.CSSProperties}
+                              className={`border-b border-(color:--grid) bg-ground/45 px-0.5 py-1.5 text-center align-middle sm:px-1 ${divider}`}
                             >
-                              <span className="inline-flex items-center justify-center">
-                                <MarkIcon mark={mark} size="sm" />
-                                <span className="sr-only">{mark.name}</span>
-                              </span>
+                              <span className="sr-only">{t("attendance.report.notInRollCall")}</span>
                             </td>
                           );
                         }
 
-                        if (inRollCall) {
-                          return (
-                            <td
-                              key={rc.id}
-                              title={`${r.name} · ${titleText} (${f.isoDate(day.day)}): ${t("attendance.take.unmarked")}`}
-                              className={`border-b border-(color:--grid) bg-surface px-0.5 py-1.5 text-center align-middle sm:px-1 text-xs text-faint transition-colors group-hover:bg-surface-hover ${divider}`}
-                            >
-                              <span aria-hidden>—</span>
-                              <span className="sr-only">{t("attendance.take.unmarked")}</span>
-                            </td>
-                          );
-                        }
+                        // Edit mode: interactive cell buttons (including "Not in Roll call" for inspection).
+                        const effectiveMarkId = effectiveCellMark(matrix, overrides, coord);
+                        const inRollCall = effectiveMarkId !== undefined;
+                        const mark =
+                          effectiveMarkId !== undefined && effectiveMarkId !== null
+                            ? markById.get(effectiveMarkId)
+                            : undefined;
+                        const dirty = isCellDirty(matrix, overrides, coord);
+                        const isSelected =
+                          selectedCell?.studentId === r.studentId && selectedCell?.rollCallId === rc.id;
+
+                        const markText = mark
+                          ? mark.name
+                          : inRollCall
+                            ? t("attendance.take.unmarked")
+                            : t("attendance.report.notInRollCall");
+                        const baseLabel = t("attendance.report.editCellLabel", {
+                          student: r.name,
+                          rollCall: titleText,
+                          date: f.isoDate(day.day),
+                          mark: markText,
+                        });
+                        const ariaLabel = dirty
+                          ? t("attendance.report.editCellEdited", { label: baseLabel })
+                          : baseLabel;
+
+                        const cellTone = mark
+                          ? "mark-cell"
+                          : inRollCall
+                            ? "bg-surface text-xs text-faint transition-colors group-hover:bg-surface-hover"
+                            : "bg-ground/45";
 
                         return (
                           <td
                             key={rc.id}
-                            className={`border-b border-(color:--grid) bg-ground/45 px-0.5 py-1.5 text-center align-middle sm:px-1 ${divider}`}
+                            title={baseLabel}
+                            className={`border-b border-(color:--grid) p-0 text-center align-middle ${divider} ${cellTone} ${
+                              dirty ? "report-matrix-cell-edited" : ""
+                            } ${isSelected ? "report-matrix-cell-selected" : ""}`}
+                            style={mark ? ({ "--c": mark.color } as React.CSSProperties) : undefined}
                           >
-                            <span className="sr-only">{t("attendance.report.notInRollCall")}</span>
+                            <button
+                              type="button"
+                              tabIndex={isSelected ? 0 : -1}
+                              aria-label={ariaLabel}
+                              aria-pressed={isSelected}
+                              data-cell-coord={`${r.studentId}:${rc.id}`}
+                              onClick={() => onSelectCell?.(coord)}
+                              className="flex h-[var(--rc-col)] w-full cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine"
+                            >
+                              {mark ? (
+                                <MarkIcon mark={mark} size="sm" />
+                              ) : inRollCall ? (
+                                <span aria-hidden>—</span>
+                              ) : null}
+                            </button>
                           </td>
                         );
                       }),

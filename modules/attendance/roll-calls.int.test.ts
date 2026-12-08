@@ -10,6 +10,7 @@ import { readHistory } from "@/lib/history-server";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import { history } from "@/modules/registry";
+import * as report from "@/modules/attendance/report";
 import * as rollCalls from "@/modules/attendance/roll-calls";
 import en from "@/locales/en/messages.json";
 
@@ -497,5 +498,165 @@ describe("History", () => {
     const entry = page.items.find((item) => item.table === "roll_calls" && item.rowId === id);
     expect(entry).toBeDefined();
     expect(entry!.summary).toMatch(/^Untitled roll call · .+ · open$/);
+  });
+});
+
+describe("batchSetMarks", () => {
+  const i18n = createI18n(localeSettings("en"), en);
+
+  test("updates multiple saved Roll calls atomically, preserves notes, clears prefilled, logs History, and updates report.read()", async () => {
+    const [ada, ben, cem] = await students(3);
+    const own = await fx.rollCallTitle("Batch edit");
+    const loc = await fx.location("Home");
+    const prefillMark = await fx.rollCallMark("Ev");
+    await fx.db.from("roll_call_mark_locations").insert({ mark_id: prefillMark.id, location_id: loc.id }).throwOnError();
+    const startsAt = new Date().toISOString();
+    const endsAt = new Date(Date.now() + 3600_000).toISOString();
+    await fx.db
+      .from("student_exceptions")
+      .insert({ student_id: ada.id, starts_at: startsAt, ends_at: endsAt, location_id: loc.id, title: "Home" })
+      .throwOnError();
+
+    // rc1: Ada gets Prefilled mark + note; Ben gets absent; Cem gets retired mark later.
+    const retired = await fx.rollCallMark("Old batch");
+    const rc1 = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id, ben.id, cem.id] });
+    await rollCalls.setNote(staff, rc1, ada.id, "excused by parent");
+    await rollCalls.setMark(staff, rc1, ben.id, marks.absent.id);
+    await rollCalls.setMark(staff, rc1, cem.id, retired.id);
+    await rollCalls.save(staff, rc1);
+
+    // rc2: Ada unmarked, Ben present (we will send a no-op for Ben).
+    const rc2 = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+    await rollCalls.setMark(staff, rc2, ben.id, marks.present.id);
+    await rollCalls.save(staff, rc2);
+
+    // Retire the old mark and deactivate Ben after the Roll calls were saved.
+    await fx.db.from("roll_call_marks").update({ retired_at: new Date().toISOString() }).eq("id", retired.id).throwOnError();
+    await fx.db.from("students").update({ is_active: false }).eq("id", ben.id).throwOnError();
+
+    const result = await rollCalls.batchSetMarks(colleague, [
+      { rollCallId: rc1, studentId: ada.id, markId: marks.present.id },
+      { rollCallId: rc1, studentId: ben.id, markId: marks.present.id },
+      { rollCallId: rc1, studentId: cem.id, markId: null },
+      { rollCallId: rc2, studentId: ada.id, markId: marks.absent.id },
+      { rollCallId: rc2, studentId: ben.id, markId: marks.present.id }, // no-op
+    ]);
+
+    expect(result).toEqual({ ok: true });
+
+    // Verify through report.read() (published Report read interface).
+    const today = new Date().toISOString().slice(0, 10);
+    const rep = await report.read(staff, i18n, { from: today, to: today, title: own.id });
+    expect(rep.matrix.cells[ada.id]).toEqual({ [rc1]: marks.present.id, [rc2]: marks.absent.id });
+    expect(rep.matrix.cells[ben.id]).toEqual({ [rc1]: marks.present.id, [rc2]: marks.present.id });
+    expect(rep.matrix.cells[cem.id]).toEqual({ [rc1]: null });
+
+    // Verify note preservation, prefilled clearing, markedBy, and no-op untouched via rollCalls.read().
+    const [read1, read2] = await Promise.all([rollCalls.read(staff, rc1), rollCalls.read(staff, rc2)]);
+    const ada1 = read1!.students.find((s) => s.studentId === ada.id)!;
+    expect(ada1).toMatchObject({
+      markId: marks.present.id,
+      prefilled: false,
+      note: "excused by parent",
+      markedBy: expect.stringContaining("Test staff"),
+    });
+    const ben2 = read2!.students.find((s) => s.studentId === ben.id)!;
+    expect(ben2.markId).toBe(marks.present.id);
+
+    // Verify standard per-row History entries under Roll calls & affected Students (skipping no-op).
+    const [rcHistory, adaHistory, benHistory, cemHistory] = await Promise.all([
+      readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls" }),
+      readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls", studentId: ada.id }),
+      readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls", studentId: ben.id }),
+      readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls", studentId: cem.id }),
+    ]);
+    const batchRcEntries = rcHistory.items.filter(
+      (item) => item.table === "roll_call_students" && item.summary.startsWith(`${own.name} · `),
+    );
+    expect(batchRcEntries).toHaveLength(4);
+    expect(adaHistory.items).toHaveLength(2);
+    expect(benHistory.items).toHaveLength(1);
+    expect(cemHistory.items).toHaveLength(1);
+  });
+
+  test("rejects retired marks, open Roll calls, missing rows, and empty/duplicate payloads atomically", async () => {
+    const [ada, ben] = await students(2);
+    const own = await fx.rollCallTitle("Batch rejections");
+    const retired = await fx.rollCallMark("Retired target");
+    await fx.db.from("roll_call_marks").update({ retired_at: new Date().toISOString() }).eq("id", retired.id).throwOnError();
+
+    const savedId = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    await rollCalls.setMark(staff, savedId, ada.id, marks.present.id);
+    await rollCalls.save(staff, savedId);
+
+    const openId = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+
+    // Empty & duplicate payloads fail before RPC.
+    expect(await failure(rollCalls.batchSetMarks(staff, []))).toBe("errors.invalidSelection");
+    expect(
+      await failure(
+        rollCalls.batchSetMarks(staff, [
+          { rollCallId: savedId, studentId: ada.id, markId: marks.absent.id },
+          { rollCallId: savedId, studentId: ada.id, markId: marks.excused.id },
+        ]),
+      ),
+    ).toBe("errors.invalidSelection");
+
+    // Build a second student in savedId for multi-row atomicity verification.
+    const savedMulti = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+    await rollCalls.setMark(staff, savedMulti, ada.id, marks.present.id);
+    await rollCalls.save(staff, savedMulti);
+
+    const atomicFailures: { label: string; edits: rollCalls.BatchMarkEdit[] }[] = [
+      {
+        label: "retired mark",
+        edits: [
+          { rollCallId: savedMulti, studentId: ada.id, markId: marks.absent.id },
+          { rollCallId: savedMulti, studentId: ben.id, markId: retired.id },
+        ],
+      },
+      {
+        label: "open roll call",
+        edits: [
+          { rollCallId: savedMulti, studentId: ada.id, markId: marks.absent.id },
+          { rollCallId: openId, studentId: ada.id, markId: marks.present.id },
+        ],
+      },
+      {
+        label: "missing student row",
+        edits: [
+          { rollCallId: savedMulti, studentId: ada.id, markId: marks.absent.id },
+          { rollCallId: savedId, studentId: ben.id, markId: marks.present.id },
+        ],
+      },
+    ];
+
+    for (const c of atomicFailures) {
+      expect(await failure(rollCalls.batchSetMarks(staff, c.edits))).toBe("errors.invalidSelection");
+      const checkRc = await rollCalls.read(staff, savedMulti);
+      expect(checkRc!.students.find((s) => s.studentId === ada.id)!.markId).toBe(marks.present.id);
+    }
+  });
+
+  test("denies Roll call takers and Student accounts under RLS", async () => {
+    const [ada] = await students(1);
+    const own = await fx.rollCallTitle("Batch RLS");
+    const savedId = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    await rollCalls.save(staff, savedId);
+
+    const account = await fx.studentAccount(ada.id);
+    const studentClient = await signIn(account);
+    expect(await failure(rollCalls.batchSetMarks(studentClient, [{ rollCallId: savedId, studentId: ada.id, markId: marks.present.id }]))).toBe(
+      "errors.forbidden",
+    );
+
+    await fx.db.from("profiles").update({ roll_call_taker: true }).eq("id", account.id).throwOnError();
+    const takerClient = await signIn(account);
+    expect(await failure(rollCalls.batchSetMarks(takerClient, [{ rollCallId: savedId, studentId: ada.id, markId: marks.present.id }]))).toBe(
+      "errors.forbidden",
+    );
+
+    const today = new Date().toISOString().slice(0, 10);
+    expect((await report.read(takerClient, i18n, { from: today, to: today, title: own.id })).rows).toEqual([]);
   });
 });

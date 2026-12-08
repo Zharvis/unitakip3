@@ -44,6 +44,7 @@ export function ReportFilters({
   cycles,
   titles,
   groups,
+  onBeforeNavigate,
 }: Filters & {
   /** Server render instant (ISO string) so SSR and client hydration match across midnight. */
   nowIso: string;
@@ -52,6 +53,8 @@ export function ReportFilters({
   /** Every Roll call title, retired ones included (old Roll calls keep them). */
   titles: readonly { id: number; name: string; retiredAt: string | null }[];
   groups: readonly { id: number; name: string; kind: GroupKind }[];
+  /** Optional guard called before pushing a filter/view navigation; returning false cancels it. */
+  onBeforeNavigate?: (href: string) => boolean;
 }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -63,7 +66,10 @@ export function ReportFilters({
   const current: Filters = { period, titleId, groupId, sort, view };
   const go = (next: Partial<Filters>) => {
     const href = reportHref({ ...current, ...next });
-    if (href !== reportHref(current)) start(() => router.push(href));
+    if (href !== reportHref(current)) {
+      if (onBeforeNavigate && !onBeforeNavigate(href)) return;
+      start(() => router.push(href));
+    }
   };
 
   return (

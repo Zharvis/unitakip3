@@ -1009,7 +1009,22 @@
       "exportPageOf": "Sayfa {page, number} / {total, number}",
       "exportFilterSort": "Sıralama: {sort}",
       "exportJpegTooLarge": "Bu tablo tek bir JPEG görseli için fazla büyük. PDF olarak dışa aktarın veya daha kısa bir dönem seçin.",
-      "exportFailed": "Dışa aktarma dosyası oluşturulamadı. Lütfen tekrar deneyin."
+      "exportFailed": "Dışa aktarma dosyası oluşturulamadı. Lütfen tekrar deneyin.",
+      "saveChanges": "Değişiklikleri kaydet ({count, number})",
+      "editBarHint": "İşaretini değiştirmek için bir hücre seçin",
+      "editCellLabel": "{student}, {rollCall} ({date}): {mark}",
+      "editCellEdited": "{label} (düzenlendi)",
+      "editMarkShortcut": "{name} (kısayol {key})",
+      "editCellContext": "{student} · {rollCall} ({date})",
+      "confirmTitle": "Rapor değişikliklerini kaydet",
+      "confirmSummary": "{rollCalls, plural, one {# yoklamada} other {# yoklamada}} {changes, plural, one {# değişiklik} other {# değişiklik}}.",
+      "confirmArrow": "yerine",
+      "backToEditing": "Düzenlemeye dön",
+      "confirmAndSave": "Onayla ve kaydet",
+      "saving": "Kaydediliyor…",
+      "savedToast": "{count, plural, one {# değişiklik kaydedildi.} other {# değişiklik kaydedildi.}}",
+      "saveConflict": "Siz düzenlerken bazı hücreler başka bir yerde değiştirildi. Güncel işaretleri görmek için raporu yenileyin.",
+      "reloadReport": "Raporu yenile"
     },
     "settings": {
       "titles": "Yoklama başlıkları",

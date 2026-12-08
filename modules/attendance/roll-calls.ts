@@ -415,6 +415,63 @@ export async function setMark(supabase: Supabase, rollCallId: number, studentId:
   await updateRow(supabase, rollCallId, studentId, { mark_id: markId === null ? null : idArg(markId) });
 }
 
+export type BatchMarkEdit = {
+  rollCallId: number;
+  studentId: number;
+  expectedMarkId?: number | null;
+  markId: number | null;
+};
+
+export type BatchMarkConflict = { rollCallId: number; studentId: number };
+
+export type BatchSetMarksResult = { ok: true } | { ok: false; conflicts: BatchMarkConflict[] };
+
+/**
+ * Atomically updates marks on existing rows across one or more saved Roll calls (staff only).
+ * Preserves existing notes, clears `mark_prefilled` on changed Prefilled marks, updates
+ * `marked_by`/`marked_at`, and records standard per-row History entries (skipping no-ops).
+ */
+export async function batchSetMarks(
+  supabase: Supabase,
+  edits: readonly BatchMarkEdit[],
+): Promise<BatchSetMarksResult> {
+  if (!Array.isArray(edits) || edits.length === 0) throw new UserError("errors.invalidSelection");
+
+  const seen = new Set<string>();
+  const payload = edits.map((e) => {
+    const rollCallId = idArg(e.rollCallId);
+    const studentId = idArg(e.studentId);
+    const key = `${rollCallId}:${studentId}`;
+    if (seen.has(key)) throw new UserError("errors.invalidSelection");
+    seen.add(key);
+
+    const markId = e.markId === null ? null : idArg(e.markId);
+    if (e.expectedMarkId === undefined) {
+      return { roll_call_id: rollCallId, student_id: studentId, mark_id: markId };
+    }
+    const expectedMarkId = e.expectedMarkId === null ? null : idArg(e.expectedMarkId);
+    return {
+      roll_call_id: rollCallId,
+      student_id: studentId,
+      expected_mark_id: expectedMarkId,
+      mark_id: markId,
+    };
+  });
+
+  const { data, error } = await supabase.rpc("batch_update_roll_call_marks", { p_edits: payload });
+  throwFor(error, {
+    "22023": "errors.invalidSelection",
+    "23503": "errors.invalidSelection",
+    "42501": "errors.forbidden",
+  });
+
+  const conflicts = (data ?? []).map((row) => ({
+    rollCallId: row.roll_call_id,
+    studentId: row.student_id,
+  }));
+  return conflicts.length > 0 ? { ok: false, conflicts } : { ok: true };
+}
+
 /** Sets a student's note, trimmed; an empty one clears it. */
 export async function setNote(supabase: Supabase, rollCallId: number, studentId: number, note: string): Promise<void> {
   const trimmed = String(note).trim();

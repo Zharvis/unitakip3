@@ -569,6 +569,27 @@
   .report-matrix-scroll[data-scrolled-x="true"] .report-matrix-pin-edge::after {
     opacity: 1;
   }
+  .report-matrix-cell-selected {
+    position: relative;
+    z-index: 5;
+    outline: 2px solid var(--pine);
+    outline-offset: -2px;
+  }
+  .report-matrix-cell-edited {
+    position: relative;
+  }
+  .report-matrix-cell-edited::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 3px;
+    inset-inline-end: 3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background-color: var(--pine);
+    box-shadow: 0 0 0 1px var(--surface);
+    pointer-events: none;
+  }
   /*
    * Duties Fairness Tally heatmap cells (green -> yellow -> red across 5 perceptual OKLCH steps).
    * Tuned independently for light and dark surfaces so raw integer counts stay high-contrast.
