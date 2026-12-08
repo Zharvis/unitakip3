@@ -2,6 +2,11 @@
 
 use conventional commits when commiting.
 
+## Testing Rules
+- **No mocked Supabase query chains:** Test DB queries and RLS policies against local Supabase (`.int.test.ts`), and keep pure data-transformation logic in standalone functions for unit testing.
+- **Consolidate input variations:** Use `test.each` for behavioral variations and single `toEqual` lookup tables for static mappings—never create separate `it()` blocks that hit the same code branch.
+- **Check existing suites before adding tests:** Extend existing `describe` blocks and verify that new test inputs trigger a distinct branch in production code.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

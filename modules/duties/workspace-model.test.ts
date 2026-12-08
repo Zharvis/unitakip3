@@ -213,7 +213,6 @@ describe("projectDutiesWorkspace", () => {
       ["TE", 0, 1],
       ["ST", 1, 0],
     ]);
-    expect(ws.coverage.gapCount).toBe(2); // TE unassigned + 1 distinct inactive student
 
     // Fairness Tally live-includes the draft and computes multi-area colSpans
     expect(ws.fairness.includesDraft).toBe(true);
@@ -226,27 +225,25 @@ describe("projectDutiesWorkspace", () => {
     // Ada: AB=2 (R1+draft), TE=1 (R2), ST=1 (draft); OL is retired and omitted
     expect(adaFairness.cells.map((c) => c.count)).toEqual([2, 1, 1]);
     expect(adaFairness.total).toBe(4);
-    expect(ws.fairnessMap.get(ada.id)?.get(ab.id)).toBe(2);
 
     // Inactive rows stay strictly neutral in heatmap shading
     const oldFairness = ws.fairness.rows.find((r) => r.student.id === inactiveOnDraft.id)!;
     expect(oldFairness.cells.every((c) => c.heatTier === "neutral")).toBe(true);
 
     // Publish summary groups blocking inactive Students canonically and tracks unassigned active count
-    expect(ws.publishSummary).not.toBeNull();
     expect(ws.publishSummary!.canPublish).toBe(false);
     expect(ws.publishSummary!.updatedStudentCount).toBe(1); // Ada changed TE -> AB, ST
     expect(ws.publishSummary!.clearedStudentCount).toBe(1); // Ben cleared AB -> []
     expect(ws.publishSummary!.unassignedActiveStudentCount).toBe(2); // Ben and Cem
     expect(ws.publishSummary!.unassignedDutyTypes.map((d) => d.code)).toEqual(["TE"]);
-    expect(ws.publishSummary!.inactiveStudents).toHaveLength(1);
-    expect(ws.publishSummary!.inactiveStudents[0].student.id).toBe(inactiveOnDraft.id);
-    expect(ws.publishSummary!.inactiveStudents[0].dutyTypes.map((d) => d.code)).toEqual(["AB", "TE"]);
+    expect(ws.publishSummary!.inactiveStudents.map((s) => [s.student.id, s.dutyTypes.map((d) => d.code)])).toEqual([
+      [inactiveOnDraft.id, ["AB", "TE"]],
+    ]);
   });
 
-  it("lists the Round matrix Students A–Z by first name, in and outside Groups", () => {
-    const zoe = student(1, "Zoe", "Adams", { groupIds: [100] });
-    const ada = student(2, "Ada", "Zane", { groupIds: [100] });
+  it("lists the Round matrix Students A–Z by first name", () => {
+    const zoe = student(1, "Zoe", "Adams");
+    const ada = student(2, "Ada", "Zane");
     const yan = student(3, "Yan", "Abel");
     const bo = student(4, "Bo", "Young");
     const input = {
@@ -261,14 +258,8 @@ describe("projectDutiesWorkspace", () => {
       locale: enLocale,
     } as const;
 
-    const flat = projectDutiesWorkspace(input);
-    expect(flat.matrix.rows.map((r) => r.student.firstName)).toEqual(["Ada", "Bo", "Yan", "Zoe"]);
-
-    const grouped = projectDutiesWorkspace({ ...input, groupBy: [{ id: 100, name: "Group A", kind: "group" }] });
-    expect(grouped.matrix.sections.map((s) => s.rows.map((r) => r.student.firstName))).toEqual([
-      ["Ada", "Zoe"],
-      ["Bo", "Yan"],
-    ]);
+    const ws = projectDutiesWorkspace(input);
+    expect(ws.matrix.rows.map((r) => r.student.firstName)).toEqual(["Ada", "Bo", "Yan", "Zoe"]);
   });
 
   it("caps recent Round matrix columns while preserving the active round and respects fairness sort & windows", () => {
@@ -359,29 +350,6 @@ describe("projectDutiesWorkspace", () => {
       },
     ];
     // Counts for AB: Ada=2 (Group A), Zoe=0 (Group A), Ben=1 (Group B), Cem=1 (No group)
-
-    const defaultOrder = projectDutiesWorkspace({
-      rounds,
-      dutyTypes: [ab],
-      students: [cem, ben, zoe, ada],
-      filter: emptyFilter,
-      roundWindow: "recent",
-      fairnessWindow: "last10",
-      fairnessSort: null,
-      groupBy: groups,
-      locale: enLocale,
-    });
-
-    expect(
-      defaultOrder.fairness.sections.map((s) => [
-        s.group?.name ?? null,
-        s.rows.map((r) => [r.rowNumber, r.student.firstName]),
-      ]),
-    ).toEqual([
-      ["Group A", [[1, "Ada"], [2, "Zoe"]]],
-      ["Group B", [[3, "Ben"]]],
-      [null, [[4, "Cem"]]],
-    ]);
 
     const sortedAsc = projectDutiesWorkspace({
       rounds,

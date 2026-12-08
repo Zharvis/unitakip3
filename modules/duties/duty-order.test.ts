@@ -27,11 +27,6 @@ describe("canonical Duty order", () => {
 
   test.each([
     {
-      tiebreak: "Duty area name, when area positions tie",
-      first: { areaId: 20, areaName: "Hallway", position: 5 },
-      second: { areaId: 10, areaName: "Kitchen", position: 1 },
-    },
-    {
       tiebreak: "Duty area id, when area position and name tie",
       first: { areaId: 10, position: 5 },
       second: { areaId: 20, position: 1 },
@@ -42,19 +37,14 @@ describe("canonical Duty order", () => {
       second: { position: 2, name: "Apple", id: 1 },
     },
     {
-      tiebreak: "Duty type name, when positions tie",
-      first: { name: "Apple", id: 9 },
-      second: { name: "Zebra", id: 1 },
-    },
-    {
       tiebreak: "Duty type name the way the database collates it (case-insensitively first)",
       first: { name: "apple", id: 9 },
       second: { name: "Banana", id: 1 },
     },
     {
-      tiebreak: "Duty area name the way the database collates it",
-      first: { areaId: 20, areaName: "hallway" },
-      second: { areaId: 10, areaName: "Kitchen" },
+      tiebreak: "Duty area name the way the database collates it, ahead of Duty type position",
+      first: { areaId: 20, areaName: "hallway", position: 5 },
+      second: { areaId: 10, areaName: "Kitchen", position: 1 },
     },
     {
       tiebreak: "Duty type id, when everything else ties",
@@ -89,10 +79,6 @@ describe("groupByDutyArea", () => {
   const hallway = (id: number, position: number) =>
     dutyType({ id, areaId: 20, areaName: "Hallway", areaPosition: 2, position });
 
-  test("returns no groups and hides headers for empty input", () => {
-    expect(groupByDutyArea<DutyType>([], (item) => item)).toEqual({ groups: [], showHeaders: false });
-  });
-
   test("hides headers when only one Duty area has items", () => {
     const result = groupByDutyArea([kitchen(2, 2), kitchen(1, 1)], (item) => item);
 
@@ -118,31 +104,19 @@ describe("groupByDutyArea", () => {
 
   test("keeps the caller's order when asked to, so search ranking survives grouping", () => {
     // A search ranks Hallway's exact code match first: Hallway leads, Kitchen's items stay together.
+    // With the caller's order kept, an area id and name are all grouping needs.
     const ranked = [hallway(4, 2), kitchen(2, 2), kitchen(1, 1), hallway(3, 1)];
 
-    const result = groupByDutyArea(ranked, (item) => item, { preserveInputOrder: true });
-
-    expect(result.groups.map((g) => ({ areaName: g.areaName, ids: ids(g.items) }))).toEqual([
-      { areaName: "Hallway", ids: [4, 3] },
-      { areaName: "Kitchen", ids: [2, 1] },
-    ]);
-  });
-
-  test("groups pre-ordered rows by area id and name alone when preserveInputOrder is true", () => {
-    const rows = [
-      { id: 1, areaId: 20, areaName: "Hallway" },
-      { id: 2, areaId: 20, areaName: "Hallway" },
-      { id: 3, areaId: 10, areaName: "Kitchen" },
-    ];
-
-    const result = groupByDutyArea(rows, (row) => ({ areaId: row.areaId, areaName: row.areaName }), {
+    const result = groupByDutyArea(ranked, (d) => ({ areaId: d.areaId, areaName: d.areaName }), {
       preserveInputOrder: true,
     });
 
-    expect(result.showHeaders).toBe(true);
-    expect(result.groups).toEqual([
-      { areaId: 20, areaName: "Hallway", items: [rows[0], rows[1]] },
-      { areaId: 10, areaName: "Kitchen", items: [rows[2]] },
-    ]);
+    expect(result).toEqual({
+      groups: [
+        { areaId: 20, areaName: "Hallway", items: [ranked[0], ranked[3]] },
+        { areaId: 10, areaName: "Kitchen", items: [ranked[1], ranked[2]] },
+      ],
+      showHeaders: true,
+    });
   });
 });

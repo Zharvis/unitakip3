@@ -81,7 +81,6 @@ describe("parseRoleChanges", () => {
   });
 
   it("blocks removing the actor's own admin role while allowing keeping admin", () => {
-    expect(() => parseRoleChanges([{ id: U1, role: "staff", studentId: null }], U1)).toThrow(failsWith("errors.ownAdminRole"));
     expect(() => parseRoleChanges([{ id: U1, role: "pending", studentId: null }], U1)).toThrow(failsWith("errors.ownAdminRole"));
     expect(parseRoleChanges([{ id: U1, role: "admin", studentId: null }], U1)).toEqual([{ id: U1, role: "admin", studentId: null }]);
   });

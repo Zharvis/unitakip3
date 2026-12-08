@@ -38,36 +38,28 @@ describe("holidayPeriodFromForm", () => {
     });
   });
 
-  it("rejects a period that ends before it starts", () => {
-    expect(errorKey(() => holidayPeriodFromForm(form({ first_day: "2027-01-03", last_day: "2026-12-21" })))).toBe(
-      "errors.holidayPeriodOrder",
-    );
-  });
-
-  it("rejects a missing or impossible day", () => {
-    expect(errorKey(() => holidayPeriodFromForm(form({ first_day: "", last_day: "2026-12-21" })))).toBe("errors.invalidDays");
-    expect(errorKey(() => holidayPeriodFromForm(form({ first_day: "2026-02-30", last_day: "2026-03-01" })))).toBe(
-      "errors.invalidDays",
-    );
+  it.each([
+    [{ first_day: "2027-01-03", last_day: "2026-12-21" }, "errors.holidayPeriodOrder"],
+    [{ first_day: "", last_day: "2026-12-21" }, "errors.invalidDays"],
+    [{ first_day: "2026-02-30", last_day: "2026-03-01" }, "errors.invalidDays"],
+    [{ first_day: "2026-12-21", last_day: "2026-13-01" }, "errors.invalidDays"],
+  ])("rejects %j with %s", (fields, key) => {
+    expect(errorKey(() => holidayPeriodFromForm(form(fields)))).toBe(key);
   });
 });
 
 describe("holidayModeFromRow", () => {
   const period = { period_id: 7, period_name: "Christmas", first_day: "2026-12-21", last_day: "2027-01-03" };
   const none = { period_id: null, period_name: null, first_day: null, last_day: null };
+  const christmas = { id: 7, name: "Christmas", firstDay: "2026-12-21", lastDay: "2027-01-03" };
 
-  it("is not in effect with the switch off and no period", () => {
-    expect(holidayModeFromRow({ manual: false, ...none })).toBeNull();
-  });
-
-  it("is the manual switch when no period applies", () => {
-    expect(holidayModeFromRow({ manual: true, ...none })).toEqual({ period: null, manual: true });
-  });
-
-  it("names the period it falls in, and whether the switch is on too", () => {
-    const christmas = { id: 7, name: "Christmas", firstDay: "2026-12-21", lastDay: "2027-01-03" };
-    expect(holidayModeFromRow({ manual: false, ...period })).toEqual({ period: christmas, manual: false });
-    expect(holidayModeFromRow({ manual: true, ...period })).toEqual({ period: christmas, manual: true });
+  it.each([
+    [false, none, null],
+    [true, none, { period: null, manual: true }],
+    [false, period, { period: christmas, manual: false }],
+    [true, period, { period: christmas, manual: true }],
+  ])("with the switch %s and %j is %j", (manual, columns, mode) => {
+    expect(holidayModeFromRow({ manual, ...columns })).toEqual(mode);
   });
 });
 
@@ -91,23 +83,20 @@ describe("holidayModeText", () => {
   const christmas = { id: 7, name: "Christmas", firstDay: "2026-12-21", lastDay: "2026-12-21" };
   const period = "Christmas, 2026-12-21";
 
-  it("says nothing while Holiday mode isn't in effect", () => {
-    expect(holidayModeText(i18n, null, "badge")).toBeNull();
-  });
+  const both = { period: christmas, manual: true };
 
-  it("names the switch, the period, or both", () => {
-    expect(holidayModeText(i18n, { period: null, manual: true }, "badge")).toBe("Holiday mode is on");
-    expect(holidayModeText(i18n, { period: christmas, manual: false }, "badge")).toBe(`Holiday mode: ${period}`);
-    expect(holidayModeText(i18n, { period: christmas, manual: true }, "badge")).toBe(
-      `Holiday mode: ${period}, also switched on`,
-    );
-  });
-
-  it("has a board and a My week wording for both at once", () => {
-    const both = { period: christmas, manual: true };
-    expect(holidayModeText(i18n, both, "board")).toBe(`Holiday mode (${period}, also switched on): uni plans paused`);
-    expect(holidayModeText(i18n, both, "note")).toBe(
+  it.each([
+    [null, "badge", null],
+    [{ period: null, manual: true }, "badge", "Holiday mode is on"],
+    [{ period: christmas, manual: false }, "badge", `Holiday mode: ${period}`],
+    [both, "badge", `Holiday mode: ${period}, also switched on`],
+    [both, "board", `Holiday mode (${period}, also switched on): uni plans paused`],
+    [
+      both,
+      "note",
       `It’s the holidays (${period}) and Holiday mode is switched on: your uni plan is paused, so uni classes don’t show up.`,
-    );
+    ],
+  ] as const)("says %j on the %s as %j", (mode, place, text) => {
+    expect(holidayModeText(i18n, mode, place)).toBe(text);
   });
 });

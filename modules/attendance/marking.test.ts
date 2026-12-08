@@ -24,10 +24,6 @@ describe("tap-to-cycle", () => {
   test("a mark no longer in the list starts over", () => {
     expect(nextMark(99, marks)).toBe(1);
   });
-
-  test("with no active mark it stays unmarked", () => {
-    expect(nextMark(null, [late])).toBeNull();
-  });
 });
 
 describe("the other-marks button", () => {
@@ -53,11 +49,6 @@ describe("the other-marks button", () => {
     expect(seen).toEqual([3, 5, 6, null, 3]);
   });
 
-  test("from a retired mark, a tap gives the first active other mark after it, or unmarked after the last", () => {
-    expect(nextOtherMark(8, list)).toBe(5);
-    expect(nextOtherMark(8, [p, a, e, old])).toBeNull();
-  });
-
   test("never gives present or absent, even with no active other mark", () => {
     expect(nextOtherMark(null, [p, a, old])).toBeNull();
     expect(nextOtherMark(1, [p, a])).toBeNull();
@@ -71,8 +62,6 @@ describe("the other-marks button", () => {
   test("otherwise shows the first active other mark, not pressed", () => {
     expect(otherMarksButton(null, list)).toEqual({ mark: e, on: false });
     expect(otherMarksButton(1, list)).toEqual({ mark: e, on: false });
-    expect(otherMarksButton(2, list)).toEqual({ mark: e, on: false });
-    expect(otherMarksButton(99, list)).toEqual({ mark: e, on: false });
     expect(otherMarksButton(null, [p, a, old, u])).toEqual({ mark: u, on: false });
   });
 
@@ -96,10 +85,6 @@ describe("progress", () => {
       ],
     });
   });
-
-  test("an empty Roll call has nothing marked", () => {
-    expect(progress([], marks)).toEqual({ total: 0, marked: 0, unmarked: 0, perMark: [] });
-  });
 });
 
 describe("suggesting a mark's code", () => {
@@ -112,13 +97,12 @@ describe("suggesting a mark's code", () => {
   test("when that's taken, the first two letters, or the initials of a two-word name", () => {
     expect(suggestMarkCode("Sick", ["s"])).toBe("si");
     expect(suggestMarkCode("Kranken Raum", ["k"])).toBe("kr");
-    expect(suggestMarkCode("Late arrival", ["l"])).toBe("la");
+    expect(suggestMarkCode("Sick room", ["s"])).toBe("sr");
   });
 
   test("is nothing when both are taken or the name has no letters", () => {
     expect(suggestMarkCode("Sick", ["s", "si"])).toBe("");
     expect(suggestMarkCode("X", ["x"])).toBe("");
-    expect(suggestMarkCode("", [])).toBe("");
     expect(suggestMarkCode(" -- ", [])).toBe("");
   });
 

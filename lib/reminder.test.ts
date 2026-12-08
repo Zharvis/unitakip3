@@ -12,14 +12,8 @@ describe("reminderDue", () => {
     expect(reminderDue(state, firstSeenAt + DAY)).toBe(true);
   });
 
-  it("waits three days after the first reminder", () => {
-    const lastShownAt = firstSeenAt + 5 * DAY;
-    const state = { firstSeenAt, shown: 1, lastShownAt };
-    expect(reminderDue(state, lastShownAt + 3 * DAY - HOUR)).toBe(false);
-    expect(reminderDue(state, lastShownAt + 3 * DAY)).toBe(true);
-  });
-
   it.each([
+    [1, 3],
     [2, 7],
     [3, 14],
     [4, 30],
@@ -35,19 +29,14 @@ describe("reminderDue", () => {
 describe("pushReminderEligible", () => {
   const installedApp = { runningAsApp: true, configured: true };
 
-  it("reminds in the installed app while permission is undecided", () => {
-    expect(pushReminderEligible({ ...installedApp, permission: "default" })).toBe(true);
-  });
-
-  it.each(["granted", "denied"] as const)("doesn't remind once permission is %s", (permission) => {
-    expect(pushReminderEligible({ ...installedApp, permission })).toBe(false);
-  });
-
   it.each([
-    ["in a browser tab", { runningAsApp: false }],
-    ["when the browser has no Web Push", { permission: "unsupported" as const }],
-    ["when the server has no push keys", { configured: false }],
-  ])("doesn't remind %s", (_, missing) => {
-    expect(pushReminderEligible({ ...installedApp, permission: "default", ...missing })).toBe(false);
+    ["reminds in the installed app while permission is undecided", {}, true],
+    ["doesn't remind once permission is granted", { permission: "granted" as const }, false],
+    ["doesn't remind once permission is denied", { permission: "denied" as const }, false],
+    ["doesn't remind in a browser tab", { runningAsApp: false }, false],
+    ["doesn't remind when the browser has no Web Push", { permission: "unsupported" as const }, false],
+    ["doesn't remind when the server has no push keys", { configured: false }, false],
+  ])("%s", (_, change, eligible) => {
+    expect(pushReminderEligible({ ...installedApp, permission: "default", ...change })).toBe(eligible);
   });
 });

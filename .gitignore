@@ -49,3 +49,8 @@ supabase/.temp
 
 # impeccable reference screenshots (local only)
 .impeccable/examples/
+
+# Stryker mutation testing
+.stryker-tmp/
+reports/mutation/
+stryker-setup-*.js

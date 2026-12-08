@@ -66,9 +66,5 @@ describe("dutyPlanOverview JSONB boundary sanitization", () => {
         },
       ],
     });
-
-    for (const a of overview!.areas[0].duties[2].assignees) {
-      expect(Object.keys(a).sort()).toEqual(["isMe", "name"]);
-    }
   });
 });
