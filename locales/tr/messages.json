@@ -1024,7 +1024,11 @@
       "saving": "Kaydediliyor…",
       "savedToast": "{count, plural, one {# değişiklik kaydedildi.} other {# değişiklik kaydedildi.}}",
       "saveConflict": "Siz düzenlerken bazı hücreler başka bir yerde değiştirildi. Güncel işaretleri görmek için raporu yenileyin.",
-      "reloadReport": "Raporu yenile"
+      "reloadReport": "Raporu yenile",
+      "discardTitle": "Kaydedilmemiş değişiklikler silinsin mi?",
+      "discardBody": "{count, plural, one {Bu raporda kaydedilmemiş # değişiklik var. Şimdi çıkarsanız kaybolacaktır.} other {Bu raporda kaydedilmemiş # değişiklik var. Şimdi çıkarsanız kaybolacaktır.}}",
+      "keepEditing": "Düzenlemeye devam et",
+      "discardChanges": "Değişiklikleri sil"
     },
     "settings": {
       "titles": "Yoklama başlıkları",

@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import {
+  guardUnsavedLeave,
   guardUntitledLeave,
   type BeforeUnloadEventLike,
   type ClickEventLike,
@@ -44,7 +45,7 @@ function fakeEnv(currentHref = "http://localhost:3000/en/attendance/42") {
 
   const fireClick = (
     anchor: { href: string; target?: string; hasDownload?: boolean } | null,
-    overrides: Partial<Omit<ClickEventLike, "target" | "preventDefault" | "stopPropagation">> = {},
+    overrides: Partial<Omit<ClickEventLike, "preventDefault" | "stopPropagation">> = {},
   ) => {
     const el = anchor
       ? {
@@ -137,5 +138,68 @@ describe("guardUntitledLeave", () => {
     const event = env.fireClick({ href: "/en/attendance" });
     expect(event.preventDefault).not.toHaveBeenCalled();
     expect(onLeave).not.toHaveBeenCalled();
+  });
+});
+
+describe("guardUnsavedLeave", () => {
+  test.each([
+    {
+      label: "sort query change",
+      href: "/en/attendance/report?from=2026-12-01&to=2026-12-07&sort=rate",
+      expected: "/en/attendance/report?from=2026-12-01&to=2026-12-07&sort=rate",
+    },
+    {
+      label: "relative summary view query",
+      href: "?view=summary",
+      expected: "/en/attendance/report?view=summary",
+    },
+    {
+      label: "query cleared",
+      href: "/en/attendance/report",
+      expected: "/en/attendance/report",
+    },
+    {
+      label: "student name link",
+      href: "/en/attendance/student/7?from=2026-12-01&to=2026-12-07",
+      expected: "/en/attendance/student/7?from=2026-12-01&to=2026-12-07",
+    },
+    {
+      label: "roll call header link",
+      href: "/en/attendance/102",
+      expected: "/en/attendance/102",
+    },
+    {
+      label: "nav link",
+      href: "/en/students",
+      expected: "/en/students",
+    },
+  ])("intercepts $label from the Report URL", ({ href, expected }) => {
+    const env = fakeEnv("http://localhost:3000/en/attendance/report?from=2026-12-01&to=2026-12-07");
+    const onLeave = vi.fn();
+    const stop = guardUnsavedLeave(env.win, env.doc, onLeave);
+
+    const event = env.fireClick({ href });
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    expect(event.stopPropagation).toHaveBeenCalledTimes(1);
+    expect(onLeave).toHaveBeenCalledWith(expected);
+    stop();
+  });
+
+  test("resolves anchor via parentElement when click target is a non-Element node", () => {
+    const env = fakeEnv("http://localhost:3000/en/attendance/report?from=2026-12-01&to=2026-12-07");
+    const onLeave = vi.fn();
+    const stop = guardUnsavedLeave(env.win, env.doc, onLeave);
+
+    const anchor = {
+      getAttribute: (name: string) => (name === "href" ? "/en/attendance/102" : null),
+      hasAttribute: () => false,
+    };
+    const event = env.fireClick(null, {
+      target: { parentElement: { closest: () => anchor } },
+    });
+
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    expect(onLeave).toHaveBeenCalledWith("/en/attendance/102");
+    stop();
   });
 });

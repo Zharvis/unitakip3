@@ -18,6 +18,7 @@ export function PeriodFilters({
   titleId,
   titles,
   cycles = [],
+  resetKey = 0,
   onChange,
 }: {
   period: Period;
@@ -26,6 +27,8 @@ export function PeriodFilters({
   titles: readonly { id: number; name: string; retiredAt: string | null }[];
   /** Facility Cycles, newest first. When empty, the quick Cycle selector is not rendered. */
   cycles?: readonly Cycle[];
+  /** Incremented by callers when a date change is rejected so masked inputs snap back. */
+  resetKey?: number;
   onChange: (next: { period?: Period; titleId?: number | null }) => void;
 }) {
   const i18n = useI18n();
@@ -43,11 +46,11 @@ export function PeriodFilters({
     <>
       <label className={label}>
         {t("common.from")}
-        <DateInput value={period.from} onValue={day("from")} className={input} />
+        <DateInput key={`from-${period.from}-${resetKey}`} value={period.from} onValue={day("from")} className={input} />
       </label>
       <label className={label}>
         {t("common.to")}
-        <DateInput value={period.to} onValue={day("to")} className={input} />
+        <DateInput key={`to-${period.to}-${resetKey}`} value={period.to} onValue={day("to")} className={input} />
       </label>
       {orderedCycles.length > 0 && (
         <label htmlFor={cycleSelectId} className={label}>

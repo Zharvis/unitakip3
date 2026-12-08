@@ -1,13 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Pencil } from "lucide-react";
+import { Dialog } from "@/components/dialog";
 import { Toast, type ToastState } from "@/components/toast";
 import { btn, Card, Empty, PageHeader } from "@/components/ui";
 import type { Cycle } from "@/lib/cycles";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
+import { guardUnsavedLeave } from "@/modules/attendance/leave-guard";
 import type { RollCallTitle } from "@/modules/attendance/lists";
 import type { Levels } from "@/modules/attendance/rate";
 import type { ReportSection } from "@/modules/attendance/report";
@@ -17,7 +19,11 @@ import {
   buildBatchEditsPayload,
   buildEditDiff,
   createEditSession,
+  discardEditSession,
   pendingEditCount,
+  resolveDiscardAction,
+  shouldGuardEditLeave,
+  type DiscardIntent,
   type MatrixCellCoord,
   type MatrixEditSession,
 } from "@/modules/attendance/report-matrix-edit";
@@ -78,6 +84,8 @@ export function ReportClient({
     createEditSession(matrix, sections, false),
   );
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [discardIntent, setDiscardIntent] = useState<DiscardIntent | null>(null);
+  const [bypassGuard, setBypassGuard] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [conflicts, setConflicts] = useState<BatchMarkConflict[]>([]);
@@ -88,6 +96,8 @@ export function ReportClient({
     setPrevFilterKey(filterKey);
     setSession(createEditSession(matrix, sections, false));
     setConfirmOpen(false);
+    setDiscardIntent(null);
+    setBypassGuard(false);
     setSaveError(null);
     setConflicts([]);
   }
@@ -102,6 +112,38 @@ export function ReportClient({
     [confirmOpen, matrix, sections, session.overrides],
   );
 
+  const shouldGuardLeave = shouldGuardEditLeave(matrix, session, bypassGuard);
+  useEffect(() => {
+    if (!shouldGuardLeave) return;
+    return guardUnsavedLeave(window, document, (href) => setDiscardIntent({ kind: "navigate", href }));
+  }, [shouldGuardLeave]);
+
+  const resetToSession = (nextSession: MatrixEditSession, bypass = false) => {
+    setConfirmOpen(false);
+    setDiscardIntent(null);
+    setBypassGuard(bypass);
+    setSaveError(null);
+    setConflicts([]);
+    setSession(nextSession);
+  };
+
+  useEffect(() => {
+    if (!session.isEditing || confirmOpen || discardIntent !== null || saving) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.key !== "Escape") return;
+      if (document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      const decision = resolveDiscardAction(matrix, session, { kind: "exit" });
+      if (decision.action === "confirm") {
+        setDiscardIntent(decision.intent);
+      } else {
+        resetToSession(decision.nextSession);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [confirmOpen, discardIntent, matrix, saving, session]);
+
   const showToast = (tone: ToastState["tone"], text: string) => {
     toastIdRef.current += 1;
     setToast({ id: toastIdRef.current, tone, text });
@@ -109,16 +151,30 @@ export function ReportClient({
 
   const enterEditMode = () => {
     if (!canEditMatrix) return;
-    setSaveError(null);
-    setConflicts([]);
-    setSession(createEditSession(matrix, sections, true));
+    resetToSession(createEditSession(matrix, sections, true));
   };
 
-  const cancelEditMode = () => {
-    setConfirmOpen(false);
-    setSaveError(null);
-    setConflicts([]);
-    setSession(createEditSession(matrix, sections, false));
+  const requestDiscard = (intent: DiscardIntent): boolean => {
+    const decision = resolveDiscardAction(matrix, session, intent);
+    if (decision.action === "confirm") {
+      setDiscardIntent(decision.intent);
+      return false;
+    }
+    resetToSession(decision.nextSession);
+    return true;
+  };
+
+  const handleConfirmDiscard = () => {
+    const intent = discardIntent;
+    resetToSession(discardEditSession(), intent?.kind === "navigate");
+    if (intent?.kind === "navigate") {
+      router.push(intent.href);
+    }
+  };
+
+  const handleBeforeFilterNavigate = (href: string): boolean => {
+    if (!session.isEditing) return true;
+    return requestDiscard({ kind: "navigate", href });
   };
 
   const handleSelectCell = (coord: MatrixCellCoord) => {
@@ -152,8 +208,7 @@ export function ReportClient({
     try {
       const res = await saveReportMatrixEdits(edits);
       if (res.ok) {
-        setConfirmOpen(false);
-        setSession(createEditSession(matrix, sections, false));
+        resetToSession(discardEditSession());
         showToast("ok", t("attendance.report.savedToast", { count: edits.length }));
       } else if ("conflicts" in res) {
         setConflicts(res.conflicts);
@@ -168,10 +223,7 @@ export function ReportClient({
   };
 
   const handleReloadAfterConflict = () => {
-    setConfirmOpen(false);
-    setConflicts([]);
-    setSaveError(null);
-    setSession(createEditSession(matrix, sections, false));
+    resetToSession(discardEditSession());
     router.refresh();
   };
 
@@ -200,7 +252,7 @@ export function ReportClient({
             )}
             {canEditMatrix && session.isEditing && (
               <>
-                <button type="button" disabled={saving} onClick={cancelEditMode} className={btn.ghost}>
+                <button type="button" disabled={saving} onClick={() => requestDiscard({ kind: "exit" })} className={btn.ghost}>
                   {t("common.cancel")}
                 </button>
                 <button
@@ -230,6 +282,7 @@ export function ReportClient({
           cycles={cycles}
           titles={titles}
           groups={groups}
+          onBeforeNavigate={handleBeforeFilterNavigate}
         />
 
         {!hasRows ? (
@@ -269,6 +322,20 @@ export function ReportClient({
           onConfirm={() => void handleConfirmSave()}
           onReload={handleReloadAfterConflict}
         />
+      )}
+
+      {discardIntent !== null && (
+        <Dialog title={t("attendance.report.discardTitle")} onClose={() => setDiscardIntent(null)}>
+          <p className="text-sm text-mute">{t("attendance.report.discardBody", { count: pendingCount })}</p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" onClick={handleConfirmDiscard} className={btn.danger}>
+              {t("attendance.report.discardChanges")}
+            </button>
+            <button type="button" data-autofocus onClick={() => setDiscardIntent(null)} className={btn.primary}>
+              {t("attendance.report.keepEditing")}
+            </button>
+          </div>
+        </Dialog>
       )}
 
       <Toast toast={toast} onClose={() => setToast(null)} />
