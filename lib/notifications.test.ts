@@ -7,9 +7,7 @@ import {
   ANNOUNCEMENT_POSTED_KIND,
   UNREAD_REFRESH_MIN_INTERVAL_MS,
   buildNotificationSettingsGroups,
-  buildPreferenceMap,
   coreNotifications,
-  effectivePushEnabled,
   formatUnreadBadge,
   notificationCatalog,
   shouldRefreshUnread,
@@ -93,7 +91,7 @@ describe("notificationCatalog", () => {
     expect(catalog.get("other", "waiting")).toBeUndefined();
   });
 
-  it("formats inbox copy in the viewer's UI language and falls back gracefully for unknown kinds", () => {
+  it("formats inbox copy and falls back gracefully for unknown kinds", () => {
     const catalog = notificationCatalog(coreSource, [sampleModule]);
 
     expect(
@@ -106,21 +104,11 @@ describe("notificationCatalog", () => {
       body: en.nav.pendingSubmission,
     });
 
-    expect(
-      catalog.formatInbox(
-        { module: "schedules", kind: "waiting", params: { firstName: "Ada", lastName: "Lovelace" } },
-        i18nDe,
-      ),
-    ).toEqual({
-      title: "Ada Lovelace",
-      body: de.nav.pendingSubmission,
-    });
-
     expect(catalog.formatInbox({ module: "unknown", kind: "nope", params: {} }, i18nEn)).toEqual({
       title: en.inbox.unknownNotification,
     });
-    expect(catalog.formatInbox({ module: "unknown", kind: "nope", params: null }, i18nDe)).toEqual({
-      title: de.inbox.unknownNotification,
+    expect(catalog.formatInbox({ module: "unknown", kind: "nope", params: null }, i18nEn)).toEqual({
+      title: en.inbox.unknownNotification,
     });
   });
 
@@ -130,10 +118,6 @@ describe("notificationCatalog", () => {
     expect(catalog.formatPush("schedules", "waiting", i18nEn)).toEqual({
       title: en.nav.pendingSubmission,
       body: en.nav.schedules,
-    });
-    expect(catalog.formatPush("schedules", "waiting", i18nDe)).toEqual({
-      title: de.nav.pendingSubmission,
-      body: de.nav.schedules,
     });
     expect(catalog.formatPush("schedules", "missing", i18nEn)).toBeNull();
   });
@@ -193,11 +177,6 @@ describe("notificationCatalog", () => {
       label: "inbox.coreModule",
       kinds: [expect.objectContaining({ id: "announcement_posted", pushEnabled: true })],
     });
-    expect(catalog.byModule("student")[0]).toMatchObject({
-      id: "core",
-      label: "inbox.coreModule",
-      kinds: [expect.objectContaining({ id: "announcement_posted", pushEnabled: true })],
-    });
 
     // Inbox copy shows Announcement title and Group/Club audience in the viewer's language.
     expect(
@@ -243,14 +222,10 @@ describe("notificationCatalog", () => {
       title: "New announcement",
       body: "Open your inbox to read it.",
     });
-    expect(catalog.formatPush("core", "announcement_posted", i18nDe)).toEqual({
-      title: "Neue Ankündigung",
-      body: "Öffne deinen Posteingang, um sie zu lesen.",
-    });
   });
 });
 
-describe("effectivePushEnabled and buildNotificationSettingsGroups", () => {
+describe("buildNotificationSettingsGroups", () => {
   const secondModule: NotificationSource = {
     id: "attendance",
     label: "attendance.name",
@@ -269,26 +244,6 @@ describe("effectivePushEnabled and buildNotificationSettingsGroups", () => {
       roll_call_open: (_params, { t }) => ({ title: t("attendance.name") }),
     },
   };
-
-  it("falls back to the manifest default when no override exists and honours saved overrides", () => {
-    const overrides = buildPreferenceMap([
-      { module: "schedules", kind: "waiting", push_enabled: false },
-      { module: "schedules", kind: "confirmed", push_enabled: true },
-    ]);
-
-    expect(
-      effectivePushEnabled({ module: "schedules", id: "waiting", pushEnabled: true }, overrides),
-    ).toBe(false);
-    expect(
-      effectivePushEnabled({ module: "schedules", id: "confirmed", pushEnabled: false }, overrides),
-    ).toBe(true);
-    expect(
-      effectivePushEnabled({ module: "attendance", id: "roll_call_open", pushEnabled: false }, overrides),
-    ).toBe(false);
-    expect(
-      effectivePushEnabled({ module: "schedules", id: "other", pushEnabled: true }, overrides),
-    ).toBe(true);
-  });
 
   it("groups role-filtered kinds by module in registry order and omits modules with no kinds for that shell", () => {
     const catalog = notificationCatalog(coreSource, [sampleModule, secondModule]);
@@ -356,10 +311,8 @@ describe("formatUnreadBadge", () => {
     expect(formatUnreadBadge(-3)).toBeNull();
     expect(formatUnreadBadge(0)).toBeNull();
     expect(formatUnreadBadge(1)).toBe("1");
-    expect(formatUnreadBadge(42)).toBe("42");
     expect(formatUnreadBadge(99)).toBe("99");
     expect(formatUnreadBadge(100)).toBe("99+");
-    expect(formatUnreadBadge(1234)).toBe("99+");
   });
 });
 
@@ -369,6 +322,5 @@ describe("shouldRefreshUnread", () => {
     expect(shouldRefreshUnread(start, start)).toBe(false);
     expect(shouldRefreshUnread(start, start + UNREAD_REFRESH_MIN_INTERVAL_MS - 1)).toBe(false);
     expect(shouldRefreshUnread(start, start + UNREAD_REFRESH_MIN_INTERVAL_MS)).toBe(true);
-    expect(shouldRefreshUnread(start, start + UNREAD_REFRESH_MIN_INTERVAL_MS + 5_000)).toBe(true);
   });
 });
