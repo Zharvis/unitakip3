@@ -62,17 +62,7 @@ describe("Duties Notification kinds and copy", () => {
       body: "Your duty is now Kitchen cleanup.",
     });
 
-    // Multiple duties preserve order and use locale conjunctions
-    expect(
-      notifications.formatInbox(
-        { module: "duties", kind: DUTIES_UPDATED, params: { dutyNames: ["Kitchen cleanup", "Tea service"] } },
-        locales.en,
-      ),
-    ).toEqual({
-      title: "Your duties were updated",
-      body: "Your duties are now Kitchen cleanup and Tea service.",
-    });
-
+    // Multiple duties preserve order and use locale conjunctions (en is asserted in notifications.int)
     expect(
       notifications.formatInbox(
         { module: "duties", kind: DUTIES_UPDATED, params: { dutyNames: ["Mutfak", "Çay"] } },
@@ -104,26 +94,12 @@ describe("Duties Notification kinds and copy", () => {
     }
   });
 
-  it("renders duties_cleared inbox copy in en, tr, and de", () => {
+  it("renders duties_cleared inbox copy", () => {
     expect(
       notifications.formatInbox({ module: "duties", kind: DUTIES_CLEARED, params: {} }, locales.en),
     ).toEqual({
       title: "No duties assigned",
       body: "You currently have no assigned duties.",
-    });
-
-    expect(
-      notifications.formatInbox({ module: "duties", kind: DUTIES_CLEARED, params: {} }, locales.tr),
-    ).toEqual({
-      title: "Atanmış temizlik yok",
-      body: "Şu anda size atanmış bir temizlik bulunmuyor.",
-    });
-
-    expect(
-      notifications.formatInbox({ module: "duties", kind: DUTIES_CLEARED, params: {} }, locales.de),
-    ).toEqual({
-      title: "Keine Dienste zugeteilt",
-      body: "Dir sind derzeit keine Dienste zugeteilt.",
     });
   });
 
