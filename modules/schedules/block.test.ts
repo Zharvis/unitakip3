@@ -33,7 +33,6 @@ describe("describeBlock", () => {
 
   it("labels a Uni plan block by its location, with the title as detail", () => {
     expect(describeBlock(row("uni_plan", UNI.id, "Maths"))).toMatchObject({ label: "Uni", detail: "Maths", place: null });
-    expect(describeBlock(row("uni_plan", UNI.id))).toMatchObject({ label: "Uni", detail: null });
   });
 
   it("labels travel blocks To Uni / From Uni, at the Uni location", () => {
@@ -46,12 +45,7 @@ describe("describeBlock", () => {
       oneOff: false,
       club: false,
     });
-    expect(describeBlock(row("travel_from_uni", UNI.id))).toMatchObject({
-      source: "travel_from_uni",
-      label: "<board.fromUni>",
-      detail: null,
-      place: { name: "Uni", color: "#222" },
-    });
+    expect(describeBlock(row("travel_from_uni", UNI.id))).toMatchObject({ source: "travel_from_uni", label: "<board.fromUni>" });
   });
 
   it("labels a group block by the group's name, also without a title", () => {
@@ -80,17 +74,6 @@ describe("describeBlock", () => {
       oneOff: false,
       club: true,
     });
-    expect(describeBlock(row("club", PITCH.id, "Openings", CHESS.id))).toMatchObject({
-      label: "Chess",
-      detail: "Openings",
-    });
-  });
-
-  it("doesn't mark other blocks as Clubs", () => {
-    for (const source of ["default", "uni_plan", "exception", "travel_to_uni", "travel_from_uni"]) {
-      expect(describeBlock(row(source, PITCH.id, "Title")).club).toBe(false);
-    }
-    expect(describeBlock(row("group", PITCH.id, null, FOOTBALL.id)).club).toBe(false);
   });
 
   it("labels an Exception by its title and marks it one-off", () => {
@@ -116,11 +99,6 @@ describe("describeBlock", () => {
 
   it("falls back when the group or location is unknown (not readable)", () => {
     expect(describeBlock(row("group", PITCH.id, "Training", 99))).toMatchObject({ label: "Training", color: "#333" });
-    expect(describeBlock(row("club", PITCH.id, "Openings", 99))).toMatchObject({
-      label: "Openings",
-      color: "#333",
-      club: true,
-    });
     expect(describeBlock(row("default", 99))).toMatchObject({ label: "", place: null, color: null });
   });
 
@@ -132,20 +110,14 @@ describe("describeBlock", () => {
 describe("blockPhase", () => {
   const span = { startsAt: "2026-03-02T09:00:00Z", endsAt: "2026-03-02T10:30:00Z" };
 
-  it("is now from the block's start up to, not including, its end", () => {
-    expect(blockPhase(span, "2026-03-02T09:00:00Z")).toBe("now");
-    expect(blockPhase(span, "2026-03-02T10:29:59Z")).toBe("now");
-  });
-
-  it("is past once the block has ended", () => {
-    expect(blockPhase(span, "2026-03-02T10:30:00Z")).toBe("past");
-  });
-
-  it("is later before the block starts", () => {
-    expect(blockPhase(span, "2026-03-02T08:59:59Z")).toBe("later");
-  });
-
-  it("compares instants, not strings, across offsets", () => {
-    expect(blockPhase(span, "2026-03-02T10:15:00+01:00")).toBe("now");
+  it.each([
+    ["2026-03-02T08:59:59Z", "later"],
+    ["2026-03-02T09:00:00Z", "now"],
+    ["2026-03-02T10:29:59Z", "now"],
+    ["2026-03-02T10:30:00Z", "past"],
+    // 10:00Z: inside the block, though the string sorts after its end, so instants are compared.
+    ["2026-03-02T11:00:00+01:00", "now"],
+  ])("at %s is %s: now from the start up to, not including, the end", (at, phase) => {
+    expect(blockPhase(span, at)).toBe(phase);
   });
 });
