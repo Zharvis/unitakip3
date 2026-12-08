@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Pencil } from "lucide-react";
 import { Dialog } from "@/components/dialog";
 import { Toast, type ToastState } from "@/components/toast";
@@ -22,8 +22,10 @@ import {
   createEditSession,
   discardEditSession,
   pendingEditCount,
+  redoEdit,
   resolveDiscardAction,
   shouldGuardEditLeave,
+  undoEdit,
   type DiscardIntent,
   type MatrixCellCoord,
   type MatrixEditSession,
@@ -123,31 +125,14 @@ export function ReportClient({
     return guardUnsavedLeave(window, document, (href) => setDiscardIntent({ kind: "navigate", href }));
   }, [shouldGuardLeave]);
 
-  const resetToSession = (nextSession: MatrixEditSession, bypass = false) => {
+  const resetToSession = useCallback((nextSession: MatrixEditSession, bypass = false) => {
     setConfirmOpen(false);
     setDiscardIntent(null);
     setBypassGuard(bypass);
     setSaveError(null);
     setConflicts([]);
     setSession(nextSession);
-  };
-
-  useEffect(() => {
-    if (!session.isEditing || confirmOpen || discardIntent !== null || saving) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || event.key !== "Escape") return;
-      if (document.querySelector("dialog[open]")) return;
-      event.preventDefault();
-      const decision = resolveDiscardAction(matrix, session, { kind: "exit" });
-      if (decision.action === "confirm") {
-        setDiscardIntent(decision.intent);
-      } else {
-        resetToSession(decision.nextSession);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [confirmOpen, discardIntent, matrix, saving, session]);
+  }, []);
 
   const showToast = (tone: ToastState["tone"], text: string) => {
     toastIdRef.current += 1;
@@ -159,15 +144,24 @@ export function ReportClient({
     resetToSession(createEditSession(matrix, sections, true));
   };
 
-  const requestDiscard = (intent: DiscardIntent): boolean => {
-    const decision = resolveDiscardAction(matrix, session, intent);
-    if (decision.action === "confirm") {
-      setDiscardIntent(decision.intent);
-      return false;
-    }
-    resetToSession(decision.nextSession);
-    return true;
-  };
+  const requestDiscard = useCallback(
+    (intent: DiscardIntent): boolean => {
+      const decision = resolveDiscardAction(matrix, session, intent);
+      if (decision.action === "confirm") {
+        setDiscardIntent(decision.intent);
+        return false;
+      }
+      resetToSession(decision.nextSession);
+      return true;
+    },
+    [matrix, resetToSession, session],
+  );
+
+  const requestCancel = useCallback(() => {
+    if (confirmOpen || discardIntent !== null || saving) return;
+    if (document.querySelector("dialog[open]")) return;
+    requestDiscard({ kind: "exit" });
+  }, [confirmOpen, discardIntent, requestDiscard, saving]);
 
   const handleConfirmDiscard = () => {
     const intent = discardIntent;
@@ -181,6 +175,51 @@ export function ReportClient({
     if (!session.isEditing) return true;
     return requestDiscard({ kind: "navigate", href });
   };
+
+  const handleUndo = () => {
+    if (confirmOpen || discardIntent !== null || saving) return;
+    setSession((prev) => undoEdit(matrix, prev));
+  };
+
+  const handleRedo = () => {
+    if (confirmOpen || discardIntent !== null || saving) return;
+    setSession((prev) => redoEdit(matrix, prev));
+  };
+
+  useEffect(() => {
+    if (!session.isEditing || confirmOpen || discardIntent !== null || saving) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing) return;
+      if (document.querySelector("dialog[open]")) return;
+      const target = e.target;
+      if (target instanceof HTMLElement && target.closest("dialog, [role='dialog']")) return;
+
+      if (e.key === "Escape" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        requestCancel();
+        return;
+      }
+
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.matches("input, textarea, select"))
+      ) {
+        return;
+      }
+
+      const mod = (e.ctrlKey || e.metaKey) && !e.altKey;
+      const key = e.key.toLowerCase();
+      if (mod && key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        setSession((prev) => undoEdit(matrix, prev));
+      } else if (mod && ((key === "z" && e.shiftKey) || (key === "y" && !e.shiftKey))) {
+        e.preventDefault();
+        setSession((prev) => redoEdit(matrix, prev));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [confirmOpen, discardIntent, matrix, requestCancel, saving, session.isEditing]);
 
   const handleSelectCell = (coord: MatrixCellCoord) => {
     setSession((prev) => (prev.isEditing ? { ...prev, selectedCell: coord } : prev));
@@ -309,6 +348,9 @@ export function ReportClient({
             overrides={session.overrides}
             onSelectCell={handleSelectCell}
             onApplyMark={handleApplyMark}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+            onCancel={requestCancel}
           />
         ) : (
           summarySlot

@@ -1,5 +1,6 @@
-// Pure, client-safe batch editing session model for the Attendance Report matrix (Spec #237, #238).
+// Pure, client-safe batch editing session model for the Attendance Report matrix (Spec #237, #238, #239).
 import type { WeightedMark } from "./lists";
+import { nextMark } from "./marking";
 import { rateOf, type Rate } from "./rate";
 import type { ReportRow, ReportSection } from "./report";
 import type { ReportMatrix } from "./report-matrix";
@@ -12,10 +13,18 @@ export type MatrixCellCoord = {
 /** Local unpersisted overrides keyed by `studentId -> rollCallId -> markId | null`. */
 export type MatrixCellOverrides = Record<number, Record<number, number | null>>;
 
+export type MatrixEditHistoryEntry = {
+  coord: MatrixCellCoord;
+  prevMarkId: number | null;
+  nextMarkId: number | null;
+};
+
 export type MatrixEditSession = {
   isEditing: boolean;
   selectedCell: MatrixCellCoord | null;
   overrides: MatrixCellOverrides;
+  undoStack: readonly MatrixEditHistoryEntry[];
+  redoStack: readonly MatrixEditHistoryEntry[];
 };
 
 export type DiffChange = {
@@ -63,9 +72,49 @@ export function activeMatrixMarks(marks: readonly WeightedMark[]): WeightedMark[
   return marks.filter((m) => m.retiredAt === null);
 }
 
-/** First character of a mark's configured `code` (lowercased), used for keyboard shortcut display & matching. */
+function normalizeShortcutChar(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  const normalized = trimmed.normalize("NFC").toLocaleLowerCase().normalize("NFC");
+  return [...normalized][0] ?? "";
+}
+
+/** First character of a mark's configured `code` (NFC-normalized, lowercased), used for keyboard shortcut display & matching. */
 export function shortcutKeyForMark(mark: { code: string }): string {
-  return [...mark.code.trim().toLocaleLowerCase()][0] ?? "";
+  return normalizeShortcutChar(mark.code);
+}
+
+/**
+ * Resolves the next active mark ID when pressing a single character key on an editable cell.
+ * Cycles through all active marks sharing the same NFC-normalized starting character in list order
+ * (without passing through unmarked), stays idempotent when only one active mark matches, and
+ * returns `undefined` when no active mark matches or `key` is not a single printable character.
+ */
+export function cycleMarkByKey(
+  marks: readonly WeightedMark[],
+  currentMarkId: number | null,
+  key: string,
+): number | undefined {
+  const nfc = key.normalize("NFC");
+  if ([...nfc].length !== 1 || nfc.trim().length === 0) return undefined;
+  const target = normalizeShortcutChar(nfc);
+  if (!target) return undefined;
+
+  const matching = activeMatrixMarks(marks).filter((m) => shortcutKeyForMark(m) === target);
+  if (matching.length === 0) return undefined;
+  const idx = matching.findIndex((m) => m.id === currentMarkId);
+  return matching[(idx + 1) % matching.length].id;
+}
+
+/**
+ * Cycles through all active marks in list order, then unmarked (`null`), then wraps to the first
+ * active mark. Stepping from a retired mark lands on the next active mark (or unmarked) cleanly.
+ */
+export function cycleMarkBySpace(
+  marks: readonly WeightedMark[],
+  currentMarkId: number | null,
+): number | null {
+  return nextMark(currentMarkId, marks);
 }
 
 /** Top student's cell in the latest (rightmost) Roll call column, or null when the matrix has none. */
@@ -94,6 +143,8 @@ export function createEditSession(
     isEditing,
     selectedCell: isEditing ? initialSelectedCell(matrix, sections) : null,
     overrides: {},
+    undoStack: [],
+    redoStack: [],
   };
 }
 
@@ -143,6 +194,35 @@ export function pendingEditCount(matrix: ReportMatrix, overrides: MatrixCellOver
   return count;
 }
 
+function setCellOverride(
+  matrix: ReportMatrix,
+  overrides: MatrixCellOverrides,
+  coord: MatrixCellCoord,
+  targetMarkId: number | null,
+): MatrixCellOverrides {
+  const original = matrix.cells[coord.studentId][coord.rollCallId];
+  const nextOverrides: MatrixCellOverrides = { ...overrides };
+  const prevStudent = nextOverrides[coord.studentId];
+
+  if (targetMarkId === original) {
+    if (!prevStudent || !Object.hasOwn(prevStudent, coord.rollCallId)) return overrides;
+    const rest = { ...prevStudent };
+    delete rest[coord.rollCallId];
+    if (Object.keys(rest).length === 0) {
+      delete nextOverrides[coord.studentId];
+    } else {
+      nextOverrides[coord.studentId] = rest;
+    }
+    return nextOverrides;
+  }
+
+  nextOverrides[coord.studentId] = {
+    ...prevStudent,
+    [coord.rollCallId]: targetMarkId,
+  };
+  return nextOverrides;
+}
+
 /**
  * Applies an active mark (or `null` for unmarked) to an existing Roll call cell while editing.
  * Reverting a cell to its original loaded value clears its override and drops it from pending edits.
@@ -159,32 +239,50 @@ export function applyCellMark(
     return session;
   }
 
-  const original = matrix.cells[coord.studentId][coord.rollCallId];
   const current = effectiveCellMark(matrix, session.overrides, coord);
-  if (current === markId) return session;
-
-  const nextOverrides: MatrixCellOverrides = { ...session.overrides };
-  const prevStudent = nextOverrides[coord.studentId];
-
-  if (markId === original) {
-    if (!prevStudent || !Object.hasOwn(prevStudent, coord.rollCallId)) return session;
-    const rest = { ...prevStudent };
-    delete rest[coord.rollCallId];
-    if (Object.keys(rest).length === 0) {
-      delete nextOverrides[coord.studentId];
-    } else {
-      nextOverrides[coord.studentId] = rest;
-    }
-  } else {
-    nextOverrides[coord.studentId] = {
-      ...prevStudent,
-      [coord.rollCallId]: markId,
-    };
-  }
+  if (current === undefined || current === markId) return session;
 
   return {
     ...session,
-    overrides: nextOverrides,
+    overrides: setCellOverride(matrix, session.overrides, coord, markId),
+    undoStack: [...session.undoStack, { coord, prevMarkId: current, nextMarkId: markId }],
+    redoStack: [],
+  };
+}
+
+/** True iff the edit session has at least one undoable change. */
+export function canUndo(session: MatrixEditSession): boolean {
+  return session.isEditing && session.undoStack.length > 0;
+}
+
+/** True iff the edit session has at least one redoable change. */
+export function canRedo(session: MatrixEditSession): boolean {
+  return session.isEditing && session.redoStack.length > 0;
+}
+
+/** Undoes the most recent cell change in the current Edit session, restoring even an originally retired mark. */
+export function undoEdit(matrix: ReportMatrix, session: MatrixEditSession): MatrixEditSession {
+  if (!canUndo(session)) return session;
+  const entry = session.undoStack[session.undoStack.length - 1];
+  return {
+    ...session,
+    selectedCell: entry.coord,
+    overrides: setCellOverride(matrix, session.overrides, entry.coord, entry.prevMarkId),
+    undoStack: session.undoStack.slice(0, -1),
+    redoStack: [...session.redoStack, entry],
+  };
+}
+
+/** Redoes the most recently undone cell change in the current Edit session. */
+export function redoEdit(matrix: ReportMatrix, session: MatrixEditSession): MatrixEditSession {
+  if (!canRedo(session)) return session;
+  const entry = session.redoStack[session.redoStack.length - 1];
+  return {
+    ...session,
+    selectedCell: entry.coord,
+    overrides: setCellOverride(matrix, session.overrides, entry.coord, entry.nextMarkId),
+    undoStack: [...session.undoStack, entry],
+    redoStack: session.redoStack.slice(0, -1),
   };
 }
 
@@ -231,12 +329,14 @@ export function buildEditDiff(
   return { totalChanges, rollCalls };
 }
 
-/** Returns a clean read-only session with all pending overrides discarded. */
+/** Returns a clean read-only session with all pending overrides and history discarded. */
 export function discardEditSession(): MatrixEditSession {
   return {
     isEditing: false,
     selectedCell: null,
     overrides: {},
+    undoStack: [],
+    redoStack: [],
   };
 }
 
@@ -262,6 +362,178 @@ export function resolveDiscardAction(
     return { action: "confirm", intent };
   }
   return { action: "proceed", nextSession: discardEditSession() };
+}
+
+export type MatrixMoveDirection = "up" | "down" | "left" | "right";
+
+/**
+ * Moves cell selection one step across flattened student rows (skipping Group heading rows) and
+ * chronological Roll call columns, landing on "Not in Roll call" cells without zig-zagging and
+ * respecting RTL visual direction for Left/Right. Clamps at grid boundaries.
+ */
+export function moveSelectedCell(
+  matrix: ReportMatrix,
+  sections: readonly ReportSection[],
+  current: MatrixCellCoord | null,
+  direction: MatrixMoveDirection,
+  isRtl = false,
+): MatrixCellCoord | null {
+  const studentIds = sections.flatMap((s) => s.students.map((r) => r.studentId));
+  if (studentIds.length === 0 || matrix.rollCalls.length === 0) return null;
+  if (!current) return initialSelectedCell(matrix, sections);
+
+  const rowIdx = studentIds.indexOf(current.studentId);
+  const colIdx = matrix.rollCalls.findIndex((rc) => rc.id === current.rollCallId);
+  if (rowIdx === -1 || colIdx === -1) return initialSelectedCell(matrix, sections);
+
+  let nextRow = rowIdx;
+  let nextCol = colIdx;
+  if (direction === "up") {
+    nextRow = Math.max(0, rowIdx - 1);
+  } else if (direction === "down") {
+    nextRow = Math.min(studentIds.length - 1, rowIdx + 1);
+  } else {
+    const delta = (direction === "right") !== isRtl ? 1 : -1;
+    nextCol = Math.max(0, Math.min(matrix.rollCalls.length - 1, colIdx + delta));
+  }
+
+  return {
+    studentId: studentIds[nextRow],
+    rollCallId: matrix.rollCalls[nextCol].id,
+  };
+}
+
+export type MatrixKeyEventInput = {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+  isComposing: boolean;
+  isRtl?: boolean;
+};
+
+export type MatrixKeyIntent =
+  | { type: "move"; direction: MatrixMoveDirection }
+  | { type: "applyMark"; markId: number | null }
+  | { type: "undo" }
+  | { type: "redo" }
+  | { type: "cancel" }
+  | { type: "noop" }
+  | { type: "passthrough" };
+
+export type MatrixKeyOutcome = {
+  session: MatrixEditSession;
+  intent: MatrixKeyIntent;
+};
+
+const ARROW_DIRECTION: Record<string, MatrixMoveDirection> = {
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+};
+
+/**
+ * Resolves a keyboard event on an Edit-mode matrix cell into a pure spreadsheet intent:
+ * - Ignores non-editing sessions, active IME compositions, and `Ctrl`/`Cmd`/`Alt` chords (except Undo/Redo).
+ * - Leaves `Tab`/`Shift+Tab` as `passthrough` so browser focus exits the grid cleanly.
+ * - Treats mark-mutating keys on "Not in Roll call" cells as explicit `noop` (consumes Space/Backspace).
+ */
+export function resolveMatrixKeyIntent(
+  matrix: ReportMatrix,
+  session: Pick<MatrixEditSession, "isEditing" | "selectedCell" | "overrides">,
+  input: MatrixKeyEventInput,
+): MatrixKeyIntent {
+  if (!session.isEditing || input.isComposing) return { type: "passthrough" };
+
+  const mod = (input.ctrlKey || input.metaKey) && !input.altKey;
+  const lower = input.key.toLowerCase();
+  if (mod) {
+    if (lower === "z" && !input.shiftKey) return { type: "undo" };
+    if ((lower === "z" && input.shiftKey) || (lower === "y" && !input.shiftKey)) {
+      return { type: "redo" };
+    }
+    return { type: "passthrough" };
+  }
+  if (input.altKey) return { type: "passthrough" };
+
+  if (input.key === "Tab") return { type: "passthrough" };
+  if (input.key === "Escape") return { type: "cancel" };
+
+  const arrowDir = ARROW_DIRECTION[input.key];
+  if (arrowDir) return { type: "move", direction: arrowDir };
+  if (input.key === "Enter") {
+    return { type: "move", direction: input.shiftKey ? "up" : "down" };
+  }
+
+  const isSpace = input.key === " ";
+  const isClear = input.key === "Backspace" || input.key === "Delete";
+
+  if (!session.selectedCell || !isCellEditable(matrix, session.selectedCell)) {
+    if (isSpace || isClear || cycleMarkByKey(matrix.marks, null, input.key) !== undefined) {
+      return { type: "noop" };
+    }
+    return { type: "passthrough" };
+  }
+
+  const current = effectiveCellMark(matrix, session.overrides, session.selectedCell) ?? null;
+
+  if (isSpace) {
+    const next = cycleMarkBySpace(matrix.marks, current);
+    return next === current ? { type: "noop" } : { type: "applyMark", markId: next };
+  }
+  if (isClear) {
+    return current === null ? { type: "noop" } : { type: "applyMark", markId: null };
+  }
+
+  const matched = cycleMarkByKey(matrix.marks, current, input.key);
+  if (matched === undefined) return { type: "passthrough" };
+  return matched === current ? { type: "noop" } : { type: "applyMark", markId: matched };
+}
+
+/** Applies the resolved keyboard intent to the edit session, returning the updated session and intent. */
+export function applyMatrixKeyIntent(
+  matrix: ReportMatrix,
+  sections: readonly ReportSection[],
+  session: MatrixEditSession,
+  input: MatrixKeyEventInput,
+): MatrixKeyOutcome {
+  const intent = resolveMatrixKeyIntent(matrix, session, input);
+  switch (intent.type) {
+    case "move": {
+      const next = moveSelectedCell(
+        matrix,
+        sections,
+        session.selectedCell,
+        intent.direction,
+        Boolean(input.isRtl),
+      );
+      if (
+        !next ||
+        (next.studentId === session.selectedCell?.studentId &&
+          next.rollCallId === session.selectedCell?.rollCallId)
+      ) {
+        return { session, intent };
+      }
+      return { session: { ...session, selectedCell: next }, intent };
+    }
+    case "applyMark":
+      return {
+        session: session.selectedCell
+          ? applyCellMark(matrix, session, session.selectedCell, intent.markId)
+          : session,
+        intent,
+      };
+    case "undo":
+      return { session: undoEdit(matrix, session), intent };
+    case "redo":
+      return { session: redoEdit(matrix, session), intent };
+    case "cancel":
+    case "noop":
+    case "passthrough":
+      return { session, intent };
+  }
 }
 
 /** Builds the deterministic batch edit payload for the Server Action (`batchSetMarks`). */

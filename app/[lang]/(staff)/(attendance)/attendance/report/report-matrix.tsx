@@ -13,6 +13,8 @@ import {
   effectiveCellMark,
   isCellDirty,
   isCellEditable,
+  moveSelectedCell,
+  resolveMatrixKeyIntent,
   shortcutKeyForMark,
   type MatrixCellCoord,
   type MatrixCellOverrides,
@@ -32,6 +34,62 @@ const FOOTER_BAND_TEXT: Record<Band, string> = {
 };
 
 const EMPTY_OVERRIDES: MatrixCellOverrides = {};
+
+/**
+ * Scrolls `.report-matrix-scroll` just enough so `cell` stays clear of the sticky Student/Rate
+ * columns, sticky Date/Title header rows, and sticky Average footer row (LTR & RTL safe).
+ */
+function ensureCellVisible(container: HTMLElement, cell: HTMLElement) {
+  const cRect = container.getBoundingClientRect();
+  const cellRect = cell.getBoundingClientRect();
+
+  const innerLeft = cRect.left + container.clientLeft;
+  const innerRight = innerLeft + container.clientWidth;
+  const innerTop = cRect.top + container.clientTop;
+  const innerBottom = innerTop + container.clientHeight;
+
+  const thead = container.querySelector("thead");
+  const tfoot = container.querySelector("tfoot");
+  const pinEdge = container.querySelector("thead .report-matrix-pin-edge");
+
+  const safeTop = thead ? Math.max(innerTop, thead.getBoundingClientRect().bottom) : innerTop;
+  const safeBottom = tfoot ? Math.min(innerBottom, tfoot.getBoundingClientRect().top) : innerBottom;
+
+  const isRtl = getComputedStyle(container).direction === "rtl";
+  let safeLeft = innerLeft;
+  let safeRight = innerRight;
+  if (pinEdge) {
+    const pinRect = pinEdge.getBoundingClientRect();
+    if (isRtl) {
+      safeRight = Math.min(innerRight, pinRect.left);
+    } else {
+      safeLeft = Math.max(innerLeft, pinRect.right);
+    }
+  }
+
+  if (safeRight > safeLeft) {
+    if (cellRect.left < safeLeft) {
+      container.scrollLeft -= safeLeft - cellRect.left;
+    } else if (cellRect.right > safeRight) {
+      container.scrollLeft += cellRect.right - safeRight;
+    }
+  }
+
+  if (safeBottom > safeTop) {
+    if (cellRect.top < safeTop) {
+      container.scrollTop -= safeTop - cellRect.top;
+    } else if (cellRect.bottom > safeBottom) {
+      container.scrollTop += cellRect.bottom - safeBottom;
+    }
+  }
+
+  const after = cell.getBoundingClientRect();
+  if (after.top < 0) {
+    window.scrollBy({ top: after.top });
+  } else if (after.bottom > window.innerHeight) {
+    window.scrollBy({ top: after.bottom - window.innerHeight });
+  }
+}
 
 /**
  * Spreadsheet-style Attendance Report matrix:
@@ -58,6 +116,9 @@ export function ReportMatrix({
   overrides = EMPTY_OVERRIDES,
   onSelectCell,
   onApplyMark,
+  onUndo,
+  onRedo,
+  onCancel,
 }: {
   matrix: ReportMatrixData;
   sections: readonly ReportSection[];
@@ -72,6 +133,9 @@ export function ReportMatrix({
   overrides?: MatrixCellOverrides;
   onSelectCell?: (coord: MatrixCellCoord) => void;
   onApplyMark?: (markId: number | null) => void;
+  onUndo?: () => void;
+  onRedo?: () => void;
+  onCancel?: () => void;
 }) {
   const { t, f } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -117,6 +181,104 @@ export function ReportMatrix({
   const selectedEditable = selectedCell ? isCellEditable(matrix, selectedCell) : false;
   const selectedEffectiveMark =
     selectedCell && selectedEditable ? effectiveCellMark(matrix, overrides, selectedCell) : undefined;
+
+  const wasEditingRef = useRef(false);
+  useEffect(() => {
+    const prevEditing = wasEditingRef.current;
+    wasEditingRef.current = isEditing;
+    if (!isEditing || !selectedCell) return;
+    const container = scrollRef.current;
+    if (!container) return;
+    const btn = container.querySelector<HTMLButtonElement>(
+      `button[data-cell-coord="${selectedCell.studentId}:${selectedCell.rollCallId}"]`,
+    );
+    if (!btn) return;
+    if (document.activeElement !== btn) {
+      btn.focus({ preventScroll: true });
+    }
+    if (prevEditing) {
+      ensureCellVisible(container, btn);
+    }
+  }, [isEditing, selectedCell]);
+
+  const [prevEditState, setPrevEditState] = useState({ isEditing, overrides });
+  const [liveAnnouncement, setLiveAnnouncement] = useState("");
+  if (isEditing !== prevEditState.isEditing || overrides !== prevEditState.overrides) {
+    const wasEditing = prevEditState.isEditing;
+    setPrevEditState({ isEditing, overrides });
+    if (!isEditing || !wasEditing || !selectedCell || !selectedStudent || !selectedRollCall) {
+      setLiveAnnouncement("");
+    } else {
+      const markName =
+        selectedEffectiveMark !== undefined && selectedEffectiveMark !== null
+          ? (markById.get(selectedEffectiveMark)?.name ?? t("attendance.take.unmarked"))
+          : t("attendance.take.unmarked");
+      const label = t("attendance.report.editCellLabel", {
+        student: selectedStudent.name,
+        rollCall: selectedRollCall.title ?? t("attendance.untitled"),
+        date: f.isoDate(selectedRollCall.day),
+        mark: markName,
+      });
+      setLiveAnnouncement(
+        isCellDirty(matrix, overrides, selectedCell)
+          ? t("attendance.report.editCellEdited", { label })
+          : label,
+      );
+    }
+  }
+
+  const handleCellKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    const container = scrollRef.current;
+    const isRtl = container ? getComputedStyle(container).direction === "rtl" : false;
+    const intent = resolveMatrixKeyIntent(
+      matrix,
+      { isEditing, selectedCell, overrides },
+      {
+        key: e.key,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        altKey: e.altKey,
+        shiftKey: e.shiftKey,
+        isComposing: e.nativeEvent.isComposing,
+        isRtl,
+      },
+    );
+    if (intent.type === "passthrough") return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    switch (intent.type) {
+      case "move": {
+        const next = moveSelectedCell(matrix, sections, selectedCell, intent.direction, isRtl);
+        if (!next) return;
+        if (
+          selectedCell &&
+          next.studentId === selectedCell.studentId &&
+          next.rollCallId === selectedCell.rollCallId
+        ) {
+          if (container) ensureCellVisible(container, e.currentTarget);
+          return;
+        }
+        onSelectCell?.(next);
+        return;
+      }
+      case "applyMark":
+        onApplyMark?.(intent.markId);
+        return;
+      case "undo":
+        onUndo?.();
+        return;
+      case "redo":
+        onRedo?.();
+        return;
+      case "cancel":
+        onCancel?.();
+        return;
+      case "noop":
+        return;
+    }
+  };
 
   return (
     <Card className="overflow-hidden !p-0">
@@ -178,7 +340,7 @@ export function ReportMatrix({
             </button>
           </div>
 
-          <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-xs text-mute">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-mute">
             {selectedStudent && selectedRollCall ? (
               <>
                 <span className="font-semibold text-ink">
@@ -194,6 +356,9 @@ export function ReportMatrix({
               <span>{t("attendance.report.editBarHint")}</span>
             )}
           </div>
+          <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+            {liveAnnouncement}
+          </p>
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-line px-3 py-2 sm:px-4 sm:py-2.5">
@@ -447,6 +612,7 @@ export function ReportMatrix({
                               aria-pressed={isSelected}
                               data-cell-coord={`${r.studentId}:${rc.id}`}
                               onClick={() => onSelectCell?.(coord)}
+                              onKeyDown={handleCellKeyDown}
                               className="flex h-[var(--rc-col)] w-full cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine"
                             >
                               {mark ? (

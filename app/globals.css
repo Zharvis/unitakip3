@@ -526,6 +526,7 @@
     --date-row-h: 2rem;
     /* Roll call titles run bottom-to-top, so their column needs no room for them. */
     --rc-head-h: 6.5rem;
+    --foot-row-h: 2.25rem;
     /*
      * Gridlines darken (or, in dark mode, lighten) whatever they sit on, so they read the same over
      * white, grey and every mark tint; an opaque hairline vanishes into tints of similar lightness.
@@ -534,6 +535,7 @@
     --grid-strong: color-mix(in oklab, var(--ink-strong) 26%, transparent);
     scroll-padding-inline-start: calc(var(--name-col) + var(--rate-col));
     scroll-padding-block-start: calc(var(--date-row-h) + var(--rc-head-h));
+    scroll-padding-block-end: var(--foot-row-h);
   }
   @media (min-width: 640px) {
     .report-matrix-scroll {
