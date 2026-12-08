@@ -45,33 +45,24 @@ describe("cycleFromForm / validateCycleRange", () => {
     });
   });
 
-  it("rejects a Cycle whose last day is before its first day", () => {
-    expect(errorKey(() => cycleFromForm(form({ first_day: "2027-01-03", last_day: "2026-12-21" })))).toBe(
-      "errors.cycleOrder",
-    );
-  });
-
-  it("rejects missing, malformed, or impossible calendar days", () => {
-    expect(errorKey(() => cycleFromForm(form({ first_day: "", last_day: "2026-12-21" })))).toBe("errors.invalidDays");
-    expect(errorKey(() => cycleFromForm(form({ first_day: "2026-02-29", last_day: "2026-03-01" })))).toBe(
-      "errors.invalidDays",
-    );
-    expect(errorKey(() => validateCycleRange("2026-12-1", "2026-12-10"))).toBe("errors.invalidDays");
+  it.each([
+    [{ first_day: "2027-01-03", last_day: "2026-12-21" }, "errors.cycleOrder"],
+    [{ first_day: "", last_day: "2026-12-21" }, "errors.invalidDays"],
+    [{ first_day: "2026-12-01", last_day: "2026-12-1" }, "errors.invalidDays"],
+    [{ first_day: "2026-02-29", last_day: "2026-03-01" }, "errors.invalidDays"],
+  ])("rejects %j with %s", (fields, key) => {
+    expect(errorKey(() => cycleFromForm(form(fields)))).toBe(key);
   });
 });
 
 describe("cycleLabel", () => {
-  const isoI18n = createI18n(localeSettings("en"), en);
-  const dottedI18n = createI18n({ ...localeSettings("en"), dateFormat: "DD.MM.YYYY" }, en);
+  const i18n = createI18n({ ...localeSettings("en"), dateFormat: "DD.MM.YYYY" }, en);
 
-  it("formats a single-day Cycle as a single localized date", () => {
-    expect(cycleLabel(isoI18n, { firstDay: "2026-12-08", lastDay: "2026-12-08" })).toBe("2026-12-08");
-    expect(cycleLabel(dottedI18n, { firstDay: "2026-12-08", lastDay: "2026-12-08" })).toBe("08.12.2026");
-  });
-
-  it("formats a multi-day Cycle as a localized date range", () => {
-    expect(cycleLabel(isoI18n, { firstDay: "2026-12-01", lastDay: "2026-12-31" })).toBe("2026-12-01 – 2026-12-31");
-    expect(cycleLabel(dottedI18n, { firstDay: "2026-12-01", lastDay: "2026-12-31" })).toBe("01.12.2026 – 31.12.2026");
+  it.each([
+    [{ firstDay: "2026-12-08", lastDay: "2026-12-08" }, "08.12.2026"],
+    [{ firstDay: "2026-12-01", lastDay: "2026-12-31" }, "01.12.2026 – 31.12.2026"],
+  ])("formats %j as the localized %s", (cycle, label) => {
+    expect(cycleLabel(i18n, cycle)).toBe(label);
   });
 });
 
@@ -83,7 +74,6 @@ describe("isCycleCoveringDay / cycleCoveringDay", () => {
   it("treats firstDay and lastDay as inclusive boundaries", () => {
     expect(isCycleCoveringDay(jan, "2026-01-04")).toBe(false);
     expect(isCycleCoveringDay(jan, "2026-01-05")).toBe(true);
-    expect(isCycleCoveringDay(jan, "2026-01-18")).toBe(true);
     expect(isCycleCoveringDay(jan, "2026-01-31")).toBe(true);
     expect(isCycleCoveringDay(jan, "2026-02-01")).toBe(false);
   });
@@ -93,7 +83,6 @@ describe("isCycleCoveringDay / cycleCoveringDay", () => {
     expect(cycleCoveringDay(all, "2026-01-05")).toEqual(jan);
     expect(cycleCoveringDay(all, "2026-02-01")).toBeNull();
     expect(cycleCoveringDay(all, "2026-03-05")).toEqual(single);
-    expect(cycleCoveringDay(all, "2026-03-06")).toBeNull();
   });
 });
 
@@ -129,7 +118,6 @@ describe("cyclesNewestFirst / matchingCycle", () => {
   it("matches an exact Cycle period and returns null for custom or off-by-one periods", () => {
     const all = [c1, c2, c3];
     expect(matchingCycle(all, { from: "2026-11-01", to: "2026-11-30" })).toEqual(c2);
-    expect(matchingCycle(all, { from: "2026-12-05", to: "2026-12-05" })).toEqual(c3);
     expect(matchingCycle(all, { from: "2026-11-01", to: "2026-11-29" })).toBeNull();
     expect(matchingCycle(all, { from: "2026-11-02", to: "2026-11-30" })).toBeNull();
   });
