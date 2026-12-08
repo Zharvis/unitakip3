@@ -526,6 +526,7 @@
     --date-row-h: 2rem;
     /* Roll call titles run bottom-to-top, so their column needs no room for them. */
     --rc-head-h: 6.5rem;
+    --foot-row-h: 2.25rem;
     /*
      * Gridlines darken (or, in dark mode, lighten) whatever they sit on, so they read the same over
      * white, grey and every mark tint; an opaque hairline vanishes into tints of similar lightness.
@@ -534,6 +535,7 @@
     --grid-strong: color-mix(in oklab, var(--ink-strong) 26%, transparent);
     scroll-padding-inline-start: calc(var(--name-col) + var(--rate-col));
     scroll-padding-block-start: calc(var(--date-row-h) + var(--rc-head-h));
+    scroll-padding-block-end: var(--foot-row-h);
   }
   @media (min-width: 640px) {
     .report-matrix-scroll {
@@ -568,6 +570,26 @@
   }
   .report-matrix-scroll[data-scrolled-x="true"] .report-matrix-pin-edge::after {
     opacity: 1;
+  }
+  .report-matrix-cell-selected {
+    box-shadow: inset 0 0 0 2px var(--pine);
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+  }
+  .report-matrix-cell-edited {
+    position: relative;
+  }
+  .report-matrix-cell-edited::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 4px;
+    inset-inline-end: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background-color: var(--pine);
+    box-shadow: 0 0 0 1px var(--surface);
+    pointer-events: none;
   }
   /*
    * Duties Fairness Tally heatmap cells (green -> yellow -> red across 5 perceptual OKLCH steps).

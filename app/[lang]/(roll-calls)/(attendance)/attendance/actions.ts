@@ -4,7 +4,7 @@
 // calls (staff or a Roll call taker, ADR 0008), then calls one command of the
 // data layer (modules/attendance/roll-calls.ts), where the database decides the rest. A tap is one
 // action: nothing is drafted on the client.
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRollCallAccess, requireStaff } from "@/lib/auth";
 import { UserError, idField, runAction, str, type ActionState } from "@/lib/action";
@@ -87,6 +87,21 @@ export async function setRollCallTitle(rollCallId: number, titleId: number | nul
   return runAction(async () => {
     const { supabase } = await requireRollCallAccess();
     await rollCalls.setTitle(supabase, rollCallId, titleId);
+    refresh();
+  });
+}
+
+/**
+ * Changes a Roll call's facility-local date (keeping its time of day; Staff only, open and
+ * saved Roll calls included). Revalidates the Report, Roll calls, and student attendance views.
+ */
+export async function setRollCallDate(rollCallId: number, day: string): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    await rollCalls.setDate(supabase, rollCallId, day);
+    revalidatePath("/[lang]/(staff)/(attendance)/attendance/report", "page");
+    revalidatePath("/[lang]/(staff)/(attendance)/attendance/students/[id]", "page");
+    revalidatePath("/[lang]/(roll-calls)/(attendance)/attendance", "page");
     refresh();
   });
 }

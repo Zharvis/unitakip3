@@ -22,7 +22,7 @@ import type { Supabase } from "@/lib/supabase";
 import { localDayKey } from "@/lib/time";
 import * as lists from "./lists";
 import type { MarkKey, RollCallTitle, WeightedMark } from "./lists";
-import { rateOf, type Levels, type Rate } from "./rate";
+import { averageRates, rateOf, type Levels, type Rate } from "./rate";
 import { buildReportMatrix, EMPTY_MATRIX, type RawMatrixEntry, type RawMatrixRollCall, type ReportMatrix } from "./report-matrix";
 import { defaultPeriod, periodBounds, resolvePeriod, type Period, type ReportSort } from "./report-period";
 import { blockKey, blocks, countsByMark, parseStatus, type BlockSnapshot, type Status } from "./roll-calls";
@@ -154,17 +154,6 @@ function computeRate(
     counted += n;
   }
   return rateOf(sum, counted);
-}
-
-function averageRates(rates: readonly (Rate | null)[]): number | null {
-  let sum = 0;
-  let n = 0;
-  for (const r of rates) {
-    if (r === null) continue;
-    sum += r.percent;
-    n += 1;
-  }
-  return n === 0 ? null : sum / n;
 }
 
 function byRate(compare: (a: string, b: string) => number) {

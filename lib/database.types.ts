@@ -1682,6 +1682,13 @@ export type Database = {
           unmarked: number
         }[]
       }
+      batch_update_roll_call_marks: {
+        Args: { p_edits: Json }
+        Returns: {
+          roll_call_id: number
+          student_id: number
+        }[]
+      }
       board_at: {
         Args: { p_at?: string }
         Returns: {

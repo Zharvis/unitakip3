@@ -1009,7 +1009,28 @@
       "exportPageOf": "Page {page, number} of {total, number}",
       "exportFilterSort": "Sorted by {sort}",
       "exportJpegTooLarge": "This table is too large for a single JPEG image. Export as PDF or choose a shorter period.",
-      "exportFailed": "Could not create the export file. Please try again."
+      "exportFailed": "Could not create the export file. Please try again.",
+      "saveChanges": "Save changes ({count, number})",
+      "editBarHint": "Select a cell to change its mark",
+      "editCellLabel": "{student}, {rollCall} ({date}): {mark}",
+      "editCellEdited": "{label} (edited)",
+      "editMarkShortcut": "{name} (key {key})",
+      "editCellContext": "{student} · {rollCall} ({date})",
+      "confirmTitle": "Save report changes",
+      "confirmSummary": "{changes, plural, one {# change} other {# changes}} across {rollCalls, plural, one {# roll call} other {# roll calls}}.",
+      "confirmArrow": "to",
+      "backToEditing": "Back to editing",
+      "confirmAndSave": "Confirm & save",
+      "saving": "Saving…",
+      "savedToast": "{count, plural, one {Saved # change.} other {Saved # changes.}}",
+      "saveConflict": "Some cells changed elsewhere while you were editing. Reload the report to see the latest marks.",
+      "saveConflictCell": "{student} — {rollCall} ({date})",
+      "conflictBadge": "Changed elsewhere",
+      "reloadReport": "Reload report",
+      "discardTitle": "Discard unsaved changes?",
+      "discardBody": "{count, plural, one {You have # unsaved change in this report. If you leave now, it will be lost.} other {You have # unsaved changes in this report. If you leave now, they will be lost.}}",
+      "keepEditing": "Keep editing",
+      "discardChanges": "Discard changes"
     },
     "settings": {
       "titles": "Roll call titles",
@@ -1064,7 +1085,8 @@
       "locationLinked": "One of these locations is already linked to another mark.",
       "weightInvalid": "A weight is a percentage from 0 to 100 in steps of 5.",
       "weightFixed": "Present always counts 100% and absent 0%.",
-      "levelsInvalid": "Each level is a percentage from 0 to 100 in steps of 5, and yellow starts below green."
+      "levelsInvalid": "Each level is a percentage from 0 to 100 in steps of 5, and yellow starts below green.",
+      "futureDate": "The roll call date can't be in the future."
     },
     "history": {
       "kinds": {
@@ -1181,6 +1203,9 @@
       "stay": "Pick a title",
       "leaveAnyway": "Leave anyway",
       "discardRollCall": "Discard roll call",
+      "changeDate": "Change date",
+      "dateLabel": "Date",
+      "dateHint": "Keeps the current time ({time}). Future dates aren't allowed.",
       "prefilledFromException": "From one-off entry, {time}",
       "prefilledAutomatically": "Set automatically, {time}"
     },

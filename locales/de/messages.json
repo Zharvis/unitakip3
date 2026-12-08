@@ -1009,7 +1009,28 @@
       "exportPageOf": "Seite {page, number} von {total, number}",
       "exportFilterSort": "Sortiert nach {sort}",
       "exportJpegTooLarge": "Diese Tabelle ist zu groß für ein einzelnes JPEG-Bild. Exportiere als PDF oder wähle einen kürzeren Zeitraum.",
-      "exportFailed": "Die Exportdatei konnte nicht erstellt werden. Bitte versuche es erneut."
+      "exportFailed": "Die Exportdatei konnte nicht erstellt werden. Bitte versuche es erneut.",
+      "saveChanges": "Änderungen speichern ({count, number})",
+      "editBarHint": "Zelle auswählen, um die Markierung zu ändern",
+      "editCellLabel": "{student}, {rollCall} ({date}): {mark}",
+      "editCellEdited": "{label} (geändert)",
+      "editMarkShortcut": "{name} (Taste {key})",
+      "editCellContext": "{student} · {rollCall} ({date})",
+      "confirmTitle": "Berichtsänderungen speichern",
+      "confirmSummary": "{changes, plural, one {# Änderung} other {# Änderungen}} in {rollCalls, plural, one {# Kontrolle} other {# Kontrollen}}.",
+      "confirmArrow": "zu",
+      "backToEditing": "Zurück zum Bearbeiten",
+      "confirmAndSave": "Bestätigen & speichern",
+      "saving": "Speichere…",
+      "savedToast": "{count, plural, one {# Änderung gespeichert.} other {# Änderungen gespeichert.}}",
+      "saveConflict": "Einige Zellen wurden zwischenzeitlich anderweitig geändert. Lade den Bericht neu, um die aktuellen Markierungen zu sehen.",
+      "saveConflictCell": "{student} — {rollCall} ({date})",
+      "conflictBadge": "Anderweitig geändert",
+      "reloadReport": "Bericht neu laden",
+      "discardTitle": "Ungespeicherte Änderungen verwerfen?",
+      "discardBody": "{count, plural, one {Du hast # ungespeicherte Änderung in diesem Bericht. Wenn du jetzt abbrichst, geht sie verloren.} other {Du hast # ungespeicherte Änderungen in diesem Bericht. Wenn du jetzt abbrichst, gehen sie verloren.}}",
+      "keepEditing": "Weiter bearbeiten",
+      "discardChanges": "Änderungen verwerfen"
     },
     "settings": {
       "titles": "Titel für Anwesenheitskontrollen",
@@ -1064,7 +1085,8 @@
       "locationLinked": "Einer dieser Orte ist bereits mit einer anderen Markierung verknüpft.",
       "weightInvalid": "Ein Gewicht ist ein Prozentwert von 0 bis 100 in 5er-Schritten.",
       "weightFixed": "Anwesend zählt immer 100 % und abwesend 0 %.",
-      "levelsInvalid": "Jede Schwelle ist ein Prozentwert von 0 bis 100 in 5er-Schritten, und Gelb beginnt unter Grün."
+      "levelsInvalid": "Jede Schwelle ist ein Prozentwert von 0 bis 100 in 5er-Schritten, und Gelb beginnt unter Grün.",
+      "futureDate": "Das Datum der Anwesenheitskontrolle darf nicht in der Zukunft liegen."
     },
     "history": {
       "kinds": {
@@ -1181,6 +1203,9 @@
       "stay": "Titel wählen",
       "leaveAnyway": "Trotzdem verlassen",
       "discardRollCall": "Kontrolle verwerfen",
+      "changeDate": "Datum ändern",
+      "dateLabel": "Datum",
+      "dateHint": "Behält die aktuelle Uhrzeit ({time}) bei. Zukünftige Daten sind nicht erlaubt.",
       "prefilledFromException": "Aus einmaligem Eintrag, {time}",
       "prefilledAutomatically": "Automatisch gesetzt, {time}"
     },

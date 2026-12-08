@@ -32,6 +32,7 @@ import { localDayKey } from "@/lib/time";
 import { board } from "@/modules/schedules";
 import { NOTE_MAX } from "./marking";
 import { OVERVIEW_PAGE_SIZE, startedWithin, type OverviewFilter } from "./overview-filter";
+import { replaceRollCallDay } from "./roll-call-date";
 
 /** The caller's translator, as the board read takes it. */
 export type Translate = Parameters<typeof board.now>[1];
@@ -373,6 +374,35 @@ export async function setTitle(supabase: Supabase, rollCallId: number, titleId: 
 }
 
 /**
+ * Changes a Roll call's facility-local calendar day (`YYYY-MM-DD` in `Europe/Berlin`) while
+ * keeping its existing wall-clock time of day. Staff only; open and saved Roll calls included.
+ * Rejects future dates and malformed date strings.
+ */
+export async function setDate(
+  supabase: Supabase,
+  rollCallId: number,
+  day: string,
+  now: Date = new Date(),
+): Promise<void> {
+  const id = idArg(rollCallId);
+  const { data: current } = check(await supabase.from("roll_calls").select("started_at").eq("id", id).maybeSingle());
+  if (!current) throw new UserError("errors.invalidSelection");
+
+  const next = replaceRollCallDay(current.started_at, day, now);
+  if (!next.ok) {
+    throw new UserError(next.error === "future" ? "attendance.errors.futureDate" : "errors.invalidSelection");
+  }
+
+  const { data, error } = await supabase
+    .from("roll_calls")
+    .update({ started_at: next.startedAt })
+    .eq("id", id)
+    .select("id");
+  throwFor(error, { "22023": "attendance.errors.futureDate", "42501": "errors.forbidden" });
+  if (!data?.length) throw new UserError("errors.invalidSelection");
+}
+
+/**
  * Replaces a Roll call's student roster and scope atomically: students who remain keep their mark,
  * note and original Block snapshot; dropped students leave; newly included active students enter
  * unmarked (or with a Prefilled mark) with their Block (see Snapshot). Inactive students are left
@@ -413,6 +443,62 @@ async function updateRow(supabase: Supabase, rollCallId: number, studentId: numb
 /** Gives a student a mark (an active one), or clears it to unmarked with null. The last write wins. */
 export async function setMark(supabase: Supabase, rollCallId: number, studentId: number, markId: number | null): Promise<void> {
   await updateRow(supabase, rollCallId, studentId, { mark_id: markId === null ? null : idArg(markId) });
+}
+
+export type BatchMarkEdit = {
+  rollCallId: number;
+  studentId: number;
+  expectedMarkId: number | null;
+  markId: number | null;
+};
+
+export type BatchMarkConflict = { rollCallId: number; studentId: number };
+
+export type BatchSetMarksResult = { ok: true } | { ok: false; conflicts: BatchMarkConflict[] };
+
+/**
+ * Atomically updates marks on existing rows across one or more saved Roll calls (staff only).
+ * Verifies every row's current mark matches `expectedMarkId` before writing; on any mismatch,
+ * aborts without updating any rows or logging History and returns all conflicting cells.
+ * Preserves existing notes, clears `mark_prefilled` on changed Prefilled marks, updates
+ * `marked_by`/`marked_at`, and records standard per-row History entries (skipping no-ops).
+ */
+export async function batchSetMarks(
+  supabase: Supabase,
+  edits: readonly BatchMarkEdit[],
+): Promise<BatchSetMarksResult> {
+  if (!Array.isArray(edits) || edits.length === 0) throw new UserError("errors.invalidSelection");
+
+  const seen = new Set<string>();
+  const payload = edits.map((e) => {
+    const rollCallId = idArg(e.rollCallId);
+    const studentId = idArg(e.studentId);
+    const key = `${rollCallId}:${studentId}`;
+    if (seen.has(key)) throw new UserError("errors.invalidSelection");
+    seen.add(key);
+
+    const expectedMarkId = e.expectedMarkId === null ? null : idArg(e.expectedMarkId);
+    const markId = e.markId === null ? null : idArg(e.markId);
+    return {
+      roll_call_id: rollCallId,
+      student_id: studentId,
+      expected_mark_id: expectedMarkId,
+      mark_id: markId,
+    };
+  });
+
+  const { data, error } = await supabase.rpc("batch_update_roll_call_marks", { p_edits: payload });
+  throwFor(error, {
+    "22023": "errors.invalidSelection",
+    "23503": "errors.invalidSelection",
+    "42501": "errors.forbidden",
+  });
+
+  const conflicts = (data ?? []).map((row) => ({
+    rollCallId: row.roll_call_id,
+    studentId: row.student_id,
+  }));
+  return conflicts.length > 0 ? { ok: false, conflicts } : { ok: true };
 }
 
 /** Sets a student's note, trimmed; an empty one clears it. */

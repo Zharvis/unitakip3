@@ -26,6 +26,18 @@ export function rateOf(weightSum: number, counted: number): Rate | null {
   return counted === 0 ? null : { percent: weightSum / counted, counted };
 }
 
+/** Arithmetic mean of non-null `Rate` percentages (unrounded, 0–100), or null when none counted. */
+export function averageRates(rates: readonly (Rate | null)[]): number | null {
+  let sum = 0;
+  let counted = 0;
+  for (const rate of rates) {
+    if (rate === null) continue;
+    sum += rate.percent;
+    counted += 1;
+  }
+  return counted === 0 ? null : sum / counted;
+}
+
 /**
  * The two Rate band levels admins set (docs/CONTEXT.md, "Rate band"): yellow from `lower`, green
  * from `upper`, both whole percentages in steps of 5 with `lower` below `upper`.
