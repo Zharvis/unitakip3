@@ -1085,7 +1085,8 @@
       "locationLinked": "Einer dieser Orte ist bereits mit einer anderen Markierung verknüpft.",
       "weightInvalid": "Ein Gewicht ist ein Prozentwert von 0 bis 100 in 5er-Schritten.",
       "weightFixed": "Anwesend zählt immer 100 % und abwesend 0 %.",
-      "levelsInvalid": "Jede Schwelle ist ein Prozentwert von 0 bis 100 in 5er-Schritten, und Gelb beginnt unter Grün."
+      "levelsInvalid": "Jede Schwelle ist ein Prozentwert von 0 bis 100 in 5er-Schritten, und Gelb beginnt unter Grün.",
+      "futureDate": "Das Datum der Anwesenheitskontrolle darf nicht in der Zukunft liegen."
     },
     "history": {
       "kinds": {
@@ -1202,6 +1203,9 @@
       "stay": "Titel wählen",
       "leaveAnyway": "Trotzdem verlassen",
       "discardRollCall": "Kontrolle verwerfen",
+      "changeDate": "Datum ändern",
+      "dateLabel": "Datum",
+      "dateHint": "Behält die aktuelle Uhrzeit ({time}) bei. Zukünftige Daten sind nicht erlaubt.",
       "prefilledFromException": "Aus einmaligem Eintrag, {time}",
       "prefilledAutomatically": "Automatisch gesetzt, {time}"
     },

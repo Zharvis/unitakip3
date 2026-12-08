@@ -32,6 +32,7 @@ import { localDayKey } from "@/lib/time";
 import { board } from "@/modules/schedules";
 import { NOTE_MAX } from "./marking";
 import { OVERVIEW_PAGE_SIZE, startedWithin, type OverviewFilter } from "./overview-filter";
+import { replaceRollCallDay } from "./roll-call-date";
 
 /** The caller's translator, as the board read takes it. */
 export type Translate = Parameters<typeof board.now>[1];
@@ -369,6 +370,35 @@ export async function setTitle(supabase: Supabase, rollCallId: number, titleId: 
     "23503": "errors.invalidSelection",
     "23514": "attendance.errors.pickTitle",
   });
+  if (!data?.length) throw new UserError("errors.invalidSelection");
+}
+
+/**
+ * Changes a Roll call's facility-local calendar day (`YYYY-MM-DD` in `Europe/Berlin`) while
+ * keeping its existing wall-clock time of day. Staff only; open and saved Roll calls included.
+ * Rejects future dates and malformed date strings.
+ */
+export async function setDate(
+  supabase: Supabase,
+  rollCallId: number,
+  day: string,
+  now: Date = new Date(),
+): Promise<void> {
+  const id = idArg(rollCallId);
+  const { data: current } = check(await supabase.from("roll_calls").select("started_at").eq("id", id).maybeSingle());
+  if (!current) throw new UserError("errors.invalidSelection");
+
+  const next = replaceRollCallDay(current.started_at, day, now);
+  if (!next.ok) {
+    throw new UserError(next.error === "future" ? "attendance.errors.futureDate" : "errors.invalidSelection");
+  }
+
+  const { data, error } = await supabase
+    .from("roll_calls")
+    .update({ started_at: next.startedAt })
+    .eq("id", id)
+    .select("id");
+  throwFor(error, { "22023": "attendance.errors.futureDate", "42501": "errors.forbidden" });
   if (!data?.length) throw new UserError("errors.invalidSelection");
 }
 

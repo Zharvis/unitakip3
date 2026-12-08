@@ -9,6 +9,7 @@ import type { HistoryEntry } from "@/lib/history";
 import { readHistory } from "@/lib/history-server";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
+import { localDayKey, shiftDayKey, zonedParts } from "@/lib/time";
 import { history } from "@/modules/registry";
 import * as report from "@/modules/attendance/report";
 import * as rollCalls from "@/modules/attendance/roll-calls";
@@ -729,5 +730,74 @@ describe("batchSetMarks", () => {
 
     const today = new Date().toISOString().slice(0, 10);
     expect((await report.read(takerClient, i18n, { from: today, to: today, title: own.id })).rows).toEqual([]);
+  });
+});
+
+describe("changing a Roll call date", () => {
+  test("Staff can change an open and saved Roll call date, preserving time of day, reflecting in Report & History", async () => {
+    const i18n = createI18n(localeSettings("en"), en);
+    const [ada] = await students(1);
+    const own = await fx.rollCallTitle("Date edit");
+
+    const id = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    await rollCalls.setMark(staff, id, ada.id, marks.present.id);
+    const initial = (await rollCalls.read(staff, id))!;
+    const initialParts = zonedParts(initial.startedAt);
+    const threeDaysAgo = shiftDayKey(localDayKey(initial.startedAt), -3);
+    const sevenDaysAgo = shiftDayKey(localDayKey(initial.startedAt), -7);
+
+    // Change while open -> preserves wall-clock HH:mm:ss in Europe/Berlin.
+    await rollCalls.setDate(staff, id, threeDaysAgo);
+    const movedOpen = (await rollCalls.read(staff, id))!;
+    expect(localDayKey(movedOpen.startedAt)).toBe(threeDaysAgo);
+    expect(zonedParts(movedOpen.startedAt)).toMatchObject({
+      hour: initialParts.hour,
+      minute: initialParts.minute,
+      second: initialParts.second,
+    });
+
+    // Save and verify Report places it on threeDaysAgo.
+    await rollCalls.save(staff, id);
+    const repBefore = await report.read(staff, i18n, { from: sevenDaysAgo, to: localDayKey(initial.startedAt), title: own.id });
+    expect(repBefore.matrix.rollCalls.map((rc) => rc.day)).toEqual([threeDaysAgo]);
+
+    // Change after saving -> updates Report and writes Core History under Roll calls.
+    await rollCalls.setDate(colleague, id, sevenDaysAgo);
+    const movedSaved = (await rollCalls.read(staff, id))!;
+    expect(localDayKey(movedSaved.startedAt)).toBe(sevenDaysAgo);
+
+    const repAfter = await report.read(staff, i18n, { from: sevenDaysAgo, to: localDayKey(initial.startedAt), title: own.id });
+    expect(repAfter.matrix.rollCalls.map((rc) => rc.day)).toEqual([sevenDaysAgo]);
+
+    const rcHistory = await readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls" });
+    const updateEntry = rcHistory.items.find(
+      (item) => item.table === "roll_calls" && item.rowId === id && item.action === "update" && item.summary.startsWith(`${own.name} · `),
+    );
+    expect(updateEntry).toBeDefined();
+  });
+
+  test("rejects future dates, invalid dates, Roll call takers, and Student accounts without changing startedAt", async () => {
+    const [ada] = await students(1);
+    const own = await fx.rollCallTitle("Date rejections");
+    const openId = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    const before = (await rollCalls.read(staff, openId))!.startedAt;
+
+    const tomorrow = shiftDayKey(localDayKey(new Date()), 1);
+    expect(await failure(rollCalls.setDate(staff, openId, tomorrow))).toBe("attendance.errors.futureDate");
+    expect(await failure(rollCalls.setDate(staff, openId, "not-a-date"))).toBe("errors.invalidSelection");
+
+    const account = await fx.studentAccount(ada.id);
+    const studentClient = await signIn(account);
+    expect(await failure(rollCalls.setDate(studentClient, openId, shiftDayKey(localDayKey(new Date()), -1)))).toBe(
+      "errors.invalidSelection",
+    );
+
+    await fx.db.from("profiles").update({ roll_call_taker: true }).eq("id", account.id).throwOnError();
+    const takerClient = await signIn(account);
+    expect(await failure(rollCalls.setDate(takerClient, openId, shiftDayKey(localDayKey(new Date()), -1)))).toBe(
+      "errors.forbidden",
+    );
+
+    expect((await rollCalls.read(staff, openId))!.startedAt).toBe(before);
   });
 });

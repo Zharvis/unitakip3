@@ -1085,7 +1085,8 @@
       "locationLinked": "One of these locations is already linked to another mark.",
       "weightInvalid": "A weight is a percentage from 0 to 100 in steps of 5.",
       "weightFixed": "Present always counts 100% and absent 0%.",
-      "levelsInvalid": "Each level is a percentage from 0 to 100 in steps of 5, and yellow starts below green."
+      "levelsInvalid": "Each level is a percentage from 0 to 100 in steps of 5, and yellow starts below green.",
+      "futureDate": "The roll call date can't be in the future."
     },
     "history": {
       "kinds": {
@@ -1202,6 +1203,9 @@
       "stay": "Pick a title",
       "leaveAnyway": "Leave anyway",
       "discardRollCall": "Discard roll call",
+      "changeDate": "Change date",
+      "dateLabel": "Date",
+      "dateHint": "Keeps the current time ({time}). Future dates aren't allowed.",
       "prefilledFromException": "From one-off entry, {time}",
       "prefilledAutomatically": "Set automatically, {time}"
     },

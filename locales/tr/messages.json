@@ -1085,7 +1085,8 @@
       "locationLinked": "Bu konumlardan biri zaten başka bir işarete bağlı.",
       "weightInvalid": "Ağırlık, 5'er adımlarla 0 ile 100 arasında bir yüzdedir.",
       "weightFixed": "Mevcut her zaman %100, yok her zaman %0 sayılır.",
-      "levelsInvalid": "Her eşik, 5'er adımlarla 0 ile 100 arasında bir yüzdedir ve sarı yeşilden önce başlar."
+      "levelsInvalid": "Her eşik, 5'er adımlarla 0 ile 100 arasında bir yüzdedir ve sarı yeşilden önce başlar.",
+      "futureDate": "Yoklama tarihi gelecekte olamaz."
     },
     "history": {
       "kinds": {
@@ -1202,6 +1203,9 @@
       "stay": "Başlık seç",
       "leaveAnyway": "Yine de ayrıl",
       "discardRollCall": "Yoklamayı sil",
+      "changeDate": "Tarihi değiştir",
+      "dateLabel": "Tarih",
+      "dateHint": "Mevcut saati ({time}) korur. İleri bir tarih seçilemez.",
       "prefilledFromException": "Tek seferlik kayıttan, {time}",
       "prefilledAutomatically": "Otomatik ayarlandı, {time}"
     },

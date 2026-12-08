@@ -19,6 +19,8 @@ type FieldProps = {
   /** Called with the ISO value whenever it changes ("" when empty/invalid). */
   onValue?: (iso: string) => void;
   required?: boolean;
+  max?: string;
+  autoFocus?: boolean;
   className?: string;
   "aria-label"?: string;
 };
@@ -75,7 +77,7 @@ function useMaskedField(
 }
 
 export function DateInput(props: FieldProps) {
-  const { name, required, className = "" } = props;
+  const { name, required, max, autoFocus, className = "" } = props;
   const { t, f, settings } = useI18n();
   const { ref, text, setText, parsed, onBlur } = useMaskedField(
     props,
@@ -95,6 +97,7 @@ export function DateInput(props: FieldProps) {
         placeholder={settings.datePlaceholder}
         maxLength={settings.dateFormat.replace(/\bD\b/, "DD").replace(/\bM\b/, "MM").length}
         required={required}
+        data-autofocus={autoFocus ? "" : undefined}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={onBlur}
@@ -126,6 +129,7 @@ export function DateInput(props: FieldProps) {
       <input
         ref={picker}
         type="date"
+        max={max}
         tabIndex={-1}
         aria-hidden
         value={parsed ?? ""}

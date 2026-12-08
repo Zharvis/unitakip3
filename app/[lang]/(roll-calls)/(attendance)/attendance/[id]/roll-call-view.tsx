@@ -3,12 +3,14 @@
 import { useEffect, useId, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, ChevronRight, Copy, Filter, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
+import { Calendar, Check, ChevronDown, ChevronRight, Copy, Filter, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import type { GroupKind } from "@/lib/group-kind";
 import { groupSections } from "@/lib/group-sections";
 import { useI18n } from "@/lib/i18n/client";
+import { localDayKey } from "@/lib/time";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { DateInput } from "@/components/date-time-inputs";
 import { Dialog } from "@/components/dialog";
 import { Toast, type ToastState } from "@/components/toast";
 import { Badge, Card, Dot, Empty, btn, input, label } from "@/components/ui";
@@ -18,6 +20,7 @@ import { StudentChecklist, type ChecklistGroup, type ChecklistStudent } from "@/
 import { guardUntitledLeave } from "@/modules/attendance/leave-guard";
 import { NOTE_MAX, isPinnedMark, nextMark, nextOtherMark, otherMarksButton, progress } from "@/modules/attendance/marking";
 import { ROLL_CALL_REFRESH_MS, pollWhileVisible } from "@/modules/attendance/poll";
+import { replaceRollCallDay } from "@/modules/attendance/roll-call-date";
 import type { MarkKey } from "@/modules/attendance/lists";
 import type { RollCall, RollCallStudent, Scope } from "@/modules/attendance/roll-calls";
 import {
@@ -29,6 +32,7 @@ import {
   scopeStudentIds,
   setMark,
   setNote,
+  setRollCallDate,
   setRollCallTitle,
   updateRollCallStudents,
 } from "../actions";
@@ -104,6 +108,7 @@ export function RollCallView({
   const [toast, setToast] = useState<ToastState | null>(null);
   const [sheet, setSheet] = useState<number | null>(null);
   const [filtering, setFiltering] = useState(false);
+  const [editingDate, setEditingDate] = useState(false);
   const [titleError, setTitleError] = useState(false);
   const [pendingLeaveHref, setPendingLeaveHref] = useState<string | null>(null);
   const [bypassGuard, setBypassGuard] = useState(false);
@@ -118,6 +123,7 @@ export function RollCallView({
   useEffect(() => pollWhileVisible(document, () => router.refresh(), ROLL_CALL_REFRESH_MS), [router]);
 
   const [optimisticTitleId, setOptimisticTitleId] = useOptimistic(rollCall.titleId, (_prev: number | null, next: number | null) => next);
+  const [optimisticStartedAt, setOptimisticStartedAt] = useOptimistic(rollCall.startedAt, (_prev: string, next: string) => next);
   const named = useMemo<Row[]>(
     () => rollCall.students.map((s) => ({ ...s, name: t("common.fullName", { first: s.firstName, last: s.lastName }) })),
     [rollCall.students, t],
@@ -260,9 +266,29 @@ export function RollCallView({
                 {t("attendance.errors.pickTitle")}
               </p>
             )}
-            <p className="mt-1 text-xs text-mute">
-              {f.dateTime(rollCall.startedAt)} · {scopeLine}
-              {rollCall.startedBy && ` · ${t("attendance.overview.startedBy", { name: rollCall.startedBy })}`}
+            <p className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-mute">
+              {!readOnly && staff ? (
+                <button
+                  type="button"
+                  onClick={() => setEditingDate(true)}
+                  title={t("attendance.take.changeDate")}
+                  aria-haspopup="dialog"
+                  className="-ms-1 inline-flex cursor-pointer items-center gap-1 rounded px-1 py-0.5 underline decoration-line underline-offset-4 hover:bg-surface-hover hover:text-pine hover:decoration-current"
+                >
+                  <Calendar aria-hidden className="size-3.5 shrink-0" />
+                  <span>{f.dateTime(optimisticStartedAt)}</span>
+                </button>
+              ) : (
+                <span>{f.dateTime(rollCall.startedAt)}</span>
+              )}
+              <span aria-hidden>·</span>
+              <span>{scopeLine}</span>
+              {rollCall.startedBy && (
+                <>
+                  <span aria-hidden>·</span>
+                  <span>{t("attendance.overview.startedBy", { name: rollCall.startedBy })}</span>
+                </>
+              )}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -454,6 +480,16 @@ export function RollCallView({
         />
       )}
 
+      {editingDate && !readOnly && staff && (
+        <ChangeDateDialog
+          rollCallId={rollCall.id}
+          startedAt={optimisticStartedAt}
+          onOptimisticChange={setOptimisticStartedAt}
+          onClose={() => setEditingDate(false)}
+          onError={failed}
+        />
+      )}
+
       {pendingLeaveHref !== null && (
         <Dialog title={t("attendance.take.untitledLeaveTitle")} onClose={() => setPendingLeaveHref(null)}>
           <p className="text-sm text-mute">{t("attendance.take.untitledLeaveBody")}</p>
@@ -492,6 +528,77 @@ export function RollCallView({
       )}
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
+  );
+}
+
+/** Modal dialog letting Staff change a Roll call's date (keeping wall-clock time, disallowing future dates). */
+function ChangeDateDialog({
+  rollCallId,
+  startedAt,
+  onOptimisticChange,
+  onClose,
+  onError,
+}: {
+  rollCallId: number;
+  startedAt: string;
+  onOptimisticChange: (nextStartedAt: string) => void;
+  onClose: () => void;
+  onError: (res: ActionState) => void;
+}) {
+  const { t, f } = useI18n();
+  const currentDay = localDayKey(startedAt);
+  const [draftDay, setDraftDay] = useState(currentDay);
+  const [saving, startSave] = useTransition();
+  const today = localDayKey(new Date());
+  const preview = replaceRollCallDay(startedAt, draftDay);
+  const isFutureError = draftDay !== "" && !preview.ok && preview.error === "future";
+
+  return (
+    <Dialog title={t("attendance.take.changeDate")} onClose={onClose}>
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!preview.ok) return;
+          if (draftDay === currentDay) {
+            onClose();
+            return;
+          }
+          onClose();
+          startSave(async () => {
+            onOptimisticChange(preview.startedAt);
+            onError(await setRollCallDate(rollCallId, draftDay));
+          });
+        }}
+      >
+        <label className={label}>
+          {t("attendance.take.dateLabel")}
+          <DateInput
+            value={draftDay}
+            onValue={setDraftDay}
+            max={today}
+            required
+            autoFocus
+            className={input}
+            aria-label={t("attendance.take.dateLabel")}
+          />
+        </label>
+        <p className="text-xs text-mute">{t("attendance.take.dateHint", { time: f.time(startedAt) })}</p>
+        {isFutureError && (
+          <p role="alert" className="text-xs font-semibold text-danger">
+            {t("attendance.errors.futureDate")}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <button type="button" className={btn.ghost} onClick={onClose}>
+            {t("common.cancel")}
+          </button>
+          <button type="submit" className={btn.primary} disabled={saving || !preview.ok}>
+            {t("common.save")}
+          </button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 
