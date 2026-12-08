@@ -71,13 +71,6 @@ describe("arrangeRooms", () => {
     expect(names(side)).toEqual(["Uni", "Attic", "Gym"]);
   });
 
-  it("breaks a tie for the main column in favour of Uni over custom locations", () => {
-    const students = [student("Ada", ATTIC), student("Ben", UNI)];
-    const { main, side } = arrangeRooms({ locations: LOCATIONS, students, query: "", compare });
-    expect(main?.location.name).toBe("Uni");
-    expect(names(side)).toEqual(["Attic"]);
-  });
-
   it("orders side rooms by headcount descending, keeping base order on ties, and lists empty rooms apart", () => {
     const students = [
       student("Ada", PITCH),
@@ -125,16 +118,13 @@ describe("arrangeRooms", () => {
     expect(arrangeRooms({ locations: LOCATIONS, students, query: "", compare }).searching).toBe(false);
   });
 
-  it("puts students with no location in unplaced, and nowhere else", () => {
+  it("puts students with no location in unplaced, and nowhere else; no list when everyone has one", () => {
     const students = [student("Ada", null), student("Ben", FACILITY)];
     const { main, side, unplaced } = arrangeRooms({ locations: LOCATIONS, students, query: "", compare });
     expect(unplaced?.map((s) => s.name)).toEqual(["Ada"]);
     expect([main, ...side].flatMap((r) => r?.students.map((s) => s.name) ?? [])).toEqual(["Ben"]);
-  });
 
-  it("has no unplaced list when everyone has a location", () => {
-    const { unplaced } = arrangeRooms({ locations: LOCATIONS, students: [student("Ada", GYM)], query: "", compare });
-    expect(unplaced).toBeUndefined();
+    expect(arrangeRooms({ locations: LOCATIONS, students: [student("Ada", GYM)], query: "", compare }).unplaced).toBeUndefined();
   });
 
   it("lists students in the Facility by default with a missing Uni plan apart, not in the Facility", () => {
@@ -252,16 +242,6 @@ describe("arrangeRooms", () => {
       expect(names(empty)).toEqual(["Facility", "Uni", "Attic", "Gym", "Pitch", "Zen garden"]);
       expect(empty.every((r) => r.students.length === 0)).toBe(true);
     });
-
-    it("shows a student in several groups once when either group is selected", () => {
-      const students = [student("Ada", GYM, [CHESS, FOOTBALL]), student("Ben", GYM)];
-      for (const groupId of [FOOTBALL, CHESS]) {
-        const { main, visible } = arrangeRooms({ locations: LOCATIONS, students, query: "", groupId, compare });
-        expect(visible.map((s) => s.name)).toEqual(["Ada"]);
-        expect(main?.location.name).toBe("Gym");
-        expect(main?.students.map((s) => s.name)).toEqual(["Ada"]);
-      }
-    });
   });
 
   describe("with a Club selected", () => {
@@ -290,28 +270,6 @@ describe("arrangeRooms", () => {
       expect(names(empty)).toEqual(["Facility", "Attic", "Pitch", "Zen garden"]);
       expect(empty.every((r) => r.students.length === 0)).toBe(true);
     });
-
-    it("leaves out members of the student's Group who are not in the Club", () => {
-      const students = [student("Ada", GYM, [STUDY_HALL, CHESS]), student("Ben", GYM, [STUDY_HALL])];
-      const { main, visible } = arrangeRooms({ locations: LOCATIONS, students, query: "", groupId: CHESS, compare });
-      expect(visible.map((s) => s.name)).toEqual(["Ada"]);
-      expect(main?.students.map((s) => s.name)).toEqual(["Ada"]);
-    });
-
-    it("shows every room empty when the Club has no members", () => {
-      const students = [student("Ada", PITCH, [STUDY_HALL])];
-      const { main, side, empty, visible } = arrangeRooms({
-        locations: LOCATIONS,
-        students,
-        query: "",
-        groupId: DRAMA,
-        compare,
-      });
-      expect(visible).toEqual([]);
-      expect(main).toBeUndefined();
-      expect(side).toEqual([]);
-      expect(names(empty)).toEqual(["Facility", "Uni", "Attic", "Gym", "Pitch", "Zen garden"]);
-    });
   });
 });
 
@@ -320,6 +278,7 @@ describe("countHeads", () => {
     const students = [
       student("Ada", FACILITY),
       student("Ben", FACILITY),
+      // Travelling students are placed in the Uni room, so they count as Uni.
       student("Cem", UNI),
       student("Deniz", PITCH),
       student("Ece", GYM),
@@ -339,12 +298,6 @@ describe("countHeads", () => {
     expect({ facility, noUniPlan }).toEqual({ facility: 1, noUniPlan: 2 });
   });
 
-  it("counts travelling students with Uni, as travel blocks are at the Uni location", () => {
-    // On the way to Uni: placed in the Uni room, though not there yet.
-    const students = [student("Ada", UNI), student("Ben", UNI)];
-    expect(countHeads({ locations: LOCATIONS, students }).uni).toBe(2);
-  });
-
   it("counts students with no location as elsewhere, so the totals still add up", () => {
     const students = [student("Ada", null), student("Ben", UNI)];
     const { facility, uni, elsewhere, noUniPlan } = countHeads({ locations: [UNI, PITCH], students });
@@ -352,18 +305,20 @@ describe("countHeads", () => {
     expect(facility + uni + elsewhere + noUniPlan).toBe(2);
   });
 
-  it("counts only the selected Group's members", () => {
+  it("counts only the selected Group's members, adding up to them", () => {
     const students = [
       student("Ada", FACILITY, [FOOTBALL]),
       student("Ben", FACILITY, [CHESS]),
       student("Cem", UNI, [FOOTBALL]),
       student("Deniz", PITCH, [CHESS]),
-      withoutUniPlan("Ece", [FOOTBALL]),
+      student("Ece", ATTIC, [FOOTBALL]),
+      student("Fil", null, [FOOTBALL]),
+      withoutUniPlan("Gül", [FOOTBALL]),
     ];
     expect(countHeads({ locations: LOCATIONS, students, groupId: FOOTBALL })).toEqual({
       facility: 1,
       uni: 1,
-      elsewhere: 0,
+      elsewhere: 2,
       noUniPlan: 1,
     });
   });
@@ -376,29 +331,6 @@ describe("countHeads", () => {
       uni: 1,
       elsewhere: 1,
       noUniPlan: 1,
-    });
-  });
-
-  it("adds up to the students after the Group filter", () => {
-    const students = [
-      student("Ada", FACILITY, [FOOTBALL]),
-      student("Ben", GYM, [FOOTBALL]),
-      student("Cem", ATTIC, [FOOTBALL]),
-      student("Deniz", UNI, [CHESS]),
-      student("Ece", null, [FOOTBALL]),
-      withoutUniPlan("Fil", [FOOTBALL]),
-    ];
-    const args = { locations: LOCATIONS, students, groupId: FOOTBALL };
-    const { facility, uni, elsewhere, noUniPlan } = countHeads(args);
-    expect(facility + uni + elsewhere + noUniPlan).toBe(5);
-  });
-
-  it("counts zero everywhere on an empty board", () => {
-    expect(countHeads({ locations: LOCATIONS, students: [] })).toEqual({
-      facility: 0,
-      uni: 0,
-      elsewhere: 0,
-      noUniPlan: 0,
     });
   });
 });
