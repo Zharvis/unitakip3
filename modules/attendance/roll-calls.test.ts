@@ -197,7 +197,7 @@ describe("best-effort Block snapshots for Roll call takers", () => {
     ]);
   });
 
-  it("skips invoking blocksFrom when no rows were added or when the write fails", async () => {
+  it("skips the snapshot when no rows were added, the write fails, or blocksFrom is null", async () => {
     const getAdmin = vi.fn(() => fakeAdminClient().client);
 
     const noAdditions = fakeTakerClient({ setAdded: [], upserted: [] });
@@ -217,21 +217,17 @@ describe("best-effort Block snapshots for Roll call takers", () => {
       }),
     ).rejects.toMatchObject({ key: "errors.forbidden" });
 
+    const unsnapshotted = fakeTakerClient({ startId: 91 });
+    expect(
+      await rollCalls.start(unsnapshotted.client, t, {
+        scope: { kind: "selection" },
+        studentIds: [1],
+        blocksFrom: null,
+      }),
+    ).toBe(91);
+    expect(unsnapshotted.rpcCalls[0]?.args.p_students).toEqual([{ student_id: 1 }]);
+
     expect(getAdmin).not.toHaveBeenCalled();
-    expect(consoleError).not.toHaveBeenCalled();
-  });
-
-  it("skips board reads and snapshotting silently when blocksFrom is null", async () => {
-    const taker = fakeTakerClient({ startId: 91 });
-
-    const id = await rollCalls.start(taker.client, t, {
-      scope: { kind: "selection" },
-      studentIds: [1],
-      blocksFrom: null,
-    });
-
-    expect(id).toBe(91);
-    expect(taker.rpcCalls[0]?.args.p_students).toEqual([{ student_id: 1 }]);
     expect(boardMocks.now).not.toHaveBeenCalled();
     expect(consoleError).not.toHaveBeenCalled();
   });
