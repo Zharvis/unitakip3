@@ -1024,6 +1024,8 @@
       "saving": "Saving…",
       "savedToast": "{count, plural, one {Saved # change.} other {Saved # changes.}}",
       "saveConflict": "Some cells changed elsewhere while you were editing. Reload the report to see the latest marks.",
+      "saveConflictCell": "{student} — {rollCall} ({date})",
+      "conflictBadge": "Changed elsewhere",
       "reloadReport": "Reload report",
       "discardTitle": "Discard unsaved changes?",
       "discardBody": "{count, plural, one {You have # unsaved change in this report. If you leave now, it will be lost.} other {You have # unsaved changes in this report. If you leave now, they will be lost.}}",

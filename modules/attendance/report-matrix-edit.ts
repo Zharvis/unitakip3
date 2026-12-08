@@ -55,6 +55,19 @@ export type BatchEditPayloadItem = {
   markId: number | null;
 };
 
+export type MatrixConflictCell = {
+  rollCallId: number;
+  studentId: number;
+  studentName: string;
+  rollCallTitle: string | null;
+  startedAt: string;
+};
+
+export type MatrixConflictDetails = {
+  conflictKeys: Set<string>;
+  items: MatrixConflictCell[];
+};
+
 export type MatrixLivePreview = {
   sections: ReportSection[];
   rollCallRates: Record<number, number | null>;
@@ -534,6 +547,41 @@ export function applyMatrixKeyIntent(
     case "passthrough":
       return { session, intent };
   }
+}
+
+/** Key identifying a cell (`rollCallId:studentId`) for conflict lookup and row highlighting. */
+export function conflictCellKey(rollCallId: number, studentId: number): string {
+  return `${rollCallId}:${studentId}`;
+}
+
+/**
+ * Matches server-returned conflict `(rollCallId, studentId)` pairs against the current confirmation
+ * diff so the dialog can name every conflicting Student and Roll call title/date and highlight
+ * conflicting rows in chronological Roll call and section Student order.
+ */
+export function resolveConflictDetails(
+  diff: MatrixEditDiff,
+  conflicts: readonly { rollCallId: number; studentId: number }[],
+): MatrixConflictDetails {
+  const conflictKeys = new Set(conflicts.map((c) => conflictCellKey(c.rollCallId, c.studentId)));
+  if (conflictKeys.size === 0) {
+    return { conflictKeys, items: [] };
+  }
+
+  const items: MatrixConflictCell[] = [];
+  for (const rc of diff.rollCalls) {
+    for (const change of rc.changes) {
+      if (!conflictKeys.has(conflictCellKey(rc.rollCallId, change.studentId))) continue;
+      items.push({
+        rollCallId: rc.rollCallId,
+        studentId: change.studentId,
+        studentName: change.studentName,
+        rollCallTitle: rc.title,
+        startedAt: rc.startedAt,
+      });
+    }
+  }
+  return { conflictKeys, items };
 }
 
 /** Builds the deterministic batch edit payload for the Server Action (`batchSetMarks`). */

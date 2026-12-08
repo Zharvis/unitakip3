@@ -418,7 +418,7 @@ export async function setMark(supabase: Supabase, rollCallId: number, studentId:
 export type BatchMarkEdit = {
   rollCallId: number;
   studentId: number;
-  expectedMarkId?: number | null;
+  expectedMarkId: number | null;
   markId: number | null;
 };
 
@@ -428,6 +428,8 @@ export type BatchSetMarksResult = { ok: true } | { ok: false; conflicts: BatchMa
 
 /**
  * Atomically updates marks on existing rows across one or more saved Roll calls (staff only).
+ * Verifies every row's current mark matches `expectedMarkId` before writing; on any mismatch,
+ * aborts without updating any rows or logging History and returns all conflicting cells.
  * Preserves existing notes, clears `mark_prefilled` on changed Prefilled marks, updates
  * `marked_by`/`marked_at`, and records standard per-row History entries (skipping no-ops).
  */
@@ -445,11 +447,8 @@ export async function batchSetMarks(
     if (seen.has(key)) throw new UserError("errors.invalidSelection");
     seen.add(key);
 
-    const markId = e.markId === null ? null : idArg(e.markId);
-    if (e.expectedMarkId === undefined) {
-      return { roll_call_id: rollCallId, student_id: studentId, mark_id: markId };
-    }
     const expectedMarkId = e.expectedMarkId === null ? null : idArg(e.expectedMarkId);
+    const markId = e.markId === null ? null : idArg(e.markId);
     return {
       roll_call_id: rollCallId,
       student_id: studentId,

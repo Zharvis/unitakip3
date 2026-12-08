@@ -6,7 +6,11 @@ import { Badge, btn, Notice } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import type { WeightedMark } from "@/modules/attendance/lists";
-import type { MatrixEditDiff } from "@/modules/attendance/report-matrix-edit";
+import {
+  conflictCellKey,
+  resolveConflictDetails,
+  type MatrixEditDiff,
+} from "@/modules/attendance/report-matrix-edit";
 import type { BatchMarkConflict } from "@/modules/attendance/roll-calls";
 
 function MarkValue({ mark }: { mark: WeightedMark | undefined }) {
@@ -57,6 +61,7 @@ export function ReportEditConfirmDialog({
 }) {
   const { t, f } = useI18n();
   const hasConflicts = conflicts.length > 0;
+  const conflictDetails = resolveConflictDetails(diff, conflicts);
 
   return (
     <Dialog title={t("attendance.report.confirmTitle")} onClose={saving ? () => {} : onClose}>
@@ -70,11 +75,22 @@ export function ReportEditConfirmDialog({
       {error && <Notice tone="danger">{error}</Notice>}
 
       {hasConflicts && (
-        <Notice tone="danger">
-          <span className="flex flex-col gap-2">
-            <span>{t("attendance.report.saveConflict")}</span>
-          </span>
-        </Notice>
+        <div role="alert" className="rounded-2xl border border-danger-border bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
+          <p>{t("attendance.report.saveConflict")}</p>
+          {conflictDetails.items.length > 0 && (
+            <ul className="mt-2 list-disc space-y-1 ps-5 text-xs font-medium">
+              {conflictDetails.items.map((item) => (
+                <li key={conflictCellKey(item.rollCallId, item.studentId)}>
+                  {t("attendance.report.saveConflictCell", {
+                    student: item.studentName,
+                    rollCall: item.rollCallTitle ?? t("attendance.untitled"),
+                    date: f.dateTime(item.startedAt),
+                  })}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
 
       <div className="max-h-[50dvh] overflow-y-auto overscroll-contain rounded-[var(--radius-card)] border border-line bg-ground/60 p-3">
@@ -91,14 +107,18 @@ export function ReportEditConfirmDialog({
                 {rc.changes.map((c) => {
                   const oldMark = c.oldMarkId !== null ? markById.get(c.oldMarkId) : undefined;
                   const newMark = c.newMarkId !== null ? markById.get(c.newMarkId) : undefined;
+                  const isConflicting = conflictDetails.conflictKeys.has(conflictCellKey(rc.rollCallId, c.studentId));
                   return (
                     <li
                       key={c.studentId}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface px-2.5 py-1.5 shadow-[var(--shadow-card)]"
+                      className={`flex flex-wrap items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 shadow-[var(--shadow-card)] ${
+                        isConflicting ? "bg-danger-soft/40 ring-1 ring-danger-border" : "bg-surface"
+                      }`}
                     >
-                      <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-ink">
+                      <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-semibold text-ink">
                         <span className="truncate">{c.studentName}</span>
                         {!c.isActive && <Badge>{t("common.inactive")}</Badge>}
+                        {isConflicting && <Badge tone="danger">{t("attendance.report.conflictBadge")}</Badge>}
                       </span>
                       <span className="inline-flex flex-wrap items-center gap-1.5">
                         <MarkValue mark={oldMark} />
@@ -120,7 +140,7 @@ export function ReportEditConfirmDialog({
           {t("attendance.report.backToEditing")}
         </button>
         {hasConflicts ? (
-          <button type="button" onClick={onReload} className={btn.primary}>
+          <button type="button" disabled={saving} onClick={onReload} className={btn.primary}>
             <RefreshCw aria-hidden />
             {t("attendance.report.reloadReport")}
           </button>

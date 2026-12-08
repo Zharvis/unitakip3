@@ -510,20 +510,22 @@ describe("batchSetMarks", () => {
     const loc = await fx.location("Home");
     const prefillMark = await fx.rollCallMark("Ev");
     await fx.db.from("roll_call_mark_locations").insert({ mark_id: prefillMark.id, location_id: loc.id }).throwOnError();
-    const startsAt = new Date().toISOString();
+    const startsAt = new Date(Date.now() - 3600_000).toISOString();
     const endsAt = new Date(Date.now() + 3600_000).toISOString();
-    await fx.db
-      .from("student_exceptions")
-      .insert({ student_id: ada.id, starts_at: startsAt, ends_at: endsAt, location_id: loc.id, title: "Home" })
-      .throwOnError();
+    await fx.exception(ada.id, { startsAt, endsAt, locationId: loc.id, title: "Home" });
 
     // rc1: Ada gets Prefilled mark + note; Ben gets absent; Cem gets retired mark later.
     const retired = await fx.rollCallMark("Old batch");
     const rc1 = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id, ben.id, cem.id] });
+    expect((await rollCalls.read(staff, rc1))!.students.find((s) => s.studentId === ada.id)).toMatchObject({
+      markId: prefillMark.id,
+      prefilled: true,
+    });
     await rollCalls.setNote(staff, rc1, ada.id, "excused by parent");
     await rollCalls.setMark(staff, rc1, ben.id, marks.absent.id);
     await rollCalls.setMark(staff, rc1, cem.id, retired.id);
     await rollCalls.save(staff, rc1);
+    await fx.db.from("student_exceptions").delete().eq("student_id", ada.id).throwOnError();
 
     // rc2: Ada unmarked, Ben present (we will send a no-op for Ben).
     const rc2 = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
@@ -535,11 +537,11 @@ describe("batchSetMarks", () => {
     await fx.db.from("students").update({ is_active: false }).eq("id", ben.id).throwOnError();
 
     const result = await rollCalls.batchSetMarks(colleague, [
-      { rollCallId: rc1, studentId: ada.id, markId: marks.present.id },
-      { rollCallId: rc1, studentId: ben.id, markId: marks.present.id },
-      { rollCallId: rc1, studentId: cem.id, markId: null },
-      { rollCallId: rc2, studentId: ada.id, markId: marks.absent.id },
-      { rollCallId: rc2, studentId: ben.id, markId: marks.present.id }, // no-op
+      { rollCallId: rc1, studentId: ada.id, expectedMarkId: prefillMark.id, markId: marks.present.id },
+      { rollCallId: rc1, studentId: ben.id, expectedMarkId: marks.absent.id, markId: marks.present.id },
+      { rollCallId: rc1, studentId: cem.id, expectedMarkId: retired.id, markId: null },
+      { rollCallId: rc2, studentId: ada.id, expectedMarkId: null, markId: marks.absent.id },
+      { rollCallId: rc2, studentId: ben.id, expectedMarkId: marks.present.id, markId: marks.present.id }, // no-op
     ]);
 
     expect(result).toEqual({ ok: true });
@@ -591,13 +593,20 @@ describe("batchSetMarks", () => {
 
     const openId = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id] });
 
-    // Empty & duplicate payloads fail before RPC.
+    // Empty, invalid expectedMarkId & duplicate payloads fail before RPC.
     expect(await failure(rollCalls.batchSetMarks(staff, []))).toBe("errors.invalidSelection");
     expect(
       await failure(
         rollCalls.batchSetMarks(staff, [
-          { rollCallId: savedId, studentId: ada.id, markId: marks.absent.id },
-          { rollCallId: savedId, studentId: ada.id, markId: marks.excused.id },
+          { rollCallId: savedId, studentId: ada.id, expectedMarkId: undefined as unknown as null, markId: marks.absent.id },
+        ]),
+      ),
+    ).toBe("errors.invalidSelection");
+    expect(
+      await failure(
+        rollCalls.batchSetMarks(staff, [
+          { rollCallId: savedId, studentId: ada.id, expectedMarkId: marks.present.id, markId: marks.absent.id },
+          { rollCallId: savedId, studentId: ada.id, expectedMarkId: marks.present.id, markId: marks.excused.id },
         ]),
       ),
     ).toBe("errors.invalidSelection");
@@ -611,22 +620,22 @@ describe("batchSetMarks", () => {
       {
         label: "retired mark",
         edits: [
-          { rollCallId: savedMulti, studentId: ada.id, markId: marks.absent.id },
-          { rollCallId: savedMulti, studentId: ben.id, markId: retired.id },
+          { rollCallId: savedMulti, studentId: ada.id, expectedMarkId: marks.present.id, markId: marks.absent.id },
+          { rollCallId: savedMulti, studentId: ben.id, expectedMarkId: null, markId: retired.id },
         ],
       },
       {
         label: "open roll call",
         edits: [
-          { rollCallId: savedMulti, studentId: ada.id, markId: marks.absent.id },
-          { rollCallId: openId, studentId: ada.id, markId: marks.present.id },
+          { rollCallId: savedMulti, studentId: ada.id, expectedMarkId: marks.present.id, markId: marks.absent.id },
+          { rollCallId: openId, studentId: ada.id, expectedMarkId: null, markId: marks.present.id },
         ],
       },
       {
         label: "missing student row",
         edits: [
-          { rollCallId: savedMulti, studentId: ada.id, markId: marks.absent.id },
-          { rollCallId: savedId, studentId: ben.id, markId: marks.present.id },
+          { rollCallId: savedMulti, studentId: ada.id, expectedMarkId: marks.present.id, markId: marks.absent.id },
+          { rollCallId: savedId, studentId: ben.id, expectedMarkId: null, markId: marks.present.id },
         ],
       },
     ];
@@ -638,6 +647,64 @@ describe("batchSetMarks", () => {
     }
   });
 
+  test("aborts atomically on concurrent modification, writes zero History entries, and returns exact conflicts", async () => {
+    const [ada, ben] = await students(2);
+    const own = await fx.rollCallTitle("Batch conflicts");
+
+    const rc1 = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+    await rollCalls.setMark(staff, rc1, ada.id, marks.present.id);
+    await rollCalls.setMark(staff, rc1, ben.id, marks.absent.id);
+    await rollCalls.save(staff, rc1);
+
+    const rc2 = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+    await rollCalls.setMark(staff, rc2, ben.id, marks.present.id);
+    await rollCalls.save(staff, rc2);
+
+    // Colleague concurrently changes rc1 Ben (absent -> excused) and rc2 Ada (null -> present).
+    await rollCalls.setMark(colleague, rc1, ben.id, marks.excused.id);
+    await rollCalls.setMark(colleague, rc2, ada.id, marks.present.id);
+
+    // Staff submits a multi-Roll-call batch using stale expectedMarkId values.
+    const conflictResult = await rollCalls.batchSetMarks(staff, [
+      { rollCallId: rc2, studentId: ben.id, expectedMarkId: marks.present.id, markId: marks.absent.id },
+      { rollCallId: rc2, studentId: ada.id, expectedMarkId: null, markId: marks.absent.id },
+      { rollCallId: rc1, studentId: ben.id, expectedMarkId: marks.absent.id, markId: marks.present.id },
+      { rollCallId: rc1, studentId: ada.id, expectedMarkId: marks.present.id, markId: marks.absent.id },
+    ]);
+
+    expect(conflictResult).toEqual({
+      ok: false,
+      conflicts: [
+        { rollCallId: rc1, studentId: ben.id },
+        { rollCallId: rc2, studentId: ada.id },
+      ],
+    });
+
+    // Zero cells updated anywhere in the aborted batch.
+    const [read1, read2] = await Promise.all([rollCalls.read(staff, rc1), rollCalls.read(staff, rc2)]);
+    expect(read1!.students.find((s) => s.studentId === ada.id)!.markId).toBe(marks.present.id);
+    expect(read1!.students.find((s) => s.studentId === ben.id)!.markId).toBe(marks.excused.id);
+    expect(read2!.students.find((s) => s.studentId === ada.id)!.markId).toBe(marks.present.id);
+    expect(read2!.students.find((s) => s.studentId === ben.id)!.markId).toBe(marks.present.id);
+
+    // Zero History entries written for the aborted batch (only the 2 concurrent colleague edits exist).
+    const rcHistory = await readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls" });
+    const conflictRcEntries = rcHistory.items.filter(
+      (item) => item.table === "roll_call_students" && item.summary.startsWith(`${own.name} · `),
+    );
+    expect(conflictRcEntries).toHaveLength(2);
+
+    // A non-conflicting batch with fresh expectedMarkId values still succeeds cleanly.
+    const retryResult = await rollCalls.batchSetMarks(staff, [
+      { rollCallId: rc1, studentId: ada.id, expectedMarkId: marks.present.id, markId: marks.absent.id },
+      { rollCallId: rc2, studentId: ada.id, expectedMarkId: marks.present.id, markId: marks.absent.id },
+    ]);
+    expect(retryResult).toEqual({ ok: true });
+    const [after1, after2] = await Promise.all([rollCalls.read(staff, rc1), rollCalls.read(staff, rc2)]);
+    expect(after1!.students.find((s) => s.studentId === ada.id)!.markId).toBe(marks.absent.id);
+    expect(after2!.students.find((s) => s.studentId === ada.id)!.markId).toBe(marks.absent.id);
+  });
+
   test("denies Roll call takers and Student accounts under RLS", async () => {
     const [ada] = await students(1);
     const own = await fx.rollCallTitle("Batch RLS");
@@ -646,13 +713,17 @@ describe("batchSetMarks", () => {
 
     const account = await fx.studentAccount(ada.id);
     const studentClient = await signIn(account);
-    expect(await failure(rollCalls.batchSetMarks(studentClient, [{ rollCallId: savedId, studentId: ada.id, markId: marks.present.id }]))).toBe(
+    expect(
+      await failure(rollCalls.batchSetMarks(studentClient, [{ rollCallId: savedId, studentId: ada.id, expectedMarkId: null, markId: marks.present.id }])),
+    ).toBe(
       "errors.forbidden",
     );
 
     await fx.db.from("profiles").update({ roll_call_taker: true }).eq("id", account.id).throwOnError();
     const takerClient = await signIn(account);
-    expect(await failure(rollCalls.batchSetMarks(takerClient, [{ rollCallId: savedId, studentId: ada.id, markId: marks.present.id }]))).toBe(
+    expect(
+      await failure(rollCalls.batchSetMarks(takerClient, [{ rollCallId: savedId, studentId: ada.id, expectedMarkId: null, markId: marks.present.id }])),
+    ).toBe(
       "errors.forbidden",
     );
 

@@ -1024,6 +1024,8 @@
       "saving": "Speichere…",
       "savedToast": "{count, plural, one {# Änderung gespeichert.} other {# Änderungen gespeichert.}}",
       "saveConflict": "Einige Zellen wurden zwischenzeitlich anderweitig geändert. Lade den Bericht neu, um die aktuellen Markierungen zu sehen.",
+      "saveConflictCell": "{student} — {rollCall} ({date})",
+      "conflictBadge": "Anderweitig geändert",
       "reloadReport": "Bericht neu laden",
       "discardTitle": "Ungespeicherte Änderungen verwerfen?",
       "discardBody": "{count, plural, one {Du hast # ungespeicherte Änderung in diesem Bericht. Wenn du jetzt abbrichst, geht sie verloren.} other {Du hast # ungespeicherte Änderungen in diesem Bericht. Wenn du jetzt abbrichst, gehen sie verloren.}}",

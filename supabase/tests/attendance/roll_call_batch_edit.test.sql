@@ -1,9 +1,10 @@
--- Batch editing saved Roll call marks from the Attendance Report matrix (#238):
--- Staff-only atomic updates across multiple saved Roll calls, preserving notes, clearing
--- mark_prefilled on changed prefilled marks, updating marked_by/marked_at, skipping no-ops,
--- allowing inactive Students' existing rows and overwriting retired marks, while rejecting
--- retired mark assignment, open Roll calls, missing rows, empty/duplicate payloads, and
--- non-staff callers (Roll call takers, Student accounts).
+-- Batch editing saved Roll call marks from the Attendance Report matrix (#238, #242):
+-- Staff-only atomic updates across multiple saved Roll calls with optimistic concurrency
+-- conflict detection, preserving notes, clearing mark_prefilled on changed prefilled marks,
+-- updating marked_by/marked_at, skipping no-ops, allowing inactive Students' existing rows and
+-- overwriting retired marks, while rejecting missing/malformed expected_mark_id, retired mark
+-- assignment, open Roll calls, missing rows, empty/duplicate payloads, and non-staff callers
+-- (Roll call takers, Student accounts).
 
 select pg_temp.remember('present', pg_temp.mark('present'));
 select pg_temp.remember('absent', pg_temp.mark('absent'));
@@ -71,7 +72,7 @@ delete from public.audit_log where table_name = 'roll_call_students';
 select pg_temp.create_student_account(pg_temp.fx('ada')) as student_user \gset
 select pg_temp.act_as(:'student_user');
 select pg_temp.assert_raises(
-  format($$ select * from public.batch_update_roll_call_marks(jsonb_build_array(jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'mark_id', %s))) $$,
+  format($$ select * from public.batch_update_roll_call_marks(jsonb_build_array(jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'expected_mark_id', null, 'mark_id', %s))) $$,
     pg_temp.fx('rc2'), pg_temp.fx('ada'), pg_temp.fx('present')),
   'Student accounts cannot batch edit Roll call marks', '42501'
 );
@@ -80,7 +81,7 @@ select pg_temp.act_as_owner();
 update public.profiles set roll_call_taker = true where id = :'student_user';
 select pg_temp.act_as(:'student_user');
 select pg_temp.assert_raises(
-  format($$ select * from public.batch_update_roll_call_marks(jsonb_build_array(jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'mark_id', %s))) $$,
+  format($$ select * from public.batch_update_roll_call_marks(jsonb_build_array(jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'expected_mark_id', null, 'mark_id', %s))) $$,
     pg_temp.fx('rc2'), pg_temp.fx('ada'), pg_temp.fx('present')),
   'Roll call takers cannot batch edit Roll call marks', '42501'
 );
@@ -93,32 +94,44 @@ select pg_temp.assert_raises(
 );
 select pg_temp.assert_raises(
   format($$ select * from public.batch_update_roll_call_marks(jsonb_build_array(
-    jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'mark_id', %s),
     jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'mark_id', %s)
+  )) $$, pg_temp.fx('rc2'), pg_temp.fx('ada'), pg_temp.mark('present')),
+  'missing expected_mark_id is rejected', '22023'
+);
+select pg_temp.assert_raises(
+  format($$ select * from public.batch_update_roll_call_marks(jsonb_build_array(
+    jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'expected_mark_id', 'bad', 'mark_id', %s)
+  )) $$, pg_temp.fx('rc2'), pg_temp.fx('ada'), pg_temp.mark('present')),
+  'malformed expected_mark_id is rejected', '22023'
+);
+select pg_temp.assert_raises(
+  format($$ select * from public.batch_update_roll_call_marks(jsonb_build_array(
+    jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'expected_mark_id', null, 'mark_id', %s),
+    jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'expected_mark_id', null, 'mark_id', %s)
   )) $$, pg_temp.fx('rc2'), pg_temp.fx('ada'), pg_temp.mark('present'),
        pg_temp.fx('rc2'), pg_temp.fx('ada'), pg_temp.mark('absent')),
   'duplicate (roll_call_id, student_id) is rejected', '22023'
 );
 select pg_temp.assert_raises(
   format($$ select * from public.batch_update_roll_call_marks(jsonb_build_array(
-    jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'mark_id', %s),
-    jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'mark_id', %s)
+    jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'expected_mark_id', null, 'mark_id', %s),
+    jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'expected_mark_id', %s, 'mark_id', %s)
   )) $$, pg_temp.fx('rc2'), pg_temp.fx('ada'), pg_temp.mark('present'),
-       pg_temp.fx('rc1'), pg_temp.fx('ada'), pg_temp.fx('old')),
+       pg_temp.fx('rc1'), pg_temp.fx('ada'), pg_temp.fx('ev'), pg_temp.fx('old')),
   'assigning a retired mark fails and rolls back earlier rows in the batch', '22023'
 );
 select pg_temp.assert_raises(
   format($$ select * from public.batch_update_roll_call_marks(jsonb_build_array(
-    jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'mark_id', %s),
-    jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'mark_id', %s)
+    jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'expected_mark_id', null, 'mark_id', %s),
+    jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'expected_mark_id', null, 'mark_id', %s)
   )) $$, pg_temp.fx('rc2'), pg_temp.fx('ada'), pg_temp.mark('present'),
        pg_temp.fx('rc_open'), pg_temp.fx('ada'), pg_temp.mark('present')),
   'open Roll call fails and rolls back the batch', '22023'
 );
 select pg_temp.assert_raises(
   format($$ select * from public.batch_update_roll_call_marks(jsonb_build_array(
-    jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'mark_id', %s),
-    jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'mark_id', %s)
+    jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'expected_mark_id', null, 'mark_id', %s),
+    jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'expected_mark_id', null, 'mark_id', %s)
   )) $$, pg_temp.fx('rc2'), pg_temp.fx('ada'), pg_temp.mark('present'),
        pg_temp.fx('rc2'), pg_temp.fx('cem'), pg_temp.mark('present')),
   'missing student row fails and rolls back the batch', '22023'
@@ -138,11 +151,11 @@ select pg_temp.assert_eq(
 -- 5) rc2 Ben (inactive): absent -> absent (no-op: should keep marked_by = starter and write no audit entry)
 select pg_temp.assert_eq(
   (select count(*) from public.batch_update_roll_call_marks(jsonb_build_array(
-    jsonb_build_object('roll_call_id', pg_temp.fx('rc1'), 'student_id', pg_temp.fx('ada'), 'mark_id', pg_temp.mark('present')),
-    jsonb_build_object('roll_call_id', pg_temp.fx('rc1'), 'student_id', pg_temp.fx('ben'), 'mark_id', pg_temp.mark('absent')),
-    jsonb_build_object('roll_call_id', pg_temp.fx('rc1'), 'student_id', pg_temp.fx('cem'), 'mark_id', null),
-    jsonb_build_object('roll_call_id', pg_temp.fx('rc2'), 'student_id', pg_temp.fx('ada'), 'mark_id', pg_temp.mark('excused')),
-    jsonb_build_object('roll_call_id', pg_temp.fx('rc2'), 'student_id', pg_temp.fx('ben'), 'mark_id', pg_temp.mark('absent'))
+    jsonb_build_object('roll_call_id', pg_temp.fx('rc1'), 'student_id', pg_temp.fx('ada'), 'expected_mark_id', pg_temp.fx('ev'), 'mark_id', pg_temp.mark('present')),
+    jsonb_build_object('roll_call_id', pg_temp.fx('rc1'), 'student_id', pg_temp.fx('ben'), 'expected_mark_id', pg_temp.mark('present'), 'mark_id', pg_temp.mark('absent')),
+    jsonb_build_object('roll_call_id', pg_temp.fx('rc1'), 'student_id', pg_temp.fx('cem'), 'expected_mark_id', pg_temp.fx('old'), 'mark_id', null),
+    jsonb_build_object('roll_call_id', pg_temp.fx('rc2'), 'student_id', pg_temp.fx('ada'), 'expected_mark_id', null, 'mark_id', pg_temp.mark('excused')),
+    jsonb_build_object('roll_call_id', pg_temp.fx('rc2'), 'student_id', pg_temp.fx('ben'), 'expected_mark_id', pg_temp.mark('absent'), 'mark_id', pg_temp.mark('absent'))
   ))),
   0::bigint,
   'successful batch edit returns 0 conflict rows'
@@ -176,4 +189,77 @@ select pg_temp.assert_eq(
   (select count(*) from public.audit_log where table_name = 'roll_call_students' and actor_id = :'editor'::uuid),
   4::bigint,
   'audit_log has exactly 4 entries (no-op skipped)'
+);
+
+-- Optimistic concurrency conflict detection (#242):
+-- Colleague concurrently changes rc1 Ben (absent -> present) and rc2 Ada (excused -> null).
+select pg_temp.act_as_staff() as colleague \gset
+update public.roll_call_students set mark_id = pg_temp.mark('present')
+  where roll_call_id = pg_temp.fx('rc1') and student_id = pg_temp.fx('ben');
+update public.roll_call_students set mark_id = null
+  where roll_call_id = pg_temp.fx('rc2') and student_id = pg_temp.fx('ada');
+
+-- Another staff member submits a multi-Roll-call batch with stale expected_mark_id values.
+-- Input order is reversed (rc2 then rc1) to verify conflicts return sorted by (roll_call_id, student_id).
+select pg_temp.act_as_staff() as editor2 \gset
+select pg_temp.assert_rows(
+  format($$
+    select roll_call_id, student_id
+    from public.batch_update_roll_call_marks(jsonb_build_array(
+      jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'expected_mark_id', %s, 'mark_id', %s),
+      jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'expected_mark_id', %s, 'mark_id', %s),
+      jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'expected_mark_id', %s, 'mark_id', %s),
+      jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'expected_mark_id', %s, 'mark_id', %s)
+    ))
+  $$,
+    pg_temp.fx('rc2'), pg_temp.fx('ben'), pg_temp.mark('absent'), pg_temp.mark('excused'),
+    pg_temp.fx('rc2'), pg_temp.fx('ada'), pg_temp.mark('excused'), pg_temp.mark('present'),
+    pg_temp.fx('rc1'), pg_temp.fx('ben'), pg_temp.mark('absent'), pg_temp.mark('excused'),
+    pg_temp.fx('rc1'), pg_temp.fx('ada'), pg_temp.mark('present'), pg_temp.mark('absent')
+  ),
+  format($$ values (%s::bigint, %s::bigint), (%s, %s) $$,
+    pg_temp.fx('rc1'), pg_temp.fx('ben'),
+    pg_temp.fx('rc2'), pg_temp.fx('ada')
+  ),
+  'conflicting batch returns all conflicting (roll_call_id, student_id) pairs sorted'
+);
+
+-- Zero rows updated anywhere in the aborted batch, and zero History entries written for editor2.
+select pg_temp.assert_rows(
+  format($$
+    select roll_call_id, student_id, mark_id, marked_by
+    from public.roll_call_students
+    where roll_call_id in (%s, %s) and student_id in (%s, %s)
+  $$, pg_temp.fx('rc1'), pg_temp.fx('rc2'), pg_temp.fx('ada'), pg_temp.fx('ben')),
+  format($$
+    values
+      (%s::bigint, %s::bigint, %s::bigint, %L::uuid),
+      (%s, %s, %s, %L),
+      (%s, %s, null, %L),
+      (%s, %s, %s, %L)
+  $$,
+    pg_temp.fx('rc1'), pg_temp.fx('ada'), pg_temp.mark('present'), :'editor',
+    pg_temp.fx('rc1'), pg_temp.fx('ben'), pg_temp.mark('present'), :'colleague',
+    pg_temp.fx('rc2'), pg_temp.fx('ada'), :'colleague',
+    pg_temp.fx('rc2'), pg_temp.fx('ben'), pg_temp.mark('absent'), :'starter'
+  ),
+  'conflicting batch leaves every row in the batch untouched'
+);
+
+select pg_temp.act_as_owner();
+select pg_temp.assert_eq(
+  (select count(*) from public.audit_log where table_name = 'roll_call_students' and actor_id = :'editor2'::uuid),
+  0::bigint,
+  'aborted batch writes zero History entries'
+);
+
+-- Re-submitting with fresh expected_mark_id values succeeds.
+select pg_temp.act_as(:'editor2');
+select pg_temp.assert_eq(
+  (select count(*) from public.batch_update_roll_call_marks(jsonb_build_array(
+    jsonb_build_object('roll_call_id', pg_temp.fx('rc1'), 'student_id', pg_temp.fx('ada'), 'expected_mark_id', pg_temp.mark('present'), 'mark_id', pg_temp.mark('absent')),
+    jsonb_build_object('roll_call_id', pg_temp.fx('rc2'), 'student_id', pg_temp.fx('ada'), 'expected_mark_id', null, 'mark_id', pg_temp.mark('present'))
+  ))),
+  0::bigint,
+  'fresh expected_mark_id batch succeeds after conflict'
 );

@@ -11,6 +11,7 @@ import {
   canRedo,
   canUndo,
   computeLivePreview,
+  conflictCellKey,
   createEditSession,
   cycleMarkByKey,
   cycleMarkBySpace,
@@ -22,6 +23,7 @@ import {
   moveSelectedCell,
   pendingEditCount,
   redoEdit,
+  resolveConflictDetails,
   resolveDiscardAction,
   resolveMatrixKeyIntent,
   shortcutKeyForMark,
@@ -423,6 +425,52 @@ describe("report-matrix-edit", () => {
       { rollCallId: 101, studentId: 2, expectedMarkId: retiredUsed.id, markId: late.id },
       { rollCallId: 102, studentId: 3, expectedMarkId: absent.id, markId: present.id },
     ]);
+  });
+
+  test.each([
+    {
+      label: "empty conflicts returns empty keys and items",
+      conflicts: [] as { rollCallId: number; studentId: number }[],
+      expectedKeys: [] as string[],
+      expectedItems: [],
+    },
+    {
+      label: "matches conflicting cells across Roll calls in chronological and student order",
+      conflicts: [
+        { rollCallId: 102, studentId: 3 },
+        { rollCallId: 101, studentId: 2 },
+      ],
+      expectedKeys: ["102:3", "101:2"],
+      expectedItems: [
+        {
+          rollCallId: 101,
+          studentId: 2,
+          studentName: "Ben Franklin",
+          rollCallTitle: "Morning",
+          startedAt: "2026-12-01T08:00:00Z",
+        },
+        {
+          rollCallId: 102,
+          studentId: 3,
+          studentName: "Cem Kaya",
+          rollCallTitle: "Evening",
+          startedAt: "2026-12-02T20:00:00Z",
+        },
+      ],
+    },
+  ])("resolveConflictDetails: $label", ({ conflicts, expectedKeys, expectedItems }) => {
+    let session = createEditSession(matrix, sections, true);
+    session = applyCellMark(matrix, session, { studentId: 3, rollCallId: 102 }, present.id);
+    session = applyCellMark(matrix, session, { studentId: 2, rollCallId: 101 }, late.id);
+    session = applyCellMark(matrix, session, { studentId: 1, rollCallId: 101 }, null);
+    const diff = buildEditDiff(matrix, sections, session.overrides);
+
+    const details = resolveConflictDetails(diff, conflicts);
+    expect(details.conflictKeys).toEqual(new Set(expectedKeys));
+    expect(details.items).toEqual(expectedItems);
+    for (const c of conflicts) {
+      expect(details.conflictKeys.has(conflictCellKey(c.rollCallId, c.studentId))).toBe(true);
+    }
   });
 
   it("computes baseline live preview rates from the matrix including unchanged retired marks", () => {
