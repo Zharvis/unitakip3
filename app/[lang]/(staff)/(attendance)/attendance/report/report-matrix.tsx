@@ -572,9 +572,7 @@ export function ReportMatrix({
                           <td
                             key={rc.id}
                             title={baseLabel}
-                            className={`border-b border-(color:--grid) p-0 text-center align-middle ${divider} ${cellTone} ${
-                              dirty ? "report-matrix-cell-edited" : ""
-                            } ${isSelected ? "report-matrix-cell-selected" : ""}`}
+                            className={`border-b border-(color:--grid) p-0 text-center align-middle ${divider} ${cellTone}`}
                             style={mark ? ({ "--c": mark.color } as React.CSSProperties) : undefined}
                           >
                             <button
@@ -585,7 +583,9 @@ export function ReportMatrix({
                               data-cell-coord={cellCoordKey(coord)}
                               onClick={() => onSelectCell?.(coord)}
                               onKeyDown={handleCellKeyDown}
-                              className="flex h-[var(--rc-col)] w-full cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine"
+                              className={`relative flex h-[var(--rc-col)] w-full cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine ${
+                                dirty ? "report-matrix-cell-edited" : ""
+                              } ${isSelected ? "report-matrix-cell-selected" : ""}`}
                             >
                               {mark ? (
                                 <MarkIcon mark={mark} size="sm" />

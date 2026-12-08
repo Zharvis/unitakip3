@@ -572,9 +572,8 @@
     opacity: 1;
   }
   .report-matrix-cell-selected {
-    position: relative;
-    z-index: 5;
-    outline: 2px solid var(--pine);
+    box-shadow: inset 0 0 0 2px var(--pine);
+    outline: 2px solid transparent;
     outline-offset: -2px;
   }
   .report-matrix-cell-edited {
@@ -583,8 +582,8 @@
   .report-matrix-cell-edited::after {
     content: "";
     position: absolute;
-    inset-block-start: 3px;
-    inset-inline-end: 3px;
+    inset-block-start: 4px;
+    inset-inline-end: 4px;
     width: 6px;
     height: 6px;
     border-radius: 999px;
