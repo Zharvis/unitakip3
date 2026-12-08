@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Pencil } from "lucide-react";
 import { Toast, type ToastState } from "@/components/toast";
 import { btn, Card, Empty, PageHeader } from "@/components/ui";
@@ -18,6 +18,8 @@ import {
   buildEditDiff,
   createEditSession,
   pendingEditCount,
+  redoEdit,
+  undoEdit,
   type MatrixCellCoord,
   type MatrixEditSession,
 } from "@/modules/attendance/report-matrix-edit";
@@ -114,12 +116,50 @@ export function ReportClient({
     setSession(createEditSession(matrix, sections, true));
   };
 
-  const cancelEditMode = () => {
+  const cancelEditMode = useCallback(() => {
     setConfirmOpen(false);
     setSaveError(null);
     setConflicts([]);
     setSession(createEditSession(matrix, sections, false));
+  }, [matrix, sections]);
+
+  const handleUndo = () => {
+    setSession((prev) => undoEdit(matrix, prev));
   };
+
+  const handleRedo = () => {
+    setSession((prev) => redoEdit(matrix, prev));
+  };
+
+  useEffect(() => {
+    if (!session.isEditing || confirmOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing) return;
+      const target = e.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.matches("input, textarea, select") ||
+          target.closest("dialog, [role='dialog']"))
+      ) {
+        return;
+      }
+      const mod = (e.ctrlKey || e.metaKey) && !e.altKey;
+      const key = e.key.toLowerCase();
+      if (mod && key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        setSession((prev) => undoEdit(matrix, prev));
+      } else if (mod && ((key === "z" && e.shiftKey) || (key === "y" && !e.shiftKey))) {
+        e.preventDefault();
+        setSession((prev) => redoEdit(matrix, prev));
+      } else if (e.key === "Escape" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        cancelEditMode();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [cancelEditMode, confirmOpen, matrix, session.isEditing]);
 
   const handleSelectCell = (coord: MatrixCellCoord) => {
     setSession((prev) => (prev.isEditing ? { ...prev, selectedCell: coord } : prev));
@@ -250,6 +290,9 @@ export function ReportClient({
             overrides={session.overrides}
             onSelectCell={handleSelectCell}
             onApplyMark={handleApplyMark}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+            onCancel={cancelEditMode}
           />
         ) : (
           summarySlot

@@ -5,15 +5,25 @@ import { buildReportMatrix, EMPTY_MATRIX } from "./report-matrix";
 import {
   activeMatrixMarks,
   applyCellMark,
+  applyMatrixKeyIntent,
   buildBatchEditsPayload,
   buildEditDiff,
+  canRedo,
+  canUndo,
   createEditSession,
+  cycleMarkByKey,
+  cycleMarkBySpace,
   effectiveCellMark,
   initialSelectedCell,
   isCellDirty,
   isCellEditable,
+  moveSelectedCell,
   pendingEditCount,
+  redoEdit,
+  resolveMatrixKeyIntent,
   shortcutKeyForMark,
+  undoEdit,
+  type MatrixKeyEventInput,
 } from "./report-matrix-edit";
 
 const present: WeightedMark = {
@@ -137,9 +147,172 @@ const matrix = buildReportMatrix(
 );
 
 describe("report-matrix-edit", () => {
-  it("filters active marks and resolves first-character shortcuts", () => {
+  it("filters active marks and resolves NFC-normalized first-character shortcuts", () => {
     expect(activeMatrixMarks(allMarks).map((m) => m.id)).toEqual([present.id, absent.id, excused.id, late.id]);
     expect(allMarks.map(shortcutKeyForMark)).toEqual(["p", "a", "e", "l", "t"]);
+    expect(shortcutKeyForMark({ code: " E\u0301 " })).toBe("é");
+    expect(shortcutKeyForMark({ code: "1" })).toBe("1");
+  });
+
+  describe("cycleMarkByKey", () => {
+    const customPresent: WeightedMark = { ...present, code: "x" };
+    const customAbsent: WeightedMark = { ...absent, code: "2" };
+    const sickA: WeightedMark = {
+      id: 10,
+      key: null,
+      name: "Sick A",
+      code: "sa",
+      color: "#111111",
+      position: 5,
+      retiredAt: null,
+      weight: 50,
+    };
+    const sickB: WeightedMark = {
+      id: 11,
+      key: null,
+      name: "Sick B",
+      code: "sb",
+      color: "#222222",
+      position: 6,
+      retiredAt: null,
+      weight: 50,
+    };
+    const sickShort: WeightedMark = {
+      id: 12,
+      key: null,
+      name: "Sick",
+      code: "s",
+      color: "#333333",
+      position: 4,
+      retiredAt: null,
+      weight: 50,
+    };
+    const accented: WeightedMark = {
+      id: 13,
+      key: null,
+      name: "Accented",
+      code: "é",
+      color: "#444444",
+      position: 7,
+      retiredAt: null,
+      weight: 50,
+    };
+    const retiredSameChar: WeightedMark = {
+      id: 14,
+      key: null,
+      name: "Retired S",
+      code: "sr",
+      color: "#555555",
+      position: 8,
+      retiredAt: "2026-01-01T00:00:00Z",
+      weight: 50,
+    };
+    const customMarks = [
+      customPresent,
+      customAbsent,
+      excused,
+      sickA,
+      sickB,
+      accented,
+      retiredSameChar,
+    ];
+
+    test.each([
+      {
+        label: "single match from unmarked applies customized present code",
+        marks: customMarks,
+        current: null,
+        key: "x",
+        expected: customPresent.id,
+      },
+      {
+        label: "single match is case-insensitive and idempotent when already selected",
+        marks: customMarks,
+        current: excused.id,
+        key: "E",
+        expected: excused.id,
+      },
+      {
+        label: "digit shortcut applies customized absent code",
+        marks: customMarks,
+        current: null,
+        key: "2",
+        expected: customAbsent.id,
+      },
+      {
+        label: "Unicode NFD input matches NFC mark code",
+        marks: customMarks,
+        current: null,
+        key: "e\u0301",
+        expected: accented.id,
+      },
+      {
+        label: "sa/sb sharing 's': unmarked -> sa",
+        marks: customMarks,
+        current: null,
+        key: "s",
+        expected: sickA.id,
+      },
+      {
+        label: "sa/sb sharing 's': sa -> sb",
+        marks: customMarks,
+        current: sickA.id,
+        key: "s",
+        expected: sickB.id,
+      },
+      {
+        label: "sa/sb sharing 's': sb wraps to sa without unmarked",
+        marks: customMarks,
+        current: sickB.id,
+        key: "s",
+        expected: sickA.id,
+      },
+      {
+        label: "s/sa sharing 's': unmarked -> s -> sa -> s",
+        marks: [customPresent, sickShort, sickA],
+        current: sickShort.id,
+        key: "S",
+        expected: sickA.id,
+      },
+      {
+        label: "s/sa sharing 's': sa wraps to s",
+        marks: [customPresent, sickShort, sickA],
+        current: sickA.id,
+        key: "s",
+        expected: sickShort.id,
+      },
+      {
+        label: "retired mark sharing starting char is never matched",
+        marks: [customPresent, retiredSameChar],
+        current: null,
+        key: "s",
+        expected: undefined,
+      },
+      {
+        label: "unmatched key or Space returns undefined",
+        marks: customMarks,
+        current: null,
+        key: " ",
+        expected: undefined,
+      },
+    ])("$label", ({ marks, current, key, expected }) => {
+      expect(cycleMarkByKey(marks, current, key)).toBe(expected);
+    });
+  });
+
+  it("cycles active marks in list order then unmarked then wraps on Space, stepping off retired marks", () => {
+    const seen: (number | null)[] = [];
+    let current: number | null = null;
+    for (let i = 0; i < 6; i += 1) {
+      current = cycleMarkBySpace(allMarks, current);
+      seen.push(current);
+    }
+    expect(seen).toEqual([present.id, absent.id, excused.id, late.id, null, present.id]);
+
+    // Stepping off a retired mark positioned mid-list or end-of-list enters the active cycle cleanly.
+    const midRetired = [present, absent, retiredUsed, excused];
+    expect(cycleMarkBySpace(midRetired, retiredUsed.id)).toBe(excused.id);
+    expect(cycleMarkBySpace(allMarks, retiredUsed.id)).toBeNull();
   });
 
   it("selects the top student in the rightmost Roll call column when entering edit mode", () => {
@@ -151,11 +324,15 @@ describe("report-matrix-edit", () => {
       isEditing: false,
       selectedCell: null,
       overrides: {},
+      undoStack: [],
+      redoStack: [],
     });
     expect(createEditSession(matrix, sections, true)).toEqual({
       isEditing: true,
       selectedCell: { studentId: 1, rollCallId: 102 },
       overrides: {},
+      undoStack: [],
+      redoStack: [],
     });
   });
 
@@ -242,5 +419,359 @@ describe("report-matrix-edit", () => {
       { rollCallId: 101, studentId: 2, expectedMarkId: retiredUsed.id, markId: late.id },
       { rollCallId: 102, studentId: 3, expectedMarkId: absent.id, markId: present.id },
     ]);
+  });
+
+  describe("moveSelectedCell", () => {
+    test.each([
+      {
+        label: "down skips Group heading row to next section's first student",
+        from: { studentId: 2, rollCallId: 101 },
+        dir: "down" as const,
+        isRtl: false,
+        expected: { studentId: 3, rollCallId: 101 },
+      },
+      {
+        label: "up skips Group heading row and lands on read-only 'not in Roll call' cell without zig-zagging",
+        from: { studentId: 3, rollCallId: 102 },
+        dir: "up" as const,
+        isRtl: false,
+        expected: { studentId: 2, rollCallId: 102 },
+      },
+      {
+        label: "up continues straight through read-only cell to row above",
+        from: { studentId: 2, rollCallId: 102 },
+        dir: "up" as const,
+        isRtl: false,
+        expected: { studentId: 1, rollCallId: 102 },
+      },
+      {
+        label: "LTR right moves to newer Roll call, landing on read-only cell",
+        from: { studentId: 2, rollCallId: 101 },
+        dir: "right" as const,
+        isRtl: false,
+        expected: { studentId: 2, rollCallId: 102 },
+      },
+      {
+        label: "LTR left moves to older Roll call",
+        from: { studentId: 1, rollCallId: 102 },
+        dir: "left" as const,
+        isRtl: false,
+        expected: { studentId: 1, rollCallId: 101 },
+      },
+      {
+        label: "RTL left moves visually left toward newer Roll call",
+        from: { studentId: 1, rollCallId: 101 },
+        dir: "left" as const,
+        isRtl: true,
+        expected: { studentId: 1, rollCallId: 102 },
+      },
+      {
+        label: "RTL right moves visually right toward older Roll call",
+        from: { studentId: 1, rollCallId: 102 },
+        dir: "right" as const,
+        isRtl: true,
+        expected: { studentId: 1, rollCallId: 101 },
+      },
+      {
+        label: "clamps at top boundary",
+        from: { studentId: 1, rollCallId: 101 },
+        dir: "up" as const,
+        isRtl: false,
+        expected: { studentId: 1, rollCallId: 101 },
+      },
+      {
+        label: "clamps at bottom boundary",
+        from: { studentId: 3, rollCallId: 102 },
+        dir: "down" as const,
+        isRtl: false,
+        expected: { studentId: 3, rollCallId: 102 },
+      },
+      {
+        label: "clamps at LTR right boundary",
+        from: { studentId: 1, rollCallId: 102 },
+        dir: "right" as const,
+        isRtl: false,
+        expected: { studentId: 1, rollCallId: 102 },
+      },
+      {
+        label: "clamps at RTL left boundary",
+        from: { studentId: 1, rollCallId: 102 },
+        dir: "left" as const,
+        isRtl: true,
+        expected: { studentId: 1, rollCallId: 102 },
+      },
+    ])("$label", ({ from, dir, isRtl, expected }) => {
+      expect(moveSelectedCell(matrix, sections, from, dir, isRtl)).toEqual(expected);
+    });
+  });
+
+  it("undoes and redoes edits in session, restoring retired marks and clearing dirty state", () => {
+    const benRetired = { studentId: 2, rollCallId: 101 };
+    const adaLatest = { studentId: 1, rollCallId: 102 };
+    let session = createEditSession(matrix, sections, true);
+    expect(canUndo(session)).toBe(false);
+    expect(canRedo(session)).toBe(false);
+
+    // No-op apply does not push undo history.
+    session = applyCellMark(matrix, session, adaLatest, present.id);
+    expect(canUndo(session)).toBe(false);
+
+    session = applyCellMark(matrix, session, benRetired, null);
+    session = applyCellMark(matrix, session, adaLatest, absent.id);
+    expect(canUndo(session)).toBe(true);
+    expect(pendingEditCount(matrix, session.overrides)).toBe(2);
+
+    // Undo Ada's edit -> clears dirty state for Ada.
+    session = undoEdit(matrix, session);
+    expect(session.selectedCell).toEqual(adaLatest);
+    expect(effectiveCellMark(matrix, session.overrides, adaLatest)).toBe(present.id);
+    expect(isCellDirty(matrix, session.overrides, adaLatest)).toBe(false);
+    expect(pendingEditCount(matrix, session.overrides)).toBe(1);
+    expect(canRedo(session)).toBe(true);
+
+    // Undo Ben's edit -> restores originally retired mark and drops all dirty state.
+    session = undoEdit(matrix, session);
+    expect(session.selectedCell).toEqual(benRetired);
+    expect(effectiveCellMark(matrix, session.overrides, benRetired)).toBe(retiredUsed.id);
+    expect(isCellDirty(matrix, session.overrides, benRetired)).toBe(false);
+    expect(pendingEditCount(matrix, session.overrides)).toBe(0);
+    expect(session.overrides).toEqual({});
+    expect(canUndo(session)).toBe(false);
+
+    // Redo reapplies Ben's edit; new edit clears redo stack.
+    session = redoEdit(matrix, session);
+    expect(effectiveCellMark(matrix, session.overrides, benRetired)).toBeNull();
+    expect(pendingEditCount(matrix, session.overrides)).toBe(1);
+    expect(canRedo(session)).toBe(true);
+
+    session = applyCellMark(matrix, session, benRetired, excused.id);
+    expect(canRedo(session)).toBe(false);
+    expect(redoEdit(matrix, session)).toBe(session);
+    expect(undoEdit(matrix, createEditSession(matrix, sections, false)).overrides).toEqual({});
+  });
+
+  describe("resolveMatrixKeyIntent & applyMatrixKeyIntent", () => {
+    const baseKey: MatrixKeyEventInput = {
+      key: "",
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      shiftKey: false,
+      isComposing: false,
+      isRtl: false,
+    };
+
+    test.each([
+      {
+        label: "ArrowDown moves down one row",
+        coord: { studentId: 1, rollCallId: 102 },
+        input: { ...baseKey, key: "ArrowDown" },
+        expectedIntent: { type: "move", direction: "down" },
+        expectedCoord: { studentId: 2, rollCallId: 102 },
+        expectedMark: present.id,
+      },
+      {
+        label: "Enter moves down one row in same column",
+        coord: { studentId: 2, rollCallId: 101 },
+        input: { ...baseKey, key: "Enter" },
+        expectedIntent: { type: "move", direction: "down" },
+        expectedCoord: { studentId: 3, rollCallId: 101 },
+        expectedMark: retiredUsed.id, // untouched
+      },
+      {
+        label: "Shift+Enter moves up one row in same column",
+        coord: { studentId: 3, rollCallId: 101 },
+        input: { ...baseKey, key: "Enter", shiftKey: true },
+        expectedIntent: { type: "move", direction: "up" },
+        expectedCoord: { studentId: 2, rollCallId: 101 },
+        expectedMark: null, // untouched
+      },
+      {
+        label: "RTL ArrowLeft moves toward newer column",
+        coord: { studentId: 1, rollCallId: 101 },
+        input: { ...baseKey, key: "ArrowLeft", isRtl: true },
+        expectedIntent: { type: "move", direction: "left" },
+        expectedCoord: { studentId: 1, rollCallId: 102 },
+        expectedMark: present.id,
+      },
+      {
+        label: "Tab passes through for standard browser focus",
+        coord: { studentId: 1, rollCallId: 102 },
+        input: { ...baseKey, key: "Tab" },
+        expectedIntent: { type: "passthrough" },
+        expectedCoord: { studentId: 1, rollCallId: 102 },
+        expectedMark: present.id,
+      },
+      {
+        label: "Shift+Tab passes through",
+        coord: { studentId: 1, rollCallId: 102 },
+        input: { ...baseKey, key: "Tab", shiftKey: true },
+        expectedIntent: { type: "passthrough" },
+        expectedCoord: { studentId: 1, rollCallId: 102 },
+        expectedMark: present.id,
+      },
+      {
+        label: "Escape resolves to cancel",
+        coord: { studentId: 1, rollCallId: 102 },
+        input: { ...baseKey, key: "Escape" },
+        expectedIntent: { type: "cancel" },
+        expectedCoord: { studentId: 1, rollCallId: 102 },
+        expectedMark: present.id,
+      },
+      {
+        label: "matching mark shortcut applies mark and keeps selection on same cell",
+        coord: { studentId: 1, rollCallId: 102 },
+        input: { ...baseKey, key: "A", shiftKey: true },
+        expectedIntent: { type: "applyMark", markId: absent.id },
+        expectedCoord: { studentId: 1, rollCallId: 102 },
+        expectedMark: absent.id,
+      },
+      {
+        label: "single-match shortcut when already active is noop (idempotent)",
+        coord: { studentId: 1, rollCallId: 102 },
+        input: { ...baseKey, key: "p" },
+        expectedIntent: { type: "noop" },
+        expectedCoord: { studentId: 1, rollCallId: 102 },
+        expectedMark: present.id,
+      },
+      {
+        label: "Space advances to next active mark (or unmarked)",
+        coord: { studentId: 3, rollCallId: 101 },
+        input: { ...baseKey, key: " " },
+        expectedIntent: { type: "applyMark", markId: present.id },
+        expectedCoord: { studentId: 3, rollCallId: 101 },
+        expectedMark: present.id,
+      },
+      {
+        label: "Backspace clears cell to unmarked",
+        coord: { studentId: 1, rollCallId: 102 },
+        input: { ...baseKey, key: "Backspace" },
+        expectedIntent: { type: "applyMark", markId: null },
+        expectedCoord: { studentId: 1, rollCallId: 102 },
+        expectedMark: null,
+      },
+      {
+        label: "Delete clears cell to unmarked",
+        coord: { studentId: 1, rollCallId: 102 },
+        input: { ...baseKey, key: "Delete" },
+        expectedIntent: { type: "applyMark", markId: null },
+        expectedCoord: { studentId: 1, rollCallId: 102 },
+        expectedMark: null,
+      },
+      {
+        label: "Ctrl+mark key is ignored (passthrough)",
+        coord: { studentId: 1, rollCallId: 102 },
+        input: { ...baseKey, key: "a", ctrlKey: true },
+        expectedIntent: { type: "passthrough" },
+        expectedCoord: { studentId: 1, rollCallId: 102 },
+        expectedMark: present.id,
+      },
+      {
+        label: "Cmd+mark key is ignored (passthrough)",
+        coord: { studentId: 1, rollCallId: 102 },
+        input: { ...baseKey, key: "a", metaKey: true },
+        expectedIntent: { type: "passthrough" },
+        expectedCoord: { studentId: 1, rollCallId: 102 },
+        expectedMark: present.id,
+      },
+      {
+        label: "Alt+ArrowLeft is ignored (passthrough)",
+        coord: { studentId: 1, rollCallId: 102 },
+        input: { ...baseKey, key: "ArrowLeft", altKey: true },
+        expectedIntent: { type: "passthrough" },
+        expectedCoord: { studentId: 1, rollCallId: 102 },
+        expectedMark: present.id,
+      },
+      {
+        label: "IME composition event is ignored (passthrough)",
+        coord: { studentId: 1, rollCallId: 102 },
+        input: { ...baseKey, key: "a", isComposing: true },
+        expectedIntent: { type: "passthrough" },
+        expectedCoord: { studentId: 1, rollCallId: 102 },
+        expectedMark: present.id,
+      },
+      {
+        label: "mark key on 'not in Roll call' cell is noop",
+        coord: { studentId: 2, rollCallId: 102 },
+        input: { ...baseKey, key: "p" },
+        expectedIntent: { type: "noop" },
+        expectedCoord: { studentId: 2, rollCallId: 102 },
+        expectedMark: undefined,
+      },
+      {
+        label: "Space on 'not in Roll call' cell is noop",
+        coord: { studentId: 2, rollCallId: 102 },
+        input: { ...baseKey, key: " " },
+        expectedIntent: { type: "noop" },
+        expectedCoord: { studentId: 2, rollCallId: 102 },
+        expectedMark: undefined,
+      },
+      {
+        label: "Delete on 'not in Roll call' cell is noop",
+        coord: { studentId: 2, rollCallId: 102 },
+        input: { ...baseKey, key: "Delete" },
+        expectedIntent: { type: "noop" },
+        expectedCoord: { studentId: 2, rollCallId: 102 },
+        expectedMark: undefined,
+      },
+    ])("$label", ({ coord, input, expectedIntent, expectedCoord, expectedMark }) => {
+      const session = { ...createEditSession(matrix, sections, true), selectedCell: coord };
+      expect(resolveMatrixKeyIntent(matrix, session, input)).toEqual(expectedIntent);
+      const outcome = applyMatrixKeyIntent(matrix, sections, session, input);
+      expect(outcome.intent).toEqual(expectedIntent);
+      expect(outcome.session.selectedCell).toEqual(expectedCoord);
+      expect(effectiveCellMark(matrix, outcome.session.overrides, coord)).toBe(expectedMark);
+    });
+
+    it("handles Undo (Ctrl+Z / Cmd+Z) and Redo (Ctrl+Shift+Z / Cmd+Shift+Z / Ctrl+Y) intents", () => {
+      let session = createEditSession(matrix, sections, true);
+      session = applyMatrixKeyIntent(matrix, sections, session, { ...baseKey, key: "a" }).session;
+      expect(effectiveCellMark(matrix, session.overrides, { studentId: 1, rollCallId: 102 })).toBe(absent.id);
+
+      // Cmd+Z undoes
+      const undoOutcome = applyMatrixKeyIntent(matrix, sections, session, {
+        ...baseKey,
+        key: "z",
+        metaKey: true,
+      });
+      expect(undoOutcome.intent).toEqual({ type: "undo" });
+      expect(effectiveCellMark(matrix, undoOutcome.session.overrides, { studentId: 1, rollCallId: 102 })).toBe(
+        present.id,
+      );
+
+      // Ctrl+Shift+Z redoes
+      const redoShiftZ = applyMatrixKeyIntent(matrix, sections, undoOutcome.session, {
+        ...baseKey,
+        key: "Z",
+        ctrlKey: true,
+        shiftKey: true,
+      });
+      expect(redoShiftZ.intent).toEqual({ type: "redo" });
+      expect(effectiveCellMark(matrix, redoShiftZ.session.overrides, { studentId: 1, rollCallId: 102 })).toBe(
+        absent.id,
+      );
+
+      // Ctrl+Z then Ctrl+Y redoes
+      const undoneAgain = applyMatrixKeyIntent(matrix, sections, redoShiftZ.session, {
+        ...baseKey,
+        key: "z",
+        ctrlKey: true,
+      }).session;
+      const redoCtrlY = applyMatrixKeyIntent(matrix, sections, undoneAgain, {
+        ...baseKey,
+        key: "y",
+        ctrlKey: true,
+      });
+      expect(redoCtrlY.intent).toEqual({ type: "redo" });
+      expect(effectiveCellMark(matrix, redoCtrlY.session.overrides, { studentId: 1, rollCallId: 102 })).toBe(
+        absent.id,
+      );
+
+      // Read-only session passes through everything
+      const readOnly = createEditSession(matrix, sections, false);
+      expect(resolveMatrixKeyIntent(matrix, readOnly, { ...baseKey, key: "p" })).toEqual({
+        type: "passthrough",
+      });
+    });
   });
 });
