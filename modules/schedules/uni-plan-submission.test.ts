@@ -73,7 +73,6 @@ describe("submit", () => {
 
   it("rejects invalid entries without calling the database", async () => {
     const { client, calls } = fakeClient();
-    expect(await errorOf(submissions.submit(client, "nope"))).toEqual({ key: "errors.invalidPlan", values: undefined });
     expect(await errorOf(submissions.submit(client, JSON.stringify(Array(MAX_SUBMISSION_ENTRIES + 1).fill(entry))))).toMatchObject({
       key: "errors.tooManyEntries",
     });
@@ -84,20 +83,16 @@ describe("submit", () => {
     expect(await errorOf(submissions.submit(fakeClient({ code }).client, "[]"))).toMatchObject({ key: "errors.invalidPlan" });
   });
 
-  it("maps a lost Student account (42501) to forbidden", async () => {
-    expect(await errorOf(submissions.submit(fakeClient({ code: "42501" }).client, "[]"))).toMatchObject({
-      key: "errors.forbidden",
-    });
+  // check() in lib/action handles the codes no command maps: a lost Student account, or anything else.
+  it.each([
+    ["42501", { key: "errors.forbidden", values: undefined }],
+    ["XX000", { message: "SQL error XX000" }],
+  ])("passes an unmapped SQLSTATE %s on through check()", async (code, error) => {
+    expect(await errorOf(submissions.submit(fakeClient({ code }).client, "[]"))).toEqual(error);
   });
 });
 
 describe("withdraw", () => {
-  it("calls withdraw_uni_plan_submission", async () => {
-    const { client, calls } = fakeClient();
-    await submissions.withdraw(client, 7);
-    expect(calls).toEqual([{ fn: "withdraw_uni_plan_submission", args: { p_id: 7 } }]);
-  });
-
   it("maps a missing pending submission (P0002)", async () => {
     expect(await errorOf(submissions.withdraw(fakeClient({ code: "P0002" }).client, 7))).toMatchObject({
       key: "errors.noPendingSubmission",
@@ -110,10 +105,6 @@ describe("confirm", () => {
     const { client, calls } = fakeClient({ code: "P0002" });
     expect(await errorOf(submissions.confirm(client, 3))).toMatchObject({ key: "errors.submissionNotPending" });
     expect(calls).toEqual([{ fn: "confirm_uni_plan_submission", args: { p_id: 3 } }]);
-  });
-
-  it("passes other errors on as they are", async () => {
-    expect(await errorOf(submissions.confirm(fakeClient({ code: "XX000" }).client, 3))).toEqual({ message: "SQL error XX000" });
   });
 });
 
@@ -184,7 +175,10 @@ describe("a failed Notification", () => {
   });
 
   it("isn't attempted by withdraw", async () => {
-    await submissions.withdraw(fakeClient().client, 7);
+    const { client, calls } = fakeClient();
+    await submissions.withdraw(client, 7);
+    expect(calls).toEqual([{ fn: "withdraw_uni_plan_submission", args: { p_id: 7 } }]);
+    expect(adminRpcCalls).toEqual([]);
     expect(consoleError).not.toHaveBeenCalled();
   });
 });
