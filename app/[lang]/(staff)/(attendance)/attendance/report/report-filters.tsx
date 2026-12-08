@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { List, Table2 } from "lucide-react";
 import type { Cycle } from "@/lib/cycles";
 import type { GroupKind } from "@/lib/group-kind";
@@ -59,6 +59,7 @@ export function ReportFilters({
   const { t } = useI18n();
   const router = useRouter();
   const [pending, start] = useTransition();
+  const [resetKey, setResetKey] = useState(0);
   const sortLabel = useId();
   const viewLabel = useId();
   const quickLabel = useId();
@@ -67,7 +68,10 @@ export function ReportFilters({
   const go = (next: Partial<Filters>) => {
     const href = reportHref({ ...current, ...next });
     if (href !== reportHref(current)) {
-      if (onBeforeNavigate && !onBeforeNavigate(href)) return;
+      if (onBeforeNavigate && !onBeforeNavigate(href)) {
+        if (next.period !== undefined) setResetKey((k) => k + 1);
+        return;
+      }
       start(() => router.push(href));
     }
   };
@@ -75,7 +79,7 @@ export function ReportFilters({
   return (
     <div className="flex flex-col gap-3" aria-busy={pending}>
       <div className="flex flex-wrap items-end gap-3">
-        <PeriodFilters period={period} titleId={titleId} titles={titles} cycles={cycles} onChange={go} />
+        <PeriodFilters period={period} titleId={titleId} titles={titles} cycles={cycles} resetKey={resetKey} onChange={go} />
         <GroupFilterSelect value={groupId} groups={groups} onChange={(g) => go({ groupId: g })} />
         <div className={label}>
           <span id={sortLabel}>{t("attendance.report.sort")}</span>

@@ -1,6 +1,6 @@
-// Guards against leaving an open Roll call while no title has been selected: prompts on browser
-// unload/reload via `beforeunload`, and intercepts same-origin in-app link clicks so the UI can
-// show a confirmation dialog ("Stay", "Leave anyway", or "Discard roll call").
+// Guards against leaving a page with unsaved or unfinished state: prompts on browser unload/reload
+// via `beforeunload`, and intercepts same-origin in-app link clicks so the UI can show a
+// confirmation dialog before discarding or leaving.
 
 export type BeforeUnloadEventLike = {
   returnValue: unknown;
@@ -12,6 +12,11 @@ type AnchorLike = {
   hasAttribute(name: string): boolean;
 };
 
+type ClickTargetLike = {
+  closest?: (selector: string) => AnchorLike | null;
+  parentElement?: { closest?: (selector: string) => AnchorLike | null } | null;
+};
+
 export type ClickEventLike = {
   defaultPrevented: boolean;
   button: number;
@@ -19,7 +24,7 @@ export type ClickEventLike = {
   ctrlKey: boolean;
   shiftKey: boolean;
   altKey: boolean;
-  target: { closest?: (selector: string) => AnchorLike | null } | EventTarget | null;
+  target: ClickTargetLike | EventTarget | null;
   preventDefault(): void;
   stopPropagation(): void;
 };
@@ -36,10 +41,10 @@ export type LeaveGuardDocument = {
 };
 
 /**
- * Attaches leave guards while an open Roll call has no title. Returns a cleanup function that
- * detaches both listeners.
+ * Attaches `beforeunload` and capture-phase same-origin link click guards while unsaved or
+ * unfinished client state exists. Returns a cleanup function that detaches both listeners.
  */
-export function guardUntitledLeave(
+export function guardUnsavedLeave(
   win: LeaveGuardWindow,
   doc: LeaveGuardDocument,
   onAttemptLeave: (href: string) => void,
@@ -53,8 +58,8 @@ export function guardUntitledLeave(
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
     }
-    const target = event.target as { closest?: (selector: string) => AnchorLike | null } | null;
-    const anchor = target?.closest?.("a[href]");
+    const target = event.target as ClickTargetLike | null;
+    const anchor = target?.closest?.("a[href]") ?? target?.parentElement?.closest?.("a[href]");
     if (!anchor) return;
 
     const rawHref = anchor.getAttribute("href");
@@ -84,3 +89,6 @@ export function guardUntitledLeave(
     doc.removeEventListener("click", onClick, true);
   };
 }
+
+/** Backwards-compatible alias for guarding an open Roll call while no title is selected. */
+export const guardUntitledLeave = guardUnsavedLeave;

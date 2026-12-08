@@ -9,12 +9,15 @@ import {
   buildEditDiff,
   computeLivePreview,
   createEditSession,
+  discardEditSession,
   effectiveCellMark,
   initialSelectedCell,
   isCellDirty,
   isCellEditable,
   pendingEditCount,
+  resolveDiscardAction,
   shortcutKeyForMark,
+  shouldGuardEditLeave,
 } from "./report-matrix-edit";
 
 const present: WeightedMark = {
@@ -374,5 +377,66 @@ describe("report-matrix-edit", () => {
       { id: 1, rate: { percent: 0, counted: 2 } },
     ]);
     expect(preview.sections[0].average).toBe(50);
+  });
+
+  test.each([
+    {
+      label: "read-only session",
+      buildSession: () => createEditSession(matrix, sections, false),
+      bypassGuard: false,
+      intent: { kind: "exit" as const },
+      expectedGuard: false,
+      expectedDecision: { action: "proceed" as const, nextSession: discardEditSession() },
+    },
+    {
+      label: "editing with zero overrides on exit",
+      buildSession: () => createEditSession(matrix, sections, true),
+      bypassGuard: false,
+      intent: { kind: "exit" as const },
+      expectedGuard: false,
+      expectedDecision: { action: "proceed" as const, nextSession: discardEditSession() },
+    },
+    {
+      label: "editing after reverting cell back to original on filter navigate",
+      buildSession: () => {
+        const s = applyCellMark(matrix, createEditSession(matrix, sections, true), { studentId: 1, rollCallId: 102 }, absent.id);
+        return applyCellMark(matrix, s, { studentId: 1, rollCallId: 102 }, present.id);
+      },
+      bypassGuard: false,
+      intent: { kind: "navigate" as const, href: "/en/attendance/report?sort=rate" },
+      expectedGuard: false,
+      expectedDecision: { action: "proceed" as const, nextSession: discardEditSession() },
+    },
+    {
+      label: "editing with pending net edits on exit",
+      buildSession: () =>
+        applyCellMark(matrix, createEditSession(matrix, sections, true), { studentId: 1, rollCallId: 102 }, absent.id),
+      bypassGuard: false,
+      intent: { kind: "exit" as const },
+      expectedGuard: true,
+      expectedDecision: { action: "confirm" as const, intent: { kind: "exit" as const } },
+    },
+    {
+      label: "editing with pending net edits on link navigate",
+      buildSession: () =>
+        applyCellMark(matrix, createEditSession(matrix, sections, true), { studentId: 3, rollCallId: 101 }, excused.id),
+      bypassGuard: false,
+      intent: { kind: "navigate" as const, href: "/en/attendance/102" },
+      expectedGuard: true,
+      expectedDecision: { action: "confirm" as const, intent: { kind: "navigate" as const, href: "/en/attendance/102" } },
+    },
+    {
+      label: "editing with pending net edits while bypassGuard is active",
+      buildSession: () =>
+        applyCellMark(matrix, createEditSession(matrix, sections, true), { studentId: 1, rollCallId: 102 }, absent.id),
+      bypassGuard: true,
+      intent: { kind: "navigate" as const, href: "/en/attendance/102" },
+      expectedGuard: false,
+      expectedDecision: { action: "confirm" as const, intent: { kind: "navigate" as const, href: "/en/attendance/102" } },
+    },
+  ])("resolves leave guard and discard action when $label", ({ buildSession, bypassGuard, intent, expectedGuard, expectedDecision }) => {
+    const session = buildSession();
+    expect(shouldGuardEditLeave(matrix, session, bypassGuard)).toBe(expectedGuard);
+    expect(resolveDiscardAction(matrix, session, intent)).toEqual(expectedDecision);
   });
 });

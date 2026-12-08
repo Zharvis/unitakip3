@@ -52,6 +52,12 @@ export type MatrixLivePreview = {
   overallAverage: number | null;
 };
 
+export type DiscardIntent = { kind: "exit" } | { kind: "navigate"; href: string };
+
+export type DiscardDecision =
+  | { action: "proceed"; nextSession: MatrixEditSession }
+  | { action: "confirm"; intent: DiscardIntent };
+
 /** Active Roll call marks in list order; retired marks are never offered or assignable. */
 export function activeMatrixMarks(marks: readonly WeightedMark[]): WeightedMark[] {
   return marks.filter((m) => m.retiredAt === null);
@@ -223,6 +229,39 @@ export function buildEditDiff(
   }
 
   return { totalChanges, rollCalls };
+}
+
+/** Returns a clean read-only session with all pending overrides discarded. */
+export function discardEditSession(): MatrixEditSession {
+  return {
+    isEditing: false,
+    selectedCell: null,
+    overrides: {},
+  };
+}
+
+/** True iff Edit mode has at least one pending net change and the leave guard is not bypassed. */
+export function shouldGuardEditLeave(
+  matrix: ReportMatrix,
+  session: MatrixEditSession,
+  bypassGuard = false,
+): boolean {
+  return session.isEditing && !bypassGuard && pendingEditCount(matrix, session.overrides) > 0;
+}
+
+/**
+ * Decides whether exiting Edit mode or navigating away can proceed immediately (0 pending net
+ * edits) or must prompt the user before discarding pending edits.
+ */
+export function resolveDiscardAction(
+  matrix: ReportMatrix,
+  session: MatrixEditSession,
+  intent: DiscardIntent = { kind: "exit" },
+): DiscardDecision {
+  if (session.isEditing && pendingEditCount(matrix, session.overrides) > 0) {
+    return { action: "confirm", intent };
+  }
+  return { action: "proceed", nextSession: discardEditSession() };
 }
 
 /** Builds the deterministic batch edit payload for the Server Action (`batchSetMarks`). */
