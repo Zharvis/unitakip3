@@ -1,6 +1,7 @@
 // Pure, client-safe batch editing session model for the Attendance Report matrix (Spec #237, #238).
 import type { WeightedMark } from "./lists";
-import type { ReportSection } from "./report";
+import { rateOf, type Rate } from "./rate";
+import type { ReportRow, ReportSection } from "./report";
 import type { ReportMatrix } from "./report-matrix";
 
 export type MatrixCellCoord = {
@@ -43,6 +44,12 @@ export type BatchEditPayloadItem = {
   studentId: number;
   expectedMarkId: number | null;
   markId: number | null;
+};
+
+export type MatrixLivePreview = {
+  sections: ReportSection[];
+  rollCallRates: Record<number, number | null>;
+  overallAverage: number | null;
 };
 
 /** Active Roll call marks in list order; retired marks are never offered or assignable. */
@@ -239,4 +246,80 @@ export function buildBatchEditsPayload(
     }
   }
   return items;
+}
+
+function averageRates(rates: readonly (Rate | null)[]): number | null {
+  let sum = 0;
+  let counted = 0;
+  for (const rate of rates) {
+    if (rate === null) continue;
+    sum += rate.percent;
+    counted += 1;
+  }
+  return counted === 0 ? null : sum / counted;
+}
+
+/**
+ * Recalculates student rates, Group section averages, per-Roll-call footer rates, and the
+ * overall Report average from the persisted matrix plus pending overrides using current Mark
+ * weights (ADR 0010), preserving the exact pre-edit student row order.
+ */
+export function computeLivePreview(
+  matrix: ReportMatrix,
+  sections: readonly ReportSection[],
+  overrides: MatrixCellOverrides,
+): MatrixLivePreview {
+  const weights = new Map(matrix.marks.map((m) => [m.id, m.weight]));
+  const rollCallTotals = new Map<number, { sum: number; counted: number }>();
+  for (const rc of matrix.rollCalls) {
+    rollCallTotals.set(rc.id, { sum: 0, counted: 0 });
+  }
+
+  const allStudentRates: (Rate | null)[] = [];
+  const nextSections: ReportSection[] = sections.map((section) => {
+    const nextStudents: ReportRow[] = section.students.map((student) => {
+      let studentSum = 0;
+      let studentCounted = 0;
+
+      for (const rc of matrix.rollCalls) {
+        const markId = effectiveCellMark(matrix, overrides, {
+          studentId: student.studentId,
+          rollCallId: rc.id,
+        });
+        if (markId === undefined || markId === null) continue;
+        const weight = weights.get(markId);
+        if (weight === null || weight === undefined) continue;
+
+        studentSum += weight;
+        studentCounted += 1;
+        const rcTotal = rollCallTotals.get(rc.id);
+        if (rcTotal) {
+          rcTotal.sum += weight;
+          rcTotal.counted += 1;
+        }
+      }
+
+      const rate = rateOf(studentSum, studentCounted);
+      allStudentRates.push(rate);
+      return { ...student, rate };
+    });
+
+    return {
+      ...section,
+      students: nextStudents,
+      average: averageRates(nextStudents.map((s) => s.rate)),
+    };
+  });
+
+  const rollCallRates: Record<number, number | null> = {};
+  for (const rc of matrix.rollCalls) {
+    const total = rollCallTotals.get(rc.id);
+    rollCallRates[rc.id] = total ? (rateOf(total.sum, total.counted)?.percent ?? null) : null;
+  }
+
+  return {
+    sections: nextSections,
+    rollCallRates,
+    overallAverage: averageRates(allStudentRates),
+  };
 }

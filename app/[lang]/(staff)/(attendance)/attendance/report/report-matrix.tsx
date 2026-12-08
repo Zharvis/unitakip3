@@ -50,6 +50,7 @@ export function ReportMatrix({
   headed,
   levels,
   overallAverage,
+  rollCallRates,
   period,
   titleId,
   isEditing = false,
@@ -63,6 +64,7 @@ export function ReportMatrix({
   headed: boolean;
   levels: Levels;
   overallAverage: number | null;
+  rollCallRates?: Readonly<Record<number, number | null>>;
   period: Period;
   titleId: number | null;
   isEditing?: boolean;
@@ -486,19 +488,20 @@ export function ReportMatrix({
                 day.rollCalls.map((rc, rcIdx) => {
                   const divider =
                     rcIdx === 0 ? (dayIdx > 0 ? "border-s border-s-(color:--grid-strong)" : "") : "border-s border-(color:--grid)";
-                  const tone = rc.rate === null ? "text-faint" : FOOTER_BAND_TEXT[band(rc.rate, levels)];
+                  const rcRate = rollCallRates && Object.hasOwn(rollCallRates, rc.id) ? rollCallRates[rc.id] : rc.rate;
+                  const tone = rcRate === null ? "text-faint" : FOOTER_BAND_TEXT[band(rcRate, levels)];
                   return (
                     <td
                       key={rc.id}
                       className={`sticky bottom-0 z-20 border-t-2 border-(color:--grid) bg-ground px-0 py-2 text-center text-[0.625rem] font-semibold whitespace-nowrap ${divider} ${tone}`}
                     >
-                      {rc.rate === null ? (
+                      {rcRate === null ? (
                         <>
                           <span aria-hidden>—</span>
                           <span className="sr-only">{t("attendance.report.noRate")}</span>
                         </>
                       ) : (
-                        formatPercent(t, rc.rate)
+                        formatPercent(t, rcRate)
                       )}
                     </td>
                   );

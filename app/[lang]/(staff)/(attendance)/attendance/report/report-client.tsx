@@ -16,6 +16,7 @@ import {
   applyCellMark,
   buildBatchEditsPayload,
   buildEditDiff,
+  computeLivePreview,
   createEditSession,
   pendingEditCount,
   type MatrixCellCoord,
@@ -100,6 +101,10 @@ export function ReportClient({
   const diff = useMemo(
     () => (confirmOpen ? buildEditDiff(matrix, sections, session.overrides) : { totalChanges: 0, rollCalls: [] }),
     [confirmOpen, matrix, sections, session.overrides],
+  );
+  const livePreview = useMemo(
+    () => (session.isEditing ? computeLivePreview(matrix, sections, session.overrides) : null),
+    [matrix, sections, session.isEditing, session.overrides],
   );
 
   const showToast = (tone: ToastState["tone"], text: string) => {
@@ -239,10 +244,11 @@ export function ReportClient({
         ) : view === "matrix" && matrix.rollCalls.length > 0 ? (
           <ReportMatrix
             matrix={matrix}
-            sections={sections}
+            sections={livePreview ? livePreview.sections : sections}
             headed={headed}
             levels={levels}
-            overallAverage={overallAverage}
+            overallAverage={livePreview ? livePreview.overallAverage : overallAverage}
+            rollCallRates={livePreview?.rollCallRates}
             period={filters.period}
             titleId={filters.titleId}
             isEditing={session.isEditing}
