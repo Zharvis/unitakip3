@@ -90,27 +90,17 @@ describe("createWebPushTransport", () => {
     );
   });
 
-  it("maps HTTP 404 and 410 WebPushError responses to gone", async () => {
-    const transport = createWebPushTransport(VAPID);
-
-    mockWebPushSend.mockRejectedValueOnce(new WebPushError("Not Found", 404, {}, "", SUB.endpoint));
-    expect(await transport.sendPush(SUB, PAYLOAD)).toBe("gone");
-
-    mockWebPushSend.mockRejectedValueOnce(new WebPushError("Gone", 410, {}, "", SUB.endpoint));
-    expect(await transport.sendPush(SUB, PAYLOAD)).toBe("gone");
-  });
-
-  it("logs and returns error on 5xx or network failures without throwing", async () => {
+  it.each([
+    [new WebPushError("Not Found", 404, {}, "", SUB.endpoint), "gone"],
+    [new WebPushError("Gone", 410, {}, "", SUB.endpoint), "gone"],
+    [new WebPushError("Server Error", 502, {}, "", SUB.endpoint), "error"],
+    [new Error("ETIMEDOUT"), "error"],
+  ])("maps a rejection with %s to %s without throwing, logging only errors", async (rejection, outcome) => {
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const transport = createWebPushTransport(VAPID);
+    mockWebPushSend.mockRejectedValueOnce(rejection);
 
-    mockWebPushSend.mockRejectedValueOnce(new WebPushError("Server Error", 502, {}, "", SUB.endpoint));
-    expect(await transport.sendPush(SUB, PAYLOAD)).toBe("error");
-
-    mockWebPushSend.mockRejectedValueOnce(new Error("ETIMEDOUT"));
-    expect(await transport.sendPush(SUB, PAYLOAD)).toBe("error");
-
-    expect(errSpy).toHaveBeenCalledTimes(2);
+    expect(await createWebPushTransport(VAPID).sendPush(SUB, PAYLOAD)).toBe(outcome);
+    expect(errSpy).toHaveBeenCalledTimes(outcome === "error" ? 1 : 0);
   });
 });
 
