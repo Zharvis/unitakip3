@@ -16,6 +16,7 @@ import type { ReportSection } from "@/modules/attendance/report";
 import type { ReportMatrix as ReportMatrixData } from "@/modules/attendance/report-matrix";
 import {
   applyCellMark,
+  applyMatrixKeyIntent,
   buildBatchEditsPayload,
   buildEditDiff,
   computeLivePreview,
@@ -24,11 +25,14 @@ import {
   pendingEditCount,
   redoEdit,
   resolveDiscardAction,
+  resolveGlobalEditKeyIntent,
   shouldGuardEditLeave,
   undoEdit,
   type DiscardIntent,
   type MatrixCellCoord,
   type MatrixEditSession,
+  type MatrixKeyEventInput,
+  type MatrixKeyOutcome,
 } from "@/modules/attendance/report-matrix-edit";
 import type { Period, ReportSort, ReportView } from "@/modules/attendance/report-period";
 import type { BatchMarkConflict } from "@/modules/attendance/roll-calls";
@@ -176,16 +180,6 @@ export function ReportClient({
     return requestDiscard({ kind: "navigate", href });
   };
 
-  const handleUndo = () => {
-    if (confirmOpen || discardIntent !== null || saving) return;
-    setSession((prev) => undoEdit(matrix, prev));
-  };
-
-  const handleRedo = () => {
-    if (confirmOpen || discardIntent !== null || saving) return;
-    setSession((prev) => redoEdit(matrix, prev));
-  };
-
   useEffect(() => {
     if (!session.isEditing || confirmOpen || discardIntent !== null || saving) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -194,7 +188,17 @@ export function ReportClient({
       const target = e.target;
       if (target instanceof HTMLElement && target.closest("dialog, [role='dialog']")) return;
 
-      if (e.key === "Escape" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const intent = resolveGlobalEditKeyIntent({
+        key: e.key,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        altKey: e.altKey,
+        shiftKey: e.shiftKey,
+        isComposing: e.isComposing,
+      });
+      if (!intent) return;
+
+      if (intent === "cancel") {
         e.preventDefault();
         requestCancel();
         return;
@@ -207,19 +211,25 @@ export function ReportClient({
         return;
       }
 
-      const mod = (e.ctrlKey || e.metaKey) && !e.altKey;
-      const key = e.key.toLowerCase();
-      if (mod && key === "z" && !e.shiftKey) {
-        e.preventDefault();
-        setSession((prev) => undoEdit(matrix, prev));
-      } else if (mod && ((key === "z" && e.shiftKey) || (key === "y" && !e.shiftKey))) {
-        e.preventDefault();
-        setSession((prev) => redoEdit(matrix, prev));
-      }
+      e.preventDefault();
+      setSession((prev) => (intent === "undo" ? undoEdit(matrix, prev) : redoEdit(matrix, prev)));
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [confirmOpen, discardIntent, matrix, requestCancel, saving, session.isEditing]);
+
+  const handleCellKey = (input: MatrixKeyEventInput): MatrixKeyOutcome => {
+    if (confirmOpen || discardIntent !== null || saving) {
+      return { session, intent: { type: "passthrough" } };
+    }
+    const outcome = applyMatrixKeyIntent(matrix, sections, session, input);
+    if (outcome.intent.type === "cancel") {
+      requestCancel();
+    } else if (outcome.session !== session) {
+      setSession(outcome.session);
+    }
+    return outcome;
+  };
 
   const handleSelectCell = (coord: MatrixCellCoord) => {
     setSession((prev) => (prev.isEditing ? { ...prev, selectedCell: coord } : prev));
@@ -253,7 +263,7 @@ export function ReportClient({
       const res = await saveReportMatrixEdits(edits);
       if (res.ok) {
         resetToSession(discardEditSession());
-        showToast("ok", t("attendance.report.savedToast", { count: edits.length }));
+        showToast("ok", t("attendance.report.savedToast", { count: res.updatedCount }));
       } else if ("conflicts" in res) {
         setConflicts(res.conflicts);
       } else {
@@ -348,9 +358,7 @@ export function ReportClient({
             overrides={session.overrides}
             onSelectCell={handleSelectCell}
             onApplyMark={handleApplyMark}
-            onUndo={handleUndo}
-            onRedo={handleRedo}
-            onCancel={requestCancel}
+            onCellKey={handleCellKey}
           />
         ) : (
           summarySlot

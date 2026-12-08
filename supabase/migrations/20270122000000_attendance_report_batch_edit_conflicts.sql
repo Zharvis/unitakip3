@@ -120,32 +120,21 @@ begin
       using errcode = 'invalid_parameter_value';
   end if;
 
-  if exists (
-    select 1
-    from jsonb_array_elements(p_edits) e
-    join public.roll_call_students rcs
-      on rcs.roll_call_id = (e ->> 'roll_call_id')::bigint
-     and rcs.student_id = (e ->> 'student_id')::bigint
-    where rcs.mark_id is distinct from (
-      case
-        when (e -> 'expected_mark_id') = 'null'::jsonb then null
-        else (e ->> 'expected_mark_id')::bigint
-      end
-    )
-  ) then
-    return query
-    select rcs.roll_call_id, rcs.student_id
-    from jsonb_array_elements(p_edits) e
-    join public.roll_call_students rcs
-      on rcs.roll_call_id = (e ->> 'roll_call_id')::bigint
-     and rcs.student_id = (e ->> 'student_id')::bigint
-    where rcs.mark_id is distinct from (
-      case
-        when (e -> 'expected_mark_id') = 'null'::jsonb then null
-        else (e ->> 'expected_mark_id')::bigint
-      end
-    )
-    order by rcs.roll_call_id, rcs.student_id;
+  return query
+  select rcs.roll_call_id, rcs.student_id
+  from jsonb_array_elements(p_edits) e
+  join public.roll_call_students rcs
+    on rcs.roll_call_id = (e ->> 'roll_call_id')::bigint
+   and rcs.student_id = (e ->> 'student_id')::bigint
+  where rcs.mark_id is distinct from (
+    case
+      when (e -> 'expected_mark_id') = 'null'::jsonb then null
+      else (e ->> 'expected_mark_id')::bigint
+    end
+  )
+  order by rcs.roll_call_id, rcs.student_id;
+
+  if found then
     return;
   end if;
 

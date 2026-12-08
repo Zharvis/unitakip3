@@ -7,7 +7,7 @@ import { useI18n } from "@/lib/i18n/client";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import type { WeightedMark } from "@/modules/attendance/lists";
 import {
-  conflictCellKey,
+  cellCoordKey,
   resolveConflictDetails,
   type MatrixEditDiff,
 } from "@/modules/attendance/report-matrix-edit";
@@ -80,7 +80,7 @@ export function ReportEditConfirmDialog({
           {conflictDetails.items.length > 0 && (
             <ul className="mt-2 list-disc space-y-1 ps-5 text-xs font-medium">
               {conflictDetails.items.map((item) => (
-                <li key={conflictCellKey(item.rollCallId, item.studentId)}>
+                <li key={cellCoordKey(item)}>
                   {t("attendance.report.saveConflictCell", {
                     student: item.studentName,
                     rollCall: item.rollCallTitle ?? t("attendance.untitled"),
@@ -107,7 +107,9 @@ export function ReportEditConfirmDialog({
                 {rc.changes.map((c) => {
                   const oldMark = c.oldMarkId !== null ? markById.get(c.oldMarkId) : undefined;
                   const newMark = c.newMarkId !== null ? markById.get(c.newMarkId) : undefined;
-                  const isConflicting = conflictDetails.conflictKeys.has(conflictCellKey(rc.rollCallId, c.studentId));
+                  const isConflicting = conflictDetails.conflictKeys.has(
+                    cellCoordKey({ rollCallId: rc.rollCallId, studentId: c.studentId }),
+                  );
                   return (
                     <li
                       key={c.studentId}

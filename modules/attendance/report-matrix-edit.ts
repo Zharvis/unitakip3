@@ -1,7 +1,7 @@
 // Pure, client-safe batch editing session model for the Attendance Report matrix (Spec #237, #238, #239).
 import type { WeightedMark } from "./lists";
 import { nextMark } from "./marking";
-import { rateOf, type Rate } from "./rate";
+import { averageRates, rateOf, type Rate } from "./rate";
 import type { ReportRow, ReportSection } from "./report";
 import type { ReportMatrix } from "./report-matrix";
 
@@ -88,7 +88,7 @@ export function activeMatrixMarks(marks: readonly WeightedMark[]): WeightedMark[
 function normalizeShortcutChar(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return "";
-  const normalized = trimmed.normalize("NFC").toLocaleLowerCase().normalize("NFC");
+  const normalized = trimmed.normalize("NFC").toLowerCase().normalize("NFC");
   return [...normalized][0] ?? "";
 }
 
@@ -447,6 +447,30 @@ const ARROW_DIRECTION: Record<string, MatrixMoveDirection> = {
   ArrowRight: "right",
 };
 
+export type GlobalEditKeyIntent = "undo" | "redo" | "cancel" | null;
+
+/**
+ * Resolves global Edit-mode keyboard shortcuts (`Escape`, `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`,
+ * `Ctrl/Cmd+Y`) independent of cell selection, ignoring IME compositions and `Alt` chords.
+ */
+export function resolveGlobalEditKeyIntent(
+  input: Pick<MatrixKeyEventInput, "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "isComposing">,
+): GlobalEditKeyIntent {
+  if (input.isComposing) return null;
+  const mod = (input.ctrlKey || input.metaKey) && !input.altKey;
+  if (mod) {
+    const lower = input.key.toLowerCase();
+    if (lower === "z" && !input.shiftKey) return "undo";
+    if ((lower === "z" && input.shiftKey) || (lower === "y" && !input.shiftKey)) {
+      return "redo";
+    }
+    return null;
+  }
+  if (input.altKey) return null;
+  if (input.key === "Escape") return "cancel";
+  return null;
+}
+
 /**
  * Resolves a keyboard event on an Edit-mode matrix cell into a pure spreadsheet intent:
  * - Ignores non-editing sessions, active IME compositions, and `Ctrl`/`Cmd`/`Alt` chords (except Undo/Redo).
@@ -460,19 +484,11 @@ export function resolveMatrixKeyIntent(
 ): MatrixKeyIntent {
   if (!session.isEditing || input.isComposing) return { type: "passthrough" };
 
-  const mod = (input.ctrlKey || input.metaKey) && !input.altKey;
-  const lower = input.key.toLowerCase();
-  if (mod) {
-    if (lower === "z" && !input.shiftKey) return { type: "undo" };
-    if ((lower === "z" && input.shiftKey) || (lower === "y" && !input.shiftKey)) {
-      return { type: "redo" };
-    }
-    return { type: "passthrough" };
-  }
-  if (input.altKey) return { type: "passthrough" };
+  const globalIntent = resolveGlobalEditKeyIntent(input);
+  if (globalIntent) return { type: globalIntent };
+  if (input.ctrlKey || input.metaKey || input.altKey) return { type: "passthrough" };
 
   if (input.key === "Tab") return { type: "passthrough" };
-  if (input.key === "Escape") return { type: "cancel" };
 
   const arrowDir = ARROW_DIRECTION[input.key];
   if (arrowDir) return { type: "move", direction: arrowDir };
@@ -549,9 +565,9 @@ export function applyMatrixKeyIntent(
   }
 }
 
-/** Key identifying a cell (`rollCallId:studentId`) for conflict lookup and row highlighting. */
-export function conflictCellKey(rollCallId: number, studentId: number): string {
-  return `${rollCallId}:${studentId}`;
+/** Canonical key identifying a matrix cell coordinate (`studentId:rollCallId`). */
+export function cellCoordKey(coord: MatrixCellCoord): string {
+  return `${coord.studentId}:${coord.rollCallId}`;
 }
 
 /**
@@ -563,7 +579,7 @@ export function resolveConflictDetails(
   diff: MatrixEditDiff,
   conflicts: readonly { rollCallId: number; studentId: number }[],
 ): MatrixConflictDetails {
-  const conflictKeys = new Set(conflicts.map((c) => conflictCellKey(c.rollCallId, c.studentId)));
+  const conflictKeys = new Set(conflicts.map(cellCoordKey));
   if (conflictKeys.size === 0) {
     return { conflictKeys, items: [] };
   }
@@ -571,7 +587,9 @@ export function resolveConflictDetails(
   const items: MatrixConflictCell[] = [];
   for (const rc of diff.rollCalls) {
     for (const change of rc.changes) {
-      if (!conflictKeys.has(conflictCellKey(rc.rollCallId, change.studentId))) continue;
+      if (!conflictKeys.has(cellCoordKey({ rollCallId: rc.rollCallId, studentId: change.studentId }))) {
+        continue;
+      }
       items.push({
         rollCallId: rc.rollCallId,
         studentId: change.studentId,
@@ -605,17 +623,6 @@ export function buildBatchEditsPayload(
     }
   }
   return items;
-}
-
-function averageRates(rates: readonly (Rate | null)[]): number | null {
-  let sum = 0;
-  let counted = 0;
-  for (const rate of rates) {
-    if (rate === null) continue;
-    sum += rate.percent;
-    counted += 1;
-  }
-  return counted === 0 ? null : sum / counted;
 }
 
 /**

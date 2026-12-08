@@ -10,8 +10,8 @@ import {
   buildEditDiff,
   canRedo,
   canUndo,
+  cellCoordKey,
   computeLivePreview,
-  conflictCellKey,
   createEditSession,
   cycleMarkByKey,
   cycleMarkBySpace,
@@ -25,6 +25,7 @@ import {
   redoEdit,
   resolveConflictDetails,
   resolveDiscardAction,
+  resolveGlobalEditKeyIntent,
   resolveMatrixKeyIntent,
   shortcutKeyForMark,
   shouldGuardEditLeave,
@@ -158,6 +159,8 @@ describe("report-matrix-edit", () => {
     expect(allMarks.map(shortcutKeyForMark)).toEqual(["p", "a", "e", "l", "t"]);
     expect(shortcutKeyForMark({ code: " E\u0301 " })).toBe("é");
     expect(shortcutKeyForMark({ code: "1" })).toBe("1");
+    expect(shortcutKeyForMark({ code: "i" })).toBe("i");
+    expect(shortcutKeyForMark({ code: "I" })).toBe("i");
   });
 
   describe("cycleMarkByKey", () => {
@@ -203,6 +206,16 @@ describe("report-matrix-edit", () => {
       retiredAt: null,
       weight: 50,
     };
+    const izinli: WeightedMark = {
+      id: 15,
+      key: null,
+      name: "İzinli",
+      code: "i",
+      color: "#666666",
+      position: 9,
+      retiredAt: null,
+      weight: 100,
+    };
     const retiredSameChar: WeightedMark = {
       id: 14,
       key: null,
@@ -220,6 +233,7 @@ describe("report-matrix-edit", () => {
       sickA,
       sickB,
       accented,
+      izinli,
       retiredSameChar,
     ];
 
@@ -251,6 +265,20 @@ describe("report-matrix-edit", () => {
         current: null,
         key: "e\u0301",
         expected: accented.id,
+      },
+      {
+        label: "ASCII 'I' folds locale-independently to match 'i' mark code (not Turkish dotless 'ı')",
+        marks: customMarks,
+        current: null,
+        key: "I",
+        expected: izinli.id,
+      },
+      {
+        label: "Turkish dotless 'ı' does not match 'i' mark code",
+        marks: customMarks,
+        current: null,
+        key: "ı",
+        expected: undefined,
       },
       {
         label: "sa/sb sharing 's': unmarked -> sa",
@@ -440,7 +468,7 @@ describe("report-matrix-edit", () => {
         { rollCallId: 102, studentId: 3 },
         { rollCallId: 101, studentId: 2 },
       ],
-      expectedKeys: ["102:3", "101:2"],
+      expectedKeys: ["3:102", "2:101"],
       expectedItems: [
         {
           rollCallId: 101,
@@ -469,7 +497,7 @@ describe("report-matrix-edit", () => {
     expect(details.conflictKeys).toEqual(new Set(expectedKeys));
     expect(details.items).toEqual(expectedItems);
     for (const c of conflicts) {
-      expect(details.conflictKeys.has(conflictCellKey(c.rollCallId, c.studentId))).toBe(true);
+      expect(details.conflictKeys.has(cellCoordKey(c))).toBe(true);
     }
   });
 
@@ -1016,6 +1044,14 @@ describe("report-matrix-edit", () => {
       expect(resolveMatrixKeyIntent(matrix, readOnly, { ...baseKey, key: "p" })).toEqual({
         type: "passthrough",
       });
+
+      // Global shortcut helper shared with ReportClient window keydown listener
+      expect(resolveGlobalEditKeyIntent({ ...baseKey, key: "Escape" })).toBe("cancel");
+      expect(resolveGlobalEditKeyIntent({ ...baseKey, key: "z", metaKey: true })).toBe("undo");
+      expect(resolveGlobalEditKeyIntent({ ...baseKey, key: "Z", ctrlKey: true, shiftKey: true })).toBe("redo");
+      expect(resolveGlobalEditKeyIntent({ ...baseKey, key: "y", ctrlKey: true })).toBe("redo");
+      expect(resolveGlobalEditKeyIntent({ ...baseKey, key: "z", ctrlKey: true, altKey: true })).toBeNull();
+      expect(resolveGlobalEditKeyIntent({ ...baseKey, key: "Escape", isComposing: true })).toBeNull();
     });
   });
 });

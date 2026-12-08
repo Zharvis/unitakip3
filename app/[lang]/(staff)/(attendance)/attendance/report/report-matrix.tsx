@@ -10,14 +10,15 @@ import type { ReportSection } from "@/modules/attendance/report";
 import type { ReportMatrix as ReportMatrixData } from "@/modules/attendance/report-matrix";
 import {
   activeMatrixMarks,
+  cellCoordKey,
   effectiveCellMark,
   isCellDirty,
   isCellEditable,
-  moveSelectedCell,
-  resolveMatrixKeyIntent,
   shortcutKeyForMark,
   type MatrixCellCoord,
   type MatrixCellOverrides,
+  type MatrixKeyEventInput,
+  type MatrixKeyOutcome,
 } from "@/modules/attendance/report-matrix-edit";
 import { studentHref, type Period } from "@/modules/attendance/report-period";
 import { Badge, Card, Dot } from "@/components/ui";
@@ -116,9 +117,7 @@ export function ReportMatrix({
   overrides = EMPTY_OVERRIDES,
   onSelectCell,
   onApplyMark,
-  onUndo,
-  onRedo,
-  onCancel,
+  onCellKey,
 }: {
   matrix: ReportMatrixData;
   sections: readonly ReportSection[];
@@ -133,9 +132,7 @@ export function ReportMatrix({
   overrides?: MatrixCellOverrides;
   onSelectCell?: (coord: MatrixCellCoord) => void;
   onApplyMark?: (markId: number | null) => void;
-  onUndo?: () => void;
-  onRedo?: () => void;
-  onCancel?: () => void;
+  onCellKey?: (input: MatrixKeyEventInput) => MatrixKeyOutcome;
 }) {
   const { t, f } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -190,7 +187,7 @@ export function ReportMatrix({
     const container = scrollRef.current;
     if (!container) return;
     const btn = container.querySelector<HTMLButtonElement>(
-      `button[data-cell-coord="${selectedCell.studentId}:${selectedCell.rollCallId}"]`,
+      `button[data-cell-coord="${cellCoordKey(selectedCell)}"]`,
     );
     if (!btn) return;
     if (document.activeElement !== btn) {
@@ -230,53 +227,27 @@ export function ReportMatrix({
   const handleCellKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     const container = scrollRef.current;
     const isRtl = container ? getComputedStyle(container).direction === "rtl" : false;
-    const intent = resolveMatrixKeyIntent(
-      matrix,
-      { isEditing, selectedCell, overrides },
-      {
-        key: e.key,
-        ctrlKey: e.ctrlKey,
-        metaKey: e.metaKey,
-        altKey: e.altKey,
-        shiftKey: e.shiftKey,
-        isComposing: e.nativeEvent.isComposing,
-        isRtl,
-      },
-    );
-    if (intent.type === "passthrough") return;
+    const outcome = onCellKey?.({
+      key: e.key,
+      ctrlKey: e.ctrlKey,
+      metaKey: e.metaKey,
+      altKey: e.altKey,
+      shiftKey: e.shiftKey,
+      isComposing: e.nativeEvent.isComposing,
+      isRtl,
+    });
+    if (!outcome || outcome.intent.type === "passthrough") return;
 
     e.preventDefault();
     e.stopPropagation();
 
-    switch (intent.type) {
-      case "move": {
-        const next = moveSelectedCell(matrix, sections, selectedCell, intent.direction, isRtl);
-        if (!next) return;
-        if (
-          selectedCell &&
-          next.studentId === selectedCell.studentId &&
-          next.rollCallId === selectedCell.rollCallId
-        ) {
-          if (container) ensureCellVisible(container, e.currentTarget);
-          return;
-        }
-        onSelectCell?.(next);
-        return;
-      }
-      case "applyMark":
-        onApplyMark?.(intent.markId);
-        return;
-      case "undo":
-        onUndo?.();
-        return;
-      case "redo":
-        onRedo?.();
-        return;
-      case "cancel":
-        onCancel?.();
-        return;
-      case "noop":
-        return;
+    if (
+      outcome.intent.type === "move" &&
+      container &&
+      outcome.session.selectedCell?.studentId === selectedCell?.studentId &&
+      outcome.session.selectedCell?.rollCallId === selectedCell?.rollCallId
+    ) {
+      ensureCellVisible(container, e.currentTarget);
     }
   };
 
@@ -292,6 +263,7 @@ export function ReportMatrix({
           <div className="flex flex-wrap items-center gap-1.5">
             {activeMarks.map((m) => {
               const shortcut = shortcutKeyForMark(m);
+              const shortcutBadge = shortcut.toUpperCase();
               const isActive = selectedEditable && selectedEffectiveMark === m.id;
               return (
                 <button
@@ -301,7 +273,7 @@ export function ReportMatrix({
                   aria-pressed={isActive}
                   aria-label={t("attendance.report.editMarkShortcut", {
                     name: m.name,
-                    key: shortcut.toLocaleUpperCase(),
+                    key: shortcutBadge,
                   })}
                   onClick={() => onApplyMark?.(m.id)}
                   style={{ "--c": m.color } as React.CSSProperties}
@@ -311,14 +283,14 @@ export function ReportMatrix({
                 >
                   <MarkIcon mark={m} size="sm" />
                   <span>{m.name}</span>
-                  {shortcut && (
+                  {shortcutBadge && (
                     <kbd
                       aria-hidden
-                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded px-1 font-sans text-[0.625rem] font-bold uppercase ${
+                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded px-1 font-sans text-[0.625rem] font-bold ${
                         isActive ? "bg-black/20 text-current" : "border border-line bg-surface/90 text-mute"
                       }`}
                     >
-                      {shortcut}
+                      {shortcutBadge}
                     </kbd>
                   )}
                 </button>
@@ -610,7 +582,7 @@ export function ReportMatrix({
                               tabIndex={isSelected ? 0 : -1}
                               aria-label={ariaLabel}
                               aria-pressed={isSelected}
-                              data-cell-coord={`${r.studentId}:${rc.id}`}
+                              data-cell-coord={cellCoordKey(coord)}
                               onClick={() => onSelectCell?.(coord)}
                               onKeyDown={handleCellKeyDown}
                               className="flex h-[var(--rc-col)] w-full cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine"

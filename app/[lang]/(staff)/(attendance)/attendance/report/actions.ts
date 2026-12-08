@@ -1,19 +1,30 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { errorToMessage } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
 import type { Message } from "@/lib/i18n/core";
 import * as rollCalls from "@/modules/attendance/roll-calls";
 
 export type SaveReportMatrixEditsResult =
-  | { ok: true }
+  | { ok: true; updatedCount: number }
   | { ok: false; conflicts: rollCalls.BatchMarkConflict[] }
   | { ok: false; error: Message };
 
+function revalidateAttendanceReport() {
+  revalidatePath("/[lang]/(staff)/(attendance)/attendance/report", "page");
+  revalidatePath("/[lang]/(staff)/(attendance)/attendance/students/[id]", "page");
+  revalidatePath("/[lang]/(roll-calls)/(attendance)/attendance", "page");
+  revalidatePath("/[lang]/(roll-calls)/(attendance)/attendance/[id]", "page");
+  revalidatePath("/[lang]/(student)/(attendance)/me/attendance", "page");
+  revalidatePath("/[lang]/(staff)/(core)/students/[id]", "page");
+  refresh();
+}
+
 /**
  * Atomically saves staff batch mark edits from the Attendance Report matrix.
- * Calls `refresh()` on success so the report re-renders with updated rates, sorting, and export data.
+ * Revalidates Attendance routes and calls `refresh()` on success so the report and affected
+ * pages re-render with updated marks, rates, sorting, and export data.
  */
 export async function saveReportMatrixEdits(
   edits: rollCalls.BatchMarkEdit[],
@@ -24,8 +35,8 @@ export async function saveReportMatrixEdits(
     if (!result.ok) {
       return { ok: false, conflicts: result.conflicts };
     }
-    refresh();
-    return { ok: true };
+    revalidateAttendanceReport();
+    return { ok: true, updatedCount: edits.length };
   } catch (e) {
     if (e && typeof e === "object" && "digest" in e) throw e;
     return { ok: false, error: errorToMessage(e) };

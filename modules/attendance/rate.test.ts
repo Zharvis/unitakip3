@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
-import { band, formatPercent, isPercentStep } from "./rate";
+import { averageRates, band, formatPercent, isPercentStep } from "./rate";
 
 const { t } = createI18n(localeSettings("en"), en);
 
@@ -51,5 +51,13 @@ describe("band", () => {
     expect(band(50, levels)).toBe("yellow");
     expect(band(49.9, levels)).toBe("red");
     expect(band(0, { lower: 0, upper: 5 })).toBe("yellow");
+  });
+});
+
+describe("averageRates", () => {
+  it("averages non-null rate percentages and returns null when none counted", () => {
+    expect(averageRates([])).toBeNull();
+    expect(averageRates([null, null])).toBeNull();
+    expect(averageRates([{ percent: 100, counted: 2 }, null, { percent: 50, counted: 1 }])).toBe(75);
   });
 });
