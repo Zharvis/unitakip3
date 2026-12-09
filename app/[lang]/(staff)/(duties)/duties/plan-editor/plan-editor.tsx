@@ -54,6 +54,7 @@ import { PlanChangeDialog } from "./plan-change-dialog";
  * In edit mode there is no "Start from"; the plan's existing assignments of inactive Students and
  * retired Duty types stay and can be removed in the picker. Save opens a confirmation popup listing
  * the changes (`diffPlanVersions` against `edit.original`) and is disabled while nothing changed.
+ * The active plan's publish time (Ticket #248) is shown read-only: it cannot change.
  */
 export function PlanEditor({
   rounds,
@@ -293,26 +294,36 @@ export function PlanEditor({
                 className={input}
               />
             </label>
-            <div className={label}>
-              {t("duties.planEditor.publishedAt")}
-              <span className="inline-flex gap-1.5">
-                <DateInput
-                  defaultValue={initial.day}
-                  onValue={setDay}
-                  max={today}
-                  required
-                  aria-label={t("duties.planEditor.publishDate")}
-                  className={input}
-                />
-                <TimeInput
-                  defaultValue={initial.time}
-                  onValue={setTime}
-                  required
-                  aria-label={t("duties.planEditor.publishTime")}
-                  className={input}
-                />
-              </span>
-            </div>
+            {edit?.isActivePlan ? (
+              // The active plan's publish time records when Students received it: shown, never edited.
+              <div className={label}>
+                {t("duties.planEditor.publishedAt")}
+                <span className="inline-flex min-h-10 items-center text-sm font-normal text-ink">
+                  {f.dateTime(edit.original.publishedAt)}
+                </span>
+              </div>
+            ) : (
+              <div className={label}>
+                {t("duties.planEditor.publishedAt")}
+                <span className="inline-flex gap-1.5">
+                  <DateInput
+                    defaultValue={initial.day}
+                    onValue={setDay}
+                    max={today}
+                    required
+                    aria-label={t("duties.planEditor.publishDate")}
+                    className={input}
+                  />
+                  <TimeInput
+                    defaultValue={initial.time}
+                    onValue={setTime}
+                    required
+                    aria-label={t("duties.planEditor.publishTime")}
+                    className={input}
+                  />
+                </span>
+              </div>
+            )}
             {!edit && (
             <label className={label}>
               {t("duties.planEditor.startFrom")}
@@ -328,7 +339,7 @@ export function PlanEditor({
             )}
           </div>
           <p className="text-xs text-mute">
-            {t("duties.planEditor.publishTimeHint")}{" "}
+            {edit?.isActivePlan ? t("duties.planEdit.publishTimeLocked") : t("duties.planEditor.publishTimeHint")}{" "}
             {edit ? t("duties.planEdit.keptHint") : t("duties.planEditor.copyHint")}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2">

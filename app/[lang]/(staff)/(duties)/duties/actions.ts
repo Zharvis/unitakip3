@@ -184,6 +184,43 @@ export async function editArchivedPlanAction(
 }
 
 /**
+ * Saves an edit to the active Duty plan from the plan editor after its confirmation popup, then
+ * returns to the Duties page (Ticket #248). The publish time stays as stored (the editor's day and
+ * time are ignored), the shared draft is untouched, and active Students whose Duties changed are
+ * notified. Bound by the page to the plan's id and its `updatedAt`; refused (with "this plan
+ * changed, reload") when the plan changed after the page loaded it.
+ */
+export async function editActivePlanAction(
+  planId: number,
+  expectedUpdatedAt: string,
+  values: PlanEditorValues,
+): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    if (
+      !values ||
+      typeof values !== "object" ||
+      !Array.isArray(values.assignments) ||
+      typeof expectedUpdatedAt !== "string" ||
+      Number.isNaN(Date.parse(expectedUpdatedAt))
+    ) {
+      throw new UserError("errors.invalidSelection");
+    }
+    await plans.editPublishedPlan(supabase, {
+      planId: idArg(planId),
+      expectedUpdatedAt,
+      title: typeof values.title === "string" ? values.title : null,
+      assignments: values.assignments.map((a) => ({
+        studentId: idArg(a?.studentId),
+        dutyTypeId: idArg(a?.dutyTypeId),
+      })),
+    });
+  });
+  if (res?.error) return res;
+  redirect("/duties");
+}
+
+/**
  * Deletes an archived Duty plan after its confirmation popup and returns to the archive. Refused
  * (with "this plan changed, reload") when the plan changed after the page loaded `expectedUpdatedAt`.
  */
