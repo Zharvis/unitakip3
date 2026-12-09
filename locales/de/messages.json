@@ -1597,7 +1597,11 @@
       "alreadyAssigned": "Dieser Student ist diesem Dienst bereits zugeteilt.",
       "cannotAssign": "Nur aktive Studenten und aktive Dienstarten können einem Entwurf zugeteilt werden.",
       "inactiveStudentsInDraft": "Entferne inaktive Studenten aus dem Entwurf, bevor du veröffentlichst.",
-      "retiredDutyTypesInDraft": "Entferne ausgemusterte Dienstarten aus dem Entwurf, bevor du veröffentlichst."
+      "retiredDutyTypesInDraft": "Entferne ausgemusterte Dienstarten aus dem Entwurf, bevor du veröffentlichst.",
+      "pastRoundTooLate": "Eine vergangene Runde muss vor der aktuellen Runde liegen und darf nicht in der Zukunft liegen.",
+      "pastRoundEmpty": "Teile mindestens einen Dienst zu, bevor du die vergangene Runde speicherst.",
+      "pastRoundCannotAssign": "Nur aktive Studenten und aktive Dienstarten können einer vergangenen Runde hinzugefügt werden.",
+      "pastRoundDateRequired": "Wähle das Datum, an dem die vergangene Runde veröffentlicht wurde."
     },
     "history": {
       "kinds": {
@@ -1626,7 +1630,10 @@
       "dutyTypeRetired": "Dienstart ausgemustert",
       "none": "keine",
       "retired": "ausgemustert",
-      "no": "nein"
+      "no": "nein",
+      "actions": {
+        "pastRoundRecorded": "vergangene Runde erfasst"
+      }
     },
     "notifications": {
       "updated": {
@@ -1646,6 +1653,23 @@
         "pushTitle": "Dienste entfernt",
         "pushBody": "Öffne Meine Dienste, um deinen Stand zu sehen."
       }
+    },
+    "pastRound": {
+      "title": "Vergangene Runde erfassen",
+      "open": "Vergangene Runde erfassen",
+      "intro": "Erfasse eine Runde aus der Zeit vor der App, damit Fairness und faire Verteilung sie mitzählen. Sie wird nach Datum ins Archiv einsortiert, lässt den gemeinsamen Entwurf und die aktuelle Runde unverändert und benachrichtigt niemanden.",
+      "column": "Vergangene Runde",
+      "save": "Vergangene Runde speichern"
+    },
+    "planEditor": {
+      "publishedAt": "Veröffentlicht",
+      "publishDate": "Veröffentlichungsdatum",
+      "publishTime": "Veröffentlichungszeit",
+      "publishTimeHint": "Ortszeit der Einrichtung; 12:00, wenn du nichts änderst. Sie muss vor der aktuellen Runde liegen.",
+      "startFrom": "Starten mit",
+      "startEmpty": "Leerer Plan",
+      "copyHint": "Beim Kopieren eines Plans werden nur aktive Studenten und aktive Dienstarten übernommen.",
+      "assignedCount": "{count, plural, =0 {Keine Studenten zugeteilt} one {# Student zugeteilt} other {# Studenten zugeteilt}}"
     }
   },
   "studentHome": {

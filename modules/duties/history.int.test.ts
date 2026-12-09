@@ -178,4 +178,42 @@ describe("Duties in History", () => {
     expect(planItems[0].summary).toContain("2 duties covered");
     expect(planItems[0].summary).toContain("2 students");
   });
+
+  test("recording a past round writes one Duty plans entry and one entry per assigned Student, labelled as a recorded past round", async () => {
+    const kitchen = await newDutyType("KitchenPast");
+    const tea = await newDutyType("TeaPast");
+
+    const pastId = await plans.recordPastRound(staff1, {
+      title: "Spring term 2026",
+      publishedAt: new Date(Date.now() - 30 * 86_400_000).toISOString(),
+      assignments: [
+        { studentId: adaId, dutyTypeId: kitchen.id },
+        { studentId: adaId, dutyTypeId: tea.id },
+        { studentId: benId, dutyTypeId: tea.id },
+      ],
+    });
+    madePlans.push(pastId);
+
+    const plansPage = await readHistory(staff1, history, i18n, { module: "duties", kind: "dutyPlans" });
+    const planItems = plansPage.items.filter((item) => item.table === "duty_plans" && item.rowId === pastId);
+    expect(planItems).toHaveLength(1);
+    expect(planItems[0]).toMatchObject({ action: "insert", actorId: staff1Id, actionLabel: "recorded past round" });
+    expect(planItems[0].summary).toContain("Spring term 2026");
+    expect(planItems[0].summary).toContain("2 students");
+
+    // Earlier tests in this file leave their own entries in these Students' History.
+    const [adaItems, benItems, cyItems] = await Promise.all(
+      [adaId, benId, cyId].map(async (studentId) => {
+        const page = await readHistory(staff1, history, i18n, { module: "duties", studentId });
+        return page.items.filter((item) => item.summary.includes("Spring term 2026"));
+      }),
+    );
+    expect(adaItems.map((item) => [item.table, item.action, item.actionLabel, item.summary])).toEqual([
+      ["duty_assignments", "insert", "recorded past round", `${adaName} · ${kitchen.name}, ${tea.name} · Spring term 2026`],
+    ]);
+    expect(benItems.map((item) => [item.table, item.actionLabel])).toEqual([
+      ["duty_assignments", "recorded past round"],
+    ]);
+    expect(cyItems).toEqual([]);
+  });
 });

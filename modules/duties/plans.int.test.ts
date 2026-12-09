@@ -212,6 +212,173 @@ describe("Duty plans DAL lifecycle", () => {
     expect((await plans.activePlanMeta(staff1))?.id).toBe(plan1);
   });
 
+  test("recordPastRound inserts an archived round before the active plan, renumbers later rounds and leaves the draft and active plan untouched", async () => {
+    const kitchen = await newDutyType("Kitchen past");
+    const tea = await newDutyType("Tea past");
+
+    const live = await plans.createDutyPlanDraft(staff1, { title: "Live" });
+    madePlans.push(live);
+    await plans.setDraftStudentDuties(staff1, live, adaId, [kitchen]);
+    await plans.publishDutyPlanDraft(staff1);
+    const activeBefore = await plans.activePlanMeta(staff1);
+
+    const draft = await plans.createDutyPlanDraft(staff2, { title: "Next" });
+    madePlans.push(draft);
+    await plans.setDraftStudentDuties(staff2, draft, benId, [tea]);
+    const draftBefore = await plans.draftPlan(staff1);
+
+    const roundsBefore = await plans.publishedRounds(staff1);
+    const liveRoundBefore = roundsBefore.rounds.find((r) => r.plan.id === live)!.roundNumber;
+
+    const publishedAt = new Date(Date.parse(activeBefore!.publishedAt!) - 86_400_000).toISOString();
+    const pastId = await plans.recordPastRound(staff1, {
+      title: "  Spring term  ",
+      publishedAt,
+      assignments: [
+        { studentId: adaId, dutyTypeId: tea },
+        { studentId: benId, dutyTypeId: kitchen },
+        { studentId: benId, dutyTypeId: tea },
+        { studentId: benId, dutyTypeId: tea },
+      ],
+    });
+    madePlans.push(pastId);
+
+    // It is an ordinary archived plan, published by the caller at the chosen time.
+    const past = await plans.archivedPlan(staff1, pastId);
+    expect(past?.plan).toMatchObject({
+      status: "archived",
+      title: "Spring term",
+      publishedBy: staff1Id,
+    });
+    expect(Date.parse(past!.plan.publishedAt!)).toBe(Date.parse(publishedAt));
+    expect(past?.assignments).toHaveLength(3);
+    expect(past?.assignments).toEqual(
+      expect.arrayContaining([
+        { studentId: adaId, dutyTypeId: tea },
+        { studentId: benId, dutyTypeId: kitchen },
+        { studentId: benId, dutyTypeId: tea },
+      ]),
+    );
+
+    // It slots in right before the active plan, which moves one round number up, and it counts
+    // as a published round (the Round matrix, Fairness tally and fair-assign all read these).
+    const roundsAfter = await plans.publishedRounds(staff1);
+    const pastRound = roundsAfter.rounds.find((r) => r.plan.id === pastId)!;
+    const liveRound = roundsAfter.rounds.find((r) => r.plan.id === live)!;
+    expect(liveRound.roundNumber).toBe(liveRoundBefore + 1);
+    expect(pastRound.roundNumber).toBe(liveRound.roundNumber - 1);
+    expect((await plans.archivedPlans(staff1)).find((a) => a.plan.id === pastId)?.roundNumber).toBe(
+      pastRound.roundNumber,
+    );
+
+    // The shared draft and the active plan are untouched.
+    expect(await plans.draftPlan(staff1)).toEqual(draftBefore);
+    expect(await plans.activePlanMeta(staff1)).toEqual(activeBefore);
+  });
+
+  describe("recordPastRound rejects", () => {
+    type Ctx = { kitchen: number; retired: number; activePublishedAt: number | null; activeIso: string | null };
+    const HOUR = 3_600_000;
+
+    test.each<{
+      name: string;
+      withActive: boolean;
+      asStudent?: boolean;
+      publishedAt: (ctx: Ctx) => number | string;
+      assignments: (ctx: Ctx) => { studentId: number; dutyTypeId: number }[];
+      key: string;
+    }>([
+      {
+        name: "a publish time equal to the active plan's",
+        withActive: true,
+        publishedAt: (c) => c.activeIso!,
+        assignments: (c) => [{ studentId: adaId, dutyTypeId: c.kitchen }],
+        key: "duties.errors.pastRoundTooLate",
+      },
+      {
+        name: "a publish time after the active plan's",
+        withActive: true,
+        publishedAt: (c) => c.activePublishedAt! + HOUR,
+        assignments: (c) => [{ studentId: adaId, dutyTypeId: c.kitchen }],
+        key: "duties.errors.pastRoundTooLate",
+      },
+      {
+        name: "a publish time in the future when no plan is active",
+        withActive: false,
+        publishedAt: () => Date.now() + HOUR,
+        assignments: (c) => [{ studentId: adaId, dutyTypeId: c.kitchen }],
+        key: "duties.errors.pastRoundTooLate",
+      },
+      {
+        name: "an empty assignment set",
+        withActive: true,
+        publishedAt: (c) => c.activePublishedAt! - HOUR,
+        assignments: () => [],
+        key: "duties.errors.pastRoundEmpty",
+      },
+      {
+        name: "an inactive Student",
+        withActive: true,
+        publishedAt: (c) => c.activePublishedAt! - HOUR,
+        assignments: (c) => [
+          { studentId: adaId, dutyTypeId: c.kitchen },
+          { studentId: inactiveId, dutyTypeId: c.kitchen },
+        ],
+        key: "duties.errors.pastRoundCannotAssign",
+      },
+      {
+        name: "a retired Duty type",
+        withActive: true,
+        publishedAt: (c) => c.activePublishedAt! - HOUR,
+        assignments: (c) => [
+          { studentId: adaId, dutyTypeId: c.kitchen },
+          { studentId: benId, dutyTypeId: c.retired },
+        ],
+        key: "duties.errors.pastRoundCannotAssign",
+      },
+      {
+        name: "a Student account",
+        withActive: true,
+        asStudent: true,
+        publishedAt: (c) => c.activePublishedAt! - HOUR,
+        assignments: (c) => [{ studentId: adaId, dutyTypeId: c.kitchen }],
+        key: "errors.forbidden",
+      },
+    ])("$name, writing nothing", async ({ withActive, asStudent, publishedAt, assignments, key }) => {
+      const kitchen = await newDutyType("Kitchen reject");
+      const retired = await newDutyType("Retired reject");
+      await catalog.retireDutyType(admin, retired, true);
+
+      if (withActive) {
+        const live = await plans.createDutyPlanDraft(staff1, { title: "Live" });
+        madePlans.push(live);
+        await plans.setDraftStudentDuties(staff1, live, adaId, [kitchen]);
+        await plans.publishDutyPlanDraft(staff1);
+      }
+      const active = await plans.activePlanMeta(staff1);
+      const ctx: Ctx = {
+        kitchen,
+        retired,
+        activePublishedAt: active ? Date.parse(active.publishedAt!) : null,
+        activeIso: active?.publishedAt ?? null,
+      };
+      const at = publishedAt(ctx);
+      const before = await plans.publishedRounds(staff1);
+
+      const error = await failure(
+        plans.recordPastRound(asStudent ? studentClient : staff1, {
+          title: "Rejected",
+          publishedAt: typeof at === "string" ? at : new Date(at).toISOString(),
+          assignments: assignments(ctx),
+        }),
+      );
+      expect(error.key).toBe(key);
+      expect((await plans.publishedRounds(staff1)).rounds.map((r) => r.plan.id)).toEqual(
+        before.rounds.map((r) => r.plan.id),
+      );
+    });
+  });
+
   test("publishedRounds populates active students for Staff even before any plan is published, while blocking Student accounts", async () => {
     const data = await plans.publishedRounds(staff1, { pageSize: 2 });
     expect(data.students.find((s) => s.id === adaId)).toMatchObject({

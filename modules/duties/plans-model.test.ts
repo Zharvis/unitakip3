@@ -4,7 +4,9 @@ import {
   DUTY_PLAN_TITLE_MAX,
   formatRoundTitle,
   isFairnessWindow,
+  assignableCopy,
   parseChangedStudents,
+  pastRoundPublishedAt,
   validatePlanTitle,
   type DutyPlanMeta,
 } from "./plans-model";
@@ -94,5 +96,46 @@ describe("parseChangedStudents", () => {
       { studentId: 9, dutyTypeIds: [], dutyNames: [], previousDutyTypeIds: [], previousDutyNames: [] },
     ]);
     expect(parseChangedStudents(null)).toEqual([]);
+  });
+});
+
+describe("assignableCopy", () => {
+  const student = (id: number, isActive = true) => ({ id, firstName: "S", lastName: String(id), isActive, groupIds: [] });
+  const dutyType = (id: number, retiredAt: string | null = null) => ({
+    id,
+    name: `D${id}`,
+    code: `D${id}`,
+    description: null,
+    areaId: 1,
+    areaName: "Area",
+    areaPosition: 0,
+    position: id,
+    retiredAt,
+  });
+
+  it("keeps only assignments of known active Students to known active Duty types", () => {
+    expect(
+      assignableCopy(
+        [
+          { studentId: 1, dutyTypeId: 10 },
+          { studentId: 1, dutyTypeId: 11 },
+          { studentId: 2, dutyTypeId: 10 },
+          { studentId: 3, dutyTypeId: 10 },
+          { studentId: 1, dutyTypeId: 12 },
+        ],
+        [student(1), student(2, false)],
+        [dutyType(10), dutyType(11, "2026-01-01T00:00:00Z")],
+      ),
+    ).toEqual([{ studentId: 1, dutyTypeId: 10 }]);
+  });
+});
+
+describe("pastRoundPublishedAt", () => {
+  it.each([
+    { day: "2026-01-15", time: undefined, iso: "2026-01-15T11:00:00.000Z" },
+    { day: "2026-07-15", time: undefined, iso: "2026-07-15T10:00:00.000Z" },
+    { day: "2026-07-15", time: "07:30", iso: "2026-07-15T05:30:00.000Z" },
+  ])("$day $time in facility time is $iso", ({ day, time, iso }) => {
+    expect(pastRoundPublishedAt(day, time)).toBe(iso);
   });
 });

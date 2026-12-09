@@ -1820,20 +1820,36 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_roll_call_taker: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
-      log_duty_plan_change: {
-        Args: {
-          p_action: string
-          p_changes: Json
-          p_new_data: Json
-          p_next_plan_id: number
-          p_next_plan_title: string
-          p_old_data: Json
-          p_plan_id: number
-          p_previous_plan_id: number
-          p_previous_plan_title: string
-        }
-        Returns: undefined
-      }
+      log_duty_plan_change:
+        | {
+            Args: {
+              p_action: string
+              p_changes: Json
+              p_new_data: Json
+              p_next_plan_id: number
+              p_next_plan_title: string
+              p_old_data: Json
+              p_plan_id: number
+              p_previous_plan_id: number
+              p_previous_plan_title: string
+            }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              p_action: string
+              p_changes: Json
+              p_new_data: Json
+              p_next_plan_id: number
+              p_next_plan_title: string
+              p_old_data: Json
+              p_plan_id: number
+              p_previous_plan_id: number
+              p_previous_plan_title: string
+              p_reason: string
+            }
+            Returns: undefined
+          }
       move_duty_area: {
         Args: { p_id: number; p_up: boolean }
         Returns: boolean
@@ -1885,6 +1901,10 @@ export type Database = {
       }
       purge_old_notifications: {
         Args: { p_older_than?: string }
+        Returns: number
+      }
+      record_duty_plan_past_round: {
+        Args: { p_assignments: Json; p_published_at: string; p_title: string }
         Returns: number
       }
       reject_uni_plan_submission: {

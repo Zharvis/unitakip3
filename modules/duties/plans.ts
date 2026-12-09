@@ -787,3 +787,36 @@ export async function publishDutyPlanDraft(supabase: Supabase): Promise<PublishD
     changedStudents,
   };
 }
+
+/**
+ * Records a past round (ADR 0014): an `archived` Duty plan with the given title, publish time and
+ * assignments, created in one step. The publish time must be earlier than the active plan's (or not
+ * in the future when no plan is active); later rounds are renumbered. Only active Students and
+ * active Duty types can be assigned and at least one assignment is required. The shared draft and
+ * the active plan are untouched, and nobody is notified. Returns the new plan id.
+ */
+export async function recordPastRound(
+  supabase: Supabase,
+  input: { title?: string | null; publishedAt: string; assignments: readonly DutyAssignment[] },
+): Promise<number> {
+  const title = validatePlanTitle(input.title);
+  if (Number.isNaN(Date.parse(input.publishedAt))) throw new UserError("duties.errors.pastRoundTooLate");
+  const assignments = input.assignments.map((a) => ({
+    student_id: idArg(a.studentId),
+    duty_type_id: idArg(a.dutyTypeId),
+  }));
+  const { data, error } = await supabase.rpc("record_duty_plan_past_round", {
+    // Blank means untitled: the function stores it as null.
+    p_title: title ?? "",
+    p_published_at: input.publishedAt,
+    p_assignments: assignments,
+  });
+  throwFor(error, {
+    "22008": "duties.errors.pastRoundTooLate",
+    "22004": "duties.errors.pastRoundEmpty",
+    "22023": "duties.errors.pastRoundCannotAssign",
+    "23503": "errors.invalidSelection",
+    "23514": "duties.errors.planTitleTooLong",
+  });
+  return Number(data);
+}

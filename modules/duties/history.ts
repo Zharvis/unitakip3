@@ -53,6 +53,18 @@ const fields = {
 } satisfies HistoryFields<Names>;
 
 /**
+ * Badge labels for the Duty plan commands that mark their History entries with a `reason`
+ * (`log_duty_plan_change(..., p_reason)`); a publish carries none and reads as a plain insert/update.
+ */
+const REASON_LABELS = {
+  past_round_recorded: "duties.history.actions.pastRoundRecorded",
+} as const;
+
+function isLabelledReason(value: unknown): value is keyof typeof REASON_LABELS {
+  return typeof value === "string" && Object.hasOwn(REASON_LABELS, value);
+}
+
+/**
  * Duty plans are logged under `duty_plans` on publish (title, published_at, coverage counts) and
  * per-Student changes under `duty_assignments` (with numeric `student_id` and preserved Duty type
  * names so History stays readable even if a Duty type is later renamed or retired). Duty areas and
@@ -146,5 +158,11 @@ export const history: HistoryDescriber<Table, Names> = {
 
   tableLabel({ t }, table) {
     return t(`duties.history.tables.${table}`);
+  },
+
+  actionLabel({ t }, entry) {
+    if (entry.table !== "duty_plans" && entry.table !== "duty_assignments") return null;
+    const reason = (entry.after ?? entry.before)?.reason;
+    return isLabelledReason(reason) ? t(REASON_LABELS[reason]) : null;
   },
 };

@@ -1,6 +1,8 @@
 // Core, client-safe Duty plan types, validation, and lightweight formatting shared by server DAL,
 // Server Actions, Server Components, and the Duties workspace projection module.
 import { UserError } from "@/lib/action";
+import { localToDate } from "@/lib/time";
+import type { DutyType } from "./duty-types-validation";
 
 export const DUTY_PLAN_TITLE_MAX = 120;
 
@@ -74,6 +76,45 @@ export function parseChangedStudents(raw: unknown): ChangedStudent[] {
     previousDutyTypeIds: numbers(row.previous_duty_type_ids),
     previousDutyNames: strings(row.previous_duty_names),
   }));
+}
+
+/**
+ * The part of a plan's assignments that may be copied into a new plan (a draft or a past round):
+ * only assignments of active Students (among `students`) to active Duty types (among `dutyTypes`).
+ */
+export function assignableCopy(
+  assignments: readonly DutyAssignment[],
+  students: readonly Pick<DutyPlanStudent, "id" | "isActive">[],
+  dutyTypes: readonly Pick<DutyType, "id" | "retiredAt">[],
+): DutyAssignment[] {
+  const activeStudents = new Set(students.filter((s) => s.isActive).map((s) => s.id));
+  const activeTypes = new Set(dutyTypes.filter((d) => d.retiredAt === null).map((d) => d.id));
+  return assignments
+    .filter((a) => activeStudents.has(a.studentId) && activeTypes.has(a.dutyTypeId))
+    .map(({ studentId, dutyTypeId }) => ({ studentId, dutyTypeId }));
+}
+
+/**
+ * What the plan editor (recording a past round, editing a published plan) saves: the optional
+ * title, the facility-local publish day ("YYYY-MM-DD") and time ("HH:mm"), and the full
+ * assignment set.
+ */
+export type PlanEditorValues = {
+  title: string | null;
+  day: string;
+  time: string;
+  assignments: DutyAssignment[];
+};
+
+/** Default time of day for a past round's publish time, in facility time. */
+export const PAST_ROUND_DEFAULT_TIME = "12:00";
+
+/**
+ * A past round's publish time as an ISO instant, from a facility-local (`Europe/Berlin`) calendar
+ * day (`YYYY-MM-DD`) and time of day (`HH:mm`, default 12:00).
+ */
+export function pastRoundPublishedAt(day: string, time: string = PAST_ROUND_DEFAULT_TIME): string {
+  return localToDate(`${day}T${time}`).toISOString();
 }
 
 export type PublishDutyPlanResult = {

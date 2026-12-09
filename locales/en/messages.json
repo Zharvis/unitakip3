@@ -1597,7 +1597,11 @@
       "alreadyAssigned": "This student is already assigned to this duty.",
       "cannotAssign": "Only active students and active duty types can be assigned to a draft.",
       "inactiveStudentsInDraft": "Remove inactive students from the draft before publishing.",
-      "retiredDutyTypesInDraft": "Remove retired duty types from the draft before publishing."
+      "retiredDutyTypesInDraft": "Remove retired duty types from the draft before publishing.",
+      "pastRoundTooLate": "A past round must be earlier than the current round and can't be in the future.",
+      "pastRoundEmpty": "Assign at least one duty before saving the past round.",
+      "pastRoundCannotAssign": "Only active students and active duty types can be added to a past round.",
+      "pastRoundDateRequired": "Pick the date the past round was published."
     },
     "history": {
       "kinds": {
@@ -1626,7 +1630,10 @@
       "dutyTypeRetired": "duty type retired",
       "none": "none",
       "retired": "retired",
-      "no": "no"
+      "no": "no",
+      "actions": {
+        "pastRoundRecorded": "recorded past round"
+      }
     },
     "notifications": {
       "updated": {
@@ -1646,6 +1653,23 @@
         "pushTitle": "Duties cleared",
         "pushBody": "Open My duties to check your assignments."
       }
+    },
+    "pastRound": {
+      "title": "Record past round",
+      "open": "Record past round",
+      "intro": "Enter a round from before you used the app, so fairness and fair-assign count it. It joins the archive in date order, leaves the shared draft and the current round as they are, and notifies nobody.",
+      "column": "Past round",
+      "save": "Save past round"
+    },
+    "planEditor": {
+      "publishedAt": "Published",
+      "publishDate": "Publish date",
+      "publishTime": "Publish time",
+      "publishTimeHint": "Facility time; 12:00 unless you change it. It must be earlier than the current round.",
+      "startFrom": "Start from",
+      "startEmpty": "Empty plan",
+      "copyHint": "Copying a plan takes over only active students and active duty types.",
+      "assignedCount": "{count, plural, =0 {No students assigned} one {# student assigned} other {# students assigned}}"
     }
   },
   "studentHome": {

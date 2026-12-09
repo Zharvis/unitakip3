@@ -229,6 +229,45 @@ describe("Duties Notifications on publish", () => {
   });
 });
 
+describe("Duties Notifications on writes to published Duty plans", () => {
+  test.each<{
+    name: string;
+    write: (ctx: { kitchen: number; tea: number; activePublishedAt: string }) => Promise<unknown>;
+  }>([
+    {
+      name: "recording a past round",
+      write: async ({ kitchen, tea, activePublishedAt }) => {
+        const id = await plans.recordPastRound(staff, {
+          title: "Past round",
+          publishedAt: new Date(Date.parse(activePublishedAt) - 86_400_000).toISOString(),
+          assignments: [
+            { studentId: adaId, dutyTypeId: tea },
+            { studentId: benId, dutyTypeId: kitchen },
+            { studentId: cyId, dutyTypeId: tea },
+          ],
+        });
+        madePlans.push(id);
+      },
+    },
+  ])("$name notifies nobody", async ({ write }) => {
+    const kitchen = await newDutyType("Kitchen write");
+    const tea = await newDutyType("Tea write");
+
+    const live = await plans.createDutyPlanDraft(staff, { title: "Live" });
+    madePlans.push(live);
+    await plans.setDraftStudentDuties(staff, live, adaId, [kitchen.id]);
+    await plans.publishDutyPlanDraft(staff);
+    await cleanupNotifications();
+    const active = await plans.activePlanMeta(staff);
+
+    await write({ kitchen: kitchen.id, tea: tea.id, activePublishedAt: active!.publishedAt! });
+
+    for (const client of [adaClient, benClient, cyClient, inactiveClient]) {
+      expect(await unreadCount(client)).toBe(0);
+    }
+  });
+});
+
 describe("Duties Notifications on Duty type retirement and Settings edits", () => {
   test("retiring an active Duty type settles & notifies affected Students (updated vs cleared); unused/draft-only retire and Settings edits emit nothing", async () => {
     const kitchen = await newDutyType("Kitchen retire");

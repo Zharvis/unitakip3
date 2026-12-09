@@ -1597,7 +1597,11 @@
       "alreadyAssigned": "Bu talebe bu temizlike zaten atanmış.",
       "cannotAssign": "Taslaktaki temizliklere yalnızca aktif talebeler ve aktif temizlik türleri atanabilir.",
       "inactiveStudentsInDraft": "Yayınlamadan önce pasif talebeleri taslaktan kaldırın.",
-      "retiredDutyTypesInDraft": "Yayınlamadan önce emekliye ayrılmış temizlik türlerini taslaktan kaldırın."
+      "retiredDutyTypesInDraft": "Yayınlamadan önce emekliye ayrılmış temizlik türlerini taslaktan kaldırın.",
+      "pastRoundTooLate": "Geçmiş tur, mevcut turdan önce olmalı ve gelecekte olamaz.",
+      "pastRoundEmpty": "Geçmiş turu kaydetmeden önce en az bir temizlik atayın.",
+      "pastRoundCannotAssign": "Geçmiş bir tura yalnızca aktif talebeler ve aktif temizlik türleri eklenebilir.",
+      "pastRoundDateRequired": "Geçmiş turun yayınlandığı tarihi seçin."
     },
     "history": {
       "kinds": {
@@ -1626,7 +1630,10 @@
       "dutyTypeRetired": "Temizlik türü emekliye ayrıldı",
       "none": "yok",
       "retired": "emekli",
-      "no": "hayır"
+      "no": "hayır",
+      "actions": {
+        "pastRoundRecorded": "geçmiş tur kaydedildi"
+      }
     },
     "notifications": {
       "updated": {
@@ -1646,6 +1653,23 @@
         "pushTitle": "Temizlikler kaldırıldı",
         "pushBody": "Durumunuzu görmek için Temizliklerim sayfasını açın."
       }
+    },
+    "pastRound": {
+      "title": "Geçmiş turu kaydet",
+      "open": "Geçmiş turu kaydet",
+      "intro": "Uygulamayı kullanmaya başlamadan önceki bir turu girin; böylece adalet tablosu ve adil atama onu da sayar. Tur, tarih sırasına göre arşive eklenir; ortak taslak ve mevcut tur değişmez, kimseye bildirim gönderilmez.",
+      "column": "Geçmiş tur",
+      "save": "Geçmiş turu kaydet"
+    },
+    "planEditor": {
+      "publishedAt": "Yayınlanma",
+      "publishDate": "Yayın tarihi",
+      "publishTime": "Yayın saati",
+      "publishTimeHint": "Tesis saati; değiştirmezseniz 12:00. Mevcut turdan önce olmalıdır.",
+      "startFrom": "Başlangıç",
+      "startEmpty": "Boş plan",
+      "copyHint": "Bir plan kopyalanırken yalnızca aktif talebeler ve aktif temizlik türleri alınır.",
+      "assignedCount": "{count, plural, =0 {Atanmış talebe yok} one {# talebe atandı} other {# talebe atandı}}"
     }
   },
   "studentHome": {

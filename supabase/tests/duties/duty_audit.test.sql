@@ -287,7 +287,9 @@ select pg_temp.assert(
   and not has_function_privilege('authenticated', 'public.duty_plan_student_changes(jsonb, jsonb)', 'execute')
   and not has_function_privilege('authenticated', 'public.duty_changes_for_active_students(jsonb)', 'execute')
   and not has_function_privilege('authenticated',
-    'public.log_duty_plan_change(text, bigint, jsonb, jsonb, jsonb, bigint, text, bigint, text)', 'execute'),
+    'public.log_duty_plan_change(text, bigint, jsonb, jsonb, jsonb, bigint, text, bigint, text)', 'execute')
+  and not has_function_privilege('authenticated',
+    'public.log_duty_plan_change(text, bigint, jsonb, jsonb, jsonb, bigint, text, bigint, text, text)', 'execute'),
   'Duty plan write helpers are not executable by client roles'
 );
 
