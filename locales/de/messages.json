@@ -120,8 +120,6 @@
   "board": {
     "loading": "Tafel wird geladen…",
     "holidayMode": "Ferienmodus: Uni-Pläne pausiert",
-    "headcount": "Einrichtung {facility} · Uni {uni} · anderswo {elsewhere}",
-    "headcountNoUniPlan": "Kein Uni-Plan {count}",
     "notLive": "Nicht live.",
     "backToNow": "Zurück zu jetzt",
     "stale": "Die Tafel wurde seit {time} nicht aktualisiert. Prüfe deine Verbindung.",
