@@ -70,7 +70,9 @@ function isLabelledReason(value: unknown): value is keyof typeof REASON_LABELS {
  * per-Student changes under `duty_assignments` (with numeric `student_id` and preserved Duty type
  * names so History stays readable even if a Duty type is later renamed or retired). Deleting an
  * archived plan logs a `duty_plans` "deleted" entry with a snapshot of its title, publish time and
- * assignments, plus a `duty_assignments` removal (reason `duty_plan_deleted`) per Student on it.
+ * assignments, plus a `duty_assignments` removal (reason `duty_plan_deleted`) per Student on it. Each
+ * `duty_assignments` entry names its round by `duty_plan_title`, or by `duty_plan_published_at` when
+ * the round is untitled.
  * Editing a published plan logs a `duty_plans` update (old and new title and publish time) and one
  * `duty_assignments` entry per changed Student, all labelled "edited". Duty areas and
  * Duty types are logged under `duty_areas` and `duty_types` via the Core `write_audit_log` trigger.
@@ -141,11 +143,17 @@ export const history: HistoryDescriber<Table, Names> = {
           : typeof data.duty_type_name === "string"
             ? [data.duty_type_name]
             : [];
-        const planTitle = typeof data.duty_plan_title === "string" && data.duty_plan_title ? data.duty_plan_title : null;
+        // The round, by title or (untitled) by its publish time.
+        const planLabel =
+          typeof data.duty_plan_title === "string" && data.duty_plan_title
+            ? data.duty_plan_title
+            : typeof data.duty_plan_published_at === "string" && data.duty_plan_published_at
+              ? f.dateTime(data.duty_plan_published_at)
+              : null;
         return joinSummary([
           names.student(Number(data.student_id)),
           formatDutyNames(rawNames, t),
-          planTitle,
+          planLabel,
           data.reason === "duty_type_retired" && t("duties.history.dutyTypeRetired"),
           data.reason === "duty_plan_deleted" && t("duties.history.dutyPlanDeleted"),
         ]);
