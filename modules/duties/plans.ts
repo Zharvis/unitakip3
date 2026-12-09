@@ -10,7 +10,7 @@ import type { Supabase } from "@/lib/supabase";
 import { dutyTypes } from "./duty-types";
 import type { DutyType } from "./duty-types-validation";
 import { planFairDraftAssignments } from "./fair-assign";
-import { notifyAffectedDutyStudents } from "./notifications";
+import { notifyChangedDutyStudents } from "./notifications";
 import {
   DEFAULT_FAIRNESS_WINDOW,
   DUTY_PLAN_TITLE_MAX,
@@ -763,14 +763,6 @@ export async function discardDutyPlanDraft(supabase: Supabase, draftId: number):
   if (!data?.length) throw new UserError("duties.errors.noDraft");
 }
 
-type RawChangedStudent = {
-  student_id?: unknown;
-  duty_type_ids?: unknown;
-  duty_names?: unknown;
-  previous_duty_type_ids?: unknown;
-  previous_duty_names?: unknown;
-};
-
 /**
  * Atomically archives the previous active plan (if any), promotes the open draft to active,
  * settles & notifies each affected active Student account, and returns the newly active plan id
@@ -788,15 +780,7 @@ export async function publishDutyPlanDraft(supabase: Supabase): Promise<PublishD
     archived_plan_id?: unknown;
     changed_students?: unknown;
   };
-  const rawChanged = Array.isArray(raw.changed_students) ? (raw.changed_students as RawChangedStudent[]) : [];
-  const changedStudents: ChangedStudent[] = rawChanged.map((row) => ({
-    studentId: Number(row.student_id),
-    dutyTypeIds: Array.isArray(row.duty_type_ids) ? row.duty_type_ids.map(Number) : [],
-    dutyNames: Array.isArray(row.duty_names) ? row.duty_names.map(String) : [],
-    previousDutyTypeIds: Array.isArray(row.previous_duty_type_ids) ? row.previous_duty_type_ids.map(Number) : [],
-    previousDutyNames: Array.isArray(row.previous_duty_names) ? row.previous_duty_names.map(String) : [],
-  }));
-  await notifyAffectedDutyStudents(changedStudents);
+  const changedStudents = await notifyChangedDutyStudents(raw.changed_students);
   return {
     planId: Number(raw.plan_id),
     archivedPlanId: raw.archived_plan_id == null ? null : Number(raw.archived_plan_id),

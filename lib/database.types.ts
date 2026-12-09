@@ -1780,6 +1780,10 @@ export type Database = {
         Args: { p_op: string; p_relid: unknown }
         Returns: boolean
       }
+      duty_changes_for_active_students: {
+        Args: { p_changes: Json }
+        Returns: Json
+      }
       duty_plan_overview: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1794,6 +1798,11 @@ export type Database = {
           published_at: string
         }[]
       }
+      duty_plan_student_changes: {
+        Args: { p_after: Json; p_before: Json }
+        Returns: Json
+      }
+      duty_plan_student_sets: { Args: { p_plan_id: number }; Returns: Json }
       duty_type_backfill_code: {
         Args: { p_name: string; p_taken?: string[] }
         Returns: string
@@ -1811,6 +1820,20 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_roll_call_taker: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      log_duty_plan_change: {
+        Args: {
+          p_action: string
+          p_changes: Json
+          p_new_data: Json
+          p_next_plan_id: number
+          p_next_plan_title: string
+          p_old_data: Json
+          p_plan_id: number
+          p_previous_plan_id: number
+          p_previous_plan_title: string
+        }
+        Returns: undefined
+      }
       move_duty_area: {
         Args: { p_id: number; p_up: boolean }
         Returns: boolean

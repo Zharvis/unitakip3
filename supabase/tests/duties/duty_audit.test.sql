@@ -277,3 +277,124 @@ select pg_temp.assert_eq(
   3::bigint,
   'student history JSON filter finds all 3 duty_assignments entries for Ada (insert, update, retire delete)'
 );
+
+-- 7. Duty plan write helpers (Ticket #245) can be called on their own by later Duty plan write
+--    functions (record, edit, delete). They are internal: client roles can't execute them.
+select pg_temp.act_as_owner();
+
+select pg_temp.assert(
+  not has_function_privilege('authenticated', 'public.duty_plan_student_sets(bigint)', 'execute')
+  and not has_function_privilege('authenticated', 'public.duty_plan_student_changes(jsonb, jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'public.duty_changes_for_active_students(jsonb)', 'execute')
+  and not has_function_privilege('authenticated',
+    'public.log_duty_plan_change(text, bigint, jsonb, jsonb, jsonb, bigint, text, bigint, text)', 'execute'),
+  'Duty plan write helpers are not executable by client roles'
+);
+
+-- Archived plan1 keeps Ada -> Kitchen & Tea and Ben -> Tea (retiring only clears active/draft plans).
+select public.duty_plan_student_sets(pg_temp.fx('plan1')) as plan1_sets \gset
+select pg_temp.assert_eq(
+  :'plan1_sets'::jsonb,
+  jsonb_build_array(
+    jsonb_build_object('student_id', pg_temp.fx('ada'),
+      'duty_type_ids', jsonb_build_array(pg_temp.fx('kitchen'), pg_temp.fx('tea')),
+      'duty_names', jsonb_build_array(:'kitchen_name'::text, :'tea_name'::text)),
+    jsonb_build_object('student_id', pg_temp.fx('ben'),
+      'duty_type_ids', jsonb_build_array(pg_temp.fx('tea')),
+      'duty_names', jsonb_build_array(:'tea_name'::text))
+  ),
+  'duty_plan_student_sets snapshots each Student''s Duty types and names in canonical Duty order'
+);
+select pg_temp.assert_eq(
+  public.duty_plan_student_sets(null),
+  '[]'::jsonb,
+  'duty_plan_student_sets of no plan is empty'
+);
+
+-- After: Ada -> Hallway only (update), Ben unchanged, Cy -> Tea (insert).
+select jsonb_build_array(
+  jsonb_build_object('student_id', pg_temp.fx('ada'),
+    'duty_type_ids', jsonb_build_array(pg_temp.fx('hallway')),
+    'duty_names', jsonb_build_array(:'hallway_name'::text)),
+  jsonb_build_object('student_id', pg_temp.fx('ben'),
+    'duty_type_ids', jsonb_build_array(pg_temp.fx('tea')),
+    'duty_names', jsonb_build_array(:'tea_name'::text)),
+  jsonb_build_object('student_id', pg_temp.fx('cy'),
+    'duty_type_ids', jsonb_build_array(pg_temp.fx('tea')),
+    'duty_names', jsonb_build_array(:'tea_name'::text))
+) as after_sets \gset
+
+select public.duty_plan_student_changes(:'plan1_sets'::jsonb, :'after_sets'::jsonb) as helper_changes \gset
+select pg_temp.assert_eq(
+  :'helper_changes'::jsonb,
+  jsonb_build_array(
+    jsonb_build_object('student_id', pg_temp.fx('ada'),
+      'duty_type_ids', jsonb_build_array(pg_temp.fx('hallway')),
+      'duty_names', jsonb_build_array(:'hallway_name'::text),
+      'previous_duty_type_ids', jsonb_build_array(pg_temp.fx('kitchen'), pg_temp.fx('tea')),
+      'previous_duty_names', jsonb_build_array(:'kitchen_name'::text, :'tea_name'::text),
+      'added_duty_type_ids', jsonb_build_array(pg_temp.fx('hallway')),
+      'added_duty_names', jsonb_build_array(:'hallway_name'::text),
+      'removed_duty_type_ids', jsonb_build_array(pg_temp.fx('kitchen'), pg_temp.fx('tea')),
+      'removed_duty_names', jsonb_build_array(:'kitchen_name'::text, :'tea_name'::text)),
+    jsonb_build_object('student_id', pg_temp.fx('cy'),
+      'duty_type_ids', jsonb_build_array(pg_temp.fx('tea')),
+      'duty_names', jsonb_build_array(:'tea_name'::text),
+      'previous_duty_type_ids', '[]'::jsonb,
+      'previous_duty_names', '[]'::jsonb,
+      'added_duty_type_ids', jsonb_build_array(pg_temp.fx('tea')),
+      'added_duty_names', jsonb_build_array(:'tea_name'::text),
+      'removed_duty_type_ids', '[]'::jsonb,
+      'removed_duty_names', '[]'::jsonb)
+  ),
+  'duty_plan_student_changes lists only changed Students with full, added and removed Duty types'
+);
+
+update public.students set is_active = false where id = pg_temp.fx('cy');
+select pg_temp.assert_eq(
+  (select jsonb_agg((e ->> 'student_id')::bigint)
+   from jsonb_array_elements(public.duty_changes_for_active_students(:'helper_changes'::jsonb)) e),
+  jsonb_build_array(pg_temp.fx('ada')),
+  'duty_changes_for_active_students keeps only active Students to notify'
+);
+
+-- Writing History with an action label: one duty_plans entry plus one entry per changed Student
+-- (inactive ones included).
+select coalesce(max(id), 0) as mark5 from public.audit_log \gset
+select set_config('request.jwt.claims', json_build_object('sub', :'admin')::text, true);
+select public.log_duty_plan_change(
+  'update',
+  pg_temp.fx('plan1'),
+  jsonb_build_object('title', 'December 2026'),
+  jsonb_build_object('title', 'December 2026 (fixed)'),
+  :'helper_changes'::jsonb,
+  pg_temp.fx('plan1'), 'December 2026',
+  pg_temp.fx('plan1'), 'December 2026 (fixed)'
+);
+select set_config('request.jwt.claims', '', true);
+
+select pg_temp.assert_rows(
+  format($$ select row_id, action, actor_id, actor_email, old_data, new_data
+            from public.audit_log where id > %s and table_name = 'duty_plans' $$, :'mark5'),
+  format($$ values (%s::bigint, 'update', %L::uuid, %L,
+                    '{"title": "December 2026"}'::jsonb, '{"title": "December 2026 (fixed)"}'::jsonb) $$,
+         pg_temp.fx('plan1'), :'admin', :'admin_email'),
+  'log_duty_plan_change writes the plan-level entry with the given action label and snapshots'
+);
+select pg_temp.assert_rows(
+  format($$ select row_id, action, actor_id,
+                   old_data ->> 'duty_plan_title', old_data -> 'duty_type_ids', old_data -> 'duty_names',
+                   new_data ->> 'duty_plan_title', new_data -> 'duty_type_ids', new_data -> 'duty_names',
+                   jsonb_typeof(new_data -> 'student_id')
+            from public.audit_log where id > %s and table_name = 'duty_assignments' $$, :'mark5'),
+  format($$ values (%s::bigint, 'update', %L::uuid,
+                    'December 2026', jsonb_build_array(%s, %s), jsonb_build_array(%L, %L),
+                    'December 2026 (fixed)', jsonb_build_array(%s), jsonb_build_array(%L), 'number'),
+                   (%s::bigint, 'insert', %L::uuid,
+                    null, null::jsonb, null::jsonb,
+                    'December 2026 (fixed)', jsonb_build_array(%s), jsonb_build_array(%L), 'number') $$,
+         pg_temp.fx('ada'), :'admin', pg_temp.fx('kitchen'), pg_temp.fx('tea'), :'kitchen_name', :'tea_name',
+         pg_temp.fx('hallway'), :'hallway_name',
+         pg_temp.fx('cy'), :'admin', pg_temp.fx('tea'), :'tea_name'),
+  'log_duty_plan_change writes one duty_assignments entry per changed Student'
+);

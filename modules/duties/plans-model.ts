@@ -49,6 +49,33 @@ export type ChangedStudent = {
   previousDutyNames: readonly string[];
 };
 
+type RawChangedStudent = {
+  student_id?: unknown;
+  duty_type_ids?: unknown;
+  duty_names?: unknown;
+  previous_duty_type_ids?: unknown;
+  previous_duty_names?: unknown;
+};
+
+const numbers = (value: unknown): number[] => (Array.isArray(value) ? value.map(Number) : []);
+const strings = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+
+/**
+ * Maps the `changed_students` array a Duty plan write function returns (built by the SQL helpers
+ * `duty_plan_student_changes` / `duty_changes_for_active_students`) to `ChangedStudent` rows, ready
+ * for `notifyAffectedDutyStudents`. Extra keys (added/removed Duty types) are ignored.
+ */
+export function parseChangedStudents(raw: unknown): ChangedStudent[] {
+  if (!Array.isArray(raw)) return [];
+  return (raw as RawChangedStudent[]).map((row) => ({
+    studentId: Number(row.student_id),
+    dutyTypeIds: numbers(row.duty_type_ids),
+    dutyNames: strings(row.duty_names),
+    previousDutyTypeIds: numbers(row.previous_duty_type_ids),
+    previousDutyNames: strings(row.previous_duty_names),
+  }));
+}
+
 export type PublishDutyPlanResult = {
   planId: number;
   archivedPlanId: number | null;

@@ -4,6 +4,7 @@ import {
   DUTY_PLAN_TITLE_MAX,
   formatRoundTitle,
   isFairnessWindow,
+  parseChangedStudents,
   validatePlanTitle,
   type DutyPlanMeta,
 } from "./plans-model";
@@ -65,5 +66,33 @@ describe("isFairnessWindow", () => {
     expect(isFairnessWindow("all")).toBe(true);
     expect(isFairnessWindow("recent")).toBe(false);
     expect(isFairnessWindow(null)).toBe(false);
+  });
+});
+
+describe("parseChangedStudents", () => {
+  it("maps the database's changed_students payload to ChangedStudent rows", () => {
+    expect(
+      parseChangedStudents([
+        {
+          student_id: "7",
+          duty_type_ids: ["3", 1],
+          duty_names: ["Kitchen", "Tea"],
+          previous_duty_type_ids: [2],
+          previous_duty_names: ["Hallway"],
+          added_duty_type_ids: [3, 1],
+        },
+        { student_id: 9, duty_type_ids: [], duty_names: [] },
+      ]),
+    ).toEqual([
+      {
+        studentId: 7,
+        dutyTypeIds: [3, 1],
+        dutyNames: ["Kitchen", "Tea"],
+        previousDutyTypeIds: [2],
+        previousDutyNames: ["Hallway"],
+      },
+      { studentId: 9, dutyTypeIds: [], dutyNames: [], previousDutyTypeIds: [], previousDutyNames: [] },
+    ]);
+    expect(parseChangedStudents(null)).toEqual([]);
   });
 });
