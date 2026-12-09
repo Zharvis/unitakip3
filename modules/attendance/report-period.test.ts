@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import { matchingCycle } from "@/lib/cycles";
 import {
+  activeReportFilters,
   cyclePeriod,
   defaultPeriod,
   matchingQuickPeriod,
@@ -262,5 +263,52 @@ describe("matchingQuickPeriod", () => {
         view: "summary",
       }),
     ).toBe("/attendance/report?from=2026-03-23&to=2026-03-29&title=3&group=9&sort=rate&view=summary");
+  });
+});
+
+describe("activeReportFilters", () => {
+  // 2096-03-15 sits in marCycle, so the default period is marCycle.
+  const now = new Date("2096-03-15T12:00:00Z");
+  const defaults = { period: cyclePeriod(marCycle), titleId: null, groupId: null, sort: "name", view: "matrix" } as const;
+
+  it("shows no pills while every filter, the sort and the view are at their defaults", () => {
+    expect(activeReportFilters(defaults, { now, cycles })).toEqual([]);
+  });
+
+  const home = "/attendance/report?from=2096-03-05&to=2096-04-04";
+
+  test.each([
+    { change: { titleId: 3 }, pill: { kind: "title", titleId: 3 } },
+    { change: { groupId: 9 }, pill: { kind: "group", groupId: 9 } },
+    { change: { sort: "rate" }, pill: { kind: "sort", sort: "rate" } },
+    { change: { view: "summary" }, pill: { kind: "view", view: "summary" } },
+  ] as const)("shows a removable pill for $pill.kind", ({ change, pill }) => {
+    expect(activeReportFilters({ ...defaults, ...change }, { now, cycles })).toEqual([{ ...pill, removeHref: home }]);
+  });
+
+  test.each([
+    { name: "another Cycle", period: cyclePeriod(febCycle), cycleId: 1, quick: null },
+    { name: "a quick period", period: { from: "2096-03-15", to: "2096-03-15" }, cycleId: null, quick: "today" },
+    { name: "a custom range", period: { from: "2096-01-01", to: "2096-01-15" }, cycleId: null, quick: null },
+  ] as const)("shows a period pill for $name that goes back to the current Cycle", ({ period, cycleId, quick }) => {
+    expect(activeReportFilters({ ...defaults, period }, { now, cycles })).toEqual([
+      { kind: "period", period, cycleId, quick, removeHref: home },
+    ]);
+  });
+
+  it("orders pills period, title, group, sort, view, and each removal keeps the others", () => {
+    const period = { from: "2096-01-01", to: "2096-01-15" };
+    const base = "/attendance/report?from=2096-01-01&to=2096-01-15";
+    expect(
+      activeReportFilters({ period, titleId: 3, groupId: 9, sort: "rate", view: "summary" }, { now, cycles }).map(
+        (p) => [p.kind, p.removeHref],
+      ),
+    ).toEqual([
+      ["period", "/attendance/report?from=2096-03-05&to=2096-04-04&title=3&group=9&sort=rate&view=summary"],
+      ["title", `${base}&group=9&sort=rate&view=summary`],
+      ["group", `${base}&title=3&sort=rate&view=summary`],
+      ["sort", `${base}&title=3&group=9&view=summary`],
+      ["view", `${base}&title=3&group=9&sort=rate`],
+    ]);
   });
 });
