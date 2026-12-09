@@ -14,14 +14,16 @@ import * as plans from "@/modules/duties/plans";
 import { formatRoundTitle } from "@/modules/duties/plans-model";
 import { startDraft } from "../actions";
 import { ArchivedPlanView } from "./archived-plan-view";
+import { DeletePlanButton } from "./delete-plan-button";
 
 export const generateMetadata = pageTitle("duties.archive.detailTitle");
 
 type Props = PageProps<"/[lang]/duties/[id]">;
 
 /**
- * Read-only immutable archived Duty plan detail (`/duties/[id]`). Returns 404 for malformed,
- * unknown, draft, or active plan IDs.
+ * Archived Duty plan detail (`/duties/[id]`): copy to a new draft, or delete the round (ADR 0014).
+ * Returns 404 for malformed, unknown, draft, or active plan IDs, so the active plan never offers
+ * Delete.
  */
 export default async function ArchivedDutyPlanPage({ params }: Props) {
   const { t } = await getI18n();
@@ -99,6 +101,11 @@ async function ArchivedPlanSection({ params }: Pick<Props, "params">) {
                 </SubmitButton>
               </ActionForm>
             )}
+            <DeletePlanButton
+              planId={archived.plan.id}
+              expectedUpdatedAt={archived.plan.updatedAt}
+              roundTitle={planTitle}
+            />
           </div>
         </div>
       </Card>
