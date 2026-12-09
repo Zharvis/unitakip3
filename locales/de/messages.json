@@ -1544,11 +1544,16 @@
       "dutyCount": "{count, plural, =0 {Keine Dienste} one {# Dienst} other {# Dienste}}",
       "studentCount": "{count, plural, =0 {Keine Studenten} one {# Student} other {# Studenten}}",
       "studentActiveCount": "{active} von {total} aktiv",
-      "immutableNote": "Archivierte Dienstpläne sind schreibgeschützt und können weder bearbeitet noch gelöscht werden.",
+      "immutableNote": "Archivierte Dienstpläne zählen für die Fairness. Lösche eine falsche oder doppelte Runde, um sie herauszunehmen.",
       "copyToDraft": "In neuen Entwurf kopieren",
       "copyNote": "Kopiert nur noch aktive Studenten und aktive Dienstarten in einen neuen Entwurf.",
       "draftAlreadyOpen": "Es ist bereits ein Dienstplan-Entwurf offen. Schließe oder verwirf ihn, bevor du diesen Plan kopierst.",
-      "noAssignments": "Dieser archivierte Plan enthält keine Zuteilungen."
+      "noAssignments": "Dieser archivierte Plan enthält keine Zuteilungen.",
+      "delete": "Löschen",
+      "deleteTitle": "Diese Runde löschen?",
+      "deleteBody": "{round} wird mit allen Zuteilungen gelöscht. Sie zählt dann nicht mehr für die Fairness.",
+      "deleteRenumber": "Spätere Runden werden neu nummeriert.",
+      "deleteConfirm": "Runde löschen"
     },
     "settings": {
       "areas": "Dienstbereiche",
@@ -1597,7 +1602,9 @@
       "alreadyAssigned": "Dieser Student ist diesem Dienst bereits zugeteilt.",
       "cannotAssign": "Nur aktive Studenten und aktive Dienstarten können einem Entwurf zugeteilt werden.",
       "inactiveStudentsInDraft": "Entferne inaktive Studenten aus dem Entwurf, bevor du veröffentlichst.",
-      "retiredDutyTypesInDraft": "Entferne ausgemusterte Dienstarten aus dem Entwurf, bevor du veröffentlichst."
+      "retiredDutyTypesInDraft": "Entferne ausgemusterte Dienstarten aus dem Entwurf, bevor du veröffentlichst.",
+      "planChanged": "Jemand anderes hat diesen Dienstplan geändert, nachdem du ihn geöffnet hast. Lade die Seite neu und versuche es erneut.",
+      "onlyArchivedDeletable": "Nur archivierte Dienstpläne können gelöscht werden."
     },
     "history": {
       "kinds": {
@@ -1626,7 +1633,11 @@
       "dutyTypeRetired": "Dienstart ausgemustert",
       "none": "keine",
       "retired": "ausgemustert",
-      "no": "nein"
+      "no": "nein",
+      "dutyPlanDeleted": "Dienstplan gelöscht",
+      "actions": {
+        "deleted": "gelöscht"
+      }
     },
     "notifications": {
       "updated": {

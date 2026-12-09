@@ -1770,6 +1770,10 @@ export type Database = {
         Returns: number
       }
       current_student_id: { Args: Record<PropertyKey, never>; Returns: number }
+      delete_archived_duty_plan: {
+        Args: { p_expected_updated_at: string; p_plan_id: number }
+        Returns: undefined
+      }
       delete_duty_area: { Args: { p_id: number }; Returns: number }
       delete_pending_user: { Args: { p_id: string }; Returns: undefined }
       dispatch_scheduled_notifications: {

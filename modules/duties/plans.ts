@@ -787,3 +787,24 @@ export async function publishDutyPlanDraft(supabase: Supabase): Promise<PublishD
     changedStudents,
   };
 }
+
+/**
+ * Deletes an archived Duty plan and its assignments (ADR 0014), so the round stops counting toward
+ * fairness and every later round is renumbered. The active plan and the draft are refused.
+ * `expectedUpdatedAt` is the plan's `updatedAt` as the caller loaded it: if the plan changed (or was
+ * deleted) since, nothing happens and `duties.errors.planChanged` is thrown.
+ */
+export async function deleteArchivedPlan(
+  supabase: Supabase,
+  { planId, expectedUpdatedAt }: { planId: number; expectedUpdatedAt: string },
+): Promise<void> {
+  const { error } = await supabase.rpc("delete_archived_duty_plan", {
+    p_plan_id: idArg(planId),
+    p_expected_updated_at: expectedUpdatedAt,
+  });
+  throwFor(error, {
+    P0002: "duties.errors.planChanged",
+    DP409: "duties.errors.planChanged",
+    "55000": "duties.errors.onlyArchivedDeletable",
+  });
+}

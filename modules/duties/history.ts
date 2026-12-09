@@ -55,7 +55,9 @@ const fields = {
 /**
  * Duty plans are logged under `duty_plans` on publish (title, published_at, coverage counts) and
  * per-Student changes under `duty_assignments` (with numeric `student_id` and preserved Duty type
- * names so History stays readable even if a Duty type is later renamed or retired). Duty areas and
+ * names so History stays readable even if a Duty type is later renamed or retired). Deleting an
+ * archived plan logs a `duty_plans` "deleted" entry with a snapshot of its title, publish time and
+ * assignments, plus a `duty_assignments` removal (reason `duty_plan_deleted`) per Student on it. Duty areas and
  * Duty types are logged under `duty_areas` and `duty_types` via the Core `write_audit_log` trigger.
  */
 export const history: HistoryDescriber<Table, Names> = {
@@ -130,6 +132,7 @@ export const history: HistoryDescriber<Table, Names> = {
           formatDutyNames(rawNames, t),
           planTitle,
           data.reason === "duty_type_retired" && t("duties.history.dutyTypeRetired"),
+          data.reason === "duty_plan_deleted" && t("duties.history.dutyPlanDeleted"),
         ]);
       }
       case "duty_types": {
@@ -142,6 +145,12 @@ export const history: HistoryDescriber<Table, Names> = {
       default:
         return unknownTable(table);
     }
+  },
+
+  actionLabel({ t }, entry) {
+    // A deleted Duty plan is gone for good (ADR 0014), not "removed" like an assignment.
+    if (entry.table === "duty_plans" && entry.action === "delete") return t("duties.history.actions.deleted");
+    return null;
   },
 
   tableLabel({ t }, table) {
