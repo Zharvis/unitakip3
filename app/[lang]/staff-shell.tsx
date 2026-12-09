@@ -10,6 +10,7 @@ import { getI18n } from "@/lib/i18n/server";
 import { getVapidPublicKey, unreadCount } from "@/lib/notifications-server";
 import { roster } from "@/lib/roster";
 import * as onboarding from "@/lib/onboarding";
+import * as students from "@/lib/students";
 import * as users from "@/lib/users";
 import { guideCounts, manifests, settingsCategories, shellLanding } from "@/modules/registry";
 
@@ -59,18 +60,32 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
 const loadSession = cache(async () => {
   const [{ supabase, staff }, i18n] = await Promise.all([requireStaff(), getI18n()]);
   const isAdmin = staff.role === "admin";
-  const [counts, pendingUsers, unread, welcome] = await Promise.all([
+  const [counts, pendingUsers, unread, welcome, active] = await Promise.all([
     guideCounts(supabase, i18n),
     isAdmin ? users.countPending(supabase) : 0,
     unreadCount(supabase),
     onboarding.needsOnboarding(supabase),
+    students.active(supabase, { groupId: null }),
   ]);
-  return { staff, isAdmin, pendingUsers, unread, counts, welcome };
+  // What the top-bar search suggests.
+  const searchable = active.map((s) => ({
+    id: s.id,
+    name: i18n.t("common.fullName", { first: s.firstName, last: s.lastName }),
+  }));
+  return { staff, isAdmin, pendingUsers, unread, counts, welcome, searchable };
 });
 
 async function StaffSessionBridge() {
-  const { counts, isAdmin, pendingUsers, unread } = await loadSession();
-  return <ShellSessionSync counts={counts} isAdmin={isAdmin} pendingUsers={pendingUsers} unread={unread} />;
+  const { counts, isAdmin, pendingUsers, unread, searchable } = await loadSession();
+  return (
+    <ShellSessionSync
+      counts={counts}
+      isAdmin={isAdmin}
+      pendingUsers={pendingUsers}
+      unread={unread}
+      students={searchable}
+    />
+  );
 }
 
 async function SessionMenu() {
