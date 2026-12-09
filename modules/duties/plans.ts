@@ -788,6 +788,11 @@ export async function publishDutyPlanDraft(supabase: Supabase): Promise<PublishD
   };
 }
 
+/** Assignments as the Duty plan commands take them: [{ student_id, duty_type_id }]. */
+function assignmentsArg(assignments: readonly DutyAssignment[]) {
+  return assignments.map((a) => ({ student_id: idArg(a.studentId), duty_type_id: idArg(a.dutyTypeId) }));
+}
+
 /**
  * Records a past round (ADR 0014): an `archived` Duty plan with the given title, publish time and
  * assignments, created in one step. The publish time must be earlier than the active plan's (or not
@@ -801,15 +806,11 @@ export async function recordPastRound(
 ): Promise<number> {
   const title = validatePlanTitle(input.title);
   if (Number.isNaN(Date.parse(input.publishedAt))) throw new UserError("duties.errors.pastRoundTooLate");
-  const assignments = input.assignments.map((a) => ({
-    student_id: idArg(a.studentId),
-    duty_type_id: idArg(a.dutyTypeId),
-  }));
   const { data, error } = await supabase.rpc("record_duty_plan_past_round", {
     // Blank means untitled: the function stores it as null.
     p_title: title ?? "",
     p_published_at: input.publishedAt,
-    p_assignments: assignments,
+    p_assignments: assignmentsArg(input.assignments),
   });
   throwFor(error, {
     "22008": "duties.errors.pastRoundTooLate",
@@ -830,7 +831,7 @@ export type EditPublishedPlanResult = {
 
 /**
  * Edits a published Duty plan in place (ADR 0014): replaces its full assignment set and changes its
- * title (`undefined` keeps it, null or blank clears it) and publish time (`undefined` keeps it) when
+ * title (`undefined` keeps it, a blank string clears it) and publish time (`undefined` keeps it) when
  * given. An archived plan's publish time must stay earlier than the active plan's; the rounds are
  * renumbered. The active plan's publish time is locked. Only active Students and active Duty types
  * can be added; existing assignments to inactive Students or retired Duty types may stay.
@@ -845,7 +846,7 @@ export async function editPublishedPlan(
   input: {
     planId: number;
     expectedUpdatedAt: string;
-    title?: string | null;
+    title?: string;
     publishedAt?: string;
     assignments: readonly DutyAssignment[];
   },
@@ -861,10 +862,7 @@ export async function editPublishedPlan(
     // Explicit nulls ("keep"): PostgREST resolves the function by the argument names sent.
     p_title: title as string,
     p_published_at: (input.publishedAt ?? null) as string,
-    p_assignments: input.assignments.map((a) => ({
-      student_id: idArg(a.studentId),
-      duty_type_id: idArg(a.dutyTypeId),
-    })),
+    p_assignments: assignmentsArg(input.assignments),
   });
   throwFor(error, {
     P0002: "duties.errors.planChanged",

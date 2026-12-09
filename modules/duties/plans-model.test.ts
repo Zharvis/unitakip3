@@ -8,6 +8,7 @@ import {
   diffPlanVersions,
   editedPublishedAt,
   parseChangedStudents,
+  parsePlanEditorValues,
   planEditorDayTime,
   pastRoundPublishedAt,
   validatePlanTitle,
@@ -155,6 +156,23 @@ describe("editedPublishedAt", () => {
     { name: "uses the new facility-local day when it changed", day: "2026-07-14", time: "12:34", iso: "2026-07-14T10:34:00.000Z" },
   ])("$name", ({ day, time, iso }) => {
     expect(editedPublishedAt(original, day, time)).toBe(iso);
+  });
+});
+
+describe("parsePlanEditorValues", () => {
+  it("reads the title, the valid day and time (else null) and the assignments", () => {
+    expect(
+      parsePlanEditorValues({
+        title: "  Week 3 ",
+        day: "2026-07-15",
+        time: "25:00",
+        assignments: [{ studentId: 1, dutyTypeId: 10 }],
+      }),
+    ).toEqual({ title: "  Week 3 ", day: "2026-07-15", time: null, assignments: [{ studentId: 1, dutyTypeId: 10 }] });
+  });
+
+  it("refuses values whose title is not a string, instead of clearing the title", () => {
+    expect(() => parsePlanEditorValues({ title: null, day: "", time: "", assignments: [] })).toThrow(UserError);
   });
 });
 

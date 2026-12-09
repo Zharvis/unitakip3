@@ -52,7 +52,7 @@ async function RecordPastRoundSection() {
       dutyTypes={dutyTypes}
       students={students}
       groups={groups}
-      initial={{ title: null, day: "", time: PAST_ROUND_DEFAULT_TIME, assignments: [] }}
+      initial={{ title: "", day: "", time: PAST_ROUND_DEFAULT_TIME, assignments: [] }}
       columnLabel={t("duties.pastRound.column")}
       saveLabel={t("duties.pastRound.save")}
       cancelHref="/duties/archive"

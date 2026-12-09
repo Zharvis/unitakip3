@@ -63,7 +63,7 @@ async function EditActivePlanSection() {
         dutyTypes={dutyTypes}
         students={students}
         groups={groups}
-        initial={{ title: plan.title, ...planEditorDayTime(publishedAt), assignments: [...assignments] }}
+        initial={{ title: plan.title ?? "", ...planEditorDayTime(publishedAt), assignments: [...assignments] }}
         columnLabel={t("duties.planEdit.column")}
         saveLabel={t("duties.planEdit.review")}
         cancelHref="/duties"

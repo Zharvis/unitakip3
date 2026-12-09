@@ -84,7 +84,7 @@ export function PlanEditor({
   const { t, f } = useI18n();
   const isDesktop = useMediaQuery(BREAKPOINT.lg);
 
-  const [title, setTitle] = useState(initial.title ?? "");
+  const [title, setTitle] = useState(initial.title);
   const [day, setDay] = useState(initial.day);
   const [time, setTime] = useState(initial.time);
   const [assignments, setAssignments] = useState<readonly DutyAssignment[]>(initial.assignments);
@@ -222,7 +222,7 @@ export function PlanEditor({
       return;
     }
     startSaving(async () => {
-      const res = await onSave({ title: title.trim() || null, day, time, assignments: [...assignments] });
+      const res = await onSave({ title, day, time, assignments: [...assignments] });
       if (res?.error) setError(res.error);
     });
   };

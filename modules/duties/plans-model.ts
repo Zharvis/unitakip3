@@ -1,7 +1,7 @@
 // Core, client-safe Duty plan types, validation, and lightweight formatting shared by server DAL,
 // Server Actions, Server Components, and the Duties workspace projection module.
-import { UserError } from "@/lib/action";
-import { dateToLocal, localToDate } from "@/lib/time";
+import { UserError, idArg } from "@/lib/action";
+import { dateToLocal, isDayKey, localToDate } from "@/lib/time";
 import { sortByDutyOrder, type DutyOrderKey } from "./duty-order";
 import type { DutyType } from "./duty-types-validation";
 
@@ -101,11 +101,42 @@ export function assignableCopy(
  * assignment set.
  */
 export type PlanEditorValues = {
-  title: string | null;
+  /** As typed; blank means untitled. */
+  title: string;
   day: string;
   time: string;
   assignments: DutyAssignment[];
 };
+
+/** "HH:mm", 00:00 to 23:59. */
+const isClockTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+
+/**
+ * The plan editor's values as a Server Action receives them (untrusted): the title as typed (blank
+ * means untitled), the facility-local day (`YYYY-MM-DD`) and time (`HH:mm`), each null when missing
+ * or malformed, and the assignments. Values of the wrong shape, including a title that isn't a
+ * string, throw `errors.invalidSelection`.
+ */
+export function parsePlanEditorValues(values: unknown): {
+  title: string;
+  day: string | null;
+  time: string | null;
+  assignments: DutyAssignment[];
+} {
+  const v = (values ?? {}) as Partial<Record<keyof PlanEditorValues, unknown>>;
+  if (typeof values !== "object" || typeof v.title !== "string" || !Array.isArray(v.assignments)) {
+    throw new UserError("errors.invalidSelection");
+  }
+  return {
+    title: v.title,
+    day: typeof v.day === "string" && isDayKey(v.day) ? v.day : null,
+    time: typeof v.time === "string" && isClockTime(v.time) ? v.time : null,
+    assignments: v.assignments.map((a: { studentId?: unknown; dutyTypeId?: unknown } | null) => ({
+      studentId: idArg(a?.studentId),
+      dutyTypeId: idArg(a?.dutyTypeId),
+    })),
+  };
+}
 
 /** Default time of day for a past round's publish time, in facility time. */
 export const PAST_ROUND_DEFAULT_TIME = "12:00";
