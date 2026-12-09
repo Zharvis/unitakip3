@@ -7,6 +7,8 @@ import { AppShell, ShellSessionSync } from "@/components/app-shell";
 import { NotificationBell } from "@/components/notification-bell";
 import { UserMenu } from "@/components/user-menu";
 import { PushLocaleSync } from "@/components/push-locale-sync";
+import { OnboardingDialog } from "@/components/onboarding-dialog";
+import * as onboarding from "@/lib/onboarding";
 import { SiteFooter } from "@/components/site-footer";
 import { getVapidPublicKey, unreadCount } from "@/lib/notifications-server";
 import { manifests, shellLanding } from "@/modules/registry";
@@ -54,7 +56,7 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
 /** The signed-in student's name, email, grants and unread count, loaded once per request. */
 const loadStudent = cache(async () => {
   const [{ supabase, user, studentId }, { t }] = await Promise.all([requireStudent(), getI18n()]);
-  const [{ data }, unread] = await Promise.all([
+  const [{ data }, unread, welcome] = await Promise.all([
     supabase
       .from("students")
       .select("first_name, last_name")
@@ -62,8 +64,11 @@ const loadStudent = cache(async () => {
       .single()
       .then(check),
     unreadCount(supabase),
+    onboarding.needsOnboarding(supabase),
   ]);
   return {
+    firstName: data.first_name,
+    welcome,
     name: t("common.fullName", { first: data.first_name, last: data.last_name }),
     email: user.email,
     grants: grantsOf(user),
@@ -82,10 +87,11 @@ async function StudentNotificationBell() {
 }
 
 async function StudentMenu() {
-  const { name, email } = await loadStudent();
+  const { name, email, firstName, welcome } = await loadStudent();
   return (
     <>
       <PushLocaleSync />
+      {welcome && <OnboardingDialog shell="student" name={firstName} />}
       <UserMenu
         name={name}
         email={email}

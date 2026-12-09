@@ -4,10 +4,12 @@ import { AppShell, ShellSessionSync } from "@/components/app-shell";
 import { NotificationBell } from "@/components/notification-bell";
 import { UserMenu } from "@/components/user-menu";
 import { PushLocaleSync } from "@/components/push-locale-sync";
+import { OnboardingDialog } from "@/components/onboarding-dialog";
 import { SiteFooter } from "@/components/site-footer";
 import { getI18n } from "@/lib/i18n/server";
 import { getVapidPublicKey, unreadCount } from "@/lib/notifications-server";
 import { roster } from "@/lib/roster";
+import * as onboarding from "@/lib/onboarding";
 import * as users from "@/lib/users";
 import { guideCounts, manifests, settingsCategories, shellLanding } from "@/modules/registry";
 
@@ -57,12 +59,13 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
 const loadSession = cache(async () => {
   const [{ supabase, staff }, i18n] = await Promise.all([requireStaff(), getI18n()]);
   const isAdmin = staff.role === "admin";
-  const [counts, pendingUsers, unread] = await Promise.all([
+  const [counts, pendingUsers, unread, welcome] = await Promise.all([
     guideCounts(supabase, i18n),
     isAdmin ? users.countPending(supabase) : 0,
     unreadCount(supabase),
+    onboarding.needsOnboarding(supabase),
   ]);
-  return { staff, isAdmin, pendingUsers, unread, counts };
+  return { staff, isAdmin, pendingUsers, unread, counts, welcome };
 });
 
 async function StaffSessionBridge() {
@@ -71,10 +74,11 @@ async function StaffSessionBridge() {
 }
 
 async function SessionMenu() {
-  const { staff, isAdmin } = await loadSession();
+  const { staff, isAdmin, welcome } = await loadSession();
   return (
     <>
       <PushLocaleSync />
+      {welcome && <OnboardingDialog shell="staff" name={staff.fullName} />}
       <UserMenu
         name={staff.fullName}
         email={staff.email}

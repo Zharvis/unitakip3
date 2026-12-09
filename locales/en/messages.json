@@ -1713,5 +1713,39 @@
   },
   "studentHome": {
     "partFailed": "This part of Home could not be loaded. The rest still works."
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "Welcome, {name}!",
+      "body": "You now have access to uniyurt. Here is a quick look around before you start.",
+      "language": "Language"
+    },
+    "stops": {
+      "nav": {
+        "title": "Your sections",
+        "body": "Everything you can open lives here. Tap a section to go to it."
+      },
+      "apps": {
+        "title": "Switch apps",
+        "body": "The nine-dot button lists every part of uniyurt you can use, such as the Roster and Settings."
+      },
+      "search": {
+        "title": "Find a student",
+        "body": "Search for a student by name from anywhere in the app."
+      },
+      "bell": {
+        "title": "Notifications",
+        "body": "New announcements and reminders arrive here. A badge shows how many are unread."
+      },
+      "account": {
+        "title": "Your account",
+        "body": "Change the language, turn on notifications or sign out from your account menu."
+      }
+    },
+    "progress": "{step} of {count}",
+    "start": "Show me around",
+    "next": "Next",
+    "finish": "Get started",
+    "skip": "Skip"
   }
 }

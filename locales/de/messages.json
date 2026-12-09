@@ -1713,5 +1713,39 @@
   },
   "studentHome": {
     "partFailed": "Dieser Teil der Startseite konnte nicht geladen werden. Der Rest funktioniert weiterhin."
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "Willkommen, {name}!",
+      "body": "Du hast jetzt Zugang zu uniyurt. Hier ein kurzer Rundgang, bevor du loslegst.",
+      "language": "Sprache"
+    },
+    "stops": {
+      "nav": {
+        "title": "Deine Bereiche",
+        "body": "Hier findest du alles, was du öffnen kannst. Tippe auf einen Bereich, um ihn zu öffnen."
+      },
+      "apps": {
+        "title": "Apps wechseln",
+        "body": "Die Neun-Punkte-Schaltfläche listet alle Teile von uniyurt auf, die du nutzen kannst, etwa das Verzeichnis und die Einstellungen."
+      },
+      "search": {
+        "title": "Studenten finden",
+        "body": "Suche überall in der App nach einem Studenten über seinen Namen."
+      },
+      "bell": {
+        "title": "Benachrichtigungen",
+        "body": "Neue Ankündigungen und Erinnerungen landen hier. Ein Abzeichen zeigt, wie viele ungelesen sind."
+      },
+      "account": {
+        "title": "Dein Konto",
+        "body": "Im Kontomenü änderst du die Sprache, aktivierst Benachrichtigungen oder meldest dich ab."
+      }
+    },
+    "progress": "{step} von {count}",
+    "start": "Rundgang starten",
+    "next": "Weiter",
+    "finish": "Los geht's",
+    "skip": "Überspringen"
   }
 }
