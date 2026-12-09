@@ -33,6 +33,7 @@ export function RoundMatrix({
   onWindowChange,
   onSelectRound,
   renderDraftCell,
+  draftLabel,
   emptyMessage,
 }: {
   matrix: RoundMatrixModel;
@@ -41,9 +42,12 @@ export function RoundMatrix({
   onWindowChange: (next: RoundWindow) => void;
   onSelectRound?: (column: RoundMatrixColumn) => void;
   renderDraftCell?: (row: RoundMatrixRow, cell: RoundMatrixCell, rowIndex: number) => React.ReactNode;
+  /** Heading of the editable (`draft`) column; "Draft" unless another editor (a past round) owns it. */
+  draftLabel?: string;
   emptyMessage?: string;
 }) {
   const { t, f } = useI18n();
+  const draftHeading = draftLabel ?? t("duties.badges.draft");
   const scrollRef = useRef<HTMLDivElement>(null);
   const { showFocusTip, clearFocusTip, tooltip: focusTooltip } = useFocusTooltip();
 
@@ -65,7 +69,7 @@ export function RoundMatrix({
 
   const formatHeaderTooltip = (col: RoundMatrixColumn): string => {
     if (col.kind === "draft") {
-      return col.customTitle || t("duties.badges.draft");
+      return col.customTitle || draftHeading;
     }
     const base = col.fullTitle;
     return col.kind === "active" ? t("duties.matrix.activeRoundLabel", { title: base }) : base;
@@ -183,7 +187,7 @@ export function RoundMatrix({
                           className="inline-flex w-full flex-col items-center rounded-lg px-1 py-0.5"
                         >
                           <span className="text-xs font-bold leading-tight">
-                            {isDraft ? t("duties.badges.draft") : col.roundLabel}
+                            {isDraft ? draftHeading : col.roundLabel}
                           </span>
                           {isDraft ? (
                             col.customTitle ? (

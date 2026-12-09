@@ -8,7 +8,14 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { UserError, idArg, idField, optIdField, optStr, runAction, type ActionState } from "@/lib/action";
-import { isFairnessWindow, type FairnessWindow } from "@/modules/duties/plans-model";
+import { isDayKey } from "@/lib/time";
+import {
+  PAST_ROUND_DEFAULT_TIME,
+  isFairnessWindow,
+  pastRoundPublishedAt,
+  type FairnessWindow,
+  type PlanEditorValues,
+} from "@/modules/duties/plans-model";
 import * as plans from "@/modules/duties/plans";
 
 /** Starts a new draft Duty plan (empty or copied from an active/archived plan) and opens /duties/draft. */
@@ -98,4 +105,35 @@ export async function publishDraft(): Promise<ActionState> {
   });
   if (res?.error) return res;
   redirect("/duties");
+}
+
+/**
+ * Records a past round (an archived Duty plan with a chosen facility-local publish day and time)
+ * from the plan editor in one step, then opens the new plan. Notifies nobody.
+ */
+export async function recordPastRoundAction(values: PlanEditorValues): Promise<ActionState> {
+  let planId = 0;
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    if (!values || typeof values !== "object" || !Array.isArray(values.assignments)) {
+      throw new UserError("errors.invalidSelection");
+    }
+    if (typeof values.day !== "string" || !isDayKey(values.day)) {
+      throw new UserError("duties.errors.pastRoundDateRequired");
+    }
+    const time =
+      typeof values.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(values.time)
+        ? values.time
+        : PAST_ROUND_DEFAULT_TIME;
+    planId = await plans.recordPastRound(supabase, {
+      title: typeof values.title === "string" ? values.title : null,
+      publishedAt: pastRoundPublishedAt(values.day, time),
+      assignments: values.assignments.map((a) => ({
+        studentId: idArg(a?.studentId),
+        dutyTypeId: idArg(a?.dutyTypeId),
+      })),
+    });
+  });
+  if (res?.error) return res;
+  redirect(`/duties/${planId}`);
 }
