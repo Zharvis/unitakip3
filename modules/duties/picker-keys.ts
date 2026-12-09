@@ -11,6 +11,15 @@ export function toggleDraftDutySelection(
   return [...currentIds, dutyTypeId];
 }
 
+/**
+ * A single-duty pick: the picked Duty type replaces the Student's pickable Duties, while the kept
+ * ones the picker can't offer again (retired Duty types left on a published plan) stay until the
+ * user removes them explicitly.
+ */
+export function selectSingleDuty(keptIds: readonly number[], dutyTypeId: number): number[] {
+  return [...keptIds.filter((id) => id !== dutyTypeId), dutyTypeId];
+}
+
 /** Cyclic ArrowUp/ArrowDown option stepping inside the Draft cell picker. */
 export function stepCyclicIndex(currentIndex: number, itemCount: number, delta: 1 | -1): number {
   if (itemCount <= 0) return -1;

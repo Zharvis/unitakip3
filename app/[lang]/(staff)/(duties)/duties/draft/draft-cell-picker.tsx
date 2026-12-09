@@ -11,6 +11,7 @@ import { groupByDutyArea, sortByDutyOrder } from "@/modules/duties/duty-order";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
 import {
   resolvePickerKeyIntent,
+  selectSingleDuty,
   stepCyclicIndex,
   toggleDraftDutySelection,
 } from "@/modules/duties/picker-keys";
@@ -212,10 +213,15 @@ export function DraftCellPicker({
       onSave(nextIds, { close: false });
       return;
     }
+    // Kept Duties (retired Duty types on a published plan) stay unless removed explicitly.
+    const nextIds = selectSingleDuty(
+      keptDuties.map((d) => d.id),
+      dutyTypeId,
+    );
     if (opts.fromKeyboardEnter) {
-      onSave([dutyTypeId], { advanceRow: 1 });
+      onSave(nextIds, { advanceRow: 1 });
     } else {
-      onSave([dutyTypeId], { close: true });
+      onSave(nextIds, { close: true });
     }
   };
 
