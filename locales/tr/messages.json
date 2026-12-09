@@ -1544,11 +1544,16 @@
       "dutyCount": "{count, plural, =0 {Temizlik yok} one {# temizlik} other {# temizlik}}",
       "studentCount": "{count, plural, =0 {Talebe yok} one {# talebe} other {# talebe}}",
       "studentActiveCount": "{total} talebeden {active} aktif",
-      "immutableNote": "Arşivlenen temizlik planları salt okunurdur; düzenlenemez veya silinemez.",
+      "immutableNote": "Arşivlenen temizlik planları adalet hesabına dahildir. Yanlış veya mükerrer bir turu çıkarmak için silin.",
       "copyToDraft": "Yeni taslağa kopyala",
       "copyNote": "Yeni taslağa yalnızca hâlâ aktif olan talebeler ve aktif temizlik türleri kopyalanır.",
       "draftAlreadyOpen": "Zaten açık bir taslak temizlik planı var. Bu planı kopyalamadan önce mevcut taslağı tamamlayın veya silin.",
-      "noAssignments": "Bu arşivlenen planda hiç atama yok."
+      "noAssignments": "Bu arşivlenen planda hiç atama yok.",
+      "delete": "Sil",
+      "deleteTitle": "Bu tur silinsin mi?",
+      "deleteBody": "{round} tüm atamalarıyla birlikte silinecek. Artık adalet hesabına dahil edilmeyecek.",
+      "deleteRenumber": "Sonraki turlar yeniden numaralandırılacak.",
+      "deleteConfirm": "Turu sil"
     },
     "settings": {
       "areas": "Temizlik alanları",
@@ -1598,6 +1603,8 @@
       "cannotAssign": "Taslaktaki temizliklere yalnızca aktif talebeler ve aktif temizlik türleri atanabilir.",
       "inactiveStudentsInDraft": "Yayınlamadan önce pasif talebeleri taslaktan kaldırın.",
       "retiredDutyTypesInDraft": "Yayınlamadan önce emekliye ayrılmış temizlik türlerini taslaktan kaldırın.",
+      "planChanged": "Bu temizlik planını siz açtıktan sonra başka biri değiştirdi. Sayfayı yenileyip tekrar deneyin.",
+      "onlyArchivedDeletable": "Yalnızca arşivlenen temizlik planları silinebilir.",
       "pastRoundTooLate": "Geçmiş tur, mevcut turdan önce olmalı ve gelecekte olamaz.",
       "pastRoundEmpty": "Geçmiş turu kaydetmeden önce en az bir temizlik atayın.",
       "pastRoundCannotAssign": "Geçmiş bir tura yalnızca aktif talebeler ve aktif temizlik türleri eklenebilir.",
@@ -1631,7 +1638,9 @@
       "none": "yok",
       "retired": "emekli",
       "no": "hayır",
+      "dutyPlanDeleted": "temizlik planı silindi",
       "actions": {
+        "deleted": "sildi",
         "pastRoundRecorded": "geçmiş tur kaydedildi"
       }
     },

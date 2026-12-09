@@ -216,4 +216,63 @@ describe("Duties in History", () => {
     ]);
     expect(cyItems).toEqual([]);
   });
+
+  test("deleting an archived plan writes one deleted duty_plans entry with its title, publish time and assignments, and shows in each affected Student's History", async () => {
+    const kitchen = await newDutyType("KitchenDelete");
+    const tea = await newDutyType("TeaDelete");
+
+    const wrong = await plans.createDutyPlanDraft(staff1, { title: "Duplicate round" });
+    madePlans.push(wrong);
+    await plans.setDraftStudentDuties(staff1, wrong, adaId, [kitchen.id, tea.id]);
+    await plans.setDraftStudentDuties(staff1, wrong, benId, [tea.id]);
+    await plans.publishDutyPlanDraft(staff1);
+
+    const current = await plans.createDutyPlanDraft(staff1, { title: "Current round" });
+    madePlans.push(current);
+    await plans.setDraftStudentDuties(staff1, current, cyId, [tea.id]);
+    await plans.publishDutyPlanDraft(staff1);
+
+    const loaded = await plans.archivedPlan(staff2, wrong);
+    await plans.deleteArchivedPlan(staff2, { planId: wrong, expectedUpdatedAt: loaded!.plan.updatedAt });
+
+    const plansPage = await readHistory(staff1, history, i18n, { module: "duties", kind: "dutyPlans" });
+    const deleted = plansPage.items.filter((item) => item.table === "duty_plans" && item.rowId === wrong && item.action === "delete");
+    expect(deleted).toHaveLength(1);
+    expect(deleted[0]).toMatchObject({ actorId: staff2Id, actionLabel: "deleted" });
+    expect(deleted[0].summary).toBe("Duplicate round · 2 students");
+
+    const { data: auditRows } = await fx.db
+      .from("audit_log")
+      .select("old_data, new_data")
+      .eq("table_name", "duty_plans")
+      .eq("row_id", wrong)
+      .eq("action", "delete");
+    expect(auditRows).toEqual([
+      {
+        new_data: null,
+        old_data: expect.objectContaining({
+          id: wrong,
+          title: "Duplicate round",
+          published_at: loaded!.plan.publishedAt,
+          // One entry per Student, ordered by student_id.
+          assignments: [
+            { student_id: adaId, duty_type_ids: [kitchen.id, tea.id], duty_names: [kitchen.name, tea.name] },
+            { student_id: benId, duty_type_ids: [tea.id], duty_names: [tea.name] },
+          ].sort((a, b) => a.student_id - b.student_id),
+        }),
+      },
+    ]);
+
+    const latestFor = async (studentId: number) =>
+      (await readHistory(staff1, history, i18n, { module: "duties", studentId })).items[0];
+    expect(await latestFor(adaId)).toMatchObject({
+      table: "duty_assignments",
+      action: "delete",
+      actorId: staff2Id,
+      summary: `${adaName} · ${kitchen.name}, ${tea.name} · Duplicate round · duty plan deleted`,
+    });
+    expect(await latestFor(benId)).toMatchObject({ table: "duty_assignments", action: "delete", actorId: staff2Id });
+    // Cy only had Duties on the plan that stayed: nothing about the deleted round in Cy's History.
+    expect((await latestFor(cyId))?.action).toBe("insert");
+  });
 });

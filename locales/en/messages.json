@@ -1544,11 +1544,16 @@
       "dutyCount": "{count, plural, =0 {No duties} one {# duty} other {# duties}}",
       "studentCount": "{count, plural, =0 {No students} one {# student} other {# students}}",
       "studentActiveCount": "{active} of {total} active",
-      "immutableNote": "Archived duty plans are read-only and cannot be edited or deleted.",
+      "immutableNote": "Archived duty plans count toward fairness. Delete a wrong or duplicate round to take it out.",
       "copyToDraft": "Copy to new draft",
       "copyNote": "Copies only still-active students and active duty types into a new draft.",
       "draftAlreadyOpen": "A draft duty plan is already open. Finish or discard it before copying this plan.",
-      "noAssignments": "This archived plan has no assignments."
+      "noAssignments": "This archived plan has no assignments.",
+      "delete": "Delete",
+      "deleteTitle": "Delete this round?",
+      "deleteBody": "{round} and all its assignments will be deleted. It will no longer count toward fairness.",
+      "deleteRenumber": "Later rounds will be renumbered.",
+      "deleteConfirm": "Delete round"
     },
     "settings": {
       "areas": "Duty areas",
@@ -1598,6 +1603,8 @@
       "cannotAssign": "Only active students and active duty types can be assigned to a draft.",
       "inactiveStudentsInDraft": "Remove inactive students from the draft before publishing.",
       "retiredDutyTypesInDraft": "Remove retired duty types from the draft before publishing.",
+      "planChanged": "Someone else changed this duty plan after you opened it. Reload the page and try again.",
+      "onlyArchivedDeletable": "Only archived duty plans can be deleted.",
       "pastRoundTooLate": "A past round must be earlier than the current round and can't be in the future.",
       "pastRoundEmpty": "Assign at least one duty before saving the past round.",
       "pastRoundCannotAssign": "Only active students and active duty types can be added to a past round.",
@@ -1631,7 +1638,9 @@
       "none": "none",
       "retired": "retired",
       "no": "no",
+      "dutyPlanDeleted": "duty plan deleted",
       "actions": {
+        "deleted": "deleted",
         "pastRoundRecorded": "recorded past round"
       }
     },

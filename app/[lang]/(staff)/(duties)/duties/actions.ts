@@ -7,7 +7,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
-import { UserError, idArg, idField, optIdField, optStr, runAction, type ActionState } from "@/lib/action";
+import { UserError, idArg, idField, optIdField, optStr, runAction, str, type ActionState } from "@/lib/action";
 import { isDayKey } from "@/lib/time";
 import {
   PAST_ROUND_DEFAULT_TIME,
@@ -136,4 +136,21 @@ export async function recordPastRoundAction(values: PlanEditorValues): Promise<A
   });
   if (res?.error) return res;
   redirect(`/duties/${planId}`);
+}
+
+/**
+ * Deletes an archived Duty plan after its confirmation popup and returns to the archive. Refused
+ * (with "this plan changed, reload") when the plan changed after the page loaded `expectedUpdatedAt`.
+ */
+export async function deleteArchivedPlanAction(_p: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    const expectedUpdatedAt = str(form, "expectedUpdatedAt");
+    if (Number.isNaN(Date.parse(expectedUpdatedAt))) {
+      throw new UserError("errors.invalidSelection");
+    }
+    await plans.deleteArchivedPlan(supabase, { planId: idField(form, "planId"), expectedUpdatedAt });
+  });
+  if (res?.error) return res;
+  redirect("/duties/archive");
 }
