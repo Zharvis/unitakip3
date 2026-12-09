@@ -80,6 +80,16 @@ export function idArg(value: unknown): number {
   return value;
 }
 
+/**
+ * A timestamp passed as a Server Action argument (untrusted), such as the `updatedAt` a page loaded
+ * for an optimistic-concurrency check. Returned unchanged (never round-tripped through Date, which
+ * would drop microseconds).
+ */
+export function timestampArg(value: unknown): string {
+  if (typeof value !== "string" || Number.isNaN(Date.parse(value))) throw new UserError("errors.invalidSelection");
+  return value;
+}
+
 /** A required id form field. */
 export function idField(form: FormData, key: string) {
   const id = parseId(str(form, key));

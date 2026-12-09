@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { History } from "lucide-react";
 import { ListSkeleton } from "@/components/skeleton";
-import { Badge, Card, Empty, PageHeader } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, btn } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as plans from "@/modules/duties/plans";
@@ -9,7 +10,8 @@ import * as plans from "@/modules/duties/plans";
 export const generateMetadata = pageTitle("duties.archive.title");
 
 /**
- * Read-only archived Duty plans browser (`/duties/archive`). Lists every archived plan newest
+ * Archived Duty plans browser (`/duties/archive`), with "Record past round" (ADR 0014) opening the
+ * plan editor at `/duties/archive/record`. Lists every archived plan newest
  * first with sequential round number (`#N`), title (or formatted publish date fallback), publish
  * timestamp in facility time, publisher display name, and assignment counts.
  */
@@ -17,7 +19,12 @@ export default async function DutyArchivePage() {
   const { t } = await getI18n();
   return (
     <>
-      <PageHeader title={t("duties.archive.title")} />
+      <PageHeader title={t("duties.archive.title")}>
+        <Link href="/duties/archive/record" className={btn.secondary}>
+          <History aria-hidden />
+          {t("duties.pastRound.open")}
+        </Link>
+      </PageHeader>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={4} />}>
         <ArchiveListSection />
       </Suspense>

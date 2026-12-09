@@ -64,7 +64,8 @@ export function settleDraftEdit(edits: PendingDraftEdits, seq: number): PendingD
   return edits;
 }
 
-function replaceStudentDuties(
+/** The assignments with one Student's Duty types replaced (duplicates dropped; empty clears them). */
+export function replaceStudentDuties(
   assignments: readonly DutyAssignment[],
   studentId: number,
   dutyTypeIds: readonly number[],

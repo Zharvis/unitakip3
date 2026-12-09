@@ -229,6 +229,140 @@ describe("Duties Notifications on publish", () => {
   });
 });
 
+describe("Duties Notifications on writes to published Duty plans", () => {
+  test.each<{
+    name: string;
+    write: (ctx: { kitchen: number; tea: number; activePublishedAt: string }) => Promise<unknown>;
+  }>([
+    {
+      name: "recording a past round",
+      write: async ({ kitchen, tea, activePublishedAt }) => {
+        const id = await plans.recordPastRound(staff, {
+          title: "Past round",
+          publishedAt: new Date(Date.parse(activePublishedAt) - 86_400_000).toISOString(),
+          assignments: [
+            { studentId: adaId, dutyTypeId: tea },
+            { studentId: benId, dutyTypeId: kitchen },
+            { studentId: cyId, dutyTypeId: tea },
+          ],
+        });
+        madePlans.push(id);
+      },
+    },
+    {
+      name: "editing an archived plan",
+      write: async ({ kitchen, tea, activePublishedAt }) => {
+        const id = await plans.recordPastRound(staff, {
+          title: "Past round",
+          publishedAt: new Date(Date.parse(activePublishedAt) - 86_400_000).toISOString(),
+          assignments: [{ studentId: adaId, dutyTypeId: tea }],
+        });
+        madePlans.push(id);
+        const loaded = await plans.archivedPlan(staff, id);
+        await plans.editPublishedPlan(staff, {
+          planId: id,
+          expectedUpdatedAt: loaded!.plan.updatedAt,
+          title: "Past round (fixed)",
+          assignments: [
+            { studentId: adaId, dutyTypeId: kitchen },
+            { studentId: benId, dutyTypeId: tea },
+            { studentId: cyId, dutyTypeId: kitchen },
+          ],
+        });
+      },
+    },
+  ])("$name notifies nobody", async ({ write }) => {
+    const kitchen = await newDutyType("Kitchen write");
+    const tea = await newDutyType("Tea write");
+
+    const live = await plans.createDutyPlanDraft(staff, { title: "Live" });
+    madePlans.push(live);
+    await plans.setDraftStudentDuties(staff, live, adaId, [kitchen.id]);
+    await plans.publishDutyPlanDraft(staff);
+    await cleanupNotifications();
+    const active = await plans.activePlanMeta(staff);
+
+    await write({ kitchen: kitchen.id, tea: tea.id, activePublishedAt: active!.publishedAt! });
+
+    for (const client of [adaClient, benClient, cyClient, inactiveClient]) {
+      expect(await unreadCount(client)).toBe(0);
+    }
+  });
+
+  // Active plan before: Ada Kitchen, Ben Kitchen, Cy Tea, Eli Kitchen (deactivated since publish).
+  // Edited with a draft open: Ada Kitchen + Tea, Ben nothing, Cy Tea, Eli nothing.
+  test.each<{
+    name: string;
+    client: () => UserClient;
+    studentId: () => number;
+    expected: (names: { kitchen: string; tea: string }) => { kind: string; params: object } | null;
+  }>([
+    {
+      name: "an active Student whose Duties changed gets duties_updated",
+      client: () => adaClient,
+      studentId: () => adaId,
+      expected: ({ kitchen, tea }) => ({ kind: DUTIES_UPDATED, params: { dutyNames: [kitchen, tea] } }),
+    },
+    {
+      name: "an active Student whose Duties were all removed gets duties_cleared",
+      client: () => benClient,
+      studentId: () => benId,
+      expected: () => ({ kind: DUTIES_CLEARED, params: {} }),
+    },
+    {
+      name: "an active Student whose Duties didn't change gets nothing",
+      client: () => cyClient,
+      studentId: () => cyId,
+      expected: () => null,
+    },
+    {
+      name: "an inactive Student whose Duties were removed gets nothing",
+      client: () => inactiveClient,
+      studentId: () => inactiveId,
+      expected: () => null,
+    },
+  ])("editing the active plan: $name", async ({ client, studentId, expected }) => {
+    const kitchen = await newDutyType("Kitchen active edit");
+    const tea = await newDutyType("Tea active edit");
+
+    await fx.db.from("students").update({ is_active: true }).eq("id", inactiveId);
+    const live = await plans.createDutyPlanDraft(staff, { title: "Live" });
+    madePlans.push(live);
+    await plans.setDraftStudentDuties(staff, live, adaId, [kitchen.id]);
+    await plans.setDraftStudentDuties(staff, live, benId, [kitchen.id]);
+    await plans.setDraftStudentDuties(staff, live, cyId, [tea.id]);
+    await plans.setDraftStudentDuties(staff, live, inactiveId, [kitchen.id]);
+    await plans.publishDutyPlanDraft(staff);
+    await fx.db.from("students").update({ is_active: false }).eq("id", inactiveId);
+    const draft = await plans.createDutyPlanDraft(staff, { title: "Next" });
+    madePlans.push(draft);
+    await cleanupNotifications();
+
+    const active = await plans.activePlanMeta(staff);
+    const result = await plans.editPublishedPlan(staff, {
+      planId: live,
+      expectedUpdatedAt: active!.updatedAt,
+      assignments: [
+        { studentId: adaId, dutyTypeId: kitchen.id },
+        { studentId: adaId, dutyTypeId: tea.id },
+        { studentId: cyId, dutyTypeId: tea.id },
+      ],
+    });
+    expect(result.changedStudents.map((s) => s.studentId).sort()).toEqual([adaId, benId].sort());
+
+    const want = expected({ kitchen: kitchen.name, tea: tea.name });
+    const inbox = await listInbox(client(), { filter: "unread" });
+    expect(inbox.items.map((n) => ({ kind: n.kind, params: n.params }))).toEqual(want ? [want] : []);
+    if (want) {
+      expect(inbox.items[0]).toMatchObject({
+        module: "duties",
+        link: DUTIES_STUDENT_LINK,
+        settle_key: dutyStudentSettleKey(studentId()),
+      });
+    }
+  });
+});
+
 describe("Duties Notifications on Duty type retirement and Settings edits", () => {
   test("retiring an active Duty type settles & notifies affected Students (updated vs cleared); unused/draft-only retire and Settings edits emit nothing", async () => {
     const kitchen = await newDutyType("Kitchen retire");

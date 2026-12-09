@@ -1544,11 +1544,16 @@
       "dutyCount": "{count, plural, =0 {Temizlik yok} one {# temizlik} other {# temizlik}}",
       "studentCount": "{count, plural, =0 {Talebe yok} one {# talebe} other {# talebe}}",
       "studentActiveCount": "{total} talebeden {active} aktif",
-      "immutableNote": "Arşivlenen temizlik planları salt okunurdur; düzenlenemez veya silinemez.",
+      "immutableNote": "Arşivlenen temizlik planları adalet hesabına dahildir. Bir turu düzeltmek için düzenleyin, yanlış veya mükerrer bir turu silin.",
       "copyToDraft": "Yeni taslağa kopyala",
       "copyNote": "Yeni taslağa yalnızca hâlâ aktif olan talebeler ve aktif temizlik türleri kopyalanır.",
       "draftAlreadyOpen": "Zaten açık bir taslak temizlik planı var. Bu planı kopyalamadan önce mevcut taslağı tamamlayın veya silin.",
-      "noAssignments": "Bu arşivlenen planda hiç atama yok."
+      "noAssignments": "Bu arşivlenen planda hiç atama yok.",
+      "delete": "Sil",
+      "deleteTitle": "Bu tur silinsin mi?",
+      "deleteBody": "{round} tüm atamalarıyla birlikte silinecek. Artık adalet hesabına dahil edilmeyecek.",
+      "deleteRenumber": "Sonraki turlar yeniden numaralandırılacak.",
+      "deleteConfirm": "Turu sil"
     },
     "settings": {
       "areas": "Temizlik alanları",
@@ -1597,7 +1602,17 @@
       "alreadyAssigned": "Bu talebe bu temizlike zaten atanmış.",
       "cannotAssign": "Taslaktaki temizliklere yalnızca aktif talebeler ve aktif temizlik türleri atanabilir.",
       "inactiveStudentsInDraft": "Yayınlamadan önce pasif talebeleri taslaktan kaldırın.",
-      "retiredDutyTypesInDraft": "Yayınlamadan önce emekliye ayrılmış temizlik türlerini taslaktan kaldırın."
+      "retiredDutyTypesInDraft": "Yayınlamadan önce emekliye ayrılmış temizlik türlerini taslaktan kaldırın.",
+      "planChanged": "Bu temizlik planını siz açtıktan sonra başka biri değiştirdi. Sayfayı yenileyip tekrar deneyin.",
+      "onlyArchivedDeletable": "Yalnızca arşivlenen temizlik planları silinebilir.",
+      "pastRoundTooLate": "Geçmiş tur, mevcut turdan önce olmalı ve gelecekte olamaz.",
+      "pastRoundEmpty": "Geçmiş turu kaydetmeden önce en az bir temizlik atayın.",
+      "pastRoundCannotAssign": "Geçmiş bir tura yalnızca aktif talebeler ve aktif temizlik türleri eklenebilir.",
+      "pastRoundDateRequired": "Geçmiş turun yayınlandığı tarihi seçin.",
+      "publishTimeTooLate": "Yayın zamanı mevcut turdan önce olmalı ve gelecekte olamaz.",
+      "planCannotAssign": "Bir temizlik planına yalnızca aktif talebeler ve aktif temizlik türleri eklenebilir.",
+      "onlyPublishedEditable": "Burada yalnızca yayınlanmış temizlik planları düzenlenebilir. Taslağı taslak düzenleyicisinde değiştirin.",
+      "activePublishTimeLocked": "Mevcut turun yayın zamanı değiştirilemez."
     },
     "history": {
       "kinds": {
@@ -1626,7 +1641,13 @@
       "dutyTypeRetired": "Temizlik türü emekliye ayrıldı",
       "none": "yok",
       "retired": "emekli",
-      "no": "hayır"
+      "no": "hayır",
+      "dutyPlanDeleted": "temizlik planı silindi",
+      "actions": {
+        "deleted": "sildi",
+        "pastRoundRecorded": "geçmiş tur kaydedildi",
+        "edited": "düzenledi"
+      }
     },
     "notifications": {
       "updated": {
@@ -1646,6 +1667,48 @@
         "pushTitle": "Temizlikler kaldırıldı",
         "pushBody": "Durumunuzu görmek için Temizliklerim sayfasını açın."
       }
+    },
+    "pastRound": {
+      "title": "Geçmiş turu kaydet",
+      "open": "Geçmiş turu kaydet",
+      "intro": "Uygulamayı kullanmaya başlamadan önceki bir turu girin; böylece adalet tablosu ve adil atama onu da sayar. Tur, tarih sırasına göre arşive eklenir; ortak taslak ve mevcut tur değişmez, kimseye bildirim gönderilmez.",
+      "column": "Geçmiş tur",
+      "save": "Geçmiş turu kaydet"
+    },
+    "planEditor": {
+      "publishedAt": "Yayınlanma",
+      "publishDate": "Yayın tarihi",
+      "publishTime": "Yayın saati",
+      "publishTimeHint": "Tesis saati; değiştirmezseniz 12:00. Mevcut turdan önce olmalıdır.",
+      "startFrom": "Başlangıç",
+      "startEmpty": "Boş plan",
+      "copyHint": "Bir plan kopyalanırken yalnızca aktif talebeler ve aktif temizlik türleri alınır.",
+      "assignedCount": "{count, plural, =0 {Atanmış talebe yok} one {# talebe atandı} other {# talebe atandı}}"
+    },
+    "planEdit": {
+      "open": "Düzenle",
+      "title": "Temizlik planını düzenle",
+      "intro": "Bu turun başlığını, yayın zamanını veya atamalarını düzeltin. Değişiklikleri onaylayana kadar hiçbir şey kaydedilmez ve kimseye bildirim gönderilmez.",
+      "activeTitle": "Mevcut turu düzenle",
+      "activeIntro": "Yeni bir tur yayınlamadan mevcut turun başlığını veya atamalarını düzeltin. Değişiklikleri onaylayana kadar hiçbir şey kaydedilmez. Görevleri değişen talebelere bildirim gönderilir; ortak taslak etkilenmez.",
+      "publishTimeLocked": "Mevcut turun yayın zamanı değiştirilemez.",
+      "column": "Bu plan",
+      "review": "Değişiklikleri gözden geçir",
+      "noChanges": "Henüz bir şey değişmedi.",
+      "keptHint": "Bu planda zaten bulunan pasif talebeler ve emekli temizlik türleri, siz kaldırana kadar kalır.",
+      "pickerInactiveNote": "Bu talebe pasif. Görevlerini bu plandan kaldırabilirsiniz ama yeni görev ekleyemezsiniz.",
+      "pickerKept": "Bu planda kalanlar",
+      "pickerRemove": "{duty} kaldır",
+      "confirmTitle": "Bu değişiklikler kaydedilsin mi?",
+      "confirmSave": "Değişiklikleri kaydet",
+      "changeTitle": "Başlık",
+      "changePublishedAt": "Yayın zamanı",
+      "untitled": "Başlıksız",
+      "changeStudents": "{count, plural, one {# talebenin görevleri değişiyor} other {# talebenin görevleri değişiyor}}",
+      "added": "Eklenen: {duties}",
+      "removed": "Kaldırılan: {duties}",
+      "renumber": "Turlar yeni yayın zamanına göre yeniden numaralandırılacak.",
+      "notified": "{count, plural, =0 {Kimseye bildirim gönderilmez.} one {# talebeye bildirim gönderilecek: {names}} other {# talebeye bildirim gönderilecek: {names}}}"
     }
   },
   "studentHome": {

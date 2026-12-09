@@ -1770,6 +1770,10 @@ export type Database = {
         Returns: number
       }
       current_student_id: { Args: Record<PropertyKey, never>; Returns: number }
+      delete_archived_duty_plan: {
+        Args: { p_expected_updated_at: string; p_plan_id: number }
+        Returns: undefined
+      }
       delete_duty_area: { Args: { p_id: number }; Returns: number }
       delete_pending_user: { Args: { p_id: string }; Returns: undefined }
       dispatch_scheduled_notifications: {
@@ -1780,6 +1784,11 @@ export type Database = {
         Args: { p_op: string; p_relid: unknown }
         Returns: boolean
       }
+      duty_changes_for_active_students: {
+        Args: { p_changes: Json }
+        Returns: Json
+      }
+      duty_plan_audit_snapshot: { Args: { p_plan_id: number }; Returns: Json }
       duty_plan_overview: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1794,9 +1803,24 @@ export type Database = {
           published_at: string
         }[]
       }
+      duty_plan_student_changes: {
+        Args: { p_after: Json; p_before: Json }
+        Returns: Json
+      }
+      duty_plan_student_sets: { Args: { p_plan_id: number }; Returns: Json }
       duty_type_backfill_code: {
         Args: { p_name: string; p_taken?: string[] }
         Returns: string
+      }
+      edit_published_duty_plan: {
+        Args: {
+          p_assignments: Json
+          p_expected_updated_at: string
+          p_plan_id: number
+          p_published_at: string
+          p_title: string
+        }
+        Returns: Json
       }
       holiday_at: {
         Args: { p_at?: string }
@@ -1811,6 +1835,25 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_roll_call_taker: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      lock_duty_plan_round_order: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      log_duty_plan_change: {
+        Args: {
+          p_action: string
+          p_changes: Json
+          p_new_data: Json
+          p_next_plan_id: number
+          p_next_plan_title: string
+          p_old_data: Json
+          p_plan_id: number
+          p_previous_plan_id: number
+          p_previous_plan_title: string
+          p_reason: string
+        }
+        Returns: undefined
+      }
       move_duty_area: {
         Args: { p_id: number; p_up: boolean }
         Returns: boolean
@@ -1862,6 +1905,10 @@ export type Database = {
       }
       purge_old_notifications: {
         Args: { p_older_than?: string }
+        Returns: number
+      }
+      record_duty_plan_past_round: {
+        Args: { p_assignments: Json; p_published_at: string; p_title: string }
         Returns: number
       }
       reject_uni_plan_submission: {

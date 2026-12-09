@@ -404,6 +404,15 @@ describe("Duty plan and assignment entries", () => {
     expect(
       history.summary("duty_assignments", { ...assignmentAfter, duty_plan_title: null }, i18n, names),
     ).toBe("Student 4 · Kitchen cleanup");
+    // An untitled round reads as its publish time, as Duty plans are referred to by title and publish time.
+    expect(
+      history.summary(
+        "duty_assignments",
+        { ...assignmentAfter, duty_plan_title: null, duty_plan_published_at: "2026-12-01T10:00:00Z" },
+        dotted,
+        names,
+      ),
+    ).toBe("Student 4 · Kitchen cleanup · 01.12.2026 11:00");
     expect(history.summary("duty_assignments", retiredRemoval, i18n, names)).toBe(
       "Student 4 · Kitchen cleanup · December 2026 · duty type retired",
     );

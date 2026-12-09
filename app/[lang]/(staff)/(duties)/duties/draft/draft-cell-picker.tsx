@@ -7,10 +7,11 @@ import { Dialog } from "@/components/dialog";
 import { Empty, Notice, btn, input } from "@/components/ui";
 import { COARSE_POINTER, useMediaQuery } from "@/lib/device";
 import { useI18n } from "@/lib/i18n/client";
-import { groupByDutyArea } from "@/modules/duties/duty-order";
+import { groupByDutyArea, sortByDutyOrder } from "@/modules/duties/duty-order";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
 import {
   resolvePickerKeyIntent,
+  selectSingleDuty,
   stepCyclicIndex,
   toggleDraftDutySelection,
 } from "@/modules/duties/picker-keys";
@@ -82,6 +83,7 @@ export function DraftCellPicker({
   onSave,
   onStepRow,
   onClose,
+  inactiveNote,
 }: {
   student: DutyPlanStudent;
   currentDutyIds: readonly number[];
@@ -95,6 +97,8 @@ export function DraftCellPicker({
   ) => void;
   onStepRow: (delta: 1 | -1) => void;
   onClose: (restoreFocus?: boolean) => void;
+  /** What an inactive Student's picker says; defaults to the draft's wording. */
+  inactiveNote?: string;
 }) {
   const { locale, t, f } = useI18n();
   const isNarrow = useMediaQuery("(width < 40rem)");
@@ -128,6 +132,16 @@ export function DraftCellPicker({
         locale,
       }),
     [dutyTypes, coverage, fairnessMap, student.id, currentDutyIds, query, locale],
+  );
+
+  // Assigned Duties the picker can't offer again (retired Duty types, or all of an inactive
+  // Student's): listed on their own so each can still be removed.
+  const keptDuties = useMemo(
+    () =>
+      sortByDutyOrder(
+        dutyTypes.filter((d) => currentDutyIds.includes(d.id) && (!student.isActive || d.retiredAt !== null)),
+      ),
+    [dutyTypes, currentDutyIds, student.isActive],
   );
 
   const groupedOptions = useMemo(
@@ -199,10 +213,15 @@ export function DraftCellPicker({
       onSave(nextIds, { close: false });
       return;
     }
+    // Kept Duties (retired Duty types on a published plan) stay unless removed explicitly.
+    const nextIds = selectSingleDuty(
+      keptDuties.map((d) => d.id),
+      dutyTypeId,
+    );
     if (opts.fromKeyboardEnter) {
-      onSave([dutyTypeId], { advanceRow: 1 });
+      onSave(nextIds, { advanceRow: 1 });
     } else {
-      onSave([dutyTypeId], { close: true });
+      onSave(nextIds, { close: true });
     }
   };
 
@@ -279,9 +298,33 @@ export function DraftCellPicker({
     }
   };
 
+  const keptList = keptDuties.length > 0 && (
+    <div className="flex flex-col gap-1">
+      <p className="px-0.5 text-[0.6875rem] font-bold text-mute">{t("duties.planEdit.pickerKept")}</p>
+      <ul className="flex flex-wrap gap-1">
+        {keptDuties.map((d) => (
+          <li key={d.id}>
+            <button
+              type="button"
+              onClick={() => onSave(currentDutyIds.filter((id) => id !== d.id), { close: false })}
+              aria-label={t("duties.planEdit.pickerRemove", { duty: d.name })}
+              title={t("duties.planEdit.pickerRemove", { duty: d.name })}
+              className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full bg-sunken px-2.5 py-1 text-xs font-semibold text-ink hover:bg-surface-hover"
+            >
+              <span>{d.code}</span>
+              <span className="max-w-40 truncate font-medium text-mute">{d.name}</span>
+              <X className="size-3.5" aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
   const pickerBody = !student.isActive ? (
     <div className="flex flex-col gap-3">
-      <Notice tone="danger">{t("duties.draft.pickerInactiveNote")}</Notice>
+      <Notice tone="danger">{inactiveNote ?? t("duties.draft.pickerInactiveNote")}</Notice>
+      {keptList}
       <div className="flex items-center justify-end gap-2">
         <button
           type="button"
@@ -340,6 +383,8 @@ export function DraftCellPicker({
       {multiMode && (
         <p className="px-0.5 text-[0.75rem] text-mute">{t("duties.draft.pickerMultiHint")}</p>
       )}
+
+      {keptList}
 
       {/* Active Duty options list */}
       {coverage.totalDutyTypes === 0 ? (

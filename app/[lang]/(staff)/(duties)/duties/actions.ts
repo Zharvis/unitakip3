@@ -7,8 +7,26 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
-import { UserError, idArg, idField, optIdField, optStr, runAction, type ActionState } from "@/lib/action";
-import { isFairnessWindow, type FairnessWindow } from "@/modules/duties/plans-model";
+import {
+  UserError,
+  idArg,
+  idField,
+  optIdField,
+  optStr,
+  runAction,
+  str,
+  timestampArg,
+  type ActionState,
+} from "@/lib/action";
+import {
+  PAST_ROUND_DEFAULT_TIME,
+  editedPublishedAt,
+  isFairnessWindow,
+  parsePlanEditorValues,
+  pastRoundPublishedAt,
+  type FairnessWindow,
+  type PlanEditorValues,
+} from "@/modules/duties/plans-model";
 import * as plans from "@/modules/duties/plans";
 
 /** Starts a new draft Duty plan (empty or copied from an active/archived plan) and opens /duties/draft. */
@@ -98,4 +116,95 @@ export async function publishDraft(): Promise<ActionState> {
   });
   if (res?.error) return res;
   redirect("/duties");
+}
+
+/**
+ * Records a past round (an archived Duty plan with a chosen facility-local publish day and time)
+ * from the plan editor in one step, then opens the new plan. Notifies nobody.
+ */
+export async function recordPastRoundAction(values: PlanEditorValues): Promise<ActionState> {
+  let planId = 0;
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    const { title, day, time, assignments } = parsePlanEditorValues(values);
+    if (!day) throw new UserError("duties.errors.pastRoundDateRequired");
+    planId = await plans.recordPastRound(supabase, {
+      title,
+      publishedAt: pastRoundPublishedAt(day, time ?? PAST_ROUND_DEFAULT_TIME),
+      assignments,
+    });
+  });
+  if (res?.error) return res;
+  redirect(`/duties/${planId}`);
+}
+
+/**
+ * Saves an edit to an archived Duty plan from the plan editor after its confirmation popup, then
+ * opens the plan. Bound by the page to the plan's id, its `updatedAt` and its publish time as the
+ * page loaded them: the stored publish time is kept while the editor's day and time still match it.
+ * Refused (with "this plan changed, reload") when the plan changed after the page loaded it.
+ */
+export async function editArchivedPlanAction(
+  planId: number,
+  expectedUpdatedAt: string,
+  originalPublishedAt: string,
+  values: PlanEditorValues,
+): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    const original = timestampArg(originalPublishedAt);
+    const { title, day, time, assignments } = parsePlanEditorValues(values);
+    if (!day || !time) throw new UserError("duties.errors.pastRoundDateRequired");
+    await plans.editPublishedPlan(supabase, {
+      planId: idArg(planId),
+      expectedUpdatedAt: timestampArg(expectedUpdatedAt),
+      title,
+      publishedAt: editedPublishedAt(original, day, time),
+      assignments,
+    });
+  });
+  if (res?.error) return res;
+  redirect(`/duties/${planId}`);
+}
+
+/**
+ * Saves an edit to the active Duty plan from the plan editor after its confirmation popup, then
+ * returns to the Duties page (Ticket #248). The publish time stays as stored (the editor's day and
+ * time are ignored), the shared draft is untouched, and active Students whose Duties changed are
+ * notified. Bound by the page to the plan's id and its `updatedAt`; refused (with "this plan
+ * changed, reload") when the plan changed after the page loaded it.
+ */
+export async function editActivePlanAction(
+  planId: number,
+  expectedUpdatedAt: string,
+  values: PlanEditorValues,
+): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    const { title, assignments } = parsePlanEditorValues(values);
+    await plans.editPublishedPlan(supabase, {
+      planId: idArg(planId),
+      expectedUpdatedAt: timestampArg(expectedUpdatedAt),
+      title,
+      assignments,
+    });
+  });
+  if (res?.error) return res;
+  redirect("/duties");
+}
+
+/**
+ * Deletes an archived Duty plan after its confirmation popup and returns to the archive. Refused
+ * (with "this plan changed, reload") when the plan changed after the page loaded `expectedUpdatedAt`.
+ */
+export async function deleteArchivedPlanAction(_p: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    await plans.deleteArchivedPlan(supabase, {
+      planId: idField(form, "planId"),
+      expectedUpdatedAt: timestampArg(str(form, "expectedUpdatedAt")),
+    });
+  });
+  if (res?.error) return res;
+  redirect("/duties/archive");
 }

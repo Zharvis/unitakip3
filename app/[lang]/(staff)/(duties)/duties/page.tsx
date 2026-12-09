@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Copy, FileEdit, Plus, Settings } from "lucide-react";
+import { Copy, FileEdit, Pencil, Plus, Settings } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Empty, PageHeader, btn } from "@/components/ui";
@@ -82,6 +82,10 @@ async function DutiesSection() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-base font-bold text-ink-strong">{activeTitle}</h2>
                       <Badge tone="pine">{t("duties.badges.active")}</Badge>
+                      <Link href="/duties/edit" className={btn.ghost}>
+                        <Pencil aria-hidden />
+                        {t("duties.planEdit.open")}
+                      </Link>
                     </div>
                     {activeRound.plan.publishedAt && (
                       <p className="mt-0.5 text-xs text-mute">
@@ -128,6 +132,10 @@ async function DutiesSection() {
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold text-ink-strong">{activeTitle}</h2>
               <Badge tone="pine">{t("duties.badges.active")}</Badge>
+              <Link href="/duties/edit" className={btn.ghost}>
+                <Pencil aria-hidden />
+                {t("duties.planEdit.open")}
+              </Link>
             </div>
             {activeRound.plan.publishedAt && (
               <p className="text-xs text-mute">

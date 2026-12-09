@@ -6,6 +6,7 @@ import "server-only";
 import { createNotificationSender } from "@/lib/notification-sender";
 import type { NotificationRenderer } from "@/lib/notifications";
 import { DUTIES_CLEARED, DUTIES_UPDATED, manifest } from "@/modules/duties/manifest";
+import { parseChangedStudents, type ChangedStudent } from "@/modules/duties/plans-model";
 
 export { DUTIES_CLEARED, DUTIES_UPDATED };
 export const DUTIES_STUDENT_LINK = "/me/duties";
@@ -46,6 +47,17 @@ export async function notifyAffectedDutyStudents(
       settleKey,
     });
   }
+}
+
+/**
+ * Notifies the active Students whose Duties a Duty plan write changed, given the `changed_students`
+ * array the write's SQL function returned (already narrowed to active Students by
+ * `duty_changes_for_active_students`). Returns the parsed changes. Call after the write committed.
+ */
+export async function notifyChangedDutyStudents(rawChangedStudents: unknown): Promise<ChangedStudent[]> {
+  const changedStudents = parseChangedStudents(rawChangedStudents);
+  await notifyAffectedDutyStudents(changedStudents);
+  return changedStudents;
 }
 
 function dutyNamesParam(value: unknown): string[] {

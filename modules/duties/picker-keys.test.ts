@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   resolvePickerKeyIntent,
+  selectSingleDuty,
   stepCyclicIndex,
   stepRowIndex,
   toggleDraftDutySelection,
@@ -12,6 +13,10 @@ describe("picker-keys", () => {
     expect(toggleDraftDutySelection([2], 5)).toEqual([2, 5]);
     expect(toggleDraftDutySelection([2, 5], 2)).toEqual([5]);
     expect(toggleDraftDutySelection([5], 5)).toEqual([]);
+  });
+
+  test("selectSingleDuty replaces the pickable Duties but keeps the kept ones (retired Duty types)", () => {
+    expect(selectSingleDuty([9], 2)).toEqual([9, 2]);
   });
 
   test("stepCyclicIndex wraps cleanly through options and returns -1 for empty lists", () => {

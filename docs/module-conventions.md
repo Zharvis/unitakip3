@@ -44,9 +44,14 @@ lower case (`schedules`, `attendance`, …).
   Roll call is open only its start and its save are History (not every tap of a mark), the save
   carries the counts at save time, and deleting a Roll call doesn't log one entry per student
   row its cascade removes. Its lists (titles, marks) use `write_audit_log`. Duties follows the same
-  pattern: `duty_types` uses `write_audit_log`, while `publish_duty_plan_draft()` and
-  `retire_duty_type()` write `duty_plans` and `duty_assignments` entries directly so unpublished
-  draft edits and discards never enter History. One more exception there: a `duty_assignments`
+  pattern: `duty_types` uses `write_audit_log`, while the Duty plan commands write `duty_plans` and
+  `duty_assignments` entries directly so unpublished draft edits and discards never enter History.
+  `publish_duty_plan_draft()`, `record_duty_plan_past_round()`, `edit_published_duty_plan()` and
+  `delete_archived_duty_plan()` write them through the internal `log_duty_plan_change()` helper
+  (with a `reason` for record, edit and delete), and `retire_duty_type()` writes its own. These
+  commands bypass the Duty plan guards through the transaction-local `duties.privileged_op` flag
+  (`'publish'` for the plan commands, `'retire'` for retiring); the flag names the guard bypass, not
+  only the publish command. One more exception there: a `duty_assignments`
   entry's `row_id` is the Student's id, not an assignment row's, because one entry summarizes a
   Student's whole change of Duties across many rows. Student History still finds it by
   `student_id` in the entry's data, as for every other table.
