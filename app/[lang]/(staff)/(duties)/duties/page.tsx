@@ -82,6 +82,10 @@ async function DutiesSection() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-base font-bold text-ink-strong">{activeTitle}</h2>
                       <Badge tone="pine">{t("duties.badges.active")}</Badge>
+                      <Link href="/duties/edit" className={btn.ghost}>
+                        <Pencil aria-hidden />
+                        {t("duties.planEdit.open")}
+                      </Link>
                     </div>
                     {activeRound.plan.publishedAt && (
                       <p className="mt-0.5 text-xs text-mute">
@@ -108,12 +112,6 @@ async function DutiesSection() {
                     {t("duties.active.startNewRound")}
                   </SubmitButton>
                 </ActionForm>
-                {activeRound && (
-                  <Link href="/duties/edit" className={btn.secondary}>
-                    <Pencil aria-hidden />
-                    {t("duties.planEdit.open")}
-                  </Link>
-                )}
                 {activeRound && (
                   <ActionForm action={startDraft}>
                     <input type="hidden" name="copyFromPlanId" value={activeRound.plan.id} />
