@@ -25,19 +25,11 @@ type Props = PageProps<"/[lang]/duties/[id]/edit">;
  */
 export default async function EditArchivedPlanPage({ params }: Props) {
   const { t } = await getI18n();
-  const { id } = await params;
+  // `params` is runtime data: read it only inside the Suspense boundary (Cache Components).
   return (
-    <>
-      <div className="mb-3">
-        <Link href={`/duties/${id}`} className={backLink}>
-          <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
-          {t("duties.archive.detailTitle")}
-        </Link>
-      </div>
-      <Suspense fallback={<DetailSkeleton label={t("common.loading")} />}>
-        <EditArchivedPlanSection params={params} />
-      </Suspense>
-    </>
+    <Suspense fallback={<DetailSkeleton label={t("common.loading")} />}>
+      <EditArchivedPlanSection params={params} />
+    </Suspense>
   );
 }
 
@@ -58,6 +50,12 @@ async function EditArchivedPlanSection({ params }: Pick<Props, "params">) {
 
   return (
     <>
+      <div className="mb-3">
+        <Link href={`/duties/${plan.id}`} className={backLink}>
+          <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
+          {t("duties.archive.detailTitle")}
+        </Link>
+      </div>
       <PageHeader title={t("duties.planEdit.title")} />
       <p className="-mt-2 mb-1 text-sm font-medium text-ink">
         {formatRoundTitle(plan, archived.roundNumber, f.date, f.number)}
