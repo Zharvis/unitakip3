@@ -8,6 +8,7 @@ import {
   use,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -25,6 +26,8 @@ import {
   X,
 } from "lucide-react";
 import { useAppPath, useI18n } from "@/lib/i18n/client";
+import { studentHref } from "@/lib/routes";
+import { completionHint, foldForSearch, rankSuggestions, searchKey } from "@/lib/search";
 import type { I18n } from "@/lib/i18n/core";
 import { BREAKPOINT, matchesMedia, storedBoolean, useMediaQuery, useStoredBoolean } from "@/lib/device";
 import {
@@ -73,7 +76,14 @@ export type ShellSessionData = {
   grants?: readonly Grant[];
   pendingUsers: number;
   unread: number;
+  /** The active Students the top-bar search suggests, by name. */
+  students?: readonly SearchStudent[];
 };
+
+/** A Student the top-bar search can suggest. */
+export type SearchStudent = { id: number; name: string };
+
+const NO_STUDENTS: readonly SearchStudent[] = [];
 
 const EMPTY_SESSION: ShellSessionData = {
   counts: {},
@@ -91,11 +101,11 @@ const ShellSessionContext = createContext<{
 });
 
 /** Streams server-fetched counts, admin flag, and unread count into the prerendered shell. */
-export function ShellSessionSync({ counts, isAdmin, grants, pendingUsers, unread }: ShellSessionData) {
+export function ShellSessionSync({ counts, isAdmin, grants, pendingUsers, unread, students }: ShellSessionData) {
   const { setData } = use(ShellSessionContext);
   useEffect(() => {
-    setData({ counts, isAdmin, grants, pendingUsers, unread });
-  }, [counts, isAdmin, grants, pendingUsers, unread, setData]);
+    setData({ counts, isAdmin, grants, pendingUsers, unread, students });
+  }, [counts, isAdmin, grants, pendingUsers, unread, students, setData]);
   return null;
 }
 
@@ -485,6 +495,7 @@ function ShellChrome({
             </button>
             <SearchField
               targetHref={searchHref}
+              students={session.students ?? NO_STUDENTS}
               autoFocus
               onDone={() => setSearchAtPath(null)}
               className="w-full max-w-[34rem]"
@@ -513,6 +524,7 @@ function ShellChrome({
               <div data-tour="search-top" className="mx-auto hidden min-w-0 flex-1 justify-center md:flex">
                 <SearchField
                   targetHref={searchHref}
+                  students={session.students ?? NO_STUDENTS}
                   compact={!onSearchTarget}
                   className={onSearchTarget ? "w-full max-w-[32rem]" : "w-full max-w-xs"}
                 />
@@ -792,18 +804,26 @@ function AppTile({
   );
 }
 
+/** How many students the search suggests at most. */
+const SUGGESTION_LIMIT = 6;
+
 /**
- * The top-bar search pill. Typing filters the target page live; Enter runs its registered submit
- * handler, or takes the query to `targetHref` from any other page.
+ * The top-bar search pill. Typing filters the target page live and suggests the likely students
+ * below, the highlighted one's name continuing faintly in the field: the arrows move the highlight,
+ * Tab fills its name in and Enter (or a click) opens the student. With nothing suggested, Enter
+ * runs the target page's registered submit handler, or takes the query to `targetHref` from any
+ * other page.
  */
 function SearchField({
   targetHref,
+  students,
   autoFocus,
   onDone,
   compact = false,
   className = "",
 }: {
   targetHref: string;
+  students: readonly SearchStudent[];
   autoFocus?: boolean;
   onDone?: () => void;
   compact?: boolean;
@@ -813,11 +833,27 @@ function SearchField({
   const router = useRouter();
   const { query, setQuery, onSubmit } = useShellSearch();
   const inputRef = useRef<HTMLInputElement>(null);
+  const listId = useId();
+  // Typing or focusing the field shows the suggestions; Escape, leaving it or opening one hides them.
+  const [listOpen, setListOpen] = useState(false);
+  const [highlight, setHighlight] = useState(0);
+
+  const suggestions = useMemo(() => rankSuggestions(students, query, SUGGESTION_LIMIT), [students, query]);
+  const shown = listOpen ? suggestions : [];
+  const active = highlight < shown.length ? highlight : 0;
+  const current = shown[active];
+  const hint = current ? completionHint(query, current.name) : null;
 
   const submit = () => {
     if (onSubmit.current) onSubmit.current();
     else if (query.trim()) router.push(targetHref);
     else inputRef.current?.focus();
+  };
+
+  const openStudent = (id: number) => {
+    setListOpen(false);
+    router.push(studentHref(id));
+    onDone?.();
   };
 
   return (
@@ -827,30 +863,65 @@ function SearchField({
         e.preventDefault();
         submit();
       }}
-      className={`flex items-center rounded-full transition-shadow focus-within:shadow-[0_0_0_2px_var(--pine)] ${
+      className={`relative flex items-center rounded-full transition-shadow focus-within:shadow-[0_0_0_2px_var(--pine)] ${
         compact
           ? "h-9 bg-sunken focus-within:bg-surface"
           : "h-10 bg-surface shadow-[var(--shadow-card)]"
       } ${className}`}
     >
       <Search aria-hidden className="ms-3.5 size-4 shrink-0 text-faint" />
-      <input
-        ref={inputRef}
-        type="search"
-        autoFocus={autoFocus}
-        placeholder={t("nav.searchPlaceholder")}
-        aria-label={t("nav.searchLabel")}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key !== "Escape") return;
-          e.preventDefault();
-          if (query) setQuery("");
-          else onDone?.();
-        }}
-        enterKeyHint="search"
-        className="min-w-0 flex-1 bg-transparent px-2.5 text-sm text-ink outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"
-      />
+      <div className="relative flex min-w-0 flex-1 self-stretch">
+        {/* The rest of the highlighted name, behind the input and lined up after what was typed. */}
+        {hint && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 flex items-center overflow-hidden px-2.5 text-sm whitespace-pre"
+          >
+            <span className="invisible">{query}</span>
+            <span className="text-faint">{hint}</span>
+          </span>
+        )}
+        <input
+          ref={inputRef}
+          type="search"
+          role="combobox"
+          aria-expanded={shown.length > 0}
+          aria-controls={listId}
+          aria-autocomplete="both"
+          aria-activedescendant={current ? `${listId}-${current.id}` : undefined}
+          autoComplete="off"
+          autoFocus={autoFocus}
+          placeholder={t("nav.searchPlaceholder")}
+          aria-label={t("nav.searchLabel")}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setHighlight(0);
+            setListOpen(true);
+          }}
+          onFocus={() => setListOpen(true)}
+          onBlur={() => setListOpen(false)}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            const filled = current !== undefined && foldForSearch(current.name) === foldForSearch(query);
+            const action = searchKey(e.key, { highlight: active, count: shown.length, filled });
+            if (action) {
+              e.preventDefault();
+              if (action.type === "move") setHighlight(action.highlight);
+              else if (action.type === "fill") setQuery(shown[action.index].name);
+              else if (action.type === "open") openStudent(shown[action.index].id);
+              else setListOpen(false);
+              return;
+            }
+            if (e.key !== "Escape") return;
+            e.preventDefault();
+            if (query) setQuery("");
+            else onDone?.();
+          }}
+          enterKeyHint="search"
+          className="relative min-w-0 flex-1 bg-transparent px-2.5 text-sm text-ink outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"
+        />
+      </div>
       {query && (
         <button
           type="button"
@@ -864,6 +935,31 @@ function SearchField({
           <X aria-hidden />
         </button>
       )}
+      <ul
+        id={listId}
+        role="listbox"
+        aria-label={t("nav.searchLabel")}
+        hidden={shown.length === 0}
+        className="absolute inset-x-0 top-full z-40 mt-1.5 flex flex-col gap-0.5 rounded-2xl bg-surface p-1.5 shadow-[var(--shadow-card)]"
+      >
+        {shown.map((s, i) => (
+          <li
+            key={s.id}
+            id={`${listId}-${s.id}`}
+            role="option"
+            aria-selected={i === active}
+            // Keep focus in the field, so the list stays open until the click opens the student.
+            onMouseDown={(e) => e.preventDefault()}
+            onMouseEnter={() => setHighlight(i)}
+            onClick={() => openStudent(s.id)}
+            className={`cursor-pointer truncate rounded-xl px-3 py-1.5 text-sm text-ink transition-colors ${
+              i === active ? "bg-pine-soft/70" : ""
+            }`}
+          >
+            {s.name}
+          </li>
+        ))}
+      </ul>
     </form>
   );
 }
