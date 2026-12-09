@@ -464,7 +464,12 @@
     "nextMonth": "Sonraki ay",
     "today": "Bugün",
     "clear": "Temizle",
-    "fullDay": "{weekday}, {date}",
+    "fullDay": "{date} {weekday}",
+    "clock": "Saat seçici",
+    "openClock": "Saat seç",
+    "hour": "Saat",
+    "minute": "Dakika",
+    "now": "Şimdi",
     "dateOf": "{label} tarihi",
     "timeOf": "{label} saati"
   },

@@ -465,6 +465,11 @@
     "today": "Today",
     "clear": "Clear",
     "fullDay": "{weekday}, {date}",
+    "clock": "Clock",
+    "openClock": "Choose time",
+    "hour": "Hour",
+    "minute": "Minute",
+    "now": "Now",
     "dateOf": "{label} date",
     "timeOf": "{label} time"
   },

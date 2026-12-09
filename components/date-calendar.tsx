@@ -2,12 +2,11 @@
 
 // The calendar popover behind <DateInput>: one month at a time in the app's language (month and
 // weekday names, first day of the week from locales/<code>/locale.json), drawn from the design
-// tokens instead of the browser's native date picker. A native `popover="auto"` in the top layer,
-// so it sits above dialogs and drawers; anchored to its field with CSS Anchor Positioning, with a
-// fixed-position fallback for browsers without it.
+// tokens instead of the browser's native date picker. Popover mechanics: picker-popover.tsx.
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { type PickerAnchor, pickerPanel, usePickerPopover } from "@/components/picker-popover";
 import { btn } from "@/components/ui";
 import {
   type CalendarMonth,
@@ -20,28 +19,13 @@ import {
 import { useI18n } from "@/lib/i18n/client";
 import { dayWeekday, localDayKey } from "@/lib/time";
 
-const supportsAnchor = () =>
-  typeof CSS !== "undefined" &&
-  CSS.supports("position-area", "block-end span-inline-end") &&
-  CSS.supports("anchor-name", "--a") &&
-  CSS.supports("position-anchor", "--a");
-
 export function DateCalendar({
-  id,
-  anchorName,
-  anchorRef,
   value,
   max,
   canClear,
   onPick,
-  onDone,
-  onOpenChange,
-}: {
-  id: string;
-  /** CSS anchor name set on the field the popover hangs from. */
-  anchorName: string;
-  /** The same field, for the fixed-position fallback. */
-  anchorRef: React.RefObject<HTMLElement | null>;
+  ...anchor
+}: PickerAnchor & {
   /** Selected ISO day, or "" when empty/invalid. */
   value: string;
   max?: string;
@@ -49,89 +33,30 @@ export function DateCalendar({
   canClear: boolean;
   /** Called with the picked ISO day, or "" to clear. */
   onPick: (iso: string) => void;
-  /** Called after the popover closes by pick or Escape, to return focus to the field. */
-  onDone: () => void;
-  onOpenChange?: (open: boolean) => void;
 }) {
   const { t, f, settings } = useI18n();
   const isRtl = settings.dir === "rtl";
   const headingId = useId();
-  const popoverRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const focusPending = useRef(false);
 
-  const [open, setOpen] = useState(false);
   const [today, setToday] = useState("");
   const [viewMonth, setViewMonth] = useState<CalendarMonth>({ year: 2000, month: 1 });
   const [focusedDay, setFocusedDay] = useState("");
 
-  const position = useCallback(() => {
-    const anchor = anchorRef.current;
-    const pop = popoverRef.current;
-    if (!anchor || !pop || supportsAnchor()) return;
-    const rect = anchor.getBoundingClientRect();
-    const popRect = pop.getBoundingClientRect();
-    const gap = 6;
-    const margin = 8;
-    let left = isRtl ? rect.right - popRect.width : rect.left;
-    left = Math.max(margin, Math.min(left, window.innerWidth - popRect.width - margin));
-    let top = rect.bottom + gap;
-    if (top + popRect.height > window.innerHeight - margin && rect.top - gap - popRect.height >= margin) {
-      top = rect.top - gap - popRect.height;
-    }
-    pop.style.left = `${Math.round(left)}px`;
-    pop.style.top = `${Math.round(top)}px`;
-  }, [anchorRef, isRtl]);
-
-  const close = useCallback(
-    (returnFocus: boolean) => {
-      const pop = popoverRef.current;
-      try {
-        if (pop?.matches(":popover-open")) pop.hidePopover();
-      } catch {
-        // Already closed.
-      }
-      if (returnFocus) onDone();
-    },
-    [onDone],
-  );
-
   // On open: start at the selected day (else today, kept within `max`) and move focus into the grid.
-  const latest = useRef({ value, max, onOpenChange });
-  useEffect(() => {
-    latest.current = { value, max, onOpenChange };
-  });
-  useEffect(() => {
-    const pop = popoverRef.current;
-    if (!pop) return;
-    const onToggle = (e: Event) => {
-      const isOpen = (e as ToggleEvent).newState === "open";
-      setOpen(isOpen);
-      latest.current.onOpenChange?.(isOpen);
-      if (!isOpen) return;
+  const { open, close, props } = usePickerPopover({
+    ...anchor,
+    label: t("input.calendar"),
+    onOpen: () => {
       const now = localDayKey(new Date());
-      const { value: v, max: m } = latest.current;
-      const start = v || (m && now > m ? m : now);
+      const start = value || (max && now > max ? max : now);
       setToday(now);
       setFocusedDay(start);
       setViewMonth(monthOfDay(start));
       focusPending.current = true;
-    };
-    pop.addEventListener("toggle", onToggle);
-    return () => pop.removeEventListener("toggle", onToggle);
-  }, [position]);
-
-  useEffect(() => {
-    if (!open) return;
-    position();
-    const onReposition = () => position();
-    window.addEventListener("resize", onReposition);
-    window.addEventListener("scroll", onReposition, true);
-    return () => {
-      window.removeEventListener("resize", onReposition);
-      window.removeEventListener("scroll", onReposition, true);
-    };
-  }, [open, position]);
+    },
+  });
 
   useEffect(() => {
     if (!focusPending.current || !open) return;
@@ -167,29 +92,7 @@ export function DateCalendar({
   const weeks = Array.from({ length: days.length / 7 }, (_, i) => days.slice(i * 7, i * 7 + 7));
 
   return (
-    <div
-      ref={popoverRef}
-      id={id}
-      popover="auto"
-      role="dialog"
-      aria-label={t("input.calendar")}
-      style={{ positionAnchor: anchorName } as React.CSSProperties}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          e.stopPropagation();
-          close(true);
-        }
-      }}
-      // Inside a <label>, a click on the panel's empty space would otherwise focus the field.
-      onClick={(e) => {
-        if (!(e.target as Element).closest("button")) e.preventDefault();
-      }}
-      onBlur={(e) => {
-        if (open && e.relatedTarget && !popoverRef.current?.contains(e.relatedTarget as Node)) close(false);
-      }}
-      className="date-popover w-[19rem] rounded-[var(--radius-room)] border-0 bg-surface p-3 text-sm font-normal text-ink shadow-[var(--shadow-lift)] sm:w-[17.5rem]"
-    >
+    <div {...props} className={`${pickerPanel} w-[19rem] sm:w-[17.5rem]`}>
       {open && (
         <>
           <div className="mb-1 flex items-center justify-between gap-2 ps-1.5">

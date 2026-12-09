@@ -206,13 +206,15 @@ export function TimeStepper({ form, which, size = "md" }: { form: EntryForm; whi
   return (
     <div className="flex flex-col gap-1">
       <span className="text-xs font-bold text-mute">{which === "start" ? t("common.from") : t("common.to")}</span>
-      <div className="flex items-center justify-between rounded-full bg-surface shadow-[var(--shadow-card)] focus-within:ring-2 focus-within:ring-pine/30">
+      <div className="flex items-center justify-between rounded-full bg-surface shadow-[var(--shadow-card)] focus-within:ring-2 focus-within:ring-pine/30 has-[[aria-expanded=true]]:ring-2 has-[[aria-expanded=true]]:ring-pine/30">
         <button type="button" onClick={() => nudge(-1)} aria-label={earlier} title={earlier} className={stepBtn}>
           <Minus aria-hidden />
         </button>
         <TimeInput
           key={form.rev[which]}
           required
+          fieldClassName="min-w-0 flex-1"
+          openClassName=""
           defaultValue={which === "start" ? form.start : form.end}
           onValue={which === "start" ? form.typeStart : form.typeEnd}
           aria-label={which === "start" ? t("common.from") : t("common.to")}

@@ -7,8 +7,9 @@
 // `name` via a hidden input.
 
 import { useEffect, useId, useRef, useState } from "react";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Clock } from "lucide-react";
 import { DateCalendar } from "@/components/date-calendar";
+import { TimePicker } from "@/components/time-picker";
 import { useI18n } from "@/lib/i18n/client";
 
 type FieldProps = {
@@ -152,8 +153,15 @@ export function DateInput(props: FieldProps) {
   );
 }
 
-export function TimeInput(props: FieldProps) {
-  const { name, required, className = "" } = props;
+export function TimeInput(
+  props: FieldProps & {
+    /** Classes for the wrapper holding the field and its clock button (e.g. `flex-1` in a row). */
+    fieldClassName?: string;
+    /** Marks the field while its clock is open; pass "" when a surrounding control shows it. */
+    openClassName?: string;
+  },
+) {
+  const { name, required, className = "", fieldClassName = "", openClassName = "ring-2 ring-pine/30" } = props;
   const { t, f, settings } = useI18n();
   const { ref, text, setText, parsed, onBlur } = useMaskedField(
     props,
@@ -161,9 +169,13 @@ export function TimeInput(props: FieldProps) {
     f.clock,
     t("input.invalidTime", { format: settings.timePlaceholder }),
   );
+  const fieldRef = useRef<HTMLSpanElement>(null);
+  const popoverId = useId();
+  const anchorName = `--time-${popoverId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const [open, setOpen] = useState(false);
 
   return (
-    <>
+    <span ref={fieldRef} className={`relative inline-flex ${fieldClassName}`} style={{ anchorName } as React.CSSProperties}>
       <input
         ref={ref}
         type="text"
@@ -175,11 +187,44 @@ export function TimeInput(props: FieldProps) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={onBlur}
+        onKeyDown={(e) => {
+          if (e.altKey && e.key === "ArrowDown") {
+            e.preventDefault();
+            try {
+              document.getElementById(popoverId)?.showPopover();
+            } catch {
+              // Already open, or popovers unsupported: typing still works.
+            }
+          }
+        }}
         aria-label={props["aria-label"]}
-        className={`${className} ${f.is12h ? "w-28" : "w-20"} tabular-nums`}
+        className={`${className} ${f.is12h ? "w-32" : "w-24"} pe-8 tabular-nums ${open ? openClassName : ""}`}
+      />
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={t("input.openClock")}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        title={t("input.openClock")}
+        popoverTarget={popoverId}
+        popoverTargetAction="toggle"
+        className={`absolute inset-y-0 end-0 flex cursor-pointer items-center px-2 transition-colors hover:text-ink ${open ? "text-pine" : "text-faint"}`}
+      >
+        <Clock aria-hidden className="size-4" />
+      </button>
+      <TimePicker
+        id={popoverId}
+        anchorName={anchorName}
+        anchorRef={fieldRef}
+        value={parsed ?? ""}
+        canClear={!required && text !== ""}
+        onPick={(hhmm) => setText(hhmm ? f.clock(hhmm) : "")}
+        onDone={() => ref.current?.focus({ preventScroll: true })}
+        onOpenChange={setOpen}
       />
       {name && <input type="hidden" name={name} value={parsed ?? ""} />}
-    </>
+    </span>
   );
 }
 
