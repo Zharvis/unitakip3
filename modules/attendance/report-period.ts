@@ -1,6 +1,6 @@
 // Client-safe filter types, period resolution, and URL builders shared by the Attendance Report
 // and a student's attendance page (`?from=YYYY-MM-DD&to=YYYY-MM-DD`, facility-local days).
-import { cycleCoveringDay, type CycleRange } from "@/lib/cycles";
+import { cycleCoveringDay, matchingCycle, type CycleRange } from "@/lib/cycles";
 import { dayParam } from "@/lib/search-params";
 import { localDayKey, localToDate, localWeekday, nextDayKey, shiftDayKey } from "@/lib/time";
 
@@ -125,4 +125,60 @@ export function reportHref({ period, titleId = null, groupId = null, sort = "nam
  */
 export function studentHref(studentId: number, filters: PeriodFilters): string {
   return `/attendance/students/${studentId}?${periodParams(filters)}`;
+}
+
+/** The Report's full filter state: every dimension resolved. */
+export type ReportFilterState = {
+  period: Period;
+  titleId: number | null;
+  groupId: number | null;
+  sort: ReportSort;
+  view: ReportView;
+};
+
+/** A filter, sort or view that differs from the Report's default, shown as a removable pill. */
+export type ReportFilterPill = (
+  | {
+      kind: "period";
+      period: Period;
+      /** The Cycle the period is exactly, if any. */
+      cycleId: number | null;
+      /** The quick period the period is exactly, if it isn't a Cycle. */
+      quick: QuickPeriod | null;
+    }
+  | { kind: "title"; titleId: number }
+  | { kind: "group"; groupId: number }
+  | { kind: "sort"; sort: Exclude<ReportSort, "name"> }
+  | { kind: "view"; view: Exclude<ReportView, "matrix"> }
+) & {
+  /** The Report's URL with only this pill's setting put back to its default. */
+  removeHref: string;
+};
+
+/**
+ * The Report's settings that differ from its defaults (the default period, all titles, all
+ * Groups, sorted by name, matrix view), as pills.
+ */
+export function activeReportFilters(
+  filters: ReportFilterState,
+  { now, cycles }: { now: Date; cycles: readonly (CycleRange & { id: number })[] },
+): ReportFilterPill[] {
+  const without = (reset: Partial<ReportFilterState>) => reportHref({ ...filters, ...reset });
+  const pills: ReportFilterPill[] = [];
+  const fallback = defaultPeriod(now, cycles);
+  if (filters.period.from !== fallback.from || filters.period.to !== fallback.to) {
+    const cycleId = matchingCycle(cycles, filters.period)?.id ?? null;
+    pills.push({
+      kind: "period",
+      period: filters.period,
+      cycleId,
+      quick: cycleId === null ? matchingQuickPeriod(filters.period, now) : null,
+      removeHref: without({ period: fallback }),
+    });
+  }
+  if (filters.titleId !== null) pills.push({ kind: "title", titleId: filters.titleId, removeHref: without({ titleId: null }) });
+  if (filters.groupId !== null) pills.push({ kind: "group", groupId: filters.groupId, removeHref: without({ groupId: null }) });
+  if (filters.sort !== "name") pills.push({ kind: "sort", sort: filters.sort, removeHref: without({ sort: "name" }) });
+  if (filters.view !== "matrix") pills.push({ kind: "view", view: filters.view, removeHref: without({ view: "matrix" }) });
+  return pills;
 }

@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Info } from "lucide-react";
+import { pickerPanel, usePickerPopover } from "@/components/picker-popover";
 import { useI18n } from "@/lib/i18n/client";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import { RateValue } from "@/modules/attendance/components/rate-value";
@@ -253,7 +255,7 @@ export function ReportMatrix({
 
   return (
     <Card className="overflow-hidden !p-0">
-      {/* Top strip: interactive mark edit bar while editing, or compact mark legend in view mode */}
+      {/* Top strip while editing: the interactive mark bar. In view mode the legend sits behind the corner (i). */}
       {isEditing ? (
         <div
           role="toolbar"
@@ -332,27 +334,7 @@ export function ReportMatrix({
             {liveAnnouncement}
           </p>
         </div>
-      ) : (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-line px-3 py-2 sm:px-4 sm:py-2.5">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-mute sm:gap-x-3">
-            {matrix.marks.map((m) => (
-              <span key={m.id} className="inline-flex items-center gap-1.5">
-                <span
-                  aria-hidden
-                  className="mark-cell inline-flex size-5 shrink-0 items-center justify-center rounded-md"
-                  style={{ "--c": m.color } as React.CSSProperties}
-                >
-                  <MarkIcon mark={m} size="sm" />
-                </span>
-                <span>{m.name}</span>
-              </span>
-            ))}
-          </div>
-          <span className="text-xs font-semibold text-mute whitespace-nowrap">
-            {t("attendance.report.rollCallCount", { count: matrix.rollCalls.length })}
-          </span>
-        </div>
-      )}
+      ) : null}
 
       <div
         ref={scrollRef}
@@ -375,6 +357,7 @@ export function ReportMatrix({
                 rowSpan={2}
                 className="sticky top-0 start-0 z-30 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-b border-(color:--grid) bg-surface px-2 py-2 align-bottom text-start text-xs font-bold text-mute sm:px-3"
               >
+                <MarkLegend marks={matrix.marks} rollCallCount={matrix.rollCalls.length} />
                 <span className="inline-grid w-full grid-cols-[minmax(0,1fr)] items-center gap-1.5 sm:grid-cols-[1.5rem_minmax(0,1fr)]">
                   <span className="hidden text-faint sm:inline" aria-hidden>
                     #
@@ -650,5 +633,66 @@ export function ReportMatrix({
         </table>
       </div>
     </Card>
+  );
+}
+
+/**
+ * The mark legend behind an (i) in the matrix's top-start corner, where the column and row
+ * headers meet: each mark's colour, icon or code and name, and how many Roll calls are shown.
+ */
+function MarkLegend({ marks, rollCallCount }: { marks: ReportMatrixData["marks"]; rollCallCount: number }) {
+  const { t } = useI18n();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const anchorName = `--legend-${id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const onDone = useCallback(() => buttonRef.current?.focus({ preventScroll: true }), []);
+  const onOpen = useCallback(() => {}, []);
+  const { open, props } = usePickerPopover({
+    id,
+    anchorName,
+    anchorRef: buttonRef,
+    onDone,
+    onOpen,
+    label: t("attendance.report.legend"),
+  });
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        popoverTarget={id}
+        popoverTargetAction="toggle"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={t("attendance.report.legend")}
+        title={t("attendance.report.legend")}
+        style={{ anchorName } as React.CSSProperties}
+        className={`absolute top-1 start-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-sunken hover:text-ink ${
+          open ? "bg-sunken text-pine" : "text-faint"
+        }`}
+      >
+        <Info aria-hidden className="size-4" />
+      </button>
+      <div {...props} className={`${pickerPanel} w-max max-w-[min(20rem,calc(100vw-1rem))]`}>
+        <ul className="flex flex-col gap-1.5 text-xs text-ink">
+          {marks.map((m) => (
+            <li key={m.id} className="flex items-center gap-2">
+              <span
+                aria-hidden
+                className="mark-cell inline-flex size-5 shrink-0 items-center justify-center rounded-md"
+                style={{ "--c": m.color } as React.CSSProperties}
+              >
+                <MarkIcon mark={m} size="sm" />
+              </span>
+              <span>{m.name}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2.5 border-t border-line pt-2 text-xs font-semibold text-mute">
+          {t("attendance.report.rollCallCount", { count: rollCallCount })}
+        </p>
+      </div>
+    </>
   );
 }

@@ -39,7 +39,7 @@ import type { BatchMarkConflict } from "@/modules/attendance/roll-calls";
 import { saveReportMatrixEdits } from "./actions";
 import { ReportEditConfirmDialog } from "./report-edit-confirm-dialog";
 import { ReportExportMenu } from "./report-export-menu";
-import { ReportFilters } from "./report-filters";
+import { useReportFilters } from "./report-filters";
 import { ReportMatrix } from "./report-matrix";
 
 type Props = {
@@ -281,63 +281,67 @@ export function ReportClient({
     router.refresh();
   };
 
+  const { button: filtersButton, pills: filterPills } = useReportFilters({
+    period: filters.period,
+    nowIso,
+    titleId: filters.titleId,
+    groupId: filters.groupId,
+    sort: filters.sort,
+    view,
+    cycles,
+    titles,
+    groups,
+    onBeforeNavigate: handleBeforeFilterNavigate,
+  });
+
   return (
     <>
       <PageHeader title={t("attendance.report.title")}>
-        {view === "matrix" && (
-          <div className="flex flex-wrap items-center gap-2">
-            <ReportExportMenu
-              matrix={matrix}
-              sections={sections}
-              headed={headed}
-              levels={levels}
-              overallAverage={overallAverage}
-              period={filters.period}
-              sort={filters.sort}
-              groupName={selectedGroupName}
-              titleName={selectedTitleName}
-              disabled={!canEditMatrix || session.isEditing}
-            />
-            {canEditMatrix && !session.isEditing && (
-              <button type="button" onClick={enterEditMode} className={btn.secondary}>
-                <Pencil aria-hidden />
-                {t("common.edit")}
-              </button>
-            )}
-            {canEditMatrix && session.isEditing && (
-              <>
-                <button type="button" disabled={saving} onClick={() => requestDiscard({ kind: "exit" })} className={btn.ghost}>
-                  {t("common.cancel")}
+        <div className="flex flex-wrap items-center gap-2">
+          {view === "matrix" && (
+            <>
+              <ReportExportMenu
+                matrix={matrix}
+                sections={sections}
+                headed={headed}
+                levels={levels}
+                overallAverage={overallAverage}
+                period={filters.period}
+                sort={filters.sort}
+                groupName={selectedGroupName}
+                titleName={selectedTitleName}
+                disabled={!canEditMatrix || session.isEditing}
+              />
+              {canEditMatrix && !session.isEditing && (
+                <button type="button" onClick={enterEditMode} className={btn.secondary}>
+                  <Pencil aria-hidden />
+                  {t("common.edit")}
                 </button>
-                <button
-                  type="button"
-                  disabled={pendingCount === 0 || saving}
-                  onClick={openConfirm}
-                  className={btn.primary}
-                >
-                  <Check aria-hidden />
-                  {t("attendance.report.saveChanges", { count: pendingCount })}
-                </button>
-              </>
-            )}
-          </div>
-        )}
+              )}
+              {canEditMatrix && session.isEditing && (
+                <>
+                  <button type="button" disabled={saving} onClick={() => requestDiscard({ kind: "exit" })} className={btn.ghost}>
+                    {t("common.cancel")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pendingCount === 0 || saving}
+                    onClick={openConfirm}
+                    className={btn.primary}
+                  >
+                    <Check aria-hidden />
+                    {t("attendance.report.saveChanges", { count: pendingCount })}
+                  </button>
+                </>
+              )}
+            </>
+          )}
+          {filtersButton}
+        </div>
       </PageHeader>
 
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-mute">{t("attendance.report.note")}</p>
-        <ReportFilters
-          period={filters.period}
-          nowIso={nowIso}
-          titleId={filters.titleId}
-          groupId={filters.groupId}
-          sort={filters.sort}
-          view={view}
-          cycles={cycles}
-          titles={titles}
-          groups={groups}
-          onBeforeNavigate={handleBeforeFilterNavigate}
-        />
+        {filterPills}
 
         {!hasRows ? (
           <Card>
