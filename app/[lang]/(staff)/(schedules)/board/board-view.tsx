@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
-import { ChevronDown, LoaderCircle, X } from "lucide-react";
+import { ChevronDown, ListFilter, LoaderCircle, X } from "lucide-react";
 import { Badge, Dot, Notice, btn, input } from "@/components/ui";
 import { DateInput } from "@/components/date-time-inputs";
 import { NameCard } from "@/components/name-card";
@@ -16,7 +16,7 @@ import { type HolidayMode, holidayModeText } from "@/modules/schedules/holiday-p
 import { kindSections, type GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import { useShellSearch } from "@/components/app-shell";
-import { arrangeRooms, countHeads, type LocationRole, type Room } from "@/modules/schedules/board-rooms";
+import { arrangeRooms, type LocationRole, type Room } from "@/modules/schedules/board-rooms";
 import { groupSections } from "@/lib/group-sections";
 import { studentHref } from "@/lib/routes";
 import { DayPreview, DayPreviewProvider, type BoardDays } from "./day-preview";
@@ -93,11 +93,6 @@ export function BoardView(props: Props) {
     () => arrangeRooms({ locations, students, query, groupId: url.groupId, compare: f.compare }),
     [students, locations, query, url.groupId, f],
   );
-  // The headcount ignores the search, so typing a name doesn't change the totals.
-  const heads = useMemo(
-    () => countHeads({ locations, students, groupId: url.groupId }),
-    [students, locations, url.groupId],
-  );
 
   const single = board.searching && board.visible.length === 1 ? board.visible[0] : undefined;
   useEffect(
@@ -116,7 +111,13 @@ export function BoardView(props: Props) {
     <DayPreviewProvider value={preview}>
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <TimeControls travel={url} isLive={isLive} stale={live.stale} />
+        <TimeControls
+          travel={url}
+          isLive={isLive}
+          stale={live.stale}
+          // Phone only: the Group filter sits by the date as an icon; from lg it's a chip below.
+          filter={<GroupFilterIcon groups={groups} url={url} />}
+        />
       </div>
 
       {live.stale && (
@@ -131,19 +132,11 @@ export function BoardView(props: Props) {
         </TimeNotice>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 text-sm text-mute">
+      {/* On a phone the row holds only the Holiday mode badge: without one it takes no space. */}
+      <div className={`${holidayMode ? "flex" : "hidden lg:flex"} flex-wrap items-center gap-2 text-sm text-mute`}>
         {holidayMode && <Badge tone="amber">{holidayModeText({ t, f }, holidayMode, "board")}</Badge>}
-        <GroupFilter groups={groups} url={url} />
-        {/* Phone only: rooms stack there, so their counts aren't in view together. From lg every
-            room shows its own count on one screen. Each part stays whole, so the row wraps between
-            parts, not inside one. */}
-        <span className="flex flex-wrap gap-x-1.5 lg:hidden">
-          <span className="whitespace-nowrap">
-            {t("board.headcount", { facility: heads.facility, uni: heads.uni, elsewhere: heads.elsewhere })}
-          </span>
-          {heads.noUniPlan > 0 && (
-            <span className="whitespace-nowrap">· {t("board.headcountNoUniPlan", { count: heads.noUniPlan })}</span>
-          )}
+        <span className="hidden lg:contents">
+          <GroupFilter groups={groups} url={url} />
         </span>
       </div>
 
@@ -600,34 +593,9 @@ function useBoardUrl(localValue: string, isLive: boolean, groupId: number | null
  * chip only.
  */
 function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
-  const { t, f } = useI18n();
-  const sections = useMemo(() => {
-    const sorted = groups.toSorted((a, b) => f.compare(a.name, b.name));
-    return kindSections(sorted).filter((s) => s.items.length > 0);
-  }, [groups, f]);
+  const { t } = useI18n();
   const current = groups.find((g) => g.id === url.groupId);
-
-  const select = (
-    <select
-      value={current ? String(current.id) : ""}
-      onChange={(e) => url.selectGroup(e.target.value ? Number(e.target.value) : null)}
-      aria-label={t("board.groupFilter")}
-      className="absolute inset-0 cursor-pointer appearance-none opacity-0"
-    >
-      <option value="">{t("board.allStudents")}</option>
-      {sections.map((s) => (
-        <optgroup key={s.kind} label={t(s.label)}>
-          {s.items.map((g) => (
-            <option key={g.id} value={String(g.id)}>
-              {g.name}
-            </option>
-          ))}
-        </optgroup>
-      ))}
-    </select>
-  );
-  // The select itself is invisible, so its keyboard focus outlines the part of the chip it covers.
-  const focusRing = "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-pine";
+  const select = <GroupSelect groups={groups} url={url} current={current} />;
 
   if (!current)
     return (
@@ -659,6 +627,67 @@ function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
         <X className="size-3.5" aria-hidden />
       </button>
     </span>
+  );
+}
+
+/**
+ * The Group filter on a phone: a filter icon by the date that opens the same select. While a Group
+ * or Club is picked the icon turns pine and carries its colour dot; "All students" clears it.
+ */
+function GroupFilterIcon({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
+  const { t } = useI18n();
+  const current = groups.find((g) => g.id === url.groupId);
+  return (
+    <span
+      className={`${current ? `${btn.secondary} !bg-pine-soft !text-pine` : btn.secondary} relative !px-2.5 lg:!hidden ${focusRing}`}
+      title={current ? current.name : t("board.groupFilter")}
+    >
+      <ListFilter className="size-4" aria-hidden />
+      {current && <Dot color={current.color} />}
+      <GroupSelect groups={groups} url={url} current={current} />
+    </span>
+  );
+}
+
+// The select itself is invisible, so its keyboard focus outlines the part of the control it covers.
+const focusRing = "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-pine";
+
+/**
+ * The Group filter's native select, laid invisibly over the control that shows it. The options are
+ * plain text, as a native option can't hold markup: the colour dot shows on the control only.
+ */
+function GroupSelect({
+  groups,
+  url,
+  current,
+}: {
+  groups: BoardGroup[];
+  url: BoardUrl;
+  current: BoardGroup | undefined;
+}) {
+  const { t, f } = useI18n();
+  const sections = useMemo(() => {
+    const sorted = groups.toSorted((a, b) => f.compare(a.name, b.name));
+    return kindSections(sorted).filter((s) => s.items.length > 0);
+  }, [groups, f]);
+  return (
+    <select
+      value={current ? String(current.id) : ""}
+      onChange={(e) => url.selectGroup(e.target.value ? Number(e.target.value) : null)}
+      aria-label={t("board.groupFilter")}
+      className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+    >
+      <option value="">{t("board.allStudents")}</option>
+      {sections.map((s) => (
+        <optgroup key={s.kind} label={t(s.label)}>
+          {s.items.map((g) => (
+            <option key={g.id} value={String(g.id)}>
+              {g.name}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
   );
 }
 
@@ -699,8 +728,19 @@ function useLiveRefresh(isLive: boolean, instant: string) {
   };
 }
 
-/** Clock, Now, date picker and time-of-day slider. */
-function TimeControls({ travel, isLive, stale }: { travel: BoardUrl; isLive: boolean; stale: boolean }) {
+/** Clock, Now, date picker (and what follows it) and time-of-day slider. */
+function TimeControls({
+  travel,
+  isLive,
+  stale,
+  filter,
+}: {
+  travel: BoardUrl;
+  isLive: boolean;
+  stale: boolean;
+  /** Shown right after the date field. */
+  filter?: React.ReactNode;
+}) {
   const { t, f } = useI18n();
   const { date, minutes, pending } = travel;
 
@@ -730,6 +770,7 @@ function TimeControls({ travel, isLive, stale }: { travel: BoardUrl; isLive: boo
         className={input}
         aria-label={t("board.date")}
       />
+      {filter}
       <input
         type="range"
         min={0}

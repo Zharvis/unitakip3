@@ -120,8 +120,6 @@
   "board": {
     "loading": "Loading board…",
     "holidayMode": "Holiday mode: uni plans paused",
-    "headcount": "Facility {facility} · Uni {uni} · elsewhere {elsewhere}",
-    "headcountNoUniPlan": "No Uni plan {count}",
     "notLive": "Not live.",
     "backToNow": "Back to now",
     "stale": "The board hasn’t updated since {time}. Check your connection.",

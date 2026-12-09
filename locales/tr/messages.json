@@ -120,8 +120,6 @@
   "board": {
     "loading": "Pano yükleniyor…",
     "holidayMode": "Tatil modu: üniversite planları duraklatıldı",
-    "headcount": "Yurt {facility} · Üniversite {uni} · başka yerde {elsewhere}",
-    "headcountNoUniPlan": "Üniversite planı yok {count}",
     "notLive": "Şu an değil.",
     "backToNow": "Şimdiye dön",
     "stale": "Pano {time} saatinden beri güncellenmedi. Bağlantını kontrol et.",
