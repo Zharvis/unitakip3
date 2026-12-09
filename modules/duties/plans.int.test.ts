@@ -871,6 +871,62 @@ describe("Duty plans DAL lifecycle", () => {
     expect(trimmed?.assignments).toHaveLength(2);
   });
 
+  test("editPublishedPlan edits the active plan in place while a draft is open, keeping its publish time and round and leaving the draft untouched", async () => {
+    const kitchen = await newDutyType("Kitchen active");
+    const tea = await newDutyType("Tea active");
+
+    const earlier = await plans.createDutyPlanDraft(staff1, { title: "Earlier" });
+    madePlans.push(earlier);
+    await plans.setDraftStudentDuties(staff1, earlier, cyId, [tea]);
+    await plans.publishDutyPlanDraft(staff1);
+
+    const live = await plans.createDutyPlanDraft(staff1, { title: "Liev" });
+    madePlans.push(live);
+    await plans.setDraftStudentDuties(staff1, live, adaId, [kitchen]);
+    await plans.setDraftStudentDuties(staff1, live, benId, [kitchen]);
+    await plans.publishDutyPlanDraft(staff1);
+    const draft = await plans.createDutyPlanDraft(staff1, { title: "Next" });
+    madePlans.push(draft);
+    await plans.setDraftStudentDuties(staff1, draft, cyId, [kitchen]);
+
+    const roundsBefore = await plans.publishedRounds(staff1);
+    const draftBefore = await plans.draftPlan(staff1);
+    const active = await plans.activePlanMeta(staff1);
+
+    // Passing the stored publish time back unchanged is allowed.
+    const result = await plans.editPublishedPlan(staff2, {
+      planId: live,
+      expectedUpdatedAt: active!.updatedAt,
+      title: "Live",
+      publishedAt: active!.publishedAt!,
+      assignments: [
+        { studentId: adaId, dutyTypeId: kitchen },
+        { studentId: adaId, dutyTypeId: tea },
+        { studentId: cyId, dutyTypeId: tea },
+      ],
+    });
+    expect(result.changed).toBe(true);
+    expect(result.changedStudents.map((s) => s.studentId).sort()).toEqual([adaId, benId, cyId].sort());
+
+    const after = await plans.activePlanMeta(staff1);
+    expect(after).toMatchObject({ id: live, status: "active", title: "Live", publishedAt: active!.publishedAt });
+    expect(after!.updatedAt).not.toBe(active!.updatedAt);
+    const roundsAfter = await plans.publishedRounds(staff1);
+    expect(roundsAfter.rounds.map((r) => [r.plan.id, r.roundNumber])).toEqual(
+      roundsBefore.rounds.map((r) => [r.plan.id, r.roundNumber]),
+    );
+    const liveRound = roundsAfter.rounds.find((r) => r.plan.id === live)!;
+    expect(liveRound.assignments).toHaveLength(3);
+    expect(liveRound.assignments).toEqual(
+      expect.arrayContaining([
+        { studentId: adaId, dutyTypeId: kitchen },
+        { studentId: adaId, dutyTypeId: tea },
+        { studentId: cyId, dutyTypeId: tea },
+      ]),
+    );
+    expect(await plans.draftPlan(staff1)).toEqual(draftBefore);
+  });
+
   describe("editPublishedPlan refuses", () => {
     type Ctx = { kitchen: number; retired: number; activePublishedAt: string };
     const HOUR = 3_600_000;
@@ -917,6 +973,8 @@ describe("Duty plans DAL lifecycle", () => {
         key: "duties.errors.planCannotAssign",
       },
       { name: "a stale expectedUpdatedAt", target: "archived", stale: true, key: "duties.errors.planChanged" },
+      { name: "a stale expectedUpdatedAt on the active plan", target: "active", stale: true, key: "duties.errors.planChanged" },
+      { name: "a Student account on the active plan", target: "active", caller: "student", key: "errors.forbidden" },
       { name: "a Student account", target: "archived", caller: "student", key: "errors.forbidden" },
     ])("$name without changing anything", async ({ target, caller, stale, publishedAt, assignments, key }) => {
       const kitchen = await newDutyType("Kitchen refuse");
@@ -941,7 +999,7 @@ describe("Duty plans DAL lifecycle", () => {
       const { data: loaded } = await fx.db.from("duty_plans").select("updated_at").eq("id", planId).single();
       if (stale) {
         // Someone else changed the plan after this page loaded it.
-        await fx.db.from("duty_plans").update({ title: "Archived refuse (fixed)" }).eq("id", archivedId);
+        await fx.db.from("duty_plans").update({ title: "Refuse (fixed)" }).eq("id", planId);
       }
       const ctx: Ctx = { kitchen, retired, activePublishedAt: (await plans.activePlanMeta(staff1))!.publishedAt! };
 
