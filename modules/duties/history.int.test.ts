@@ -385,6 +385,7 @@ describe("Duties in History", () => {
           id: wrong,
           title: "Duplicate round",
           published_at: loaded!.plan.publishedAt,
+          reason: "duty_plan_deleted",
           // One entry per Student, ordered by student_id.
           assignments: [
             { student_id: adaId, duty_type_ids: [kitchen.id, tea.id], duty_names: [kitchen.name, tea.name] },
