@@ -249,6 +249,28 @@ describe("Duties Notifications on writes to published Duty plans", () => {
         madePlans.push(id);
       },
     },
+    {
+      name: "editing an archived plan",
+      write: async ({ kitchen, tea, activePublishedAt }) => {
+        const id = await plans.recordPastRound(staff, {
+          title: "Past round",
+          publishedAt: new Date(Date.parse(activePublishedAt) - 86_400_000).toISOString(),
+          assignments: [{ studentId: adaId, dutyTypeId: tea }],
+        });
+        madePlans.push(id);
+        const loaded = await plans.archivedPlan(staff, id);
+        await plans.editPublishedPlan(staff, {
+          planId: id,
+          expectedUpdatedAt: loaded!.plan.updatedAt,
+          title: "Past round (fixed)",
+          assignments: [
+            { studentId: adaId, dutyTypeId: kitchen },
+            { studentId: benId, dutyTypeId: tea },
+            { studentId: cyId, dutyTypeId: kitchen },
+          ],
+        });
+      },
+    },
   ])("$name notifies nobody", async ({ write }) => {
     const kitchen = await newDutyType("Kitchen write");
     const tea = await newDutyType("Tea write");

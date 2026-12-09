@@ -1,7 +1,8 @@
 // Core, client-safe Duty plan types, validation, and lightweight formatting shared by server DAL,
 // Server Actions, Server Components, and the Duties workspace projection module.
 import { UserError } from "@/lib/action";
-import { localToDate } from "@/lib/time";
+import { dateToLocal, localToDate } from "@/lib/time";
+import { sortByDutyOrder, type DutyOrderKey } from "./duty-order";
 import type { DutyType } from "./duty-types-validation";
 
 export const DUTY_PLAN_TITLE_MAX = 120;
@@ -115,6 +116,118 @@ export const PAST_ROUND_DEFAULT_TIME = "12:00";
  */
 export function pastRoundPublishedAt(day: string, time: string = PAST_ROUND_DEFAULT_TIME): string {
   return localToDate(`${day}T${time}`).toISOString();
+}
+
+/** A stored publish time as the plan editor shows it: facility-local day and time of day. */
+export function planEditorDayTime(publishedAt: string): { day: string; time: string } {
+  const [day, time] = dateToLocal(new Date(publishedAt)).split("T");
+  return { day, time };
+}
+
+/**
+ * The publish time an edit saves: the stored `original` instant (seconds and all) while the
+ * editor's facility-local day and time still match it, else the new day and time.
+ */
+export function editedPublishedAt(original: string, day: string, time: string): string {
+  const shown = planEditorDayTime(original);
+  return shown.day === day && shown.time === time ? original : pastRoundPublishedAt(day, time);
+}
+
+/** One version of a published Duty plan, as the plan editor compares them. */
+export type PlanVersion = {
+  title: string | null;
+  publishedAt: string | null;
+  assignments: readonly DutyAssignment[];
+};
+
+/** One Student's change between two plan versions; both lists in canonical Duty order. */
+export type PlanStudentChange = {
+  studentId: number;
+  addedDutyTypeIds: number[];
+  removedDutyTypeIds: number[];
+};
+
+/** Everything an edit changes, as the confirmation popup lists it. */
+export type PlanChange = {
+  /** Students whose Duty types changed, in the order of the `students` given (others last, by id). */
+  students: PlanStudentChange[];
+  title: { before: string | null; after: string | null } | null;
+  publishedAt: { before: string | null; after: string | null } | null;
+  /** Editing the active plan only: the changed Students who are active, i.e. who get a Notification. */
+  notifiedStudentIds: number[];
+  unchanged: boolean;
+};
+
+const normalTitle = (title: string | null): string | null => title?.replace(/\r\n?/g, "\n").trim() || null;
+
+const sameInstant = (a: string | null, b: string | null): boolean =>
+  a === b || (a !== null && b !== null && Date.parse(a) === Date.parse(b));
+
+function dutyTypeIdsByStudent(assignments: readonly DutyAssignment[]): Map<number, Set<number>> {
+  const map = new Map<number, Set<number>>();
+  for (const a of assignments) {
+    const set = map.get(a.studentId);
+    if (set) set.add(a.dutyTypeId);
+    else map.set(a.studentId, new Set([a.dutyTypeId]));
+  }
+  return map;
+}
+
+/**
+ * What saving `after` over `before` changes (ADR 0014): per Student the Duty types added and removed
+ * (canonical Duty order by `dutyTypes`; ids not among them last), the title and publish time when
+ * they change (a title is compared trimmed, a publish time as an instant), and for the active plan
+ * (`isActivePlan`) the active Students who would be notified, the same rule as publishing.
+ * `unchanged` decides whether Save is offered at all.
+ */
+export function diffPlanVersions(
+  before: PlanVersion,
+  after: PlanVersion,
+  context: {
+    isActivePlan: boolean;
+    dutyTypes: readonly DutyOrderKey[];
+    students: readonly Pick<DutyPlanStudent, "id" | "isActive">[];
+  },
+): PlanChange {
+  const typeOrder = new Map(sortByDutyOrder(context.dutyTypes).map((d, idx) => [d.id, idx]));
+  const byDutyOrder = (a: number, b: number) =>
+    (typeOrder.get(a) ?? Infinity) - (typeOrder.get(b) ?? Infinity) || a - b;
+  const studentOrder = new Map(context.students.map((s, idx) => [s.id, idx]));
+  const activeStudents = new Set(context.students.filter((s) => s.isActive).map((s) => s.id));
+
+  const beforeSets = dutyTypeIdsByStudent(before.assignments);
+  const afterSets = dutyTypeIdsByStudent(after.assignments);
+  const studentIds = [...new Set([...beforeSets.keys(), ...afterSets.keys()])].sort(
+    (a, b) => (studentOrder.get(a) ?? Infinity) - (studentOrder.get(b) ?? Infinity) || a - b,
+  );
+
+  const students: PlanStudentChange[] = [];
+  for (const studentId of studentIds) {
+    const was = beforeSets.get(studentId) ?? new Set<number>();
+    const now = afterSets.get(studentId) ?? new Set<number>();
+    const addedDutyTypeIds = [...now].filter((id) => !was.has(id)).sort(byDutyOrder);
+    const removedDutyTypeIds = [...was].filter((id) => !now.has(id)).sort(byDutyOrder);
+    if (addedDutyTypeIds.length > 0 || removedDutyTypeIds.length > 0) {
+      students.push({ studentId, addedDutyTypeIds, removedDutyTypeIds });
+    }
+  }
+
+  const titleBefore = normalTitle(before.title);
+  const titleAfter = normalTitle(after.title);
+  const title = titleBefore === titleAfter ? null : { before: titleBefore, after: titleAfter };
+  const publishedAt = sameInstant(before.publishedAt, after.publishedAt)
+    ? null
+    : { before: before.publishedAt, after: after.publishedAt };
+
+  return {
+    students,
+    title,
+    publishedAt,
+    notifiedStudentIds: context.isActivePlan
+      ? students.map((s) => s.studentId).filter((id) => activeStudents.has(id))
+      : [],
+    unchanged: students.length === 0 && title === null && publishedAt === null,
+  };
 }
 
 export type PublishDutyPlanResult = {

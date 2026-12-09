@@ -1788,6 +1788,7 @@ export type Database = {
         Args: { p_changes: Json }
         Returns: Json
       }
+      duty_plan_audit_snapshot: { Args: { p_plan_id: number }; Returns: Json }
       duty_plan_overview: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1810,6 +1811,16 @@ export type Database = {
       duty_type_backfill_code: {
         Args: { p_name: string; p_taken?: string[] }
         Returns: string
+      }
+      edit_published_duty_plan: {
+        Args: {
+          p_assignments: Json
+          p_expected_updated_at: string
+          p_plan_id: number
+          p_published_at: string
+          p_title: string
+        }
+        Returns: Json
       }
       holiday_at: {
         Args: { p_at?: string }

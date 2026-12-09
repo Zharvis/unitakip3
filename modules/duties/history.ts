@@ -58,6 +58,7 @@ const fields = {
  */
 const REASON_LABELS = {
   past_round_recorded: "duties.history.actions.pastRoundRecorded",
+  published_plan_edited: "duties.history.actions.edited",
 } as const;
 
 function isLabelledReason(value: unknown): value is keyof typeof REASON_LABELS {
@@ -69,7 +70,9 @@ function isLabelledReason(value: unknown): value is keyof typeof REASON_LABELS {
  * per-Student changes under `duty_assignments` (with numeric `student_id` and preserved Duty type
  * names so History stays readable even if a Duty type is later renamed or retired). Deleting an
  * archived plan logs a `duty_plans` "deleted" entry with a snapshot of its title, publish time and
- * assignments, plus a `duty_assignments` removal (reason `duty_plan_deleted`) per Student on it. Duty areas and
+ * assignments, plus a `duty_assignments` removal (reason `duty_plan_deleted`) per Student on it.
+ * Editing a published plan logs a `duty_plans` update (old and new title and publish time) and one
+ * `duty_assignments` entry per changed Student, all labelled "edited". Duty areas and
  * Duty types are logged under `duty_areas` and `duty_types` via the Core `write_audit_log` trigger.
  */
 export const history: HistoryDescriber<Table, Names> = {

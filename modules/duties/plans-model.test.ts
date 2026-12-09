@@ -5,7 +5,10 @@ import {
   formatRoundTitle,
   isFairnessWindow,
   assignableCopy,
+  diffPlanVersions,
+  editedPublishedAt,
   parseChangedStudents,
+  planEditorDayTime,
   pastRoundPublishedAt,
   validatePlanTitle,
   type DutyPlanMeta,
@@ -137,5 +140,128 @@ describe("pastRoundPublishedAt", () => {
     { day: "2026-07-15", time: "07:30", iso: "2026-07-15T05:30:00.000Z" },
   ])("$day $time in facility time is $iso", ({ day, time, iso }) => {
     expect(pastRoundPublishedAt(day, time)).toBe(iso);
+  });
+});
+
+describe("editedPublishedAt", () => {
+  const original = "2026-07-15T10:34:56.789123+00:00";
+  it.each([
+    { name: "keeps the stored instant when day and time are unchanged", day: "2026-07-15", time: "12:34", iso: original },
+    { name: "uses the new facility-local time when it changed", day: "2026-07-15", time: "12:35", iso: "2026-07-15T10:35:00.000Z" },
+    { name: "uses the new facility-local day when it changed", day: "2026-07-14", time: "12:34", iso: "2026-07-14T10:34:00.000Z" },
+  ])("$name", ({ day, time, iso }) => {
+    expect(planEditorDayTime(original)).toEqual({ day: "2026-07-15", time: "12:34" });
+    expect(editedPublishedAt(original, day, time)).toBe(iso);
+  });
+});
+
+describe("diffPlanVersions", () => {
+  const dutyType = (id: number, position: number, areaPosition = 0) => ({
+    id,
+    name: `D${id}`,
+    areaId: areaPosition + 1,
+    areaName: `Area ${areaPosition}`,
+    areaPosition,
+    position,
+  });
+  // Canonical Duty order: 30 (area 0, pos 0), 10 (area 0, pos 1), 20 (area 1, pos 0).
+  const dutyTypes = [dutyType(10, 1), dutyType(20, 0, 1), dutyType(30, 0)];
+  // Display order of the Students: Cy (3), Ada (1), Ben (2, inactive).
+  const students = [
+    { id: 3, isActive: true },
+    { id: 1, isActive: true },
+    { id: 2, isActive: false },
+  ];
+  const at = "2026-03-01T11:00:00+00:00";
+  const base = {
+    title: "Spring",
+    publishedAt: at,
+    assignments: [
+      { studentId: 1, dutyTypeId: 10 },
+      { studentId: 2, dutyTypeId: 20 },
+    ],
+  };
+  const unchanged = { students: [], title: null, publishedAt: null, notifiedStudentIds: [], unchanged: true };
+
+  it.each([
+    {
+      name: "no change (title re-trimmed, publish time in another format)",
+      after: { ...base, title: "  Spring ", publishedAt: "2026-03-01T11:00:00.000Z" },
+      isActivePlan: false,
+      expected: unchanged,
+    },
+    {
+      name: "Duty types added and removed, in Student display order and canonical Duty order",
+      after: {
+        ...base,
+        assignments: [
+          { studentId: 1, dutyTypeId: 20 },
+          { studentId: 1, dutyTypeId: 30 },
+          { studentId: 3, dutyTypeId: 10 },
+          { studentId: 3, dutyTypeId: 30 },
+          { studentId: 2, dutyTypeId: 20 },
+        ],
+      },
+      isActivePlan: false,
+      expected: {
+        ...unchanged,
+        students: [
+          { studentId: 3, addedDutyTypeIds: [30, 10], removedDutyTypeIds: [] },
+          { studentId: 1, addedDutyTypeIds: [30, 20], removedDutyTypeIds: [10] },
+        ],
+        unchanged: false,
+      },
+    },
+    {
+      name: "a kept assignment of an inactive Student removed",
+      after: { ...base, assignments: [{ studentId: 1, dutyTypeId: 10 }] },
+      isActivePlan: false,
+      expected: {
+        ...unchanged,
+        students: [{ studentId: 2, addedDutyTypeIds: [], removedDutyTypeIds: [20] }],
+        unchanged: false,
+      },
+    },
+    {
+      name: "a title change, cleared to untitled",
+      after: { ...base, title: "   " },
+      isActivePlan: false,
+      expected: { ...unchanged, title: { before: "Spring", after: null }, unchanged: false },
+    },
+    {
+      name: "a publish-time change",
+      after: { ...base, publishedAt: "2026-02-01T11:00:00.000Z" },
+      isActivePlan: false,
+      expected: {
+        ...unchanged,
+        publishedAt: { before: at, after: "2026-02-01T11:00:00.000Z" },
+        unchanged: false,
+      },
+    },
+    {
+      name: "the active plan notifies only the active Students whose Duties changed",
+      after: {
+        ...base,
+        title: "Spring!",
+        assignments: [
+          { studentId: 1, dutyTypeId: 30 },
+          { studentId: 3, dutyTypeId: 10 },
+        ],
+      },
+      isActivePlan: true,
+      expected: {
+        students: [
+          { studentId: 3, addedDutyTypeIds: [10], removedDutyTypeIds: [] },
+          { studentId: 1, addedDutyTypeIds: [30], removedDutyTypeIds: [10] },
+          { studentId: 2, addedDutyTypeIds: [], removedDutyTypeIds: [20] },
+        ],
+        title: { before: "Spring", after: "Spring!" },
+        publishedAt: null,
+        notifiedStudentIds: [3, 1],
+        unchanged: false,
+      },
+    },
+  ])("$name", ({ after, isActivePlan, expected }) => {
+    expect(diffPlanVersions(base, after, { isActivePlan, dutyTypes, students })).toEqual(expected);
   });
 });

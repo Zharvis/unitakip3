@@ -217,6 +217,80 @@ describe("Duties in History", () => {
     expect(cyItems).toEqual([]);
   });
 
+  test("editing an archived plan writes one edited Duty plans entry with the old and new title and publish time and one entry per changed Student; a save with no changes writes nothing", async () => {
+    const kitchen = await newDutyType("KitchenEdit");
+    const tea = await newDutyType("TeaEdit");
+
+    const typo = await plans.createDutyPlanDraft(staff1, { title: "Autum round" });
+    madePlans.push(typo);
+    await plans.setDraftStudentDuties(staff1, typo, adaId, [kitchen.id]);
+    await plans.setDraftStudentDuties(staff1, typo, benId, [tea.id]);
+    await plans.setDraftStudentDuties(staff1, typo, cyId, [tea.id]);
+    await plans.publishDutyPlanDraft(staff1);
+
+    const current = await plans.createDutyPlanDraft(staff1, { title: "Current round" });
+    madePlans.push(current);
+    await plans.setDraftStudentDuties(staff1, current, cyId, [kitchen.id]);
+    await plans.publishDutyPlanDraft(staff1);
+
+    const auditIds = async () =>
+      (
+        await fx.db.from("audit_log").select("id").in("table_name", ["duty_plans", "duty_assignments"]).order("id")
+      ).data;
+
+    // Saving the plan exactly as loaded (title re-typed with spaces) changes and writes nothing.
+    const loaded = await plans.archivedPlan(staff2, typo);
+    const auditBefore = await auditIds();
+    expect(
+      await plans.editPublishedPlan(staff2, {
+        planId: typo,
+        expectedUpdatedAt: loaded!.plan.updatedAt,
+        title: " Autum round ",
+        publishedAt: loaded!.plan.publishedAt!,
+        assignments: loaded!.assignments,
+      }),
+    ).toEqual({ changed: false, changedStudents: [] });
+    expect(await auditIds()).toEqual(auditBefore);
+    expect((await plans.archivedPlan(staff2, typo))?.plan.updatedAt).toBe(loaded!.plan.updatedAt);
+
+    // Ada: Kitchen -> Kitchen, Tea; Ben unchanged; Cy: Tea removed. Renamed and moved back a day.
+    const publishedAt = new Date(Date.parse(loaded!.plan.publishedAt!) - 86_400_000).toISOString();
+    await plans.editPublishedPlan(staff2, {
+      planId: typo,
+      expectedUpdatedAt: loaded!.plan.updatedAt,
+      title: "Autumn round",
+      publishedAt,
+      assignments: [
+        { studentId: adaId, dutyTypeId: kitchen.id },
+        { studentId: adaId, dutyTypeId: tea.id },
+        { studentId: benId, dutyTypeId: tea.id },
+      ],
+    });
+
+    const plansPage = await readHistory(staff1, history, i18n, { module: "duties", kind: "dutyPlans" });
+    const planItems = plansPage.items.filter((item) => item.table === "duty_plans" && item.rowId === typo && item.action === "update");
+    expect(planItems).toHaveLength(1);
+    expect(planItems[0]).toMatchObject({ actorId: staff2Id, actionLabel: "edited" });
+    expect(planItems[0].summary).toContain("Autumn round");
+    expect(planItems[0].changes.map((c) => [c.field, c.before, c.after])).toEqual([
+      ["title", "Autum round", "Autumn round"],
+      ["published_at", i18n.f.dateTime(loaded!.plan.publishedAt!), i18n.f.dateTime(publishedAt)],
+    ]);
+
+    const latestFor = async (studentId: number) =>
+      (await readHistory(staff1, history, i18n, { module: "duties", studentId })).items[0];
+    const ada = await latestFor(adaId);
+    expect(ada).toMatchObject({ table: "duty_assignments", action: "update", actorId: staff2Id, actionLabel: "edited" });
+    expect(ada.summary).toBe(`${adaName} · ${kitchen.name}, ${tea.name} · Autumn round`);
+    expect(ada.changes.map((c) => [c.field, c.before, c.after])).toEqual([
+      ["duty_names", kitchen.name, `${kitchen.name}, ${tea.name}`],
+    ]);
+    expect(await latestFor(cyId)).toMatchObject({ table: "duty_assignments", action: "delete", actorId: staff2Id, actionLabel: "edited" });
+    // Ben's Duties on the edited plan did not change: no entry about the edit.
+    const benPage = await readHistory(staff1, history, i18n, { module: "duties", studentId: benId });
+    expect(benPage.items.filter((item) => item.actionLabel === "edited")).toEqual([]);
+  });
+
   test("deleting an archived plan writes one deleted duty_plans entry with its title, publish time and assignments, and shows in each affected Student's History", async () => {
     const kitchen = await newDutyType("KitchenDelete");
     const tea = await newDutyType("TeaDelete");

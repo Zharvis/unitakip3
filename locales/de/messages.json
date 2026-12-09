@@ -1544,7 +1544,7 @@
       "dutyCount": "{count, plural, =0 {Keine Dienste} one {# Dienst} other {# Dienste}}",
       "studentCount": "{count, plural, =0 {Keine Studenten} one {# Student} other {# Studenten}}",
       "studentActiveCount": "{active} von {total} aktiv",
-      "immutableNote": "Archivierte Dienstpläne zählen für die Fairness. Lösche eine falsche oder doppelte Runde, um sie herauszunehmen.",
+      "immutableNote": "Archivierte Dienstpläne zählen für die Fairness. Bearbeite eine Runde, um sie zu korrigieren, oder lösche eine falsche oder doppelte.",
       "copyToDraft": "In neuen Entwurf kopieren",
       "copyNote": "Kopiert nur noch aktive Studenten und aktive Dienstarten in einen neuen Entwurf.",
       "draftAlreadyOpen": "Es ist bereits ein Dienstplan-Entwurf offen. Schließe oder verwirf ihn, bevor du diesen Plan kopierst.",
@@ -1608,7 +1608,11 @@
       "pastRoundTooLate": "Eine vergangene Runde muss vor der aktuellen Runde liegen und darf nicht in der Zukunft liegen.",
       "pastRoundEmpty": "Teile mindestens einen Dienst zu, bevor du die vergangene Runde speicherst.",
       "pastRoundCannotAssign": "Nur aktive Studenten und aktive Dienstarten können einer vergangenen Runde hinzugefügt werden.",
-      "pastRoundDateRequired": "Wähle das Datum, an dem die vergangene Runde veröffentlicht wurde."
+      "pastRoundDateRequired": "Wähle das Datum, an dem die vergangene Runde veröffentlicht wurde.",
+      "publishTimeTooLate": "Die Veröffentlichungszeit muss vor der aktuellen Runde liegen und darf nicht in der Zukunft liegen.",
+      "planCannotAssign": "Nur aktive Studenten und aktive Dienstarten können einem Dienstplan hinzugefügt werden.",
+      "onlyPublishedEditable": "Hier können nur veröffentlichte Dienstpläne bearbeitet werden. Ändere den Entwurf im Entwurfseditor.",
+      "activePublishTimeLocked": "Die Veröffentlichungszeit der aktuellen Runde kann nicht geändert werden."
     },
     "history": {
       "kinds": {
@@ -1641,7 +1645,8 @@
       "dutyPlanDeleted": "Dienstplan gelöscht",
       "actions": {
         "deleted": "gelöscht",
-        "pastRoundRecorded": "vergangene Runde erfasst"
+        "pastRoundRecorded": "vergangene Runde erfasst",
+        "edited": "bearbeitet"
       }
     },
     "notifications": {
@@ -1679,6 +1684,28 @@
       "startEmpty": "Leerer Plan",
       "copyHint": "Beim Kopieren eines Plans werden nur aktive Studenten und aktive Dienstarten übernommen.",
       "assignedCount": "{count, plural, =0 {Keine Studenten zugeteilt} one {# Student zugeteilt} other {# Studenten zugeteilt}}"
+    },
+    "planEdit": {
+      "open": "Bearbeiten",
+      "title": "Dienstplan bearbeiten",
+      "intro": "Korrigiere Titel, Veröffentlichungszeit oder Zuteilungen dieser Runde. Gespeichert wird erst, wenn du die Änderungen bestätigst, und niemand wird benachrichtigt.",
+      "column": "Dieser Plan",
+      "review": "Änderungen prüfen",
+      "noChanges": "Noch nichts geändert.",
+      "keptHint": "Inaktive Studenten und ausgemusterte Dienstarten, die schon in diesem Plan stehen, bleiben, bis du sie entfernst.",
+      "pickerInactiveNote": "Dieser Student ist inaktiv. Du kannst seine Dienste aus diesem Plan entfernen, aber keine neuen hinzufügen.",
+      "pickerKept": "In diesem Plan behalten",
+      "pickerRemove": "{duty} entfernen",
+      "confirmTitle": "Diese Änderungen speichern?",
+      "confirmSave": "Änderungen speichern",
+      "changeTitle": "Titel",
+      "changePublishedAt": "Veröffentlichungszeit",
+      "untitled": "Ohne Titel",
+      "changeStudents": "{count, plural, one {Dienste von # Student ändern sich} other {Dienste von # Studenten ändern sich}}",
+      "added": "Hinzugefügt: {duties}",
+      "removed": "Entfernt: {duties}",
+      "renumber": "Die Runden werden nach der neuen Veröffentlichungszeit neu nummeriert.",
+      "notified": "{count, plural, =0 {Niemand wird benachrichtigt.} one {# Student wird benachrichtigt: {names}} other {# Studenten werden benachrichtigt: {names}}}"
     }
   },
   "studentHome": {

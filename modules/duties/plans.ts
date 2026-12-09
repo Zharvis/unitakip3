@@ -821,6 +821,66 @@ export async function recordPastRound(
   return Number(data);
 }
 
+export type EditPublishedPlanResult = {
+  /** False when the save changed nothing (and so wrote nothing). */
+  changed: boolean;
+  /** Active plan only: the active Students whose Duties changed, already notified. */
+  changedStudents: readonly ChangedStudent[];
+};
+
+/**
+ * Edits a published Duty plan in place (ADR 0014): replaces its full assignment set and changes its
+ * title (`undefined` keeps it, null or blank clears it) and publish time (`undefined` keeps it) when
+ * given. An archived plan's publish time must stay earlier than the active plan's; the rounds are
+ * renumbered. The active plan's publish time is locked. Only active Students and active Duty types
+ * can be added; existing assignments to inactive Students or retired Duty types may stay.
+ *
+ * `expectedUpdatedAt` is the plan's `updatedAt` as the caller loaded it: if the plan changed (or was
+ * deleted) since, nothing happens and `duties.errors.planChanged` is thrown. A save that changes
+ * nothing writes nothing. Editing an archived plan notifies nobody; for the active plan the active
+ * Students whose Duties changed are notified (as on publish).
+ */
+export async function editPublishedPlan(
+  supabase: Supabase,
+  input: {
+    planId: number;
+    expectedUpdatedAt: string;
+    title?: string | null;
+    publishedAt?: string;
+    assignments: readonly DutyAssignment[];
+  },
+): Promise<EditPublishedPlanResult> {
+  // Blank clears the title; null tells the function to keep it.
+  const title = input.title === undefined ? null : (validatePlanTitle(input.title) ?? "");
+  if (input.publishedAt !== undefined && Number.isNaN(Date.parse(input.publishedAt))) {
+    throw new UserError("duties.errors.publishTimeTooLate");
+  }
+  const { data, error } = await supabase.rpc("edit_published_duty_plan", {
+    p_plan_id: idArg(input.planId),
+    p_expected_updated_at: input.expectedUpdatedAt,
+    // Explicit nulls ("keep"): PostgREST resolves the function by the argument names sent.
+    p_title: title as string,
+    p_published_at: (input.publishedAt ?? null) as string,
+    p_assignments: input.assignments.map((a) => ({
+      student_id: idArg(a.studentId),
+      duty_type_id: idArg(a.dutyTypeId),
+    })),
+  });
+  throwFor(error, {
+    P0002: "duties.errors.planChanged",
+    DP409: "duties.errors.planChanged",
+    "55000": "duties.errors.onlyPublishedEditable",
+    DP423: "duties.errors.activePublishTimeLocked",
+    "22008": "duties.errors.publishTimeTooLate",
+    "22023": "duties.errors.planCannotAssign",
+    "23503": "errors.invalidSelection",
+    "23514": "duties.errors.planTitleTooLong",
+  });
+  const raw = (data ?? {}) as { changed?: unknown; changed_students?: unknown };
+  const changedStudents = await notifyChangedDutyStudents(raw.changed_students);
+  return { changed: raw.changed === true, changedStudents };
+}
+
 /**
  * Deletes an archived Duty plan and its assignments (ADR 0014), so the round stops counting toward
  * fairness and every later round is renumbered. The active plan and the draft are refused.

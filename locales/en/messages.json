@@ -1544,7 +1544,7 @@
       "dutyCount": "{count, plural, =0 {No duties} one {# duty} other {# duties}}",
       "studentCount": "{count, plural, =0 {No students} one {# student} other {# students}}",
       "studentActiveCount": "{active} of {total} active",
-      "immutableNote": "Archived duty plans count toward fairness. Delete a wrong or duplicate round to take it out.",
+      "immutableNote": "Archived duty plans count toward fairness. Edit a round to fix it, or delete a wrong or duplicate one.",
       "copyToDraft": "Copy to new draft",
       "copyNote": "Copies only still-active students and active duty types into a new draft.",
       "draftAlreadyOpen": "A draft duty plan is already open. Finish or discard it before copying this plan.",
@@ -1608,7 +1608,11 @@
       "pastRoundTooLate": "A past round must be earlier than the current round and can't be in the future.",
       "pastRoundEmpty": "Assign at least one duty before saving the past round.",
       "pastRoundCannotAssign": "Only active students and active duty types can be added to a past round.",
-      "pastRoundDateRequired": "Pick the date the past round was published."
+      "pastRoundDateRequired": "Pick the date the past round was published.",
+      "publishTimeTooLate": "The publish time must be earlier than the current round's and can't be in the future.",
+      "planCannotAssign": "Only active students and active duty types can be added to a duty plan.",
+      "onlyPublishedEditable": "Only published duty plans can be edited here. Change the draft in the draft editor.",
+      "activePublishTimeLocked": "The current round's publish time can't be changed."
     },
     "history": {
       "kinds": {
@@ -1641,7 +1645,8 @@
       "dutyPlanDeleted": "duty plan deleted",
       "actions": {
         "deleted": "deleted",
-        "pastRoundRecorded": "recorded past round"
+        "pastRoundRecorded": "recorded past round",
+        "edited": "edited"
       }
     },
     "notifications": {
@@ -1679,6 +1684,28 @@
       "startEmpty": "Empty plan",
       "copyHint": "Copying a plan takes over only active students and active duty types.",
       "assignedCount": "{count, plural, =0 {No students assigned} one {# student assigned} other {# students assigned}}"
+    },
+    "planEdit": {
+      "open": "Edit",
+      "title": "Edit duty plan",
+      "intro": "Fix this round's title, publish time or assignments. Nothing is saved until you confirm the changes, and nobody is notified.",
+      "column": "This plan",
+      "review": "Review changes",
+      "noChanges": "Nothing has changed yet.",
+      "keptHint": "Inactive students and retired duty types already on this plan stay until you remove them.",
+      "pickerInactiveNote": "This student is inactive. You can remove their duties from this plan but not add new ones.",
+      "pickerKept": "Kept on this plan",
+      "pickerRemove": "Remove {duty}",
+      "confirmTitle": "Save these changes?",
+      "confirmSave": "Save changes",
+      "changeTitle": "Title",
+      "changePublishedAt": "Publish time",
+      "untitled": "Untitled",
+      "changeStudents": "{count, plural, one {# student's duties change} other {# students' duties change}}",
+      "added": "Added: {duties}",
+      "removed": "Removed: {duties}",
+      "renumber": "The rounds will be renumbered to follow the new publish time.",
+      "notified": "{count, plural, =0 {Nobody is notified.} one {# student will be notified: {names}} other {# students will be notified: {names}}}"
     }
   },
   "studentHome": {
