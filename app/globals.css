@@ -984,3 +984,42 @@
     }
   }
 }
+
+/* DateInput calendar popover: hangs from its field's start edge, flips above when there's no room. */
+.date-popover {
+  inset: auto;
+  margin: 0;
+}
+@supports (position-area: block-end span-inline-end) and (anchor-name: --a) and (position-anchor: --a) {
+  .date-popover {
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    margin-block-start: 0.375rem;
+  }
+}
+@supports not ((position-area: block-end span-inline-end) and (anchor-name: --a) and (position-anchor: --a)) {
+  .date-popover {
+    position: fixed;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .date-popover {
+    opacity: 0;
+    translate: 0 -0.25rem;
+    transition: opacity, translate, display, overlay;
+    transition-duration: 0.12s;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    transition-behavior: allow-discrete;
+  }
+  .date-popover:popover-open {
+    opacity: 1;
+    translate: 0 0;
+    transition-duration: 0.18s;
+  }
+  @starting-style {
+    .date-popover:popover-open {
+      opacity: 0;
+      translate: 0 -0.25rem;
+    }
+  }
+}

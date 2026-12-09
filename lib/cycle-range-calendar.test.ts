@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addMonths,
   buildMonthWeeks,
+  buildSixWeekGrid,
   compareMonths,
   createCalendarContext,
   cycleDayCount,
@@ -71,6 +72,18 @@ describe("calendar month & day arithmetic", () => {
     expect(exactFour).toHaveLength(4);
     expect(exactFour[0][0]).toBe("2021-02-01");
     expect(exactFour[3][6]).toBe("2021-02-28");
+  });
+});
+
+describe("single-date picker six-week grid", () => {
+  it.each([
+    // Dec 2026 starts on a Tuesday: Monday-first pads one November day, Sunday-first pads two.
+    { weekStart: 1, first: "2026-11-30", last: "2027-01-10" },
+    { weekStart: 7, first: "2026-11-29", last: "2027-01-09" },
+  ])("always spans 42 days from the weekStart=$weekStart day on or before the 1st", ({ weekStart, first, last }) => {
+    const grid = buildSixWeekGrid({ year: 2026, month: 12 }, weekStart);
+    expect(grid).toHaveLength(42);
+    expect([grid[0], grid[41]]).toEqual([first, last]);
   });
 });
 

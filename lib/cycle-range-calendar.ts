@@ -73,6 +73,17 @@ export function buildMonthWeeks(month: CalendarMonth, weekStart = 1): (string | 
 }
 
 /**
+ * Fixed six-week grid (42 days) for a single-date picker: starts on the `weekStart` day on or before
+ * the 1st of `month` and fills leading/trailing cells with the neighbouring months' days, so the
+ * popover keeps one height while paging through months.
+ */
+export function buildSixWeekGrid(month: CalendarMonth, weekStart = 1): string[] {
+  const firstDay = formatDay(month.year, month.month, 1);
+  const start = shiftDayKey(firstDay, -((dayWeekday(firstDay) - weekStart + 7) % 7));
+  return Array.from({ length: 42 }, (_, i) => shiftDayKey(start, i));
+}
+
+/**
  * Interactive range-selection state:
  * - `{ start: null, end: null }`: nothing selected yet
  * - `{ start, end: null }`: start day picked, awaiting end day

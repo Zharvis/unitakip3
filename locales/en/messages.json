@@ -459,6 +459,12 @@
     "invalidDate": "Enter a date as {format}.",
     "invalidTime": "Enter a time as {format}.",
     "openCalendar": "Open calendar",
+    "calendar": "Calendar",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today",
+    "clear": "Clear",
+    "fullDay": "{weekday}, {date}",
     "dateOf": "{label} date",
     "timeOf": "{label} time"
   },

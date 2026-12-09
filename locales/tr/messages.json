@@ -459,6 +459,12 @@
     "invalidDate": "Tarihi {format} biçiminde girin.",
     "invalidTime": "Saati {format} biçiminde girin.",
     "openCalendar": "Takvimi aç",
+    "calendar": "Takvim",
+    "previousMonth": "Önceki ay",
+    "nextMonth": "Sonraki ay",
+    "today": "Bugün",
+    "clear": "Temizle",
+    "fullDay": "{weekday}, {date}",
     "dateOf": "{label} tarihi",
     "timeOf": "{label} saati"
   },

@@ -6,7 +6,9 @@
 // submitting the same ISO-style values ("YYYY-MM-DD", "HH:mm", "YYYY-MM-DDTHH:mm") under
 // `name` via a hidden input.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { CalendarDays } from "lucide-react";
+import { DateCalendar } from "@/components/date-calendar";
 import { useI18n } from "@/lib/i18n/client";
 
 type FieldProps = {
@@ -85,10 +87,21 @@ export function DateInput(props: FieldProps) {
     f.isoDate,
     t("input.invalidDate", { format: settings.datePlaceholder }),
   );
-  const picker = useRef<HTMLInputElement>(null);
+  const fieldRef = useRef<HTMLSpanElement>(null);
+  const popoverId = useId();
+  const anchorName = `--date-${popoverId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const [open, setOpen] = useState(false);
+
+  const openCalendar = () => {
+    try {
+      document.getElementById(popoverId)?.showPopover();
+    } catch {
+      // Already open, or popovers unsupported: typing still works.
+    }
+  };
 
   return (
-    <span className="relative inline-flex">
+    <span ref={fieldRef} className="relative inline-flex" style={{ anchorName } as React.CSSProperties}>
       <input
         ref={ref}
         type="text"
@@ -101,40 +114,38 @@ export function DateInput(props: FieldProps) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={onBlur}
+        onKeyDown={(e) => {
+          if (e.altKey && e.key === "ArrowDown") {
+            e.preventDefault();
+            openCalendar();
+          }
+        }}
         aria-label={props["aria-label"]}
-        className={`${className} w-32 pe-8 tabular-nums`}
+        className={`${className} w-32 pe-8 tabular-nums ${open ? "ring-2 ring-pine/30" : ""}`}
       />
       <button
         type="button"
         tabIndex={-1}
         aria-label={t("input.openCalendar")}
-        onClick={() => {
-          try {
-            picker.current?.showPicker();
-          } catch {
-            // showPicker unsupported: typing still works.
-          }
-        }}
-        className="absolute inset-y-0 end-0 flex cursor-pointer items-center px-2 text-faint hover:text-ink"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        title={t("input.openCalendar")}
+        popoverTarget={popoverId}
+        popoverTargetAction="toggle"
+        className={`absolute inset-y-0 end-0 flex cursor-pointer items-center px-2 transition-colors hover:text-ink ${open ? "text-pine" : "text-faint"}`}
       >
-        <svg viewBox="0 0 20 20" fill="currentColor" className="size-4" aria-hidden>
-          <path
-            fillRule="evenodd"
-            d="M5.75 2a.75.75 0 0 1 .75.75V4h7V2.75a.75.75 0 0 1 1.5 0V4h.25A2.75 2.75 0 0 1 18 6.75v8.5A2.75 2.75 0 0 1 15.25 18H4.75A2.75 2.75 0 0 1 2 15.25v-8.5A2.75 2.75 0 0 1 4.75 4H5V2.75A.75.75 0 0 1 5.75 2Zm-1 5.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25v-6.5c0-.69-.56-1.25-1.25-1.25H4.75Z"
-            clipRule="evenodd"
-          />
-        </svg>
+        <CalendarDays aria-hidden className="size-4" />
       </button>
-      {/* Hidden native input, only used to show the browser's calendar popup. */}
-      <input
-        ref={picker}
-        type="date"
-        max={max}
-        tabIndex={-1}
-        aria-hidden
+      <DateCalendar
+        id={popoverId}
+        anchorName={anchorName}
+        anchorRef={fieldRef}
         value={parsed ?? ""}
-        onChange={(e) => e.target.value && setText(f.isoDate(e.target.value))}
-        className="pointer-events-none absolute bottom-0 start-0 size-px opacity-0"
+        max={max}
+        canClear={!required && text !== ""}
+        onPick={(iso) => setText(iso ? f.isoDate(iso) : "")}
+        onDone={() => ref.current?.focus({ preventScroll: true })}
+        onOpenChange={setOpen}
       />
       {name && <input type="hidden" name={name} value={parsed ?? ""} />}
     </span>

@@ -459,6 +459,12 @@
     "invalidDate": "Gib ein Datum als {format} ein.",
     "invalidTime": "Gib eine Uhrzeit als {format} ein.",
     "openCalendar": "Kalender öffnen",
+    "calendar": "Kalender",
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "today": "Heute",
+    "clear": "Leeren",
+    "fullDay": "{weekday}, {date}",
     "dateOf": "{label} Datum",
     "timeOf": "{label} Uhrzeit"
   },
