@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, Copy, FileEdit } from "lucide-react";
+import { ArrowLeft, Copy, FileEdit, Pencil } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { DetailSkeleton } from "@/components/skeleton";
 import { Badge, Card, PageHeader, backLink, btn } from "@/components/ui";
@@ -21,9 +21,9 @@ export const generateMetadata = pageTitle("duties.archive.detailTitle");
 type Props = PageProps<"/[lang]/duties/[id]">;
 
 /**
- * Archived Duty plan detail (`/duties/[id]`): copy to a new draft, or delete the round (ADR 0014).
+ * Archived Duty plan detail (`/duties/[id]`): copy to a new draft, edit or delete the round (ADR 0014).
  * Returns 404 for malformed, unknown, draft, or active plan IDs, so the active plan never offers
- * Delete.
+ * Edit or Delete.
  */
 export default async function ArchivedDutyPlanPage({ params }: Props) {
   const { t } = await getI18n();
@@ -101,6 +101,10 @@ async function ArchivedPlanSection({ params }: Pick<Props, "params">) {
                 </SubmitButton>
               </ActionForm>
             )}
+            <Link href={`/duties/${archived.plan.id}/edit`} className={btn.secondary}>
+              <Pencil aria-hidden />
+              {t("duties.planEdit.open")}
+            </Link>
             <DeletePlanButton
               planId={archived.plan.id}
               expectedUpdatedAt={archived.plan.updatedAt}

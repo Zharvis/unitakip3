@@ -11,12 +11,16 @@ import { UserError, idArg, idField, optIdField, optStr, runAction, str, type Act
 import { isDayKey } from "@/lib/time";
 import {
   PAST_ROUND_DEFAULT_TIME,
+  editedPublishedAt,
   isFairnessWindow,
   pastRoundPublishedAt,
   type FairnessWindow,
   type PlanEditorValues,
 } from "@/modules/duties/plans-model";
 import * as plans from "@/modules/duties/plans";
+
+/** "HH:mm", 00:00 to 23:59. */
+const isClockTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
 /** Starts a new draft Duty plan (empty or copied from an active/archived plan) and opens /duties/draft. */
 export async function startDraft(_p: ActionState, form: FormData): Promise<ActionState> {
@@ -122,12 +126,53 @@ export async function recordPastRoundAction(values: PlanEditorValues): Promise<A
       throw new UserError("duties.errors.pastRoundDateRequired");
     }
     const time =
-      typeof values.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(values.time)
-        ? values.time
-        : PAST_ROUND_DEFAULT_TIME;
+      typeof values.time === "string" && isClockTime(values.time) ? values.time : PAST_ROUND_DEFAULT_TIME;
     planId = await plans.recordPastRound(supabase, {
       title: typeof values.title === "string" ? values.title : null,
       publishedAt: pastRoundPublishedAt(values.day, time),
+      assignments: values.assignments.map((a) => ({
+        studentId: idArg(a?.studentId),
+        dutyTypeId: idArg(a?.dutyTypeId),
+      })),
+    });
+  });
+  if (res?.error) return res;
+  redirect(`/duties/${planId}`);
+}
+
+/**
+ * Saves an edit to an archived Duty plan from the plan editor after its confirmation popup, then
+ * opens the plan. Bound by the page to the plan's id, its `updatedAt` and its publish time as the
+ * page loaded them: the stored publish time is kept while the editor's day and time still match it.
+ * Refused (with "this plan changed, reload") when the plan changed after the page loaded it.
+ */
+export async function editArchivedPlanAction(
+  planId: number,
+  expectedUpdatedAt: string,
+  originalPublishedAt: string,
+  values: PlanEditorValues,
+): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    if (
+      !values ||
+      typeof values !== "object" ||
+      !Array.isArray(values.assignments) ||
+      typeof expectedUpdatedAt !== "string" ||
+      Number.isNaN(Date.parse(expectedUpdatedAt)) ||
+      typeof originalPublishedAt !== "string" ||
+      Number.isNaN(Date.parse(originalPublishedAt))
+    ) {
+      throw new UserError("errors.invalidSelection");
+    }
+    if (typeof values.day !== "string" || !isDayKey(values.day) || typeof values.time !== "string" || !isClockTime(values.time)) {
+      throw new UserError("duties.errors.pastRoundDateRequired");
+    }
+    await plans.editPublishedPlan(supabase, {
+      planId: idArg(planId),
+      expectedUpdatedAt,
+      title: typeof values.title === "string" ? values.title : null,
+      publishedAt: editedPublishedAt(originalPublishedAt, values.day, values.time),
       assignments: values.assignments.map((a) => ({
         studentId: idArg(a?.studentId),
         dutyTypeId: idArg(a?.dutyTypeId),

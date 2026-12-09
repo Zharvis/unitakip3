@@ -17,11 +17,14 @@ import { stepRowIndex } from "@/modules/duties/picker-keys";
 import {
   DUTY_PLAN_TITLE_MAX,
   assignableCopy,
+  diffPlanVersions,
+  editedPublishedAt,
   formatRoundTitle,
   type DutyAssignment,
   type DutyPlanMeta,
   type DutyPlanStudent,
   type PlanEditorValues,
+  type PlanVersion,
   type PublishedRound,
 } from "@/modules/duties/plans-model";
 import {
@@ -36,15 +39,21 @@ import { DutiesToolbar } from "../duties-toolbar";
 import { HighlightBanner } from "../highlight-banner";
 import { RoundMatrix } from "../round-matrix";
 import { useDutiesWorkspace } from "../use-duties-workspace";
+import { PlanChangeDialog } from "./plan-change-dialog";
 
 /**
  * Editor for a published-style Duty plan whose changes stay local until saved (ADR 0014): recording
- * a past round (Ticket #246). Unlike the shared draft's live autosave, every pick only changes this
- * page's copy; Save hands the whole plan to `onSave` (a Server Action) in one step.
+ * a past round (Ticket #246) or editing a published plan (`edit`, Ticket #247). Unlike the shared
+ * draft's live autosave, every pick only changes this page's copy; Save hands the whole plan to
+ * `onSave` (a Server Action) in one step.
  *
  * It reuses the draft's Round matrix, Duty picker and Coverage panel: the plan being edited is the
  * matrix's editable (`draft`) column, labelled `columnLabel`. Only active Students and active Duty
  * types can be picked; starting from a copy of a published plan leaves out the rest.
+ *
+ * In edit mode there is no "Start from"; the plan's existing assignments of inactive Students and
+ * retired Duty types stay and can be removed in the picker. Save opens a confirmation popup listing
+ * the changes (`diffPlanVersions` against `edit.original`) and is disabled while nothing changed.
  */
 export function PlanEditor({
   rounds,
@@ -56,6 +65,7 @@ export function PlanEditor({
   saveLabel,
   cancelHref,
   onSave,
+  edit,
 }: {
   rounds: readonly PublishedRound[];
   /** Full Duty type catalog (active + retired); the picker offers active ones only. */
@@ -67,6 +77,8 @@ export function PlanEditor({
   saveLabel: string;
   cancelHref: string;
   onSave: (values: PlanEditorValues) => Promise<ActionState>;
+  /** Editing a published plan: the plan as loaded, and whether it is the active plan. */
+  edit?: { original: PlanVersion & { publishedAt: string }; isActivePlan: boolean };
 }) {
   const { t, f } = useI18n();
   const isDesktop = useMediaQuery(BREAKPOINT.lg);
@@ -78,6 +90,7 @@ export function PlanEditor({
   const [copyFrom, setCopyFrom] = useState("");
   const [error, setError] = useState<Message | null>(null);
   const [saving, startSaving] = useTransition();
+  const [confirming, setConfirming] = useState(false);
 
   const [coverageDrawerOpen, setCoverageDrawerOpen] = useState(false);
   const [pickerStudentId, setPickerStudentId] = useState<number | null>(null);
@@ -114,7 +127,20 @@ export function PlanEditor({
   }, [assignments]);
 
   const assignedStudentCount = dutyIdsByStudent.size;
-  const canSave = day !== "" && time !== "" && assignedStudentCount > 0 && !saving;
+
+  // Edit mode: what saving would change, with the Students in name order.
+  const change = useMemo(() => {
+    if (!edit || day === "" || time === "") return null;
+    const byName = [...students].sort((a, b) => ws.localeBundle.compare(fullName(a), fullName(b)));
+    return diffPlanVersions(
+      edit.original,
+      { title, publishedAt: editedPublishedAt(edit.original.publishedAt, day, time), assignments },
+      { isActivePlan: edit.isActivePlan, dutyTypes, students: byName },
+    );
+  }, [edit, day, time, title, assignments, students, dutyTypes, ws.localeBundle, fullName]);
+
+  const canSave =
+    day !== "" && time !== "" && !saving && (edit ? change !== null && !change.unchanged : assignedStudentCount > 0);
 
   const activePickerRowIndex = useMemo(
     () => (pickerStudentId === null ? -1 : ws.matrix.rows.findIndex((r) => r.student.id === pickerStudentId)),
@@ -190,6 +216,10 @@ export function PlanEditor({
   const handleSave = () => {
     if (!canSave) return;
     setError(null);
+    if (edit && !confirming) {
+      setConfirming(true);
+      return;
+    }
     startSaving(async () => {
       const res = await onSave({ title: title.trim() || null, day, time, assignments: [...assignments] });
       if (res?.error) setError(res.error);
@@ -198,7 +228,8 @@ export function PlanEditor({
 
   const renderEditedCell = (row: RoundMatrixRow, cell: RoundMatrixCell, rowIndex: number) => {
     const studentId = row.student.id;
-    if (!row.student.isActive) {
+    // An inactive Student is read-only, except to remove what an edited plan already gives them.
+    if (!row.student.isActive && !(edit && dutyIdsByStudent.has(studentId))) {
       return <span className="inline-flex min-h-8 items-center justify-center px-2 text-xs text-faint">{cell.displayText}</span>;
     }
     const isOpen = pickerStudentId === studentId;
@@ -282,6 +313,7 @@ export function PlanEditor({
                 />
               </span>
             </div>
+            {!edit && (
             <label className={label}>
               {t("duties.planEditor.startFrom")}
               <select value={copyFrom} onChange={(e) => handleCopyFrom(e.target.value)} className={input}>
@@ -293,20 +325,29 @@ export function PlanEditor({
                 ))}
               </select>
             </label>
+            )}
           </div>
           <p className="text-xs text-mute">
-            {t("duties.planEditor.publishTimeHint")} {t("duties.planEditor.copyHint")}
+            {t("duties.planEditor.publishTimeHint")}{" "}
+            {edit ? t("duties.planEdit.keptHint") : t("duties.planEditor.copyHint")}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Badge tone={assignedStudentCount > 0 ? "pine" : "neutral"}>
-              {t("duties.planEditor.assignedCount", { count: assignedStudentCount })}
-            </Badge>
+            <span className="flex flex-wrap items-center gap-2">
+              <Badge tone={assignedStudentCount > 0 ? "pine" : "neutral"}>
+                {t("duties.planEditor.assignedCount", { count: assignedStudentCount })}
+              </Badge>
+              {change?.unchanged && <span className="text-xs text-mute">{t("duties.planEdit.noChanges")}</span>}
+            </span>
             <div className="flex flex-wrap items-center gap-2">
               <Link href={cancelHref} className={btn.secondary}>
                 {t("common.cancel")}
               </Link>
               <button type="button" disabled={!canSave} onClick={handleSave} className={btn.primary}>
-                {saving ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden /> : <Save aria-hidden />}
+                {saving && !confirming ? (
+                  <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
+                ) : (
+                  <Save aria-hidden />
+                )}
                 {saveLabel}
               </button>
             </div>
@@ -314,7 +355,23 @@ export function PlanEditor({
         </div>
       </Card>
 
-      {error && <Notice tone="danger">{t.message(error)}</Notice>}
+      {error && !confirming && <Notice tone="danger">{t.message(error)}</Notice>}
+
+      {confirming && change && (
+        <PlanChangeDialog
+          change={change}
+          students={students}
+          dutyTypes={dutyTypes}
+          formatFullName={fullName}
+          saving={saving}
+          error={error}
+          onConfirm={handleSave}
+          onClose={() => {
+            setConfirming(false);
+            setError(null);
+          }}
+        />
+      )}
 
       <DutiesToolbar
         groups={groups}
@@ -390,6 +447,7 @@ export function PlanEditor({
           onSave={handlePickerSave}
           onStepRow={handleStepRow}
           onClose={closePicker}
+          inactiveNote={edit ? t("duties.planEdit.pickerInactiveNote") : undefined}
         />
       )}
 
