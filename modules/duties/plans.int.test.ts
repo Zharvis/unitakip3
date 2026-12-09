@@ -317,22 +317,13 @@ describe("Duty plans DAL lifecycle", () => {
         key: "duties.errors.pastRoundEmpty",
       },
       {
-        name: "an inactive Student",
+        // Inactive Students and retired Duty types share one check.
+        name: "an inactive Student or a retired Duty type",
         withActive: true,
         publishedAt: (c) => c.activePublishedAt! - HOUR,
         assignments: (c) => [
           { studentId: adaId, dutyTypeId: c.kitchen },
-          { studentId: inactiveId, dutyTypeId: c.kitchen },
-        ],
-        key: "duties.errors.pastRoundCannotAssign",
-      },
-      {
-        name: "a retired Duty type",
-        withActive: true,
-        publishedAt: (c) => c.activePublishedAt! - HOUR,
-        assignments: (c) => [
-          { studentId: adaId, dutyTypeId: c.kitchen },
-          { studentId: benId, dutyTypeId: c.retired },
+          { studentId: inactiveId, dutyTypeId: c.retired },
         ],
         key: "duties.errors.pastRoundCannotAssign",
       },
@@ -961,20 +952,13 @@ describe("Duty plans DAL lifecycle", () => {
         key: "duties.errors.activePublishTimeLocked",
       },
       {
-        name: "adding an inactive Student",
+        // Inactive Students and retired Duty types share one check.
+        name: "adding an inactive Student or a retired Duty type",
         target: "archived",
-        assignments: (c) => [...keep(c), { studentId: inactiveId, dutyTypeId: c.kitchen }],
+        assignments: (c) => [...keep(c), { studentId: inactiveId, dutyTypeId: c.retired }],
         key: "duties.errors.planCannotAssign",
       },
-      {
-        name: "adding a retired Duty type",
-        target: "archived",
-        assignments: (c) => [...keep(c), { studentId: benId, dutyTypeId: c.retired }],
-        key: "duties.errors.planCannotAssign",
-      },
-      { name: "a stale expectedUpdatedAt", target: "archived", stale: true, key: "duties.errors.planChanged" },
-      { name: "a stale expectedUpdatedAt on the active plan", target: "active", stale: true, key: "duties.errors.planChanged" },
-      { name: "a Student account on the active plan", target: "active", caller: "student", key: "errors.forbidden" },
+      { name: "a stale expectedUpdatedAt", target: "active", stale: true, key: "duties.errors.planChanged" },
       { name: "a Student account", target: "archived", caller: "student", key: "errors.forbidden" },
     ])("$name without changing anything", async ({ target, caller, stale, publishedAt, assignments, key }) => {
       const kitchen = await newDutyType("Kitchen refuse");

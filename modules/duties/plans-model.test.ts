@@ -145,12 +145,15 @@ describe("pastRoundPublishedAt", () => {
 
 describe("editedPublishedAt", () => {
   const original = "2026-07-15T10:34:56.789123+00:00";
+  it("shows the stored instant in the editor as its facility-local day and minute", () => {
+    expect(planEditorDayTime(original)).toEqual({ day: "2026-07-15", time: "12:34" });
+  });
+
   it.each([
     { name: "keeps the stored instant when day and time are unchanged", day: "2026-07-15", time: "12:34", iso: original },
     { name: "uses the new facility-local time when it changed", day: "2026-07-15", time: "12:35", iso: "2026-07-15T10:35:00.000Z" },
     { name: "uses the new facility-local day when it changed", day: "2026-07-14", time: "12:34", iso: "2026-07-14T10:34:00.000Z" },
   ])("$name", ({ day, time, iso }) => {
-    expect(planEditorDayTime(original)).toEqual({ day: "2026-07-15", time: "12:34" });
     expect(editedPublishedAt(original, day, time)).toBe(iso);
   });
 });
