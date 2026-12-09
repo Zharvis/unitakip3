@@ -850,6 +850,7 @@ export type Database = {
           email: string
           full_name: string
           id: string
+          onboarded_at: string | null
           role: Database["public"]["Enums"]["app_role"]
           roll_call_taker: boolean
           student_id: number | null
@@ -860,6 +861,7 @@ export type Database = {
           email?: string
           full_name?: string
           id: string
+          onboarded_at?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           roll_call_taker?: boolean
           student_id?: number | null
@@ -869,6 +871,7 @@ export type Database = {
           email?: string
           full_name?: string
           id?: string
+          onboarded_at?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           roll_call_taker?: boolean
           student_id?: number | null
@@ -1821,6 +1824,10 @@ export type Database = {
           p_title: string
         }
         Returns: Json
+      }
+      finish_onboarding: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       holiday_at: {
         Args: { p_at?: string }

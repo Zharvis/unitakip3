@@ -1713,5 +1713,39 @@
   },
   "studentHome": {
     "partFailed": "Ana sayfanın bu bölümü yüklenemedi. Geri kalanı çalışmaya devam ediyor."
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "Hoş geldin, {name}!",
+      "body": "Artık uniyurt'a erişimin var. Başlamadan önce kısa bir tur atalım.",
+      "language": "Dil"
+    },
+    "stops": {
+      "nav": {
+        "title": "Bölümlerin",
+        "body": "Açabileceğin her şey burada. Gitmek için bir bölüme dokun."
+      },
+      "apps": {
+        "title": "Uygulama değiştir",
+        "body": "Dokuz noktalı düğme, Mevcut ve Ayarlar gibi kullanabileceğin tüm uniyurt bölümlerini listeler."
+      },
+      "search": {
+        "title": "Talebe bul",
+        "body": "Uygulamanın her yerinden bir talebeyi adıyla ara."
+      },
+      "bell": {
+        "title": "Bildirimler",
+        "body": "Yeni duyurular ve hatırlatmalar buraya gelir. Rozet, kaç tanesinin okunmadığını gösterir."
+      },
+      "account": {
+        "title": "Hesabın",
+        "body": "Hesap menüsünden dili değiştir, bildirimleri aç ya da oturumu kapat."
+      }
+    },
+    "progress": "{step} / {count}",
+    "start": "Turu başlat",
+    "next": "İleri",
+    "finish": "Başla",
+    "skip": "Atla"
   }
 }

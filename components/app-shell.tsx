@@ -510,7 +510,7 @@ function ShellChrome({
             </div>
 
             {searchHref && (
-              <div className="mx-auto hidden min-w-0 flex-1 justify-center md:flex">
+              <div data-tour="search-top" className="mx-auto hidden min-w-0 flex-1 justify-center md:flex">
                 <SearchField
                   targetHref={searchHref}
                   compact={!onSearchTarget}
@@ -526,16 +526,19 @@ function ShellChrome({
                   type="button"
                   onClick={() => setSearchAtPath(path)}
                   aria-label={t("nav.searchLabel")}
+                  data-tour="search-icon"
                   className={`${iconBtn} md:hidden`}
                 >
                   <Search aria-hidden />
                 </button>
               )}
-              {bell}
+              <span data-tour="bell" className="inline-flex">
+                {bell}
+              </span>
 
               {/* Desktop top-right 9-dot App Switcher */}
               {hasApps && (
-                <div ref={switcherRef} className="relative hidden md:block">
+                <div ref={switcherRef} data-tour="apps-top" className="relative hidden md:block">
                   <button
                     type="button"
                     onClick={() => setSwitcherAtPath((prev) => (prev === path ? null : path))}
@@ -563,7 +566,9 @@ function ShellChrome({
                 </div>
               )}
 
-              {account}
+              <span data-tour="account" className="inline-flex">
+                {account}
+              </span>
             </div>
           </>
         )}
@@ -572,6 +577,7 @@ function ShellChrome({
       {/* Desktop/Tablet Mini Rail (md..xl, or collapsed xl) */}
       <nav
         aria-label={t("nav.main")}
+        data-tour="nav-rail"
         className="fixed start-0 top-14 bottom-0 z-20 hidden w-[4.75rem] flex-col items-center gap-1 overflow-y-auto bg-chrome px-1.5 pt-3 pb-4 md:flex xl:group-data-[guide=expanded]/shell:hidden"
       >
         {sidebarItems.map((item) => {
@@ -617,6 +623,7 @@ function ShellChrome({
       {/* Desktop Focused Current-Module Sidebar (xl+ docked, md..xl drawer) */}
       <aside
         aria-label={t("nav.main")}
+        data-tour="nav-sidebar"
         inert={!docked && !drawerOpen}
         aria-modal={drawerOpen || undefined}
         role={drawerOpen ? "dialog" : undefined}
@@ -667,6 +674,7 @@ function ShellChrome({
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
         <nav
           aria-label={t("nav.main")}
+          data-tour="nav-phone"
           className="pointer-events-auto mx-auto flex h-14 max-w-md items-center gap-1 rounded-full bg-surface/95 p-1.5 shadow-[var(--shadow-lift)] backdrop-blur-md"
         >
           <div className="flex min-w-0 flex-1 items-center justify-around gap-0.5">
@@ -696,6 +704,7 @@ function ShellChrome({
           <button
             type="button"
             onClick={() => setMobileSheetAtPath((prev) => (prev === path ? null : path))}
+            data-tour="apps-dock"
             aria-expanded={mobileSheetOpen}
             aria-haspopup="dialog"
             aria-label={t("nav.main")}
