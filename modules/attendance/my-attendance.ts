@@ -9,8 +9,10 @@
 // (20270201000000_attendance_my_rate_from_cells.sql): staff, pending users, unlinked accounts and
 // inactive Students get an empty list, no levels and no rate. `my_attendance` hands over the
 // caller's own marks with their current Mark weights, and the rate comes from the same Attendance
-// rate module (rate.ts) as every staff rate, over the rows inside the window. Weights stay on the
-// server: `MyRollCall` doesn't carry them.
+// rate module (rate.ts) as every staff rate, over every row inside the window (read page by page,
+// past the API's row cap). So Mark weights do reach the Student account, through `my_attendance`
+// (ADR 0010, update of 2026-12-10), but they are not passed into page data: `MyRollCall` doesn't
+// carry them.
 import "server-only";
 import { check } from "@/lib/action";
 import { currentForDay } from "@/lib/cycles-server";
@@ -20,6 +22,7 @@ import { mondayAlignedFourWeeks } from "./four-weeks";
 import type { MarkKey } from "./lists";
 import type { MyAttendanceWindowSource } from "./my-attendance-window";
 import { attendanceRates, type Levels, type Rate } from "./rate";
+import { readAllPages } from "./report";
 import { cyclePeriod, periodBounds, type Period } from "./report-period";
 
 export type { MyAttendanceWindowSource };
@@ -51,17 +54,15 @@ export async function myAttendance(supabase: Supabase, { now = new Date() }: { n
   const window = activeCycle ? cyclePeriod(activeCycle) : mondayAlignedFourWeeks(now);
   const windowSource: MyAttendanceWindowSource = activeCycle ? "cycle" : "fourWeeks";
   const { from, until } = periodBounds(window);
-  const [rows, levelRows] = await Promise.all([
+  const [rows, windowRows, levelRows] = await Promise.all([
     myRows(supabase),
+    readAllPages((start, end) => supabase.rpc("my_attendance", { p_from: from.toISOString() }).range(start, end)),
     supabase.rpc("my_rate_levels").then(check),
   ]);
   const levels = levelRows.data[0];
   if (!levels) return { window, windowSource, levels: null, rate: null, rollCalls: rows.map(toMyRollCall) };
 
-  const inWindow = rows.filter((r) => {
-    const at = Date.parse(r.started_at);
-    return at >= from.getTime() && at < until.getTime();
-  });
+  const inWindow = windowRows.filter((r) => Date.parse(r.started_at) < until.getTime());
   const rates = attendanceRates({
     cells: inWindow.map((r) => ({ studentId: ME, rollCallId: r.roll_call_id, markId: r.mark_id })),
     marks: inWindow.map((r) => ({ id: r.mark_id, weight: r.weight })),

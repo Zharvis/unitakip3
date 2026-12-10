@@ -110,8 +110,11 @@ function chunked(ids: readonly number[]): (readonly number[])[] {
   return chunks;
 }
 
-/** Paginates a PostgREST query until a page comes back shorter than `PAGE_SIZE`. */
-async function readAllPages<T>(
+/**
+ * Paginates a PostgREST query (past its 1000-row cap) until a page comes back shorter than
+ * `PAGE_SIZE`. The query must be in a stable order.
+ */
+export async function readAllPages<T>(
   fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string; code?: string; details?: string | null } | null }>,
 ): Promise<T[]> {
   const all: T[] = [];
