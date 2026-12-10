@@ -27,3 +27,12 @@ The decisions that shape it:
 
 An admin who changes a weight changes historic rates. Settings say so next to the weight. Going
 back to snapshots later would mean backfilling a weight onto every past mark.
+
+## Update (2026-12-10)
+
+Every rate is now counted in one place, the app's Attendance rate module, from **Cells** (#251,
+#254). My attendance used to get its rate from a database function; now `my_attendance` hands
+the Student account its own Cells with each mark's current Mark weight, and the module counts
+them as it does for staff. So Mark weights do reach Student accounts, but only through
+`my_attendance` and only for their own marks: they are not passed into page data, and the page
+shows the rate, never the weights.
