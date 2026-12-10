@@ -12,6 +12,8 @@ import type { ReportMatrix as ReportMatrixData, ReportSection } from "@/modules/
 import {
   activeMarks as activeMarksOf,
   cellView,
+  isEditing,
+  preview,
   shortcutKeyForMark,
   type MatrixCellCoord,
   type MatrixKeyEventInput,
@@ -104,24 +106,29 @@ function ensureCellVisible(container: HTMLElement, cell: HTMLElement) {
  */
 export function ReportMatrix({
   session,
-  sections,
   headed,
   levels,
-  overallAverage,
-  rollCallRates,
+  overallAverage: loadedOverallAverage,
+  rollCallRates: loadedRollCallRates,
   period,
   titleId,
   onSelectCell,
   onApplyMark,
   onCellKey,
 }: {
-  /** The Report's edit session: the matrix, and while editing its selection and pending edits. */
+  /**
+   * The Report's edit session: the matrix and its sections, and while editing its selection,
+   * pending edits and the live preview the matrix then shows.
+   */
   session: ReportEditState;
-  sections: readonly ReportSection[];
   headed: boolean;
   levels: Levels;
+  /**
+   * The overall rate as loaded. The session doesn't hold it (nor `rollCallRates`): the page has
+   * them from the loaded Report, which the export menu uses too, so only the preview is derived here.
+   */
   overallAverage: number | null;
-  /** Each Roll call column's rate (the live preview's while editing). */
+  /** Each Roll call column's rate as loaded. */
   rollCallRates: Readonly<Record<number, number | null>>;
   period: Period;
   titleId: number | null;
@@ -131,13 +138,18 @@ export function ReportMatrix({
 }) {
   const { t, f } = useI18n();
   const { matrix, selectedCell, overrides } = session;
-  const isEditing = session.phase.kind !== "viewing";
+  const editing = isEditing(session);
   const scrollRef = useRef<HTMLDivElement>(null);
   const captionId = useId();
   const [scrolledX, setScrolledX] = useState(false);
   const sameYear = period.from.slice(0, 4) === period.to.slice(0, 4);
 
-  const activeMarks = useMemo(() => activeMarksOf({ matrix }), [matrix]);
+  const live = useMemo(() => preview(session), [session]);
+  const sections = live ? live.sections : session.sections;
+  const overallAverage = live ? live.overallAverage : loadedOverallAverage;
+  const rollCallRates = live ? live.rollCallRates : loadedRollCallRates;
+
+  const activeMarks = useMemo(() => activeMarksOf(matrix.marks), [matrix.marks]);
   const rollCallById = useMemo(() => new Map(matrix.rollCalls.map((rc) => [rc.id, rc])), [matrix.rollCalls]);
 
   const { rowNumberByStudent, studentById } = useMemo(() => {
@@ -178,8 +190,8 @@ export function ReportMatrix({
   const wasEditingRef = useRef(false);
   useEffect(() => {
     const prevEditing = wasEditingRef.current;
-    wasEditingRef.current = isEditing;
-    if (!isEditing || !selectedCell) return;
+    wasEditingRef.current = editing;
+    if (!editing || !selectedCell) return;
     const container = scrollRef.current;
     if (!container) return;
     const btn = container.querySelector<HTMLButtonElement>(
@@ -192,14 +204,14 @@ export function ReportMatrix({
     if (prevEditing) {
       ensureCellVisible(container, btn);
     }
-  }, [isEditing, selectedCell]);
+  }, [editing, selectedCell]);
 
-  const [prevEditState, setPrevEditState] = useState({ isEditing, overrides });
+  const [prevEditState, setPrevEditState] = useState({ editing, overrides });
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
-  if (isEditing !== prevEditState.isEditing || overrides !== prevEditState.overrides) {
-    const wasEditing = prevEditState.isEditing;
-    setPrevEditState({ isEditing, overrides });
-    if (!isEditing || !wasEditing || !selectedCell || !selectedStudent || !selectedRollCall) {
+  if (editing !== prevEditState.editing || overrides !== prevEditState.overrides) {
+    const wasEditing = prevEditState.editing;
+    setPrevEditState({ editing, overrides });
+    if (!editing || !wasEditing || !selectedCell || !selectedStudent || !selectedRollCall) {
       setLiveAnnouncement("");
     } else {
       const markName = selectedEffectiveMark?.name ?? t("attendance.take.unmarked");
@@ -247,7 +259,7 @@ export function ReportMatrix({
   return (
     <Card className="overflow-hidden !p-0">
       {/* Top strip while editing: the interactive mark bar. In view mode the legend sits behind the corner (i). */}
-      {isEditing ? (
+      {editing ? (
         <div
           role="toolbar"
           aria-label={t("attendance.report.editBarHint")}
@@ -467,7 +479,7 @@ export function ReportMatrix({
 
                         const view = cellView(session, coord);
 
-                        if (!isEditing) {
+                        if (!editing) {
                           const inRollCall = view.editable;
                           const mark = view.mark ?? undefined;
 

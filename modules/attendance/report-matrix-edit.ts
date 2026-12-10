@@ -5,8 +5,8 @@
 // outcomes back as `saveSucceeded` / `saveConflicted` / `saveFailed`.
 import type { WeightedMark } from "./lists";
 import { nextMark } from "./marking";
-import { attendanceRates, type RateCell } from "./rate";
-import type { ReportMatrix, ReportSection } from "./report-model";
+import type { RateCell } from "./rate";
+import { rateReport, type ReportMatrix, type ReportSection } from "./report-model";
 
 export type MatrixCellCoord = {
   studentId: number;
@@ -33,17 +33,23 @@ export type BatchEditPayloadItem = {
 /** Leaving Edit mode with pending edits: back to viewing (`exit`) or to another page (`navigate`). */
 export type DiscardIntent = { kind: "exit" } | { kind: "navigate"; href: string };
 
-/**
- * Where Edit mode is. Only `editing` takes cell and key events. `saving` holds the edits being
- * saved; `conflict` the cells someone else changed in the meantime.
- */
-export type ReportEditPhase =
-  | { kind: "viewing" }
+/** An Edit-mode phase the discard question can be asked over, and returns to on "Keep editing". */
+export type ReportEditActivePhase =
   | { kind: "editing" }
   | { kind: "confirming" }
   | { kind: "saving"; edits: readonly BatchEditPayloadItem[] }
-  | { kind: "conflict"; conflicts: readonly MatrixCellCoord[] }
-  | { kind: "discarding"; intent: DiscardIntent };
+  | { kind: "conflict"; conflicts: readonly MatrixCellCoord[] };
+
+/**
+ * Where Edit mode is. Only `editing` takes cell and key events. `saving` holds the edits being
+ * saved; `conflict` the cells someone else changed in the meantime. `discarding` asks before
+ * dropping pending edits, over the phase it was asked from (`resume`): a guarded link can be
+ * clicked while the confirmation is open or a save is in flight, and that save still lands.
+ */
+export type ReportEditPhase =
+  | { kind: "viewing" }
+  | ReportEditActivePhase
+  | { kind: "discarding"; intent: DiscardIntent; resume: ReportEditActivePhase };
 
 export type ReportEditState = {
   matrix: ReportMatrix;
@@ -219,13 +225,15 @@ export function reportEditSession(state: ReportEditState, event: ReportEditEvent
       if (phase.kind !== "editing") return state;
       return resolveDiscardAction(state, { kind: "exit" });
 
+    // A filter change or a guarded link leaves from any Edit-mode phase, as the leave guard is on
+    // whenever edits are pending.
     case "navigate":
-      if (phase.kind !== "editing") return state;
+      if (phase.kind === "viewing") return state;
       return resolveDiscardAction(state, { kind: "navigate", href: event.href });
 
     case "keepEditing":
       if (phase.kind !== "discarding") return state;
-      return { ...state, phase: { kind: "editing" } };
+      return { ...state, phase: phase.resume };
 
     case "confirmDiscard":
       if (phase.kind !== "discarding") return state;
@@ -247,16 +255,16 @@ export function reportEditSession(state: ReportEditState, event: ReportEditEvent
     }
 
     case "saveSucceeded":
-      if (phase.kind !== "saving") return state;
+      if (shownPhase(state).kind !== "saving") return state;
       return discardEditSession(state);
 
     case "saveConflicted":
-      if (phase.kind !== "saving") return state;
-      return { ...state, phase: { kind: "conflict", conflicts: event.conflicts } };
+      if (shownPhase(state).kind !== "saving") return state;
+      return withShownPhase(state, { kind: "conflict", conflicts: event.conflicts });
 
     case "saveFailed":
-      if (phase.kind !== "saving") return state;
-      return { ...state, phase: { kind: "confirming" }, saveError: event.error };
+      if (shownPhase(state).kind !== "saving") return state;
+      return { ...withShownPhase(state, { kind: "confirming" }), saveError: event.error };
 
     case "reload":
       if (phase.kind !== "conflict") return state;
@@ -269,16 +277,34 @@ function discardEditSession(state: ReportEditState): ReportEditState {
   return initialSession(state.matrix, state.sections, state.filterKey);
 }
 
-/** Leaves at once when nothing is pending, otherwise asks first. */
+/** Leaves at once when nothing is pending, otherwise asks first over the current phase. */
 function resolveDiscardAction(state: ReportEditState, intent: DiscardIntent): ReportEditState {
-  if (pendingCount(state) > 0) return { ...state, phase: { kind: "discarding", intent } };
+  const resume = shownPhase(state);
+  if (resume.kind === "viewing") return state;
+  if (pendingCount(state) > 0) return { ...state, phase: { kind: "discarding", intent, resume } };
   return discardEditSession(state);
+}
+
+/** Replaces the phase under the discard question, or the phase itself when nothing is asked. */
+function withShownPhase(state: ReportEditState, next: ReportEditActivePhase): ReportEditState {
+  const { phase } = state;
+  return { ...state, phase: phase.kind === "discarding" ? { ...phase, resume: next } : next };
 }
 
 // ---------------------------------------------------------------------------------------------
 // Selectors
 
-const isEditing = (state: ReportEditState) => state.phase.kind !== "viewing";
+/** True in Edit mode, whatever its phase. */
+export const isEditing = (state: Pick<ReportEditState, "phase">) => state.phase.kind !== "viewing";
+
+/**
+ * The phase the page shows under a discard question: the confirmation stays open beneath it while
+ * a save is in flight or after a conflict. Otherwise the phase itself.
+ */
+export function shownPhase(state: Pick<ReportEditState, "phase">): Exclude<ReportEditPhase, { kind: "discarding" }> {
+  const { phase } = state;
+  return phase.kind === "discarding" ? phase.resume : phase;
+}
 
 /** Number of cells whose pending mark differs from the loaded one. */
 export function pendingCount(state: ReportEditState): number {
@@ -298,14 +324,15 @@ export function guardsLeave(state: ReportEditState): boolean {
 }
 
 /** Active Roll call marks in list order; retired marks are never offered or assignable. */
-export function activeMarks(state: Pick<ReportEditState, "matrix">): WeightedMark[] {
-  return state.matrix.marks.filter((m) => m.retiredAt === null);
+export function activeMarks(marks: readonly WeightedMark[]): WeightedMark[] {
+  return marks.filter((m) => m.retiredAt === null);
 }
 
 /** One cell as the matrix shows it. */
 export function cellView(state: ReportEditState, coord: MatrixCellCoord): MatrixCellView {
   const markId = effectiveCellMark(state, coord);
-  const { selectedCell, phase } = state;
+  const { selectedCell } = state;
+  const phase = shownPhase(state);
   return {
     mark: markId === undefined ? undefined : markId === null ? null : (state.matrix.marks.find((m) => m.id === markId) ?? null),
     dirty: isCellDirty(state, coord),
@@ -355,7 +382,7 @@ export function diff(state: ReportEditState): MatrixEditDiff {
  * null otherwise.
  */
 export function conflictDetails(state: ReportEditState): MatrixConflictCell[] | null {
-  if (state.phase.kind !== "conflict") return null;
+  if (shownPhase(state).kind !== "conflict") return null;
   return diff(state).rollCalls.flatMap((rc) =>
     rc.changes
       .filter((c) => c.conflicted)
@@ -387,21 +414,7 @@ export function preview(state: ReportEditState): MatrixLivePreview | null {
     }
   }
 
-  const rates = attendanceRates({
-    cells,
-    marks: matrix.marks,
-    sections: sections.map((s) => s.students.map((st) => st.studentId)),
-  });
-
-  return {
-    sections: sections.map((section, i) => ({
-      ...section,
-      students: section.students.map((student) => ({ ...student, rate: rates.byStudent.get(student.studentId) ?? null })),
-      average: rates.bySection[i],
-    })),
-    rollCallRates: Object.fromEntries(matrix.rollCalls.map((rc) => [rc.id, rates.byRollCall.get(rc.id) ?? null])),
-    overallAverage: rates.overall,
-  };
+  return rateReport({ cells, marks: matrix.marks, sections, rollCalls: matrix.rollCalls });
 }
 
 function normalizeShortcutChar(raw: string): string {
@@ -572,7 +585,7 @@ function setCellOverride(
  */
 function applyCellMark(state: ReportEditState, coord: MatrixCellCoord, markId: number | null): ReportEditState {
   if (!isCellEditable(state.matrix, coord)) return state;
-  if (markId !== null && !activeMarks(state).some((m) => m.id === markId)) return state;
+  if (markId !== null && !activeMarks(state.matrix.marks).some((m) => m.id === markId)) return state;
 
   const current = effectiveCellMark(state, coord);
   if (current === undefined || current === markId) return state;

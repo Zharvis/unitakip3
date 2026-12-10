@@ -11,7 +11,7 @@ import { useI18n } from "@/lib/i18n/client";
 import type { RollCallTitle } from "@/modules/attendance/lists";
 import type { Levels } from "@/modules/attendance/rate";
 import type { ReportMatrix as ReportMatrixData, ReportSection } from "@/modules/attendance/report-model";
-import { conflictDetails, diff, pendingCount, preview } from "@/modules/attendance/report-matrix-edit";
+import { conflictDetails, diff, isEditing, pendingCount, shownPhase } from "@/modules/attendance/report-matrix-edit";
 import type { Period, ReportSort, ReportView } from "@/modules/attendance/report-period";
 import { saveReportMatrixEdits } from "./actions";
 import { ReportEditConfirmDialog } from "./report-edit-confirm-dialog";
@@ -69,14 +69,15 @@ export function ReportClient({
   const edit = useReportEditSession(matrix, sections, { filterKey, save: saveReportMatrixEdits });
   const { session } = edit;
   const { phase } = session;
-  const isEditing = phase.kind !== "viewing";
-  const saving = phase.kind === "saving";
-  const popupOpen = phase.kind === "confirming" || saving || phase.kind === "conflict";
+  const editing = isEditing(session);
+  // A discard question asked over the confirmation keeps it open underneath.
+  const shown = shownPhase(session);
+  const saving = shown.kind === "saving";
+  const popupOpen = shown.kind === "confirming" || saving || shown.kind === "conflict";
 
   const markById = useMemo(() => new Map(matrix.marks.map((m) => [m.id, m])), [matrix.marks]);
   const pending = useMemo(() => pendingCount(session), [session]);
   const changes = useMemo(() => (popupOpen ? diff(session) : null), [popupOpen, session]);
-  const livePreview = useMemo(() => preview(session), [session]);
 
   const enterEditMode = () => {
     if (canEditMatrix) edit.enter();
@@ -112,15 +113,15 @@ export function ReportClient({
                 sort={filters.sort}
                 groupName={selectedGroupName}
                 titleName={selectedTitleName}
-                disabled={!canEditMatrix || isEditing}
+                disabled={!canEditMatrix || editing}
               />
-              {canEditMatrix && !isEditing && (
+              {canEditMatrix && !editing && (
                 <button type="button" onClick={enterEditMode} className={btn.secondary}>
                   <Pencil aria-hidden />
                   {t("common.edit")}
                 </button>
               )}
-              {canEditMatrix && isEditing && (
+              {canEditMatrix && editing && (
                 <>
                   <button type="button" disabled={saving} onClick={edit.exit} className={btn.ghost}>
                     {t("common.cancel")}
@@ -152,11 +153,10 @@ export function ReportClient({
         ) : view === "matrix" && matrix.rollCalls.length > 0 ? (
           <ReportMatrix
             session={session}
-            sections={livePreview ? livePreview.sections : sections}
             headed={headed}
             levels={levels}
-            overallAverage={livePreview ? livePreview.overallAverage : overallAverage}
-            rollCallRates={livePreview ? livePreview.rollCallRates : rollCallRates}
+            overallAverage={overallAverage}
+            rollCallRates={rollCallRates}
             period={filters.period}
             titleId={filters.titleId}
             onSelectCell={edit.selectCell}

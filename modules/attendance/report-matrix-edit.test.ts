@@ -221,7 +221,7 @@ describe("report edit session", () => {
 
   it("offers active marks in list order and NFC-normalized first-character shortcuts", () => {
     expect({
-      active: activeMarks(initialSession(matrix, sections, FILTER)).map((m) => m.id),
+      active: activeMarks(matrix.marks).map((m) => m.id),
       shortcuts: [...allMarks, { code: " É " }, { code: "1" }, { code: "I" }].map(shortcutKeyForMark),
     }).toEqual({
       active: [present.id, absent.id, excused.id, late.id],
@@ -483,6 +483,8 @@ describe("report edit session", () => {
     ];
     const adaConflict = { rollCallId: 102, studentId: 1, studentName: "Ada Lovelace", rollCallTitle: "Evening", startedAt: "2026-12-02T20:00:00Z" };
     const escape: ReportEditEvent = { type: "cellKey", input: { ...baseKey, key: "Escape" } };
+    const linkIntent = { kind: "navigate", href: "/en/attendance/102" } as const;
+    const link: ReportEditEvent = { type: "navigate", href: linkIntent.href };
 
     test.each<Case & { phase: ReportEditPhase; pending: number; saveError?: string; guards: boolean; conflicts?: MatrixConflictCell[] }>([
       { label: "Save needs a pending edit", events: [{ type: "enter" }, { type: "openConfirm" }], phase: { kind: "editing" }, pending: 0, guards: false },
@@ -541,23 +543,64 @@ describe("report edit session", () => {
       { label: "Back to editing after a conflict keeps the edits", events: [...conflicted, { type: "closeConfirm" }], phase: { kind: "editing" }, pending: 1, guards: true },
       { label: "Reload after a conflict drops the edits", events: [...conflicted, { type: "reload" }], phase: { kind: "viewing" }, pending: 0, guards: false },
       { label: "Cancel without pending edits leaves at once", events: [{ type: "enter" }, { type: "exit" }], phase: { kind: "viewing" }, pending: 0, guards: false },
-      { label: "Cancel with pending edits asks first", events: [...edited, { type: "exit" }], phase: { kind: "discarding", intent: { kind: "exit" } }, pending: 1, guards: true },
-      { label: "Escape on a cell asks first", events: [...edited, escape], phase: { kind: "discarding", intent: { kind: "exit" } }, pending: 1, guards: true },
+      { label: "Cancel with pending edits asks first", events: [...edited, { type: "exit" }], phase: { kind: "discarding", intent: { kind: "exit" }, resume: { kind: "editing" } }, pending: 1, guards: true },
+      { label: "Escape on a cell asks first", events: [...edited, escape], phase: { kind: "discarding", intent: { kind: "exit" }, resume: { kind: "editing" } }, pending: 1, guards: true },
       {
         label: "Escape elsewhere asks first",
         events: [...edited, { type: "globalKey", input: { ...baseKey, key: "Escape" } }],
-        phase: { kind: "discarding", intent: { kind: "exit" } },
+        phase: { kind: "discarding", intent: { kind: "exit" }, resume: { kind: "editing" } },
         pending: 1,
         guards: true,
       },
       {
         label: "leaving with pending edits asks first",
         events: [...edited, { type: "navigate", href: "/en/attendance/102" }],
-        phase: { kind: "discarding", intent: { kind: "navigate", href: "/en/attendance/102" } },
+        phase: { kind: "discarding", intent: { kind: "navigate", href: "/en/attendance/102" }, resume: { kind: "editing" } },
         pending: 1,
         guards: true,
       },
       { label: "leaving without pending edits goes at once", events: [{ type: "enter" }, { type: "navigate", href: "/x" }], phase: { kind: "viewing" }, pending: 0, guards: false },
+      {
+        label: "a link while confirming asks first",
+        events: [...edited, { type: "openConfirm" }, link],
+        phase: { kind: "discarding", intent: linkIntent, resume: { kind: "confirming" } },
+        pending: 1,
+        guards: true,
+      },
+      { label: "Keep editing after a link returns to the confirmation", events: [...edited, { type: "openConfirm" }, link, { type: "keepEditing" }], phase: { kind: "confirming" }, pending: 1, guards: true },
+      { label: "Discard after a link while confirming drops the edits", events: [...edited, { type: "openConfirm" }, link, { type: "confirmDiscard" }], phase: { kind: "viewing" }, pending: 0, guards: false },
+      {
+        label: "a link while saving asks first",
+        events: [...edited, { type: "openConfirm" }, { type: "save" }, link],
+        phase: { kind: "discarding", intent: linkIntent, resume: { kind: "saving", edits: [{ rollCallId: 102, studentId: 1, expectedMarkId: present.id, markId: absent.id }] } },
+        pending: 1,
+        guards: true,
+      },
+      { label: "a save that lands while asking returns to viewing", events: [...edited, { type: "openConfirm" }, { type: "save" }, link, { type: "saveSucceeded" }], phase: { kind: "viewing" }, pending: 0, guards: false },
+      {
+        label: "a save that fails while asking keeps asking over the error",
+        events: [...edited, { type: "openConfirm" }, { type: "save" }, link, { type: "saveFailed", error: "boom" }],
+        phase: { kind: "discarding", intent: linkIntent, resume: { kind: "confirming" } },
+        pending: 1,
+        saveError: "boom",
+        guards: true,
+      },
+      {
+        label: "a save that conflicts while asking keeps asking over the conflict",
+        events: [...edited, { type: "openConfirm" }, { type: "save" }, link, { type: "saveConflicted", conflicts: [{ rollCallId: 102, studentId: 1 }] }],
+        phase: { kind: "discarding", intent: linkIntent, resume: { kind: "conflict", conflicts: [{ rollCallId: 102, studentId: 1 }] } },
+        pending: 1,
+        guards: true,
+        conflicts: [adaConflict],
+      },
+      {
+        label: "a link after a conflict asks first",
+        events: [...conflicted, link],
+        phase: { kind: "discarding", intent: linkIntent, resume: { kind: "conflict", conflicts: [{ rollCallId: 102, studentId: 1 }, { rollCallId: 999, studentId: 9 }] } },
+        pending: 1,
+        guards: true,
+        conflicts: [adaConflict],
+      },
       { label: "Keep editing returns to editing", events: [...edited, escape, { type: "keepEditing" }], phase: { kind: "editing" }, pending: 1, guards: true },
       { label: "Discard drops the edits", events: [...edited, escape, { type: "confirmDiscard" }], phase: { kind: "viewing" }, pending: 0, guards: false },
     ])("$label", ({ events, phase, pending, saveError = null, guards, conflicts = null }) => {

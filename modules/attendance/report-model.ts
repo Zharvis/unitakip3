@@ -142,6 +142,40 @@ function matrixOf(
   return { rollCalls: columnsOfRollCalls, days, marks: columns, cells: byStudent };
 }
 
+/**
+ * Every rate the Report shows, from one call to the Attendance rate module: each student's rate
+ * and each Group section's average (sections and students kept in the given order), each Roll
+ * call column's rate and the overall average. The loaded Report and the Edit-mode preview both
+ * rate through here.
+ */
+export function rateReport<R extends { studentId: number }>({
+  cells,
+  marks,
+  sections,
+  rollCalls,
+}: {
+  cells: readonly RateCell[];
+  marks: readonly WeightedMark[];
+  sections: readonly { group: ReportGroup | null; students: readonly R[] }[];
+  /** The matrix's Roll call columns, for `rollCallRates`. */
+  rollCalls: readonly { id: number }[];
+}): {
+  sections: { group: ReportGroup | null; students: (R & { rate: Rate | null })[]; average: number | null }[];
+  rollCallRates: Record<number, number | null>;
+  overallAverage: number | null;
+} {
+  const rates = attendanceRates({ cells, marks, sections: sections.map((s) => s.students.map((r) => r.studentId)) });
+  return {
+    sections: sections.map((s, i) => ({
+      group: s.group,
+      students: s.students.map((r) => ({ ...r, rate: rates.byStudent.get(r.studentId) ?? null })),
+      average: rates.bySection[i],
+    })),
+    rollCallRates: Object.fromEntries(rollCalls.map((rc) => [rc.id, rates.byRollCall.get(rc.id) ?? null])),
+    overallAverage: rates.overall,
+  };
+}
+
 /** Builds the whole Attendance Report from one load. */
 export function buildReport({
   rollCalls,
@@ -188,26 +222,21 @@ export function buildReport({
     groups.filter((g) => g.kind === "group"),
     compare,
   );
-  const rates = attendanceRates({
-    cells: shownCells,
-    marks,
-    sections: grouped.map((s) => s.students.map((r) => r.studentId)),
-  });
-
-  const sections: ReportSection[] = grouped.map((s, i) => {
-    const rows = s.students.map((r): ReportRow => ({ ...r, rate: rates.byStudent.get(r.studentId) ?? null }));
-    return { group: s.group, students: sort === "rate" ? rows.toSorted(byRate(compare)) : rows, average: rates.bySection[i] };
-  });
   const columns = marks.filter((m) => m.retiredAt === null || given.has(m.id));
   const matrix = matrixOf(rollCalls, shownCells, columns);
+  const rated = rateReport({ cells: shownCells, marks, sections: grouped, rollCalls: matrix.rollCalls });
+
+  const sections: ReportSection[] = rated.sections.map((s) =>
+    sort === "rate" ? { ...s, students: s.students.toSorted(byRate(compare)) } : s,
+  );
 
   return {
     rows: sections.flatMap((s) => s.students),
     sections,
     headed: sections.some((s) => s.group !== null),
     columns,
-    overallAverage: rates.overall,
+    overallAverage: rated.overallAverage,
     matrix,
-    rollCallRates: Object.fromEntries(matrix.rollCalls.map((rc) => [rc.id, rates.byRollCall.get(rc.id) ?? null])),
+    rollCallRates: rated.rollCallRates,
   };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ToastState } from "@/components/toast";
 import { useI18n } from "@/lib/i18n/client";
 import { guardUnsavedLeave } from "@/modules/attendance/leave-guard";
@@ -10,12 +10,14 @@ import {
   globalKeyIntent,
   guardsLeave,
   initialSession,
+  isEditing,
   reportEditSession,
   type BatchEditPayloadItem,
   type MatrixCellCoord,
   type MatrixKeyEventInput,
   type MatrixKeyIntent,
   type ReportEditEvent,
+  type ReportEditState,
 } from "@/modules/attendance/report-matrix-edit";
 import type { ReportMatrix, ReportSection } from "@/modules/attendance/report-model";
 import type { SaveReportMatrixEditsResult } from "./actions";
@@ -48,12 +50,24 @@ export function useReportEditSession(
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastIdRef = useRef(0);
 
-  const send = useCallback((event: ReportEditEvent) => setSession((s) => reportEditSession(s, event)), []);
+  // The latest session, ahead of rendering: each event is reduced once, against the session as it
+  // is, and its result is what the handlers below answer from.
+  const latest = useRef<ReportEditState>(session);
+  useLayoutEffect(() => {
+    latest.current = session;
+  }, [session]);
+
+  const send = useCallback((event: ReportEditEvent): ReportEditState => {
+    const next = reportEditSession(latest.current, event);
+    latest.current = next;
+    setSession(next);
+    return next;
+  }, []);
 
   const [loaded, setLoaded] = useState({ matrix, sections, filterKey });
   if (loaded.matrix !== matrix || loaded.sections !== sections || loaded.filterKey !== filterKey) {
     setLoaded({ matrix, sections, filterKey });
-    send({ type: "loaded", matrix, sections, filterKey });
+    setSession((s) => reportEditSession(s, { type: "loaded", matrix, sections, filterKey }));
   }
 
   // A confirmed "navigate" discard drops the pending edits, so the guard is off before router.push.
@@ -96,21 +110,17 @@ export function useReportEditSession(
   }, [editing, send]);
 
   /** Before a filter change: true when it may go ahead (nothing pending), false when the user is asked first. */
-  const beforeNavigate = (href: string): boolean => {
-    const event: ReportEditEvent = { type: "navigate", href };
-    send(event);
-    return reportEditSession(session, event).phase.kind === "viewing";
-  };
+  const beforeNavigate = (href: string): boolean => !isEditing(send({ type: "navigate", href }));
 
   const confirmDiscard = () => {
-    const intent = session.phase.kind === "discarding" ? session.phase.intent : null;
+    const { phase } = latest.current;
+    const intent = phase.kind === "discarding" ? phase.intent : null;
     send({ type: "confirmDiscard" });
     if (intent?.kind === "navigate") router.push(intent.href);
   };
 
   const confirmSave = async () => {
-    const next = reportEditSession(session, { type: "save" });
-    send({ type: "save" });
+    const next = send({ type: "save" });
     if (next.phase.kind !== "saving") return;
     try {
       const res = await save([...next.phase.edits]);
@@ -134,11 +144,9 @@ export function useReportEditSession(
   };
 
   const cellKey = (input: MatrixKeyEventInput): MatrixKeyOutcome => {
-    const intent = cellKeyIntent(session, input);
-    if (intent.type === "cancel" && dialogOpen()) return { intent, selectedCell: session.selectedCell };
-    const event: ReportEditEvent = { type: "cellKey", input };
-    send(event);
-    return { intent, selectedCell: reportEditSession(session, event).selectedCell };
+    const intent = cellKeyIntent(latest.current, input);
+    if (intent.type === "cancel" && dialogOpen()) return { intent, selectedCell: latest.current.selectedCell };
+    return { intent, selectedCell: send({ type: "cellKey", input }).selectedCell };
   };
 
   return {
