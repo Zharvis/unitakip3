@@ -294,6 +294,34 @@ describe("myAttendance", () => {
   });
 });
 
+describe("my_attendance and my_rate_levels", () => {
+  let ada: { id: number };
+  let saved: number;
+  const clients: Record<"student" | "staff" | "pending" | "inactive", UserClient> = {} as never;
+
+  beforeAll(async () => {
+    const [student, ben, gone] = await Promise.all([fx.student(), fx.student(), fx.student()]);
+    ada = student;
+    saved = await take([[ada.id, marks.present.id], [ben.id, marks.absent.id], [gone.id, marks.present.id]]);
+    [clients.student, clients.inactive, clients.pending] = await Promise.all([account(ada.id), account(gone.id), fx.pendingUser().then(signIn)]);
+    clients.staff = staff;
+    await fx.db.from("students").update({ is_active: false }).eq("id", gone.id);
+  });
+
+  test.each<{ caller: keyof typeof clients; rows: () => [rollCallId: number, weight: number | null][]; levels: number }>([
+    { caller: "student", rows: () => [[saved, marks.present.weight]], levels: 1 },
+    { caller: "staff", rows: () => [], levels: 0 },
+    { caller: "pending", rows: () => [], levels: 0 },
+    { caller: "inactive", rows: () => [], levels: 0 },
+  ])("a $caller caller gets their own rows with current weights and levels only as a Student", async ({ caller, rows, levels }) => {
+    const client = clients[caller];
+    const [{ data: mine }, { data: rateLevels }] = await Promise.all([client.rpc("my_attendance"), client.rpc("my_rate_levels")]);
+
+    expect((mine ?? []).map((r) => [Number(r.roll_call_id), r.weight])).toEqual(rows());
+    expect(rateLevels ?? []).toHaveLength(levels);
+  });
+});
+
 describe("myAttendance for anyone else", () => {
   test("staff, admins, pending users, unlinked accounts and inactive Students get nothing", async () => {
     const [ada, ben] = await Promise.all([fx.student(), fx.student()]);
@@ -344,7 +372,7 @@ describe("myAttendance for anyone else", () => {
 
     expect(data).toHaveLength(1);
     expect(Object.keys(data![0]).sort()).toEqual(
-      ["mark_code", "mark_color", "mark_id", "mark_key", "mark_name", "roll_call_id", "started_at", "title"],
+      ["mark_code", "mark_color", "mark_id", "mark_key", "mark_name", "roll_call_id", "started_at", "title", "weight"],
     );
     expect(JSON.stringify(await myAttendance(client))).not.toContain("Overslept");
   });

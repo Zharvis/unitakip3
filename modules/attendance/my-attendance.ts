@@ -6,10 +6,11 @@
 //   const recent = await myRollCalls(supabase, { from: "2026-11-16" }); // Home's calendar
 //
 // Both RPCs are `security definer` and resolve the caller through current_student_id()
-// (20270118000000_attendance_my_attendance.sql): staff, pending users, unlinked accounts and
-// inactive Students get an empty list and no rate. Mark weights never leave the database for
-// non-staff callers, so SQL sums the counted marks' weights and the shared `rateOf` (rate.ts)
-// divides, as for the staff Report: both rates agree for the same period.
+// (20270201000000_attendance_my_rate_from_cells.sql): staff, pending users, unlinked accounts and
+// inactive Students get an empty list, no levels and no rate. `my_attendance` hands over the
+// caller's own marks with their current Mark weights, and the rate comes from the same Attendance
+// rate module (rate.ts) as every staff rate, over the rows inside the window. Weights stay on the
+// server: `MyRollCall` doesn't carry them.
 import "server-only";
 import { check } from "@/lib/action";
 import { currentForDay } from "@/lib/cycles-server";
@@ -18,7 +19,7 @@ import { localDayKey, localToDate } from "@/lib/time";
 import { mondayAlignedFourWeeks } from "./four-weeks";
 import type { MarkKey } from "./lists";
 import type { MyAttendanceWindowSource } from "./my-attendance-window";
-import { rateOf, type Levels, type Rate } from "./rate";
+import { attendanceRates, type Levels, type Rate } from "./rate";
 import { cyclePeriod, periodBounds, type Period } from "./report-period";
 
 export type { MyAttendanceWindowSource };
@@ -50,34 +51,41 @@ export async function myAttendance(supabase: Supabase, { now = new Date() }: { n
   const window = activeCycle ? cyclePeriod(activeCycle) : mondayAlignedFourWeeks(now);
   const windowSource: MyAttendanceWindowSource = activeCycle ? "cycle" : "fourWeeks";
   const { from, until } = periodBounds(window);
-  const [rollCalls, rates] = await Promise.all([
-    myRollCalls(supabase),
-    supabase.rpc("my_attendance_rate", {
-      p_from: from.toISOString(),
-      p_until: until.toISOString(),
-    }),
+  const [rows, levelRows] = await Promise.all([
+    myRows(supabase),
+    supabase.rpc("my_rate_levels").then(check),
   ]);
-  const rate = (check(rates).data ?? [])[0];
+  const levels = levelRows.data[0];
+  if (!levels) return { window, windowSource, levels: null, rate: null, rollCalls: rows.map(toMyRollCall) };
+
+  const inWindow = rows.filter((r) => {
+    const at = Date.parse(r.started_at);
+    return at >= from.getTime() && at < until.getTime();
+  });
+  const rates = attendanceRates({
+    cells: inWindow.map((r) => ({ studentId: ME, rollCallId: r.roll_call_id, markId: r.mark_id })),
+    marks: inWindow.map((r) => ({ id: r.mark_id, weight: r.weight })),
+  });
   return {
     window,
     windowSource,
-    levels: rate ? { lower: rate.yellow_from, upper: rate.green_from } : null,
-    rate: rate ? rateOf(Number(rate.weight_sum), rate.counted) : null,
-    rollCalls,
+    levels: { lower: levels.yellow_from, upper: levels.green_from },
+    rate: rates.byStudent.get(ME) ?? null,
+    rollCalls: rows.map(toMyRollCall),
   };
 }
 
-/**
- * The signed-in Student account's own marked saved Roll calls, newest first: those started from
- * facility day `from` on, else every one; at most `limit` when given. Empty for anyone else.
- */
-export async function myRollCalls(
-  supabase: Supabase,
-  { from, limit }: { from?: string; limit?: number } = {},
-): Promise<MyRollCall[]> {
+/** The one student `my_attendance` is about, as the rate module's student id. */
+const ME = 0;
+
+/** The caller's own marked saved Roll calls as `my_attendance` returns them, current weights included. */
+async function myRows(supabase: Supabase, { from, limit }: { from?: string; limit?: number } = {}) {
   const query = supabase.rpc("my_attendance", from ? { p_from: localToDate(`${from}T00:00`).toISOString() } : {});
-  const rows = check(await (limit === undefined ? query : query.limit(limit))).data ?? [];
-  return rows.map((r) => ({
+  return check(await (limit === undefined ? query : query.limit(limit))).data ?? [];
+}
+
+function toMyRollCall(r: Awaited<ReturnType<typeof myRows>>[number]): MyRollCall {
+  return {
     rollCallId: Number(r.roll_call_id),
     title: r.title,
     startedAt: r.started_at,
@@ -88,5 +96,16 @@ export async function myRollCalls(
       code: r.mark_code,
       color: r.mark_color,
     },
-  }));
+  };
+}
+
+/**
+ * The signed-in Student account's own marked saved Roll calls, newest first: those started from
+ * facility day `from` on, else every one; at most `limit` when given. Empty for anyone else.
+ */
+export async function myRollCalls(
+  supabase: Supabase,
+  options: { from?: string; limit?: number } = {},
+): Promise<MyRollCall[]> {
+  return (await myRows(supabase, options)).map(toMyRollCall);
 }

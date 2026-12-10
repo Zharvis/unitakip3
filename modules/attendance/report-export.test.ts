@@ -120,6 +120,7 @@ function makeInput({
     headed,
     levels: { lower: 75, upper: 90 },
     overallAverage: 81,
+    rollCallRates: Object.fromEntries(matrix.rollCalls.map((rc) => [rc.id, rc.id % 2 === 0 ? 70 : null])),
     period: { from: "2026-12-01", to: "2026-12-31" },
     filterParts: ["Study hall B", "Sorted by Attendance rate"],
     groupName: "Study hall B",
@@ -202,7 +203,6 @@ describe("sliceColumnsByDay", () => {
         day,
         startedAt: `${day}T09:00:00+01:00`,
         title: `RC ${i + 1}`,
-        rate: 90,
       })),
     };
   }

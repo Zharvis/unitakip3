@@ -19,7 +19,7 @@ describe("buildReportMatrix", () => {
     );
   });
 
-  it("groups roll calls by facility-local day (Europe/Berlin), computes weighted column rates, and builds cells", () => {
+  it("groups roll calls by facility-local day (Europe/Berlin), and builds cells", () => {
     const rawRollCalls = [
       // 2026-12-01 in Berlin (CET, UTC+1)
       { id: 101, startedAt: "2026-11-30T23:30:00Z", title: "Vazife" },
@@ -28,14 +28,11 @@ describe("buildReportMatrix", () => {
       { id: 103, startedAt: "2026-12-02T06:00:00Z", title: "Sabah" },
     ];
     const rawEntries = [
-      // RC 101: Ada present (100), Ben late (75), Cem excused (not counted) -> (100 + 75) / 2 = 87.5
       { rollCallId: 101, studentId: 1, markId: present.id },
       { rollCallId: 101, studentId: 2, markId: late.id },
       { rollCallId: 101, studentId: 3, markId: excused.id },
-      // RC 102: Ada unmarked (null), Ben excused (not counted) -> rate null
       { rollCallId: 102, studentId: 1, markId: null },
       { rollCallId: 102, studentId: 2, markId: excused.id },
-      // RC 103: Ada retiredUsed (50), Ben absent (0) -> (50 + 0) / 2 = 25
       { rollCallId: 103, studentId: 1, markId: retiredUsed.id },
       { rollCallId: 103, studentId: 2, markId: absent.id },
     ];
@@ -45,11 +42,6 @@ describe("buildReportMatrix", () => {
     expect(matrix.days.map((d) => ({ day: d.day, ids: d.rollCalls.map((rc) => rc.id) }))).toEqual([
       { day: "2026-12-01", ids: [101, 102] },
       { day: "2026-12-02", ids: [103] },
-    ]);
-    expect(matrix.rollCalls.map((rc) => ({ id: rc.id, rate: rc.rate }))).toEqual([
-      { id: 101, rate: 87.5 },
-      { id: 102, rate: null },
-      { id: 103, rate: 25 },
     ]);
     expect(matrix.cells).toEqual({
       1: { 101: present.id, 102: null, 103: retiredUsed.id },

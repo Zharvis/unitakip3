@@ -22,14 +22,14 @@ import type { Supabase } from "@/lib/supabase";
 import { localDayKey } from "@/lib/time";
 import * as lists from "./lists";
 import type { MarkKey, RollCallTitle, WeightedMark } from "./lists";
-import { averageRates, rateOf, type Levels, type Rate } from "./rate";
-import { buildReportMatrix, EMPTY_MATRIX, type RawMatrixEntry, type RawMatrixRollCall, type ReportMatrix } from "./report-matrix";
+import { attendanceRates, type Levels, type Rate, type RateCell } from "./rate";
+import { buildReportMatrix, EMPTY_MATRIX, type RawMatrixRollCall, type ReportMatrix } from "./report-matrix";
 import { defaultPeriod, periodBounds, resolvePeriod, type Period, type ReportSort } from "./report-period";
 import { blockKey, blocks, countsByMark, parseStatus, type BlockSnapshot, type Status } from "./roll-calls";
 
 const DEFAULT_LEVELS: Levels = { lower: 75, upper: 90 };
 const PAGE_SIZE = 1000;
-const ROLL_CALL_CHUNK = 50;
+const STUDENT_CHUNK = 200;
 
 type ParamValue = string | string[] | undefined;
 type IdParam = number | string | string[] | null | undefined;
@@ -96,6 +96,8 @@ export type ReportData = {
   overallAverage: number | null;
   /** Spreadsheet matrix of saved Roll calls (oldest -> newest) × shown students. */
   matrix: ReportMatrix;
+  /** Each matrix Roll call's rate, pooled over the shown students' counted marks (unrounded), or null. */
+  rollCallRates: Record<number, number | null>;
 };
 
 /** The student a per-student attendance page is about. */
@@ -140,22 +142,6 @@ function resolveSort(value: ParamValue): ReportSort {
   return firstParam(value) === "rate" ? "rate" : "name";
 }
 
-function computeRate(
-  counts: Readonly<Record<number, number>>,
-  marks: readonly { id: number; weight: number | null }[],
-): Rate | null {
-  const weights = new Map(marks.map((m) => [m.id, m.weight]));
-  let sum = 0;
-  let counted = 0;
-  for (const [id, n] of Object.entries(counts)) {
-    const weight = weights.get(Number(id));
-    if (weight === null || weight === undefined || n <= 0) continue;
-    sum += weight * n;
-    counted += n;
-  }
-  return rateOf(sum, counted);
-}
-
 function byRate(compare: (a: string, b: string) => number) {
   return (a: { name: string; rate: Rate | null }, b: { name: string; rate: Rate | null }): number => {
     const missing = (a.rate === null ? 1 : 0) - (b.rate === null ? 1 : 0);
@@ -176,14 +162,6 @@ function visibleColumns(marks: readonly WeightedMark[], rows: readonly { counts:
   return marks.filter((m) => m.retiredAt === null || counted.has(m.id));
 }
 
-function savedCounts(rollCalls: readonly Pick<StudentRollCall, "status" | "mark">[]): Record<number, number> {
-  const counts: Record<number, number> = {};
-  for (const rc of rollCalls) {
-    if (rc.status === "saved" && rc.mark) counts[rc.mark.id] = (counts[rc.mark.id] ?? 0) + 1;
-  }
-  return counts;
-}
-
 /** Paginates a PostgREST query until a page comes back shorter than `PAGE_SIZE`. */
 async function readAllPages<T>(
   fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string; code?: string; details?: string | null } | null }>,
@@ -196,73 +174,64 @@ async function readAllPages<T>(
   }
 }
 
-/** Reads every saved Roll call in `[from, until)` (optionally under `titleId`), oldest first, plus entries for `studentIds`. */
-async function readMatrix(
+// ── Public reads ─────────────────────────────────────────────
+
+/** The saved Roll calls (oldest first) and the cells of the students in them. */
+export type SavedCells = { rollCalls: RawMatrixRollCall[]; cells: RateCell[] };
+
+/**
+ * The one definition of what counts toward an Attendance rate (ADR 0010): every cell of a saved
+ * Roll call started in `period` (facility days, via `periodBounds`), optionally under `titleId`,
+ * for `studentIds`. Roll calls come oldest first and only when one of the students is in them.
+ * Used by `read`, `ofStudent` and `forStudentPanel`; the rate module trusts it.
+ */
+export async function savedCells(
   supabase: Supabase,
-  { from, until }: { from: Date; until: Date },
-  titleId: number | null,
-  studentIds: readonly number[],
-  marks: readonly WeightedMark[],
-): Promise<ReportMatrix> {
-  if (studentIds.length === 0) return EMPTY_MATRIX;
+  { period, titleId = null, studentIds }: { period: Period; titleId?: number | null; studentIds: readonly number[] },
+): Promise<SavedCells> {
+  const { from, until } = periodBounds(period);
+  const chunks: (readonly number[])[] = [];
+  for (let i = 0; i < studentIds.length; i += STUDENT_CHUNK) chunks.push(studentIds.slice(i, i + STUDENT_CHUNK));
 
-  const rawRollCalls = await readAllPages<{
-    id: number;
-    started_at: string;
-    title: { name: string } | null;
-  }>((start, end) => {
-    let q = supabase
-      .from("roll_calls")
-      .select("id, started_at, title:roll_call_titles(name)")
-      .eq("status", "saved")
-      .gte("started_at", from.toISOString())
-      .lt("started_at", until.toISOString())
-      .order("started_at", { ascending: true })
-      .order("id", { ascending: true })
-      .range(start, end);
-    if (titleId !== null) q = q.eq("title_id", idArg(titleId));
-    return q;
-  });
+  const pages = await Promise.all(
+    chunks.map((ids) =>
+      readAllPages<{
+        student_id: number;
+        mark_id: number | null;
+        roll_call: { id: number; started_at: string; title: { name: string } | null };
+      }>((start, end) => {
+        let q = supabase
+          .from("roll_call_students")
+          .select("student_id, mark_id, roll_call:roll_calls!inner(id, started_at, title:roll_call_titles(name))")
+          .eq("roll_call.status", "saved")
+          .gte("roll_call.started_at", from.toISOString())
+          .lt("roll_call.started_at", until.toISOString())
+          .in("student_id", ids)
+          .order("id", { ascending: true })
+          .range(start, end);
+        if (titleId !== null) q = q.eq("roll_call.title_id", idArg(titleId));
+        return q;
+      }),
+    ),
+  );
 
-  if (rawRollCalls.length === 0) return EMPTY_MATRIX;
-
-  const rollCallIds = rawRollCalls.map((rc) => rc.id);
-  const shownStudents = new Set(studentIds);
-  const filterByStudentsInSql = studentIds.length <= 200;
-  const rawEntries: RawMatrixEntry[] = [];
-
-  for (let i = 0; i < rollCallIds.length; i += ROLL_CALL_CHUNK) {
-    const rcChunk = rollCallIds.slice(i, i + ROLL_CALL_CHUNK);
-    const chunkRows = await readAllPages<{
-      roll_call_id: number;
-      student_id: number;
-      mark_id: number | null;
-    }>((start, end) => {
-      let q = supabase
-        .from("roll_call_students")
-        .select("roll_call_id, student_id, mark_id")
-        .in("roll_call_id", rcChunk)
-        .order("id", { ascending: true })
-        .range(start, end);
-      if (filterByStudentsInSql) q = q.in("student_id", studentIds);
-      return q;
-    });
-    for (const row of chunkRows) {
-      if (shownStudents.has(row.student_id)) {
-        rawEntries.push({ rollCallId: row.roll_call_id, studentId: row.student_id, markId: row.mark_id });
-      }
-    }
+  const rollCalls = new Map<number, RawMatrixRollCall>();
+  const cells: RateCell[] = [];
+  for (const row of pages.flat()) {
+    const rc = row.roll_call;
+    if (!rollCalls.has(rc.id)) rollCalls.set(rc.id, { id: rc.id, startedAt: rc.started_at, title: rc.title?.name ?? null });
+    cells.push({ studentId: row.student_id, rollCallId: rc.id, markId: row.mark_id });
   }
-
-  const normalizedRollCalls: RawMatrixRollCall[] = rawRollCalls.map((rc) => ({
-    id: rc.id,
-    startedAt: rc.started_at,
-    title: rc.title?.name ?? null,
-  }));
-  return buildReportMatrix(normalizedRollCalls, rawEntries, marks, shownStudents);
+  return {
+    rollCalls: [...rollCalls.values()].sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id),
+    cells,
+  };
 }
 
-// ── Public reads ─────────────────────────────────────────────
+/** One student's Attendance rate over their saved cells (ADR 0010), or null with nothing counted. */
+function rateOfStudent(studentId: number, cells: readonly RateCell[], marks: readonly WeightedMark[]): Rate | null {
+  return attendanceRates({ cells, marks }).byStudent.get(studentId) ?? null;
+}
 
 /**
  * Reads the Attendance Report for the given URL/filter params, resolving and clamping period,
@@ -298,6 +267,7 @@ export async function read(
       headed: false,
       overallAverage: null,
       matrix: EMPTY_MATRIX,
+      rollCallRates: {},
     };
   }
 
@@ -314,50 +284,57 @@ export async function read(
   );
 
   const studentIds = data.map((r) => r.student_id);
-  const [groupByStudent, matrix] = await Promise.all([
+  const [groupByStudent, saved] = await Promise.all([
     (async () => {
       const map = new Map<number, number>();
-      for (let i = 0; i < studentIds.length; i += 200) {
+      for (let i = 0; i < studentIds.length; i += STUDENT_CHUNK) {
         const { data: memberships } = check(
           await supabase
             .from("group_members")
             .select("student_id, group_id")
             .eq("group_kind", "group")
-            .in("student_id", studentIds.slice(i, i + 200)),
+            .in("student_id", studentIds.slice(i, i + STUDENT_CHUNK)),
         );
         for (const m of memberships) map.set(m.student_id, m.group_id);
       }
       return map;
     })(),
-    readMatrix(supabase, { from, until }, titleId, studentIds, marks),
+    savedCells(supabase, { period, titleId, studentIds }),
   ]);
 
-  const rows: ReportRow[] = data.map((r) => {
-    const counts = countsByMark(r.counts);
-    return {
-      studentId: r.student_id,
-      firstName: r.first_name,
-      lastName: r.last_name,
-      name: t("common.fullName", { first: r.first_name, last: r.last_name }),
-      isActive: r.is_active,
-      groupId: groupByStudent.get(r.student_id) ?? null,
-      rollCalls: r.roll_calls,
-      unmarked: r.unmarked,
-      counts,
-      rate: computeRate(counts, marks),
-    };
+  const unrated = data.map((r) => ({
+    studentId: r.student_id,
+    firstName: r.first_name,
+    lastName: r.last_name,
+    name: t("common.fullName", { first: r.first_name, last: r.last_name }),
+    isActive: r.is_active,
+    groupId: groupByStudent.get(r.student_id) ?? null,
+    rollCalls: r.roll_calls,
+    unmarked: r.unmarked,
+    counts: countsByMark(r.counts),
+  }));
+  const grouped = groupSections(
+    unrated,
+    groups.filter((g) => g.kind === "group"),
+    f.compare,
+  );
+  const rates = attendanceRates({
+    cells: saved.cells,
+    marks,
+    sections: grouped.map((s) => s.students.map((r) => r.studentId)),
   });
+  const rated = (r: (typeof unrated)[number]): ReportRow => ({ ...r, rate: rates.byStudent.get(r.studentId) ?? null });
 
-  const realGroups = groups.filter((g) => g.kind === "group");
-  const grouped = groupSections(rows, realGroups, f.compare);
-  const sections: ReportSection[] = grouped.map((s) => {
-    const students = sort === "rate" ? s.students.toSorted(byRate(f.compare)) : s.students;
+  const rows = unrated.map(rated);
+  const sections: ReportSection[] = grouped.map((s, i) => {
+    const students = s.students.map(rated);
     return {
       group: s.group,
-      students,
-      average: averageRates(students.map((r) => r.rate)),
+      students: sort === "rate" ? students.toSorted(byRate(f.compare)) : students,
+      average: rates.bySection[i],
     };
   });
+  const matrix = buildReportMatrix(saved.rollCalls, saved.cells, marks);
 
   return {
     filters: { period, titleId, groupId, sort },
@@ -369,8 +346,9 @@ export async function read(
     rows,
     sections,
     headed: sections.some((s) => s.group !== null),
-    overallAverage: averageRates(rows.map((r) => r.rate)),
+    overallAverage: rates.overall,
     matrix,
+    rollCallRates: Object.fromEntries(matrix.rollCalls.map((rc) => [rc.id, rates.byRollCall.get(rc.id) ?? null])),
   };
 }
 
@@ -414,9 +392,10 @@ export async function ofStudent(
     .lt("roll_call.started_at", until.toISOString());
   if (titleId !== null) rcQuery = rcQuery.eq("roll_call.title_id", idArg(titleId));
 
-  const [{ data: rows }, blocksByRow] = await Promise.all([
+  const [{ data: rows }, blocksByRow, saved] = await Promise.all([
     rcQuery.then(check),
     blocks(supabase, { studentId: id }),
+    savedCells(supabase, { period, titleId, studentIds: [id] }),
   ]);
 
   const rollCalls = rows
@@ -445,7 +424,7 @@ export async function ofStudent(
     cycles: cyclesNewestFirst(allCycles),
     titles,
     levels,
-    rate: computeRate(savedCounts(rollCalls), marks),
+    rate: rateOfStudent(id, saved.cells, marks),
     rollCalls,
   };
 }
@@ -499,27 +478,12 @@ export async function forStudentPanel(
   if (!levels) return null;
 
   const period = defaultPeriod(now, activeCycle ? [activeCycle] : []);
-  const { from, until } = periodBounds(period);
-  const counted = await readAllPages<{ mark_id: number | null }>((start, end) =>
-    supabase
-      .from("roll_call_students")
-      .select("mark_id, roll_call:roll_calls!inner(id)")
-      .eq("student_id", id)
-      .not("mark_id", "is", null)
-      .eq("roll_call.status", "saved")
-      .gte("roll_call.started_at", from.toISOString())
-      .lt("roll_call.started_at", until.toISOString())
-      .order("id")
-      .range(start, end),
-  );
-
-  const counts: Record<number, number> = {};
-  for (const { mark_id } of counted) if (mark_id !== null) counts[mark_id] = (counts[mark_id] ?? 0) + 1;
+  const saved = await savedCells(supabase, { period, studentIds: [id] });
 
   return {
     period,
     levels,
-    rate: computeRate(counts, marks),
+    rate: rateOfStudent(id, saved.cells, marks),
     latest: latest.data.map((rc) => {
       const row = rc.rows[0];
       return {

@@ -1,8 +1,8 @@
 // Pure, client-safe batch editing session model for the Attendance Report matrix (Spec #237, #238, #239).
 import type { WeightedMark } from "./lists";
 import { nextMark } from "./marking";
-import { averageRates, rateOf, type Rate } from "./rate";
-import type { ReportRow, ReportSection } from "./report";
+import { attendanceRates, type RateCell } from "./rate";
+import type { ReportSection } from "./report";
 import type { ReportMatrix } from "./report-matrix";
 
 export type MatrixCellCoord = {
@@ -626,66 +626,38 @@ export function buildBatchEditsPayload(
 }
 
 /**
- * Recalculates student rates, Group section averages, per-Roll-call footer rates, and the
- * overall Report average from the persisted matrix plus pending overrides using current Mark
- * weights (ADR 0010), preserving the exact pre-edit student row order.
+ * The live preview's rates: pending overrides laid over the persisted matrix cells, then every
+ * student, Group section, Roll call footer and overall rate from the Attendance rate module
+ * (rate.ts, ADR 0010), preserving the exact pre-edit student row order.
  */
 export function computeLivePreview(
   matrix: ReportMatrix,
   sections: readonly ReportSection[],
   overrides: MatrixCellOverrides,
 ): MatrixLivePreview {
-  const weights = new Map(matrix.marks.map((m) => [m.id, m.weight]));
-  const rollCallTotals = new Map<number, { sum: number; counted: number }>();
-  for (const rc of matrix.rollCalls) {
-    rollCallTotals.set(rc.id, { sum: 0, counted: 0 });
+  const cells: RateCell[] = [];
+  for (const section of sections) {
+    for (const { studentId } of section.students) {
+      for (const { id: rollCallId } of matrix.rollCalls) {
+        const markId = effectiveCellMark(matrix, overrides, { studentId, rollCallId });
+        if (markId !== undefined) cells.push({ studentId, rollCallId, markId });
+      }
+    }
   }
 
-  const allStudentRates: (Rate | null)[] = [];
-  const nextSections: ReportSection[] = sections.map((section) => {
-    const nextStudents: ReportRow[] = section.students.map((student) => {
-      let studentSum = 0;
-      let studentCounted = 0;
-
-      for (const rc of matrix.rollCalls) {
-        const markId = effectiveCellMark(matrix, overrides, {
-          studentId: student.studentId,
-          rollCallId: rc.id,
-        });
-        if (markId === undefined || markId === null) continue;
-        const weight = weights.get(markId);
-        if (weight === null || weight === undefined) continue;
-
-        studentSum += weight;
-        studentCounted += 1;
-        const rcTotal = rollCallTotals.get(rc.id);
-        if (rcTotal) {
-          rcTotal.sum += weight;
-          rcTotal.counted += 1;
-        }
-      }
-
-      const rate = rateOf(studentSum, studentCounted);
-      allStudentRates.push(rate);
-      return { ...student, rate };
-    });
-
-    return {
-      ...section,
-      students: nextStudents,
-      average: averageRates(nextStudents.map((s) => s.rate)),
-    };
+  const rates = attendanceRates({
+    cells,
+    marks: matrix.marks,
+    sections: sections.map((s) => s.students.map((st) => st.studentId)),
   });
 
-  const rollCallRates: Record<number, number | null> = {};
-  for (const rc of matrix.rollCalls) {
-    const total = rollCallTotals.get(rc.id);
-    rollCallRates[rc.id] = total ? (rateOf(total.sum, total.counted)?.percent ?? null) : null;
-  }
-
   return {
-    sections: nextSections,
-    rollCallRates,
-    overallAverage: averageRates(allStudentRates),
+    sections: sections.map((section, i) => ({
+      ...section,
+      students: section.students.map((student) => ({ ...student, rate: rates.byStudent.get(student.studentId) ?? null })),
+      average: rates.bySection[i],
+    })),
+    rollCallRates: Object.fromEntries(matrix.rollCalls.map((rc) => [rc.id, rates.byRollCall.get(rc.id) ?? null])),
+    overallAverage: rates.overall,
   };
 }

@@ -438,11 +438,9 @@ function paintReportToCanvas(
     const day = input.matrix.days[dayIdx];
     for (let rcIdx = 0; rcIdx < day.rollCalls.length; rcIdx += 1) {
       const rc = day.rollCalls[rcIdx];
-      const color =
-        rc.rate === null
-          ? EXPORT_PALETTE.faint
-          : EXPORT_PALETTE.bands[band(rc.rate, input.levels)].fg;
-      const label = rc.rate === null ? "—" : input.labels.formatPercent(rc.rate);
+      const rate = input.rollCallRates[rc.id] ?? null;
+      const color = rate === null ? EXPORT_PALETTE.faint : EXPORT_PALETTE.bands[band(rate, input.levels)].fg;
+      const label = rate === null ? "—" : input.labels.formatPercent(rate);
       setFont(ctx, 600, m.footerRateFontSize);
       ctx.fillStyle = rgbToCss(color);
       ctx.textAlign = "center";

@@ -126,7 +126,8 @@ export function ReportMatrix({
   headed: boolean;
   levels: Levels;
   overallAverage: number | null;
-  rollCallRates?: Readonly<Record<number, number | null>>;
+  /** Each Roll call column's rate (the live preview's while editing). */
+  rollCallRates: Readonly<Record<number, number | null>>;
   period: Period;
   titleId: number | null;
   isEditing?: boolean;
@@ -609,7 +610,7 @@ export function ReportMatrix({
                 day.rollCalls.map((rc, rcIdx) => {
                   const divider =
                     rcIdx === 0 ? (dayIdx > 0 ? "border-s border-s-(color:--grid-strong)" : "") : "border-s border-(color:--grid)";
-                  const rcRate = rollCallRates && Object.hasOwn(rollCallRates, rc.id) ? rollCallRates[rc.id] : rc.rate;
+                  const rcRate = rollCallRates[rc.id] ?? null;
                   const tone = rcRate === null ? "text-faint" : FOOTER_BAND_TEXT[band(rcRate, levels)];
                   return (
                     <td

@@ -43,7 +43,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
   const now = new Date();
   const { t, f } = i18n;
   const view = resolveReportView(sp.view);
-  const { filters, cycles, titles, groups, levels, columns, rows, sections, headed, overallAverage, matrix } =
+  const { filters, cycles, titles, groups, levels, columns, rows, sections, headed, overallAverage, matrix, rollCallRates } =
     await report.read(supabase, i18n, sp, { now });
   const { period, titleId, groupId } = filters;
   const totalCols = columns.length + 4;
@@ -188,6 +188,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
       headed={headed}
       overallAverage={overallAverage}
       matrix={matrix}
+      rollCallRates={rollCallRates}
       selectedGroupName={selectedGroupName}
       selectedTitleName={selectedTitleName}
       summarySlot={summarySlot}

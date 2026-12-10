@@ -501,113 +501,18 @@ describe("report-matrix-edit", () => {
     }
   });
 
-  it("computes baseline live preview rates from the matrix including unchanged retired marks", () => {
-    const preview = computeLivePreview(matrix, sections, {});
+  it("applies pending overrides to the live preview's student, section, Roll call and overall rates", () => {
+    let session = createEditSession(matrix, sections, true);
+    session = applyCellMark(matrix, session, { studentId: 3, rollCallId: 101 }, present.id);
 
-    expect(preview.sections.map((s) => ({
-      groupId: s.group?.id ?? null,
-      average: s.average,
-      students: s.students.map((st) => ({ id: st.studentId, rate: st.rate })),
-    }))).toEqual([
-      {
-        groupId: 10,
-        average: 75,
-        students: [
-          { id: 1, rate: { percent: 100, counted: 2 } },
-          { id: 2, rate: { percent: 50, counted: 1 } },
-        ],
-      },
-      {
-        groupId: null,
-        average: 0,
-        students: [
-          { id: 3, rate: { percent: 0, counted: 1 } },
-        ],
-      },
-    ]);
-    expect(preview.rollCallRates).toEqual({ 101: 75, 102: 50 });
-    expect(preview.overallAverage).toBe(50);
+    const preview = computeLivePreview(matrix, sections, session.overrides);
+
+    // Cem: unmarked -> present on 101, absent on 102.
+    expect(preview.sections[1].students[0].rate).toEqual({ percent: 50, counted: 2 });
+    expect(preview.sections.map((s) => s.average)).toEqual([75, 50]);
+    expect(preview.rollCallRates).toEqual({ 101: 250 / 3, 102: 50 });
+    expect(preview.overallAverage).toBe(200 / 3);
   });
-
-  test.each([
-    {
-      label: "weighted edits across marked and unmarked cells",
-      edits: [
-        { coord: { studentId: 1, rollCallId: 102 }, markId: late.id },
-        { coord: { studentId: 2, rollCallId: 101 }, markId: absent.id },
-        { coord: { studentId: 3, rollCallId: 101 }, markId: present.id },
-      ],
-      expectedRates: {
-        1: { percent: 87.5, counted: 2 },
-        2: { percent: 0, counted: 1 },
-        3: { percent: 50, counted: 2 },
-      },
-      expectedSectionAverages: [43.75, 50],
-      expectedRollCallRates: { 101: 200 / 3, 102: 37.5 },
-      expectedOverallAverage: 137.5 / 3,
-    },
-    {
-      label: "not-counted mark excludes student from section, roll call, and overall denominators",
-      edits: [{ coord: { studentId: 2, rollCallId: 101 }, markId: excused.id }],
-      expectedRates: {
-        1: { percent: 100, counted: 2 },
-        2: null,
-        3: { percent: 0, counted: 1 },
-      },
-      expectedSectionAverages: [100, 0],
-      expectedRollCallRates: { 101: 100, 102: 50 },
-      expectedOverallAverage: 50,
-    },
-    {
-      label: "all cells unmarked or not-counted yields null across all rates",
-      edits: [
-        { coord: { studentId: 1, rollCallId: 101 }, markId: excused.id },
-        { coord: { studentId: 1, rollCallId: 102 }, markId: null },
-        { coord: { studentId: 2, rollCallId: 101 }, markId: excused.id },
-        { coord: { studentId: 3, rollCallId: 102 }, markId: excused.id },
-      ],
-      expectedRates: {
-        1: null,
-        2: null,
-        3: null,
-      },
-      expectedSectionAverages: [null, null],
-      expectedRollCallRates: { 101: null, 102: null },
-      expectedOverallAverage: null,
-    },
-    {
-      label: "reverting an edit restores persisted rates while preserving retired mark weight",
-      edits: [
-        { coord: { studentId: 1, rollCallId: 102 }, markId: absent.id },
-        { coord: { studentId: 1, rollCallId: 102 }, markId: present.id },
-      ],
-      expectedRates: {
-        1: { percent: 100, counted: 2 },
-        2: { percent: 50, counted: 1 },
-        3: { percent: 0, counted: 1 },
-      },
-      expectedSectionAverages: [75, 0],
-      expectedRollCallRates: { 101: 75, 102: 50 },
-      expectedOverallAverage: 50,
-    },
-  ])(
-    "recalculates live rates when $label",
-    ({ edits, expectedRates, expectedSectionAverages, expectedRollCallRates, expectedOverallAverage }) => {
-      let session = createEditSession(matrix, sections, true);
-      for (const edit of edits) {
-        session = applyCellMark(matrix, session, edit.coord, edit.markId);
-      }
-
-      const preview = computeLivePreview(matrix, sections, session.overrides);
-
-      expect(Object.fromEntries(preview.sections.flatMap((s) => s.students.map((st) => [st.studentId, st.rate])))).toEqual(
-        expectedRates,
-      );
-      expect(preview.sections.map((s) => s.average)).toEqual(expectedSectionAverages);
-      expect(preview.rollCallRates).toEqual(expectedRollCallRates);
-      expect(preview.overallAverage).toBe(expectedOverallAverage);
-    },
-  );
 
   it("keeps student row order frozen to pre-edit sort=rate order even when live rates invert", () => {
     const rateSortedSections: ReportSection[] = [

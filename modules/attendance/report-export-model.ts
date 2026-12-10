@@ -241,6 +241,8 @@ export type ExportReportInput = {
   headed: boolean;
   levels: Levels;
   overallAverage: number | null;
+  /** Each Roll call column's rate, as the footer shows it. */
+  rollCallRates: Readonly<Record<number, number | null>>;
   period: Period;
   /** Active filter badges shown in the report header (e.g. Group, Roll call title, Sort order). */
   filterParts: readonly string[];

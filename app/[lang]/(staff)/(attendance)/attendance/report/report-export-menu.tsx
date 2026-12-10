@@ -21,6 +21,7 @@ type Props = {
   headed: boolean;
   levels: Levels;
   overallAverage: number | null;
+  rollCallRates: Readonly<Record<number, number | null>>;
   period: Period;
   sort: ReportSort;
   groupName: string | null;
@@ -54,6 +55,7 @@ export function ReportExportMenu({
   headed,
   levels,
   overallAverage,
+  rollCallRates,
   period,
   sort,
   groupName,
@@ -256,6 +258,7 @@ export function ReportExportMenu({
       headed,
       levels,
       overallAverage,
+      rollCallRates,
       period,
       filterParts,
       groupName,
@@ -277,7 +280,7 @@ export function ReportExportMenu({
         formatNumber: (value) => f.number(value),
       },
     };
-  }, [f, groupName, headed, levels, matrix, overallAverage, period, sections, sort, t, titleName]);
+  }, [f, groupName, headed, levels, matrix, overallAverage, period, rollCallRates, sections, sort, t, titleName]);
 
   const runExport = async (format: ExportFormat) => {
     closeMenu(true);

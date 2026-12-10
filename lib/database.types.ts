@@ -1888,15 +1888,7 @@ export type Database = {
           roll_call_id: number
           started_at: string
           title: string
-        }[]
-      }
-      my_attendance_rate: {
-        Args: { p_from: string; p_until: string }
-        Returns: {
-          counted: number
-          green_from: number
-          weight_sum: number
-          yellow_from: number
+          weight: number
         }[]
       }
       my_duties: {
@@ -1904,6 +1896,13 @@ export type Database = {
         Returns: {
           duty_name: string
           duty_type_id: number
+        }[]
+      }
+      my_rate_levels: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          green_from: number
+          yellow_from: number
         }[]
       }
       publish_duty_plan_draft: {

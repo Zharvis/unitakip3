@@ -55,6 +55,8 @@ type Props = {
   headed: boolean;
   overallAverage: number | null;
   matrix: ReportMatrixData;
+  /** Each Roll call column's rate before any edit. */
+  rollCallRates: Readonly<Record<number, number | null>>;
   selectedGroupName: string | null;
   selectedTitleName: string | null;
   summarySlot: React.ReactNode;
@@ -77,6 +79,7 @@ export function ReportClient({
   headed,
   overallAverage,
   matrix,
+  rollCallRates,
   selectedGroupName,
   selectedTitleName,
   summarySlot,
@@ -306,6 +309,7 @@ export function ReportClient({
                 headed={headed}
                 levels={levels}
                 overallAverage={overallAverage}
+                rollCallRates={rollCallRates}
                 period={filters.period}
                 sort={filters.sort}
                 groupName={selectedGroupName}
@@ -354,7 +358,7 @@ export function ReportClient({
             headed={headed}
             levels={levels}
             overallAverage={livePreview ? livePreview.overallAverage : overallAverage}
-            rollCallRates={livePreview?.rollCallRates}
+            rollCallRates={livePreview ? livePreview.rollCallRates : rollCallRates}
             period={filters.period}
             titleId={filters.titleId}
             isEditing={session.isEditing}
