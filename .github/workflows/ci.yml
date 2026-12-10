@@ -1,8 +1,4 @@
-# Runs the repo's checks on every pull request and every push to main (see README, "CI").
-# On pull requests and pushes to main: runs checks and database tests against a local Supabase stack.
-# On manual dispatch (workflow_dispatch on main): after checks & database tests pass,
-# pushes pending migrations to production Supabase and triggers a Dokploy deployment.
-name: CI / CD
+name: CI
 
 on:
   pull_request:
@@ -14,12 +10,6 @@ on:
     paths-ignore:
       - '**.md'
       - 'docs/**'
-  workflow_dispatch:
-    inputs:
-      release_note:
-        description: 'Optional release note shown in Dokploy deployment history'
-        required: false
-        default: ''
 
 permissions:
   contents: read
@@ -37,7 +27,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # Version from "packageManager" in package.json.
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -60,7 +49,6 @@ jobs:
       - name: pnpm build
         run: pnpm build
         env:
-          # NEXT_PUBLIC_* values are inlined at build time; the build itself never calls Supabase.
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
 
@@ -80,14 +68,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      # Same CLI version as SUPABASE in scripts/db-types.mjs: bump both together.
       - uses: supabase/setup-cli@v3
         with:
           version: 3.2.0
-      # Applies supabase/migrations and supabase/seed.sql. Services the tests don't use stay off.
       - name: Start the local Supabase stack
         run: supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
-      # The same .env.test.local a developer writes by hand, from the stack's own values.
       - name: Write .env.test.local
         run: |
           eval "$(supabase status -o env)"
@@ -102,48 +87,3 @@ jobs:
         run: pnpm test:db
       - name: Run integration tests (shard ${{ matrix.shard }}/2)
         run: pnpm test:int
-
-  migrate:
-    name: Push Supabase migrations
-    needs: [checks, database]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    environment: production
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      # Keep version aligned with the database job and scripts/db-types.mjs.
-      - uses: supabase/setup-cli@v3
-        with:
-          version: 3.2.0
-      - name: Link and push migrations to production
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
-        run: |
-          supabase link --project-ref "$SUPABASE_PROJECT_ID"
-          supabase db push --remote --yes
-
-  deploy:
-    name: Trigger Dokploy deployment
-    needs: [migrate]
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Call Dokploy API
-        env:
-          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
-          DOKPLOY_API_TOKEN: ${{ secrets.DOKPLOY_API_TOKEN }}
-          DOKPLOY_APPLICATION_ID: ${{ secrets.DOKPLOY_APPLICATION_ID }}
-          COMMIT_SHA: ${{ github.sha }}
-          RELEASE_NOTE: ${{ inputs.release_note || 'Manual CI/CD release' }}
-        run: |
-          PAYLOAD=$(jq -n \
-            --arg appId "$DOKPLOY_APPLICATION_ID" \
-            --arg title "Release: ${COMMIT_SHA:0:7}" \
-            --arg desc "$RELEASE_NOTE" \
-            '{applicationId: $appId, title: $title, description: $desc}')
-          curl -f -s -S -X POST "${DOKPLOY_URL}/api/application.deploy" \
-            -H "Content-Type: application/json" \
-            -H "x-api-key: ${DOKPLOY_API_TOKEN}" \
-            -d "$PAYLOAD"

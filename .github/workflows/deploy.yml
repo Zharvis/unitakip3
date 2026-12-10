@@ -1,0 +1,59 @@
+name: Deploy to Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_note:
+        description: 'Optional release note shown in Dokploy deployment history'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Push Supabase migrations
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.2.0
+      - name: Link and push migrations to production
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: |
+          supabase link --project-ref "$SUPABASE_PROJECT_ID"
+          supabase db push --remote --yes
+
+  deploy:
+    name: Trigger Dokploy deployment
+    needs: [migrate]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call Dokploy API
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_TOKEN: ${{ secrets.DOKPLOY_API_TOKEN }}
+          DOKPLOY_APPLICATION_ID: ${{ secrets.DOKPLOY_APPLICATION_ID }}
+          COMMIT_SHA: ${{ github.sha }}
+          RELEASE_NOTE: ${{ inputs.release_note || 'Manual CI/CD release' }}
+        run: |
+          PAYLOAD=$(jq -n \
+            --arg appId "$DOKPLOY_APPLICATION_ID" \
+            --arg title "Release: ${COMMIT_SHA:0:7}" \
+            --arg desc "$RELEASE_NOTE" \
+            '{applicationId: $appId, title: $title, description: $desc}')
+          curl -f -s -S -X POST "${DOKPLOY_URL}/api/application.deploy" \
+            -H "Content-Type: application/json" \
+            -H "x-api-key: ${DOKPLOY_API_TOKEN}" \
+            -d "$PAYLOAD"
