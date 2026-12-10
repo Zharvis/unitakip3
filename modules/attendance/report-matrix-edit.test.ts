@@ -1,7 +1,6 @@
 import { describe, expect, it, test } from "vitest";
 import type { WeightedMark } from "./lists";
-import type { ReportSection } from "./report";
-import { buildReportMatrix, EMPTY_MATRIX } from "./report-matrix";
+import { buildReport, type ReportMatrix, type ReportSection } from "./report-model";
 import {
   activeMatrixMarks,
   applyCellMark,
@@ -137,12 +136,14 @@ const sections: ReportSection[] = [
   },
 ];
 
-const matrix = buildReportMatrix(
-  [
+const EMPTY_MATRIX: ReportMatrix = { rollCalls: [], days: [], marks: [], cells: {} };
+
+const { matrix } = buildReport({
+  rollCalls: [
     { id: 101, startedAt: "2026-12-01T08:00:00Z", title: "Morning" },
     { id: 102, startedAt: "2026-12-02T20:00:00Z", title: "Evening" },
   ],
-  [
+  cells: [
     { rollCallId: 101, studentId: 1, markId: present.id },
     { rollCallId: 101, studentId: 2, markId: retiredUsed.id },
     { rollCallId: 101, studentId: 3, markId: null },
@@ -150,8 +151,14 @@ const matrix = buildReportMatrix(
     // Student 2 is NOT in rollCall 102
     { rollCallId: 102, studentId: 3, markId: absent.id },
   ],
-  allMarks,
-);
+  students: sections.flatMap((s) => s.students),
+  memberships: [],
+  groups: [],
+  marks: allMarks,
+  groupFilter: null,
+  sort: "name",
+  compare: (a, b) => a.localeCompare(b),
+});
 
 describe("report-matrix-edit", () => {
   it("filters active marks and resolves NFC-normalized first-character shortcuts", () => {

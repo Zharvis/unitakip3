@@ -2,8 +2,7 @@
 // Attendance Report Table exporters (vector PDF and Canvas JPEG; ADR 0013).
 import { band, type Band, type Levels } from "./rate";
 import type { WeightedMark } from "./lists";
-import type { ReportSection } from "./report";
-import type { MatrixDayGroup, MatrixRollCall, ReportMatrix } from "./report-matrix";
+import type { MatrixDayGroup, MatrixRollCall, ReportMatrix, ReportSection } from "./report-model";
 import type { Period } from "./report-period";
 
 /** Normalized sRGB triple in [0, 1], usable by both pdf-lib (`rgb(r, g, b)`) and Canvas CSS. */

@@ -6,13 +6,12 @@ import { Toast, type ToastState } from "@/components/toast";
 import { btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { formatPercent, type Levels } from "@/modules/attendance/rate";
-import type { ReportSection } from "@/modules/attendance/report";
+import type { ReportMatrix, ReportSection } from "@/modules/attendance/report-model";
 import {
   buildExportFilename,
   withoutYear,
   type ExportReportInput,
 } from "@/modules/attendance/report-export-model";
-import type { ReportMatrix } from "@/modules/attendance/report-matrix";
 import type { Period, ReportSort } from "@/modules/attendance/report-period";
 
 type Props = {

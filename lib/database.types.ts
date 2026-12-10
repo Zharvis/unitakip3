@@ -1668,23 +1668,6 @@ export type Database = {
         Args: { p_group: number; p_name?: string }
         Returns: number
       }
-      attendance_report: {
-        Args: {
-          p_from: string
-          p_group_id?: number
-          p_title_id?: number
-          p_until: string
-        }
-        Returns: {
-          counts: Json
-          first_name: string
-          is_active: boolean
-          last_name: string
-          roll_calls: number
-          student_id: number
-          unmarked: number
-        }[]
-      }
       batch_update_roll_call_marks: {
         Args: { p_edits: Json }
         Returns: {

@@ -2,8 +2,7 @@
 import type { WeightedMark } from "./lists";
 import { nextMark } from "./marking";
 import { attendanceRates, type RateCell } from "./rate";
-import type { ReportSection } from "./report";
-import type { ReportMatrix } from "./report-matrix";
+import type { ReportMatrix, ReportSection } from "./report-model";
 
 export type MatrixCellCoord = {
   studentId: number;

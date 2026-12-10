@@ -8,8 +8,7 @@ import { useI18n } from "@/lib/i18n/client";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import { RateValue } from "@/modules/attendance/components/rate-value";
 import { band, formatPercent, type Band, type Levels } from "@/modules/attendance/rate";
-import type { ReportSection } from "@/modules/attendance/report";
-import type { ReportMatrix as ReportMatrixData } from "@/modules/attendance/report-matrix";
+import type { ReportMatrix as ReportMatrixData, ReportSection } from "@/modules/attendance/report-model";
 import {
   activeMatrixMarks,
   cellCoordKey,

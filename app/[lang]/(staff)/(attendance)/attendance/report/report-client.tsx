@@ -12,8 +12,7 @@ import { useI18n } from "@/lib/i18n/client";
 import { guardUnsavedLeave } from "@/modules/attendance/leave-guard";
 import type { RollCallTitle } from "@/modules/attendance/lists";
 import type { Levels } from "@/modules/attendance/rate";
-import type { ReportSection } from "@/modules/attendance/report";
-import type { ReportMatrix as ReportMatrixData } from "@/modules/attendance/report-matrix";
+import type { ReportMatrix as ReportMatrixData, ReportSection } from "@/modules/attendance/report-model";
 import {
   applyCellMark,
   applyMatrixKeyIntent,
