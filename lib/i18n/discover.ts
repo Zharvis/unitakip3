@@ -23,7 +23,10 @@ export function discoverLocales(dir = path.join(process.cwd(), "locales")): Regi
   const { defaultLocale } = read(path.join(dir, "config.json")) as { defaultLocale: string };
   const locales: Record<string, RawLocaleConfig> = {};
 
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+  // load.ts pulls this module into the server bundle, but under Next the registry is already inlined
+  // (I18N_REGISTRY), so this never runs there. Without the ignore, Turbopack can't scope `dir`
+  // and traces the whole project into the server output.
+  for (const entry of fs.readdirSync(/*turbopackIgnore: true*/ dir, { withFileTypes: true })) {
     const file = path.join(dir, entry.name, "locale.json");
     if (!entry.isDirectory() || !fs.existsSync(file)) continue;
     const code = entry.name;
