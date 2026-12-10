@@ -6,13 +6,12 @@ import { Toast, type ToastState } from "@/components/toast";
 import { btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { formatPercent, type Levels } from "@/modules/attendance/rate";
-import type { ReportSection } from "@/modules/attendance/report";
+import type { ReportMatrix, ReportSection } from "@/modules/attendance/report-model";
 import {
   buildExportFilename,
   withoutYear,
   type ExportReportInput,
 } from "@/modules/attendance/report-export-model";
-import type { ReportMatrix } from "@/modules/attendance/report-matrix";
 import type { Period, ReportSort } from "@/modules/attendance/report-period";
 
 type Props = {
@@ -21,6 +20,7 @@ type Props = {
   headed: boolean;
   levels: Levels;
   overallAverage: number | null;
+  rollCallRates: Readonly<Record<number, number | null>>;
   period: Period;
   sort: ReportSort;
   groupName: string | null;
@@ -54,6 +54,7 @@ export function ReportExportMenu({
   headed,
   levels,
   overallAverage,
+  rollCallRates,
   period,
   sort,
   groupName,
@@ -256,6 +257,7 @@ export function ReportExportMenu({
       headed,
       levels,
       overallAverage,
+      rollCallRates,
       period,
       filterParts,
       groupName,
@@ -277,7 +279,7 @@ export function ReportExportMenu({
         formatNumber: (value) => f.number(value),
       },
     };
-  }, [f, groupName, headed, levels, matrix, overallAverage, period, sections, sort, t, titleName]);
+  }, [f, groupName, headed, levels, matrix, overallAverage, period, rollCallRates, sections, sort, t, titleName]);
 
   const runExport = async (format: ExportFormat) => {
     closeMenu(true);

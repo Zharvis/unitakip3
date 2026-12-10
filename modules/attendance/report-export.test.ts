@@ -4,8 +4,8 @@ import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { config as proxyConfig } from "@/proxy";
 import type { WeightedMark } from "./lists";
-import type { ReportSection } from "./report";
-import { buildReportMatrix, type MatrixDayGroup, type RawMatrixEntry, type RawMatrixRollCall } from "./report-matrix";
+import type { RateCell } from "./rate";
+import { buildReport, type MatrixDayGroup, type RawMatrixRollCall, type ReportSection } from "./report-model";
 import {
   buildExportFilename,
   computeJpegLayout,
@@ -83,7 +83,7 @@ function makeInput({
     };
   });
 
-  const rawEntries: RawMatrixEntry[] = [];
+  const rawEntries: RateCell[] = [];
   for (const rc of rawRollCalls) {
     for (const s of students) {
       // Leave one student out of the first Roll call to exercise "not in roll call" styling.
@@ -97,7 +97,17 @@ function makeInput({
     }
   }
 
-  const matrix = buildReportMatrix(rawRollCalls, rawEntries, MARKS);
+  const { matrix } = buildReport({
+    rollCalls: rawRollCalls,
+    cells: rawEntries,
+    students,
+    memberships: [],
+    groups: [],
+    marks: MARKS,
+    groupFilter: null,
+    sort: "name",
+    compare: (a, b) => a.localeCompare(b),
+  });
   const half = Math.ceil(students.length / 2);
   const sections: ReportSection[] = headed
     ? [
@@ -120,6 +130,7 @@ function makeInput({
     headed,
     levels: { lower: 75, upper: 90 },
     overallAverage: 81,
+    rollCallRates: Object.fromEntries(matrix.rollCalls.map((rc) => [rc.id, rc.id % 2 === 0 ? 70 : null])),
     period: { from: "2026-12-01", to: "2026-12-31" },
     filterParts: ["Study hall B", "Sorted by Attendance rate"],
     groupName: "Study hall B",
@@ -202,7 +213,6 @@ describe("sliceColumnsByDay", () => {
         day,
         startedAt: `${day}T09:00:00+01:00`,
         title: `RC ${i + 1}`,
-        rate: 90,
       })),
     };
   }

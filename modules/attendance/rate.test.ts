@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
-import { averageRates, band, formatPercent, isPercentStep } from "./rate";
+import { attendanceRates, band, formatPercent, isPercentStep, type RateCell } from "./rate";
 
 const { t } = createI18n(localeSettings("en"), en);
 
@@ -54,10 +54,73 @@ describe("band", () => {
   });
 });
 
-describe("averageRates", () => {
-  it("averages non-null rate percentages and returns null when none counted", () => {
-    expect(averageRates([])).toBeNull();
-    expect(averageRates([null, null])).toBeNull();
-    expect(averageRates([{ percent: 100, counted: 2 }, null, { percent: 50, counted: 1 }])).toBe(75);
+describe("attendanceRates", () => {
+  // Present 100, late 75, absent 0, excused Not counted, trip retired but still weighted 50.
+  const marks = [
+    { id: 1, weight: 100 },
+    { id: 2, weight: 75 },
+    { id: 3, weight: 0 },
+    { id: 4, weight: null },
+    { id: 5, weight: 50 },
+  ];
+  const cell = (studentId: number, rollCallId: number, markId: number | null): RateCell => ({ studentId, rollCallId, markId });
+
+  test.each<{
+    name: string;
+    cells: RateCell[];
+    sections?: number[][];
+    expected: {
+      byStudent: [number, { percent: number; counted: number } | null][];
+      byRollCall: [number, number | null][];
+      bySection: (number | null)[];
+      overall: number | null;
+    };
+  }>([
+    {
+      name: "leaves Not counted marks out of both sides",
+      cells: [cell(1, 10, 1), cell(1, 11, 4), cell(1, 12, 2)],
+      expected: { byStudent: [[1, { percent: 87.5, counted: 2 }]], byRollCall: [[10, 100], [11, null], [12, 75]], bySection: [], overall: 87.5 },
+    },
+    {
+      name: "leaves unmarked cells out of both sides",
+      cells: [cell(1, 10, null), cell(1, 11, 3)],
+      expected: { byStudent: [[1, { percent: 0, counted: 1 }]], byRollCall: [[10, null], [11, 0]], bySection: [], overall: 0 },
+    },
+    {
+      name: "counts a retired mark with its current weight",
+      cells: [cell(1, 10, 5), cell(1, 11, 1)],
+      expected: { byStudent: [[1, { percent: 75, counted: 2 }]], byRollCall: [[10, 50], [11, 100]], bySection: [], overall: 75 },
+    },
+    {
+      name: "counts 0% like absent, unlike Not counted",
+      cells: [cell(1, 10, 3), cell(2, 10, 4)],
+      expected: { byStudent: [[1, { percent: 0, counted: 1 }], [2, null]], byRollCall: [[10, 0]], bySection: [], overall: 0 },
+    },
+    {
+      name: "pools a Roll call over its cells but weighs each student equally in sections and overall",
+      // Ada: 100, 100, 100 -> 100. Ben: 0 -> 0. Cem: Not counted only -> no rate, skipped.
+      cells: [cell(1, 10, 1), cell(1, 11, 1), cell(1, 12, 1), cell(2, 10, 3), cell(3, 10, 4)],
+      sections: [[1, 2], [3]],
+      expected: {
+        byStudent: [[1, { percent: 100, counted: 3 }], [2, { percent: 0, counted: 1 }], [3, null]],
+        byRollCall: [[10, 50], [11, 100], [12, 100]],
+        bySection: [50, null],
+        overall: 50,
+      },
+    },
+    {
+      name: "has no rate anywhere with nothing counted",
+      cells: [cell(1, 10, null), cell(2, 10, 4)],
+      sections: [[1, 2]],
+      expected: { byStudent: [[1, null], [2, null]], byRollCall: [[10, null]], bySection: [null], overall: null },
+    },
+  ])("$name", ({ cells, sections, expected }) => {
+    const rates = attendanceRates({ cells, marks, sections });
+    expect({
+      byStudent: [...rates.byStudent],
+      byRollCall: [...rates.byRollCall],
+      bySection: rates.bySection,
+      overall: rates.overall,
+    }).toEqual(expected);
   });
 });

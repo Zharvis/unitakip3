@@ -1,6 +1,6 @@
--- My attendance (docs/CONTEXT.md, "My attendance"; ADR 0012; #226): my_attendance([p_from]) and
--- my_attendance_rate() return only the caller's own linked, active Student's rows and rate,
--- nothing to anyone else, and never to anon. Student RLS on Roll call tables stays closed.
+-- My attendance (docs/CONTEXT.md, "My attendance"; ADR 0012; #226, #251): my_attendance([p_from])
+-- and my_rate_levels() return only the caller's own linked, active Student's rows (with current
+-- Mark weights) and Rate band levels, nothing to anyone else, and never to anon. Student RLS on Roll call tables stays closed.
 -- (Rate rules and staff parity: modules/attendance/my-attendance.int.test.ts.)
 
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Mine'));
@@ -18,8 +18,8 @@ update public.roll_calls set status = 'saved' where id = pg_temp.fx('saved');
 
 select pg_temp.act_as(:'ada_user'::uuid);
 select pg_temp.assert_rows(
-  $$ select roll_call_id, mark_key from public.my_attendance() $$,
-  format('select %s::bigint, %L::text', pg_temp.fx('saved'), 'present'),
+  $$ select roll_call_id, mark_key, weight from public.my_attendance() $$,
+  format('select %s::bigint, %L::text, 100::smallint', pg_temp.fx('saved'), 'present'),
   'student: own mark only'
 );
 select pg_temp.assert_eq((select count(*) from public.my_attendance(now() - interval '1 day')), 1::bigint,
@@ -28,21 +28,17 @@ select pg_temp.assert_eq((select count(*) from public.my_attendance(now() + inte
   'student: p_from leaves out Roll calls started before it');
 select pg_temp.assert_eq((select count(*) from public.my_attendance(null)), 1::bigint,
   'student: a null p_from is the whole history');
-select pg_temp.assert_rows(
-  $$ select weight_sum, counted from public.my_attendance_rate('-infinity', 'infinity') $$,
-  'select 100::bigint, 1',
-  'student: own rate'
-);
+select pg_temp.assert_eq((select count(*) from public.my_rate_levels()), 1::bigint, 'student: Rate band levels');
 select pg_temp.assert_eq((select count(*) from public.roll_call_students), 0::bigint,
   'student: still reads no Roll call rows directly');
 
 select pg_temp.act_as(:'staff_user'::uuid);
 select pg_temp.assert_eq((select count(*) from public.my_attendance()), 0::bigint, 'staff: no rows');
-select pg_temp.assert_eq((select count(*) from public.my_attendance_rate('-infinity', 'infinity')), 0::bigint, 'staff: no rate');
+select pg_temp.assert_eq((select count(*) from public.my_rate_levels()), 0::bigint, 'staff: no levels');
 
 select pg_temp.act_as_pending();
 select pg_temp.assert_eq((select count(*) from public.my_attendance()), 0::bigint, 'pending: no rows');
-select pg_temp.assert_eq((select count(*) from public.my_attendance_rate('-infinity', 'infinity')), 0::bigint, 'pending: no rate');
+select pg_temp.assert_eq((select count(*) from public.my_rate_levels()), 0::bigint, 'pending: no levels');
 
 select pg_temp.act_as_student_role();
 select pg_temp.assert_eq((select count(*) from public.my_attendance()), 0::bigint, 'unlinked student account: no rows');
@@ -51,9 +47,8 @@ select pg_temp.act_as_owner();
 update public.students set is_active = false where id = pg_temp.fx('ada');
 select pg_temp.act_as(:'ada_user'::uuid);
 select pg_temp.assert_eq((select count(*) from public.my_attendance()), 0::bigint, 'inactive Student: no rows');
-select pg_temp.assert_eq((select count(*) from public.my_attendance_rate('-infinity', 'infinity')), 0::bigint, 'inactive Student: no rate');
+select pg_temp.assert_eq((select count(*) from public.my_rate_levels()), 0::bigint, 'inactive Student: no levels');
 
 select pg_temp.act_as_anon();
 select pg_temp.assert_raises('select * from public.my_attendance()', 'anon: cannot call my_attendance()', '42501');
-select pg_temp.assert_raises($$ select * from public.my_attendance_rate('-infinity', 'infinity') $$,
-  'anon: cannot call my_attendance_rate()', '42501');
+select pg_temp.assert_raises('select * from public.my_rate_levels()', 'anon: cannot call my_rate_levels()', '42501');

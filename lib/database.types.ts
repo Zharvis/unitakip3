@@ -1668,23 +1668,6 @@ export type Database = {
         Args: { p_group: number; p_name?: string }
         Returns: number
       }
-      attendance_report: {
-        Args: {
-          p_from: string
-          p_group_id?: number
-          p_title_id?: number
-          p_until: string
-        }
-        Returns: {
-          counts: Json
-          first_name: string
-          is_active: boolean
-          last_name: string
-          roll_calls: number
-          student_id: number
-          unmarked: number
-        }[]
-      }
       batch_update_roll_call_marks: {
         Args: { p_edits: Json }
         Returns: {
@@ -1888,15 +1871,7 @@ export type Database = {
           roll_call_id: number
           started_at: string
           title: string
-        }[]
-      }
-      my_attendance_rate: {
-        Args: { p_from: string; p_until: string }
-        Returns: {
-          counted: number
-          green_from: number
-          weight_sum: number
-          yellow_from: number
+          weight: number
         }[]
       }
       my_duties: {
@@ -1904,6 +1879,13 @@ export type Database = {
         Returns: {
           duty_name: string
           duty_type_id: number
+        }[]
+      }
+      my_rate_levels: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          green_from: number
+          yellow_from: number
         }[]
       }
       publish_duty_plan_draft: {

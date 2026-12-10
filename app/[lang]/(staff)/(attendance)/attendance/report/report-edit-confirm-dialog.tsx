@@ -6,12 +6,7 @@ import { Badge, btn, Notice } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import type { WeightedMark } from "@/modules/attendance/lists";
-import {
-  cellCoordKey,
-  resolveConflictDetails,
-  type MatrixEditDiff,
-} from "@/modules/attendance/report-matrix-edit";
-import type { BatchMarkConflict } from "@/modules/attendance/roll-calls";
+import type { MatrixConflictCell, MatrixEditDiff } from "@/modules/attendance/report-matrix-edit";
 
 function MarkValue({ mark }: { mark: WeightedMark | undefined }) {
   const { t } = useI18n();
@@ -42,26 +37,26 @@ function MarkValue({ mark }: { mark: WeightedMark | undefined }) {
  */
 export function ReportEditConfirmDialog({
   diff,
+  conflicts,
   markById,
   saving,
   error,
-  conflicts,
   onClose,
   onConfirm,
   onReload,
 }: {
   diff: MatrixEditDiff;
+  /** The pending changes someone else got to first, after a conflicted save; null otherwise. */
+  conflicts: readonly MatrixConflictCell[] | null;
   markById: ReadonlyMap<number, WeightedMark>;
   saving: boolean;
   error: string | null;
-  conflicts: readonly BatchMarkConflict[];
   onClose: () => void;
   onConfirm: () => void;
   onReload: () => void;
 }) {
   const { t, f } = useI18n();
-  const hasConflicts = conflicts.length > 0;
-  const conflictDetails = resolveConflictDetails(diff, conflicts);
+  const hasConflicts = conflicts !== null;
 
   return (
     <Dialog title={t("attendance.report.confirmTitle")} onClose={saving ? () => {} : onClose}>
@@ -77,10 +72,10 @@ export function ReportEditConfirmDialog({
       {hasConflicts && (
         <div role="alert" className="rounded-2xl border border-danger-border bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
           <p>{t("attendance.report.saveConflict")}</p>
-          {conflictDetails.items.length > 0 && (
+          {conflicts.length > 0 && (
             <ul className="mt-2 list-disc space-y-1 ps-5 text-xs font-medium">
-              {conflictDetails.items.map((item) => (
-                <li key={cellCoordKey(item)}>
+              {conflicts.map((item) => (
+                <li key={`${item.studentId}:${item.rollCallId}`}>
                   {t("attendance.report.saveConflictCell", {
                     student: item.studentName,
                     rollCall: item.rollCallTitle ?? t("attendance.untitled"),
@@ -107,9 +102,7 @@ export function ReportEditConfirmDialog({
                 {rc.changes.map((c) => {
                   const oldMark = c.oldMarkId !== null ? markById.get(c.oldMarkId) : undefined;
                   const newMark = c.newMarkId !== null ? markById.get(c.newMarkId) : undefined;
-                  const isConflicting = conflictDetails.conflictKeys.has(
-                    cellCoordKey({ rollCallId: rc.rollCallId, studentId: c.studentId }),
-                  );
+                  const isConflicting = c.conflicted;
                   return (
                     <li
                       key={c.studentId}
