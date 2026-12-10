@@ -1,4 +1,8 @@
-// Pure, client-safe batch editing session model for the Attendance Report matrix (Spec #237, #238, #239).
+// The Report's edit session (Spec #237, #238, #239, #253): pure and client-safe. One reducer owns
+// Edit mode on the Report matrix: the selected cell, pending edits, undo/redo, and the save cycle
+// (confirm, save, conflict, failure, discard, leave guard, filter reset) as one `phase`. Events in,
+// selectors out; `useReportEditSession` (report page) only runs the side effects and feeds their
+// outcomes back as `saveSucceeded` / `saveConflicted` / `saveFailed`.
 import type { WeightedMark } from "./lists";
 import { nextMark } from "./marking";
 import { attendanceRates, type RateCell } from "./rate";
@@ -12,19 +16,85 @@ export type MatrixCellCoord = {
 /** Local unpersisted overrides keyed by `studentId -> rollCallId -> markId | null`. */
 export type MatrixCellOverrides = Record<number, Record<number, number | null>>;
 
-export type MatrixEditHistoryEntry = {
+type HistoryEntry = {
   coord: MatrixCellCoord;
   prevMarkId: number | null;
   nextMarkId: number | null;
 };
 
-export type MatrixEditSession = {
-  isEditing: boolean;
+/** One cell the save sends: the mark it had when loaded and the mark it should get. */
+export type BatchEditPayloadItem = {
+  rollCallId: number;
+  studentId: number;
+  expectedMarkId: number | null;
+  markId: number | null;
+};
+
+/** Leaving Edit mode with pending edits: back to viewing (`exit`) or to another page (`navigate`). */
+export type DiscardIntent = { kind: "exit" } | { kind: "navigate"; href: string };
+
+/**
+ * Where Edit mode is. Only `editing` takes cell and key events. `saving` holds the edits being
+ * saved; `conflict` the cells someone else changed in the meantime.
+ */
+export type ReportEditPhase =
+  | { kind: "viewing" }
+  | { kind: "editing" }
+  | { kind: "confirming" }
+  | { kind: "saving"; edits: readonly BatchEditPayloadItem[] }
+  | { kind: "conflict"; conflicts: readonly MatrixCellCoord[] }
+  | { kind: "discarding"; intent: DiscardIntent };
+
+export type ReportEditState = {
+  matrix: ReportMatrix;
+  sections: readonly ReportSection[];
+  /** The filters the matrix was loaded under; a different one starts a fresh view. */
+  filterKey: string;
+  phase: ReportEditPhase;
   selectedCell: MatrixCellCoord | null;
   overrides: MatrixCellOverrides;
-  undoStack: readonly MatrixEditHistoryEntry[];
-  redoStack: readonly MatrixEditHistoryEntry[];
+  undoStack: readonly HistoryEntry[];
+  redoStack: readonly HistoryEntry[];
+  /** The last save's error, shown while `confirming`. */
+  saveError: string | null;
 };
+
+/** A key pressed in the matrix, as the client reads it off the keyboard event. */
+export type MatrixKeyEventInput = {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+  isComposing: boolean;
+  isRtl?: boolean;
+};
+
+export type ReportEditEvent =
+  /** The page (re)loaded the matrix under `filterKey`. */
+  | { type: "loaded"; matrix: ReportMatrix; sections: readonly ReportSection[]; filterKey: string }
+  | { type: "enter" }
+  | { type: "selectCell"; coord: MatrixCellCoord }
+  /** A mark (or `null` for unmarked) from the mark bar, for the selected cell. */
+  | { type: "applyMark"; markId: number | null }
+  /** A key pressed on a matrix cell. */
+  | { type: "cellKey"; input: MatrixKeyEventInput }
+  /** A key pressed anywhere else on the page while editing. */
+  | { type: "globalKey"; input: MatrixKeyEventInput }
+  /** Cancel or Escape: leave Edit mode, asking first when there are pending edits. */
+  | { type: "exit" }
+  /** A filter change or link: leave for `href`, asking first when there are pending edits. */
+  | { type: "navigate"; href: string }
+  | { type: "keepEditing" }
+  | { type: "confirmDiscard" }
+  | { type: "openConfirm" }
+  | { type: "closeConfirm" }
+  | { type: "save" }
+  | { type: "saveSucceeded" }
+  | { type: "saveConflicted"; conflicts: readonly MatrixCellCoord[] }
+  | { type: "saveFailed"; error: string }
+  /** Reload after a conflict: drop the pending edits and take the fresh matrix. */
+  | { type: "reload" };
 
 export type DiffChange = {
   studentId: number;
@@ -32,6 +102,8 @@ export type DiffChange = {
   isActive: boolean;
   oldMarkId: number | null;
   newMarkId: number | null;
+  /** Someone else changed this cell since it was loaded (only after a conflicted save). */
+  conflicted: boolean;
 };
 
 export type RollCallDiffGroup = {
@@ -47,13 +119,6 @@ export type MatrixEditDiff = {
   rollCalls: RollCallDiffGroup[];
 };
 
-export type BatchEditPayloadItem = {
-  rollCallId: number;
-  studentId: number;
-  expectedMarkId: number | null;
-  markId: number | null;
-};
-
 export type MatrixConflictCell = {
   rollCallId: number;
   studentId: number;
@@ -62,26 +127,281 @@ export type MatrixConflictCell = {
   startedAt: string;
 };
 
-export type MatrixConflictDetails = {
-  conflictKeys: Set<string>;
-  items: MatrixConflictCell[];
-};
-
 export type MatrixLivePreview = {
   sections: ReportSection[];
   rollCallRates: Record<number, number | null>;
   overallAverage: number | null;
 };
 
-export type DiscardIntent = { kind: "exit" } | { kind: "navigate"; href: string };
+/** What one matrix cell shows: `mark` is undefined when the student wasn't in the Roll call, null when unmarked. */
+export type MatrixCellView = {
+  mark: WeightedMark | null | undefined;
+  dirty: boolean;
+  editable: boolean;
+  selected: boolean;
+  conflicted: boolean;
+};
 
-export type DiscardDecision =
-  | { action: "proceed"; nextSession: MatrixEditSession }
-  | { action: "confirm"; intent: DiscardIntent };
+export type MatrixMoveDirection = "up" | "down" | "left" | "right";
+
+export type MatrixKeyIntent =
+  | { type: "move"; direction: MatrixMoveDirection }
+  | { type: "applyMark"; markId: number | null }
+  | { type: "undo" }
+  | { type: "redo" }
+  | { type: "cancel" }
+  | { type: "noop" }
+  | { type: "passthrough" };
+
+export type GlobalEditKeyIntent = "undo" | "redo" | "cancel" | null;
+
+// ---------------------------------------------------------------------------------------------
+// Session
+
+/** A fresh, read-only session over the loaded matrix. */
+export function initialSession(
+  matrix: ReportMatrix,
+  sections: readonly ReportSection[],
+  filterKey: string,
+): ReportEditState {
+  return {
+    matrix,
+    sections,
+    filterKey,
+    phase: { kind: "viewing" },
+    selectedCell: null,
+    overrides: {},
+    undoStack: [],
+    redoStack: [],
+    saveError: null,
+  };
+}
+
+/** The edit session's reducer: every Edit-mode transition, pure. */
+export function reportEditSession(state: ReportEditState, event: ReportEditEvent): ReportEditState {
+  const { phase } = state;
+  switch (event.type) {
+    case "loaded":
+      if (event.filterKey !== state.filterKey) {
+        return initialSession(event.matrix, event.sections, event.filterKey);
+      }
+      return { ...state, matrix: event.matrix, sections: event.sections };
+
+    case "enter":
+      if (phase.kind !== "viewing") return state;
+      return {
+        ...discardEditSession(state),
+        phase: { kind: "editing" },
+        selectedCell: initialSelectedCell(state.matrix, state.sections),
+      };
+
+    case "selectCell":
+      if (phase.kind !== "editing") return state;
+      return { ...state, selectedCell: event.coord };
+
+    case "applyMark":
+      if (phase.kind !== "editing" || !state.selectedCell) return state;
+      return applyCellMark(state, state.selectedCell, event.markId);
+
+    case "cellKey":
+      return applyMatrixKeyIntent(state, event.input);
+
+    case "globalKey": {
+      if (phase.kind !== "editing") return state;
+      const intent = globalKeyIntent(event.input);
+      if (intent === "undo") return undoEdit(state);
+      if (intent === "redo") return redoEdit(state);
+      if (intent === "cancel") return resolveDiscardAction(state, { kind: "exit" });
+      return state;
+    }
+
+    case "exit":
+      if (phase.kind !== "editing") return state;
+      return resolveDiscardAction(state, { kind: "exit" });
+
+    case "navigate":
+      if (phase.kind !== "editing") return state;
+      return resolveDiscardAction(state, { kind: "navigate", href: event.href });
+
+    case "keepEditing":
+      if (phase.kind !== "discarding") return state;
+      return { ...state, phase: { kind: "editing" } };
+
+    case "confirmDiscard":
+      if (phase.kind !== "discarding") return state;
+      return discardEditSession(state);
+
+    case "openConfirm":
+      if (phase.kind !== "editing" || pendingCount(state) === 0) return state;
+      return { ...state, phase: { kind: "confirming" }, saveError: null };
+
+    case "closeConfirm":
+      if (phase.kind !== "confirming" && phase.kind !== "conflict") return state;
+      return { ...state, phase: { kind: "editing" }, saveError: null };
+
+    case "save": {
+      if (phase.kind !== "confirming") return state;
+      const edits = buildBatchEditsPayload(state);
+      if (edits.length === 0) return { ...state, phase: { kind: "editing" } };
+      return { ...state, phase: { kind: "saving", edits }, saveError: null };
+    }
+
+    case "saveSucceeded":
+      if (phase.kind !== "saving") return state;
+      return discardEditSession(state);
+
+    case "saveConflicted":
+      if (phase.kind !== "saving") return state;
+      return { ...state, phase: { kind: "conflict", conflicts: event.conflicts } };
+
+    case "saveFailed":
+      if (phase.kind !== "saving") return state;
+      return { ...state, phase: { kind: "confirming" }, saveError: event.error };
+
+    case "reload":
+      if (phase.kind !== "conflict") return state;
+      return discardEditSession(state);
+  }
+}
+
+/** Back to viewing with every pending edit and its history dropped. */
+function discardEditSession(state: ReportEditState): ReportEditState {
+  return initialSession(state.matrix, state.sections, state.filterKey);
+}
+
+/** Leaves at once when nothing is pending, otherwise asks first. */
+function resolveDiscardAction(state: ReportEditState, intent: DiscardIntent): ReportEditState {
+  if (pendingCount(state) > 0) return { ...state, phase: { kind: "discarding", intent } };
+  return discardEditSession(state);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Selectors
+
+const isEditing = (state: ReportEditState) => state.phase.kind !== "viewing";
+
+/** Number of cells whose pending mark differs from the loaded one. */
+export function pendingCount(state: ReportEditState): number {
+  let count = 0;
+  for (const [studentKey, rcMap] of Object.entries(state.overrides)) {
+    const studentId = Number(studentKey);
+    for (const rollCallKey of Object.keys(rcMap)) {
+      if (isCellDirty(state, { studentId, rollCallId: Number(rollCallKey) })) count += 1;
+    }
+  }
+  return count;
+}
+
+/** True while leaving the page would lose pending edits. */
+export function guardsLeave(state: ReportEditState): boolean {
+  return isEditing(state) && pendingCount(state) > 0;
+}
 
 /** Active Roll call marks in list order; retired marks are never offered or assignable. */
-export function activeMatrixMarks(marks: readonly WeightedMark[]): WeightedMark[] {
-  return marks.filter((m) => m.retiredAt === null);
+export function activeMarks(state: Pick<ReportEditState, "matrix">): WeightedMark[] {
+  return state.matrix.marks.filter((m) => m.retiredAt === null);
+}
+
+/** One cell as the matrix shows it. */
+export function cellView(state: ReportEditState, coord: MatrixCellCoord): MatrixCellView {
+  const markId = effectiveCellMark(state, coord);
+  const { selectedCell, phase } = state;
+  return {
+    mark: markId === undefined ? undefined : markId === null ? null : (state.matrix.marks.find((m) => m.id === markId) ?? null),
+    dirty: isCellDirty(state, coord),
+    editable: markId !== undefined,
+    selected: selectedCell?.studentId === coord.studentId && selectedCell?.rollCallId === coord.rollCallId,
+    conflicted:
+      phase.kind === "conflict" &&
+      phase.conflicts.some((c) => c.studentId === coord.studentId && c.rollCallId === coord.rollCallId),
+  };
+}
+
+/**
+ * Every pending change for the confirmation popup, grouped by Roll call oldest -> newest, students
+ * in section order.
+ */
+export function diff(state: ReportEditState): MatrixEditDiff {
+  const { matrix, overrides } = state;
+  const orderedStudents = state.sections.flatMap((s) => s.students);
+  const rollCalls: RollCallDiffGroup[] = [];
+  let totalChanges = 0;
+
+  for (const rc of matrix.rollCalls) {
+    const changes: DiffChange[] = [];
+    for (const student of orderedStudents) {
+      const coord = { studentId: student.studentId, rollCallId: rc.id };
+      if (!isCellDirty(state, coord)) continue;
+      changes.push({
+        studentId: student.studentId,
+        studentName: student.name,
+        isActive: student.isActive,
+        oldMarkId: matrix.cells[student.studentId][rc.id],
+        newMarkId: overrides[student.studentId][rc.id],
+        conflicted: cellView(state, coord).conflicted,
+      });
+    }
+    if (changes.length > 0) {
+      totalChanges += changes.length;
+      rollCalls.push({ rollCallId: rc.id, day: rc.day, startedAt: rc.startedAt, title: rc.title, changes });
+    }
+  }
+
+  return { totalChanges, rollCalls };
+}
+
+/**
+ * After a conflicted save, every pending change someone else got to first, in the popup's order;
+ * null otherwise.
+ */
+export function conflictDetails(state: ReportEditState): MatrixConflictCell[] | null {
+  if (state.phase.kind !== "conflict") return null;
+  return diff(state).rollCalls.flatMap((rc) =>
+    rc.changes
+      .filter((c) => c.conflicted)
+      .map((c) => ({
+        rollCallId: rc.rollCallId,
+        studentId: c.studentId,
+        studentName: c.studentName,
+        rollCallTitle: rc.title,
+        startedAt: rc.startedAt,
+      })),
+  );
+}
+
+/**
+ * The live preview while editing (null while viewing): pending edits laid over the loaded cells,
+ * then every student, Group section, Roll call footer and overall rate from the Attendance rate
+ * module (rate.ts, ADR 0010), keeping the pre-edit student row order.
+ */
+export function preview(state: ReportEditState): MatrixLivePreview | null {
+  if (!isEditing(state)) return null;
+  const { matrix, sections } = state;
+  const cells: RateCell[] = [];
+  for (const section of sections) {
+    for (const { studentId } of section.students) {
+      for (const { id: rollCallId } of matrix.rollCalls) {
+        const markId = effectiveCellMark(state, { studentId, rollCallId });
+        if (markId !== undefined) cells.push({ studentId, rollCallId, markId });
+      }
+    }
+  }
+
+  const rates = attendanceRates({
+    cells,
+    marks: matrix.marks,
+    sections: sections.map((s) => s.students.map((st) => st.studentId)),
+  });
+
+  return {
+    sections: sections.map((section, i) => ({
+      ...section,
+      students: section.students.map((student) => ({ ...student, rate: rates.byStudent.get(student.studentId) ?? null })),
+      average: rates.bySection[i],
+    })),
+    rollCallRates: Object.fromEntries(matrix.rollCalls.map((rc) => [rc.id, rates.byRollCall.get(rc.id) ?? null])),
+    overallAverage: rates.overall,
+  };
 }
 
 function normalizeShortcutChar(raw: string): string {
@@ -91,119 +411,133 @@ function normalizeShortcutChar(raw: string): string {
   return [...normalized][0] ?? "";
 }
 
-/** First character of a mark's configured `code` (NFC-normalized, lowercased), used for keyboard shortcut display & matching. */
+/** First character of a mark's `code` (NFC-normalized, lowercased): its keyboard shortcut. */
 export function shortcutKeyForMark(mark: { code: string }): string {
   return normalizeShortcutChar(mark.code);
 }
 
 /**
- * Resolves the next active mark ID when pressing a single character key on an editable cell.
- * Cycles through all active marks sharing the same NFC-normalized starting character in list order
- * (without passing through unmarked), stays idempotent when only one active mark matches, and
- * returns `undefined` when no active mark matches or `key` is not a single printable character.
+ * Global Edit-mode shortcuts (`Escape`, `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`, `Ctrl/Cmd+Y`), ignoring
+ * IME compositions and `Alt` chords. The client uses it to decide which keys to claim before it
+ * sends them as `globalKey`.
  */
-export function cycleMarkByKey(
-  marks: readonly WeightedMark[],
-  currentMarkId: number | null,
-  key: string,
-): number | undefined {
+export function globalKeyIntent(
+  input: Pick<MatrixKeyEventInput, "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "isComposing">,
+): GlobalEditKeyIntent {
+  if (input.isComposing) return null;
+  const mod = (input.ctrlKey || input.metaKey) && !input.altKey;
+  if (mod) {
+    const lower = input.key.toLowerCase();
+    if (lower === "z" && !input.shiftKey) return "undo";
+    if ((lower === "z" && input.shiftKey) || (lower === "y" && !input.shiftKey)) return "redo";
+    return null;
+  }
+  if (input.altKey) return null;
+  if (input.key === "Escape") return "cancel";
+  return null;
+}
+
+/**
+ * What a key on a matrix cell does, so the client knows whether to claim the keyboard event.
+ * Outside `editing` and during IME composition every key passes through; `Tab` passes through so
+ * focus leaves the grid; mark keys on a "Not in Roll call" cell are claimed but do nothing.
+ */
+export function cellKeyIntent(state: ReportEditState, input: MatrixKeyEventInput): MatrixKeyIntent {
+  if (state.phase.kind !== "editing" || input.isComposing) return { type: "passthrough" };
+
+  const global = globalKeyIntent(input);
+  if (global) return { type: global };
+  if (input.ctrlKey || input.metaKey || input.altKey) return { type: "passthrough" };
+
+  if (input.key === "Tab") return { type: "passthrough" };
+
+  const arrowDir = ARROW_DIRECTION[input.key];
+  if (arrowDir) return { type: "move", direction: arrowDir };
+  if (input.key === "Enter") return { type: "move", direction: input.shiftKey ? "up" : "down" };
+
+  const isSpace = input.key === " ";
+  const isClear = input.key === "Backspace" || input.key === "Delete";
+  const marks = state.matrix.marks;
+
+  if (!state.selectedCell || !isCellEditable(state.matrix, state.selectedCell)) {
+    if (isSpace || isClear || cycleMarkByKey(marks, null, input.key) !== undefined) return { type: "noop" };
+    return { type: "passthrough" };
+  }
+
+  const current = effectiveCellMark(state, state.selectedCell) ?? null;
+
+  if (isSpace) {
+    const next = nextMark(current, marks);
+    return next === current ? { type: "noop" } : { type: "applyMark", markId: next };
+  }
+  if (isClear) {
+    return current === null ? { type: "noop" } : { type: "applyMark", markId: null };
+  }
+
+  const matched = cycleMarkByKey(marks, current, input.key);
+  if (matched === undefined) return { type: "passthrough" };
+  return matched === current ? { type: "noop" } : { type: "applyMark", markId: matched };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Internals
+
+const ARROW_DIRECTION: Record<string, MatrixMoveDirection> = {
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+};
+
+/**
+ * The next active mark for a printable key: cycles through the active marks whose shortcut is that
+ * character (never through unmarked); undefined when none matches.
+ */
+function cycleMarkByKey(marks: readonly WeightedMark[], currentMarkId: number | null, key: string): number | undefined {
   const nfc = key.normalize("NFC");
   if ([...nfc].length !== 1 || nfc.trim().length === 0) return undefined;
   const target = normalizeShortcutChar(nfc);
   if (!target) return undefined;
 
-  const matching = activeMatrixMarks(marks).filter((m) => shortcutKeyForMark(m) === target);
+  const matching = marks.filter((m) => m.retiredAt === null && shortcutKeyForMark(m) === target);
   if (matching.length === 0) return undefined;
   const idx = matching.findIndex((m) => m.id === currentMarkId);
   return matching[(idx + 1) % matching.length].id;
 }
 
-/**
- * Cycles through all active marks in list order, then unmarked (`null`), then wraps to the first
- * active mark. Stepping from a retired mark lands on the next active mark (or unmarked) cleanly.
- */
-export function cycleMarkBySpace(
-  marks: readonly WeightedMark[],
-  currentMarkId: number | null,
-): number | null {
-  return nextMark(currentMarkId, marks);
-}
-
-/** Top student's cell in the latest (rightmost) Roll call column, or null when the matrix has none. */
-export function initialSelectedCell(
-  matrix: ReportMatrix,
-  sections: readonly ReportSection[],
-): MatrixCellCoord | null {
+/** Top student's cell in the latest (rightmost) Roll call column, or null when there is none. */
+function initialSelectedCell(matrix: ReportMatrix, sections: readonly ReportSection[]): MatrixCellCoord | null {
   const lastRollCall = matrix.rollCalls[matrix.rollCalls.length - 1];
   if (!lastRollCall) return null;
   for (const section of sections) {
     const firstStudent = section.students[0];
-    if (firstStudent) {
-      return { studentId: firstStudent.studentId, rollCallId: lastRollCall.id };
-    }
+    if (firstStudent) return { studentId: firstStudent.studentId, rollCallId: lastRollCall.id };
   }
   return null;
 }
 
-/** Creates a fresh edit session (read-only by default, or editing with initial rightmost-top selection). */
-export function createEditSession(
-  matrix: ReportMatrix,
-  sections: readonly ReportSection[],
-  isEditing = false,
-): MatrixEditSession {
-  return {
-    isEditing,
-    selectedCell: isEditing ? initialSelectedCell(matrix, sections) : null,
-    overrides: {},
-    undoStack: [],
-    redoStack: [],
-  };
-}
-
-/** True iff the student was actually a participant in that Roll call (missing key = "Not in Roll call", read-only). */
-export function isCellEditable(matrix: ReportMatrix, coord: MatrixCellCoord): boolean {
+/** True iff the student was in that Roll call (missing key = "Not in Roll call", read-only). */
+function isCellEditable(matrix: ReportMatrix, coord: MatrixCellCoord): boolean {
   const row = matrix.cells[coord.studentId];
   return row !== undefined && Object.hasOwn(row, coord.rollCallId);
 }
 
-/** Returns the effective mark (local override if present, else loaded mark), or `undefined` if not in Roll call. */
-export function effectiveCellMark(
-  matrix: ReportMatrix,
-  overrides: MatrixCellOverrides,
-  coord: MatrixCellCoord,
-): number | null | undefined {
-  if (!isCellEditable(matrix, coord)) return undefined;
-  const studentOverrides = overrides[coord.studentId];
+/** The pending mark if any, else the loaded one; undefined when not in the Roll call. */
+function effectiveCellMark(state: ReportEditState, coord: MatrixCellCoord): number | null | undefined {
+  if (!isCellEditable(state.matrix, coord)) return undefined;
+  const studentOverrides = state.overrides[coord.studentId];
   if (studentOverrides && Object.hasOwn(studentOverrides, coord.rollCallId)) {
     return studentOverrides[coord.rollCallId];
   }
-  return matrix.cells[coord.studentId][coord.rollCallId];
+  return state.matrix.cells[coord.studentId][coord.rollCallId];
 }
 
-/** True iff the cell has a pending net change different from its originally loaded mark. */
-export function isCellDirty(
-  matrix: ReportMatrix,
-  overrides: MatrixCellOverrides,
-  coord: MatrixCellCoord,
-): boolean {
-  if (!isCellEditable(matrix, coord)) return false;
-  const studentOverrides = overrides[coord.studentId];
+/** True iff the cell's pending mark differs from the loaded one. */
+function isCellDirty(state: ReportEditState, coord: MatrixCellCoord): boolean {
+  if (!isCellEditable(state.matrix, coord)) return false;
+  const studentOverrides = state.overrides[coord.studentId];
   if (!studentOverrides || !Object.hasOwn(studentOverrides, coord.rollCallId)) return false;
-  return studentOverrides[coord.rollCallId] !== matrix.cells[coord.studentId][coord.rollCallId];
-}
-
-/** Total number of pending net cell changes across all students and Roll calls. */
-export function pendingEditCount(matrix: ReportMatrix, overrides: MatrixCellOverrides): number {
-  let count = 0;
-  for (const [studentKey, rcMap] of Object.entries(overrides)) {
-    const studentId = Number(studentKey);
-    for (const rollCallKey of Object.keys(rcMap)) {
-      if (isCellDirty(matrix, overrides, { studentId, rollCallId: Number(rollCallKey) })) {
-        count += 1;
-      }
-    }
-  }
-  return count;
+  return studentOverrides[coord.rollCallId] !== state.matrix.cells[coord.studentId][coord.rollCallId];
 }
 
 function setCellOverride(
@@ -228,168 +562,61 @@ function setCellOverride(
     return nextOverrides;
   }
 
-  nextOverrides[coord.studentId] = {
-    ...prevStudent,
-    [coord.rollCallId]: targetMarkId,
-  };
+  nextOverrides[coord.studentId] = { ...prevStudent, [coord.rollCallId]: targetMarkId };
   return nextOverrides;
 }
 
 /**
- * Applies an active mark (or `null` for unmarked) to an existing Roll call cell while editing.
- * Reverting a cell to its original loaded value clears its override and drops it from pending edits.
- * Rejects non-editing sessions, "Not in Roll call" cells, and retired/unknown marks.
+ * Gives an existing Roll call cell an active mark (or unmarked). Reverting a cell to its loaded mark
+ * drops it from the pending edits. "Not in Roll call" cells and retired or unknown marks are refused.
  */
-export function applyCellMark(
-  matrix: ReportMatrix,
-  session: MatrixEditSession,
-  coord: MatrixCellCoord,
-  markId: number | null,
-): MatrixEditSession {
-  if (!session.isEditing || !isCellEditable(matrix, coord)) return session;
-  if (markId !== null && !activeMatrixMarks(matrix.marks).some((m) => m.id === markId)) {
-    return session;
-  }
+function applyCellMark(state: ReportEditState, coord: MatrixCellCoord, markId: number | null): ReportEditState {
+  if (!isCellEditable(state.matrix, coord)) return state;
+  if (markId !== null && !activeMarks(state).some((m) => m.id === markId)) return state;
 
-  const current = effectiveCellMark(matrix, session.overrides, coord);
-  if (current === undefined || current === markId) return session;
+  const current = effectiveCellMark(state, coord);
+  if (current === undefined || current === markId) return state;
 
   return {
-    ...session,
-    overrides: setCellOverride(matrix, session.overrides, coord, markId),
-    undoStack: [...session.undoStack, { coord, prevMarkId: current, nextMarkId: markId }],
+    ...state,
+    overrides: setCellOverride(state.matrix, state.overrides, coord, markId),
+    undoStack: [...state.undoStack, { coord, prevMarkId: current, nextMarkId: markId }],
     redoStack: [],
   };
 }
 
-/** True iff the edit session has at least one undoable change. */
-export function canUndo(session: MatrixEditSession): boolean {
-  return session.isEditing && session.undoStack.length > 0;
-}
-
-/** True iff the edit session has at least one redoable change. */
-export function canRedo(session: MatrixEditSession): boolean {
-  return session.isEditing && session.redoStack.length > 0;
-}
-
-/** Undoes the most recent cell change in the current Edit session, restoring even an originally retired mark. */
-export function undoEdit(matrix: ReportMatrix, session: MatrixEditSession): MatrixEditSession {
-  if (!canUndo(session)) return session;
-  const entry = session.undoStack[session.undoStack.length - 1];
+/** Undoes the latest change and selects its cell, restoring even an originally retired mark. */
+function undoEdit(state: ReportEditState): ReportEditState {
+  const entry = state.undoStack[state.undoStack.length - 1];
+  if (!entry) return state;
   return {
-    ...session,
+    ...state,
     selectedCell: entry.coord,
-    overrides: setCellOverride(matrix, session.overrides, entry.coord, entry.prevMarkId),
-    undoStack: session.undoStack.slice(0, -1),
-    redoStack: [...session.redoStack, entry],
+    overrides: setCellOverride(state.matrix, state.overrides, entry.coord, entry.prevMarkId),
+    undoStack: state.undoStack.slice(0, -1),
+    redoStack: [...state.redoStack, entry],
   };
 }
 
-/** Redoes the most recently undone cell change in the current Edit session. */
-export function redoEdit(matrix: ReportMatrix, session: MatrixEditSession): MatrixEditSession {
-  if (!canRedo(session)) return session;
-  const entry = session.redoStack[session.redoStack.length - 1];
+/** Redoes the latest undone change and selects its cell. */
+function redoEdit(state: ReportEditState): ReportEditState {
+  const entry = state.redoStack[state.redoStack.length - 1];
+  if (!entry) return state;
   return {
-    ...session,
+    ...state,
     selectedCell: entry.coord,
-    overrides: setCellOverride(matrix, session.overrides, entry.coord, entry.nextMarkId),
-    undoStack: [...session.undoStack, entry],
-    redoStack: session.redoStack.slice(0, -1),
+    overrides: setCellOverride(state.matrix, state.overrides, entry.coord, entry.nextMarkId),
+    undoStack: [...state.undoStack, entry],
+    redoStack: state.redoStack.slice(0, -1),
   };
 }
 
 /**
- * Groups all net pending changes chronologically by Roll call (oldest -> newest) for the
- * confirmation popup, preserving section student display order within each Roll call.
+ * Moves the selection one step across student rows (skipping Group headings) and Roll call columns,
+ * landing on "Not in Roll call" cells too, Left/Right following the visual (RTL) direction. Clamps.
  */
-export function buildEditDiff(
-  matrix: ReportMatrix,
-  sections: readonly ReportSection[],
-  overrides: MatrixCellOverrides,
-): MatrixEditDiff {
-  const orderedStudents = sections.flatMap((s) => s.students);
-  const rollCalls: RollCallDiffGroup[] = [];
-  let totalChanges = 0;
-
-  for (const rc of matrix.rollCalls) {
-    const changes: DiffChange[] = [];
-    for (const student of orderedStudents) {
-      const coord = { studentId: student.studentId, rollCallId: rc.id };
-      if (!isCellDirty(matrix, overrides, coord)) continue;
-      const oldMarkId = matrix.cells[student.studentId][rc.id];
-      const newMarkId = overrides[student.studentId][rc.id];
-      changes.push({
-        studentId: student.studentId,
-        studentName: student.name,
-        isActive: student.isActive,
-        oldMarkId,
-        newMarkId,
-      });
-    }
-    if (changes.length > 0) {
-      totalChanges += changes.length;
-      rollCalls.push({
-        rollCallId: rc.id,
-        day: rc.day,
-        startedAt: rc.startedAt,
-        title: rc.title,
-        changes,
-      });
-    }
-  }
-
-  return { totalChanges, rollCalls };
-}
-
-/** Returns a clean read-only session with all pending overrides and history discarded. */
-export function discardEditSession(): MatrixEditSession {
-  return {
-    isEditing: false,
-    selectedCell: null,
-    overrides: {},
-    undoStack: [],
-    redoStack: [],
-  };
-}
-
-/** True iff Edit mode has at least one pending net change and the leave guard is not bypassed. */
-export function shouldGuardEditLeave(
-  matrix: ReportMatrix,
-  session: MatrixEditSession,
-  bypassGuard = false,
-): boolean {
-  return session.isEditing && !bypassGuard && pendingEditCount(matrix, session.overrides) > 0;
-}
-
-/**
- * Decides whether exiting Edit mode or navigating away can proceed immediately (0 pending net
- * edits) or must prompt the user before discarding pending edits.
- */
-export function resolveDiscardAction(
-  matrix: ReportMatrix,
-  session: MatrixEditSession,
-  intent: DiscardIntent = { kind: "exit" },
-): DiscardDecision {
-  if (session.isEditing && pendingEditCount(matrix, session.overrides) > 0) {
-    return { action: "confirm", intent };
-  }
-  return { action: "proceed", nextSession: discardEditSession() };
-}
-
-export type MatrixMoveDirection = "up" | "down" | "left" | "right";
-
-/**
- * Moves cell selection one step across flattened student rows (skipping Group heading rows) and
- * chronological Roll call columns, landing on "Not in Roll call" cells without zig-zagging and
- * respecting RTL visual direction for Left/Right. Clamps at grid boundaries.
- */
-export function moveSelectedCell(
-  matrix: ReportMatrix,
-  sections: readonly ReportSection[],
-  current: MatrixCellCoord | null,
-  direction: MatrixMoveDirection,
-  isRtl = false,
-): MatrixCellCoord | null {
+function moveSelectedCell(state: ReportEditState, direction: MatrixMoveDirection, isRtl: boolean): MatrixCellCoord | null {
+  const { matrix, sections, selectedCell: current } = state;
   const studentIds = sections.flatMap((s) => s.students.map((r) => r.studentId));
   if (studentIds.length === 0 || matrix.rollCalls.length === 0) return null;
   if (!current) return initialSelectedCell(matrix, sections);
@@ -409,210 +636,45 @@ export function moveSelectedCell(
     nextCol = Math.max(0, Math.min(matrix.rollCalls.length - 1, colIdx + delta));
   }
 
-  return {
-    studentId: studentIds[nextRow],
-    rollCallId: matrix.rollCalls[nextCol].id,
-  };
+  return { studentId: studentIds[nextRow], rollCallId: matrix.rollCalls[nextCol].id };
 }
 
-export type MatrixKeyEventInput = {
-  key: string;
-  ctrlKey: boolean;
-  metaKey: boolean;
-  altKey: boolean;
-  shiftKey: boolean;
-  isComposing: boolean;
-  isRtl?: boolean;
-};
-
-export type MatrixKeyIntent =
-  | { type: "move"; direction: MatrixMoveDirection }
-  | { type: "applyMark"; markId: number | null }
-  | { type: "undo" }
-  | { type: "redo" }
-  | { type: "cancel" }
-  | { type: "noop" }
-  | { type: "passthrough" };
-
-export type MatrixKeyOutcome = {
-  session: MatrixEditSession;
-  intent: MatrixKeyIntent;
-};
-
-const ARROW_DIRECTION: Record<string, MatrixMoveDirection> = {
-  ArrowUp: "up",
-  ArrowDown: "down",
-  ArrowLeft: "left",
-  ArrowRight: "right",
-};
-
-export type GlobalEditKeyIntent = "undo" | "redo" | "cancel" | null;
-
-/**
- * Resolves global Edit-mode keyboard shortcuts (`Escape`, `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`,
- * `Ctrl/Cmd+Y`) independent of cell selection, ignoring IME compositions and `Alt` chords.
- */
-export function resolveGlobalEditKeyIntent(
-  input: Pick<MatrixKeyEventInput, "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "isComposing">,
-): GlobalEditKeyIntent {
-  if (input.isComposing) return null;
-  const mod = (input.ctrlKey || input.metaKey) && !input.altKey;
-  if (mod) {
-    const lower = input.key.toLowerCase();
-    if (lower === "z" && !input.shiftKey) return "undo";
-    if ((lower === "z" && input.shiftKey) || (lower === "y" && !input.shiftKey)) {
-      return "redo";
-    }
-    return null;
-  }
-  if (input.altKey) return null;
-  if (input.key === "Escape") return "cancel";
-  return null;
-}
-
-/**
- * Resolves a keyboard event on an Edit-mode matrix cell into a pure spreadsheet intent:
- * - Ignores non-editing sessions, active IME compositions, and `Ctrl`/`Cmd`/`Alt` chords (except Undo/Redo).
- * - Leaves `Tab`/`Shift+Tab` as `passthrough` so browser focus exits the grid cleanly.
- * - Treats mark-mutating keys on "Not in Roll call" cells as explicit `noop` (consumes Space/Backspace).
- */
-export function resolveMatrixKeyIntent(
-  matrix: ReportMatrix,
-  session: Pick<MatrixEditSession, "isEditing" | "selectedCell" | "overrides">,
-  input: MatrixKeyEventInput,
-): MatrixKeyIntent {
-  if (!session.isEditing || input.isComposing) return { type: "passthrough" };
-
-  const globalIntent = resolveGlobalEditKeyIntent(input);
-  if (globalIntent) return { type: globalIntent };
-  if (input.ctrlKey || input.metaKey || input.altKey) return { type: "passthrough" };
-
-  if (input.key === "Tab") return { type: "passthrough" };
-
-  const arrowDir = ARROW_DIRECTION[input.key];
-  if (arrowDir) return { type: "move", direction: arrowDir };
-  if (input.key === "Enter") {
-    return { type: "move", direction: input.shiftKey ? "up" : "down" };
-  }
-
-  const isSpace = input.key === " ";
-  const isClear = input.key === "Backspace" || input.key === "Delete";
-
-  if (!session.selectedCell || !isCellEditable(matrix, session.selectedCell)) {
-    if (isSpace || isClear || cycleMarkByKey(matrix.marks, null, input.key) !== undefined) {
-      return { type: "noop" };
-    }
-    return { type: "passthrough" };
-  }
-
-  const current = effectiveCellMark(matrix, session.overrides, session.selectedCell) ?? null;
-
-  if (isSpace) {
-    const next = cycleMarkBySpace(matrix.marks, current);
-    return next === current ? { type: "noop" } : { type: "applyMark", markId: next };
-  }
-  if (isClear) {
-    return current === null ? { type: "noop" } : { type: "applyMark", markId: null };
-  }
-
-  const matched = cycleMarkByKey(matrix.marks, current, input.key);
-  if (matched === undefined) return { type: "passthrough" };
-  return matched === current ? { type: "noop" } : { type: "applyMark", markId: matched };
-}
-
-/** Applies the resolved keyboard intent to the edit session, returning the updated session and intent. */
-export function applyMatrixKeyIntent(
-  matrix: ReportMatrix,
-  sections: readonly ReportSection[],
-  session: MatrixEditSession,
-  input: MatrixKeyEventInput,
-): MatrixKeyOutcome {
-  const intent = resolveMatrixKeyIntent(matrix, session, input);
+function applyMatrixKeyIntent(state: ReportEditState, input: MatrixKeyEventInput): ReportEditState {
+  const intent = cellKeyIntent(state, input);
   switch (intent.type) {
     case "move": {
-      const next = moveSelectedCell(
-        matrix,
-        sections,
-        session.selectedCell,
-        intent.direction,
-        Boolean(input.isRtl),
-      );
+      const next = moveSelectedCell(state, intent.direction, Boolean(input.isRtl));
       if (
         !next ||
-        (next.studentId === session.selectedCell?.studentId &&
-          next.rollCallId === session.selectedCell?.rollCallId)
+        (next.studentId === state.selectedCell?.studentId && next.rollCallId === state.selectedCell?.rollCallId)
       ) {
-        return { session, intent };
+        return state;
       }
-      return { session: { ...session, selectedCell: next }, intent };
+      return { ...state, selectedCell: next };
     }
     case "applyMark":
-      return {
-        session: session.selectedCell
-          ? applyCellMark(matrix, session, session.selectedCell, intent.markId)
-          : session,
-        intent,
-      };
+      return state.selectedCell ? applyCellMark(state, state.selectedCell, intent.markId) : state;
     case "undo":
-      return { session: undoEdit(matrix, session), intent };
+      return undoEdit(state);
     case "redo":
-      return { session: redoEdit(matrix, session), intent };
+      return redoEdit(state);
     case "cancel":
+      return resolveDiscardAction(state, { kind: "exit" });
     case "noop":
     case "passthrough":
-      return { session, intent };
+      return state;
   }
 }
 
-/** Canonical key identifying a matrix cell coordinate (`studentId:rollCallId`). */
-export function cellCoordKey(coord: MatrixCellCoord): string {
-  return `${coord.studentId}:${coord.rollCallId}`;
-}
-
-/**
- * Matches server-returned conflict `(rollCallId, studentId)` pairs against the current confirmation
- * diff so the dialog can name every conflicting Student and Roll call title/date and highlight
- * conflicting rows in chronological Roll call and section Student order.
- */
-export function resolveConflictDetails(
-  diff: MatrixEditDiff,
-  conflicts: readonly { rollCallId: number; studentId: number }[],
-): MatrixConflictDetails {
-  const conflictKeys = new Set(conflicts.map(cellCoordKey));
-  if (conflictKeys.size === 0) {
-    return { conflictKeys, items: [] };
-  }
-
-  const items: MatrixConflictCell[] = [];
-  for (const rc of diff.rollCalls) {
-    for (const change of rc.changes) {
-      if (!conflictKeys.has(cellCoordKey({ rollCallId: rc.rollCallId, studentId: change.studentId }))) {
-        continue;
-      }
-      items.push({
-        rollCallId: rc.rollCallId,
-        studentId: change.studentId,
-        studentName: change.studentName,
-        rollCallTitle: rc.title,
-        startedAt: rc.startedAt,
-      });
-    }
-  }
-  return { conflictKeys, items };
-}
-
-/** Builds the deterministic batch edit payload for the Server Action (`batchSetMarks`). */
-export function buildBatchEditsPayload(
-  matrix: ReportMatrix,
-  overrides: MatrixCellOverrides,
-): BatchEditPayloadItem[] {
+/** The save's payload: every pending change with the mark it had when loaded, oldest Roll call first. */
+function buildBatchEditsPayload(state: ReportEditState): BatchEditPayloadItem[] {
+  const { matrix, overrides } = state;
   const items: BatchEditPayloadItem[] = [];
   for (const rc of matrix.rollCalls) {
     for (const [studentKey, rcMap] of Object.entries(overrides)) {
       const studentId = Number(studentKey);
       if (!Object.hasOwn(rcMap, rc.id)) continue;
-      const coord = { studentId, rollCallId: rc.id };
-      if (!isCellDirty(matrix, overrides, coord)) continue;
+      if (!isCellDirty(state, { studentId, rollCallId: rc.id })) continue;
       items.push({
         rollCallId: rc.id,
         studentId,
@@ -622,41 +684,4 @@ export function buildBatchEditsPayload(
     }
   }
   return items;
-}
-
-/**
- * The live preview's rates: pending overrides laid over the persisted matrix cells, then every
- * student, Group section, Roll call footer and overall rate from the Attendance rate module
- * (rate.ts, ADR 0010), preserving the exact pre-edit student row order.
- */
-export function computeLivePreview(
-  matrix: ReportMatrix,
-  sections: readonly ReportSection[],
-  overrides: MatrixCellOverrides,
-): MatrixLivePreview {
-  const cells: RateCell[] = [];
-  for (const section of sections) {
-    for (const { studentId } of section.students) {
-      for (const { id: rollCallId } of matrix.rollCalls) {
-        const markId = effectiveCellMark(matrix, overrides, { studentId, rollCallId });
-        if (markId !== undefined) cells.push({ studentId, rollCallId, markId });
-      }
-    }
-  }
-
-  const rates = attendanceRates({
-    cells,
-    marks: matrix.marks,
-    sections: sections.map((s) => s.students.map((st) => st.studentId)),
-  });
-
-  return {
-    sections: sections.map((section, i) => ({
-      ...section,
-      students: section.students.map((student) => ({ ...student, rate: rates.byStudent.get(student.studentId) ?? null })),
-      average: rates.bySection[i],
-    })),
-    rollCallRates: Object.fromEntries(matrix.rollCalls.map((rc) => [rc.id, rates.byRollCall.get(rc.id) ?? null])),
-    overallAverage: rates.overall,
-  };
 }

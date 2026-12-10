@@ -10,19 +10,16 @@ import { RateValue } from "@/modules/attendance/components/rate-value";
 import { band, formatPercent, type Band, type Levels } from "@/modules/attendance/rate";
 import type { ReportMatrix as ReportMatrixData, ReportSection } from "@/modules/attendance/report-model";
 import {
-  activeMatrixMarks,
-  cellCoordKey,
-  effectiveCellMark,
-  isCellDirty,
-  isCellEditable,
+  activeMarks as activeMarksOf,
+  cellView,
   shortcutKeyForMark,
   type MatrixCellCoord,
-  type MatrixCellOverrides,
   type MatrixKeyEventInput,
-  type MatrixKeyOutcome,
+  type ReportEditState,
 } from "@/modules/attendance/report-matrix-edit";
 import { studentHref, type Period } from "@/modules/attendance/report-period";
 import { Badge, Card, Dot } from "@/components/ui";
+import type { MatrixKeyOutcome } from "./use-report-edit-session";
 
 /** "04.12.2026" -> "04.12", "2026-12-04" -> "12-04": the facility date format minus its year. */
 function withoutYear(date: string) {
@@ -35,7 +32,8 @@ const FOOTER_BAND_TEXT: Record<Band, string> = {
   red: "text-danger",
 };
 
-const EMPTY_OVERRIDES: MatrixCellOverrides = {};
+/** A cell's `data-cell-coord`, for finding its button to focus. */
+const coordAttr = (coord: MatrixCellCoord) => `${coord.studentId}:${coord.rollCallId}`;
 
 /**
  * Scrolls `.report-matrix-scroll` just enough so `cell` stays clear of the sticky Student/Rate
@@ -105,7 +103,7 @@ function ensureCellVisible(container: HTMLElement, cell: HTMLElement) {
  * - Auto-scrolls horizontally to the latest Roll calls on mount and period changes
  */
 export function ReportMatrix({
-  matrix,
+  session,
   sections,
   headed,
   levels,
@@ -113,14 +111,12 @@ export function ReportMatrix({
   rollCallRates,
   period,
   titleId,
-  isEditing = false,
-  selectedCell = null,
-  overrides = EMPTY_OVERRIDES,
   onSelectCell,
   onApplyMark,
   onCellKey,
 }: {
-  matrix: ReportMatrixData;
+  /** The Report's edit session: the matrix, and while editing its selection and pending edits. */
+  session: ReportEditState;
   sections: readonly ReportSection[];
   headed: boolean;
   levels: Levels;
@@ -129,21 +125,19 @@ export function ReportMatrix({
   rollCallRates: Readonly<Record<number, number | null>>;
   period: Period;
   titleId: number | null;
-  isEditing?: boolean;
-  selectedCell?: MatrixCellCoord | null;
-  overrides?: MatrixCellOverrides;
   onSelectCell?: (coord: MatrixCellCoord) => void;
   onApplyMark?: (markId: number | null) => void;
   onCellKey?: (input: MatrixKeyEventInput) => MatrixKeyOutcome;
 }) {
   const { t, f } = useI18n();
+  const { matrix, selectedCell, overrides } = session;
+  const isEditing = session.phase.kind !== "viewing";
   const scrollRef = useRef<HTMLDivElement>(null);
   const captionId = useId();
   const [scrolledX, setScrolledX] = useState(false);
   const sameYear = period.from.slice(0, 4) === period.to.slice(0, 4);
 
-  const markById = useMemo(() => new Map(matrix.marks.map((m) => [m.id, m])), [matrix.marks]);
-  const activeMarks = useMemo(() => activeMatrixMarks(matrix.marks), [matrix.marks]);
+  const activeMarks = useMemo(() => activeMarksOf({ matrix }), [matrix]);
   const rollCallById = useMemo(() => new Map(matrix.rollCalls.map((rc) => [rc.id, rc])), [matrix.rollCalls]);
 
   const { rowNumberByStudent, studentById } = useMemo(() => {
@@ -177,9 +171,9 @@ export function ReportMatrix({
 
   const selectedStudent = selectedCell ? studentById.get(selectedCell.studentId) : undefined;
   const selectedRollCall = selectedCell ? rollCallById.get(selectedCell.rollCallId) : undefined;
-  const selectedEditable = selectedCell ? isCellEditable(matrix, selectedCell) : false;
-  const selectedEffectiveMark =
-    selectedCell && selectedEditable ? effectiveCellMark(matrix, overrides, selectedCell) : undefined;
+  const selectedView = selectedCell ? cellView(session, selectedCell) : null;
+  const selectedEditable = selectedView?.editable ?? false;
+  const selectedEffectiveMark = selectedEditable ? (selectedView?.mark ?? null) : undefined;
 
   const wasEditingRef = useRef(false);
   useEffect(() => {
@@ -189,7 +183,7 @@ export function ReportMatrix({
     const container = scrollRef.current;
     if (!container) return;
     const btn = container.querySelector<HTMLButtonElement>(
-      `button[data-cell-coord="${cellCoordKey(selectedCell)}"]`,
+      `button[data-cell-coord="${coordAttr(selectedCell)}"]`,
     );
     if (!btn) return;
     if (document.activeElement !== btn) {
@@ -208,10 +202,7 @@ export function ReportMatrix({
     if (!isEditing || !wasEditing || !selectedCell || !selectedStudent || !selectedRollCall) {
       setLiveAnnouncement("");
     } else {
-      const markName =
-        selectedEffectiveMark !== undefined && selectedEffectiveMark !== null
-          ? (markById.get(selectedEffectiveMark)?.name ?? t("attendance.take.unmarked"))
-          : t("attendance.take.unmarked");
+      const markName = selectedEffectiveMark?.name ?? t("attendance.take.unmarked");
       const label = t("attendance.report.editCellLabel", {
         student: selectedStudent.name,
         rollCall: selectedRollCall.title ?? t("attendance.untitled"),
@@ -219,7 +210,7 @@ export function ReportMatrix({
         mark: markName,
       });
       setLiveAnnouncement(
-        isCellDirty(matrix, overrides, selectedCell)
+        selectedView?.dirty
           ? t("attendance.report.editCellEdited", { label })
           : label,
       );
@@ -246,8 +237,8 @@ export function ReportMatrix({
     if (
       outcome.intent.type === "move" &&
       container &&
-      outcome.session.selectedCell?.studentId === selectedCell?.studentId &&
-      outcome.session.selectedCell?.rollCallId === selectedCell?.rollCallId
+      outcome.selectedCell?.studentId === selectedCell?.studentId &&
+      outcome.selectedCell?.rollCallId === selectedCell?.rollCallId
     ) {
       ensureCellVisible(container, e.currentTarget);
     }
@@ -266,7 +257,7 @@ export function ReportMatrix({
             {activeMarks.map((m) => {
               const shortcut = shortcutKeyForMark(m);
               const shortcutBadge = shortcut.toUpperCase();
-              const isActive = selectedEditable && selectedEffectiveMark === m.id;
+              const isActive = selectedEditable && selectedEffectiveMark?.id === m.id;
               return (
                 <button
                   key={m.id}
@@ -441,7 +432,6 @@ export function ReportMatrix({
               ),
               ...sectionRows.map((r) => {
                 const currentNum = rowNumberByStudent.get(r.studentId) ?? 0;
-                const studentCells = matrix.cells[r.studentId];
 
                 return (
                   <tr key={r.studentId} className="group h-[var(--rc-col)]">
@@ -475,10 +465,11 @@ export function ReportMatrix({
                         const coord: MatrixCellCoord = { studentId: r.studentId, rollCallId: rc.id };
                         const titleText = rc.title ?? t("attendance.untitled");
 
+                        const view = cellView(session, coord);
+
                         if (!isEditing) {
-                          const inRollCall = studentCells !== undefined && rc.id in studentCells;
-                          const markId = inRollCall ? studentCells[rc.id] : undefined;
-                          const mark = markId !== undefined && markId !== null ? markById.get(markId) : undefined;
+                          const inRollCall = view.editable;
+                          const mark = view.mark ?? undefined;
 
                           if (mark) {
                             return (
@@ -520,15 +511,9 @@ export function ReportMatrix({
                         }
 
                         // Edit mode: interactive cell buttons (including "Not in Roll call" for inspection).
-                        const effectiveMarkId = effectiveCellMark(matrix, overrides, coord);
-                        const inRollCall = effectiveMarkId !== undefined;
-                        const mark =
-                          effectiveMarkId !== undefined && effectiveMarkId !== null
-                            ? markById.get(effectiveMarkId)
-                            : undefined;
-                        const dirty = isCellDirty(matrix, overrides, coord);
-                        const isSelected =
-                          selectedCell?.studentId === r.studentId && selectedCell?.rollCallId === rc.id;
+                        const inRollCall = view.editable;
+                        const mark = view.mark ?? undefined;
+                        const { dirty, selected: isSelected } = view;
 
                         const markText = mark
                           ? mark.name
@@ -563,7 +548,7 @@ export function ReportMatrix({
                               tabIndex={isSelected ? 0 : -1}
                               aria-label={ariaLabel}
                               aria-pressed={isSelected}
-                              data-cell-coord={cellCoordKey(coord)}
+                              data-cell-coord={coordAttr(coord)}
                               onClick={() => onSelectCell?.(coord)}
                               onKeyDown={handleCellKeyDown}
                               className={`relative flex h-[var(--rc-col)] w-full cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine ${

@@ -1,0 +1,161 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ToastState } from "@/components/toast";
+import { useI18n } from "@/lib/i18n/client";
+import { guardUnsavedLeave } from "@/modules/attendance/leave-guard";
+import {
+  cellKeyIntent,
+  globalKeyIntent,
+  guardsLeave,
+  initialSession,
+  reportEditSession,
+  type BatchEditPayloadItem,
+  type MatrixCellCoord,
+  type MatrixKeyEventInput,
+  type MatrixKeyIntent,
+  type ReportEditEvent,
+} from "@/modules/attendance/report-matrix-edit";
+import type { ReportMatrix, ReportSection } from "@/modules/attendance/report-model";
+import type { SaveReportMatrixEditsResult } from "./actions";
+
+/** What a key on a matrix cell did: whether the cell claimed it, and where the selection is now. */
+export type MatrixKeyOutcome = { intent: MatrixKeyIntent; selectedCell: MatrixCellCoord | null };
+
+const dialogOpen = () => document.querySelector("dialog[open]") !== null;
+
+/**
+ * The Report's edit session in React: the pure session (report-matrix-edit.ts) plus its side effects
+ * (the save action, navigating, refreshing, the toast, the leave guard and the page-wide shortcut
+ * keys), whose outcomes go back in as events. DOM checks (an open dialog, typing in an input,
+ * composition) live here, not in the session.
+ */
+export function useReportEditSession(
+  matrix: ReportMatrix,
+  sections: readonly ReportSection[],
+  {
+    filterKey,
+    save,
+  }: {
+    filterKey: string;
+    save: (edits: BatchEditPayloadItem[]) => Promise<SaveReportMatrixEditsResult>;
+  },
+) {
+  const { t } = useI18n();
+  const router = useRouter();
+  const [session, setSession] = useState(() => initialSession(matrix, sections, filterKey));
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastIdRef = useRef(0);
+
+  const send = useCallback((event: ReportEditEvent) => setSession((s) => reportEditSession(s, event)), []);
+
+  const [loaded, setLoaded] = useState({ matrix, sections, filterKey });
+  if (loaded.matrix !== matrix || loaded.sections !== sections || loaded.filterKey !== filterKey) {
+    setLoaded({ matrix, sections, filterKey });
+    send({ type: "loaded", matrix, sections, filterKey });
+  }
+
+  // A confirmed "navigate" discard drops the pending edits, so the guard is off before router.push.
+  const guarding = guardsLeave(session);
+  useEffect(() => {
+    if (!guarding) return;
+    return guardUnsavedLeave(window, document, (href) => send({ type: "navigate", href }));
+  }, [guarding, send]);
+
+  const editing = session.phase.kind === "editing";
+  useEffect(() => {
+    if (!editing) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || dialogOpen()) return;
+      const target = e.target;
+      if (target instanceof HTMLElement && target.closest("dialog, [role='dialog']")) return;
+
+      const input = {
+        key: e.key,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        altKey: e.altKey,
+        shiftKey: e.shiftKey,
+        isComposing: e.isComposing,
+      };
+      const intent = globalKeyIntent(input);
+      if (!intent) return;
+      if (
+        intent !== "cancel" &&
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.matches("input, textarea, select"))
+      ) {
+        return;
+      }
+      e.preventDefault();
+      send({ type: "globalKey", input });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editing, send]);
+
+  /** Before a filter change: true when it may go ahead (nothing pending), false when the user is asked first. */
+  const beforeNavigate = (href: string): boolean => {
+    const event: ReportEditEvent = { type: "navigate", href };
+    send(event);
+    return reportEditSession(session, event).phase.kind === "viewing";
+  };
+
+  const confirmDiscard = () => {
+    const intent = session.phase.kind === "discarding" ? session.phase.intent : null;
+    send({ type: "confirmDiscard" });
+    if (intent?.kind === "navigate") router.push(intent.href);
+  };
+
+  const confirmSave = async () => {
+    const next = reportEditSession(session, { type: "save" });
+    send({ type: "save" });
+    if (next.phase.kind !== "saving") return;
+    try {
+      const res = await save([...next.phase.edits]);
+      if (res.ok) {
+        send({ type: "saveSucceeded" });
+        toastIdRef.current += 1;
+        setToast({ id: toastIdRef.current, tone: "ok", text: t("attendance.report.savedToast", { count: res.updatedCount }) });
+      } else if ("conflicts" in res) {
+        send({ type: "saveConflicted", conflicts: res.conflicts });
+      } else {
+        send({ type: "saveFailed", error: t.message(res.error) });
+      }
+    } catch {
+      send({ type: "saveFailed", error: t("errors.generic") });
+    }
+  };
+
+  const reload = () => {
+    send({ type: "reload" });
+    router.refresh();
+  };
+
+  const cellKey = (input: MatrixKeyEventInput): MatrixKeyOutcome => {
+    const intent = cellKeyIntent(session, input);
+    if (intent.type === "cancel" && dialogOpen()) return { intent, selectedCell: session.selectedCell };
+    const event: ReportEditEvent = { type: "cellKey", input };
+    send(event);
+    return { intent, selectedCell: reportEditSession(session, event).selectedCell };
+  };
+
+  return {
+    session,
+    enter: () => send({ type: "enter" }),
+    exit: () => send({ type: "exit" }),
+    beforeNavigate,
+    keepEditing: () => send({ type: "keepEditing" }),
+    confirmDiscard,
+    openConfirm: () => send({ type: "openConfirm" }),
+    closeConfirm: () => send({ type: "closeConfirm" }),
+    confirmSave,
+    reload,
+    cellKey,
+    selectCell: (coord: MatrixCellCoord) => send({ type: "selectCell", coord }),
+    applyMark: (markId: number | null) => send({ type: "applyMark", markId }),
+    toast,
+    dismissToast: () => setToast(null),
+  };
+}
