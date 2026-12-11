@@ -63,6 +63,20 @@ lower case (`schedules`, `attendance`, …).
 - `pnpm test:db` runs the Core's files first, then each Module folder. The filter matches the path,
   so `pnpm test:db schedules/` runs one Module and `pnpm test:db uni_day` one file.
 - `supabase/tests/helpers.sql` is loaded before every file, Core or Module.
+- `pnpm test:db` loads `.env.test.local` from the checkout root and falls back to the main
+  checkout's `.env.test.local` in a linked git worktree.
+
+## Integration tests
+
+- `pnpm test:int` runs `**/*.int.test.ts` sequentially against the local Supabase stack
+  (`fileParallelism: false` in `vitest.config.mts`) and falls back to the main checkout's
+  `.env.test.local` automatically in linked git worktrees.
+- For single-ticket work and intermediate merges, run scoped tests for the touched area
+  (`pnpm test:int modules/<id>/`, `pnpm test:int lib/<file>.int.test.ts`, plus `pnpm test:db <id>/`
+  when SQL changes) rather than the full 40+-file suite. Run `pnpm db:reset` only when migrations
+  or `supabase/seed.sql` changed (or before `pnpm test:db` if a prior `test:int` run dirtied shared
+  tables such as `audit_log`), and reserve full `pnpm test:int` for the final pre-review / post-fix
+  verification.
 
 ## Cache tags
 

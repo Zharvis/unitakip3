@@ -12,18 +12,18 @@
 // The run stops at the first failing file and exits non-zero.
 //
 // Usage: pnpm test:db [path-filter]   (e.g. `pnpm test:db schedules/`)
-// The connection string comes from the environment or from .env.test.local (git-ignored).
+// The connection string comes from the environment or from .env.test.local (git-ignored; linked
+// git worktrees fall back to the main checkout's .env.test.local).
 
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
 import path from "node:path";
 import { sqlTestFiles } from "./sql-test-files.mjs";
+import { loadTestEnv } from "./test-env.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const testsDir = path.join(root, "supabase", "tests");
-const envFile = path.join(root, ".env.test.local");
 
-if (!process.env.TEST_DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
+loadTestEnv(root, ["TEST_DATABASE_URL"]);
 if (!process.env.TEST_DATABASE_URL) {
   console.error('TEST_DATABASE_URL is not set. Put it in .env.test.local (see README, "Database tests").');
   process.exit(2);
