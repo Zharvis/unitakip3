@@ -1,7 +1,9 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ArrowUpDown, RotateCcw } from "lucide-react";
-import { Badge, Dot, Empty, btn } from "@/components/ui";
+import { Badge, Dot, Empty } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { useI18n } from "@/lib/i18n/client";
 import type { FairnessWindow } from "@/modules/duties/plans-model";
 import {
@@ -91,30 +93,19 @@ export function FairnessPanel({
     <div className="flex min-h-0 flex-col gap-3">
       {/* Window selector + round count summary */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div
-          role="group"
+        <SegmentedControl
           aria-label={t("duties.fairness.windowLabel")}
-          className="inline-flex items-center rounded-full bg-sunken p-0.5"
+          value={fairnessWindow}
+          onValueChange={(next) => {
+            if (next) onWindowChange(next as FairnessWindow);
+          }}
         >
-          {WINDOW_OPTIONS.map((opt) => {
-            const active = fairnessWindow === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onWindowChange(opt.value)}
-                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                  active
-                    ? "bg-surface text-ink-strong shadow-[var(--shadow-card)]"
-                    : "text-mute hover:text-ink"
-                }`}
-              >
-                {t(opt.labelKey)}
-              </button>
-            );
-          })}
-        </div>
+          {WINDOW_OPTIONS.map((opt) => (
+            <SegmentedControlItem key={opt.value} value={opt.value} className="px-3 text-xs font-semibold">
+              {t(opt.labelKey)}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
 
         <span className="text-xs font-semibold text-mute">{roundsCaption}</span>
       </div>
@@ -136,14 +127,13 @@ export function FairnessPanel({
         <div className="flex items-center gap-2">
           {!compact && <span>{t("duties.fairness.sortHint")}</span>}
           {sort !== null && (
-            <button
-              type="button"
+            <Button
               onClick={() => onSortChange(null)}
-              className={`${btn.ghost} !px-2 !py-0.5 !text-xs`}
+              variant="ghost" className="!px-2 !py-0.5 !text-xs"
             >
               <RotateCcw className="size-3" aria-hidden />
               <span>{t("duties.fairness.resetSort")}</span>
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -220,8 +210,7 @@ export function FairnessPanel({
                             : "bg-surface text-mute"
                       }`}
                     >
-                      <button
-                        type="button"
+                      <Button
                         onClick={() => handleSortClick(col.dutyType.id)}
                         onFocus={(e) => showFocusTip(e.currentTarget, tipText)}
                         onBlur={clearFocusTip}
@@ -243,7 +232,7 @@ export function FairnessPanel({
                             aria-hidden
                           />
                         )}
-                      </button>
+                      </Button>
                     </th>
                   );
                 })}

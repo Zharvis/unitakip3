@@ -1,0 +1,77 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test, vi } from "vitest";
+import { InboxView } from "@/components/inbox-view";
+
+const actions = vi.hoisted(() => ({ markAllRead: vi.fn(), markRead: vi.fn(), markUnread: vi.fn() }));
+
+vi.mock("next/link", () => ({ default: (props: React.ComponentProps<"a">) => <a {...props} /> }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("@/lib/i18n/client", () => ({
+  useI18n: () => ({ t: (key: string) => key, f: { dateTime: (d: string) => d } }),
+}));
+vi.mock("@/app/[lang]/inbox-actions", () => ({
+  markAllReadAction: actions.markAllRead,
+  markReadAction: actions.markRead,
+  markUnreadAction: actions.markUnread,
+}));
+
+const item = (id: number, over: { isRead?: boolean; isSettled?: boolean }) => ({
+  id,
+  title: `Item ${id}`,
+  link: `/somewhere/${id}`,
+  createdAt: "2026-01-01T10:00:00Z",
+  isRead: false,
+  isSettled: false,
+  ...over,
+});
+
+beforeEach(() => {
+  for (const action of Object.values(actions)) action.mockReset().mockResolvedValue(undefined);
+});
+
+const view = (unreadTotal: number, items = [item(1, {}), item(2, { isRead: true }), item(3, { isSettled: true })]) =>
+  render(<InboxView basePath="/inbox" filter="all" page={1} hasNext={false} unreadTotal={unreadTotal} items={items} />);
+
+test("each open item has one named toggle; a handled item has none", () => {
+  view(1);
+
+  const rows = screen.getAllByRole("listitem").map((row) => row.querySelector("button")?.getAttribute("aria-label") ?? null);
+  expect(rows).toEqual(["inbox.markRead", "inbox.markUnread", null]);
+});
+
+test.each([
+  { name: "inbox.markRead", action: "markRead" as const, id: 1 },
+  { name: "inbox.markUnread", action: "markUnread" as const, id: 2 },
+])("$name runs its action for that item", async ({ name, action, id }) => {
+  const user = userEvent.setup();
+  view(1);
+
+  await user.click(screen.getByRole("button", { name }));
+
+  await waitFor(() => expect(actions[action]).toHaveBeenCalledExactlyOnceWith(id));
+});
+
+test.each([
+  { unreadTotal: 2, disabled: false, calls: 1 },
+  { unreadTotal: 0, disabled: true, calls: 0 },
+])("Mark all read with $unreadTotal unread: disabled=$disabled", async ({ unreadTotal, disabled, calls }) => {
+  const user = userEvent.setup();
+  view(unreadTotal);
+  const button = screen.getByRole<HTMLButtonElement>("button", { name: "inbox.markAllRead" });
+  expect(button.disabled).toBe(disabled);
+
+  await user.click(button);
+
+  await waitFor(() => expect(actions.markAllRead).toHaveBeenCalledTimes(calls));
+});
+
+test("a failed action shows its error", async () => {
+  const user = userEvent.setup();
+  actions.markAllRead.mockResolvedValue({ error: { text: "Nope" } });
+  view(2);
+
+  await user.click(screen.getByRole("button", { name: "inbox.markAllRead" }));
+
+  await screen.findByText("Nope");
+});

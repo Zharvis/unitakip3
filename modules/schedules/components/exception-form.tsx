@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Pencil, Plus, Save, Trash2 } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import type { ExceptionFields } from "@/modules/schedules/exception-times";
@@ -9,7 +9,11 @@ import { dateToLocal } from "@/lib/time";
 import { deleteException, editException } from "@/app/[lang]/(staff)/(schedules)/exceptions/actions";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { DateTimeInput } from "@/components/date-time-inputs";
-import { btn, input, label } from "@/components/ui";
+import { input, label } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 
 export type ExceptionFormProps = {
   /**
@@ -51,6 +55,9 @@ export function ExceptionForm({
   inDialog,
 }: ExceptionFormProps) {
   const { t } = useI18n();
+  const id = useId();
+  // Lets the trigger show the location's name before the list has ever opened.
+  const locationItems = useMemo(() => locations.map((l) => ({ value: String(l.id), label: l.name })), [locations]);
   return (
     <ActionForm
       action={action}
@@ -61,43 +68,47 @@ export function ExceptionForm({
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       {lead}
-      <label className={label}>
-        {t("common.from")}
+      {/* Two fields each (date and time), named by their own aria-labels: a group, not one Field. */}
+      <div role="group" aria-labelledby={`${id}-from`} className={label}>
+        <span id={`${id}-from`}>{t("common.from")}</span>
         <DateTimeInput name="starts_at" required defaultValue={initial.startsAt} className={input} aria-label={t("common.from")} />
-      </label>
-      <label className={label}>
-        {t("common.to")}
+      </div>
+      <div role="group" aria-labelledby={`${id}-to`} className={label}>
+        <span id={`${id}-to`}>{t("common.to")}</span>
         <DateTimeInput name="ends_at" required defaultValue={initial.endsAt} className={input} aria-label={t("common.to")} />
-      </label>
-      <label className={label}>
-        {t("common.location")}
-        <select name="location_id" required defaultValue={initial.locationId} className={input}>
-          {locations.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={label}>
-        {t("common.title")}
-        <input
+      </div>
+      <Field>
+        <FieldLabel>{t("common.location")}</FieldLabel>
+        <Select name="location_id" required items={locationItems} defaultValue={locationItems.find((l) => l.value === String(initial.locationId))?.value ?? locationItems[0]?.value}>
+          <SelectTrigger />
+          <SelectContent>
+            {locationItems.map((l) => (
+              <SelectItem key={l.value} value={l.value}>
+                {l.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+      <Field>
+        <FieldLabel>{t("common.title")}</FieldLabel>
+        <Input
           name="title"
           required
           defaultValue={initial.title}
           placeholder={t("students.exceptions.titlePlaceholder")}
-          className={inDialog ? input : `${input} w-36`}
+          className={inDialog ? undefined : "w-36"}
         />
-      </label>
-      <label className={label}>
-        {t("students.exceptions.note")}
-        <input name="note" defaultValue={initial.note ?? ""} placeholder={t("common.optional")} className={input} />
-      </label>
+      </Field>
+      <Field>
+        <FieldLabel>{t("students.exceptions.note")}</FieldLabel>
+        <Input name="note" defaultValue={initial.note ?? ""} placeholder={t("common.optional")} />
+      </Field>
       <span className={inDialog ? "mt-1 flex justify-end gap-2 sm:col-span-2" : "flex gap-2"}>
         {onCancel && (
-          <button type="button" onClick={onCancel} className={inDialog ? btn.ghost : btn.secondary}>
+          <Button onClick={onCancel} variant={inDialog ? "ghost" : "secondary"}>
             {t("common.cancel")}
-          </button>
+          </Button>
         )}
         <SubmitButton>
           {submit === "save" ? <Save aria-hidden /> : <Plus aria-hidden />}
@@ -150,15 +161,14 @@ export function EditableException({
     <>
       {children}
       <span className="ms-auto flex items-center gap-1">
-        <button
-          type="button"
+        <Button
+          variant="ghostIcon"
           onClick={() => setEditing(true)}
           title={t("students.exceptions.edit")}
           aria-label={t("students.exceptions.edit")}
-          className={btn.ghostIcon}
         >
           <Pencil aria-hidden />
-        </button>
+        </Button>
         <ActionForm action={deleteException}>
           <input type="hidden" name="id" value={e.id} />
           <SubmitButton variant="dangerIcon" title={t("students.exceptions.remove")}>

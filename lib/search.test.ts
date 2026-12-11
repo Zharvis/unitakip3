@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { completionHint, foldForSearch, rankSuggestions, searchKey } from "./search";
+import { completionHint, foldForSearch, rankSuggestions } from "./search";
 
 const matches = (name: string, query: string) => foldForSearch(name).includes(foldForSearch(query));
 
@@ -58,37 +58,5 @@ describe("completionHint", () => {
 
   it("gives no hint when the name doesn't start with what was typed", () => {
     expect(completionHint("arslan", "Kaan Arslan")).toBeNull();
-  });
-});
-
-describe("searchKey", () => {
-  it.each([
-    ["ArrowDown", 0, 1],
-    ["ArrowDown", 2, 0],
-    ["ArrowUp", 0, 2],
-    ["ArrowUp", 2, 1],
-  ])("%s from suggestion %i highlights %i of three", (key, highlight, next) => {
-    expect(searchKey(key, { highlight, count: 3 })).toEqual({ type: "move", highlight: next });
-  });
-
-  it("fills in, opens or dismisses the highlighted student", () => {
-    const at = { highlight: 1, count: 3 };
-    expect({
-      Tab: searchKey("Tab", at),
-      Enter: searchKey("Enter", at),
-      Escape: searchKey("Escape", at),
-    }).toEqual({
-      Tab: { type: "fill", index: 1 },
-      Enter: { type: "open", index: 1 },
-      Escape: { type: "close" },
-    });
-  });
-
-  it.each(["ArrowDown", "ArrowUp", "Tab", "Enter", "Escape"])("leaves %s to the browser with no suggestions", (key) => {
-    expect(searchKey(key, { highlight: 0, count: 0 })).toBeNull();
-  });
-
-  it("lets Tab move on once the highlighted name is filled in", () => {
-    expect(searchKey("Tab", { highlight: 0, count: 1, filled: true })).toBeNull();
   });
 });

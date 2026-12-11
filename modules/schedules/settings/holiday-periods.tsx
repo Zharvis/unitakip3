@@ -6,7 +6,9 @@ import { SubmitButton } from "@/components/action-form";
 import { DateInput } from "@/components/date-time-inputs";
 import { AddRow, EditorAction, EditorActions, EditorForm, SettingsRow } from "@/components/settings-editor";
 import { EntrySummary, SettingsEmpty, SettingsSubheading } from "@/components/settings-layout";
-import { Badge, input, label } from "@/components/ui";
+import { Badge, input } from "@/components/ui";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { createHolidayPeriod, deleteHolidayPeriod, updateHolidayPeriod } from "./holiday-period-actions";
 
 /**
@@ -89,18 +91,18 @@ export function HolidayPeriodRows({
 function PeriodFields({ t, p }: { t: I18n["t"]; p?: HolidayPeriod }) {
   return (
     <>
-      <label className={label}>
-        {t("settings.holidayPeriods.firstDay")}
+      <Field>
+        <FieldLabel>{t("settings.holidayPeriods.firstDay")}</FieldLabel>
         <DateInput name="first_day" required defaultValue={p?.firstDay} className={input} />
-      </label>
-      <label className={label}>
-        {t("settings.holidayPeriods.lastDay")}
+      </Field>
+      <Field>
+        <FieldLabel>{t("settings.holidayPeriods.lastDay")}</FieldLabel>
         <DateInput name="last_day" required defaultValue={p?.lastDay} className={input} />
-      </label>
-      <label className={label}>
-        {t("common.name")}
-        <input name="name" defaultValue={p?.name ?? ""} placeholder={t("common.optional")} className={input} />
-      </label>
+      </Field>
+      <Field>
+        <FieldLabel>{t("common.name")}</FieldLabel>
+        <Input name="name" defaultValue={p?.name ?? ""} placeholder={t("common.optional")} />
+      </Field>
     </>
   );
 }

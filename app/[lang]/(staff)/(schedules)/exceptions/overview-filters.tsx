@@ -6,7 +6,8 @@ import type { GroupKind } from "@/lib/group-kind";
 import { DEFAULT_DAYS } from "@/modules/schedules/exception-days";
 import { useI18n } from "@/lib/i18n/client";
 import { GroupFilterSelect } from "@/components/group-filter-select";
-import { input, label } from "@/components/ui";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 
 /** The periods to pick from, in days after today. */
 const PERIODS = [DEFAULT_DAYS, 30, 60, 90] as const;
@@ -40,19 +41,29 @@ export function OverviewFilters({
   const go = (d: number, g: string | null) => start(() => router.push(overviewHref(d, g)));
   // A period typed into the URL that isn't one of the options still shows as picked.
   const periods = PERIODS.includes(days as (typeof PERIODS)[number]) ? PERIODS : [...PERIODS, days].sort((a, b) => a - b);
+  const periodItems = periods.map((d) => ({ value: String(d), label: t("exceptionsOverview.periodOption", { count: d }) }));
 
   return (
     <div className="flex flex-wrap items-end gap-3" aria-busy={pending}>
-      <label className={label}>
-        {t("exceptionsOverview.period")}
-        <select value={days} onChange={(e) => go(Number(e.target.value), groupPublicId)} className={input}>
-          {periods.map((d) => (
-            <option key={d} value={d}>
-              {t("exceptionsOverview.periodOption", { count: d })}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Field>
+        <FieldLabel>{t("exceptionsOverview.period")}</FieldLabel>
+        <Select
+          items={periodItems}
+          value={String(days)}
+          onValueChange={(next) => {
+            if (next) go(Number(next), groupPublicId);
+          }}
+        >
+          <SelectTrigger />
+          <SelectContent>
+            {periodItems.map((p) => (
+              <SelectItem key={p.value} value={p.value}>
+                {p.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
       <GroupFilterSelect value={groupPublicId} groups={groups} onChange={(g) => go(days, g)} />
     </div>
   );

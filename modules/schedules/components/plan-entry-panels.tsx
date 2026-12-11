@@ -3,10 +3,12 @@
 // Where the plan editor's entry form appears: a sheet from the bottom edge of a phone (with a
 // peeking state while an entry is only selected), a floating bar under the week on a wide screen.
 
-import { useId, useRef } from "react";
-import { ChevronUp, Trash2, X } from "lucide-react";
-import { useModalDialog } from "@/components/dialog";
-import { btn, input } from "@/components/ui";
+import { useRef, useState } from "react";
+import { ChevronUp, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { DialogCloseIcon, DialogContent, DialogRoot, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n/client";
 import { swipeDismisses } from "@/lib/swipe";
 import type { PlanEditorProps } from "@/modules/schedules/components/plan-editor";
@@ -31,50 +33,61 @@ const onSubmit = (form: EntryForm) => (e: React.FormEvent) => {
 function TitleField({ form, props, className = "" }: PanelProps & { className?: string }) {
   const { t } = useI18n();
   return (
-    <input
+    <Input
       value={form.title}
-      onChange={(e) => form.setTitle(e.target.value)}
+      onValueChange={(value) => form.setTitle(value)}
       aria-label={t("common.title")}
       placeholder={props.titlePlaceholder ?? `${t("common.title")} (${t("common.optional")})`}
-      className={`${input} ${className}`}
+      className={className}
     />
   );
 }
 
 function DeleteButton({ form, className = "" }: { form: EntryForm; className?: string }) {
   const { t } = useI18n();
+  const [asking, setAsking] = useState(false);
   if (!form.editing) return null;
   return (
-    <button
-      type="button"
-      onClick={() => window.confirm(t("plan.deleteConfirm")) && form.remove()}
-      disabled={form.pending}
-      aria-label={t("common.delete")}
-      title={t("common.delete")}
-      className={`${btn.dangerIcon} ${className}`}
-    >
-      <Trash2 aria-hidden />
-    </button>
+    <>
+      <Button
+        variant="dangerIcon"
+        onClick={() => setAsking(true)}
+        disabled={form.pending}
+        aria-label={t("common.delete")}
+        title={t("common.delete")}
+        className={className}
+      >
+        <Trash2 aria-hidden />
+      </Button>
+      {asking && (
+        <ConfirmDialog
+          title={t("plan.deleteConfirm")}
+          confirmLabel={t("common.delete")}
+          variant="danger"
+          onConfirm={form.remove}
+          onClose={() => setAsking(false)}
+        />
+      )}
+    </>
   );
 }
 
 function SaveButton({ form, className = "", autoFocus = false }: { form: EntryForm; className?: string; autoFocus?: boolean }) {
   const { t } = useI18n();
   return (
-    <button type="submit" data-autofocus={autoFocus ? "" : undefined} disabled={!form.canSave} className={`${btn.primary} ${className}`}>
+    <Button type="submit" variant="primary" data-autofocus={autoFocus ? "" : undefined} disabled={!form.canSave} className={className}>
       {form.editing ? t("common.save") : t("plan.addEntries", { count: Math.max(form.days.length, 1) })}
-    </button>
+    </Button>
   );
 }
 
 /**
- * The entry form in a native modal <dialog>: a sheet on the bottom edge of a phone, centred from
+ * The entry form in a modal dialog: a sheet on the bottom edge of a phone, centred from
  * `sm`. Its handle and heading drag it down; past a distance or with a flick it closes.
  */
 export function EntrySheet({ form, props }: PanelProps) {
   const { t } = useI18n();
-  const modal = useModalDialog(form.close);
-  const titleId = useId();
+  const sheet = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; at: number } | null>(null);
 
   const swipe = {
@@ -82,7 +95,7 @@ export function EntrySheet({ form, props }: PanelProps) {
       drag.current = e.touches.length === 1 ? { y: e.touches[0].clientY, at: e.timeStamp } : null;
     },
     onTouchMove: (e: React.TouchEvent<HTMLElement>) => {
-      const el = e.currentTarget.closest("dialog");
+      const el = sheet.current;
       if (!drag.current || !el) return;
       const dy = e.touches[0].clientY - drag.current.y;
       el.style.transition = "none";
@@ -90,7 +103,7 @@ export function EntrySheet({ form, props }: PanelProps) {
     },
     onTouchEnd: (e: React.TouchEvent<HTMLElement>) => {
       const start = drag.current;
-      const el = e.currentTarget.closest("dialog");
+      const el = sheet.current;
       drag.current = null;
       if (el) el.style.translate = el.style.transition = "";
       if (start && swipeDismisses({ dy: e.changedTouches[0].clientY - start.y, ms: e.timeStamp - start.at })) form.close();
@@ -98,50 +111,54 @@ export function EntrySheet({ form, props }: PanelProps) {
   };
 
   return (
-    <dialog
-      // The form fills the dialog box, so a click on the dialog itself is one on the backdrop.
-      {...modal}
-      aria-labelledby={titleId}
-      className="mx-0 mt-auto mb-0 max-h-[92dvh] w-full max-w-none overflow-hidden overscroll-contain rounded-t-[var(--radius-room)] bg-surface p-0 text-ink shadow-[var(--shadow-lift)] transition-[translate] duration-200 ease-out backdrop:bg-scrim motion-reduce:transition-none sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-md sm:rounded-[var(--radius-room)] starting:translate-y-full sm:starting:translate-y-4"
+    <DialogRoot
+      open
+      onOpenChange={(open) => {
+        if (!open) form.close();
+      }}
     >
-      <form onSubmit={onSubmit(form)} className="flex max-h-[92dvh] flex-col">
-        <header {...swipe} className="flex shrink-0 touch-none flex-col px-4 pt-2 pb-1">
-          <span aria-hidden className="mx-auto mb-1 h-1 w-9 rounded-full bg-line-strong sm:hidden" />
-          <div className="flex items-center gap-2">
-            <h2 id={titleId} className="min-w-0 flex-1 text-base font-bold text-ink-strong">
-              {form.editing ? t("plan.editEntry") : t("plan.newEntry")}
-            </h2>
-            <button type="button" onClick={form.close} aria-label={t("common.close")} title={t("common.close")} className={`${btn.ghostIcon} -me-1.5`}>
-              <X aria-hidden />
-            </button>
-          </div>
-        </header>
-
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-3">
-          <TitleField form={form} props={props} className="w-full !py-2.5 text-base" />
-          <div className="grid grid-cols-2 gap-2">
-            <TimeStepper form={form} which="start" size="lg" />
-            <TimeStepper form={form} which="end" size="lg" />
-            <div className="col-span-2">
-              <LengthChips form={form} />
+      <DialogContent
+        ref={sheet}
+        variant="sheet"
+        className="max-h-[92dvh] overflow-hidden transition-[translate] duration-200 ease-out motion-reduce:transition-none sm:max-w-md starting:translate-y-full sm:starting:translate-y-4"
+      >
+        <form onSubmit={onSubmit(form)} className="flex max-h-[92dvh] flex-col">
+          <header {...swipe} className="flex shrink-0 touch-none flex-col px-4 pt-2 pb-1">
+            <span aria-hidden className="mx-auto mb-1 h-1 w-9 rounded-full bg-line-strong sm:hidden" />
+            <div className="flex items-center gap-2">
+              <DialogTitle className="min-w-0 flex-1 text-base font-bold text-ink-strong">
+                {form.editing ? t("plan.editEntry") : t("plan.newEntry")}
+              </DialogTitle>
+              <DialogCloseIcon />
             </div>
-          </div>
-          <fieldset className="flex flex-col gap-1.5">
-            <legend className="mb-1.5 text-xs font-bold text-mute">{form.editing ? t("plan.day") : t("plan.days")}</legend>
-            <DayChips form={form} size="lg" />
-            <DayPresets form={form} />
-          </fieldset>
-          {props.locations && <LocationChoice form={form} locations={props.locations} />}
-          <FormError form={form} />
-        </div>
+          </header>
 
-        <footer className="flex shrink-0 items-center gap-2 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <DeleteButton form={form} className="size-11" />
-          {/* Focus starts here, not on the (optional) title: no on-screen keyboard over the sheet. */}
-          <SaveButton form={form} className="h-11 flex-1" autoFocus />
-        </footer>
-      </form>
-    </dialog>
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-3">
+            <TitleField form={form} props={props} className="w-full !py-2.5 text-base" />
+            <div className="grid grid-cols-2 gap-2">
+              <TimeStepper form={form} which="start" size="lg" />
+              <TimeStepper form={form} which="end" size="lg" />
+              <div className="col-span-2">
+                <LengthChips form={form} />
+              </div>
+            </div>
+            <fieldset className="flex flex-col gap-1.5">
+              <legend className="mb-1.5 text-xs font-bold text-mute">{form.editing ? t("plan.day") : t("plan.days")}</legend>
+              <DayChips form={form} size="lg" />
+              <DayPresets form={form} />
+            </fieldset>
+            {props.locations && <LocationChoice form={form} locations={props.locations} />}
+            <FormError form={form} />
+          </div>
+
+          <footer className="flex shrink-0 items-center gap-2 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <DeleteButton form={form} className="size-11" />
+            {/* Focus starts here, not on the (optional) title: no on-screen keyboard over the sheet. */}
+            <SaveButton form={form} className="h-11 flex-1" autoFocus />
+          </footer>
+        </form>
+      </DialogContent>
+    </DialogRoot>
   );
 }
 
@@ -168,8 +185,7 @@ export function SheetPeek({
     el.style.translate = el.style.transition = "";
   };
   return (
-    <button
-      type="button"
+    <Button
       aria-label={t("plan.editEntry")}
       onClick={() => {
         // A pull already opened or dismissed it.
@@ -209,7 +225,7 @@ export function SheetPeek({
         </span>
         <ChevronUp aria-hidden className="size-4 shrink-0 text-mute" />
       </span>
-    </button>
+    </Button>
   );
 }
 
@@ -233,9 +249,9 @@ export function EntryTray({ form, props }: PanelProps) {
       {props.locations && <LocationChoice form={form} locations={props.locations} />}
       <div className="ms-auto flex items-center gap-2">
         <DeleteButton form={form} />
-        <button type="button" onClick={form.close} className={btn.ghost}>
+        <Button variant="ghost" onClick={form.close}>
           {t("common.cancel")}
-        </button>
+        </Button>
         <SaveButton form={form} />
       </div>
       <div className="basis-full empty:hidden">

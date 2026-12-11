@@ -5,7 +5,9 @@ import { SubmitButton } from "@/components/action-form";
 import { ColorPicker } from "@/components/color-picker";
 import { AddRow, EditorAction, EditorActions, EditorForm, SettingsRow } from "@/components/settings-editor";
 import { EntrySummary, SettingsEmpty } from "@/components/settings-layout";
-import { Badge, Dot, input, label } from "@/components/ui";
+import { Badge, Dot, label } from "@/components/ui";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { DEFAULT_LOCATION_COLOR } from "@/lib/color-swatches";
 import { createLocation, deleteLocation, updateLocation } from "./location-actions";
 
@@ -75,14 +77,15 @@ export function LocationRows({ locations, isAdmin, t }: { locations: readonly Lo
 function LocationFields({ t, l }: { t: I18n["t"]; l?: { name: string; color: string | null } }) {
   return (
     <>
-      <label className={label}>
-        {t("common.name")}
-        <input name="name" required defaultValue={l?.name} className={input} />
-      </label>
-      <label className={label}>
-        {t("common.colour")}
+      <Field>
+        <FieldLabel>{t("common.name")}</FieldLabel>
+        <Input name="name" required defaultValue={l?.name} />
+      </Field>
+      {/* Not a <label>: a press inside the picker's popup would go to the label's control, its trigger. */}
+      <div className={label}>
+        <span>{t("common.colour")}</span>
         <ColorPicker defaultValue={l?.color ?? DEFAULT_LOCATION_COLOR} />
-      </label>
+      </div>
     </>
   );
 }

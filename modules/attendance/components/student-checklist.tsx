@@ -6,7 +6,10 @@ import { groupSections } from "@/lib/group-sections";
 import { foldForSearch } from "@/lib/search";
 import { keptSelection } from "../selection";
 import { useI18n } from "@/lib/i18n/client";
-import { Dot, btn, input } from "@/components/ui";
+import { Dot } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 
 export type ChecklistStudent = { id: number; firstName: string; lastName: string; groupId: number | null };
 export type ChecklistGroup = { id: number; name: string; color: string | null };
@@ -58,27 +61,23 @@ export function StudentChecklist({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="relative min-w-0 flex-1">
-          <span className="sr-only">{t("attendance.start.search")}</span>
+        <span className="relative min-w-0 flex-1">
           <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-mute" />
-          <input
+          <Input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onValueChange={setQuery}
+            aria-label={t("attendance.start.search")}
             placeholder={t("attendance.start.search")}
-            className={`${input} w-full ps-9`}
+            className="w-full ps-9"
           />
-        </label>
-        <button
-          type="button"
-          className={btn.ghost}
-          onClick={() => setChecked((prev) => new Set([...keptSelection(prev, students), ...shown]))}
-        >
+        </span>
+        <Button variant="ghost" onClick={() => setChecked((prev) => new Set([...keptSelection(prev, students), ...shown]))}>
           {t("attendance.start.selectShown")}
-        </button>
-        <button type="button" className={btn.ghost} onClick={() => setChecked(new Set())} disabled={checked.size === 0}>
+        </Button>
+        <Button variant="ghost" onClick={() => setChecked(new Set())} disabled={checked.size === 0}>
           {t("attendance.start.clear")}
-        </button>
+        </Button>
       </div>
       <p role="status" className="text-xs font-semibold text-mute">
         {t("attendance.start.selected", { count: checked.size })}
@@ -100,13 +99,11 @@ export function StudentChecklist({
                 {sectionStudents.map((s) => (
                   <li key={s.id} hidden={!shown.has(s.id)}>
                     <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[0.5rem] px-2 text-sm hover:bg-surface">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         name={name}
-                        value={s.id}
+                        value={String(s.id)}
                         checked={checked.has(s.id)}
-                        onChange={(e) => toggle(s.id, e.target.checked)}
-                        className="size-4"
+                        onCheckedChange={(on) => toggle(s.id, on === true)}
                       />
                       {s.name}
                     </label>

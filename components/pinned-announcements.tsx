@@ -20,7 +20,8 @@ import {
   AnnouncementAudienceBadge,
   type AnnouncementFormAction,
 } from "@/components/announcement-form-fields";
-import { Badge, Card, Notice, btn } from "@/components/ui";
+import { Badge, Card, Notice } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 
 const HIGHLIGHT_DURATION_MS = 2200;
 const CLAMP_LINES = 4;
@@ -195,41 +196,39 @@ export function PinnedAnnouncements({
                     </div>
 
                     {onDismiss && (
-                      <button
-                        type="button"
+                      <Button
                         onClick={() => dismiss(item.id)}
                         disabled={dismissing}
                         title={t("announcements.dismiss")}
                         aria-label={t("announcements.dismissNamed", { title: item.title })}
-                        className={`${btn.ghostIcon} shrink-0 -my-1 -me-1.5`}
+                        variant="ghostIcon"
+                        className="shrink-0 -my-1 -me-1.5"
                       >
                         <X aria-hidden />
-                      </button>
+                      </Button>
                     )}
 
                     {(onEdit || onDelete) && (
                       <div className="flex shrink-0 items-center gap-0.5 -my-1 -me-1.5">
                         {onEdit && (
-                          <button
-                            type="button"
+                          <Button
                             onClick={() => setEditingItem(item)}
                             title={t("announcements.edit")}
                             aria-label={t("announcements.edit")}
-                            className={btn.ghostIcon}
+                            variant="ghostIcon"
                           >
                             <Pencil aria-hidden />
-                          </button>
+                          </Button>
                         )}
                         {onDelete && (
-                          <button
-                            type="button"
+                          <Button
                             onClick={() => setRemovingItem(item)}
                             title={t("announcements.remove")}
                             aria-label={t("announcements.remove")}
-                            className={btn.dangerIcon}
+                            variant="dangerIcon"
                           >
                             <Trash2 aria-hidden />
-                          </button>
+                          </Button>
                         )}
                       </div>
                     )}
@@ -265,10 +264,9 @@ export function PinnedAnnouncements({
 
         {canFold && (
           <div className="border-t border-line px-4 py-2">
-            <button
-              type="button"
+            <Button
               onClick={() => setShowAll((prev) => !prev)}
-              className={btn.ghost}
+              variant="ghost"
             >
               {showAll ? (
                 <>
@@ -281,7 +279,7 @@ export function PinnedAnnouncements({
                   {t("announcements.showAll", { count: announcements.length })}
                 </>
               )}
-            </button>
+            </Button>
           </div>
         )}
       </Card>
@@ -349,13 +347,12 @@ function AnnouncementBody({
         {body}
       </p>
       {overflows && (
-        <button
-          type="button"
+        <Button
           onClick={onToggle}
           className="cursor-pointer text-xs font-semibold text-pine hover:underline"
         >
           {expanded ? t("announcements.showLess") : t("announcements.readMore")}
-        </button>
+        </Button>
       )}
     </div>
   );

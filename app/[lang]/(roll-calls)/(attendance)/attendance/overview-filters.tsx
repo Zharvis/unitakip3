@@ -8,7 +8,10 @@ import { parseId } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
 import { overviewHref, type OverviewFilter } from "@/modules/attendance/overview-filter";
 import { DateInput } from "@/components/date-time-inputs";
-import { btn, input, label } from "@/components/ui";
+import { btn, input } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 
 /**
  * The overview's title and date-range filters. Applying them goes to the URL (from page 1), which
@@ -26,6 +29,13 @@ export function OverviewFilters({
   const router = useRouter();
   const [pending, start] = useTransition();
   const filtered = filter.titleId !== null || filter.from !== null || filter.to !== null;
+  const titleItems = [
+    { value: "", label: t("attendance.overview.anyTitle") },
+    ...titles.map((title) => ({
+      value: String(title.id),
+      label: title.retiredAt === null ? title.name : t("attendance.overview.retiredTitle", { name: title.name }),
+    })),
+  ];
 
   const apply = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -44,28 +54,30 @@ export function OverviewFilters({
       aria-busy={pending}
       aria-label={t("attendance.overview.filters")}
     >
-      <label className={label}>
-        {t("attendance.overview.titleFilter")}
-        <select name="title" defaultValue={filter.titleId ?? ""} className={input}>
-          <option value="">{t("attendance.overview.anyTitle")}</option>
-          {titles.map((title) => (
-            <option key={title.id} value={title.id}>
-              {title.retiredAt === null ? title.name : t("attendance.overview.retiredTitle", { name: title.name })}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={label}>
-        {t("common.from")}
+      <Field>
+        <FieldLabel>{t("attendance.overview.titleFilter")}</FieldLabel>
+        <Select name="title" items={titleItems} defaultValue={filter.titleId === null ? "" : String(filter.titleId)}>
+          <SelectTrigger />
+          <SelectContent>
+            {titleItems.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+      <Field>
+        <FieldLabel>{t("common.from")}</FieldLabel>
         <DateInput name="from" defaultValue={filter.from ?? ""} className={input} />
-      </label>
-      <label className={label}>
-        {t("common.to")}
+      </Field>
+      <Field>
+        <FieldLabel>{t("common.to")}</FieldLabel>
         <DateInput name="to" defaultValue={filter.to ?? ""} className={input} />
-      </label>
-      <button type="submit" className={btn.secondary} disabled={pending}>
+      </Field>
+      <Button type="submit" variant="secondary" disabled={pending}>
         {t("attendance.overview.applyFilters")}
-      </button>
+      </Button>
       {filtered && (
         <Link href="/attendance" className={btn.ghost}>
           <X aria-hidden />

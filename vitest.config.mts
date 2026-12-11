@@ -1,7 +1,9 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-// Two projects, both without a DOM; modules are tested through their interface.
+// Three projects. `unit` and `integration` run without a DOM; modules are tested through their interface.
+// - ui (`pnpm test:ui`, also part of `pnpm test`): `**/*.test.tsx`, component tests in jsdom with
+//   Testing Library. `test/ui-setup.ts` holds the jsdom stubs ui-sdk's popups need.
 // - unit (`pnpm test`): pure-logic tests (`lib/**/*.test.ts`, `modules/**/*.test.ts`,
 //   `scripts/**/*.test.ts`) and the lint boundaries (`eslint.config.test.ts`). They need no database.
 // - integration (`pnpm test:int`): `**/*.int.test.ts`, run against the local Supabase stack
@@ -26,6 +28,16 @@ export default defineConfig({
           environment: "node",
           include: ["lib/**/*.test.ts", "modules/**/*.test.ts", "scripts/**/*.test.ts", "eslint.config.test.ts"],
           exclude: ["**/*.int.test.ts"],
+        },
+      },
+      {
+        resolve: { alias },
+        test: {
+          name: "ui",
+          environment: "jsdom",
+          include: ["components/**/*.test.tsx", "app/**/*.test.tsx", "modules/**/*.test.tsx"],
+          setupFiles: ["test/ui-setup.ts"],
+          css: false,
         },
       },
       {

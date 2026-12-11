@@ -14,7 +14,11 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { EditableCard } from "@/components/editable-card";
 import { PanelSlot } from "@/components/panel-slot";
 import { DetailSkeleton } from "@/components/skeleton";
-import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
+import { Badge, Card, Dot, Empty, backLink, btn } from "@/components/ui";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input, Textarea } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { studentPanels } from "@/modules/registry";
 import {
   deleteStudent,
@@ -222,21 +226,21 @@ async function Overview({
       >
         <input type="hidden" name="id" value={student.id} />
         <div className="flex flex-wrap gap-3">
-          <label className={label}>
-            {t("students.firstName")}
-            <input name="first_name" required defaultValue={student.first_name} className={input} />
-          </label>
-          <label className={label}>
-            {t("students.lastName")}
-            <input name="last_name" required defaultValue={student.last_name} className={input} />
-          </label>
+          <Field>
+            <FieldLabel>{t("students.firstName")}</FieldLabel>
+            <Input name="first_name" required defaultValue={student.first_name} />
+          </Field>
+          <Field>
+            <FieldLabel>{t("students.lastName")}</FieldLabel>
+            <Input name="last_name" required defaultValue={student.last_name} />
+          </Field>
         </div>
-        <label className={label}>
-          {t("students.details.notes")}
-          <textarea name="notes" rows={2} defaultValue={notes ?? ""} className={input} />
-        </label>
-        <label className="inline-flex items-center gap-2 text-sm">
-          <input type="checkbox" name="is_active" defaultChecked={student.is_active} />
+        <Field>
+          <FieldLabel>{t("students.details.notes")}</FieldLabel>
+          <Textarea name="notes" rows={2} defaultValue={notes ?? ""} />
+        </Field>
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
+          <Checkbox name="is_active" defaultChecked={student.is_active} />
           {t("students.details.active")}
         </label>
       </EditableCard>
@@ -284,17 +288,27 @@ async function GroupCard({
     >
       <input type="hidden" name="student_id" value={studentId} />
       <p className="text-sm text-mute">{t("students.groups.hint")}</p>
-      <label className={label}>
-        {t("students.groups.group")}
-        <select name="group_id" defaultValue={current?.id ?? ""} className={input}>
-          <option value="">{t("students.groups.noGroup")}</option>
-          {options.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Field>
+        <FieldLabel>{t("students.groups.group")}</FieldLabel>
+        <Select
+          name="group_id"
+          items={[
+            { value: "", label: t("students.groups.noGroup") },
+            ...options.map((g) => ({ value: String(g.id), label: g.name })),
+          ]}
+          defaultValue={current ? String(current.id) : ""}
+        >
+          <SelectTrigger />
+          <SelectContent>
+            <SelectItem value="">{t("students.groups.noGroup")}</SelectItem>
+            {options.map((g) => (
+              <SelectItem key={g.id} value={String(g.id)}>
+                {g.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
     </EditableCard>
   );
 }
@@ -340,8 +354,8 @@ async function ClubsCard({
       <input type="hidden" name="student_id" value={studentId} />
       <div className="flex flex-wrap gap-3 text-sm">
         {options.map((g) => (
-          <label key={g.id} className="inline-flex items-center gap-1.5">
-            <input type="checkbox" name="group_id" value={g.id} defaultChecked={memberOf.has(g.id)} />
+          <label key={g.id} className="inline-flex cursor-pointer items-center gap-1.5">
+            <Checkbox name="group_id" value={String(g.id)} defaultChecked={memberOf.has(g.id)} />
             <Dot color={g.color} />
             {g.name}
           </label>

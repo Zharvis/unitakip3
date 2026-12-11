@@ -1,5 +1,6 @@
 "use client";
 
+import { Toggle, ToggleGroup } from "@/components/ui/toggle";
 import { useI18n } from "@/lib/i18n/client";
 
 /**
@@ -17,15 +18,21 @@ export function DayStrip({
 }) {
   const { t, f } = useI18n();
   return (
-    <div role="group" aria-label={t("plan.day")} className="grid grid-cols-7 gap-1 rounded-full bg-sunken p-1">
+    <ToggleGroup
+      aria-label={t("plan.day")}
+      deselectable={false}
+      value={[String(day)]}
+      onValueChange={([picked]) => {
+        if (picked) onDay(Number(picked));
+      }}
+      className="grid grid-cols-7 gap-1 rounded-full bg-sunken p-1"
+    >
       {f.week.map((d) => (
-        <button
+        <Toggle
           key={d}
-          type="button"
-          aria-pressed={day === d}
+          value={String(d)}
           aria-label={f.weekday(d, "long")}
-          onClick={() => onDay(d)}
-          className="flex h-11 cursor-pointer flex-col items-center justify-center gap-1 rounded-full text-xs font-semibold text-mute aria-pressed:bg-surface aria-pressed:font-bold aria-pressed:text-ink-strong aria-pressed:shadow-[var(--shadow-card)]"
+          className="flex h-11 flex-col items-center justify-center gap-1 rounded-full text-xs font-semibold text-mute data-pressed:bg-surface data-pressed:font-bold data-pressed:text-ink-strong data-pressed:shadow-[var(--shadow-card)]"
         >
           {f.weekday(d, "short")}
           <span aria-hidden className="flex h-1 gap-0.5">
@@ -33,8 +40,8 @@ export function DayStrip({
               <span key={i} className="size-1 rounded-full bg-current opacity-60" />
             ))}
           </span>
-        </button>
+        </Toggle>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }

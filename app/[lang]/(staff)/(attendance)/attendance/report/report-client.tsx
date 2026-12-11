@@ -2,9 +2,10 @@
 
 import { useMemo } from "react";
 import { Check, Pencil } from "lucide-react";
-import { Dialog } from "@/components/dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { Toast } from "@/components/toast";
-import { btn, Card, Empty, PageHeader } from "@/components/ui";
+import { Card, Empty, PageHeader } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import type { Cycle } from "@/lib/cycles";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
@@ -116,25 +117,20 @@ export function ReportClient({
                 disabled={!canEditMatrix || editing}
               />
               {canEditMatrix && !editing && (
-                <button type="button" onClick={enterEditMode} className={btn.secondary}>
+                <Button variant="secondary" onClick={enterEditMode}>
                   <Pencil aria-hidden />
                   {t("common.edit")}
-                </button>
+                </Button>
               )}
               {canEditMatrix && editing && (
                 <>
-                  <button type="button" disabled={saving} onClick={edit.exit} className={btn.ghost}>
+                  <Button variant="ghost" disabled={saving} onClick={edit.exit}>
                     {t("common.cancel")}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={pending === 0 || saving}
-                    onClick={edit.openConfirm}
-                    className={btn.primary}
-                  >
+                  </Button>
+                  <Button variant="primary" disabled={pending === 0 || saving} onClick={edit.openConfirm}>
                     <Check aria-hidden />
                     {t("attendance.report.saveChanges", { count: pending })}
-                  </button>
+                  </Button>
                 </>
               )}
             </>
@@ -185,12 +181,12 @@ export function ReportClient({
         <Dialog title={t("attendance.report.discardTitle")} onClose={edit.keepEditing}>
           <p className="text-sm text-mute">{t("attendance.report.discardBody", { count: pending })}</p>
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" onClick={edit.confirmDiscard} className={btn.danger}>
+            <Button variant="danger" onClick={edit.confirmDiscard}>
               {t("attendance.report.discardChanges")}
-            </button>
-            <button type="button" data-autofocus onClick={edit.keepEditing} className={btn.primary}>
+            </Button>
+            <Button variant="primary" data-autofocus onClick={edit.keepEditing}>
               {t("attendance.report.keepEditing")}
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}

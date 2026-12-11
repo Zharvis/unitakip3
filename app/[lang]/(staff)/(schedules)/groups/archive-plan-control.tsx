@@ -1,11 +1,11 @@
 "use client";
 
-// "Archive plan" button + native modal <Dialog> on Group and Club plan editors: snapshots the
+// "Archive plan" button + modal Dialog on Group and Club plan editors: snapshots the
 // non-empty active plan with an optional name and clears the active timetable atomically.
 import { useState } from "react";
 import { Archive } from "lucide-react";
-import { Dialog } from "@/components/dialog";
-import { btn } from "@/components/ui";
+import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 import { archiveGroupPlan } from "./plan-actions";
 import { ArchiveNameForm } from "./archive-name-form";
@@ -16,10 +16,10 @@ export function ArchivePlanControl({ groupId }: { groupId: number }) {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={btn.secondary}>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
         <Archive aria-hidden />
         {t("groups.plan.archive")}
-      </button>
+      </Button>
 
       {open && (
         <Dialog title={t("groups.plan.archiveDialogTitle")} onClose={() => setOpen(false)}>

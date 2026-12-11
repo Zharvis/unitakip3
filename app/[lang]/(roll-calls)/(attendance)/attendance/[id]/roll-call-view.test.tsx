@@ -1,0 +1,427 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test, vi } from "vitest";
+import type { RollCall, RollCallStudent } from "@/modules/attendance/roll-calls";
+import { RollCallView } from "./roll-call-view";
+
+const actions = vi.hoisted(() => ({
+  addStudents: vi.fn(),
+  copyRollCall: vi.fn(),
+  deleteRollCall: vi.fn(),
+  removeStudent: vi.fn(),
+  saveRollCall: vi.fn(),
+  scopeStudentIds: vi.fn(),
+  setMark: vi.fn(),
+  setNote: vi.fn(),
+  setRollCallDate: vi.fn(),
+  setRollCallTitle: vi.fn(),
+  updateRollCallStudents: vi.fn(),
+}));
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+
+vi.mock("../actions", () => actions);
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/link", () => ({ default: (props: React.ComponentProps<"a">) => <a {...props} /> }));
+vi.mock("@/lib/i18n/client", async () => {
+  const { testI18n } = await import("@/test/i18n");
+  return { useI18n: () => testI18n() };
+});
+
+const PRESENT = { id: 1, key: "present", name: "Present", code: "p", color: "#00aa00", retiredAt: null } as const;
+const ABSENT = { id: 2, key: "absent", name: "Absent", code: "a", color: "#aa0000", retiredAt: null } as const;
+const LATE = { id: 3, key: null, name: "Late", code: "l", color: "#aaaa00", retiredAt: null } as const;
+const SICK = { id: 4, key: null, name: "Sick", code: "s", color: "#0000aa", retiredAt: null } as const;
+const marks = [PRESENT, ABSENT, LATE, SICK];
+
+const titles = [
+  { id: 10, name: "Morning", retiredAt: null },
+  { id: 11, name: "Evening", retiredAt: null },
+  { id: 12, name: "Old", retiredAt: "2026-01-01T00:00:00Z" },
+];
+
+const student = (studentId: number, firstName: string, more: Partial<RollCallStudent> = {}): RollCallStudent => ({
+  studentId,
+  studentPublicId: `s-${studentId}`,
+  firstName,
+  lastName: "Kaya",
+  isActive: true,
+  groupId: null,
+  markId: null,
+  prefilled: false,
+  note: null,
+  markedBy: null,
+  markedById: null,
+  markedAt: null,
+  block: null,
+  ...more,
+});
+
+const rollCall = (more: Partial<RollCall> = {}): RollCall => ({
+  id: 7,
+  publicId: "rc-7",
+  titleId: null,
+  title: null,
+  status: "open",
+  scope: { kind: "everyone", label: null },
+  startedAt: "2026-03-02T08:00:00Z",
+  startedBy: null,
+  savedAt: null,
+  students: [student(1, "Ali"), student(2, "Bora", { markId: PRESENT.id }), student(3, "Cem", { markId: SICK.id })],
+  ...more,
+});
+
+const candidates = [
+  { id: 1, firstName: "Ali", lastName: "Kaya", groupId: null },
+  { id: 2, firstName: "Bora", lastName: "Kaya", groupId: null },
+  { id: 3, firstName: "Cem", lastName: "Kaya", groupId: null },
+  { id: 4, firstName: "Deniz", lastName: "Kaya", groupId: 20 },
+];
+
+function setup(props: Partial<React.ComponentProps<typeof RollCallView>> = {}) {
+  render(
+    <RollCallView
+      rollCall={rollCall()}
+      titles={titles}
+      marks={marks}
+      groups={[{ id: 20, name: "Year 5", color: null }]}
+      allGroups={[
+        { id: 20, name: "Year 5", color: null, kind: "group" },
+        { id: 30, name: "Chess", color: null, kind: "club" },
+      ]}
+      locations={[{ id: 40, name: "Library" }]}
+      candidates={candidates}
+      addable={[candidates[3]]}
+      viewerId="me"
+      {...props}
+    />,
+  );
+  return userEvent.setup();
+}
+
+const row = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name} Kaya: `) }).closest("li")!;
+const sent = (mock: ReturnType<typeof vi.fn>) => {
+  const form = mock.mock.calls[0].at(-1) as FormData;
+  return [...form.entries()].map(([key, value]) => `${key}=${String(value)}`);
+};
+
+beforeEach(() => {
+  for (const action of Object.values(actions)) action.mockReset().mockResolvedValue(null);
+  router.push.mockReset();
+});
+
+test("the title is a named select of the active titles that saves the picked one", async () => {
+  const user = setup();
+  const title = screen.getByRole("combobox", { name: "Title" });
+  expect(title.textContent).toBe("Choose a title…");
+
+  await user.click(title);
+  expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["Morning", "Evening"]);
+  await user.click(screen.getByRole("option", { name: "Evening" }));
+
+  expect(actions.setRollCallTitle).toHaveBeenCalledExactlyOnceWith(7, 11);
+});
+
+test("a retired title still on the Roll call is shown, and stays selectable", async () => {
+  const user = setup({ rollCall: rollCall({ titleId: 12 }) });
+  const title = screen.getByRole("combobox", { name: "Title" });
+  expect(title.textContent).toBe("Old (retired)");
+
+  await user.click(title);
+  expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["Morning", "Evening", "Old (retired)"]);
+});
+
+test("Save without a title marks the select invalid, says why and focuses it instead of saving", async () => {
+  const user = setup();
+  const title = screen.getByRole("combobox", { name: "Title" });
+  expect(title.getAttribute("aria-invalid")).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  expect(actions.saveRollCall).not.toHaveBeenCalled();
+  expect(title.getAttribute("aria-invalid")).toBe("true");
+  const error = screen.getByText("Pick a title.");
+  expect(error.getAttribute("role")).toBe("alert");
+  expect(title.getAttribute("aria-describedby")).toBe(error.id);
+  expect(document.activeElement).toBe(title);
+});
+
+test("Save with a title saves", async () => {
+  const user = setup({ rollCall: rollCall({ titleId: 10 }) });
+
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  expect(actions.saveRollCall).toHaveBeenCalledExactlyOnceWith(7);
+});
+
+test("each row's pinned marks are toggles that show the row's mark", () => {
+  setup();
+  const pressed = (name: string) =>
+    within(row(name))
+      .getAllByRole("button", { pressed: true })
+      .map((b) => b.getAttribute("aria-label"));
+
+  expect(within(row("Ali")).queryAllByRole("button", { pressed: true })).toEqual([]);
+  expect(pressed("Bora")).toEqual(["Present"]);
+  expect(pressed("Cem")).toEqual(["Other marks: Sick. Tap for the next one."]);
+});
+
+test.each([
+  { on: "Ali", press: "Present", markId: PRESENT.id },
+  { on: "Ali", press: "Absent", markId: ABSENT.id },
+  { on: "Bora", press: "Present", markId: null },
+  { on: "Bora", press: "Absent", markId: ABSENT.id },
+  { on: "Ali", press: "Other marks: tap for Late.", markId: LATE.id },
+  { on: "Cem", press: "Other marks: Sick. Tap for the next one.", markId: null },
+  { on: "Ali", press: /^Ali Kaya: Unmarked/, markId: PRESENT.id },
+  { on: "Bora", press: /^Bora Kaya: Present/, markId: ABSENT.id },
+])("pressing $press on $on's row sets mark $markId", async ({ on, press, markId }) => {
+  const user = setup();
+  const studentId = { Ali: 1, Bora: 2, Cem: 3 }[on]!;
+
+  await user.click(within(row(on)).getByRole("button", { name: press }));
+
+  expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, studentId, markId);
+});
+
+test.each([
+  { answer: "Cancel", deleted: false },
+  { answer: "Delete roll call", deleted: true },
+])("deleting asks first: $answer", async ({ answer, deleted }) => {
+  const user = setup();
+  const opener = screen.getByRole("button", { name: "Delete roll call" });
+
+  await user.click(opener);
+  const question = await screen.findByRole("alertdialog", {
+    name: "Delete this roll call? Its marks and notes go with it. History keeps a record.",
+  });
+  await user.click(within(question).getByRole("button", { name: answer }));
+
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(actions.deleteRollCall.mock.calls).toEqual(deleted ? [[7]] : []);
+  if (!deleted) expect(document.activeElement).toBe(opener);
+});
+
+test("a Roll call taker gets no delete and no date change", () => {
+  setup({ staff: false });
+
+  expect(screen.queryByRole("button", { name: "Delete roll call" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /02\.03\.2026/ })).toBeNull();
+});
+
+test("a read-only Roll call has no controls", () => {
+  setup({ readOnly: true });
+
+  expect(screen.queryAllByRole("button")).toEqual([]);
+  expect(screen.queryByRole("combobox")).toBeNull();
+});
+
+test("a saved Roll call can be copied", async () => {
+  const user = setup({ rollCall: rollCall({ titleId: 10, status: "saved", savedAt: "2026-03-02T09:00:00Z" }) });
+
+  await user.click(screen.getByRole("button", { name: "Copy" }));
+
+  expect(actions.copyRollCall).toHaveBeenCalledExactlyOnceWith(7);
+});
+
+async function openSheet(user: ReturnType<typeof userEvent.setup>, name: string) {
+  const opener = within(row(name)).getByRole("button", { name: `Note and details: ${name} Kaya` });
+  await user.click(opener);
+  return { opener, sheet: await screen.findByRole("dialog", { name: `${name} Kaya` }) };
+}
+
+test.each([
+  { press: "Absent", markId: ABSENT.id },
+  { press: "Present", markId: null },
+  { press: "Clear mark", markId: null },
+])("in a student's sheet, $press sets mark $markId", async ({ press, markId }) => {
+  const user = setup();
+  const { sheet } = await openSheet(user, "Bora");
+  expect(within(sheet).getByRole("button", { name: "Present" }).getAttribute("aria-pressed")).toBe("true");
+
+  await user.click(within(sheet).getByRole("button", { name: press }));
+
+  expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, 2, markId);
+});
+
+test("the sheet's note saves once it differs, and Clear mark is off for an unmarked student", async () => {
+  const user = setup();
+  const { sheet } = await openSheet(user, "Ali");
+  const save = within(sheet).getByRole<HTMLButtonElement>("button", { name: "Save note" });
+  expect(within(sheet).getByRole<HTMLButtonElement>("button", { name: "Clear mark" }).disabled).toBe(true);
+  expect(save.disabled).toBe(true);
+
+  await user.type(within(sheet).getByRole("textbox", { name: "Note" }), "back at 9");
+  expect(save.disabled).toBe(false);
+  await user.click(save);
+
+  expect(actions.setNote).toHaveBeenCalledExactlyOnceWith(7, 1, "back at 9");
+});
+
+test.each([
+  { answer: "Cancel", removed: false },
+  { answer: "Remove from roll call", removed: true },
+])("removing a student asks first: $answer", async ({ answer, removed }) => {
+  const user = setup();
+  const { sheet } = await openSheet(user, "Ali");
+  const remove = within(sheet).getByRole("button", { name: "Remove from roll call" });
+
+  await user.click(remove);
+  const question = await screen.findByRole("alertdialog", {
+    name: "Remove Ali Kaya from this roll call? Their mark and note go with them.",
+  });
+  await user.click(within(question).getByRole("button", { name: answer }));
+
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  if (removed) {
+    expect(actions.removeStudent).toHaveBeenCalledExactlyOnceWith(7, 1);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  } else {
+    expect(actions.removeStudent).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Ali Kaya" })).toBeTruthy();
+    expect(document.activeElement).toBe(remove);
+  }
+});
+
+test("closing the sheet returns focus to the row's note button", async () => {
+  const user = setup();
+  const { opener } = await openSheet(user, "Ali");
+
+  await user.keyboard("{Escape}");
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(document.activeElement).toBe(opener);
+});
+
+test("the filter dialog's scopes are toggles; a Group scope picks from a select and submits it with the ticked students", async () => {
+  actions.scopeStudentIds.mockResolvedValue({ ids: [4] });
+  actions.updateRollCallStudents.mockResolvedValue({ ok: true });
+  const user = setup();
+
+  await user.click(screen.getByRole("button", { name: "Filter students" }));
+  const dialog = await screen.findByRole("dialog", { name: "Filter students" });
+  const scopes = within(dialog).getByRole("group", { name: "Students" });
+  expect(within(scopes).getAllByRole("button").map((b) => [b.textContent, b.getAttribute("aria-pressed")])).toEqual([
+    ["Everyone", "true"],
+    ["A Group", "false"],
+    ["A Club", "false"],
+    ["Expected at a Location now", "false"],
+    ["Pick students", "false"],
+  ]);
+  expect(within(dialog).getByRole("status").textContent).toBe("3 students selected");
+
+  await user.click(within(scopes).getByRole("button", { name: "A Group" }));
+  expect(within(scopes).getByRole("button", { name: "A Group" }).getAttribute("aria-pressed")).toBe("true");
+  const apply = within(dialog).getByRole<HTMLButtonElement>("button", { name: "Apply" });
+  expect(apply.disabled).toBe(true);
+  const pick = within(dialog).getByRole("combobox", { name: "Group" });
+  expect(pick.textContent).toBe("Choose…");
+
+  await user.click(pick);
+  await user.click(await screen.findByRole("option", { name: "Year 5" }));
+  expect(actions.scopeStudentIds).toHaveBeenCalledExactlyOnceWith({ kind: "group", id: 20 });
+  await waitFor(() => expect(within(dialog).getByRole("status").textContent).toBe("1 student selected"));
+
+  await user.click(apply);
+  await waitFor(() => expect(actions.updateRollCallStudents).toHaveBeenCalledOnce());
+  expect(actions.updateRollCallStudents.mock.calls[0][0]).toBe(7);
+  expect(sent(actions.updateRollCallStudents)).toEqual(["scope=group", "group=20", "students=4"]);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+test("a Roll call taker is not offered the Location scope", async () => {
+  const user = setup({ staff: false });
+
+  await user.click(screen.getByRole("button", { name: "Filter students" }));
+  const dialog = await screen.findByRole("dialog", { name: "Filter students" });
+
+  expect(within(dialog).queryByRole("button", { name: "Expected at a Location now" })).toBeNull();
+});
+
+test("pressing the chosen scope again applies it again", async () => {
+  actions.scopeStudentIds.mockResolvedValue({ ids: [1, 2, 3, 4] });
+  const user = setup();
+
+  await user.click(screen.getByRole("button", { name: "Filter students" }));
+  const dialog = await screen.findByRole("dialog", { name: "Filter students" });
+  await user.click(within(dialog).getByRole("button", { name: "Everyone" }));
+
+  expect(actions.scopeStudentIds).toHaveBeenCalledExactlyOnceWith({ kind: "everyone" });
+  await waitFor(() => expect(within(dialog).getByRole("status").textContent).toBe("4 students selected"));
+});
+
+test("the date opens a dialog with a named day field; Cancel changes nothing and returns focus", async () => {
+  const user = setup();
+  const opener = screen.getByRole("button", { name: /02\.03\.2026/ });
+
+  await user.click(opener);
+  const dialog = await screen.findByRole("dialog", { name: "Change date" });
+  const day = within(dialog).getByRole<HTMLInputElement>("textbox", { name: "Date" });
+  expect(day.value).toBe("02.03.2026");
+  await waitFor(() => expect(document.activeElement).toBe(day));
+  await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(actions.setRollCallDate).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(opener);
+});
+
+test("an earlier day is saved", async () => {
+  const user = setup();
+
+  await user.click(screen.getByRole("button", { name: /02\.03\.2026/ }));
+  const dialog = await screen.findByRole("dialog", { name: "Change date" });
+  const day = within(dialog).getByRole("textbox", { name: "Date" });
+  await user.clear(day);
+  await user.type(day, "01.03.2026");
+  await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+  await waitFor(() => expect(actions.setRollCallDate).toHaveBeenCalledExactlyOnceWith(7, "2026-03-01"));
+});
+
+test("Add students opens a section whose ticked students are submitted, and keeps them while closed", async () => {
+  actions.addStudents.mockResolvedValue({ ok: true });
+  const user = setup();
+  const trigger = screen.getByRole("button", { name: "Add students" });
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+
+  await user.click(trigger);
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  await user.click(screen.getByRole("checkbox", { name: "Deniz Kaya" }));
+  await user.click(trigger);
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  await user.click(trigger);
+  expect(screen.getByRole("checkbox", { name: "Deniz Kaya" }).getAttribute("aria-checked")).toBe("true");
+
+  await user.click(screen.getByRole("button", { name: "Add" }));
+  await waitFor(() => expect(actions.addStudents).toHaveBeenCalledOnce());
+  expect(sent(actions.addStudents)).toEqual(["students=4"]);
+});
+
+test.each([
+  { answer: "Pick a title", pushed: [], focus: "title" },
+  { answer: "Leave anyway", pushed: [["/students"]], focus: null },
+])("leaving an untitled Roll call asks first: $answer", async ({ answer, pushed, focus }) => {
+  const user = setup();
+  const link = document.body.appendChild(Object.assign(document.createElement("a"), { href: "/students", textContent: "Students" }));
+
+  await user.click(link);
+  const dialog = await screen.findByRole("dialog", { name: "No title selected" });
+  await user.click(within(dialog).getByRole("button", { name: answer }));
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(router.push.mock.calls).toEqual(pushed);
+  if (focus) await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Title" })));
+  link.remove();
+});
+
+test("discarding from the leave question deletes the Roll call and goes where the link led", async () => {
+  const user = setup();
+  const link = document.body.appendChild(Object.assign(document.createElement("a"), { href: "/students", textContent: "Students" }));
+
+  await user.click(link);
+  const dialog = await screen.findByRole("dialog", { name: "No title selected" });
+  await user.click(within(dialog).getByRole("button", { name: "Discard roll call" }));
+
+  await waitFor(() => expect(actions.deleteRollCall).toHaveBeenCalledExactlyOnceWith(7, "/students"));
+  link.remove();
+});

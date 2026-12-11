@@ -5,6 +5,10 @@ import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { LayoutList, LoaderCircle, Save } from "lucide-react";
 import { DateInput, TimeInput } from "@/components/date-time-inputs";
 import { Badge, Card, Notice, btn, input, label } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import type { ActionState } from "@/lib/action";
 import { BREAKPOINT, useMediaQuery } from "@/lib/device";
 import type { GroupKind } from "@/lib/group-kind";
@@ -242,12 +246,11 @@ export function PlanEditor({
       : cell.duties.map((d) => `${d.code} (${d.name})`).join(", ");
 
     return (
-      <button
+      <Button
         ref={(el) => {
           if (el) cellButtonRefs.current.set(studentId, el);
           else cellButtonRefs.current.delete(studentId);
         }}
-        type="button"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-label={t("duties.draft.editCellLabel", { student: fullName(row.student), duties: dutiesSummary })}
@@ -274,27 +277,33 @@ export function PlanEditor({
         } ${isDimmed && !isOpen ? "opacity-40" : ""}`}
       >
         <span>{cell.displayText}</span>
-      </button>
+      </Button>
     );
   };
 
   const today = localDayKey(new Date());
+  const copyFromItems = [
+    { value: "", label: t("duties.planEditor.startEmpty") },
+    ...rounds.toReversed().map((r) => ({
+      value: String(r.plan.id),
+      label: formatRoundTitle(r.plan, r.roundNumber, f.date, f.number),
+    })),
+  ];
 
   return (
     <div className="flex flex-col gap-4">
       <Card>
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-end gap-3">
-            <label className={`${label} min-w-0 flex-1 sm:max-w-sm`}>
-              {t("duties.draft.planTitle")}
-              <input
+            <Field className="flex-1 sm:max-w-sm">
+              <FieldLabel>{t("duties.draft.planTitle")}</FieldLabel>
+              <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={DUTY_PLAN_TITLE_MAX}
                 placeholder={t("duties.draft.planTitlePlaceholder")}
-                className={input}
               />
-            </label>
+            </Field>
             {edit?.isActivePlan ? (
               // The active plan's publish time records when Students received it: shown, never edited.
               <div className={label}>
@@ -326,17 +335,19 @@ export function PlanEditor({
               </div>
             )}
             {!edit && (
-            <label className={label}>
-              {t("duties.planEditor.startFrom")}
-              <select value={copyFrom} onChange={(e) => handleCopyFrom(e.target.value)} className={input}>
-                <option value="">{t("duties.planEditor.startEmpty")}</option>
-                {[...rounds].reverse().map((r) => (
-                  <option key={r.plan.id} value={r.plan.id}>
-                    {formatRoundTitle(r.plan, r.roundNumber, f.date, f.number)}
-                  </option>
-                ))}
-              </select>
-            </label>
+              <Field>
+                <FieldLabel>{t("duties.planEditor.startFrom")}</FieldLabel>
+                <Select items={copyFromItems} value={copyFrom} onValueChange={(next) => handleCopyFrom(next ?? "")}>
+                  <SelectTrigger />
+                  <SelectContent>
+                    {copyFromItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
             )}
           </div>
           <p className="text-xs text-mute">
@@ -354,14 +365,14 @@ export function PlanEditor({
               <Link href={cancelHref} className={btn.secondary}>
                 {t("common.cancel")}
               </Link>
-              <button type="button" disabled={!canSave} onClick={handleSave} className={btn.primary}>
+              <Button disabled={!canSave} onClick={handleSave} variant="primary">
                 {saving && !confirming ? (
                   <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
                 ) : (
                   <Save aria-hidden />
                 )}
                 {saveLabel}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -397,16 +408,15 @@ export function PlanEditor({
         onShowInactiveChange={ws.setShowInactive}
         actions={
           !isDesktop && (
-            <button
-              type="button"
+            <Button
               onClick={() => setCoverageDrawerOpen(true)}
               aria-expanded={coverageDrawerOpen}
-              className={btn.secondary}
+              variant="secondary"
             >
               <LayoutList aria-hidden />
               <span>{t("duties.coverage.openButton")}</span>
               {ws.coverage.unassignedCount > 0 && <Badge tone="warn">{f.number(ws.coverage.unassignedCount)}</Badge>}
-            </button>
+            </Button>
           )
         }
       />
@@ -449,7 +459,6 @@ export function PlanEditor({
 
       {activePickerRow && (
         <DraftCellPicker
-          key={activePickerRow.student.id}
           student={activePickerRow.student}
           currentDutyIds={dutyIdsByStudent.get(activePickerRow.student.id) ?? []}
           dutyTypes={dutyTypes}

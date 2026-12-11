@@ -1,8 +1,9 @@
 "use client";
 
 import { ArrowRight, Check, Loader2, RefreshCw } from "lucide-react";
-import { Dialog } from "@/components/dialog";
-import { Badge, btn, Notice } from "@/components/ui";
+import { Dialog } from "@/components/ui/dialog";
+import { Badge, Notice } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import type { WeightedMark } from "@/modules/attendance/lists";
@@ -131,19 +132,20 @@ export function ReportEditConfirmDialog({
       </div>
 
       <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" data-autofocus disabled={saving} onClick={onClose} className={btn.secondary}>
+        {/* Saving disables these while one of them has the focus, which must stay in the dialog. */}
+        <Button variant="secondary" data-autofocus disabled={saving} focusableWhenDisabled onClick={onClose}>
           {t("attendance.report.backToEditing")}
-        </button>
+        </Button>
         {hasConflicts ? (
-          <button type="button" disabled={saving} onClick={onReload} className={btn.primary}>
+          <Button variant="primary" disabled={saving} onClick={onReload}>
             <RefreshCw aria-hidden />
             {t("attendance.report.reloadReport")}
-          </button>
+          </Button>
         ) : (
-          <button type="button" disabled={saving || diff.totalChanges === 0} onClick={onConfirm} className={btn.primary}>
+          <Button variant="primary" disabled={saving || diff.totalChanges === 0} focusableWhenDisabled onClick={onConfirm}>
             {saving ? <Loader2 aria-hidden className="animate-spin" /> : <Check aria-hidden />}
             {saving ? t("attendance.report.saving") : t("attendance.report.confirmAndSave")}
-          </button>
+          </Button>
         )}
       </div>
     </Dialog>

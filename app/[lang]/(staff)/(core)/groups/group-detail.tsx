@@ -14,7 +14,10 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { DialogButton, DialogForm } from "@/components/dialog-button";
 import { EditableCard } from "@/components/editable-card";
 import { ColorPicker } from "@/components/color-picker";
-import { Badge, Card, Dot, Empty, backLink, btn, input, label } from "@/components/ui";
+import { Badge, Card, Dot, Empty, backLink, btn, label } from "@/components/ui";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { DEFAULT_GROUP_COLOR } from "@/lib/color-swatches";
 import { DetailSkeleton } from "@/components/skeleton";
 import { addMember, deleteGroup, removeMember, updateGroup } from "./actions";
@@ -94,19 +97,19 @@ async function Group({ kind, params }: Props) {
               <DialogButton label={t("groups.addMember")} icon={<UserPlus aria-hidden />} title={t("groups.addMember")} variant="secondary">
                 <DialogForm action={addMember} submit={<><Plus aria-hidden />{t("common.add")}</>}>
                   <input type="hidden" name="group_id" value={id} />
-                  <label className={label}>
-                    {t("common.student")}
-                    <select name="student_id" required defaultValue="" data-autofocus className={input}>
-                      <option value="" disabled>
-                        {t("common.pickStudent")}
-                      </option>
-                      {nonMembers.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {t("common.fullName", { first: s.firstName, last: s.lastName })}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <Field>
+                    <FieldLabel>{t("common.student")}</FieldLabel>
+                    <Select name="student_id" required placeholder={t("common.pickStudent")}>
+                      <SelectTrigger data-autofocus />
+                      <SelectContent>
+                        {nonMembers.map((s) => (
+                          <SelectItem key={s.id} value={String(s.id)}>
+                            {t("common.fullName", { first: s.firstName, last: s.lastName })}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
                 </DialogForm>
               </DialogButton>
             )
@@ -187,18 +190,19 @@ async function Group({ kind, params }: Props) {
             }
           >
             <input type="hidden" name="id" value={id} />
-            <label className={label}>
-              {t("common.name")}
-              <input name="name" required defaultValue={group.name} className={input} />
-            </label>
-            <label className={label}>
-              {t("common.colour")}
+            <Field>
+              <FieldLabel>{t("common.name")}</FieldLabel>
+              <Input name="name" required defaultValue={group.name} />
+            </Field>
+            {/* Not a <label>: a press inside the picker's popup would go to the label's control, its trigger. */}
+            <div className={label}>
+              <span>{t("common.colour")}</span>
               <ColorPicker defaultValue={group.color ?? DEFAULT_GROUP_COLOR} />
-            </label>
-            <label className={label}>
-              {t("common.description")}
-              <input name="description" defaultValue={group.description ?? ""} className={input} />
-            </label>
+            </div>
+            <Field>
+              <FieldLabel>{t("common.description")}</FieldLabel>
+              <Input name="description" defaultValue={group.description ?? ""} />
+            </Field>
           </EditableCard>
         )}
       </div>

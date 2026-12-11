@@ -1,7 +1,7 @@
 "use client";
 
 import { Pin, PinOff, X } from "lucide-react";
-import { btn } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 import type { FairnessWindow } from "@/modules/duties/plans-model";
 import type { FairnessSort, FairnessTallyModel } from "@/modules/duties/workspace-model";
@@ -39,24 +39,23 @@ export function PinnedFairnessAside({
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3">
         <h2 className="text-sm font-bold text-ink-strong">{t("duties.fairness.title")}</h2>
         <div className="flex items-center gap-1">
-          <button
-            type="button"
+          <Button
+            variant="ghostIcon"
             onClick={onUnpin}
             aria-label={t("duties.fairness.unpin")}
             title={t("duties.fairness.unpin")}
-            className={btn.ghostIcon}
           >
             <PinOff aria-hidden />
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghostIcon"
             onClick={onClose}
             aria-label={t("common.close")}
             title={t("common.close")}
-            className={`${btn.ghostIcon} -me-1.5`}
+            className="-me-1.5"
           >
             <X aria-hidden />
-          </button>
+          </Button>
         </div>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
@@ -94,15 +93,14 @@ export function FairnessDrawer({
       maxWidthClassName="sm:max-w-2xl lg:max-w-3xl"
       headerActions={
         canPin ? (
-          <button
-            type="button"
+          <Button
+            variant="ghostIcon"
             onClick={onPin}
             aria-label={t("duties.fairness.pin")}
             title={t("duties.fairness.pin")}
-            className={btn.ghostIcon}
           >
             <Pin aria-hidden />
-          </button>
+          </Button>
         ) : undefined
       }
       onClose={onClose}

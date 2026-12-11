@@ -1,16 +1,20 @@
 "use client";
 
-// Date/time inputs in the app's language. Native <input type="date|time|datetime-local">
-// render in the *browser's* locale, so these show the formats configured in
-// locales/<code>/locale.json instead (e.g. DD.MM.YYYY, 24h HH:mm or MM/DD/YYYY, 12h) while
-// submitting the same ISO-style values ("YYYY-MM-DD", "HH:mm", "YYYY-MM-DDTHH:mm") under
-// `name` via a hidden input.
+// Date/time inputs in the app's language. ui-sdk's Date Picker and Time Input write dates and
+// times as the browser's `Intl` does for the page's language; these show the formats configured in
+// locales/<code>/locale.json instead (e.g. DD.MM.YYYY, 24h HH:mm or MM/DD/YYYY, 12h) and read
+// lenient typing ("1.2.2026", "830"), while submitting the same ISO-style values ("YYYY-MM-DD",
+// "HH:mm", "YYYY-MM-DDTHH:mm") under `name` via a hidden input. So each is a ui-sdk Input with a
+// Popover beside it: the calendar (date-calendar.tsx) or the clock (time-picker.tsx).
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Input } from "@/components/ui/input";
 import { CalendarDays, Clock } from "lucide-react";
 import { DateCalendar } from "@/components/date-calendar";
 import { TimePicker } from "@/components/time-picker";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import { useI18n } from "@/lib/i18n/client";
+import { localDayKey, zonedParts } from "@/lib/time";
 
 type FieldProps = {
   /** Submitted under this name (ISO format). Omit for a purely controlled field. */
@@ -27,6 +31,9 @@ type FieldProps = {
   className?: string;
   "aria-label"?: string;
 };
+
+const trigger =
+  "absolute inset-y-0 end-0 flex cursor-pointer items-center px-2 text-faint transition-colors hover:text-ink data-open:text-pine";
 
 /** Shared text-field state: display text, parsed value, validity and form-reset handling. */
 function useMaskedField(
@@ -59,95 +66,77 @@ function useMaskedField(
     onValueRef.current?.(parsed ?? "");
   }, [parsed]);
 
-  // <form>.reset() doesn't touch React state, so restore the default ourselves (unless the reset
-  // was cancelled, as ActionForm does after a failed submit).
-  useEffect(() => {
-    const form = ref.current?.form;
-    if (!form) return;
-    const onReset = (e: Event) => {
-      if (!e.defaultPrevented) setText(format(defaultValue));
-    };
-    form.addEventListener("reset", onReset);
-    return () => form.removeEventListener("reset", onReset);
-  }, [defaultValue, format]);
+  const input = {
+    ref,
+    type: "text",
+    inputMode: "numeric",
+    autoComplete: "off",
+    value: text,
+    // What a form reset returns to; the Input reports it through `onValueChange` like typing.
+    defaultValue: format(defaultValue),
+    onValueChange: setText,
+    // Tidy up lenient input ("1.2.2026", "830") once the user leaves the field.
+    onBlur: () => {
+      if (parsed) setText(format(parsed));
+    },
+  } as const;
 
-  /** Tidy up lenient input ("1.2.2026", "830") once the user leaves the field. */
-  const onBlur = () => {
-    if (parsed) setText(format(parsed));
-  };
-
-  return { ref, text, setText, parsed, onBlur };
+  return { ref, input, text, setText, parsed };
 }
 
 export function DateInput(props: FieldProps) {
   const { name, required, max, autoFocus, className = "" } = props;
   const { t, f, settings } = useI18n();
-  const { ref, text, setText, parsed, onBlur } = useMaskedField(
+  const { ref, input, text, setText, parsed } = useMaskedField(
     props,
     f.parseDate,
     f.isoDate,
     t("input.invalidDate", { format: settings.datePlaceholder }),
   );
-  const fieldRef = useRef<HTMLSpanElement>(null);
-  const popoverId = useId();
-  const anchorName = `--date-${popoverId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const [field, setField] = useState<HTMLSpanElement | null>(null);
   const [open, setOpen] = useState(false);
+  const [today, setToday] = useState("");
 
-  const openCalendar = () => {
-    try {
-      document.getElementById(popoverId)?.showPopover();
-    } catch {
-      // Already open, or popovers unsupported: typing still works.
-    }
+  const onOpenChange = (next: boolean) => {
+    if (next) setToday(localDayKey(new Date()));
+    setOpen(next);
   };
 
   return (
-    <span ref={fieldRef} className="relative inline-flex" style={{ anchorName } as React.CSSProperties}>
-      <input
-        ref={ref}
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
+    <span ref={setField} className="relative inline-flex">
+      <Input
+        unstyled
+        {...input}
         placeholder={settings.datePlaceholder}
         maxLength={settings.dateFormat.replace(/\bD\b/, "DD").replace(/\bM\b/, "MM").length}
         required={required}
         data-autofocus={autoFocus ? "" : undefined}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={onBlur}
         onKeyDown={(e) => {
           if (e.altKey && e.key === "ArrowDown") {
             e.preventDefault();
-            openCalendar();
+            onOpenChange(true);
           }
         }}
         aria-label={props["aria-label"]}
         className={`${className} w-32 pe-8 tabular-nums ${open ? "ring-2 ring-pine/30" : ""}`}
       />
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label={t("input.openCalendar")}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        title={t("input.openCalendar")}
-        popoverTarget={popoverId}
-        popoverTargetAction="toggle"
-        className={`absolute inset-y-0 end-0 flex cursor-pointer items-center px-2 transition-colors hover:text-ink ${open ? "text-pine" : "text-faint"}`}
-      >
-        <CalendarDays aria-hidden className="size-4" />
-      </button>
-      <DateCalendar
-        id={popoverId}
-        anchorName={anchorName}
-        anchorRef={fieldRef}
-        value={parsed ?? ""}
-        max={max}
-        canClear={!required && text !== ""}
-        onPick={(iso) => setText(iso ? f.isoDate(iso) : "")}
-        onDone={() => ref.current?.focus({ preventScroll: true })}
-        onOpenChange={setOpen}
-      />
+      <Popover open={open} onOpenChange={onOpenChange}>
+        <PopoverTrigger tabIndex={-1} aria-label={t("input.openCalendar")} title={t("input.openCalendar")} className={trigger}>
+          <CalendarDays aria-hidden className="size-4" />
+        </PopoverTrigger>
+        <DateCalendar
+          anchor={field}
+          finalFocus={() => ref.current}
+          value={parsed ?? ""}
+          max={max}
+          today={today}
+          canClear={!required && text !== ""}
+          onPick={(iso) => {
+            setText(iso ? f.isoDate(iso) : "");
+            setOpen(false);
+          }}
+        />
+      </Popover>
       {name && <input type="hidden" name={name} value={parsed ?? ""} />}
     </span>
   );
@@ -163,66 +152,54 @@ export function TimeInput(
 ) {
   const { name, required, className = "", fieldClassName = "", openClassName = "ring-2 ring-pine/30" } = props;
   const { t, f, settings } = useI18n();
-  const { ref, text, setText, parsed, onBlur } = useMaskedField(
+  const { ref, input, text, setText, parsed } = useMaskedField(
     props,
     f.parseTime,
     f.clock,
     t("input.invalidTime", { format: settings.timePlaceholder }),
   );
-  const fieldRef = useRef<HTMLSpanElement>(null);
-  const popoverId = useId();
-  const anchorName = `--time-${popoverId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const [field, setField] = useState<HTMLSpanElement | null>(null);
   const [open, setOpen] = useState(false);
+  const [nowHour, setNowHour] = useState(0);
+
+  const onOpenChange = (next: boolean) => {
+    if (next) setNowHour(zonedParts(new Date()).hour);
+    setOpen(next);
+  };
 
   return (
-    <span ref={fieldRef} className={`relative inline-flex ${fieldClassName}`} style={{ anchorName } as React.CSSProperties}>
-      <input
-        ref={ref}
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
+    <span ref={setField} className={`relative inline-flex ${fieldClassName}`}>
+      <Input
+        unstyled
+        {...input}
         placeholder={settings.timePlaceholder}
         maxLength={f.is12h ? 12 : 5}
         required={required}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={onBlur}
         onKeyDown={(e) => {
           if (e.altKey && e.key === "ArrowDown") {
             e.preventDefault();
-            try {
-              document.getElementById(popoverId)?.showPopover();
-            } catch {
-              // Already open, or popovers unsupported: typing still works.
-            }
+            onOpenChange(true);
           }
         }}
         aria-label={props["aria-label"]}
         className={`${className} ${f.is12h ? "w-32" : "w-24"} pe-8 tabular-nums ${open ? openClassName : ""}`}
       />
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label={t("input.openClock")}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        title={t("input.openClock")}
-        popoverTarget={popoverId}
-        popoverTargetAction="toggle"
-        className={`absolute inset-y-0 end-0 flex cursor-pointer items-center px-2 transition-colors hover:text-ink ${open ? "text-pine" : "text-faint"}`}
-      >
-        <Clock aria-hidden className="size-4" />
-      </button>
-      <TimePicker
-        id={popoverId}
-        anchorName={anchorName}
-        anchorRef={fieldRef}
-        value={parsed ?? ""}
-        canClear={!required && text !== ""}
-        onPick={(hhmm) => setText(hhmm ? f.clock(hhmm) : "")}
-        onDone={() => ref.current?.focus({ preventScroll: true })}
-        onOpenChange={setOpen}
-      />
+      <Popover open={open} onOpenChange={onOpenChange}>
+        <PopoverTrigger tabIndex={-1} aria-label={t("input.openClock")} title={t("input.openClock")} className={trigger}>
+          <Clock aria-hidden className="size-4" />
+        </PopoverTrigger>
+        <TimePicker
+          anchor={field}
+          finalFocus={() => ref.current}
+          value={parsed ?? ""}
+          nowHour={nowHour}
+          canClear={!required && text !== ""}
+          onPick={(hhmm, done) => {
+            setText(hhmm ? f.clock(hhmm) : "");
+            if (done) setOpen(false);
+          }}
+        />
+      </Popover>
       {name && <input type="hidden" name={name} value={parsed ?? ""} />}
     </span>
   );

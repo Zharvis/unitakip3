@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Dialog } from "@/components/dialog";
-import { btn } from "@/components/ui";
+import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 import { deleteArchivedPlanAction } from "../actions";
 
@@ -29,10 +29,10 @@ export function DeletePlanButton({
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={btn.danger}>
+      <Button variant="danger" onClick={() => setOpen(true)}>
         <Trash2 aria-hidden />
         {t("duties.archive.delete")}
-      </button>
+      </Button>
       {open && (
         <Dialog title={t("duties.archive.deleteTitle")} onClose={() => setOpen(false)} swipeToClose>
           <ActionForm action={deleteArchivedPlanAction} className="flex flex-col gap-4">
@@ -43,9 +43,9 @@ export function DeletePlanButton({
               <p className="text-warn">{t("duties.archive.deleteRenumber")}</p>
             </div>
             <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" onClick={() => setOpen(false)} className={btn.secondary} data-autofocus>
+              <Button variant="secondary" onClick={() => setOpen(false)} data-autofocus>
                 {t("common.cancel")}
-              </button>
+              </Button>
               <SubmitButton variant="danger">
                 <Trash2 aria-hidden />
                 {t("duties.archive.deleteConfirm")}

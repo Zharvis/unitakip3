@@ -11,7 +11,9 @@ import {
   SettingsGroup,
   SettingsGroups,
 } from "@/components/settings-layout";
-import { Badge, input, label } from "@/components/ui";
+import { Badge, input } from "@/components/ui";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Radio, RadioGroup } from "@/components/ui/radio";
 import { DateInput } from "@/components/date-time-inputs";
 import type { SettingsSectionProps } from "@/modules/registry";
 import { getLocations, getSettings } from "../data";
@@ -48,21 +50,19 @@ export async function SchedulesSettings({ supabase, i18n, viewer }: SettingsSect
           editLabel={t("settings.editEntry", { name: t("settings.holidayMode") })}
           editor={adminOnly(
             <EditorForm action={setHolidayMode}>
-              <fieldset className="flex flex-col gap-1">
-                <legend className="sr-only">{t("settings.holidayMode")}</legend>
+              <RadioGroup
+                name="on"
+                defaultValue={String(settings.holiday_mode)}
+                aria-label={t("settings.holidayMode")}
+                className="flex flex-col gap-1"
+              >
                 {[true, false].map((on) => (
                   <label key={String(on)} className="flex cursor-pointer items-center gap-2 text-sm text-ink">
-                    <input
-                      type="radio"
-                      name="on"
-                      value={String(on)}
-                      defaultChecked={settings.holiday_mode === on}
-                      className="size-4"
-                    />
+                    <Radio value={String(on)} />
                     {on ? t("settings.onOption") : t("settings.offOption")}
                   </label>
                 ))}
-              </fieldset>
+              </RadioGroup>
             </EditorForm>,
           )}
         >
@@ -88,10 +88,10 @@ export async function SchedulesSettings({ supabase, i18n, viewer }: SettingsSect
           editor={adminOnly(
             <>
               <EditorForm action={setUniPlansExpectedFrom}>
-                <label className={label}>
-                  {t("settings.uniPlansExpectedFrom")}
+                <Field>
+                  <FieldLabel>{t("settings.uniPlansExpectedFrom")}</FieldLabel>
                   <DateInput name="date" required defaultValue={expectedFrom ?? ""} className={input} />
-                </label>
+                </Field>
               </EditorForm>
               {expectedFrom && (
                 <EditorActions>

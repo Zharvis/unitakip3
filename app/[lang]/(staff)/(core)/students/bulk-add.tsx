@@ -4,7 +4,9 @@ import { useMemo, useState } from "react";
 import { ListPlus } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { DialogActions, useCloseDialog } from "@/components/dialog-button";
-import { Badge, input, label } from "@/components/ui";
+import { Badge } from "@/components/ui";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Textarea } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n/client";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
 import { createStudents } from "./actions";
@@ -26,19 +28,20 @@ export function BulkAddStudents({ existing }: { existing: string[] }) {
 
   return (
     <ActionForm action={createStudents} onSuccess={(s) => close(s.notice)} className="flex flex-col gap-3">
-      <label className={label}>
-        {t("students.bulk.label")}
-        <textarea
-          name="list"
-          rows={6}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={t("students.bulk.placeholder")}
-          data-autofocus
-          className={input}
-        />
-      </label>
-      <p className="text-xs text-mute">{t("students.bulk.hint")}</p>
+      <Field className="gap-3">
+        <span className="flex flex-col gap-1">
+          <FieldLabel>{t("students.bulk.label")}</FieldLabel>
+          <Textarea
+            name="list"
+            rows={6}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={t("students.bulk.placeholder")}
+            data-autofocus
+          />
+        </span>
+        <FieldDescription>{t("students.bulk.hint")}</FieldDescription>
+      </Field>
 
       {parsed.invalid.length > 0 && (
         <p className="text-sm text-warn">

@@ -1,8 +1,9 @@
 // Shared Tailwind class strings and layout primitives. Colours come from the tokens in
-// app/globals.css; see DESIGN.md for when to use which.
+// app/globals.css; see DESIGN.md for when to use which. The controls themselves (Button, Input,
+// Select, Dialog, ...) are the ui-sdk parts styled in this folder, one file per component.
 
 const btnBase =
-  "inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-[background-color,color,box-shadow] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer [&_svg]:size-4 [&_svg]:shrink-0";
+  "inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-[background-color,color,box-shadow] disabled:opacity-50 disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:cursor-not-allowed cursor-pointer [&_svg]:size-4 [&_svg]:shrink-0";
 
 export const btn = {
   /** One per view: the main action. */

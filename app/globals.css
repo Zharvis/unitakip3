@@ -1,3 +1,4 @@
+@import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 
 /* Docs and design tooling mention class names as examples; keep them out of the class scan. */
@@ -276,11 +277,6 @@
   input::placeholder,
   textarea::placeholder {
     color: var(--faint);
-  }
-  input[type="range"],
-  input[type="checkbox"],
-  input[type="radio"] {
-    accent-color: var(--pine);
   }
   * {
     scrollbar-color: var(--line-strong) transparent;
@@ -637,147 +633,6 @@
   }
 
   /*
-   * Range slider in the house style. Set --fill (0%–100%) inline to paint the part left of the
-   * thumb pine.
-   */
-  .range {
-    --fill: 0%;
-    appearance: none;
-    height: 1.5rem;
-    background: transparent;
-    cursor: pointer;
-  }
-  .range::-webkit-slider-runnable-track {
-    height: 6px;
-    border-radius: 999px;
-    background: linear-gradient(to right, var(--pine) var(--fill), var(--line-strong) var(--fill));
-  }
-  .range::-moz-range-track {
-    height: 6px;
-    border-radius: 999px;
-    background: var(--line-strong);
-  }
-  .range::-moz-range-progress {
-    height: 6px;
-    border-radius: 999px;
-    background: var(--pine);
-  }
-  .range::-webkit-slider-thumb {
-    appearance: none;
-    margin-top: -7px;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: var(--surface);
-    border: 2px solid var(--pine);
-    box-shadow: var(--shadow-card);
-    transition: transform 0.15s ease-out;
-  }
-  .range::-moz-range-thumb {
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--surface);
-    border: 2px solid var(--pine);
-    box-shadow: var(--shadow-card);
-  }
-  .range:active::-webkit-slider-thumb {
-    transform: scale(1.12);
-  }
-  .range:focus-visible {
-    outline: none;
-  }
-  .range:focus-visible::-webkit-slider-thumb {
-    outline: 2px solid var(--pine);
-    outline-offset: 2px;
-  }
-  .range:focus-visible::-moz-range-thumb {
-    outline: 2px solid var(--pine);
-    outline-offset: 2px;
-  }
-
-  /*
-   * Two range inputs on one painted track: a two-handle slider whose track shows the Rate bands.
-   * Set --lower and --upper (0%–100%) inline on .band-range. Only the thumbs take the pointer, so
-   * either input's thumb can be dragged where the two overlap.
-   */
-  .band-range {
-    --lower: 75%;
-    --upper: 90%;
-    --direction: to right;
-    position: relative;
-    height: 1.5rem;
-  }
-  .band-range:dir(rtl) {
-    --direction: to left;
-  }
-  .band-range::before {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    top: calc(50% - 3px);
-    height: 6px;
-    border-radius: 999px;
-    background: linear-gradient(
-      var(--direction),
-      var(--danger) var(--lower),
-      var(--warn) var(--lower) var(--upper),
-      var(--ok) var(--upper)
-    );
-  }
-  .band-range input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    appearance: none;
-    background: transparent;
-    pointer-events: none;
-  }
-  .band-range input::-webkit-slider-runnable-track {
-    height: 6px;
-    background: transparent;
-  }
-  .band-range input::-moz-range-track {
-    height: 6px;
-    background: transparent;
-  }
-  .band-range input::-webkit-slider-thumb {
-    appearance: none;
-    pointer-events: auto;
-    cursor: pointer;
-    margin-top: -7px;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: var(--surface);
-    border: 2px solid var(--ink);
-    box-shadow: var(--shadow-card);
-  }
-  .band-range input::-moz-range-thumb {
-    pointer-events: auto;
-    cursor: pointer;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--surface);
-    border: 2px solid var(--ink);
-    box-shadow: var(--shadow-card);
-  }
-  .band-range input:focus-visible {
-    outline: none;
-  }
-  .band-range input:focus-visible::-webkit-slider-thumb {
-    outline: 2px solid var(--pine);
-    outline-offset: 2px;
-  }
-  .band-range input:focus-visible::-moz-range-thumb {
-    outline: 2px solid var(--pine);
-    outline-offset: 2px;
-  }
-
-  /*
    * Loading placeholders. A bone is a translucent ink wash, so it sits correctly on Ground,
    * Surface and any room tint in both modes. The glint is fixed to the viewport, so one soft
    * band of light passes over the whole page at once instead of every bone flickering on its
@@ -879,18 +734,24 @@
   }
 
   /* Hide any open modal dialogs/drawers by default unless they hold a printable sheet. */
-  dialog:not(:has([data-duties-print-sheet])) {
+  :is(dialog, [role="dialog"], [role="alertdialog"]):not(:has([data-duties-print-sheet])),
+  [data-slot$="-backdrop"] {
     display: none !important;
   }
 
-  /* When printing a Current Round preview drawer (#152), print only that drawer's sheet. */
-  body:has(dialog[open] [data-duties-print-sheet]) [data-app-shell] {
+  /* When printing a Current Round preview drawer (#152), print only that drawer's sheet. The
+     drawer (DutiesDrawer) renders in <body>, outside the app shell: a full-screen viewport in the
+     top layer with the panel (role="dialog") inside. */
+  body:has([role="dialog"] [data-duties-print-sheet]) [data-app-shell] {
     display: none !important;
   }
 
-  dialog[open]:has([data-duties-print-sheet]) {
+  [data-slot="drawer-viewport"]:has([data-duties-print-sheet]),
+  [role="dialog"]:has([data-duties-print-sheet]) {
+    display: block !important;
     position: static !important;
     inset: auto !important;
+    translate: none !important;
     margin: 0 !important;
     padding: 0 !important;
     width: 100% !important;
@@ -903,15 +764,15 @@
     background: #ffffff !important;
   }
 
-  dialog[open]:has([data-duties-print-sheet])::backdrop {
+  :is([data-slot="drawer-viewport"], [role="dialog"]):has([data-duties-print-sheet])::backdrop {
     display: none !important;
   }
 
-  dialog[open]:has([data-duties-print-sheet]) > header {
+  [role="dialog"]:has([data-duties-print-sheet]) > :is(header, [aria-hidden="true"]) {
     display: none !important;
   }
 
-  dialog[open]:has([data-duties-print-sheet]) > div {
+  [role="dialog"]:has([data-duties-print-sheet]) > div {
     overflow: visible !important;
     padding: 0 !important;
   }
@@ -929,97 +790,5 @@
   .duties-print-card {
     break-inside: avoid;
     page-break-inside: avoid;
-  }
-}
-
-/*
- * Popup command menus (`popover="auto"` + nested `focusgroup="menu nomemory"`).
- * Positioned with CSS Anchor Positioning when supported; older browsers fall back to script
- * viewport positioning in the component's `toggle` handler.
- */
-@supports (position-area: block-end span-inline-start) and (anchor-name: --a) and (position-anchor: --a) {
-  [popover]:has(> [focusgroup~="menu"]) {
-    position-area: block-end span-inline-start;
-    position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
-    inset: auto;
-    margin: 0;
-    margin-block-start: 0.375rem;
-  }
-}
-
-@supports not ((position-area: block-end span-inline-start) and (anchor-name: --a) and (position-anchor: --a)) {
-  [popover]:has(> [focusgroup~="menu"]) {
-    position: fixed;
-    inset: auto;
-    margin: 0;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  [popover]:has(> [focusgroup~="menu"]) {
-    opacity: 0;
-    transition: opacity, translate, display, overlay;
-    transition-duration: 0.14s;
-    transition-behavior: allow-discrete;
-  }
-
-  @supports selector(:popover-open) {
-    [popover]:has(> [focusgroup~="menu"]) {
-      translate: 0 -0.25rem;
-    }
-
-    [popover]:has(> [focusgroup~="menu"]):popover-open {
-      opacity: 1;
-      translate: 0 0;
-      transition-duration: 0.1s;
-    }
-  }
-}
-
-@starting-style {
-  @media (prefers-reduced-motion: no-preference) {
-    [popover]:has(> [focusgroup~="menu"]):popover-open {
-      opacity: 0;
-      translate: 0 -0.25rem;
-    }
-  }
-}
-
-/* Field picker popovers (DateInput calendar, TimeInput clock): hangs from its field's start edge, flips above when there's no room. */
-.picker-popover {
-  inset: auto;
-  margin: 0;
-}
-@supports (position-area: block-end span-inline-end) and (anchor-name: --a) and (position-anchor: --a) {
-  .picker-popover {
-    position-area: block-end span-inline-end;
-    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
-    margin-block-start: 0.375rem;
-  }
-}
-@supports not ((position-area: block-end span-inline-end) and (anchor-name: --a) and (position-anchor: --a)) {
-  .picker-popover {
-    position: fixed;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .picker-popover {
-    opacity: 0;
-    translate: 0 -0.25rem;
-    transition: opacity, translate, display, overlay;
-    transition-duration: 0.12s;
-    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    transition-behavior: allow-discrete;
-  }
-  .picker-popover:popover-open {
-    opacity: 1;
-    translate: 0 0;
-    transition-duration: 0.18s;
-  }
-  @starting-style {
-    .picker-popover:popover-open {
-      opacity: 0;
-      translate: 0 -0.25rem;
-    }
   }
 }

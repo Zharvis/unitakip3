@@ -5,8 +5,8 @@ import type { ActionState } from "@/lib/action";
 import type { Message } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Dialog } from "@/components/dialog";
-import { btn } from "@/components/ui";
+import { Button, type ButtonVariant } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 
 // Creating something starts from a button that opens a dialog (docs/CONTEXT.md, "UI conventions"):
 // no create form is open on a page. Cancel, Escape or a click outside discards what was typed; a
@@ -39,7 +39,7 @@ export function DialogButton({
   icon?: React.ReactNode;
   /** The dialog's heading. */
   title: React.ReactNode;
-  variant?: keyof typeof btn;
+  variant?: ButtonVariant;
   disabled?: boolean;
   onOpen?: () => void;
   children: React.ReactNode;
@@ -55,19 +55,18 @@ export function DialogButton({
 
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant={variant}
         disabled={disabled}
         onClick={() => {
           onOpen?.();
           setNotice(null);
           setOpen(true);
         }}
-        className={btn[variant]}
       >
         {icon}
         {label}
-      </button>
+      </Button>
       <span role="status" className="text-sm text-ok empty:hidden">
         {notice && t.message(notice)}
       </span>
@@ -109,9 +108,9 @@ export function DialogActions({ onCancel, children }: { onCancel: () => void; ch
   const { t } = useI18n();
   return (
     <div className="mt-1 flex justify-end gap-2">
-      <button type="button" onClick={onCancel} className={btn.ghost}>
+      <Button variant="ghost" onClick={onCancel}>
         {t("common.cancel")}
-      </button>
+      </Button>
       {children}
     </div>
   );

@@ -1,0 +1,185 @@
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test, vi } from "vitest";
+import { UserMenu } from "@/components/user-menu";
+
+const mocks = vi.hoisted(() => ({
+  signOut: vi.fn(),
+  promptInstall: vi.fn(),
+  installMode: "none" as "none" | "prompt" | "ios",
+  reminders: new Map<string, () => void>(),
+  setTheme: vi.fn(),
+}));
+
+vi.mock("next/link", () => ({
+  default: ({ href, ...props }: React.ComponentProps<"a">) => (
+    <a
+      href={href}
+      {...props}
+      onClick={(e) => {
+        e.preventDefault();
+        props.onClick?.(e);
+      }}
+    />
+  ),
+}));
+vi.mock("@/lib/i18n/client", () => ({
+  useI18n: () => ({ t: (key: string) => key, locale: "en" }),
+  useAppPath: () => "/settings/general",
+}));
+vi.mock("@/lib/i18n/config", () => ({ LOCALE_COOKIE: "locale", localeOptions: [] }));
+vi.mock("@/app/[lang]/login/actions", () => ({ signOut: mocks.signOut }));
+vi.mock("@/app/[lang]/inbox-actions", () => ({ saveSubscriptionAction: vi.fn(), syncPushLocaleAction: vi.fn() }));
+vi.mock("@/lib/install-prompt", () => ({
+  useInstallMode: () => mocks.installMode,
+  useRunningAsApp: () => false,
+  promptInstall: mocks.promptInstall,
+}));
+vi.mock("@/lib/push-client", () => ({
+  subscribeCurrentDevice: vi.fn(),
+  unsubscribeCurrentDevice: vi.fn(async () => "https://push.example/endpoint"),
+  syncAppBadge: vi.fn(async () => {}),
+  useNotificationPermission: () => "granted",
+  getCurrentPushSubscription: vi.fn(async () => null),
+}));
+vi.mock("@/lib/reminder-client", () => ({
+  useReminder: (kind: string, eligible: boolean, onRemind: () => void) => {
+    if (eligible) mocks.reminders.set(kind, onRemind);
+  },
+}));
+vi.mock("@/lib/device", () => ({ COARSE_POINTER: "(pointer: coarse)", useMediaQuery: () => true }));
+vi.mock("@/lib/theme", () => ({
+  THEME_CHOICES: ["light", "dark", "system"],
+  useThemeChoice: () => "system",
+  setTheme: mocks.setTheme,
+  applyTheme: () => {},
+}));
+
+beforeEach(() => {
+  mocks.signOut.mockReset();
+  mocks.promptInstall.mockReset();
+  mocks.setTheme.mockReset();
+  mocks.installMode = "none";
+  mocks.reminders.clear();
+});
+
+const trigger = () => screen.getByRole("button", { name: "nav.account" });
+
+test("the avatar shows the initials and opens a named panel with the account and its actions", async () => {
+  const user = userEvent.setup();
+  render(<UserMenu name="Ada Lovelace" email="ada@example.com" isAdmin settings />);
+  expect(trigger().textContent).toBe("AL");
+  expect(trigger().getAttribute("aria-expanded")).toBe("false");
+
+  await user.click(trigger());
+
+  const panel = await screen.findByRole("dialog", { name: "Ada Lovelace" });
+  expect(trigger().getAttribute("aria-expanded")).toBe("true");
+  expect(panel.textContent).toContain("ada@example.com");
+  expect(panel.textContent).toContain("nav.roleAdmin");
+  expect(screen.getByRole("link", { name: "nav.settings" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("radiogroup", { name: "theme.label" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "nav.signOut" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "nav.installApp" })).toBeNull();
+});
+
+test.each([
+  { props: { settings: true }, link: "nav.settings", href: "/settings" },
+  { props: { notificationsHref: "/me/inbox/settings" as const }, link: "inbox.settingsLink", href: "/me/inbox/settings" },
+])("following $link closes the panel", async ({ props, link, href }) => {
+  const user = userEvent.setup();
+  render(<UserMenu name="Ada Lovelace" email="ada@example.com" {...props} />);
+
+  await user.click(trigger());
+  const item = await screen.findByRole("link", { name: link });
+  expect(item.getAttribute("href")).toBe(href);
+  await user.click(item);
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+test("Escape closes the panel and returns focus to the avatar", async () => {
+  const user = userEvent.setup();
+  render(<UserMenu name="Ada Lovelace" email="ada@example.com" settings />);
+
+  await user.click(trigger());
+  await waitFor(() => expect(screen.getByRole("link", { name: "nav.settings" })).toBe(document.activeElement));
+  await user.keyboard("{Escape}");
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(document.activeElement).toBe(trigger());
+});
+
+test("Sign out unsubscribes this device and signs out with its endpoint", async () => {
+  const user = userEvent.setup();
+  render(<UserMenu name="" email="ada@example.com" />);
+
+  await user.click(trigger());
+  await user.click(await screen.findByRole("button", { name: "nav.signOut" }));
+
+  await waitFor(() => expect(mocks.signOut).toHaveBeenCalledExactlyOnceWith("https://push.example/endpoint"));
+});
+
+test("Install app prompts the browser and closes the panel", async () => {
+  const user = userEvent.setup();
+  mocks.installMode = "prompt";
+  render(<UserMenu name="Ada Lovelace" email="ada@example.com" />);
+
+  await user.click(trigger());
+  await user.click(await screen.findByRole("button", { name: "nav.installApp" }));
+
+  expect(mocks.promptInstall).toHaveBeenCalledOnce();
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+test("on iOS, Install app shows and hides the Share sheet steps instead", async () => {
+  const user = userEvent.setup();
+  mocks.installMode = "ios";
+  render(<UserMenu name="Ada Lovelace" email="ada@example.com" />);
+
+  await user.click(trigger());
+  const install = await screen.findByRole("button", { name: "nav.installApp" });
+  expect(install.getAttribute("aria-expanded")).toBe("false");
+  await user.click(install);
+
+  expect(install.getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByText("nav.installHintIos").id).toBe(install.getAttribute("aria-controls"));
+  expect(mocks.promptInstall).not.toHaveBeenCalled();
+  await user.click(install);
+  expect(screen.queryByText("nav.installHintIos")).toBeNull();
+});
+
+test("an install reminder opens the panel on its own, without taking focus", async () => {
+  mocks.installMode = "prompt";
+  render(
+    <>
+      <input aria-label="search" />
+      <UserMenu name="Ada Lovelace" email="ada@example.com" />
+    </>,
+  );
+  const field = screen.getByRole("textbox", { name: "search" });
+  field.focus();
+
+  act(() => mocks.reminders.get("install")!());
+
+  await screen.findByText("nav.installReminder");
+  expect(screen.getByRole("dialog", { name: "Ada Lovelace" })).toBeTruthy();
+  expect(document.activeElement).toBe(field);
+});
+
+test("the theme segments are named and set the theme", async () => {
+  const user = userEvent.setup();
+  render(<UserMenu name="Ada Lovelace" email="ada@example.com" />);
+
+  await user.click(trigger());
+  const radios = await screen.findAllByRole("radio");
+  expect(radios.map((r) => [r.getAttribute("aria-label"), r.getAttribute("aria-checked")])).toEqual([
+    ["theme.light", "false"],
+    ["theme.dark", "false"],
+    ["theme.system", "true"],
+  ]);
+  await user.click(screen.getByRole("radio", { name: "theme.dark" }));
+
+  expect(mocks.setTheme).toHaveBeenCalledExactlyOnceWith("dark");
+  expect(screen.getByRole("dialog")).toBeTruthy();
+});

@@ -8,7 +8,6 @@ import {
   use,
   useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -25,9 +24,20 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import {
+  Autocomplete,
+  AutocompleteClear,
+  AutocompleteContent,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteList,
+} from "@/components/ui/autocomplete";
+import { Button } from "@/components/ui/button";
+import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTrigger } from "@/components/ui/drawer";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAppPath, useI18n } from "@/lib/i18n/client";
 import { studentHref } from "@/lib/routes";
-import { completionHint, foldForSearch, rankSuggestions, searchKey } from "@/lib/search";
+import { completionHint, foldForSearch, rankSuggestions } from "@/lib/search";
 import type { I18n } from "@/lib/i18n/core";
 import { BREAKPOINT, matchesMedia, storedBoolean, useMediaQuery, useStoredBoolean } from "@/lib/device";
 import {
@@ -297,34 +307,6 @@ function useScrolled() {
   return scrolled;
 }
 
-function useDismiss(
-  open: boolean,
-  close: () => void,
-  containerRef?: React.RefObject<HTMLElement | null>,
-  lockScroll = false,
-) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    const onPointerDown = (e: PointerEvent) => {
-      if (containerRef?.current && !containerRef.current.contains(e.target as Node)) {
-        close();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    if (containerRef) document.addEventListener("pointerdown", onPointerDown);
-    const prevOverflow = lockScroll ? document.documentElement.style.overflow : "";
-    if (lockScroll) document.documentElement.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      if (containerRef) document.removeEventListener("pointerdown", onPointerDown);
-      if (lockScroll) document.documentElement.style.overflow = prevOverflow;
-    };
-  }, [open, close, containerRef, lockScroll]);
-}
-
 function ShellChrome({
   shell,
   landing,
@@ -351,7 +333,6 @@ function ShellChrome({
   const [mobileSheetAtPath, setMobileSheetAtPath] = useState<string | null>(null);
   const [searchAtPath, setSearchAtPath] = useState<string | null>(null);
 
-  const switcherRef = useRef<HTMLDivElement>(null);
   const drawerOpen = drawerAtPath === path && !wide;
   const switcherOpen = switcherAtPath === path;
   const mobileSheetOpen = mobileSheetAtPath === path && !mdUp;
@@ -394,29 +375,15 @@ function ShellChrome({
 
   const closeSwitcher = useCallback(() => setSwitcherAtPath(null), []);
   const closeMobileSheet = useCallback(() => setMobileSheetAtPath(null), []);
-  const closeDrawer = useCallback(() => setDrawerAtPath(null), []);
   const closeOverlays = useCallback(() => {
     closeSwitcher();
     closeMobileSheet();
   }, [closeSwitcher, closeMobileSheet]);
 
-  useDismiss(switcherOpen, closeSwitcher, switcherRef);
-  const mobileSheet = useRef<HTMLDialogElement>(null);
-  // A native modal <dialog>: the page behind goes inert, focus stays inside and goes back to the
-  // App Switcher button on closing, and the browser handles Escape and the back gesture.
-  useEffect(() => {
-    const sheet = mobileSheet.current;
-    if (!sheet || sheet.open === mobileSheetOpen) return;
-    if (mobileSheetOpen) sheet.showModal();
-    else sheet.close();
-  }, [mobileSheetOpen]);
-  useDismiss(drawerOpen, closeDrawer, undefined, true);
-
   const iconBtn =
     "relative grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink transition-colors hover:bg-sunken [&_svg]:size-5";
 
   const onSearchTarget = Boolean(searchHref && path === searchHref);
-  const docked = wide && !collapsed;
 
   // A Student account's switcher has no apps: its flat drawer lists every page (ADR 0012), and
   // the mobile sheet only holds what the dock has no room for.
@@ -475,6 +442,41 @@ function ShellChrome({
     </div>
   );
 
+  /** The guide: the active area's name, its pages and the legal links. Docked at xl, in a drawer below. */
+  const guide = (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-3 pb-4">
+      {area && (
+        <div className="mb-2 flex items-center gap-2 px-3 text-xs font-bold text-mute">
+          <NavIcon icon={area.icon} current size="sm" />
+          <span className="truncate">{t(area.name)}</span>
+        </div>
+      )}
+      <ul className="flex flex-col gap-0.5">
+        {sidebarItems.map((item) => {
+          const badge = resolveBadge(item.count, t);
+          return (
+            <li key={item.key}>
+              <Link
+                href={item.href}
+                aria-current={item.current ? "page" : undefined}
+                className={`flex h-10 items-center gap-3 rounded-[0.625rem] px-3 text-sm transition-colors ${
+                  item.current ? "bg-sunken font-bold text-ink-strong" : "font-semibold text-ink hover:bg-sunken"
+                }`}
+              >
+                <NavIcon icon={navItemIcon(item)} current={item.current} className={item.current ? "" : "text-mute"} />
+                <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>
+                {badge && <CountPill n={badge.n} label={badge.label} />}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-auto pt-4">
+        <div className="border-t border-line pt-3">{footer}</div>
+      </div>
+    </div>
+  );
+
   return (
     <>
       {/* Top Bar */}
@@ -485,14 +487,9 @@ function ShellChrome({
       >
         {searchHref && searchOpen ? (
           <div className="flex flex-1 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSearchAtPath(null)}
-              aria-label={t("common.close")}
-              className={iconBtn}
-            >
+            <Button onClick={() => setSearchAtPath(null)} aria-label={t("common.close")} className={iconBtn}>
               <ArrowLeft aria-hidden className="rtl:rotate-180" />
-            </button>
+            </Button>
             <SearchField
               targetHref={searchHref}
               students={session.students ?? NO_STUDENTS}
@@ -505,8 +502,7 @@ function ShellChrome({
           <>
             <div className="flex min-w-0 items-center gap-1.5">
               {/* Desktop/tablet sidebar toggle (phones use the floating dock) */}
-              <button
-                type="button"
+              <Button
                 onClick={() => {
                   if (matchesMedia(WIDE)) collapsedStore.write(!collapsed);
                   else setDrawerAtPath((prev) => (prev === path ? null : path));
@@ -516,7 +512,7 @@ function ShellChrome({
                 className={`${iconBtn} hidden md:grid`}
               >
                 <Menu aria-hidden />
-              </button>
+              </Button>
               <Wordmark href={landing} />
             </div>
 
@@ -534,15 +530,14 @@ function ShellChrome({
             {/* End cluster: mobile search + Bell + Desktop 9-dot App Switcher + Account Avatar */}
             <div className="ms-auto flex shrink-0 items-center gap-1">
               {searchHref && (
-                <button
-                  type="button"
+                <Button
                   onClick={() => setSearchAtPath(path)}
                   aria-label={t("nav.searchLabel")}
                   data-tour="search-icon"
                   className={`${iconBtn} md:hidden`}
                 >
                   <Search aria-hidden />
-                </button>
+                </Button>
               )}
               <span data-tour="bell" className="inline-flex">
                 {bell}
@@ -550,31 +545,22 @@ function ShellChrome({
 
               {/* Desktop top-right 9-dot App Switcher */}
               {hasApps && (
-                <div ref={switcherRef} data-tour="apps-top" className="relative hidden md:block">
-                  <button
-                    type="button"
-                    onClick={() => setSwitcherAtPath((prev) => (prev === path ? null : path))}
-                    aria-expanded={switcherOpen}
-                    aria-haspopup="dialog"
-                    aria-label={t("nav.main")}
-                    title={t("nav.main")}
-                    className={`${iconBtn} ${switcherOpen ? "bg-sunken text-ink-strong" : ""}`}
-                  >
-                    <Grip aria-hidden />
-                    {otherAttention > 0 && !switcherOpen && (
-                      <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-warn ring-2 ring-chrome" />
-                    )}
-                  </button>
-
-                  {switcherOpen && (
-                    <div
-                      role="dialog"
+                <div data-tour="apps-top" className="hidden md:block">
+                  <Popover open={switcherOpen} onOpenChange={(open) => setSwitcherAtPath(open ? path : null)}>
+                    <PopoverTrigger
                       aria-label={t("nav.main")}
-                      className="absolute end-0 top-full z-40 mt-2 w-72 rounded-[1.25rem] bg-surface p-3 shadow-[var(--shadow-lift)]"
+                      title={t("nav.main")}
+                      className={`${iconBtn} ${switcherOpen ? "bg-sunken text-ink-strong" : ""}`}
                     >
+                      <Grip aria-hidden />
+                      {otherAttention > 0 && !switcherOpen && (
+                        <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-warn ring-2 ring-chrome" />
+                      )}
+                    </PopoverTrigger>
+                    <PopoverContent aria-label={t("nav.main")} align="end" sideOffset={8} className="w-72">
                       {appGridContent}
-                    </div>
-                  )}
+                    </PopoverContent>
+                  </Popover>
                 </div>
               )}
 
@@ -623,139 +609,91 @@ function ShellChrome({
         })}
       </nav>
 
-      {/* Tablet drawer scrim (md..xl) */}
-      <div
-        aria-hidden
-        onClick={closeDrawer}
-        className={`fixed inset-0 z-40 bg-scrim transition-opacity duration-200 max-md:hidden xl:hidden ${
-          drawerOpen ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-      />
-
-      {/* Desktop Focused Current-Module Sidebar (xl+ docked, md..xl drawer) */}
+      {/* Desktop Focused Current-Module Sidebar, docked beside the content (xl+, unless folded) */}
       <aside
         aria-label={t("nav.main")}
         data-tour="nav-sidebar"
-        inert={!docked && !drawerOpen}
-        aria-modal={drawerOpen || undefined}
-        role={drawerOpen ? "dialog" : undefined}
-        className={`fixed inset-y-0 start-0 z-50 hidden w-60 flex-col bg-surface shadow-[var(--shadow-lift)] transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none md:flex ${
-          drawerOpen ? "visible translate-x-0" : "invisible -translate-x-full rtl:translate-x-full"
-        } xl:group-data-[guide=expanded]/shell:visible xl:group-data-[guide=expanded]/shell:top-14 xl:group-data-[guide=expanded]/shell:z-20 xl:group-data-[guide=expanded]/shell:translate-x-0 xl:group-data-[guide=expanded]/shell:bg-chrome xl:group-data-[guide=expanded]/shell:shadow-none xl:group-data-[guide=expanded]/shell:transition-none`}
+        className="fixed start-0 top-14 bottom-0 z-20 hidden w-60 flex-col bg-chrome xl:group-data-[guide=expanded]/shell:flex"
       >
-        <div className="flex h-14 shrink-0 items-center gap-2 px-3 xl:group-data-[guide=expanded]/shell:hidden">
-          <button type="button" onClick={closeDrawer} aria-label={t("common.close")} className={iconBtn}>
-            <Menu aria-hidden />
-          </button>
-          <Wordmark href={landing} />
-        </div>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-3 pb-4">
-          {area && (
-            <div className="mb-2 flex items-center gap-2 px-3 text-xs font-bold text-mute">
-              <NavIcon icon={area.icon} current size="sm" />
-              <span className="truncate">{t(area.name)}</span>
-            </div>
-          )}
-          <ul className="flex flex-col gap-0.5">
-            {sidebarItems.map((item) => {
-              const badge = resolveBadge(item.count, t);
-              return (
-                <li key={item.key}>
-                  <Link
-                    href={item.href}
-                    aria-current={item.current ? "page" : undefined}
-                    className={`flex h-10 items-center gap-3 rounded-[0.625rem] px-3 text-sm transition-colors ${
-                      item.current ? "bg-sunken font-bold text-ink-strong" : "font-semibold text-ink hover:bg-sunken"
-                    }`}
-                  >
-                    <NavIcon icon={navItemIcon(item)} current={item.current} className={item.current ? "" : "text-mute"} />
-                    <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>
-                    {badge && <CountPill n={badge.n} label={badge.label} />}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="mt-auto pt-4">
-            <div className="border-t border-line pt-3">{footer}</div>
-          </div>
-        </div>
+        {guide}
       </aside>
 
-      {/* Mobile Floating Capsule Dock (< md): always pinned to the viewport bottom independently of content height */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
-        <nav
-          aria-label={t("nav.main")}
-          data-tour="nav-phone"
-          className="pointer-events-auto mx-auto flex h-14 max-w-md items-center gap-1 rounded-full bg-surface/95 p-1.5 shadow-[var(--shadow-lift)] backdrop-blur-md"
-        >
-          <div className="flex min-w-0 flex-1 items-center justify-around gap-0.5">
-            {mobileTabs.map((item) => (
-              <Link
-                key={item.key}
-                href={item.href}
-                aria-current={item.current ? "page" : undefined}
-                className={`relative flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 text-[0.6875rem] leading-none transition-colors ${
-                  item.current ? "bg-sunken font-bold text-ink-strong" : "font-semibold text-mute"
-                }`}
-              >
-                <span className="relative inline-flex">
-                  <NavIcon icon={navItemIcon(item)} current={item.current} size="sm" />
-                  {item.count && (
-                    <span className="absolute -end-2 -top-1.5 min-w-4 rounded-full bg-warn-soft px-1 text-center text-[0.5625rem] leading-3.5 font-bold text-warn ring-1 ring-surface">
-                      {item.count.n}
-                    </span>
-                  )}
-                </span>
-                <span className="max-w-full truncate">{t(item.label)}</span>
-              </Link>
-            ))}
+      {/* The same sidebar as a drawer over the page (md..xl) */}
+      <Drawer side="start" open={drawerOpen} onOpenChange={(open) => setDrawerAtPath(open ? path : null)}>
+        <DrawerBackdrop />
+        <DrawerContent aria-label={t("nav.main")} className="max-w-60 !rounded-none">
+          <div className="flex h-14 shrink-0 items-center gap-2 px-3">
+            <DrawerClose aria-label={t("common.close")} className={iconBtn}>
+              <Menu aria-hidden />
+            </DrawerClose>
+            <Wordmark href={landing} />
           </div>
+          {guide}
+        </DrawerContent>
+      </Drawer>
 
-          {/* Rightmost circular 9-dot App Switcher button */}
-          <button
-            type="button"
-            onClick={() => setMobileSheetAtPath((prev) => (prev === path ? null : path))}
-            data-tour="apps-dock"
-            aria-expanded={mobileSheetOpen}
-            aria-haspopup="dialog"
+      <Drawer open={mobileSheetOpen} onOpenChange={(open) => setMobileSheetAtPath(open ? path : null)}>
+        {/* Mobile Floating Capsule Dock (< md): always pinned to the viewport bottom independently of content height */}
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+          <nav
             aria-label={t("nav.main")}
-            className={`relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-full transition-colors [&_svg]:size-5 ${
-              mobileSheetOpen ? "bg-ink-strong text-surface" : "bg-sunken text-ink hover:bg-sunken-hover"
-            }`}
+            data-tour="nav-phone"
+            className="pointer-events-auto mx-auto flex h-14 max-w-md items-center gap-1 rounded-full bg-surface/95 p-1.5 shadow-[var(--shadow-lift)] backdrop-blur-md"
           >
-            <Grip aria-hidden />
-            {otherAttention > 0 && !mobileSheetOpen && (
-              <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-warn ring-2 ring-sunken" />
-            )}
-          </button>
-        </nav>
-      </div>
+            <div className="flex min-w-0 flex-1 items-center justify-around gap-0.5">
+              {mobileTabs.map((item) => (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  aria-current={item.current ? "page" : undefined}
+                  className={`relative flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 text-[0.6875rem] leading-none transition-colors ${
+                    item.current ? "bg-sunken font-bold text-ink-strong" : "font-semibold text-mute"
+                  }`}
+                >
+                  <span className="relative inline-flex">
+                    <NavIcon icon={navItemIcon(item)} current={item.current} size="sm" />
+                    {item.count && (
+                      <span className="absolute -end-2 -top-1.5 min-w-4 rounded-full bg-warn-soft px-1 text-center text-[0.5625rem] leading-3.5 font-bold text-warn ring-1 ring-surface">
+                        {item.count.n}
+                      </span>
+                    )}
+                  </span>
+                  <span className="max-w-full truncate">{t(item.label)}</span>
+                </Link>
+              ))}
+            </div>
 
-      {/* Mobile Minimal 9-dot Bottom Sheet. Kept mounted, so it slides out as well as in. */}
-      <dialog
-        ref={mobileSheet}
-        aria-label={t("nav.main")}
-        // Escape: let the state close it, so it stays the one source of truth.
-        onCancel={(e) => {
-          e.preventDefault();
-          closeMobileSheet();
-        }}
-        // A close the browser did on its own (Android back, a repeated Escape): follow it.
-        onClose={(e) => {
-          if (!e.currentTarget.open) closeMobileSheet();
-        }}
-        // The content fills the dialog box, so a click on the dialog itself is one on the backdrop.
-        onClick={(e) => e.target === e.currentTarget && closeMobileSheet()}
-        className="inset-x-0 top-auto bottom-0 m-0 max-h-[82dvh] w-full max-w-none translate-y-full overflow-y-auto overscroll-contain rounded-t-[var(--radius-room)] border-0 bg-surface p-0 text-ink shadow-[var(--shadow-lift)] transition-[translate,display,overlay] transition-discrete duration-200 ease-out backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-scrim backdrop:opacity-0 backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:translate-y-0 open:backdrop:opacity-100 motion-reduce:transition-none motion-reduce:backdrop:transition-none starting:open:translate-y-full starting:open:backdrop:opacity-0 md:hidden"
-      >
-        <div className="px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-line-strong" aria-hidden />
-          {appGridContent}
-          <div className="mt-3 border-t border-line pt-3">{footer}</div>
+            {/* Rightmost circular 9-dot App Switcher button */}
+            <DrawerTrigger
+              data-tour="apps-dock"
+              aria-label={t("nav.main")}
+              className={`relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-full transition-colors [&_svg]:size-5 ${
+                mobileSheetOpen ? "bg-ink-strong text-surface" : "bg-sunken text-ink hover:bg-sunken-hover"
+              }`}
+            >
+              <Grip aria-hidden />
+              {otherAttention > 0 && !mobileSheetOpen && (
+                <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-warn ring-2 ring-sunken" />
+              )}
+            </DrawerTrigger>
+          </nav>
         </div>
-      </dialog>
+
+        {/* Mobile Minimal 9-dot Bottom Sheet */}
+        <DrawerBackdrop />
+        <DrawerContent aria-label={t("nav.main")}>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-line-strong" aria-hidden />
+            {appGridContent}
+            <div className="mt-3 border-t border-line pt-3">{footer}</div>
+          </div>
+        </DrawerContent>
+      </Drawer>
     </>
+  );
+}
+
+/** One app in the 9-dot switcher's grid    </>
   );
 }
 
@@ -810,7 +748,7 @@ const SUGGESTION_LIMIT = 6;
 /**
  * The top-bar search pill. Typing filters the target page live and suggests the likely students
  * below, the highlighted one's name continuing faintly in the field: the arrows move the highlight,
- * Tab fills its name in and Enter (or a click) opens the student. With nothing suggested, Enter
+ * Tab fills its name in and Enter (or a click) opens the student. With nothing highlighted, Enter
  * runs the target page's registered submit handler, or takes the query to `targetHref` from any
  * other page.
  */
@@ -833,15 +771,15 @@ function SearchField({
   const router = useRouter();
   const { query, setQuery, onSubmit } = useShellSearch();
   const inputRef = useRef<HTMLInputElement>(null);
-  const listId = useId();
-  // Typing or focusing the field shows the suggestions; Escape, leaving it or opening one hides them.
-  const [listOpen, setListOpen] = useState(false);
-  const [highlight, setHighlight] = useState(0);
+  // The suggestions hang from the whole pill, not from the input inside it.
+  const [pill, setPill] = useState<HTMLFormElement | null>(null);
+  // Typing or focusing the field asks for the suggestions; Escape, leaving it or opening one hides them.
+  const [listWanted, setListWanted] = useState(false);
+  const [highlighted, setHighlighted] = useState<string | null>(null);
 
   const suggestions = useMemo(() => rankSuggestions(students, query, SUGGESTION_LIMIT), [students, query]);
-  const shown = listOpen ? suggestions : [];
-  const active = highlight < shown.length ? highlight : 0;
-  const current = shown[active];
+  const listOpen = listWanted && suggestions.length > 0;
+  const current = listOpen ? suggestions.find((s) => String(s.id) === highlighted) : undefined;
   const hint = current ? completionHint(query, current.name) : null;
 
   const submit = () => {
@@ -851,13 +789,14 @@ function SearchField({
   };
 
   const openStudent = (publicId: string) => {
-    setListOpen(false);
+    setListWanted(false);
     router.push(studentHref(publicId));
     onDone?.();
   };
 
   return (
     <form
+      ref={setPill}
       role="search"
       onSubmit={(e) => {
         e.preventDefault();
@@ -869,97 +808,80 @@ function SearchField({
           : "h-10 bg-surface shadow-[var(--shadow-card)]"
       } ${className}`}
     >
-      <Search aria-hidden className="ms-3.5 size-4 shrink-0 text-faint" />
-      <div className="relative flex min-w-0 flex-1 self-stretch">
-        {/* The rest of the highlighted name, behind the input and lined up after what was typed. */}
-        {hint && (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-0 flex items-center overflow-hidden px-2.5 text-sm whitespace-pre"
-          >
-            <span className="invisible">{query}</span>
-            <span className="text-faint">{hint}</span>
-          </span>
-        )}
-        <input
-          ref={inputRef}
-          type="search"
-          role="combobox"
-          aria-expanded={shown.length > 0}
-          aria-controls={listId}
-          aria-autocomplete="both"
-          aria-activedescendant={current ? `${listId}-${current.id}` : undefined}
-          autoComplete="off"
-          autoFocus={autoFocus}
-          placeholder={t("nav.searchPlaceholder")}
-          aria-label={t("nav.searchLabel")}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setHighlight(0);
-            setListOpen(true);
-          }}
-          onFocus={() => setListOpen(true)}
-          onBlur={() => setListOpen(false)}
-          onKeyDown={(e) => {
-            if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-            const filled = current !== undefined && foldForSearch(current.name) === foldForSearch(query);
-            const action = searchKey(e.key, { highlight: active, count: shown.length, filled });
-            if (action) {
+      <Autocomplete
+        value={query}
+        onValueChange={(next, details) => {
+          // Choosing a suggestion opens that student (below); the text stays what was typed.
+          if (details.reason === "item-press") details.cancel();
+          else setQuery(next);
+        }}
+        open={listOpen}
+        onOpenChange={setListWanted}
+        onHighlight={setHighlighted}
+        // The students are ranked by `rankSuggestions`, which folds case, accents and the Turkish i.
+        filter={false}
+        autoHighlight
+        openOnFocus
+      >
+        <Search aria-hidden className="ms-3.5 size-4 shrink-0 text-faint" />
+        <div className="relative flex min-w-0 flex-1 self-stretch">
+          {/* The rest of the highlighted name, behind the input and lined up after what was typed. */}
+          {hint && (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 flex items-center overflow-hidden px-2.5 text-sm whitespace-pre"
+            >
+              <span className="invisible">{query}</span>
+              <span className="text-faint">{hint}</span>
+            </span>
+          )}
+          <AutocompleteInput
+            unstyled
+            ref={inputRef}
+            type="search"
+            autoComplete="off"
+            autoFocus={autoFocus}
+            placeholder={t("nav.searchPlaceholder")}
+            aria-label={t("nav.searchLabel")}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+              // Not through `onValueChange`: a name Tab filled in is chosen without a change of text.
+              if (e.key === "Enter" && current) {
+                openStudent(current.publicId);
+                return;
+              }
+              // Tab fills the highlighted name in; once it is filled, Tab moves on as usual.
+              if (e.key === "Tab" && current && foldForSearch(current.name) !== foldForSearch(query)) {
+                e.preventDefault();
+                setQuery(current.name);
+                return;
+              }
+              // The first Escape closes the suggestions, the next clears the field, the last leaves it.
+              if (e.key !== "Escape" || listOpen) return;
               e.preventDefault();
-              if (action.type === "move") setHighlight(action.highlight);
-              else if (action.type === "fill") setQuery(shown[action.index].name);
-              else if (action.type === "open") openStudent(shown[action.index].publicId);
-              else setListOpen(false);
-              return;
-            }
-            if (e.key !== "Escape") return;
-            e.preventDefault();
-            if (query) setQuery("");
-            else onDone?.();
-          }}
-          enterKeyHint="search"
-          className="relative min-w-0 flex-1 bg-transparent px-2.5 text-sm text-ink outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"
-        />
-      </div>
-      {query && (
-        <button
-          type="button"
-          onClick={() => {
-            setQuery("");
-            inputRef.current?.focus();
-          }}
+              if (query) setQuery("");
+              else onDone?.();
+            }}
+            enterKeyHint="search"
+            className="relative min-w-0 flex-1 bg-transparent px-2.5 text-sm text-ink outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"
+          />
+        </div>
+        <AutocompleteClear
           aria-label={t("nav.clearSearch")}
           className="me-1 grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-mute transition-colors hover:bg-sunken hover:text-ink [&_svg]:size-3.5"
         >
           <X aria-hidden />
-        </button>
-      )}
-      <ul
-        id={listId}
-        role="listbox"
-        aria-label={t("nav.searchLabel")}
-        hidden={shown.length === 0}
-        className="absolute inset-x-0 top-full z-40 mt-1.5 flex flex-col gap-0.5 rounded-2xl bg-surface p-1.5 shadow-[var(--shadow-card)]"
-      >
-        {shown.map((s, i) => (
-          <li
-            key={s.id}
-            id={`${listId}-${s.id}`}
-            role="option"
-            aria-selected={i === active}
-            // Keep focus in the field, so the list stays open until the click opens the student.
-            onMouseDown={(e) => e.preventDefault()}
-            onMouseEnter={() => setHighlight(i)}
-            onClick={() => openStudent(s.publicId)}
-            className={`cursor-pointer truncate rounded-xl px-3 py-1.5 text-sm text-ink transition-colors ${
-              i === active ? "bg-pine-soft/70" : ""
-            }`}
-          >
-            {s.name}
-          </li>
-        ))}
-      </ul>
+        </AutocompleteClear>
+        <AutocompleteContent anchor={pill} aria-label={t("nav.searchLabel")}>
+          <AutocompleteList>
+            {suggestions.map((s) => (
+              <AutocompleteItem key={s.id} value={String(s.id)} label={s.name} onClick={() => openStudent(s.publicId)}>
+                {s.name}
+              </AutocompleteItem>
+            ))}
+          </AutocompleteList>
+        </AutocompleteContent>
+      </Autocomplete>
     </form>
   );
 }

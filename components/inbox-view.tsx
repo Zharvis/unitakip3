@@ -14,6 +14,7 @@ import type { Message } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
 import { notifyNotificationsChanged, type InboxItemView } from "@/lib/notifications";
 import { Badge, Card, Empty, Notice, btn } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import {
   markAllReadAction,
   markReadAction,
@@ -132,15 +133,14 @@ export function InboxView({
         </nav>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className={btn.secondary}
+          <Button
+            variant="secondary"
             disabled={isPending || unreadTotal === 0}
             onClick={() => run(markAllReadAction)}
           >
             <CheckCheck aria-hidden />
             {t("inbox.markAllRead")}
-          </button>
+          </Button>
           {headerActions}
         </div>
       </div>
@@ -207,16 +207,15 @@ export function InboxView({
                   </Link>
 
                   {!item.isSettled && (
-                    <button
-                      type="button"
+                    <Button
                       disabled={isPending}
                       onClick={() => run(() => (isUnread ? markReadAction(item.id) : markUnreadAction(item.id)))}
-                      className={btn.ghostIcon}
+                      variant="ghostIcon"
                       title={isUnread ? t("inbox.markRead") : t("inbox.markUnread")}
                       aria-label={isUnread ? t("inbox.markRead") : t("inbox.markUnread")}
                     >
                       {isUnread ? <Check aria-hidden /> : <Circle aria-hidden />}
-                    </button>
+                    </Button>
                   )}
                 </li>
               );

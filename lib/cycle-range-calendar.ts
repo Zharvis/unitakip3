@@ -1,13 +1,10 @@
-// Pure, client-safe model for the airline-style two-month Cycle range calendar:
-// month/day grid construction, range-selection state machine, non-overlapping blocking,
-// precomputed per-render cell context, and keyboard focus navigation.
+// Pure, client-safe model for the airline-style two-month Cycle range calendar: month arithmetic,
+// non-overlapping blocking and the precomputed per-render cell context. The grid, the selection
+// and the keyboard are ui-sdk's Calendar.
 import { type Cycle, type CycleRange, isCycleCoveringDay } from "@/lib/cycles";
-import { dayWeekday, shiftDayKey } from "@/lib/time";
 
 /** Year and 1-based calendar month (`1` = January … `12` = December). */
 export type CalendarMonth = { year: number; month: number };
-
-const pad2 = (n: number) => String(n).padStart(2, "0");
 
 function dayParts(day: string): [number, number, number] {
   const [y, m, d] = day.split("-").map(Number);
@@ -17,14 +14,6 @@ function dayParts(day: string): [number, number, number] {
 function dayToUtcMs(day: string): number {
   const [y, m, d] = dayParts(day);
   return Date.UTC(y, m - 1, d);
-}
-
-function daysInMonth({ year, month }: CalendarMonth): number {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
-}
-
-function formatDay(year: number, month: number, day: number): string {
-  return `${year}-${pad2(month)}-${pad2(day)}`;
 }
 
 /** Extracts the calendar month (`1..12`) of a `"YYYY-MM-DD"` facility day. */
@@ -41,46 +30,9 @@ export function addMonths(month: CalendarMonth, delta: number): CalendarMonth {
   return { year, month: m };
 }
 
-/** Compares two calendar months (`< 0` when `a` precedes `b`, `0` when equal, `> 0` otherwise). */
-export function compareMonths(a: CalendarMonth, b: CalendarMonth): number {
-  return (a.year - b.year) * 12 + (a.month - b.month);
-}
-
-/** Shifts a `"YYYY-MM-DD"` calendar day by `deltaMonths` months, clamping to the target month's end. */
-export function shiftDayByMonths(day: string, deltaMonths: number): string {
-  const [, , d] = dayParts(day);
-  const target = addMonths(monthOfDay(day), deltaMonths);
-  return formatDay(target.year, target.month, Math.min(d, daysInMonth(target)));
-}
-
 /** Inclusive day count of a Cycle range (`1` for a single-day Cycle). */
 export function cycleDayCount(range: CycleRange): number {
   return Math.round((dayToUtcMs(range.lastDay) - dayToUtcMs(range.firstDay)) / 86_400_000) + 1;
-}
-
-/** Builds 7-column week rows for `month` aligned to `weekStart` (`1` = Monday … `7` = Sunday). */
-export function buildMonthWeeks(month: CalendarMonth, weekStart = 1): (string | null)[][] {
-  const firstDay = formatDay(month.year, month.month, 1);
-  const leading = (dayWeekday(firstDay) - weekStart + 7) % 7;
-  const total = daysInMonth(month);
-  const cells: (string | null)[] = Array<string | null>(leading).fill(null);
-  for (let d = 1; d <= total; d++) cells.push(formatDay(month.year, month.month, d));
-  while (cells.length % 7 !== 0) cells.push(null);
-
-  const weeks: (string | null)[][] = [];
-  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
-  return weeks;
-}
-
-/**
- * Fixed six-week grid (42 days) for a single-date picker: starts on the `weekStart` day on or before
- * the 1st of `month` and fills leading/trailing cells with the neighbouring months' days, so the
- * popover keeps one height while paging through months.
- */
-export function buildSixWeekGrid(month: CalendarMonth, weekStart = 1): string[] {
-  const firstDay = formatDay(month.year, month.month, 1);
-  const start = shiftDayKey(firstDay, -((dayWeekday(firstDay) - weekStart + 7) % 7));
-  return Array.from({ length: 42 }, (_, i) => shiftDayKey(start, i));
 }
 
 /**
@@ -115,24 +67,6 @@ export function isDayBlocked(
     day > selection.start &&
     rangeOverlapsCycles({ firstDay: selection.start, lastDay: day }, blockingCycles);
   return { isOtherCycle, isSpanBlocked, isDisabled: isOtherCycle || isSpanBlocked };
-}
-
-/**
- * Transitions the airline-style range selection when clicking `day`:
- * - blocked/span-crossing clicks are ignored
- * - idle or completed selections start a new selection (`{ start: day, end: null }`)
- * - clicking before `start` restarts `start` at `day`
- * - clicking `day >= start` (including `day === start`) completes `{ start, end: day }`
- */
-export function selectCalendarDay(
-  selection: CycleRangeSelection,
-  day: string,
-  blockingCycles: readonly CycleRange[],
-): CycleRangeSelection {
-  if (isDayBlocked(day, selection, blockingCycles).isDisabled) return selection;
-  if (selection.start === null || selection.end !== null) return { start: day, end: null };
-  if (day < selection.start) return { start: day, end: null };
-  return { start: selection.start, end: day };
 }
 
 /** Live hover-preview span when picking an end day over a valid `hoverDay >= start`. */
@@ -224,61 +158,4 @@ export function getCalendarDayState(
     isPreviewEnd,
     isInPreview,
   };
-}
-
-/**
- * Resolves a keyboard navigation key inside the calendar grid (`Arrow*`, `Home`, `End`,
- * `PageUp`, `PageDown`) to the next focused `"YYYY-MM-DD"` day, or `null` for other keys.
- */
-export function moveCalendarFocus(
-  focusedDay: string,
-  key: string,
-  { weekStart = 1, isRtl = false, shiftKey = false }: { weekStart?: number; isRtl?: boolean; shiftKey?: boolean } = {},
-): string | null {
-  const dir = isRtl ? -1 : 1;
-  switch (key) {
-    case "ArrowLeft":
-      return shiftDayKey(focusedDay, -dir);
-    case "ArrowRight":
-      return shiftDayKey(focusedDay, dir);
-    case "ArrowUp":
-      return shiftDayKey(focusedDay, -7);
-    case "ArrowDown":
-      return shiftDayKey(focusedDay, 7);
-    case "Home":
-      return shiftDayKey(focusedDay, -((dayWeekday(focusedDay) - weekStart + 7) % 7));
-    case "End":
-      return shiftDayKey(focusedDay, 6 - ((dayWeekday(focusedDay) - weekStart + 7) % 7));
-    case "PageUp":
-      return shiftDayByMonths(focusedDay, shiftKey ? -12 : -1);
-    case "PageDown":
-      return shiftDayByMonths(focusedDay, shiftKey ? 12 : 1);
-    default:
-      return null;
-  }
-}
-
-/** Keeps the leading visible month aligned so `focusedDay` sits inside the rendered 1- or 2-month window. */
-export function syncViewMonthForFocus(
-  viewMonth: CalendarMonth,
-  focusedDay: string,
-  visibleMonthCount: 1 | 2,
-): CalendarMonth {
-  const target = monthOfDay(focusedDay);
-  if (compareMonths(target, viewMonth) < 0) return target;
-  const lastVisible = addMonths(viewMonth, visibleMonthCount - 1);
-  if (compareMonths(target, lastVisible) > 0) return addMonths(target, -(visibleMonthCount - 1));
-  return viewMonth;
-}
-
-/** Ensures a roving-tabindex day belongs to the currently visible month window. */
-export function ensureFocusableDay(
-  focusedDay: string,
-  viewMonth: CalendarMonth,
-  visibleMonthCount: 1 | 2,
-): string {
-  const m = monthOfDay(focusedDay);
-  const lastVisible = addMonths(viewMonth, visibleMonthCount - 1);
-  if (compareMonths(m, viewMonth) >= 0 && compareMonths(m, lastVisible) <= 0) return focusedDay;
-  return formatDay(viewMonth.year, viewMonth.month, 1);
 }

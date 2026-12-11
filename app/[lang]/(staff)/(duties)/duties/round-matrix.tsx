@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { History } from "lucide-react";
-import { Badge, Card, Dot, Empty, btn } from "@/components/ui";
+import { Badge, Card, Dot, Empty } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 import {
   DEFAULT_RECENT_ROUNDS,
@@ -106,15 +107,14 @@ export function RoundMatrix({
           </div>
 
           {canToggleRounds && (
-            <button
-              type="button"
+            <Button
               onClick={() => onWindowChange(roundWindow === "recent" ? "all" : "recent")}
-              className={`${btn.ghost} !py-1 !text-xs`}
+              variant="ghost" className="!py-1 !text-xs"
             >
               {roundWindow === "recent"
                 ? t("duties.matrix.showAllRounds")
                 : t("duties.matrix.showRecentRounds", { count: DEFAULT_RECENT_ROUNDS })}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -161,8 +161,7 @@ export function RoundMatrix({
                       }`}
                     >
                       {canClick ? (
-                        <button
-                          type="button"
+                        <Button
                           onClick={() => onSelectRound?.(col)}
                           onFocus={(e) => showFocusTip(e.currentTarget, headerTip)}
                           onBlur={clearFocusTip}
@@ -176,7 +175,7 @@ export function RoundMatrix({
                               {col.shortDate}
                             </span>
                           )}
-                        </button>
+                        </Button>
                       ) : (
                         <div
                           tabIndex={0}

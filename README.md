@@ -119,11 +119,13 @@ snapshots on Roll calls taken by Roll call takers.
 
 ## Tests
 
-The TypeScript tests run with Vitest in two projects (see `vitest.config.mts`):
+The TypeScript tests run with Vitest in three projects (see `vitest.config.mts`):
 
 - `pnpm test` runs the unit tests (`lib/**/*.test.ts`, `modules/**/*.test.ts`) and the lint
   boundaries (`eslint.config.test.ts`). They are pure-logic tests of modules through their interface,
-  such as `modules/schedules/plan-entry.ts`; they need no database.
+  such as `modules/schedules/plan-entry.ts`; they need no database. It also runs the component
+  tests (`**/*.test.tsx`, alone with `pnpm test:ui`), which render in jsdom with Testing Library;
+  see `docs/ui-sdk.md`.
 - `pnpm test:int` runs the integration tests (`**/*.int.test.ts`) against the local stack, see
   "Integration tests" below.
 

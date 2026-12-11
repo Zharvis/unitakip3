@@ -7,7 +7,9 @@ import type { ActiveStudent } from "@/lib/students";
 import { useI18n } from "@/lib/i18n/client";
 import { addException } from "@/app/[lang]/(staff)/(schedules)/exceptions/actions";
 import { DialogButton, useCloseDialog } from "@/components/dialog-button";
-import { btn, input, label } from "@/components/ui";
+import type { ButtonVariant } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { ExceptionForm, type ExceptionFormProps } from "./exception-form";
 
 /** Who the Exception is added for. */
@@ -31,7 +33,7 @@ export function AddExceptionButton({
   target: ExceptionTarget;
   locations: ExceptionFormProps["locations"];
   initial: Partial<ExceptionFields> | (() => Partial<ExceptionFields>);
-  variant?: keyof typeof btn;
+  variant?: ButtonVariant;
 }) {
   const { t } = useI18n();
   const [start, setStart] = useState<Partial<ExceptionFields>>({});
@@ -80,23 +82,23 @@ function StudentPicker({ students }: { students: readonly ActiveStudent[] }) {
   const options = useMemo(
     () =>
       students
-        .map((s) => ({ id: s.id, name: t("common.fullName", { first: s.firstName, last: s.lastName }) }))
-        .toSorted((a, b) => f.compare(a.name, b.name)),
+        .map((s) => ({ value: String(s.id), label: t("common.fullName", { first: s.firstName, last: s.lastName }) }))
+        .toSorted((a, b) => f.compare(a.label, b.label)),
     [students, t, f],
   );
   return (
-    <label className={`${label} sm:col-span-2`}>
-      {t("common.student")}
-      <select name="student_id" required defaultValue="" data-autofocus className={input}>
-        <option value="" disabled>
-          {t("common.pickStudent")}
-        </option>
-        {options.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Field className="sm:col-span-2">
+      <FieldLabel>{t("common.student")}</FieldLabel>
+      <Select name="student_id" required items={options} placeholder={t("common.pickStudent")}>
+        <SelectTrigger data-autofocus />
+        <SelectContent>
+          {options.map((s) => (
+            <SelectItem key={s.value} value={s.value}>
+              {s.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
   );
 }

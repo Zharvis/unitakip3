@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
+import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@/components/ui/slider";
 import { useI18n } from "@/lib/i18n/client";
 import { formatPercent, PERCENT_STEP as STEP, type Levels } from "../rate";
 
@@ -12,40 +13,41 @@ import { formatPercent, PERCENT_STEP as STEP, type Levels } from "../rate";
  */
 export function BandsField({ levels }: { levels: Levels }) {
   const { t } = useI18n();
-  const [lower, setLower] = useState(levels.lower);
-  const [upper, setUpper] = useState(levels.upper);
-  const percent = (value: number) => formatPercent(t, value);
+  const [[lower, upper], setBands] = useState<number[]>([levels.lower, levels.upper]);
 
   return (
-    <fieldset className="flex w-full flex-col gap-2">
-      <legend className="sr-only">{t("attendance.settings.bands")}</legend>
+    <div className="flex w-full flex-col gap-2">
+      {/* A range slider submits "lower/upper" under one name; the action reads two fields. */}
       <input type="hidden" name="lower" value={lower} />
       <input type="hidden" name="upper" value={upper} />
-      <div className="band-range" style={{ "--lower": `${lower}%`, "--upper": `${upper}%` } as CSSProperties}>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          step={STEP}
-          value={lower}
-          onChange={(e) => setLower(Math.min(Number(e.target.value), upper - STEP))}
-          aria-label={t("attendance.settings.yellowFrom")}
-          aria-valuetext={percent(lower)}
-        />
-        <input
-          type="range"
-          min={0}
-          max={100}
-          step={STEP}
-          value={upper}
-          onChange={(e) => setUpper(Math.max(Number(e.target.value), lower + STEP))}
-          aria-label={t("attendance.settings.greenFrom")}
-          aria-valuetext={percent(upper)}
-        />
-      </div>
+      <Slider
+        aria-label={t("attendance.settings.bands")}
+        defaultValue={[levels.lower, levels.upper]}
+        onValueChange={(value) => {
+          if (Array.isArray(value)) setBands(value);
+        }}
+        min={0}
+        max={100}
+        step={STEP}
+        minStepsBetweenThumbs={1}
+        thumbAlignment="center"
+        format={(value) => formatPercent(t, value)}
+      >
+        {/* Thumbs sit on their value, so the colours change under each one; the padding keeps them inside. */}
+        <SliderControl className="px-2.5">
+          <SliderTrack>
+            {/* The indicator is the yellow band; its two ends paint the rest of the track. */}
+            <div className="absolute inset-0 overflow-hidden rounded-full">
+              <SliderIndicator className="rounded-none bg-warn before:absolute before:inset-y-0 before:end-full before:w-[100vw] before:bg-danger after:absolute after:inset-y-0 after:start-full after:w-[100vw] after:bg-ok" />
+            </div>
+            <SliderThumb index={0} variant="neutral" aria-label={t("attendance.settings.yellowFrom")} />
+            <SliderThumb index={1} variant="neutral" aria-label={t("attendance.settings.greenFrom")} />
+          </SliderTrack>
+        </SliderControl>
+      </Slider>
       <p className="text-sm text-mute tabular-nums" aria-live="polite">
         {t("attendance.settings.bandsSummary", { lower: lower / 100, upper: upper / 100 })}
       </p>
-    </fieldset>
+    </div>
   );
 }

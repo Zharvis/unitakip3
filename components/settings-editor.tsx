@@ -6,7 +6,7 @@
 import { createContext, use, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { btn } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 
 type Scope = { open: string | null; setOpen: (id: string | null) => void };
@@ -104,17 +104,17 @@ function EditorToggle({
   const { open, setOpen } = useScope();
   const isOpen = open === id;
   return (
-    <button
-      type="button"
+    <Button
       id={toggleId(id)}
       aria-expanded={isOpen}
       aria-controls={isOpen ? panelId(id) : undefined}
       aria-label={label}
       onClick={() => setOpen(isOpen ? null : id)}
-      className={`${btn.ghost} ${isOpen ? "bg-sunken text-ink" : ""} ${className}`}
+      variant="ghost"
+      className={`aria-expanded:bg-sunken aria-expanded:text-ink ${className}`}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -133,7 +133,8 @@ function EditorPanel({ id, children }: { id: string; children: React.ReactNode }
         id={panelId(id)}
         onKeyDown={(e) => {
           // Not from a dialog opened inside the editor: React bubbles its keys through the portal.
-          if (e.key === "Escape" && ref.current?.contains(e.target as Node)) {
+          // Nor one a control inside already used, like a select closing its list.
+          if (e.key === "Escape" && !e.defaultPrevented && ref.current?.contains(e.target as Node)) {
             e.stopPropagation();
             close();
           }
@@ -169,9 +170,9 @@ export function EditorForm({
     <ActionForm action={action} confirm={confirm} onSuccess={close} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3">{children}</div>
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <button type="button" onClick={close} className={btn.ghost}>
+        <Button onClick={close} variant="ghost">
           {t("common.cancel")}
-        </button>
+        </Button>
         <SubmitButton>{saveLabel ?? t("common.save")}</SubmitButton>
       </div>
     </ActionForm>

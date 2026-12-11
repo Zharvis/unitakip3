@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Info } from "lucide-react";
-import { pickerPanel, usePickerPopover } from "@/components/picker-popover";
 import { useI18n } from "@/lib/i18n/client";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import { RateValue } from "@/modules/attendance/components/rate-value";
@@ -21,6 +20,9 @@ import {
 } from "@/modules/attendance/report-matrix-edit";
 import { studentHref, type Period } from "@/modules/attendance/report-period";
 import { Badge, Card, Dot } from "@/components/ui";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Toggle } from "@/components/ui/toggle";
+import { Toolbar } from "@/components/ui/toolbar";
 import type { MatrixKeyOutcome } from "./use-report-edit-session";
 
 /** "04.12.2026" -> "04.12", "2026-12-04" -> "12-04": the facility date format minus its year. */
@@ -256,33 +258,38 @@ export function ReportMatrix({
     }
   };
 
+  // The cells are memoized, so they get one pair of handlers that never changes.
+  const handlers = useRef({ onSelectCell, handleCellKeyDown });
+  useEffect(() => {
+    handlers.current = { onSelectCell, handleCellKeyDown };
+  });
+  const selectCell = useCallback((coord: MatrixCellCoord) => handlers.current.onSelectCell?.(coord), []);
+  const cellKeyDown = useCallback((e: React.KeyboardEvent<HTMLButtonElement>) => handlers.current.handleCellKeyDown(e), []);
+
   return (
     <Card className="overflow-hidden !p-0">
       {/* Top strip while editing: the interactive mark bar. In view mode the legend sits behind the corner (i). */}
       {editing ? (
-        <div
-          role="toolbar"
+        <Toolbar
           aria-label={t("attendance.report.editBarHint")}
           className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-ground/60 px-3 py-2 sm:px-4 sm:py-2.5"
         >
           <div className="flex flex-wrap items-center gap-1.5">
             {activeMarks.map((m) => {
-              const shortcut = shortcutKeyForMark(m);
-              const shortcutBadge = shortcut.toUpperCase();
+              const shortcutBadge = shortcutKeyForMark(m).toUpperCase();
               const isActive = selectedEditable && selectedEffectiveMark?.id === m.id;
               return (
-                <button
+                <Toggle
                   key={m.id}
-                  type="button"
                   disabled={!selectedEditable}
-                  aria-pressed={isActive}
+                  pressed={isActive}
+                  onPressedChange={() => onApplyMark?.(m.id)}
                   aria-label={t("attendance.report.editMarkShortcut", {
                     name: m.name,
                     key: shortcutBadge,
                   })}
-                  onClick={() => onApplyMark?.(m.id)}
                   style={{ "--c": m.color } as React.CSSProperties}
-                  className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                  className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors data-disabled:opacity-45 ${
                     isActive ? "mark-pill-on" : "mark-pill"
                   }`}
                 >
@@ -298,23 +305,18 @@ export function ReportMatrix({
                       {shortcutBadge}
                     </kbd>
                   )}
-                </button>
+                </Toggle>
               );
             })}
-            <button
-              type="button"
+            <Toggle
               disabled={!selectedEditable}
-              aria-pressed={selectedEditable && selectedEffectiveMark === null}
-              onClick={() => onApplyMark?.(null)}
-              className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
-                selectedEditable && selectedEffectiveMark === null
-                  ? "bg-ink-strong text-surface shadow-[var(--shadow-card)]"
-                  : "bg-sunken text-mute hover:bg-sunken-hover hover:text-ink"
-              }`}
+              pressed={selectedEditable && selectedEffectiveMark === null}
+              onPressedChange={() => onApplyMark?.(null)}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-sunken px-2.5 py-1 text-xs font-semibold text-mute transition-colors hover:bg-sunken-hover hover:text-ink data-disabled:opacity-45 data-pressed:bg-ink-strong data-pressed:text-surface data-pressed:shadow-[var(--shadow-card)]"
             >
               <span aria-hidden>—</span>
               <span>{t("attendance.take.unmarked")}</span>
-            </button>
+            </Toggle>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-mute">
@@ -336,7 +338,7 @@ export function ReportMatrix({
           <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
             {liveAnnouncement}
           </p>
-        </div>
+        </Toolbar>
       ) : null}
 
       <div
@@ -523,13 +525,9 @@ export function ReportMatrix({
                         }
 
                         // Edit mode: interactive cell buttons (including "Not in Roll call" for inspection).
-                        const inRollCall = view.editable;
-                        const mark = view.mark ?? undefined;
-                        const { dirty, selected: isSelected } = view;
-
-                        const markText = mark
-                          ? mark.name
-                          : inRollCall
+                        const markText = view.mark
+                          ? view.mark.name
+                          : view.editable
                             ? t("attendance.take.unmarked")
                             : t("attendance.report.notInRollCall");
                         const baseLabel = t("attendance.report.editCellLabel", {
@@ -538,42 +536,22 @@ export function ReportMatrix({
                           date: f.isoDate(day.day),
                           mark: markText,
                         });
-                        const ariaLabel = dirty
-                          ? t("attendance.report.editCellEdited", { label: baseLabel })
-                          : baseLabel;
-
-                        const cellTone = mark
-                          ? "mark-cell"
-                          : inRollCall
-                            ? "bg-surface text-xs text-faint transition-colors group-hover:bg-surface-hover"
-                            : "bg-ground/45";
 
                         return (
-                          <td
+                          <EditCell
                             key={rc.id}
+                            studentId={r.studentId}
+                            rollCallId={rc.id}
+                            mark={view.mark ?? null}
+                            inRollCall={view.editable}
+                            dirty={view.dirty}
+                            selected={view.selected}
                             title={baseLabel}
-                            className={`border-b border-(color:--grid) p-0 text-center align-middle ${divider} ${cellTone}`}
-                            style={mark ? ({ "--c": mark.color } as React.CSSProperties) : undefined}
-                          >
-                            <button
-                              type="button"
-                              tabIndex={isSelected ? 0 : -1}
-                              aria-label={ariaLabel}
-                              aria-pressed={isSelected}
-                              data-cell-coord={coordAttr(coord)}
-                              onClick={() => onSelectCell?.(coord)}
-                              onKeyDown={handleCellKeyDown}
-                              className={`relative flex h-[var(--rc-col)] w-full cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine ${
-                                dirty ? "report-matrix-cell-edited" : ""
-                              } ${isSelected ? "report-matrix-cell-selected" : ""}`}
-                            >
-                              {mark ? (
-                                <MarkIcon mark={mark} size="sm" />
-                              ) : inRollCall ? (
-                                <span aria-hidden>—</span>
-                              ) : null}
-                            </button>
-                          </td>
+                            label={view.dirty ? t("attendance.report.editCellEdited", { label: baseLabel }) : baseLabel}
+                            divider={divider}
+                            onSelect={selectCell}
+                            onKeyDown={cellKeyDown}
+                          />
                         );
                       }),
                     )}
@@ -634,44 +612,82 @@ export function ReportMatrix({
 }
 
 /**
+ * One cell of the matrix in Edit mode: a button that selects it, pressed while selected. Memoized:
+ * a move of the selection renders the two cells it touches, not the whole matrix.
+ *
+ * A native button, the one exception to docs/ui-sdk.md's no-bare-controls rule: a report has
+ * thousands of cells and a ui-sdk Toggle costs about four times as much to mount.
+ */
+const EditCell = memo(function EditCell({
+  studentId,
+  rollCallId,
+  mark,
+  inRollCall,
+  dirty,
+  selected,
+  title,
+  label,
+  divider,
+  onSelect,
+  onKeyDown,
+}: {
+  studentId: number;
+  rollCallId: number;
+  mark: ReportMatrixData["marks"][number] | null;
+  inRollCall: boolean;
+  dirty: boolean;
+  selected: boolean;
+  title: string;
+  label: string;
+  divider: string;
+  onSelect: (coord: MatrixCellCoord) => void;
+  onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
+}) {
+  const cellTone = mark
+    ? "mark-cell"
+    : inRollCall
+      ? "bg-surface text-xs text-faint transition-colors group-hover:bg-surface-hover"
+      : "bg-ground/45";
+  return (
+    <td
+      title={title}
+      className={`border-b border-(color:--grid) p-0 text-center align-middle ${divider} ${cellTone}`}
+      style={mark ? ({ "--c": mark.color } as React.CSSProperties) : undefined}
+    >
+      <button
+        type="button"
+        tabIndex={selected ? 0 : -1}
+        aria-label={label}
+        aria-pressed={selected}
+        onClick={() => onSelect({ studentId, rollCallId })}
+        data-cell-coord={coordAttr({ studentId, rollCallId })}
+        onKeyDown={onKeyDown}
+        className={`relative flex h-[var(--rc-col)] w-full cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine ${
+          dirty ? "report-matrix-cell-edited" : ""
+        } ${selected ? "report-matrix-cell-selected" : ""}`}
+      >
+        {mark ? <MarkIcon mark={mark} size="sm" /> : inRollCall ? <span aria-hidden>—</span> : null}
+      </button>
+    </td>
+  );
+});
+
+/**
  * The mark legend behind an (i) in the matrix's top-start corner, where the column and row
  * headers meet: each mark's colour, icon or code and name, and how many Roll calls are shown.
  */
 function MarkLegend({ marks, rollCallCount }: { marks: ReportMatrixData["marks"]; rollCallCount: number }) {
   const { t } = useI18n();
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const id = useId();
-  const anchorName = `--legend-${id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const onDone = useCallback(() => buttonRef.current?.focus({ preventScroll: true }), []);
-  const onOpen = useCallback(() => {}, []);
-  const { open, props } = usePickerPopover({
-    id,
-    anchorName,
-    anchorRef: buttonRef,
-    onDone,
-    onOpen,
-    label: t("attendance.report.legend"),
-  });
-
   return (
-    <>
-      <button
-        ref={buttonRef}
-        type="button"
-        popoverTarget={id}
-        popoverTargetAction="toggle"
-        aria-haspopup="dialog"
-        aria-expanded={open}
+    <Popover>
+      <PopoverTrigger
         aria-label={t("attendance.report.legend")}
         title={t("attendance.report.legend")}
-        style={{ anchorName } as React.CSSProperties}
-        className={`absolute top-1 start-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-sunken hover:text-ink ${
-          open ? "bg-sunken text-pine" : "text-faint"
-        }`}
+        className="absolute top-1 start-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-faint transition-colors hover:bg-sunken hover:text-ink data-open:bg-sunken data-open:text-pine"
       >
         <Info aria-hidden className="size-4" />
-      </button>
-      <div {...props} className={`${pickerPanel} w-max max-w-[min(20rem,calc(100vw-1rem))]`}>
+      </PopoverTrigger>
+      <PopoverContent aria-label={t("attendance.report.legend")} className="w-max max-w-[min(20rem,calc(100vw-1rem))]">
         <ul className="flex flex-col gap-1.5 text-xs text-ink">
           {marks.map((m) => (
             <li key={m.id} className="flex items-center gap-2">
@@ -689,7 +705,7 @@ function MarkLegend({ marks, rollCallCount }: { marks: ReportMatrixData["marks"]
         <p className="mt-2.5 border-t border-line pt-2 text-xs font-semibold text-mute">
           {t("attendance.report.rollCallCount", { count: rollCallCount })}
         </p>
-      </div>
-    </>
+      </PopoverContent>
+    </Popover>
   );
 }

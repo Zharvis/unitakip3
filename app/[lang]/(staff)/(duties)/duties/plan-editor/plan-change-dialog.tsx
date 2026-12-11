@@ -1,8 +1,9 @@
 "use client";
 
 import { LoaderCircle, Save } from "lucide-react";
-import { Dialog } from "@/components/dialog";
-import { Notice, btn } from "@/components/ui";
+import { Dialog } from "@/components/ui/dialog";
+import { Notice } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 import type { Message } from "@/lib/i18n/core";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
@@ -110,13 +111,13 @@ export function PlanChangeDialog({
         {error && <Notice tone="danger">{t.message(error)}</Notice>}
 
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={onClose} className={btn.secondary} data-autofocus>
+          <Button variant="secondary" onClick={onClose} data-autofocus>
             {t("common.cancel")}
-          </button>
-          <button type="button" onClick={onConfirm} disabled={saving} className={btn.primary}>
+          </Button>
+          <Button variant="primary" onClick={onConfirm} disabled={saving}>
             {saving ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden /> : <Save aria-hidden />}
             {t("duties.planEdit.confirmSave")}
-          </button>
+          </Button>
         </div>
       </div>
     </Dialog>

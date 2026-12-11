@@ -1,17 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { useState } from "react";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ChevronDown } from "lucide-react";
+import {
+  ColorPicker as UiColorPicker,
+  ColorPickerArea,
+  ColorPickerAreaThumb,
+  ColorPickerInput,
+  ColorPickerSlider,
+  ColorPickerSliderThumb,
+  ColorPickerSwatches,
+  ColorPickerSwatchItem,
+} from "@/components/ui/color-picker";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CHANNEL_B_SWATCHES } from "@/lib/color-swatches";
 import { useI18n } from "@/lib/i18n/client";
 
-function normalizeHex(hex: string) {
-  return hex.trim().toLowerCase();
-}
-
 /**
- * Curated OKLCH Channel B colour picker with a custom native fallback.
- * Submits a standard `#rrggbb` hidden input and resets with its enclosing `<form>`.
+ * Curated OKLCH Channel B colour picker with a custom colour behind "Custom colour".
+ * Submits a standard `#rrggbb` value under `name` and resets with its enclosing `<form>`.
  */
 export function ColorPicker({
   name = "color",
@@ -25,133 +33,66 @@ export function ColorPicker({
   className?: string;
 }) {
   const { t } = useI18n();
-  const initial = normalizeHex(defaultValue);
-  const [value, setValue] = useState(initial);
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const customRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const form = inputRef.current?.form;
-    if (!form) return;
-    const onReset = () => {
-      setValue(initial);
-      setOpen(false);
-    };
-    form.addEventListener("reset", onReset);
-    return () => form.removeEventListener("reset", onReset);
-  }, [initial]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      setOpen(false);
-      triggerRef.current?.focus();
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
-
   const labelText = ariaLabel ?? t("common.colour");
 
   return (
-    <div ref={rootRef} className={`relative inline-block ${className}`}>
-      <input ref={inputRef} type="hidden" name={name} value={value} />
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        aria-label={labelText}
-        title={labelText}
-        onClick={(e) => {
-          e.preventDefault();
-          setOpen((v) => !v);
-        }}
-        className="inline-flex h-9 w-14 cursor-pointer items-center justify-center gap-1.5 rounded-[0.75rem] bg-surface px-2 text-mute shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-lift)]"
-      >
-        <span
-          aria-hidden
-          className="dot size-4 shrink-0 rounded-full"
-          style={{ "--c": value } as React.CSSProperties}
-        />
-        <ChevronDown aria-hidden className="size-3.5 shrink-0" />
-      </button>
-
-      {open && (
-        <div
-          role="dialog"
+    <UiColorPicker
+      name={name}
+      defaultValue={defaultValue.trim().toLowerCase()}
+      format="hex"
+      space="hsv"
+      aria-label={labelText}
+      onValueChange={(_, details) => {
+        if (details.reason === "reset") setOpen(false);
+      }}
+      className={`relative inline-block ${className}`}
+    >
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
           aria-label={labelText}
-          className="absolute start-0 top-full z-40 mt-1.5 w-48 rounded-[1rem] bg-surface p-2.5 shadow-[var(--shadow-lift)]"
+          title={labelText}
+          className="inline-flex h-9 w-14 cursor-pointer items-center justify-center gap-1.5 rounded-[0.75rem] bg-surface px-2 text-mute shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-lift)]"
         >
-          <div className="grid grid-cols-4 gap-2">
+          <span aria-hidden className="dot size-4 shrink-0 rounded-full [--c:var(--color-picker-color)]" />
+          <ChevronDown aria-hidden className="size-3.5 shrink-0" />
+        </PopoverTrigger>
+
+        <PopoverContent aria-label={labelText} className="w-48 rounded-[1rem] p-2.5">
+          <ColorPickerSwatches aria-label={labelText} className="grid grid-cols-4 gap-2">
             {CHANNEL_B_SWATCHES.map((swatch) => {
-              const selected = value === swatch.hex;
               const swatchLabel = t(`common.swatches.${swatch.id}`);
-              const bright = "bright" in swatch && swatch.bright;
               return (
-                <button
+                <ColorPickerSwatchItem
                   key={swatch.id}
-                  type="button"
+                  value={swatch.hex}
                   title={swatchLabel}
                   aria-label={swatchLabel}
-                  aria-pressed={selected}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setValue(swatch.hex);
-                    setOpen(false);
-                  }}
-                  className={`dot relative mx-auto grid size-7 cursor-pointer place-items-center rounded-full transition-transform hover:scale-110 ${
-                    bright ? "text-[var(--n-900)]" : "text-on-pine"
-                  } ${
-                    selected ? "ring-2 ring-ink-strong ring-offset-2 ring-offset-surface" : ""
-                  }`}
-                  style={{ "--c": swatch.hex } as React.CSSProperties}
-                >
-                  {selected && <Check aria-hidden className="size-3.5 stroke-[2.75]" />}
-                </button>
+                  onClick={() => setOpen(false)}
+                  className={"bright" in swatch && swatch.bright ? "text-[var(--n-900)]" : "text-on-pine"}
+                />
               );
             })}
-          </div>
+          </ColorPickerSwatches>
 
-          <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line pt-2">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                customRef.current?.click();
-              }}
-              className="inline-flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-start text-xs font-semibold text-mute transition-colors hover:bg-surface-hover hover:text-ink"
-            >
-              <span
-                aria-hidden
-                className="dot size-3.5 shrink-0 rounded-full"
-                style={{ "--c": value } as React.CSSProperties}
-              />
-              <span className="truncate">{t("common.customColour")}</span>
-            </button>
-            <input
-              ref={customRef}
-              type="color"
-              value={value}
-              aria-label={t("common.customColour")}
-              onChange={(e) => setValue(normalizeHex(e.target.value))}
-              className="size-6 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
-            />
-          </div>
-        </div>
-      )}
-    </div>
+          <Collapsible className="mt-2.5 border-t border-line pt-2">
+            <CollapsibleTrigger className="group inline-flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-start text-xs font-semibold text-mute transition-colors hover:bg-surface-hover hover:text-ink">
+              <span aria-hidden className="dot size-3.5 shrink-0 rounded-full [--c:var(--color-picker-color)]" />
+              <span className="min-w-0 flex-1 truncate">{t("common.customColour")}</span>
+              <ChevronDown aria-hidden className="size-3.5 shrink-0 transition-transform group-data-open:rotate-180" />
+            </CollapsibleTrigger>
+            <CollapsiblePanel className="flex flex-col gap-2.5 pt-2">
+              <ColorPickerArea>
+                <ColorPickerAreaThumb aria-label={t("common.colourShade")} />
+              </ColorPickerArea>
+              <ColorPickerSlider channel="hue">
+                <ColorPickerSliderThumb aria-label={t("common.colourHue")} />
+              </ColorPickerSlider>
+              <ColorPickerInput aria-label={t("common.colourCode")} className="w-full font-mono text-xs" />
+            </CollapsiblePanel>
+          </Collapsible>
+        </PopoverContent>
+      </Popover>
+    </UiColorPicker>
   );
 }

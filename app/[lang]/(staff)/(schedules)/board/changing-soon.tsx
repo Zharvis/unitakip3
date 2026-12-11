@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useMemo } from "react";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { Card, Dot } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 import { changingSoon, type SoonStudent } from "@/modules/schedules/changing-soon";
 import { BREAKPOINT, matchesMedia, storedBoolean, useStoredBoolean } from "@/lib/device";
@@ -42,8 +43,7 @@ export function ChangingSoon<S extends SoonStudent & { id: number; publicId: str
   return (
     <Card className="!p-0" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>
-        <button
-          type="button"
+        <Button
           onClick={() => openStore.write(!(open ?? matchesMedia(BREAKPOINT.lg)))}
           aria-expanded={open ?? undefined}
           aria-controls={`${id}-list`}
@@ -60,7 +60,7 @@ export function ChangingSoon<S extends SoonStudent & { id: number; publicId: str
             }`}
             aria-hidden
           />
-        </button>
+        </Button>
       </h2>
       <ul id={`${id}-list`} className={`${listClass} flex-col gap-2 px-4 pb-3 text-sm`}>
         {groups.map((g) => (

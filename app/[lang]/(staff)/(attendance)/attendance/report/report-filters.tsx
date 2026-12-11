@@ -17,9 +17,13 @@ import {
   type ReportFilterPill,
   type ReportFilterState,
 } from "@/modules/attendance/report-period";
-import { Dialog } from "@/components/dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { GroupFilterSelect } from "@/components/group-filter-select";
-import { btn, Dot, label } from "@/components/ui";
+import { btn, Dot } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+import { Toggle } from "@/components/ui/toggle";
 
 const QUICK_LABELS = {
   today: "attendance.report.quickToday",
@@ -27,6 +31,9 @@ const QUICK_LABELS = {
   thisWeek: "attendance.report.quickThisWeek",
   lastWeek: "attendance.report.quickLastWeek",
 } as const satisfies Record<QuickPeriod, string>;
+
+/** A text segment of the sort and view controls. */
+const segment = "px-3 text-xs font-semibold data-checked:text-ink-strong";
 
 type Title = { id: number; name: string; retiredAt: string | null };
 type Group = { id: number; publicId: string; name: string; color?: string | null; kind: GroupKind };
@@ -82,13 +89,13 @@ export function useReportFilters({
 
   const button = (
     <>
-      <button
-        type="button"
+      <Button
+        variant="secondary"
         aria-haspopup="dialog"
         aria-busy={pending}
         onClick={() => setOpen(true)}
         title={t("attendance.report.filters")}
-        className={`${btn.secondary} ${pills.length > 0 ? "!text-pine" : ""}`}
+        className={pills.length > 0 ? "!text-pine" : undefined}
       >
         <SlidersHorizontal aria-hidden />
         <span className="sr-only sm:not-sr-only">{t("attendance.report.filters")}</span>
@@ -97,7 +104,7 @@ export function useReportFilters({
             {pills.length}
           </span>
         )}
-      </button>
+      </Button>
       {open && (
         <Dialog title={t("attendance.report.filters")} onClose={() => setOpen(false)} swipeToClose>
           <FilterFields
@@ -110,9 +117,9 @@ export function useReportFilters({
             go={go}
           />
           <div className="flex justify-end">
-            <button type="button" data-autofocus onClick={() => setOpen(false)} className={btn.primary}>
+            <Button variant="primary" data-autofocus onClick={() => setOpen(false)}>
               {t("common.done")}
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}
@@ -187,15 +194,14 @@ function FilterPill({
     <span className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-pine-soft py-1 ps-2.5 pe-1 text-xs font-semibold text-pine">
       {icon}
       <span className="truncate">{text}</span>
-      <button
-        type="button"
+      <Button
         onClick={() => onRemove(pill.removeHref)}
         aria-label={t("attendance.report.removeFilter", { name: text })}
         title={t("attendance.report.removeFilter", { name: text })}
         className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-pine hover:text-on-pine"
       >
         <X aria-hidden className="size-3.5" />
-      </button>
+      </Button>
     </span>
   );
 }
@@ -219,8 +225,6 @@ function FilterFields({
   go: (next: Partial<ReportFilterState>) => void;
 }) {
   const { t } = useI18n();
-  const sortLabel = useId();
-  const viewLabel = useId();
   const quickLabel = useId();
   const { period, titleId, groupPublicId, sort, view } = current;
   const activeQuick = matchingQuickPeriod(period, new Date(nowIso));
@@ -235,15 +239,14 @@ function FilterFields({
           {QUICK_PERIODS.map((preset) => {
             const on = activeQuick === preset;
             return (
-              <button
+              <Toggle
                 key={preset}
-                type="button"
-                aria-pressed={on}
-                onClick={() => go({ period: quickPeriod(preset, new Date()) })}
-                className={on ? `${btn.secondary} !bg-sunken font-bold text-ink-strong` : btn.secondary}
+                pressed={on}
+                onPressedChange={() => go({ period: quickPeriod(preset, new Date()) })}
+                className={`${btn.secondary} data-pressed:!bg-sunken data-pressed:font-bold data-pressed:text-ink-strong`}
               >
                 {t(QUICK_LABELS[preset])}
-              </button>
+              </Toggle>
             );
           })}
         </div>
@@ -253,46 +256,30 @@ function FilterFields({
         <GroupFilterSelect value={groupPublicId} groups={groups} onChange={(g) => go({ groupPublicId: g })} />
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <div className={label}>
-          <span id={sortLabel}>{t("attendance.report.sort")}</span>
-          <div role="group" aria-labelledby={sortLabel} className="inline-flex items-center rounded-full bg-sunken p-0.5">
+        <Field>
+          <FieldLabel>{t("attendance.report.sort")}</FieldLabel>
+          <SegmentedControl value={sort} onValueChange={(next) => next && go({ sort: next as ReportFilterState["sort"] })} className="!gap-0">
             {(["name", "rate"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={sort === value}
-                onClick={() => go({ sort: value })}
-                className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  sort === value ? "bg-surface text-ink-strong shadow-[var(--shadow-card)]" : "text-mute hover:text-ink"
-                }`}
-              >
+              <SegmentedControlItem key={value} value={value} className={segment}>
                 {t(value === "name" ? "attendance.report.sortName" : "attendance.report.sortRate")}
-              </button>
+              </SegmentedControlItem>
             ))}
-          </div>
-        </div>
-        <div className={label}>
-          <span id={viewLabel}>{t("attendance.report.view")}</span>
-          <div role="group" aria-labelledby={viewLabel} className="inline-flex items-center rounded-full bg-sunken p-0.5">
+          </SegmentedControl>
+        </Field>
+        <Field>
+          <FieldLabel>{t("attendance.report.view")}</FieldLabel>
+          <SegmentedControl value={view} onValueChange={(next) => next && go({ view: next as ReportFilterState["view"] })} className="!gap-0">
             {(["matrix", "summary"] as const).map((value) => {
               const Icon = value === "matrix" ? Table2 : List;
               return (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={view === value}
-                  onClick={() => go({ view: value })}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    view === value ? "bg-surface text-ink-strong shadow-[var(--shadow-card)]" : "text-mute hover:text-ink"
-                  }`}
-                >
+                <SegmentedControlItem key={value} value={value} className={`${segment} grid-flow-col gap-1.5`}>
                   <Icon aria-hidden className="size-3.5 shrink-0" />
                   {t(value === "matrix" ? "attendance.report.viewMatrix" : "attendance.report.viewSummary")}
-                </button>
+                </SegmentedControlItem>
               );
             })}
-          </div>
-        </div>
+          </SegmentedControl>
+        </Field>
       </div>
     </div>
   );

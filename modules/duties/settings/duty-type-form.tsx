@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { EditorForm } from "@/components/settings-editor";
-import { input, label } from "@/components/ui";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input, Textarea } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { useI18n } from "@/lib/i18n/client";
 import {
   DUTY_TYPE_CODE_MAX,
@@ -34,25 +36,25 @@ export function DutyTypeForm({
   const [code, setCode] = useState(entry?.code ?? "");
   // An existing code is the Admin's own: renaming doesn't replace it.
   const [codeTouched, setCodeTouched] = useState(entry !== undefined);
+  const areaItems = areas.map((area) => ({ value: String(area.id), label: area.name }));
 
   return (
     <EditorForm action={entry ? updateDutyType : addDutyType} saveLabel={entry ? undefined : t("common.add")}>
       {entry && <input type="hidden" name="id" value={entry.id} />}
-      <label className={`${label} min-w-48 flex-1`}>
-        {t("duties.settings.typeName")}
-        <input
+      <Field className="!min-w-48 flex-1">
+        <FieldLabel>{t("duties.settings.typeName")}</FieldLabel>
+        <Input
           name="name"
           required
           maxLength={DUTY_TYPE_NAME_MAX}
           defaultValue={entry?.name}
           onChange={(e) => !codeTouched && setCode(suggestDutyTypeCode(e.target.value, existingCodes))}
           placeholder={t("duties.settings.typePlaceholder")}
-          className={input}
         />
-      </label>
-      <label className={`${label} w-24`}>
-        {t("duties.settings.code")}
-        <input
+      </Field>
+      <Field className="w-24">
+        <FieldLabel>{t("duties.settings.code")}</FieldLabel>
+        <Input
           name="code"
           required
           maxLength={DUTY_TYPE_CODE_MAX}
@@ -64,30 +66,33 @@ export function DutyTypeForm({
           autoCapitalize="characters"
           spellCheck={false}
           placeholder={t("duties.settings.codePlaceholder")}
-          className={`${input} font-semibold uppercase`}
+          className="font-semibold uppercase"
         />
-      </label>
-      <label className={`${label} min-w-40`}>
-        {t("duties.settings.area")}
-        <select name="areaId" defaultValue={entry?.areaId ?? defaultAreaId} className={input}>
-          {areas.map((area) => (
-            <option key={area.id} value={area.id}>
-              {area.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={`${label} w-full`}>
-        {t("duties.settings.instructions")}
-        <textarea
+      </Field>
+      <Field className="!min-w-40">
+        <FieldLabel>{t("duties.settings.area")}</FieldLabel>
+        <Select name="areaId" items={areaItems} defaultValue={String(entry?.areaId ?? defaultAreaId)}>
+          <SelectTrigger />
+          <SelectContent>
+            {areaItems.map((area) => (
+              <SelectItem key={area.value} value={area.value}>
+                {area.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+      <Field className="w-full">
+        <FieldLabel>{t("duties.settings.instructions")}</FieldLabel>
+        <Textarea
           name="description"
           rows={3}
           maxLength={DUTY_TYPE_DESCRIPTION_MAX}
           defaultValue={entry?.description ?? ""}
           placeholder={t("duties.settings.instructionsPlaceholder")}
-          className={`${input} resize-y`}
+          className="resize-y"
         />
-      </label>
+      </Field>
     </EditorForm>
   );
 }

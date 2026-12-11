@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Plus } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { Toast, type ToastState } from "@/components/toast";
-import { btn } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import { createRollCall } from "./actions";
 
 /** One-click button that immediately creates an open Roll call for all active students and opens it. */
@@ -24,10 +24,10 @@ export function NewRollCallButton() {
 
   return (
     <>
-      <button type="button" onClick={onCreate} disabled={pending} className={btn.primary}>
+      <Button variant="primary" onClick={onCreate} disabled={pending}>
         <Plus aria-hidden />
         {t("attendance.overview.new")}
-      </button>
+      </Button>
       <Toast toast={toast} onClose={() => setToast(null)} />
     </>
   );

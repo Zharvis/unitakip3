@@ -10,7 +10,9 @@ import { holidayModeText } from "@/modules/schedules/holiday-period";
 import * as uniPlan from "@/modules/schedules/uni-plan";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Badge, Card, backLink, btn, input, label } from "@/components/ui";
+import { Badge, Card, backLink, btn } from "@/components/ui";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { PlanEditor } from "@/modules/schedules/components/plan-editor";
 import { addPlanEntries, clearPlan, deletePlanEntry, setOutsidePaused, setTravelTime, updatePlanEntry } from "../../plan-actions";
 import { DetailSkeleton } from "@/components/skeleton";
@@ -84,24 +86,24 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
         </p>
         <ActionForm action={setTravelTime} className="mb-4 flex flex-wrap items-end gap-3">
           <input type="hidden" name="id" value={student.id} />
-          <label className={label}>
-            {t("students.travelTime.label")}
-            <span className="flex items-center gap-2">
-              <input
+          <Field>
+            <FieldLabel>{t("students.travelTime.label")}</FieldLabel>
+            <span className="flex items-center gap-2 text-xs font-normal text-mute">
+              <Input
                 type="number"
                 name="travel_minutes"
                 inputMode="numeric"
                 min={uniPlan.TRAVEL_MINUTES.min}
                 max={uniPlan.TRAVEL_MINUTES.max}
                 step={1}
-                defaultValue={plan.travelMinutes ?? ""}
+                defaultValue={plan.travelMinutes?.toString() ?? ""}
                 placeholder={t("students.travelTime.notSet")}
                 aria-describedby="travel-time-hint"
-                className={`${input} w-36`}
+                className="w-36"
               />
-              <span className="font-normal">{t("students.travelTime.unit")}</span>
+              <span>{t("students.travelTime.unit")}</span>
             </span>
-          </label>
+          </Field>
           <SubmitButton variant="secondary">
             <Save aria-hidden />
             {t("common.save")}

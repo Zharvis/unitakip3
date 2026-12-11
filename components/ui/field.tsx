@@ -1,0 +1,28 @@
+import {
+  Field as UiField,
+  FieldDescription as UiFieldDescription,
+  FieldError as UiFieldError,
+  FieldLabel as UiFieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@ui-sdk/react/field";
+import { cx } from "@/components/ui/cx";
+
+/** A control with its label above it, then its description and error. */
+export function Field({ className, ...props }: React.ComponentProps<typeof UiField>) {
+  return <UiField {...props} className={cx("flex min-w-0 flex-col gap-1", className)} />;
+}
+
+export function FieldLabel({ className, ...props }: React.ComponentProps<typeof UiFieldLabel>) {
+  return <UiFieldLabel {...props} className={cx("text-xs font-bold text-mute", className)} />;
+}
+
+export function FieldDescription({ className, ...props }: React.ComponentProps<typeof UiFieldDescription>) {
+  return <UiFieldDescription {...props} className={cx("text-xs font-normal text-mute", className)} />;
+}
+
+export function FieldError({ className, ...props }: React.ComponentProps<typeof UiFieldError>) {
+  return <UiFieldError {...props} className={cx("text-xs font-semibold text-danger", className)} />;
+}
+
+export { FieldLegend, FieldSet };

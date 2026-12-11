@@ -2,7 +2,8 @@
 
 import { Check, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { input, label } from "@/components/ui";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n/client";
 import { MAX_REASON_LENGTH } from "@/modules/schedules/uni-plan-submission-limits";
 import { confirmSubmission, rejectSubmission } from "@/app/[lang]/(staff)/(schedules)/submissions/actions";
@@ -24,10 +25,10 @@ export function SubmissionDecision({ id, name }: { id: number; name: string }) {
       </ActionForm>
       <ActionForm action={rejectSubmission} className="flex min-w-0 flex-1 basis-80 flex-wrap items-end gap-3">
         <input type="hidden" name="id" value={id} />
-        <label className={`${label} min-w-0 flex-1 basis-56`}>
-          {t("submissions.reason")}
-          <input name="reason" maxLength={MAX_REASON_LENGTH} placeholder={t("common.optional")} className={input} />
-        </label>
+        <Field className="flex-1 basis-56">
+          <FieldLabel>{t("submissions.reason")}</FieldLabel>
+          <Input name="reason" maxLength={MAX_REASON_LENGTH} placeholder={t("common.optional")} />
+        </Field>
         <SubmitButton variant="danger">
           <X aria-hidden />
           {t("submissions.reject")}

@@ -2,207 +2,129 @@
 
 // The calendar popover behind <DateInput>: one month at a time in the app's language (month and
 // weekday names, first day of the week from locales/<code>/locale.json), drawn from the design
-// tokens instead of the browser's native date picker. Popover mechanics: picker-popover.tsx.
+// tokens. The grid, its keys and the popover are ui-sdk's Calendar and Popover.
 
-import { useEffect, useId, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { type PickerAnchor, pickerPanel, usePickerPopover } from "@/components/picker-popover";
-import { btn } from "@/components/ui";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
-  type CalendarMonth,
-  addMonths,
-  buildSixWeekGrid,
-  compareMonths,
-  monthOfDay,
-  moveCalendarFocus,
-} from "@/lib/cycle-range-calendar";
+  Calendar,
+  CalendarDay,
+  CalendarGrid,
+  CalendarHeading,
+  CalendarNext,
+  CalendarPrevious,
+  CalendarWeekday,
+  CalendarWeekdays,
+  CalendarWeeks,
+} from "@/components/ui/calendar";
+import { PopoverContent } from "@/components/ui/popover";
 import { useI18n } from "@/lib/i18n/client";
-import { dayWeekday, localDayKey } from "@/lib/time";
+import { dayWeekday } from "@/lib/time";
 
-export function DateCalendar({
-  value,
-  max,
-  canClear,
-  onPick,
-  ...anchor
-}: PickerAnchor & {
+type Props = {
   /** Selected ISO day, or "" when empty/invalid. */
   value: string;
   max?: string;
+  /** Today in the facility's time zone, read as the popover opens. */
+  today: string;
   /** Offer "Clear" (optional fields that hold a date). */
   canClear: boolean;
-  /** Called with the picked ISO day, or "" to clear. */
+  /** Called with the picked ISO day, or "" to clear. The field closes the popover. */
   onPick: (iso: string) => void;
-}) {
+};
+
+/** Goes inside the field's `Popover`. `anchor` is the field it hangs from, `finalFocus` where focus returns. */
+export function DateCalendar({
+  anchor,
+  finalFocus,
+  ...props
+}: Props & Pick<React.ComponentProps<typeof PopoverContent>, "anchor" | "finalFocus">) {
+  const { t } = useI18n();
+  return (
+    <PopoverContent
+      aria-label={t("input.calendar")}
+      anchor={anchor}
+      finalFocus={finalFocus}
+      initialFocus='[data-slot="calendar-day"][tabindex="0"]'
+      className="p-0"
+    >
+      <CalendarPanel {...props} />
+    </PopoverContent>
+  );
+}
+
+function CalendarPanel({ value, max, today, canClear, onPick }: Props) {
   const { t, f, settings } = useI18n();
-  const isRtl = settings.dir === "rtl";
-  const headingId = useId();
-  const gridRef = useRef<HTMLDivElement>(null);
-  const focusPending = useRef(false);
-
-  const [today, setToday] = useState("");
-  const [viewMonth, setViewMonth] = useState<CalendarMonth>({ year: 2000, month: 1 });
-  const [focusedDay, setFocusedDay] = useState("");
-
-  // On open: start at the selected day (else today, kept within `max`) and move focus into the grid.
-  const { open, close, props } = usePickerPopover({
-    ...anchor,
-    label: t("input.calendar"),
-    onOpen: () => {
-      const now = localDayKey(new Date());
-      const start = value || (max && now > max ? max : now);
-      setToday(now);
-      setFocusedDay(start);
-      setViewMonth(monthOfDay(start));
-      focusPending.current = true;
-    },
-  });
-
-  useEffect(() => {
-    if (!focusPending.current || !open) return;
-    focusPending.current = false;
-    gridRef.current?.querySelector<HTMLButtonElement>(`button[data-day="${focusedDay}"]`)?.focus({ preventScroll: true });
-  }, [open, focusedDay, viewMonth]);
-
-  const moveTo = (day: string) => {
-    focusPending.current = true;
-    setFocusedDay(day);
-    setViewMonth(monthOfDay(day));
-  };
-
-  const stepMonth = (delta: number) => {
-    const next = addMonths(viewMonth, delta);
-    setViewMonth(next);
-    // Keep the roving tab stop inside the month on show.
-    setFocusedDay((prev) => {
-      const day = Math.min(Number(prev.slice(8)) || 1, 28);
-      return `${next.year}-${String(next.month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    });
-  };
-
-  const pick = (iso: string) => {
-    onPick(iso);
-    close(true);
-  };
-
-  const isDisabled = (day: string) => max !== undefined && max !== "" && day > max;
+  // Starts at the selected day, else today, kept within `max`.
+  const [month, setMonth] = useState(() => (value || (max && today > max ? max : today)).slice(0, 7));
+  const [year, monthOfYear] = month.split("-").map(Number);
   const fullDay = (day: string) => t("input.fullDay", { weekday: f.weekday(dayWeekday(day), "long"), date: f.isoDate(day) });
 
-  const days = open ? buildSixWeekGrid(viewMonth, settings.weekStart) : [];
-  const weeks = Array.from({ length: days.length / 7 }, (_, i) => days.slice(i * 7, i * 7 + 7));
-
   return (
-    <div {...props} className={`${pickerPanel} w-[19rem] sm:w-[17.5rem]`}>
-      {open && (
-        <>
-          <div className="mb-1 flex items-center justify-between gap-2 ps-1.5">
-            <h2 id={headingId} aria-live="polite" className="text-sm font-bold text-ink-strong">
-              {f.monthYear(viewMonth.year, viewMonth.month)}
-            </h2>
-            <div className="flex">
-              <button
-                type="button"
-                aria-label={t("input.previousMonth")}
-                title={t("input.previousMonth")}
-                onClick={() => stepMonth(-1)}
-                className={`${btn.ghostIcon} size-8`}
-              >
-                <ChevronLeft aria-hidden className="rtl:rotate-180" />
-              </button>
-              <button
-                type="button"
-                aria-label={t("input.nextMonth")}
-                title={t("input.nextMonth")}
-                onClick={() => stepMonth(1)}
-                className={`${btn.ghostIcon} size-8`}
-              >
-                <ChevronRight aria-hidden className="rtl:rotate-180" />
-              </button>
-            </div>
+    <div
+      className="w-[19rem] p-3 sm:w-[17.5rem]"
+      // Inside a <label>, a click on the panel's empty space would otherwise focus the field.
+      onClick={(e) => {
+        if (!(e.target as Element).closest("button")) e.preventDefault();
+      }}
+    >
+      <Calendar
+        value={value || null}
+        onValueChange={(day) => onPick(typeof day === "string" ? day : "")}
+        month={month}
+        onMonthChange={setMonth}
+        max={max || undefined}
+        today={today}
+        locale={settings.code}
+        weekStartsOn={settings.weekStart % 7}
+        fixedWeeks
+        showOutsideDays
+      >
+        <div className="mb-1 flex items-center justify-between gap-2 ps-1.5">
+          <CalendarHeading>{f.monthYear(year, monthOfYear)}</CalendarHeading>
+          <div className="flex">
+            <CalendarPrevious aria-label={t("input.previousMonth")} title={t("input.previousMonth")} />
+            <CalendarNext aria-label={t("input.nextMonth")} title={t("input.nextMonth")} />
           </div>
-
-          <div ref={gridRef} role="grid" aria-labelledby={headingId}>
-            <div role="row" className="grid grid-cols-7">
-              {f.week.map((weekday) => (
-                <div
-                  key={weekday}
-                  role="columnheader"
-                  aria-label={f.weekday(weekday, "long")}
-                  className="flex h-8 items-center justify-center text-xs font-bold text-mute"
-                >
-                  {f.weekday(weekday, "short")}
-                </div>
-              ))}
-            </div>
-            {weeks.map((week) => (
-              <div key={week[0]} role="row" className="grid grid-cols-7">
-                {week.map((day) => {
-                  const inMonth = compareMonths(monthOfDay(day), viewMonth) === 0;
-                  const selected = day === value;
-                  const isToday = day === today;
-                  const disabled = isDisabled(day);
-                  const tone = selected
-                    ? "cursor-pointer bg-pine font-bold text-on-pine hover:bg-pine-hover"
-                    : disabled
-                      ? "cursor-not-allowed text-faint/50"
-                      : isToday
-                        ? "cursor-pointer font-bold text-pine hover:bg-pine-soft"
-                        : inMonth
-                          ? "cursor-pointer font-medium text-ink hover:bg-sunken"
-                          : "cursor-pointer text-faint hover:bg-sunken hover:text-mute";
-                  return (
-                    <div key={day} role="gridcell" aria-selected={selected} className="flex justify-center py-px">
-                      <button
-                        type="button"
-                        data-day={day}
-                        tabIndex={day === focusedDay ? 0 : -1}
-                        aria-label={isToday ? `${fullDay(day)}, ${t("input.today")}` : fullDay(day)}
-                        aria-disabled={disabled || undefined}
-                        aria-current={isToday ? "date" : undefined}
-                        onClick={() => !disabled && pick(day)}
-                        onFocus={() => setFocusedDay(day)}
-                        onKeyDown={(e) => {
-                          if (e.altKey || e.ctrlKey || e.metaKey) return;
-                          const next = moveCalendarFocus(day, e.key, {
-                            weekStart: settings.weekStart,
-                            isRtl,
-                            shiftKey: e.shiftKey,
-                          });
-                          if (!next) return;
-                          e.preventDefault();
-                          moveTo(next);
-                        }}
-                        className={`relative flex size-10 items-center justify-center rounded-full text-sm tabular-nums transition-colors sm:size-9 ${tone}`}
-                      >
-                        {f.number(Number(day.slice(8)))}
-                        {isToday && !selected && (
-                          <span aria-hidden className="absolute bottom-1 size-1 rounded-full bg-pine" />
-                        )}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-2">
-            <button
-              type="button"
-              disabled={today !== "" && isDisabled(today)}
-              onClick={() => pick(today)}
-              className={`${btn.ghost} !px-2.5 !py-1 text-pine-link hover:text-pine`}
-            >
-              {t("input.today")}
-            </button>
-            {canClear && (
-              <button type="button" onClick={() => pick("")} className={`${btn.ghost} !px-2.5 !py-1`}>
-                {t("input.clear")}
-              </button>
+        </div>
+        <CalendarGrid aria-label={f.monthYear(year, monthOfYear)}>
+          <CalendarWeekdays>
+            {(index) => (
+              <CalendarWeekday index={index} aria-label={f.weekday(f.week[index], "long")} className="h-8">
+                {f.weekday(f.week[index], "short")}
+              </CalendarWeekday>
             )}
-          </div>
-        </>
-      )}
+          </CalendarWeekdays>
+          <CalendarWeeks>
+            {(cell) => (
+              <CalendarDay
+                value={cell.date}
+                aria-label={cell.date === today ? `${fullDay(cell.date)}, ${t("input.today")}` : fullDay(cell.date)}
+                // The calendar reports no change for the day already chosen; a press on it still finishes.
+                onClick={() => {
+                  if (cell.date === value) onPick(value);
+                }}
+              />
+            )}
+          </CalendarWeeks>
+        </CalendarGrid>
+      </Calendar>
+
+      <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-2">
+        <Button
+          variant="ghost"
+          disabled={Boolean(max) && today > max!}
+          onClick={() => onPick(today)}
+          className="!px-2.5 !py-1 text-pine-link hover:text-pine"
+        >
+          {t("input.today")}
+        </Button>
+        {canClear && (
+          <Button variant="ghost" onClick={() => onPick("")} className="!px-2.5 !py-1">
+            {t("input.clear")}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

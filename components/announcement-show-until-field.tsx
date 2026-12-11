@@ -4,7 +4,8 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { DateInput } from "@/components/date-time-inputs";
-import { btn, input } from "@/components/ui";
+import { input } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 
 /**
  * Optional facility-local (`Europe/Berlin`) "Show until" calendar date field for Announcement
@@ -31,17 +32,16 @@ export function AnnouncementShowUntilField({ defaultValue = "" }: { defaultValue
           className={input}
         />
         {hasValue && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             onClick={() => {
               setResetSeq((n) => n + 1);
               setHasValue(false);
             }}
-            className={btn.ghost}
           >
             <X aria-hidden />
             {t("announcements.clearShowUntil")}
-          </button>
+          </Button>
         )}
       </div>
       <p className="text-xs text-faint">{t("announcements.showUntilHint")}</p>

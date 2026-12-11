@@ -1,63 +1,40 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useState } from "react";
+import { Tooltip, TooltipContent } from "@/components/ui/tooltip";
 
-type FloatingTip = {
-  text: string;
-  x: number;
-  y: number;
-};
-
-const supportsPopover = () => typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "popover");
+type FocusTip = { text: string; target: HTMLElement; key: number };
 
 /**
- * Lightweight non-clipping keyboard-focus tooltip for the horizontally scrollable Duties tables
- * (`RoundMatrix`, `FairnessPanel`). It is a manual popover, so it sits in the top layer: above the
- * scroller's clipping and above the modal `DutiesDrawer` the `FairnessPanel` can open in, which no
- * z-index can reach. Rendered in place, so inside that drawer it isn't made inert. Without popover
- * support it falls back to a fixed element portalled into <body>.
+ * Keyboard-focus tooltip for the horizontally scrollable Duties tables (`RoundMatrix`,
+ * `FairnessPanel`): one shared tooltip, shown under whichever cell `showFocusTip` names. It sits in
+ * the top layer, above the scroller's clipping and the modal `DutiesDrawer` the `FairnessPanel` can
+ * open in. The cells carry their own `aria-label`, so the tooltip is for sighted keyboard users.
  */
 export function useFocusTooltip() {
-  const [tip, setTip] = useState<FloatingTip | null>(null);
+  const [tip, setTip] = useState<FocusTip | null>(null);
 
   const showFocusTip = useCallback((target: HTMLElement, text: string) => {
-    if (!text) return;
-    const rect = target.getBoundingClientRect();
-    setTip({
-      text,
-      x: Math.min(window.innerWidth - 16, Math.max(16, rect.left + rect.width / 2)),
-      y: rect.bottom + 6,
-    });
+    if (text) setTip((shown) => ({ text, target, key: (shown?.key ?? 0) + 1 }));
   }, []);
 
-  const clearFocusTip = useCallback(() => setTip(null), []);
+  // Keeps the key, so the next cell's tooltip is a new one.
+  const clearFocusTip = useCallback(() => setTip((shown) => shown && { ...shown, text: "" }), []);
+  const open = tip !== null && tip.text !== "";
 
-  let tooltip = null;
-  if (tip && typeof document !== "undefined") {
-    tooltip = supportsPopover() ? <Tip tip={tip} popover /> : createPortal(<Tip tip={tip} />, document.body);
-  }
+  // Keyed per cell: a tooltip closed and reopened in the same moment (Tab from cell to cell) would
+  // stay where it was instead of moving to the new cell.
+  const tooltip = (
+    <Tooltip
+      key={tip?.key ?? 0}
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) clearFocusTip();
+      }}
+    >
+      <TooltipContent anchor={open ? tip.target : null}>{tip?.text}</TooltipContent>
+    </Tooltip>
+  );
 
   return { showFocusTip, clearFocusTip, tooltip };
-}
-
-function Tip({ tip, popover = false }: { tip: FloatingTip; popover?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (popover && el && !el.matches(":popover-open")) el.showPopover();
-  });
-
-  return (
-    <div
-      ref={ref}
-      role="tooltip"
-      popover={popover ? "manual" : undefined}
-      style={{ left: tip.x, top: tip.y }}
-      className="pointer-events-none fixed inset-auto z-50 m-0 max-w-xs -translate-x-1/2 overflow-visible rounded-xl border-0 bg-ink-strong px-2.5 py-1 text-xs font-semibold text-surface shadow-[var(--shadow-lift)]"
-    >
-      {tip.text}
-    </div>
-  );
 }

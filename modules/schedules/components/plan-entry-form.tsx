@@ -4,10 +4,12 @@
 // after the same validation as any other entry input) and its fields. The sheet and the floating
 // bar in plan-entry-panels.tsx lay the fields out.
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { Minus, Plus } from "lucide-react";
 import { TimeInput } from "@/components/date-time-inputs";
 import { Dot } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Toggle, ToggleGroup } from "@/components/ui/toggle";
 import { runAction, type ActionState } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
 import type { Message } from "@/lib/i18n/core";
@@ -145,29 +147,39 @@ export function ghostOf(form: EntryForm) {
 
 // ── Fields ────────────────────────────────────────────────────
 
-/** Seven weekday toggles in one row. `size="lg"` gives each a 44px touch target. */
+/**
+ * Seven weekday toggles in one row: any number of days for a new entry, exactly one for an
+ * existing one. `size="lg"` gives each a 44px touch target.
+ */
 export function DayChips({ form, size = "md" }: { form: EntryForm; size?: "md" | "lg" }) {
-  const { f } = useI18n();
+  const { t, f } = useI18n();
   return (
-    <div className="grid grid-cols-7 gap-1">
-      {f.week.map((d) => {
-        const on = form.days.includes(d);
-        return (
-          <button
-            key={d}
-            type="button"
-            onClick={() => form.toggleDay(d)}
-            aria-pressed={on}
-            title={f.weekday(d, "long")}
-            className={`cursor-pointer rounded-full text-xs font-bold transition-colors ${size === "lg" ? "h-11" : "h-8"} ${
-              on ? "bg-pine text-on-pine" : "bg-surface text-ink shadow-[var(--shadow-card)] hover:bg-surface-hover"
-            }`}
-          >
-            {f.weekday(d, "short")}
-          </button>
-        );
-      })}
-    </div>
+    <ToggleGroup
+      multiple
+      aria-label={form.editing ? t("plan.day") : t("plan.days")}
+      value={form.days.map(String)}
+      onValueChange={(value) => {
+        const next = value.map(Number);
+        if (!form.editing) return form.setDays(next.sort((a, b) => a - b));
+        // An existing entry moves to the day pressed; its own day can't be unpressed.
+        const picked = next.find((d) => !form.days.includes(d));
+        if (picked !== undefined) form.setDays([picked]);
+      }}
+      className="grid grid-cols-7 gap-1"
+    >
+      {f.week.map((d) => (
+        <Toggle
+          key={d}
+          value={String(d)}
+          title={f.weekday(d, "long")}
+          className={`rounded-full bg-surface text-xs font-bold text-ink shadow-[var(--shadow-card)] transition-colors hover:bg-surface-hover data-pressed:bg-pine data-pressed:text-on-pine data-pressed:shadow-none data-pressed:hover:bg-pine ${
+            size === "lg" ? "h-11" : "h-8"
+          }`}
+        >
+          {f.weekday(d, "short")}
+        </Toggle>
+      ))}
+    </ToggleGroup>
   );
 }
 
@@ -177,14 +189,13 @@ export function DayPresets({ form }: { form: EntryForm }) {
   if (form.editing) return null;
   const same = (a: readonly number[]) => a.length === form.days.length && a.every((d) => form.days.includes(d));
   const preset = (label: string, value: readonly number[]) => (
-    <button
-      type="button"
-      aria-pressed={same(value)}
-      onClick={() => form.setDays([...value])}
-      className="cursor-pointer rounded-full px-2.5 py-1 text-xs font-semibold text-mute hover:bg-sunken-hover hover:text-ink aria-pressed:bg-pine-soft aria-pressed:text-pine"
+    <Toggle
+      pressed={same(value)}
+      onPressedChange={() => form.setDays([...value])}
+      className="rounded-full px-2.5 py-1 text-xs font-semibold text-mute hover:bg-sunken-hover hover:text-ink data-pressed:bg-pine-soft data-pressed:text-pine"
     >
       {label}
-    </button>
+    </Toggle>
   );
   return (
     <div className="-ms-2.5 flex gap-1">
@@ -207,9 +218,9 @@ export function TimeStepper({ form, which, size = "md" }: { form: EntryForm; whi
     <div className="flex flex-col gap-1">
       <span className="text-xs font-bold text-mute">{which === "start" ? t("common.from") : t("common.to")}</span>
       <div className="flex items-center justify-between rounded-full bg-surface shadow-[var(--shadow-card)] focus-within:ring-2 focus-within:ring-pine/30 has-[[aria-expanded=true]]:ring-2 has-[[aria-expanded=true]]:ring-pine/30">
-        <button type="button" onClick={() => nudge(-1)} aria-label={earlier} title={earlier} className={stepBtn}>
+        <Button onClick={() => nudge(-1)} aria-label={earlier} title={earlier} className={stepBtn}>
           <Minus aria-hidden />
-        </button>
+        </Button>
         <TimeInput
           key={form.rev[which]}
           required
@@ -222,9 +233,9 @@ export function TimeStepper({ form, which, size = "md" }: { form: EntryForm; whi
             size === "lg" ? "text-base" : "text-sm"
           }`}
         />
-        <button type="button" onClick={() => nudge(1)} aria-label={later} title={later} className={stepBtn}>
+        <Button onClick={() => nudge(1)} aria-label={later} title={later} className={stepBtn}>
           <Plus aria-hidden />
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -232,48 +243,58 @@ export function TimeStepper({ form, which, size = "md" }: { form: EntryForm; whi
 
 const LENGTHS = [45, 60, 90, 120, 180];
 
+const choiceChip =
+  "rounded-full bg-surface font-semibold text-ink shadow-[var(--shadow-card)] hover:bg-surface-hover data-pressed:bg-pine-soft data-pressed:text-pine data-pressed:shadow-none";
+
 /** One-tap entry lengths: the end follows the start. */
 export function LengthChips({ form }: { form: EntryForm }) {
   const { t } = useI18n();
   const label = useDurationLabel();
   return (
-    <div role="group" aria-label={t("plan.length")} className="flex flex-wrap gap-1">
+    <ToggleGroup
+      aria-label={t("plan.length")}
+      deselectable={false}
+      value={LENGTHS.includes(form.length) ? [String(form.length)] : []}
+      onValueChange={([minutes]) => {
+        if (minutes) form.setLength(Number(minutes));
+      }}
+      className="flex flex-wrap gap-1"
+    >
       {LENGTHS.map((m) => (
-        <button
-          key={m}
-          type="button"
-          aria-pressed={form.length === m}
-          onClick={() => form.setLength(m)}
-          className="cursor-pointer rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-ink shadow-[var(--shadow-card)] hover:bg-surface-hover aria-pressed:bg-pine-soft aria-pressed:text-pine aria-pressed:shadow-none"
-        >
+        <Toggle key={m} value={String(m)} className={`${choiceChip} px-2.5 py-1 text-xs`}>
           {label(m)}
-        </button>
+        </Toggle>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 
 /** Location choice, for plans that have one (group and club plans). */
 export function LocationChoice({ form, locations }: { form: EntryForm; locations: NonNullable<PlanEditorProps["locations"]> }) {
   const { t } = useI18n();
+  const labelId = useId();
   return (
-    <fieldset className="flex flex-col gap-1">
-      <legend className="mb-1 text-xs font-bold text-mute">{t("common.location")}</legend>
-      <div className="flex flex-wrap gap-1">
+    <div className="flex flex-col">
+      <span id={labelId} className="mb-1 text-xs font-bold text-mute">
+        {t("common.location")}
+      </span>
+      <ToggleGroup
+        aria-labelledby={labelId}
+        deselectable={false}
+        value={form.locationId === null ? [] : [String(form.locationId)]}
+        onValueChange={([id]) => {
+          if (id) form.setLocationId(Number(id));
+        }}
+        className="flex flex-wrap gap-1"
+      >
         {locations.map((l) => (
-          <button
-            key={l.id}
-            type="button"
-            aria-pressed={form.locationId === l.id}
-            onClick={() => form.setLocationId(l.id)}
-            className="flex cursor-pointer items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-sm font-semibold text-ink shadow-[var(--shadow-card)] hover:bg-surface-hover aria-pressed:bg-pine-soft aria-pressed:text-pine aria-pressed:shadow-none"
-          >
+          <Toggle key={l.id} value={String(l.id)} className={`${choiceChip} flex items-center gap-1.5 px-3 py-1.5 text-sm`}>
             <Dot color={l.color} />
             {l.name}
-          </button>
+          </Toggle>
         ))}
-      </div>
-    </fieldset>
+      </ToggleGroup>
+    </div>
   );
 }
 
