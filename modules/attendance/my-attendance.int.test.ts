@@ -30,7 +30,7 @@ beforeAll(async () => {
 /** Takes a Roll call: each student with their mark (null for unmarked), saved unless `open`. */
 async function take(marked: [studentId: number, markId: number | null][], { open = false, titleId }: { open?: boolean; titleId?: number } = {}) {
   const title = titleId ?? (await fx.rollCallTitle("Mine")).id;
-  const id = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: marked.map(([s]) => s) });
+  const { id } = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: marked.map(([s]) => s) });
   for (const [studentId, markId] of marked) if (markId !== null) await rollCalls.setMark(staff, id, studentId, markId);
   if (!open) await rollCalls.save(staff, id);
   return id;
@@ -347,7 +347,7 @@ describe("myAttendance for anyone else", () => {
 
   test("never returns notes, who marked or the Prefilled flag", async () => {
     const ada = await fx.student();
-    const id = await rollCalls.start(staff, t, { titleId: (await fx.rollCallTitle("Notes")).id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    const { id } = await rollCalls.start(staff, t, { titleId: (await fx.rollCallTitle("Notes")).id, scope: { kind: "selection" }, studentIds: [ada.id] });
     await rollCalls.setMark(staff, id, ada.id, marks.absent.id);
     await rollCalls.setNote(staff, id, ada.id, "Overslept");
     await rollCalls.save(staff, id);

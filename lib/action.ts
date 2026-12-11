@@ -67,6 +67,13 @@ export function optStr(form: FormData, key: string) {
   return v === "" ? null : v;
 }
 
+const PUBLIC_ID = /^[0-9a-hjkmnp-tv-z]{6}$/;
+
+/** Parses an opaque 6-character lowercase Crockford Base32 public_id from a route or query param; null if malformed. */
+export function parsePublicId(value: unknown): string | null {
+  return typeof value === "string" && PUBLIC_ID.test(value) ? value : null;
+}
+
 /** Parses a row id (a positive integer) from a route param or form value; null if malformed. */
 export function parseId(value: unknown): number | null {
   if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) return null;

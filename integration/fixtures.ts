@@ -367,7 +367,11 @@ export function setupFixtures() {
         "roll call title",
       );
       created.rollCallTitles.push(title.id);
-      const { id } = must(await db.from("roll_calls").insert({ title_id: title.id }).select("id").single(), "roll call");
+      // Generated Insert types require public_id even though BEFORE INSERT trigger assign_public_id populates it.
+      const { id } = must(
+        await db.from("roll_calls").insert({ title_id: title.id, public_id: undefined as unknown as string }).select("id").single(),
+        "roll call",
+      );
       must(await db.from("roll_call_students").insert({ roll_call_id: id, student_id: studentId, mark_id: markId }).select(), "roll call student");
       must(await db.from("roll_calls").update({ status: "saved" }).eq("id", id).select(), "saved roll call");
       backdateRollCalls({ [id]: startedAt });

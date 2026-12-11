@@ -38,7 +38,7 @@ beforeAll(async () => {
 
 /** Takes a Roll call under `titleId`: each student with their mark (null for unmarked), saved unless `open`. */
 async function take(titleId: number, marked: [studentId: number, markId: number | null][], { open = false } = {}) {
-  const id = await rollCalls.start(staff, t, { titleId, scope: { kind: "selection" }, studentIds: marked.map(([s]) => s) });
+  const { id } = await rollCalls.start(staff, t, { titleId, scope: { kind: "selection" }, studentIds: marked.map(([s]) => s) });
   for (const [studentId, markId] of marked) if (markId !== null) await rollCalls.setMark(staff, id, studentId, markId);
   if (!open) await rollCalls.save(staff, id);
   return id;
@@ -101,6 +101,7 @@ describe("report.read", () => {
     expect(res.levels).toEqual(await lists.rateLevels(staff));
     // Saved roll calls only (3, not the open 4th), oldest -> newest, with per-roll-call rates and cells.
     expect(res.matrix.rollCalls).toHaveLength(3);
+    expect(res.matrix.rollCalls.every((rc) => /^[0-9a-hjkmnp-tv-z]{6}$/.test(rc.publicId))).toBe(true);
     expect(res.matrix.rollCalls.map((rc) => res.rollCallRates[rc.id])).toEqual([100, 100, 0]);
     expect(res.matrix.days).toHaveLength(1);
     expect(Object.keys(res.matrix.cells[ada.id] ?? {})).toHaveLength(3);
@@ -173,7 +174,7 @@ describe("report.read", () => {
     const titleId = await title();
     await take(titleId, [[ada.id, marks.present.id]]);
     const taker = await signIn(await fx.rollCallTaker(ben.id));
-    const own = await rollCalls.start(taker, t, { titleId, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+    const { id: own } = await rollCalls.start(taker, t, { titleId, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
     await rollCalls.setMark(taker, own, ada.id, marks.present.id);
     await rollCalls.save(taker, own);
     // Under RLS the taker reads their own saved Roll call's rows, so only the staff check keeps the Report from them.
@@ -291,8 +292,8 @@ describe("report.savedCells", () => {
 });
 
 describe("report.ofStudent", () => {
-  const start =(titleId: number, studentIds: number[]) =>
-    rollCalls.start(staff, t, { titleId, scope: { kind: "selection" }, studentIds });
+  const start = async (titleId: number, studentIds: number[]) =>
+    (await rollCalls.start(staff, t, { titleId, scope: { kind: "selection" }, studentIds })).id;
 
   test("lists the student's Roll calls in the current month newest first, open ones tagged, with Blocks, notes and retired names", async () => {
     const [ada, ben] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" })]);
@@ -305,7 +306,7 @@ describe("report.ofStudent", () => {
     await rollCalls.setNote(staff, first, ada.id, "  at the doctor ");
     await rollCalls.save(staff, first);
     await start(evening.id, [ben.id]); // Ada isn't in this one
-    const untitled = await rollCalls.start(staff, t, { titleId: null, scope: { kind: "everyone" }, studentIds: [ada.id] });
+    const { id: untitled } = await rollCalls.start(staff, t, { titleId: null, scope: { kind: "everyone" }, studentIds: [ada.id] });
 
     const retiredAt = new Date().toISOString();
     await fx.db.from("roll_call_titles").update({ retired_at: retiredAt }).eq("id", evening.id);
@@ -321,6 +322,7 @@ describe("report.ofStudent", () => {
       isActive: true,
     });
     expect(page?.rollCalls.map((r) => r.rollCallId)).toEqual([untitled, first]);
+    expect(page?.rollCalls.every((r) => /^[0-9a-hjkmnp-tv-z]{6}$/.test(r.rollCallPublicId))).toBe(true);
     const [openEntry, savedEntry] = page!.rollCalls;
     expect(openEntry).toMatchObject({
       title: null,
@@ -470,6 +472,7 @@ describe("report.forStudentPanel", () => {
     expect(panel?.levels).toEqual(await lists.rateLevels(staff));
     // The latest five, going on into earlier months; January's is past the limit.
     expect(panel?.latest.map((r) => r.rollCallId)).toEqual([open, third, second, first, february]);
+    expect(panel?.latest.every((r) => /^[0-9a-hjkmnp-tv-z]{6}$/.test(r.rollCallPublicId))).toBe(true);
     expect(panel?.latest[0]).toMatchObject({ status: "open", mark: { id: marks.absent.id } });
     expect(panel?.latest[1]).toMatchObject({ status: "saved", mark: { id: marks.present.id, name: marks.present.name } });
     expect(new Date(panel!.latest[1].startedAt).toISOString()).toBe("2026-03-04T12:00:00.000Z");

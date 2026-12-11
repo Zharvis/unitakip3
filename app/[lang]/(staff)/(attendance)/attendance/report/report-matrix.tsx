@@ -408,7 +408,7 @@ export function ReportMatrix({
                     >
                       {/* Turned a quarter anticlockwise: reads bottom-to-top, start aligned to the body. */}
                       <Link
-                        href={`/attendance/${rc.id}`}
+                        href={`/attendance/${rc.publicId}`}
                         title={`${titleText} · ${f.dateTime(rc.startedAt)}`}
                         className="inline-block max-h-[calc(var(--rc-head-h)-0.75rem)] truncate align-bottom rotate-180 rounded px-0.5 py-1 [writing-mode:vertical-rl] transition-colors hover:bg-surface-hover hover:text-pine"
                       >

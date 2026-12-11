@@ -86,7 +86,7 @@ async function StudentRollCalls({ params, searchParams }: Props) {
           <ul className="-my-2 flex flex-col divide-y divide-line">
             {rollCalls.map((rc) => (
               <li key={rc.rollCallId}>
-                <Link href={`/attendance/${rc.rollCallId}`} className="flex flex-col gap-1 py-2.5 hover:bg-surface-hover sm:flex-row sm:items-center sm:gap-3">
+                <Link href={`/attendance/${rc.rollCallPublicId}`} className="flex flex-col gap-1 py-2.5 hover:bg-surface-hover sm:flex-row sm:items-center sm:gap-3">
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex items-center gap-2 font-semibold">
                       <span className={`truncate ${rc.title ? "" : "text-mute"}`}>{rc.title ?? t("attendance.untitled")}</span>

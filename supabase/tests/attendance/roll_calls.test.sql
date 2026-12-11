@@ -237,3 +237,120 @@ select pg_temp.assert_eq(pg_temp.entries('roll_calls'), 1::bigint, 'deleting a R
 select pg_temp.assert_eq(pg_temp.entries('roll_call_students'), 0::bigint, 'its rows go with it and write none');
 select pg_temp.assert(not exists (select 1 from public.roll_call_students where roll_call_id = pg_temp.fx('rc')),
   'its rows are gone');
+
+-- ─────────────────────────────────────────────────────────────
+-- public_id on roll_calls: direct insert, RPCs (start_roll_call, copy_roll_call),
+-- roll_call_summaries, CHECK/UNIQUE constraints, immutability, and link rewriting.
+-- ─────────────────────────────────────────────────────────────
+select pg_temp.act_as_staff();
+select pg_temp.remember('rc_pub_src', public.start_roll_call(pg_temp.fx('evening'), 'selection', null,
+  jsonb_build_array(jsonb_build_object('student_id', pg_temp.fx('ada')))));
+select pg_temp.remember('rc_pub_copy', public.copy_roll_call(pg_temp.fx('rc_pub_src'),
+  jsonb_build_array(jsonb_build_object('student_id', pg_temp.fx('ada')))));
+
+select pg_temp.assert(
+  (select public_id ~ '^[0-9a-hjkmnp-tv-z]{6}$' from public.roll_calls where id = pg_temp.fx('rc_pub_src')),
+  'start_roll_call populates a valid public_id'
+);
+select pg_temp.assert(
+  (select r1.public_id <> r2.public_id and r2.public_id ~ '^[0-9a-hjkmnp-tv-z]{6}$'
+   from public.roll_calls r1, public.roll_calls r2
+   where r1.id = pg_temp.fx('rc_pub_src') and r2.id = pg_temp.fx('rc_pub_copy')),
+  'copy_roll_call populates a distinct valid public_id'
+);
+select pg_temp.assert_eq(
+  (select public_id from public.roll_call_summaries where id = pg_temp.fx('rc_pub_src')),
+  (select public_id from public.roll_calls where id = pg_temp.fx('rc_pub_src')),
+  'roll_call_summaries exposes rc.public_id'
+);
+
+-- Direct insert: auto-generated when omitted, explicit valid preserved, invalid/duplicate rejected.
+select pg_temp.act_as_owner();
+insert into public.roll_calls (title_id) values (pg_temp.fx('evening'));
+select pg_temp.remember('rc_pub_direct', (select max(id) from public.roll_calls));
+select pg_temp.assert(
+  (select public_id ~ '^[0-9a-hjkmnp-tv-z]{6}$' from public.roll_calls where id = pg_temp.fx('rc_pub_direct')),
+  'direct insert into roll_calls auto-populates a valid public_id'
+);
+insert into public.roll_calls (title_id, public_id) values (pg_temp.fx('evening'), 'k9x2m8');
+select pg_temp.assert_eq(
+  (select public_id from public.roll_calls where id = (select max(id) from public.roll_calls)), 'k9x2m8',
+  'direct insert with valid explicit public_id keeps it'
+);
+
+select pg_temp.assert_raises(
+  format($$ insert into public.roll_calls (title_id, public_id) values (%s, 'K9X2M8') $$, pg_temp.fx('evening')),
+  'uppercase public_id fails CHECK constraint', '23514'
+);
+select pg_temp.assert_raises(
+  format($$ insert into public.roll_calls (title_id, public_id) values (%s, 'i12345') $$, pg_temp.fx('evening')),
+  'disallowed letter i in public_id fails CHECK constraint', '23514'
+);
+select pg_temp.assert_raises(
+  format($$ insert into public.roll_calls (title_id, public_id) values (%s, 'abc12') $$, pg_temp.fx('evening')),
+  'short public_id fails CHECK constraint', '23514'
+);
+select pg_temp.assert_raises(
+  format($$ insert into public.roll_calls (title_id, public_id) values (%s, 'k9x2m8') $$, pg_temp.fx('evening')),
+  'duplicate public_id fails UNIQUE constraint', '23505'
+);
+
+-- Immutability on roll_calls.
+select pg_temp.assert_raises(
+  format($$ update public.roll_calls set public_id = 'm8n7p6' where id = %s $$, pg_temp.fx('rc_pub_src')),
+  'updating roll_calls.public_id is rejected', '23514'
+);
+
+-- Notification and scheduled_notification link rewriting for /attendance/<id>.
+do $$
+declare
+  v_rc_id   bigint := pg_temp.fx('rc_pub_src');
+  v_rc_pub  text := (select public_id from public.roll_calls where id = v_rc_id);
+  v_staff   uuid := pg_temp.create_user('staff');
+  v_n1      bigint;
+  v_n2      bigint;
+  v_n3      bigint;
+  v_n4      bigint;
+  v_n5      bigint;
+  v_s1      bigint;
+  v_s2      bigint;
+  v_s3      bigint;
+begin
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'attendance', 'test', '/attendance/' || v_rc_id) returning id into v_n1;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'attendance', 'test', '/attendance/' || v_rc_id || '?from=2026-01-01#top') returning id into v_n2;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'attendance', 'test', '/attendance/students/' || v_rc_id) returning id into v_n3;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'attendance', 'test', '/attendance/999999999') returning id into v_n4;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'attendance', 'test', '/attendance/report') returning id into v_n5;
+
+  insert into public.scheduled_notifications (module, kind, audience_type, audience_user_id, link, send_at)
+  values ('attendance', 'test', 'user', v_staff, '/attendance/' || v_rc_id || '/edit', now()) returning id into v_s1;
+  insert into public.scheduled_notifications (module, kind, audience_type, audience_user_id, link, send_at)
+  values ('attendance', 'test', 'user', v_staff, '/attendance/students/' || v_rc_id, now()) returning id into v_s2;
+  insert into public.scheduled_notifications (module, kind, audience_type, audience_user_id, link, send_at)
+  values ('attendance', 'test', 'user', v_staff, '/attendance/999999999', now()) returning id into v_s3;
+
+  perform public.rewrite_entity_notification_links('/attendance', 'public.roll_calls');
+
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n1),
+    '/attendance/' || v_rc_pub, 'rewrites exact /attendance/<id> notification link');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n2),
+    '/attendance/' || v_rc_pub || '?from=2026-01-01#top', 'preserves query and hash when rewriting notification link');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n3),
+    '/attendance/students/' || v_rc_id, 'leaves /attendance/students/<id> untouched');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n4),
+    '/attendance/999999999', 'leaves missing target /attendance/<id> untouched');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n5),
+    '/attendance/report', 'leaves /attendance/report untouched');
+
+  perform pg_temp.assert_eq((select link from public.scheduled_notifications where id = v_s1),
+    '/attendance/' || v_rc_pub || '/edit', 'rewrites scheduled_notifications link preserving subpath');
+  perform pg_temp.assert_eq((select link from public.scheduled_notifications where id = v_s2),
+    '/attendance/students/' || v_rc_id, 'leaves scheduled_notifications /attendance/students/<id> untouched');
+  perform pg_temp.assert_eq((select link from public.scheduled_notifications where id = v_s3),
+    '/attendance/999999999', 'leaves scheduled_notifications missing target untouched');
+end $$;
