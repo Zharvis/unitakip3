@@ -70,6 +70,7 @@ const loadSession = cache(async () => {
   // What the top-bar search suggests.
   const searchable = active.map((s) => ({
     id: s.id,
+    publicId: s.publicId,
     name: i18n.t("common.fullName", { first: s.firstName, last: s.lastName }),
   }));
   return { staff, isAdmin, pendingUsers, unread, counts, welcome, searchable };

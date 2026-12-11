@@ -226,7 +226,7 @@ describe("detail", () => {
       name: hallName,
       color: "#2e76b4",
       description: "Main hall",
-      members: [{ id: ada.id, firstName: ada.first_name, lastName: ada.last_name, groupId: hallId }],
+      members: [{ id: ada.id, publicId: ada.public_id, firstName: ada.first_name, lastName: ada.last_name, groupId: hallId }],
     });
 
     const clubDetail = await groups.detail(staff, "club", clubId);
@@ -237,9 +237,9 @@ describe("detail", () => {
     expect(clubDetail?.description).toBeNull();
     expect(clubDetail?.members.toSorted((a, b) => a.id - b.id)).toEqual(
       [
-        { id: ada.id, firstName: ada.first_name, lastName: ada.last_name, groupId: hallId },
+        { id: ada.id, publicId: ada.public_id, firstName: ada.first_name, lastName: ada.last_name, groupId: hallId },
         // Ben is in another Club only, so his Group id is null.
-        { id: ben.id, firstName: ben.first_name, lastName: ben.last_name, groupId: null },
+        { id: ben.id, publicId: ben.public_id, firstName: ben.first_name, lastName: ben.last_name, groupId: null },
       ].toSorted((a, b) => a.id - b.id),
     );
     expect(otherClub.id).toBeGreaterThan(0);

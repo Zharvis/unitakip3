@@ -8,6 +8,7 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeleton";
 import { KIND } from "@/lib/group-kind";
+import { studentHref } from "@/lib/routes";
 import {
   readHistory,
   type HistoryGroupRef,
@@ -41,7 +42,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   const { t, f } = i18n;
 
   const { filter, target, moduleTabs, kindTabs, items, hasNext } = await readHistory(supabase, history, i18n, {
-    studentId: parseId(firstParam(sp.student)),
+    studentPublicId: firstParam(sp.student) ?? null,
     groupId: parseId(firstParam(sp.group)),
     module: firstParam(sp.module) ?? null,
     kind: firstParam(sp.kind) ?? null,
@@ -50,7 +51,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
 
   const href = (over: { module?: string | null; kind?: string | null; page?: number }) => {
     const p = new URLSearchParams();
-    if (filter.studentId !== null) p.set("student", String(filter.studentId));
+    if (filter.studentPublicId !== null) p.set("student", filter.studentPublicId);
     if (filter.groupId !== null) p.set("group", String(filter.groupId));
     const m = "module" in over ? over.module : filter.module;
     if (m) p.set("module", m);
@@ -200,8 +201,8 @@ function Subject({ subject }: { subject: HistoryItemSubject | null }) {
 }
 
 function StudentLink({ student }: { student: HistoryStudentRef }) {
-  return student.live ? (
-    <Link href={`/students/${student.id}`} className="hover:underline">
+  return student.live && student.publicId ? (
+    <Link href={studentHref(student.publicId)} className="hover:underline">
       {student.name}
     </Link>
   ) : (

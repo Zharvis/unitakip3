@@ -145,7 +145,7 @@ export async function pendingQueue(supabase: Client) {
   const { data } = check(
     await supabase
       .from("uni_plan_submissions")
-      .select("id, submitted_at, student_id, student:students(first_name, last_name), entries:uni_plan_submission_entries(count)")
+      .select("id, submitted_at, student_id, student:students(public_id, first_name, last_name), entries:uni_plan_submission_entries(count)")
       .eq("status", "pending")
       .order("submitted_at")
       .order("id"),
@@ -170,7 +170,7 @@ export async function forReview(supabase: Client, id: number) {
     await supabase
       .from("uni_plan_submissions")
       .select(
-        `id, status, submitted_at, reviewed_at, reason, ${REVIEWER}, entries:uni_plan_submission_entries(${ENTRY}), student:students(id, first_name, last_name, student_schedule_entries(${ENTRY}))`,
+        `id, status, submitted_at, reviewed_at, reason, ${REVIEWER}, entries:uni_plan_submission_entries(${ENTRY}), student:students(id, public_id, first_name, last_name, student_schedule_entries(${ENTRY}))`,
       )
       .eq("id", id)
       .maybeSingle(),
@@ -182,7 +182,7 @@ export async function forReview(supabase: Client, id: number) {
   return {
     ...submission,
     reviewer: reviewerName(reviewer),
-    student: { id: student.id, first_name: student.first_name, last_name: student.last_name },
+    student: { id: student.id, public_id: student.public_id, first_name: student.first_name, last_name: student.last_name },
     submitted,
     current,
     diff: diffUniPlan(current, submitted),
@@ -230,20 +230,20 @@ async function notifySubmissionWaiting(supabase: Client, submissionId: number): 
     const { data } = check(
       await supabase
         .from("uni_plan_submissions")
-        .select("student_id, student:students(first_name, last_name)")
+        .select("student_id, student:students(public_id, first_name, last_name)")
         .eq("id", submissionId)
         .single(),
     );
-    return { studentId: data.student_id, student: data.student };
+    return { student: data.student };
   });
-  if (!read) return;
-  const { studentId, student } = read;
+  if (!read?.student) return;
+  const { student } = read;
   await schedulesNotificationSender.send({
     kind: UNI_PLAN_SUBMISSION_WAITING,
     audience: { type: "all_staff" },
-    params: student ? { firstName: student.first_name, lastName: student.last_name } : {},
+    params: { firstName: student.first_name, lastName: student.last_name },
     // The Student page reviews a pending submission on Schedules' tab.
-    link: studentHref(studentId, { tab: manifest.id }),
+    link: studentHref(student.public_id, { tab: manifest.id }),
     settleKey: uniPlanSubmissionSettleKey(submissionId),
   });
 }

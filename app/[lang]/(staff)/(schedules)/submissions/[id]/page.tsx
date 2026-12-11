@@ -6,6 +6,7 @@ import { requireStaff } from "@/lib/auth";
 import { parseId } from "@/lib/action";
 import { getLocations } from "@/modules/schedules/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
+import { studentHref } from "@/lib/routes";
 import { forReview } from "@/modules/schedules/uni-plan-submission";
 import { STATUS_TONE } from "@/modules/schedules/uni-plan-submission-limits";
 import { Badge, Card, Empty, backLink } from "@/components/ui";
@@ -49,7 +50,7 @@ async function Submission({ params }: Pick<Props, "params">) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Link href={`/students/${student.id}`} className={backLink}>
+        <Link href={studentHref(student.public_id)} className={backLink}>
           <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
           {t("submissions.studentPage")}
         </Link>

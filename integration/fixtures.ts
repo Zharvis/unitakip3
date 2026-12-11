@@ -161,6 +161,8 @@ export function setupFixtures() {
             is_active: isActive,
             outside_paused: outsidePaused,
             travel_minutes: travelMinutes,
+            // Generated Insert types require public_id even though BEFORE INSERT trigger assign_public_id populates it.
+            public_id: undefined as unknown as string,
           })
           .select()
           .single(),

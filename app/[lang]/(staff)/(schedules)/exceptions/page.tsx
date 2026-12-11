@@ -8,6 +8,7 @@ import * as exceptions from "@/modules/schedules/exceptions";
 import { byDay, periodDays, periodEnd } from "@/modules/schedules/exception-days";
 import { localToDate, localWeekday } from "@/lib/time";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
+import { studentHref } from "@/lib/routes";
 import { EditableException } from "@/modules/schedules/components/exception-form";
 import { AddExceptionButton } from "@/modules/schedules/components/exception-dialog";
 import { todayExceptionTimes } from "@/modules/schedules/exception-times";
@@ -87,7 +88,7 @@ async function Overview({ searchParams }: Pick<Props, "searchParams">) {
               range={range}
               showCreator={false}
               lead={
-                <Link href={`/students/${e.studentId}`} className="font-semibold hover:underline">
+                <Link href={studentHref(e.student.publicId)} className="font-semibold hover:underline">
                   {t("common.fullName", { first: e.student.firstName, last: e.student.lastName })}
                 </Link>
               }

@@ -305,7 +305,7 @@ describe("inPeriod", () => {
     expect(listed.map((e) => e.id)).toEqual([running.id, upcomingAda.id, upcomingBen.id, lastMinute.id]);
     expect(listed[0]).toMatchObject({
       studentId: ada.id,
-      student: { firstName: "Ada", lastName: ada.last_name },
+      student: { publicId: ada.public_id, firstName: "Ada", lastName: ada.last_name },
       startsAt: iso("2026-12-09T09:00"),
       endsAt: iso("2026-12-11T10:00"),
       title: "Trip",

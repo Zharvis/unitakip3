@@ -394,7 +394,7 @@ describe("copying a Roll call", () => {
     expect(read).toMatchObject({ publicId: copy.publicId, status: "open", titleId: null, scope: { kind: "group", label: group.name } });
     const byId = new Map(read!.students.map((s) => [s.studentId, s]));
     expect(studentIds(read)).toEqual(sorted([ada.id, ben.id, cem.id]));
-    expect(byId.get(ada.id)).toMatchObject({ markId: marks.present.id, note: null, prefilled: false });
+    expect(byId.get(ada.id)).toMatchObject({ studentPublicId: ada.public_id, markId: marks.present.id, note: null, prefilled: false });
     expect(byId.get(ben.id)).toMatchObject({ markId: marks.absent.id, note: null });
     expect(byId.get(cem.id)).toMatchObject({ markId: null });
     expect(await rollCalls.read(staff, original.id)).toMatchObject({ status: "saved", titleId: title });

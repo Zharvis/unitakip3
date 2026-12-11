@@ -24,6 +24,7 @@ import { ChangingSoon } from "./changing-soon";
 
 export type BoardStudent = {
   id: number;
+  publicId: string;
   name: string;
   outsidePaused: boolean;
   /** Where they are now (`now.locationId`), which room lists them; null for none. */
@@ -98,7 +99,7 @@ export function BoardView(props: Props) {
   useEffect(
     () =>
       registerSubmit(() => {
-        if (single) router.push(studentHref(single.id));
+        if (single) router.push(studentHref(single.publicId));
       }),
     [registerSubmit, single, router],
   );
@@ -432,11 +433,11 @@ function Tags({ s }: { s: BoardStudent }) {
 function StudentCard({ s, instant }: { s: BoardStudent; instant: string }) {
   const { t, f } = useI18n();
   return (
-    <DayPreview studentId={s.id} name={s.name}>
+    <DayPreview studentId={s.id} studentPublicId={s.publicId} name={s.name}>
       {(describedBy, action) => (
         <NameCard
           name={s.name}
-          href={studentHref(s.id)}
+          href={studentHref(s.publicId)}
           describedBy={describedBy}
           action={action}
           tags={<Tags s={s} />}
@@ -473,7 +474,7 @@ function Answer({
       aria-live="polite"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Link href={studentHref(s.id)} className="text-xl font-bold hover:underline">
+        <Link href={studentHref(s.publicId)} className="text-xl font-bold hover:underline">
           {s.name}
         </Link>
         <Tags s={s} />

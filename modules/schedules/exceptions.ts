@@ -135,8 +135,8 @@ export async function recentOf(supabase: Client, studentId: number, now: Date): 
   return data.map(fromRow);
 }
 
-/** An Exception in everyone's list, with its Student's name. */
-export type PeriodException = Exception & { student: { firstName: string; lastName: string } };
+/** An Exception in everyone's list, with its Student's name and public_id. */
+export type PeriodException = Exception & { student: { publicId: string; firstName: string; lastName: string } };
 
 /**
  * Everyone's Exceptions in a period, by start: those of active Students that end after `from` and
@@ -149,7 +149,7 @@ export async function inPeriod(
 ): Promise<PeriodException[]> {
   let query = supabase
     .from("student_exceptions")
-    .select(`${COLUMNS}, student:students!inner(first_name, last_name)`)
+    .select(`${COLUMNS}, student:students!inner(public_id, first_name, last_name)`)
     .eq("student.is_active", true)
     .gt("ends_at", from.toISOString())
     .lt("starts_at", until.toISOString());
@@ -164,7 +164,7 @@ export async function inPeriod(
   const { data } = check(await query.order("starts_at").order("id"));
   return data.map((e) => ({
     ...fromRow(e),
-    student: { firstName: e.student.first_name, lastName: e.student.last_name },
+    student: { publicId: e.student.public_id, firstName: e.student.first_name, lastName: e.student.last_name },
   }));
 }
 

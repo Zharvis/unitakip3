@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, UserRound } from "lucide-react";
-import { parseId } from "@/lib/action";
+import { parsePublicId } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { studentHref } from "@/lib/routes";
@@ -46,11 +46,11 @@ export default async function StudentRollCallsPage({ params, searchParams }: Pro
 }
 
 async function StudentRollCalls({ params, searchParams }: Props) {
-  const id = parseId((await params).id);
-  if (id === null) notFound();
+  const publicId = parsePublicId((await params).id);
+  if (publicId === null) notFound();
   const [{ supabase }, i18n, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
   const { t, f } = i18n;
-  const data = await report.ofStudent(supabase, i18n, id, sp);
+  const data = await report.ofStudentByPublicId(supabase, i18n, publicId, sp);
   if (!data) notFound();
   const { student, filters, cycles, titles, levels, rate, rollCalls } = data;
 
@@ -59,13 +59,13 @@ async function StudentRollCalls({ params, searchParams }: Props) {
       <PageHeader title={student.name}>
         {!student.isActive && <Badge>{t("common.inactive")}</Badge>}
         {/* Back to where the Roster shows this Student, on Attendance's tab. */}
-        <Link href={studentHref(student.id, { tab: ATTENDANCE_TAB })} className={`${btn.secondary} ms-auto`}>
+        <Link href={studentHref(student.publicId, { tab: ATTENDANCE_TAB })} className={`${btn.secondary} ms-auto`}>
           <UserRound aria-hidden />
           {t("attendance.student.roster")}
         </Link>
       </PageHeader>
       <StudentFilters
-        studentId={student.id}
+        studentPublicId={student.publicId}
         period={filters.period}
         titleId={filters.titleId}
         cycles={cycles}

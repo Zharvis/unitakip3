@@ -44,10 +44,12 @@ type Place = { left: number; width: number; maxHeight: number } & ({ top: number
  */
 export function DayPreview({
   studentId,
+  studentPublicId,
   name,
   children,
 }: {
   studentId: number;
+  studentPublicId: string;
   name: string;
   children: (describedBy?: string, action?: React.ReactNode) => React.ReactNode;
 }) {
@@ -152,7 +154,7 @@ export function DayPreview({
               <DaySchedule studentId={studentId} days={ctx.days} instant={ctx.instant} />
             </Suspense>
           </div>
-          <Link href={studentHref(studentId)} className={`${btn.secondary} self-start`}>
+          <Link href={studentHref(studentPublicId)} className={`${btn.secondary} self-start`}>
             {t("board.openStudent")}
           </Link>
         </Dialog>

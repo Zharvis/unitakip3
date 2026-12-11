@@ -784,9 +784,9 @@ function NoteSheet({
   return (
     <Dialog
       title={
-        historyLink ? (
+        historyLink && row.studentPublicId ? (
           <Link
-            href={`/attendance/students/${row.studentId}`}
+            href={`/attendance/students/${row.studentPublicId}`}
             title={t("attendance.student.open", { name: row.name })}
             className="inline-flex max-w-full items-center gap-1 underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
           >

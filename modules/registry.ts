@@ -50,7 +50,7 @@ export type GroupPanelProps = SettingsSectionProps & { group: { id: number; kind
  * the page has already found, and the signed-in staff member as `viewer`.
  */
 export type StudentPanelProps = SettingsSectionProps & {
-  student: { id: number; firstName: string; lastName: string; isActive: boolean };
+  student: { id: number; publicId: string; firstName: string; lastName: string; isActive: boolean };
 };
 
 /** One Student badge: a short label next to a Student's name on the Students list. */

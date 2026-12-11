@@ -14,13 +14,13 @@ type Filters = { period: Period; titleId: number | null };
  * the URL, which the page reads.
  */
 export function StudentFilters({
-  studentId,
+  studentPublicId,
   period,
   titleId,
   cycles,
   titles,
 }: Filters & {
-  studentId: number;
+  studentPublicId: string;
   /** Facility Cycles, newest first. */
   cycles: readonly Cycle[];
   /** Every Roll call title, retired ones included (old Roll calls keep them). */
@@ -30,8 +30,8 @@ export function StudentFilters({
   const [pending, start] = useTransition();
   const current: Filters = { period, titleId };
   const go = (next: Partial<Filters>) => {
-    const href = studentHref(studentId, { ...current, ...next });
-    if (href !== studentHref(studentId, current)) start(() => router.push(href));
+    const href = studentHref(studentPublicId, { ...current, ...next });
+    if (href !== studentHref(studentPublicId, current)) start(() => router.push(href));
   };
 
   return (

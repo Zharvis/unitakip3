@@ -23,7 +23,7 @@ type Props<S> = {
  * Changing soon: who moves on within the hour after the shown instant, grouped by time and where
  * they go. Nothing renders when nobody does. Collapses to a one-line count.
  */
-export function ChangingSoon<S extends SoonStudent & { id: number }>({ students, locations, instant }: Props<S>) {
+export function ChangingSoon<S extends SoonStudent & { id: number; publicId: string }>({ students, locations, instant }: Props<S>) {
   const { t, f } = useI18n();
   const id = useId();
   // Unknown (null) on the server and while hydrating; the breakpoint decides in CSS meanwhile.
@@ -79,7 +79,7 @@ export function ChangingSoon<S extends SoonStudent & { id: number }>({ students,
             <span className="min-w-0">
               {f.list(
                 g.students.map((s) => (
-                  <Link key={s.id} href={studentHref(s.id)} className="hover:underline">
+                  <Link key={s.id} href={studentHref(s.publicId)} className="hover:underline">
                     {s.name}
                   </Link>
                 )),
