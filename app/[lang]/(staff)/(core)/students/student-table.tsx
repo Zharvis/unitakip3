@@ -18,6 +18,7 @@ import { studentHref, studentsHref } from "@/lib/routes";
 import type { RosterGroup, RosterStudent } from "@/lib/students";
 import type { StudentBadge } from "@/modules/registry";
 import { bulkUpdateStudents } from "./actions";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 /** One listed student, as `students.list` gives them, with their badges. */
 export type StudentRow = RosterStudent & {
@@ -247,8 +248,8 @@ export function StudentTable({
             </div>
           </div>
 
-          {/* Desktop/tablet table (md+): wrapped in overflow-x-auto so intermediate widths stay clean */}
-          <div className="-mx-1 hidden overflow-x-auto px-1 md:block">
+          {/* Desktop/tablet table (md+): scrolls sideways so intermediate widths stay clean */}
+          <ScrollArea axis="horizontal" className="-mx-1 hidden md:flex" contentClassName="px-1">
             <table className="w-full text-sm">
               <thead className="text-start text-xs text-mute">
                 <tr>
@@ -326,7 +327,7 @@ export function StudentTable({
                 ])}
               </tbody>
             </table>
-          </div>
+          </ScrollArea>
         </>
       )}
     </>

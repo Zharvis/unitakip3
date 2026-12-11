@@ -20,6 +20,7 @@ import { pendingQueue } from "@/modules/schedules/uni-plan-submission";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeleton";
 import { UniPlansGroupFilter } from "./group-filter";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 export const generateMetadata = pageTitle("nav.uniPlans");
 
@@ -210,7 +211,7 @@ async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
                 </ul>
               </div>
 
-              <div className="-mx-1 hidden overflow-x-auto px-1 md:block">
+              <ScrollArea axis="horizontal" className="-mx-1 hidden md:flex" contentClassName="px-1">
                 <table className="w-full text-sm">
                   <thead className="text-start text-xs text-mute">
                     <tr>
@@ -266,7 +267,7 @@ async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollArea>
             </>
           )}
         </>

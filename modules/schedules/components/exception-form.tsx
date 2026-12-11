@@ -8,8 +8,8 @@ import { useI18n } from "@/lib/i18n/client";
 import { dateToLocal } from "@/lib/time";
 import { deleteException, editException } from "@/app/[lang]/(staff)/(schedules)/exceptions/actions";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { DateTimeInput } from "@/components/date-time-inputs";
-import { input, label } from "@/components/ui";
+import { DateTimeField } from "@/components/date-time-inputs";
+import { label } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -71,11 +71,11 @@ export function ExceptionForm({
       {/* Two fields each (date and time), named by their own aria-labels: a group, not one Field. */}
       <div role="group" aria-labelledby={`${id}-from`} className={label}>
         <span id={`${id}-from`}>{t("common.from")}</span>
-        <DateTimeInput name="starts_at" required defaultValue={initial.startsAt} className={input} aria-label={t("common.from")} />
+        <DateTimeField name="starts_at" required defaultValue={initial.startsAt} aria-label={t("common.from")} />
       </div>
       <div role="group" aria-labelledby={`${id}-to`} className={label}>
         <span id={`${id}-to`}>{t("common.to")}</span>
-        <DateTimeInput name="ends_at" required defaultValue={initial.endsAt} className={input} aria-label={t("common.to")} />
+        <DateTimeField name="ends_at" required defaultValue={initial.endsAt} aria-label={t("common.to")} />
       </div>
       <Field>
         <FieldLabel>{t("common.location")}</FieldLabel>

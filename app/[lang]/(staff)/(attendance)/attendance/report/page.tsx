@@ -9,6 +9,7 @@ import { resolveReportView, studentHref } from "@/modules/attendance/report-peri
 import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Dot, PageHeader } from "@/components/ui";
 import { ReportClient } from "./report-client";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 export const generateMetadata = pageTitle("attendance.report.title");
 
@@ -52,11 +53,12 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
 
   const summarySlot = (
     <Card className="overflow-hidden !p-0">
-      <div
+      <ScrollArea
+        axis="horizontal"
         tabIndex={0}
         role="region"
         aria-labelledby="attendance-summary-caption"
-        className="report-matrix-scroll relative overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine"
+        viewportClassName="report-matrix-scroll focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine"
       >
         <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
           <caption id="attendance-summary-caption" className="sr-only">
@@ -170,7 +172,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
             </tr>
           </tfoot>
         </table>
-      </div>
+      </ScrollArea>
     </Card>
   );
 

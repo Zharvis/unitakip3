@@ -10,6 +10,7 @@ import { Dot } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 export type ChecklistStudent = { id: number; firstName: string; lastName: string; groupId: number | null };
 export type ChecklistGroup = { id: number; name: string; color: string | null };
@@ -82,7 +83,11 @@ export function StudentChecklist({
       <p role="status" className="text-xs font-semibold text-mute">
         {t("attendance.start.selected", { count: checked.size })}
       </p>
-      <div className="flex max-h-[50dvh] flex-col gap-2 overflow-y-auto rounded-[0.75rem] bg-ground p-1">
+      <ScrollArea
+        className="overflow-hidden rounded-[0.75rem] bg-ground"
+        viewportClassName="max-h-[50dvh] overscroll-auto"
+        contentClassName="flex flex-col gap-2 p-1"
+      >
         {sections.map(({ group, students: sectionStudents }) => {
           const visible = sectionStudents.filter((s) => shown.has(s.id)).length;
           const heading = group?.name ?? t("students.groups.noGroup");
@@ -114,7 +119,7 @@ export function StudentChecklist({
           );
         })}
         {shown.size === 0 && <p className="px-2 py-3 text-sm text-mute">{t("attendance.start.noMatch")}</p>}
-      </div>
+      </ScrollArea>
     </div>
   );
 }

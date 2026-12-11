@@ -20,6 +20,7 @@ import {
   type RoundSource,
 } from "@/modules/duties/workspace-model";
 import { useDutiesLocale } from "./use-duties-workspace";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 /**
  * Reusable Current Round readout used on `/duties` (#150) and inside the Current Round preview
@@ -324,11 +325,12 @@ export function CurrentRoundView({
                 <Empty>{t("duties.filters.noMatch")}</Empty>
               </div>
             ) : (
-              <div
+              <ScrollArea
+                axis="horizontal"
                 role="region"
                 tabIndex={0}
                 aria-labelledby={headingId}
-                className="overflow-x-auto focus-visible:ring-2 focus-visible:ring-pine/30 focus-visible:outline-none print:overflow-visible"
+                viewportClassName="focus-visible:ring-2 focus-visible:ring-pine/30 focus-visible:outline-none print:!overflow-visible"
               >
                 <table className="w-full border-collapse text-sm">
                   <thead>
@@ -453,7 +455,7 @@ export function CurrentRoundView({
                     ])}
                   </tbody>
                 </table>
-              </div>
+              </ScrollArea>
             )}
           </Card>
         </TabsPanel>

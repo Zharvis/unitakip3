@@ -105,7 +105,7 @@ test("a Holiday period's editor names its three fields and sends them with its i
   const fields = ["First day", "Last day", "Name"].map(
     (label) => within(editor).getByRole<HTMLInputElement>("textbox", { name: label }).value,
   );
-  expect(fields).toEqual(["01.07.2999", "15.08.2999", "Summer"]);
+  expect(fields).toEqual(["01/07/2999", "15/08/2999", "Summer"]);
 
   await user.type(within(editor).getByRole("textbox", { name: "Name" }), " break");
   await user.click(within(editor).getByRole("button", { name: "Save" }));
@@ -119,7 +119,7 @@ test("the Uni plans expected from date is a labelled date field", async () => {
   const user = await settings();
   const editor = await openEditor(user, "Edit Uni plans expected from");
 
-  expect(within(editor).getByRole<HTMLInputElement>("textbox", { name: "Uni plans expected from" }).value).toBe("01.09.2026");
+  expect(within(editor).getByRole<HTMLInputElement>("textbox", { name: "Uni plans expected from" }).value).toBe("01/09/2026");
 });
 
 test("staff who aren't admins get no Edit or Add buttons", async () => {

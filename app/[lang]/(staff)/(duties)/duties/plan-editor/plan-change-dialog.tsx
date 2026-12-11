@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n/client";
 import type { Message } from "@/lib/i18n/core";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
 import type { DutyPlanStudent, PlanChange } from "@/modules/duties/plans-model";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 /**
  * The confirmation popup before an edit to a published Duty plan is saved (ADR 0014). It lists
@@ -83,7 +84,8 @@ export function PlanChangeDialog({
             <p className="font-semibold text-ink-strong">
               {t("duties.planEdit.changeStudents", { count: change.students.length })}
             </p>
-            <ul className="flex max-h-[40dvh] flex-col gap-1.5 overflow-y-auto overscroll-contain">
+            <ScrollArea viewportClassName="max-h-[40dvh]">
+              <ul className="flex flex-col gap-1.5">
               {change.students.map((s) => (
                 <li key={s.studentId} className="rounded-xl bg-sunken px-3 py-2">
                   <p className="font-semibold text-ink">{nameOf(s.studentId)}</p>
@@ -98,6 +100,7 @@ export function PlanChangeDialog({
                 </li>
               ))}
             </ul>
+            </ScrollArea>
           </div>
         )}
 

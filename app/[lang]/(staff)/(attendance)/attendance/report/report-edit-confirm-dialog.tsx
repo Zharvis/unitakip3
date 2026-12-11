@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n/client";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import type { WeightedMark } from "@/modules/attendance/lists";
 import type { MatrixConflictCell, MatrixEditDiff } from "@/modules/attendance/report-matrix-edit";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 function MarkValue({ mark }: { mark: WeightedMark | undefined }) {
   const { t } = useI18n();
@@ -89,7 +90,11 @@ export function ReportEditConfirmDialog({
         </div>
       )}
 
-      <div className="max-h-[50dvh] overflow-y-auto overscroll-contain rounded-[var(--radius-card)] border border-line bg-ground/60 p-3">
+      <ScrollArea
+        className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-ground/60"
+        viewportClassName="max-h-[50dvh]"
+        contentClassName="p-3"
+      >
         <ul className="flex flex-col gap-3">
           {diff.rollCalls.map((rc) => (
             <li key={rc.rollCallId} className="flex flex-col gap-1.5">
@@ -129,7 +134,7 @@ export function ReportEditConfirmDialog({
             </li>
           ))}
         </ul>
-      </div>
+      </ScrollArea>
 
       <div className="flex flex-wrap justify-end gap-2">
         {/* Saving disables these while one of them has the focus, which must stay in the dialog. */}

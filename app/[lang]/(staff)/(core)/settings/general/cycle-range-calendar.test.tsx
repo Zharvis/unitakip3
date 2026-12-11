@@ -38,7 +38,7 @@ test("it is a named calendar in the app's language that starts empty on today's 
   expect(screen.getAllByRole("columnheader").map((th) => [th.textContent, th.getAttribute("aria-label")])[0]).toEqual(["Mon", "Monday"]);
   expect(screen.getByRole("button", { name: "Previous month" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Next month" })).toBeTruthy();
-  expect(day("2026-10-10").getAttribute("aria-label")).toBe("Saturday, 10.10.2026, Today");
+  expect(day("2026-10-10").getAttribute("aria-label")).toBe("Saturday, 10/10/2026, Today");
   expect(day("2026-10-10").getAttribute("aria-current")).toBe("date");
   // Each grid shows its own month only.
   expect(document.querySelector('[data-value="2026-09-30"]')).toBeNull();
@@ -48,10 +48,10 @@ test("it is a named calendar in the app's language that starts empty on today's 
 });
 
 test.each([
-  { picks: ["2026-10-12", "2026-10-16"], value: { first_day: "2026-10-12", last_day: "2026-10-16" }, summary: "12.10.2026 – 16.10.2026", days: "5 days" },
-  { picks: ["2026-10-13", "2026-10-13"], value: { first_day: "2026-10-13", last_day: "2026-10-13" }, summary: "13.10.2026", days: "1 day" },
+  { picks: ["2026-10-12", "2026-10-16"], value: { first_day: "2026-10-12", last_day: "2026-10-16" }, summary: "12/10/2026 – 16/10/2026", days: "5 days" },
+  { picks: ["2026-10-13", "2026-10-13"], value: { first_day: "2026-10-13", last_day: "2026-10-13" }, summary: "13/10/2026", days: "1 day" },
   // A day before the first one ends the range too, and becomes its first day.
-  { picks: ["2026-10-16", "2026-10-12"], value: { first_day: "2026-10-12", last_day: "2026-10-16" }, summary: "12.10.2026 – 16.10.2026", days: "5 days" },
+  { picks: ["2026-10-16", "2026-10-12"], value: { first_day: "2026-10-12", last_day: "2026-10-16" }, summary: "12/10/2026 – 16/10/2026", days: "5 days" },
 ])("picking $picks submits $value", async ({ picks, value, summary, days }) => {
   const user = setup();
 
@@ -80,18 +80,18 @@ test("another Cycle's days can't be picked, and a range can't cross them", async
   const user = setup();
 
   expect(day("2026-10-21").getAttribute("aria-disabled")).toBe("true");
-  expect(day("2026-10-21").getAttribute("aria-label")).toBe("Wednesday, 21.10.2026, already in another cycle");
+  expect(day("2026-10-21").getAttribute("aria-label")).toBe("Wednesday, 21/10/2026, already in another cycle");
   expect(day("2026-10-05").getAttribute("aria-disabled")).toBe("true");
   await user.click(day("2026-10-21"));
   expect(submitted()).toEqual({ first_day: "", last_day: "" });
-  expect(announcement()).toBe("Wednesday, 21.10.2026 cannot be selected: already in another cycle.");
+  expect(announcement()).toBe("Wednesday, 21/10/2026 cannot be selected: already in another cycle.");
 
   await user.click(day("2026-10-14"));
   expect(day("2026-10-23").getAttribute("aria-disabled")).toBe("true");
-  expect(day("2026-10-23").getAttribute("aria-label")).toBe("Friday, 23.10.2026, would cross another cycle");
+  expect(day("2026-10-23").getAttribute("aria-label")).toBe("Friday, 23/10/2026, would cross another cycle");
   await user.click(day("2026-10-23"));
   expect(submitted()).toEqual({ first_day: "2026-10-14", last_day: "" });
-  expect(announcement()).toBe("Friday, 23.10.2026 cannot be selected: would cross another cycle.");
+  expect(announcement()).toBe("Friday, 23/10/2026 cannot be selected: would cross another cycle.");
 
   await user.click(day("2026-10-19"));
   expect(submitted()).toEqual({ first_day: "2026-10-14", last_day: "2026-10-19" });
@@ -102,10 +102,10 @@ test("editing a Cycle starts on its range, frees its own days, and Clear empties
 
   expect(submitted()).toEqual({ first_day: "2026-10-05", last_day: "2026-10-09" });
   expect(day("2026-10-05").getAttribute("aria-disabled")).toBeNull();
-  expect(day("2026-10-05").getAttribute("aria-label")).toBe("Monday, 05.10.2026, selected first day");
+  expect(day("2026-10-05").getAttribute("aria-label")).toBe("Monday, 05/10/2026, selected first day");
   expect(day("2026-10-07").getAttribute("aria-selected")).toBe("true");
-  expect(day("2026-10-09").getAttribute("aria-label")).toBe("Friday, 09.10.2026, selected last day");
-  expect(screen.getByText("05.10.2026 – 09.10.2026")).toBeTruthy();
+  expect(day("2026-10-09").getAttribute("aria-label")).toBe("Friday, 09/10/2026, selected last day");
+  expect(screen.getByText("05/10/2026 – 09/10/2026")).toBeTruthy();
 
   await user.click(screen.getByRole("button", { name: "Clear" }));
 
@@ -121,7 +121,7 @@ test("starting a new range hides the old one, and Escape brings it back", async 
   await user.click(day("2026-10-12"));
   expect(submitted()).toEqual({ first_day: "2026-10-12", last_day: "" });
   expect(day("2026-10-07").getAttribute("aria-selected")).toBe("false");
-  expect(screen.getByText("12.10.2026 – … (pick last day)")).toBeTruthy();
+  expect(screen.getByText("12/10/2026 – … (pick last day)")).toBeTruthy();
 
   await user.keyboard("{Escape}");
   expect(submitted()).toEqual({ first_day: "2026-10-05", last_day: "2026-10-09" });

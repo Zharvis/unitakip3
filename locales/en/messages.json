@@ -3,6 +3,7 @@
     "description": "Live overview of where every student should be right now."
   },
   "common": {
+    "pagination": "Pages",
     "loading": "Loading…",
     "add": "Add",
     "save": "Save",
@@ -458,20 +459,14 @@
     "deleteConfirm": "Delete this entry?"
   },
   "input": {
-    "invalidDate": "Enter a date as {format}.",
-    "invalidTime": "Enter a time as {format}.",
+    "decrease": "Decrease",
+    "increase": "Increase",
     "openCalendar": "Open calendar",
     "calendar": "Calendar",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "today": "Today",
     "clear": "Clear",
-    "fullDay": "{weekday}, {date}",
-    "clock": "Clock",
-    "openClock": "Choose time",
-    "hour": "Hour",
-    "minute": "Minute",
-    "now": "Now",
     "dateOf": "{label} date",
     "timeOf": "{label} time"
   },

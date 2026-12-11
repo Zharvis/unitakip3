@@ -31,7 +31,7 @@ test("the form and its fields are named and show the URL's filter", () => {
 
   expect(screen.getByRole("form", { name: "Filter roll calls" })).toBeTruthy();
   expect(screen.getByRole("combobox", { name: "Title" }).textContent).toBe("Old (retired)");
-  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "From" }).value).toBe("01.03.2026");
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "From" }).value).toBe("01/03/2026");
   expect(screen.getByRole<HTMLInputElement>("textbox", { name: "To" }).value).toBe("");
   expect(screen.getByRole("link", { name: "Clear filters" }).getAttribute("href")).toBe("/attendance");
 });
@@ -45,8 +45,8 @@ test("with no filter the title reads Any title and there is nothing to clear", (
 
 test.each([
   { pick: "Morning", day: "", href: "/attendance?title=10" },
-  { pick: null, day: "05.03.2026", href: "/attendance?from=2026-03-05" },
-  { pick: "Morning", day: "05.03.2026", href: "/attendance?title=10&from=2026-03-05" },
+  { pick: null, day: "05/03/2026", href: "/attendance?from=2026-03-05" },
+  { pick: "Morning", day: "05/03/2026", href: "/attendance?title=10&from=2026-03-05" },
   { pick: null, day: "", href: "/attendance" },
 ])("Filter with title $pick and from '$day' goes to $href", async ({ pick, day, href }) => {
   const user = setup();

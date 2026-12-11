@@ -179,7 +179,7 @@ export function CycleRangeCalendar({
           months={months}
           today={today}
           unavailable={calendar.blockingCycles.map((c) => ({ from: c.firstDay, to: c.lastDay }))}
-          locale={settings.code}
+          locale={settings.intlLocale}
           weekStartsOn={settings.weekStart % 7}
           showOutsideDays={false}
           className="relative"

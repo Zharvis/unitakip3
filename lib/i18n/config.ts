@@ -8,13 +8,12 @@ export type RawLocaleConfig = {
   /** Locale to take missing messages and settings from. Defaults to the default locale. */
   fallback?: string;
   dir?: "ltr" | "rtl";
-  /** Date display/input pattern: DD (or D), MM (or M), YYYY and separators, e.g. "DD.MM.YYYY". */
+  /** The `Intl` locale date and time fields follow, like "en-GB" for day-first dates and a 24h clock. Defaults to the code; never inherited. */
+  intlLocale?: string;
+  /** Date display pattern: DD (or D), MM (or M), YYYY and separators, e.g. "DD.MM.YYYY". */
   dateFormat?: string;
-  /** Shown in empty date fields. Defaults to dateFormat (e.g. "TT.MM.JJJJ" for German). */
-  datePlaceholder?: string;
   /** "HH:mm" | "H:mm" (24h) or "hh:mm a" | "h:mm a" (12h). */
   timeFormat?: string;
-  timePlaceholder?: string;
   /** AM/PM labels for 12h formats. Defaults to the language's own (from Intl). */
   dayPeriods?: [string, string];
   /** First day of the week in plan grids: 1 = Monday … 7 = Sunday. */
@@ -66,12 +65,10 @@ export function fallbackChain(code: string): string[] {
   return fallbackChainIn(registry, code);
 }
 
-const BASE: Omit<LocaleSettings, "code" | "name"> = {
+const BASE: Omit<LocaleSettings, "code" | "name" | "intlLocale"> = {
   dir: "ltr",
   dateFormat: "YYYY-MM-DD",
-  datePlaceholder: "",
   timeFormat: "HH:mm",
-  timePlaceholder: "",
   weekStart: 1,
   workdays: [1, 2, 3, 4, 5],
 };
@@ -79,11 +76,8 @@ const BASE: Omit<LocaleSettings, "code" | "name"> = {
 export function localeSettingsIn(reg: Registry, code: string): LocaleSettings {
   const merged = Object.assign({}, BASE, ...fallbackChainIn(reg, code).reverse().map((c) => reg.locales[c]));
   delete merged.fallback;
-  // Placeholders only inherit when the format they describe is inherited too.
-  const own = reg.locales[code] ?? {};
-  if (!merged.datePlaceholder || (own.dateFormat && !own.datePlaceholder)) merged.datePlaceholder = merged.dateFormat;
-  if (!merged.timePlaceholder || (own.timeFormat && !own.timePlaceholder)) merged.timePlaceholder = merged.timeFormat;
-  return { ...merged, code };
+  // A region is one language's choice, so a locale falling back to English doesn't take en-GB.
+  return { ...merged, code, intlLocale: reg.locales[code]?.intlLocale ?? code };
 }
 
 export function localeSettings(code: string): LocaleSettings {

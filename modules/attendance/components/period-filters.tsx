@@ -4,8 +4,7 @@ import { useMemo } from "react";
 import { cycleLabel, cyclesNewestFirst, matchingCycle, type Cycle } from "@/lib/cycles";
 import { useI18n } from "@/lib/i18n/client";
 import { cyclePeriod, type Period } from "@/modules/attendance/report-period";
-import { DateInput } from "@/components/date-time-inputs";
-import { input } from "@/components/ui";
+import { DateField } from "@/components/date-time-inputs";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 
@@ -52,8 +51,7 @@ export function PeriodFilters({
     [titles, t],
   );
 
-  // A day field reports its value as it is typed: only a whole, real day moves the page.
-  const day = (end: keyof Period) => (iso: string) => {
+  const day = (end: keyof Period) => (iso: string | null) => {
     if (iso) onChange({ period: { ...period, [end]: iso } });
   };
 
@@ -61,11 +59,11 @@ export function PeriodFilters({
     <>
       <Field>
         <FieldLabel>{t("common.from")}</FieldLabel>
-        <DateInput key={`from-${period.from}-${resetKey}`} value={period.from} onValue={day("from")} className={input} />
+        <DateField key={`from-${period.from}-${resetKey}`} value={period.from} onValueChange={day("from")} />
       </Field>
       <Field>
         <FieldLabel>{t("common.to")}</FieldLabel>
-        <DateInput key={`to-${period.to}-${resetKey}`} value={period.to} onValue={day("to")} className={input} />
+        <DateField key={`to-${period.to}-${resetKey}`} value={period.to} onValueChange={day("to")} />
       </Field>
       {orderedCycles.length > 0 && (
         <Field>

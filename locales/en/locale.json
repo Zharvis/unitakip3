@@ -1,7 +1,8 @@
 {
   "name": "English",
   "dir": "ltr",
-  "dateFormat": "DD.MM.YYYY",
+  "intlLocale": "en-GB",
+  "dateFormat": "DD/MM/YYYY",
   "timeFormat": "HH:mm",
   "weekStart": 1,
   "workdays": [1, 2, 3, 4, 5]

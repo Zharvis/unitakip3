@@ -53,6 +53,7 @@ import {
   type ShellNavBadge,
   type ShellNavItem,
 } from "@/lib/module-manifest";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 /** From here the desktop sidebar sits beside the content; md..xl uses the mini rail + drawer. */
 const WIDE = BREAKPOINT.xl;
@@ -444,7 +445,7 @@ function ShellChrome({
 
   /** The guide: the active area's name, its pages and the legal links. Docked at xl, in a drawer below. */
   const guide = (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-3 pb-4">
+    <ScrollArea className="flex-1" contentClassName="flex min-h-full flex-col px-3 pt-3 pb-4">
       {area && (
         <div className="mb-2 flex items-center gap-2 px-3 text-xs font-bold text-mute">
           <NavIcon icon={area.icon} current size="sm" />
@@ -474,7 +475,7 @@ function ShellChrome({
       <div className="mt-auto pt-4">
         <div className="border-t border-line pt-3">{footer}</div>
       </div>
-    </div>
+    </ScrollArea>
   );
 
   return (
@@ -576,8 +577,9 @@ function ShellChrome({
       <nav
         aria-label={t("nav.main")}
         data-tour="nav-rail"
-        className="fixed start-0 top-14 bottom-0 z-20 hidden w-[4.75rem] flex-col items-center gap-1 overflow-y-auto bg-chrome px-1.5 pt-3 pb-4 md:flex xl:group-data-[guide=expanded]/shell:hidden"
+        className="fixed start-0 top-14 bottom-0 z-20 hidden w-[4.75rem] flex-col bg-chrome md:flex xl:group-data-[guide=expanded]/shell:hidden"
       >
+        <ScrollArea className="flex-1" contentClassName="flex flex-col items-center gap-1 px-1.5 pt-3 pb-4">
         {sidebarItems.map((item) => {
           const label = t(item.label);
           return (
@@ -607,6 +609,7 @@ function ShellChrome({
             </Link>
           );
         })}
+      </ScrollArea>
       </nav>
 
       {/* Desktop Focused Current-Module Sidebar, docked beside the content (xl+, unless folded) */}
@@ -682,11 +685,11 @@ function ShellChrome({
         {/* Mobile Minimal 9-dot Bottom Sheet */}
         <DrawerBackdrop />
         <DrawerContent aria-label={t("nav.main")}>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <ScrollArea className="flex-1" contentClassName="px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-line-strong" aria-hidden />
             {appGridContent}
             <div className="mt-3 border-t border-line pt-3">{footer}</div>
-          </div>
+          </ScrollArea>
         </DrawerContent>
       </Drawer>
     </>

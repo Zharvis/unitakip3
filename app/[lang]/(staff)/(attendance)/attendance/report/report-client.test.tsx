@@ -134,10 +134,10 @@ test("Edit shows a named mark bar and one named button per cell, the newest Roll
       .getAllByRole("button", { name: /^(Ada|Ben) / })
       .map((b) => [b.getAttribute("aria-label"), pressed(b), b.tabIndex]),
   ).toEqual([
-    ["Ada Lovelace, Morning (01.12.2026): Present", "false", -1],
-    ["Ada Lovelace, Evening (02.12.2026): Present", "true", 0],
-    ["Ben Franklin, Morning (01.12.2026): Unmarked", "false", -1],
-    ["Ben Franklin, Evening (02.12.2026): Not in this roll call", "false", -1],
+    ["Ada Lovelace, Morning (01/12/2026): Present", "false", -1],
+    ["Ada Lovelace, Evening (02/12/2026): Present", "true", 0],
+    ["Ben Franklin, Morning (01/12/2026): Unmarked", "false", -1],
+    ["Ben Franklin, Evening (02/12/2026): Not in this roll call", "false", -1],
   ]);
   expect(within(bar).getByRole("button", { name: "Present (key P)" }).getAttribute("aria-pressed")).toBe("true");
 });
@@ -152,7 +152,7 @@ test("pressing a cell selects it, and the mark bar follows and changes it", asyn
   expect(pressed(within(bar).getByRole("button", { name: /Unmarked/ }))).toBe("true");
 
   await user.click(within(bar).getByRole("button", { name: "Absent (key A)" }));
-  expect(cell("Ben Franklin", "Morning").getAttribute("aria-label")).toBe("Ben Franklin, Morning (01.12.2026): Absent (edited)");
+  expect(cell("Ben Franklin", "Morning").getAttribute("aria-label")).toBe("Ben Franklin, Morning (01/12/2026): Absent (edited)");
   expect(pressed(within(bar).getByRole("button", { name: "Absent (key A)" }))).toBe("true");
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save changes (1)" }).disabled).toBe(false);
 });
@@ -170,14 +170,14 @@ test("the mark bar is off on a cell outside its Roll call, and stays reachable",
 });
 
 test.each([
-  { keys: "{ArrowLeft}", selected: ["Ada Lovelace", "Morning"], label: "Ada Lovelace, Morning (01.12.2026): Present" },
-  { keys: "{ArrowDown}", selected: ["Ben Franklin", "Evening"], label: "Ben Franklin, Evening (02.12.2026): Not in this roll call" },
-  { keys: "{Enter}", selected: ["Ben Franklin", "Evening"], label: "Ben Franklin, Evening (02.12.2026): Not in this roll call" },
-  { keys: "a", selected: ["Ada Lovelace", "Evening"], label: "Ada Lovelace, Evening (02.12.2026): Absent (edited)" },
-  { keys: "{Backspace}", selected: ["Ada Lovelace", "Evening"], label: "Ada Lovelace, Evening (02.12.2026): Unmarked (edited)" },
-  { keys: " ", selected: ["Ada Lovelace", "Evening"], label: "Ada Lovelace, Evening (02.12.2026): Absent (edited)" },
-  { keys: "{ArrowDown}l", selected: ["Ben Franklin", "Evening"], label: "Ben Franklin, Evening (02.12.2026): Not in this roll call" },
-  { keys: "{ArrowDown}{ArrowLeft}l", selected: ["Ben Franklin", "Morning"], label: "Ben Franklin, Morning (01.12.2026): Late (edited)" },
+  { keys: "{ArrowLeft}", selected: ["Ada Lovelace", "Morning"], label: "Ada Lovelace, Morning (01/12/2026): Present" },
+  { keys: "{ArrowDown}", selected: ["Ben Franklin", "Evening"], label: "Ben Franklin, Evening (02/12/2026): Not in this roll call" },
+  { keys: "{Enter}", selected: ["Ben Franklin", "Evening"], label: "Ben Franklin, Evening (02/12/2026): Not in this roll call" },
+  { keys: "a", selected: ["Ada Lovelace", "Evening"], label: "Ada Lovelace, Evening (02/12/2026): Absent (edited)" },
+  { keys: "{Backspace}", selected: ["Ada Lovelace", "Evening"], label: "Ada Lovelace, Evening (02/12/2026): Unmarked (edited)" },
+  { keys: " ", selected: ["Ada Lovelace", "Evening"], label: "Ada Lovelace, Evening (02/12/2026): Absent (edited)" },
+  { keys: "{ArrowDown}l", selected: ["Ben Franklin", "Evening"], label: "Ben Franklin, Evening (02/12/2026): Not in this roll call" },
+  { keys: "{ArrowDown}{ArrowLeft}l", selected: ["Ben Franklin", "Morning"], label: "Ben Franklin, Morning (01/12/2026): Late (edited)" },
 ])("the grid's keys still work on its cells: $keys", async ({ keys, selected, label }) => {
   const user = setup();
   await edit(user);
@@ -286,8 +286,8 @@ test("the filters dialog names its controls and shows the current sort, view and
     ["Summary", "false"],
   ]);
   expect(within(dialog).getByRole("combobox", { name: "Roll call title" }).textContent).toBe("All titles");
-  expect(within(dialog).getByRole<HTMLInputElement>("textbox", { name: "From" }).value).toBe("01.12.2026");
-  expect(within(dialog).getByRole<HTMLInputElement>("textbox", { name: "To" }).value).toBe("31.12.2026");
+  expect(within(dialog).getByRole<HTMLInputElement>("textbox", { name: "From" }).value).toBe("01/12/2026");
+  expect(within(dialog).getByRole<HTMLInputElement>("textbox", { name: "To" }).value).toBe("31/12/2026");
   expect(within(within(dialog).getByRole("group", { name: "Quick filters" })).getAllByRole("button", { pressed: false })).toHaveLength(4);
 
   await user.click(within(dialog).getByRole("button", { name: "Done" }));

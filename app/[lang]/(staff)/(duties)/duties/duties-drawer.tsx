@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { btn } from "@/components/ui";
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { useI18n } from "@/lib/i18n/client";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 /**
  * Reusable fly-in side drawer for Duties panels (Coverage, Fairness, Current Round preview): render
@@ -64,9 +65,12 @@ export function DutiesDrawer({
           </DrawerClose>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-4">
+        <ScrollArea
+          className="flex-1"
+          contentClassName="px-4 py-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-4"
+        >
           {children}
-        </div>
+        </ScrollArea>
       </DrawerContent>
     </Drawer>
   );

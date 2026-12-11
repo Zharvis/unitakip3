@@ -38,11 +38,20 @@ is defined in one file. A design change is made there, not in pages.
 | `radio.tsx` | `Radio`, `RadioGroup` |
 | `collapsible.tsx` | `Collapsible`, `CollapsibleTrigger`, `CollapsiblePanel` (replaces `<details>`) |
 | `calendar.tsx`, `slider.tsx`, `color-picker.tsx` | The `Calendar*`, `Slider*` and `ColorPicker*` parts |
-| `choice-grid.tsx` | `ChoiceGrid`, `ChoiceGridCell`: our own primitive on `createGridFocus`, a 2-D grid of choices (the clock) |
+| `date-picker.tsx` | `DatePicker`, `DatePickerInput`, `DatePickerTrigger` (icon over the input's end), `DatePickerContent`, `DatePickerPreset`, `DatePickerClear`, `DatePickerHint`; the calendar inside is the `Calendar*` parts |
+| `time-input.tsx` | `TimeInput` (renders its segments; `unstyled` for a control that draws its own box), `TimeInputSegment` |
+| `number-input.tsx` | `NumberInput`, `NumberInputGroup`, `NumberInputControl`, `NumberInputDecrement`, `NumberInputIncrement` |
+| `avatar.tsx` | `Avatar`, `AvatarImage`, `AvatarFallback` |
+| `pagination.tsx` | `Pagination`, `PaginationList`, `PaginationItem`, `PaginationPrevious`, `PaginationNext`, `PaginationLink`, `PaginationEllipsis` |
+| `scroll-area.tsx` | `ScrollArea`: root, viewport, content and house scrollbars in one (`axis`, `className` for the box, `viewportClassName`, `contentClassName`, `viewportRef`; `role`, `aria-label` and `tabIndex` land on the scroller) |
 
-Date and time fields are `DateInput`, `TimeInput` and `DateTimeInput` in `components/date-time-inputs.tsx`
-(they parse and format with the app's locale rules, which ui-sdk's own date parts don't follow), and
-the colour field is `components/color-picker.tsx`.
+Date and time fields are `DateField`, `TimeField` and `DateTimeField` in `components/date-time-inputs.tsx`:
+ui-sdk's Date Picker (with the calendar, Today and Clear) and Time Input, set to the locale's `intlLocale`
+(`en-GB` for English: day-first dates, 24h clock),
+the facility's time zone and the locale's first weekday. They type and show dates and times the way
+`Intl` writes them for that locale, not `dateFormat`/`timeFormat` from `locale.json` (those still format
+text the app displays), and submit ISO values (`YYYY-MM-DD`, `HH:mm`, `YYYY-MM-DDTHH:mm`).
+Newer/older paging is `components/pager.tsx`, and the colour field is `components/color-picker.tsx`.
 
 A component without a file here gets one, named after it, the first time it is needed. A wrapper:
 
@@ -69,6 +78,10 @@ A component without a file here gets one, named after it, the first time it is n
   empty option. A `Checkbox` or `Switch` submits `value` (default `"on"`) only while checked.
 - **State goes through the change callbacks** (`onValueChange`, `onCheckedChange`, `onOpenChange`),
   not DOM listeners.
+- **Scroll regions are `ScrollArea`**: a page's or panel's own scroller (drawer bodies, long lists, wide
+  tables) uses it, not `overflow-auto`. Popup panels (Select, Menu, Autocomplete, Command list, Dialog
+  and Popover content) keep native scrolling: the popup is its own scroller and its part keeps the
+  highlighted item in view.
 - **Popups render in place** in the top layer: no portals, no positioning code. Selectors like
   `space-y-*`, `divide-y` or `& > *` on a parent also match open popup content among its children.
 - **Lists are keyed by value or id**, never by index.

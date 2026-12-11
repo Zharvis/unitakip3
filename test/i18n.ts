@@ -6,10 +6,9 @@ const english: LocaleSettings = {
   code: "en",
   name: "English",
   dir: "ltr",
-  dateFormat: "DD.MM.YYYY",
-  datePlaceholder: "DD.MM.YYYY",
+  intlLocale: "en-GB",
+  dateFormat: "DD/MM/YYYY",
   timeFormat: "HH:mm",
-  timePlaceholder: "HH:mm",
   weekStart: 1,
   workdays: [1, 2, 3, 4, 5],
 };

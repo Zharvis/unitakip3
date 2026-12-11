@@ -10,9 +10,9 @@ import { groupSections } from "@/lib/group-sections";
 import { useI18n } from "@/lib/i18n/client";
 import { localDayKey } from "@/lib/time";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { DateInput } from "@/components/date-time-inputs";
+import { DateField } from "@/components/date-time-inputs";
 import { Toast, type ToastState } from "@/components/toast";
-import { Badge, Card, Dot, Empty, input } from "@/components/ui";
+import { Badge, Card, Dot, Empty } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -575,7 +575,7 @@ function ChangeDateDialog({
       >
         <Field>
           <FieldLabel>{t("attendance.take.dateLabel")}</FieldLabel>
-          <DateInput value={draftDay} onValue={setDraftDay} max={today} required autoFocus className={input} />
+          <DateField value={draftDay} onValueChange={(v) => setDraftDay(v ?? "")} max={today} required autoFocus />
         </Field>
         <p className="text-xs text-mute">{t("attendance.take.dateHint", { time: f.time(startedAt) })}</p>
         {isFutureError && (

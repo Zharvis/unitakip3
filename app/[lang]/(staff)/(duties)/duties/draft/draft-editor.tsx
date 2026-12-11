@@ -56,6 +56,7 @@ import { RoundMatrix } from "../round-matrix";
 import { useDutiesWorkspace } from "../use-duties-workspace";
 import { DraftCellPicker } from "./draft-cell-picker";
 import { usePendingDraftEdits } from "./use-pending-draft-edits";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 /**
  * Matrix-first shared draft Duty plan editor (`/duties/draft`, Spec #147, Ticket #152):
@@ -643,7 +644,7 @@ export function DraftEditor({
                 <Badge tone="warn">{f.number(ws.coverage.unassignedCount)}</Badge>
               )}
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
+            <ScrollArea className="flex-1" contentClassName="p-3">
               <CoveragePanel
                 coverage={ws.coverage}
                 highlightedDutyTypeId={ws.highlightedDutyTypeId}
@@ -651,7 +652,7 @@ export function DraftEditor({
                 onClearHighlight={ws.clearHighlight}
                 compact
               />
-            </div>
+            </ScrollArea>
           </aside>
         )}
 

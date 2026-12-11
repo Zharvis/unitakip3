@@ -40,7 +40,8 @@ test("its clear button empties the date and leaves, without submitting the form"
   expect(screen.queryByRole("button", { name: "Clear date" })).toBeNull();
   expect(onSubmit).not.toHaveBeenCalled();
 
-  await user.type(screen.getByRole("textbox", { name: "Show until (optional)" }), "1.11.2026");
+  await user.type(screen.getByRole("textbox", { name: "Show until (optional)" }), "01/11/2026");
+  await user.tab();
   expect(submitted()).toEqual({ show_until: "2026-11-01" });
   expect(screen.getByRole("button", { name: "Clear date" })).toBeTruthy();
 });

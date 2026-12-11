@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import { ChevronDown, ListFilter, LoaderCircle, X } from "lucide-react";
-import { Badge, Dot, Notice, btn, input } from "@/components/ui";
+import { Badge, Dot, Notice, btn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@/components/ui/slider";
 import { Toggle } from "@/components/ui/toggle";
-import { DateInput } from "@/components/date-time-inputs";
+import { DateField } from "@/components/date-time-inputs";
 import { NameCard } from "@/components/name-card";
 import { ComingUpNext } from "@/modules/schedules/components/coming-up-next";
 import { AddExceptionButton } from "@/modules/schedules/components/exception-dialog";
@@ -785,12 +785,7 @@ function TimeControls({
         />
         {t("board.now")}
       </Toggle>
-      <DateInput
-        value={date}
-        onValue={(iso) => iso && travel.pickDate(iso)}
-        className={input}
-        aria-label={t("board.date")}
-      />
+      <DateField value={date} onValueChange={(iso) => iso && travel.pickDate(iso)} aria-label={t("board.date")} />
       {filter}
       <Slider
         value={minutes}

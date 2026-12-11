@@ -3,6 +3,7 @@
     "description": "Her talebenin şu anda nerede olması gerektiğine dair canlı genel bakış."
   },
   "common": {
+    "pagination": "Sayfalar",
     "loading": "Yükleniyor…",
     "add": "Ekle",
     "save": "Kaydet",
@@ -458,20 +459,14 @@
     "deleteConfirm": "Bu kayıt silinsin mi?"
   },
   "input": {
-    "invalidDate": "Tarihi {format} biçiminde girin.",
-    "invalidTime": "Saati {format} biçiminde girin.",
+    "decrease": "Azalt",
+    "increase": "Artır",
     "openCalendar": "Takvimi aç",
     "calendar": "Takvim",
     "previousMonth": "Önceki ay",
     "nextMonth": "Sonraki ay",
     "today": "Bugün",
     "clear": "Temizle",
-    "fullDay": "{date} {weekday}",
-    "clock": "Saat seçici",
-    "openClock": "Saat seç",
-    "hour": "Saat",
-    "minute": "Dakika",
-    "now": "Şimdi",
     "dateOf": "{label} tarihi",
     "timeOf": "{label} saati"
   },

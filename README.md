@@ -271,10 +271,9 @@ locales/
    | `name` | `"Deutsch"` | Shown in the language picker (required) |
    | `fallback` | `"de"` | Where missing messages and settings come from (default: `defaultLocale`) |
    | `dir` | `"rtl"` | Text direction |
-   | `dateFormat` | `"DD.MM.YYYY"` | Display and input: `DD`/`D`, `MM`/`M`, `YYYY` and separators |
-   | `datePlaceholder` | `"TT.MM.JJJJ"` | Hint in empty date fields (default: `dateFormat`) |
-   | `timeFormat` | `"HH:mm"` | `HH:mm`, `H:mm` (24h) or `hh:mm a`, `h:mm a` (12h) |
-   | `timePlaceholder` | `"h:mm AM"` | Hint in empty time fields (default: `timeFormat`) |
+   | `intlLocale` | `"en-GB"` | The `Intl` locale date and time fields follow (default: the code; not inherited) |
+   | `dateFormat` | `"DD.MM.YYYY"` | Display: `DD`/`D`, `MM`/`M`, `YYYY` and separators. Date and time fields follow `intlLocale`'s `Intl` conventions instead |
+   | `timeFormat` | `"HH:mm"` | Display: `HH:mm`, `H:mm` (24h) or `hh:mm a`, `h:mm a` (12h) |
    | `dayPeriods` | `["vorm.", "nachm."]` | AM/PM labels (default: from the browser's `Intl` data) |
    | `weekStart` | `7` | First column of the week grids, 1 = Monday … 7 = Sunday |
    | `workdays` | `[7, 1, 2, 3, 4]` | The "Weekdays" shortcut in the plan editor |

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { LayoutList, LoaderCircle, Save } from "lucide-react";
-import { DateInput, TimeInput } from "@/components/date-time-inputs";
-import { Badge, Card, Notice, btn, input, label } from "@/components/ui";
+import { DateField, TimeField } from "@/components/date-time-inputs";
+import { Badge, Card, Notice, btn, label } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -44,6 +44,7 @@ import { HighlightBanner } from "../highlight-banner";
 import { RoundMatrix } from "../round-matrix";
 import { useDutiesWorkspace } from "../use-duties-workspace";
 import { PlanChangeDialog } from "./plan-change-dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 /**
  * Editor for a published-style Duty plan whose changes stay local until saved (ADR 0014): recording
@@ -316,20 +317,18 @@ export function PlanEditor({
               <div className={label}>
                 {t("duties.planEditor.publishedAt")}
                 <span className="inline-flex gap-1.5">
-                  <DateInput
+                  <DateField
                     defaultValue={initial.day}
-                    onValue={setDay}
+                    onValueChange={(v) => setDay(v ?? "")}
                     max={today}
                     required
                     aria-label={t("duties.planEditor.publishDate")}
-                    className={input}
                   />
-                  <TimeInput
+                  <TimeField
                     defaultValue={initial.time}
-                    onValue={setTime}
+                    onValueChange={(v) => setTime(v ?? "")}
                     required
                     aria-label={t("duties.planEditor.publishTime")}
-                    className={input}
                   />
                 </span>
               </div>
@@ -444,7 +443,7 @@ export function PlanEditor({
               <h2 className="text-sm font-bold text-ink-strong">{t("duties.coverage.title")}</h2>
               {ws.coverage.unassignedCount > 0 && <Badge tone="warn">{f.number(ws.coverage.unassignedCount)}</Badge>}
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
+            <ScrollArea className="flex-1" contentClassName="p-3">
               <CoveragePanel
                 coverage={ws.coverage}
                 highlightedDutyTypeId={ws.highlightedDutyTypeId}
@@ -452,7 +451,7 @@ export function PlanEditor({
                 onClearHighlight={ws.clearHighlight}
                 compact
               />
-            </div>
+            </ScrollArea>
           </aside>
         )}
       </div>

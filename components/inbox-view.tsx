@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type MouseEvent, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, CheckCheck, Circle } from "lucide-react";
+import { Check, CheckCheck, Circle } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import {
   announcementHash,
@@ -13,13 +13,14 @@ import {
 import type { Message } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
 import { notifyNotificationsChanged, type InboxItemView } from "@/lib/notifications";
-import { Badge, Card, Empty, Notice, btn } from "@/components/ui";
+import { Badge, Card, Empty, Notice } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import {
   markAllReadAction,
   markReadAction,
   markUnreadAction,
 } from "@/app/[lang]/inbox-actions";
+import { Pager } from "@/components/pager";
 
 type Props = {
   basePath: "/inbox" | "/me/inbox";
@@ -224,24 +225,14 @@ export function InboxView({
         </Card>
       )}
 
-      {(page > 1 || hasNext) && (
-        <div className="flex justify-between gap-3">
-          {page > 1 ? (
-            <Link href={href({ page: page - 1 })} className={btn.secondary}>
-              <ArrowLeft aria-hidden className="rtl:rotate-180" />
-              {t("inbox.newer")}
-            </Link>
-          ) : (
-            <span />
-          )}
-          {hasNext && (
-            <Link href={href({ page: page + 1 })} className={btn.secondary}>
-              {t("inbox.older")}
-              <ArrowRight aria-hidden className="rtl:rotate-180" />
-            </Link>
-          )}
-        </div>
-      )}
+      <Pager
+        page={page}
+        hasNext={hasNext}
+        newerHref={href({ page: page - 1 })}
+        olderHref={href({ page: page + 1 })}
+        newer={t("inbox.newer")}
+        older={t("inbox.older")}
+      />
     </div>
   );
 }

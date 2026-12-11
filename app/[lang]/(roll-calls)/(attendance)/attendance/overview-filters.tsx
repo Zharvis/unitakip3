@@ -7,8 +7,8 @@ import { X } from "lucide-react";
 import { parseId } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
 import { overviewHref, type OverviewFilter } from "@/modules/attendance/overview-filter";
-import { DateInput } from "@/components/date-time-inputs";
-import { btn, input } from "@/components/ui";
+import { DateField } from "@/components/date-time-inputs";
+import { btn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
@@ -69,11 +69,11 @@ export function OverviewFilters({
       </Field>
       <Field>
         <FieldLabel>{t("common.from")}</FieldLabel>
-        <DateInput name="from" defaultValue={filter.from ?? ""} className={input} />
+        <DateField name="from" defaultValue={filter.from} />
       </Field>
       <Field>
         <FieldLabel>{t("common.to")}</FieldLabel>
-        <DateInput name="to" defaultValue={filter.to ?? ""} className={input} />
+        <DateField name="to" defaultValue={filter.to} />
       </Field>
       <Button type="submit" variant="secondary" disabled={pending}>
         {t("attendance.overview.applyFilters")}

@@ -65,12 +65,13 @@ test.each<[string, number | undefined, string | null, string]>([
 test("the from and to fields are each a named group of a date and a time", () => {
   render(<ExceptionForm action={save} locations={locations} initial={times} />);
 
-  const from = within(screen.getByRole("group", { name: "From" })).getAllByRole<HTMLInputElement>("textbox");
-  expect(from.map((i) => [i.getAttribute("aria-label"), i.value])).toEqual([
-    ["From date", "02.03.2026"],
-    ["From time", "08:00"],
-  ]);
-  expect(within(screen.getByRole("group", { name: "To" })).getAllByRole("textbox").length).toBe(2);
+  const from = within(screen.getByRole("group", { name: "From" }));
+  expect(from.getByRole<HTMLInputElement>("textbox", { name: "From date" }).value).toBe("02/03/2026");
+  const time = from.getByRole("group", { name: "From time" });
+  expect(within(time).getAllByRole<HTMLInputElement>("spinbutton").map((s) => s.value)).toEqual(["08", "00"]);
+  const to = within(screen.getByRole("group", { name: "To" }));
+  expect(to.getByRole("textbox", { name: "To date" })).toBeTruthy();
+  expect(to.getByRole("group", { name: "To time" })).toBeTruthy();
 });
 
 test("Cancel calls back without saving", async () => {

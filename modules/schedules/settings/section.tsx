@@ -11,10 +11,10 @@ import {
   SettingsGroup,
   SettingsGroups,
 } from "@/components/settings-layout";
-import { Badge, input } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Radio, RadioGroup } from "@/components/ui/radio";
-import { DateInput } from "@/components/date-time-inputs";
+import { DateField } from "@/components/date-time-inputs";
 import type { SettingsSectionProps } from "@/modules/registry";
 import { getLocations, getSettings } from "../data";
 import * as holiday from "../holiday";
@@ -90,7 +90,7 @@ export async function SchedulesSettings({ supabase, i18n, viewer }: SettingsSect
               <EditorForm action={setUniPlansExpectedFrom}>
                 <Field>
                   <FieldLabel>{t("settings.uniPlansExpectedFrom")}</FieldLabel>
-                  <DateInput name="date" required defaultValue={expectedFrom ?? ""} className={input} />
+                  <DateField name="date" required defaultValue={expectedFrom} />
                 </Field>
               </EditorForm>
               {expectedFrom && (

@@ -14,6 +14,7 @@ import {
   type FairnessTallyModel,
 } from "@/modules/duties/workspace-model";
 import { useFocusTooltip } from "./focus-tooltip";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 const WINDOW_OPTIONS: readonly {
   value: FairnessWindow;
@@ -143,9 +144,10 @@ export function FairnessPanel({
       ) : tally.rows.length === 0 ? (
         <Empty>{t("duties.filters.noMatch")}</Empty>
       ) : (
-        <div
+        <ScrollArea
+          axis="horizontal"
           onScroll={clearFocusTip}
-          className="overflow-x-auto overscroll-x-contain rounded-2xl border border-line bg-surface"
+          className="overflow-hidden rounded-2xl border border-line bg-surface"
         >
           <table className="w-full border-collapse text-sm">
             <thead>
@@ -354,7 +356,7 @@ export function FairnessPanel({
               ])}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
       )}
 
       {focusTooltip}

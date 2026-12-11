@@ -22,6 +22,7 @@ import {
   type EntryForm,
 } from "@/modules/schedules/components/plan-entry-form";
 import type { GridEntry } from "@/modules/schedules/components/weekly-plan";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 type PanelProps = { form: EntryForm; props: PlanEditorProps };
 
@@ -133,7 +134,7 @@ export function EntrySheet({ form, props }: PanelProps) {
             </div>
           </header>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-3">
+          <ScrollArea className="flex-1" contentClassName="flex flex-col gap-4 px-4 py-3">
             <TitleField form={form} props={props} className="w-full !py-2.5 text-base" />
             <div className="grid grid-cols-2 gap-2">
               <TimeStepper form={form} which="start" size="lg" />
@@ -149,7 +150,7 @@ export function EntrySheet({ form, props }: PanelProps) {
             </fieldset>
             {props.locations && <LocationChoice form={form} locations={props.locations} />}
             <FormError form={form} />
-          </div>
+          </ScrollArea>
 
           <footer className="flex shrink-0 items-center gap-2 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <DeleteButton form={form} className="size-11" />

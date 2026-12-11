@@ -6,7 +6,7 @@
 
 import { useId, useState, useTransition } from "react";
 import { Minus, Plus } from "lucide-react";
-import { TimeInput } from "@/components/date-time-inputs";
+import { TimeField } from "@/components/date-time-inputs";
 import { Dot } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Toggle, ToggleGroup } from "@/components/ui/toggle";
@@ -217,19 +217,18 @@ export function TimeStepper({ form, which, size = "md" }: { form: EntryForm; whi
   return (
     <div className="flex flex-col gap-1">
       <span className="text-xs font-bold text-mute">{which === "start" ? t("common.from") : t("common.to")}</span>
-      <div className="flex items-center justify-between rounded-full bg-surface shadow-[var(--shadow-card)] focus-within:ring-2 focus-within:ring-pine/30 has-[[aria-expanded=true]]:ring-2 has-[[aria-expanded=true]]:ring-pine/30">
+      <div className="flex items-center justify-between rounded-full bg-surface shadow-[var(--shadow-card)] focus-within:ring-2 focus-within:ring-pine/30">
         <Button onClick={() => nudge(-1)} aria-label={earlier} title={earlier} className={stepBtn}>
           <Minus aria-hidden />
         </Button>
-        <TimeInput
+        <TimeField
           key={form.rev[which]}
           required
-          fieldClassName="min-w-0 flex-1"
-          openClassName=""
+          unstyled
           defaultValue={which === "start" ? form.start : form.end}
-          onValue={which === "start" ? form.typeStart : form.typeEnd}
+          onValueChange={(v) => (which === "start" ? form.typeStart : form.typeEnd)(v ?? "")}
           aria-label={which === "start" ? t("common.from") : t("common.to")}
-          className={`min-w-0 !w-full bg-transparent py-1.5 text-center font-bold text-ink-strong focus:outline-none ${
+          className={`flex min-w-0 flex-1 justify-center py-1.5 font-bold text-ink-strong tabular-nums ${
             size === "lg" ? "text-base" : "text-sm"
           }`}
         />

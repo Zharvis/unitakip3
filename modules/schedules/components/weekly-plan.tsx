@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 import type { PlanEntry } from "@/modules/schedules/plan-entry";
 import { DAY_END, STEP, fromMin, toMin } from "@/modules/schedules/plan-times";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 /** A plan entry placed on the grid. */
 export type GridEntry = PlanEntry & {
@@ -145,7 +146,7 @@ export function TimeGrid({
     "absolute z-20 flex h-5 -translate-y-3.5 cursor-ns-resize touch-none items-end justify-center pb-1 after:h-1 after:w-6 after:rounded-full after:bg-ink/35 hover:after:bg-ink/60";
 
   return (
-    <div className={`@container rounded-[0.75rem] border border-line ${fit || single ? "" : "overflow-x-auto"}`}>
+    <ScrollArea axis="horizontal" className="@container overflow-hidden rounded-[0.75rem] border border-line">
       <div className={fit || single ? "" : "min-w-[640px]"}>
         {header && (
           <div className={`grid ${cols} border-b border-line`} style={style}>
@@ -321,7 +322,7 @@ export function TimeGrid({
           })}
         </div>
       </div>
-    </div>
+    </ScrollArea>
   );
 }
 

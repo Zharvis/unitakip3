@@ -128,7 +128,8 @@ test.each<["start" | "end", string, "nudgeStart" | "nudgeEnd"]>([
   const step = vi.fn();
   render(<TimeStepper form={entryForm({ [nudge]: step })} which={which} />);
 
-  expect(screen.getByRole<HTMLInputElement>("textbox", { name }).value).toBe(which === "start" ? "08:00" : "09:00");
+  const segments = within(screen.getByRole("group", { name })).getAllByRole<HTMLInputElement>("spinbutton");
+  expect(segments.map((s) => s.value)).toEqual([which === "start" ? "08" : "09", "00"]);
   await user.click(screen.getByRole("button", { name: "15 minutes earlier" }));
   await user.click(screen.getByRole("button", { name: "15 minutes later" }));
 

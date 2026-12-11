@@ -15,6 +15,7 @@ import {
   type RoundWindow,
 } from "@/modules/duties/workspace-model";
 import { useFocusTooltip } from "./focus-tooltip";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 /**
  * Reusable spreadsheet-familiar Round Matrix (used on `/duties` in #149–#151 and `/duties/draft`
@@ -124,11 +125,7 @@ export function RoundMatrix({
           <Empty>{emptyMessage ?? t("duties.filters.noMatch")}</Empty>
         </div>
       ) : (
-        <div
-          ref={scrollRef}
-          onScroll={clearFocusTip}
-          className="overflow-x-auto overscroll-x-contain"
-        >
+        <ScrollArea axis="horizontal" viewportRef={scrollRef} onScroll={clearFocusTip}>
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="border-b border-line">
@@ -359,7 +356,7 @@ export function RoundMatrix({
               ])}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
       )}
 
       {focusTooltip}

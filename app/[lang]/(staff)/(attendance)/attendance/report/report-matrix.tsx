@@ -24,6 +24,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Toggle } from "@/components/ui/toggle";
 import { Toolbar } from "@/components/ui/toolbar";
 import type { MatrixKeyOutcome } from "./use-report-edit-session";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 /** "04.12.2026" -> "04.12", "2026-12-04" -> "12-04": the facility date format minus its year. */
 function withoutYear(date: string) {
@@ -341,14 +342,15 @@ export function ReportMatrix({
         </Toolbar>
       ) : null}
 
-      <div
-        ref={scrollRef}
+      <ScrollArea
+        axis="both"
+        viewportRef={scrollRef}
         tabIndex={0}
         role="region"
         aria-labelledby={captionId}
         onScroll={handleScroll}
         data-scrolled-x={scrolledX ? "true" : undefined}
-        className="report-matrix-scroll relative max-h-[calc(100dvh-13.5rem)] md:max-h-[min(75vh,46rem)] overflow-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine"
+        viewportClassName="report-matrix-scroll max-h-[calc(100dvh-13.5rem)] md:max-h-[min(75vh,46rem)] overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine"
       >
         <table className="w-max border-separate [&_tr>:last-child]:border-e border-spacing-0 text-sm tabular-nums">
           <caption id={captionId} className="sr-only">
@@ -606,7 +608,7 @@ export function ReportMatrix({
             </tr>
           </tfoot>
         </table>
-      </div>
+      </ScrollArea>
     </Card>
   );
 }

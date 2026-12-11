@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { requireRollCallAccess } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
@@ -8,9 +7,10 @@ import * as lists from "@/modules/attendance/lists";
 import { overviewFilter, overviewHref } from "@/modules/attendance/overview-filter";
 import * as rollCalls from "@/modules/attendance/roll-calls";
 import { ListSkeleton } from "@/components/skeleton";
-import { Badge, Card, Empty, PageHeader, btn } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { NewRollCallButton } from "./new-roll-call-button";
 import { OverviewFilters } from "./overview-filters";
+import { Pager } from "@/components/pager";
 
 export const generateMetadata = pageTitle("attendance.overview.title");
 
@@ -103,24 +103,14 @@ async function Overview({ searchParams }: Pick<Props, "searchParams">) {
         </Card>
       )}
 
-      {(page > 1 || hasNext) && (
-        <div className="flex justify-between gap-3">
-          {page > 1 ? (
-            <Link href={overviewHref({ ...filter, page: page - 1 })} className={btn.secondary}>
-              <ArrowLeft aria-hidden className="rtl:rotate-180" />
-              {t("attendance.overview.newer")}
-            </Link>
-          ) : (
-            <span />
-          )}
-          {hasNext && (
-            <Link href={overviewHref({ ...filter, page: page + 1 })} className={btn.secondary}>
-              {t("attendance.overview.older")}
-              <ArrowRight aria-hidden className="rtl:rotate-180" />
-            </Link>
-          )}
-        </div>
-      )}
+      <Pager
+        page={page}
+        hasNext={hasNext}
+        newerHref={overviewHref({ ...filter, page: page - 1 })}
+        olderHref={overviewHref({ ...filter, page: page + 1 })}
+        newer={t("attendance.overview.newer")}
+        older={t("attendance.overview.older")}
+      />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import type { FairnessWindow } from "@/modules/duties/plans-model";
 import type { FairnessSort, FairnessTallyModel } from "@/modules/duties/workspace-model";
 import { DutiesDrawer } from "./duties-drawer";
 import { FairnessPanel } from "./fairness-panel";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 type SharedFairnessProps = {
   tally: FairnessTallyModel;
@@ -58,7 +59,7 @@ export function PinnedFairnessAside({
           </Button>
         </div>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+      <ScrollArea className="flex-1" contentClassName="p-4">
         <FairnessPanel
           tally={tally}
           window={fairnessWindow}
@@ -68,7 +69,7 @@ export function PinnedFairnessAside({
           highlightedDutyTypeId={highlightedDutyTypeId}
           compact
         />
-      </div>
+      </ScrollArea>
     </aside>
   );
 }

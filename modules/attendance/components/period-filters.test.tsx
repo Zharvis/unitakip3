@@ -30,9 +30,9 @@ function setup(props: Partial<React.ComponentProps<typeof PeriodFilters>> = {}) 
 test("every field is named and shows the current filters", () => {
   setup({ titleId: 11 });
 
-  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "From" }).value).toBe("01.11.2026");
-  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "To" }).value).toBe("31.12.2026");
-  expect(screen.getByRole("combobox", { name: "Cycle" }).textContent).toContain("01.11.2026");
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "From" }).value).toBe("01/11/2026");
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "To" }).value).toBe("31/12/2026");
+  expect(screen.getByRole("combobox", { name: "Cycle" }).textContent).toContain("01/11/2026");
   expect(screen.getByRole("combobox", { name: "Roll call title" }).textContent).toBe("Old (retired)");
 });
 
@@ -79,7 +79,8 @@ test("a day field reports a whole day only", async () => {
 
   await user.clear(from);
   expect(onChange).not.toHaveBeenCalled();
-  await user.type(from, "05.11.2026");
+  await user.type(from, "05/11/2026");
+  await user.tab();
 
   expect(onChange).toHaveBeenLastCalledWith({ period: { from: "2026-11-05", to: "2026-12-31" } });
 });

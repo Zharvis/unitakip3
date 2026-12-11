@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { firstParam } from "@/lib/search-params";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -16,6 +16,7 @@ import {
   type HistoryStudentRef,
 } from "@/lib/history-server";
 import { history } from "@/modules/registry";
+import { Pager } from "@/components/pager";
 
 export const generateMetadata = pageTitle("history.title");
 
@@ -160,24 +161,14 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
         ))
       )}
 
-      {(filter.page > 1 || hasNext) && (
-        <div className="flex justify-between gap-3">
-          {filter.page > 1 ? (
-            <Link href={href({ page: filter.page - 1 })} className={btn.secondary}>
-              <ArrowLeft aria-hidden className="rtl:rotate-180" />
-              {t("history.newer")}
-            </Link>
-          ) : (
-            <span />
-          )}
-          {hasNext && (
-            <Link href={href({ page: filter.page + 1 })} className={btn.secondary}>
-              {t("history.older")}
-              <ArrowRight aria-hidden className="rtl:rotate-180" />
-            </Link>
-          )}
-        </div>
-      )}
+      <Pager
+        page={filter.page}
+        hasNext={hasNext}
+        newerHref={href({ page: filter.page - 1 })}
+        olderHref={href({ page: filter.page + 1 })}
+        newer={t("history.newer")}
+        older={t("history.older")}
+      />
     </div>
   );
 }

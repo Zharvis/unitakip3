@@ -205,7 +205,7 @@ test("a Roll call taker gets no delete and no date change", () => {
   setup({ staff: false });
 
   expect(screen.queryByRole("button", { name: "Delete roll call" })).toBeNull();
-  expect(screen.queryByRole("button", { name: /02\.03\.2026/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /02\/03\/2026/ })).toBeNull();
 });
 
 test("a read-only Roll call has no controls", () => {
@@ -351,12 +351,12 @@ test("pressing the chosen scope again applies it again", async () => {
 
 test("the date opens a dialog with a named day field; Cancel changes nothing and returns focus", async () => {
   const user = setup();
-  const opener = screen.getByRole("button", { name: /02\.03\.2026/ });
+  const opener = screen.getByRole("button", { name: /02\/03\/2026/ });
 
   await user.click(opener);
   const dialog = await screen.findByRole("dialog", { name: "Change date" });
   const day = within(dialog).getByRole<HTMLInputElement>("textbox", { name: "Date" });
-  expect(day.value).toBe("02.03.2026");
+  expect(day.value).toBe("02/03/2026");
   await waitFor(() => expect(document.activeElement).toBe(day));
   await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
 
@@ -368,11 +368,11 @@ test("the date opens a dialog with a named day field; Cancel changes nothing and
 test("an earlier day is saved", async () => {
   const user = setup();
 
-  await user.click(screen.getByRole("button", { name: /02\.03\.2026/ }));
+  await user.click(screen.getByRole("button", { name: /02\/03\/2026/ }));
   const dialog = await screen.findByRole("dialog", { name: "Change date" });
   const day = within(dialog).getByRole("textbox", { name: "Date" });
   await user.clear(day);
-  await user.type(day, "01.03.2026");
+  await user.type(day, "01/03/2026");
   await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
   await waitFor(() => expect(actions.setRollCallDate).toHaveBeenCalledExactlyOnceWith(7, "2026-03-01"));

@@ -7,6 +7,7 @@ import { useAppPath, useI18n } from "@/lib/i18n/client";
 import { signOut } from "@/app/[lang]/login/actions";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemePicker } from "@/components/theme-picker";
 import { COARSE_POINTER, useMediaQuery } from "@/lib/device";
@@ -87,9 +88,11 @@ export function UserMenu({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         aria-label={t("nav.account", { name: displayName })}
-        className="relative grid size-9 cursor-pointer place-items-center rounded-full text-[0.8125rem] font-bold tracking-[0.02em] transition-[background-color,color,box-shadow] data-closed:bg-sunken data-closed:text-ink-strong data-closed:hover:bg-pine-soft data-closed:hover:text-pine data-open:bg-pine data-open:text-on-pine"
+        className="group cursor-pointer rounded-full"
       >
-        <span aria-hidden>{initials(name, email, locale)}</span>
+        <Avatar className="text-[0.8125rem] font-bold tracking-[0.02em] transition-[background-color,color,box-shadow] group-data-closed:bg-sunken group-data-closed:text-ink-strong group-data-closed:group-hover:bg-pine-soft group-data-closed:group-hover:text-pine group-data-open:bg-pine group-data-open:text-on-pine">
+          <AvatarFallback aria-hidden>{initials(name, email, locale)}</AvatarFallback>
+        </Avatar>
       </PopoverTrigger>
 
       {/* A reminder opens the panel on its own, and must not pull focus out of what the user is doing. */}

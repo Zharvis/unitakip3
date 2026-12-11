@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, Check, Eraser, Pause, Play, Save } from "lucide-react";
+import { ArrowLeft, Check, Eraser, Minus, Pause, Play, Plus, Save } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { parsePublicId } from "@/lib/action";
 import { studentHref } from "@/lib/routes";
@@ -12,7 +12,13 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, backLink, btn } from "@/components/ui";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import {
+  NumberInput,
+  NumberInputControl,
+  NumberInputDecrement,
+  NumberInputGroup,
+  NumberInputIncrement,
+} from "@/components/ui/number-input";
 import { PlanEditor } from "@/modules/schedules/components/plan-editor";
 import { addPlanEntries, clearPlan, deletePlanEntry, setOutsidePaused, setTravelTime, updatePlanEntry } from "../../plan-actions";
 import { DetailSkeleton } from "@/components/skeleton";
@@ -89,18 +95,27 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
           <Field>
             <FieldLabel>{t("students.travelTime.label")}</FieldLabel>
             <span className="flex items-center gap-2 text-xs font-normal text-mute">
-              <Input
-                type="number"
+              <NumberInput
                 name="travel_minutes"
-                inputMode="numeric"
                 min={uniPlan.TRAVEL_MINUTES.min}
                 max={uniPlan.TRAVEL_MINUTES.max}
                 step={1}
-                defaultValue={plan.travelMinutes?.toString() ?? ""}
-                placeholder={t("students.travelTime.notSet")}
-                aria-describedby="travel-time-hint"
-                className="w-36"
-              />
+                defaultValue={plan.travelMinutes ?? null}
+              >
+                <NumberInputGroup className="w-40">
+                  <NumberInputDecrement aria-label={t("input.decrease")}>
+                    <Minus aria-hidden />
+                  </NumberInputDecrement>
+                  <NumberInputControl
+                    placeholder={t("students.travelTime.notSet")}
+                    aria-describedby="travel-time-hint"
+                    className="text-center"
+                  />
+                  <NumberInputIncrement aria-label={t("input.increase")}>
+                    <Plus aria-hidden />
+                  </NumberInputIncrement>
+                </NumberInputGroup>
+              </NumberInput>
               <span>{t("students.travelTime.unit")}</span>
             </span>
           </Field>
