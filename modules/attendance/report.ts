@@ -37,7 +37,7 @@ export type ReportQuery = {
   from?: ParamValue;
   to?: ParamValue;
   title?: IdParam;
-  group?: IdParam;
+  group?: ParamValue;
   sort?: ParamValue;
 };
 
@@ -53,11 +53,11 @@ export type ReadOptions = {
 };
 
 export type ReportData = Report & {
-  filters: { period: Period; titleId: number | null; groupId: number | null; sort: ReportSort };
+  filters: { period: Period; titleId: number | null; groupId: number | null; groupPublicId: string | null; sort: ReportSort };
   /** Facility Cycles, newest first by `firstDay`. */
   cycles: Cycle[];
   titles: RollCallTitle[];
-  groups: ReportGroup[];
+  groups: (ReportGroup & { publicId: string })[];
   levels: Levels;
 };
 
@@ -255,7 +255,7 @@ export async function read(
   // show them a Report of those.
   if (!levels) {
     return {
-      filters: { period, titleId: null, groupId: null, sort },
+      filters: { period, titleId: null, groupId: null, groupPublicId: null, sort },
       cycles: [],
       titles: [],
       groups: [],
@@ -265,14 +265,16 @@ export async function read(
   }
 
   const titleId = resolveTitleId(query.title, titles);
-  const groupId = groupFilter(asSearchParam(query.group), groups);
+  const selectedGroup = groupFilter(query.group, groups);
+  const groupId = selectedGroup?.id ?? null;
+  const groupPublicId = selectedGroup?.publicId ?? null;
   // A Group or Club filter matches any membership now, and narrows the cell query to its Members.
   const studentIds = groupId === null ? undefined : await memberIds(supabase, groupId);
   const saved = await savedCells(supabase, { period, titleId, studentIds });
   const { students, memberships } = await studentsWithMemberships(supabase, t, [...new Set(saved.cells.map((c) => c.studentId))]);
 
   return {
-    filters: { period, titleId, groupId, sort },
+    filters: { period, titleId, groupId, groupPublicId, sort },
     cycles: cyclesNewestFirst(allCycles),
     titles,
     groups,

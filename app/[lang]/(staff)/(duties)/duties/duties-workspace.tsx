@@ -34,7 +34,7 @@ export function DutiesWorkspace({
   rounds: readonly PublishedRound[];
   dutyTypes: readonly DutyType[];
   students: readonly DutyPlanStudent[];
-  groups: readonly { id: number; name: string; kind: GroupKind; color: string | null }[];
+  groups: readonly { id: number; publicId: string; name: string; kind: GroupKind; color: string | null }[];
 }) {
   const { t, f } = useI18n();
   const [view, setView] = useState<PrimaryView>("matrix");

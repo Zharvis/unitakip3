@@ -50,7 +50,7 @@ export default async function ExceptionsPage({ searchParams }: Props) {
 async function AddFromOverview({ searchParams }: Pick<Props, "searchParams">) {
   const [{ supabase }, sp] = await Promise.all([requireStaff(), searchParams]);
   const [groups, locations] = await Promise.all([getGroups(supabase), getLocations(supabase)]);
-  const listed = await students.active(supabase, { groupId: groupFilter(sp.group, groups) });
+  const listed = await students.active(supabase, { groupId: groupFilter(sp.group, groups)?.id ?? null });
   return (
     <AddExceptionButton
       target={{ kind: "pick", students: listed }}
@@ -65,7 +65,9 @@ async function Overview({ searchParams }: Pick<Props, "searchParams">) {
   const [{ supabase }, { t, f }, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
   const days = periodDays(sp.days);
   const [groups, locations] = await Promise.all([getGroups(supabase), getLocations(supabase)]);
-  const groupId = groupFilter(sp.group, groups);
+  const selectedGroup = groupFilter(sp.group, groups);
+  const groupId = selectedGroup?.id ?? null;
+  const groupPublicId = selectedGroup?.publicId ?? null;
 
   const now = new Date();
   const listed = await exceptions.inPeriod(supabase, { from: now, until: periodEnd(now, days), groupId });
@@ -102,7 +104,7 @@ async function Overview({ searchParams }: Pick<Props, "searchParams">) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-mute">{t("exceptionsOverview.note")}</p>
-      <OverviewFilters days={days} groupId={groupId} groups={groups} />
+      <OverviewFilters days={days} groupPublicId={groupPublicId} groups={groups} />
       {running.length === 0 && upcoming.length === 0 ? (
         <Empty>{t("exceptionsOverview.empty")}</Empty>
       ) : (

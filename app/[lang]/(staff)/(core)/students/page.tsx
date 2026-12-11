@@ -1,12 +1,10 @@
 import { Suspense } from "react";
 import { ListPlus, Plus } from "lucide-react";
-import { parseId } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
 import { getGroups } from "@/lib/groups";
 import { groupFilter } from "@/lib/group-kind";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { rosterFlagFilter } from "@/lib/roster";
-import { firstParam } from "@/lib/search-params";
 import * as students from "@/lib/students";
 import { DialogButton, DialogForm } from "@/components/dialog-button";
 import { Card, Empty, PageHeader, input, label } from "@/components/ui";
@@ -47,20 +45,17 @@ type List = ReturnType<typeof loadList>;
 async function loadList(searchParams: Props["searchParams"]) {
   const [{ supabase, staff }, i18n, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
   const attention = rosterFlagFilter(sp.attention);
-  const read = (groupId: number | null) =>
-    students.list(supabase, {
-      groupId,
-      attention,
-      name: (first, last) => i18n.t("common.fullName", { first, last }),
-      compare: i18n.f.compare,
-    });
-  // The Groups and the list load together; an id that is no Group or Club (an old bookmark) lists
-  // everyone, read again without it.
-  const asked = parseId(firstParam(sp.group));
-  const [groups, askedRoster] = await Promise.all([getGroups(supabase), read(asked)]);
-  const groupId = groupFilter(sp.group, groups);
-  const roster = groupId === asked ? askedRoster : await read(groupId);
-  return { supabase, staff, i18n, groups, groupId, attention, roster };
+  const groups = await getGroups(supabase);
+  const selectedGroup = groupFilter(sp.group, groups);
+  const groupId = selectedGroup?.id ?? null;
+  const groupPublicId = selectedGroup?.publicId ?? null;
+  const roster = await students.list(supabase, {
+    groupId,
+    attention,
+    name: (first, last) => i18n.t("common.fullName", { first, last }),
+    compare: i18n.f.compare,
+  });
+  return { supabase, staff, i18n, groups, groupPublicId, attention, roster };
 }
 
 /** For admins: New student and Add several (bulk add), each opening its dialog. */
@@ -93,7 +88,7 @@ async function NewStudentButtons({ list }: { list: List }) {
 }
 
 async function StudentList({ list }: { list: List }) {
-  const { supabase, staff, i18n, groups, groupId, attention, roster } = await list;
+  const { supabase, staff, i18n, groups, groupPublicId, attention, roster } = await list;
   // What the Modules say about the listed students, next to their names.
   const listed = roster.sections.flatMap((s) => s.students);
   const badges = await studentBadges(supabase, i18n, listed.map((s) => s.id));
@@ -108,8 +103,8 @@ async function StudentList({ list }: { list: List }) {
             isAdmin={staff.role === "admin"}
             groups={groups}
             // A new filter starts a new selection.
-            key={`${groupId ?? "all"}-${attention ?? "all"}`}
-            groupId={groupId}
+            key={`${groupPublicId ?? "all"}-${attention ?? "all"}`}
+            groupPublicId={groupPublicId}
             attention={attention}
             attentionCounts={roster.counts}
             sections={roster.sections.map(({ group, students: rows }) => ({

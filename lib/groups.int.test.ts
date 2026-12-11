@@ -58,14 +58,18 @@ describe("Group and Club CRUD", () => {
     madeGroupIds.push(clubId);
 
     const listed = await groups.getGroups(staff);
-    expect(listed.find((g) => g.id === groupId)).toEqual({
+    const listedGroup = listed.find((g) => g.id === groupId);
+    const listedClub = listed.find((g) => g.id === clubId);
+    expect(listedGroup).toEqual({
       id: groupId,
+      publicId: expect.stringMatching(/^[0-9a-hjkmnp-tv-z]{6}$/),
       name: groupName,
       color: "#2e76b4",
       kind: "group",
     });
-    expect(listed.find((g) => g.id === clubId)).toEqual({
+    expect(listedClub).toEqual({
       id: clubId,
+      publicId: expect.stringMatching(/^[0-9a-hjkmnp-tv-z]{6}$/),
       name: clubName,
       color: null,
       kind: "club",
@@ -174,14 +178,15 @@ describe("list", () => {
     const listedGroups = await groups.list(staff, "group");
     const relevantGroups = listedGroups.filter((g) => g.id === alphaId || g.id === betaId);
     expect(relevantGroups).toEqual([
-      { id: alphaId, name: alphaName, color: null, description: null, memberCount: 0 },
-      { id: betaId, name: betaName, color: "#2e76b4", description: "West wing", memberCount: 2 },
+      { id: alphaId, publicId: expect.stringMatching(/^[0-9a-hjkmnp-tv-z]{6}$/), name: alphaName, color: null, description: null, memberCount: 0 },
+      { id: betaId, publicId: expect.stringMatching(/^[0-9a-hjkmnp-tv-z]{6}$/), name: betaName, color: "#2e76b4", description: "West wing", memberCount: 2 },
     ]);
     expect(listedGroups.some((g) => g.id === clubId)).toBe(false);
 
     const listedClubs = await groups.list(staff, "club");
     expect(listedClubs.find((c) => c.id === clubId)).toEqual({
       id: clubId,
+      publicId: expect.stringMatching(/^[0-9a-hjkmnp-tv-z]{6}$/),
       name: clubName,
       color: "#4b853e",
       description: "Fridays",
@@ -222,6 +227,7 @@ describe("detail", () => {
     const hallDetail = await groups.detail(staff, "group", hallId);
     expect(hallDetail).toEqual({
       id: hallId,
+      publicId: expect.stringMatching(/^[0-9a-hjkmnp-tv-z]{6}$/),
       kind: "group",
       name: hallName,
       color: "#2e76b4",
@@ -231,6 +237,7 @@ describe("detail", () => {
 
     const clubDetail = await groups.detail(staff, "club", clubId);
     expect(clubDetail?.id).toBe(clubId);
+    expect(clubDetail?.publicId).toMatch(/^[0-9a-hjkmnp-tv-z]{6}$/);
     expect(clubDetail?.kind).toBe("club");
     expect(clubDetail?.name).toBe(clubName);
     expect(clubDetail?.color).toBe("#4b853e");
@@ -252,6 +259,26 @@ describe("detail", () => {
     await expect(groups.detail(staff, "team" as unknown as GroupKind, hallId)).rejects.toEqual(
       failsWith("errors.invalidSelection"),
     );
+
+    // detailByPublicId resolves by public_id and enforces kind isolation.
+    expect(await groups.detailByPublicId(staff, "group", hallDetail!.publicId)).toEqual(hallDetail);
+    expect(await groups.detailByPublicId(staff, "club", clubDetail!.publicId)).toEqual(clubDetail);
+    expect(await groups.detailByPublicId(staff, "club", hallDetail!.publicId)).toBeNull();
+    expect(await groups.detailByPublicId(staff, "group", clubDetail!.publicId)).toBeNull();
+    await expect(groups.detailByPublicId(staff, "team" as unknown as GroupKind, hallDetail!.publicId)).rejects.toEqual(
+      failsWith("errors.invalidSelection"),
+    );
+  });
+
+  test.each([
+    ["legacy numeric id", "42"],
+    ["uppercase public_id", "K9X2M8"],
+    ["disallowed Crockford letter", "i12345"],
+    ["too short", "abc12"],
+    ["unknown valid public_id", "000000"],
+  ])("detailByPublicId returns null for %s (%s)", async (_, raw) => {
+    expect(await groups.detailByPublicId(staff, "group", raw)).toBeNull();
+    expect(await groups.detailByPublicId(staff, "club", raw)).toBeNull();
   });
 });
 
@@ -265,11 +292,11 @@ describe("join", () => {
 
     expect(await groups.join(staff, hallB.id, [ada.id, ben.id, ada.id])).toEqual({
       count: 2,
-      group: { id: hallB.id, name: hallB.name, kind: "group" },
+      group: { id: hallB.id, publicId: hallB.public_id, name: hallB.name, kind: "group" },
     });
     expect(await groups.join(staff, hallB.id, [ada.id, ben.id])).toEqual({
       count: 0,
-      group: { id: hallB.id, name: hallB.name, kind: "group" },
+      group: { id: hallB.id, publicId: hallB.public_id, name: hallB.name, kind: "group" },
     });
 
     expect(await membershipsOf(ada.id)).toEqual(sorted(hallB.id, chess.id));
@@ -299,11 +326,11 @@ describe("join", () => {
 
     expect(await groups.join(staff, choir.id, [ada.id])).toEqual({
       count: 1,
-      group: { id: choir.id, name: choir.name, kind: "club" },
+      group: { id: choir.id, publicId: choir.public_id, name: choir.name, kind: "club" },
     });
     expect(await groups.join(staff, chess.id, [ada.id])).toEqual({
       count: 0,
-      group: { id: chess.id, name: chess.name, kind: "club" },
+      group: { id: chess.id, publicId: chess.public_id, name: chess.name, kind: "club" },
     });
 
     expect(await membershipsOf(ada.id)).toEqual(sorted(hall.id, chess.id, choir.id));
@@ -324,7 +351,7 @@ describe("leave", () => {
 
     expect(await groups.leave(staff, chess.id, [ada.id, ben.id])).toEqual({
       count: 1,
-      group: { id: chess.id, name: chess.name, kind: "club" },
+      group: { id: chess.id, publicId: chess.public_id, name: chess.name, kind: "club" },
     });
 
     expect(await membershipsOf(ada.id)).toEqual([]);
@@ -419,6 +446,10 @@ describe("RLS enforcement", () => {
     expect((await groups.list(student, "club")).map((g) => g.id)).toEqual([ownClub.id]);
     expect(await groups.detail(student, "group", otherHall.id)).toBeNull();
     expect(await groups.detail(student, "club", otherClub.id)).toBeNull();
+    expect(await groups.detailByPublicId(student, "group", ownHall.public_id)).toMatchObject({ id: ownHall.id, publicId: ownHall.public_id });
+    expect(await groups.detailByPublicId(student, "club", ownClub.public_id)).toMatchObject({ id: ownClub.id, publicId: ownClub.public_id });
+    expect(await groups.detailByPublicId(student, "group", otherHall.public_id)).toBeNull();
+    expect(await groups.detailByPublicId(student, "club", otherClub.public_id)).toBeNull();
 
     await expect(groups.create(student, "club", { name: uniqueName("StudentClub") })).rejects.toEqual(
       failsWith("errors.forbidden"),

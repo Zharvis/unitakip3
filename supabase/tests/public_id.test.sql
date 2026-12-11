@@ -200,6 +200,114 @@ begin
     '/attendance/students/999999999', 'leaves scheduled_notifications missing target untouched');
 end $$;
 
+-- 5. public.groups public_id: backfill (Groups and Clubs), auto-generation, constraints, immutability, and link rewriting.
+select pg_temp.assert(
+  (select count(*) > 0 and bool_and(public_id ~ '^[0-9a-hjkmnp-tv-z]{6}$') and count(*) = count(distinct public_id)
+   from public.groups),
+  'existing groups and clubs have unique, valid public_ids'
+);
+
+select pg_temp.act_as_admin();
+insert into public.groups (name, kind) values ('Group Auto PublicId', 'group')
+  returning pg_temp.remember('grp_auto', id);
+insert into public.groups (name, kind, public_id) values ('Club Auto PublicId', 'club', 'c7x2m8')
+  returning pg_temp.remember('club_explicit', id);
+insert into public.groups (name, kind) values ('Club Auto Generated', 'club')
+  returning pg_temp.remember('club_auto', id);
+
+select pg_temp.assert(
+  (select public_id ~ '^[0-9a-hjkmnp-tv-z]{6}$' from public.groups where id = pg_temp.fx('grp_auto')),
+  'groups insert auto-populates a valid public_id for a Group'
+);
+select pg_temp.assert(
+  (select public_id ~ '^[0-9a-hjkmnp-tv-z]{6}$' from public.groups where id = pg_temp.fx('club_auto')),
+  'groups insert auto-populates a valid public_id for a Club'
+);
+select pg_temp.assert_eq(
+  (select public_id from public.groups where id = pg_temp.fx('club_explicit')), 'c7x2m8',
+  'groups insert preserves valid explicit public_id'
+);
+select pg_temp.assert_raises(
+  $$ insert into public.groups (name, kind, public_id) values ('Bad Upper', 'group', 'C7X2M8') $$,
+  'groups uppercase public_id fails CHECK constraint', '23514'
+);
+select pg_temp.assert_raises(
+  $$ insert into public.groups (name, kind, public_id) values ('Bad Char', 'club', 'u12345') $$,
+  'groups disallowed char in public_id fails CHECK constraint', '23514'
+);
+select pg_temp.assert_raises(
+  $$ insert into public.groups (name, kind, public_id) values ('Bad Short', 'group', 'abc12') $$,
+  'groups short public_id fails CHECK constraint', '23514'
+);
+select pg_temp.assert_raises(
+  $$ insert into public.groups (name, kind, public_id) values ('Dup Id', 'group', 'c7x2m8') $$,
+  'groups duplicate public_id fails UNIQUE constraint', '23505'
+);
+
+-- Updating other columns succeeds; updating groups.public_id is rejected.
+update public.groups set description = 'Updated desc' where id = pg_temp.fx('grp_auto');
+select pg_temp.assert_eq(
+  (select description from public.groups where id = pg_temp.fx('grp_auto')), 'Updated desc',
+  'updating other group columns succeeds with immutability trigger'
+);
+select pg_temp.assert_raises(
+  format($$ update public.groups set public_id = 'm8n7p6' where id = %s $$, pg_temp.fx('grp_auto')),
+  'updating groups.public_id is rejected', '23514'
+);
+
+-- Notification and scheduled_notification link rewriting for /groups/<id> and /clubs/<id>.
+select pg_temp.act_as_owner();
+do $$
+declare
+  v_grp_id   bigint := pg_temp.fx('grp_auto');
+  v_grp_pub  text := (select public_id from public.groups where id = v_grp_id);
+  v_club_id  bigint := pg_temp.fx('club_auto');
+  v_club_pub text := (select public_id from public.groups where id = v_club_id);
+  v_staff    uuid := pg_temp.create_user('staff');
+  v_n1       bigint;
+  v_n2       bigint;
+  v_n3       bigint;
+  v_n4       bigint;
+  v_n5       bigint;
+  v_s1       bigint;
+  v_s2       bigint;
+begin
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'core', 'test', '/groups/' || v_grp_id) returning id into v_n1;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'schedules', 'test', '/groups/' || v_grp_id || '/plan') returning id into v_n2;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'schedules', 'test', '/clubs/' || v_club_id || '/plan?foo=bar') returning id into v_n3;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'core', 'test', '/groups/999999999') returning id into v_n4;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'core', 'test', '/groups') returning id into v_n5;
+
+  insert into public.scheduled_notifications (module, kind, audience_type, audience_user_id, link, send_at)
+  values ('core', 'test', 'user', v_staff, '/groups/' || v_grp_id, now()) returning id into v_s1;
+  insert into public.scheduled_notifications (module, kind, audience_type, audience_user_id, link, send_at)
+  values ('schedules', 'test', 'user', v_staff, '/clubs/' || v_club_id || '/plan', now()) returning id into v_s2;
+
+  perform public.rewrite_entity_notification_links('/groups', 'public.groups');
+  perform public.rewrite_entity_notification_links('/clubs', 'public.groups');
+
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n1),
+    '/groups/' || v_grp_pub, 'rewrites exact /groups/<id> notification link');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n2),
+    '/groups/' || v_grp_pub || '/plan', 'preserves subpath on /groups/<id>/plan');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n3),
+    '/clubs/' || v_club_pub || '/plan?foo=bar', 'rewrites /clubs/<id>/plan preserving query');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n4),
+    '/groups/999999999', 'leaves missing target /groups/<id> untouched');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n5),
+    '/groups', 'leaves /groups untouched');
+
+  perform pg_temp.assert_eq((select link from public.scheduled_notifications where id = v_s1),
+    '/groups/' || v_grp_pub, 'rewrites scheduled_notifications /groups/<id>');
+  perform pg_temp.assert_eq((select link from public.scheduled_notifications where id = v_s2),
+    '/clubs/' || v_club_pub || '/plan', 'rewrites scheduled_notifications /clubs/<id>/plan');
+end $$;
+
 -- Collision retry: stub generate_public_id() in this rolled-back transaction to collide twice then yield 'bbbbbb'.
 create or replace function public.generate_public_id()
 returns text

@@ -126,6 +126,7 @@ describe("report.read", () => {
       period: { from: "2026-11-01", to: "2026-11-30" },
       titleId: null,
       groupId: null,
+      groupPublicId: null,
       sort: "name",
     });
 
@@ -140,6 +141,7 @@ describe("report.read", () => {
       period: { from: "2020-01-01", to: today },
       titleId,
       groupId: null,
+      groupPublicId: null,
       sort: "rate",
     });
     expect(swapped.rows).toHaveLength(1);
@@ -150,24 +152,33 @@ describe("report.read", () => {
     expect(outside.overallAverage).toBeNull();
   });
 
-  test("the Group or Club filter narrows to its Members now", async () => {
+  test("the Group or Club filter narrows to its Members now via public_id and ignores invalid values", async () => {
     const [ada, ben, cem] = await Promise.all([fx.student(), fx.student(), fx.student()]);
     const titleId = await title();
     await take(titleId, [[ada.id, marks.present.id], [ben.id, marks.present.id], [cem.id, marks.absent.id]]);
     const group = await fx.group("Report group", [ada.id]);
     const club = await fx.club("Report club", [ben.id, cem.id]);
 
-    const ids = async (groupId: number) =>
-      (await report.read(staff, i18n, { ...todayQuery, title: titleId, group: groupId })).rows
-        .map((r) => r.studentId)
-        .sort((a, b) => a - b);
+    const readGroup = (groupParam: string) =>
+      report.read(staff, i18n, { ...todayQuery, title: titleId, group: groupParam });
+    const ids = async (groupParam: string) =>
+      (await readGroup(groupParam)).rows.map((r) => r.studentId).sort((a, b) => a - b);
 
-    expect(await ids(group.id)).toEqual([ada.id]);
-    expect(await ids(club.id)).toEqual([ben.id, cem.id].sort((a, b) => a - b));
+    const groupReport = await readGroup(group.public_id);
+    expect(groupReport.filters).toMatchObject({ groupId: group.id, groupPublicId: group.public_id });
+    expect(groupReport.rows.map((r) => r.studentId)).toEqual([ada.id]);
+    expect(await ids(club.public_id)).toEqual([ben.id, cem.id].sort((a, b) => a - b));
+
+    // Legacy numeric, uppercase, malformed, and unknown public_ids are ignored (showing everyone).
+    for (const bad of [String(group.id), group.public_id.toUpperCase(), "i12345", "abc12", "000000"]) {
+      const unfiltered = await readGroup(bad);
+      expect(unfiltered.filters).toMatchObject({ groupId: null, groupPublicId: null });
+      expect(unfiltered.rows).toHaveLength(3);
+    }
 
     // Membership as it is now, not at the Roll call.
     await fx.db.from("group_members").delete().eq("group_id", club.id).eq("student_id", cem.id);
-    expect(await ids(club.id)).toEqual([ben.id]);
+    expect(await ids(club.public_id)).toEqual([ben.id]);
   });
 
   test("shows an empty Report to a Student account, a pending user or a Roll call taker who can read their own Roll call", async () => {

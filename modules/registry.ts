@@ -43,7 +43,7 @@ export type SettingsSectionProps = { supabase: Client; i18n: I18n; viewer: User 
  * What a Module's Group panel (ADR 0011) is rendered with: the Group or Club whose page it is on,
  * which the page has already found, and the signed-in staff member as `viewer`.
  */
-export type GroupPanelProps = SettingsSectionProps & { group: { id: number; kind: GroupKind } };
+export type GroupPanelProps = SettingsSectionProps & { group: { id: number; publicId: string; kind: GroupKind } };
 
 /**
  * What a Module's Student panel (ADR 0011) is rendered with: the Student whose page it is on, whom

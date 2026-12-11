@@ -120,7 +120,7 @@ export async function byPublicId(supabase: Supabase, publicId: string): Promise<
   };
 }
 
-export type RosterGroup = { id: number; name: string; color: string | null; kind: GroupKind };
+export type RosterGroup = { id: number; publicId: string; name: string; color: string | null; kind: GroupKind };
 
 /** One Student on the Roster's Students list. */
 export type RosterStudent = {
@@ -178,11 +178,23 @@ export async function list(
   const { data } = check(
     await supabase
       .from("students")
-      .select("id, public_id, first_name, last_name, is_active, group_members(groups(id, name, color, kind)), account:profiles(id)"),
+      .select("id, public_id, first_name, last_name, is_active, group_members(groups(id, public_id, name, color, kind)), account:profiles(id)"),
   );
   const inGroup = data
     .map((s) => {
-      const groups: RosterGroup[] = s.group_members.flatMap((m) => (m.groups ? [m.groups] : []));
+      const groups: RosterGroup[] = s.group_members.flatMap((m) =>
+        m.groups
+          ? [
+              {
+                id: m.groups.id,
+                publicId: m.groups.public_id,
+                name: m.groups.name,
+                color: m.groups.color,
+                kind: m.groups.kind,
+              },
+            ]
+          : [],
+      );
       const student: RosterStudent = {
         id: s.id,
         publicId: s.public_id,

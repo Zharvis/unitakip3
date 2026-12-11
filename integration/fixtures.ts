@@ -103,7 +103,12 @@ export function setupFixtures() {
 
   async function group(kind: "group" | "club", name: string, members: number[]) {
     const row = must(
-      await db.from("groups").insert({ name: uniqueName(name), kind }).select().single(),
+      await db
+        .from("groups")
+        // Generated Insert types require public_id even though BEFORE INSERT trigger assign_public_id populates it.
+        .insert({ name: uniqueName(name), kind, public_id: undefined as unknown as string })
+        .select()
+        .single(),
       `${kind} ${name}`,
     );
     created.groups.push(row.id);

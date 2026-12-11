@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, History, Plus, Trash2, UserPlus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { parseId } from "@/lib/action";
+import { parsePublicId } from "@/lib/action";
 import * as groups from "@/lib/groups";
 import { groupSections } from "@/lib/group-sections";
 import * as students from "@/lib/students";
@@ -42,14 +42,15 @@ export async function GroupDetailPage(props: Props) {
 
 async function Group({ kind, params }: Props) {
   const { path, ns, nav } = KIND[kind];
-  const id = parseId((await params).id);
-  if (id === null) notFound();
+  const publicId = parsePublicId((await params).id);
+  if (publicId === null) notFound();
   const [{ supabase, staff }, i18n] = await Promise.all([requireStaff(), getI18n()]);
   const { t, f } = i18n;
   const isAdmin = staff.role === "admin";
 
-  const group = await groups.detail(supabase, kind, id);
+  const group = await groups.detailByPublicId(supabase, kind, publicId);
   if (!group) notFound();
+  const id = group.id;
 
   const [activeStudents, allGroups] = await Promise.all([
     students.active(supabase, { groupId: null }),
@@ -79,7 +80,7 @@ async function Group({ kind, params }: Props) {
           <Dot color={group.color} />
           {group.name}
         </h1>
-        <Link href={`/history?group=${group.id}`} className={`${btn.secondary} ms-auto`}>
+        <Link href={`/history?group=${group.publicId}`} className={`${btn.secondary} ms-auto`}>
           <History aria-hidden />
           {t("nav.history")}
         </Link>
@@ -208,7 +209,7 @@ async function Group({ kind, params }: Props) {
           loading={t("common.loading")}
           failed={t("roster.panelFailed", { module: t(module.name) })}
         >
-          <Panel supabase={supabase} i18n={i18n} viewer={staff} group={{ id, kind }} />
+          <Panel supabase={supabase} i18n={i18n} viewer={staff} group={{ id, publicId: group.publicId, kind }} />
         </PanelSlot>
       ))}
     </div>

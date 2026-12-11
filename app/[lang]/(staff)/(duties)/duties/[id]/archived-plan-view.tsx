@@ -27,7 +27,7 @@ export function ArchivedPlanView({
   dutyTypes: readonly DutyType[];
   assignments: readonly DutyAssignment[];
   students: readonly DutyPlanStudent[];
-  groups: readonly { id: number; name: string; kind: GroupKind; color: string | null }[];
+  groups: readonly { id: number; publicId: string; name: string; kind: GroupKind; color: string | null }[];
 }) {
   const { t, f } = useI18n();
   const localeBundle = useDutiesLocale();
@@ -149,7 +149,11 @@ export function ArchivedPlanView({
         <div className="flex flex-col gap-4">
           <Card>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <GroupFilterSelect value={groupId} groups={groups} onChange={setGroupId} />
+              <GroupFilterSelect
+                value={groups.find((g) => g.id === groupId)?.publicId ?? null}
+                groups={groups}
+                onChange={(publicId) => setGroupId(groups.find((g) => g.publicId === publicId)?.id ?? null)}
+              />
               <label className={label}>
                 {t("duties.filters.search")}
                 <input

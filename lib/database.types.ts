@@ -672,6 +672,7 @@ export type Database = {
           id: number
           kind: Database["public"]["Enums"]["group_kind"]
           name: string
+          public_id: string
         }
         ComputedFields: never
         Insert: {
@@ -681,6 +682,7 @@ export type Database = {
           id?: never
           kind?: Database["public"]["Enums"]["group_kind"]
           name: string
+          public_id: string
         }
         Update: {
           color?: string | null
@@ -689,6 +691,7 @@ export type Database = {
           id?: never
           kind?: Database["public"]["Enums"]["group_kind"]
           name?: string
+          public_id?: string
         }
         Relationships: []
       }

@@ -8,16 +8,16 @@ import { input, label } from "@/components/ui";
 /**
  * The Group filter as a labelled select, like the board's: "All students", then every Group and
  * every Club by name in two labelled sections; one Group or Club at a time. `onChange` gets the
- * picked id, or null for everyone; the page keeps it in its URL (`?group=`).
+ * picked `publicId`, or null for everyone; URL-backed pages keep it in `?group=`.
  */
 export function GroupFilterSelect({
   value,
   groups,
   onChange,
 }: {
-  value: number | null;
-  groups: readonly { id: number; name: string; kind: GroupKind }[];
-  onChange: (groupId: number | null) => void;
+  value: string | null;
+  groups: readonly { publicId: string; name: string; kind: GroupKind }[];
+  onChange: (groupPublicId: string | null) => void;
 }) {
   const { t, f } = useI18n();
   const sections = useMemo(
@@ -29,14 +29,14 @@ export function GroupFilterSelect({
       {t("board.groupFilter")}
       <select
         value={value ?? ""}
-        onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
+        onChange={(e) => onChange(e.target.value || null)}
         className={`${input} max-w-full`}
       >
         <option value="">{t("board.allStudents")}</option>
         {sections.map((s) => (
           <optgroup key={s.kind} label={t(s.label)}>
             {s.items.map((g) => (
-              <option key={g.id} value={g.id}>
+              <option key={g.publicId} value={g.publicId}>
                 {g.name}
               </option>
             ))}

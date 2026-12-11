@@ -13,14 +13,14 @@ import * as groupPlan from "../group-plan";
  * read-only with a link to the plan editor, and its Archived plans. The page has already found the
  * Group under its kind.
  */
-export async function GroupPanel({ supabase, i18n: { t }, group: { id, kind } }: GroupPanelProps) {
+export async function GroupPanel({ supabase, i18n: { t }, group: { id, publicId, kind } }: GroupPanelProps) {
   const [entries, archives] = await Promise.all([groupPlan.of(supabase, id), groupPlan.archives(supabase, id)]);
   return (
     <>
       <Card
         title={t("groups.weeklyPlan")}
         actions={
-          <Link href={`${KIND[kind].path}/${id}/plan`} className={btn.secondary}>
+          <Link href={`${KIND[kind].path}/${publicId}/plan`} className={btn.secondary}>
             <Pencil aria-hidden />
             {t("common.edit")}
           </Link>

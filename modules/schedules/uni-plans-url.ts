@@ -23,18 +23,18 @@ export function uniPlanSort(value: string | string[] | undefined): UniPlanSort {
   return value === "asc" || value === "desc" ? value : null;
 }
 
-/** The Uni plans section with its Group filter, flag filter and sort (each null for none). */
+/** The Uni plans section with its Group filter (`public_id`), flag filter and sort (each null for none). */
 export function uniPlansHref({
   group,
   attention,
   sort,
 }: {
-  group: number | null;
+  group: string | null;
   attention: ScheduleFlag | null;
   sort: UniPlanSort;
 }): string {
   const params = new URLSearchParams();
-  if (group !== null) params.set("group", String(group));
+  if (group !== null) params.set("group", group);
   if (attention !== null) params.set("attention", attention);
   if (sort !== null) params.set("sort", sort);
   const query = params.toString();

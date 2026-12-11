@@ -315,8 +315,8 @@ describe("list", () => {
       name: `Cem ${cem.last_name}`,
       isActive: true,
       groups: expect.arrayContaining([
-        { id: group.id, name: group.name, color: group.color, kind: "group" },
-        { id: club.id, name: club.name, color: club.color, kind: "club" },
+        { id: group.id, publicId: group.public_id, name: group.name, color: group.color, kind: "group" },
+        { id: club.id, publicId: club.public_id, name: club.name, color: club.color, kind: "club" },
       ]),
     });
     expect(list.sections[0].students[2]).toMatchObject({ id: ada.id, isActive: false });
