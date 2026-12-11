@@ -26,7 +26,7 @@ export function DutiesToolbar({
   leadingSlot,
   actions,
 }: {
-  groups: readonly { id: number; name: string; kind: GroupKind }[];
+  groups: readonly { id: number; publicId: string; name: string; kind: GroupKind }[];
   groupId: number | null;
   onGroupChange: (next: number | null) => void;
   search: string;
@@ -50,7 +50,11 @@ export function DutiesToolbar({
       )}
 
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-        <GroupFilterSelect value={groupId} groups={groups} onChange={onGroupChange} />
+        <GroupFilterSelect
+          value={groups.find((g) => g.id === groupId)?.publicId ?? null}
+          groups={groups}
+          onChange={(publicId) => onGroupChange(groups.find((g) => g.publicId === publicId)?.id ?? null)}
+        />
 
         <div className="relative min-w-[11rem] flex-1 sm:max-w-xs sm:flex-initial">
           <Search

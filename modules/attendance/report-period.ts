@@ -95,7 +95,7 @@ export function resolveReportView(value: string | string[] | undefined): ReportV
 export type ReportUrlFilters = {
   period: Period;
   titleId?: number | null;
-  groupId?: number | null;
+  groupPublicId?: string | null;
   sort?: ReportSort;
   view?: ReportView;
 };
@@ -111,9 +111,9 @@ export function periodParams({ period, titleId = null }: PeriodFilters): URLSear
  * The Report's URL. The period is always spelled out, so a link keeps showing the same days; the
  * sort and view only when they aren't their defaults (name, matrix).
  */
-export function reportHref({ period, titleId = null, groupId = null, sort = "name", view = "matrix" }: ReportUrlFilters): string {
+export function reportHref({ period, titleId = null, groupPublicId = null, sort = "name", view = "matrix" }: ReportUrlFilters): string {
   const p = periodParams({ period, titleId });
-  if (groupId !== null) p.set("group", String(groupId));
+  if (groupPublicId !== null) p.set("group", groupPublicId);
   if (sort !== "name") p.set("sort", sort);
   if (view !== "matrix") p.set("view", view);
   return `/attendance/report?${p}`;
@@ -131,7 +131,7 @@ export function studentHref(studentPublicId: string, filters: PeriodFilters): st
 export type ReportFilterState = {
   period: Period;
   titleId: number | null;
-  groupId: number | null;
+  groupPublicId: string | null;
   sort: ReportSort;
   view: ReportView;
 };
@@ -147,7 +147,7 @@ export type ReportFilterPill = (
       quick: QuickPeriod | null;
     }
   | { kind: "title"; titleId: number }
-  | { kind: "group"; groupId: number }
+  | { kind: "group"; groupPublicId: string }
   | { kind: "sort"; sort: Exclude<ReportSort, "name"> }
   | { kind: "view"; view: Exclude<ReportView, "matrix"> }
 ) & {
@@ -177,7 +177,7 @@ export function activeReportFilters(
     });
   }
   if (filters.titleId !== null) pills.push({ kind: "title", titleId: filters.titleId, removeHref: without({ titleId: null }) });
-  if (filters.groupId !== null) pills.push({ kind: "group", groupId: filters.groupId, removeHref: without({ groupId: null }) });
+  if (filters.groupPublicId !== null) pills.push({ kind: "group", groupPublicId: filters.groupPublicId, removeHref: without({ groupPublicId: null }) });
   if (filters.sort !== "name") pills.push({ kind: "sort", sort: filters.sort, removeHref: without({ sort: "name" }) });
   if (filters.view !== "matrix") pills.push({ kind: "view", view: filters.view, removeHref: without({ view: "matrix" }) });
   return pills;

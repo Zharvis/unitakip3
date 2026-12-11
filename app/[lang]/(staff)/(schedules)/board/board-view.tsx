@@ -50,15 +50,15 @@ type BoardLocation = {
   role: LocationRole;
 };
 
-type BoardGroup = { id: number; name: string; color: string | null; kind: GroupKind };
+type BoardGroup = { id: number; publicId: string; name: string; color: string | null; kind: GroupKind };
 
 type Props = {
   students: BoardStudent[];
   locations: BoardLocation[];
   /** Every Group and Club, for the Group filter's select. */
   groups: BoardGroup[];
-  /** The Group filter (a Group or Club id) from the URL; null shows every student. */
-  groupId: number | null;
+  /** The Group filter (a Group or Club `public_id`) from the URL; null shows every student. */
+  groupPublicId: string | null;
   instant: string;
   /** Facility-local "YYYY-MM-DDTHH:mm" of the shown instant. */
   localValue: string;
@@ -75,8 +75,8 @@ const REFRESH_MS = 60_000;
 /** A live board that has not updated for this long says so: two missed refreshes and some slack. */
 const STALE_MS = 150_000;
 
-/** The board's URL for a shown time (null: live) and a Group filter (null: everyone). */
-function boardHref(at: string | null, group: number | null) {
+/** The board's URL for a shown time (null: live) and a Group filter (`public_id`, null: everyone). */
+function boardHref(at: string | null, group: string | null) {
   const params = [at && `at=${at}`, group !== null && `group=${group}`].filter(Boolean);
   return params.length ? `/board?${params.join("&")}` : "/board";
 }
@@ -88,11 +88,15 @@ export function BoardView(props: Props) {
   // The search lives in the top bar; the board filters by it and owns what Enter does.
   const { query, registerSubmit } = useShellSearch();
 
-  const url = useBoardUrl(props.localValue, isLive, props.groupId);
+  const url = useBoardUrl(props.localValue, isLive, props.groupPublicId);
+  const selectedGroupId = useMemo(
+    () => (url.groupPublicId === null ? null : (groups.find((g) => g.publicId === url.groupPublicId)?.id ?? null)),
+    [groups, url.groupPublicId],
+  );
 
   const board = useMemo(
-    () => arrangeRooms({ locations, students, query, groupId: url.groupId, compare: f.compare }),
-    [students, locations, query, url.groupId, f],
+    () => arrangeRooms({ locations, students, query, groupId: selectedGroupId, compare: f.compare }),
+    [students, locations, query, selectedGroupId, f],
   );
 
   const single = board.searching && board.visible.length === 1 ? board.visible[0] : undefined;
@@ -515,16 +519,16 @@ type BoardUrl = ReturnType<typeof useBoardUrl>;
  * moved, or the new instant is still loading). A Group narrows the board at once; its URL follows
  * in the background without dimming the rooms.
  */
-function useBoardUrl(localValue: string, isLive: boolean, groupId: number | null) {
+function useBoardUrl(localValue: string, isLive: boolean, groupPublicId: string | null) {
   const router = useRouter();
   const [timePending, startTime] = useTransition();
   const [groupPending, startGroup] = useTransition();
   const [date, time] = localValue.split("T");
   const [minutes, setMinutes] = useState(toMinutes(time));
-  const [group, setGroup] = useOptimistic(groupId);
+  const [group, setGroup] = useOptimistic(groupPublicId);
   const debounce = useRef<ReturnType<typeof setTimeout>>(undefined);
   // What the URL should say: the last values asked for, which may not have landed yet.
-  const wanted = useRef({ at: isLive ? null : localValue, group: groupId });
+  const wanted = useRef({ at: isLive ? null : localValue, group: groupPublicId });
 
   // Keep the slider in sync when the server-rendered instant changes (e.g. live refresh).
   const [prevLocal, setPrevLocal] = useState(localValue);
@@ -538,8 +542,8 @@ function useBoardUrl(localValue: string, isLive: boolean, groupId: number | null
   const shownAt = isLive ? null : localValue;
   useEffect(() => {
     if (timePending || groupPending || debounce.current) return;
-    wanted.current = { at: shownAt, group: groupId };
-  }, [shownAt, groupId, timePending, groupPending]);
+    wanted.current = { at: shownAt, group: groupPublicId };
+  }, [shownAt, groupPublicId, timePending, groupPending]);
 
   const cancelScrub = () => {
     clearTimeout(debounce.current);
@@ -563,7 +567,7 @@ function useBoardUrl(localValue: string, isLive: boolean, groupId: number | null
     minutes,
     pending: timePending,
     busy: timePending || minutes !== toMinutes(time),
-    groupId: group,
+    groupPublicId: group,
     scrub: (m: number) => {
       setMinutes(m);
       const at = `${wantedDate()}T${fromMinutes(m)}`;
@@ -574,12 +578,12 @@ function useBoardUrl(localValue: string, isLive: boolean, groupId: number | null
     },
     pickDate: (iso: string) => iso !== wantedDate() && goTo(`${iso}T${fromMinutes(minutes)}`),
     goLive: () => goTo(null),
-    selectGroup: (id: number | null) => {
+    selectGroup: (publicId: string | null) => {
       // The URL carries any waiting slider position along, so the debounce has nothing left to send.
       cancelScrub();
-      const href = hrefWith({ group: id });
+      const href = hrefWith({ group: publicId });
       startGroup(() => {
-        setGroup(id);
+        setGroup(publicId);
         router.replace(href, { scroll: false });
       });
     },
@@ -595,7 +599,7 @@ function useBoardUrl(localValue: string, isLive: boolean, groupId: number | null
  */
 function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
   const { t } = useI18n();
-  const current = groups.find((g) => g.id === url.groupId);
+  const current = groups.find((g) => g.publicId === url.groupPublicId);
   const select = <GroupSelect groups={groups} url={url} current={current} />;
 
   if (!current)
@@ -637,7 +641,7 @@ function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
  */
 function GroupFilterIcon({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
   const { t } = useI18n();
-  const current = groups.find((g) => g.id === url.groupId);
+  const current = groups.find((g) => g.publicId === url.groupPublicId);
   return (
     <span
       className={`${current ? `${btn.secondary} !bg-pine-soft !text-pine` : btn.secondary} relative !px-2.5 lg:!hidden ${focusRing}`}
@@ -673,8 +677,8 @@ function GroupSelect({
   }, [groups, f]);
   return (
     <select
-      value={current ? String(current.id) : ""}
-      onChange={(e) => url.selectGroup(e.target.value ? Number(e.target.value) : null)}
+      value={current ? current.publicId : ""}
+      onChange={(e) => url.selectGroup(e.target.value || null)}
       aria-label={t("board.groupFilter")}
       className="absolute inset-0 cursor-pointer appearance-none opacity-0"
     >
@@ -682,7 +686,7 @@ function GroupSelect({
       {sections.map((s) => (
         <optgroup key={s.kind} label={t(s.label)}>
           {s.items.map((g) => (
-            <option key={g.id} value={String(g.id)}>
+            <option key={g.publicId} value={g.publicId}>
               {g.name}
             </option>
           ))}

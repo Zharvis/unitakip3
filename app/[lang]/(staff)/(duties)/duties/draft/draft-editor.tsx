@@ -83,7 +83,7 @@ export function DraftEditor({
   /** Full Duty type catalog (active + retired); active-only filtering happens in the projection. */
   dutyTypes: readonly DutyType[];
   students: readonly DutyPlanStudent[];
-  groups: readonly { id: number; name: string; kind: GroupKind; color: string | null }[];
+  groups: readonly { id: number; publicId: string; name: string; kind: GroupKind; color: string | null }[];
 }) {
   const { t, f } = useI18n();
   const isDesktop = useMediaQuery(BREAKPOINT.lg);

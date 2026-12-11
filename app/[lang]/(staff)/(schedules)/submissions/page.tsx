@@ -91,7 +91,9 @@ async function WaitingSubmissions() {
 async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
   const [{ supabase }, { t, f }, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
   const groups = await getGroups(supabase);
-  const groupId = groupFilter(sp.group, groups);
+  const selectedGroup = groupFilter(sp.group, groups);
+  const groupId = selectedGroup?.id ?? null;
+  const groupPublicId = selectedGroup?.publicId ?? null;
   const attention = scheduleFlagFilter(sp.attention);
   const sort = uniPlanSort(sp.sort);
   const { expectedFrom, total, rows, counts } = await uniPlan.statusAll(supabase, {
@@ -118,8 +120,8 @@ async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
       </Badge>
     ));
   // The header's sort links: Name clears the sort, Last changed starts oldest first, then flips.
-  const byName = uniPlansHref({ group: groupId, attention, sort: null });
-  const byChange = uniPlansHref({ group: groupId, attention, sort: sort === "asc" ? "desc" : "asc" });
+  const byName = uniPlansHref({ group: groupPublicId, attention, sort: null });
+  const byChange = uniPlansHref({ group: groupPublicId, attention, sort: sort === "asc" ? "desc" : "asc" });
 
   return (
     <Card>
@@ -131,7 +133,7 @@ async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
         <>
           <div className="mb-3 flex flex-wrap items-end gap-x-6 gap-y-3">
             {groups.length > 0 && (
-              <UniPlansGroupFilter value={groupId} groups={groups} attention={attention} sort={sort} />
+              <UniPlansGroupFilter value={groupPublicId} groups={groups} attention={attention} sort={sort} />
             )}
             <div role="group" aria-labelledby="attention-label" className="flex min-w-0 max-w-full flex-col gap-1">
               <span id="attention-label" className="text-xs font-bold text-mute">
@@ -144,7 +146,7 @@ async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
                     <Link
                       key={flag}
                       // Picking the active filter again clears it.
-                      href={uniPlansHref({ group: groupId, attention: on ? null : flag, sort })}
+                      href={uniPlansHref({ group: groupPublicId, attention: on ? null : flag, sort })}
                       aria-current={on ? "true" : undefined}
                       className={on ? `${btn.secondary} !bg-sunken font-bold text-ink-strong` : btn.secondary}
                     >
@@ -156,7 +158,7 @@ async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
                   );
                 })}
                 {attention !== null && (
-                  <Link href={uniPlansHref({ group: groupId, attention: null, sort })} className={btn.ghost}>
+                  <Link href={uniPlansHref({ group: groupPublicId, attention: null, sort })} className={btn.ghost}>
                     <X aria-hidden />
                     {t("students.attention.clear")}
                   </Link>

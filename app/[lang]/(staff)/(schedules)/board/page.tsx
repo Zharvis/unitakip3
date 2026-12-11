@@ -63,7 +63,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
     holiday.at(supabase, instant),
   ]);
 
-  const groupId = groupFilter(group, groups);
+  const groupPublicId = groupFilter(group, groups)?.publicId ?? null;
 
   const studentById = new Map(students.data.map((s) => [s.id, s]));
 
@@ -98,7 +98,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
         role: l.role,
       }))}
       groups={groups}
-      groupId={groupId}
+      groupPublicId={groupPublicId}
       instant={instant.toISOString()}
       localValue={dateToLocal(instant)}
       isLive={isLive}

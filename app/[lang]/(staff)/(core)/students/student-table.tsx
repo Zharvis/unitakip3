@@ -32,7 +32,7 @@ export type StudentRow = RosterStudent & {
 export function StudentTable({
   sections: studentSections,
   groups,
-  groupId,
+  groupPublicId,
   attention,
   attentionCounts,
   isAdmin,
@@ -43,8 +43,8 @@ export function StudentTable({
    */
   sections: GroupSection<StudentRow, RosterGroup>[];
   groups: RosterGroup[];
-  /** The Group filter (a Group or Club id) from the URL; null lists everyone. */
-  groupId: number | null;
+  /** The Group filter (a Group or Club `public_id`) from the URL; null lists everyone. */
+  groupPublicId: string | null;
   /** The Needs attention filter from the URL; null for none. */
   attention: RosterFlag | null;
   /** How many students (within the Group filter) have each flag. */
@@ -129,7 +129,7 @@ export function StudentTable({
         {groups.length > 0 && (
           <div className="max-w-full">
             <GroupFilterSelect
-              value={groupId}
+              value={groupPublicId}
               groups={groups}
               onChange={(g) => startFilter(() => router.push(studentsHref({ group: g, attention })))}
             />
@@ -147,7 +147,7 @@ export function StudentTable({
                 <Link
                   key={flag}
                   // Picking the active filter again clears it.
-                  href={studentsHref({ group: groupId, attention: on ? null : flag })}
+                  href={studentsHref({ group: groupPublicId, attention: on ? null : flag })}
                   aria-current={on ? "true" : undefined}
                   className={on ? `${btn.secondary} !bg-sunken font-bold text-ink-strong` : btn.secondary}
                 >
@@ -157,7 +157,7 @@ export function StudentTable({
               );
             })}
             {attention !== null && (
-              <Link href={studentsHref({ group: groupId, attention: null })} className={btn.ghost}>
+              <Link href={studentsHref({ group: groupPublicId, attention: null })} className={btn.ghost}>
                 <X aria-hidden />
                 {t("students.attention.clear")}
               </Link>

@@ -13,7 +13,7 @@
 // contracts into UserErrors.
 import "server-only";
 import { cache } from "react";
-import { UserError, check, idArg, throwFor } from "@/lib/action";
+import { UserError, check, idArg, parsePublicId, throwFor } from "@/lib/action";
 import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
 import type { Supabase } from "@/lib/supabase";
 
@@ -38,12 +38,14 @@ export type GroupInput = {
 
 export type GroupSummary = {
   id: number;
+  publicId: string;
   name: string;
   kind: GroupKind;
 };
 
 export type GroupListItem = {
   id: number;
+  publicId: string;
   name: string;
   color: string | null;
   description: string | null;
@@ -61,6 +63,7 @@ export type GroupMember = {
 
 export type GroupDetail = {
   id: number;
+  publicId: string;
   kind: GroupKind;
   name: string;
   color: string | null;
@@ -101,10 +104,10 @@ function chunkIds(ids: readonly number[], size = ID_CHUNK_SIZE): number[][] {
 
 async function resolveGroup(supabase: Supabase, groupId: number): Promise<GroupSummary> {
   const { data } = check(
-    await supabase.from("groups").select("id, name, kind").eq("id", idArg(groupId)).maybeSingle(),
+    await supabase.from("groups").select("id, public_id, name, kind").eq("id", idArg(groupId)).maybeSingle(),
   );
   if (!data) throw new UserError("errors.invalidSelection");
-  return data;
+  return { id: data.id, publicId: data.public_id, name: data.name, kind: data.kind };
 }
 
 async function setGroupOf(supabase: Supabase, studentIds: number[], groupId: number | null): Promise<number> {
@@ -128,8 +131,14 @@ async function setGroupOf(supabase: Supabase, studentIds: number[], groupId: num
  * account only its own Group and Clubs.
  */
 export const getGroups = cache(async (supabase: Supabase) => {
-  const { data } = check(await supabase.from("groups").select("id, name, color, kind").order("name"));
-  return data;
+  const { data } = check(await supabase.from("groups").select("id, public_id, name, color, kind").order("name"));
+  return data.map((g) => ({
+    id: g.id,
+    publicId: g.public_id,
+    name: g.name,
+    color: g.color,
+    kind: g.kind,
+  }));
 });
 
 /** Lists Groups or Clubs of `kind`, by name, with their Core fields and member counts. */
@@ -138,12 +147,13 @@ export async function list(supabase: Supabase, kind: GroupKind): Promise<GroupLi
   const { data } = check(
     await supabase
       .from("groups")
-      .select("id, name, color, description, group_members(count)")
+      .select("id, public_id, name, color, description, group_members(count)")
       .eq("kind", groupKind)
       .order("name"),
   );
   return data.map((g) => ({
     id: g.id,
+    publicId: g.public_id,
     name: g.name,
     color: g.color,
     description: g.description,
@@ -157,16 +167,37 @@ export async function list(supabase: Supabase, kind: GroupKind): Promise<GroupLi
  */
 export async function detail(supabase: Supabase, kind: GroupKind, id: number): Promise<GroupDetail | null> {
   const groupKind = parseGroupKind(kind);
-  const groupId = idArg(id);
+  return loadDetail(supabase, groupKind, { column: "id", value: idArg(id) });
+}
+
+/**
+ * Resolves a Group or Club of `kind` by its URL `public_id` with its members. Returns null for
+ * malformed IDs, wrong kind, missing rows, or rows hidden by RLS.
+ */
+export async function detailByPublicId(
+  supabase: Supabase,
+  kind: GroupKind,
+  publicId: string,
+): Promise<GroupDetail | null> {
+  const groupKind = parseGroupKind(kind);
+  const parsed = parsePublicId(publicId);
+  if (parsed === null) return null;
+  return loadDetail(supabase, groupKind, { column: "public_id", value: parsed });
+}
+
+async function loadDetail(
+  supabase: Supabase,
+  groupKind: GroupKind,
+  lookup: { column: "id"; value: number } | { column: "public_id"; value: string },
+): Promise<GroupDetail | null> {
+  const query = supabase
+    .from("groups")
+    .select(
+      "id, public_id, kind, name, color, description, group_members(student:students(id, public_id, first_name, last_name, group_members(group_id, group_kind)))",
+    )
+    .eq("kind", groupKind);
   const { data } = check(
-    await supabase
-      .from("groups")
-      .select(
-        "id, kind, name, color, description, group_members(student:students(id, public_id, first_name, last_name, group_members(group_id, group_kind)))",
-      )
-      .eq("id", groupId)
-      .eq("kind", groupKind)
-      .maybeSingle(),
+    await (lookup.column === "id" ? query.eq("id", lookup.value) : query.eq("public_id", lookup.value)).maybeSingle(),
   );
   if (!data) return null;
   const members: GroupMember[] = data.group_members.flatMap((m) =>
@@ -184,6 +215,7 @@ export async function detail(supabase: Supabase, kind: GroupKind, id: number): P
   );
   return {
     id: data.id,
+    publicId: data.public_id,
     kind: data.kind,
     name: data.name,
     color: data.color,
@@ -205,7 +237,8 @@ export async function create(supabase: Supabase, kind: GroupKind, input: GroupIn
   const row = parseGroupInput(input);
   const { data, error } = await supabase
     .from("groups")
-    .insert({ kind: groupKind, ...row })
+    // Generated Insert types require public_id even though BEFORE INSERT trigger assign_public_id populates it.
+    .insert({ kind: groupKind, ...row, public_id: undefined as unknown as string })
     .select("id")
     .single();
   throwFor(error, GROUP_ERRORS);

@@ -72,7 +72,7 @@ export function PlanEditor({
   /** Full Duty type catalog (active + retired); the picker offers active ones only. */
   dutyTypes: readonly DutyType[];
   students: readonly DutyPlanStudent[];
-  groups: readonly { id: number; name: string; kind: GroupKind; color: string | null }[];
+  groups: readonly { id: number; publicId: string; name: string; kind: GroupKind; color: string | null }[];
   initial: PlanEditorValues;
   columnLabel: string;
   saveLabel: string;

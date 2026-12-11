@@ -29,7 +29,7 @@ const QUICK_LABELS = {
 } as const satisfies Record<QuickPeriod, string>;
 
 type Title = { id: number; name: string; retiredAt: string | null };
-type Group = { id: number; name: string; color?: string | null; kind: GroupKind };
+type Group = { id: number; publicId: string; name: string; color?: string | null; kind: GroupKind };
 
 /**
  * The report's filters: a "Filters & sort" `button` opening a dialog with the period (start days,
@@ -42,7 +42,7 @@ export function useReportFilters({
   period,
   nowIso,
   titleId,
-  groupId,
+  groupPublicId,
   sort,
   view,
   cycles,
@@ -65,7 +65,7 @@ export function useReportFilters({
   const [pending, start] = useTransition();
   const [resetKey, setResetKey] = useState(0);
   const [open, setOpen] = useState(false);
-  const current: ReportFilterState = { period, titleId, groupId, sort, view };
+  const current: ReportFilterState = { period, titleId, groupPublicId, sort, view };
   const pills = activeReportFilters(current, { now: new Date(nowIso), cycles });
 
   const navigate = (href: string) => {
@@ -168,7 +168,7 @@ function FilterPill({
       break;
     }
     case "group": {
-      const group = groups.find((g) => g.id === pill.groupId);
+      const group = groups.find((g) => g.publicId === pill.groupPublicId);
       icon = <Dot color={group?.color} />;
       text = group?.name ?? "";
       break;
@@ -222,7 +222,7 @@ function FilterFields({
   const sortLabel = useId();
   const viewLabel = useId();
   const quickLabel = useId();
-  const { period, titleId, groupId, sort, view } = current;
+  const { period, titleId, groupPublicId, sort, view } = current;
   const activeQuick = matchingQuickPeriod(period, new Date(nowIso));
 
   return (
@@ -250,7 +250,7 @@ function FilterFields({
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <PeriodFilters period={period} titleId={titleId} titles={titles} cycles={cycles} resetKey={resetKey} onChange={go} />
-        <GroupFilterSelect value={groupId} groups={groups} onChange={(g) => go({ groupId: g })} />
+        <GroupFilterSelect value={groupPublicId} groups={groups} onChange={(g) => go({ groupPublicId: g })} />
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div className={label}>
