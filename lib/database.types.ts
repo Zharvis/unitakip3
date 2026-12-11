@@ -337,6 +337,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: number
+          public_id: string
           published_at: string | null
           published_by: string | null
           status: Database["public"]["Enums"]["duty_plan_status"]
@@ -349,6 +350,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: never
+          public_id: string
           published_at?: string | null
           published_by?: string | null
           status?: Database["public"]["Enums"]["duty_plan_status"]
@@ -360,6 +362,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: never
+          public_id?: string
           published_at?: string | null
           published_by?: string | null
           status?: Database["public"]["Enums"]["duty_plan_status"]

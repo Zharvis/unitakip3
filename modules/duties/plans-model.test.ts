@@ -22,6 +22,7 @@ const planMeta = (
   publishedAt: string | null = "2026-10-01T10:00:00Z",
 ): DutyPlanMeta => ({
   id,
+  publicId: `d${id}x2m8`,
   status,
   title,
   publishedAt,

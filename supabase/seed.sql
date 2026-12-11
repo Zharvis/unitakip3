@@ -345,8 +345,10 @@ insert into public.duty_types (id, area_id, name, code, description, position, r
   (10, 1, 'Shoe rack',       'SHOE', null,                                                                   1, null),
   (11, 1, 'Laundry room',    'LND',  'Retired: the laundry room got its own booking system.',               2, now() - interval '20 days');
 
--- Plans skip their guards the same way: published plans can't be inserted directly.
+-- Plans skip their guards the same way: published plans can't be inserted directly,
+-- while keeping public_id assignment active.
 alter table public.duty_plans disable trigger user;
+alter table public.duty_plans enable trigger duty_plans_assign_public_id;
 alter table public.duty_assignments disable trigger user;
 
 -- Rounds 1–6 archived and 7 active, a week apart; 8 is the open draft.

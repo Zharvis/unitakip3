@@ -5,7 +5,7 @@
 // accounts have zero direct access to duty_plans / duty_assignments.
 import "server-only";
 import { cache } from "react";
-import { UserError, check, idArg, throwFor } from "@/lib/action";
+import { UserError, check, idArg, parsePublicId, throwFor } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
 import { dutyTypes } from "./duty-types";
 import type { DutyType } from "./duty-types-validation";
@@ -103,6 +103,7 @@ function chunkIds(ids: readonly number[], size = ID_CHUNK_SIZE): number[][] {
 
 type PlanRow = {
   id: number;
+  public_id: string;
   status: DutyPlanStatus;
   title: string | null;
   published_at: string | null;
@@ -116,11 +117,12 @@ type StudentRow = { id: number; first_name: string; last_name: string; is_active
 type MembershipRow = { student_id: number; group_id: number };
 
 const PLAN_SELECT =
-  "id, status, title, published_at, published_by, created_at, updated_at, publisher:profiles!duty_plans_published_by_fkey(full_name)";
+  "id, public_id, status, title, published_at, published_by, created_at, updated_at, publisher:profiles!duty_plans_published_by_fkey(full_name)";
 
 function mapPlan(row: PlanRow): DutyPlanMeta {
   return {
     id: row.id,
+    publicId: row.public_id,
     status: row.status,
     title: row.title,
     publishedAt: row.published_at,
@@ -516,21 +518,16 @@ export async function archivedPlans(
   );
 }
 
-/**
- * One archived Duty plan with its sequential round number, paginated assignments, and assigned
- * Students (with Group/Club ids), or null if missing, draft, or active.
- */
-export async function archivedPlan(
+async function archivedPlanWhere(
   supabase: Supabase,
-  id: number,
-  options: { pageSize?: number } = {},
+  filter: { column: "id"; value: number } | { column: "public_id"; value: string },
+  pageSize: number,
 ): Promise<ArchivedDutyPlanDetail | null> {
-  const pageSize = normalizePageSize(options.pageSize);
   const { data: planRow } = check(
     await supabase
       .from("duty_plans")
       .select(PLAN_SELECT)
-      .eq("id", idArg(id))
+      .eq(filter.column, filter.value)
       .eq("status", "archived")
       .maybeSingle(),
   );
@@ -556,6 +553,32 @@ export async function archivedPlan(
     assignments,
     students,
   };
+}
+
+/**
+ * One archived Duty plan with its sequential round number, paginated assignments, and assigned
+ * Students (with Group/Club ids), or null if missing, draft, or active.
+ */
+export async function archivedPlan(
+  supabase: Supabase,
+  id: number,
+  options: { pageSize?: number } = {},
+): Promise<ArchivedDutyPlanDetail | null> {
+  return archivedPlanWhere(supabase, { column: "id", value: idArg(id) }, normalizePageSize(options.pageSize));
+}
+
+/**
+ * Resolves an archived Duty plan by its URL `public_id`; returns null for malformed IDs,
+ * missing rows, active/draft plans, or non-Staff callers.
+ */
+export async function archivedPlanByPublicId(
+  supabase: Supabase,
+  publicId: string,
+  options: { pageSize?: number } = {},
+): Promise<ArchivedDutyPlanDetail | null> {
+  const parsed = parsePublicId(publicId);
+  if (parsed === null) return null;
+  return archivedPlanWhere(supabase, { column: "public_id", value: parsed }, normalizePageSize(options.pageSize));
 }
 
 /** Chronological published rounds plus the Students they (and `extraStudentIds`) need. */
@@ -793,17 +816,27 @@ function assignmentsArg(assignments: readonly DutyAssignment[]) {
   return assignments.map((a) => ({ student_id: idArg(a.studentId), duty_type_id: idArg(a.dutyTypeId) }));
 }
 
+export type RecordedPastRound = { id: number; publicId: string };
+
+/** Reads the `public_id` for a Duty plan id (for redirecting after a server mutation). */
+export async function planPublicId(supabase: Supabase, id: number): Promise<string> {
+  const { data } = check(
+    await supabase.from("duty_plans").select("public_id").eq("id", idArg(id)).single(),
+  );
+  return data.public_id;
+}
+
 /**
  * Records a past round (ADR 0014): an `archived` Duty plan with the given title, publish time and
  * assignments, created in one step. The publish time must be earlier than the active plan's (or not
  * in the future when no plan is active); later rounds are renumbered. Only active Students and
  * active Duty types can be assigned and at least one assignment is required. The shared draft and
- * the active plan are untouched, and nobody is notified. Returns the new plan id.
+ * the active plan are untouched, and nobody is notified. Returns the new plan's id and publicId.
  */
 export async function recordPastRound(
   supabase: Supabase,
   input: { title?: string | null; publishedAt: string; assignments: readonly DutyAssignment[] },
-): Promise<number> {
+): Promise<RecordedPastRound> {
   const title = validatePlanTitle(input.title);
   if (Number.isNaN(Date.parse(input.publishedAt))) throw new UserError("duties.errors.pastRoundTooLate");
   const { data, error } = await supabase.rpc("record_duty_plan_past_round", {
@@ -819,7 +852,9 @@ export async function recordPastRound(
     "23503": "errors.invalidSelection",
     "23514": "duties.errors.planTitleTooLong",
   });
-  return Number(data);
+  const id = Number(data);
+  const publicId = await planPublicId(supabase, id);
+  return { id, publicId };
 }
 
 export type EditPublishedPlanResult = {
