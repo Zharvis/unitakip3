@@ -102,6 +102,7 @@ export function PlanEditor({
   const editedPlan = useMemo<DutyPlanMeta>(
     () => ({
       id: 0,
+      publicId: "",
       status: "draft",
       title: title.trim() || null,
       publishedAt: null,

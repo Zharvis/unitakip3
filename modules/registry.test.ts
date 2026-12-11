@@ -69,7 +69,7 @@ describe("moduleAt", () => {
     const pages = {
       schedules: ["/board", "/exceptions", "/locations", "/submissions/k9x2m8", "/me/week", "/me/week/uni-plan", "/me/week/uni-plan/edit"],
       attendance: ["/attendance", "/attendance/new", "/attendance/12", "/attendance/students/4", "/attendance/report", "/me/attendance"],
-      duties: ["/duties", "/duties/draft", "/duties/archive", "/duties/12", "/me/duties"],
+      duties: ["/duties", "/duties/draft", "/duties/archive", "/duties/d7x2m8", "/me/duties"],
     };
     const found = Object.fromEntries(
       Object.entries(pages).map(([id, paths]) => [id, paths.map((path) => moduleAt(path)?.id ?? null)]),
@@ -133,7 +133,7 @@ describe("shellNav", () => {
       ["/duties", false],
       ["/duties/archive", true],
     ]);
-    for (const path of ["/duties", "/duties/draft", "/duties/12"]) {
+    for (const path of ["/duties", "/duties/draft", "/duties/d7x2m8"]) {
       expect(nav("staff", path).sidebarItems.find((i) => i.current)?.href, path).toBe("/duties");
     }
 

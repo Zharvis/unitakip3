@@ -431,6 +431,164 @@ begin
     '/submissions/999999999', 'leaves scheduled_notifications missing target untouched');
 end $$;
 
+-- 7. public.duty_plans public_id: backfill, draft/past-round/publish/edit RPCs, direct insert, constraints, immutability, and link rewriting.
+select pg_temp.assert(
+  (select count(*) > 0 and bool_and(public_id ~ '^[0-9a-hjkmnp-tv-z]{6}$') and count(*) = count(distinct public_id)
+   from public.duty_plans),
+  'existing duty_plans have unique, valid public_ids'
+);
+
+-- Clear seeded duty_plans inside this rolled-back transaction so singleton draft/active slots start empty.
+select pg_temp.act_as_service_role();
+delete from public.duty_plans;
+select pg_temp.act_as_owner();
+
+insert into public.duty_types (name, code, position)
+  values (pg_temp.unique_name('Duty PublicId'), 'DPID', 1)
+  returning pg_temp.remember('dp_type', id);
+select pg_temp.remember('dp_stu', pg_temp.create_student('Duty', 'PublicId'));
+
+select pg_temp.act_as_staff() as dp_staff \gset
+select pg_temp.remember('dp_draft_1', public.create_duty_plan_draft(null, 'Draft PublicId'));
+
+select pg_temp.assert(
+  (select public_id ~ '^[0-9a-hjkmnp-tv-z]{6}$' from public.duty_plans where id = pg_temp.fx('dp_draft_1')),
+  'create_duty_plan_draft auto-populates a valid public_id'
+);
+
+insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id)
+values (pg_temp.fx('dp_draft_1'), pg_temp.fx('dp_type'), pg_temp.fx('dp_stu'));
+
+do $$
+declare
+  v_draft_pub text := (select public_id from public.duty_plans where id = pg_temp.fx('dp_draft_1'));
+  v_past_id   bigint;
+  v_past_pub  text;
+  v_updated   timestamptz;
+begin
+  perform public.publish_duty_plan_draft();
+  perform pg_temp.assert_eq(
+    (select public_id from public.duty_plans where id = pg_temp.fx('dp_draft_1')),
+    v_draft_pub,
+    'publish_duty_plan_draft preserves public_id'
+  );
+
+  v_past_id := public.record_duty_plan_past_round(
+    'Past Round PublicId',
+    now() - interval '7 days',
+    jsonb_build_array(jsonb_build_object('student_id', pg_temp.fx('dp_stu'), 'duty_type_id', pg_temp.fx('dp_type')))
+  );
+  perform pg_temp.remember('dp_past', v_past_id);
+  v_past_pub := (select public_id from public.duty_plans where id = v_past_id);
+  perform pg_temp.assert(
+    v_past_pub ~ '^[0-9a-hjkmnp-tv-z]{6}$' and v_past_pub <> v_draft_pub,
+    'record_duty_plan_past_round auto-populates a valid, distinct public_id'
+  );
+
+  select updated_at into v_updated from public.duty_plans where id = v_past_id;
+  perform public.edit_published_duty_plan(
+    v_past_id,
+    v_updated,
+    'Past Round Edited',
+    now() - interval '8 days',
+    jsonb_build_array(jsonb_build_object('student_id', pg_temp.fx('dp_stu'), 'duty_type_id', pg_temp.fx('dp_type')))
+  );
+  perform pg_temp.assert_eq(
+    (select public_id from public.duty_plans where id = v_past_id),
+    v_past_pub,
+    'edit_published_duty_plan preserves public_id'
+  );
+end $$;
+
+-- Direct draft insert: preserves explicit valid public_id, rejects invalid/duplicate, and prevents update.
+select pg_temp.act_as_owner();
+insert into public.duty_plans (status, title, public_id)
+values ('draft', 'Explicit Draft', 'd7x2m8')
+  returning pg_temp.remember('dp_explicit', id);
+
+select pg_temp.assert_eq(
+  (select public_id from public.duty_plans where id = pg_temp.fx('dp_explicit')), 'd7x2m8',
+  'duty_plans direct insert preserves valid explicit public_id'
+);
+select pg_temp.assert_raises(
+  $$ insert into public.duty_plans (status, title, public_id) values ('draft', 'Bad Upper', 'D7X2M8') $$,
+  'duty_plans uppercase public_id fails CHECK constraint', '23514'
+);
+select pg_temp.assert_raises(
+  $$ insert into public.duty_plans (status, title, public_id) values ('draft', 'Bad Char', 'i12345') $$,
+  'duty_plans disallowed char in public_id fails CHECK constraint', '23514'
+);
+select pg_temp.assert_raises(
+  $$ insert into public.duty_plans (status, title, public_id) values ('draft', 'Bad Short', 'abc12') $$,
+  'duty_plans short public_id fails CHECK constraint', '23514'
+);
+select pg_temp.assert_raises(
+  $$ insert into public.duty_plans (status, title, public_id) values ('draft', 'Dup Id', 'd7x2m8') $$,
+  'duty_plans duplicate public_id fails UNIQUE constraint', '23505'
+);
+
+-- Updating other draft columns succeeds; updating duty_plans.public_id is rejected.
+select pg_temp.act_as(:'dp_staff');
+update public.duty_plans set title = 'Updated Draft' where id = pg_temp.fx('dp_explicit');
+select pg_temp.assert_eq(
+  (select title from public.duty_plans where id = pg_temp.fx('dp_explicit')), 'Updated Draft',
+  'updating other duty_plans columns succeeds with immutability trigger'
+);
+select pg_temp.assert_raises(
+  format($$ update public.duty_plans set public_id = 'm8n7p6' where id = %s $$, pg_temp.fx('dp_explicit')),
+  'updating duty_plans.public_id is rejected', '23514'
+);
+
+-- Notification and scheduled_notification link rewriting for /duties/<id>.
+select pg_temp.act_as_owner();
+do $$
+declare
+  v_plan_id  bigint := pg_temp.fx('dp_past');
+  v_plan_pub text := (select public_id from public.duty_plans where id = v_plan_id);
+  v_staff    uuid := pg_temp.create_user('staff');
+  v_n1       bigint;
+  v_n2       bigint;
+  v_n3       bigint;
+  v_n4       bigint;
+  v_n5       bigint;
+  v_s1       bigint;
+  v_s2       bigint;
+begin
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'duties', 'test', '/duties/' || v_plan_id) returning id into v_n1;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'duties', 'test', '/duties/' || v_plan_id || '/edit?tab=1#top') returning id into v_n2;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'duties', 'test', '/duties/999999999') returning id into v_n3;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'duties', 'test', '/duties/archive') returning id into v_n4;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'duties', 'test', '/duties/draft') returning id into v_n5;
+
+  insert into public.scheduled_notifications (module, kind, audience_type, audience_user_id, link, send_at)
+  values ('duties', 'test', 'user', v_staff, '/duties/' || v_plan_id || '/edit', now()) returning id into v_s1;
+  insert into public.scheduled_notifications (module, kind, audience_type, audience_user_id, link, send_at)
+  values ('duties', 'test', 'user', v_staff, '/duties/999999999', now()) returning id into v_s2;
+
+  perform public.rewrite_entity_notification_links('/duties', 'public.duty_plans');
+
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n1),
+    '/duties/' || v_plan_pub, 'rewrites exact /duties/<id> notification link');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n2),
+    '/duties/' || v_plan_pub || '/edit?tab=1#top', 'preserves subpath, query, and hash on /duties/<id>/edit');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n3),
+    '/duties/999999999', 'leaves missing target /duties/<id> untouched');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n4),
+    '/duties/archive', 'leaves /duties/archive untouched');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n5),
+    '/duties/draft', 'leaves /duties/draft untouched');
+
+  perform pg_temp.assert_eq((select link from public.scheduled_notifications where id = v_s1),
+    '/duties/' || v_plan_pub || '/edit', 'rewrites scheduled_notifications /duties/<id>/edit');
+  perform pg_temp.assert_eq((select link from public.scheduled_notifications where id = v_s2),
+    '/duties/999999999', 'leaves scheduled_notifications missing target untouched');
+end $$;
+
 -- Collision retry: stub generate_public_id() in this rolled-back transaction to collide twice then yield 'bbbbbb'.
 create or replace function public.generate_public_id()
 returns text

@@ -212,7 +212,16 @@ describe("a Student account's Duties on Home", () => {
 
   /** A Duty plan in `status`, giving each Student the listed Duty types. */
   async function dutyPlan(status: "draft" | "active", duties: [studentId: number, dutyTypeIds: number[]][]) {
-    const { data, error } = await fx.db.from("duty_plans").insert({ status: "draft", title: status }).select("id").single();
+    const { data, error } = await fx.db
+      .from("duty_plans")
+      .insert({
+        status: "draft",
+        title: status,
+        // Generated Insert types require public_id even though BEFORE INSERT trigger assign_public_id populates it.
+        public_id: undefined as unknown as string,
+      })
+      .select("id")
+      .single();
     if (error) throw error;
     madePlans.push(data.id);
     const rows = duties.flatMap(([studentId, ids]) =>

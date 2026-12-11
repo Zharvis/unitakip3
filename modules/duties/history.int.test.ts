@@ -185,7 +185,7 @@ describe("Duties in History", () => {
     const kitchen = await newDutyType("KitchenPast");
     const tea = await newDutyType("TeaPast");
 
-    const pastId = await plans.recordPastRound(staff1, {
+    const { id: pastId } = await plans.recordPastRound(staff1, {
       title: "Spring term 2026",
       publishedAt: new Date(Date.now() - 30 * 86_400_000).toISOString(),
       assignments: [

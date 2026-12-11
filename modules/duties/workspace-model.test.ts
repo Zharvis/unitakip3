@@ -70,6 +70,7 @@ const planMeta = (
   title: string | null = null,
 ): DutyPlanMeta => ({
   id,
+  publicId: `d${id}x2m8`,
   status,
   title,
   publishedAt,

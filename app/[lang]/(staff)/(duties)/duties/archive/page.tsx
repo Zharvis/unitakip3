@@ -53,7 +53,7 @@ async function ArchiveListSection() {
           return (
             <li key={item.plan.id}>
               <Link
-                href={`/duties/${item.plan.id}`}
+                href={`/duties/${item.plan.publicId}`}
                 className="-mx-2 flex flex-col gap-1.5 rounded-[0.75rem] px-2 py-3 transition-colors hover:bg-surface-hover sm:flex-row sm:items-center sm:justify-between sm:gap-4"
               >
                 <span className="flex min-w-0 flex-1 flex-col">

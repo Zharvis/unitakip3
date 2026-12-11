@@ -11,6 +11,7 @@ export type DutyPlanStatus = "draft" | "active" | "archived";
 
 export type DutyPlanMeta = {
   id: number;
+  publicId: string;
   status: DutyPlanStatus;
   title: string | null;
   publishedAt: string | null;
