@@ -36,7 +36,7 @@ See `docs/agents/triage-labels.md`.
 
 ### Domain & module docs
 
-- Domain glossary and rules: `docs/CONTEXT.md`
+- Domain glossary and rules: `docs/CONTEXT.md`; a Module's detailed rules: `docs/modules/<id>.md`
 - Core/Module conventions (routes, migrations, SQL tests, cache tags, messages, History, Notifications): `docs/module-conventions.md`
 - Architecture decisions: `docs/adr/`
 - Workflow for domain docs: `docs/agents/domain.md`
