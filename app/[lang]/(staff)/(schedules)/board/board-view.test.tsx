@@ -46,7 +46,7 @@ test("the Group filter lists everyone, then Groups and Clubs by name, and pickin
   const user = userEvent.setup();
   render(board());
   const [icon, chip] = filters();
-  expect(icon.getAttribute("title")).toBe("Group or Club");
+  expect(document.getElementById(icon.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Group or Club");
   expect(filters().length).toBe(2);
   expect(chip.textContent).toBe("All students");
 

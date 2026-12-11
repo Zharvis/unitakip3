@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Tooltip, TooltipContent } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, Tip } from "@/components/ui/tooltip";
 import { Badge, btn, Dot } from "@/components/ui";
 import { blockPhase } from "@/modules/schedules/block";
 import { COARSE_POINTER, useMediaQuery } from "@/lib/device";
@@ -94,16 +94,17 @@ export function DayPreview({
   // 44px to hit with a thumb, laid over the card's top end corner so the card stays as dense;
   // above the name link's full-card hit area. Its focus isn't the link's, so it opens no preview.
   const action = coarse ? (
-    <Button
-      aria-label={dayLabel}
-      aria-haspopup="dialog"
-      title={dayLabel}
-      onClick={() => setSheet(true)}
-      onFocus={(e) => e.stopPropagation()}
-      className="relative z-[1] -mt-2 -mb-4 -me-3 ms-auto flex size-11 shrink-0 cursor-pointer items-start justify-center pt-2.5 rounded-[var(--radius-card)] text-mute hover:text-ink [&_svg]:size-4"
-    >
-      <CalendarClock aria-hidden />
-    </Button>
+    <Tip label={dayLabel}>
+      <Button
+        aria-label={dayLabel}
+        aria-haspopup="dialog"
+        onClick={() => setSheet(true)}
+        onFocus={(e) => e.stopPropagation()}
+        className="relative z-[1] -mt-2 -mb-4 -me-3 ms-auto flex size-11 shrink-0 cursor-pointer items-start justify-center pt-2.5 rounded-[var(--radius-card)] text-mute hover:text-ink [&_svg]:size-4"
+      >
+        <CalendarClock aria-hidden />
+      </Button>
+    </Tip>
   ) : undefined;
 
   return (

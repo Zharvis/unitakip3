@@ -255,7 +255,7 @@ export function PlanEditor({
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-label={t("duties.draft.editCellLabel", { student: fullName(row.student), duties: dutiesSummary })}
-        title={dutiesSummary}
+        data-tip={dutiesSummary}
         onClick={(e) => {
           if (isOpen) closePicker(false);
           else openPickerFor(studentId, e.currentTarget);

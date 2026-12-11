@@ -17,6 +17,7 @@ import { Toast, type ToastState } from "@/components/toast";
 import { deletePendingUser, setRoles, setRollCallTaker } from "./actions";
 import type { Role } from "@/lib/access";
 import type { RoleChange } from "@/lib/users";
+import { Tip } from "@/components/ui/tooltip";
 
 /** The roles an admin picks between. Waiting for approval is not a role you give; it's what "Remove access" does. */
 const CHOICES = ["staff", "admin", "student"] as const satisfies readonly Role[];
@@ -378,16 +379,17 @@ export function UsersConsole({
                     <span className="sm:hidden">{t("roles.student")}…</span>
                     <span className="max-sm:hidden">{t("admin.approveStudent")}</span>
                   </Button>
-                  <Button
-                    variant="dangerIcon"
-                    disabled={busy.has(u.id)}
-                    aria-label={t("admin.deleteFor", { name: u.name })}
-                    title={t("common.delete")}
-                    onClick={() => setDeleting(u)}
-                    className="max-sm:min-h-10 max-sm:min-w-10"
-                  >
-                    <Trash2 aria-hidden />
-                  </Button>
+                  <Tip label={t("common.delete")} describe>
+                    <Button
+                      variant="dangerIcon"
+                      disabled={busy.has(u.id)}
+                      aria-label={t("admin.deleteFor", { name: u.name })}
+                      onClick={() => setDeleting(u)}
+                      className="max-sm:min-h-10 max-sm:min-w-10"
+                    >
+                      <Trash2 aria-hidden />
+                    </Button>
+                  </Tip>
                 </span>
                 {open === u.id && editor(u, "student")}
               </li>

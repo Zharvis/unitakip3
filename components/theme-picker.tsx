@@ -5,6 +5,7 @@ import { Monitor, Moon, Sun } from "lucide-react";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { useI18n } from "@/lib/i18n/client";
 import { THEME_CHOICES, applyTheme, setTheme, useThemeChoice, type ThemeChoice } from "@/lib/theme";
+import { Tip } from "@/components/ui/tooltip";
 
 const ICONS: Record<ThemeChoice, typeof Sun> = { light: Sun, dark: Moon, system: Monitor };
 
@@ -25,9 +26,11 @@ export function ThemePicker({ className = "" }: { className?: string }) {
       {THEME_CHOICES.map((c) => {
         const Icon = ICONS[c];
         return (
-          <SegmentedControlItem key={c} value={c} title={t(`theme.${c}`)} aria-label={t(`theme.${c}`)}>
-            <Icon aria-hidden className="size-4" />
-          </SegmentedControlItem>
+          <Tip key={c} label={t(`theme.${c}`)}>
+            <SegmentedControlItem value={c} aria-label={t(`theme.${c}`)}>
+              <Icon aria-hidden className="size-4" />
+            </SegmentedControlItem>
+          </Tip>
         );
       })}
     </SegmentedControl>

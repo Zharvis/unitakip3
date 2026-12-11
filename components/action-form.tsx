@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import { Button, type ButtonVariant } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 import type { MessageKey } from "@/lib/i18n/core";
+import { Tip } from "@/components/ui/tooltip";
 
 /**
  * Server errors that are about one field, with that field's name. The field is marked invalid,
@@ -179,17 +180,18 @@ export function SubmitButton({
 }) {
   const { pending } = useFormStatus();
   return (
-    <Button
-      type="submit"
-      variant={variant}
-      name={name}
-      value={value}
-      disabled={pending || disabled}
-      title={title}
-      aria-label={title}
-      className={className}
-    >
-      {pending ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden /> : children}
-    </Button>
+    <Tip label={title}>
+      <Button
+        type="submit"
+        variant={variant}
+        name={name}
+        value={value}
+        disabled={pending || disabled}
+        aria-label={title}
+        className={className}
+      >
+        {pending ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden /> : children}
+      </Button>
+    </Tip>
   );
 }

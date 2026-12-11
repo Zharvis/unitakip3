@@ -13,7 +13,7 @@ import {
   type FairnessSortTarget,
   type FairnessTallyModel,
 } from "@/modules/duties/workspace-model";
-import { useFocusTooltip } from "./focus-tooltip";
+import { useCellTips } from "@/components/cell-tips";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 const WINDOW_OPTIONS: readonly {
@@ -71,7 +71,7 @@ export function FairnessPanel({
   compact?: boolean;
 }) {
   const { t, f } = useI18n();
-  const { showFocusTip, clearFocusTip, tooltip: focusTooltip } = useFocusTooltip();
+  const { tipHandlers, clearTips, tooltip: cellTooltip } = useCellTips();
 
   const handleSortClick = (dutyTypeId: FairnessSortTarget) => {
     onSortChange(nextFairnessSort(sort, dutyTypeId));
@@ -146,10 +146,10 @@ export function FairnessPanel({
       ) : (
         <ScrollArea
           axis="horizontal"
-          onScroll={clearFocusTip}
+          onScroll={clearTips}
           className="overflow-hidden rounded-2xl border border-line bg-surface"
         >
-          <table className="w-full border-collapse text-sm">
+          <table {...tipHandlers} className="w-full border-collapse text-sm">
             <thead>
               {tally.showAreaHeaders && (
                 <tr className="border-b border-line/70">
@@ -166,7 +166,7 @@ export function FairnessPanel({
                       key={group.areaId}
                       scope="colgroup"
                       colSpan={group.colSpan}
-                      title={group.areaName}
+                      data-tip={group.areaName}
                       className={`max-w-[12rem] truncate bg-sunken/35 px-2 py-1 text-center text-[0.6875rem] font-bold text-mute ${
                         idx > 0 ? "border-s border-line" : ""
                       }`}
@@ -214,9 +214,7 @@ export function FairnessPanel({
                     >
                       <Button
                         onClick={() => handleSortClick(col.dutyType.id)}
-                        onFocus={(e) => showFocusTip(e.currentTarget, tipText)}
-                        onBlur={clearFocusTip}
-                        title={tipText}
+                        data-tip={tipText}
                         aria-label={t("duties.fairness.sortByDuty", {
                           name: col.dutyType.name,
                           code: col.dutyType.code,
@@ -285,7 +283,7 @@ export function FairnessPanel({
                     >
                       <th
                         scope="row"
-                        title={
+                        data-tip={
                           row.isFlaggedInactive
                             ? t("duties.matrix.inactiveOnActiveHint")
                             : studentFullName
@@ -338,7 +336,7 @@ export function FairnessPanel({
                         return (
                           <td
                             key={cell.dutyTypeId}
-                            title={cellLabel}
+                            data-tip={cellLabel}
                             aria-label={cellLabel}
                             className={`${dividerClass} px-2 py-1.5 text-center text-xs tabular-nums ${cellToneClass}`}
                           >
@@ -359,7 +357,7 @@ export function FairnessPanel({
         </ScrollArea>
       )}
 
-      {focusTooltip}
+      {cellTooltip}
     </div>
   );
 }

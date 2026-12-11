@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Toggle } from "@/components/ui/toggle";
+import { Tip } from "@/components/ui/tooltip";
 
 const QUICK_LABELS = {
   today: "attendance.report.quickToday",
@@ -89,22 +90,23 @@ export function useReportFilters({
 
   const button = (
     <>
-      <Button
-        variant="secondary"
-        aria-haspopup="dialog"
-        aria-busy={pending}
-        onClick={() => setOpen(true)}
-        title={t("attendance.report.filters")}
-        className={pills.length > 0 ? "!text-pine" : undefined}
-      >
-        <SlidersHorizontal aria-hidden />
-        <span className="sr-only sm:not-sr-only">{t("attendance.report.filters")}</span>
-        {pills.length > 0 && (
-          <span className="inline-flex size-5 items-center justify-center rounded-full bg-pine text-[0.6875rem] font-bold text-on-pine tabular-nums">
-            {pills.length}
-          </span>
-        )}
-      </Button>
+      <Tip label={t("attendance.report.filters")} describe>
+        <Button
+          variant="secondary"
+          aria-haspopup="dialog"
+          aria-busy={pending}
+          onClick={() => setOpen(true)}
+          className={pills.length > 0 ? "!text-pine" : undefined}
+        >
+          <SlidersHorizontal aria-hidden />
+          <span className="sr-only sm:not-sr-only">{t("attendance.report.filters")}</span>
+          {pills.length > 0 && (
+            <span className="inline-flex size-5 items-center justify-center rounded-full bg-pine text-[0.6875rem] font-bold text-on-pine tabular-nums">
+              {pills.length}
+            </span>
+          )}
+        </Button>
+      </Tip>
       {open && (
         <Dialog title={t("attendance.report.filters")} onClose={() => setOpen(false)} swipeToClose>
           <FilterFields
@@ -194,14 +196,15 @@ function FilterPill({
     <span className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-pine-soft py-1 ps-2.5 pe-1 text-xs font-semibold text-pine">
       {icon}
       <span className="truncate">{text}</span>
-      <Button
-        onClick={() => onRemove(pill.removeHref)}
-        aria-label={t("attendance.report.removeFilter", { name: text })}
-        title={t("attendance.report.removeFilter", { name: text })}
-        className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-pine hover:text-on-pine"
-      >
-        <X aria-hidden className="size-3.5" />
-      </Button>
+      <Tip label={t("attendance.report.removeFilter", { name: text })}>
+        <Button
+          onClick={() => onRemove(pill.removeHref)}
+          aria-label={t("attendance.report.removeFilter", { name: text })}
+          className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-pine hover:text-on-pine"
+        >
+          <X aria-hidden className="size-3.5" />
+        </Button>
+      </Tip>
     </span>
   );
 }

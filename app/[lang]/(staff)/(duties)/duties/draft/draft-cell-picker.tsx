@@ -22,11 +22,13 @@ import { groupByDutyArea, sortByDutyOrder } from "@/modules/duties/duty-order";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
 import { resolvePickerTabStep, selectSingleDuty, toggleDraftDutySelection } from "@/modules/duties/picker-keys";
 import type { DutyPlanStudent } from "@/modules/duties/plans-model";
+import { useCellTips } from "@/components/cell-tips";
 import {
   buildDraftPickerOptions,
   type CoverageSummary,
   type StudentFairnessMap,
 } from "@/modules/duties/workspace-model";
+import { Tip } from "@/components/ui/tooltip";
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), [href], select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -149,13 +151,14 @@ export function DraftCellPicker({
           <p className="min-w-0 truncate text-xs font-bold text-ink-strong">
             {t("common.fullName", { first: student.firstName, last: student.lastName })}
           </p>
-          <PopoverClose
-            aria-label={t("common.close")}
-            title={t("common.close")}
-            className={`${btn.ghostIcon} -me-1 !size-7`}
-          >
-            <X className="size-3.5" aria-hidden />
-          </PopoverClose>
+          <Tip label={t("common.close")}>
+            <PopoverClose
+              aria-label={t("common.close")}
+              className={`${btn.ghostIcon} -me-1 !size-7`}
+            >
+              <X className="size-3.5" aria-hidden />
+            </PopoverClose>
+          </Tip>
         </div>
         {body}
       </PopoverContent>
@@ -185,6 +188,7 @@ function PickerBody({
   const [query, setQuery] = useState("");
   const [multiMode, setMultiMode] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const { tipHandlers, tooltip } = useCellTips();
 
   const options = useMemo(
     () =>
@@ -253,16 +257,17 @@ function PickerBody({
       <ul className="flex flex-wrap gap-1">
         {keptDuties.map((d) => (
           <li key={d.id}>
-            <Button
-              onClick={() => onSave(currentDutyIds.filter((id) => id !== d.id), { close: false })}
-              aria-label={t("duties.planEdit.pickerRemove", { duty: d.name })}
-              title={t("duties.planEdit.pickerRemove", { duty: d.name })}
-              className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full bg-sunken px-2.5 py-1 text-xs font-semibold text-ink hover:bg-surface-hover"
-            >
-              <span>{d.code}</span>
-              <span className="max-w-40 truncate font-medium text-mute">{d.name}</span>
-              <X className="size-3.5" aria-hidden />
-            </Button>
+            <Tip label={t("duties.planEdit.pickerRemove", { duty: d.name })}>
+              <Button
+                onClick={() => onSave(currentDutyIds.filter((id) => id !== d.id), { close: false })}
+                aria-label={t("duties.planEdit.pickerRemove", { duty: d.name })}
+                className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full bg-sunken px-2.5 py-1 text-xs font-semibold text-ink hover:bg-surface-hover"
+              >
+                <span>{d.code}</span>
+                <span className="max-w-40 truncate font-medium text-mute">{d.name}</span>
+                <X className="size-3.5" aria-hidden />
+              </Button>
+            </Tip>
           </li>
         ))}
       </ul>
@@ -333,7 +338,7 @@ function PickerBody({
       ) : (
         <CommandEmpty>{t("duties.draft.pickerNoMatch")}</CommandEmpty>
       )}
-      <CommandList className="flex min-h-0 flex-1 flex-col gap-0.5 pe-0.5">
+      <CommandList {...tipHandlers} className="flex min-h-0 flex-1 flex-col gap-0.5 pe-0.5">
         {groupedOptions.groups.map((group, groupIdx) => (
           <CommandGroup key={group.areaId} className="flex flex-col gap-0.5">
             {groupedOptions.showHeaders && (
@@ -364,7 +369,8 @@ function PickerBody({
                   </span>
 
                   <span
-                    title={opt.dutyType.name}
+                    data-tip={opt.dutyType.name}
+                    data-tip-overflow
                     className={`min-w-0 flex-1 truncate text-xs sm:text-sm ${
                       opt.isSelected ? "font-bold text-pine" : "font-medium text-ink"
                     }`}
@@ -374,7 +380,7 @@ function PickerBody({
 
                   {/* The Student's live fairness count (0×, 1×, …) */}
                   <span
-                    title={fairnessTitle}
+                    data-tip={fairnessTitle}
                     aria-label={fairnessTitle}
                     className={`inline-flex shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
                       opt.fairnessCount === 0 ? "bg-ok-soft text-ok" : "bg-sunken text-mute"
@@ -385,7 +391,7 @@ function PickerBody({
 
                   {/* How many Students have it in the draft */}
                   <span
-                    title={assignedTitle}
+                    data-tip={assignedTitle}
                     aria-label={assignedTitle}
                     className={`inline-flex min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums ${
                       opt.isUnassigned ? "bg-warn-soft text-warn" : "bg-sunken text-ink"
@@ -409,6 +415,7 @@ function PickerBody({
           </CommandGroup>
         ))}
       </CommandList>
+      {tooltip}
 
       <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line pt-2">
         <Button

@@ -10,6 +10,7 @@ import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Dot, PageHeader } from "@/components/ui";
 import { ReportClient } from "./report-client";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tip } from "@/components/ui/tooltip";
 
 export const generateMetadata = pageTitle("attendance.report.title");
 
@@ -74,10 +75,11 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
               </th>
               <th
                 scope="col"
-                title={t("attendance.report.rate")}
                 className="report-matrix-pin-edge z-20 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-line bg-surface px-1 py-2.5 text-center font-bold whitespace-nowrap sm:px-2"
               >
-                {t("attendance.report.rateShort")}
+                <Tip label={t("attendance.report.rate")} describe>
+                  <span>{t("attendance.report.rateShort")}</span>
+                </Tip>
               </th>
               {columns.map((m) => (
                 <th key={m.id} scope="col" className="border-b border-line bg-surface px-3 py-2.5 text-end font-bold whitespace-nowrap">
@@ -123,13 +125,14 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                     className="sticky start-0 z-10 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-b border-line bg-surface px-3 py-2 text-start font-semibold transition-colors group-hover:bg-surface-hover"
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
-                      <Link
-                        href={studentHref(r.publicId, { period, titleId })}
-                        title={r.name}
-                        className="truncate underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
-                      >
-                        {r.name}
-                      </Link>
+                      <Tip label={r.name} truncated>
+                        <Link
+                          href={studentHref(r.publicId, { period, titleId })}
+                          className="truncate underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
+                        >
+                          {r.name}
+                        </Link>
+                      </Tip>
                       {!r.isActive && <Badge>{t("common.inactive")}</Badge>}
                     </span>
                   </th>
@@ -160,10 +163,11 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
             <tr>
               <th
                 scope="row"
-                title={t("attendance.report.overall")}
                 className="sticky start-0 z-10 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-t-2 border-line bg-ground px-3 py-2.5 text-start text-xs font-bold text-ink-strong"
               >
-                <span className="truncate">{t("attendance.report.averageShort")}</span>
+                <Tip label={t("attendance.report.overall")} describe>
+                  <span className="block truncate">{t("attendance.report.averageShort")}</span>
+                </Tip>
               </th>
               <td className="report-matrix-pin-edge z-10 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-t-2 border-e border-line bg-ground px-0.5 py-2.5 text-center text-xs sm:px-2 whitespace-nowrap">
                 <RateValue t={t} value={overallAverage} levels={levels} compact />

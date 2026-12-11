@@ -1,17 +1,22 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import { useFocusTooltip } from "./focus-tooltip";
+import { useCellTips } from "./cell-tips";
+import { Button } from "./ui/button";
+import { Tip } from "./ui/tooltip";
 
 function Cells() {
-  const { showFocusTip, clearFocusTip, tooltip } = useFocusTooltip();
+  const { tipHandlers, clearTips, tooltip } = useCellTips();
   return (
-    <div onScroll={clearFocusTip} data-testid="scroller">
+    <div {...tipHandlers} onScroll={clearTips} data-testid="scroller">
       {["Kitchen", "Garden", ""].map((tip, i) => (
-        <span key={i} tabIndex={0} aria-label={`cell ${i}`} onFocus={(e) => showFocusTip(e.currentTarget, tip)} onBlur={clearFocusTip}>
+        <span key={i} tabIndex={0} aria-label={`cell ${i}`} data-tip={tip}>
           {i}
         </span>
       ))}
+      <span data-tip="Full name" data-tip-overflow>
+        Fits
+      </span>
       {tooltip}
     </div>
   );
@@ -67,4 +72,49 @@ test("Escape hides the tooltip and leaves focus on the cell", async () => {
 
   await waitFor(() => expect(shownTip()).toEqual([]));
   expect(document.activeElement).toBe(screen.getByLabelText("cell 0"));
+});
+
+test("hover opens it after a delay, moves it at once to the next cell, and leaving hides it", async () => {
+  const user = userEvent.setup();
+  render(<Cells />);
+
+  await user.hover(screen.getByLabelText("cell 0"));
+  expect(shownTip()).toEqual([]);
+  await waitFor(() => expect(shownTip().map((t) => t.textContent)).toEqual(["Kitchen"]), { timeout: 2000 });
+
+  await user.hover(screen.getByLabelText("cell 1"));
+  await waitFor(() => expect(shownTip().map((t) => t.textContent)).toEqual(["Garden"]));
+
+  await user.unhover(screen.getByTestId("scroller"));
+  await waitFor(() => expect(shownTip()).toEqual([]));
+});
+
+test("a cell marked data-tip-overflow shows nothing while its text fits", async () => {
+  const user = userEvent.setup();
+  render(<Cells />);
+
+  await user.hover(screen.getByText("Fits"));
+  await new Promise((r) => setTimeout(r, 800));
+  expect(shownTip()).toEqual([]);
+});
+
+test("another tooltip taking over closes it, and it opens again on the next cell", async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <Cells />
+      <Tip label="Close">
+        <Button>x</Button>
+      </Tip>
+    </>,
+  );
+  await user.tab();
+  await waitFor(() => expect(shownTip().map((t) => t.textContent)).toEqual(["Kitchen"]));
+
+  await user.hover(screen.getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(shownTip().map((t) => t.textContent)).toEqual(["Close"]), { timeout: 2000 });
+
+  await user.unhover(screen.getByRole("button", { name: "Close" }));
+  screen.getByLabelText("cell 1").focus();
+  await waitFor(() => expect(shownTip().map((t) => t.textContent)).toContain("Garden"));
 });

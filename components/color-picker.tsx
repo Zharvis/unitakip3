@@ -16,6 +16,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CHANNEL_B_SWATCHES } from "@/lib/color-swatches";
 import { useI18n } from "@/lib/i18n/client";
+import { Tip } from "@/components/ui/tooltip";
 
 /**
  * Curated OKLCH Channel B colour picker with a custom colour behind "Custom colour".
@@ -49,28 +50,29 @@ export function ColorPicker({
       className={`relative inline-block ${className}`}
     >
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
-          aria-label={labelText}
-          title={labelText}
-          className="inline-flex h-9 w-14 cursor-pointer items-center justify-center gap-1.5 rounded-[0.75rem] bg-surface px-2 text-mute shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-lift)]"
-        >
-          <span aria-hidden className="dot size-4 shrink-0 rounded-full [--c:var(--color-picker-color)]" />
-          <ChevronDown aria-hidden className="size-3.5 shrink-0" />
-        </PopoverTrigger>
+        <Tip label={labelText}>
+          <PopoverTrigger
+            aria-label={labelText}
+            className="inline-flex h-9 w-14 cursor-pointer items-center justify-center gap-1.5 rounded-[0.75rem] bg-surface px-2 text-mute shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-lift)]"
+          >
+            <span aria-hidden className="dot size-4 shrink-0 rounded-full [--c:var(--color-picker-color)]" />
+            <ChevronDown aria-hidden className="size-3.5 shrink-0" />
+          </PopoverTrigger>
+        </Tip>
 
         <PopoverContent aria-label={labelText} className="w-48 rounded-[1rem] p-2.5">
           <ColorPickerSwatches aria-label={labelText} className="grid grid-cols-4 gap-2">
             {CHANNEL_B_SWATCHES.map((swatch) => {
               const swatchLabel = t(`common.swatches.${swatch.id}`);
               return (
-                <ColorPickerSwatchItem
-                  key={swatch.id}
-                  value={swatch.hex}
-                  title={swatchLabel}
-                  aria-label={swatchLabel}
-                  onClick={() => setOpen(false)}
-                  className={"bright" in swatch && swatch.bright ? "text-[var(--n-900)]" : "text-on-pine"}
-                />
+                <Tip key={swatch.id} label={swatchLabel}>
+                  <ColorPickerSwatchItem
+                    value={swatch.hex}
+                    aria-label={swatchLabel}
+                    onClick={() => setOpen(false)}
+                    className={"bright" in swatch && swatch.bright ? "text-[var(--n-900)]" : "text-on-pine"}
+                  />
+                </Tip>
               );
             })}
           </ColorPickerSwatches>

@@ -17,6 +17,7 @@ import {
 } from "@/lib/history-server";
 import { history } from "@/modules/registry";
 import { Pager } from "@/components/pager";
+import { Tip } from "@/components/ui/tooltip";
 
 export const generateMetadata = pageTitle("history.title");
 
@@ -83,9 +84,11 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
               target.type === "student" ? "history.forStudent" : target.type === "club" ? "history.forClub" : "history.forGroup",
               { name: target.name },
             )}
-            <Link href="/history" className={`${btn.ghost} !px-1 !py-0.5`} title={t("history.clearFilter")}>
-              <X aria-hidden />
-            </Link>
+            <Tip label={t("history.clearFilter")}>
+              <Link href="/history" className={`${btn.ghost} !px-1 !py-0.5`}>
+                <X aria-hidden />
+              </Link>
+            </Tip>
           </span>
         )}
         <nav className="inline-flex flex-wrap gap-1 rounded-full bg-sunken p-1 text-sm" aria-label={t("history.moduleFilterLabel")}>
@@ -133,9 +136,11 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
               {dayItems.map((item) => (
                 <li key={item.id} className="flex flex-col gap-1 py-2">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="text-xs tabular-nums text-mute" title={f.dateTime(item.changedAt)}>
-                      {f.time(item.changedAt)}
-                    </span>
+                    <Tip label={f.dateTime(item.changedAt)} describe>
+                      <span className="text-xs tabular-nums text-mute">
+                        {f.time(item.changedAt)}
+                      </span>
+                    </Tip>
                     <span className="font-medium">{item.actor}</span>
                     <Badge tone={ACTION_TONE[item.action]}>{item.actionLabel}</Badge>
                     <span className="text-mute">{item.tableLabel}</span>

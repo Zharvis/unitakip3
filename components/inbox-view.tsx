@@ -21,6 +21,7 @@ import {
   markUnreadAction,
 } from "@/app/[lang]/inbox-actions";
 import { Pager } from "@/components/pager";
+import { Tip } from "@/components/ui/tooltip";
 
 type Props = {
   basePath: "/inbox" | "/me/inbox";
@@ -201,22 +202,25 @@ export function InboxView({
                         {item.isSettled && <Badge tone="slate">{t("inbox.handled")}</Badge>}
                       </span>
                       {item.body && <span className="text-sm text-mute">{item.body}</span>}
-                      <span className="text-xs tabular-nums text-mute" title={f.dateTime(item.createdAt)}>
-                        {f.dateTime(item.createdAt)}
-                      </span>
+                      <Tip label={f.dateTime(item.createdAt)} describe>
+                        <span className="text-xs tabular-nums text-mute">
+                          {f.dateTime(item.createdAt)}
+                        </span>
+                      </Tip>
                     </span>
                   </Link>
 
                   {!item.isSettled && (
-                    <Button
-                      disabled={isPending}
-                      onClick={() => run(() => (isUnread ? markReadAction(item.id) : markUnreadAction(item.id)))}
-                      variant="ghostIcon"
-                      title={isUnread ? t("inbox.markRead") : t("inbox.markUnread")}
-                      aria-label={isUnread ? t("inbox.markRead") : t("inbox.markUnread")}
-                    >
-                      {isUnread ? <Check aria-hidden /> : <Circle aria-hidden />}
-                    </Button>
+                    <Tip label={isUnread ? t("inbox.markRead") : t("inbox.markUnread")}>
+                      <Button
+                        disabled={isPending}
+                        onClick={() => run(() => (isUnread ? markReadAction(item.id) : markUnreadAction(item.id)))}
+                        variant="ghostIcon"
+                        aria-label={isUnread ? t("inbox.markRead") : t("inbox.markUnread")}
+                      >
+                        {isUnread ? <Check aria-hidden /> : <Circle aria-hidden />}
+                      </Button>
+                    </Tip>
                   )}
                 </li>
               );

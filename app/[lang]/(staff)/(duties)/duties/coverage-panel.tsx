@@ -8,6 +8,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { useI18n } from "@/lib/i18n/client";
 import { groupByDutyArea } from "@/modules/duties/duty-order";
 import type { CoverageSummary } from "@/modules/duties/workspace-model";
+import { Tip } from "@/components/ui/tooltip";
 
 /**
  * Reusable Coverage (`Verteilung`) panel showing live active-Student counts per active Duty type
@@ -146,14 +147,15 @@ export function CoveragePanel({
               name: highlightedRow.dutyType.name,
             })}
           </span>
-          <Button
-            onClick={onClearHighlight}
-            aria-label={t("duties.matrix.clearHighlight")}
-            title={t("duties.matrix.clearHighlight")}
-            className="inline-flex shrink-0 cursor-pointer items-center rounded-full p-0.5 text-pine hover:bg-pine-soft-hover"
-          >
-            <X className="size-3.5" aria-hidden />
-          </Button>
+          <Tip label={t("duties.matrix.clearHighlight")}>
+            <Button
+              onClick={onClearHighlight}
+              aria-label={t("duties.matrix.clearHighlight")}
+              className="inline-flex shrink-0 cursor-pointer items-center rounded-full p-0.5 text-pine hover:bg-pine-soft-hover"
+            >
+              <X className="size-3.5" aria-hidden />
+            </Button>
+          </Tip>
         </div>
       )}
 

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CircleAlert, CircleCheck, Undo2, X } from "lucide-react";
 import { Toast as ToastCard, ToastAction, ToastClose, ToastRegion, ToastTitle, createToaster } from "@/components/ui/toast";
 import { useI18n } from "@/lib/i18n/client";
+import { Tip } from "@/components/ui/tooltip";
 
 export type ToastState = {
   /** Changes on every new toast, so the timer restarts even when the text repeats. */
@@ -87,9 +88,11 @@ export function Toast({ toast, onClose }: { toast: ToastState | null; onClose: (
             <Undo2 aria-hidden className="rtl:-scale-x-100" />
             {undoLabel}
           </ToastAction>
-          <ToastClose title={t("admin.toast.dismiss")} aria-label={t("admin.toast.dismiss")}>
-            <X aria-hidden />
-          </ToastClose>
+          <Tip label={t("admin.toast.dismiss")}>
+            <ToastClose aria-label={t("admin.toast.dismiss")}>
+              <X aria-hidden />
+            </ToastClose>
+          </Tip>
         </ToastCard>
       )}
     </ToastRegion>

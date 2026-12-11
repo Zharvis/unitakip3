@@ -11,9 +11,9 @@ export const btn = {
   secondary: `${btnBase} bg-surface text-ink shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-lift)]`,
   danger: `${btnBase} text-danger hover:bg-danger-soft`,
   ghost: `${btnBase} text-mute hover:bg-sunken hover:text-ink`,
-  /** Icon-only ghost button (e.g. edit a row, close a dialog). Pass a `title` and `aria-label`. */
+  /** Icon-only ghost button (e.g. edit a row, close a dialog). Give it an `aria-label` and wrap it in a `Tip`. */
   ghostIcon: `${btnBase} !px-1.5 text-mute hover:bg-sunken hover:text-ink`,
-  /** Icon-only destructive button (e.g. remove a row). Pass a `title` for screen readers. */
+  /** Icon-only destructive button (e.g. remove a row). Give it an `aria-label` and wrap it in a `Tip`. */
   dangerIcon: `${btnBase} !px-1.5 text-danger hover:bg-danger-soft`,
 };
 

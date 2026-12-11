@@ -23,6 +23,7 @@ import {
 } from "@/modules/schedules/components/plan-entry-form";
 import type { GridEntry } from "@/modules/schedules/components/weekly-plan";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tip } from "@/components/ui/tooltip";
 
 type PanelProps = { form: EntryForm; props: PlanEditorProps };
 
@@ -50,16 +51,17 @@ function DeleteButton({ form, className = "" }: { form: EntryForm; className?: s
   if (!form.editing) return null;
   return (
     <>
-      <Button
-        variant="dangerIcon"
-        onClick={() => setAsking(true)}
-        disabled={form.pending}
-        aria-label={t("common.delete")}
-        title={t("common.delete")}
-        className={className}
-      >
-        <Trash2 aria-hidden />
-      </Button>
+      <Tip label={t("common.delete")}>
+        <Button
+          variant="dangerIcon"
+          onClick={() => setAsking(true)}
+          disabled={form.pending}
+          aria-label={t("common.delete")}
+          className={className}
+        >
+          <Trash2 aria-hidden />
+        </Button>
+      </Tip>
       {asking && (
         <ConfirmDialog
           title={t("plan.deleteConfirm")}

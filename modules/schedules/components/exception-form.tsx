@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Tip } from "@/components/ui/tooltip";
 
 export type ExceptionFormProps = {
   /**
@@ -161,14 +162,15 @@ export function EditableException({
     <>
       {children}
       <span className="ms-auto flex items-center gap-1">
-        <Button
-          variant="ghostIcon"
-          onClick={() => setEditing(true)}
-          title={t("students.exceptions.edit")}
-          aria-label={t("students.exceptions.edit")}
-        >
-          <Pencil aria-hidden />
-        </Button>
+        <Tip label={t("students.exceptions.edit")}>
+          <Button
+            variant="ghostIcon"
+            onClick={() => setEditing(true)}
+            aria-label={t("students.exceptions.edit")}
+          >
+            <Pencil aria-hidden />
+          </Button>
+        </Tip>
         <ActionForm action={deleteException}>
           <input type="hidden" name="id" value={e.id} />
           <SubmitButton variant="dangerIcon" title={t("students.exceptions.remove")}>

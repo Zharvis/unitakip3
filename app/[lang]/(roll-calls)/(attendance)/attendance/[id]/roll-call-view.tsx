@@ -43,6 +43,7 @@ import {
   setRollCallTitle,
   updateRollCallStudents,
 } from "../actions";
+import { Tip } from "@/components/ui/tooltip";
 
 type TitleOption = { id: number; name: string; retiredAt: string | null };
 type Mark = { id: number; key: MarkKey | null; name: string; code: string; color: string; retiredAt: string | null };
@@ -271,15 +272,16 @@ export function RollCallView({
             )}
             <p className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-mute">
               {!readOnly && staff ? (
-                <Button
-                  onClick={() => setEditingDate(true)}
-                  title={t("attendance.take.changeDate")}
-                  aria-haspopup="dialog"
-                  className="-ms-1 inline-flex cursor-pointer items-center gap-1 rounded px-1 py-0.5 underline decoration-line underline-offset-4 hover:bg-surface-hover hover:text-pine hover:decoration-current"
-                >
-                  <Calendar aria-hidden className="size-3.5 shrink-0" />
-                  <span>{f.dateTime(optimisticStartedAt)}</span>
-                </Button>
+                <Tip label={t("attendance.take.changeDate")} describe>
+                  <Button
+                    onClick={() => setEditingDate(true)}
+                    aria-haspopup="dialog"
+                    className="-ms-1 inline-flex cursor-pointer items-center gap-1 rounded px-1 py-0.5 underline decoration-line underline-offset-4 hover:bg-surface-hover hover:text-pine hover:decoration-current"
+                  >
+                    <Calendar aria-hidden className="size-3.5 shrink-0" />
+                    <span>{f.dateTime(optimisticStartedAt)}</span>
+                  </Button>
+                </Tip>
               ) : (
                 <span>{f.dateTime(rollCall.startedAt)}</span>
               )}
@@ -295,29 +297,31 @@ export function RollCallView({
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {!readOnly && (
-              <Button
-                variant="secondary"
-                onClick={() => setFiltering(true)}
-                aria-label={t("attendance.take.filterStudents")}
-                title={t("attendance.take.filterStudents")}
-                aria-haspopup="dialog"
-                className={`!px-2.5 ${isFiltered ? "!text-pine ring-1 ring-pine/30" : ""}`}
-              >
-                <Filter aria-hidden />
-              </Button>
+              <Tip label={t("attendance.take.filterStudents")}>
+                <Button
+                  variant="secondary"
+                  onClick={() => setFiltering(true)}
+                  aria-label={t("attendance.take.filterStudents")}
+                  aria-haspopup="dialog"
+                  className={`!px-2.5 ${isFiltered ? "!text-pine ring-1 ring-pine/30" : ""}`}
+                >
+                  <Filter aria-hidden />
+                </Button>
+              </Tip>
             )}
             {rollCall.status !== "open" ? (
               <>
                 <Badge>{t("attendance.take.savedAt", { time: f.dateTime(rollCall.savedAt!) })}</Badge>
-                <Button
-                  variant="secondary"
-                  title={t("attendance.take.copyHint")}
-                  disabled={copying}
-                  onClick={() => startCopy(async () => failed(await copyRollCall(rollCall.id)))}
-                >
-                  <Copy aria-hidden />
-                  {t("attendance.take.copy")}
-                </Button>
+                <Tip label={t("attendance.take.copyHint")} describe>
+                  <Button
+                    variant="secondary"
+                    disabled={copying}
+                    onClick={() => startCopy(async () => failed(await copyRollCall(rollCall.id)))}
+                  >
+                    <Copy aria-hidden />
+                    {t("attendance.take.copy")}
+                  </Button>
+                </Tip>
               </>
             ) : readOnly ? (
               <Badge tone="amber">{t("attendance.status.open")}</Badge>
@@ -389,46 +393,48 @@ export function RollCallView({
                             {pinnedMarks.map((m) => {
                               const on = r.markId === m.id;
                               return (
-                                <Toggle
-                                  key={m.id}
-                                  pressed={on}
-                                  onPressedChange={(pressed) => mark(r.studentId, pressed ? m.id : null)}
-                                  aria-label={m.name}
-                                  title={m.name}
-                                  className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${
-                                    on ? "mark-pill-on" : "mark-pill"
-                                  }`}
-                                  style={{ "--c": m.color } as React.CSSProperties}
-                                >
-                                  <MarkIcon mark={m} />
-                                </Toggle>
+                                <Tip key={m.id} label={m.name}>
+                                  <Toggle
+                                    pressed={on}
+                                    onPressedChange={(pressed) => mark(r.studentId, pressed ? m.id : null)}
+                                    aria-label={m.name}
+                                    className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${
+                                      on ? "mark-pill-on" : "mark-pill"
+                                    }`}
+                                    style={{ "--c": m.color } as React.CSSProperties}
+                                  >
+                                    <MarkIcon mark={m} />
+                                  </Toggle>
+                                </Tip>
                               );
                             })}
                             {other.mark && (
-                              <Toggle
-                                pressed={other.on}
-                                onPressedChange={() => mark(r.studentId, nextOtherMark(r.markId, marks))}
-                                aria-label={t(other.on ? "attendance.take.otherHeld" : "attendance.take.otherGives", {
-                                  mark: other.mark.name,
-                                })}
-                                title={other.mark.name}
-                                className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${
-                                  other.on ? "mark-pill-on" : "mark-pill-off"
-                                }`}
-                                style={other.on ? ({ "--c": other.mark.color } as React.CSSProperties) : undefined}
-                              >
-                                <MarkIcon mark={other.mark} />
-                              </Toggle>
+                              <Tip label={other.mark.name} describe>
+                                <Toggle
+                                  pressed={other.on}
+                                  onPressedChange={() => mark(r.studentId, nextOtherMark(r.markId, marks))}
+                                  aria-label={t(other.on ? "attendance.take.otherHeld" : "attendance.take.otherGives", {
+                                    mark: other.mark.name,
+                                  })}
+                                  className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${
+                                    other.on ? "mark-pill-on" : "mark-pill-off"
+                                  }`}
+                                  style={other.on ? ({ "--c": other.mark.color } as React.CSSProperties) : undefined}
+                                >
+                                  <MarkIcon mark={other.mark} />
+                                </Toggle>
+                              </Tip>
                             )}
-                            <Button
-                              variant="ghostIcon"
-                              onClick={() => setSheet(r.studentId)}
-                              title={t("attendance.take.note")}
-                              aria-label={`${t("attendance.take.note")}: ${r.name}`}
-                              className={`min-h-10 ${r.note ? "!text-pine" : ""}`}
-                            >
-                              <MessageSquareText aria-hidden />
-                            </Button>
+                            <Tip label={t("attendance.take.note")} describe>
+                              <Button
+                                variant="ghostIcon"
+                                onClick={() => setSheet(r.studentId)}
+                                aria-label={`${t("attendance.take.note")}: ${r.name}`}
+                                className={`min-h-10 ${r.note ? "!text-pine" : ""}`}
+                              >
+                                <MessageSquareText aria-hidden />
+                              </Button>
+                            </Tip>
                           </div>
                         </li>
                       );
@@ -784,14 +790,15 @@ function NoteSheet({
     <Dialog
       title={
         historyLink && row.studentPublicId ? (
-          <Link
-            href={`/attendance/students/${row.studentPublicId}`}
-            title={t("attendance.student.open", { name: row.name })}
-            className="inline-flex max-w-full items-center gap-1 underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
-          >
-            <span className="truncate">{row.name}</span>
-            <ChevronRight aria-hidden className="size-4 shrink-0 text-mute rtl:-scale-x-100" />
-          </Link>
+          <Tip label={t("attendance.student.open", { name: row.name })} describe>
+            <Link
+              href={`/attendance/students/${row.studentPublicId}`}
+              className="inline-flex max-w-full items-center gap-1 underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
+            >
+              <span className="truncate">{row.name}</span>
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-mute rtl:-scale-x-100" />
+            </Link>
+          </Tip>
         ) : (
           row.name
         )

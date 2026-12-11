@@ -6,6 +6,7 @@ import { btn } from "@/components/ui";
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { useI18n } from "@/lib/i18n/client";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tip } from "@/components/ui/tooltip";
 
 /**
  * Reusable fly-in side drawer for Duties panels (Coverage, Fairness, Current Round preview): render
@@ -60,9 +61,11 @@ export function DutiesDrawer({
             {subtitle && <p className="mt-0.5 text-xs text-mute">{subtitle}</p>}
           </div>
           {headerActions}
-          <DrawerClose aria-label={t("common.close")} title={t("common.close")} className={`${btn.ghostIcon} -me-1.5`}>
-            <X aria-hidden />
-          </DrawerClose>
+          <Tip label={t("common.close")}>
+            <DrawerClose aria-label={t("common.close")} className={`${btn.ghostIcon} -me-1.5`}>
+              <X aria-hidden />
+            </DrawerClose>
+          </Tip>
         </header>
 
         <ScrollArea

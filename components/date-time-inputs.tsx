@@ -23,6 +23,7 @@ import {
 import { TimeInput } from "@/components/ui/time-input";
 import { useI18n } from "@/lib/i18n/client";
 import { FACILITY_TIME_ZONE, localDayKey } from "@/lib/time";
+import { Tip } from "@/components/ui/tooltip";
 
 type FieldProps = {
   name?: string;
@@ -69,16 +70,22 @@ export function DateField({
     >
       <span className="relative inline-flex">
         <DatePickerInput aria-label={ariaLabel} data-autofocus={autoFocus ? "" : undefined} className={className} />
-        <DatePickerTrigger aria-label={t("input.openCalendar")} title={t("input.openCalendar")}>
-          <CalendarDays aria-hidden />
-        </DatePickerTrigger>
+        <Tip label={t("input.openCalendar")}>
+          <DatePickerTrigger aria-label={t("input.openCalendar")}>
+            <CalendarDays aria-hidden />
+          </DatePickerTrigger>
+        </Tip>
       </span>
       <DatePickerContent aria-label={t("input.calendar")}>
         <div className="mb-1 flex items-center justify-between gap-2 ps-1.5">
           <CalendarHeading />
           <div className="flex">
-            <CalendarPrevious aria-label={t("input.previousMonth")} title={t("input.previousMonth")} />
-            <CalendarNext aria-label={t("input.nextMonth")} title={t("input.nextMonth")} />
+            <Tip label={t("input.previousMonth")}>
+              <CalendarPrevious aria-label={t("input.previousMonth")} />
+            </Tip>
+            <Tip label={t("input.nextMonth")}>
+              <CalendarNext aria-label={t("input.nextMonth")} />
+            </Tip>
           </div>
         </div>
         <CalendarGrid>

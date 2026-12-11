@@ -25,6 +25,7 @@ import { groupSections } from "@/lib/group-sections";
 import { studentHref } from "@/lib/routes";
 import { DayPreview, DayPreviewProvider, type BoardDays } from "./day-preview";
 import { ChangingSoon } from "./changing-soon";
+import { Tip } from "@/components/ui/tooltip";
 
 export type BoardStudent = {
   id: number;
@@ -631,14 +632,15 @@ function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
         )}
       </GroupSelect>
       {current && (
-        <Button
-          onClick={() => url.selectGroup(null)}
-          className="inline-flex cursor-pointer items-center rounded-e-full py-0.5 ps-1 pe-2 hover:bg-pine-soft-hover"
-          aria-label={t("board.clearGroup", { name: current.name })}
-          title={t("board.clearGroup", { name: current.name })}
-        >
-          <X className="size-3.5" aria-hidden />
-        </Button>
+        <Tip label={t("board.clearGroup", { name: current.name })}>
+          <Button
+            onClick={() => url.selectGroup(null)}
+            className="inline-flex cursor-pointer items-center rounded-e-full py-0.5 ps-1 pe-2 hover:bg-pine-soft-hover"
+            aria-label={t("board.clearGroup", { name: current.name })}
+          >
+            <X className="size-3.5" aria-hidden />
+          </Button>
+        </Tip>
       )}
     </span>
   );
@@ -691,9 +693,11 @@ function GroupSelect({
   }, [groups, f]);
   return (
     <Select value={current ? current.publicId : ""} onValueChange={(next) => url.selectGroup(next || null)}>
-      <SelectTrigger unstyled aria-label={t("board.groupFilter")} title={title} className={className}>
-        {children}
-      </SelectTrigger>
+      <Tip label={title} describe>
+        <SelectTrigger unstyled aria-label={t("board.groupFilter")} className={className}>
+          {children}
+        </SelectTrigger>
+      </Tip>
       <SelectContent>
         <SelectItem value="">{t("board.allStudents")}</SelectItem>
         {sections.map((s) => (

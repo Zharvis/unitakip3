@@ -54,6 +54,7 @@ import {
   type ShellNavItem,
 } from "@/lib/module-manifest";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tip } from "@/components/ui/tooltip";
 
 /** From here the desktop sidebar sits beside the content; md..xl uses the mini rail + drawer. */
 const WIDE = BREAKPOINT.xl;
@@ -287,13 +288,14 @@ function Wordmark({ href }: { href: string }) {
 
 function CountPill({ n, label }: { n: number; label: string }) {
   return (
-    <span
-      title={label}
-      className="inline-flex min-w-5 items-center justify-center rounded-full bg-warn-soft px-1.5 py-px text-[0.6875rem] leading-4 font-bold text-warn"
-    >
-      {n}
-      <span className="sr-only"> · {label}</span>
-    </span>
+    <Tip label={label} describe>
+      <span
+        className="inline-flex min-w-5 items-center justify-center rounded-full bg-warn-soft px-1.5 py-px text-[0.6875rem] leading-4 font-bold text-warn"
+      >
+        {n}
+        <span className="sr-only"> · {label}</span>
+      </span>
+    </Tip>
   );
 }
 
@@ -548,16 +550,17 @@ function ShellChrome({
               {hasApps && (
                 <div data-tour="apps-top" className="hidden md:block">
                   <Popover open={switcherOpen} onOpenChange={(open) => setSwitcherAtPath(open ? path : null)}>
-                    <PopoverTrigger
-                      aria-label={t("nav.main")}
-                      title={t("nav.main")}
-                      className={`${iconBtn} ${switcherOpen ? "bg-sunken text-ink-strong" : ""}`}
-                    >
-                      <Grip aria-hidden />
-                      {otherAttention > 0 && !switcherOpen && (
-                        <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-warn ring-2 ring-chrome" />
-                      )}
-                    </PopoverTrigger>
+                    <Tip label={t("nav.main")}>
+                      <PopoverTrigger
+                        aria-label={t("nav.main")}
+                        className={`${iconBtn} ${switcherOpen ? "bg-sunken text-ink-strong" : ""}`}
+                      >
+                        <Grip aria-hidden />
+                        {otherAttention > 0 && !switcherOpen && (
+                          <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-warn ring-2 ring-chrome" />
+                        )}
+                      </PopoverTrigger>
+                    </Tip>
                     <PopoverContent aria-label={t("nav.main")} align="end" sideOffset={8} className="w-72">
                       {appGridContent}
                     </PopoverContent>
@@ -583,30 +586,30 @@ function ShellChrome({
         {sidebarItems.map((item) => {
           const label = t(item.label);
           return (
-            <Link
-              key={item.key}
-              href={item.href}
-              aria-current={item.current ? "page" : undefined}
-              title={label}
-              className={`flex w-full flex-col items-center gap-0.5 rounded-[0.625rem] px-0.5 py-2 text-[0.6875rem] leading-tight transition-colors ${
-                item.current ? "font-bold text-ink-strong" : "font-semibold text-mute hover:bg-sunken hover:text-ink"
-              }`}
-            >
-              <span
-                className={`relative inline-flex h-8 w-11 items-center justify-center rounded-full ${
-                  item.current ? "bg-sunken" : ""
+            <Tip key={item.key} label={label} truncated>
+              <Link
+                href={item.href}
+                aria-current={item.current ? "page" : undefined}
+                className={`flex w-full flex-col items-center gap-0.5 rounded-[0.625rem] px-0.5 py-2 text-[0.6875rem] leading-tight transition-colors ${
+                  item.current ? "font-bold text-ink-strong" : "font-semibold text-mute hover:bg-sunken hover:text-ink"
                 }`}
               >
-                <NavIcon icon={navItemIcon(item)} current={item.current} />
-                {item.count && (
-                  <span className="absolute -top-0.5 end-0.5 rounded-full bg-warn-soft px-1 text-[0.625rem] leading-3.5 font-bold text-warn ring-2 ring-chrome">
-                    {item.count.n}
-                  </span>
-                )}
-              </span>
-              {/* A few short lines rather than a cut-off label: the rail has the height, not the width. */}
-              <span className="line-clamp-3 max-w-full text-center break-words">{label}</span>
-            </Link>
+                <span
+                  className={`relative inline-flex h-8 w-11 items-center justify-center rounded-full ${
+                    item.current ? "bg-sunken" : ""
+                  }`}
+                >
+                  <NavIcon icon={navItemIcon(item)} current={item.current} />
+                  {item.count && (
+                    <span className="absolute -top-0.5 end-0.5 rounded-full bg-warn-soft px-1 text-[0.625rem] leading-3.5 font-bold text-warn ring-2 ring-chrome">
+                      {item.count.n}
+                    </span>
+                  )}
+                </span>
+                {/* A few short lines rather than a cut-off label: the rail has the height, not the width. */}
+                <span className="line-clamp-3 max-w-full text-center break-words">{label}</span>
+              </Link>
+            </Tip>
           );
         })}
       </ScrollArea>
@@ -732,12 +735,13 @@ function AppTile({
       >
         <NavIcon icon={icon} size="lg" className={active ? "text-on-pine" : ""} />
         {badge && (
-          <span
-            title={badge.label}
-            className="absolute -end-1 -top-1 min-w-5 rounded-full bg-warn-soft px-1 text-[0.6875rem] leading-4 font-bold text-warn ring-2 ring-surface"
-          >
-            {badge.n}
-          </span>
+          <Tip label={badge.label} describe>
+            <span
+              className="absolute -end-1 -top-1 min-w-5 rounded-full bg-warn-soft px-1 text-[0.6875rem] leading-4 font-bold text-warn ring-2 ring-surface"
+            >
+              {badge.n}
+            </span>
+          </Tip>
         )}
       </span>
       <span className="max-w-full truncate text-xs font-bold">{label}</span>

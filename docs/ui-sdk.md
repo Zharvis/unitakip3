@@ -27,7 +27,7 @@ is defined in one file. A design change is made there, not in pages.
 | `drawer.tsx` | `Drawer`, `DrawerTrigger`, `DrawerBackdrop`, `DrawerContent` (bottom sheet or side panel by `data-side`), `DrawerTitle`, `DrawerDescription`, `DrawerClose` |
 | `popover.tsx` | `Popover`, `PopoverTrigger`, `PopoverContent`, `PopoverClose`, `PopoverTitle`, `PopoverDescription` |
 | `menu.tsx` | `Menu`, `MenuTrigger` (`variant`), `MenuContent`, `MenuItem`, `MenuItemIcon`, `MenuGroup`, `MenuGroupLabel`, `MenuSeparator` |
-| `tooltip.tsx` | `Tooltip`, `TooltipTrigger`, `TooltipContent`, `createTooltipController` |
+| `tooltip.tsx` | `Tip`, `Tooltip`, `TooltipTrigger`, `TooltipContent`, `createTooltipController` |
 | `toast.tsx` | `ToastRegion`, `Toast`, `ToastTitle`, `ToastAction`, `ToastClose`, `createToaster` (the app's one-toast component is `components/toast.tsx`) |
 | `segmented-control.tsx` | `SegmentedControl`, `SegmentedControlItem`: one choice out of a few, shown as a pill of segments |
 | `autocomplete.tsx` | `Autocomplete`, `AutocompleteInput` (`unstyled`), `AutocompleteContent`, `AutocompleteList`, `AutocompleteItem`, `AutocompleteClear`, `AutocompleteEmpty`: free text with suggestions (the shell's search) |
@@ -68,6 +68,10 @@ A component without a file here gets one, named after it, the first time it is n
   "listbox" | "option" | "combobox" | "menu" | "dialog" | "radiogroup" | "toolbar" | "tooltip"`. Use
   the part. `<input type="hidden">` stays native. Live regions (`role="status"`, `role="alert"`),
   landmarks (`role="region"`, `role="search"`) and `role="group"` stay as they are.
+- **Hints are tooltips, never `title`.** Wrap a control in `<Tip label="…">`: it names an icon-only
+  control, `describe` adds a hint to one that has a name, and `truncated` shows cut-off text only
+  while it's cut off. In a dense table or list, don't mount one per cell: put `data-tip="…"` on the
+  cells and use `useCellTips` from `components/cell-tips.tsx`, one shared tooltip on hover and focus.
 - **Grids use `createGridFocus`.** Something laid out in rows and columns that the arrow keys move
   through is a primitive built on `createGridFocus` from `@ui-sdk/core`, like `reportGrid` in
   `report-grid.ts` behind the attendance report's Edit cells: one Tab stop, the arrows, Home/End and

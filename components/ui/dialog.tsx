@@ -14,6 +14,7 @@ import { useI18n } from "@/lib/i18n/client";
 import { btn } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
 import { swipeDismisses } from "@/lib/swipe";
+import { Tip } from "@/components/ui/tooltip";
 
 /** The house surface of a dialog: a sheet along the bottom edge of a phone, centred from `sm`. */
 export const dialogSheet =
@@ -57,14 +58,15 @@ export function DialogContent({
 export function DialogCloseIcon({ className, ...props }: React.ComponentProps<typeof DialogClose>) {
   const { t } = useI18n();
   return (
-    <DialogClose
-      aria-label={t("common.close")}
-      title={t("common.close")}
-      {...props}
-      className={cx(`${btn.ghostIcon} -me-1.5`, className)}
-    >
-      <X aria-hidden />
-    </DialogClose>
+    <Tip label={t("common.close")}>
+      <DialogClose
+        aria-label={t("common.close")}
+        {...props}
+        className={cx(`${btn.ghostIcon} -me-1.5`, className)}
+      >
+        <X aria-hidden />
+      </DialogClose>
+    </Tip>
   );
 }
 

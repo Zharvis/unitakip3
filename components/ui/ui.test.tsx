@@ -15,6 +15,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Tip } from "@/components/ui/tooltip";
 
 test("a form of house controls submits each value under its name", async () => {
   const user = userEvent.setup();
@@ -94,4 +95,24 @@ test("a scroll area puts role, name and tab stop on the scroller it wraps", () =
   expect(region.getAttribute("data-slot")).toBe("scroll-area-viewport");
   expect(region.tabIndex).toBe(0);
   expect(region.querySelector("table")).toBeTruthy();
+});
+
+test("a tip names an icon button, shows on keyboard focus, and can describe one with a name", async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <Tip label="Close">
+        <Button variant="ghostIcon">×</Button>
+      </Tip>
+      <Tip label="Copies the list" describe>
+        <Button>Copy</Button>
+      </Tip>
+    </>,
+  );
+
+  const close = screen.getByRole("button", { name: "Close" });
+  await user.tab();
+  expect(document.activeElement).toBe(close);
+  expect((await screen.findByRole("tooltip")).textContent).toBe("Close");
+  expect(screen.getByRole("button", { name: "Copy" }).getAttribute("aria-describedby")).toBeTruthy();
 });

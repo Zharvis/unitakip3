@@ -18,6 +18,7 @@ import type { PlanEditorProps } from "@/modules/schedules/components/plan-editor
 import type { GridEntry } from "@/modules/schedules/components/weekly-plan";
 import { planEntriesFromForm, planEntryFromForm } from "@/modules/schedules/plan-entry";
 import { DAY_END, fromMin, nudgedEnd, nudgedStart, toMin } from "@/modules/schedules/plan-times";
+import { Tip } from "@/components/ui/tooltip";
 
 /** What is being edited: a new entry (any number of weekdays) or an existing one. */
 export type Draft = { entry: GridEntry | null; weekdays: number[]; start: string; end: string };
@@ -168,16 +169,16 @@ export function DayChips({ form, size = "md" }: { form: EntryForm; size?: "md" |
       className="grid grid-cols-7 gap-1"
     >
       {f.week.map((d) => (
-        <Toggle
-          key={d}
-          value={String(d)}
-          title={f.weekday(d, "long")}
-          className={`rounded-full bg-surface text-xs font-bold text-ink shadow-[var(--shadow-card)] transition-colors hover:bg-surface-hover data-pressed:bg-pine data-pressed:text-on-pine data-pressed:shadow-none data-pressed:hover:bg-pine ${
-            size === "lg" ? "h-11" : "h-8"
-          }`}
-        >
-          {f.weekday(d, "short")}
-        </Toggle>
+        <Tip key={d} label={f.weekday(d, "long")} describe>
+          <Toggle
+            value={String(d)}
+            className={`rounded-full bg-surface text-xs font-bold text-ink shadow-[var(--shadow-card)] transition-colors hover:bg-surface-hover data-pressed:bg-pine data-pressed:text-on-pine data-pressed:shadow-none data-pressed:hover:bg-pine ${
+              size === "lg" ? "h-11" : "h-8"
+            }`}
+          >
+            {f.weekday(d, "short")}
+          </Toggle>
+        </Tip>
       ))}
     </ToggleGroup>
   );
@@ -218,9 +219,11 @@ export function TimeStepper({ form, which, size = "md" }: { form: EntryForm; whi
     <div className="flex flex-col gap-1">
       <span className="text-xs font-bold text-mute">{which === "start" ? t("common.from") : t("common.to")}</span>
       <div className="flex items-center justify-between rounded-full bg-surface shadow-[var(--shadow-card)] focus-within:ring-2 focus-within:ring-pine/30">
-        <Button onClick={() => nudge(-1)} aria-label={earlier} title={earlier} className={stepBtn}>
-          <Minus aria-hidden />
-        </Button>
+        <Tip label={earlier}>
+          <Button onClick={() => nudge(-1)} aria-label={earlier} className={stepBtn}>
+            <Minus aria-hidden />
+          </Button>
+        </Tip>
         <TimeField
           key={form.rev[which]}
           required
@@ -232,9 +235,11 @@ export function TimeStepper({ form, which, size = "md" }: { form: EntryForm; whi
             size === "lg" ? "text-base" : "text-sm"
           }`}
         />
-        <Button onClick={() => nudge(1)} aria-label={later} title={later} className={stepBtn}>
-          <Plus aria-hidden />
-        </Button>
+        <Tip label={later}>
+          <Button onClick={() => nudge(1)} aria-label={later} className={stepBtn}>
+            <Plus aria-hidden />
+          </Button>
+        </Tip>
       </div>
     </div>
   );

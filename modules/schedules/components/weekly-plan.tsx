@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n/client";
 import type { PlanEntry } from "@/modules/schedules/plan-entry";
 import { DAY_END, STEP, fromMin, toMin } from "@/modules/schedules/plan-times";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tip } from "@/components/ui/tooltip";
 
 /** A plan entry placed on the grid. */
 export type GridEntry = PlanEntry & {
@@ -152,9 +153,11 @@ export function TimeGrid({
           <div className={`grid ${cols} border-b border-line`} style={style}>
             <div />
             {days.map((d) => (
-              <div key={d} title={f.weekday(d, "long")} className="py-2 text-center text-xs font-semibold text-mute">
-                {f.weekday(d, "short")}
-              </div>
+              <Tip key={d} label={f.weekday(d, "long")} describe>
+                <div className="py-2 text-center text-xs font-semibold text-mute">
+                  {f.weekday(d, "short")}
+                </div>
+              </Tip>
             ))}
           </div>
         )}

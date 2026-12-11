@@ -22,6 +22,7 @@ import {
 } from "@/components/announcement-form-fields";
 import { Badge, Card, Notice } from "@/components/ui";
 import { Button } from "@/components/ui/button";
+import { Tip } from "@/components/ui/tooltip";
 
 const HIGHLIGHT_DURATION_MS = 2200;
 const CLAMP_LINES = 4;
@@ -196,39 +197,42 @@ export function PinnedAnnouncements({
                     </div>
 
                     {onDismiss && (
-                      <Button
-                        onClick={() => dismiss(item.id)}
-                        disabled={dismissing}
-                        title={t("announcements.dismiss")}
-                        aria-label={t("announcements.dismissNamed", { title: item.title })}
-                        variant="ghostIcon"
-                        className="shrink-0 -my-1 -me-1.5"
-                      >
-                        <X aria-hidden />
-                      </Button>
+                      <Tip label={t("announcements.dismiss")} describe>
+                        <Button
+                          onClick={() => dismiss(item.id)}
+                          disabled={dismissing}
+                          aria-label={t("announcements.dismissNamed", { title: item.title })}
+                          variant="ghostIcon"
+                          className="shrink-0 -my-1 -me-1.5"
+                        >
+                          <X aria-hidden />
+                        </Button>
+                      </Tip>
                     )}
 
                     {(onEdit || onDelete) && (
                       <div className="flex shrink-0 items-center gap-0.5 -my-1 -me-1.5">
                         {onEdit && (
-                          <Button
-                            onClick={() => setEditingItem(item)}
-                            title={t("announcements.edit")}
-                            aria-label={t("announcements.edit")}
-                            variant="ghostIcon"
-                          >
-                            <Pencil aria-hidden />
-                          </Button>
+                          <Tip label={t("announcements.edit")}>
+                            <Button
+                              onClick={() => setEditingItem(item)}
+                              aria-label={t("announcements.edit")}
+                              variant="ghostIcon"
+                            >
+                              <Pencil aria-hidden />
+                            </Button>
+                          </Tip>
                         )}
                         {onDelete && (
-                          <Button
-                            onClick={() => setRemovingItem(item)}
-                            title={t("announcements.remove")}
-                            aria-label={t("announcements.remove")}
-                            variant="dangerIcon"
-                          >
-                            <Trash2 aria-hidden />
-                          </Button>
+                          <Tip label={t("announcements.remove")}>
+                            <Button
+                              onClick={() => setRemovingItem(item)}
+                              aria-label={t("announcements.remove")}
+                              variant="dangerIcon"
+                            >
+                              <Trash2 aria-hidden />
+                            </Button>
+                          </Tip>
                         )}
                       </div>
                     )}
@@ -241,18 +245,22 @@ export function PinnedAnnouncements({
                   />
 
                   <p className="flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums text-mute">
-                    <span title={f.dateTime(item.createdAt)}>
-                      {t("announcements.postedMeta", {
-                        author: item.authorName ?? t("announcements.deletedAuthor"),
-                        time: f.dateTime(item.createdAt),
-                      })}
-                    </span>
+                    <Tip label={f.dateTime(item.createdAt)} describe>
+                      <span>
+                        {t("announcements.postedMeta", {
+                          author: item.authorName ?? t("announcements.deletedAuthor"),
+                          time: f.dateTime(item.createdAt),
+                        })}
+                      </span>
+                    </Tip>
                     {edited && (
                       <>
                         <span aria-hidden>·</span>
-                        <span className="text-faint" title={f.dateTime(item.updatedAt)}>
-                          {t("announcements.editedMeta", { time: f.dateTime(item.updatedAt) })}
-                        </span>
+                        <Tip label={f.dateTime(item.updatedAt)} describe>
+                          <span className="text-faint">
+                            {t("announcements.editedMeta", { time: f.dateTime(item.updatedAt) })}
+                          </span>
+                        </Tip>
                       </>
                     )}
                   </p>

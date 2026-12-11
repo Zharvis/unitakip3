@@ -27,6 +27,7 @@ import { type Cycle, cycleLabel } from "@/lib/cycles";
 import { useI18n } from "@/lib/i18n/client";
 import type { I18n } from "@/lib/i18n/core";
 import { dayWeekday } from "@/lib/time";
+import { Tip } from "@/components/ui/tooltip";
 
 type Range = [string, string];
 
@@ -188,16 +189,18 @@ export function CycleRangeCalendar({
             {t("settings.cycles.monthsVisibleAnnouncement", { months: monthLabels.join(", ") })}
           </CalendarHeading>
           <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between">
-            <CalendarPrevious
-              aria-label={t("settings.cycles.previousMonth")}
-              title={t("settings.cycles.previousMonth")}
-              className="pointer-events-auto"
-            />
-            <CalendarNext
-              aria-label={t("settings.cycles.nextMonth")}
-              title={t("settings.cycles.nextMonth")}
-              className="pointer-events-auto"
-            />
+            <Tip label={t("settings.cycles.previousMonth")}>
+              <CalendarPrevious
+                aria-label={t("settings.cycles.previousMonth")}
+                className="pointer-events-auto"
+              />
+            </Tip>
+            <Tip label={t("settings.cycles.nextMonth")}>
+              <CalendarNext
+                aria-label={t("settings.cycles.nextMonth")}
+                className="pointer-events-auto"
+              />
+            </Tip>
           </div>
 
           <div className="grid grid-cols-1 gap-5 @[32rem]:grid-cols-2">

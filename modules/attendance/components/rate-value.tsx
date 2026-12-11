@@ -1,5 +1,6 @@
 import type { I18n } from "@/lib/i18n/core";
 import { band, formatPercent, type Band, type Levels } from "../rate";
+import { Tip } from "@/components/ui/tooltip";
 
 const TONES: Record<Band, string> = {
   green: "bg-ok-soft text-ok",
@@ -32,24 +33,27 @@ export function RateValue({
 }) {
   if (value === null) {
     return (
-      <span className={`text-mute ${className}`} title={t("attendance.report.noRate")}>
-        <span aria-hidden>—</span>
-        <span className="sr-only">{t("attendance.report.noRate")}</span>
-      </span>
+      <Tip label={t("attendance.report.noRate")} describe>
+        <span className={`text-mute ${className}`}>
+          <span aria-hidden>—</span>
+          <span className="sr-only">{t("attendance.report.noRate")}</span>
+        </span>
+      </Tip>
     );
   }
   const shown = band(value, levels);
   return (
-    <span
-      title={counted === undefined ? undefined : t("attendance.report.rateValue", { rate: value / 100, counted })}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full py-0.5 font-semibold whitespace-nowrap tabular-nums ${
-        compact ? "w-[3.5em] sm:w-[4.25em]" : "w-[4.25em]"
-      } ${TONES[shown]} ${className}`}
-    >
-      {formatPercent(t, value)}
-      {shown === "red" && (
-        <span className="sr-only">, {t("attendance.report.redBand", { level: levels.lower / 100 })}</span>
-      )}
-    </span>
+    <Tip label={counted === undefined ? undefined : t("attendance.report.rateValue", { rate: value / 100, counted })} describe>
+      <span
+        className={`inline-flex shrink-0 items-center justify-center rounded-full py-0.5 font-semibold whitespace-nowrap tabular-nums ${
+          compact ? "w-[3.5em] sm:w-[4.25em]" : "w-[4.25em]"
+        } ${TONES[shown]} ${className}`}
+      >
+        {formatPercent(t, value)}
+        {shown === "red" && (
+          <span className="sr-only">, {t("attendance.report.redBand", { level: levels.lower / 100 })}</span>
+        )}
+      </span>
+    </Tip>
   );
 }

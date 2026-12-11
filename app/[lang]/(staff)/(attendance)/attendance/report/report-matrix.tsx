@@ -27,6 +27,8 @@ import type { MatrixKeyOutcome } from "./use-report-edit-session";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { usePart, usePrimitive, type PartProps, type PrimitiveHandle } from "@ui-sdk/react/primitive";
 import { reportGrid } from "./report-grid";
+import { useCellTips } from "@/components/cell-tips";
+import { Tip } from "@/components/ui/tooltip";
 
 /** "04.12.2026" -> "04.12", "2026-12-04" -> "12-04": the facility date format minus its year. */
 function withoutYear(date: string) {
@@ -172,6 +174,7 @@ export function ReportMatrix({
   }, [sections]);
   const colByRollCall = useMemo(() => new Map(matrix.rollCalls.map((rc, i) => [rc.id, i])), [matrix.rollCalls]);
 
+  const { tipHandlers, clearTips, tooltip: cellTooltip } = useCellTips();
   const grid = usePrimitive(reportGrid, {
     editing,
     rows: studentIds.length,
@@ -194,6 +197,7 @@ export function ReportMatrix({
   }, [matrix.rollCalls.length, period.from, period.to, titleId]);
 
   const handleScroll = () => {
+    clearTips();
     const el = scrollRef.current;
     if (!el) return;
     const next = Math.abs(el.scrollLeft) > 1;
@@ -371,7 +375,7 @@ export function ReportMatrix({
         data-scrolled-x={scrolledX ? "true" : undefined}
         viewportClassName="report-matrix-scroll max-h-[calc(100dvh-13.5rem)] md:max-h-[min(75vh,46rem)] overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine"
       >
-        <GridTable handle={grid} className="w-max border-separate [&_tr>:last-child]:border-e border-spacing-0 text-sm tabular-nums">
+        <GridTable handle={grid} {...tipHandlers} className="w-max border-separate [&_tr>:last-child]:border-e border-spacing-0 text-sm tabular-nums">
           <caption id={captionId} className="sr-only">
             {t("attendance.report.caption", { from: f.isoDate(period.from), to: f.isoDate(period.to) })}
           </caption>
@@ -394,7 +398,7 @@ export function ReportMatrix({
               <th
                 scope="col"
                 rowSpan={2}
-                title={t("attendance.report.rate")}
+                data-tip={t("attendance.report.rate")}
                 className="report-matrix-pin-edge top-0 z-30 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-(color:--grid) bg-surface px-1 py-2 align-bottom text-center text-xs font-bold text-mute whitespace-nowrap sm:px-2"
               >
                 {t("attendance.report.rateShort")}
@@ -410,7 +414,7 @@ export function ReportMatrix({
                   }`}
                 >
                   {sameYear ? (
-                    <span title={f.isoDate(day.day)}>{withoutYear(f.isoDate(day.day))}</span>
+                    <span data-tip={f.isoDate(day.day)}>{withoutYear(f.isoDate(day.day))}</span>
                   ) : (
                     f.isoDate(day.day)
                   )}
@@ -432,7 +436,7 @@ export function ReportMatrix({
                       {/* Turned a quarter anticlockwise: reads bottom-to-top, start aligned to the body. */}
                       <Link
                         href={`/attendance/${rc.publicId}`}
-                        title={`${titleText} · ${f.dateTime(rc.startedAt)}`}
+                        data-tip={`${titleText} · ${f.dateTime(rc.startedAt)}`}
                         className="inline-block max-h-[calc(var(--rc-head-h)-0.75rem)] truncate align-bottom rotate-180 rounded px-0.5 py-1 [writing-mode:vertical-rl] transition-colors hover:bg-surface-hover hover:text-pine"
                       >
                         {titleText}
@@ -479,8 +483,9 @@ export function ReportMatrix({
                         <span className="flex min-w-0 items-center gap-1.5">
                           <Link
                             href={studentHref(r.publicId, { period, titleId })}
-                            title={r.name}
-                                                        className="truncate font-medium text-ink underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
+                            data-tip={r.name}
+                            data-tip-overflow
+                            className="truncate font-medium text-ink underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
                           >
                             {r.name}
                           </Link>
@@ -510,7 +515,7 @@ export function ReportMatrix({
                             return (
                               <td
                                 key={rc.id}
-                                title={`${r.name} · ${titleText} (${f.isoDate(day.day)}): ${mark.name}`}
+                                data-tip={`${r.name} · ${titleText} (${f.isoDate(day.day)}): ${mark.name}`}
                                 className={`mark-cell border-b border-(color:--grid) px-0.5 py-1.5 text-center align-middle sm:px-1 ${divider}`}
                                 style={{ "--c": mark.color } as React.CSSProperties}
                               >
@@ -526,7 +531,7 @@ export function ReportMatrix({
                             return (
                               <td
                                 key={rc.id}
-                                title={`${r.name} · ${titleText} (${f.isoDate(day.day)}): ${t("attendance.take.unmarked")}`}
+                                data-tip={`${r.name} · ${titleText} (${f.isoDate(day.day)}): ${t("attendance.take.unmarked")}`}
                                 className={`border-b border-(color:--grid) bg-surface px-0.5 py-1.5 text-center align-middle sm:px-1 text-xs text-faint transition-colors group-hover:bg-surface-hover ${divider}`}
                               >
                                 <span aria-hidden>—</span>
@@ -569,7 +574,7 @@ export function ReportMatrix({
                             inRollCall={view.editable}
                             dirty={view.dirty}
                             selected={view.selected}
-                            title={baseLabel}
+                            tip={baseLabel}
                             label={view.dirty ? t("attendance.report.editCellEdited", { label: baseLabel }) : baseLabel}
                             divider={divider}
                             onSelect={selectCell}
@@ -588,7 +593,7 @@ export function ReportMatrix({
             <tr>
               <th
                 scope="row"
-                title={t("attendance.report.overall")}
+                data-tip={t("attendance.report.overall")}
                 className="sticky bottom-0 start-0 z-30 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-t-2 border-(color:--grid) bg-ground px-2 py-2 text-start text-xs font-bold text-ink-strong sm:px-3"
               >
                 <span className="inline-grid w-full grid-cols-[minmax(0,1fr)] items-center gap-1.5 sm:grid-cols-[1.5rem_minmax(0,1fr)]">
@@ -630,6 +635,7 @@ export function ReportMatrix({
           </tfoot>
         </GridTable>
       </ScrollArea>
+      {cellTooltip}
     </Card>
   );
 }
@@ -651,7 +657,7 @@ const EditCell = memo(function EditCell({
   inRollCall,
   dirty,
   selected,
-  title,
+  tip,
   label,
   divider,
   onSelect,
@@ -665,7 +671,7 @@ const EditCell = memo(function EditCell({
   inRollCall: boolean;
   dirty: boolean;
   selected: boolean;
-  title: string;
+  tip: string;
   label: string;
   divider: string;
   onSelect: (coord: MatrixCellCoord) => void;
@@ -692,7 +698,7 @@ const EditCell = memo(function EditCell({
   const cell = usePart(reportGrid, "cell", { id: coord, row, col }, button, "button");
   return (
     <td
-      title={title}
+      data-tip={tip}
       className={`border-b border-(color:--grid) p-0 text-center align-middle ${divider} ${cellTone}`}
       style={mark ? ({ "--c": mark.color } as React.CSSProperties) : undefined}
     >
@@ -709,13 +715,14 @@ function MarkLegend({ marks, rollCallCount }: { marks: ReportMatrixData["marks"]
   const { t } = useI18n();
   return (
     <Popover>
-      <PopoverTrigger
-        aria-label={t("attendance.report.legend")}
-        title={t("attendance.report.legend")}
-        className="absolute top-1 start-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-faint transition-colors hover:bg-sunken hover:text-ink data-open:bg-sunken data-open:text-pine"
-      >
-        <Info aria-hidden className="size-4" />
-      </PopoverTrigger>
+      <Tip label={t("attendance.report.legend")}>
+        <PopoverTrigger
+          aria-label={t("attendance.report.legend")}
+          className="absolute top-1 start-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-faint transition-colors hover:bg-sunken hover:text-ink data-open:bg-sunken data-open:text-pine"
+        >
+          <Info aria-hidden className="size-4" />
+        </PopoverTrigger>
+      </Tip>
       <PopoverContent aria-label={t("attendance.report.legend")} className="w-max max-w-[min(20rem,calc(100vw-1rem))]">
         <ul className="flex flex-col gap-1.5 text-xs text-ink">
           {marks.map((m) => (

@@ -57,6 +57,7 @@ import { useDutiesWorkspace } from "../use-duties-workspace";
 import { DraftCellPicker } from "./draft-cell-picker";
 import { usePendingDraftEdits } from "./use-pending-draft-edits";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tip } from "@/components/ui/tooltip";
 
 /**
  * Matrix-first shared draft Duty plan editor (`/duties/draft`, Spec #147, Ticket #152):
@@ -351,7 +352,7 @@ export function DraftEditor({
           student: studentName,
           duties: dutiesSummary,
         })}
-        title={dutiesSummary}
+        data-tip={dutiesSummary}
         onClick={(e) => {
           if (isOpen) handleClosePicker(false);
           else openPickerFor(studentId, e.currentTarget);
@@ -547,27 +548,28 @@ export function DraftEditor({
               </Button>
             )}
 
-            <Button
-              onClick={handleFairAssignUnassigned}
-              disabled={
-                unassignedActiveCount === 0 ||
-                !hasActiveDutyTypes ||
-                fairAssignPending ||
-                pendingEdits.hasPendingEdits
-              }
-              title={t("duties.draft.fairAssignTitle")}
-              variant="secondary"
-            >
-              {fairAssignPending ? (
-                <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
-              ) : (
-                <Sparkles aria-hidden />
-              )}
-              <span>{t("duties.draft.fairAssignButton")}</span>
-              {unassignedActiveCount > 0 && (
-                <Badge>{f.number(unassignedActiveCount)}</Badge>
-              )}
-            </Button>
+            <Tip label={t("duties.draft.fairAssignTitle")} describe>
+              <Button
+                onClick={handleFairAssignUnassigned}
+                disabled={
+                  unassignedActiveCount === 0 ||
+                  !hasActiveDutyTypes ||
+                  fairAssignPending ||
+                  pendingEdits.hasPendingEdits
+                }
+                variant="secondary"
+              >
+                {fairAssignPending ? (
+                  <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
+                ) : (
+                  <Sparkles aria-hidden />
+                )}
+                <span>{t("duties.draft.fairAssignButton")}</span>
+                {unassignedActiveCount > 0 && (
+                  <Badge>{f.number(unassignedActiveCount)}</Badge>
+                )}
+              </Button>
+            </Tip>
 
             <Button
               onClick={handleToggleFairness}
