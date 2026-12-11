@@ -178,6 +178,11 @@ test.each([
   { keys: " ", selected: ["Ada Lovelace", "Evening"], label: "Ada Lovelace, Evening (02/12/2026): Absent (edited)" },
   { keys: "{ArrowDown}l", selected: ["Ben Franklin", "Evening"], label: "Ben Franklin, Evening (02/12/2026): Not in this roll call" },
   { keys: "{ArrowDown}{ArrowLeft}l", selected: ["Ben Franklin", "Morning"], label: "Ben Franklin, Morning (01/12/2026): Late (edited)" },
+  { keys: "{Home}", selected: ["Ada Lovelace", "Morning"], label: "Ada Lovelace, Morning (01/12/2026): Present" },
+  { keys: "{ArrowLeft}{End}", selected: ["Ada Lovelace", "Evening"], label: "Ada Lovelace, Evening (02/12/2026): Present" },
+  { keys: "{Control>}{End}{/Control}", selected: ["Ben Franklin", "Evening"], label: "Ben Franklin, Evening (02/12/2026): Not in this roll call" },
+  { keys: "{ArrowDown}{Control>}{Home}{/Control}", selected: ["Ada Lovelace", "Morning"], label: "Ada Lovelace, Morning (01/12/2026): Present" },
+  { keys: "{PageDown}", selected: ["Ben Franklin", "Evening"], label: "Ben Franklin, Evening (02/12/2026): Not in this roll call" },
 ])("the grid's keys still work on its cells: $keys", async ({ keys, selected, label }) => {
   const user = setup();
   await edit(user);
@@ -191,6 +196,33 @@ test.each([
   expect(now.tabIndex).toBe(0);
   await waitFor(() => expect(document.activeElement).toBe(now));
   expect(screen.getAllByRole("button", { name: /^(Ada|Ben) /, pressed: true })).toHaveLength(1);
+});
+
+test("the matrix is a grid with one Tab stop while editing, and a plain table while viewing", async () => {
+  const user = setup();
+  expect(screen.queryByRole("grid")).toBeNull();
+  expect(screen.getByRole("table")).toBeTruthy();
+
+  await edit(user);
+  const grid = screen.getByRole("grid");
+  expect(within(grid).getAllByRole("button", { name: /^(Ada|Ben) / }).filter((b) => b.tabIndex === 0)).toHaveLength(1);
+
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("grid")).toBeNull();
+});
+
+test("right to left, ArrowLeft moves to the newer Roll call", async () => {
+  document.documentElement.dir = "rtl";
+  try {
+    const user = setup();
+    await edit(user);
+    await user.click(cell("Ada Lovelace", "Morning"));
+    await user.keyboard("{ArrowLeft}");
+    await waitFor(() => expect(document.activeElement).toBe(cell("Ada Lovelace", "Evening")));
+    expect(pressed(cell("Ada Lovelace", "Evening"))).toBe("true");
+  } finally {
+    document.documentElement.dir = "";
+  }
 });
 
 test("Escape on a cell leaves Edit mode when nothing is pending", async () => {

@@ -66,10 +66,13 @@ A component without a file here gets one, named after it, the first time it is n
 - **No bare controls.** No `<button>`, `<input>`, `<select>`, `<textarea>`, `<dialog>`, `<details>`
   or `popover` attribute in app code, and no hand-written `role="switch" | "tab" | "tablist" |
   "listbox" | "option" | "combobox" | "menu" | "dialog" | "radiogroup" | "toolbar" | "tooltip"`. Use
-  the part. `<input type="hidden">` stays native. One exception: the attendance report matrix's Edit
-  cells (`EditCell` in `report-matrix.tsx`) are native buttons, because a report has thousands of
-  them and a ui-sdk Toggle costs about four times as much to mount. Live regions (`role="status"`, `role="alert"`),
+  the part. `<input type="hidden">` stays native. Live regions (`role="status"`, `role="alert"`),
   landmarks (`role="region"`, `role="search"`) and `role="group"` stay as they are.
+- **Grids use `createGridFocus`.** Something laid out in rows and columns that the arrow keys move
+  through is a primitive built on `createGridFocus` from `@ui-sdk/core`, like `reportGrid` in
+  `report-grid.ts` behind the attendance report's Edit cells: one Tab stop, the arrows, Home/End and
+  Page Up/Down, right to left included. Move focus from code with `grid.focus(cell)`, never
+  `el.focus()`, which leaves the grid's tab stop behind.
 - **Name every control**: `FieldLabel`, the component's own label or title part, or `aria-label`.
   Translated strings come from `t(...)` as before; a new string needs its key in every locale
   (`pnpm i18n:check`).

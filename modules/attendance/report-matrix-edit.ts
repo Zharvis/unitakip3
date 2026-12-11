@@ -73,7 +73,6 @@ export type MatrixKeyEventInput = {
   altKey: boolean;
   shiftKey: boolean;
   isComposing: boolean;
-  isRtl?: boolean;
 };
 
 export type ReportEditEvent =
@@ -148,7 +147,7 @@ export type MatrixCellView = {
   conflicted: boolean;
 };
 
-export type MatrixMoveDirection = "up" | "down" | "left" | "right";
+export type MatrixMoveDirection = "up" | "down";
 
 export type MatrixKeyIntent =
   | { type: "move"; direction: MatrixMoveDirection }
@@ -453,7 +452,8 @@ export function globalKeyIntent(
 /**
  * What a key on a matrix cell does, so the client knows whether to claim the keyboard event.
  * Outside `editing` and during IME composition every key passes through; `Tab` passes through so
- * focus leaves the grid; mark keys on a "Not in Roll call" cell are claimed but do nothing.
+ * focus leaves the grid, and the arrows, Home/End and Page Up/Down so the grid moves focus; mark
+ * keys on a "Not in Roll call" cell are claimed but do nothing.
  */
 export function cellKeyIntent(state: ReportEditState, input: MatrixKeyEventInput): MatrixKeyIntent {
   if (state.phase.kind !== "editing" || input.isComposing) return { type: "passthrough" };
@@ -464,8 +464,6 @@ export function cellKeyIntent(state: ReportEditState, input: MatrixKeyEventInput
 
   if (input.key === "Tab") return { type: "passthrough" };
 
-  const arrowDir = ARROW_DIRECTION[input.key];
-  if (arrowDir) return { type: "move", direction: arrowDir };
   if (input.key === "Enter") return { type: "move", direction: input.shiftKey ? "up" : "down" };
 
   const isSpace = input.key === " ";
@@ -494,13 +492,6 @@ export function cellKeyIntent(state: ReportEditState, input: MatrixKeyEventInput
 
 // ---------------------------------------------------------------------------------------------
 // Internals
-
-const ARROW_DIRECTION: Record<string, MatrixMoveDirection> = {
-  ArrowUp: "up",
-  ArrowDown: "down",
-  ArrowLeft: "left",
-  ArrowRight: "right",
-};
 
 /**
  * The next active mark for a printable key: cycles through the active marks whose shortcut is that
@@ -624,39 +615,26 @@ function redoEdit(state: ReportEditState): ReportEditState {
   };
 }
 
-/**
- * Moves the selection one step across student rows (skipping Group headings) and Roll call columns,
- * landing on "Not in Roll call" cells too, Left/Right following the visual (RTL) direction. Clamps.
- */
-function moveSelectedCell(state: ReportEditState, direction: MatrixMoveDirection, isRtl: boolean): MatrixCellCoord | null {
+/** Moves the selection one student row up or down (skipping Group headings), clamping at the ends. */
+function moveSelectedCell(state: ReportEditState, direction: MatrixMoveDirection): MatrixCellCoord | null {
   const { matrix, sections, selectedCell: current } = state;
   const studentIds = sections.flatMap((s) => s.students.map((r) => r.studentId));
   if (studentIds.length === 0 || matrix.rollCalls.length === 0) return null;
   if (!current) return initialSelectedCell(matrix, sections);
 
   const rowIdx = studentIds.indexOf(current.studentId);
-  const colIdx = matrix.rollCalls.findIndex((rc) => rc.id === current.rollCallId);
-  if (rowIdx === -1 || colIdx === -1) return initialSelectedCell(matrix, sections);
-
-  let nextRow = rowIdx;
-  let nextCol = colIdx;
-  if (direction === "up") {
-    nextRow = Math.max(0, rowIdx - 1);
-  } else if (direction === "down") {
-    nextRow = Math.min(studentIds.length - 1, rowIdx + 1);
-  } else {
-    const delta = (direction === "right") !== isRtl ? 1 : -1;
-    nextCol = Math.max(0, Math.min(matrix.rollCalls.length - 1, colIdx + delta));
+  if (rowIdx === -1 || !matrix.rollCalls.some((rc) => rc.id === current.rollCallId)) {
+    return initialSelectedCell(matrix, sections);
   }
-
-  return { studentId: studentIds[nextRow], rollCallId: matrix.rollCalls[nextCol].id };
+  const nextRow = direction === "up" ? Math.max(0, rowIdx - 1) : Math.min(studentIds.length - 1, rowIdx + 1);
+  return { studentId: studentIds[nextRow], rollCallId: current.rollCallId };
 }
 
 function applyMatrixKeyIntent(state: ReportEditState, input: MatrixKeyEventInput): ReportEditState {
   const intent = cellKeyIntent(state, input);
   switch (intent.type) {
     case "move": {
-      const next = moveSelectedCell(state, intent.direction, Boolean(input.isRtl));
+      const next = moveSelectedCell(state, intent.direction);
       if (
         !next ||
         (next.studentId === state.selectedCell?.studentId && next.rollCallId === state.selectedCell?.rollCallId)

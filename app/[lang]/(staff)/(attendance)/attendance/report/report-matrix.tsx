@@ -25,6 +25,8 @@ import { Toggle } from "@/components/ui/toggle";
 import { Toolbar } from "@/components/ui/toolbar";
 import type { MatrixKeyOutcome } from "./use-report-edit-session";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { usePart, usePrimitive, type PartProps, type PrimitiveHandle } from "@ui-sdk/react/primitive";
+import { reportGrid } from "./report-grid";
 
 /** "04.12.2026" -> "04.12", "2026-12-04" -> "12-04": the facility date format minus its year. */
 function withoutYear(date: string) {
@@ -155,19 +157,33 @@ export function ReportMatrix({
   const activeMarks = useMemo(() => activeMarksOf(matrix.marks), [matrix.marks]);
   const rollCallById = useMemo(() => new Map(matrix.rollCalls.map((rc) => [rc.id, rc])), [matrix.rollCalls]);
 
-  const { rowNumberByStudent, studentById } = useMemo(() => {
+  const { rowNumberByStudent, studentById, studentIds } = useMemo(() => {
     const numMap = new Map<number, number>();
     const sMap = new Map<number, ReportSection["students"][number]>();
-    let n = 0;
+    const ids: number[] = [];
     for (const s of sections) {
       for (const r of s.students) {
-        n += 1;
-        numMap.set(r.studentId, n);
+        ids.push(r.studentId);
+        numMap.set(r.studentId, ids.length);
         sMap.set(r.studentId, r);
       }
     }
-    return { rowNumberByStudent: numMap, studentById: sMap };
+    return { rowNumberByStudent: numMap, studentById: sMap, studentIds: ids };
   }, [sections]);
+  const colByRollCall = useMemo(() => new Map(matrix.rollCalls.map((rc, i) => [rc.id, i])), [matrix.rollCalls]);
+
+  const grid = usePrimitive(reportGrid, {
+    editing,
+    rows: studentIds.length,
+    cols: matrix.rollCalls.length,
+    onMove: (cell, reason) => {
+      const studentId = studentIds[cell.row];
+      const rollCall = matrix.rollCalls[cell.col];
+      if (reason !== "imperative" && studentId !== undefined && rollCall) {
+        onSelectCell?.({ studentId, rollCallId: rollCall.id });
+      }
+    },
+  });
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -190,6 +206,11 @@ export function ReportMatrix({
   const selectedEditable = selectedView?.editable ?? false;
   const selectedEffectiveMark = selectedEditable ? (selectedView?.mark ?? null) : undefined;
 
+  const placeRef = useRef({ rowNumberByStudent, colByRollCall });
+  useEffect(() => {
+    placeRef.current = { rowNumberByStudent, colByRollCall };
+  });
+
   const wasEditingRef = useRef(false);
   useEffect(() => {
     const prevEditing = wasEditingRef.current;
@@ -197,17 +218,17 @@ export function ReportMatrix({
     if (!editing || !selectedCell) return;
     const container = scrollRef.current;
     if (!container) return;
+    const row = placeRef.current.rowNumberByStudent.get(selectedCell.studentId);
+    const col = placeRef.current.colByRollCall.get(selectedCell.rollCallId);
+    if (row === undefined || col === undefined) return;
+    grid.api.grid.focus({ row: row - 1, col });
     const btn = container.querySelector<HTMLButtonElement>(
       `button[data-cell-coord="${coordAttr(selectedCell)}"]`,
     );
-    if (!btn) return;
-    if (document.activeElement !== btn) {
-      btn.focus({ preventScroll: true });
-    }
-    if (prevEditing) {
+    if (btn && prevEditing) {
       ensureCellVisible(container, btn);
     }
-  }, [editing, selectedCell]);
+  }, [editing, selectedCell, grid]);
 
   const [prevEditState, setPrevEditState] = useState({ editing, overrides });
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
@@ -234,7 +255,6 @@ export function ReportMatrix({
 
   const handleCellKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     const container = scrollRef.current;
-    const isRtl = container ? getComputedStyle(container).direction === "rtl" : false;
     const outcome = onCellKey?.({
       key: e.key,
       ctrlKey: e.ctrlKey,
@@ -242,7 +262,6 @@ export function ReportMatrix({
       altKey: e.altKey,
       shiftKey: e.shiftKey,
       isComposing: e.nativeEvent.isComposing,
-      isRtl,
     });
     if (!outcome || outcome.intent.type === "passthrough") return;
 
@@ -352,7 +371,7 @@ export function ReportMatrix({
         data-scrolled-x={scrolledX ? "true" : undefined}
         viewportClassName="report-matrix-scroll max-h-[calc(100dvh-13.5rem)] md:max-h-[min(75vh,46rem)] overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine"
       >
-        <table className="w-max border-separate [&_tr>:last-child]:border-e border-spacing-0 text-sm tabular-nums">
+        <GridTable handle={grid} className="w-max border-separate [&_tr>:last-child]:border-e border-spacing-0 text-sm tabular-nums">
           <caption id={captionId} className="sr-only">
             {t("attendance.report.caption", { from: f.isoDate(period.from), to: f.isoDate(period.to) })}
           </caption>
@@ -461,7 +480,7 @@ export function ReportMatrix({
                           <Link
                             href={studentHref(r.publicId, { period, titleId })}
                             title={r.name}
-                            className="truncate font-medium text-ink underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
+                                                        className="truncate font-medium text-ink underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
                           >
                             {r.name}
                           </Link>
@@ -544,6 +563,8 @@ export function ReportMatrix({
                             key={rc.id}
                             studentId={r.studentId}
                             rollCallId={rc.id}
+                            row={currentNum - 1}
+                            col={colByRollCall.get(rc.id) ?? 0}
                             mark={view.mark ?? null}
                             inRollCall={view.editable}
                             dirty={view.dirty}
@@ -607,22 +628,25 @@ export function ReportMatrix({
               )}
             </tr>
           </tfoot>
-        </table>
+        </GridTable>
       </ScrollArea>
     </Card>
   );
 }
 
+function GridTable({ handle, ...props }: PartProps<"table"> & { handle: PrimitiveHandle<typeof reportGrid> }) {
+  return usePart(handle, "root", {}, props, "table");
+}
+
 /**
- * One cell of the matrix in Edit mode: a button that selects it, pressed while selected. Memoized:
- * a move of the selection renders the two cells it touches, not the whole matrix.
- *
- * A native button, the one exception to docs/ui-sdk.md's no-bare-controls rule: a report has
- * thousands of cells and a ui-sdk Toggle costs about four times as much to mount.
+ * One cell of the matrix in Edit mode: a grid cell's button that selects it, pressed while
+ * selected. Memoized: a move of the selection renders the two cells it touches, not the whole matrix.
  */
 const EditCell = memo(function EditCell({
   studentId,
   rollCallId,
+  row,
+  col,
   mark,
   inRollCall,
   dirty,
@@ -635,6 +659,8 @@ const EditCell = memo(function EditCell({
 }: {
   studentId: number;
   rollCallId: number;
+  row: number;
+  col: number;
   mark: ReportMatrixData["marks"][number] | null;
   inRollCall: boolean;
   dirty: boolean;
@@ -650,26 +676,27 @@ const EditCell = memo(function EditCell({
     : inRollCall
       ? "bg-surface text-xs text-faint transition-colors group-hover:bg-surface-hover"
       : "bg-ground/45";
+  const coord = coordAttr({ studentId, rollCallId });
+  const button = {
+    type: "button",
+    "aria-label": label,
+    "aria-pressed": selected,
+    onClick: () => onSelect({ studentId, rollCallId }),
+    "data-cell-coord": coord,
+    onKeyDown,
+    className: `relative flex h-[var(--rc-col)] w-full cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine ${
+      dirty ? "report-matrix-cell-edited" : ""
+    } ${selected ? "report-matrix-cell-selected" : ""}`,
+    children: mark ? <MarkIcon mark={mark} size="sm" /> : inRollCall ? <span aria-hidden>—</span> : null,
+  } as const;
+  const cell = usePart(reportGrid, "cell", { id: coord, row, col }, button, "button");
   return (
     <td
       title={title}
       className={`border-b border-(color:--grid) p-0 text-center align-middle ${divider} ${cellTone}`}
       style={mark ? ({ "--c": mark.color } as React.CSSProperties) : undefined}
     >
-      <button
-        type="button"
-        tabIndex={selected ? 0 : -1}
-        aria-label={label}
-        aria-pressed={selected}
-        onClick={() => onSelect({ studentId, rollCallId })}
-        data-cell-coord={coordAttr({ studentId, rollCallId })}
-        onKeyDown={onKeyDown}
-        className={`relative flex h-[var(--rc-col)] w-full cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine ${
-          dirty ? "report-matrix-cell-edited" : ""
-        } ${selected ? "report-matrix-cell-selected" : ""}`}
-      >
-        {mark ? <MarkIcon mark={mark} size="sm" /> : inRollCall ? <span aria-hidden>—</span> : null}
-      </button>
+      {cell}
     </td>
   );
 });

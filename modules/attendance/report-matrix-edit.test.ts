@@ -177,7 +177,6 @@ const baseKey: MatrixKeyEventInput = {
   altKey: false,
   shiftKey: false,
   isComposing: false,
-  isRtl: false,
 };
 
 describe("report edit session", () => {
@@ -368,18 +367,12 @@ describe("report edit session", () => {
       to: MatrixCellCoord;
       mark: WeightedMark | null | undefined;
     }>([
-      { label: "ArrowDown skips the Group heading", from: ben101, input: { key: "ArrowDown" }, intent: { type: "move", direction: "down" }, to: cem101, mark: retiredUsed },
-      { label: "ArrowUp lands on a 'not in Roll call' cell", from: cem102, input: { key: "ArrowUp" }, intent: { type: "move", direction: "up" }, to: ben102, mark: absent },
-      { label: "ArrowUp clamps at the top", from: ada101, input: { key: "ArrowUp" }, intent: { type: "move", direction: "up" }, to: ada101, mark: present },
-      { label: "ArrowDown clamps at the bottom", from: cem102, input: { key: "ArrowDown" }, intent: { type: "move", direction: "down" }, to: cem102, mark: absent },
-      { label: "LTR ArrowRight moves to the newer Roll call", from: ben101, input: { key: "ArrowRight" }, intent: { type: "move", direction: "right" }, to: ben102, mark: retiredUsed },
-      { label: "LTR ArrowLeft moves to the older Roll call", from: ada102, input: { key: "ArrowLeft" }, intent: { type: "move", direction: "left" }, to: ada101, mark: present },
-      { label: "LTR ArrowRight clamps", from: ada102, input: { key: "ArrowRight" }, intent: { type: "move", direction: "right" }, to: ada102, mark: present },
-      { label: "RTL ArrowLeft moves to the newer Roll call", from: ada101, input: { key: "ArrowLeft", isRtl: true }, intent: { type: "move", direction: "left" }, to: ada102, mark: present },
-      { label: "RTL ArrowRight moves to the older Roll call", from: ada102, input: { key: "ArrowRight", isRtl: true }, intent: { type: "move", direction: "right" }, to: ada101, mark: present },
-      { label: "RTL ArrowLeft clamps", from: ada102, input: { key: "ArrowLeft", isRtl: true }, intent: { type: "move", direction: "left" }, to: ada102, mark: present },
-      { label: "Enter moves down", from: ben101, input: { key: "Enter" }, intent: { type: "move", direction: "down" }, to: cem101, mark: retiredUsed },
+      { label: "the arrows pass through to the grid", from: ada102, input: { key: "ArrowDown" }, intent: { type: "passthrough" }, to: ada102, mark: present },
+      { label: "Enter moves down, skipping the Group heading", from: ben101, input: { key: "Enter" }, intent: { type: "move", direction: "down" }, to: cem101, mark: retiredUsed },
       { label: "Shift+Enter moves up", from: cem101, input: { key: "Enter", shiftKey: true }, intent: { type: "move", direction: "up" }, to: ben101, mark: null },
+      { label: "Enter lands on a 'not in Roll call' cell", from: ada102, input: { key: "Enter" }, intent: { type: "move", direction: "down" }, to: ben102, mark: present },
+      { label: "Shift+Enter clamps at the top", from: ada101, input: { key: "Enter", shiftKey: true }, intent: { type: "move", direction: "up" }, to: ada101, mark: present },
+      { label: "Enter clamps at the bottom", from: cem102, input: { key: "Enter" }, intent: { type: "move", direction: "down" }, to: cem102, mark: absent },
       { label: "Tab passes through", from: ada102, input: { key: "Tab" }, intent: { type: "passthrough" }, to: ada102, mark: present },
       { label: "a shortcut applies its mark and keeps the selection", from: ada102, input: { key: "A", shiftKey: true }, intent: { type: "applyMark", markId: absent.id }, to: ada102, mark: absent },
       { label: "the shortcut of the current mark is a noop", from: ada102, input: { key: "p" }, intent: { type: "noop" }, to: ada102, mark: present },
