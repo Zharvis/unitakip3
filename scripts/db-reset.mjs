@@ -13,6 +13,8 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
+// Keep the Supabase CLI pinned to match scripts/db-types.mjs and avoid unpinned `dlx` drift.
+const SUPABASE = "supabase@3.2.0";
 const ALLOWED = new Set(["--no-seed", "--debug"]);
 
 const refused = process.argv.slice(2).filter((arg) => !ALLOWED.has(arg));
@@ -23,7 +25,7 @@ if (refused.length > 0) {
 }
 
 const supabase = (args, opts = {}) =>
-  spawnSync("pnpm", ["dlx", "--silent", "supabase", ...args], { cwd: root, encoding: "utf8", ...opts });
+  spawnSync("pnpm", ["dlx", "--silent", SUPABASE, ...args], { cwd: root, encoding: "utf8", ...opts });
 
 // The local stack must be running, and its database must be on this machine.
 const status = supabase(["status", "-o", "json"]);

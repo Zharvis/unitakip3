@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
 import path from "node:path";
+import { loadTestEnv } from "../scripts/test-env.mjs";
 
 function updateRollCallTimestamps(column: "started_at" | "saved_at", timestamps: Record<number, string>) {
   const values = Object.entries(timestamps)
@@ -54,8 +54,7 @@ export function seedSavedRollCalls({
 
 /** Runs `sql` with triggers off (`session_replication_role = replica`). */
 function psql(sql: string) {
-  const envFile = path.resolve(import.meta.dirname, "..", ".env.test.local");
-  if (!process.env.TEST_DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
+  loadTestEnv(path.resolve(import.meta.dirname, ".."), ["TEST_DATABASE_URL"]);
   const url = new URL(process.env.TEST_DATABASE_URL!);
   const run = spawnSync("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", `set session_replication_role = replica; ${sql}`], {
     encoding: "utf8",

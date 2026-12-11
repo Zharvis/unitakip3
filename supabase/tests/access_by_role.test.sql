@@ -43,3 +43,51 @@ select pg_temp.act_as_admin();
 update public.app_settings set updated_at = now() where id;
 select pg_temp.act_as_owner();
 select pg_temp.assert((select updated_at = now() from public.app_settings), 'admin can change the settings');
+
+-- Non-trigger functions in public must never grant execute to public or anon.
+select pg_temp.assert_eq(
+  coalesce((
+    select string_agg(p.proname, ', ' order by p.proname)
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.prorettype <> 'trigger'::regtype
+      and (
+        has_function_privilege('public', p.oid, 'execute')
+        or has_function_privilege('anon', p.oid, 'execute')
+      )
+  ), ''),
+  '',
+  'no public non-trigger function is executable by public or anon'
+);
+
+-- Trigger functions in public must revoke execute from public, anon, and authenticated
+-- (aside from the 10 pre-existing legacy triggers left untouched for migration safety).
+select pg_temp.assert_eq(
+  coalesce((
+    select string_agg(p.proname, ', ' order by p.proname)
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.prorettype = 'trigger'::regtype
+      and p.proname not in (
+        'check_roll_call_mark_order',
+        'keep_one_admin',
+        'protect_default_duty_area',
+        'protect_seeded_roll_call_marks',
+        'protect_system_locations',
+        'refuse_roll_call_mark_key',
+        'set_authorship',
+        'set_default_duty_area',
+        'touch_updated_at',
+        'write_audit_log'
+      )
+      and (
+        has_function_privilege('public', p.oid, 'execute')
+        or has_function_privilege('anon', p.oid, 'execute')
+        or has_function_privilege('authenticated', p.oid, 'execute')
+      )
+  ), ''),
+  '',
+  'trigger functions in public revoke execute from public, anon, and authenticated'
+);

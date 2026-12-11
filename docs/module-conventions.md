@@ -55,6 +55,15 @@ lower case (`schedules`, `attendance`, …).
   entry's `row_id` is the Student's id, not an assignment row's, because one entry summarizes a
   Student's whole change of Duties across many rows. Student History still finds it by
   `student_id` in the entry's data, as for every other table.
+- `public.students` uses column-level `SELECT` grants (`20261118000000_student_accounts.sql`,
+  excluding `notes`); any new column on `students` read by signed-in users must explicitly run
+  `grant select (<col>) on public.students to authenticated;`.
+- `supabase/seed.sql` runs `disable trigger user` on `roll_calls` and `duty_plans` for backdated
+  fixtures; any new `BEFORE INSERT` trigger populating a `NOT NULL` column must be explicitly
+  re-enabled during seeding (`enable trigger <name>`).
+- Trigger-populated `NOT NULL` columns without a SQL `DEFAULT` (such as `public_id`) appear as
+  required on generated `Insert` types; pass the shared sentinel (`GENERATED_PUBLIC_ID` in
+  `lib/supabase.ts`) rather than repeating casts or hand-editing `lib/database.types.ts`.
 
 ## SQL tests
 
@@ -63,6 +72,20 @@ lower case (`schedules`, `attendance`, …).
 - `pnpm test:db` runs the Core's files first, then each Module folder. The filter matches the path,
   so `pnpm test:db schedules/` runs one Module and `pnpm test:db uni_day` one file.
 - `supabase/tests/helpers.sql` is loaded before every file, Core or Module.
+- `pnpm test:db` loads `.env.test.local` from the checkout root and falls back to the main
+  checkout's `.env.test.local` in a linked git worktree.
+
+## Integration tests
+
+- `pnpm test:int` runs `**/*.int.test.ts` sequentially against the local Supabase stack
+  (`fileParallelism: false` in `vitest.config.mts`) and falls back to the main checkout's
+  `.env.test.local` automatically in linked git worktrees.
+- For single-ticket work and intermediate merges, run scoped tests for the touched area
+  (`pnpm test:int modules/<id>/`, `pnpm test:int lib/<file>.int.test.ts`, plus `pnpm test:db <id>/`
+  when SQL changes) rather than the full 40+-file suite. Run `pnpm db:reset` only when migrations
+  or `supabase/seed.sql` changed (or before `pnpm test:db` if a prior `test:int` run dirtied shared
+  tables such as `audit_log`), and reserve full `pnpm test:int` for the final pre-review / post-fix
+  verification.
 
 ## Cache tags
 
