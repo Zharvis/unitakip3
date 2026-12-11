@@ -12,6 +12,7 @@ import type { User } from "@/lib/auth";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import type { StudentHomeContext } from "@/lib/student-home";
+import { GENERATED_PUBLIC_ID } from "@/lib/supabase";
 import { localDayKey, localToDate, localWeekday, nextDayKey } from "@/lib/time";
 import { studentHome } from "@/modules/registry";
 import en from "@/locales/en/messages.json";
@@ -217,8 +218,7 @@ describe("a Student account's Duties on Home", () => {
       .insert({
         status: "draft",
         title: status,
-        // Generated Insert types require public_id even though BEFORE INSERT trigger assign_public_id populates it.
-        public_id: undefined as unknown as string,
+        public_id: GENERATED_PUBLIC_ID,
       })
       .select("id")
       .single();

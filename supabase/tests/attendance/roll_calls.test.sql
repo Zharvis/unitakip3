@@ -4,6 +4,13 @@
 -- counts per mark), not the marking while it is open; once saved, each student row change is
 -- one entry, and deleting a Roll call is one entry. A used title or mark can't be deleted.
 
+-- Verify pre-existing (seeded) roll_calls all have valid, unique backfilled public_ids.
+select pg_temp.assert(
+  (select count(*) > 0 and bool_and(public_id ~ '^[0-9a-hjkmnp-tv-z]{6}$') and count(*) = count(distinct public_id)
+   from public.roll_calls),
+  'existing seeded roll_calls have unique, valid public_ids'
+);
+
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Rollcall'));
 select pg_temp.remember('ben', pg_temp.create_student('Ben', 'Rollcall'));
 select pg_temp.remember('cem', pg_temp.create_student('Cem', 'Rollcall'));

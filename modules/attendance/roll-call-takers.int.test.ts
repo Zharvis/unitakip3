@@ -4,11 +4,13 @@
 // Block, the Location scope, the Report or a student's history. The
 // stack is shared, so each test looks only at the Roll calls and students it made.
 import { beforeAll, describe, expect, test } from "vitest";
+import { backdateSavedRollCalls } from "@/integration/backdate";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import { readHistory } from "@/lib/history-server";
 import type { User } from "@/lib/auth";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
+import { GENERATED_PUBLIC_ID } from "@/lib/supabase";
 import { localDayKey } from "@/lib/time";
 import { hubSummary } from "@/modules/attendance/hub-summary";
 import * as lists from "@/modules/attendance/lists";
@@ -385,6 +387,23 @@ describe("a Roll call taker after saving", () => {
     await expect(rollCalls.copy(taker, t, located)).rejects.toThrow();
     await expect(rollCalls.copy(plain, t, located)).rejects.toThrow();
   });
+
+  test("no longer reads a saved Roll call once the hour has passed", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const title = await fx.rollCallTitle("Taker expired");
+    const { id, publicId: expiredPublicId } = await rollCalls.start(taker, t, {
+      titleId: title.id,
+      scope: { kind: "selection" },
+      studentIds: [ada.id],
+    });
+    await rollCalls.save(taker, id);
+
+    backdateSavedRollCalls({ [id]: new Date(Date.now() - 61 * 60_000).toISOString() });
+
+    expect(await rollCalls.read(taker, id)).toBeNull();
+    expect(await rollCalls.readByPublicId(taker, expiredPublicId)).toBeNull();
+    expect(await rollCalls.readByPublicId(staff, expiredPublicId)).toMatchObject({ id, publicId: expiredPublicId, status: "saved" });
+  });
 });
 
 describe("a Roll call taker kept off what they may not change", () => {
@@ -475,10 +494,9 @@ describe("a Roll call taker kept off what they may not change", () => {
   });
 
   test("can't start a Roll call with a plain insert", async () => {
-    // Generated Insert types require public_id even though BEFORE INSERT trigger assign_public_id populates it.
     const insert = await taker
       .from("roll_calls")
-      .insert({ scope_kind: "selection", public_id: undefined as unknown as string })
+      .insert({ scope_kind: "selection", public_id: GENERATED_PUBLIC_ID })
       .select("id");
 
     expect(insert.error).not.toBeNull();
