@@ -12,10 +12,10 @@ import { input, label } from "@/components/ui";
 const PERIODS = [DEFAULT_DAYS, 30, 60, 90] as const;
 
 /** The overview's URL: the period (`days`, absent for the default) and the Group filter (`group`, as on the board). */
-function overviewHref(days: number, group: number | null) {
+function overviewHref(days: number, group: string | null) {
   const p = new URLSearchParams();
   if (days !== DEFAULT_DAYS) p.set("days", String(days));
-  if (group !== null) p.set("group", String(group));
+  if (group !== null) p.set("group", group);
   const qs = p.toString();
   return qs ? `/exceptions?${qs}` : "/exceptions";
 }
@@ -26,18 +26,18 @@ function overviewHref(days: number, group: number | null) {
  */
 export function OverviewFilters({
   days,
-  groupId,
+  groupPublicId,
   groups,
 }: {
   days: number;
-  groupId: number | null;
+  groupPublicId: string | null;
   /** Every Group and Club. */
-  groups: readonly { id: number; name: string; kind: GroupKind }[];
+  groups: readonly { publicId: string; name: string; kind: GroupKind }[];
 }) {
   const { t } = useI18n();
   const router = useRouter();
   const [pending, start] = useTransition();
-  const go = (d: number, g: number | null) => start(() => router.push(overviewHref(d, g)));
+  const go = (d: number, g: string | null) => start(() => router.push(overviewHref(d, g)));
   // A period typed into the URL that isn't one of the options still shows as picked.
   const periods = PERIODS.includes(days as (typeof PERIODS)[number]) ? PERIODS : [...PERIODS, days].sort((a, b) => a - b);
 
@@ -45,7 +45,7 @@ export function OverviewFilters({
     <div className="flex flex-wrap items-end gap-3" aria-busy={pending}>
       <label className={label}>
         {t("exceptionsOverview.period")}
-        <select value={days} onChange={(e) => go(Number(e.target.value), groupId)} className={input}>
+        <select value={days} onChange={(e) => go(Number(e.target.value), groupPublicId)} className={input}>
           {periods.map((d) => (
             <option key={d} value={d}>
               {t("exceptionsOverview.periodOption", { count: d })}
@@ -53,7 +53,7 @@ export function OverviewFilters({
           ))}
         </select>
       </label>
-      <GroupFilterSelect value={groupId} groups={groups} onChange={(g) => go(days, g)} />
+      <GroupFilterSelect value={groupPublicId} groups={groups} onChange={(g) => go(days, g)} />
     </div>
   );
 }

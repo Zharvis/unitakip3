@@ -12,7 +12,7 @@ import { studentHomePart, type StudentHomeContext } from "@/lib/student-home";
 import { continueLabel, open } from "./roll-calls";
 
 /** An open Roll call on Home: its title (or "Untitled roll call"), when it started, and its page. */
-export type OpenRollCall = { id: number; title: string; startedAt: string; href: string };
+export type OpenRollCall = { id: number; publicId: string; title: string; startedAt: string; href: string };
 
 async function loadOpen({ supabase, i18n: { t }, viewer }: StudentHomeContext): Promise<OpenRollCall[] | null> {
   if (!canTakeRollCalls(viewer)) return null;
@@ -20,9 +20,10 @@ async function loadOpen({ supabase, i18n: { t }, viewer }: StudentHomeContext): 
   if (rollCalls.length === 0) return null;
   return rollCalls.map((rc) => ({
     id: rc.id,
+    publicId: rc.publicId,
     title: rc.title ?? t("attendance.untitled"),
     startedAt: rc.startedAt,
-    href: `/attendance/${rc.id}`,
+    href: `/attendance/${rc.publicId}`,
   }));
 }
 

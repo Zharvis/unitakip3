@@ -123,19 +123,19 @@ export async function publishDraft(): Promise<ActionState> {
  * from the plan editor in one step, then opens the new plan. Notifies nobody.
  */
 export async function recordPastRoundAction(values: PlanEditorValues): Promise<ActionState> {
-  let planId = 0;
+  let publicId = "";
   const res = await runAction(async () => {
     const { supabase } = await requireStaff();
     const { title, day, time, assignments } = parsePlanEditorValues(values);
     if (!day) throw new UserError("duties.errors.pastRoundDateRequired");
-    planId = await plans.recordPastRound(supabase, {
+    ({ publicId } = await plans.recordPastRound(supabase, {
       title,
       publishedAt: pastRoundPublishedAt(day, time ?? PAST_ROUND_DEFAULT_TIME),
       assignments,
-    });
+    }));
   });
   if (res?.error) return res;
-  redirect(`/duties/${planId}`);
+  redirect(`/duties/${publicId}`);
 }
 
 /**
@@ -150,21 +150,24 @@ export async function editArchivedPlanAction(
   originalPublishedAt: string,
   values: PlanEditorValues,
 ): Promise<ActionState> {
+  let publicId = "";
   const res = await runAction(async () => {
     const { supabase } = await requireStaff();
     const original = timestampArg(originalPublishedAt);
     const { title, day, time, assignments } = parsePlanEditorValues(values);
     if (!day || !time) throw new UserError("duties.errors.pastRoundDateRequired");
+    const validPlanId = idArg(planId);
     await plans.editPublishedPlan(supabase, {
-      planId: idArg(planId),
+      planId: validPlanId,
       expectedUpdatedAt: timestampArg(expectedUpdatedAt),
       title,
       publishedAt: editedPublishedAt(original, day, time),
       assignments,
     });
+    publicId = await plans.planPublicId(supabase, validPlanId);
   });
   if (res?.error) return res;
-  redirect(`/duties/${planId}`);
+  redirect(`/duties/${publicId}`);
 }
 
 /**

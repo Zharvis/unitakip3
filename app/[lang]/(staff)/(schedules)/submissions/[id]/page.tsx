@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { parseId } from "@/lib/action";
+import { parsePublicId } from "@/lib/action";
 import { getLocations } from "@/modules/schedules/data";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
-import { forReview } from "@/modules/schedules/uni-plan-submission";
+import { studentHref } from "@/lib/routes";
+import { forReviewByPublicId } from "@/modules/schedules/uni-plan-submission";
 import { STATUS_TONE } from "@/modules/schedules/uni-plan-submission-limits";
 import { Badge, Card, Empty, backLink } from "@/components/ui";
 import { SubmissionDecision } from "@/modules/schedules/components/submission-decision";
@@ -32,12 +33,12 @@ export default async function SubmissionPage({ params }: Props) {
  * now, and the Confirm / Reject controls while it's pending.
  */
 async function Submission({ params }: Pick<Props, "params">) {
-  const id = parseId((await params).id);
-  if (id === null) notFound();
+  const publicId = parsePublicId((await params).id);
+  if (publicId === null) notFound();
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
 
   const [submission, locations] = await Promise.all([
-    forReview(supabase, id),
+    forReviewByPublicId(supabase, publicId),
     getLocations(supabase),
   ]);
   if (!submission) notFound();
@@ -49,7 +50,7 @@ async function Submission({ params }: Pick<Props, "params">) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Link href={`/students/${student.id}`} className={backLink}>
+        <Link href={studentHref(student.public_id)} className={backLink}>
           <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
           {t("submissions.studentPage")}
         </Link>

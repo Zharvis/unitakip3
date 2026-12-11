@@ -14,6 +14,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, inject } from "vitest";
 import type { Database } from "@/lib/database.types";
+import { GENERATED_PUBLIC_ID } from "@/lib/supabase";
 import { backdateRollCalls } from "./backdate";
 
 type Tables = Database["public"]["Tables"];
@@ -103,7 +104,11 @@ export function setupFixtures() {
 
   async function group(kind: "group" | "club", name: string, members: number[]) {
     const row = must(
-      await db.from("groups").insert({ name: uniqueName(name), kind }).select().single(),
+      await db
+        .from("groups")
+        .insert({ name: uniqueName(name), kind, public_id: GENERATED_PUBLIC_ID })
+        .select()
+        .single(),
       `${kind} ${name}`,
     );
     created.groups.push(row.id);
@@ -161,6 +166,7 @@ export function setupFixtures() {
             is_active: isActive,
             outside_paused: outsidePaused,
             travel_minutes: travelMinutes,
+            public_id: GENERATED_PUBLIC_ID,
           })
           .select()
           .single(),
@@ -367,7 +373,10 @@ export function setupFixtures() {
         "roll call title",
       );
       created.rollCallTitles.push(title.id);
-      const { id } = must(await db.from("roll_calls").insert({ title_id: title.id }).select("id").single(), "roll call");
+      const { id } = must(
+        await db.from("roll_calls").insert({ title_id: title.id, public_id: GENERATED_PUBLIC_ID }).select("id").single(),
+        "roll call",
+      );
       must(await db.from("roll_call_students").insert({ roll_call_id: id, student_id: studentId, mark_id: markId }).select(), "roll call student");
       must(await db.from("roll_calls").update({ status: "saved" }).eq("id", id).select(), "saved roll call");
       backdateRollCalls({ [id]: startedAt });

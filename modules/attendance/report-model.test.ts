@@ -27,6 +27,7 @@ const chess: ReportGroup = { id: 30, name: "Chess", color: null, kind: "club" };
 
 const student = (studentId: number, firstName: string, isActive = true): ReportStudent => ({
   studentId,
+  publicId: `st${String(studentId).padStart(4, "0")}`,
   firstName,
   lastName: "X",
   name: `${firstName} X`,
@@ -36,10 +37,10 @@ const [ada, ben, cem, dee] = [student(1, "Ada"), student(2, "Ben"), student(3, "
 
 // 101 and 102 are on 1 Dec 2026 in Berlin (101 is 30 Nov in UTC), 103 and 104 on 2 Dec.
 const rollCalls = [
-  { id: 101, startedAt: "2026-11-30T23:30:00Z", title: "Night" },
-  { id: 102, startedAt: "2026-12-01T06:00:00Z", title: "Morning" },
-  { id: 103, startedAt: "2026-12-02T06:00:00Z", title: "Morning" },
-  { id: 104, startedAt: "2026-12-02T10:00:00Z", title: null },
+  { id: 101, publicId: "rc101a", startedAt: "2026-11-30T23:30:00Z", title: "Night" },
+  { id: 102, publicId: "rc102b", startedAt: "2026-12-01T06:00:00Z", title: "Morning" },
+  { id: 103, publicId: "rc103c", startedAt: "2026-12-02T06:00:00Z", title: "Morning" },
+  { id: 104, publicId: "rc104d", startedAt: "2026-12-02T10:00:00Z", title: null },
 ];
 const cells = [
   { rollCallId: 101, studentId: ada.studentId, markId: present.id },
@@ -140,7 +141,13 @@ describe("buildReport", () => {
       ["2026-12-01", [101, 102]],
       ["2026-12-02", [103, 104]],
     ]);
-    expect(report.matrix.rollCalls[0]).toEqual({ id: 101, day: "2026-12-01", startedAt: "2026-11-30T23:30:00Z", title: "Night" });
+    expect(report.matrix.rollCalls[0]).toEqual({
+      id: 101,
+      publicId: "rc101a",
+      day: "2026-12-01",
+      startedAt: "2026-11-30T23:30:00Z",
+      title: "Night",
+    });
     expect(report.matrix.cells).toEqual({
       1: { 101: present.id, 102: present.id, 103: trip.id },
       2: { 101: late.id, 102: excused.id, 103: absent.id },

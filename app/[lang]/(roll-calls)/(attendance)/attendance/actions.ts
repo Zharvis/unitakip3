@@ -57,30 +57,30 @@ function safeRedirectPath(href?: string): string {
 
 /** Immediately creates an open untitled Roll call for every active student and opens it. */
 export async function createRollCall(): Promise<ActionState> {
-  let id = 0;
+  let publicId = "";
   const res = await runAction(async () => {
     const [{ supabase, snapshot }, t] = await Promise.all([taking(), translator()]);
     const studentIds = await rollCalls.scopeStudents(supabase, { kind: "everyone" });
-    id = await rollCalls.start(supabase, t, {
+    ({ publicId } = await rollCalls.start(supabase, t, {
       titleId: null,
       scope: { kind: "everyone" },
       studentIds,
       ...snapshot,
-    });
+    }));
   });
   if (res?.error) return res;
-  redirect(`/attendance/${id}`);
+  redirect(`/attendance/${publicId}`);
 }
 
 /** Opens an untitled copy of a Roll call (same students, their marks) and goes to it. */
 export async function copyRollCall(rollCallId: number): Promise<ActionState> {
-  let id = 0;
+  let publicId = "";
   const res = await runAction(async () => {
     const [{ supabase, snapshot }, t] = await Promise.all([taking(), translator()]);
-    id = await rollCalls.copy(supabase, t, rollCallId, snapshot);
+    ({ publicId } = await rollCalls.copy(supabase, t, rollCallId, snapshot));
   });
   if (res?.error) return res;
-  redirect(`/attendance/${id}`);
+  redirect(`/attendance/${publicId}`);
 }
 
 export async function setRollCallTitle(rollCallId: number, titleId: number | null): Promise<ActionState> {

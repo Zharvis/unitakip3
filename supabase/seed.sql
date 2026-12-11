@@ -214,8 +214,10 @@ insert into public.roll_call_titles (id, name, position) overriding system value
   (4, 'Night check',       4);
 
 -- Roll calls are backdated, which the app never does: their triggers stamp now() on start, save
--- and every mark. Switch them off for the seed rows, so History has no entries for these.
+-- and every mark. Switch them off for the seed rows, so History has no entries for these, while
+-- keeping public_id assignment active.
 alter table public.roll_calls disable trigger user;
+alter table public.roll_calls enable trigger roll_calls_assign_public_id;
 alter table public.roll_call_students disable trigger user;
 
 -- Morning and evening every day, Study hall (its Group only) Mon–Thu, a night check Fri/Sat;
@@ -343,8 +345,10 @@ insert into public.duty_types (id, area_id, name, code, description, position, r
   (10, 1, 'Shoe rack',       'SHOE', null,                                                                   1, null),
   (11, 1, 'Laundry room',    'LND',  'Retired: the laundry room got its own booking system.',               2, now() - interval '20 days');
 
--- Plans skip their guards the same way: published plans can't be inserted directly.
+-- Plans skip their guards the same way: published plans can't be inserted directly,
+-- while keeping public_id assignment active.
 alter table public.duty_plans disable trigger user;
+alter table public.duty_plans enable trigger duty_plans_assign_public_id;
 alter table public.duty_assignments disable trigger user;
 
 -- Rounds 1–6 archived and 7 active, a week apart; 8 is the open draft.

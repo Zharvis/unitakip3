@@ -109,7 +109,7 @@ describe("Web Push delivery engine (integration)", () => {
       kind: WAITING.id,
       audience: { type: "user", userId: staff.id },
       params: { firstName: "Ada", lastName: "Lovelace", secretReason: "Personal details" },
-      link: "/submissions/77",
+      link: "/submissions/k9x2m8",
     });
 
     expect(sent).toHaveLength(4);
@@ -118,26 +118,26 @@ describe("Web Push delivery engine (integration)", () => {
     expect(byEndpoint.get(enEndpoint)).toEqual({
       title: "Uni plan submission waiting",
       body: "A student sent a new uni plan for review.",
-      link: "/submissions/77",
+      link: "/submissions/k9x2m8",
       unreadCount: 1,
     });
     expect(byEndpoint.get(deEndpoint)).toEqual({
       title: "Uni-Plan-Einreichung offen",
       body: "Ein neuer Uni-Plan wartet auf Prüfung.",
-      link: "/submissions/77",
+      link: "/submissions/k9x2m8",
       unreadCount: 1,
     });
     expect(byEndpoint.get(trEndpoint)).toEqual({
       title: "Üniversite planı gönderimi bekliyor",
       body: "Bir talebe inceleme için yeni üniversite planı gönderdi.",
-      link: "/submissions/77",
+      link: "/submissions/k9x2m8",
       unreadCount: 1,
     });
     // Unknown locale falls back cleanly to the app's defaultLocale ("tr" in locales/config.json).
     expect(byEndpoint.get(unknownEndpoint)).toEqual({
       title: "Üniversite planı gönderimi bekliyor",
       body: "Bir talebe inceleme için yeni üniversite planı gönderdi.",
-      link: "/submissions/77",
+      link: "/submissions/k9x2m8",
       unreadCount: 1,
     });
 
@@ -188,12 +188,12 @@ describe("Web Push delivery engine (integration)", () => {
     await senderWith(t1).send({
       kind: WAITING.id,
       audience: { type: "user", userId: optedOutStaff.id },
-      link: "/submissions/1",
+      link: "/submissions/m8n7p6",
     });
     await senderWith(t1).send({
       kind: WAITING.id,
       audience: { type: "user", userId: defaultOnStaff.id },
-      link: "/submissions/1",
+      link: "/submissions/m8n7p6",
     });
 
     // Only default-on staff received a push; opted-out staff still received the inbox row.
@@ -255,7 +255,7 @@ describe("Web Push delivery engine (integration)", () => {
     await senderWith(transport).send({
       kind: WAITING.id,
       audience: { type: "user", userId: staff.id },
-      link: "/submissions/88",
+      link: "/submissions/p2q3r4",
     });
 
     expect(sent).toHaveLength(2);
@@ -288,7 +288,7 @@ describe("Web Push delivery engine (integration)", () => {
       const rows = await senderWith(transport).send({
         kind: WAITING.id,
         audience: { type: "all_staff" },
-        link: "/submissions/99",
+        link: "/submissions/s5t6v7",
       });
 
       expect(rows.some((r) => r.user_id === staff1.id)).toBe(true);
@@ -330,7 +330,7 @@ describe("Web Push delivery engine (integration)", () => {
     const [readRow] = await setupSender.send({
       kind: WAITING.id,
       audience: { type: "user", userId: staff1.id },
-      link: "/submissions/101",
+      link: "/submissions/w8x9y0",
     });
     await markNotificationRead(s1Client, readRow.id);
 
@@ -338,7 +338,7 @@ describe("Web Push delivery engine (integration)", () => {
     await setupSender.send({
       kind: WAITING.id,
       audience: { type: "user", userId: staff1.id },
-      link: "/submissions/102",
+      link: "/submissions/w8x9y1",
       settleKey: "badge-settled-102",
     });
     await setupSender.settle("badge-settled-102");
@@ -347,7 +347,7 @@ describe("Web Push delivery engine (integration)", () => {
     await setupSender.send({
       kind: WAITING.id,
       audience: { type: "user", userId: staff1.id },
-      link: "/submissions/103",
+      link: "/submissions/w8x9y2",
     });
 
     // 4. Broadcast to all staff: staff1 now has 2 unread, staff2 has 1 unread.
@@ -355,7 +355,7 @@ describe("Web Push delivery engine (integration)", () => {
     await senderWith(transport).send({
       kind: WAITING.id,
       audience: { type: "all_staff" },
-      link: "/submissions/104",
+      link: "/submissions/w8x9y3",
     });
 
     const byEndpoint = new Map(sent.map((entry) => [entry.subscription.endpoint, entry.payload]));

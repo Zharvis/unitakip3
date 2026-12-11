@@ -52,7 +52,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
     // any shown instant.
     supabase
       .from("students")
-      .select("id, first_name, last_name, outside_paused, group_members(group_id, group_kind)")
+      .select("id, public_id, first_name, last_name, outside_paused, group_members(group_id, group_kind)")
       .eq("is_active", true)
       .then(check),
     getLocations(supabase),
@@ -63,7 +63,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
     holiday.at(supabase, instant),
   ]);
 
-  const groupId = groupFilter(group, groups);
+  const groupPublicId = groupFilter(group, groups)?.publicId ?? null;
 
   const studentById = new Map(students.data.map((s) => [s.id, s]));
 
@@ -73,6 +73,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
     return [
       {
         id: s.id,
+        publicId: s.public_id,
         name: t("common.fullName", { first: s.first_name, last: s.last_name }),
         outsidePaused: s.outside_paused,
         groupIds: s.group_members.map((m) => m.group_id),
@@ -97,7 +98,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
         role: l.role,
       }))}
       groups={groups}
-      groupId={groupId}
+      groupPublicId={groupPublicId}
       instant={instant.toISOString()}
       localValue={dateToLocal(instant)}
       isLive={isLive}

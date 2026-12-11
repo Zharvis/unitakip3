@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { GroupFilterSelect } from "@/components/group-filter-select";
 import { Badge, Card, Dot, Empty, input, label } from "@/components/ui";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
@@ -9,6 +8,7 @@ import { groupByDutyArea } from "@/modules/duties/duty-order";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
 import type { DutyAssignment, DutyPlanStudent } from "@/modules/duties/plans-model";
 import { projectRoundReadout } from "@/modules/duties/workspace-model";
+import { DutiesGroupFilter } from "../duties-toolbar";
 import { useDutiesLocale } from "../use-duties-workspace";
 
 type Tab = "byDuty" | "byStudent";
@@ -27,7 +27,7 @@ export function ArchivedPlanView({
   dutyTypes: readonly DutyType[];
   assignments: readonly DutyAssignment[];
   students: readonly DutyPlanStudent[];
-  groups: readonly { id: number; name: string; kind: GroupKind; color: string | null }[];
+  groups: readonly { id: number; publicId: string; name: string; kind: GroupKind; color: string | null }[];
 }) {
   const { t, f } = useI18n();
   const localeBundle = useDutiesLocale();
@@ -149,7 +149,7 @@ export function ArchivedPlanView({
         <div className="flex flex-col gap-4">
           <Card>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <GroupFilterSelect value={groupId} groups={groups} onChange={setGroupId} />
+              <DutiesGroupFilter groups={groups} groupId={groupId} onGroupChange={setGroupId} />
               <label className={label}>
                 {t("duties.filters.search")}
                 <input

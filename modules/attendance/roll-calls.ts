@@ -3,7 +3,7 @@
 //
 //   import * as rollCalls from "@/modules/attendance/roll-calls";
 //   const studentIds = await rollCalls.scopeStudents(supabase, { kind: "group", id });
-//   const id = await rollCalls.start(supabase, t, { titleId, scope: { kind: "group", id }, studentIds });
+//   const { id, publicId } = await rollCalls.start(supabase, t, { titleId, scope: { kind: "group", id }, studentIds });
 //   await rollCalls.setMark(supabase, id, studentId, markId); // null clears it to unmarked
 //   await rollCalls.save(supabase, id);
 //   const next = await rollCalls.copy(supabase, t, id); // open, untitled, same students and marks
@@ -24,7 +24,7 @@
 // ADR 0004): a row stores the student's Block when they are added, as values, and it is only
 // shown. `t` is the caller's translator (getI18n().t), for the labels the board writes itself.
 import "server-only";
-import { UserError, check, idArg, throwFor } from "@/lib/action";
+import { UserError, check, idArg, parsePublicId, throwFor } from "@/lib/action";
 import type { GroupKind } from "@/lib/group-kind";
 import type { I18n } from "@/lib/i18n/core";
 import type { Supabase } from "@/lib/supabase";
@@ -71,6 +71,7 @@ export type BlockSnapshot = {
 /** One student in a Roll call. No mark (`markId` null) is unmarked. */
 export type RollCallStudent = {
   studentId: number;
+  studentPublicId: string | null;
   firstName: string;
   lastName: string;
   isActive: boolean;
@@ -93,6 +94,7 @@ export type RollCallStudent = {
 
 export type RollCall = {
   id: number;
+  publicId: string;
   titleId: number | null;
   title: string | null;
   status: Status;
@@ -108,6 +110,7 @@ export type RollCall = {
 /** A Roll call as the overview lists it. `counts` maps a mark id to how many students have it. */
 export type Summary = {
   id: number;
+  publicId: string;
   titleId: number | null;
   title: string | null;
   status: Status;
@@ -303,11 +306,18 @@ export function blockSnapshot(row: Omit<NewRow, "student_id" | "block_location_i
 
 // ── Commands ──────────────────────────────────────────────────
 
+export type CreatedRollCall = { id: number; publicId: string };
+
+async function readPublicId(supabase: Supabase, id: number): Promise<string> {
+  const { data } = check(await supabase.from("roll_calls").select("public_id").eq("id", id).single());
+  return data.public_id;
+}
+
 /**
  * Starts a Roll call under an active title (or none yet) for `studentIds` (as chosen by `scope`,
- * then adjusted), and returns its id. Inactive Students are left out and repeated ids count once;
- * with none left it isn't started. The Roll call and its rows are created in one transaction.
- * Each row stores the student's Block (see Snapshot).
+ * then adjusted), and returns its id and publicId. Inactive Students are left out and repeated ids
+ * count once; with none left it isn't started. The Roll call and its rows are created in one
+ * transaction. Each row stores the student's Block (see Snapshot).
  */
 export async function start(
   supabase: Supabase,
@@ -319,7 +329,7 @@ export async function start(
     at = new Date(),
     blocksFrom = supabase,
   }: { titleId?: number | null; scope: Scope; studentIds: readonly unknown[] } & Snapshot,
-): Promise<number> {
+): Promise<CreatedRollCall> {
   const ids = [...new Set(studentIds.map(idArg))];
   if (ids.length === 0) throw new UserError("errors.pickStudents");
   const [label, rows] = await Promise.all([scopeLabel(supabase, scope), newRows(supabase, t, ids, at, blocksFrom)]);
@@ -331,22 +341,23 @@ export async function start(
     p_students: rows,
   });
   throwFor(error, ROSTER_ERRORS);
-  await storeBlocks(supabase, t, data!, ids, at, blocksFrom);
-  return data!;
+  const id = data!;
+  const [, publicId] = await Promise.all([storeBlocks(supabase, t, id, ids, at, blocksFrom), readPublicId(supabase, id)]);
+  return { id, publicId };
 }
 
 /**
- * Opens a copy of a Roll call the caller may read, and returns its id: a new open Roll call,
- * untitled, chosen the same way for the same students (the active ones), each with the mark they
- * had (unless that mark is retired). Notes don't carry over. Each row stores the student's Block
- * now (see Snapshot).
+ * Opens a copy of a Roll call the caller may read, and returns its id and publicId: a new open
+ * Roll call, untitled, chosen the same way for the same students (the active ones), each with the
+ * mark they had (unless that mark is retired). Notes don't carry over. Each row stores the
+ * student's Block now (see Snapshot).
  */
 export async function copy(
   supabase: Supabase,
   t: Translate,
   rollCallId: number,
   { at = new Date(), blocksFrom = supabase }: Snapshot = {},
-): Promise<number> {
+): Promise<CreatedRollCall> {
   const id = idArg(rollCallId);
   const { data: source } = check(await supabase.from("roll_call_students").select("student_id").eq("roll_call_id", id));
   if (source.length === 0) throw new UserError("errors.invalidSelection");
@@ -354,8 +365,9 @@ export async function copy(
   const rows = await newRows(supabase, t, ids, at, blocksFrom);
   const { data, error } = await supabase.rpc("copy_roll_call", { p_roll_call_id: id, p_students: rows });
   throwFor(error, ROSTER_ERRORS);
-  await storeBlocks(supabase, t, data!, ids, at, blocksFrom);
-  return data!;
+  const copyId = data!;
+  const [, publicId] = await Promise.all([storeBlocks(supabase, t, copyId, ids, at, blocksFrom), readPublicId(supabase, copyId)]);
+  return { id: copyId, publicId };
 }
 
 /** Sets or changes a Roll call's title (an active one; null is only allowed while open). */
@@ -560,34 +572,65 @@ export async function save(supabase: Supabase, rollCallId: number): Promise<void
 
 // ── Reads ─────────────────────────────────────────────────────
 
-/**
- * One Roll call with its students; null when there is none the caller may read. The students'
- * names come from the Roll call's roster, which a Roll call taker may read too (they can't read
- * the students themselves); their Blocks only reach staff. Names of who started and marked it
- * read as null where the caller can't see that User.
- */
-export async function read(supabase: Supabase, rollCallId: number): Promise<RollCall | null> {
-  const id = idArg(rollCallId);
-  const [{ data }, { data: roster }, blocksByRow] = await Promise.all([
-    supabase
-      .from("roll_calls")
-      .select(
-        `id, title_id, status, scope_kind, scope_label, started_at, saved_at,
-         title:roll_call_titles(name),
-         starter:profiles!roll_calls_started_by_fkey(full_name),
-         roll_call_students(student_id, mark_id, mark_prefilled, note, marked_by, marked_at,
-           marker:profiles!roll_call_students_marked_by_fkey(full_name))`,
-      )
-      .eq("id", id)
-      .maybeSingle()
-      .then(check),
-    supabase.rpc("roll_call_roster", { p_roll_call_id: id }).then(check),
-    blocks(supabase, { rollCallId: id }),
-  ]);
-  if (!data) return null;
+const ROLL_CALL_SELECT = `id, public_id, title_id, status, scope_kind, scope_label, started_at, saved_at,
+  title:roll_call_titles(name),
+  starter:profiles!roll_calls_started_by_fkey(full_name),
+  roll_call_students(student_id, mark_id, mark_prefilled, note, marked_by, marked_at,
+    marker:profiles!roll_call_students_marked_by_fkey(full_name))` as const;
+
+type RollCallRow = {
+  id: number;
+  public_id: string;
+  title_id: number | null;
+  status: string;
+  scope_kind: string;
+  scope_label: string | null;
+  started_at: string;
+  saved_at: string | null;
+  title: { name: string } | null;
+  starter: { full_name: string } | null;
+  roll_call_students: {
+    student_id: number;
+    mark_id: number | null;
+    mark_prefilled: boolean;
+    note: string | null;
+    marked_by: string | null;
+    marked_at: string | null;
+    marker: { full_name: string } | null;
+  }[];
+};
+
+type RosterRow = {
+  student_id: number;
+  first_name: string;
+  last_name: string;
+  is_active: boolean;
+  group_id: number | null;
+};
+
+async function studentPublicIds(
+  supabase: Supabase,
+  roster: readonly RosterRow[],
+): Promise<Map<number, string>> {
+  const map = new Map<number, string>();
+  const ids = roster.map((s) => s.student_id);
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data } = check(await supabase.from("students").select("id, public_id").in("id", ids.slice(i, i + 200)));
+    for (const row of data) map.set(row.id, row.public_id);
+  }
+  return map;
+}
+
+function toRollCall(
+  data: RollCallRow,
+  roster: readonly RosterRow[],
+  blocksByRow: ReadonlyMap<string, BlockSnapshot>,
+  publicIds: ReadonlyMap<number, string>,
+): RollCall {
   const studentOf = new Map(roster.map((s) => [s.student_id, s]));
   return {
     id: data.id,
+    publicId: data.public_id,
     titleId: data.title_id,
     title: data.title?.name ?? null,
     status: parseStatus(data.status),
@@ -601,6 +644,7 @@ export async function read(supabase: Supabase, rollCallId: number): Promise<Roll
       return [
         {
           studentId: s.student_id,
+          studentPublicId: publicIds.get(s.student_id) ?? null,
           firstName: student.first_name,
           lastName: student.last_name,
           isActive: student.is_active,
@@ -616,6 +660,41 @@ export async function read(supabase: Supabase, rollCallId: number): Promise<Roll
       ];
     }),
   };
+}
+
+/**
+ * One Roll call with its students; null when there is none the caller may read. The students'
+ * names come from the Roll call's roster, which a Roll call taker may read too (they can't read
+ * the students themselves); their Blocks only reach staff. Names of who started and marked it
+ * read as null where the caller can't see that User.
+ */
+export async function read(supabase: Supabase, rollCallId: number): Promise<RollCall | null> {
+  const id = idArg(rollCallId);
+  const [{ data }, { data: roster }, blocksByRow] = await Promise.all([
+    supabase.from("roll_calls").select(ROLL_CALL_SELECT).eq("id", id).maybeSingle().then(check),
+    supabase.rpc("roll_call_roster", { p_roll_call_id: id }).then(check),
+    blocks(supabase, { rollCallId: id }),
+  ]);
+  if (!data) return null;
+  const publicIds = await studentPublicIds(supabase, roster);
+  return toRollCall(data, roster, blocksByRow, publicIds);
+}
+
+/**
+ * Resolves a Roll call by its URL `public_id`; returns null for malformed IDs, missing rows, or
+ * rows hidden by RLS.
+ */
+export async function readByPublicId(supabase: Supabase, publicId: string): Promise<RollCall | null> {
+  const parsed = parsePublicId(publicId);
+  if (parsed === null) return null;
+  const { data } = check(await supabase.from("roll_calls").select(ROLL_CALL_SELECT).eq("public_id", parsed).maybeSingle());
+  if (!data) return null;
+  const [{ data: roster }, blocksByRow] = await Promise.all([
+    supabase.rpc("roll_call_roster", { p_roll_call_id: data.id }).then(check),
+    blocks(supabase, { rollCallId: data.id }),
+  ]);
+  const publicIds = await studentPublicIds(supabase, roster);
+  return toRollCall(data, roster, blocksByRow, publicIds);
 }
 
 /** One page of the overview, and whether there's a page after it. */
@@ -678,7 +757,8 @@ export function continueLabel(
 }
 
 /** The columns of roll_call_summaries a Summary is read from. */
-export const SUMMARY_COLUMNS = "id, title_id, title, status, started_at, started_by_name, saved_at, total, unmarked, counts" as const;
+export const SUMMARY_COLUMNS =
+  "id, public_id, title_id, title, status, started_at, started_by_name, saved_at, total, unmarked, counts" as const;
 
 /** A `counts` column (mark id as text → count, as jsonb) with its keys as mark ids. */
 export function countsByMark(counts: unknown): Record<number, number> {
@@ -687,6 +767,7 @@ export function countsByMark(counts: unknown): Record<number, number> {
 
 type SummaryRow = {
   id: number | null;
+  public_id: string | null;
   title_id: number | null;
   title: string | null;
   status: string | null;
@@ -702,6 +783,7 @@ type SummaryRow = {
 export function summaryFromRow(row: SummaryRow): Summary {
   return {
     id: row.id!,
+    publicId: row.public_id!,
     titleId: row.title_id,
     title: row.title,
     status: parseStatus(row.status),

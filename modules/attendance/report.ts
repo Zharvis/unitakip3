@@ -10,7 +10,7 @@
 // `attendance_settings`, and every read here returns an empty Report or null without them. That
 // is the staff check: Roll call takers (ADR 0008) can read some `roll_call_students` rows.
 import "server-only";
-import { check, idArg, parseId } from "@/lib/action";
+import { check, idArg, parseId, parsePublicId } from "@/lib/action";
 import { cyclesNewestFirst, type Cycle } from "@/lib/cycles";
 import * as cycles from "@/lib/cycles-server";
 import { groupFilter } from "@/lib/group-kind";
@@ -37,7 +37,7 @@ export type ReportQuery = {
   from?: ParamValue;
   to?: ParamValue;
   title?: IdParam;
-  group?: IdParam;
+  group?: ParamValue;
   sort?: ParamValue;
 };
 
@@ -53,20 +53,28 @@ export type ReadOptions = {
 };
 
 export type ReportData = Report & {
-  filters: { period: Period; titleId: number | null; groupId: number | null; sort: ReportSort };
+  filters: { period: Period; titleId: number | null; groupId: number | null; groupPublicId: string | null; sort: ReportSort };
   /** Facility Cycles, newest first by `firstDay`. */
   cycles: Cycle[];
   titles: RollCallTitle[];
-  groups: ReportGroup[];
+  groups: (ReportGroup & { publicId: string })[];
   levels: Levels;
 };
 
 /** The student a per-student attendance page is about. */
-export type StudentRef = { id: number; firstName: string; lastName: string; name: string; isActive: boolean };
+export type StudentRef = {
+  id: number;
+  publicId: string;
+  firstName: string;
+  lastName: string;
+  name: string;
+  isActive: boolean;
+};
 
 /** One Roll call the student was in, as their row in it reads. No `mark` is unmarked. */
 export type StudentRollCall = {
   rollCallId: number;
+  rollCallPublicId: string;
   title: string | null;
   status: Status;
   startedAt: string;
@@ -149,11 +157,11 @@ export async function savedCells(
       readAllPages<{
         student_id: number;
         mark_id: number | null;
-        roll_call: { id: number; started_at: string; title: { name: string } | null };
+        roll_call: { id: number; public_id: string; started_at: string; title: { name: string } | null };
       }>((start, end) => {
         let q = supabase
           .from("roll_call_students")
-          .select("student_id, mark_id, roll_call:roll_calls!inner(id, started_at, title:roll_call_titles(name))")
+          .select("student_id, mark_id, roll_call:roll_calls!inner(id, public_id, started_at, title:roll_call_titles(name))")
           .eq("roll_call.status", "saved")
           .gte("roll_call.started_at", from.toISOString())
           .lt("roll_call.started_at", until.toISOString())
@@ -170,7 +178,7 @@ export async function savedCells(
   const cells: RateCell[] = [];
   for (const row of pages.flat()) {
     const rc = row.roll_call;
-    if (!rollCalls.has(rc.id)) rollCalls.set(rc.id, { id: rc.id, startedAt: rc.started_at, title: rc.title?.name ?? null });
+    if (!rollCalls.has(rc.id)) rollCalls.set(rc.id, { id: rc.id, publicId: rc.public_id, startedAt: rc.started_at, title: rc.title?.name ?? null });
     cells.push({ studentId: row.student_id, rollCallId: rc.id, markId: row.mark_id });
   }
   return {
@@ -200,7 +208,7 @@ async function studentsWithMemberships(
     chunked(ids).map((chunk) =>
       supabase
         .from("students")
-        .select("id, first_name, last_name, is_active, memberships:group_members(group_id)")
+        .select("id, public_id, first_name, last_name, is_active, memberships:group_members(group_id)")
         .in("id", chunk)
         .then(check),
     ),
@@ -209,6 +217,7 @@ async function studentsWithMemberships(
   return {
     students: rows.map((r) => ({
       studentId: r.id,
+      publicId: r.public_id,
       firstName: r.first_name,
       lastName: r.last_name,
       name: t("common.fullName", { first: r.first_name, last: r.last_name }),
@@ -246,7 +255,7 @@ export async function read(
   // show them a Report of those.
   if (!levels) {
     return {
-      filters: { period, titleId: null, groupId: null, sort },
+      filters: { period, titleId: null, groupId: null, groupPublicId: null, sort },
       cycles: [],
       titles: [],
       groups: [],
@@ -256,14 +265,16 @@ export async function read(
   }
 
   const titleId = resolveTitleId(query.title, titles);
-  const groupId = groupFilter(asSearchParam(query.group), groups);
+  const selectedGroup = groupFilter(query.group, groups);
+  const groupId = selectedGroup?.id ?? null;
+  const groupPublicId = selectedGroup?.publicId ?? null;
   // A Group or Club filter matches any membership now, and narrows the cell query to its Members.
   const studentIds = groupId === null ? undefined : await memberIds(supabase, groupId);
   const saved = await savedCells(supabase, { period, titleId, studentIds });
   const { students, memberships } = await studentsWithMemberships(supabase, t, [...new Set(saved.cells.map((c) => c.studentId))]);
 
   return {
-    filters: { period, titleId, groupId, sort },
+    filters: { period, titleId, groupId, groupPublicId, sort },
     cycles: cyclesNewestFirst(allCycles),
     titles,
     groups,
@@ -281,20 +292,53 @@ export async function read(
  */
 export async function ofStudent(
   supabase: Supabase,
-  { t }: I18n,
+  i18n: I18n,
   studentId: number,
+  query: StudentReportQuery = {},
+  options: ReadOptions = {},
+): Promise<StudentAttendance | null> {
+  return readStudentAttendance(supabase, i18n, { column: "id", value: idArg(studentId) }, query, options);
+}
+
+/**
+ * Resolves a Student by its URL `public_id` and reads their Roll calls for the period/title;
+ * returns null for malformed IDs, missing students, or when RLS hides Attendance settings.
+ */
+export async function ofStudentByPublicId(
+  supabase: Supabase,
+  i18n: I18n,
+  publicId: string,
+  query: StudentReportQuery = {},
+  options: ReadOptions = {},
+): Promise<StudentAttendance | null> {
+  const parsed = parsePublicId(publicId);
+  if (parsed === null) return null;
+  return readStudentAttendance(supabase, i18n, { column: "public_id", value: parsed }, query, options);
+}
+
+async function readStudentAttendance(
+  supabase: Supabase,
+  { t }: I18n,
+  lookup: { column: "id"; value: number } | { column: "public_id"; value: string },
   query: StudentReportQuery = {},
   { now = new Date() }: ReadOptions = {},
 ): Promise<StudentAttendance | null> {
-  const id = idArg(studentId);
+  const studentQuery =
+    lookup.column === "id"
+      ? supabase.from("students").select("id, public_id, first_name, last_name, is_active").eq("id", lookup.value)
+      : supabase
+          .from("students")
+          .select("id, public_id, first_name, last_name, is_active")
+          .eq("public_id", lookup.value);
   const [levels, titles, marks, allCycles, { data: student }] = await Promise.all([
     lists.rateLevels(supabase),
     lists.titles(supabase),
     lists.weightedMarks(supabase),
     cycles.list(supabase),
-    supabase.from("students").select("id, first_name, last_name, is_active").eq("id", id).maybeSingle().then(check),
+    studentQuery.maybeSingle().then(check),
   ]);
   if (!levels || !student) return null;
+  const id = student.id;
 
   const period = resolvePeriod(query, now, allCycles);
 
@@ -305,7 +349,7 @@ export async function ofStudent(
     .select(
       `note,
        mark:roll_call_marks(id, key, name, code, color),
-       roll_call:roll_calls!inner(id, status, started_at, title:roll_call_titles(name))`,
+       roll_call:roll_calls!inner(id, public_id, status, started_at, title:roll_call_titles(name))`,
     )
     .eq("student_id", id)
     .gte("roll_call.started_at", from.toISOString())
@@ -322,6 +366,7 @@ export async function ofStudent(
     .map(
       (r): StudentRollCall => ({
         rollCallId: r.roll_call.id,
+        rollCallPublicId: r.roll_call.public_id,
         title: r.roll_call.title?.name ?? null,
         status: parseStatus(r.roll_call.status),
         startedAt: r.roll_call.started_at,
@@ -335,6 +380,7 @@ export async function ofStudent(
   return {
     student: {
       id: student.id,
+      publicId: student.public_id,
       firstName: student.first_name,
       lastName: student.last_name,
       name: t("common.fullName", { first: student.first_name, last: student.last_name }),
@@ -386,7 +432,7 @@ export async function forStudentPanel(
     supabase
       .from("roll_calls")
       .select(
-        `id, status, started_at, title:roll_call_titles(name),
+        `id, public_id, status, started_at, title:roll_call_titles(name),
          rows:roll_call_students!inner(note, mark:roll_call_marks(id, key, name, code, color))`,
       )
       .eq("rows.student_id", id)
@@ -408,6 +454,7 @@ export async function forStudentPanel(
       const row = rc.rows[0];
       return {
         rollCallId: rc.id,
+        rollCallPublicId: rc.public_id,
         title: rc.title?.name ?? null,
         status: parseStatus(rc.status),
         startedAt: rc.started_at,

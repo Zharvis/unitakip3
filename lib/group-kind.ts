@@ -1,4 +1,4 @@
-import { parseId } from "@/lib/action";
+import { parsePublicId } from "@/lib/action";
 import { firstParam } from "@/lib/search-params";
 import type { Database } from "@/lib/database.types";
 
@@ -43,10 +43,13 @@ export function kindSections<T extends { kind: GroupKind }>(groups: readonly T[]
 
 /**
  * The Group filter (a Group or a Club, one id space) from a page's `?group=`: the board, the
- * student list and the Upcoming Exceptions overview. A malformed id, or one that no longer exists
- * (an old bookmark), is none, so the page shows everyone.
+ * student list, Upcoming Exceptions, Uni plans, and Attendance Report. A malformed, uppercase,
+ * numeric, or unknown public_id is ignored (null), so the page shows everyone.
  */
-export function groupFilter(value: string | string[] | undefined, groups: readonly { id: number }[]): number | null {
-  const wanted = parseId(firstParam(value));
-  return groups.some((g) => g.id === wanted) ? wanted : null;
+export function groupFilter<T extends { publicId: string }>(
+  value: string | string[] | undefined,
+  groups: readonly T[],
+): T | null {
+  const wanted = parsePublicId(firstParam(value));
+  return wanted === null ? null : (groups.find((g) => g.publicId === wanted) ?? null);
 }

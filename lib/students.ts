@@ -9,13 +9,13 @@
 // insert/delete (admins) or update (staff; Server Actions enforce admin-only on Core fields).
 // Ids and inputs may come straight from forms: they are checked here.
 import "server-only";
-import { UserError, check, idArg, throwFor } from "@/lib/action";
+import { UserError, check, idArg, parsePublicId, throwFor } from "@/lib/action";
 import type { GroupKind } from "@/lib/group-kind";
 import { groupSections, type GroupSection } from "@/lib/group-sections";
 import type { I18n } from "@/lib/i18n/core";
 import { ROSTER_FLAGS, type RosterFlag } from "@/lib/roster";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
-import type { Supabase } from "@/lib/supabase";
+import { GENERATED_PUBLIC_ID, type Supabase } from "@/lib/supabase";
 
 const STUDENT_ERRORS = {
   "23514": "errors.nameRequired",
@@ -69,7 +69,7 @@ async function fetchExistingStudentNames(supabase: Supabase): Promise<{ first_na
 
 // ── Queries ──────────────────────────────────────────────────
 
-export type ActiveStudent = { id: number; firstName: string; lastName: string };
+export type ActiveStudent = { id: number; publicId: string; firstName: string; lastName: string };
 
 /**
  * The active Students, to pick one from (such as the Upcoming Exceptions overview's Exception
@@ -78,21 +78,54 @@ export type ActiveStudent = { id: number; firstName: string; lastName: string };
 export async function active(supabase: Supabase, { groupId }: { groupId: number | null }): Promise<ActiveStudent[]> {
   const query =
     groupId === null
-      ? supabase.from("students").select("id, first_name, last_name")
+      ? supabase.from("students").select("id, public_id, first_name, last_name")
       : supabase
           .from("students")
-          .select("id, first_name, last_name, group_members!inner(group_id)")
+          .select("id, public_id, first_name, last_name, group_members!inner(group_id)")
           .eq("group_members.group_id", groupId);
   const { data } = check(await query.eq("is_active", true).order("first_name").order("last_name"));
-  const rows: { id: number; first_name: string; last_name: string }[] = data;
-  return rows.map((s) => ({ id: s.id, firstName: s.first_name, lastName: s.last_name }));
+  const rows: { id: number; public_id: string; first_name: string; last_name: string }[] = data;
+  return rows.map((s) => ({ id: s.id, publicId: s.public_id, firstName: s.first_name, lastName: s.last_name }));
 }
 
-export type RosterGroup = { id: number; name: string; color: string | null; kind: GroupKind };
+export type StudentByPublicId = {
+  id: number;
+  publicId: string;
+  firstName: string;
+  lastName: string;
+  isActive: boolean;
+};
+
+/**
+ * Resolves a Student by its URL `public_id`; returns null for malformed IDs, missing rows, or
+ * rows hidden by RLS.
+ */
+export async function byPublicId(supabase: Supabase, publicId: string): Promise<StudentByPublicId | null> {
+  const parsed = parsePublicId(publicId);
+  if (parsed === null) return null;
+  const { data } = check(
+    await supabase
+      .from("students")
+      .select("id, public_id, first_name, last_name, is_active")
+      .eq("public_id", parsed)
+      .maybeSingle(),
+  );
+  if (!data) return null;
+  return {
+    id: data.id,
+    publicId: data.public_id,
+    firstName: data.first_name,
+    lastName: data.last_name,
+    isActive: data.is_active,
+  };
+}
+
+export type RosterGroup = { id: number; publicId: string; name: string; color: string | null; kind: GroupKind };
 
 /** One Student on the Roster's Students list. */
 export type RosterStudent = {
   id: number;
+  publicId: string;
   /** As the caller's `name` spells it. */
   name: string;
   isActive: boolean;
@@ -145,12 +178,30 @@ export async function list(
   const { data } = check(
     await supabase
       .from("students")
-      .select("id, first_name, last_name, is_active, group_members(groups(id, name, color, kind)), account:profiles(id)"),
+      .select("id, public_id, first_name, last_name, is_active, group_members(groups(id, public_id, name, color, kind)), account:profiles(id)"),
   );
   const inGroup = data
     .map((s) => {
-      const groups: RosterGroup[] = s.group_members.flatMap((m) => (m.groups ? [m.groups] : []));
-      const student: RosterStudent = { id: s.id, name: name(s.first_name, s.last_name), isActive: s.is_active, groups };
+      const groups: RosterGroup[] = s.group_members.flatMap((m) =>
+        m.groups
+          ? [
+              {
+                id: m.groups.id,
+                publicId: m.groups.public_id,
+                name: m.groups.name,
+                color: m.groups.color,
+                kind: m.groups.kind,
+              },
+            ]
+          : [],
+      );
+      const student: RosterStudent = {
+        id: s.id,
+        publicId: s.public_id,
+        name: name(s.first_name, s.last_name),
+        isActive: s.is_active,
+        groups,
+      };
       return { student, flags: rosterFlags(groups, s.account !== null, s.is_active) };
     })
     .filter(({ student }) => groupId === null || student.groups.some((g) => g.id === groupId));
@@ -194,7 +245,11 @@ export async function rosterSummary(supabase: Supabase, { t }: Pick<I18n, "t">):
 /** Creates one Student and returns its id. */
 export async function create(supabase: Supabase, input: StudentNameInput): Promise<number> {
   const row = parseStudentName(input);
-  const { data, error } = await supabase.from("students").insert(row).select("id").single();
+  const { data, error } = await supabase
+    .from("students")
+    .insert({ ...row, public_id: GENERATED_PUBLIC_ID })
+    .select("id")
+    .single();
   throwFor(error, STUDENT_ERRORS);
   return data!.id;
 }
@@ -216,7 +271,13 @@ export async function createMany(supabase: Supabase, rawList: string): Promise<C
   if (fresh.length) {
     const { error } = await supabase
       .from("students")
-      .insert(fresh.map(({ first_name, last_name }) => ({ first_name, last_name })));
+      .insert(
+        fresh.map(({ first_name, last_name }) => ({
+          first_name,
+          last_name,
+          public_id: GENERATED_PUBLIC_ID,
+        })),
+      );
     throwFor(error, STUDENT_ERRORS);
   }
 

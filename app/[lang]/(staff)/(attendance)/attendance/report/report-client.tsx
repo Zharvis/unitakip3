@@ -21,12 +21,12 @@ import { ReportMatrix } from "./report-matrix";
 import { useReportEditSession } from "./use-report-edit-session";
 
 type Props = {
-  filters: { period: Period; titleId: number | null; groupId: number | null; sort: ReportSort };
+  filters: { period: Period; titleId: number | null; groupId: number | null; groupPublicId: string | null; sort: ReportSort };
   nowIso: string;
   view: ReportView;
   cycles: readonly Cycle[];
   titles: readonly RollCallTitle[];
-  groups: readonly { id: number; name: string; color: string | null; kind: GroupKind }[];
+  groups: readonly { id: number; publicId: string; name: string; color: string | null; kind: GroupKind }[];
   levels: Levels;
   hasRows: boolean;
   sections: readonly ReportSection[];
@@ -87,7 +87,7 @@ export function ReportClient({
     period: filters.period,
     nowIso,
     titleId: filters.titleId,
-    groupId: filters.groupId,
+    groupPublicId: filters.groupPublicId,
     sort: filters.sort,
     view,
     cycles,

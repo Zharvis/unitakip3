@@ -38,7 +38,7 @@ beforeAll(async () => {
 
 /** Takes a Roll call under `titleId`: each student with their mark (null for unmarked), saved unless `open`. */
 async function take(titleId: number, marked: [studentId: number, markId: number | null][], { open = false } = {}) {
-  const id = await rollCalls.start(staff, t, { titleId, scope: { kind: "selection" }, studentIds: marked.map(([s]) => s) });
+  const { id } = await rollCalls.start(staff, t, { titleId, scope: { kind: "selection" }, studentIds: marked.map(([s]) => s) });
   for (const [studentId, markId] of marked) if (markId !== null) await rollCalls.setMark(staff, id, studentId, markId);
   if (!open) await rollCalls.save(staff, id);
   return id;
@@ -79,6 +79,7 @@ describe("report.read", () => {
     expect(res.rows).toHaveLength(2);
     expect(byStudent(res.rows).get(ada.id)).toEqual({
       studentId: ada.id,
+      publicId: ada.public_id,
       firstName: "Ada",
       lastName: ada.last_name,
       name: `Ada ${ada.last_name}`,
@@ -101,6 +102,7 @@ describe("report.read", () => {
     expect(res.levels).toEqual(await lists.rateLevels(staff));
     // Saved roll calls only (3, not the open 4th), oldest -> newest, with per-roll-call rates and cells.
     expect(res.matrix.rollCalls).toHaveLength(3);
+    expect(res.matrix.rollCalls.every((rc) => /^[0-9a-hjkmnp-tv-z]{6}$/.test(rc.publicId))).toBe(true);
     expect(res.matrix.rollCalls.map((rc) => res.rollCallRates[rc.id])).toEqual([100, 100, 0]);
     expect(res.matrix.days).toHaveLength(1);
     expect(Object.keys(res.matrix.cells[ada.id] ?? {})).toHaveLength(3);
@@ -124,6 +126,7 @@ describe("report.read", () => {
       period: { from: "2026-11-01", to: "2026-11-30" },
       titleId: null,
       groupId: null,
+      groupPublicId: null,
       sort: "name",
     });
 
@@ -138,6 +141,7 @@ describe("report.read", () => {
       period: { from: "2020-01-01", to: today },
       titleId,
       groupId: null,
+      groupPublicId: null,
       sort: "rate",
     });
     expect(swapped.rows).toHaveLength(1);
@@ -148,24 +152,33 @@ describe("report.read", () => {
     expect(outside.overallAverage).toBeNull();
   });
 
-  test("the Group or Club filter narrows to its Members now", async () => {
+  test("the Group or Club filter narrows to its Members now via public_id and ignores invalid values", async () => {
     const [ada, ben, cem] = await Promise.all([fx.student(), fx.student(), fx.student()]);
     const titleId = await title();
     await take(titleId, [[ada.id, marks.present.id], [ben.id, marks.present.id], [cem.id, marks.absent.id]]);
     const group = await fx.group("Report group", [ada.id]);
     const club = await fx.club("Report club", [ben.id, cem.id]);
 
-    const ids = async (groupId: number) =>
-      (await report.read(staff, i18n, { ...todayQuery, title: titleId, group: groupId })).rows
-        .map((r) => r.studentId)
-        .sort((a, b) => a - b);
+    const readGroup = (groupParam: string) =>
+      report.read(staff, i18n, { ...todayQuery, title: titleId, group: groupParam });
+    const ids = async (groupParam: string) =>
+      (await readGroup(groupParam)).rows.map((r) => r.studentId).sort((a, b) => a - b);
 
-    expect(await ids(group.id)).toEqual([ada.id]);
-    expect(await ids(club.id)).toEqual([ben.id, cem.id].sort((a, b) => a - b));
+    const groupReport = await readGroup(group.public_id);
+    expect(groupReport.filters).toMatchObject({ groupId: group.id, groupPublicId: group.public_id });
+    expect(groupReport.rows.map((r) => r.studentId)).toEqual([ada.id]);
+    expect(await ids(club.public_id)).toEqual([ben.id, cem.id].sort((a, b) => a - b));
+
+    // Legacy numeric, uppercase, malformed, and unknown public_ids are ignored (showing everyone).
+    for (const bad of [String(group.id), group.public_id.toUpperCase(), "i12345", "abc12", "000000"]) {
+      const unfiltered = await readGroup(bad);
+      expect(unfiltered.filters).toMatchObject({ groupId: null, groupPublicId: null });
+      expect(unfiltered.rows).toHaveLength(3);
+    }
 
     // Membership as it is now, not at the Roll call.
     await fx.db.from("group_members").delete().eq("group_id", club.id).eq("student_id", cem.id);
-    expect(await ids(club.id)).toEqual([ben.id]);
+    expect(await ids(club.public_id)).toEqual([ben.id]);
   });
 
   test("shows an empty Report to a Student account, a pending user or a Roll call taker who can read their own Roll call", async () => {
@@ -173,7 +186,7 @@ describe("report.read", () => {
     const titleId = await title();
     await take(titleId, [[ada.id, marks.present.id]]);
     const taker = await signIn(await fx.rollCallTaker(ben.id));
-    const own = await rollCalls.start(taker, t, { titleId, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+    const { id: own } = await rollCalls.start(taker, t, { titleId, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
     await rollCalls.setMark(taker, own, ada.id, marks.present.id);
     await rollCalls.save(taker, own);
     // Under RLS the taker reads their own saved Roll call's rows, so only the staff check keeps the Report from them.
@@ -291,8 +304,8 @@ describe("report.savedCells", () => {
 });
 
 describe("report.ofStudent", () => {
-  const start =(titleId: number, studentIds: number[]) =>
-    rollCalls.start(staff, t, { titleId, scope: { kind: "selection" }, studentIds });
+  const start = async (titleId: number, studentIds: number[]) =>
+    (await rollCalls.start(staff, t, { titleId, scope: { kind: "selection" }, studentIds })).id;
 
   test("lists the student's Roll calls in the current month newest first, open ones tagged, with Blocks, notes and retired names", async () => {
     const [ada, ben] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" })]);
@@ -305,7 +318,7 @@ describe("report.ofStudent", () => {
     await rollCalls.setNote(staff, first, ada.id, "  at the doctor ");
     await rollCalls.save(staff, first);
     await start(evening.id, [ben.id]); // Ada isn't in this one
-    const untitled = await rollCalls.start(staff, t, { titleId: null, scope: { kind: "everyone" }, studentIds: [ada.id] });
+    const { id: untitled } = await rollCalls.start(staff, t, { titleId: null, scope: { kind: "everyone" }, studentIds: [ada.id] });
 
     const retiredAt = new Date().toISOString();
     await fx.db.from("roll_call_titles").update({ retired_at: retiredAt }).eq("id", evening.id);
@@ -315,12 +328,14 @@ describe("report.ofStudent", () => {
 
     expect(page?.student).toEqual({
       id: ada.id,
+      publicId: ada.public_id,
       firstName: "Ada",
       lastName: ada.last_name,
       name: `Ada ${ada.last_name}`,
       isActive: true,
     });
     expect(page?.rollCalls.map((r) => r.rollCallId)).toEqual([untitled, first]);
+    expect(page?.rollCalls.every((r) => /^[0-9a-hjkmnp-tv-z]{6}$/.test(r.rollCallPublicId))).toBe(true);
     const [openEntry, savedEntry] = page!.rollCalls;
     expect(openEntry).toMatchObject({
       title: null,
@@ -385,6 +400,28 @@ describe("report.ofStudent", () => {
 
     await fx.db.from("students").delete().eq("id", ada.id);
     expect(await report.ofStudent(staff, i18n, ada.id)).toBeNull();
+  });
+
+  test("ofStudentByPublicId resolves a Student by public_id for staff and returns null for non-staff", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const titleId = await title();
+    await take(titleId, [[ada.id, marks.present.id]]);
+    const account = await signIn(await fx.studentAccount(ada.id));
+
+    const found = await report.ofStudentByPublicId(staff, i18n, ada.public_id);
+    expect(found?.student).toMatchObject({ id: ada.id, publicId: ada.public_id });
+    expect(found?.rollCalls).toHaveLength(1);
+    expect(await report.ofStudentByPublicId(account, i18n, ada.public_id)).toBeNull();
+  });
+
+  test.each([
+    ["legacy numeric id", "42"],
+    ["uppercase public_id", "K9X2M8"],
+    ["disallowed Crockford letter", "i12345"],
+    ["too short", "abc12"],
+    ["unknown valid public_id", "000000"],
+  ])("ofStudentByPublicId returns null for %s (%s)", async (_, raw) => {
+    expect(await report.ofStudentByPublicId(staff, i18n, raw)).toBeNull();
   });
 
   test("defaults to the active Cycle, returns Cycles newest-first, lets explicit from/to override, and keeps Roll calls intact when a Cycle is edited or deleted", async () => {
@@ -470,6 +507,7 @@ describe("report.forStudentPanel", () => {
     expect(panel?.levels).toEqual(await lists.rateLevels(staff));
     // The latest five, going on into earlier months; January's is past the limit.
     expect(panel?.latest.map((r) => r.rollCallId)).toEqual([open, third, second, first, february]);
+    expect(panel?.latest.every((r) => /^[0-9a-hjkmnp-tv-z]{6}$/.test(r.rollCallPublicId))).toBe(true);
     expect(panel?.latest[0]).toMatchObject({ status: "open", mark: { id: marks.absent.id } });
     expect(panel?.latest[1]).toMatchObject({ status: "saved", mark: { id: marks.present.id, name: marks.present.name } });
     expect(new Date(panel!.latest[1].startedAt).toISOString()).toBe("2026-03-04T12:00:00.000Z");

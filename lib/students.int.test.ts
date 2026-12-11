@@ -234,7 +234,7 @@ describe("active", () => {
       fx.student({ firstName: "Retired", isActive: false }),
     ]);
     const club = await fx.club("Chess", [ada.id, retired.id]);
-    const entry = (s: typeof ada) => ({ id: s.id, firstName: s.first_name, lastName: s.last_name });
+    const entry = (s: typeof ada) => ({ id: s.id, publicId: s.public_id, firstName: s.first_name, lastName: s.last_name });
 
     const everyone = await students.active(staff, { groupId: null });
     expect(everyone).toEqual(expect.arrayContaining([entry(ada), entry(alan)]));
@@ -311,11 +311,12 @@ describe("list", () => {
     expect(sectionIds(list)).toEqual([[group.id, [cem.id, zoe.id, ada.id, bea.id]]]);
     expect(list.sections[0].students[0]).toEqual({
       id: cem.id,
+      publicId: cem.public_id,
       name: `Cem ${cem.last_name}`,
       isActive: true,
       groups: expect.arrayContaining([
-        { id: group.id, name: group.name, color: group.color, kind: "group" },
-        { id: club.id, name: club.name, color: club.color, kind: "club" },
+        { id: group.id, publicId: group.public_id, name: group.name, color: group.color, kind: "group" },
+        { id: club.id, publicId: club.public_id, name: club.name, color: club.color, kind: "club" },
       ]),
     });
     expect(list.sections[0].students[2]).toMatchObject({ id: ada.id, isActive: false });
@@ -366,5 +367,32 @@ describe("rosterSummary", () => {
     expect(await seen(staff)).toBe(before + 2);
     expect(await seen(account)).toBeLessThanOrEqual(1);
     expect(await seen(taker)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("byPublicId", () => {
+  test("resolves a Student by public_id for staff and enforces RLS for Student accounts", async () => {
+    const [ada, ben] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" })]);
+    const studentClient = await signIn(await fx.studentAccount(ada.id));
+
+    expect(await students.byPublicId(staff, ada.public_id)).toEqual({
+      id: ada.id,
+      publicId: ada.public_id,
+      firstName: "Ada",
+      lastName: ada.last_name,
+      isActive: true,
+    });
+    expect(await students.byPublicId(studentClient, ada.public_id)).toMatchObject({ id: ada.id, publicId: ada.public_id });
+    expect(await students.byPublicId(studentClient, ben.public_id)).toBeNull();
+  });
+
+  test.each([
+    ["legacy numeric id", "42"],
+    ["uppercase public_id", "K9X2M8"],
+    ["disallowed Crockford letter", "i12345"],
+    ["too short", "abc12"],
+    ["unknown valid public_id", "000000"],
+  ])("returns null for %s (%s)", async (_, raw) => {
+    expect(await students.byPublicId(staff, raw)).toBeNull();
   });
 });

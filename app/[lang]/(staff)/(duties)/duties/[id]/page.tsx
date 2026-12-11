@@ -5,7 +5,7 @@ import { ArrowLeft, Copy, FileEdit, Pencil } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { DetailSkeleton } from "@/components/skeleton";
 import { Badge, Card, PageHeader, backLink, btn } from "@/components/ui";
-import { parseId } from "@/lib/action";
+import { parsePublicId } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
 import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -43,12 +43,12 @@ export default async function ArchivedDutyPlanPage({ params }: Props) {
 }
 
 async function ArchivedPlanSection({ params }: Pick<Props, "params">) {
-  const id = parseId((await params).id);
-  if (id === null) notFound();
+  const publicId = parsePublicId((await params).id);
+  if (publicId === null) notFound();
 
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
   const [archived, draftOpen, allTypes, groups] = await Promise.all([
-    plans.archivedPlan(supabase, id),
+    plans.archivedPlanByPublicId(supabase, publicId),
     plans.hasOpenDraft(supabase),
     catalog.dutyTypes(supabase),
     getGroups(supabase),
@@ -101,7 +101,7 @@ async function ArchivedPlanSection({ params }: Pick<Props, "params">) {
                 </SubmitButton>
               </ActionForm>
             )}
-            <Link href={`/duties/${archived.plan.id}/edit`} className={btn.secondary}>
+            <Link href={`/duties/${archived.plan.publicId}/edit`} className={btn.secondary}>
               <Pencil aria-hidden />
               {t("duties.planEdit.open")}
             </Link>

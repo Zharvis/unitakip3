@@ -32,7 +32,7 @@ export type StudentRow = RosterStudent & {
 export function StudentTable({
   sections: studentSections,
   groups,
-  groupId,
+  groupPublicId,
   attention,
   attentionCounts,
   isAdmin,
@@ -43,8 +43,8 @@ export function StudentTable({
    */
   sections: GroupSection<StudentRow, RosterGroup>[];
   groups: RosterGroup[];
-  /** The Group filter (a Group or Club id) from the URL; null lists everyone. */
-  groupId: number | null;
+  /** The Group filter (a Group or Club `public_id`) from the URL; null lists everyone. */
+  groupPublicId: string | null;
   /** The Needs attention filter from the URL; null for none. */
   attention: RosterFlag | null;
   /** How many students (within the Group filter) have each flag. */
@@ -129,7 +129,7 @@ export function StudentTable({
         {groups.length > 0 && (
           <div className="max-w-full">
             <GroupFilterSelect
-              value={groupId}
+              value={groupPublicId}
               groups={groups}
               onChange={(g) => startFilter(() => router.push(studentsHref({ group: g, attention })))}
             />
@@ -147,7 +147,7 @@ export function StudentTable({
                 <Link
                   key={flag}
                   // Picking the active filter again clears it.
-                  href={studentsHref({ group: groupId, attention: on ? null : flag })}
+                  href={studentsHref({ group: groupPublicId, attention: on ? null : flag })}
                   aria-current={on ? "true" : undefined}
                   className={on ? `${btn.secondary} !bg-sunken font-bold text-ink-strong` : btn.secondary}
                 >
@@ -157,7 +157,7 @@ export function StudentTable({
               );
             })}
             {attention !== null && (
-              <Link href={studentsHref({ group: groupId, attention: null })} className={btn.ghost}>
+              <Link href={studentsHref({ group: groupPublicId, attention: null })} className={btn.ghost}>
                 <X aria-hidden />
                 {t("students.attention.clear")}
               </Link>
@@ -217,7 +217,7 @@ export function StudentTable({
                             />
                             <div className={`flex min-w-0 flex-1 flex-col gap-1 ${dim}`}>
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                <Link href={studentHref(s.id)} className="min-w-0 break-words font-semibold text-ink hover:underline">
+                                <Link href={studentHref(s.publicId)} className="min-w-0 break-words font-semibold text-ink hover:underline">
                                   {s.name}
                                 </Link>
                                 {s.badges.map((b) => (
@@ -308,7 +308,7 @@ export function StudentTable({
                         </td>
                         <th scope="row" className={`py-2 pe-3 text-start font-normal ${dim}`}>
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <Link href={studentHref(s.id)} className="font-medium hover:underline">
+                            <Link href={studentHref(s.publicId)} className="font-medium hover:underline">
                               {s.name}
                             </Link>
                             {s.badges.map((b) => (

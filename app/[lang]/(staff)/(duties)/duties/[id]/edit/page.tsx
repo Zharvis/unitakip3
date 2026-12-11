@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { DetailSkeleton } from "@/components/skeleton";
 import { PageHeader, backLink } from "@/components/ui";
-import { parseId } from "@/lib/action";
+import { parsePublicId } from "@/lib/action";
 import { requireStaff } from "@/lib/auth";
 import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -34,12 +34,12 @@ export default async function EditArchivedPlanPage({ params }: Props) {
 }
 
 async function EditArchivedPlanSection({ params }: Pick<Props, "params">) {
-  const id = parseId((await params).id);
-  if (id === null) notFound();
+  const publicId = parsePublicId((await params).id);
+  if (publicId === null) notFound();
 
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
   const [archived, { rounds, students }, dutyTypes, groups] = await Promise.all([
-    plans.archivedPlan(supabase, id),
+    plans.archivedPlanByPublicId(supabase, publicId),
     plans.publishedRounds(supabase),
     catalog.dutyTypes(supabase),
     getGroups(supabase),
@@ -51,7 +51,7 @@ async function EditArchivedPlanSection({ params }: Pick<Props, "params">) {
   return (
     <>
       <div className="mb-3">
-        <Link href={`/duties/${plan.id}`} className={backLink}>
+        <Link href={`/duties/${plan.publicId}`} className={backLink}>
           <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
           {t("duties.archive.detailTitle")}
         </Link>
@@ -70,7 +70,7 @@ async function EditArchivedPlanSection({ params }: Pick<Props, "params">) {
         initial={{ title: plan.title ?? "", ...planEditorDayTime(publishedAt), assignments }}
         columnLabel={t("duties.planEdit.column")}
         saveLabel={t("duties.planEdit.review")}
-        cancelHref={`/duties/${plan.id}`}
+        cancelHref={`/duties/${plan.publicId}`}
         onSave={editArchivedPlanAction.bind(null, plan.id, plan.updatedAt, publishedAt)}
         edit={{ original: { title: plan.title, publishedAt, assignments }, isActivePlan: false }}
       />

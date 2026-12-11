@@ -13,7 +13,14 @@ import type { ReportSort } from "./report-period";
 export type ReportGroup = { id: number; name: string; color: string | null; kind: GroupKind };
 
 /** A student as the Report names them. */
-export type ReportStudent = { studentId: number; firstName: string; lastName: string; name: string; isActive: boolean };
+export type ReportStudent = {
+  studentId: number;
+  publicId: string;
+  firstName: string;
+  lastName: string;
+  name: string;
+  isActive: boolean;
+};
 
 /** One student's row in the Report. `counts` maps a mark id to how often they got it. */
 export type ReportRow = ReportStudent & {
@@ -37,6 +44,7 @@ export type ReportSection = {
 /** One saved Roll call column in chronological order (oldest -> newest). */
 export type MatrixRollCall = {
   id: number;
+  publicId: string;
   /** Facility-local day key ("YYYY-MM-DD", Europe/Berlin). */
   day: string;
   startedAt: string;
@@ -68,6 +76,7 @@ export type ReportMatrix = {
 /** A saved Roll call as loaded, before it becomes a matrix column. */
 export type RawMatrixRollCall = {
   id: number;
+  publicId: string;
   startedAt: string;
   title: string | null;
 };
@@ -132,7 +141,7 @@ function matrixOf(
   const columnsOfRollCalls: MatrixRollCall[] = [];
   for (const rc of rollCalls) {
     if (!shown.has(rc.id)) continue;
-    const column = { id: rc.id, day: localDayKey(rc.startedAt), startedAt: rc.startedAt, title: rc.title };
+    const column = { id: rc.id, publicId: rc.publicId, day: localDayKey(rc.startedAt), startedAt: rc.startedAt, title: rc.title };
     columnsOfRollCalls.push(column);
     const last = days.at(-1);
     if (last?.day === column.day) last.rollCalls.push(column);

@@ -231,7 +231,7 @@ describe("Duty plans DAL lifecycle", () => {
     const liveRoundBefore = roundsBefore.rounds.find((r) => r.plan.id === live)!.roundNumber;
 
     const publishedAt = new Date(Date.parse(activeBefore!.publishedAt!) - 86_400_000).toISOString();
-    const pastId = await plans.recordPastRound(staff1, {
+    const { id: pastId, publicId: pastPublicId } = await plans.recordPastRound(staff1, {
       title: "  Spring term  ",
       publishedAt,
       assignments: [
@@ -242,10 +242,12 @@ describe("Duty plans DAL lifecycle", () => {
       ],
     });
     madePlans.push(pastId);
+    expect(pastPublicId).toMatch(/^[0-9a-hjkmnp-tv-z]{6}$/);
 
     // It is an ordinary archived plan, published by the caller at the chosen time.
     const past = await plans.archivedPlan(staff1, pastId);
     expect(past?.plan).toMatchObject({
+      publicId: pastPublicId,
       status: "archived",
       title: "Spring term",
       publishedBy: staff1Id,
@@ -538,6 +540,7 @@ describe("Duty plans DAL lifecycle", () => {
     expect(ours[0].roundNumber).toBe(ours[1].roundNumber + 1);
 
     // Plan 2: untitled, 1 duty type (retired Kitchen still preserved in archive), 1 active student (Ada).
+    expect(ours[0].plan.publicId).toMatch(/^[0-9a-hjkmnp-tv-z]{6}$/);
     expect(ours[0]).toMatchObject({
       plan: { id: plan2, status: "archived", title: null, publishedByName: "Test staff" },
       coveredDutyTypeCount: 1,
@@ -546,6 +549,8 @@ describe("Duty plans DAL lifecycle", () => {
     });
 
     // Plan 1: 2 duty types (Kitchen + Tea), 2 assigned students (Ada active, Ben inactive -> 1 active).
+    expect(ours[1].plan.publicId).toMatch(/^[0-9a-hjkmnp-tv-z]{6}$/);
+    expect(ours[1].plan.publicId).not.toBe(ours[0].plan.publicId);
     expect(ours[1]).toMatchObject({
       plan: { id: plan1, status: "archived", title: "Older Plan", publishedBy: staff1Id, publishedByName: "Test staff" },
       coveredDutyTypeCount: 2,
@@ -556,6 +561,7 @@ describe("Duty plans DAL lifecycle", () => {
     // archivedPlan returns detail (including roundNumber and assigned students) only for archived IDs.
     const detail1 = await plans.archivedPlan(staff1, plan1, { pageSize: 2 });
     expect(detail1?.plan.id).toBe(plan1);
+    expect(detail1?.plan.publicId).toBe(ours[1].plan.publicId);
     expect(detail1?.roundNumber).toBe(ours[1].roundNumber);
     expect(detail1?.assignments).toEqual(
       expect.arrayContaining([
@@ -575,6 +581,22 @@ describe("Duty plans DAL lifecycle", () => {
     expect(await plans.archivedPlan(staff1, plan3)).toBeNull();
     expect(await plans.archivedPlan(staff1, draft4)).toBeNull();
     expect(await plans.archivedPlan(staff1, 999_999_999)).toBeNull();
+
+    // archivedPlanByPublicId resolves archived plans by publicId and returns null for active/draft/invalid/missing/non-staff.
+    const byPublicId = await plans.archivedPlanByPublicId(staff1, detail1!.plan.publicId, { pageSize: 2 });
+    expect(byPublicId).toEqual(detail1);
+    const activeMeta = await plans.activePlanMeta(staff1);
+    const draftMeta = await plans.draftPlanMeta(staff1);
+    expect(activeMeta?.publicId).toMatch(/^[0-9a-hjkmnp-tv-z]{6}$/);
+    expect(draftMeta?.publicId).toMatch(/^[0-9a-hjkmnp-tv-z]{6}$/);
+    expect(await plans.archivedPlanByPublicId(staff1, activeMeta!.publicId)).toBeNull();
+    expect(await plans.archivedPlanByPublicId(staff1, draftMeta!.publicId)).toBeNull();
+    expect(await plans.archivedPlanByPublicId(staff1, "zzzzzz")).toBeNull();
+    expect(await plans.archivedPlanByPublicId(staff1, String(plan1))).toBeNull();
+    expect(await plans.archivedPlanByPublicId(staff1, detail1!.plan.publicId.toUpperCase())).toBeNull();
+    expect(await plans.archivedPlanByPublicId(staff1, "abc12")).toBeNull();
+    expect(await plans.archivedPlanByPublicId(staff1, "i12345")).toBeNull();
+    expect(await plans.archivedPlanByPublicId(studentClient, detail1!.plan.publicId)).toBeNull();
 
     // Copying archived plan1 while draft4 is open fails with draftExists.
     expect((await failure(plans.createDutyPlanDraft(staff2, { copyFromPlanId: plan1 }))).key).toBe(

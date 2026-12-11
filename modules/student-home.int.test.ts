@@ -12,6 +12,7 @@ import type { User } from "@/lib/auth";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import type { StudentHomeContext } from "@/lib/student-home";
+import { GENERATED_PUBLIC_ID } from "@/lib/supabase";
 import { localDayKey, localToDate, localWeekday, nextDayKey } from "@/lib/time";
 import { studentHome } from "@/modules/registry";
 import en from "@/locales/en/messages.json";
@@ -212,7 +213,15 @@ describe("a Student account's Duties on Home", () => {
 
   /** A Duty plan in `status`, giving each Student the listed Duty types. */
   async function dutyPlan(status: "draft" | "active", duties: [studentId: number, dutyTypeIds: number[]][]) {
-    const { data, error } = await fx.db.from("duty_plans").insert({ status: "draft", title: status }).select("id").single();
+    const { data, error } = await fx.db
+      .from("duty_plans")
+      .insert({
+        status: "draft",
+        title: status,
+        public_id: GENERATED_PUBLIC_ID,
+      })
+      .select("id")
+      .single();
     if (error) throw error;
     madePlans.push(data.id);
     const rows = duties.flatMap(([studentId, ids]) =>
@@ -388,7 +397,7 @@ describe("a Student account's Duties on Home", () => {
   });
 });
 
-type OpenRollCalls = { id: number; title: string; href: string }[];
+type OpenRollCalls = { id: number; publicId: string; title: string; href: string }[];
 
 describe("open Roll calls on a Student account's Home", () => {
   let staff: UserClient;
@@ -417,7 +426,9 @@ describe("open Roll calls on a Student account's Home", () => {
     });
     expect(error).toBeNull();
     started.push(id!);
-    return { id, title };
+    const { data: row, error: rowErr } = await staff.from("roll_calls").select("public_id").eq("id", id!).single();
+    expect(rowErr).toBeNull();
+    return { id, publicId: row!.public_id, title };
   }
 
   const openCount = async () =>
@@ -425,15 +436,16 @@ describe("open Roll calls on a Student account's Home", () => {
 
   test("puts a Roll call taker's open Roll calls at the very top, each opening that Roll call", async () => {
     const { ctx } = await homeOf({ outsidePaused: true, taker: true });
-    const { id, title } = await openRollCall();
+    const { id, publicId, title } = await openRollCall();
 
     const parts = await studentHome(ctx);
 
     expect(parts[0]).toMatchObject({ id: "open-roll-calls", column: "main" });
     expect((parts[0].data as OpenRollCalls).find((rc) => rc.id === id)).toEqual({
       id,
+      publicId,
       title: title.name,
-      href: `/attendance/${id}`,
+      href: `/attendance/${publicId}`,
       startedAt: expect.any(String),
     });
   });

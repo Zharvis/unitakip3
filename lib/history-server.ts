@@ -2,7 +2,7 @@
 // filters against the History catalog, resolves live and deleted Student/Group/Club names, actor
 // profiles and each Module's own names, and formats entries ready for HistoryPage and tests.
 import "server-only";
-import { check } from "@/lib/action";
+import { check, parsePublicId } from "@/lib/action";
 import { getGroups } from "@/lib/groups";
 import type { GroupKind } from "@/lib/group-kind";
 import {
@@ -15,13 +15,16 @@ import {
   type RowData,
 } from "@/lib/history";
 import type { I18n } from "@/lib/i18n/core";
+import * as students from "@/lib/students";
 import type { Supabase } from "@/lib/supabase";
 
 export const HISTORY_PAGE_SIZE = 50;
 
 export type HistoryQuery = {
   studentId?: number | null;
+  studentPublicId?: string | null;
   groupId?: number | null;
+  groupPublicId?: string | null;
   module?: string | null;
   kind?: string | null;
   page?: number;
@@ -30,7 +33,9 @@ export type HistoryQuery = {
 
 export type ResolvedHistoryFilter = {
   studentId: number | null;
+  studentPublicId: string | null;
   groupId: number | null;
+  groupPublicId: string | null;
   module: string | null;
   kind: string | null;
   page: number;
@@ -42,12 +47,14 @@ export type HistoryTarget =
 
 export type HistoryStudentRef = {
   id: number;
+  publicId: string | null;
   name: string;
   live: boolean;
 };
 
 export type HistoryGroupRef = {
   id: number;
+  publicId: string | null;
   name: string;
   kind: GroupKind;
   color: string | null;
@@ -101,8 +108,25 @@ export async function readHistory(
   query: HistoryQuery = {},
 ): Promise<HistoryPageResult> {
   const { t } = i18n;
-  const studentId = query.studentId ?? null;
-  const groupId = studentId === null ? (query.groupId ?? null) : null;
+  let studentId = query.studentId ?? null;
+  let resolvedStudentPublicId: string | null = null;
+  if (query.studentPublicId !== undefined) {
+    const student = query.studentPublicId ? await students.byPublicId(supabase, query.studentPublicId) : null;
+    studentId = student?.id ?? null;
+    resolvedStudentPublicId = student?.publicId ?? null;
+  }
+  let groupId = studentId === null ? (query.groupId ?? null) : null;
+  let resolvedGroupPublicId: string | null = null;
+  if (studentId === null && query.groupPublicId !== undefined) {
+    const parsedGroup = parsePublicId(query.groupPublicId);
+    if (parsedGroup !== null) {
+      const matched = (await getGroups(supabase)).find((g) => g.publicId === parsedGroup);
+      groupId = matched?.id ?? null;
+      resolvedGroupPublicId = matched?.publicId ?? null;
+    } else {
+      groupId = null;
+    }
+  }
   // A student filter only matches student tables; a group filter matches its plans, Announcements
   // and Memberships (and offers no kinds). Settings belong to neither, so they only show without one.
   const subject = { student: studentId !== null, group: groupId !== null };
@@ -120,7 +144,15 @@ export async function readHistory(
   const page = Number.isInteger(query.page) && (query.page ?? 0) >= 1 ? query.page! : 1;
   const pageSize = Number.isInteger(query.pageSize) && (query.pageSize ?? 0) >= 1 ? query.pageSize! : HISTORY_PAGE_SIZE;
 
-  const filter: ResolvedHistoryFilter = { studentId, groupId, module: moduleId, kind, page };
+  const filter: ResolvedHistoryFilter = {
+    studentId,
+    studentPublicId: resolvedStudentPublicId,
+    groupId,
+    groupPublicId: resolvedGroupPublicId,
+    module: moduleId,
+    kind,
+    page,
+  };
 
   let rawRows: {
     id: number;
@@ -170,13 +202,13 @@ export async function readHistory(
   const actorIds = [...new Set(rows.flatMap((r) => (r.actor_id ? [r.actor_id] : [])))];
   const byId = <T extends { id: number | string }>({ data }: { data: T[] }) => new Map<T["id"], T>(data.map((x) => [x.id, x]));
 
-  const [students, groups, moduleNames, actors] = await Promise.all([
+  const [studentMap, groups, moduleNames, actors] = await Promise.all([
     studentIds.length > 0
-      ? supabase.from("students").select("id, first_name, last_name").in("id", studentIds).then(check).then(byId)
-      : Promise.resolve(new Map<number, { id: number; first_name: string; last_name: string }>()),
+      ? supabase.from("students").select("id, public_id, first_name, last_name").in("id", studentIds).then(check).then(byId)
+      : Promise.resolve(new Map<number, { id: number; public_id: string; first_name: string; last_name: string }>()),
     groupIds.length > 0
       ? getGroups(supabase).then((all) => new Map(all.map((g) => [g.id, g])))
-      : Promise.resolve(new Map<number, { id: number; name: string; color: string | null; kind: GroupKind }>()),
+      : Promise.resolve(new Map<number, { id: number; publicId: string; name: string; color: string | null; kind: GroupKind }>()),
     entries.length > 0 ? catalog.names(supabase, entries, i18n) : Promise.resolve({}),
     actorIds.length > 0
       ? supabase.from("profiles").select("id, full_name, email").in("id", actorIds).then(check).then(byId)
@@ -189,7 +221,7 @@ export async function readHistory(
   // Likewise a deleted Student keeps the name from their record's delete entry.
   const [deletedGroups, deletedStudents] = await Promise.all([
     lastDeleted(supabase, "groups", groupIds.filter((id) => !groups.has(id))),
-    lastDeleted(supabase, "students", studentIds.filter((id) => !students.has(id))),
+    lastDeleted(supabase, "students", studentIds.filter((id) => !studentMap.has(id))),
   ]);
 
   const { groupKind, groupName } = groupHistoryLookups(groups, deletedGroups, entries, i18n);
@@ -200,21 +232,29 @@ export async function readHistory(
       : undefined;
   };
   const studentName = (id: number) => {
-    const s = students.get(id) ?? deletedStudentName(id);
+    const s = studentMap.get(id) ?? deletedStudentName(id);
     return s ? t("common.fullName", { first: s.first_name, last: s.last_name }) : t("history.deletedStudent", { id });
   };
   const names: HistoryNames = { ...moduleNames, student: studentName, group: groupName };
 
+  if (studentId !== null && filter.studentPublicId === null) {
+    filter.studentPublicId = studentMap.get(studentId)?.public_id ?? null;
+  }
+  if (groupId !== null && filter.groupPublicId === null) {
+    filter.groupPublicId = groups.get(groupId)?.publicId ?? null;
+  }
+
   const studentRef = (id: number): HistoryStudentRef => ({
     id,
+    publicId: studentMap.get(id)?.public_id ?? null,
     name: studentName(id),
-    live: students.has(id),
+    live: studentMap.has(id),
   });
   const groupRef = (id: number): HistoryGroupRef => {
     const g = groups.get(id);
     return g
-      ? { id, name: g.name, kind: g.kind, color: g.color, live: true }
-      : { id, name: groupName(id), kind: groupKind(id), color: null, live: false };
+      ? { id, publicId: g.publicId, name: g.name, kind: g.kind, color: g.color, live: true }
+      : { id, publicId: null, name: groupName(id), kind: groupKind(id), color: null, live: false };
   };
   const resolveSubject = (table: string, snapshot: RowData): HistoryItemSubject | null => {
     const raw = catalog.subject(table, snapshot);

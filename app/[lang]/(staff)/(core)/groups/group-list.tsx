@@ -77,7 +77,7 @@ async function GroupList({ kind }: { kind: GroupKind }) {
             return (
               <Link
                 key={g.id}
-                href={`${path}/${g.id}`}
+                href={`${path}/${g.publicId}`}
                 className="room block p-4 transition-shadow hover:shadow-[var(--shadow-card)]"
                 style={{ "--c": g.color ?? undefined } as React.CSSProperties}
               >

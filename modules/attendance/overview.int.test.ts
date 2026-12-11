@@ -49,7 +49,8 @@ function backdate(startedAt: Record<number, string>) {
   if (run.status !== 0) throw new Error(`Backdating Roll calls failed: ${run.stderr || run.error}`);
 }
 
-const start = (titleId: number) => rollCalls.start(staff, t, { titleId, scope: { kind: "selection" }, studentIds: [studentId] });
+const start = async (titleId: number) =>
+  (await rollCalls.start(staff, t, { titleId, scope: { kind: "selection" }, studentIds: [studentId] })).id;
 
 async function startSaved(titleId: number) {
   const id = await start(titleId);

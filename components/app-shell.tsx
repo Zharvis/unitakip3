@@ -81,7 +81,7 @@ export type ShellSessionData = {
 };
 
 /** A Student the top-bar search can suggest. */
-export type SearchStudent = { id: number; name: string };
+export type SearchStudent = { id: number; publicId: string; name: string };
 
 const NO_STUDENTS: readonly SearchStudent[] = [];
 
@@ -850,9 +850,9 @@ function SearchField({
     else inputRef.current?.focus();
   };
 
-  const openStudent = (id: number) => {
+  const openStudent = (publicId: string) => {
     setListOpen(false);
-    router.push(studentHref(id));
+    router.push(studentHref(publicId));
     onDone?.();
   };
 
@@ -909,7 +909,7 @@ function SearchField({
               e.preventDefault();
               if (action.type === "move") setHighlight(action.highlight);
               else if (action.type === "fill") setQuery(shown[action.index].name);
-              else if (action.type === "open") openStudent(shown[action.index].id);
+              else if (action.type === "open") openStudent(shown[action.index].publicId);
               else setListOpen(false);
               return;
             }
@@ -951,7 +951,7 @@ function SearchField({
             // Keep focus in the field, so the list stays open until the click opens the student.
             onMouseDown={(e) => e.preventDefault()}
             onMouseEnter={() => setHighlight(i)}
-            onClick={() => openStudent(s.id)}
+            onClick={() => openStudent(s.publicId)}
             className={`cursor-pointer truncate rounded-xl px-3 py-1.5 text-sm text-ink transition-colors ${
               i === active ? "bg-pine-soft/70" : ""
             }`}

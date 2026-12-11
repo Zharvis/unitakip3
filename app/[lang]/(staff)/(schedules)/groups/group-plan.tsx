@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, Check } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { check, parseId } from "@/lib/action";
+import { check, parsePublicId } from "@/lib/action";
 import { getLocations } from "@/modules/schedules/data";
 import * as groupPlan from "@/modules/schedules/group-plan";
 import { getI18n } from "@/lib/i18n/server";
@@ -32,12 +32,15 @@ export async function GroupPlanPage(props: Props) {
 
 async function EditGroupPlan({ kind, params }: Props) {
   const { path, ns } = KIND[kind];
-  const id = parseId((await params).id);
-  if (id === null) notFound();
+  const publicId = parsePublicId((await params).id);
+  if (publicId === null) notFound();
   const [{ supabase }, { t }] = await Promise.all([requireStaff(), getI18n()]);
 
-  const { data: group } = check(await supabase.from("groups").select("id, name, color").eq("id", id).eq("kind", kind).maybeSingle());
+  const { data: group } = check(
+    await supabase.from("groups").select("id, public_id, name, color").eq("public_id", publicId).eq("kind", kind).maybeSingle(),
+  );
   if (!group) notFound();
+  const id = group.id;
 
   const [locations, entries, archives] = await Promise.all([
     getLocations(supabase),
@@ -45,7 +48,7 @@ async function EditGroupPlan({ kind, params }: Props) {
     groupPlan.archives(supabase, id),
   ]);
 
-  const backHref = `${path}/${id}`;
+  const backHref = `${path}/${group.public_id}`;
 
   return (
     <div className="flex flex-col gap-6">

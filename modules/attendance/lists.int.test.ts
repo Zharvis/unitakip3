@@ -517,7 +517,7 @@ describe("which entries Roll calls use", () => {
     const [usedTitle, freeTitle] = await Promise.all([fx.rollCallTitle(), fx.rollCallTitle()]);
     const [usedMark, freeMark] = await Promise.all([fx.rollCallMark(), fx.rollCallMark()]);
     const student = await fx.student();
-    const rollCall = await rollCalls.start(admin, t, { titleId: usedTitle.id, scope: { kind: "selection" }, studentIds: [student.id] });
+    const { id: rollCall } = await rollCalls.start(admin, t, { titleId: usedTitle.id, scope: { kind: "selection" }, studentIds: [student.id] });
     await rollCalls.setMark(admin, rollCall, student.id, usedMark.id);
 
     const read = await lists.settings(admin);

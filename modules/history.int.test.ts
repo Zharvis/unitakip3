@@ -135,7 +135,7 @@ describe("Announcements in History", () => {
 
     // Read History through the real server module when filtering by Core + this deleted Club.
     const page = await readHistory(authorClient, history, i18n, { module: "core", groupId: club.id });
-    expect(page.filter).toEqual({ studentId: null, groupId: club.id, module: "core", kind: null, page: 1 });
+    expect(page.filter).toEqual({ studentId: null, studentPublicId: null, groupId: club.id, groupPublicId: null, module: "core", kind: null, page: 1 });
     expect(page.kindTabs).toEqual([]);
     expect(page.target).toEqual({ type: "club", id: club.id, name: club.name });
 
@@ -151,7 +151,7 @@ describe("Announcements in History", () => {
     // Deleted Club retains its real name and club kind, rendered as a non-live group subject.
     expect(annItems[2].subject).toEqual({
       type: "group",
-      group: { id: club.id, name: club.name, kind: "club", color: null, live: false },
+      group: { id: club.id, publicId: null, name: club.name, kind: "club", color: null, live: false },
     });
     expect(annItems[2].summary).toBe(`Lab kickoff (updated) · Club: ${club.name}`);
   });
@@ -183,7 +183,7 @@ describe("Cycles in History", () => {
     await cycles.remove(adminClient, single.id);
 
     const page = await readHistory(staffClient, history, dotted, { module: "core", kind: "cycles" });
-    expect(page.filter).toEqual({ studentId: null, groupId: null, module: "core", kind: "cycles", page: 1 });
+    expect(page.filter).toEqual({ studentId: null, studentPublicId: null, groupId: null, groupPublicId: null, module: "core", kind: "cycles", page: 1 });
     expect(page.target).toBeNull();
 
     const multiItems = page.items.filter((i) => i.table === "cycles" && i.rowId === created.id).reverse();
@@ -238,7 +238,7 @@ describe("readHistory", () => {
     expect(p1.items[1].changes).toEqual([{ field: "notes", label: "Notes", before: "—", after: "Compiler notes" }]);
     expect(p1.items[1].subject).toEqual({
       type: "student",
-      student: { id: student.id, name: expectedName, live: false },
+      student: { id: student.id, publicId: null, name: expectedName, live: false },
     });
 
     // Second page returns the initial insert with hasNext = false and no overlap.
@@ -257,7 +257,9 @@ describe("readHistory", () => {
     });
     expect(clamped.filter).toEqual({
       studentId: student.id,
+      studentPublicId: null,
       groupId: null,
+      groupPublicId: null,
       module: "core",
       kind: null,
       page: 1,
@@ -267,6 +269,90 @@ describe("readHistory", () => {
     const asStudent = await readHistory(studentClient, history, i18n);
     expect(asStudent.items).toEqual([]);
     expect(asStudent.hasNext).toBe(false);
+  });
+
+  test("resolves studentPublicId to the Student filter and populates publicId on live Student subjects", async () => {
+    const staffUser = await fx.staff();
+    const student = await fx.student({ firstName: "Pub", lastName: "Filter" });
+    const staffClient = await signIn(staffUser);
+
+    const { error } = await staffClient.from("students").update({ notes: "Public filter" }).eq("id", student.id);
+    expect(error).toBeNull();
+
+    const page = await readHistory(staffClient, history, i18n, { studentPublicId: student.public_id });
+    expect(page.filter).toEqual({
+      studentId: student.id,
+      studentPublicId: student.public_id,
+      groupId: null,
+      groupPublicId: null,
+      module: null,
+      kind: null,
+      page: 1,
+    });
+    expect(page.target).toEqual({ type: "student", id: student.id, name: `Pub ${student.last_name}` });
+    expect(page.items[0]?.subject).toEqual({
+      type: "student",
+      student: { id: student.id, publicId: student.public_id, name: `Pub ${student.last_name}`, live: true },
+    });
+  });
+
+  test.each([
+    ["legacy numeric id", "42"],
+    ["uppercase public_id", "K9X2M8"],
+    ["disallowed Crockford letter", "i12345"],
+    ["too short", "abc12"],
+    ["unknown valid public_id", "000000"],
+  ])("ignores invalid or unknown studentPublicId (%s: %s)", async (_, raw) => {
+    const staffClient = await signIn(await fx.staff());
+    const page = await readHistory(staffClient, history, i18n, { studentPublicId: raw });
+    expect(page.filter.studentId).toBeNull();
+    expect(page.filter.studentPublicId).toBeNull();
+    expect(page.target).toBeNull();
+  });
+
+  test("resolves groupPublicId to the Group/Club filter and populates publicId on live Group/Club subjects", async () => {
+    const [staffUser, ada, club] = await Promise.all([
+      fx.staff(),
+      fx.student({ firstName: "Pub", lastName: "GroupMember" }),
+      fx.club("PubFilterClub", []),
+    ]);
+    const staffClient = await signIn(staffUser);
+
+    const { error } = await staffClient
+      .from("group_members")
+      .insert({ group_id: club.id, group_kind: "club", student_id: ada.id });
+    expect(error).toBeNull();
+
+    const page = await readHistory(staffClient, history, i18n, { groupPublicId: club.public_id });
+    expect(page.filter).toEqual({
+      studentId: null,
+      studentPublicId: null,
+      groupId: club.id,
+      groupPublicId: club.public_id,
+      module: null,
+      kind: null,
+      page: 1,
+    });
+    expect(page.target).toEqual({ type: "club", id: club.id, name: club.name });
+    expect(page.items[0]?.subject).toEqual({
+      type: "membership",
+      student: { id: ada.id, publicId: ada.public_id, name: `Pub ${ada.last_name}`, live: true },
+      group: { id: club.id, publicId: club.public_id, name: club.name, kind: "club", color: null, live: true },
+    });
+  });
+
+  test.each([
+    ["legacy numeric id", "42"],
+    ["uppercase public_id", "K9X2M8"],
+    ["disallowed Crockford letter", "i12345"],
+    ["too short", "abc12"],
+    ["unknown valid public_id", "000000"],
+  ])("ignores invalid or unknown groupPublicId (%s: %s)", async (_, raw) => {
+    const staffClient = await signIn(await fx.staff());
+    const page = await readHistory(staffClient, history, i18n, { groupPublicId: raw });
+    expect(page.filter.groupId).toBeNull();
+    expect(page.filter.groupPublicId).toBeNull();
+    expect(page.target).toBeNull();
   });
 });
 
@@ -307,7 +393,7 @@ describe("Archived plans in History", () => {
       tableLabel: "archived club plan",
       summary: "Summer · 2 entries",
       changes: [],
-      subject: { type: "group", group: { id: club.id, name: club.name, kind: "club", live: true } },
+      subject: { type: "group", group: { id: club.id, publicId: club.public_id, name: club.name, kind: "club", live: true } },
     });
 
     // Delete the Club; History still labels the archived plan entry as a Club plan and keeps the Club's name.
@@ -321,7 +407,7 @@ describe("Archived plans in History", () => {
       actionLabel: "archived",
       tableLabel: "archived club plan",
       summary: "Summer · 2 entries",
-      subject: { type: "group", group: { id: club.id, name: club.name, kind: "club", color: null, live: false } },
+      subject: { type: "group", group: { id: club.id, publicId: null, name: club.name, kind: "club", color: null, live: false } },
     });
     // Parent Club cascade delete emits no redundant archive delete History entry.
     expect(
@@ -380,7 +466,7 @@ describe("Archived plans in History", () => {
       actionLabel: "removed",
       tableLabel: "archived club plan",
       changes: [],
-      subject: { type: "group", group: { id: club.id, name: club.name, kind: "club", live: true } },
+      subject: { type: "group", group: { id: club.id, publicId: club.public_id, name: club.name, kind: "club", live: true } },
     });
     expect(items[4].summary).toMatch(/^\d{4}-\d{2}-\d{2} · 2 entries$/);
   });
@@ -432,7 +518,7 @@ describe("Archived plans in History", () => {
       tableLabel: "archived club plan",
       summary: "Winter · 1 entry",
       changes: [],
-      subject: { type: "group", group: { id: club.id, name: club.name, kind: "club", live: true } },
+      subject: { type: "group", group: { id: club.id, publicId: club.public_id, name: club.name, kind: "club", live: true } },
     });
 
     const autoArchived = livePage.items.find(
@@ -458,7 +544,7 @@ describe("Archived plans in History", () => {
       actionLabel: "activated",
       tableLabel: "archived club plan",
       summary: "Winter · 1 entry",
-      subject: { type: "group", group: { id: club.id, name: club.name, kind: "club", color: null, live: false } },
+      subject: { type: "group", group: { id: club.id, publicId: null, name: club.name, kind: "club", color: null, live: false } },
     });
   });
 });

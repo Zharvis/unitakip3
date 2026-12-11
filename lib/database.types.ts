@@ -337,6 +337,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: number
+          public_id: string
           published_at: string | null
           published_by: string | null
           status: Database["public"]["Enums"]["duty_plan_status"]
@@ -349,6 +350,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: never
+          public_id: string
           published_at?: string | null
           published_by?: string | null
           status?: Database["public"]["Enums"]["duty_plan_status"]
@@ -360,6 +362,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: never
+          public_id?: string
           published_at?: string | null
           published_by?: string | null
           status?: Database["public"]["Enums"]["duty_plan_status"]
@@ -672,6 +675,7 @@ export type Database = {
           id: number
           kind: Database["public"]["Enums"]["group_kind"]
           name: string
+          public_id: string
         }
         ComputedFields: never
         Insert: {
@@ -681,6 +685,7 @@ export type Database = {
           id?: never
           kind?: Database["public"]["Enums"]["group_kind"]
           name: string
+          public_id: string
         }
         Update: {
           color?: string | null
@@ -689,6 +694,7 @@ export type Database = {
           id?: never
           kind?: Database["public"]["Enums"]["group_kind"]
           name?: string
+          public_id?: string
         }
         Relationships: []
       }
@@ -1191,6 +1197,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: number
+          public_id: string
           saved_at: string | null
           saved_by: string | null
           scope_kind: string
@@ -1207,6 +1214,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: never
+          public_id: string
           saved_at?: string | null
           saved_by?: string | null
           scope_kind?: string
@@ -1222,6 +1230,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: never
+          public_id?: string
           saved_at?: string | null
           saved_by?: string | null
           scope_kind?: string
@@ -1491,6 +1500,7 @@ export type Database = {
           last_name: string
           notes: string | null
           outside_paused: boolean
+          public_id: string
           travel_minutes: number | null
           updated_at: string
         }
@@ -1503,6 +1513,7 @@ export type Database = {
           last_name: string
           notes?: string | null
           outside_paused?: boolean
+          public_id: string
           travel_minutes?: number | null
           updated_at?: string
         }
@@ -1514,6 +1525,7 @@ export type Database = {
           last_name?: string
           notes?: string | null
           outside_paused?: boolean
+          public_id?: string
           travel_minutes?: number | null
           updated_at?: string
         }
@@ -1558,6 +1570,7 @@ export type Database = {
       uni_plan_submissions: {
         Row: {
           id: number
+          public_id: string
           reason: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -1569,6 +1582,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           id?: never
+          public_id: string
           reason?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -1579,6 +1593,7 @@ export type Database = {
         }
         Update: {
           id?: never
+          public_id?: string
           reason?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -1617,6 +1632,7 @@ export type Database = {
         Row: {
           counts: Json | null
           id: number
+          public_id: string
           saved_at: string | null
           scope_kind: string
           scope_label: string | null
@@ -1812,6 +1828,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      generate_public_id: { Args: Record<PropertyKey, never>; Returns: string }
       holiday_at: {
         Args: { p_at?: string }
         Returns: {
@@ -1918,6 +1935,10 @@ export type Database = {
       retire_duty_type: {
         Args: { p_id: number; p_retired: boolean }
         Returns: Json
+      }
+      rewrite_entity_notification_links: {
+        Args: { p_prefix: string; p_table: unknown }
+        Returns: undefined
       }
       roll_call_blocks: {
         Args: { p_roll_call_id?: number; p_student_id?: number }

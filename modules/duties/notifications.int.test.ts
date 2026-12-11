@@ -237,7 +237,7 @@ describe("Duties Notifications on writes to published Duty plans", () => {
     {
       name: "recording a past round",
       write: async ({ kitchen, tea, activePublishedAt }) => {
-        const id = await plans.recordPastRound(staff, {
+        const { id } = await plans.recordPastRound(staff, {
           title: "Past round",
           publishedAt: new Date(Date.parse(activePublishedAt) - 86_400_000).toISOString(),
           assignments: [
@@ -252,7 +252,7 @@ describe("Duties Notifications on writes to published Duty plans", () => {
     {
       name: "editing an archived plan",
       write: async ({ kitchen, tea, activePublishedAt }) => {
-        const id = await plans.recordPastRound(staff, {
+        const { id } = await plans.recordPastRound(staff, {
           title: "Past round",
           publishedAt: new Date(Date.parse(activePublishedAt) - 86_400_000).toISOString(),
           assignments: [{ studentId: adaId, dutyTypeId: tea }],

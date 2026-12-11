@@ -56,6 +56,7 @@ function makeInput({
     for (let r = 0; r < rollCallsPerDay; r += 1) {
       rawRollCalls.push({
         id: rcId,
+        publicId: `rc${String(rcId).padStart(4, "0")}`,
         startedAt: `${isoDay}T${String(8 + r * 6).padStart(2, "0")}:00:00+01:00`,
         title: r === 0 ? "Akşam Yoklaması" : "Sabah Kontrolü",
       });
@@ -71,6 +72,7 @@ function makeInput({
     const lastName = isTurkish ? `Çağlar-${id}` : isGerman ? `Müller-Großmann-${id}` : `Van Der Berg-${id}`;
     return {
       studentId: id,
+      publicId: `st${String(id).padStart(4, "0")}`,
       firstName,
       lastName,
       name: `${firstName} ${lastName}`,
@@ -210,6 +212,7 @@ describe("sliceColumnsByDay", () => {
       day,
       rollCalls: Array.from({ length: count }, (_, i) => ({
         id: Number(day.replaceAll("-", "")) * 10 + i,
+        publicId: `d${day.slice(5, 7)}${day.slice(8, 10)}${i}a`,
         day,
         startedAt: `${day}T09:00:00+01:00`,
         title: `RC ${i + 1}`,

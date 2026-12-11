@@ -408,7 +408,7 @@ export function ReportMatrix({
                     >
                       {/* Turned a quarter anticlockwise: reads bottom-to-top, start aligned to the body. */}
                       <Link
-                        href={`/attendance/${rc.id}`}
+                        href={`/attendance/${rc.publicId}`}
                         title={`${titleText} · ${f.dateTime(rc.startedAt)}`}
                         className="inline-block max-h-[calc(var(--rc-head-h)-0.75rem)] truncate align-bottom rotate-180 rounded px-0.5 py-1 [writing-mode:vertical-rl] transition-colors hover:bg-surface-hover hover:text-pine"
                       >
@@ -455,7 +455,7 @@ export function ReportMatrix({
                         <span className="hidden text-xs text-faint sm:inline">{f.number(currentNum)}</span>
                         <span className="flex min-w-0 items-center gap-1.5">
                           <Link
-                            href={studentHref(r.studentId, { period, titleId })}
+                            href={studentHref(r.publicId, { period, titleId })}
                             title={r.name}
                             className="truncate font-medium text-ink underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
                           >

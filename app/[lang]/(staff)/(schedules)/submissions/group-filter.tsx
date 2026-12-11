@@ -13,8 +13,8 @@ export function UniPlansGroupFilter({
   attention,
   sort,
 }: {
-  value: number | null;
-  groups: readonly { id: number; name: string; kind: GroupKind }[];
+  value: string | null;
+  groups: readonly { publicId: string; name: string; kind: GroupKind }[];
   /** The flag filter and sort to keep in the URL. */
   attention: ScheduleFlag | null;
   sort: UniPlanSort;

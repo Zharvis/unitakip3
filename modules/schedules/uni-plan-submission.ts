@@ -14,7 +14,7 @@
 
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { UserError, check, throwFor } from "@/lib/action";
+import { UserError, check, idArg, parsePublicId, throwFor } from "@/lib/action";
 import type { Database } from "@/lib/database.types";
 import { studentHref } from "@/lib/routes";
 import {
@@ -105,6 +105,7 @@ export async function latestFor(supabase: Client, studentId: number) {
 
 export type HistoryItem = {
   id: number;
+  publicId: string;
   status: Exclude<SubmissionStatus, "pending">;
   submitted_at: string;
   /** When staff confirmed or rejected it. */
@@ -121,7 +122,7 @@ export async function historyFor(supabase: Client, studentId: number, { limit }:
   const { data } = check(
     await supabase
       .from("uni_plan_submissions")
-      .select(`id, status, submitted_at, reviewed_at, reason, ${REVIEWER}`)
+      .select(`id, public_id, status, submitted_at, reviewed_at, reason, ${REVIEWER}`)
       .eq("student_id", studentId)
       .neq("status", "pending")
       .order("submitted_at", { ascending: false })
@@ -132,8 +133,9 @@ export async function historyFor(supabase: Client, studentId: number, { limit }:
     supabase,
     data.filter((s) => s.status === "withdrawn").map((s) => s.id),
   );
-  return data.map(({ reviewer, ...s }) => ({
+  return data.map(({ reviewer, public_id, ...s }) => ({
     ...s,
+    publicId: public_id,
     status: s.status as HistoryItem["status"],
     reviewer: reviewerName(reviewer),
     withdrawnAt: withdrawnAt.get(s.id) ?? null,
@@ -145,7 +147,7 @@ export async function pendingQueue(supabase: Client) {
   const { data } = check(
     await supabase
       .from("uni_plan_submissions")
-      .select("id, submitted_at, student_id, student:students(first_name, last_name), entries:uni_plan_submission_entries(count)")
+      .select("id, public_id, submitted_at, student_id, student:students(public_id, first_name, last_name), entries:uni_plan_submission_entries(count)")
       .eq("status", "pending")
       .order("submitted_at")
       .order("id"),
@@ -166,14 +168,30 @@ export async function pendingCount(supabase: Client): Promise<number> {
  * confirming it would change. Null when it doesn't exist (or isn't readable).
  */
 export async function forReview(supabase: Client, id: number) {
+  return loadForReview(supabase, { column: "id", value: idArg(id) });
+}
+
+/**
+ * Resolves a submission for review by its URL `public_id` through the caller's RLS client.
+ * Returns null for malformed IDs, missing rows, or rows hidden by RLS.
+ */
+export async function forReviewByPublicId(supabase: Client, publicId: string) {
+  const parsed = parsePublicId(publicId);
+  if (parsed === null) return null;
+  return loadForReview(supabase, { column: "public_id", value: parsed });
+}
+
+async function loadForReview(
+  supabase: Client,
+  lookup: { column: "id"; value: number } | { column: "public_id"; value: string },
+) {
+  const query = supabase
+    .from("uni_plan_submissions")
+    .select(
+      `id, public_id, status, submitted_at, reviewed_at, reason, ${REVIEWER}, entries:uni_plan_submission_entries(${ENTRY}), student:students(id, public_id, first_name, last_name, student_schedule_entries(${ENTRY}))`,
+    );
   const { data } = check(
-    await supabase
-      .from("uni_plan_submissions")
-      .select(
-        `id, status, submitted_at, reviewed_at, reason, ${REVIEWER}, entries:uni_plan_submission_entries(${ENTRY}), student:students(id, first_name, last_name, student_schedule_entries(${ENTRY}))`,
-      )
-      .eq("id", id)
-      .maybeSingle(),
+    await (lookup.column === "id" ? query.eq("id", lookup.value) : query.eq("public_id", lookup.value)).maybeSingle(),
   );
   if (!data?.student) return null;
   const { entries, reviewer, student, ...submission } = data;
@@ -182,7 +200,7 @@ export async function forReview(supabase: Client, id: number) {
   return {
     ...submission,
     reviewer: reviewerName(reviewer),
-    student: { id: student.id, first_name: student.first_name, last_name: student.last_name },
+    student: { id: student.id, public_id: student.public_id, first_name: student.first_name, last_name: student.last_name },
     submitted,
     current,
     diff: diffUniPlan(current, submitted),
@@ -230,20 +248,20 @@ async function notifySubmissionWaiting(supabase: Client, submissionId: number): 
     const { data } = check(
       await supabase
         .from("uni_plan_submissions")
-        .select("student_id, student:students(first_name, last_name)")
+        .select("student_id, student:students(public_id, first_name, last_name)")
         .eq("id", submissionId)
         .single(),
     );
-    return { studentId: data.student_id, student: data.student };
+    return { student: data.student };
   });
-  if (!read) return;
-  const { studentId, student } = read;
+  if (!read?.student) return;
+  const { student } = read;
   await schedulesNotificationSender.send({
     kind: UNI_PLAN_SUBMISSION_WAITING,
     audience: { type: "all_staff" },
-    params: student ? { firstName: student.first_name, lastName: student.last_name } : {},
+    params: { firstName: student.first_name, lastName: student.last_name },
     // The Student page reviews a pending submission on Schedules' tab.
-    link: studentHref(studentId, { tab: manifest.id }),
+    link: studentHref(student.public_id, { tab: manifest.id }),
     settleKey: uniPlanSubmissionSettleKey(submissionId),
   });
 }

@@ -30,7 +30,7 @@ const HISTORY_LIMIT = 10;
  */
 export async function StudentPanel({ supabase, i18n, student }: StudentPanelProps) {
   const { t, f } = i18n;
-  const { id } = student;
+  const { id, publicId } = student;
   const now = new Date();
 
   const [plan, locations, recent, nowBlock, nextBlock, submission, decided] =
@@ -64,7 +64,7 @@ export async function StudentPanel({ supabase, i18n, student }: StudentPanelProp
             </h2>
             <span className="text-sm">{t("submissions.submittedAt", { time: f.dateTime(submission.submitted_at) })}</span>
             <Link
-              href={`/submissions/${submission.id}`}
+              href={`/submissions/${submission.public_id}`}
               className="ms-auto inline-flex items-center gap-1 text-sm font-semibold hover:underline"
             >
               {t("students.pending.fullView")}
@@ -92,7 +92,7 @@ export async function StudentPanel({ supabase, i18n, student }: StudentPanelProp
             {plan.holiday && <Badge tone="amber">{holidayModeText(i18n, plan.holiday, "badge")}</Badge>}
             {outOfDate && <Badge tone="amber">{t("students.outOfDate")}</Badge>}
             {plan.outsidePaused && <Badge tone="amber">{t("common.paused")}</Badge>}
-            <Link href={`/students/${id}/plan`} className={btn.secondary}>
+            <Link href={`/students/${publicId}/plan`} className={btn.secondary}>
               <Pencil aria-hidden />
               {t("common.edit")}
             </Link>

@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import { groupFilter, isGroupKind, kindSections } from "@/lib/group-kind";
 
-const STUDY = { id: 1, name: "Study hall", kind: "group" as const };
-const FOOTBALL = { id: 2, name: "Football", kind: "club" as const };
-const CHESS = { id: 3, name: "Chess", kind: "club" as const };
+const STUDY = { id: 1, publicId: "s7x2m8", name: "Study hall", kind: "group" as const };
+const FOOTBALL = { id: 2, publicId: "f9p3k2", name: "Football", kind: "club" as const };
+const CHESS = { id: 3, publicId: "c4q8n5", name: "Chess", kind: "club" as const };
 
 describe("kindSections", () => {
   it("splits Groups and Clubs into labelled sections, Groups first, keeping the given order", () => {
@@ -38,12 +38,21 @@ describe("isGroupKind", () => {
 describe("groupFilter", () => {
   const groups = [STUDY, FOOTBALL];
 
-  it("is the Group or Club the URL's `group` names", () => {
-    expect(groupFilter("1", groups)).toBe(1);
-    expect(groupFilter(["2", "1"], groups)).toBe(2);
+  it("returns the matching Group or Club for the URL's `group` public_id", () => {
+    expect(groupFilter(STUDY.publicId, groups)).toBe(STUDY);
+    expect(groupFilter([FOOTBALL.publicId, STUDY.publicId], groups)).toBe(FOOTBALL);
   });
 
-  it("is none for a missing or malformed id, or one that no longer exists (an old bookmark)", () => {
-    for (const value of [undefined, "", "x", "0", "-1", "1.5", [], "3"]) expect(groupFilter(value, groups), String(value)).toBeNull();
+  test.each([
+    ["undefined", undefined],
+    ["empty string", ""],
+    ["legacy numeric id", "1"],
+    ["uppercase public_id", "S7X2M8"],
+    ["disallowed Crockford letter", "i12345"],
+    ["too short", "abc12"],
+    ["empty array", []],
+    ["unknown valid public_id", CHESS.publicId],
+  ])("returns null for %s", (_, value) => {
+    expect(groupFilter(value, groups)).toBeNull();
   });
 });

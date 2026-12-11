@@ -64,7 +64,7 @@ async function WaitingSubmissions() {
           {submissions.map((s) => (
             <li key={s.id} className="border-t border-line first:border-t-0">
               <Link
-                href={`${studentHref(s.student_id, { tab: manifest.id })}#pending-submission`}
+                href={s.student ? `${studentHref(s.student.public_id, { tab: manifest.id })}#pending-submission` : "/submissions"}
                 className="flex flex-wrap items-center gap-x-4 gap-y-0.5 rounded-[0.75rem] px-2 py-2.5 text-sm hover:bg-sunken"
               >
                 <span className="font-semibold">
@@ -91,7 +91,9 @@ async function WaitingSubmissions() {
 async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
   const [{ supabase }, { t, f }, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
   const groups = await getGroups(supabase);
-  const groupId = groupFilter(sp.group, groups);
+  const selectedGroup = groupFilter(sp.group, groups);
+  const groupId = selectedGroup?.id ?? null;
+  const groupPublicId = selectedGroup?.publicId ?? null;
   const attention = scheduleFlagFilter(sp.attention);
   const sort = uniPlanSort(sp.sort);
   const { expectedFrom, total, rows, counts } = await uniPlan.statusAll(supabase, {
@@ -118,8 +120,8 @@ async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
       </Badge>
     ));
   // The header's sort links: Name clears the sort, Last changed starts oldest first, then flips.
-  const byName = uniPlansHref({ group: groupId, attention, sort: null });
-  const byChange = uniPlansHref({ group: groupId, attention, sort: sort === "asc" ? "desc" : "asc" });
+  const byName = uniPlansHref({ group: groupPublicId, attention, sort: null });
+  const byChange = uniPlansHref({ group: groupPublicId, attention, sort: sort === "asc" ? "desc" : "asc" });
 
   return (
     <Card>
@@ -131,7 +133,7 @@ async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
         <>
           <div className="mb-3 flex flex-wrap items-end gap-x-6 gap-y-3">
             {groups.length > 0 && (
-              <UniPlansGroupFilter value={groupId} groups={groups} attention={attention} sort={sort} />
+              <UniPlansGroupFilter value={groupPublicId} groups={groups} attention={attention} sort={sort} />
             )}
             <div role="group" aria-labelledby="attention-label" className="flex min-w-0 max-w-full flex-col gap-1">
               <span id="attention-label" className="text-xs font-bold text-mute">
@@ -144,7 +146,7 @@ async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
                     <Link
                       key={flag}
                       // Picking the active filter again clears it.
-                      href={uniPlansHref({ group: groupId, attention: on ? null : flag, sort })}
+                      href={uniPlansHref({ group: groupPublicId, attention: on ? null : flag, sort })}
                       aria-current={on ? "true" : undefined}
                       className={on ? `${btn.secondary} !bg-sunken font-bold text-ink-strong` : btn.secondary}
                     >
@@ -156,7 +158,7 @@ async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
                   );
                 })}
                 {attention !== null && (
-                  <Link href={uniPlansHref({ group: groupId, attention: null, sort })} className={btn.ghost}>
+                  <Link href={uniPlansHref({ group: groupPublicId, attention: null, sort })} className={btn.ghost}>
                     <X aria-hidden />
                     {t("students.attention.clear")}
                   </Link>
@@ -183,7 +185,7 @@ async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
                   {rows.map((r) => (
                     <li key={r.id} className="flex flex-col gap-1 px-4 py-3">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <Link href={studentHref(r.id)} className="min-w-0 break-words font-semibold text-ink hover:underline">
+                        <Link href={studentHref(r.publicId)} className="min-w-0 break-words font-semibold text-ink hover:underline">
                           {r.name}
                         </Link>
                         {flagBadges(r.flags)}
@@ -241,7 +243,7 @@ async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
                     {rows.map((r) => (
                       <tr key={r.id}>
                         <th scope="row" className="py-2 pe-3 text-start font-normal">
-                          <Link href={studentHref(r.id)} className="font-medium hover:underline">
+                          <Link href={studentHref(r.publicId)} className="font-medium hover:underline">
                             {r.name}
                           </Link>
                         </th>

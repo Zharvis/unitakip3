@@ -20,7 +20,7 @@ export const hubSummary: ModuleEntry["hubSummary"] = async (supabase, { t, f }, 
     return {
       line: t("attendance.hub.open", { count: open.length }),
       links: [
-        ...open.map((rc) => ({ label: continueLabel({ t, f }, rc), href: `/attendance/${rc.id}` })),
+        ...open.map((rc) => ({ label: continueLabel({ t, f }, rc), href: `/attendance/${rc.publicId}` })),
         ...startNew,
       ],
     };

@@ -25,6 +25,7 @@ let adminId: string;
 let staff1Id: string;
 let staff2Id: string;
 let adaId: number;
+let adaPublicId: string;
 let adaName: string;
 let benId: number;
 let cyId: number;
@@ -50,6 +51,7 @@ beforeAll(async () => {
   staff1Id = s1.id;
   staff2Id = s2.id;
   adaId = ada.id;
+  adaPublicId = ada.public_id;
   adaName = `${ada.first_name} ${ada.last_name}`;
   benId = ben.id;
   cyId = cy.id;
@@ -138,7 +140,7 @@ describe("Duties in History", () => {
       ["duty_assignments", "delete", adminId],
     ]);
 
-    const adaSubject = { type: "student", student: { id: adaId, name: adaName, live: true } };
+    const adaSubject = { type: "student", student: { id: adaId, publicId: adaPublicId, name: adaName, live: true } };
 
     // Entry 0 (first publish): insert Kitchen & Tea with original Kitchen name preserved.
     expect(adaItems[0].subject).toEqual(adaSubject);
@@ -183,7 +185,7 @@ describe("Duties in History", () => {
     const kitchen = await newDutyType("KitchenPast");
     const tea = await newDutyType("TeaPast");
 
-    const pastId = await plans.recordPastRound(staff1, {
+    const { id: pastId } = await plans.recordPastRound(staff1, {
       title: "Spring term 2026",
       publishedAt: new Date(Date.now() - 30 * 86_400_000).toISOString(),
       assignments: [

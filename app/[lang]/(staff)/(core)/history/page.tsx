@@ -2,12 +2,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { parseId } from "@/lib/action";
 import { firstParam } from "@/lib/search-params";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { Badge, Card, Dot, Empty, PageHeader, btn } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeleton";
 import { KIND } from "@/lib/group-kind";
+import { studentHref } from "@/lib/routes";
 import {
   readHistory,
   type HistoryGroupRef,
@@ -41,8 +41,8 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
   const { t, f } = i18n;
 
   const { filter, target, moduleTabs, kindTabs, items, hasNext } = await readHistory(supabase, history, i18n, {
-    studentId: parseId(firstParam(sp.student)),
-    groupId: parseId(firstParam(sp.group)),
+    studentPublicId: firstParam(sp.student) ?? null,
+    groupPublicId: firstParam(sp.group) ?? null,
     module: firstParam(sp.module) ?? null,
     kind: firstParam(sp.kind) ?? null,
     page: Math.max(1, Number.parseInt(firstParam(sp.page) ?? "1", 10) || 1),
@@ -50,8 +50,8 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
 
   const href = (over: { module?: string | null; kind?: string | null; page?: number }) => {
     const p = new URLSearchParams();
-    if (filter.studentId !== null) p.set("student", String(filter.studentId));
-    if (filter.groupId !== null) p.set("group", String(filter.groupId));
+    if (filter.studentPublicId !== null) p.set("student", filter.studentPublicId);
+    if (filter.groupPublicId !== null) p.set("group", filter.groupPublicId);
     const m = "module" in over ? over.module : filter.module;
     if (m) p.set("module", m);
     // Choosing another Module clears the kind, which may not be in it.
@@ -200,8 +200,8 @@ function Subject({ subject }: { subject: HistoryItemSubject | null }) {
 }
 
 function StudentLink({ student }: { student: HistoryStudentRef }) {
-  return student.live ? (
-    <Link href={`/students/${student.id}`} className="hover:underline">
+  return student.live && student.publicId ? (
+    <Link href={studentHref(student.publicId)} className="hover:underline">
       {student.name}
     </Link>
   ) : (
@@ -210,8 +210,8 @@ function StudentLink({ student }: { student: HistoryStudentRef }) {
 }
 
 function GroupLink({ group }: { group: HistoryGroupRef }) {
-  return group.live ? (
-    <Link href={`${KIND[group.kind].path}/${group.id}`} className="inline-flex items-center gap-1 hover:underline">
+  return group.live && group.publicId ? (
+    <Link href={`${KIND[group.kind].path}/${group.publicId}`} className="inline-flex items-center gap-1 hover:underline">
       <Dot color={group.color} />
       {group.name}
     </Link>
