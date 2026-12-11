@@ -1,11 +1,10 @@
 ## General
 
-use conventional commits when commiting.
+Use conventional commits when committing.
 
-## Testing Rules
-- **No mocked Supabase query chains:** Test DB queries and RLS policies against local Supabase (`.int.test.ts`), and keep pure data-transformation logic in standalone functions for unit testing.
-- **Consolidate input variations:** Use `test.each` for behavioral variations and single `toEqual` lookup tables for static mappings—never create separate `it()` blocks that hit the same code branch.
-- **Check existing suites before adding tests:** Extend existing `describe` blocks and verify that new test inputs trigger a distinct branch in production code.
+## Coding standards
+
+See `CODING_STANDARDS.md` for review standards (testing, DAL reuse, SQL privileges).
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -21,12 +20,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 This project uses **pnpm** exclusively (see `pnpm-lock.yaml`). Never use `npm`, `yarn`, or `bun`, and never create `package-lock.json`, `yarn.lock`, or `bun.lockb`.
 
-- Install dependencies: `pnpm install`
-- Add a dependency: `pnpm add <pkg>` (dev: `pnpm add -D <pkg>`)
-- Remove a dependency: `pnpm remove <pkg>`
-- Run scripts: `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm <script>`
-- One-off binaries: `pnpm dlx <pkg>` (instead of `npx`) or `pnpm exec <bin>` for installed binaries
-
 ## Agent skills
 
 ### Issue tracker
@@ -35,12 +28,15 @@ Issues live in GitHub Issues (`Zharvis/unitakip3`), managed via the `gh` CLI. Se
 
 ### Pull requests
 
-Write every PR's title and body with the `mattpocock-skills:pr` skill, whenever you open a PR.
+Write every PR's title and body with the `pr` skill (`.agents/skills/pr/SKILL.md`), whenever you open a PR.
 
 ### Triage labels
 
-Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+See `docs/agents/triage-labels.md`.
 
-### Domain docs
+### Domain & module docs
 
-Single-context: glossary and domain rules in `docs/CONTEXT.md`, ADRs in `docs/adr/`. See `docs/agents/domain.md`.
+- Domain glossary and rules: `docs/CONTEXT.md`
+- Core/Module conventions (routes, migrations, SQL tests, cache tags, messages, History, Notifications): `docs/module-conventions.md`
+- Architecture decisions: `docs/adr/`
+- Workflow for domain docs: `docs/agents/domain.md`

@@ -55,6 +55,15 @@ lower case (`schedules`, `attendance`, …).
   entry's `row_id` is the Student's id, not an assignment row's, because one entry summarizes a
   Student's whole change of Duties across many rows. Student History still finds it by
   `student_id` in the entry's data, as for every other table.
+- `public.students` uses column-level `SELECT` grants (`20261118000000_student_accounts.sql`,
+  excluding `notes`); any new column on `students` read by signed-in users must explicitly run
+  `grant select (<col>) on public.students to authenticated;`.
+- `supabase/seed.sql` runs `disable trigger user` on `roll_calls` and `duty_plans` for backdated
+  fixtures; any new `BEFORE INSERT` trigger populating a `NOT NULL` column must be explicitly
+  re-enabled during seeding (`enable trigger <name>`).
+- Trigger-populated `NOT NULL` columns without a SQL `DEFAULT` (such as `public_id`) appear as
+  required on generated `Insert` types; pass the shared sentinel (`GENERATED_PUBLIC_ID` in
+  `lib/supabase.ts`) rather than repeating casts or hand-editing `lib/database.types.ts`.
 
 ## SQL tests
 

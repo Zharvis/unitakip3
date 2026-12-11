@@ -85,5 +85,10 @@ jobs:
       - name: Run database tests
         if: matrix.shard == 1
         run: pnpm test:db
+      - name: Check generated database types
+        if: matrix.shard == 1
+        run: |
+          pnpm db:types
+          git diff --exit-code lib/database.types.ts
       - name: Run integration tests (shard ${{ matrix.shard }}/2)
         run: pnpm test:int

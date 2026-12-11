@@ -56,6 +56,10 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Claude Code worktrees (separate checkouts with their own builds).
     ".claude/**",
+    // Agent skill support scripts (vendored browser tooling).
+    ".agents/**",
+    // Temporary Stryker sandbox copies (generated during mutation testing).
+    "stryker-setup-*.js",
   ]),
 ]);
 

@@ -1,5 +1,5 @@
 /** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
-export default {
+const config = {
   plugins: [
     "@stryker-mutator/vitest-runner",
     "@stryker-mutator/typescript-checker",
@@ -11,3 +11,5 @@ export default {
   coverageAnalysis: "perTest",
   ignoreStatic: true,
 };
+
+export default config;

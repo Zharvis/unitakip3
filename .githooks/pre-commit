@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+lint_files=()
+has_locales=0
+has_sql=0
+
+while IFS= read -r -d '' file; do
+  case "$file" in
+    .agents/*|.claude/*|.next/*|stryker-setup-*.js)
+      ;;
+    *.ts|*.tsx|*.js|*.jsx|*.mjs|*.cjs)
+      lint_files+=("$file")
+      ;;
+  esac
+
+  case "$file" in
+    locales/*)
+      has_locales=1
+      ;;
+    supabase/migrations/*|supabase/tests/*)
+      has_sql=1
+      ;;
+  esac
+done < <(git diff --cached --name-only -z --diff-filter=ACMR)
+
+if [ "${#lint_files[@]}" -gt 0 ]; then
+  pnpm exec eslint --max-warnings=0 --no-warn-ignored "${lint_files[@]}"
+fi
+
+if [ "$has_locales" -eq 1 ]; then
+  pnpm i18n:check
+fi
+
+if [ "$has_sql" -eq 1 ]; then
+  pnpm exec vitest run --project unit scripts/module-sql-boundaries.test.ts scripts/sql-test-files.test.ts
+fi
