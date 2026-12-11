@@ -67,7 +67,7 @@ describe("landingPath", () => {
 describe("moduleAt", () => {
   it("finds each Module on its pages and below them", () => {
     const pages = {
-      schedules: ["/board", "/exceptions", "/locations", "/submissions/9", "/me/week", "/me/week/uni-plan", "/me/week/uni-plan/edit"],
+      schedules: ["/board", "/exceptions", "/locations", "/submissions/k9x2m8", "/me/week", "/me/week/uni-plan", "/me/week/uni-plan/edit"],
       attendance: ["/attendance", "/attendance/new", "/attendance/12", "/attendance/students/4", "/attendance/report", "/me/attendance"],
       duties: ["/duties", "/duties/draft", "/duties/archive", "/duties/12", "/me/duties"],
     };
@@ -109,7 +109,7 @@ describe("shellNav", () => {
   it("shows the active Module's sections in the sidebar with longest-prefix current highlighting", () => {
     // Schedules' sections are the Live board, Exceptions and Uni plans, which keeps its place on
     // the page of one submission.
-    const schedules = nav("staff", "/submissions/7");
+    const schedules = nav("staff", "/submissions/m8n7p6");
     expect(schedules.activeModule?.id).toBe("schedules");
     expect(schedules.rosterActive).toBe(false);
     expect(schedules.sidebarItems.map((i) => [i.href, i.current])).toEqual([

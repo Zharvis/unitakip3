@@ -25,7 +25,7 @@ function fakeClient(result: { code?: string; data?: unknown; reread?: "succeeds"
   const calls: Call[] = [];
   const read =
     result.reread === "succeeds"
-      ? { data: { student: { first_name: "Ada", last_name: "Lovelace" }, student_id: 9 }, error: null }
+      ? { data: { student: { public_id: "k9x2m8", first_name: "Ada", last_name: "Lovelace" }, student_id: 9 }, error: null }
       : { data: null, error: { code: "08006", message: "connection lost" } };
   const query: Record<string, unknown> = {
     select: () => query,

@@ -481,3 +481,72 @@ describe("withStatus", () => {
     expect(await uniPlan.withStatus(staff, 2 ** 52)).toBeNull();
   });
 });
+
+describe("submissions", () => {
+  const nine = { weekday: 1, start_time: "09:00", end_time: "10:00", title: "Math" };
+  const PUBLIC_ID = /^[0-9a-hjkmnp-tv-z]{6}$/;
+
+  test("exposes valid public_ids in pendingQueue, historyFor, and forReview", async () => {
+    const student = await fx.student({ firstName: "Ada" });
+    const account = await signIn(await fx.studentAccount(student.id));
+
+    const firstId = await submissions.submit(account, JSON.stringify([nine]));
+    await submissions.confirm(staff, firstId);
+    const secondId = await submissions.submit(account, "[]");
+
+    const queued = (await submissions.pendingQueue(staff)).filter((s) => s.student_id === student.id);
+    expect(queued).toHaveLength(1);
+    expect(queued[0]).toMatchObject({
+      id: secondId,
+      public_id: expect.stringMatching(PUBLIC_ID),
+      student: { public_id: student.public_id },
+    });
+
+    const history = await submissions.historyFor(staff, student.id, { limit: 10 });
+    expect(history).toHaveLength(1);
+    expect(history[0]).toMatchObject({
+      id: firstId,
+      publicId: expect.stringMatching(PUBLIC_ID),
+      status: "confirmed",
+    });
+
+    const review = await submissions.forReview(staff, secondId);
+    expect(review).toMatchObject({
+      id: secondId,
+      public_id: queued[0].public_id,
+      student: { id: student.id, public_id: student.public_id },
+    });
+  });
+
+  test("forReviewByPublicId resolves valid public_ids and returns null for malformed, missing, or unauthorized submissions", async () => {
+    const own = await fx.student();
+    const other = await fx.student();
+    const [ownAccount, otherAccount, pendingUser] = await Promise.all([
+      signIn(await fx.studentAccount(own.id)),
+      signIn(await fx.studentAccount(other.id)),
+      signIn(await fx.pendingUser()),
+    ]);
+
+    const subId = await submissions.submit(ownAccount, JSON.stringify([nine]));
+    const byId = await submissions.forReview(staff, subId);
+    expect(byId).not.toBeNull();
+    const publicId = byId!.public_id;
+
+    expect(await submissions.forReviewByPublicId(staff, publicId)).toMatchObject({
+      id: subId,
+      public_id: publicId,
+      student: { id: own.id, public_id: own.public_id },
+      submitted: [{ weekday: 1, start_time: "09:00", end_time: "10:00", title: "Math" }],
+    });
+
+    // Own student account can read its own submission by public_id; other accounts and pending users see null.
+    expect(await submissions.forReviewByPublicId(ownAccount, publicId)).toMatchObject({ id: subId, public_id: publicId });
+    expect(await submissions.forReviewByPublicId(otherAccount, publicId)).toBeNull();
+    expect(await submissions.forReviewByPublicId(pendingUser, publicId)).toBeNull();
+
+    // Missing valid-format public_id and malformed/uppercase/legacy numeric strings return null.
+    for (const bad of ["zzzzzz", String(subId), publicId.toUpperCase(), "i12345", "abc12", ""]) {
+      expect(await submissions.forReviewByPublicId(staff, bad), bad).toBeNull();
+    }
+  });
+});

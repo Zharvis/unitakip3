@@ -1567,6 +1567,7 @@ export type Database = {
       uni_plan_submissions: {
         Row: {
           id: number
+          public_id: string
           reason: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -1578,6 +1579,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           id?: never
+          public_id: string
           reason?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -1588,6 +1590,7 @@ export type Database = {
         }
         Update: {
           id?: never
+          public_id?: string
           reason?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null

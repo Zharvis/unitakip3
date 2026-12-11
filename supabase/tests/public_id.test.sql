@@ -308,6 +308,129 @@ begin
     '/clubs/' || v_club_pub || '/plan', 'rewrites scheduled_notifications /clubs/<id>/plan');
 end $$;
 
+-- 6. public.uni_plan_submissions public_id: RPC auto-generation, direct insert, constraints, immutability, and link rewriting.
+select pg_temp.assert(
+  (select count(*) = count(distinct public_id)
+      and not exists (
+        select 1 from public.uni_plan_submissions
+        where public_id is null or public_id !~ '^[0-9a-hjkmnp-tv-z]{6}$'
+      )
+   from public.uni_plan_submissions),
+  'any existing uni_plan_submissions have unique, valid public_ids'
+);
+
+select pg_temp.act_as_owner();
+select pg_temp.remember('sub_stu_1', pg_temp.create_student('Uni', 'SubOne'));
+select pg_temp.remember('sub_stu_2', pg_temp.create_student('Uni', 'SubTwo'));
+select pg_temp.create_student_account(pg_temp.fx('sub_stu_1')) as sub_account_1 \gset
+
+select pg_temp.act_as(:'sub_account_1');
+select pg_temp.remember('sub_rpc_1', public.submit_uni_plan(
+  '[{"weekday": 1, "start_time": "09:00", "end_time": "10:00", "title": "Math"}]'::jsonb
+));
+select pg_temp.remember('sub_rpc_2', public.submit_uni_plan('[]'::jsonb));
+
+select pg_temp.act_as_owner();
+select pg_temp.assert(
+  (select public_id ~ '^[0-9a-hjkmnp-tv-z]{6}$' from public.uni_plan_submissions where id = pg_temp.fx('sub_rpc_1')),
+  'submit_uni_plan auto-populates a valid public_id'
+);
+select pg_temp.assert(
+  (select public_id ~ '^[0-9a-hjkmnp-tv-z]{6}$'
+      and public_id <> (select public_id from public.uni_plan_submissions where id = pg_temp.fx('sub_rpc_1'))
+   from public.uni_plan_submissions where id = pg_temp.fx('sub_rpc_2')),
+  'submit_uni_plan assigns distinct public_ids across submissions'
+);
+
+insert into public.uni_plan_submissions (student_id, status, reviewed_at, public_id)
+values (pg_temp.fx('sub_stu_2'), 'confirmed', now(), 'v7x2m8')
+  returning pg_temp.remember('sub_explicit', id);
+insert into public.uni_plan_submissions (student_id, status)
+values (pg_temp.fx('sub_stu_2'), 'pending')
+  returning pg_temp.remember('sub_direct_auto', id);
+
+select pg_temp.assert_eq(
+  (select public_id from public.uni_plan_submissions where id = pg_temp.fx('sub_explicit')), 'v7x2m8',
+  'uni_plan_submissions insert preserves valid explicit public_id'
+);
+select pg_temp.assert(
+  (select public_id ~ '^[0-9a-hjkmnp-tv-z]{6}$' from public.uni_plan_submissions where id = pg_temp.fx('sub_direct_auto')),
+  'uni_plan_submissions direct insert auto-populates a valid public_id'
+);
+select pg_temp.assert_raises(
+  format($$ insert into public.uni_plan_submissions (student_id, status, public_id) values (%s, 'withdrawn', 'V7X2M8') $$, pg_temp.fx('sub_stu_2')),
+  'uni_plan_submissions uppercase public_id fails CHECK constraint', '23514'
+);
+select pg_temp.assert_raises(
+  format($$ insert into public.uni_plan_submissions (student_id, status, public_id) values (%s, 'withdrawn', 'u12345') $$, pg_temp.fx('sub_stu_2')),
+  'uni_plan_submissions disallowed char in public_id fails CHECK constraint', '23514'
+);
+select pg_temp.assert_raises(
+  format($$ insert into public.uni_plan_submissions (student_id, status, public_id) values (%s, 'withdrawn', 'abc12') $$, pg_temp.fx('sub_stu_2')),
+  'uni_plan_submissions short public_id fails CHECK constraint', '23514'
+);
+select pg_temp.assert_raises(
+  format($$ insert into public.uni_plan_submissions (student_id, status, public_id) values (%s, 'withdrawn', 'v7x2m8') $$, pg_temp.fx('sub_stu_2')),
+  'uni_plan_submissions duplicate public_id fails UNIQUE constraint', '23505'
+);
+
+-- Confirming/updating other columns succeeds; updating uni_plan_submissions.public_id is rejected.
+select pg_temp.act_as_staff();
+select public.confirm_uni_plan_submission(pg_temp.fx('sub_rpc_2'));
+select pg_temp.assert_eq(
+  (select status::text from public.uni_plan_submissions where id = pg_temp.fx('sub_rpc_2')), 'confirmed',
+  'confirming submission succeeds with immutability trigger'
+);
+select pg_temp.act_as_owner();
+select pg_temp.assert_raises(
+  format($$ update public.uni_plan_submissions set public_id = 'm8n7p6' where id = %s $$, pg_temp.fx('sub_rpc_2')),
+  'updating uni_plan_submissions.public_id is rejected', '23514'
+);
+
+-- Notification and scheduled_notification link rewriting for /submissions/<id>.
+do $$
+declare
+  v_sub_id   bigint := pg_temp.fx('sub_rpc_1');
+  v_sub_pub  text := (select public_id from public.uni_plan_submissions where id = v_sub_id);
+  v_staff    uuid := pg_temp.create_user('staff');
+  v_n1       bigint;
+  v_n2       bigint;
+  v_n3       bigint;
+  v_n4       bigint;
+  v_s1       bigint;
+  v_s2       bigint;
+begin
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'schedules', 'test', '/submissions/' || v_sub_id) returning id into v_n1;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'schedules', 'test', '/submissions/' || v_sub_id || '?from=inbox#top') returning id into v_n2;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'schedules', 'test', '/submissions/999999999') returning id into v_n3;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'schedules', 'test', '/submissions') returning id into v_n4;
+
+  insert into public.scheduled_notifications (module, kind, audience_type, audience_user_id, link, send_at)
+  values ('schedules', 'test', 'user', v_staff, '/submissions/' || v_sub_id, now()) returning id into v_s1;
+  insert into public.scheduled_notifications (module, kind, audience_type, audience_user_id, link, send_at)
+  values ('schedules', 'test', 'user', v_staff, '/submissions/999999999', now()) returning id into v_s2;
+
+  perform public.rewrite_entity_notification_links('/submissions', 'public.uni_plan_submissions');
+
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n1),
+    '/submissions/' || v_sub_pub, 'rewrites exact /submissions/<id> notification link');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n2),
+    '/submissions/' || v_sub_pub || '?from=inbox#top', 'preserves query and hash on /submissions/<id>');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n3),
+    '/submissions/999999999', 'leaves missing target /submissions/<id> untouched');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n4),
+    '/submissions', 'leaves /submissions untouched');
+
+  perform pg_temp.assert_eq((select link from public.scheduled_notifications where id = v_s1),
+    '/submissions/' || v_sub_pub, 'rewrites scheduled_notifications /submissions/<id>');
+  perform pg_temp.assert_eq((select link from public.scheduled_notifications where id = v_s2),
+    '/submissions/999999999', 'leaves scheduled_notifications missing target untouched');
+end $$;
+
 -- Collision retry: stub generate_public_id() in this rolled-back transaction to collide twice then yield 'bbbbbb'.
 create or replace function public.generate_public_id()
 returns text
