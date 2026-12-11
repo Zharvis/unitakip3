@@ -1,0 +1,131 @@
+# Schedules: domain details
+
+The rules behind the Schedules Module's terms. Each term's definition is in `docs/CONTEXT.md`;
+this page holds what the definition leaves out. Keep a new rule here, under its term.
+
+## Terms
+
+### Uni plan
+
+It has **no validity period**: editing it overwrites it. Staff see when it **last changed** ("never"
+if it was never entered): adding, editing or removing an entry, clearing the plan and confirming a
+Uni plan submission count, the last even when the entries stay the same; Travel time and pausing
+don't. That date is read from `audit_log` by `uni_plan_last_changed()`, not stored; staff may read
+anyone's, a Student account only its own. (Stored in `student_schedule_entries`, read and changed
+through `modules/schedules/uni-plan.ts`.)
+
+### Out of date
+
+With no date set, no plan is, and an inactive student's plan never is. Staff see an "Out of date"
+badge and a Needs attention filter; on My week the student is asked to send a new Uni plan, also
+while their plan is paused, until they have a pending submission or the plan changes. It is a flag
+only: the board, Coming up next and My week's calendar keep using the plan. A student whose plan
+really is unchanged resubmits it; confirming it counts as a change. (`uniPlan.withStatus` and
+`uniPlan.statusAll` in `modules/schedules/uni-plan.ts`)
+
+### Needs attention
+
+The **Roster**'s Students list flags what is wrong with the roster itself: **No Group** (Clubs don't
+count) and **No Student account** (none linked). Schedules' Uni plans section flags what is wrong
+with a student's schedule: **No Uni plan** (the Uni plan is empty and the latest submission wasn't
+confirmed; a confirmed empty submission means "no uni classes"), **Out of date** (see above), **No
+Travel time** and **Paused** (*outside paused* is on). An inactive student has no flags in either
+place. (`students.list` in `lib/students.ts`; `uniPlan.statusAll` in
+`modules/schedules/uni-plan.ts`, which also holds what a missing or out-of-date Uni plan means)
+
+### Travel time
+
+Before a Uni day, the student is on the way to Uni for that long; after it, they are on the way
+back. It is set in whole minutes, from 1 to 180, and it is optional: a student without one has no
+travel before or after their Uni day. Travel never crosses midnight; it is cut off at the start or
+end of the day. Only staff set it; it is not part of a Uni plan submission. Holiday mode and
+*outside paused* pause it along with the Uni plan.
+
+### Uni plan submission
+
+Its status is `pending`, `confirmed`, `rejected` (with an optional reason) or `withdrawn`. A student
+has at most one pending submission; submitting again replaces it. Any staff member can **confirm**
+it (overwrites the whole Uni plan with the submitted entries) or **reject** it, as submitted,
+without editing. Decided submissions are kept as a record of requests. Students can't submit Group
+plans, Club plans or Exceptions. (`modules/schedules/uni-plan-submission.ts`)
+
+### Block
+
+Every screen labels a block by its source: an Exception by its title, a Group or Club block by its
+name (a Club block is marked as a Club), a Uni plan block by "Uni" (a gap in the Uni day too, with
+no entry title), a Travel time block by "To Uni" or "From Uni", the default block by "Facility". The
+entry's title is shown next to the label when it differs, and the location when the label doesn't
+already name it. (`modules/schedules/block.ts`)
+
+### Exception
+
+Staff can edit one in place (its start, end, location, title and note), also after it has ended
+while it is still listed; it can't be moved to another student (remove it and add it again). Every
+edit shows in History. Staff can add one for several students at once (up to 100, from the student
+list's selection): each active student gets their own, independent Exception, as if it were added on
+their page, and inactive students are skipped. It is added for all of them or for none; nothing
+links them afterwards, and History shows one entry per student. (`modules/schedules/exceptions.ts`)
+
+### Archived plan
+
+Staff can inspect them, rename them, permanently delete them (with confirmation), or **activate**
+one — copying its entries into the active plan (first auto-archiving the outgoing active plan, with
+an optional name prompt, if it has entries) while leaving the Archived plan intact. Archived plan
+entries still reference Locations with `ON DELETE RESTRICT`; deleting an unused Archived plan frees
+those references (ADR 0007).
+
+### Holiday mode
+
+It depends on T, so the board's time slider shows a future holiday as paused (ADR 0002). Screens
+that say Holiday mode is in effect name the Holiday period, the manual switch, or both when the
+switch is on during a period. The switch stays for unplanned closures. (`holiday_at(timestamptz)`,
+`modules/schedules/holiday.ts`)
+
+### Holiday period
+
+It runs from facility midnight at the start of its first day to facility midnight after its last
+day, also across a daylight-saving change. A period that ends before it starts is rejected; periods
+may overlap. Admins add, edit and delete them on the Settings page, which lists the current and
+upcoming ones; staff and Student accounts read them. Every change shows in History under Settings.
+
+## UI conventions
+
+- Detail pages (student, Group, Club) show plans **read-only**. Plans are edited on a dedicated page
+  (`/students/[id]/plan`, `/groups/[id]/plan`, `/clubs/[id]/plan`), reached through an **Edit** button. Adding or
+  removing entries, pausing/resuming, clearing a Uni plan, and archiving, activating, renaming or
+  deleting Group/Club Archived plans happen only there. Group and Club detail pages show a read-only
+  **Archived plans** section only when at least one Archived plan exists (single-plan Groups and
+  Clubs stay uncluttered). Group and Club list cards show member count, active plan entry count
+  (or "No active plan"), and the Archived plan count only when at least one exists.
+- Exceptions are added through the one Exception dialog in three places: the student page (student
+  fixed), the Upcoming Exceptions overview (`/exceptions`, a required dropdown of active students,
+  narrowed by the overview's Group filter) and the board's answer for a single student. Listed Exceptions (student page, overview) are read-only rows with their
+  own Edit and Remove buttons.
+- **No Uni plan** on the board: a student in the Facility by default (nothing else applies) whose
+  Uni plan is empty and not paused is listed apart from every room, as the board can't tell whether
+  they are at Uni. An Exception, Group or Club block still places them in that room; while holiday
+  mode or their outside-paused switch pauses the plan, they stay in the Facility.
+  (`uniPlan.missing`, `arrangeRooms`)
+
+## History
+
+- Archiving, activating, renaming and deleting a Group or Club **Archived plan** each write a single
+  clean `audit_log` entry under that Group's or Club's History rather than logging per-entry
+  deletes/inserts, while direct active-plan entry edits keep logging per entry. Changes to a
+  Student's Travel time are logged in `audit_log` the same way (under `student_travel_time`), so
+  History shows them. Settings are audited too: turning Holiday mode on or off and setting or
+  clearing **Uni plans expected from** are logged under `schedules_settings` (Schedules' own
+  settings row, before and after); an update that changes none of them writes no entry. Entries from
+  before those settings moved out of `app_settings` stay logged under `app_settings` (and historical
+  entries mentioning the removed `season_id` / `active_season_id` degrade gracefully). Adding,
+  editing and deleting a Holiday period is logged under `holiday_periods` (with authorship on the
+  row, like plan entries). History lists all of these under Schedules' "Settings" kind, never under
+  a student, Group or Club.
+
+## Out of scope
+
+- Automatic plan versioning, dated plan validity periods, editable inactive/draft Group or Club plans, or Uni plan archives.
+- Entries that run past midnight.
+- Importing from external calendars.
+- Per-group exceptions, such as cancelling one football session.
+- Staff editing a submission before confirming it.

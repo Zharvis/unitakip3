@@ -1,0 +1,114 @@
+# Attendance: domain details
+
+The rules behind the Attendance Module's terms. Each term's definition is in `docs/CONTEXT.md`;
+this page holds what the definition leaves out. Keep a new rule here, under its term.
+
+## Terms
+
+### Roll call
+
+Pressing **New roll call** immediately opens one for every active Student with no title selected
+yet. Staff pick a **Roll call title** from a dropdown inside the Roll call (leaving while untitled
+warns first; saving requires a title), can limit the students behind a filter button (every active
+Student, one Group, one Club, a selection, or those the board expects at one Location at that moment
+— keeping marks and notes for students who stay), go through the students giving each a **Roll call
+mark** (with an optional note), and save it; it can be edited afterwards. Marks are stored as they
+are given, so staff can leave and come back while it is open; saving only finishes it. Students can
+be added or removed while it is open, and corrected after it is saved; staff can also adjust a Roll
+call's date (keeping its time of day, never in the future) while open or after saving. Staff can
+also toggle an edit mode on the Attendance Report's matrix view to batch-edit marks on existing rows
+across saved Roll calls (never adding students who were not in a Roll call, preserving existing
+notes, and applying active marks or clearing to unmarked), reviewing a summary of all net changes
+and confirming before they are saved atomically and logged per row in History. A saved Roll call can
+be **copied**, for Roll calls taken back to back where little changes: the copy is a new open Roll
+call, untitled, for the same (still active) students chosen the same way, each with the mark they
+had (unless that mark has been retired); notes don't carry over, and the marks count as given by
+whoever copied it. Next to each student it shows the Block the board gave them when they were added
+(at the start or later), kept as it was then, as information only. A mark is the staff member's own
+judgement and never follows from the schedule, with one exception: a **Prefilled mark**. It is not
+tied to any Group or Club plan, there are no recurring Roll calls, and it never changes the board,
+which stays a projection of the schedules.
+
+### Roll call mark
+
+Each mark has a required short **code** (1–2 lowercase letters or digits, e.g. `e`, `u`, `kr`;
+unique, retired marks included; suggested from the name on creation, changeable), shown wherever the
+mark appears; only present and absent show an icon (✓ and ✗) instead. In a Roll call each student's
+row has three mark buttons: present, absent, and the **other-marks button**, which shows the code of
+the mark it holds and steps through every active mark other than present and absent, in list order,
+then back to unmarked; it never gives present or absent. Present and absent always come first in the
+list; excused can't be deleted or retired, so the other-marks button always has at least one mark.
+
+### Prefilled mark
+
+Only that Block counts, so where Exceptions overlap the one the board shows decides. It is a real
+mark (the Report counts it like any other, without telling it apart, and it needs no confirmation),
+given by the schedule and not by a person: staff see "from Exception", a Roll call taker sees only
+"set automatically" and never learns of the Exception. History shows it like any other mark, with no
+person. It is set once and never follows later changes to the Exception or the link; when staff
+change it, it becomes their own mark. Group, Club and Uni plan Blocks never prefill (ADR 0009).
+
+### Mark link
+
+One mark can have several Locations; a Location is linked to at most one mark. Any mark can be
+linked, present included. A retired mark keeps its links but gives no Prefilled marks until it is
+restored; deleting a Location removes its link. It belongs to Attendance; the Location itself
+doesn't change (ADR 0009).
+
+### Mark weight
+
+Present is always 100% and absent always 0%; neither can be changed. 0% is not the same as Not
+counted: 0% counts like absent. Excused and every newly added mark start as Not counted. Admins set
+weights. Changing a weight changes every rate, past periods included.
+
+### Attendance rate
+
+The unit is a Roll call, not a day: filter by Roll call title to get "one per day". Not counted
+marks and unmarked students are left out on both sides of the fraction, so 28 Roll calls with one
+Not counted mark give a rate out of 27. With nothing counted, there is no rate ("—"). Staff see
+every student's; a Student account sees only its own, with its Rate band.
+
+### My attendance
+
+On Home it is a calendar of the last 4 weeks, each day showing that day's marks; opening it shows
+the Attendance rate with its Rate band over the current **Cycle** (falling back to the same 4 weeks
+when no Cycle covers today), then every marked Roll call (title, date and time, mark) back to the
+first, filterable to those not present. A student with no marks yet still sees it: an empty calendar
+saying "No roll calls yet" and a rate of "—". A mark corrected after saving simply shows the current
+mark, with no trace of the change and no Notification. A Roll call taker sees their own like anyone
+else and still never another student's.
+
+### Rate band
+
+Both levels are admin settings in steps of 5%, by default 90% and 75%, the lower always below the
+upper; the unrounded rate decides the band. A Student account sees it on its own rate. Staff see it
+on a student's rate, on the average of each Group's rates and on the average of all shown students'
+rates (each student counts equally, students without a rate are skipped).
+
+### Roll call taker
+
+Only admins grant or withdraw it; it lapses when the account stops being an active, linked Student
+account. A taker starts Roll calls, gives marks and notes (their own row included), adds or removes
+students and saves; they may edit any Roll call while it is open, and none once it is saved. Their
+list shows every open Roll call except those scoped to a Location, which they never see, and, for an
+hour after saving, the Roll calls they took (started or saved), read-only, which they can copy into
+a new one. They never delete Roll calls, see the Report or a student's attendance history, or see
+Blocks or the "expected at a Location" filter. Withdrawing the grant keeps their marks and leaves
+any open Roll call for staff to finish. Staff see who took each Roll call. Attendance shows up in
+their drawer and Home inside the Student account's shell, Roll calls section only. They get no
+Notification about the grant.
+
+### Cycle
+
+Roll calls are never linked to a Cycle: Attendance simply uses the Cycle covering today as the
+default date range for its Report, Roster Student panel, staff student attendance page (with a quick
+Cycle selector listing all Cycles newest-first that fills `?from=&to=`) and a Student account's **My
+attendance** rate (staff views fall back to the current calendar month when no Cycle covers today;
+**My attendance** falls back to its Monday-aligned 4-week window).
+
+## Out of scope
+
+- Roll calls that start automatically or on a schedule.
+- Student accounts seeing Roll calls, unless they are a Roll call taker (a Student account sees only its own marks from saved Roll calls).
+- Roll call Notifications.
+- A "mark the rest" bulk action.

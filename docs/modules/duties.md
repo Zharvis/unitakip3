@@ -1,0 +1,109 @@
+# Duties: domain details
+
+The rules behind the Duties Module's terms. Each term's definition is in `docs/CONTEXT.md`;
+this page holds what the definition leaves out. Keep a new rule here, under its term.
+
+## Terms
+
+### Duty
+
+Staff manage Duties through the `draft` → `active` → `archived` lifecycle (`/duties`,
+`/duties/draft`, `/duties/archive`, `/duties/[id]`). Student accounts remain strictly read-only at
+`/me/duties` (keeping Laundry booking as the first Module where Student accounts write Module data
+per ADR 0006): the page is titled **Duties** and shows the whole active Duty plan under its title
+and publish time (no round number): every active Duty type by full name (no short code) under its
+Duty area heading, in canonical order, with its instructions and the plain-text full names of the
+active Students on it, or "Nobody assigned". The student's own entries are highlighted in place,
+with no separate card; a student with no Duty sees one line saying so. Their Home tile still
+summarises only their own Duties — never drafts, archived plans, inactive Students, or other
+Students' profiles or schedules.
+
+### Duty area
+
+A visual section for organizing **Duty types** (e.g. "Kitchen", "Hallway") managed by admins in
+Settings (readable by all staff): a unique trimmed name (1–120 characters, case-insensitive trimmed
+uniqueness) and manual display order, with no colour swatch, short code, or retire state. Distinct
+from student **Groups** and Schedules **Locations**. One seeded **default Duty area** (initially
+named "General") always exists: admins can rename and reorder it, but never delete it or move its
+default role elsewhere. Deleting any other Duty area moves all of its Duty types (active and
+retired) to the end of the default Duty area in their existing relative order. Duty areas are
+strictly for visual grouping and sorting — on staff views and as headings on a Student account's
+Duties page — add no toolbar filter, and have no effect on Fairness tally calculations or
+fair-assign.
+
+### Duty type
+
+One entry in the facility's ordered chore catalog managed by admins in Settings (`duty_types`,
+readable by all staff): a unique trimmed name (1–120 characters, case-insensitive trimmed
+uniqueness), a required unique short **code** (1–4 uppercase alphanumeric characters without spaces,
+case-insensitive uniqueness across active and retired Duty types, auto-suggested from the name on
+creation), optional plain-text instructions (up to 1,000 characters), a required **Duty area**
+(defaulting to the default Duty area on creation, changeable during creation and afterwards,
+evaluated live across active, draft, and archived views), manual display order within its Duty area
+(canonical display order is Duty area order, then Duty type order within that area, owned in code by
+`modules/duties/duty-order.ts`), and retire/restore state. Deleting a Duty type is blocked once
+referenced by any active, draft, or archived plan. Retiring one removes its assignments from the
+active plan (audited in Core History and notifying affected active Students) and from any open draft
+(unaudited), while leaving archived plans intact.
+
+### Duty plan
+
+At most one shared `draft` and at most one `active` plan exist at a time. New rounds are planned in
+the shared draft; publishing atomically archives the previous active plan, promotes the draft to
+active, records the publish and per-Student changes in Core History, and notifies active Students
+whose Duties changed. Staff view and plan rounds through a **Round matrix** (Students × numbered
+rounds using Duty short codes, with the open draft as the editable rightmost column), a **Fairness
+tally** (per-Student assignment counts per active Duty type over a selectable round window,
+live-including the open draft), a **Coverage** summary (live assigned count per active Duty type),
+and a printable/copyable **Current round** readout. Archived plans remain reference records that
+staff can inspect and copy into a new draft (omitting inactive Students and retired Duty types).
+Staff can **record a past round**: an archived Duty plan created directly (outside the shared draft,
+optionally starting from a copy of an existing plan) with a chosen publish time earlier than the
+active plan's, holding at least one assignment and only active Students and active Duty types. A
+publish time is a facility-local date and time (ties ordered by creation). It slots into the round
+sequence by publish time (renumbering later rounds), counts toward the Fairness tally like any
+published round, and notifies nobody. Staff can **edit** the active plan in place (no new round,
+publish time locked; active Students whose Duties changed are notified) and any archived plan
+(title, assignments and publish time, which stays earlier than the active plan's; nobody is
+notified). Edits add only active Students and active Duty types, but keep (and can remove) inactive
+Students and retired Duty types already on an archived plan. An edit or delete is refused if the
+plan changed since it was opened (ADR 0014). Staff can **delete** an archived plan (renumbering
+later rounds) but never the active plan, which is replaced only by publishing. Every edit and delete
+is confirmed first: an edit confirmation lists the per-Student changes plus any title or
+publish-time change (and, for the active plan, who will be notified); a delete confirmation names
+the round and warns that later rounds will be renumbered.
+
+## History
+
+- Duties' catalog (`duty_areas` and `duty_types`) uses `write_audit_log` so every area creation,
+  rename, reorder, and deletion, and every Duty type addition, edit (including area changes),
+  reorder, retirement, restoration, and deletion appears under Duties' "Duty types" kind. Duty plans
+  and assignments (`duty_plans`, `duty_assignments`) follow Attendance's custom auditing convention
+  so creating, editing, or discarding an unpublished draft writes zero entries to `audit_log`:
+  publishing writes one `duty_plans` entry (title, publish time, covered/unassigned active Duty type
+  counts, and assigned Student count) and one `duty_assignments` entry per changed Student (carrying
+  numeric `student_id` and preserved Duty type names and IDs; unchanged Students write none), and
+  retiring a Duty type writes one `duty_assignments` removal entry per Student removed from the
+  active plan (preserving the retired Duty type's name snapshot; draft-only removals write none).
+  Recording a past round, editing the active or an archived plan, and deleting an archived plan are
+  audited the same way (one `duty_plans` entry plus one `duty_assignments` entry per changed
+  Student); a deletion keeps a snapshot of the plan's title, publish time and assignments so History
+  still reads correctly once the plan is gone. History lists both under Duties' "Duty plans" kind
+  and in each affected Student's History.
+
+## Out of scope
+
+- Unreviewed or scheduled automatic rota generation (staff edit manually and may trigger a fair-fill for unassigned draft Students using the Fairness tally, always reviewing before publishing).
+- Target headcounts per Duty type.
+- Yearly Duty cycles or separate cycle tabs (fairness uses a selectable round window instead).
+- Separate excused / on-leave duty status (unassigned Students appear as `-`).
+- Completion tracking (marking Duties done or missed).
+- Duty swaps or student-initiated swap requests.
+- Dated or weekday-specific Duties, or scheduled daily reminders.
+- Assigning Duties directly to Groups or Clubs (Groups and Clubs serve as filters only).
+- Filtering by Duty area or weighting Fairness / fair-assign by Duty area (Duty areas are strictly visual grouping and sorting).
+- Student-side writes to Duties (Student accounts stay read-only per ADR 0006), or Print / Copy as text for Student accounts.
+- Notifying Students whose own Duties did not change when a plan is published, even though every Student account sees the whole plan.
+- Deleting the active Duty plan (it is only ever replaced by publishing a new one).
+- Backdating a round later than the active plan, or recording past rounds with inactive Students or retired Duty types.
+- Interaction with Schedules (Holiday mode, Outside paused, Exceptions, and the Live board).
