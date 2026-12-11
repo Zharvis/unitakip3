@@ -64,7 +64,7 @@ export async function StudentPanel({ supabase, i18n, student }: StudentPanelProp
             </h2>
             <span className="text-sm">{t("submissions.submittedAt", { time: f.dateTime(submission.submitted_at) })}</span>
             <Link
-              href={`/submissions/${submission.id}`}
+              href={`/submissions/${submission.public_id}`}
               className="ms-auto inline-flex items-center gap-1 text-sm font-semibold hover:underline"
             >
               {t("students.pending.fullView")}

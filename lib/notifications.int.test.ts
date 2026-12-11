@@ -148,13 +148,13 @@ describe("Notification audiences and the inbox", () => {
     const [first] = await sender.send({
       kind: NOTE.id,
       audience: { type: "user", userId: staff1.id },
-      link: "/submissions/10",
+      link: "/submissions/k9x2m8",
       settleKey: "sub:10",
     });
     await sender.send({
       kind: NOTE.id,
       audience: { type: "user", userId: staff2.id },
-      link: "/submissions/10",
+      link: "/submissions/k9x2m8",
       settleKey: "sub:10",
     });
     const [second] = await sender.send({

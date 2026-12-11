@@ -26,7 +26,7 @@ const SUB = {
 const PAYLOAD = {
   title: "New Uni plan submission",
   body: "A student submitted a Uni plan for review.",
-  link: "/submissions/42",
+  link: "/submissions/k9x2m8",
 };
 
 const VAPID = {

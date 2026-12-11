@@ -55,7 +55,7 @@ async function dispatchPush(listeners: Map<string, Listener>, payload: Record<st
 
 async function dispatchNotificationClick(
   listeners: Map<string, Listener>,
-  link = "/submissions/42",
+  link = "/submissions/k9x2m8",
 ) {
   let pending: Promise<unknown> | undefined;
   const close = vi.fn();
@@ -82,9 +82,9 @@ describe("public/sw.js notificationclick", () => {
     };
 
     const { listeners, openWindow } = loadServiceWorker([client]);
-    await dispatchNotificationClick(listeners, "/submissions/42");
+    await dispatchNotificationClick(listeners, "/submissions/k9x2m8");
 
-    expect(client.navigate).toHaveBeenCalledWith("https://unitakip.example/submissions/42");
+    expect(client.navigate).toHaveBeenCalledWith("https://unitakip.example/submissions/k9x2m8");
     expect(navigatedFocus).toHaveBeenCalledTimes(1);
     expect(originalFocus).not.toHaveBeenCalled();
     expect(openWindow).not.toHaveBeenCalled();
@@ -100,11 +100,11 @@ describe("public/sw.js notificationclick", () => {
     };
 
     const { listeners, openWindow } = loadServiceWorker([client]);
-    await dispatchNotificationClick(listeners, "/submissions/42");
+    await dispatchNotificationClick(listeners, "/submissions/k9x2m8");
 
-    expect(client.navigate).toHaveBeenCalledWith("https://unitakip.example/submissions/42");
+    expect(client.navigate).toHaveBeenCalledWith("https://unitakip.example/submissions/k9x2m8");
     expect(client.focus).not.toHaveBeenCalled();
-    expect(openWindow).toHaveBeenCalledWith("https://unitakip.example/submissions/42");
+    expect(openWindow).toHaveBeenCalledWith("https://unitakip.example/submissions/k9x2m8");
   });
 
   it("falls back to clients.openWindow() when client.navigate() resolves to null", async () => {

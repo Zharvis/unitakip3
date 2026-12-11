@@ -39,7 +39,7 @@ export function SubmissionHistory({
           {s.withdrawnAt && <span>{t("students.account.withdrawnAt", { time: f.dateTime(s.withdrawnAt) })}</span>}
           {s.reason && <span className="text-mute">{t("submissions.reasonIs", { reason: s.reason })}</span>}
           {linked && (
-            <Link href={`/submissions/${s.id}`} className="ms-auto inline-flex items-center gap-1 text-xs underline">
+            <Link href={`/submissions/${s.publicId}`} className="ms-auto inline-flex items-center gap-1 text-xs underline">
               {t("students.account.view")}
               <ArrowRight className="size-3 rtl:rotate-180" aria-hidden />
             </Link>
