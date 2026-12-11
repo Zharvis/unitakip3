@@ -14,6 +14,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, inject } from "vitest";
 import type { Database } from "@/lib/database.types";
+import { GENERATED_PUBLIC_ID } from "@/lib/supabase";
 import { backdateRollCalls } from "./backdate";
 
 type Tables = Database["public"]["Tables"];
@@ -105,8 +106,7 @@ export function setupFixtures() {
     const row = must(
       await db
         .from("groups")
-        // Generated Insert types require public_id even though BEFORE INSERT trigger assign_public_id populates it.
-        .insert({ name: uniqueName(name), kind, public_id: undefined as unknown as string })
+        .insert({ name: uniqueName(name), kind, public_id: GENERATED_PUBLIC_ID })
         .select()
         .single(),
       `${kind} ${name}`,
@@ -166,8 +166,7 @@ export function setupFixtures() {
             is_active: isActive,
             outside_paused: outsidePaused,
             travel_minutes: travelMinutes,
-            // Generated Insert types require public_id even though BEFORE INSERT trigger assign_public_id populates it.
-            public_id: undefined as unknown as string,
+            public_id: GENERATED_PUBLIC_ID,
           })
           .select()
           .single(),
@@ -374,9 +373,8 @@ export function setupFixtures() {
         "roll call title",
       );
       created.rollCallTitles.push(title.id);
-      // Generated Insert types require public_id even though BEFORE INSERT trigger assign_public_id populates it.
       const { id } = must(
-        await db.from("roll_calls").insert({ title_id: title.id, public_id: undefined as unknown as string }).select("id").single(),
+        await db.from("roll_calls").insert({ title_id: title.id, public_id: GENERATED_PUBLIC_ID }).select("id").single(),
         "roll call",
       );
       must(await db.from("roll_call_students").insert({ roll_call_id: id, student_id: studentId, mark_id: markId }).select(), "roll call student");

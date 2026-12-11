@@ -6,6 +6,25 @@ import { input } from "@/components/ui";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 
+/** Adapts client-state `groupId: number | null` filtering to `GroupFilterSelect`'s `publicId` value. */
+export function DutiesGroupFilter({
+  groups,
+  groupId,
+  onGroupChange,
+}: {
+  groups: readonly { id: number; publicId: string; name: string; kind: GroupKind }[];
+  groupId: number | null;
+  onGroupChange: (next: number | null) => void;
+}) {
+  return (
+    <GroupFilterSelect
+      value={groups.find((g) => g.id === groupId)?.publicId ?? null}
+      groups={groups}
+      onChange={(publicId) => onGroupChange(groups.find((g) => g.publicId === publicId)?.id ?? null)}
+    />
+  );
+}
+
 /**
  * Shared Duties toolbar for `/duties` (#149, #150, #151) and `/duties/draft` (#152):
  * - Optional leading slot (e.g. Round Matrix / Current Round view switch in #150)
@@ -50,11 +69,7 @@ export function DutiesToolbar({
       )}
 
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-        <GroupFilterSelect
-          value={groups.find((g) => g.id === groupId)?.publicId ?? null}
-          groups={groups}
-          onChange={(publicId) => onGroupChange(groups.find((g) => g.publicId === publicId)?.id ?? null)}
-        />
+        <DutiesGroupFilter groups={groups} groupId={groupId} onGroupChange={onGroupChange} />
 
         <div className="relative min-w-[11rem] flex-1 sm:max-w-xs sm:flex-initial">
           <Search

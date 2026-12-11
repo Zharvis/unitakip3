@@ -15,7 +15,7 @@ import { groupSections, type GroupSection } from "@/lib/group-sections";
 import type { I18n } from "@/lib/i18n/core";
 import { ROSTER_FLAGS, type RosterFlag } from "@/lib/roster";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
-import type { Supabase } from "@/lib/supabase";
+import { GENERATED_PUBLIC_ID, type Supabase } from "@/lib/supabase";
 
 const STUDENT_ERRORS = {
   "23514": "errors.nameRequired",
@@ -247,8 +247,7 @@ export async function create(supabase: Supabase, input: StudentNameInput): Promi
   const row = parseStudentName(input);
   const { data, error } = await supabase
     .from("students")
-    // Generated Insert types require public_id even though BEFORE INSERT trigger assign_public_id populates it.
-    .insert({ ...row, public_id: undefined as unknown as string })
+    .insert({ ...row, public_id: GENERATED_PUBLIC_ID })
     .select("id")
     .single();
   throwFor(error, STUDENT_ERRORS);
@@ -276,7 +275,7 @@ export async function createMany(supabase: Supabase, rawList: string): Promise<C
         fresh.map(({ first_name, last_name }) => ({
           first_name,
           last_name,
-          public_id: undefined as unknown as string,
+          public_id: GENERATED_PUBLIC_ID,
         })),
       );
     throwFor(error, STUDENT_ERRORS);

@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, Check, Eraser, Pause, Play, Save } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { check, parsePublicId } from "@/lib/action";
+import { parsePublicId } from "@/lib/action";
 import { studentHref } from "@/lib/routes";
+import * as students from "@/lib/students";
 import { holidayModeText } from "@/modules/schedules/holiday-period";
 import * as uniPlan from "@/modules/schedules/uni-plan";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -33,9 +34,7 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
   const [{ supabase }, i18n] = await Promise.all([requireStaff(), getI18n()]);
   const { t } = i18n;
 
-  const { data: student } = check(
-    await supabase.from("students").select("id, public_id, first_name, last_name").eq("public_id", publicId).maybeSingle(),
-  );
+  const student = await students.byPublicId(supabase, publicId);
   if (!student) notFound();
   const plan = await uniPlan.of(supabase, student.id);
   if (!plan) notFound();
@@ -44,13 +43,13 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Link href={studentHref(student.public_id)} className={backLink}>
+        <Link href={studentHref(student.publicId)} className={backLink}>
           <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
-          {t("common.fullName", { first: student.first_name, last: student.last_name })}
+          {t("common.fullName", { first: student.firstName, last: student.lastName })}
         </Link>
         <h1 className="text-2xl font-bold tracking-[-0.01em]">{t("students.plan.title")}</h1>
         {plan.holiday && <Badge tone="amber">{holidayModeText(i18n, plan.holiday, "badge")}</Badge>}
-        <Link href={studentHref(student.public_id)} className={`${btn.primary} ms-auto`}>
+        <Link href={studentHref(student.publicId)} className={`${btn.primary} ms-auto`}>
           <Check aria-hidden />
           {t("common.done")}
         </Link>

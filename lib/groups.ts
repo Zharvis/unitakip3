@@ -15,7 +15,7 @@ import "server-only";
 import { cache } from "react";
 import { UserError, check, idArg, parsePublicId, throwFor } from "@/lib/action";
 import { KIND, isGroupKind, type GroupKind } from "@/lib/group-kind";
-import type { Supabase } from "@/lib/supabase";
+import { GENERATED_PUBLIC_ID, type Supabase } from "@/lib/supabase";
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 const ID_CHUNK_SIZE = 200;
@@ -237,8 +237,7 @@ export async function create(supabase: Supabase, kind: GroupKind, input: GroupIn
   const row = parseGroupInput(input);
   const { data, error } = await supabase
     .from("groups")
-    // Generated Insert types require public_id even though BEFORE INSERT trigger assign_public_id populates it.
-    .insert({ kind: groupKind, ...row, public_id: undefined as unknown as string })
+    .insert({ kind: groupKind, ...row, public_id: GENERATED_PUBLIC_ID })
     .select("id")
     .single();
   throwFor(error, GROUP_ERRORS);

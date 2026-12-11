@@ -2,15 +2,27 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 
+function updateRollCallTimestamps(column: "started_at" | "saved_at", timestamps: Record<number, string>) {
+  const values = Object.entries(timestamps)
+    .map(([id, at]) => `(${Number(id)}, '${new Date(at).toISOString()}'::timestamptz)`)
+    .join(", ");
+  psql(`update public.roll_calls rc set ${column} = v.at from (values ${values}) v(id, at) where rc.id = v.id;`);
+}
+
 /**
  * Moves Roll calls' start back in time. The database always starts a Roll call now, so this goes
  * around its triggers, over psql as for `pnpm test:db` (TEST_DATABASE_URL in .env.test.local).
  */
 export function backdateRollCalls(startedAt: Record<number, string>) {
-  const values = Object.entries(startedAt)
-    .map(([id, at]) => `(${Number(id)}, '${new Date(at).toISOString()}'::timestamptz)`)
-    .join(", ");
-  psql(`update public.roll_calls rc set started_at = v.at from (values ${values}) v(id, at) where rc.id = v.id;`);
+  updateRollCallTimestamps("started_at", startedAt);
+}
+
+/**
+ * Moves Roll calls' `saved_at` timestamp back in time, bypassing `roll_call_lifecycle` so tests
+ * can exercise the 1-hour Roll call taker expiry window.
+ */
+export function backdateSavedRollCalls(savedAt: Record<number, string>) {
+  updateRollCallTimestamps("saved_at", savedAt);
 }
 
 /**
