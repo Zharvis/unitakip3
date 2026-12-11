@@ -72,6 +72,7 @@ function makeInput({
     const lastName = isTurkish ? `Çağlar-${id}` : isGerman ? `Müller-Großmann-${id}` : `Van Der Berg-${id}`;
     return {
       studentId: id,
+      publicId: `st${String(id).padStart(4, "0")}`,
       firstName,
       lastName,
       name: `${firstName} ${lastName}`,

@@ -27,7 +27,7 @@ export async function StudentPanel({ supabase, i18n, student }: StudentPanelProp
     <Card
       title={t("attendance.report.rate")}
       actions={
-        <Link href={studentHref(student.id, { period })} className={btn.secondary}>
+        <Link href={studentHref(student.publicId, { period })} className={btn.secondary}>
           {t("attendance.panel.all")}
           <ArrowRight aria-hidden className="rtl:rotate-180" />
         </Link>

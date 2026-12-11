@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, History, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
-import { check, parseId } from "@/lib/action";
+import { check, parsePublicId } from "@/lib/action";
 import { kindSections } from "@/lib/group-kind";
 import { getGroups, groupOf } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -43,16 +43,16 @@ export default async function StudentPage({ params, searchParams }: Props) {
 }
 
 async function Student({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
-  const id = parseId((await params).id);
-  if (id === null) notFound();
+  const publicId = parsePublicId((await params).id);
+  if (publicId === null) notFound();
   const [{ supabase, staff }, i18n, query] = await Promise.all([requireStaff(), getI18n(), searchParams]);
   const { t } = i18n;
 
   const [{ data: student }, groups] = await Promise.all([
     supabase
       .from("students")
-      .select("id, first_name, last_name, is_active, group_members(group_id, group_kind)")
-      .eq("id", id)
+      .select("id, public_id, first_name, last_name, is_active, group_members(group_id, group_kind)")
+      .eq("public_id", publicId)
       .maybeSingle()
       .then(check),
     getGroups(supabase),
@@ -82,7 +82,7 @@ async function Student({ params, searchParams }: Pick<Props, "params" | "searchP
           </Link>
           <h1 className="text-2xl font-bold tracking-[-0.01em]">{name}</h1>
           {!student.is_active && <Badge>{t("common.inactive")}</Badge>}
-          <Link href={`/history?student=${student.id}`} className={`${btn.secondary} ms-auto`}>
+          <Link href={`/history?student=${student.public_id}`} className={`${btn.secondary} ms-auto`}>
             <History aria-hidden />
             {t("nav.history")}
           </Link>
@@ -104,7 +104,7 @@ async function Student({ params, searchParams }: Pick<Props, "params" | "searchP
           {tabs.map((tab) => (
             <Link
               key={tab.id}
-              href={studentHref(student.id, { tab: tab.id })}
+              href={studentHref(student.public_id, { tab: tab.id })}
               aria-current={tab.id === open ? "page" : undefined}
               className={tab.id === open ? btn.primary : btn.ghost}
             >
@@ -126,6 +126,7 @@ async function Student({ params, searchParams }: Pick<Props, "params" | "searchP
             viewer={staff}
             student={{
               id: student.id,
+              publicId: student.public_id,
               firstName: student.first_name,
               lastName: student.last_name,
               isActive: student.is_active,

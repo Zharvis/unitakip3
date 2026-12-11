@@ -83,6 +83,7 @@ const sections: ReportSection[] = [
     students: [
       {
         studentId: 1,
+        publicId: "st0001",
         firstName: "Ada",
         lastName: "Lovelace",
         name: "Ada Lovelace",
@@ -95,6 +96,7 @@ const sections: ReportSection[] = [
       },
       {
         studentId: 2,
+        publicId: "st0002",
         firstName: "Ben",
         lastName: "Franklin",
         name: "Ben Franklin",
@@ -113,6 +115,7 @@ const sections: ReportSection[] = [
     students: [
       {
         studentId: 3,
+        publicId: "st0003",
         firstName: "Cem",
         lastName: "Kaya",
         name: "Cem Kaya",

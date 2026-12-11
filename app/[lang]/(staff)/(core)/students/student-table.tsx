@@ -217,7 +217,7 @@ export function StudentTable({
                             />
                             <div className={`flex min-w-0 flex-1 flex-col gap-1 ${dim}`}>
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                <Link href={studentHref(s.id)} className="min-w-0 break-words font-semibold text-ink hover:underline">
+                                <Link href={studentHref(s.publicId)} className="min-w-0 break-words font-semibold text-ink hover:underline">
                                   {s.name}
                                 </Link>
                                 {s.badges.map((b) => (
@@ -308,7 +308,7 @@ export function StudentTable({
                         </td>
                         <th scope="row" className={`py-2 pe-3 text-start font-normal ${dim}`}>
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <Link href={studentHref(s.id)} className="font-medium hover:underline">
+                            <Link href={studentHref(s.publicId)} className="font-medium hover:underline">
                               {s.name}
                             </Link>
                             {s.badges.map((b) => (

@@ -391,9 +391,9 @@ describe("statusAll", () => {
 
     // An inactive Student isn't listed or counted; a Club isn't the row's Group.
     expect(inClub.rows).toEqual([
-      { id: ready.id, name: name("Ali", ready.last_name), group: expect.objectContaining({ id: group.id, kind: "group" }), uniEntries: 2, lastChanged: expect.any(String), flags: [] },
-      { id: paused.id, name: name("Berk", paused.last_name), group: null, uniEntries: 0, lastChanged: null, flags: ["noUniPlan", "noTravelTime", "paused"] },
-      { id: outside.id, name: name("Deniz", outside.last_name), group: null, uniEntries: 0, lastChanged: null, flags: ["noUniPlan", "noTravelTime"] },
+      { id: ready.id, publicId: ready.public_id, name: name("Ali", ready.last_name), group: expect.objectContaining({ id: group.id, kind: "group" }), uniEntries: 2, lastChanged: expect.any(String), flags: [] },
+      { id: paused.id, publicId: paused.public_id, name: name("Berk", paused.last_name), group: null, uniEntries: 0, lastChanged: null, flags: ["noUniPlan", "noTravelTime", "paused"] },
+      { id: outside.id, publicId: outside.public_id, name: name("Deniz", outside.last_name), group: null, uniEntries: 0, lastChanged: null, flags: ["noUniPlan", "noTravelTime"] },
     ]);
     expect(inClub.counts).toEqual({ noUniPlan: 2, outOfDate: 0, noTravelTime: 2, paused: 1 });
     expect(inClub.total).toBeGreaterThanOrEqual(3);

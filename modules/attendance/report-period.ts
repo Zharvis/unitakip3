@@ -123,8 +123,8 @@ export function reportHref({ period, titleId = null, groupId = null, sort = "nam
  * A student's attendance page for a period (and Roll call title), so it shows the rate the
  * Report's row for that student shows. The period is always spelled out.
  */
-export function studentHref(studentId: number, filters: PeriodFilters): string {
-  return `/attendance/students/${studentId}?${periodParams(filters)}`;
+export function studentHref(studentPublicId: string, filters: PeriodFilters): string {
+  return `/attendance/students/${studentPublicId}?${periodParams(filters)}`;
 }
 
 /** The Report's full filter state: every dimension resolved. */

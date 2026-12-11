@@ -10,7 +10,7 @@
 // `attendance_settings`, and every read here returns an empty Report or null without them. That
 // is the staff check: Roll call takers (ADR 0008) can read some `roll_call_students` rows.
 import "server-only";
-import { check, idArg, parseId } from "@/lib/action";
+import { check, idArg, parseId, parsePublicId } from "@/lib/action";
 import { cyclesNewestFirst, type Cycle } from "@/lib/cycles";
 import * as cycles from "@/lib/cycles-server";
 import { groupFilter } from "@/lib/group-kind";
@@ -62,7 +62,14 @@ export type ReportData = Report & {
 };
 
 /** The student a per-student attendance page is about. */
-export type StudentRef = { id: number; firstName: string; lastName: string; name: string; isActive: boolean };
+export type StudentRef = {
+  id: number;
+  publicId: string;
+  firstName: string;
+  lastName: string;
+  name: string;
+  isActive: boolean;
+};
 
 /** One Roll call the student was in, as their row in it reads. No `mark` is unmarked. */
 export type StudentRollCall = {
@@ -201,7 +208,7 @@ async function studentsWithMemberships(
     chunked(ids).map((chunk) =>
       supabase
         .from("students")
-        .select("id, first_name, last_name, is_active, memberships:group_members(group_id)")
+        .select("id, public_id, first_name, last_name, is_active, memberships:group_members(group_id)")
         .in("id", chunk)
         .then(check),
     ),
@@ -210,6 +217,7 @@ async function studentsWithMemberships(
   return {
     students: rows.map((r) => ({
       studentId: r.id,
+      publicId: r.public_id,
       firstName: r.first_name,
       lastName: r.last_name,
       name: t("common.fullName", { first: r.first_name, last: r.last_name }),
@@ -282,20 +290,53 @@ export async function read(
  */
 export async function ofStudent(
   supabase: Supabase,
-  { t }: I18n,
+  i18n: I18n,
   studentId: number,
+  query: StudentReportQuery = {},
+  options: ReadOptions = {},
+): Promise<StudentAttendance | null> {
+  return readStudentAttendance(supabase, i18n, { column: "id", value: idArg(studentId) }, query, options);
+}
+
+/**
+ * Resolves a Student by its URL `public_id` and reads their Roll calls for the period/title;
+ * returns null for malformed IDs, missing students, or when RLS hides Attendance settings.
+ */
+export async function ofStudentByPublicId(
+  supabase: Supabase,
+  i18n: I18n,
+  publicId: string,
+  query: StudentReportQuery = {},
+  options: ReadOptions = {},
+): Promise<StudentAttendance | null> {
+  const parsed = parsePublicId(publicId);
+  if (parsed === null) return null;
+  return readStudentAttendance(supabase, i18n, { column: "public_id", value: parsed }, query, options);
+}
+
+async function readStudentAttendance(
+  supabase: Supabase,
+  { t }: I18n,
+  lookup: { column: "id"; value: number } | { column: "public_id"; value: string },
   query: StudentReportQuery = {},
   { now = new Date() }: ReadOptions = {},
 ): Promise<StudentAttendance | null> {
-  const id = idArg(studentId);
+  const studentQuery =
+    lookup.column === "id"
+      ? supabase.from("students").select("id, public_id, first_name, last_name, is_active").eq("id", lookup.value)
+      : supabase
+          .from("students")
+          .select("id, public_id, first_name, last_name, is_active")
+          .eq("public_id", lookup.value);
   const [levels, titles, marks, allCycles, { data: student }] = await Promise.all([
     lists.rateLevels(supabase),
     lists.titles(supabase),
     lists.weightedMarks(supabase),
     cycles.list(supabase),
-    supabase.from("students").select("id, first_name, last_name, is_active").eq("id", id).maybeSingle().then(check),
+    studentQuery.maybeSingle().then(check),
   ]);
   if (!levels || !student) return null;
+  const id = student.id;
 
   const period = resolvePeriod(query, now, allCycles);
 
@@ -337,6 +378,7 @@ export async function ofStudent(
   return {
     student: {
       id: student.id,
+      publicId: student.public_id,
       firstName: student.first_name,
       lastName: student.last_name,
       name: t("common.fullName", { first: student.first_name, last: student.last_name }),

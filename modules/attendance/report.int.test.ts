@@ -79,6 +79,7 @@ describe("report.read", () => {
     expect(res.rows).toHaveLength(2);
     expect(byStudent(res.rows).get(ada.id)).toEqual({
       studentId: ada.id,
+      publicId: ada.public_id,
       firstName: "Ada",
       lastName: ada.last_name,
       name: `Ada ${ada.last_name}`,
@@ -316,6 +317,7 @@ describe("report.ofStudent", () => {
 
     expect(page?.student).toEqual({
       id: ada.id,
+      publicId: ada.public_id,
       firstName: "Ada",
       lastName: ada.last_name,
       name: `Ada ${ada.last_name}`,
@@ -387,6 +389,28 @@ describe("report.ofStudent", () => {
 
     await fx.db.from("students").delete().eq("id", ada.id);
     expect(await report.ofStudent(staff, i18n, ada.id)).toBeNull();
+  });
+
+  test("ofStudentByPublicId resolves a Student by public_id for staff and returns null for non-staff", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const titleId = await title();
+    await take(titleId, [[ada.id, marks.present.id]]);
+    const account = await signIn(await fx.studentAccount(ada.id));
+
+    const found = await report.ofStudentByPublicId(staff, i18n, ada.public_id);
+    expect(found?.student).toMatchObject({ id: ada.id, publicId: ada.public_id });
+    expect(found?.rollCalls).toHaveLength(1);
+    expect(await report.ofStudentByPublicId(account, i18n, ada.public_id)).toBeNull();
+  });
+
+  test.each([
+    ["legacy numeric id", "42"],
+    ["uppercase public_id", "K9X2M8"],
+    ["disallowed Crockford letter", "i12345"],
+    ["too short", "abc12"],
+    ["unknown valid public_id", "000000"],
+  ])("ofStudentByPublicId returns null for %s (%s)", async (_, raw) => {
+    expect(await report.ofStudentByPublicId(staff, i18n, raw)).toBeNull();
   });
 
   test("defaults to the active Cycle, returns Cycles newest-first, lets explicit from/to override, and keeps Roll calls intact when a Cycle is edited or deleted", async () => {

@@ -58,7 +58,7 @@ describe("studentTab", () => {
   });
 
   it("can be named in a link to the Student page", () => {
-    expect(studentHref(12)).toBe("/students/12");
-    expect(studentHref(12, { tab: "schedules" })).toBe("/students/12?tab=schedules");
+    expect(studentHref("k9x2m8")).toBe("/students/k9x2m8");
+    expect(studentHref("k9x2m8", { tab: "schedules" })).toBe("/students/k9x2m8?tab=schedules");
   });
 });

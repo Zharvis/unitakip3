@@ -1494,6 +1494,7 @@ export type Database = {
           last_name: string
           notes: string | null
           outside_paused: boolean
+          public_id: string
           travel_minutes: number | null
           updated_at: string
         }
@@ -1506,6 +1507,7 @@ export type Database = {
           last_name: string
           notes?: string | null
           outside_paused?: boolean
+          public_id: string
           travel_minutes?: number | null
           updated_at?: string
         }
@@ -1517,6 +1519,7 @@ export type Database = {
           last_name?: string
           notes?: string | null
           outside_paused?: boolean
+          public_id?: string
           travel_minutes?: number | null
           updated_at?: string
         }

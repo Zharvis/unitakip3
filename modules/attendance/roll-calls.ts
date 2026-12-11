@@ -71,6 +71,7 @@ export type BlockSnapshot = {
 /** One student in a Roll call. No mark (`markId` null) is unmarked. */
 export type RollCallStudent = {
   studentId: number;
+  studentPublicId: string | null;
   firstName: string;
   lastName: string;
   isActive: boolean;
@@ -607,7 +608,25 @@ type RosterRow = {
   group_id: number | null;
 };
 
-function toRollCall(data: RollCallRow, roster: readonly RosterRow[], blocksByRow: ReadonlyMap<string, BlockSnapshot>): RollCall {
+async function studentPublicIds(
+  supabase: Supabase,
+  roster: readonly RosterRow[],
+): Promise<Map<number, string>> {
+  const map = new Map<number, string>();
+  const ids = roster.map((s) => s.student_id);
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data } = check(await supabase.from("students").select("id, public_id").in("id", ids.slice(i, i + 200)));
+    for (const row of data) map.set(row.id, row.public_id);
+  }
+  return map;
+}
+
+function toRollCall(
+  data: RollCallRow,
+  roster: readonly RosterRow[],
+  blocksByRow: ReadonlyMap<string, BlockSnapshot>,
+  publicIds: ReadonlyMap<number, string>,
+): RollCall {
   const studentOf = new Map(roster.map((s) => [s.student_id, s]));
   return {
     id: data.id,
@@ -625,6 +644,7 @@ function toRollCall(data: RollCallRow, roster: readonly RosterRow[], blocksByRow
       return [
         {
           studentId: s.student_id,
+          studentPublicId: publicIds.get(s.student_id) ?? null,
           firstName: student.first_name,
           lastName: student.last_name,
           isActive: student.is_active,
@@ -656,7 +676,8 @@ export async function read(supabase: Supabase, rollCallId: number): Promise<Roll
     blocks(supabase, { rollCallId: id }),
   ]);
   if (!data) return null;
-  return toRollCall(data, roster, blocksByRow);
+  const publicIds = await studentPublicIds(supabase, roster);
+  return toRollCall(data, roster, blocksByRow, publicIds);
 }
 
 /**
@@ -672,7 +693,8 @@ export async function readByPublicId(supabase: Supabase, publicId: string): Prom
     supabase.rpc("roll_call_roster", { p_roll_call_id: data.id }).then(check),
     blocks(supabase, { rollCallId: data.id }),
   ]);
-  return toRollCall(data, roster, blocksByRow);
+  const publicIds = await studentPublicIds(supabase, roster);
+  return toRollCall(data, roster, blocksByRow, publicIds);
 }
 
 /** One page of the overview, and whether there's a page after it. */

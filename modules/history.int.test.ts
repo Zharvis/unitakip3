@@ -135,7 +135,7 @@ describe("Announcements in History", () => {
 
     // Read History through the real server module when filtering by Core + this deleted Club.
     const page = await readHistory(authorClient, history, i18n, { module: "core", groupId: club.id });
-    expect(page.filter).toEqual({ studentId: null, groupId: club.id, module: "core", kind: null, page: 1 });
+    expect(page.filter).toEqual({ studentId: null, studentPublicId: null, groupId: club.id, module: "core", kind: null, page: 1 });
     expect(page.kindTabs).toEqual([]);
     expect(page.target).toEqual({ type: "club", id: club.id, name: club.name });
 
@@ -183,7 +183,7 @@ describe("Cycles in History", () => {
     await cycles.remove(adminClient, single.id);
 
     const page = await readHistory(staffClient, history, dotted, { module: "core", kind: "cycles" });
-    expect(page.filter).toEqual({ studentId: null, groupId: null, module: "core", kind: "cycles", page: 1 });
+    expect(page.filter).toEqual({ studentId: null, studentPublicId: null, groupId: null, module: "core", kind: "cycles", page: 1 });
     expect(page.target).toBeNull();
 
     const multiItems = page.items.filter((i) => i.table === "cycles" && i.rowId === created.id).reverse();
@@ -238,7 +238,7 @@ describe("readHistory", () => {
     expect(p1.items[1].changes).toEqual([{ field: "notes", label: "Notes", before: "—", after: "Compiler notes" }]);
     expect(p1.items[1].subject).toEqual({
       type: "student",
-      student: { id: student.id, name: expectedName, live: false },
+      student: { id: student.id, publicId: null, name: expectedName, live: false },
     });
 
     // Second page returns the initial insert with hasNext = false and no overlap.
@@ -257,6 +257,7 @@ describe("readHistory", () => {
     });
     expect(clamped.filter).toEqual({
       studentId: student.id,
+      studentPublicId: null,
       groupId: null,
       module: "core",
       kind: null,
@@ -267,6 +268,44 @@ describe("readHistory", () => {
     const asStudent = await readHistory(studentClient, history, i18n);
     expect(asStudent.items).toEqual([]);
     expect(asStudent.hasNext).toBe(false);
+  });
+
+  test("resolves studentPublicId to the Student filter and populates publicId on live Student subjects", async () => {
+    const staffUser = await fx.staff();
+    const student = await fx.student({ firstName: "Pub", lastName: "Filter" });
+    const staffClient = await signIn(staffUser);
+
+    const { error } = await staffClient.from("students").update({ notes: "Public filter" }).eq("id", student.id);
+    expect(error).toBeNull();
+
+    const page = await readHistory(staffClient, history, i18n, { studentPublicId: student.public_id });
+    expect(page.filter).toEqual({
+      studentId: student.id,
+      studentPublicId: student.public_id,
+      groupId: null,
+      module: null,
+      kind: null,
+      page: 1,
+    });
+    expect(page.target).toEqual({ type: "student", id: student.id, name: `Pub ${student.last_name}` });
+    expect(page.items[0]?.subject).toEqual({
+      type: "student",
+      student: { id: student.id, publicId: student.public_id, name: `Pub ${student.last_name}`, live: true },
+    });
+  });
+
+  test.each([
+    ["legacy numeric id", "42"],
+    ["uppercase public_id", "K9X2M8"],
+    ["disallowed Crockford letter", "i12345"],
+    ["too short", "abc12"],
+    ["unknown valid public_id", "000000"],
+  ])("ignores invalid or unknown studentPublicId (%s: %s)", async (_, raw) => {
+    const staffClient = await signIn(await fx.staff());
+    const page = await readHistory(staffClient, history, i18n, { studentPublicId: raw });
+    expect(page.filter.studentId).toBeNull();
+    expect(page.filter.studentPublicId).toBeNull();
+    expect(page.target).toBeNull();
   });
 });
 

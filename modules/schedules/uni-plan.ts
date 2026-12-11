@@ -286,6 +286,7 @@ type RowGroup = { id: number; name: string; color: string | null; kind: GroupKin
 /** One row of the Uni plans section's status table: an active Student's Uni plan status. */
 export type UniPlanStatusRow = {
   id: number;
+  publicId: string;
   name: string;
   /** Their Group; null when they have none (Clubs don't count). */
   group: RowGroup | null;
@@ -326,7 +327,7 @@ export async function statusAll(
     supabase
       .from("students")
       .select(
-        "id, first_name, last_name, outside_paused, travel_minutes, group_members(groups(id, name, color, kind)), student_schedule_entries(count), latest:uni_plan_submissions(status)",
+        "id, public_id, first_name, last_name, outside_paused, travel_minutes, group_members(groups(id, name, color, kind)), student_schedule_entries(count), latest:uni_plan_submissions(status)",
       )
       .eq("is_active", true)
       // The latest submission of any status.
@@ -356,6 +357,7 @@ export async function statusAll(
       for (const f of flags) counts[f]++;
       return {
         id: s.id,
+        publicId: s.public_id,
         name: name(s.first_name, s.last_name),
         group: groups.find((g) => g.kind === "group") ?? null,
         uniEntries,

@@ -13,7 +13,14 @@ import type { ReportSort } from "./report-period";
 export type ReportGroup = { id: number; name: string; color: string | null; kind: GroupKind };
 
 /** A student as the Report names them. */
-export type ReportStudent = { studentId: number; firstName: string; lastName: string; name: string; isActive: boolean };
+export type ReportStudent = {
+  studentId: number;
+  publicId: string;
+  firstName: string;
+  lastName: string;
+  name: string;
+  isActive: boolean;
+};
 
 /** One student's row in the Report. `counts` maps a mark id to how often they got it. */
 export type ReportRow = ReportStudent & {

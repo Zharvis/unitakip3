@@ -52,6 +52,7 @@ export type GroupListItem = {
 
 export type GroupMember = {
   id: number;
+  publicId: string;
   firstName: string;
   lastName: string;
   /** The member's own Group id, or null when they belong to no Group. */
@@ -161,7 +162,7 @@ export async function detail(supabase: Supabase, kind: GroupKind, id: number): P
     await supabase
       .from("groups")
       .select(
-        "id, kind, name, color, description, group_members(student:students(id, first_name, last_name, group_members(group_id, group_kind)))",
+        "id, kind, name, color, description, group_members(student:students(id, public_id, first_name, last_name, group_members(group_id, group_kind)))",
       )
       .eq("id", groupId)
       .eq("kind", groupKind)
@@ -173,6 +174,7 @@ export async function detail(supabase: Supabase, kind: GroupKind, id: number): P
       ? [
           {
             id: m.student.id,
+            publicId: m.student.public_id,
             firstName: m.student.first_name,
             lastName: m.student.last_name,
             groupId: groupKind === "club" ? groupOf(m.student.group_members) : data.id,

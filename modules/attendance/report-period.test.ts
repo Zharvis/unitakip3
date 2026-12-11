@@ -54,12 +54,12 @@ describe("reportHref", () => {
 
 describe("studentHref", () => {
   it("links to a student's attendance page for the period", () => {
-    expect(studentHref(7, { period: march })).toBe("/attendance/students/7?from=2026-03-01&to=2026-03-31");
+    expect(studentHref("s7x2m8", { period: march })).toBe("/attendance/students/s7x2m8?from=2026-03-01&to=2026-03-31");
   });
 
   it("keeps the Roll call title when there is one", () => {
-    expect(studentHref(7, { period: march, titleId: 3 })).toBe(
-      "/attendance/students/7?from=2026-03-01&to=2026-03-31&title=3",
+    expect(studentHref("s7x2m8", { period: march, titleId: 3 })).toBe(
+      "/attendance/students/s7x2m8?from=2026-03-01&to=2026-03-31&title=3",
     );
   });
 });
@@ -146,8 +146,8 @@ describe("period-to-Cycle matching and date-only URLs", () => {
     expect(reportHref({ period: cyclePeriod(marCycle) })).toBe(
       "/attendance/report?from=2096-03-05&to=2096-04-04",
     );
-    expect(studentHref(7, { period: cyclePeriod(singleCycle) })).toBe(
-      "/attendance/students/7?from=2096-04-10&to=2096-04-10",
+    expect(studentHref("s7x2m8", { period: cyclePeriod(singleCycle) })).toBe(
+      "/attendance/students/s7x2m8?from=2096-04-10&to=2096-04-10",
     );
   });
 });

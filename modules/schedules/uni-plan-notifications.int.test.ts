@@ -31,7 +31,10 @@ describe("Schedules Uni plan submission Notifications", () => {
     // Both Staff members see the unread waiting Notification opening the Student page on its Schedules tab.
     const s1Inbox = await listInbox(s1Client, { filter: "unread" });
     const waiting = s1Inbox.items.find(
-      (item) => item.module === "schedules" && item.kind === "uni_plan_submission_waiting" && item.link === `/students/${student.id}?tab=schedules`,
+      (item) =>
+        item.module === "schedules" &&
+        item.kind === "uni_plan_submission_waiting" &&
+        item.link === `/students/${student.public_id}?tab=schedules`,
     );
     expect(waiting).toBeDefined();
     expect(waiting?.settle_key).toBe(`uni-plan-submission:${subId}`);

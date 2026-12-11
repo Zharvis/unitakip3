@@ -71,6 +71,135 @@ select pg_temp.assert_raises(
   'clearing public_id is rejected by prevent_public_id_update', '23514'
 );
 
+-- 4. public.students public_id: backfill, auto-generation, constraints, immutability, grants, and link rewriting.
+select pg_temp.assert(
+  (select count(*) > 0 and bool_and(public_id ~ '^[0-9a-hjkmnp-tv-z]{6}$') and count(*) = count(distinct public_id)
+   from public.students),
+  'existing students have unique, valid public_ids'
+);
+
+select pg_temp.act_as_admin();
+insert into public.students (first_name, last_name) values ('Ada', 'PublicId')
+  returning pg_temp.remember('stu_auto', id);
+insert into public.students (first_name, last_name, public_id) values ('Ben', 'PublicId', 's7x2m8')
+  returning pg_temp.remember('stu_explicit', id);
+
+select pg_temp.assert(
+  (select public_id ~ '^[0-9a-hjkmnp-tv-z]{6}$' from public.students where id = pg_temp.fx('stu_auto')),
+  'students insert auto-populates a valid public_id'
+);
+select pg_temp.assert_eq(
+  (select public_id from public.students where id = pg_temp.fx('stu_explicit')), 's7x2m8',
+  'students insert preserves valid explicit public_id'
+);
+select pg_temp.assert_raises(
+  $$ insert into public.students (first_name, last_name, public_id) values ('Bad', 'Upper', 'S7X2M8') $$,
+  'students uppercase public_id fails CHECK constraint', '23514'
+);
+select pg_temp.assert_raises(
+  $$ insert into public.students (first_name, last_name, public_id) values ('Bad', 'Char', 'i12345') $$,
+  'students disallowed char in public_id fails CHECK constraint', '23514'
+);
+select pg_temp.assert_raises(
+  $$ insert into public.students (first_name, last_name, public_id) values ('Bad', 'Short', 'abc12') $$,
+  'students short public_id fails CHECK constraint', '23514'
+);
+select pg_temp.assert_raises(
+  $$ insert into public.students (first_name, last_name, public_id) values ('Dup', 'Id', 's7x2m8') $$,
+  'students duplicate public_id fails UNIQUE constraint', '23505'
+);
+
+-- Updating other columns succeeds; updating students.public_id is rejected.
+select pg_temp.act_as_staff();
+update public.students set notes = 'Updated note' where id = pg_temp.fx('stu_auto');
+select pg_temp.assert_eq(
+  public.student_notes(pg_temp.fx('stu_auto')), 'Updated note',
+  'updating other student columns succeeds with immutability trigger'
+);
+select pg_temp.assert_raises(
+  format($$ update public.students set public_id = 'm8n7p6' where id = %s $$, pg_temp.fx('stu_auto')),
+  'updating students.public_id is rejected', '23514'
+);
+
+-- Column-level SELECT grant on public_id: staff and linked student account can select it; anon cannot.
+select pg_temp.assert_eq(
+  (select public_id from public.students where id = pg_temp.fx('stu_explicit')), 's7x2m8',
+  'staff can select students.public_id'
+);
+select pg_temp.act_as_owner();
+select pg_temp.create_student_account(pg_temp.fx('stu_explicit')) as stu_account \gset
+select pg_temp.act_as(:'stu_account');
+select pg_temp.assert_eq(
+  (select public_id from public.students where id = pg_temp.fx('stu_explicit')), 's7x2m8',
+  'linked student account can select their own students.public_id'
+);
+select pg_temp.act_as_anon();
+select pg_temp.assert_raises(
+  'select public_id from public.students',
+  'anon cannot select students.public_id', '42501'
+);
+
+-- Notification and scheduled_notification link rewriting for /students/<id> and /attendance/students/<id>.
+select pg_temp.act_as_owner();
+do $$
+declare
+  v_stu_id   bigint := pg_temp.fx('stu_auto');
+  v_stu_pub  text := (select public_id from public.students where id = v_stu_id);
+  v_staff    uuid := pg_temp.create_user('staff');
+  v_n1       bigint;
+  v_n2       bigint;
+  v_n3       bigint;
+  v_n4       bigint;
+  v_n5       bigint;
+  v_n6       bigint;
+  v_s1       bigint;
+  v_s2       bigint;
+  v_s3       bigint;
+begin
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'schedules', 'test', '/students/' || v_stu_id) returning id into v_n1;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'schedules', 'test', '/students/' || v_stu_id || '?tab=schedules#pending-submission') returning id into v_n2;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'schedules', 'test', '/students/' || v_stu_id || '/plan') returning id into v_n3;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'attendance', 'test', '/attendance/students/' || v_stu_id || '?from=2026-01-01&to=2026-01-31') returning id into v_n4;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'schedules', 'test', '/students/999999999') returning id into v_n5;
+  insert into public.notifications (user_id, module, kind, link)
+  values (v_staff, 'core', 'test', '/students') returning id into v_n6;
+
+  insert into public.scheduled_notifications (module, kind, audience_type, audience_user_id, link, send_at)
+  values ('schedules', 'test', 'user', v_staff, '/students/' || v_stu_id || '?tab=schedules', now()) returning id into v_s1;
+  insert into public.scheduled_notifications (module, kind, audience_type, audience_user_id, link, send_at)
+  values ('attendance', 'test', 'user', v_staff, '/attendance/students/' || v_stu_id, now()) returning id into v_s2;
+  insert into public.scheduled_notifications (module, kind, audience_type, audience_user_id, link, send_at)
+  values ('attendance', 'test', 'user', v_staff, '/attendance/students/999999999', now()) returning id into v_s3;
+
+  perform public.rewrite_entity_notification_links('/students', 'public.students');
+  perform public.rewrite_entity_notification_links('/attendance/students', 'public.students');
+
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n1),
+    '/students/' || v_stu_pub, 'rewrites exact /students/<id> notification link');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n2),
+    '/students/' || v_stu_pub || '?tab=schedules#pending-submission', 'preserves query and hash on /students/<id>');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n3),
+    '/students/' || v_stu_pub || '/plan', 'preserves subpath on /students/<id>/plan');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n4),
+    '/attendance/students/' || v_stu_pub || '?from=2026-01-01&to=2026-01-31', 'rewrites /attendance/students/<id> preserving query');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n5),
+    '/students/999999999', 'leaves missing target /students/<id> untouched');
+  perform pg_temp.assert_eq((select link from public.notifications where id = v_n6),
+    '/students', 'leaves /students untouched');
+
+  perform pg_temp.assert_eq((select link from public.scheduled_notifications where id = v_s1),
+    '/students/' || v_stu_pub || '?tab=schedules', 'rewrites scheduled_notifications /students/<id>');
+  perform pg_temp.assert_eq((select link from public.scheduled_notifications where id = v_s2),
+    '/attendance/students/' || v_stu_pub, 'rewrites scheduled_notifications /attendance/students/<id>');
+  perform pg_temp.assert_eq((select link from public.scheduled_notifications where id = v_s3),
+    '/attendance/students/999999999', 'leaves scheduled_notifications missing target untouched');
+end $$;
+
 -- Collision retry: stub generate_public_id() in this rolled-back transaction to collide twice then yield 'bbbbbb'.
 create or replace function public.generate_public_id()
 returns text

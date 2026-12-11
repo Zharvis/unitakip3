@@ -455,7 +455,7 @@ export function ReportMatrix({
                         <span className="hidden text-xs text-faint sm:inline">{f.number(currentNum)}</span>
                         <span className="flex min-w-0 items-center gap-1.5">
                           <Link
-                            href={studentHref(r.studentId, { period, titleId })}
+                            href={studentHref(r.publicId, { period, titleId })}
                             title={r.name}
                             className="truncate font-medium text-ink underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
                           >

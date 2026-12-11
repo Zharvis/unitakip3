@@ -27,6 +27,7 @@ const chess: ReportGroup = { id: 30, name: "Chess", color: null, kind: "club" };
 
 const student = (studentId: number, firstName: string, isActive = true): ReportStudent => ({
   studentId,
+  publicId: `st${String(studentId).padStart(4, "0")}`,
   firstName,
   lastName: "X",
   name: `${firstName} X`,

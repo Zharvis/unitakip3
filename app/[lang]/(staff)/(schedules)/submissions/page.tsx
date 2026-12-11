@@ -64,7 +64,7 @@ async function WaitingSubmissions() {
           {submissions.map((s) => (
             <li key={s.id} className="border-t border-line first:border-t-0">
               <Link
-                href={`${studentHref(s.student_id, { tab: manifest.id })}#pending-submission`}
+                href={s.student ? `${studentHref(s.student.public_id, { tab: manifest.id })}#pending-submission` : "/submissions"}
                 className="flex flex-wrap items-center gap-x-4 gap-y-0.5 rounded-[0.75rem] px-2 py-2.5 text-sm hover:bg-sunken"
               >
                 <span className="font-semibold">
@@ -183,7 +183,7 @@ async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
                   {rows.map((r) => (
                     <li key={r.id} className="flex flex-col gap-1 px-4 py-3">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <Link href={studentHref(r.id)} className="min-w-0 break-words font-semibold text-ink hover:underline">
+                        <Link href={studentHref(r.publicId)} className="min-w-0 break-words font-semibold text-ink hover:underline">
                           {r.name}
                         </Link>
                         {flagBadges(r.flags)}
@@ -241,7 +241,7 @@ async function UniPlanStatus({ searchParams }: Pick<Props, "searchParams">) {
                     {rows.map((r) => (
                       <tr key={r.id}>
                         <th scope="row" className="py-2 pe-3 text-start font-normal">
-                          <Link href={studentHref(r.id)} className="font-medium hover:underline">
+                          <Link href={studentHref(r.publicId)} className="font-medium hover:underline">
                             {r.name}
                           </Link>
                         </th>

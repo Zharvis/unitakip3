@@ -1,8 +1,8 @@
 import { STUDENT_TAB_PARAM } from "@/lib/roster";
 
 /** The Student page, on `tab` when given (a Module's id, or Overview), else on its default tab. */
-export function studentHref(id: number, { tab }: { tab?: string } = {}) {
-  const path = `/students/${id}`;
+export function studentHref(publicId: string, { tab }: { tab?: string } = {}) {
+  const path = `/students/${publicId}`;
   return tab === undefined ? path : `${path}?${new URLSearchParams({ [STUDENT_TAB_PARAM]: tab })}`;
 }
 

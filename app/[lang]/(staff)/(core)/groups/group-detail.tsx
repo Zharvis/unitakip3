@@ -58,6 +58,7 @@ async function Group({ kind, params }: Props) {
 
   const members = group.members.map((m) => ({
     id: m.id,
+    publicId: m.publicId,
     name: t("common.fullName", { first: m.firstName, last: m.lastName }),
     groupId: kind === "club" ? m.groupId : null,
   }));
@@ -133,7 +134,7 @@ async function Group({ kind, params }: Props) {
                         <li key={m.id} className="grid">
                           <NameCard
                             name={m.name}
-                            href={studentHref(m.id)}
+                            href={studentHref(m.publicId)}
                             tags={
                               <ActionForm action={removeMember} className="relative z-10 ms-auto -me-1.5">
                                 <input type="hidden" name="group_id" value={id} />
