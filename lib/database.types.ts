@@ -1191,6 +1191,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: number
+          public_id: string
           saved_at: string | null
           saved_by: string | null
           scope_kind: string
@@ -1207,6 +1208,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: never
+          public_id: string
           saved_at?: string | null
           saved_by?: string | null
           scope_kind?: string
@@ -1222,6 +1224,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: never
+          public_id?: string
           saved_at?: string | null
           saved_by?: string | null
           scope_kind?: string
@@ -1617,6 +1620,7 @@ export type Database = {
         Row: {
           counts: Json | null
           id: number
+          public_id: string
           saved_at: string | null
           scope_kind: string
           scope_label: string | null
@@ -1812,6 +1816,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      generate_public_id: { Args: Record<PropertyKey, never>; Returns: string }
       holiday_at: {
         Args: { p_at?: string }
         Returns: {
@@ -1918,6 +1923,10 @@ export type Database = {
       retire_duty_type: {
         Args: { p_id: number; p_retired: boolean }
         Returns: Json
+      }
+      rewrite_entity_notification_links: {
+        Args: { p_prefix: string; p_table: unknown }
+        Returns: undefined
       }
       roll_call_blocks: {
         Args: { p_roll_call_id?: number; p_student_id?: number }

@@ -55,7 +55,7 @@ export async function StudentPanel({ supabase, i18n, student }: StudentPanelProp
           {latest.map((rc) => (
             <li key={rc.rollCallId}>
               <Link
-                href={`/attendance/${rc.rollCallId}`}
+                href={`/attendance/${rc.rollCallPublicId}`}
                 className="flex flex-col gap-1 py-2.5 hover:bg-surface-hover sm:flex-row sm:items-center sm:gap-3"
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">

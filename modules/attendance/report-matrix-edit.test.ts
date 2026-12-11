@@ -131,8 +131,8 @@ const EMPTY_MATRIX: ReportMatrix = { rollCalls: [], days: [], marks: [], cells: 
 
 const { matrix } = buildReport({
   rollCalls: [
-    { id: 101, startedAt: "2026-12-01T08:00:00Z", title: "Morning" },
-    { id: 102, startedAt: "2026-12-02T20:00:00Z", title: "Evening" },
+    { id: 101, publicId: "rc101a", startedAt: "2026-12-01T08:00:00Z", title: "Morning" },
+    { id: 102, publicId: "rc102b", startedAt: "2026-12-02T20:00:00Z", title: "Evening" },
   ],
   cells: [
     { rollCallId: 101, studentId: 1, markId: present.id },
@@ -317,7 +317,7 @@ describe("report edit session", () => {
     /** One student in one Roll call holding `current`, selected in Edit mode. */
     function oneCell(marks: WeightedMark[], current: number | null) {
       const one: ReportMatrix = {
-        rollCalls: [{ id: 1, day: "2026-12-01", startedAt: "2026-12-01T08:00:00Z", title: null }],
+        rollCalls: [{ id: 1, publicId: "rc001a", day: "2026-12-01", startedAt: "2026-12-01T08:00:00Z", title: null }],
         days: [],
         marks,
         cells: { 1: { 1: current } },

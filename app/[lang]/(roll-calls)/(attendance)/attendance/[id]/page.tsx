@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
-import { parseId } from "@/lib/action";
+import { parsePublicId } from "@/lib/action";
 import { requireRollCallAccess } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as lists from "@/modules/attendance/lists";
@@ -37,14 +37,14 @@ export default async function RollCallPage({ params }: Props) {
 }
 
 async function RollCall({ params }: Pick<Props, "params">) {
-  const id = parseId((await params).id);
-  if (id === null) notFound();
+  const publicId = parsePublicId((await params).id);
+  if (publicId === null) notFound();
   const { supabase, user, isStaff } = await requireRollCallAccess();
   // Staff change any Roll call; a Roll call taker the open ones, reads the ones they took for an
   // hour after saving (the database holds the rule), and never scopes one by Location (that reads
   // the board).
   const [rollCall, titles, marks, active, groups, locations] = await Promise.all([
-    rollCalls.read(supabase, id),
+    rollCalls.readByPublicId(supabase, publicId),
     lists.titles(supabase),
     lists.marks(supabase),
     rollCalls.activeStudents(supabase),

@@ -67,6 +67,7 @@ export type StudentRef = { id: number; firstName: string; lastName: string; name
 /** One Roll call the student was in, as their row in it reads. No `mark` is unmarked. */
 export type StudentRollCall = {
   rollCallId: number;
+  rollCallPublicId: string;
   title: string | null;
   status: Status;
   startedAt: string;
@@ -149,11 +150,11 @@ export async function savedCells(
       readAllPages<{
         student_id: number;
         mark_id: number | null;
-        roll_call: { id: number; started_at: string; title: { name: string } | null };
+        roll_call: { id: number; public_id: string; started_at: string; title: { name: string } | null };
       }>((start, end) => {
         let q = supabase
           .from("roll_call_students")
-          .select("student_id, mark_id, roll_call:roll_calls!inner(id, started_at, title:roll_call_titles(name))")
+          .select("student_id, mark_id, roll_call:roll_calls!inner(id, public_id, started_at, title:roll_call_titles(name))")
           .eq("roll_call.status", "saved")
           .gte("roll_call.started_at", from.toISOString())
           .lt("roll_call.started_at", until.toISOString())
@@ -170,7 +171,7 @@ export async function savedCells(
   const cells: RateCell[] = [];
   for (const row of pages.flat()) {
     const rc = row.roll_call;
-    if (!rollCalls.has(rc.id)) rollCalls.set(rc.id, { id: rc.id, startedAt: rc.started_at, title: rc.title?.name ?? null });
+    if (!rollCalls.has(rc.id)) rollCalls.set(rc.id, { id: rc.id, publicId: rc.public_id, startedAt: rc.started_at, title: rc.title?.name ?? null });
     cells.push({ studentId: row.student_id, rollCallId: rc.id, markId: row.mark_id });
   }
   return {
@@ -305,7 +306,7 @@ export async function ofStudent(
     .select(
       `note,
        mark:roll_call_marks(id, key, name, code, color),
-       roll_call:roll_calls!inner(id, status, started_at, title:roll_call_titles(name))`,
+       roll_call:roll_calls!inner(id, public_id, status, started_at, title:roll_call_titles(name))`,
     )
     .eq("student_id", id)
     .gte("roll_call.started_at", from.toISOString())
@@ -322,6 +323,7 @@ export async function ofStudent(
     .map(
       (r): StudentRollCall => ({
         rollCallId: r.roll_call.id,
+        rollCallPublicId: r.roll_call.public_id,
         title: r.roll_call.title?.name ?? null,
         status: parseStatus(r.roll_call.status),
         startedAt: r.roll_call.started_at,
@@ -386,7 +388,7 @@ export async function forStudentPanel(
     supabase
       .from("roll_calls")
       .select(
-        `id, status, started_at, title:roll_call_titles(name),
+        `id, public_id, status, started_at, title:roll_call_titles(name),
          rows:roll_call_students!inner(note, mark:roll_call_marks(id, key, name, code, color))`,
       )
       .eq("rows.student_id", id)
@@ -408,6 +410,7 @@ export async function forStudentPanel(
       const row = rc.rows[0];
       return {
         rollCallId: rc.id,
+        rollCallPublicId: rc.public_id,
         title: rc.title?.name ?? null,
         status: parseStatus(rc.status),
         startedAt: rc.started_at,

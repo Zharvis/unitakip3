@@ -1,5 +1,41 @@
 import { describe, expect, it } from "vitest";
-import { UserError, errorToMessage, idArg, timestampArg } from "@/lib/action";
+import { UserError, errorToMessage, idArg, parsePublicId, timestampArg } from "@/lib/action";
+
+describe("parsePublicId", () => {
+  it.each([
+    ["012345", "012345"],
+    ["k9x2m8", "k9x2m8"],
+    ["abcdefghjkmnpqrstvwxyz".slice(0, 6), "abcdef"],
+    ["ghjkmn", "ghjkmn"],
+    ["pqrstv", "pqrstv"],
+    ["vwxyz9", "vwxyz9"],
+  ])("accepts valid 6-char lowercase Crockford Base32 %j", (input, expected) => {
+    expect(parsePublicId(input)).toBe(expected);
+  });
+
+  it.each([
+    ["K9X2M8"],
+    ["Abc123"],
+    [""],
+    ["a"],
+    ["12345"],
+    ["1234567"],
+    ["42"],
+    ["i12345"],
+    ["l12345"],
+    ["o12345"],
+    ["u12345"],
+    ["abc-12"],
+    ["abc 12"],
+    ["abc_12"],
+    [123456],
+    [null],
+    [undefined],
+    [{}],
+  ])("rejects %j as null", (input) => {
+    expect(parsePublicId(input)).toBeNull();
+  });
+});
 
 describe("idArg", () => {
   it("accepts a positive integer", () => {

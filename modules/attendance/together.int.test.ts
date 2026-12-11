@@ -28,7 +28,7 @@ beforeAll(async () => {
 
 async function started() {
   const [ada, ben] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" })]);
-  const id = await rollCalls.start(a, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+  const { id } = await rollCalls.start(a, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
   return { id, ada: ada.id, ben: ben.id };
 }
 

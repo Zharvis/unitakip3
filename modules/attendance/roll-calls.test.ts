@@ -19,11 +19,13 @@ type RpcCall = { fn: string; args: Record<string, unknown> };
 
 function fakeTakerClient({
   startId = 10,
+  publicId = "k9x2m8",
   setAdded = [2],
   upserted = [{ student_id: 3 }],
   rpcError,
 }: {
   startId?: number;
+  publicId?: string;
   setAdded?: number[];
   upserted?: { student_id: number }[];
   rpcError?: { code: string; message: string };
@@ -40,6 +42,15 @@ function fakeTakerClient({
       return { data: [], error: null };
     },
     from: (table: string) => {
+      if (table === "roll_calls") {
+        return {
+          select: () => ({
+            eq: () => ({
+              single: async () => ({ data: { public_id: publicId }, error: null }),
+            }),
+          }),
+        };
+      }
       if (table !== "roll_call_students") throw new Error(`Unexpected table: ${table}`);
       return {
         upsert: (rows: unknown) => {
@@ -101,19 +112,19 @@ describe("best-effort Block snapshots for Roll call takers", () => {
     const admin = fakeAdminClient();
     const getAdmin = vi.fn(() => admin.client);
 
-    const id = await rollCalls.start(taker.client, t, {
+    const created = await rollCalls.start(taker.client, t, {
       scope: { kind: "selection" },
       studentIds: [1],
       blocksFrom: getAdmin,
     });
-    await rollCalls.setStudents(taker.client, t, id, {
+    await rollCalls.setStudents(taker.client, t, created.id, {
       scope: { kind: "selection" },
       studentIds: [1],
       blocksFrom: getAdmin,
     });
-    await rollCalls.addStudents(taker.client, t, id, [1], { blocksFrom: getAdmin });
+    await rollCalls.addStudents(taker.client, t, created.id, [1], { blocksFrom: getAdmin });
 
-    expect(id).toBe(42);
+    expect(created).toEqual({ id: 42, publicId: "k9x2m8" });
     expect(getAdmin).toHaveBeenCalledTimes(3);
     expect(taker.rpcCalls[0]?.args.p_students).toEqual([{ student_id: 1 }]);
     expect(taker.upsertCalls[0]).toEqual([{ student_id: 1, roll_call_id: 42 }]);
@@ -147,7 +158,7 @@ describe("best-effort Block snapshots for Roll call takers", () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:54321";
     delete process.env.SUPABASE_SECRET_KEY;
     try {
-      const id = await rollCalls.start(taker.client, t, {
+      const { id } = await rollCalls.start(taker.client, t, {
         scope: { kind: "selection" },
         studentIds: [1],
         blocksFrom: createAdminClient,
@@ -178,7 +189,7 @@ describe("best-effort Block snapshots for Roll call takers", () => {
     const taker = fakeTakerClient({ startId: 55, setAdded: [1], upserted: [{ student_id: 1 }] });
     const failingAdmin = fakeAdminClient({ storeError: { code: "08006", message: "connection lost" } });
 
-    const id = await rollCalls.start(taker.client, t, {
+    const { id } = await rollCalls.start(taker.client, t, {
       scope: { kind: "selection" },
       studentIds: [1],
       blocksFrom: failingAdmin.client,
@@ -224,7 +235,7 @@ describe("best-effort Block snapshots for Roll call takers", () => {
         studentIds: [1],
         blocksFrom: null,
       }),
-    ).toBe(91);
+    ).toEqual({ id: 91, publicId: "k9x2m8" });
     expect(unsnapshotted.rpcCalls[0]?.args.p_students).toEqual([{ student_id: 1 }]);
 
     expect(getAdmin).not.toHaveBeenCalled();

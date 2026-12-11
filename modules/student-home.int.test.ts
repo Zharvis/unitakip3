@@ -388,7 +388,7 @@ describe("a Student account's Duties on Home", () => {
   });
 });
 
-type OpenRollCalls = { id: number; title: string; href: string }[];
+type OpenRollCalls = { id: number; publicId: string; title: string; href: string }[];
 
 describe("open Roll calls on a Student account's Home", () => {
   let staff: UserClient;
@@ -417,7 +417,9 @@ describe("open Roll calls on a Student account's Home", () => {
     });
     expect(error).toBeNull();
     started.push(id!);
-    return { id, title };
+    const { data: row, error: rowErr } = await staff.from("roll_calls").select("public_id").eq("id", id!).single();
+    expect(rowErr).toBeNull();
+    return { id, publicId: row!.public_id, title };
   }
 
   const openCount = async () =>
@@ -425,15 +427,16 @@ describe("open Roll calls on a Student account's Home", () => {
 
   test("puts a Roll call taker's open Roll calls at the very top, each opening that Roll call", async () => {
     const { ctx } = await homeOf({ outsidePaused: true, taker: true });
-    const { id, title } = await openRollCall();
+    const { id, publicId, title } = await openRollCall();
 
     const parts = await studentHome(ctx);
 
     expect(parts[0]).toMatchObject({ id: "open-roll-calls", column: "main" });
     expect((parts[0].data as OpenRollCalls).find((rc) => rc.id === id)).toEqual({
       id,
+      publicId,
       title: title.name,
-      href: `/attendance/${id}`,
+      href: `/attendance/${publicId}`,
       startedAt: expect.any(String),
     });
   });

@@ -42,8 +42,12 @@ const NEW = { label: "New roll call", href: "/attendance/new" };
 async function startRollCall(name: string, n: number) {
   const title = await fx.rollCallTitle(name);
   const students = await Promise.all(Array.from({ length: n }, () => fx.student()));
-  const id = await rollCalls.start(staff, i18n.t, { titleId: title.id, scope: { kind: "selection" }, studentIds: students.map((s) => s.id) });
-  return { id, title: title.name, students };
+  const { id, publicId } = await rollCalls.start(staff, i18n.t, {
+    titleId: title.id,
+    scope: { kind: "selection" },
+    studentIds: students.map((s) => s.id),
+  });
+  return { id, publicId, title: title.name, students };
 }
 
 const openCount = async (client: UserClient) => (await attendance.guideCounts!(client, i18n))["/attendance"]?.n ?? 0;
@@ -80,7 +84,7 @@ describe("for staff", () => {
     expect(summary?.line).toBe(`${before + 2} roll calls open`);
     expect(summary?.tone).toBeUndefined();
     expect(summary?.links).toHaveLength(before + 3);
-    expect(summary?.links?.slice(0, 2).map((l) => l.href)).toEqual([`/attendance/${second.id}`, `/attendance/${first.id}`]);
+    expect(summary?.links?.slice(0, 2).map((l) => l.href)).toEqual([`/attendance/${second.publicId}`, `/attendance/${first.publicId}`]);
     expect(summary?.links?.[0].label).toMatch(new RegExp(`^Continue ${second.title} \\(.+\\)$`));
     expect(summary?.links?.at(-1)).toEqual(NEW);
   });
@@ -99,11 +103,11 @@ describe("for staff", () => {
 
   test("an untitled open Roll call uses a fallback label instead of null", async () => {
     const student = await fx.student();
-    const id = await rollCalls.start(staff, i18n.t, { titleId: null, scope: { kind: "everyone" }, studentIds: [student.id] });
+    const { publicId } = await rollCalls.start(staff, i18n.t, { titleId: null, scope: { kind: "everyone" }, studentIds: [student.id] });
 
     const summary = await attendance.hubSummary(staff, i18n, staffViewer);
 
-    const link = summary?.links?.find((l) => l.href === `/attendance/${id}`);
+    const link = summary?.links?.find((l) => l.href === `/attendance/${publicId}`);
     expect(link?.label).toMatch(/^Continue Untitled roll call \(.+\)$/);
   });
 });

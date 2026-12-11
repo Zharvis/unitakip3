@@ -42,7 +42,7 @@ describe("the Block snapshot", () => {
     const facility = await fx.systemLocation("facility");
     await expectedAt(ada.id, hall.id);
 
-    const id = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+    const { id } = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
 
     expect((await rowOf(id, ada.id)).block).toEqual({
       label: "Exam",
@@ -63,7 +63,7 @@ describe("the Block snapshot", () => {
     const hall = await fx.location("Exam hall");
     const gym = await fx.location("Gym");
     const exam = await expectedAt(ada.id, hall.id);
-    const id = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id] });
+    const { id } = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id] });
     const before = (await rowOf(id, ada.id)).block;
 
     await fx.db.from("student_exceptions").delete().eq("id", exam.id);
@@ -79,7 +79,7 @@ describe("the Block snapshot", () => {
     const hall = await fx.location("Exam hall");
     const gym = await fx.location("Gym");
     await expectedAt(ada.id, hall.id);
-    const id = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id] });
+    const { id } = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id] });
 
     await expectedAt(ben.id, gym.id, "Sports");
     await rollCalls.addStudents(staff, t, id, [ben.id]);
@@ -115,7 +115,7 @@ describe("Expected at a Location now", () => {
     await expectedAt(ada.id, hall.id);
 
     const chosen = await rollCalls.scopeStudents(staff, { kind: "location", id: hall.id });
-    const id = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "location", id: hall.id }, studentIds: chosen });
+    const { id } = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "location", id: hall.id }, studentIds: chosen });
 
     expect((await rollCalls.read(staff, id))!.scope).toEqual({ kind: "location", label: hall.name });
   });
@@ -135,7 +135,7 @@ describe("a Prefilled mark (ADR 0009)", () => {
     await fx.db.from("roll_call_mark_locations").insert({ mark_id: ev.id, location_id: home.id }).throwOnError();
     await expectedAt(ada.id, home.id, "Weekend at home");
 
-    const id = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+    const { id } = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
 
     expect(await rowOf(id, ada.id)).toMatchObject({ markId: ev.id, prefilled: true, markedById: null, markedBy: null });
     expect((await rowOf(id, ada.id)).markedAt).not.toBeNull();

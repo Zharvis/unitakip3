@@ -31,8 +31,8 @@ export function seedSavedRollCalls({
   markId: number;
 }) {
   psql(`with rc as (
-      insert into public.roll_calls (title_id, status, started_at, saved_at)
-      select ${Number(titleId)}, 'saved', '${new Date(lastStartedAt).toISOString()}'::timestamptz - make_interval(mins => g), now()
+      insert into public.roll_calls (title_id, public_id, status, started_at, saved_at)
+      select ${Number(titleId)}, public.generate_public_id(), 'saved', '${new Date(lastStartedAt).toISOString()}'::timestamptz - make_interval(mins => g), now()
       from generate_series(0, ${Number(count) - 1}) g
       returning id
     )
