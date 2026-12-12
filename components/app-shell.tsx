@@ -699,10 +699,6 @@ function ShellChrome({
   );
 }
 
-/** One app in the 9-dot switcher's grid    </>
-  );
-}
-
 /** One app in the 9-dot switcher's grid: a Module, or a Core app such as History or Admin. */
 function AppTile({
   href,
