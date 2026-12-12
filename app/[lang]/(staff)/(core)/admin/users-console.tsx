@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Check, GraduationCap, LoaderCircle, Pencil, Search, Trash2, UserX, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { foldForSearch } from "@/lib/search";
-import { Badge, Empty } from "@/components/ui";
+import { Badge, Empty, popupOpenIn } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -582,8 +582,9 @@ function RoleEditor({
       ref={ref}
       id={`role-editor-${user.id}`}
       onKeyDown={(e) => {
-        // Not an Escape that closed the Student list, nor one from the question asked on top.
-        if (e.key !== "Escape" || e.defaultPrevented || !e.currentTarget.contains(e.target as Node)) return;
+        // Not an Escape for the open Student list, nor one from the question asked on top.
+        if (e.key !== "Escape" || e.defaultPrevented || popupOpenIn(e.currentTarget) || !e.currentTarget.contains(e.target as Node))
+          return;
         e.stopPropagation();
         onCancel();
       }}

@@ -85,6 +85,21 @@ test("Escape in an open select closes only its list; the editor stays", async ()
   expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
 });
 
+test("Escape closes an open select's list, not the editor, before focus has moved into the list", async () => {
+  const user = userEvent.setup();
+  render(<Page />);
+  await user.click(screen.getByRole("button", { name: "Edit Winter" }));
+  const trigger = screen.getByRole("combobox", { name: "Kind" });
+  await user.click(trigger);
+  await screen.findByRole("listbox");
+  trigger.focus();
+
+  await user.keyboard("{Escape}");
+
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
+});
+
 test("opening another editor closes the one that was open", async () => {
   const user = userEvent.setup();
   render(<Page />);

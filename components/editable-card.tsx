@@ -5,7 +5,7 @@ import { Pencil, Save } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Card } from "@/components/ui";
+import { Card, popupOpenIn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -77,7 +77,7 @@ export function EditableCard({
         <div
           ref={formBox}
           onKeyDown={(e) => {
-            if (e.key === "Escape" && !e.defaultPrevented) {
+            if (e.key === "Escape" && !e.defaultPrevented && !popupOpenIn(e.currentTarget)) {
               e.preventDefault();
               setEditing(false);
             }

@@ -25,6 +25,14 @@ export const input =
 
 export const label = "flex flex-col gap-1 text-xs font-bold text-mute";
 
+/**
+ * Whether a select, menu or popover inside `el` is open. An editor that closes on Escape checks it first:
+ * those popups close on Escape from a document listener, which runs after the editor's own handler.
+ */
+export function popupOpenIn(el: Element) {
+  return el.querySelector('[aria-haspopup][aria-expanded="true"]') !== null;
+}
+
 /** A plain white panel for forms and detail sections. Never nest one inside another. */
 export function Card({
   title,

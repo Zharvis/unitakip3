@@ -140,8 +140,22 @@ test("Escape on the open Student list closes the list, not the editor", async ()
   await ui.keyboard("{Escape}");
 
   await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
-  // The page outside the list can stay hidden from the accessibility tree a moment after the list is gone.
-  expect(await screen.findByRole("radiogroup", { name: "Role for Ada" })).toBeTruthy();
+  expect(screen.getByRole("radiogroup", { name: "Role for Ada" })).toBeTruthy();
+});
+
+test("Escape closes the Student list, not the editor, before focus has moved into the list", async () => {
+  const ui = setup();
+  const roles = await openEditor(ui, "Ada");
+  await ui.click(within(roles).getByRole("radio", { name: /^Student/ }));
+  const trigger = screen.getByRole("combobox", { name: "Linked student" });
+  await ui.click(trigger);
+  await screen.findByRole("option", { name: "Lale Kaya" });
+  trigger.focus();
+
+  await ui.keyboard("{Escape}");
+
+  await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
+  expect(screen.getByRole("radiogroup", { name: "Role for Ada" })).toBeTruthy();
 });
 
 test("deleting a waiting account asks first, then deletes it and moves focus to the next row", async () => {

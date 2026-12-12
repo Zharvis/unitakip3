@@ -84,6 +84,20 @@ test("Escape in an open Select closes its list, not the form", async () => {
   expect(screen.getByRole("combobox", { name: "Kind" })).toBeTruthy();
 });
 
+test("Escape closes an open Select's list, not the form, before focus has moved into the list", async () => {
+  const { user } = setup(<>{name}{kind}</>);
+  await user.click(screen.getByRole("button", { name: "common.edit" }));
+  const trigger = screen.getByRole("combobox", { name: "Kind" });
+  await user.click(trigger);
+  await screen.findByRole("option", { name: "Club" });
+  trigger.focus();
+
+  await user.keyboard("{Escape}");
+
+  await waitFor(() => expect(screen.queryByRole("option", { name: "Club" })).toBeNull());
+  expect(screen.getByRole("combobox", { name: "Kind" })).toBeTruthy();
+});
+
 test("without canEdit it is a plain read-only card", () => {
   render(
     <EditableCard title="Details" view={<p>Ada</p>} action={async () => null} canEdit={false}>

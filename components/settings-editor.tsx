@@ -6,6 +6,7 @@
 import { createContext, use, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { popupOpenIn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 
@@ -133,8 +134,8 @@ function EditorPanel({ id, children }: { id: string; children: React.ReactNode }
         id={panelId(id)}
         onKeyDown={(e) => {
           // Not from a dialog opened inside the editor: React bubbles its keys through the portal.
-          // Nor one a control inside already used, like a select closing its list.
-          if (e.key === "Escape" && !e.defaultPrevented && ref.current?.contains(e.target as Node)) {
+          // Nor one for a select, menu or popover open inside it.
+          if (e.key === "Escape" && !e.defaultPrevented && !popupOpenIn(e.currentTarget) && ref.current?.contains(e.target as Node)) {
             e.stopPropagation();
             close();
           }
