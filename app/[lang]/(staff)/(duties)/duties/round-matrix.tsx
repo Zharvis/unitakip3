@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { History } from "lucide-react";
-import { Badge, Card, Dot, Empty, btn } from "@/components/ui";
+import { Badge, Card, Dot, Empty } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 import {
   DEFAULT_RECENT_ROUNDS,
@@ -13,7 +14,8 @@ import {
   type RoundMatrixRow,
   type RoundWindow,
 } from "@/modules/duties/workspace-model";
-import { useFocusTooltip } from "./focus-tooltip";
+import { useCellTips } from "@/components/cell-tips";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 /**
  * Reusable spreadsheet-familiar Round Matrix (used on `/duties` in #149–#151 and `/duties/draft`
@@ -49,7 +51,7 @@ export function RoundMatrix({
   const { t, f } = useI18n();
   const draftHeading = draftLabel ?? t("duties.badges.draft");
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { showFocusTip, clearFocusTip, tooltip: focusTooltip } = useFocusTooltip();
+  const { tipHandlers, clearTips, tooltip: cellTooltip } = useCellTips();
 
   // Auto-scroll horizontally to the rightmost (active/draft) column on mount so mobile users land
   // immediately on today's active round or open draft.
@@ -106,15 +108,14 @@ export function RoundMatrix({
           </div>
 
           {canToggleRounds && (
-            <button
-              type="button"
+            <Button
               onClick={() => onWindowChange(roundWindow === "recent" ? "all" : "recent")}
-              className={`${btn.ghost} !py-1 !text-xs`}
+              variant="ghost" className="!py-1 !text-xs"
             >
               {roundWindow === "recent"
                 ? t("duties.matrix.showAllRounds")
                 : t("duties.matrix.showRecentRounds", { count: DEFAULT_RECENT_ROUNDS })}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -124,12 +125,8 @@ export function RoundMatrix({
           <Empty>{emptyMessage ?? t("duties.filters.noMatch")}</Empty>
         </div>
       ) : (
-        <div
-          ref={scrollRef}
-          onScroll={clearFocusTip}
-          className="overflow-x-auto overscroll-x-contain"
-        >
-          <table className="w-full border-collapse text-sm">
+        <ScrollArea axis="horizontal" viewportRef={scrollRef} onScroll={clearTips}>
+          <table {...tipHandlers} className="w-full border-collapse text-sm">
             <thead>
               <tr className="border-b border-line">
                 <th
@@ -161,12 +158,9 @@ export function RoundMatrix({
                       }`}
                     >
                       {canClick ? (
-                        <button
-                          type="button"
+                        <Button
                           onClick={() => onSelectRound?.(col)}
-                          onFocus={(e) => showFocusTip(e.currentTarget, headerTip)}
-                          onBlur={clearFocusTip}
-                          title={headerTip}
+                          data-tip={headerTip}
                           aria-label={t("duties.matrix.inspectRound", { title: col.fullTitle })}
                           className="inline-flex w-full cursor-pointer flex-col items-center rounded-lg px-1 py-0.5 transition-colors hover:bg-surface-hover/80"
                         >
@@ -176,13 +170,11 @@ export function RoundMatrix({
                               {col.shortDate}
                             </span>
                           )}
-                        </button>
+                        </Button>
                       ) : (
                         <div
                           tabIndex={0}
-                          onFocus={(e) => showFocusTip(e.currentTarget, headerTip)}
-                          onBlur={clearFocusTip}
-                          title={headerTip}
+                          data-tip={headerTip}
                           aria-label={headerTip}
                           className="inline-flex w-full flex-col items-center rounded-lg px-1 py-0.5"
                         >
@@ -248,7 +240,7 @@ export function RoundMatrix({
                     >
                       <th
                         scope="row"
-                        title={
+                        data-tip={
                           row.isFlaggedInactive
                             ? t("duties.matrix.inactiveOnActiveHint")
                             : studentFullName
@@ -321,10 +313,8 @@ export function RoundMatrix({
                             ) : (
                               <span
                                 tabIndex={0}
-                                title={tooltip}
+                                data-tip={tooltip}
                                 aria-label={tooltip}
-                                onFocus={(e) => showFocusTip(e.currentTarget, tooltip)}
-                                onBlur={clearFocusTip}
                                 className="inline-flex flex-wrap items-center justify-center gap-x-0.5 rounded px-1 py-0.5 text-xs leading-tight whitespace-nowrap"
                               >
                                 {cell.duties.map((duty, dutyIdx) => (
@@ -360,10 +350,10 @@ export function RoundMatrix({
               ])}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
       )}
 
-      {focusTooltip}
+      {cellTooltip}
     </Card>
   );
 }

@@ -6,7 +6,9 @@ import * as groups from "@/lib/groups";
 import { getI18n } from "@/lib/i18n/server";
 import { DialogButton, DialogForm } from "@/components/dialog-button";
 import { ColorPicker } from "@/components/color-picker";
-import { Dot, Empty, PageHeader, input, label } from "@/components/ui";
+import { Dot, Empty, PageHeader, label } from "@/components/ui";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { DEFAULT_GROUP_COLOR } from "@/lib/color-swatches";
 import { TilesSkeleton } from "@/components/skeleton";
 import { groupSummaries } from "@/modules/registry";
@@ -38,18 +40,19 @@ async function NewGroupButton({ kind }: { kind: GroupKind }) {
   return (
     <DialogButton label={t(`${ns}.new`)} icon={<Plus aria-hidden />} title={t(`${ns}.new`)}>
       <DialogForm action={createGroup.bind(null, kind)} submit={<><Plus aria-hidden />{t("common.add")}</>}>
-        <label className={label}>
-          {t("common.name")}
-          <input name="name" required data-autofocus className={input} />
-        </label>
-        <label className={label}>
-          {t("common.colour")}
+        <Field>
+          <FieldLabel>{t("common.name")}</FieldLabel>
+          <Input name="name" required data-autofocus />
+        </Field>
+        {/* Not a <label>: a press inside the picker's popup would go to the label's control, its trigger. */}
+        <div className={label}>
+          <span>{t("common.colour")}</span>
           <ColorPicker defaultValue={DEFAULT_GROUP_COLOR} />
-        </label>
-        <label className={label}>
-          {t("common.description")}
-          <input name="description" placeholder={t("common.optional")} className={input} />
-        </label>
+        </div>
+        <Field>
+          <FieldLabel>{t("common.description")}</FieldLabel>
+          <Input name="description" placeholder={t("common.optional")} />
+        </Field>
       </DialogForm>
     </DialogButton>
   );

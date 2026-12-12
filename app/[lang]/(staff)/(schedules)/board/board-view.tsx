@@ -4,8 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import { ChevronDown, ListFilter, LoaderCircle, X } from "lucide-react";
-import { Badge, Dot, Notice, btn, input } from "@/components/ui";
-import { DateInput } from "@/components/date-time-inputs";
+import { Badge, Dot, Notice, btn } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@/components/ui/slider";
+import { Toggle } from "@/components/ui/toggle";
+import { DateField } from "@/components/date-time-inputs";
 import { NameCard } from "@/components/name-card";
 import { ComingUpNext } from "@/modules/schedules/components/coming-up-next";
 import { AddExceptionButton } from "@/modules/schedules/components/exception-dialog";
@@ -21,6 +25,7 @@ import { groupSections } from "@/lib/group-sections";
 import { studentHref } from "@/lib/routes";
 import { DayPreview, DayPreviewProvider, type BoardDays } from "./day-preview";
 import { ChangingSoon } from "./changing-soon";
+import { Tip } from "@/components/ui/tooltip";
 
 export type BoardStudent = {
   id: number;
@@ -72,6 +77,8 @@ type Props = {
 type BoardRoom = Room<BoardLocation, BoardStudent>;
 
 const REFRESH_MS = 60_000;
+/** The slider's last position: 23:45. */
+const LAST_SLOT = 24 * 60 - 15;
 /** A live board that has not updated for this long says so: two missed refreshes and some slack. */
 const STALE_MS = 150_000;
 
@@ -235,10 +242,10 @@ function TimeNotice({
     <Notice tone="amber">
       <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {children}
-        <button type="button" onClick={onAction} className={btn.secondary}>
+        <Button variant="secondary" onClick={onAction}>
           {pending && <LoaderCircle className="motion-safe:animate-spin" aria-hidden />}
           {action}
-        </button>
+        </Button>
       </span>
     </Notice>
   );
@@ -594,43 +601,47 @@ function useBoardUrl(localValue: string, isLive: boolean, groupPublicId: string 
  * The Group select in the status row: "All students", then every Group and every Club in two
  * labelled sections; one Group or Club at a time. While one is picked it shows as an active chip
  * whose ✕ clears it; the name still opens the select to switch.
- * The options are plain text, as a native option can't hold markup: the colour dot shows on the
- * chip only.
  */
 function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
   const { t } = useI18n();
   const current = groups.find((g) => g.publicId === url.groupPublicId);
-  const select = <GroupSelect groups={groups} url={url} current={current} />;
 
-  if (!current)
-    return (
-      <span
-        className={`relative inline-flex items-center gap-1 rounded-full bg-surface py-0.5 ps-2.5 pe-2 font-bold text-ink shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-lift)] ${focusRing}`}
-      >
-        {t("board.allStudents")}
-        <ChevronDown className="size-3.5 text-mute" aria-hidden />
-        {select}
-      </span>
-    );
-
+  // One trigger in both states, so it keeps the focus when a Group is picked or cleared from it.
   return (
-    <span className="inline-flex items-center rounded-full bg-pine-soft font-bold text-pine">
-      <span
-        className={`relative inline-flex items-center gap-1.5 rounded-s-full py-0.5 ps-2.5 pe-1 hover:bg-pine-soft-hover ${focusRing}`}
+    <span className={`inline-flex items-center rounded-full font-bold ${current ? "bg-pine-soft text-pine" : ""}`}>
+      <GroupSelect
+        groups={groups}
+        url={url}
+        current={current}
+        className={`inline-flex cursor-pointer items-center py-0.5 ps-2.5 ${
+          current
+            ? "gap-1.5 rounded-s-full pe-1 hover:bg-pine-soft-hover"
+            : "gap-1 rounded-full bg-surface pe-2 text-ink shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-lift)]"
+        }`}
       >
-        <Dot color={current.color} />
-        {current.name}
-        {select}
-      </span>
-      <button
-        type="button"
-        onClick={() => url.selectGroup(null)}
-        className="inline-flex cursor-pointer items-center rounded-e-full py-0.5 ps-1 pe-2 hover:bg-pine-soft-hover"
-        aria-label={t("board.clearGroup", { name: current.name })}
-        title={t("board.clearGroup", { name: current.name })}
-      >
-        <X className="size-3.5" aria-hidden />
-      </button>
+        {current ? (
+          <>
+            <Dot color={current.color} />
+            {current.name}
+          </>
+        ) : (
+          <>
+            {t("board.allStudents")}
+            <ChevronDown className="size-3.5 text-mute" aria-hidden />
+          </>
+        )}
+      </GroupSelect>
+      {current && (
+        <Tip label={t("board.clearGroup", { name: current.name })}>
+          <Button
+            onClick={() => url.selectGroup(null)}
+            className="inline-flex cursor-pointer items-center rounded-e-full py-0.5 ps-1 pe-2 hover:bg-pine-soft-hover"
+            aria-label={t("board.clearGroup", { name: current.name })}
+          >
+            <X className="size-3.5" aria-hidden />
+          </Button>
+        </Tip>
+      )}
     </span>
   );
 }
@@ -643,32 +654,37 @@ function GroupFilterIcon({ groups, url }: { groups: BoardGroup[]; url: BoardUrl 
   const { t } = useI18n();
   const current = groups.find((g) => g.publicId === url.groupPublicId);
   return (
-    <span
-      className={`${current ? `${btn.secondary} !bg-pine-soft !text-pine` : btn.secondary} relative !px-2.5 lg:!hidden ${focusRing}`}
+    <GroupSelect
+      groups={groups}
+      url={url}
+      current={current}
       title={current ? current.name : t("board.groupFilter")}
+      className={`${current ? `${btn.secondary} !bg-pine-soft !text-pine` : btn.secondary} !px-2.5 lg:!hidden`}
     >
       <ListFilter className="size-4" aria-hidden />
       {current && <Dot color={current.color} />}
-      <GroupSelect groups={groups} url={url} current={current} />
-    </span>
+    </GroupSelect>
   );
 }
 
-// The select itself is invisible, so its keyboard focus outlines the part of the control it covers.
-const focusRing = "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-pine";
-
 /**
- * The Group filter's native select, laid invisibly over the control that shows it. The options are
- * plain text, as a native option can't hold markup: the colour dot shows on the control only.
+ * The Group filter's select; `children` are what its trigger shows (the chip or the icon), which
+ * also says what is picked, so the trigger is named "Group or Club". The options are plain names.
  */
 function GroupSelect({
   groups,
   url,
   current,
+  title,
+  className,
+  children,
 }: {
   groups: BoardGroup[];
   url: BoardUrl;
   current: BoardGroup | undefined;
+  title?: string;
+  className: string;
+  children: React.ReactNode;
 }) {
   const { t, f } = useI18n();
   const sections = useMemo(() => {
@@ -676,23 +692,26 @@ function GroupSelect({
     return kindSections(sorted).filter((s) => s.items.length > 0);
   }, [groups, f]);
   return (
-    <select
-      value={current ? current.publicId : ""}
-      onChange={(e) => url.selectGroup(e.target.value || null)}
-      aria-label={t("board.groupFilter")}
-      className="absolute inset-0 cursor-pointer appearance-none opacity-0"
-    >
-      <option value="">{t("board.allStudents")}</option>
-      {sections.map((s) => (
-        <optgroup key={s.kind} label={t(s.label)}>
-          {s.items.map((g) => (
-            <option key={g.publicId} value={g.publicId}>
-              {g.name}
-            </option>
-          ))}
-        </optgroup>
-      ))}
-    </select>
+    <Select value={current ? current.publicId : ""} onValueChange={(next) => url.selectGroup(next || null)}>
+      <Tip label={title} describe>
+        <SelectTrigger unstyled aria-label={t("board.groupFilter")} className={className}>
+          {children}
+        </SelectTrigger>
+      </Tip>
+      <SelectContent>
+        <SelectItem value="">{t("board.allStudents")}</SelectItem>
+        {sections.map((s) => (
+          <SelectGroup key={s.kind}>
+            <SelectGroupLabel>{t(s.label)}</SelectGroupLabel>
+            {s.items.map((g) => (
+              <SelectItem key={g.publicId} value={g.publicId}>
+                {g.name}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -761,33 +780,36 @@ function TimeControls({
           {pending && <LoaderCircle className="size-3.5 motion-safe:animate-spin" aria-label={t("board.updating")} />}
         </p>
       </div>
-      <button type="button" onClick={travel.goLive} className={isLive ? btn.primary : btn.secondary} aria-pressed={isLive}>
+      {/* Pressed while live; pressing it again changes nothing. */}
+      <Toggle pressed={isLive} onPressedChange={() => travel.goLive()} className={isLive ? btn.primary : btn.secondary}>
         {/* The pulse means "current"; a stale live board stops pulsing. */}
         <span
           className={`size-2 rounded-full ${isLive ? (stale ? "bg-live" : "bg-live motion-safe:animate-pulse") : "bg-faint"}`}
           aria-hidden
         />
         {t("board.now")}
-      </button>
-      <DateInput
-        value={date}
-        onValue={(iso) => iso && travel.pickDate(iso)}
-        className={input}
-        aria-label={t("board.date")}
-      />
+      </Toggle>
+      <DateField value={date} onValueChange={(iso) => iso && travel.pickDate(iso)} aria-label={t("board.date")} />
       {filter}
-      <input
-        type="range"
-        min={0}
-        max={24 * 60 - 15}
-        step={15}
+      <Slider
         value={minutes}
-        onChange={(e) => travel.scrub(Number(e.target.value))}
-        className="range min-w-40 flex-1"
-        style={{ "--fill": `${(minutes / (24 * 60 - 15)) * 100}%` } as React.CSSProperties}
-        aria-label={t("board.timeOfDay")}
-        aria-valuetext={f.clock(fromMinutes(minutes))}
-      />
+        onValueChange={(value) => {
+          if (typeof value === "number") travel.scrub(value);
+        }}
+        min={0}
+        max={LAST_SLOT}
+        step={15}
+        largeStep={60}
+        format={(value) => f.clock(fromMinutes(value))}
+        className="min-w-40 flex-1"
+      >
+        <SliderControl>
+          <SliderTrack>
+            <SliderIndicator />
+            <SliderThumb aria-label={t("board.timeOfDay")} />
+          </SliderTrack>
+        </SliderControl>
+      </Slider>
     </div>
   );
 }

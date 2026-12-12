@@ -10,8 +10,6 @@ import {
   formatClock,
   formatDatePattern,
   is12h,
-  parseClock,
-  parseDatePattern,
   zonedParts,
 } from "@/lib/time";
 
@@ -132,10 +130,6 @@ function createFormatters(s: LocaleSettings) {
     clock: (time: string) => (time ? clock(time.slice(0, 5)) : ""),
     /** "YYYY-MM-DD" -> display format ("" if malformed). */
     isoDate,
-    /** User-typed date -> "YYYY-MM-DD", or null. */
-    parseDate: (text: string) => parseDatePattern(text, s.dateFormat),
-    /** User-typed time -> "HH:mm", or null. */
-    parseTime: (text: string) => parseClock(text, dayPeriods),
     is12h: is12h(s.timeFormat),
     weekday: weekdayName,
     /** Localized month and year heading for 1-based `month` (e.g. "December 2026"). */

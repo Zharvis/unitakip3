@@ -1,7 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Badge, Card, Dot, Empty, input, label } from "@/components/ui";
+import { Badge, Card, Dot, Empty } from "@/components/ui";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import { groupByDutyArea } from "@/modules/duties/duty-order";
@@ -56,13 +59,6 @@ export function ArchivedPlanView({
     [byDuty.rows],
   );
 
-  const tabClass = (active: boolean) =>
-    `rounded-full px-3.5 py-1.5 text-sm transition-all cursor-pointer ${
-      active
-        ? "bg-surface font-bold text-ink-strong shadow-[var(--shadow-card)]"
-        : "font-semibold text-mute hover:text-ink"
-    }`;
-
   const renderDutyCards = (rows: typeof byDuty.rows) => (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
       {rows.map(({ dutyType, assignees }) => (
@@ -102,34 +98,20 @@ export function ArchivedPlanView({
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <div
-        role="tablist"
-        aria-label={t("duties.views.label")}
-        className="inline-flex self-start rounded-full bg-sunken p-1"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "byDuty"}
-          onClick={() => setTab("byDuty")}
-          className={tabClass(tab === "byDuty")}
-        >
-          {t("duties.views.byDuty")}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "byStudent"}
-          onClick={() => setTab("byStudent")}
-          className={tabClass(tab === "byStudent")}
-        >
-          {t("duties.views.byStudent")}
-        </button>
-      </div>
+    <Tabs
+      value={tab}
+      onValueChange={(next) => {
+        if (next) setTab(next as Tab);
+      }}
+      className="flex flex-col gap-4"
+    >
+      <TabsList aria-label={t("duties.views.label")} className="self-start">
+        <TabsTab value="byDuty">{t("duties.views.byDuty")}</TabsTab>
+        <TabsTab value="byStudent">{t("duties.views.byStudent")}</TabsTab>
+      </TabsList>
 
-      {tab === "byDuty" ? (
-        byDuty.rows.length === 0 ? (
+      <TabsPanel value="byDuty">
+        {byDuty.rows.length === 0 ? (
           <Card>
             <Empty>{t("duties.archive.noAssignments")}</Empty>
           </Card>
@@ -144,22 +126,22 @@ export function ArchivedPlanView({
           </div>
         ) : (
           renderDutyCards(byDuty.rows)
-        )
-      ) : (
+        )}
+      </TabsPanel>
+      <TabsPanel value="byStudent">
         <div className="flex flex-col gap-4">
           <Card>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <DutiesGroupFilter groups={groups} groupId={groupId} onGroupChange={setGroupId} />
-              <label className={label}>
-                {t("duties.filters.search")}
-                <input
+              <Field>
+                <FieldLabel>{t("duties.filters.search")}</FieldLabel>
+                <Input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t("duties.filters.searchPlaceholder")}
-                  className={input}
                 />
-              </label>
+              </Field>
             </div>
           </Card>
 
@@ -226,7 +208,7 @@ export function ArchivedPlanView({
             )}
           </Card>
         </div>
-      )}
-    </div>
+      </TabsPanel>
+    </Tabs>
   );
 }

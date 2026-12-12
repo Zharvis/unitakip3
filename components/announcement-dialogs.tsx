@@ -10,8 +10,8 @@ import {
   AnnouncementFormFields,
   type AnnouncementFormAction,
 } from "@/components/announcement-form-fields";
-import { Dialog } from "@/components/dialog";
-import { btn } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 
 export function EditAnnouncementDialog({
   item,
@@ -51,9 +51,9 @@ export function EditAnnouncementDialog({
         />
 
         <div className="mt-1 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className={btn.ghost}>
+          <Button variant="ghost" onClick={onClose}>
             {t("common.cancel")}
-          </button>
+          </Button>
           <SubmitButton variant="primary">{t("common.save")}</SubmitButton>
         </div>
       </ActionForm>
@@ -88,9 +88,9 @@ export function RemoveAnnouncementDialog({
           {t("announcements.removeConfirm", { title: item.title })}
         </p>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className={btn.ghost} data-autofocus>
+          <Button variant="ghost" onClick={onClose} data-autofocus>
             {t("common.cancel")}
-          </button>
+          </Button>
           <SubmitButton variant="danger">{t("announcements.removeAction")}</SubmitButton>
         </div>
       </ActionForm>

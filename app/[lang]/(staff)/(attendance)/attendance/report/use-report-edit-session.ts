@@ -25,7 +25,9 @@ import type { SaveReportMatrixEditsResult } from "./actions";
 /** What a key on a matrix cell did: whether the cell claimed it, and where the selection is now. */
 export type MatrixKeyOutcome = { intent: MatrixKeyIntent; selectedCell: MatrixCellCoord | null };
 
-const dialogOpen = () => document.querySelector("dialog[open]") !== null;
+const DIALOG = '[role="dialog"], [role="alertdialog"]';
+// A closed dialog is not in the page, except for the moment it animates out.
+const dialogOpen = () => document.querySelector(`:is(${DIALOG}):not([data-closed])`) !== null;
 
 /**
  * The Report's edit session in React: the pure session (report-matrix-edit.ts) plus its side effects
@@ -83,7 +85,7 @@ export function useReportEditSession(
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || dialogOpen()) return;
       const target = e.target;
-      if (target instanceof HTMLElement && target.closest("dialog, [role='dialog']")) return;
+      if (target instanceof HTMLElement && target.closest(DIALOG)) return;
 
       const input = {
         key: e.key,

@@ -9,7 +9,9 @@ import {
 } from "@/lib/announcements";
 import { useI18n } from "@/lib/i18n/client";
 import { AnnouncementShowUntilField } from "@/components/announcement-show-until-field";
-import { Badge, Dot, input, label } from "@/components/ui";
+import { Badge, Dot } from "@/components/ui";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input, Textarea } from "@/components/ui/input";
 
 export type AnnouncementFormAction = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
@@ -32,32 +34,31 @@ export function AnnouncementFormFields({
 
   return (
     <>
-      <label className={label}>
-        {t("announcements.titleLabel")}
-        <input
+      <Field>
+        <FieldLabel>{t("announcements.titleLabel")}</FieldLabel>
+        <Input
           type="text"
           name="title"
           required
           defaultValue={defaultTitle}
           maxLength={ANNOUNCEMENT_TITLE_MAX}
           placeholder={t("announcements.titlePlaceholder")}
-          className={input}
-          autoFocus
+          data-autofocus
         />
-      </label>
+      </Field>
 
-      <label className={label}>
-        {t("announcements.bodyLabel")}
-        <textarea
+      <Field>
+        <FieldLabel>{t("announcements.bodyLabel")}</FieldLabel>
+        <Textarea
           name="body"
           required
           rows={5}
           defaultValue={defaultBody}
           maxLength={ANNOUNCEMENT_BODY_MAX}
           placeholder={t("announcements.bodyPlaceholder")}
-          className={`${input} min-h-28 resize-y`}
+          className="min-h-28 resize-y"
         />
-      </label>
+      </Field>
 
       {audienceField}
 

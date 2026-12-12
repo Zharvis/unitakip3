@@ -17,7 +17,9 @@ import {
   SettingsGroups,
   SettingsSubheading,
 } from "@/components/settings-layout";
-import { Badge, input, label } from "@/components/ui";
+import { Badge } from "@/components/ui";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import type { I18n } from "@/lib/i18n/core";
 import type { SettingsSectionProps } from "@/modules/registry";
 import { groupByDutyArea } from "../duty-order";
@@ -191,16 +193,15 @@ export async function DutiesSettings({ supabase, i18n, viewer }: SettingsSection
 
 function AreaNameField({ t, defaultValue, placeholder }: { t: I18n["t"]; defaultValue?: string; placeholder?: string }) {
   return (
-    <label className={label}>
-      {t("duties.settings.areaName")}
-      <input
+    <Field>
+      <FieldLabel>{t("duties.settings.areaName")}</FieldLabel>
+      <Input
         name="name"
         required
         maxLength={catalog.DUTY_AREA_NAME_MAX}
         defaultValue={defaultValue}
         placeholder={placeholder}
-        className={input}
       />
-    </label>
+    </Field>
   );
 }

@@ -6,6 +6,7 @@
 import "server-only";
 import Link from "next/link";
 import { HomePartCard } from "@/components/home-part-card";
+import { Tip } from "@/components/ui/tooltip";
 import { studentHomePart, type StudentHomeContext } from "@/lib/student-home";
 import { localDayKey, nextDayKey } from "@/lib/time";
 import { MarkBadge } from "./components/mark-icon";
@@ -66,22 +67,25 @@ function CalendarPart({ data, ctx: { i18n } }: { data: Calendar; ctx: StudentHom
               {f.weekday(n, "short")}
             </span>
           ))}
-          {data.days.map(({ day, marks }) => (
-            <span
-              key={day}
-              title={marks.map((rc) => `${f.time(rc.startedAt)} ${rc.title}: ${rc.mark.code} ${rc.mark.name}`).join("\n") || undefined}
-              className={`flex aspect-square min-w-0 flex-col items-center justify-between rounded-md bg-sunken p-1 ${
-                day === data.to ? "ring-2 ring-pine" : ""
-              }`}
-            >
-              <span className="leading-none tabular-nums">{Number(day.slice(8))}</span>
-              <span className="flex w-full gap-0.5">
-                {marks.map((rc) => (
-                  <span key={rc.rollCallId} className="mark-bar h-2 min-w-0 flex-1 rounded-sm" style={swatch(rc.mark.color)} />
-                ))}
-              </span>
-            </span>
-          ))}
+          {data.days.map(({ day, marks }) => {
+            const tip = marks.map((rc) => `${f.time(rc.startedAt)} ${rc.title}: ${rc.mark.code} ${rc.mark.name}`).join("\n");
+            return (
+              <Tip key={day} label={tip} describe>
+                <span
+                  className={`flex aspect-square min-w-0 flex-col items-center justify-between rounded-md bg-sunken p-1 ${
+                    day === data.to ? "ring-2 ring-pine" : ""
+                  }`}
+                >
+                  <span className="leading-none tabular-nums">{Number(day.slice(8))}</span>
+                  <span className="flex w-full gap-0.5">
+                    {marks.map((rc) => (
+                      <span key={rc.rollCallId} className="mark-bar h-2 min-w-0 flex-1 rounded-sm" style={swatch(rc.mark.color)} />
+                    ))}
+                  </span>
+                </span>
+              </Tip>
+            );
+          })}
         </div>
       </Link>
       {data.empty ? (

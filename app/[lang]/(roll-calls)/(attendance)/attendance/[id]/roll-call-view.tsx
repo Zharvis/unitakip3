@@ -10,10 +10,17 @@ import { groupSections } from "@/lib/group-sections";
 import { useI18n } from "@/lib/i18n/client";
 import { localDayKey } from "@/lib/time";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { DateInput } from "@/components/date-time-inputs";
-import { Dialog } from "@/components/dialog";
+import { DateField } from "@/components/date-time-inputs";
 import { Toast, type ToastState } from "@/components/toast";
-import { Badge, Card, Dot, Empty, btn, input, label } from "@/components/ui";
+import { Badge, Card, Dot, Empty } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Dialog } from "@/components/ui/dialog";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Textarea } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Toggle } from "@/components/ui/toggle";
 import { BlockLine } from "@/modules/attendance/components/block-line";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import { StudentChecklist, type ChecklistGroup, type ChecklistStudent } from "@/modules/attendance/components/student-checklist";
@@ -36,6 +43,7 @@ import {
   setRollCallTitle,
   updateRollCallStudents,
 } from "../actions";
+import { Tip } from "@/components/ui/tooltip";
 
 type TitleOption = { id: number; name: string; retiredAt: string | null };
 type Mark = { id: number; key: MarkKey | null; name: string; code: string; color: string; retiredAt: string | null };
@@ -54,9 +62,7 @@ const PICK_LABEL = {
 } as const;
 
 const chip =
-  "inline-flex min-h-10 cursor-pointer items-center rounded-full px-4 text-sm font-semibold shadow-[var(--shadow-card)] transition-[background-color,color,box-shadow] hover:shadow-[var(--shadow-lift)]";
-const chipOn = "bg-pine text-on-pine";
-const chipOff = "bg-surface text-ink";
+  "inline-flex min-h-10 items-center rounded-full bg-surface px-4 text-sm font-semibold text-ink shadow-[var(--shadow-card)] transition-[background-color,color,box-shadow] hover:shadow-[var(--shadow-lift)] data-pressed:bg-pine data-pressed:text-on-pine";
 
 /**
  * Taking a Roll call on a phone: a sticky header with a title dropdown, a Filter button to limit
@@ -114,8 +120,8 @@ export function RollCallView({
   const [bypassGuard, setBypassGuard] = useState(false);
   const [discarding, startDiscard] = useTransition();
   const [copying, startCopy] = useTransition();
-  const titleSelectRef = useRef<HTMLSelectElement>(null);
-  const titleSelectId = useId();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const titleSelectRef = useRef<HTMLButtonElement>(null);
   const titleErrorId = useId();
   const router = useRouter();
 
@@ -149,6 +155,10 @@ export function RollCallView({
   const currentTitle = titles.find((tt) => tt.id === optimisticTitleId) ?? null;
   const selectableTitles =
     currentTitle && currentTitle.retiredAt !== null ? [...activeTitles, currentTitle] : activeTitles;
+  const titleItems = selectableTitles.map((tt) => ({
+    value: String(tt.id),
+    label: tt.retiredAt === null ? tt.name : t("attendance.overview.retiredTitle", { name: tt.name }),
+  }));
   const activeMarks = marks.filter((m) => m.retiredAt === null);
   const markOf = (id: number | null) => marks.find((m) => m.id === id) ?? null;
   const pinnedMarks = activeMarks.filter(isPinnedMark);
@@ -173,7 +183,7 @@ export function RollCallView({
     });
   const mark = (studentId: number, markId: number | null) => change(studentId, { markId }, () => setMark(rollCall.id, studentId, markId));
 
-  const onTitleChange = (value: string) => {
+  const onTitleChange = (value: string | null) => {
     const nextId = value ? Number(value) : null;
     if (nextId !== null) setTitleError(false);
     startTransition(async () => {
@@ -226,11 +236,6 @@ export function RollCallView({
       <header className="sticky top-14 z-20 -mx-4 flex flex-col gap-2 bg-ground/95 px-4 py-3 backdrop-blur-md sm:mx-0 sm:rounded-[var(--radius-room)] sm:bg-surface sm:shadow-[var(--shadow-card)]">
         <div className="flex flex-wrap items-start gap-2 sm:flex-nowrap sm:gap-3">
           <div className="min-w-0 flex-1 basis-48">
-            {!readOnly && (
-              <label htmlFor={titleSelectId} className="sr-only">
-                {t("attendance.start.titleStep")}
-              </label>
-            )}
             {readOnly ? (
               <h1 className={`truncate text-base font-bold ${currentTitle ? "" : "text-mute"}`}>
                 {currentTitle?.name ?? t("attendance.untitled")}
@@ -238,28 +243,27 @@ export function RollCallView({
             ) : selectableTitles.length === 0 ? (
               <p className="text-sm font-semibold text-warn">{t("attendance.start.noTitles")}</p>
             ) : (
-              <select
-                ref={titleSelectRef}
-                id={titleSelectId}
-                name="title"
-                value={optimisticTitleId ?? ""}
-                onChange={(e) => onTitleChange(e.target.value)}
-                required
-                aria-invalid={titleError ? "true" : "false"}
-                aria-describedby={titleError ? titleErrorId : undefined}
-                className={`${input} w-full max-w-sm text-base font-bold`}
+              <Select
+                items={titleItems}
+                value={optimisticTitleId === null ? null : String(optimisticTitleId)}
+                onValueChange={onTitleChange}
+                placeholder={t("attendance.take.chooseTitle")}
               >
-                {optimisticTitleId === null && (
-                  <option value="" disabled>
-                    {t("attendance.take.chooseTitle")}
-                  </option>
-                )}
-                {selectableTitles.map((tt) => (
-                  <option key={tt.id} value={tt.id}>
-                    {tt.retiredAt === null ? tt.name : t("attendance.overview.retiredTitle", { name: tt.name })}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  ref={titleSelectRef}
+                  aria-label={t("attendance.start.titleStep")}
+                  aria-invalid={titleError || undefined}
+                  aria-describedby={titleError ? titleErrorId : undefined}
+                  className="w-full max-w-sm text-base font-bold"
+                />
+                <SelectContent>
+                  {titleItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             )}
             {titleError && (
               <p id={titleErrorId} role="alert" className="mt-1 text-xs font-semibold text-danger">
@@ -268,16 +272,16 @@ export function RollCallView({
             )}
             <p className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-mute">
               {!readOnly && staff ? (
-                <button
-                  type="button"
-                  onClick={() => setEditingDate(true)}
-                  title={t("attendance.take.changeDate")}
-                  aria-haspopup="dialog"
-                  className="-ms-1 inline-flex cursor-pointer items-center gap-1 rounded px-1 py-0.5 underline decoration-line underline-offset-4 hover:bg-surface-hover hover:text-pine hover:decoration-current"
-                >
-                  <Calendar aria-hidden className="size-3.5 shrink-0" />
-                  <span>{f.dateTime(optimisticStartedAt)}</span>
-                </button>
+                <Tip label={t("attendance.take.changeDate")} describe>
+                  <Button
+                    onClick={() => setEditingDate(true)}
+                    aria-haspopup="dialog"
+                    className="-ms-1 inline-flex cursor-pointer items-center gap-1 rounded px-1 py-0.5 underline decoration-line underline-offset-4 hover:bg-surface-hover hover:text-pine hover:decoration-current"
+                  >
+                    <Calendar aria-hidden className="size-3.5 shrink-0" />
+                    <span>{f.dateTime(optimisticStartedAt)}</span>
+                  </Button>
+                </Tip>
               ) : (
                 <span>{f.dateTime(rollCall.startedAt)}</span>
               )}
@@ -293,38 +297,39 @@ export function RollCallView({
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {!readOnly && (
-              <button
-                type="button"
-                onClick={() => setFiltering(true)}
-                aria-label={t("attendance.take.filterStudents")}
-                title={t("attendance.take.filterStudents")}
-                aria-haspopup="dialog"
-                className={`${btn.secondary} !px-2.5 ${isFiltered ? "!text-pine ring-1 ring-pine/30" : ""}`}
-              >
-                <Filter aria-hidden />
-              </button>
+              <Tip label={t("attendance.take.filterStudents")}>
+                <Button
+                  variant="secondary"
+                  onClick={() => setFiltering(true)}
+                  aria-label={t("attendance.take.filterStudents")}
+                  aria-haspopup="dialog"
+                  className={`!px-2.5 ${isFiltered ? "!text-pine ring-1 ring-pine/30" : ""}`}
+                >
+                  <Filter aria-hidden />
+                </Button>
+              </Tip>
             )}
             {rollCall.status !== "open" ? (
               <>
                 <Badge>{t("attendance.take.savedAt", { time: f.dateTime(rollCall.savedAt!) })}</Badge>
-                <button
-                  type="button"
-                  className={btn.secondary}
-                  title={t("attendance.take.copyHint")}
-                  disabled={copying}
-                  onClick={() => startCopy(async () => failed(await copyRollCall(rollCall.id)))}
-                >
-                  <Copy aria-hidden />
-                  {t("attendance.take.copy")}
-                </button>
+                <Tip label={t("attendance.take.copyHint")} describe>
+                  <Button
+                    variant="secondary"
+                    disabled={copying}
+                    onClick={() => startCopy(async () => failed(await copyRollCall(rollCall.id)))}
+                  >
+                    <Copy aria-hidden />
+                    {t("attendance.take.copy")}
+                  </Button>
+                </Tip>
               </>
             ) : readOnly ? (
               <Badge tone="amber">{t("attendance.status.open")}</Badge>
             ) : (
-              <button type="button" className={btn.primary} onClick={onSave}>
+              <Button variant="primary" onClick={onSave}>
                 <Check aria-hidden />
                 {t("attendance.take.save")}
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -372,8 +377,7 @@ export function RollCallView({
                       const other = otherMarksButton(r.markId, marks);
                       return (
                         <li key={r.studentId} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5">
-                          <button
-                            type="button"
+                          <Button
                             onClick={() => mark(r.studentId, nextMark(r.markId, marks))}
                             aria-label={t("attendance.take.cycle", { name: r.name, mark: current?.name ?? t("attendance.take.unmarked") })}
                             className="flex min-h-11 min-w-0 flex-1 basis-40 flex-col justify-center rounded-[0.5rem] px-1 text-start hover:bg-surface-hover"
@@ -384,53 +388,53 @@ export function RollCallView({
                             {r.markedAt && r.markedById !== viewerId && (
                               <span className="truncate text-xs text-mute">{markedLine(t, r, staff, f.time(r.markedAt))}</span>
                             )}
-                          </button>
+                          </Button>
                           <div className="flex items-center gap-1">
                             {pinnedMarks.map((m) => {
                               const on = r.markId === m.id;
                               return (
-                                <button
-                                  key={m.id}
-                                  type="button"
-                                  aria-pressed={on}
-                                  aria-label={m.name}
-                                  title={m.name}
-                                  onClick={() => mark(r.studentId, on ? null : m.id)}
-                                  className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${
-                                    on ? "mark-pill-on" : "mark-pill"
-                                  }`}
-                                  style={{ "--c": m.color } as React.CSSProperties}
-                                >
-                                  <MarkIcon mark={m} />
-                                </button>
+                                <Tip key={m.id} label={m.name}>
+                                  <Toggle
+                                    pressed={on}
+                                    onPressedChange={(pressed) => mark(r.studentId, pressed ? m.id : null)}
+                                    aria-label={m.name}
+                                    className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${
+                                      on ? "mark-pill-on" : "mark-pill"
+                                    }`}
+                                    style={{ "--c": m.color } as React.CSSProperties}
+                                  >
+                                    <MarkIcon mark={m} />
+                                  </Toggle>
+                                </Tip>
                               );
                             })}
                             {other.mark && (
-                              <button
-                                type="button"
-                                aria-pressed={other.on}
-                                aria-label={t(other.on ? "attendance.take.otherHeld" : "attendance.take.otherGives", {
-                                  mark: other.mark.name,
-                                })}
-                                title={other.mark.name}
-                                onClick={() => mark(r.studentId, nextOtherMark(r.markId, marks))}
-                                className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${
-                                  other.on ? "mark-pill-on" : "mark-pill-off"
-                                }`}
-                                style={other.on ? ({ "--c": other.mark.color } as React.CSSProperties) : undefined}
-                              >
-                                <MarkIcon mark={other.mark} />
-                              </button>
+                              <Tip label={other.mark.name} describe>
+                                <Toggle
+                                  pressed={other.on}
+                                  onPressedChange={() => mark(r.studentId, nextOtherMark(r.markId, marks))}
+                                  aria-label={t(other.on ? "attendance.take.otherHeld" : "attendance.take.otherGives", {
+                                    mark: other.mark.name,
+                                  })}
+                                  className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${
+                                    other.on ? "mark-pill-on" : "mark-pill-off"
+                                  }`}
+                                  style={other.on ? ({ "--c": other.mark.color } as React.CSSProperties) : undefined}
+                                >
+                                  <MarkIcon mark={other.mark} />
+                                </Toggle>
+                              </Tip>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => setSheet(r.studentId)}
-                              title={t("attendance.take.note")}
-                              aria-label={`${t("attendance.take.note")}: ${r.name}`}
-                              className={`${btn.ghostIcon} min-h-10 ${r.note ? "!text-pine" : ""}`}
-                            >
-                              <MessageSquareText aria-hidden />
-                            </button>
+                            <Tip label={t("attendance.take.note")} describe>
+                              <Button
+                                variant="ghostIcon"
+                                onClick={() => setSheet(r.studentId)}
+                                aria-label={`${t("attendance.take.note")}: ${r.name}`}
+                                className={`min-h-10 ${r.note ? "!text-pine" : ""}`}
+                              >
+                                <MessageSquareText aria-hidden />
+                              </Button>
+                            </Tip>
                           </div>
                         </li>
                       );
@@ -446,11 +450,17 @@ export function RollCallView({
       {!readOnly && <AddStudents rollCallId={rollCall.id} addable={addable} groups={groups} />}
 
       {!readOnly && staff && (
-        <button
-          type="button"
-          className={`${btn.danger} self-start`}
-          onClick={() => {
-            if (!window.confirm(t("attendance.take.deleteConfirm"))) return;
+        <Button variant="danger" className="self-start" onClick={() => setConfirmingDelete(true)}>
+          <Trash2 aria-hidden />
+          {t("attendance.take.delete")}
+        </Button>
+      )}
+      {confirmingDelete && (
+        <ConfirmDialog
+          title={t("attendance.take.deleteConfirm")}
+          confirmLabel={t("attendance.take.delete")}
+          variant="danger"
+          onConfirm={() => {
             setBypassGuard(true);
             startTransition(async () => {
               const res = await deleteRollCall(rollCall.id);
@@ -460,10 +470,8 @@ export function RollCallView({
               }
             });
           }}
-        >
-          <Trash2 aria-hidden />
-          {t("attendance.take.delete")}
-        </button>
+          onClose={() => setConfirmingDelete(false)}
+        />
       )}
 
       {filtering && (
@@ -495,17 +503,17 @@ export function RollCallView({
           <p className="text-sm text-mute">{t("attendance.take.untitledLeaveBody")}</p>
           <div className="flex flex-wrap justify-end gap-2">
             {staff && (
-              <button type="button" className={btn.danger} disabled={discarding} onClick={onDiscardAndLeave}>
+              <Button variant="danger" disabled={discarding} onClick={onDiscardAndLeave}>
                 <Trash2 aria-hidden />
                 {t("attendance.take.discardRollCall")}
-              </button>
+              </Button>
             )}
-            <button type="button" className={btn.secondary} disabled={discarding} onClick={onLeaveAnyway}>
+            <Button variant="secondary" disabled={discarding} onClick={onLeaveAnyway}>
               {t("attendance.take.leaveAnyway")}
-            </button>
-            <button type="button" data-autofocus className={btn.primary} disabled={discarding} onClick={onStayFromLeaveDialog}>
+            </Button>
+            <Button variant="primary" data-autofocus disabled={discarding} onClick={onStayFromLeaveDialog}>
               {t("attendance.take.stay")}
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}
@@ -571,18 +579,10 @@ function ChangeDateDialog({
           });
         }}
       >
-        <label className={label}>
-          {t("attendance.take.dateLabel")}
-          <DateInput
-            value={draftDay}
-            onValue={setDraftDay}
-            max={today}
-            required
-            autoFocus
-            className={input}
-            aria-label={t("attendance.take.dateLabel")}
-          />
-        </label>
+        <Field>
+          <FieldLabel>{t("attendance.take.dateLabel")}</FieldLabel>
+          <DateField value={draftDay} onValueChange={(v) => setDraftDay(v ?? "")} max={today} required autoFocus />
+        </Field>
         <p className="text-xs text-mute">{t("attendance.take.dateHint", { time: f.time(startedAt) })}</p>
         {isFutureError && (
           <p role="alert" className="text-xs font-semibold text-danger">
@@ -590,12 +590,12 @@ function ChangeDateDialog({
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <button type="button" className={btn.ghost} onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             {t("common.cancel")}
-          </button>
-          <button type="submit" className={btn.primary} disabled={saving || !preview.ok}>
+          </Button>
+          <Button type="submit" variant="primary" disabled={saving || !preview.ok}>
             {t("common.save")}
-          </button>
+          </Button>
         </div>
       </form>
     </Dialog>
@@ -679,6 +679,8 @@ function StudentFilterDialog({
   const picked = "id" in scope ? scope.id : null;
   const options = scope.kind === "location" ? locations : scope.kind === "group" || scope.kind === "club" ? ofKind(scope.kind) : [];
 
+  const pickItems = [{ value: "", label: t("attendance.start.choose") }, ...options.map((o) => ({ value: String(o.id), label: o.name }))];
+
   const applyScopeChoice = (next: ScopeChoice) => {
     setScope(next);
     if ("id" in next && next.id === null) {
@@ -708,35 +710,37 @@ function StudentFilterDialog({
 
         <div role="group" aria-label={t("attendance.start.studentsStep")} className="flex flex-wrap gap-2">
           {SCOPES.filter((kind) => byLocation || kind !== "location").map((kind) => (
-            <button
+            // Pressing the chosen one again applies it again: its students replace what was ticked since.
+            <Toggle
               key={kind}
-              type="button"
-              aria-pressed={scope.kind === kind}
-              onClick={() => applyScopeChoice(kind === "everyone" || kind === "selection" ? { kind } : { kind, id: null })}
-              className={`${chip} ${scope.kind === kind ? chipOn : chipOff}`}
+              pressed={scope.kind === kind}
+              onPressedChange={() => applyScopeChoice(kind === "everyone" || kind === "selection" ? { kind } : { kind, id: null })}
+              className={chip}
             >
               {t(`attendance.start.scope.${kind}`)}
-            </button>
+            </Toggle>
           ))}
         </div>
 
         {"id" in scope && (
-          <label className={`${label} max-w-xs`}>
-            {t(PICK_LABEL[scope.kind])}
-            <select
-              value={picked ?? ""}
-              onChange={(e) => applyScopeChoice({ kind: scope.kind, id: e.target.value ? Number(e.target.value) : null })}
-              className={input}
+          <Field className="max-w-xs">
+            <FieldLabel>{t(PICK_LABEL[scope.kind])}</FieldLabel>
+            <Select
+              items={pickItems}
+              value={picked === null ? "" : String(picked)}
+              onValueChange={(next) => applyScopeChoice({ kind: scope.kind, id: next ? Number(next) : null })}
             >
-              <option value="">{t("attendance.start.choose")}</option>
-              {options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
-            {scope.kind === "location" && <span className="text-xs font-normal text-mute">{t("attendance.start.locationHint")}</span>}
-          </label>
+              <SelectTrigger />
+              <SelectContent>
+                {pickItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {scope.kind === "location" && <FieldDescription>{t("attendance.start.locationHint")}</FieldDescription>}
+          </Field>
         )}
 
         <div className={loadingScope ? "opacity-60" : undefined} aria-busy={loadingScope}>
@@ -744,9 +748,9 @@ function StudentFilterDialog({
         </div>
 
         <div className="flex justify-end gap-2">
-          <button type="button" className={btn.ghost} onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             {t("common.cancel")}
-          </button>
+          </Button>
           <SubmitButton disabled={loadingScope || ("id" in scope && picked === null)}>{t("attendance.take.applyFilter")}</SubmitButton>
         </div>
       </ActionForm>
@@ -781,18 +785,20 @@ function NoteSheet({
 }) {
   const { t, f } = useI18n();
   const [note, setNoteText] = useState(row.note ?? "");
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
   return (
     <Dialog
       title={
         historyLink && row.studentPublicId ? (
-          <Link
-            href={`/attendance/students/${row.studentPublicId}`}
-            title={t("attendance.student.open", { name: row.name })}
-            className="inline-flex max-w-full items-center gap-1 underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
-          >
-            <span className="truncate">{row.name}</span>
-            <ChevronRight aria-hidden className="size-4 shrink-0 text-mute rtl:-scale-x-100" />
-          </Link>
+          <Tip label={t("attendance.student.open", { name: row.name })} describe>
+            <Link
+              href={`/attendance/students/${row.studentPublicId}`}
+              className="inline-flex max-w-full items-center gap-1 underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
+            >
+              <span className="truncate">{row.name}</span>
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-mute rtl:-scale-x-100" />
+            </Link>
+          </Tip>
         ) : (
           row.name
         )
@@ -805,11 +811,10 @@ function NoteSheet({
         {marks.map((m) => {
           const on = row.markId === m.id;
           return (
-            <button
+            <Toggle
               key={m.id}
-              type="button"
-              aria-pressed={on}
-              onClick={() => onMark(on ? null : m.id)}
+              pressed={on}
+              onPressedChange={(pressed) => onMark(pressed ? m.id : null)}
               className={`inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl px-3 text-base font-bold transition-colors ${
                 on ? "mark-tile-on" : "mark-tile"
               }`}
@@ -819,12 +824,12 @@ function NoteSheet({
                 <MarkIcon mark={m} size="lg" />
               </span>
               {m.name}
-            </button>
+            </Toggle>
           );
         })}
-        <button type="button" onClick={() => onMark(null)} disabled={row.markId === null} className={`${btn.secondary} min-h-14 rounded-2xl`}>
+        <Button variant="secondary" onClick={() => onMark(null)} disabled={row.markId === null} className="min-h-14 rounded-2xl">
           {t("attendance.take.clearMark")}
-        </button>
+        </Button>
       </div>
 
       <form
@@ -834,21 +839,21 @@ function NoteSheet({
           onNote(note);
         }}
       >
-        <label className={label}>
-          {t("attendance.take.noteLabel")}
-          <textarea
+        <Field>
+          <FieldLabel>{t("attendance.take.noteLabel")}</FieldLabel>
+          <Textarea
             value={note}
-            onChange={(e) => setNoteText(e.target.value)}
+            onValueChange={setNoteText}
             maxLength={NOTE_MAX}
             rows={2}
             placeholder={t("attendance.take.notePlaceholder")}
-            className={`${input} resize-none`}
+            className="resize-none"
           />
-        </label>
+        </Field>
         <div className="flex justify-end">
-          <button type="submit" className={btn.secondary} disabled={note.trim() === (row.note ?? "")}>
+          <Button type="submit" variant="secondary" disabled={note.trim() === (row.note ?? "")}>
             {t("attendance.take.saveNote")}
-          </button>
+          </Button>
         </div>
       </form>
 
@@ -856,14 +861,19 @@ function NoteSheet({
         {row.markedAt ? markedLine(t, row, staff, f.dateTime(row.markedAt)) : t("attendance.take.notMarked")}
       </p>
 
-      <button
-        type="button"
-        className={`${btn.danger} self-start`}
-        onClick={() => window.confirm(t("attendance.take.removeConfirm", { name: row.name })) && onRemove()}
-      >
+      <Button variant="danger" className="self-start" onClick={() => setConfirmingRemove(true)}>
         <Trash2 aria-hidden />
         {t("attendance.take.remove")}
-      </button>
+      </Button>
+      {confirmingRemove && (
+        <ConfirmDialog
+          title={t("attendance.take.removeConfirm", { name: row.name })}
+          confirmLabel={t("attendance.take.remove")}
+          variant="danger"
+          onConfirm={onRemove}
+          onClose={() => setConfirmingRemove(false)}
+        />
+      )}
     </Dialog>
   );
 }
@@ -884,17 +894,17 @@ function AddStudents({
   const { t } = useI18n();
   const [added, setAdded] = useState(0);
   return (
-    <details className="group rounded-[var(--radius-room)] bg-surface shadow-[var(--shadow-card)]">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-sm font-bold">
+    <Collapsible className="group rounded-[var(--radius-room)] bg-surface shadow-[var(--shadow-card)]">
+      <CollapsibleTrigger className="flex min-h-12 w-full items-center gap-2 rounded-[var(--radius-room)] px-4 text-start text-sm font-bold">
         <UserPlus aria-hidden className="size-4 text-mute" />
         {t("attendance.take.addStudents")}
-        {/* `list-none` drops the native marker, so this shows open and closed instead. */}
         <ChevronDown
           aria-hidden
-          className="ms-auto size-4 shrink-0 text-mute transition-transform group-open:rotate-180 motion-reduce:transition-none"
+          className="ms-auto size-4 shrink-0 text-mute transition-transform group-data-open:rotate-180 motion-reduce:transition-none"
         />
-      </summary>
-      <div className="px-4 pb-4">
+      </CollapsibleTrigger>
+      {/* Stays mounted while closed, so what is ticked is still ticked on opening it again. */}
+      <CollapsiblePanel keepMounted className="px-4 pb-4">
         {addable.length === 0 ? (
           <Empty>{t("attendance.take.nobodyToAdd")}</Empty>
         ) : (
@@ -908,7 +918,7 @@ function AddStudents({
             </div>
           </ActionForm>
         )}
-      </div>
-    </details>
+      </CollapsiblePanel>
+    </Collapsible>
   );
 }

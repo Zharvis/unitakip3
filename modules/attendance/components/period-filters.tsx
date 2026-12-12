@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useMemo } from "react";
+import { useMemo } from "react";
 import { cycleLabel, cyclesNewestFirst, matchingCycle, type Cycle } from "@/lib/cycles";
 import { useI18n } from "@/lib/i18n/client";
 import { cyclePeriod, type Period } from "@/modules/attendance/report-period";
-import { DateInput } from "@/components/date-time-inputs";
-import { input, label } from "@/components/ui";
+import { DateField } from "@/components/date-time-inputs";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 
 /**
  * The filters the Report and a student's attendance page share: the period (start days, facility
@@ -33,65 +34,77 @@ export function PeriodFilters({
 }) {
   const i18n = useI18n();
   const { t } = i18n;
-  const cycleSelectId = useId();
   const orderedCycles = useMemo(() => cyclesNewestFirst(cycles), [cycles]);
   const matched = orderedCycles.length > 0 ? matchingCycle(orderedCycles, period) : null;
+  const cycleItems = useMemo(
+    () => orderedCycles.map((cycle) => ({ value: String(cycle.id), label: cycleLabel(i18n, cycle) })),
+    [orderedCycles, i18n],
+  );
+  const titleItems = useMemo(
+    () => [
+      { value: "", label: t("attendance.report.allTitles") },
+      ...titles.map((title) => ({
+        value: String(title.id),
+        label: title.retiredAt ? t("attendance.report.retiredTitle", { name: title.name }) : title.name,
+      })),
+    ],
+    [titles, t],
+  );
 
-  // A day field reports its value as it is typed: only a whole, real day moves the page.
-  const day = (end: keyof Period) => (iso: string) => {
+  const day = (end: keyof Period) => (iso: string | null) => {
     if (iso) onChange({ period: { ...period, [end]: iso } });
   };
 
   return (
     <>
-      <label className={label}>
-        {t("common.from")}
-        <DateInput key={`from-${period.from}-${resetKey}`} value={period.from} onValue={day("from")} className={input} />
-      </label>
-      <label className={label}>
-        {t("common.to")}
-        <DateInput key={`to-${period.to}-${resetKey}`} value={period.to} onValue={day("to")} className={input} />
-      </label>
+      <Field>
+        <FieldLabel>{t("common.from")}</FieldLabel>
+        <DateField key={`from-${period.from}-${resetKey}`} value={period.from} onValueChange={day("from")} />
+      </Field>
+      <Field>
+        <FieldLabel>{t("common.to")}</FieldLabel>
+        <DateField key={`to-${period.to}-${resetKey}`} value={period.to} onValueChange={day("to")} />
+      </Field>
       {orderedCycles.length > 0 && (
-        <label htmlFor={cycleSelectId} className={label}>
-          {t("attendance.report.cycleFilter")}
-          <select
-            id={cycleSelectId}
-            value={matched ? String(matched.id) : ""}
-            onChange={(e) => {
-              const picked = orderedCycles.find((c) => String(c.id) === e.target.value);
+        <Field>
+          <FieldLabel>{t("attendance.report.cycleFilter")}</FieldLabel>
+          <Select
+            items={cycleItems}
+            value={matched ? String(matched.id) : null}
+            placeholder={t("attendance.report.customCycle")}
+            onValueChange={(next) => {
+              const picked = orderedCycles.find((c) => String(c.id) === next);
               if (picked) onChange({ period: cyclePeriod(picked) });
             }}
-            className={`${input} max-w-full tabular-nums`}
           >
-            {!matched && (
-              <option value="" disabled>
-                {t("attendance.report.customCycle")}
-              </option>
-            )}
-            {orderedCycles.map((cycle) => (
-              <option key={cycle.id} value={String(cycle.id)}>
-                {cycleLabel(i18n, cycle)}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger className="max-w-full tabular-nums" />
+            <SelectContent className="tabular-nums">
+              {cycleItems.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
       )}
-      <label className={label}>
-        {t("attendance.report.titleFilter")}
-        <select
-          value={titleId ?? ""}
-          onChange={(e) => onChange({ titleId: e.target.value ? Number(e.target.value) : null })}
-          className={input}
+      <Field>
+        <FieldLabel>{t("attendance.report.titleFilter")}</FieldLabel>
+        <Select
+          items={titleItems}
+          value={titleId === null ? "" : String(titleId)}
+          onValueChange={(next) => onChange({ titleId: next ? Number(next) : null })}
         >
-          <option value="">{t("attendance.report.allTitles")}</option>
-          {titles.map((title) => (
-            <option key={title.id} value={title.id}>
-              {title.retiredAt ? t("attendance.report.retiredTitle", { name: title.name }) : title.name}
-            </option>
-          ))}
-        </select>
-      </label>
+          <SelectTrigger />
+          <SelectContent>
+            {titleItems.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
     </>
   );
 }

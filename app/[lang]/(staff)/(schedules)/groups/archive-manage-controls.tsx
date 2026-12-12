@@ -4,15 +4,15 @@
 import { useState } from "react";
 import { Pencil, Save, Trash2 } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Dialog } from "@/components/dialog";
-import { btn } from "@/components/ui";
+import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 import { archiveLabel } from "@/modules/schedules/archive-name";
 import type { GroupPlanArchive } from "@/modules/schedules/group-plan";
 import { deleteArchivedPlan, renameArchivedPlan } from "./plan-actions";
 import { ArchiveNameForm, useInlineNamePanel } from "./archive-name-form";
 
-/** Inline Rename form and native modal Delete confirmation for one Archived plan. */
+/** Inline Rename form and Delete confirmation dialog for one Archived plan. */
 export function ArchiveManageControls({ archive }: { archive: GroupPlanArchive }) {
   const { t, f } = useI18n();
   const rename = useInlineNamePanel();
@@ -20,15 +20,15 @@ export function ArchiveManageControls({ archive }: { archive: GroupPlanArchive }
 
   return (
     <>
-      <button {...rename.toggleProps} className={btn.secondary}>
+      <Button {...rename.toggleProps} variant="secondary">
         <Pencil aria-hidden />
         {t("groups.archives.rename")}
-      </button>
+      </Button>
 
-      <button type="button" onClick={() => setConfirmingDelete(true)} className={btn.danger}>
+      <Button variant="danger" onClick={() => setConfirmingDelete(true)}>
         <Trash2 aria-hidden />
         {t("groups.archives.delete")}
-      </button>
+      </Button>
 
       {rename.open && (
         <div {...rename.panelProps}>
@@ -63,14 +63,9 @@ export function ArchiveManageControls({ archive }: { archive: GroupPlanArchive }
               {t("groups.archives.deleteConfirm", { name: archiveLabel(archive, f) })}
             </p>
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmingDelete(false)}
-                className={btn.ghost}
-                data-autofocus
-              >
+              <Button variant="ghost" onClick={() => setConfirmingDelete(false)} data-autofocus>
                 {t("common.cancel")}
-              </button>
+              </Button>
               <SubmitButton variant="danger">
                 <Trash2 aria-hidden />
                 {t("groups.archives.deleteAction")}

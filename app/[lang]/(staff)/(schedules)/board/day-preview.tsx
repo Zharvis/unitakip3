@@ -1,10 +1,11 @@
 "use client";
 
 import { createContext, Suspense, use, useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
-import { Dialog } from "@/components/dialog";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, Tip } from "@/components/ui/tooltip";
 import { Badge, btn, Dot } from "@/components/ui";
 import { blockPhase } from "@/modules/schedules/block";
 import { COARSE_POINTER, useMediaQuery } from "@/lib/device";
@@ -30,12 +31,6 @@ const CLOSE_DELAY = 80;
 const WARM_MS = 400;
 let warmUntil = 0;
 
-const WIDTH = 320;
-const GAP = 6;
-const EDGE = 8;
-
-type Place = { left: number; width: number; maxHeight: number } & ({ top: number } | { bottom: number });
-
 /**
  * Wraps a board name card: hovering it with a mouse (or reaching its link by keyboard) shows the
  * Student's whole day under the card. Touch has no hover, so where the primary pointer is coarse
@@ -57,21 +52,21 @@ export function DayPreview({
   const { t } = useI18n();
   const id = useId();
   const coarse = useMediaQuery(COARSE_POINTER);
-  const anchor = useRef<HTMLDivElement>(null);
+  const [anchor, setAnchor] = useState<HTMLDivElement | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const [place, setPlace] = useState<Place | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
 
   const open = (delay: number) => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => anchor.current && setPlace(placeBelow(anchor.current)), delay);
+    timer.current = setTimeout(() => setIsOpen(true), delay);
   };
   const close = (delay = 0) => {
     clearTimeout(timer.current);
     const done = () => {
-      setPlace((p) => {
-        if (p) warmUntil = Date.now() + WARM_MS;
-        return null;
+      setIsOpen((was) => {
+        if (was) warmUntil = Date.now() + WARM_MS;
+        return false;
       });
     };
     if (delay) timer.current = setTimeout(done, delay);
@@ -80,19 +75,16 @@ export function DayPreview({
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  // An open preview follows nothing: scrolling, resizing or Escape put it away.
-  const isOpen = place !== null;
+  // An open preview doesn't follow the page: scrolling or resizing puts it away (so does Escape,
+  // which the tooltip reports itself).
   useEffect(() => {
     if (!isOpen) return;
     const dismiss = () => close();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     window.addEventListener("scroll", dismiss, { capture: true, passive: true });
     window.addEventListener("resize", dismiss);
-    document.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("scroll", dismiss, { capture: true });
       window.removeEventListener("resize", dismiss);
-      document.removeEventListener("keydown", onKey);
     };
   }, [isOpen]);
 
@@ -102,23 +94,23 @@ export function DayPreview({
   // 44px to hit with a thumb, laid over the card's top end corner so the card stays as dense;
   // above the name link's full-card hit area. Its focus isn't the link's, so it opens no preview.
   const action = coarse ? (
-    <button
-      type="button"
-      aria-label={dayLabel}
-      aria-haspopup="dialog"
-      title={dayLabel}
-      onClick={() => setSheet(true)}
-      onFocus={(e) => e.stopPropagation()}
-      className="relative z-[1] -mt-2 -mb-4 -me-3 ms-auto flex size-11 shrink-0 cursor-pointer items-start justify-center pt-2.5 rounded-[var(--radius-card)] text-mute hover:text-ink [&_svg]:size-4"
-    >
-      <CalendarClock aria-hidden />
-    </button>
+    <Tip label={dayLabel}>
+      <Button
+        aria-label={dayLabel}
+        aria-haspopup="dialog"
+        onClick={() => setSheet(true)}
+        onFocus={(e) => e.stopPropagation()}
+        className="relative z-[1] -mt-2 -mb-4 -me-3 ms-auto flex size-11 shrink-0 cursor-pointer items-start justify-center pt-2.5 rounded-[var(--radius-card)] text-mute hover:text-ink [&_svg]:size-4"
+      >
+        <CalendarClock aria-hidden />
+      </Button>
+    </Tip>
   ) : undefined;
 
   return (
     <>
       <div
-        ref={anchor}
+        ref={setAnchor}
         className="grid"
         onPointerEnter={(e) => e.pointerType === "mouse" && open(Date.now() < warmUntil ? 0 : OPEN_DELAY)}
         onPointerLeave={(e) => e.pointerType === "mouse" && close(CLOSE_DELAY)}
@@ -128,25 +120,30 @@ export function DayPreview({
         onBlur={() => close()}
       >
         {children(isOpen ? id : undefined, action)}
-        {place &&
-          createPortal(
-            <div
-              id={id}
-              role="tooltip"
-              className={`pointer-events-none fixed z-50 overflow-hidden rounded-[1rem] bg-surface p-1.5 shadow-[var(--shadow-lift)] transition-[opacity,translate] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] starting:opacity-0 motion-reduce:transition-none ${
-                "top" in place ? "starting:-translate-y-1" : "starting:translate-y-1"
-              }`}
-              style={place}
-            >
-              <Suspense fallback={<DayBones />}>
-                <DaySchedule studentId={studentId} days={ctx.days} instant={ctx.instant} />
-              </Suspense>
-            </div>,
-            document.body,
-          )}
       </div>
-      {/* Outside the card's wrapper: React events bubble out of portals, and focus moving into the
-          sheet mustn't open the hover preview behind it. */}
+      {/* Opened by the card's own hover and focus above (the whole card is the target, not one
+          control), so it has no trigger part: the name link points at it with `describedBy`. */}
+      <Tooltip
+        open={isOpen}
+        onOpenChange={(next) => {
+          if (!next) close();
+        }}
+      >
+        <TooltipContent
+          id={id}
+          anchor={anchor}
+          align="start"
+          collisionPadding={8}
+          className="max-h-(--available-height) w-80 !max-w-[calc(100vw-1rem)] overflow-hidden !rounded-[1rem] !bg-surface !p-1.5 !font-normal !text-ink transition-[opacity,translate] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] data-starting-style:-translate-y-1 data-starting-style:opacity-0 data-[side=top]:data-starting-style:translate-y-1 motion-reduce:transition-none"
+        >
+          {isOpen && (
+            <Suspense fallback={<DayBones />}>
+              <DaySchedule studentId={studentId} days={ctx.days} instant={ctx.instant} />
+            </Suspense>
+          )}
+        </TooltipContent>
+      </Tooltip>
+      {/* Outside the card's wrapper: focus moving into the sheet mustn't open the hover preview behind it. */}
       {sheet && (
         <Dialog title={name} onClose={() => setSheet(false)} swipeToClose>
           <div className="-mx-2 -mt-2">
@@ -161,21 +158,6 @@ export function DayPreview({
       )}
     </>
   );
-}
-
-/** Under the card, aligned to its start edge; above it when the space below is short. */
-function placeBelow(el: HTMLElement): Place {
-  const r = el.getBoundingClientRect();
-  const vw = document.documentElement.clientWidth;
-  const vh = window.innerHeight;
-  const width = Math.min(WIDTH, vw - 2 * EDGE);
-  const start = getComputedStyle(el).direction === "rtl" ? r.right - width : r.left;
-  const left = Math.min(Math.max(EDGE, start), vw - width - EDGE);
-  const below = vh - r.bottom - GAP - EDGE;
-  const above = r.top - GAP - EDGE;
-  return below < 220 && above > below
-    ? { left, width, bottom: vh - r.top + GAP, maxHeight: above }
-    : { left, width, top: r.bottom + GAP, maxHeight: below };
 }
 
 /** The Student's day as a list, current block marked: the one list both the preview and the sheet show. */

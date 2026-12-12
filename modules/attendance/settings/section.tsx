@@ -11,7 +11,10 @@ import {
   SettingsRow,
 } from "@/components/settings-editor";
 import { EntrySummary, SettingSummary, SettingsEmpty, SettingsGroup, SettingsGroups } from "@/components/settings-layout";
-import { Badge, Dot, input, label } from "@/components/ui";
+import { Badge, Dot, label } from "@/components/ui";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { DEFAULT_MARK_COLOR } from "@/lib/color-swatches";
 import type { I18n } from "@/lib/i18n/core";
 import type { SettingsSectionProps } from "@/modules/registry";
@@ -217,10 +220,10 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
 
 function NameField({ caption, defaultValue, placeholder }: { caption: string; defaultValue?: string; placeholder?: string }) {
   return (
-    <label className={label}>
-      {caption}
-      <input name="name" required defaultValue={defaultValue} placeholder={placeholder} className={input} />
-    </label>
+    <Field>
+      <FieldLabel>{caption}</FieldLabel>
+      <Input name="name" required defaultValue={defaultValue} placeholder={placeholder} />
+    </Field>
   );
 }
 
@@ -243,7 +246,7 @@ function LinksField({
       <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
         {locations.map((l) => (
           <label key={l.id} className="inline-flex items-center gap-1.5">
-            <input type="checkbox" name="location" value={l.id} defaultChecked={l.checked} disabled={l.takenBy !== null} />
+            <Checkbox name="location" value={String(l.id)} defaultChecked={l.checked} disabled={l.takenBy !== null} />
             <Dot color={l.color} />
             {l.name}
             {l.takenBy !== null && <span className="text-mute">{t("attendance.settings.linkedTo", { mark: l.takenBy })}</span>}
@@ -256,10 +259,11 @@ function LinksField({
 
 function ColourField({ t, defaultValue }: { t: I18n["t"]; defaultValue: string }) {
   return (
-    <label className={label}>
-      {t("common.colour")}
+    // Not a <label>: a press inside the picker's popup would go to the label's control, its trigger.
+    <div className={label}>
+      <span>{t("common.colour")}</span>
       <ColorPicker defaultValue={defaultValue} />
-    </label>
+    </div>
   );
 }
 

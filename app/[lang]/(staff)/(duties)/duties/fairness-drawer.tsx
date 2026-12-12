@@ -1,12 +1,14 @@
 "use client";
 
 import { Pin, PinOff, X } from "lucide-react";
-import { btn } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 import type { FairnessWindow } from "@/modules/duties/plans-model";
 import type { FairnessSort, FairnessTallyModel } from "@/modules/duties/workspace-model";
 import { DutiesDrawer } from "./duties-drawer";
 import { FairnessPanel } from "./fairness-panel";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tip } from "@/components/ui/tooltip";
 
 type SharedFairnessProps = {
   tally: FairnessTallyModel;
@@ -39,27 +41,28 @@ export function PinnedFairnessAside({
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3">
         <h2 className="text-sm font-bold text-ink-strong">{t("duties.fairness.title")}</h2>
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={onUnpin}
-            aria-label={t("duties.fairness.unpin")}
-            title={t("duties.fairness.unpin")}
-            className={btn.ghostIcon}
-          >
-            <PinOff aria-hidden />
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("common.close")}
-            title={t("common.close")}
-            className={`${btn.ghostIcon} -me-1.5`}
-          >
-            <X aria-hidden />
-          </button>
+          <Tip label={t("duties.fairness.unpin")}>
+            <Button
+              variant="ghostIcon"
+              onClick={onUnpin}
+              aria-label={t("duties.fairness.unpin")}
+            >
+              <PinOff aria-hidden />
+            </Button>
+          </Tip>
+          <Tip label={t("common.close")}>
+            <Button
+              variant="ghostIcon"
+              onClick={onClose}
+              aria-label={t("common.close")}
+              className="-me-1.5"
+            >
+              <X aria-hidden />
+            </Button>
+          </Tip>
         </div>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+      <ScrollArea className="flex-1" contentClassName="p-4">
         <FairnessPanel
           tally={tally}
           window={fairnessWindow}
@@ -69,7 +72,7 @@ export function PinnedFairnessAside({
           highlightedDutyTypeId={highlightedDutyTypeId}
           compact
         />
-      </div>
+      </ScrollArea>
     </aside>
   );
 }
@@ -94,15 +97,15 @@ export function FairnessDrawer({
       maxWidthClassName="sm:max-w-2xl lg:max-w-3xl"
       headerActions={
         canPin ? (
-          <button
-            type="button"
-            onClick={onPin}
-            aria-label={t("duties.fairness.pin")}
-            title={t("duties.fairness.pin")}
-            className={btn.ghostIcon}
-          >
-            <Pin aria-hidden />
-          </button>
+          <Tip label={t("duties.fairness.pin")}>
+            <Button
+              variant="ghostIcon"
+              onClick={onPin}
+              aria-label={t("duties.fairness.pin")}
+            >
+              <Pin aria-hidden />
+            </Button>
+          </Tip>
         ) : undefined
       }
       onClose={onClose}

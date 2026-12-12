@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import type { I18n } from "@/lib/i18n/core";
 import { localDayKey } from "@/lib/time";
 import { Dot } from "@/components/ui";
+import { Tip } from "@/components/ui/tooltip";
 
 /** What a listed Exception shows. */
 export type ListedException = {
@@ -58,9 +59,11 @@ export function ExceptionSummary({
       </span>
       {e.note && <span className="min-w-0 break-words text-mute">{e.note}</span>}
       {showCreator && e.creator && (
-        <span className="text-xs text-faint" title={e.createdAt && f.dateTime(e.createdAt)}>
-          {t("students.exceptions.addedBy", { name: e.creator.name })}
-        </span>
+        <Tip label={e.createdAt && f.dateTime(e.createdAt)} describe>
+          <span className="text-xs text-faint">
+            {t("students.exceptions.addedBy", { name: e.creator.name })}
+          </span>
+        </Tip>
       )}
     </>
   );

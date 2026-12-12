@@ -2,9 +2,7 @@
   "name": "Türkçe",
   "dir": "ltr",
   "dateFormat": "DD.MM.YYYY",
-  "datePlaceholder": "GG.AA.YYYY",
   "timeFormat": "HH:mm",
-  "timePlaceholder": "SS:DD",
   "weekStart": 1,
   "workdays": [1, 2, 3, 4, 5]
 }

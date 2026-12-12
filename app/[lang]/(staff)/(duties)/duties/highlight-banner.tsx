@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
 
@@ -22,14 +23,13 @@ export function HighlightBanner({
           name: duty.name,
         })}
       </span>
-      <button
-        type="button"
+      <Button
         onClick={onClear}
         className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold text-pine hover:bg-pine-soft-hover"
       >
         <X className="size-3.5" aria-hidden />
         <span>{t("duties.matrix.clearHighlight")}</span>
-      </button>
+      </Button>
     </div>
   );
 }

@@ -2,9 +2,7 @@
   "name": "Deutsch",
   "dir": "ltr",
   "dateFormat": "DD.MM.YYYY",
-  "datePlaceholder": "TT.MM.JJJJ",
   "timeFormat": "HH:mm",
-  "timePlaceholder": "hh:mm",
   "weekStart": 1,
   "workdays": [1, 2, 3, 4, 5]
 }

@@ -119,20 +119,6 @@ export function formatDatePattern(y: number, m: number, d: number, pattern: stri
   );
 }
 
-/** Parses a date typed in `pattern`'s field order (single-digit day/month allowed) -> "YYYY-MM-DD". */
-export function parseDatePattern(text: string, pattern: string): string | null {
-  const order = pattern.match(/YYYY|DD?|MM?/g) ?? [];
-  const nums = text.trim().split(/[^\d]+/).filter(Boolean);
-  if (order.length !== 3 || nums.length !== 3) return null;
-  const val = (tok: string) => Number(nums[order.findIndex((t) => t[0] === tok)]);
-  const yearText = nums[order.findIndex((t) => t[0] === "Y")];
-  if (yearText.length !== 4) return null;
-  const [y, mo, d] = [val("Y"), val("M"), val("D")];
-  const date = new Date(Date.UTC(y, mo - 1, d));
-  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return null;
-  return `${y}-${pad2(mo)}-${pad2(d)}`;
-}
-
 export function is12h(timeFormat: string) {
   return timeFormat.includes("a");
 }
@@ -145,34 +131,6 @@ export function formatClock(time: string, timeFormat: string, dayPeriods: [strin
   return `${timeFormat.startsWith("hh") ? pad2(h12) : h12}:${m} ${dayPeriods[h < 12 ? 0 : 1]}`;
 }
 
-/**
- * Lenient time input -> "HH:mm". Accepts 24h ("8:30", "0830", "14:00") and, with a day period,
- * 12h ("8:30 pm", "8pm"). `dayPeriods` are the locale's AM/PM labels; "am"/"pm" always work.
- */
-export function parseClock(text: string, dayPeriods: [string, string]): string | null {
-  const norm = (s: string) => s.toLocaleLowerCase().replace(/[\s.]/g, "");
-  let t = norm(text);
-  let period: 0 | 1 | null = null;
-  for (const [i, labels] of [[0, [dayPeriods[0], "am", "a"]], [1, [dayPeriods[1], "pm", "p"]]] as const) {
-    const hit = labels.map(norm).find((l) => l && t.endsWith(l));
-    if (hit) {
-      period = i;
-      t = t.slice(0, -hit.length);
-      break;
-    }
-  }
-  const m = /^(\d{1,2})(?::?(\d{2}))?$/.exec(t);
-  if (!m || (m[2] === undefined && period === null)) return null;
-  let h = Number(m[1]);
-  const min = Number(m[2] ?? 0);
-  if (min > 59) return null;
-  if (period !== null) {
-    if (h < 1 || h > 12) return null;
-    h = (h % 12) + (period === 1 ? 12 : 0);
-  }
-  if (h > 23) return null;
-  return `${pad2(h)}:${pad2(min)}`;
-}
 
 /** Canonical 24h "HH:mm" (as submitted by the time inputs) -> itself, or null if invalid. */
 export function normalizeTime(text: string): string | null {

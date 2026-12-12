@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
-import { DateInput } from "@/components/date-time-inputs";
-import { btn, input } from "@/components/ui";
+import { DateField } from "@/components/date-time-inputs";
+import { Button } from "@/components/ui/button";
 
 /**
  * Optional facility-local (`Europe/Berlin`) "Show until" calendar date field for Announcement
- * compose and edit dialogs. Uses `<DateInput>` (locale-formatted) and submits ISO `"YYYY-MM-DD"`
+ * compose and edit dialogs. Uses `<DateField>` and submits ISO `"YYYY-MM-DD"`
  * or `""` under `show_until`, with a one-click clear button when a date is set.
  */
 export function AnnouncementShowUntilField({ defaultValue = "" }: { defaultValue?: string }) {
@@ -22,26 +22,24 @@ export function AnnouncementShowUntilField({ defaultValue = "" }: { defaultValue
     <div className="flex flex-col gap-1">
       <span className="text-xs font-bold text-mute">{t("announcements.showUntilLabel")}</span>
       <div className="flex flex-wrap items-center gap-2">
-        <DateInput
+        <DateField
           key={resetSeq}
           name="show_until"
           defaultValue={fieldDefault}
-          onValue={(iso) => setHasValue(iso !== "")}
+          onValueChange={(iso) => setHasValue(iso !== null)}
           aria-label={t("announcements.showUntilLabel")}
-          className={input}
         />
         {hasValue && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             onClick={() => {
               setResetSeq((n) => n + 1);
               setHasValue(false);
             }}
-            className={btn.ghost}
           >
             <X aria-hidden />
             {t("announcements.clearShowUntil")}
-          </button>
+          </Button>
         )}
       </div>
       <p className="text-xs text-faint">{t("announcements.showUntilHint")}</p>

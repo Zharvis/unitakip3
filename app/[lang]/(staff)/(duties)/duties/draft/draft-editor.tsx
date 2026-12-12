@@ -15,9 +15,12 @@ import {
   X,
 } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Dialog } from "@/components/dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { Toast, type ToastState } from "@/components/toast";
-import { Badge, Card, Notice, btn, input, label } from "@/components/ui";
+import { Badge, Card, Notice, btn } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { BREAKPOINT, useMediaQuery } from "@/lib/device";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
@@ -53,6 +56,8 @@ import { RoundMatrix } from "../round-matrix";
 import { useDutiesWorkspace } from "../use-duties-workspace";
 import { DraftCellPicker } from "./draft-cell-picker";
 import { usePendingDraftEdits } from "./use-pending-draft-edits";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tip } from "@/components/ui/tooltip";
 
 /**
  * Matrix-first shared draft Duty plan editor (`/duties/draft`, Spec #147, Ticket #152):
@@ -336,19 +341,18 @@ export function DraftEditor({
       : cell.duties.map((d) => `${d.code} (${d.name})`).join(", ");
 
     return (
-      <button
+      <Button
         ref={(el) => {
           if (el) cellButtonRefs.current.set(studentId, el);
           else cellButtonRefs.current.delete(studentId);
         }}
-        type="button"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-label={t("duties.draft.editCellLabel", {
           student: studentName,
           duties: dutiesSummary,
         })}
-        title={dutiesSummary}
+        data-tip={dutiesSummary}
         onClick={(e) => {
           if (isOpen) handleClosePicker(false);
           else openPickerFor(studentId, e.currentTarget);
@@ -383,7 +387,7 @@ export function DraftEditor({
           <LoaderCircle className="size-3.5 shrink-0 motion-safe:animate-spin text-pine" aria-hidden />
         ) : null}
         <span>{cell.displayText}</span>
-      </button>
+      </Button>
     );
   };
 
@@ -429,11 +433,10 @@ export function DraftEditor({
                       </span>
                     ))}
                   </div>
-                  <button
-                    type="button"
+                  <Button
                     disabled={busy}
                     onClick={() => handleRemoveInactiveStudent(student.id)}
-                    className={btn.danger}
+                    variant="danger"
                   >
                     {busy ? (
                       <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
@@ -441,7 +444,7 @@ export function DraftEditor({
                       <X aria-hidden />
                     )}
                     {t("duties.draft.remove")}
-                  </button>
+                  </Button>
                 </li>
               );
             })}
@@ -459,16 +462,15 @@ export function DraftEditor({
               className="flex min-w-0 flex-1 flex-wrap items-end gap-2"
             >
               <input type="hidden" name="draftId" value={draft.id} />
-              <label className={`${label} min-w-0 flex-1 sm:max-w-sm`}>
-                {t("duties.draft.planTitle")}
-                <input
+              <Field className="flex-1 sm:max-w-sm">
+                <FieldLabel>{t("duties.draft.planTitle")}</FieldLabel>
+                <Input
                   name="title"
                   maxLength={DUTY_PLAN_TITLE_MAX}
                   defaultValue={draft.title ?? ""}
                   placeholder={t("duties.draft.planTitlePlaceholder")}
-                  className={input}
                 />
-              </label>
+              </Field>
               <SubmitButton variant="secondary">
                 <Save aria-hidden />
                 {t("common.save")}
@@ -476,23 +478,21 @@ export function DraftEditor({
             </ActionForm>
 
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
+              <Button
                 onClick={() => setDiscardOpen(true)}
-                className={btn.danger}
+                variant="danger"
               >
                 <Trash2 aria-hidden />
                 {t("duties.draft.discard")}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 disabled={!publishSummary.canPublish}
                 onClick={() => setPublishOpen(true)}
-                className={btn.primary}
+                variant="primary"
               >
                 <Send aria-hidden />
                 {t("duties.draft.publish")}
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -535,64 +535,60 @@ export function DraftEditor({
           <>
             {/* Mobile/tablet on-demand Coverage drawer trigger (desktop has permanent sidebar) */}
             {!isDesktop && (
-              <button
-                type="button"
+              <Button
                 onClick={handleOpenCoverageDrawer}
                 aria-expanded={coverageDrawerOpen}
-                className={btn.secondary}
+                variant="secondary"
               >
                 <LayoutList aria-hidden />
                 <span>{t("duties.coverage.openButton")}</span>
                 {ws.coverage.unassignedCount > 0 && (
                   <Badge tone="warn">{f.number(ws.coverage.unassignedCount)}</Badge>
                 )}
-              </button>
+              </Button>
             )}
 
-            <button
-              type="button"
-              onClick={handleFairAssignUnassigned}
-              disabled={
-                unassignedActiveCount === 0 ||
-                !hasActiveDutyTypes ||
-                fairAssignPending ||
-                pendingEdits.hasPendingEdits
-              }
-              title={t("duties.draft.fairAssignTitle")}
-              className={btn.secondary}
-            >
-              {fairAssignPending ? (
-                <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
-              ) : (
-                <Sparkles aria-hidden />
-              )}
-              <span>{t("duties.draft.fairAssignButton")}</span>
-              {unassignedActiveCount > 0 && (
-                <Badge>{f.number(unassignedActiveCount)}</Badge>
-              )}
-            </button>
+            <Tip label={t("duties.draft.fairAssignTitle")} describe>
+              <Button
+                onClick={handleFairAssignUnassigned}
+                disabled={
+                  unassignedActiveCount === 0 ||
+                  !hasActiveDutyTypes ||
+                  fairAssignPending ||
+                  pendingEdits.hasPendingEdits
+                }
+                variant="secondary"
+              >
+                {fairAssignPending ? (
+                  <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
+                ) : (
+                  <Sparkles aria-hidden />
+                )}
+                <span>{t("duties.draft.fairAssignButton")}</span>
+                {unassignedActiveCount > 0 && (
+                  <Badge>{f.number(unassignedActiveCount)}</Badge>
+                )}
+              </Button>
+            </Tip>
 
-            <button
-              type="button"
+            <Button
               onClick={handleToggleFairness}
               aria-expanded={ws.fairnessOpen}
-              className={`${btn.secondary} ${
-                ws.fairnessOpen ? "!bg-pine-soft !text-pine hover:!bg-pine-soft-hover" : ""
-              }`}
+              variant="secondary"
+              className={ws.fairnessOpen ? "!bg-pine-soft !text-pine hover:!bg-pine-soft-hover" : ""}
             >
               <Scale aria-hidden />
               <span>{t("duties.fairness.openButton")}</span>
-            </button>
+            </Button>
 
-            <button
-              type="button"
+            <Button
               onClick={handleOpenPreview}
               aria-expanded={previewOpen}
-              className={btn.secondary}
+              variant="secondary"
             >
               <Eye aria-hidden />
               <span>{t("duties.draft.previewButton")}</span>
-            </button>
+            </Button>
           </>
         }
       />
@@ -650,7 +646,7 @@ export function DraftEditor({
                 <Badge tone="warn">{f.number(ws.coverage.unassignedCount)}</Badge>
               )}
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
+            <ScrollArea className="flex-1" contentClassName="p-3">
               <CoveragePanel
                 coverage={ws.coverage}
                 highlightedDutyTypeId={ws.highlightedDutyTypeId}
@@ -658,7 +654,7 @@ export function DraftEditor({
                 onClearHighlight={ws.clearHighlight}
                 compact
               />
-            </div>
+            </ScrollArea>
           </aside>
         )}
 
@@ -680,7 +676,6 @@ export function DraftEditor({
       {/* Inline Draft cell picker (desktop popover / mobile bottom sheet) */}
       {activePickerRow && (
         <DraftCellPicker
-          key={activePickerRow.student.id}
           student={activePickerRow.student}
           currentDutyIds={draftDutyIdsByStudent.get(activePickerRow.student.id) ?? []}
           dutyTypes={dutyTypes}
@@ -785,13 +780,12 @@ export function DraftEditor({
           </div>
 
           <ActionForm action={publishDraft} className="flex flex-wrap justify-end gap-2">
-            <button
-              type="button"
+            <Button
               onClick={() => setPublishOpen(false)}
-              className={btn.secondary}
+              variant="secondary"
             >
               {t("common.cancel")}
-            </button>
+            </Button>
             <SubmitButton disabled={!publishSummary.canPublish}>
               <Send aria-hidden />
               {t("duties.draft.publishConfirm")}
@@ -810,13 +804,12 @@ export function DraftEditor({
           <p className="text-sm text-ink">{t("duties.draft.discardConfirm")}</p>
           <ActionForm action={discardDraft} className="flex flex-wrap justify-end gap-2">
             <input type="hidden" name="draftId" value={draft.id} />
-            <button
-              type="button"
+            <Button
               onClick={() => setDiscardOpen(false)}
-              className={btn.secondary}
+              variant="secondary"
             >
               {t("common.cancel")}
-            </button>
+            </Button>
             <SubmitButton variant="danger">
               <Trash2 aria-hidden />
               {t("duties.draft.discard")}

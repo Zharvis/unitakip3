@@ -4,10 +4,13 @@ import { useMemo, useState } from "react";
 import { ListPlus } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { DialogActions, useCloseDialog } from "@/components/dialog-button";
-import { Badge, input, label } from "@/components/ui";
+import { Badge } from "@/components/ui";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Textarea } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n/client";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
 import { createStudents } from "./actions";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 /**
  * Paste a list of names to add many students at once, in the Add several dialog (a DialogButton).
@@ -26,19 +29,20 @@ export function BulkAddStudents({ existing }: { existing: string[] }) {
 
   return (
     <ActionForm action={createStudents} onSuccess={(s) => close(s.notice)} className="flex flex-col gap-3">
-      <label className={label}>
-        {t("students.bulk.label")}
-        <textarea
-          name="list"
-          rows={6}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={t("students.bulk.placeholder")}
-          data-autofocus
-          className={input}
-        />
-      </label>
-      <p className="text-xs text-mute">{t("students.bulk.hint")}</p>
+      <Field className="gap-3">
+        <span className="flex flex-col gap-1">
+          <FieldLabel>{t("students.bulk.label")}</FieldLabel>
+          <Textarea
+            name="list"
+            rows={6}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={t("students.bulk.placeholder")}
+            data-autofocus
+          />
+        </span>
+        <FieldDescription>{t("students.bulk.hint")}</FieldDescription>
+      </Field>
 
       {parsed.invalid.length > 0 && (
         <p className="text-sm text-warn">
@@ -54,11 +58,13 @@ export function BulkAddStudents({ existing }: { existing: string[] }) {
       {rows.length > 0 && (
         // Focusable and named, so the scroller is reachable by keyboard (Safari does not make
           // scrollers focusable on its own) and announced as what it is.
-          <div
+          <ScrollArea
+            axis="both"
             role="region"
             tabIndex={0}
             aria-label={t("students.bulk.preview")}
-            className="max-h-72 overflow-auto rounded-[0.75rem] border border-line focus-visible:ring-2 focus-visible:ring-pine/30 focus-visible:outline-none"
+            className="overflow-hidden rounded-[0.75rem] border border-line has-focus-visible:ring-2 has-focus-visible:ring-pine/30"
+            viewportClassName="max-h-72 focus-visible:outline-none"
           >
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-sunken text-start text-xs text-mute">
@@ -82,7 +88,7 @@ export function BulkAddStudents({ existing }: { existing: string[] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
       )}
 
       {(rows.length > fresh || parsed.repeated.length > 0) && (

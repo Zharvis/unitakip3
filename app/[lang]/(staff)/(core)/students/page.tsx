@@ -7,7 +7,9 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { rosterFlagFilter } from "@/lib/roster";
 import * as students from "@/lib/students";
 import { DialogButton, DialogForm } from "@/components/dialog-button";
-import { Card, Empty, PageHeader, input, label } from "@/components/ui";
+import { Card, Empty, PageHeader } from "@/components/ui";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { studentBadges } from "@/modules/registry";
 import { createStudent } from "./actions";
 import { BulkAddStudents } from "./bulk-add";
@@ -73,14 +75,14 @@ async function NewStudentButtons({ list }: { list: List }) {
       </DialogButton>
       <DialogButton label={t("students.new")} icon={<Plus aria-hidden />} title={t("students.new")}>
         <DialogForm action={createStudent} submit={<><Plus aria-hidden />{t("common.add")}</>}>
-          <label className={label}>
-            {t("students.firstName")}
-            <input name="first_name" required data-autofocus className={input} />
-          </label>
-          <label className={label}>
-            {t("students.lastName")}
-            <input name="last_name" required className={input} />
-          </label>
+          <Field>
+            <FieldLabel>{t("students.firstName")}</FieldLabel>
+            <Input name="first_name" required data-autofocus />
+          </Field>
+          <Field>
+            <FieldLabel>{t("students.lastName")}</FieldLabel>
+            <Input name="last_name" required />
+          </Field>
         </DialogForm>
       </DialogButton>
     </div>

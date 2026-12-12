@@ -7,7 +7,9 @@
 // server; the input has no `maxLength`, which counts UTF-16 units rather than characters.
 import { useEffect, useId, useRef, useState } from "react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { btn, input, label as labelClass } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import type { ActionState } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
 
@@ -43,8 +45,6 @@ export function ArchiveNameForm({
   hidden,
 }: Props) {
   const { t } = useI18n();
-  const inputId = useId();
-  const hintId = useId();
 
   return (
     <ActionForm
@@ -57,30 +57,22 @@ export function ArchiveNameForm({
       {Object.entries(hidden ?? {}).map(([key, value]) => (
         <input key={key} type="hidden" name={key} value={value} />
       ))}
-      <div className="flex flex-col gap-1">
-        <label htmlFor={inputId} className={labelClass}>
-          {label}
-        </label>
-        <input
+      <Field>
+        <FieldLabel>{label}</FieldLabel>
+        <Input
           ref={inputRef}
-          id={inputId}
           name={name}
-          type="text"
           defaultValue={defaultValue}
           data-autofocus
           placeholder={t("groups.plan.archiveNamePlaceholder")}
-          aria-describedby={hintId}
           enterKeyHint="done"
-          className={input}
         />
-        <p id={hintId} className="text-xs text-mute">
-          {hint}
-        </p>
-      </div>
+        <FieldDescription>{hint}</FieldDescription>
+      </Field>
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <button type="button" onClick={onCancel} className={btn.ghost}>
+        <Button variant="ghost" onClick={onCancel}>
           {t("common.cancel")}
-        </button>
+        </Button>
         <SubmitButton>{submit}</SubmitButton>
       </div>
     </ActionForm>
@@ -114,7 +106,6 @@ export function useInlineNamePanel() {
     inputRef,
     toggleProps: {
       ref: toggleRef,
-      type: "button" as const,
       "aria-expanded": open,
       "aria-controls": open ? panelId : undefined,
       onClick: () => setOpen((o) => !o),

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type MouseEvent, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, CheckCheck, Circle } from "lucide-react";
+import { Check, CheckCheck, Circle } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import {
   announcementHash,
@@ -13,12 +13,15 @@ import {
 import type { Message } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
 import { notifyNotificationsChanged, type InboxItemView } from "@/lib/notifications";
-import { Badge, Card, Empty, Notice, btn } from "@/components/ui";
+import { Badge, Card, Empty, Notice } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import {
   markAllReadAction,
   markReadAction,
   markUnreadAction,
 } from "@/app/[lang]/inbox-actions";
+import { Pager } from "@/components/pager";
+import { Tip } from "@/components/ui/tooltip";
 
 type Props = {
   basePath: "/inbox" | "/me/inbox";
@@ -132,15 +135,14 @@ export function InboxView({
         </nav>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className={btn.secondary}
+          <Button
+            variant="secondary"
             disabled={isPending || unreadTotal === 0}
             onClick={() => run(markAllReadAction)}
           >
             <CheckCheck aria-hidden />
             {t("inbox.markAllRead")}
-          </button>
+          </Button>
           {headerActions}
         </div>
       </div>
@@ -200,23 +202,25 @@ export function InboxView({
                         {item.isSettled && <Badge tone="slate">{t("inbox.handled")}</Badge>}
                       </span>
                       {item.body && <span className="text-sm text-mute">{item.body}</span>}
-                      <span className="text-xs tabular-nums text-mute" title={f.dateTime(item.createdAt)}>
-                        {f.dateTime(item.createdAt)}
-                      </span>
+                      <Tip label={f.dateTime(item.createdAt)} describe>
+                        <span className="text-xs tabular-nums text-mute">
+                          {f.dateTime(item.createdAt)}
+                        </span>
+                      </Tip>
                     </span>
                   </Link>
 
                   {!item.isSettled && (
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      onClick={() => run(() => (isUnread ? markReadAction(item.id) : markUnreadAction(item.id)))}
-                      className={btn.ghostIcon}
-                      title={isUnread ? t("inbox.markRead") : t("inbox.markUnread")}
-                      aria-label={isUnread ? t("inbox.markRead") : t("inbox.markUnread")}
-                    >
-                      {isUnread ? <Check aria-hidden /> : <Circle aria-hidden />}
-                    </button>
+                    <Tip label={isUnread ? t("inbox.markRead") : t("inbox.markUnread")}>
+                      <Button
+                        disabled={isPending}
+                        onClick={() => run(() => (isUnread ? markReadAction(item.id) : markUnreadAction(item.id)))}
+                        variant="ghostIcon"
+                        aria-label={isUnread ? t("inbox.markRead") : t("inbox.markUnread")}
+                      >
+                        {isUnread ? <Check aria-hidden /> : <Circle aria-hidden />}
+                      </Button>
+                    </Tip>
                   )}
                 </li>
               );
@@ -225,24 +229,14 @@ export function InboxView({
         </Card>
       )}
 
-      {(page > 1 || hasNext) && (
-        <div className="flex justify-between gap-3">
-          {page > 1 ? (
-            <Link href={href({ page: page - 1 })} className={btn.secondary}>
-              <ArrowLeft aria-hidden className="rtl:rotate-180" />
-              {t("inbox.newer")}
-            </Link>
-          ) : (
-            <span />
-          )}
-          {hasNext && (
-            <Link href={href({ page: page + 1 })} className={btn.secondary}>
-              {t("inbox.older")}
-              <ArrowRight aria-hidden className="rtl:rotate-180" />
-            </Link>
-          )}
-        </div>
-      )}
+      <Pager
+        page={page}
+        hasNext={hasNext}
+        newerHref={href({ page: page - 1 })}
+        olderHref={href({ page: page + 1 })}
+        newer={t("inbox.newer")}
+        older={t("inbox.older")}
+      />
     </div>
   );
 }

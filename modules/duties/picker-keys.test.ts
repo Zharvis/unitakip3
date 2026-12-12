@@ -1,8 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
-  resolvePickerKeyIntent,
+  resolvePickerTabStep,
   selectSingleDuty,
-  stepCyclicIndex,
   stepRowIndex,
   toggleDraftDutySelection,
 } from "./picker-keys";
@@ -19,15 +18,6 @@ describe("picker-keys", () => {
     expect(selectSingleDuty([9], 2)).toEqual([9, 2]);
   });
 
-  test("stepCyclicIndex wraps cleanly through options and returns -1 for empty lists", () => {
-    expect(stepCyclicIndex(0, 0, 1)).toBe(-1);
-    expect(stepCyclicIndex(-1, 3, 1)).toBe(0);
-    expect(stepCyclicIndex(-1, 3, -1)).toBe(2);
-    expect(stepCyclicIndex(0, 3, 1)).toBe(1);
-    expect(stepCyclicIndex(2, 3, 1)).toBe(0);
-    expect(stepCyclicIndex(0, 3, -1)).toBe(2);
-  });
-
   test("stepRowIndex advances down/up visible rows and returns null at boundaries", () => {
     expect(stepRowIndex(0, 3, 1)).toBe(1);
     expect(stepRowIndex(2, 3, 1)).toBeNull();
@@ -36,73 +26,14 @@ describe("picker-keys", () => {
     expect(stepRowIndex(0, 0, 1)).toBeNull();
   });
 
-  test("resolvePickerKeyIntent only intercepts Enter on search/option and lets Tab reach internal controls before stepping rows", () => {
-    const base = {
-      shiftKey: false,
-      isComposing: false,
-      useSheet: false,
-      isStudentActive: true,
-      focusRole: "search" as const,
-      atFirstControl: false,
-      atLastControl: false,
-      hasActiveOption: true,
-    };
-
-    expect(resolvePickerKeyIntent({ ...base, key: "Escape", focusRole: "control" })).toBe("close");
-
-    expect(resolvePickerKeyIntent({ ...base, key: "Enter", focusRole: "search" })).toBe(
-      "selectActiveOption",
-    );
-    expect(resolvePickerKeyIntent({ ...base, key: "Enter", focusRole: "option" })).toBe(
-      "selectActiveOption",
-    );
-    expect(resolvePickerKeyIntent({ ...base, key: "Enter", focusRole: "control" })).toBe(
-      "passthrough",
-    );
-    expect(resolvePickerKeyIntent({ ...base, key: "Enter", focusRole: "container" })).toBe(
-      "passthrough",
-    );
-    expect(resolvePickerKeyIntent({ ...base, key: "Enter", isComposing: true })).toBe("passthrough");
-    expect(resolvePickerKeyIntent({ ...base, key: "Enter", hasActiveOption: false })).toBe(
-      "passthrough",
-    );
-
-    expect(resolvePickerKeyIntent({ ...base, key: "Tab", atLastControl: false })).toBe(
-      "passthrough",
-    );
-    expect(resolvePickerKeyIntent({ ...base, key: "Tab", atLastControl: true })).toBe(
-      "stepRowNext",
-    );
-    expect(
-      resolvePickerKeyIntent({ ...base, key: "Tab", shiftKey: true, atFirstControl: false }),
-    ).toBe("passthrough");
-    expect(
-      resolvePickerKeyIntent({ ...base, key: "Tab", shiftKey: true, atFirstControl: true }),
-    ).toBe("stepRowPrev");
-    expect(
-      resolvePickerKeyIntent({
-        ...base,
-        key: "Tab",
-        shiftKey: true,
-        focusRole: "container",
-        atFirstControl: false,
-      }),
-    ).toBe("stepRowPrev");
-    expect(
-      resolvePickerKeyIntent({ ...base, key: "Tab", useSheet: true, atLastControl: true }),
-    ).toBe("passthrough");
-
-    expect(resolvePickerKeyIntent({ ...base, key: "ArrowDown", focusRole: "search" })).toBe(
-      "optionNext",
-    );
-    expect(resolvePickerKeyIntent({ ...base, key: "ArrowUp", focusRole: "option" })).toBe(
-      "optionPrev",
-    );
-    expect(resolvePickerKeyIntent({ ...base, key: "ArrowDown", focusRole: "control" })).toBe(
-      "passthrough",
-    );
-    expect(resolvePickerKeyIntent({ ...base, key: "ArrowDown", isStudentActive: false })).toBe(
-      "passthrough",
-    );
+  test.each<[string, { shiftKey: boolean; atFirstControl: boolean; atLastControl: boolean }, 1 | -1 | null]>([
+    ["Tab between controls", { shiftKey: false, atFirstControl: true, atLastControl: false }, null],
+    ["Tab on the last control", { shiftKey: false, atFirstControl: false, atLastControl: true }, 1],
+    ["Shift+Tab between controls", { shiftKey: true, atFirstControl: false, atLastControl: true }, null],
+    ["Shift+Tab on the first control", { shiftKey: true, atFirstControl: true, atLastControl: false }, -1],
+    ["Tab with a single control", { shiftKey: false, atFirstControl: true, atLastControl: true }, 1],
+    ["Shift+Tab with a single control", { shiftKey: true, atFirstControl: true, atLastControl: true }, -1],
+  ])("resolvePickerTabStep: %s", (_, input, step) => {
+    expect(resolvePickerTabStep(input)).toBe(step);
   });
 });

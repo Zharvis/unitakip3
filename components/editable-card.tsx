@@ -5,7 +5,8 @@ import { Pencil, Save } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Card, btn } from "@/components/ui";
+import { Card, popupOpenIn } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 
 /**
  * A card that shows its data read-only (`view`) with **Edit** in its header (docs/CONTEXT.md, "UI
@@ -46,7 +47,12 @@ export function EditableCard({
     if (moved.current === editing) return;
     moved.current = editing;
     if (editing) {
-      formBox.current?.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea")?.focus();
+      // The first field. A Select, Checkbox or Switch is its button; the native element it submits through is hidden.
+      formBox.current
+        ?.querySelector<HTMLElement>(
+          ":is(input:not([type=hidden]), textarea, select):not([aria-hidden=true]), [role=combobox], [role=checkbox], [role=switch]",
+        )
+        ?.focus();
     } else {
       editButton.current?.focus();
     }
@@ -59,10 +65,10 @@ export function EditableCard({
       actions={
         canEdit &&
         !editing && (
-          <button ref={editButton} type="button" onClick={() => setEditing(true)} className={btn.secondary}>
+          <Button ref={editButton} variant="secondary" onClick={() => setEditing(true)}>
             <Pencil aria-hidden />
             {t("common.edit")}
-          </button>
+          </Button>
         )
       }
     >
@@ -71,7 +77,7 @@ export function EditableCard({
         <div
           ref={formBox}
           onKeyDown={(e) => {
-            if (e.key === "Escape" && !e.defaultPrevented) {
+            if (e.key === "Escape" && !e.defaultPrevented && !popupOpenIn(e.currentTarget)) {
               e.preventDefault();
               setEditing(false);
             }
@@ -80,9 +86,9 @@ export function EditableCard({
           <ActionForm action={action} onSuccess={() => setEditing(false)} className="flex flex-col gap-3">
             {children}
             <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" onClick={() => setEditing(false)} className={btn.ghost}>
+              <Button variant="ghost" onClick={() => setEditing(false)}>
                 {t("common.cancel")}
-              </button>
+              </Button>
               <SubmitButton>
                 <Save aria-hidden />
                 {t("common.save")}

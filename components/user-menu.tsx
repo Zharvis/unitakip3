@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Bell, Download, LogOut, Palette, Settings } from "lucide-react";
 import { useAppPath, useI18n } from "@/lib/i18n/client";
 import { signOut } from "@/app/[lang]/login/actions";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemePicker } from "@/components/theme-picker";
 import { COARSE_POINTER, useMediaQuery } from "@/lib/device";
@@ -34,9 +37,9 @@ function initials(name: string, email: string, locale: string) {
 
 /**
  * The account avatar in the top bar: a pill with the user's initials. Clicking it (or tapping, or
- * pressing Enter) opens a panel with the name and email, then a link to Settings (staff) or to
+ * pressing Enter) opens a popover with the name and email, then a link to Settings (staff) or to
  * notification settings (students), then install, language, theme and sign-out. The daily sections live in the guide and
- * Admin in the top bar (AppShell). A click or tap anywhere outside the panel, or Escape, closes it.
+ * Admin in the top bar (AppShell). A press anywhere outside the panel, focus leaving it, or Escape closes it.
  *
  * It now and then opens itself as a reminder (`useReminder`), with the row it's about highlighted: on
  * a phone browsing in a tab, install the app; in the installed app, while notification permission is
@@ -69,8 +72,6 @@ export function UserMenu({
   const open = openAs !== false;
   const setOpen = (next: boolean) => setOpenAs(next && "menu");
   const [signingOut, setSigningOut] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
   const installMode = useInstallMode();
   const phone = useMediaQuery(COARSE_POINTER);
   useReminder("install", phone && installMode !== "none", () => setOpenAs((o) => o || "install"));
@@ -81,129 +82,102 @@ export function UserMenu({
   });
   useReminder("push", pushEligible, () => setOpenAs((o) => o || "push"));
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      trigger.current?.focus();
-    };
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
   const displayName = name || email;
 
   return (
-    <div
-      ref={root}
-      className="relative"
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
-      }}
-    >
-      <button
-        ref={trigger}
-        type="button"
-        aria-expanded={open}
-        aria-controls="user-menu"
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
         aria-label={t("nav.account", { name: displayName })}
-        onClick={() => setOpen(!open)}
-        className={`relative grid size-9 cursor-pointer place-items-center rounded-full text-[0.8125rem] font-bold tracking-[0.02em] transition-[background-color,color,box-shadow] ${
-          open ? "bg-pine text-on-pine" : "bg-sunken text-ink-strong hover:bg-pine-soft hover:text-pine"
-        }`}
+        className="group cursor-pointer rounded-full"
       >
-        <span aria-hidden>{initials(name, email, locale)}</span>
-      </button>
+        <Avatar className="text-[0.8125rem] font-bold tracking-[0.02em] transition-[background-color,color,box-shadow] group-data-closed:bg-sunken group-data-closed:text-ink-strong group-data-closed:group-hover:bg-pine-soft group-data-closed:group-hover:text-pine group-data-open:bg-pine group-data-open:text-on-pine">
+          <AvatarFallback aria-hidden>{initials(name, email, locale)}</AvatarFallback>
+        </Avatar>
+      </PopoverTrigger>
 
-      <div
-        id="user-menu"
-        className={`absolute end-0 top-full z-40 w-72 max-w-[calc(100vw-2rem)] origin-top-right mt-2 transition-[opacity,translate,scale,visibility] duration-150 ease-out motion-reduce:transition-none ${
-          open ? "visible translate-y-0 scale-100 opacity-100" : "invisible -translate-y-1 scale-[0.98] opacity-0"
-        }`}
+      {/* A reminder opens the panel on its own, and must not pull focus out of what the user is doing. */}
+      <PopoverContent
+        side="bottom"
+        align="end"
+        sideOffset={8}
+        collisionPadding={16}
+        initialFocus={openAs === "menu" ? "auto" : "none"}
+        className="max-h-(--available-height) w-72 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain !rounded-[1rem] border-0 !p-1.5 !transition-[opacity,translate,scale] !duration-150 ease-out data-starting-style:scale-[0.98] data-ending-style:-translate-y-1 data-ending-style:scale-[0.98] motion-reduce:!transition-none"
       >
-        <div className="rounded-[1rem] bg-surface p-1.5 shadow-[var(--shadow-lift)]">
-          <div className="px-2.5 pt-2 pb-2.5">
-            <p className="truncate text-sm font-semibold text-ink">{displayName}</p>
-            {name && <p className="truncate text-sm text-mute">{email}</p>}
-            {isAdmin && (
-              <p className="mt-1.5 inline-flex rounded-full bg-sunken px-2 text-xs font-bold text-ink">
-                {t("nav.roleAdmin")}
-              </p>
-            )}
-          </div>
+        <div className="px-2.5 pt-2 pb-2.5">
+          <PopoverTitle render={<p />} className="truncate text-sm font-semibold text-ink">
+            {displayName}
+          </PopoverTitle>
+          {name && <p className="truncate text-sm text-mute">{email}</p>}
+          {isAdmin && (
+            <p className="mt-1.5 inline-flex rounded-full bg-sunken px-2 text-xs font-bold text-ink">
+              {t("nav.roleAdmin")}
+            </p>
+          )}
+        </div>
 
-          {(settings || notificationsHref) && (
-            <nav className="border-t border-line pt-1.5" aria-label={t("nav.more")}>
-              {settings ? (
+        {(settings || notificationsHref) && (
+          <nav className="border-t border-line pt-1.5" aria-label={t("nav.more")}>
+            {settings ? (
+              <MenuLink
+                href="/settings"
+                icon={Settings}
+                label={t("nav.settings")}
+                current={isCurrent("/settings")}
+                onClick={() => setOpen(false)}
+              />
+            ) : (
+              notificationsHref && (
                 <MenuLink
-                  href="/settings"
-                  icon={Settings}
-                  label={t("nav.settings")}
-                  current={isCurrent("/settings")}
+                  href={notificationsHref}
+                  icon={Bell}
+                  label={t("inbox.settingsLink")}
+                  current={isCurrent(notificationsHref)}
                   onClick={() => setOpen(false)}
                 />
-              ) : (
-                notificationsHref && (
-                  <MenuLink
-                    href={notificationsHref}
-                    icon={Bell}
-                    label={t("inbox.settingsLink")}
-                    current={isCurrent(notificationsHref)}
-                    onClick={() => setOpen(false)}
-                  />
-                )
-              )}
-            </nav>
-          )}
-
-          <div className="mt-1.5 border-t border-line pt-1.5">
-            {vapidPublicKey && (
-              <PushRow
-                eligible={pushEligible}
-                vapidPublicKey={vapidPublicKey}
-                highlighted={openAs === "push"}
-                onEnabled={() => setOpen(false)}
-              />
+              )
             )}
-            <InstallRow mode={installMode} highlighted={openAs === "install"} onPrompt={() => setOpen(false)} />
-            <LanguageSwitcher variant="row" />
-            <div className={`${row} py-1 text-ink`}>
-              <Palette aria-hidden className="text-mute" />
-              {t("theme.label")}
-              <ThemePicker className="ms-auto" />
-            </div>
-            <button
-              type="button"
-              disabled={signingOut}
-              onClick={async () => {
-                setSigningOut(true);
-                try {
-                  const [endpoint] = await Promise.all([
-                    unsubscribeCurrentDevice().catch(() => null),
-                    syncAppBadge(0),
-                  ]);
-                  await signOut(endpoint ?? undefined);
-                } finally {
-                  setSigningOut(false);
-                }
-              }}
-              className={`${row} group cursor-pointer text-ink hover:bg-danger-soft hover:text-danger disabled:opacity-50`}
-            >
-              <LogOut aria-hidden className="text-mute group-hover:text-danger" />
-              {t("nav.signOut")}
-            </button>
+          </nav>
+        )}
+
+        <div className="mt-1.5 border-t border-line pt-1.5">
+          {vapidPublicKey && (
+            <PushRow
+              eligible={pushEligible}
+              vapidPublicKey={vapidPublicKey}
+              highlighted={openAs === "push"}
+              onEnabled={() => setOpen(false)}
+            />
+          )}
+          <InstallRow mode={installMode} highlighted={openAs === "install"} onPrompt={() => setOpen(false)} />
+          <LanguageSwitcher variant="row" />
+          <div className={`${row} py-1 text-ink`}>
+            <Palette aria-hidden className="text-mute" />
+            {t("theme.label")}
+            <ThemePicker className="ms-auto" />
           </div>
+          <Button
+            disabled={signingOut}
+            onClick={async () => {
+              setSigningOut(true);
+              try {
+                const [endpoint] = await Promise.all([
+                  unsubscribeCurrentDevice().catch(() => null),
+                  syncAppBadge(0),
+                ]);
+                await signOut(endpoint ?? undefined);
+              } finally {
+                setSigningOut(false);
+              }
+            }}
+            className={`${row} group cursor-pointer text-ink hover:bg-danger-soft hover:text-danger data-disabled:opacity-50`}
+          >
+            <LogOut aria-hidden className="text-mute group-hover:text-danger" />
+            {t("nav.signOut")}
+          </Button>
         </div>
-      </div>
-    </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -230,8 +204,7 @@ function InstallRow({
 
   return (
     <>
-      <button
-        type="button"
+      <Button
         aria-expanded={mode === "ios" ? hintOpen : undefined}
         aria-controls={mode === "ios" ? "install-hint" : undefined}
         onClick={() => {
@@ -243,7 +216,7 @@ function InstallRow({
       >
         <Download aria-hidden className={highlighted ? "" : "text-mute"} />
         {t("nav.installApp")}
-      </button>
+      </Button>
       {highlighted && <p className="pe-2.5 pt-1.5 ps-9 text-sm text-ink">{t("nav.installReminder")}</p>}
       {mode === "ios" && hintOpen && (
         <p id="install-hint" className="pe-2.5 pb-2 ps-9 text-sm text-mute">
@@ -277,8 +250,7 @@ function PushRow({
 
   return (
     <>
-      <button
-        type="button"
+      <Button
         disabled={pending}
         onClick={() => {
           setFailed(false);
@@ -294,11 +266,11 @@ function PushRow({
             }
           });
         }}
-        className={`${reminderRow(highlighted)} cursor-pointer disabled:opacity-50`}
+        className={`${reminderRow(highlighted)} cursor-pointer data-disabled:opacity-50`}
       >
         <Bell aria-hidden className={highlighted ? "" : "text-mute"} />
         {t("nav.enableNotifications")}
-      </button>
+      </Button>
       {highlighted && <p className="pe-2.5 pt-1.5 pb-1 ps-9 text-sm text-ink">{t("nav.notificationsReminder")}</p>}
       {failed && (
         <p role="alert" className="pe-2.5 pt-1.5 pb-1 ps-9 text-sm text-danger">

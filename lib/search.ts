@@ -46,28 +46,3 @@ export function completionHint(query: string, name: string): string | null {
   const typed = name.slice(0, query.length);
   return foldForSearch(typed) === foldForSearch(query) ? name.slice(query.length) : null;
 }
-
-/** What a key does in the search field while it suggests students. */
-export type SearchKeyAction =
-  | { type: "move"; highlight: number }
-  | { type: "fill"; index: number }
-  | { type: "open"; index: number }
-  | { type: "close" };
-
-/**
- * The search field's keys while it suggests students: the arrows move the highlight round the list,
- * Tab fills in the highlighted name (once it is `filled`, Tab moves on as usual), Enter opens that
- * student and Escape closes the list. Null leaves the key to the browser.
- */
-export function searchKey(
-  key: string,
-  { highlight, count, filled = false }: { highlight: number; count: number; filled?: boolean },
-): SearchKeyAction | null {
-  if (count === 0) return null;
-  if (key === "ArrowDown") return { type: "move", highlight: (highlight + 1) % count };
-  if (key === "ArrowUp") return { type: "move", highlight: (highlight - 1 + count) % count };
-  if (key === "Tab") return filled ? null : { type: "fill", index: highlight };
-  if (key === "Enter") return { type: "open", index: highlight };
-  if (key === "Escape") return { type: "close" };
-  return null;
-}

@@ -16,6 +16,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## UI: ui-sdk
+
+Every control is a ui-sdk part, imported through the wrappers in `components/ui/`. Before any UI work, read `docs/ui-sdk.md` and follow the `ui-sdk` skill.
+
 ## Package manager: always use pnpm
 
 This project uses **pnpm** exclusively (see `pnpm-lock.yaml`). Never use `npm`, `yarn`, or `bun`, and never create `package-lock.json`, `yarn.lock`, or `bun.lockb`.

@@ -17,7 +17,9 @@ import {
   subscribeCurrentDevice,
   unsubscribeCurrentDevice,
 } from "@/lib/push-client";
-import { Card, Empty, Notice, backLink, btn } from "@/components/ui";
+import { Card, Empty, Notice, backLink } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import {
   checkSubscriptionAction,
   deleteSubscriptionAction,
@@ -205,25 +207,23 @@ export function NotificationSettingsView({
                   : t("inbox.settings.pushDisabled")}
               </p>
               {deviceState === "enabled" ? (
-                <button
-                  type="button"
+                <Button
                   disabled={devicePending}
                   onClick={handleDisablePush}
-                  className={btn.secondary}
+                  variant="secondary"
                 >
                   <BellOff aria-hidden />
                   {t("inbox.settings.disablePush")}
-                </button>
+                </Button>
               ) : (
-                <button
-                  type="button"
+                <Button
                   disabled={devicePending}
                   onClick={handleEnablePush}
-                  className={btn.primary}
+                  variant="primary"
                 >
                   <Bell aria-hidden />
                   {t("inbox.settings.enablePush")}
-                </button>
+                </Button>
               )}
             </div>
             {dismissed && <Notice tone="amber">{t("inbox.settings.permissionDismissed")}</Notice>}
@@ -264,24 +264,12 @@ export function NotificationSettingsView({
                           <p className="text-sm font-semibold text-ink">{kind.label}</p>
                           <p className="text-sm text-mute">{kind.description}</p>
                         </div>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={checked}
+                        <Switch
                           aria-label={kind.label}
+                          checked={checked}
                           disabled={busy}
-                          onClick={() => void handleToggleKind(kind.module, kind.kind)}
-                          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:opacity-50 ${
-                            checked ? "bg-pine" : "bg-sunken"
-                          }`}
-                        >
-                          <span
-                            aria-hidden
-                            className={`inline-block size-4 rounded-full bg-surface shadow-sm transition-transform ${
-                              checked ? "translate-x-6 rtl:-translate-x-6" : "translate-x-1 rtl:-translate-x-1"
-                            }`}
-                          />
-                        </button>
+                          onCheckedChange={() => void handleToggleKind(kind.module, kind.kind)}
+                        />
                       </li>
                     );
                   })}

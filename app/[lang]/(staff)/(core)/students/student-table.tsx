@@ -6,7 +6,10 @@ import { useState, useTransition } from "react";
 import { CircleCheck, CircleOff, UserMinus, UserPlus, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { GroupFilterSelect } from "@/components/group-filter-select";
-import { Badge, Dot, Empty, btn, input } from "@/components/ui";
+import { Badge, Dot, Empty, btn } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { useI18n } from "@/lib/i18n/client";
 import { KIND, kindSections } from "@/lib/group-kind";
 import type { GroupSection } from "@/lib/group-sections";
@@ -15,6 +18,7 @@ import { studentHref, studentsHref } from "@/lib/routes";
 import type { RosterGroup, RosterStudent } from "@/lib/students";
 import type { StudentBadge } from "@/modules/registry";
 import { bulkUpdateStudents } from "./actions";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 /** One listed student, as `students.list` gives them, with their badges. */
 export type StudentRow = RosterStudent & {
@@ -62,6 +66,9 @@ export function StudentTable({
   const all = students.length > 0 && selected.length === students.length;
   const sections = kindSections(groups).filter((s) => s.items.length > 0);
 
+  const allState = all ? true : selected.length > 0 ? "indeterminate" : false;
+  const toggleAll = () => setPicked(all ? new Set() : new Set(students.map((s) => s.id)));
+
   const toggle = (id: number) =>
     setPicked((prev) => {
       const next = new Set(prev);
@@ -82,20 +89,21 @@ export function StudentTable({
           <span className="me-2 text-sm font-bold">{t("students.selection.count", { count: selected.length })}</span>
           {groups.length > 0 && (
             <>
-              <select name="group_id" aria-label={t("students.selection.group")} defaultValue="" className={`${input} max-w-full`}>
-                <option value="" disabled>
-                  {t("students.selection.pickGroup")}
-                </option>
-                {sections.map((s) => (
-                  <optgroup key={s.kind} label={t(s.label)}>
-                    {s.items.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
+              <Select name="group_id" placeholder={t("students.selection.pickGroup")}>
+                <SelectTrigger aria-label={t("students.selection.group")} className="max-w-full" />
+                <SelectContent>
+                  {sections.map((s) => (
+                    <SelectGroup key={s.kind}>
+                      <SelectGroupLabel>{t(s.label)}</SelectGroupLabel>
+                      {s.items.map((g) => (
+                        <SelectItem key={g.id} value={String(g.id)}>
+                          {g.name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))}
+                </SelectContent>
+              </Select>
               <SubmitButton variant="secondary" name="op" value="add_group">
                 <UserPlus aria-hidden />
                 {t("students.selection.addToGroup")}
@@ -118,10 +126,10 @@ export function StudentTable({
               </SubmitButton>
             </>
           )}
-          <button type="button" onClick={() => setPicked(new Set())} className={`${btn.ghost} ms-auto`}>
+          <Button variant="ghost" onClick={() => setPicked(new Set())} className="ms-auto">
             <X aria-hidden />
             {t("students.selection.clear")}
-          </button>
+          </Button>
         </ActionForm>
       )}
 
@@ -174,15 +182,7 @@ export function StudentTable({
           <div className="md:hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-xs text-mute">
               <label className="inline-flex cursor-pointer items-center gap-2 font-bold text-ink">
-                <input
-                  type="checkbox"
-                  checked={all}
-                  ref={(el) => {
-                    if (el) el.indeterminate = selected.length > 0 && !all;
-                  }}
-                  onChange={() => setPicked(all ? new Set() : new Set(students.map((s) => s.id)))}
-                  className="cursor-pointer"
-                />
+                <Checkbox checked={allState} onCheckedChange={toggleAll} />
                 <span>{t("students.selection.all")}</span>
               </label>
             </div>
@@ -208,12 +208,11 @@ export function StudentTable({
                             key={s.id}
                             className={`flex items-start gap-3 px-4 py-3 ${picked.has(s.id) ? "bg-surface-hover" : ""}`}
                           >
-                            <input
-                              type="checkbox"
+                            <Checkbox
                               aria-label={t("students.selection.select", { name: s.name })}
                               checked={picked.has(s.id)}
-                              onChange={() => toggle(s.id)}
-                              className="mt-1 shrink-0 cursor-pointer"
+                              onCheckedChange={() => toggle(s.id)}
+                              className="mt-1"
                             />
                             <div className={`flex min-w-0 flex-1 flex-col gap-1 ${dim}`}>
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -249,22 +248,13 @@ export function StudentTable({
             </div>
           </div>
 
-          {/* Desktop/tablet table (md+): wrapped in overflow-x-auto so intermediate widths stay clean */}
-          <div className="-mx-1 hidden overflow-x-auto px-1 md:block">
+          {/* Desktop/tablet table (md+): scrolls sideways so intermediate widths stay clean */}
+          <ScrollArea axis="horizontal" className="-mx-1 hidden md:flex" contentClassName="px-1">
             <table className="w-full text-sm">
               <thead className="text-start text-xs text-mute">
                 <tr>
                   <th scope="col" className="w-8 pb-2 pe-2">
-                    <input
-                      type="checkbox"
-                      aria-label={t("students.selection.all")}
-                      checked={all}
-                      ref={(el) => {
-                        if (el) el.indeterminate = selected.length > 0 && !all;
-                      }}
-                      onChange={() => setPicked(all ? new Set() : new Set(students.map((s) => s.id)))}
-                      className="cursor-pointer"
-                    />
+                    <Checkbox aria-label={t("students.selection.all")} checked={allState} onCheckedChange={toggleAll} />
                   </th>
                   <th scope="col" className="pb-2 pe-3 font-bold">
                     {t("students.columns.name")}
@@ -298,12 +288,10 @@ export function StudentTable({
                     return (
                       <tr key={s.id} className={picked.has(s.id) ? "bg-surface-hover" : ""}>
                         <td className="py-2 pe-2">
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             aria-label={t("students.selection.select", { name: s.name })}
                             checked={picked.has(s.id)}
-                            onChange={() => toggle(s.id)}
-                            className="cursor-pointer"
+                            onCheckedChange={() => toggle(s.id)}
                           />
                         </td>
                         <th scope="row" className={`py-2 pe-3 text-start font-normal ${dim}`}>
@@ -339,7 +327,7 @@ export function StudentTable({
                 ])}
               </tbody>
             </table>
-          </div>
+          </ScrollArea>
         </>
       )}
     </>

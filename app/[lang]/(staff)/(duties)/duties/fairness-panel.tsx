@@ -1,7 +1,9 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ArrowUpDown, RotateCcw } from "lucide-react";
-import { Badge, Dot, Empty, btn } from "@/components/ui";
+import { Badge, Dot, Empty } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { useI18n } from "@/lib/i18n/client";
 import type { FairnessWindow } from "@/modules/duties/plans-model";
 import {
@@ -11,7 +13,8 @@ import {
   type FairnessSortTarget,
   type FairnessTallyModel,
 } from "@/modules/duties/workspace-model";
-import { useFocusTooltip } from "./focus-tooltip";
+import { useCellTips } from "@/components/cell-tips";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 const WINDOW_OPTIONS: readonly {
   value: FairnessWindow;
@@ -68,7 +71,7 @@ export function FairnessPanel({
   compact?: boolean;
 }) {
   const { t, f } = useI18n();
-  const { showFocusTip, clearFocusTip, tooltip: focusTooltip } = useFocusTooltip();
+  const { tipHandlers, clearTips, tooltip: cellTooltip } = useCellTips();
 
   const handleSortClick = (dutyTypeId: FairnessSortTarget) => {
     onSortChange(nextFairnessSort(sort, dutyTypeId));
@@ -91,30 +94,19 @@ export function FairnessPanel({
     <div className="flex min-h-0 flex-col gap-3">
       {/* Window selector + round count summary */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div
-          role="group"
+        <SegmentedControl
           aria-label={t("duties.fairness.windowLabel")}
-          className="inline-flex items-center rounded-full bg-sunken p-0.5"
+          value={fairnessWindow}
+          onValueChange={(next) => {
+            if (next) onWindowChange(next as FairnessWindow);
+          }}
         >
-          {WINDOW_OPTIONS.map((opt) => {
-            const active = fairnessWindow === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onWindowChange(opt.value)}
-                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                  active
-                    ? "bg-surface text-ink-strong shadow-[var(--shadow-card)]"
-                    : "text-mute hover:text-ink"
-                }`}
-              >
-                {t(opt.labelKey)}
-              </button>
-            );
-          })}
-        </div>
+          {WINDOW_OPTIONS.map((opt) => (
+            <SegmentedControlItem key={opt.value} value={opt.value} className="px-3 text-xs font-semibold">
+              {t(opt.labelKey)}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
 
         <span className="text-xs font-semibold text-mute">{roundsCaption}</span>
       </div>
@@ -136,14 +128,13 @@ export function FairnessPanel({
         <div className="flex items-center gap-2">
           {!compact && <span>{t("duties.fairness.sortHint")}</span>}
           {sort !== null && (
-            <button
-              type="button"
+            <Button
               onClick={() => onSortChange(null)}
-              className={`${btn.ghost} !px-2 !py-0.5 !text-xs`}
+              variant="ghost" className="!px-2 !py-0.5 !text-xs"
             >
               <RotateCcw className="size-3" aria-hidden />
               <span>{t("duties.fairness.resetSort")}</span>
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -153,11 +144,12 @@ export function FairnessPanel({
       ) : tally.rows.length === 0 ? (
         <Empty>{t("duties.filters.noMatch")}</Empty>
       ) : (
-        <div
-          onScroll={clearFocusTip}
-          className="overflow-x-auto overscroll-x-contain rounded-2xl border border-line bg-surface"
+        <ScrollArea
+          axis="horizontal"
+          onScroll={clearTips}
+          className="overflow-hidden rounded-2xl border border-line bg-surface"
         >
-          <table className="w-full border-collapse text-sm">
+          <table {...tipHandlers} className="w-full border-collapse text-sm">
             <thead>
               {tally.showAreaHeaders && (
                 <tr className="border-b border-line/70">
@@ -174,7 +166,7 @@ export function FairnessPanel({
                       key={group.areaId}
                       scope="colgroup"
                       colSpan={group.colSpan}
-                      title={group.areaName}
+                      data-tip={group.areaName}
                       className={`max-w-[12rem] truncate bg-sunken/35 px-2 py-1 text-center text-[0.6875rem] font-bold text-mute ${
                         idx > 0 ? "border-s border-line" : ""
                       }`}
@@ -220,12 +212,9 @@ export function FairnessPanel({
                             : "bg-surface text-mute"
                       }`}
                     >
-                      <button
-                        type="button"
+                      <Button
                         onClick={() => handleSortClick(col.dutyType.id)}
-                        onFocus={(e) => showFocusTip(e.currentTarget, tipText)}
-                        onBlur={clearFocusTip}
-                        title={tipText}
+                        data-tip={tipText}
                         aria-label={t("duties.fairness.sortByDuty", {
                           name: col.dutyType.name,
                           code: col.dutyType.code,
@@ -243,7 +232,7 @@ export function FairnessPanel({
                             aria-hidden
                           />
                         )}
-                      </button>
+                      </Button>
                     </th>
                   );
                 })}
@@ -294,7 +283,7 @@ export function FairnessPanel({
                     >
                       <th
                         scope="row"
-                        title={
+                        data-tip={
                           row.isFlaggedInactive
                             ? t("duties.matrix.inactiveOnActiveHint")
                             : studentFullName
@@ -347,7 +336,7 @@ export function FairnessPanel({
                         return (
                           <td
                             key={cell.dutyTypeId}
-                            title={cellLabel}
+                            data-tip={cellLabel}
                             aria-label={cellLabel}
                             className={`${dividerClass} px-2 py-1.5 text-center text-xs tabular-nums ${cellToneClass}`}
                           >
@@ -365,10 +354,10 @@ export function FairnessPanel({
               ])}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
       )}
 
-      {focusTooltip}
+      {cellTooltip}
     </div>
   );
 }

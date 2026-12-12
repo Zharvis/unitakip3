@@ -2,7 +2,8 @@
 
 import { Search } from "lucide-react";
 import { GroupFilterSelect } from "@/components/group-filter-select";
-import { input } from "@/components/ui";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 
@@ -76,33 +77,26 @@ export function DutiesToolbar({
             aria-hidden
             className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-faint"
           />
-          <input
+          <Input
             type="search"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t("duties.filters.searchPlaceholder")}
             aria-label={t("duties.filters.search")}
-            className={`${input} w-full rounded-full ps-9`}
+            className="w-full rounded-full ps-9"
           />
         </div>
 
         <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
-          <input
-            type="checkbox"
-            checked={unassignedOnly}
-            onChange={(e) => onUnassignedOnlyChange(e.target.checked)}
-            className="size-4 accent-pine"
-          />
+          <Checkbox checked={unassignedOnly} onCheckedChange={(checked) => onUnassignedOnlyChange(checked === true)} />
           <span>{t("duties.filters.unassignedOnly")}</span>
         </label>
 
         {onShowInactiveChange && (
           <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={Boolean(showInactive)}
-              onChange={(e) => onShowInactiveChange(e.target.checked)}
-              className="size-4 accent-pine"
+              onCheckedChange={(checked) => onShowInactiveChange(checked === true)}
             />
             <span>{t("duties.filters.showInactive")}</span>
           </label>

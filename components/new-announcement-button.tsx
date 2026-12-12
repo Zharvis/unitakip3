@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import {
   ANNOUNCEMENT_AUDIENCES,
+  isAnnouncementAudience,
   type AnnouncementAudience,
   type AnnouncementGroupRef,
 } from "@/lib/announcements";
@@ -14,8 +15,17 @@ import {
   AnnouncementFormFields,
   type AnnouncementFormAction,
 } from "@/components/announcement-form-fields";
-import { Dialog } from "@/components/dialog";
-import { btn, input, label } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectGroupLabel,
+  SelectItem,
+  SelectTrigger,
+} from "@/components/ui/select";
 
 type Props = {
   groups: readonly AnnouncementGroupRef[];
@@ -39,10 +49,10 @@ export function NewAnnouncementButton({ groups, onCreate }: Props) {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={btn.primary}>
+      <Button variant="primary" onClick={() => setOpen(true)}>
         <Plus aria-hidden />
         {t("announcements.new")}
-      </button>
+      </Button>
 
       {open && (
         <Dialog title={t("announcements.composeTitle")} onClose={close}>
@@ -55,52 +65,57 @@ export function NewAnnouncementButton({ groups, onCreate }: Props) {
             <AnnouncementFormFields
               audienceField={
                 <>
-                  <label className={label}>
-                    {t("announcements.audienceLabel")}
-                    <select
+                  <Field>
+                    <FieldLabel>{t("announcements.audienceLabel")}</FieldLabel>
+                    <Select
                       name="audience_type"
                       value={audience}
-                      onChange={(e) => setAudience(e.target.value as AnnouncementAudience)}
-                      className={input}
+                      onValueChange={(value) => {
+                        if (isAnnouncementAudience(value)) setAudience(value);
+                      }}
                     >
-                      {ANNOUNCEMENT_AUDIENCES.map((value) => (
-                        <option key={value} value={value}>
-                          {t(`announcements.audience.${value}`)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      <SelectTrigger />
+                      <SelectContent>
+                        {ANNOUNCEMENT_AUDIENCES.map((value) => (
+                          <SelectItem key={value} value={value}>
+                            {t(`announcements.audience.${value}`)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
 
                   {audience === "group" &&
                     (sections.length === 0 ? (
                       <p className="text-sm text-mute">{t("announcements.noGroups")}</p>
                     ) : (
-                      <label className={label}>
-                        {t("announcements.groupLabel")}
-                        <select name="group_id" required defaultValue="" className={input}>
-                          <option value="" disabled>
-                            {t("announcements.pickGroup")}
-                          </option>
-                          {sections.map((s) => (
-                            <optgroup key={s.kind} label={t(s.label)}>
-                              {s.items.map((g) => (
-                                <option key={g.id} value={g.id}>
-                                  {g.name}
-                                </option>
-                              ))}
-                            </optgroup>
-                          ))}
-                        </select>
-                      </label>
+                      <Field>
+                        <FieldLabel>{t("announcements.groupLabel")}</FieldLabel>
+                        <Select name="group_id" required placeholder={t("announcements.pickGroup")}>
+                          <SelectTrigger />
+                          <SelectContent>
+                            {sections.map((s) => (
+                              <SelectGroup key={s.kind}>
+                                <SelectGroupLabel>{t(s.label)}</SelectGroupLabel>
+                                {s.items.map((g) => (
+                                  <SelectItem key={g.id} value={String(g.id)}>
+                                    {g.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectGroup>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </Field>
                     ))}
                 </>
               }
             />
 
             <div className="mt-1 flex justify-end gap-2">
-              <button type="button" onClick={close} className={btn.ghost}>
+              <Button variant="ghost" onClick={close}>
                 {t("common.cancel")}
-              </button>
+              </Button>
               <SubmitButton
                 variant="primary"
                 disabled={audience === "group" && sections.length === 0}

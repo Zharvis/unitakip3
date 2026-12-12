@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { Settings, X } from "lucide-react";
 import { Badge, Empty, btn } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Toggle } from "@/components/ui/toggle";
 import { useI18n } from "@/lib/i18n/client";
 import { groupByDutyArea } from "@/modules/duties/duty-order";
 import type { CoverageSummary } from "@/modules/duties/workspace-model";
+import { Tip } from "@/components/ui/tooltip";
 
 /**
  * Reusable Coverage (`Verteilung`) panel showing live active-Student counts per active Duty type
@@ -61,11 +64,10 @@ export function CoveragePanel({
         const isHighlighted = highlightedDutyTypeId === row.dutyType.id;
         return (
           <li key={row.dutyType.id} className="py-1 first:pt-0 last:pb-0">
-            <button
-              type="button"
-              aria-pressed={isHighlighted}
-              onClick={() => onToggleHighlight(row.dutyType.id)}
-              className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 ${
+            <Toggle
+              pressed={isHighlighted}
+              onPressedChange={() => onToggleHighlight(row.dutyType.id)}
+              className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 ${
                 compact ? "py-1.5" : "py-2"
               } text-start transition-colors ${
                 isHighlighted
@@ -112,7 +114,7 @@ export function CoveragePanel({
                   {f.number(row.activeCount)}
                 </span>
               </span>
-            </button>
+            </Toggle>
           </li>
         );
       })}
@@ -145,15 +147,15 @@ export function CoveragePanel({
               name: highlightedRow.dutyType.name,
             })}
           </span>
-          <button
-            type="button"
-            onClick={onClearHighlight}
-            aria-label={t("duties.matrix.clearHighlight")}
-            title={t("duties.matrix.clearHighlight")}
-            className="inline-flex shrink-0 cursor-pointer items-center rounded-full p-0.5 text-pine hover:bg-pine-soft-hover"
-          >
-            <X className="size-3.5" aria-hidden />
-          </button>
+          <Tip label={t("duties.matrix.clearHighlight")}>
+            <Button
+              onClick={onClearHighlight}
+              aria-label={t("duties.matrix.clearHighlight")}
+              className="inline-flex shrink-0 cursor-pointer items-center rounded-full p-0.5 text-pine hover:bg-pine-soft-hover"
+            >
+              <X className="size-3.5" aria-hidden />
+            </Button>
+          </Tip>
         </div>
       )}
 

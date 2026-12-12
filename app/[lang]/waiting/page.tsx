@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { signOut } from "@/app/[lang]/login/actions";
 import { btn } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import { LanguageSwitcher } from "@/components/language-switcher";
 
 export const generateMetadata = pageTitle("waiting.title");
@@ -54,10 +55,10 @@ async function WaitingRoom() {
           {t("waiting.checkAgain")}
         </Link>
         <form action={signOut}>
-          <button type="submit" className={btn.ghost}>
+          <Button type="submit" variant="ghost">
             <LogOut aria-hidden />
             {t("nav.signOut")}
-          </button>
+          </Button>
         </form>
       </div>
     </>

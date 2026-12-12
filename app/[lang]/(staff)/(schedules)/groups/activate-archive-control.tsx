@@ -9,7 +9,7 @@
 import { useState } from "react";
 import { Play } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { btn } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import type { ActionState } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
 import { archiveLabel } from "@/modules/schedules/archive-name";
@@ -54,10 +54,10 @@ export function ActivateArchiveControl({
 
   return (
     <>
-      <button {...confirm.toggleProps} className={btn.secondary}>
+      <Button {...confirm.toggleProps} variant="secondary">
         <Play aria-hidden />
         {t("groups.archives.activate")}
-      </button>
+      </Button>
 
       {confirm.open && (
         <div {...confirm.panelProps}>

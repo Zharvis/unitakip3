@@ -8,7 +8,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
-import { Empty, btn } from "@/components/ui";
+import { Empty } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import type { ActionState } from "@/lib/action";
 import { useI18n } from "@/lib/i18n/client";
 import type { Message } from "@/lib/i18n/core";
@@ -119,15 +120,15 @@ export function PlanEditor(props: PlanEditorProps) {
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-mute @2xl:hidden">{t("plan.hintDay")}</p>
         <p className="hidden text-xs text-mute @2xl:block">{t("plan.hint")}</p>
-        <button
-          type="button"
+        <Button
+          variant="primary"
           // The day view adds to the day it shows; the week view to the working days.
           onClick={() => form.open({ entry: null, weekdays: wide ? f.workdays : [day], start: "08:00", end: "09:30" })}
-          className={`${btn.primary} shrink-0`}
+          className="shrink-0"
         >
           <Plus aria-hidden />
           {t("plan.addEntry")}
-        </button>
+        </Button>
       </div>
 
       {resizeError && (

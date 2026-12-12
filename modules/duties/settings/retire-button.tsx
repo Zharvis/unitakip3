@@ -2,14 +2,14 @@
 
 import { useRef, useState } from "react";
 import { Archive } from "lucide-react";
-import { Dialog } from "@/components/dialog";
-import { btn } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 
 /**
- * A Duty type editor's Retire button, inside the form that retires it: opens a confirmation dialog
- * stating how many active and draft assignments will be removed (and noting that archived plans
- * stay untouched), whose Retire submits that form.
+ * A Duty type editor's Retire button, inside the form that retires it: asks first, stating how
+ * many active and draft assignments will be removed (and noting that archived plans stay
+ * untouched); confirming submits that form.
  */
 export function RetireDutyTypeButton({
   name,
@@ -27,40 +27,31 @@ export function RetireDutyTypeButton({
 
   return (
     <>
-      <button ref={opener} type="button" onClick={() => setOpen(true)} className={btn.ghost}>
+      <Button ref={opener} variant="ghost" onClick={() => setOpen(true)}>
         <Archive aria-hidden />
         {t("duties.settings.retire")}
-      </button>
+      </Button>
 
       {open && (
-        <Dialog title={t("duties.settings.retireTitle")} onClose={() => setOpen(false)} swipeToClose>
-          <p className="text-sm text-ink">
-            {hasAssignments
-              ? t("duties.settings.retireConfirmCounts", {
-                  name,
-                  active: activeCount,
-                  draft: draftCount,
-                })
-              : t("duties.settings.retireConfirmUnused", { name })}
-          </p>
-          <p className="text-xs text-mute">{t("duties.settings.retireArchiveNote")}</p>
-          <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" onClick={() => setOpen(false)} className={btn.secondary}>
-              {t("common.cancel")}
-            </button>
-            {/* The dialog sits outside the form in the DOM, so it submits the form the opener is in. */}
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                opener.current?.form?.requestSubmit();
-              }}
-              className={btn.danger}
-            >
-              {t("duties.settings.retire")}
-            </button>
-          </div>
-        </Dialog>
+        <ConfirmDialog
+          title={t("duties.settings.retireTitle")}
+          description={
+            <>
+              {hasAssignments
+                ? t("duties.settings.retireConfirmCounts", {
+                    name,
+                    active: activeCount,
+                    draft: draftCount,
+                  })
+                : t("duties.settings.retireConfirmUnused", { name })}
+              <span className="mt-2 block text-xs text-mute">{t("duties.settings.retireArchiveNote")}</span>
+            </>
+          }
+          confirmLabel={t("duties.settings.retire")}
+          variant="danger"
+          onConfirm={() => opener.current?.form?.requestSubmit()}
+          onClose={() => setOpen(false)}
+        />
       )}
     </>
   );

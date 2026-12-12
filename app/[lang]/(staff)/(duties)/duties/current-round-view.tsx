@@ -3,7 +3,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, Copy, Printer } from "lucide-react";
 import { Toast, type ToastState } from "@/components/toast";
-import { Badge, Card, Dot, Empty, btn } from "@/components/ui";
+import { Badge, Card, Dot, Empty } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { useI18n } from "@/lib/i18n/client";
 import { groupByDutyArea } from "@/modules/duties/duty-order";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
@@ -18,6 +20,7 @@ import {
   type RoundSource,
 } from "@/modules/duties/workspace-model";
 import { useDutiesLocale } from "./use-duties-workspace";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 /**
  * Reusable Current Round readout used on `/duties` (#150) and inside the Current Round preview
@@ -177,13 +180,6 @@ export function CurrentRoundView({
     }
   };
 
-  const tabClass = (active: boolean) =>
-    `cursor-pointer rounded-full px-3.5 py-1.5 text-sm transition-all ${
-      active
-        ? "bg-surface font-bold text-ink-strong shadow-[var(--shadow-card)]"
-        : "font-semibold text-mute hover:text-ink"
-    }`;
-
   const statusBadge =
     round.kind === "active" ? (
       <Badge tone="pine">{t("duties.badges.active")}</Badge>
@@ -264,60 +260,45 @@ export function CurrentRoundView({
   );
 
   return (
-    <div className="flex flex-col gap-3">
+    <Tabs
+      value={subView}
+      onValueChange={(next) => {
+        if (next) setSubView(next as RoundReadoutSubView);
+      }}
+      className="flex flex-col gap-3"
+    >
       {/* Historical round indicator banner with one-click return to active round */}
       {isHistorical && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-info-soft px-3.5 py-2 text-xs font-semibold text-info print:hidden">
           <span>{t("duties.currentRound.viewingHistorical", { title: heading })}</span>
           {onReturnToActive && (
-            <button
-              type="button"
+            <Button
               onClick={onReturnToActive}
               className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-ink shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-lift)]"
             >
               <ArrowLeft className="size-3.5 rtl:rotate-180" aria-hidden />
               <span>{t("duties.currentRound.backToActive")}</span>
-            </button>
+            </Button>
           )}
         </div>
       )}
 
       {/* Sub-view switcher (By student / By duty) + Copy as text & Print actions */}
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <div
-          role="tablist"
-          aria-label={t("duties.views.label")}
-          className="inline-flex rounded-full bg-sunken p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subView === "byStudent"}
-            onClick={() => setSubView("byStudent")}
-            className={tabClass(subView === "byStudent")}
-          >
-            {t("duties.views.byStudent")}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subView === "byDuty"}
-            onClick={() => setSubView("byDuty")}
-            className={tabClass(subView === "byDuty")}
-          >
-            {t("duties.views.byDuty")}
-          </button>
-        </div>
+        <TabsList aria-label={t("duties.views.label")}>
+          <TabsTab value="byStudent">{t("duties.views.byStudent")}</TabsTab>
+          <TabsTab value="byDuty">{t("duties.views.byDuty")}</TabsTab>
+        </TabsList>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={handleCopyAsText} className={btn.secondary}>
+          <Button onClick={handleCopyAsText} variant="secondary">
             {copiedRecently ? <Check aria-hidden className="text-ok" /> : <Copy aria-hidden />}
             <span>{t("duties.currentRound.copyAsText")}</span>
-          </button>
-          <button type="button" onClick={handlePrint} className={btn.secondary}>
+          </Button>
+          <Button onClick={handlePrint} variant="secondary">
             <Printer aria-hidden />
             <span>{t("duties.currentRound.print")}</span>
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -333,7 +314,7 @@ export function CurrentRoundView({
           {subtitle && <p className="text-xs text-mute">{subtitle}</p>}
         </div>
 
-        {subView === "byStudent" ? (
+        <TabsPanel value="byStudent">
           <Card className="overflow-hidden p-0 print:rounded-none print:shadow-none">
             {studentModel.totalEligibleCount === 0 ? (
               <div className="p-4">
@@ -344,11 +325,12 @@ export function CurrentRoundView({
                 <Empty>{t("duties.filters.noMatch")}</Empty>
               </div>
             ) : (
-              <div
+              <ScrollArea
+                axis="horizontal"
                 role="region"
                 tabIndex={0}
                 aria-labelledby={headingId}
-                className="overflow-x-auto focus-visible:ring-2 focus-visible:ring-pine/30 focus-visible:outline-none print:overflow-visible"
+                viewportClassName="focus-visible:ring-2 focus-visible:ring-pine/30 focus-visible:outline-none print:!overflow-visible"
               >
                 <table className="w-full border-collapse text-sm">
                   <thead>
@@ -473,10 +455,12 @@ export function CurrentRoundView({
                     ])}
                   </tbody>
                 </table>
-              </div>
+              </ScrollArea>
             )}
           </Card>
-        ) : dutyModel.totalDutyCount === 0 ? (
+        </TabsPanel>
+        <TabsPanel value="byDuty">
+          {dutyModel.totalDutyCount === 0 ? (
           <Card className="print:rounded-none print:shadow-none">
             <Empty>{t("duties.active.noActiveTypes")}</Empty>
           </Card>
@@ -498,9 +482,10 @@ export function CurrentRoundView({
         ) : (
           renderDutyGrid(dutyModel.rows)
         )}
+        </TabsPanel>
       </div>
 
       <Toast toast={toast} onClose={() => setToast(null)} />
-    </div>
+    </Tabs>
   );
 }

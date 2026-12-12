@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, useSyncExternalStore, useTransition } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { ArrowUp } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { BREAKPOINT, matchesMedia } from "@/lib/device";
@@ -9,8 +8,8 @@ import type { Shell } from "@/lib/module-manifest";
 import { tourStops, type TourLayout, type TourStop } from "@/lib/onboarding-tour";
 import { finishOnboardingAction } from "@/app/[lang]/onboarding-actions";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { useModalDialog } from "@/components/dialog";
-import { btn } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { DialogContent, DialogRoot, DialogTitle } from "@/components/ui/dialog";
 
 const noSubscribe = () => () => {};
 
@@ -78,16 +77,14 @@ export function OnboardingDialog({ shell, name }: { shell: Shell; name: string }
       await finishOnboardingAction();
     });
   };
-  // Client only: it portals into <body> and measures the shell's targets.
+  // Client only: it measures the shell's targets.
   const onClient = useSyncExternalStore(noSubscribe, () => true, () => false);
   if (!open || !onClient) return null;
-  return createPortal(<Tour shell={shell} name={name} onDone={finish} />, document.body);
+  return <Tour shell={shell} name={name} onDone={finish} />;
 }
 
 function Tour({ shell, name, onDone }: { shell: Shell; name: string; onDone: () => void }) {
   const { t } = useI18n();
-  const modal = useModalDialog(onDone);
-  const titleId = useId();
   // 0 is the welcome; 1..n are the tour stops.
   const [step, setStep] = useState(0);
   const [spots, setSpots] = useState<Spot[]>([]);
@@ -108,66 +105,71 @@ function Tour({ shell, name, onDone }: { shell: Shell; name: string; onDone: () 
   const body = spot ? t(`onboarding.stops.${spot.stop.stop}.body`) : t("onboarding.welcome.body");
 
   return (
-    <dialog
-      {...modal}
+    <DialogRoot
+      open
       // No light dismiss: a stray tap beside the card would skip the tour for good.
-      onClick={undefined}
-      aria-labelledby={titleId}
-      // Fills the viewport, transparent: the spotlight below does the dimming during the tour.
-      className={`fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden overscroll-contain bg-transparent p-0 text-ink backdrop:overflow-hidden backdrop:overscroll-contain ${
-        spot ? "backdrop:bg-transparent" : "backdrop:bg-scrim"
-      }`}
+      closeOnOutsidePress={false}
+      onOpenChange={(open) => {
+        if (!open) onDone();
+      }}
     >
-      {spot && place && (
-        <>
-          <div
-            aria-hidden
-            className="pointer-events-none fixed rounded-2xl ring-2 ring-pine transition-all duration-300 ease-out motion-reduce:transition-none"
-            style={{
-              top: spot.rect.top - 6,
-              left: spot.rect.left - 6,
-              width: spot.rect.width + 12,
-              height: spot.rect.height + 12,
-              boxShadow: "0 0 0 100vmax var(--scrim)",
-            }}
-          />
-          <ArrowUp
-            aria-hidden
-            className="pointer-events-none fixed size-6 animate-bounce rounded-full bg-pine p-1 text-on-pine shadow-[var(--shadow-lift)] motion-reduce:animate-none"
-            style={{ top: place.arrow.top, left: place.arrow.left, rotate: `${place.arrow.rotate}deg` }}
-          />
-        </>
-      )}
-      <section
-        className={`fixed flex flex-col gap-3 rounded-[var(--radius-room)] bg-surface p-5 shadow-[var(--shadow-lift)] ${
-          place ? "" : "inset-x-4 top-1/2 mx-auto max-w-md -translate-y-1/2"
+      <DialogContent
+        // Fills the viewport, transparent: the spotlight below does the dimming during the tour.
+        className={`fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent ${
+          spot ? "backdrop:bg-transparent" : "backdrop:bg-scrim"
         }`}
-        style={place?.card}
       >
-        <h1 id={titleId} className="text-lg font-bold text-ink-strong">
-          {title}
-        </h1>
-        <p className="text-sm text-mute">{body}</p>
-        {!spot && (
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-sunken px-3 py-2 text-sm">
-            <span>{t("onboarding.welcome.language")}</span>
-            <LanguageSwitcher />
-          </div>
+        {spot && place && (
+          <>
+            <div
+              aria-hidden
+              className="pointer-events-none fixed rounded-2xl ring-2 ring-pine transition-all duration-300 ease-out motion-reduce:transition-none"
+              style={{
+                top: spot.rect.top - 6,
+                left: spot.rect.left - 6,
+                width: spot.rect.width + 12,
+                height: spot.rect.height + 12,
+                boxShadow: "0 0 0 100vmax var(--scrim)",
+              }}
+            />
+            <ArrowUp
+              aria-hidden
+              className="pointer-events-none fixed size-6 animate-bounce rounded-full bg-pine p-1 text-on-pine shadow-[var(--shadow-lift)] motion-reduce:animate-none"
+              style={{ top: place.arrow.top, left: place.arrow.left, rotate: `${place.arrow.rotate}deg` }}
+            />
+          </>
         )}
-        <div className="mt-1 flex items-center gap-2">
-          {spots.length > 0 && (
-            <span className="text-xs font-semibold text-mute" aria-live="polite">
-              {t("onboarding.progress", { step: step + 1, count: spots.length + 1 })}
-            </span>
+        <section
+          className={`fixed flex flex-col gap-3 rounded-[var(--radius-room)] bg-surface p-5 shadow-[var(--shadow-lift)] ${
+            place ? "" : "inset-x-4 top-1/2 mx-auto max-w-md -translate-y-1/2"
+          }`}
+          style={place?.card}
+        >
+          <DialogTitle render={<h1 />} className="text-lg font-bold text-ink-strong">
+            {title}
+          </DialogTitle>
+          <p className="text-sm text-mute">{body}</p>
+          {!spot && (
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-sunken px-3 py-2 text-sm">
+              <span>{t("onboarding.welcome.language")}</span>
+              <LanguageSwitcher />
+            </div>
           )}
-          <button type="button" onClick={onDone} className={`${btn.ghost} ms-auto`}>
-            {t("onboarding.skip")}
-          </button>
-          <button type="button" onClick={next} data-autofocus className={btn.primary}>
-            {last ? t("onboarding.finish") : step === 0 ? t("onboarding.start") : t("onboarding.next")}
-          </button>
-        </div>
-      </section>
-    </dialog>
+          <div className="mt-1 flex items-center gap-2">
+            {spots.length > 0 && (
+              <span className="text-xs font-semibold text-mute" aria-live="polite">
+                {t("onboarding.progress", { step: step + 1, count: spots.length + 1 })}
+              </span>
+            )}
+            <Button variant="ghost" onClick={onDone} className="ms-auto">
+              {t("onboarding.skip")}
+            </Button>
+            <Button variant="primary" onClick={next} data-autofocus>
+              {last ? t("onboarding.finish") : step === 0 ? t("onboarding.start") : t("onboarding.next")}
+            </Button>
+          </div>
+        </section>
+      </DialogContent>
+    </DialogRoot>
   );
 }

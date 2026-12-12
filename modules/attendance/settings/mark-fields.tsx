@@ -1,7 +1,10 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
-import { input, label } from "@/components/ui";
+import { useState } from "react";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/lib/i18n/client";
 import { suggestMarkCode } from "../marking";
 import { formatPercent, PERCENT_STEP } from "../rate";
@@ -29,34 +32,37 @@ export function MarkFields({
 
   return (
     <>
-      <label className={label}>
-        {nameCaption}
-        <input
+      <Field>
+        <FieldLabel>{nameCaption}</FieldLabel>
+        <Input
           name="name"
           required
           defaultValue={entry?.name}
           placeholder={namePlaceholder}
-          onChange={(e) => !codeTouched && setCode(suggestMarkCode(e.target.value, takenCodes))}
-          className={input}
+          onValueChange={(name, details) => {
+            if (!codeTouched && details.reason !== "reset") setCode(suggestMarkCode(name, takenCodes));
+          }}
         />
-      </label>
-      <label className={`${label} w-20`}>
-        {t("attendance.settings.code")}
-        <input
+      </Field>
+      <Field className="w-20">
+        <FieldLabel>{t("attendance.settings.code")}</FieldLabel>
+        <Input
           name="code"
           required
           value={code}
-          onChange={(e) => {
-            setCode(e.target.value);
-            setCodeTouched(true);
+          defaultValue={entry?.code ?? ""}
+          onValueChange={(next, details) => {
+            setCode(next);
+            // A form reset starts over: a new mark's code follows its name again.
+            setCodeTouched(details.reason === "reset" ? entry !== undefined : true);
           }}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
           placeholder={t("attendance.settings.codePlaceholder")}
-          className={`${input} font-semibold lowercase`}
+          className="font-semibold lowercase"
         />
-      </label>
+      </Field>
     </>
   );
 }
@@ -79,40 +85,30 @@ export function WeightField({ weight, fixed }: { weight: number | null; fixed: b
       <legend className="sr-only">{t("attendance.settings.weight")}</legend>
       {!fixed && <input type="hidden" name="weight" value={counts ? String(value) : ""} />}
       <label className="inline-flex items-center gap-2 text-sm font-semibold">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={counts}
-          disabled={fixed}
-          onClick={() => setCounts((c) => !c)}
-          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-            counts ? "bg-pine" : "bg-sunken"
-          }`}
-        >
-          <span
-            aria-hidden
-            className={`inline-block size-4 rounded-full bg-surface shadow-sm transition-transform ${
-              counts ? "translate-x-6 rtl:-translate-x-6" : "translate-x-1 rtl:-translate-x-1"
-            }`}
-          />
-        </button>
+        <Switch checked={counts} onCheckedChange={setCounts} disabled={fixed} />
         {t("attendance.settings.weight")}
       </label>
       {counts && (
         <div className="flex items-center gap-3">
-          <input
-            type="range"
+          <Slider
+            value={value}
+            onValueChange={(next) => {
+              if (typeof next === "number") setValue(next);
+            }}
             min={0}
             max={100}
             step={PERCENT_STEP}
-            value={value}
             disabled={fixed}
-            onChange={(e) => setValue(Number(e.target.value))}
-            className="range min-w-40 flex-1 disabled:cursor-not-allowed disabled:opacity-50"
-            style={{ "--fill": `${value}%` } as CSSProperties}
-            aria-label={t("attendance.settings.weightSlider")}
-            aria-valuetext={percent}
-          />
+            format={(v) => formatPercent(t, v)}
+            className="min-w-40 flex-1"
+          >
+            <SliderControl>
+              <SliderTrack>
+                <SliderIndicator />
+                <SliderThumb aria-label={t("attendance.settings.weightSlider")} />
+              </SliderTrack>
+            </SliderControl>
+          </Slider>
           <output className="w-12 text-end text-sm font-semibold tabular-nums">{percent}</output>
         </div>
       )}

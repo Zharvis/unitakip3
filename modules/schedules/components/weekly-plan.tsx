@@ -3,9 +3,12 @@
 // Client Component so weekday names, week start and time format follow the user's language.
 
 import { Fragment, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 import type { PlanEntry } from "@/modules/schedules/plan-entry";
 import { DAY_END, STEP, fromMin, toMin } from "@/modules/schedules/plan-times";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tip } from "@/components/ui/tooltip";
 
 /** A plan entry placed on the grid. */
 export type GridEntry = PlanEntry & {
@@ -144,15 +147,17 @@ export function TimeGrid({
     "absolute z-20 flex h-5 -translate-y-3.5 cursor-ns-resize touch-none items-end justify-center pb-1 after:h-1 after:w-6 after:rounded-full after:bg-ink/35 hover:after:bg-ink/60";
 
   return (
-    <div className={`@container rounded-[0.75rem] border border-line ${fit || single ? "" : "overflow-x-auto"}`}>
+    <ScrollArea axis="horizontal" className="@container overflow-hidden rounded-[0.75rem] border border-line">
       <div className={fit || single ? "" : "min-w-[640px]"}>
         {header && (
           <div className={`grid ${cols} border-b border-line`} style={style}>
             <div />
             {days.map((d) => (
-              <div key={d} title={f.weekday(d, "long")} className="py-2 text-center text-xs font-semibold text-mute">
-                {f.weekday(d, "short")}
-              </div>
+              <Tip key={d} label={f.weekday(d, "long")} describe>
+                <div className="py-2 text-center text-xs font-semibold text-mute">
+                  {f.weekday(d, "short")}
+                </div>
+              </Tip>
             ))}
           </div>
         )}
@@ -233,28 +238,20 @@ export function TimeGrid({
                   />
                 ))}
                 {layoutDay(dayEntries).map(({ e, lane, lanes }) => {
-                  const Block = onEntryClick ? "button" : "div";
                   const loc = e.location ?? locations?.find((l) => l.id === e.location_id) ?? fixedLocation ?? null;
                   const end = resized?.id === e.id ? fromMin(resized.end) : e.end_time;
                   const box = place(e.start_time, end);
                   const lanePos = { insetInlineStart: `calc(${(lane / lanes) * 100}% + 2px)`, width: `calc(${100 / lanes}% - 4px)` };
-                  return (
-                    <Fragment key={e.id}>
-                    <Block
-                      data-block
-                      {...(onEntryClick && { type: "button" as const, onClick: () => onEntryClick(e) })}
-                      title={`${f.clock(e.start_time)}–${f.clock(end)} ${e.title ?? loc?.name ?? ""}`}
-                      style={
-                        {
-                          ...box,
-                          ...lanePos,
-                          "--c": colorOf(e.location_id, e.location),
-                        } as React.CSSProperties
-                      }
-                      className={`plan-block absolute flex flex-col justify-start overflow-hidden rounded-[0.5rem] text-start leading-tight ${
-                        fit ? "px-1 py-0.5 text-[10px] @2xl:px-1.5 @2xl:text-[11px]" : single ? "px-2.5 py-1.5 text-sm" : "px-1.5 py-0.5 text-[11px]"
-                      } ${onEntryClick ? "cursor-pointer hover:brightness-95" : ""} ${resizableId === e.id ? "z-10 ring-2 ring-pine" : ""}`}
-                    >
+                  const block = {
+                    "data-block": true,
+                    title: `${f.clock(e.start_time)}–${f.clock(end)} ${e.title ?? loc?.name ?? ""}`,
+                    style: { ...box, ...lanePos, "--c": colorOf(e.location_id, e.location) } as React.CSSProperties,
+                    className: `plan-block absolute flex flex-col justify-start overflow-hidden rounded-[0.5rem] text-start leading-tight ${
+                      fit ? "px-1 py-0.5 text-[10px] @2xl:px-1.5 @2xl:text-[11px]" : single ? "px-2.5 py-1.5 text-sm" : "px-1.5 py-0.5 text-[11px]"
+                    } ${onEntryClick ? "cursor-pointer hover:brightness-95" : ""} ${resizableId === e.id ? "z-10 ring-2 ring-pine" : ""}`,
+                  };
+                  const content = (
+                    <>
                       <div className="truncate font-bold">{e.title || loc?.name}</div>
                       <div className={`plan-block-meta truncate ${single ? "text-xs" : ""} ${fit ? "hidden @2xl:block" : ""}`}>
                         {f.clock(e.start_time)}–{f.clock(end)}
@@ -262,7 +259,17 @@ export function TimeGrid({
                       {e.title && !fixedLocation && loc && (
                         <div className={`plan-block-meta truncate ${fit ? "hidden @2xl:block" : ""}`}>{loc.name}</div>
                       )}
-                    </Block>
+                    </>
+                  );
+                  return (
+                    <Fragment key={e.id}>
+                    {onEntryClick ? (
+                      <Button {...block} onClick={() => onEntryClick(e)}>
+                        {content}
+                      </Button>
+                    ) : (
+                      <div {...block}>{content}</div>
+                    )}
                     {onResize && resizableId === e.id && (
                       <div
                         aria-hidden
@@ -318,7 +325,7 @@ export function TimeGrid({
           })}
         </div>
       </div>
-    </div>
+    </ScrollArea>
   );
 }
 

@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Info } from "lucide-react";
-import { pickerPanel, usePickerPopover } from "@/components/picker-popover";
 import { useI18n } from "@/lib/i18n/client";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import { RateValue } from "@/modules/attendance/components/rate-value";
@@ -21,7 +20,15 @@ import {
 } from "@/modules/attendance/report-matrix-edit";
 import { studentHref, type Period } from "@/modules/attendance/report-period";
 import { Badge, Card, Dot } from "@/components/ui";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Toggle } from "@/components/ui/toggle";
+import { Toolbar } from "@/components/ui/toolbar";
 import type { MatrixKeyOutcome } from "./use-report-edit-session";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { usePart, usePrimitive, type PartProps, type PrimitiveHandle } from "@ui-sdk/react/primitive";
+import { reportGrid } from "./report-grid";
+import { useCellTips } from "@/components/cell-tips";
+import { Tip } from "@/components/ui/tooltip";
 
 /** "04.12.2026" -> "04.12", "2026-12-04" -> "12-04": the facility date format minus its year. */
 function withoutYear(date: string) {
@@ -152,19 +159,34 @@ export function ReportMatrix({
   const activeMarks = useMemo(() => activeMarksOf(matrix.marks), [matrix.marks]);
   const rollCallById = useMemo(() => new Map(matrix.rollCalls.map((rc) => [rc.id, rc])), [matrix.rollCalls]);
 
-  const { rowNumberByStudent, studentById } = useMemo(() => {
+  const { rowNumberByStudent, studentById, studentIds } = useMemo(() => {
     const numMap = new Map<number, number>();
     const sMap = new Map<number, ReportSection["students"][number]>();
-    let n = 0;
+    const ids: number[] = [];
     for (const s of sections) {
       for (const r of s.students) {
-        n += 1;
-        numMap.set(r.studentId, n);
+        ids.push(r.studentId);
+        numMap.set(r.studentId, ids.length);
         sMap.set(r.studentId, r);
       }
     }
-    return { rowNumberByStudent: numMap, studentById: sMap };
+    return { rowNumberByStudent: numMap, studentById: sMap, studentIds: ids };
   }, [sections]);
+  const colByRollCall = useMemo(() => new Map(matrix.rollCalls.map((rc, i) => [rc.id, i])), [matrix.rollCalls]);
+
+  const { tipHandlers, clearTips, tooltip: cellTooltip } = useCellTips();
+  const grid = usePrimitive(reportGrid, {
+    editing,
+    rows: studentIds.length,
+    cols: matrix.rollCalls.length,
+    onMove: (cell, reason) => {
+      const studentId = studentIds[cell.row];
+      const rollCall = matrix.rollCalls[cell.col];
+      if (reason !== "imperative" && studentId !== undefined && rollCall) {
+        onSelectCell?.({ studentId, rollCallId: rollCall.id });
+      }
+    },
+  });
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -175,6 +197,7 @@ export function ReportMatrix({
   }, [matrix.rollCalls.length, period.from, period.to, titleId]);
 
   const handleScroll = () => {
+    clearTips();
     const el = scrollRef.current;
     if (!el) return;
     const next = Math.abs(el.scrollLeft) > 1;
@@ -187,6 +210,11 @@ export function ReportMatrix({
   const selectedEditable = selectedView?.editable ?? false;
   const selectedEffectiveMark = selectedEditable ? (selectedView?.mark ?? null) : undefined;
 
+  const placeRef = useRef({ rowNumberByStudent, colByRollCall });
+  useEffect(() => {
+    placeRef.current = { rowNumberByStudent, colByRollCall };
+  });
+
   const wasEditingRef = useRef(false);
   useEffect(() => {
     const prevEditing = wasEditingRef.current;
@@ -194,17 +222,17 @@ export function ReportMatrix({
     if (!editing || !selectedCell) return;
     const container = scrollRef.current;
     if (!container) return;
+    const row = placeRef.current.rowNumberByStudent.get(selectedCell.studentId);
+    const col = placeRef.current.colByRollCall.get(selectedCell.rollCallId);
+    if (row === undefined || col === undefined) return;
+    grid.api.grid.focus({ row: row - 1, col });
     const btn = container.querySelector<HTMLButtonElement>(
       `button[data-cell-coord="${coordAttr(selectedCell)}"]`,
     );
-    if (!btn) return;
-    if (document.activeElement !== btn) {
-      btn.focus({ preventScroll: true });
-    }
-    if (prevEditing) {
+    if (btn && prevEditing) {
       ensureCellVisible(container, btn);
     }
-  }, [editing, selectedCell]);
+  }, [editing, selectedCell, grid]);
 
   const [prevEditState, setPrevEditState] = useState({ editing, overrides });
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
@@ -231,7 +259,6 @@ export function ReportMatrix({
 
   const handleCellKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     const container = scrollRef.current;
-    const isRtl = container ? getComputedStyle(container).direction === "rtl" : false;
     const outcome = onCellKey?.({
       key: e.key,
       ctrlKey: e.ctrlKey,
@@ -239,7 +266,6 @@ export function ReportMatrix({
       altKey: e.altKey,
       shiftKey: e.shiftKey,
       isComposing: e.nativeEvent.isComposing,
-      isRtl,
     });
     if (!outcome || outcome.intent.type === "passthrough") return;
 
@@ -256,33 +282,38 @@ export function ReportMatrix({
     }
   };
 
+  // The cells are memoized, so they get one pair of handlers that never changes.
+  const handlers = useRef({ onSelectCell, handleCellKeyDown });
+  useEffect(() => {
+    handlers.current = { onSelectCell, handleCellKeyDown };
+  });
+  const selectCell = useCallback((coord: MatrixCellCoord) => handlers.current.onSelectCell?.(coord), []);
+  const cellKeyDown = useCallback((e: React.KeyboardEvent<HTMLButtonElement>) => handlers.current.handleCellKeyDown(e), []);
+
   return (
     <Card className="overflow-hidden !p-0">
       {/* Top strip while editing: the interactive mark bar. In view mode the legend sits behind the corner (i). */}
       {editing ? (
-        <div
-          role="toolbar"
+        <Toolbar
           aria-label={t("attendance.report.editBarHint")}
           className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-ground/60 px-3 py-2 sm:px-4 sm:py-2.5"
         >
           <div className="flex flex-wrap items-center gap-1.5">
             {activeMarks.map((m) => {
-              const shortcut = shortcutKeyForMark(m);
-              const shortcutBadge = shortcut.toUpperCase();
+              const shortcutBadge = shortcutKeyForMark(m).toUpperCase();
               const isActive = selectedEditable && selectedEffectiveMark?.id === m.id;
               return (
-                <button
+                <Toggle
                   key={m.id}
-                  type="button"
                   disabled={!selectedEditable}
-                  aria-pressed={isActive}
+                  pressed={isActive}
+                  onPressedChange={() => onApplyMark?.(m.id)}
                   aria-label={t("attendance.report.editMarkShortcut", {
                     name: m.name,
                     key: shortcutBadge,
                   })}
-                  onClick={() => onApplyMark?.(m.id)}
                   style={{ "--c": m.color } as React.CSSProperties}
-                  className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                  className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors data-disabled:opacity-45 ${
                     isActive ? "mark-pill-on" : "mark-pill"
                   }`}
                 >
@@ -298,23 +329,18 @@ export function ReportMatrix({
                       {shortcutBadge}
                     </kbd>
                   )}
-                </button>
+                </Toggle>
               );
             })}
-            <button
-              type="button"
+            <Toggle
               disabled={!selectedEditable}
-              aria-pressed={selectedEditable && selectedEffectiveMark === null}
-              onClick={() => onApplyMark?.(null)}
-              className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
-                selectedEditable && selectedEffectiveMark === null
-                  ? "bg-ink-strong text-surface shadow-[var(--shadow-card)]"
-                  : "bg-sunken text-mute hover:bg-sunken-hover hover:text-ink"
-              }`}
+              pressed={selectedEditable && selectedEffectiveMark === null}
+              onPressedChange={() => onApplyMark?.(null)}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-sunken px-2.5 py-1 text-xs font-semibold text-mute transition-colors hover:bg-sunken-hover hover:text-ink data-disabled:opacity-45 data-pressed:bg-ink-strong data-pressed:text-surface data-pressed:shadow-[var(--shadow-card)]"
             >
               <span aria-hidden>—</span>
               <span>{t("attendance.take.unmarked")}</span>
-            </button>
+            </Toggle>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-mute">
@@ -336,19 +362,20 @@ export function ReportMatrix({
           <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
             {liveAnnouncement}
           </p>
-        </div>
+        </Toolbar>
       ) : null}
 
-      <div
-        ref={scrollRef}
+      <ScrollArea
+        axis="both"
+        viewportRef={scrollRef}
         tabIndex={0}
         role="region"
         aria-labelledby={captionId}
         onScroll={handleScroll}
         data-scrolled-x={scrolledX ? "true" : undefined}
-        className="report-matrix-scroll relative max-h-[calc(100dvh-13.5rem)] md:max-h-[min(75vh,46rem)] overflow-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine"
+        viewportClassName="report-matrix-scroll max-h-[calc(100dvh-13.5rem)] md:max-h-[min(75vh,46rem)] overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine"
       >
-        <table className="w-max border-separate [&_tr>:last-child]:border-e border-spacing-0 text-sm tabular-nums">
+        <GridTable handle={grid} {...tipHandlers} className="w-max border-separate [&_tr>:last-child]:border-e border-spacing-0 text-sm tabular-nums">
           <caption id={captionId} className="sr-only">
             {t("attendance.report.caption", { from: f.isoDate(period.from), to: f.isoDate(period.to) })}
           </caption>
@@ -371,7 +398,7 @@ export function ReportMatrix({
               <th
                 scope="col"
                 rowSpan={2}
-                title={t("attendance.report.rate")}
+                data-tip={t("attendance.report.rate")}
                 className="report-matrix-pin-edge top-0 z-30 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-(color:--grid) bg-surface px-1 py-2 align-bottom text-center text-xs font-bold text-mute whitespace-nowrap sm:px-2"
               >
                 {t("attendance.report.rateShort")}
@@ -387,7 +414,7 @@ export function ReportMatrix({
                   }`}
                 >
                   {sameYear ? (
-                    <span title={f.isoDate(day.day)}>{withoutYear(f.isoDate(day.day))}</span>
+                    <span data-tip={f.isoDate(day.day)}>{withoutYear(f.isoDate(day.day))}</span>
                   ) : (
                     f.isoDate(day.day)
                   )}
@@ -409,7 +436,7 @@ export function ReportMatrix({
                       {/* Turned a quarter anticlockwise: reads bottom-to-top, start aligned to the body. */}
                       <Link
                         href={`/attendance/${rc.publicId}`}
-                        title={`${titleText} · ${f.dateTime(rc.startedAt)}`}
+                        data-tip={`${titleText} · ${f.dateTime(rc.startedAt)}`}
                         className="inline-block max-h-[calc(var(--rc-head-h)-0.75rem)] truncate align-bottom rotate-180 rounded px-0.5 py-1 [writing-mode:vertical-rl] transition-colors hover:bg-surface-hover hover:text-pine"
                       >
                         {titleText}
@@ -456,7 +483,8 @@ export function ReportMatrix({
                         <span className="flex min-w-0 items-center gap-1.5">
                           <Link
                             href={studentHref(r.publicId, { period, titleId })}
-                            title={r.name}
+                            data-tip={r.name}
+                            data-tip-overflow
                             className="truncate font-medium text-ink underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
                           >
                             {r.name}
@@ -487,7 +515,7 @@ export function ReportMatrix({
                             return (
                               <td
                                 key={rc.id}
-                                title={`${r.name} · ${titleText} (${f.isoDate(day.day)}): ${mark.name}`}
+                                data-tip={`${r.name} · ${titleText} (${f.isoDate(day.day)}): ${mark.name}`}
                                 className={`mark-cell border-b border-(color:--grid) px-0.5 py-1.5 text-center align-middle sm:px-1 ${divider}`}
                                 style={{ "--c": mark.color } as React.CSSProperties}
                               >
@@ -503,7 +531,7 @@ export function ReportMatrix({
                             return (
                               <td
                                 key={rc.id}
-                                title={`${r.name} · ${titleText} (${f.isoDate(day.day)}): ${t("attendance.take.unmarked")}`}
+                                data-tip={`${r.name} · ${titleText} (${f.isoDate(day.day)}): ${t("attendance.take.unmarked")}`}
                                 className={`border-b border-(color:--grid) bg-surface px-0.5 py-1.5 text-center align-middle sm:px-1 text-xs text-faint transition-colors group-hover:bg-surface-hover ${divider}`}
                               >
                                 <span aria-hidden>—</span>
@@ -523,13 +551,9 @@ export function ReportMatrix({
                         }
 
                         // Edit mode: interactive cell buttons (including "Not in Roll call" for inspection).
-                        const inRollCall = view.editable;
-                        const mark = view.mark ?? undefined;
-                        const { dirty, selected: isSelected } = view;
-
-                        const markText = mark
-                          ? mark.name
-                          : inRollCall
+                        const markText = view.mark
+                          ? view.mark.name
+                          : view.editable
                             ? t("attendance.take.unmarked")
                             : t("attendance.report.notInRollCall");
                         const baseLabel = t("attendance.report.editCellLabel", {
@@ -538,42 +562,24 @@ export function ReportMatrix({
                           date: f.isoDate(day.day),
                           mark: markText,
                         });
-                        const ariaLabel = dirty
-                          ? t("attendance.report.editCellEdited", { label: baseLabel })
-                          : baseLabel;
-
-                        const cellTone = mark
-                          ? "mark-cell"
-                          : inRollCall
-                            ? "bg-surface text-xs text-faint transition-colors group-hover:bg-surface-hover"
-                            : "bg-ground/45";
 
                         return (
-                          <td
+                          <EditCell
                             key={rc.id}
-                            title={baseLabel}
-                            className={`border-b border-(color:--grid) p-0 text-center align-middle ${divider} ${cellTone}`}
-                            style={mark ? ({ "--c": mark.color } as React.CSSProperties) : undefined}
-                          >
-                            <button
-                              type="button"
-                              tabIndex={isSelected ? 0 : -1}
-                              aria-label={ariaLabel}
-                              aria-pressed={isSelected}
-                              data-cell-coord={coordAttr(coord)}
-                              onClick={() => onSelectCell?.(coord)}
-                              onKeyDown={handleCellKeyDown}
-                              className={`relative flex h-[var(--rc-col)] w-full cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine ${
-                                dirty ? "report-matrix-cell-edited" : ""
-                              } ${isSelected ? "report-matrix-cell-selected" : ""}`}
-                            >
-                              {mark ? (
-                                <MarkIcon mark={mark} size="sm" />
-                              ) : inRollCall ? (
-                                <span aria-hidden>—</span>
-                              ) : null}
-                            </button>
-                          </td>
+                            studentId={r.studentId}
+                            rollCallId={rc.id}
+                            row={currentNum - 1}
+                            col={colByRollCall.get(rc.id) ?? 0}
+                            mark={view.mark ?? null}
+                            inRollCall={view.editable}
+                            dirty={view.dirty}
+                            selected={view.selected}
+                            tip={baseLabel}
+                            label={view.dirty ? t("attendance.report.editCellEdited", { label: baseLabel }) : baseLabel}
+                            divider={divider}
+                            onSelect={selectCell}
+                            onKeyDown={cellKeyDown}
+                          />
                         );
                       }),
                     )}
@@ -587,7 +593,7 @@ export function ReportMatrix({
             <tr>
               <th
                 scope="row"
-                title={t("attendance.report.overall")}
+                data-tip={t("attendance.report.overall")}
                 className="sticky bottom-0 start-0 z-30 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-t-2 border-(color:--grid) bg-ground px-2 py-2 text-start text-xs font-bold text-ink-strong sm:px-3"
               >
                 <span className="inline-grid w-full grid-cols-[minmax(0,1fr)] items-center gap-1.5 sm:grid-cols-[1.5rem_minmax(0,1fr)]">
@@ -627,11 +633,79 @@ export function ReportMatrix({
               )}
             </tr>
           </tfoot>
-        </table>
-      </div>
+        </GridTable>
+      </ScrollArea>
+      {cellTooltip}
     </Card>
   );
 }
+
+function GridTable({ handle, ...props }: PartProps<"table"> & { handle: PrimitiveHandle<typeof reportGrid> }) {
+  return usePart(handle, "root", {}, props, "table");
+}
+
+/**
+ * One cell of the matrix in Edit mode: a grid cell's button that selects it, pressed while
+ * selected. Memoized: a move of the selection renders the two cells it touches, not the whole matrix.
+ */
+const EditCell = memo(function EditCell({
+  studentId,
+  rollCallId,
+  row,
+  col,
+  mark,
+  inRollCall,
+  dirty,
+  selected,
+  tip,
+  label,
+  divider,
+  onSelect,
+  onKeyDown,
+}: {
+  studentId: number;
+  rollCallId: number;
+  row: number;
+  col: number;
+  mark: ReportMatrixData["marks"][number] | null;
+  inRollCall: boolean;
+  dirty: boolean;
+  selected: boolean;
+  tip: string;
+  label: string;
+  divider: string;
+  onSelect: (coord: MatrixCellCoord) => void;
+  onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
+}) {
+  const cellTone = mark
+    ? "mark-cell"
+    : inRollCall
+      ? "bg-surface text-xs text-faint transition-colors group-hover:bg-surface-hover"
+      : "bg-ground/45";
+  const coord = coordAttr({ studentId, rollCallId });
+  const button = {
+    type: "button",
+    "aria-label": label,
+    "aria-pressed": selected,
+    onClick: () => onSelect({ studentId, rollCallId }),
+    "data-cell-coord": coord,
+    onKeyDown,
+    className: `relative flex h-[var(--rc-col)] w-full cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pine ${
+      dirty ? "report-matrix-cell-edited" : ""
+    } ${selected ? "report-matrix-cell-selected" : ""}`,
+    children: mark ? <MarkIcon mark={mark} size="sm" /> : inRollCall ? <span aria-hidden>—</span> : null,
+  } as const;
+  const cell = usePart(reportGrid, "cell", { id: coord, row, col }, button, "button");
+  return (
+    <td
+      data-tip={tip}
+      className={`border-b border-(color:--grid) p-0 text-center align-middle ${divider} ${cellTone}`}
+      style={mark ? ({ "--c": mark.color } as React.CSSProperties) : undefined}
+    >
+      {cell}
+    </td>
+  );
+});
 
 /**
  * The mark legend behind an (i) in the matrix's top-start corner, where the column and row
@@ -639,39 +713,17 @@ export function ReportMatrix({
  */
 function MarkLegend({ marks, rollCallCount }: { marks: ReportMatrixData["marks"]; rollCallCount: number }) {
   const { t } = useI18n();
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const id = useId();
-  const anchorName = `--legend-${id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const onDone = useCallback(() => buttonRef.current?.focus({ preventScroll: true }), []);
-  const onOpen = useCallback(() => {}, []);
-  const { open, props } = usePickerPopover({
-    id,
-    anchorName,
-    anchorRef: buttonRef,
-    onDone,
-    onOpen,
-    label: t("attendance.report.legend"),
-  });
-
   return (
-    <>
-      <button
-        ref={buttonRef}
-        type="button"
-        popoverTarget={id}
-        popoverTargetAction="toggle"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label={t("attendance.report.legend")}
-        title={t("attendance.report.legend")}
-        style={{ anchorName } as React.CSSProperties}
-        className={`absolute top-1 start-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-sunken hover:text-ink ${
-          open ? "bg-sunken text-pine" : "text-faint"
-        }`}
-      >
-        <Info aria-hidden className="size-4" />
-      </button>
-      <div {...props} className={`${pickerPanel} w-max max-w-[min(20rem,calc(100vw-1rem))]`}>
+    <Popover>
+      <Tip label={t("attendance.report.legend")}>
+        <PopoverTrigger
+          aria-label={t("attendance.report.legend")}
+          className="absolute top-1 start-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-faint transition-colors hover:bg-sunken hover:text-ink data-open:bg-sunken data-open:text-pine"
+        >
+          <Info aria-hidden className="size-4" />
+        </PopoverTrigger>
+      </Tip>
+      <PopoverContent aria-label={t("attendance.report.legend")} className="w-max max-w-[min(20rem,calc(100vw-1rem))]">
         <ul className="flex flex-col gap-1.5 text-xs text-ink">
           {marks.map((m) => (
             <li key={m.id} className="flex items-center gap-2">
@@ -689,7 +741,7 @@ function MarkLegend({ marks, rollCallCount }: { marks: ReportMatrixData["marks"]
         <p className="mt-2.5 border-t border-line pt-2 text-xs font-semibold text-mute">
           {t("attendance.report.rollCallCount", { count: rollCallCount })}
         </p>
-      </div>
-    </>
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { LayoutList, Scale } from "lucide-react";
-import { Badge, Card, Empty, btn } from "@/components/ui";
+import { Badge, Card, Empty } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
@@ -89,15 +91,15 @@ export function DutiesWorkspace({
     });
   };
 
-  const segmentClass = (active: boolean) =>
-    `cursor-pointer rounded-full px-3.5 py-1.5 text-sm transition-all ${
-      active
-        ? "bg-surface font-bold text-ink-strong shadow-[var(--shadow-card)]"
-        : "font-semibold text-mute hover:text-ink"
-    }`;
-
   return (
-    <div className="flex flex-col gap-4">
+    <Tabs
+      value={view}
+      onValueChange={(next) => {
+        if (next === "matrix") setSelectedRoundId(null);
+        if (next) setView(next as PrimaryView);
+      }}
+      className="flex flex-col gap-4"
+    >
       <DutiesToolbar
         groups={groups}
         groupId={ws.groupId}
@@ -109,59 +111,33 @@ export function DutiesWorkspace({
         showInactive={ws.showInactive}
         onShowInactiveChange={ws.setShowInactive}
         leadingSlot={
-          <div
-            role="tablist"
-            aria-label={t("duties.views.label")}
-            className="inline-flex rounded-full bg-sunken p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === "matrix"}
-              onClick={() => {
-                setView("matrix");
-                setSelectedRoundId(null);
-              }}
-              className={segmentClass(view === "matrix")}
-            >
-              {t("duties.matrix.title")}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === "currentRound"}
-              onClick={() => setView("currentRound")}
-              className={segmentClass(view === "currentRound")}
-            >
-              {t("duties.currentRound.tabLabel")}
-            </button>
-          </div>
+          <TabsList aria-label={t("duties.views.label")}>
+            <TabsTab value="matrix">{t("duties.matrix.title")}</TabsTab>
+            <TabsTab value="currentRound">{t("duties.currentRound.tabLabel")}</TabsTab>
+          </TabsList>
         }
         actions={
           <>
-            <button
-              type="button"
+            <Button
               onClick={handleOpenCoverage}
               aria-expanded={coverageOpen}
-              className={btn.secondary}
+              variant="secondary"
             >
               <LayoutList aria-hidden />
               <span>{t("duties.coverage.openButton")}</span>
               {ws.coverage.unassignedCount > 0 && (
                 <Badge tone="warn">{f.number(ws.coverage.unassignedCount)}</Badge>
               )}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               onClick={handleToggleFairness}
               aria-expanded={ws.fairnessOpen}
-              className={`${btn.secondary} ${
-                ws.fairnessOpen ? "!bg-pine-soft !text-pine hover:!bg-pine-soft-hover" : ""
-              }`}
+              variant="secondary"
+              className={ws.fairnessOpen ? "!bg-pine-soft !text-pine hover:!bg-pine-soft-hover" : ""}
             >
               <Scale aria-hidden />
               <span>{t("duties.fairness.openButton")}</span>
-            </button>
+            </Button>
           </>
         }
       />
@@ -178,7 +154,7 @@ export function DutiesWorkspace({
         }
       >
         <div className="min-w-0">
-          {view === "matrix" ? (
+          <TabsPanel value="matrix">
             <RoundMatrix
               matrix={ws.matrix}
               highlightedDutyTypeId={ws.highlightedDutyTypeId}
@@ -186,22 +162,25 @@ export function DutiesWorkspace({
               onWindowChange={ws.setRoundWindow}
               onSelectRound={handleSelectRound}
             />
-          ) : currentRoundSource ? (
-            <CurrentRoundView
-              round={currentRoundSource}
-              unassignedTargetAssignments={ws.activeRound?.assignments}
-              dutyTypes={dutyTypes}
-              students={students}
-              groups={groups}
-              filter={ws.filter}
-              isHistorical={isViewingHistorical}
-              onReturnToActive={handleReturnToActive}
-            />
-          ) : (
-            <Card>
-              <Empty>{t("duties.currentRound.noRoundSelected")}</Empty>
-            </Card>
-          )}
+          </TabsPanel>
+          <TabsPanel value="currentRound">
+            {currentRoundSource ? (
+              <CurrentRoundView
+                round={currentRoundSource}
+                unassignedTargetAssignments={ws.activeRound?.assignments}
+                dutyTypes={dutyTypes}
+                students={students}
+                groups={groups}
+                filter={ws.filter}
+                isHistorical={isViewingHistorical}
+                onReturnToActive={handleReturnToActive}
+              />
+            ) : (
+              <Card>
+                <Empty>{t("duties.currentRound.noRoundSelected")}</Empty>
+              </Card>
+            )}
+          </TabsPanel>
         </div>
 
         {ws.isFairnessPinned && (
@@ -245,6 +224,6 @@ export function DutiesWorkspace({
           onClose={() => ws.setFairnessOpen(false)}
         />
       )}
-    </div>
+    </Tabs>
   );
 }

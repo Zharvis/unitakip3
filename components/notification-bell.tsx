@@ -10,6 +10,7 @@ import {
   shouldRefreshUnread,
 } from "@/lib/notifications";
 import { syncAppBadge } from "@/lib/push-client";
+import { Tip } from "@/components/ui/tooltip";
 
 type Props = {
   href: "/inbox" | "/me/inbox";
@@ -99,24 +100,25 @@ function BellButton({ href, count, current }: { href: string; count: number; cur
   const label = count > 0 ? t("inbox.bellUnread", { count }) : t("inbox.bellLabel");
 
   return (
-    <Link
-      href={href}
-      aria-current={current ? "page" : undefined}
-      aria-label={label}
-      title={label}
-      className={`relative grid size-10 shrink-0 place-items-center rounded-full transition-colors [&_svg]:size-5 ${
-        current ? "bg-sunken text-ink-strong" : "text-ink hover:bg-sunken"
-      }`}
-    >
-      <Bell aria-hidden strokeWidth={current ? 2.4 : 2} />
-      {badge && (
-        <span
-          aria-hidden
-          className="absolute -end-0.5 -top-0.5 min-w-[1.125rem] rounded-full bg-warn-soft px-1 text-center text-[0.6875rem] leading-4 font-bold text-warn ring-2 ring-chrome"
-        >
-          {badge}
-        </span>
-      )}
-    </Link>
+    <Tip label={label}>
+      <Link
+        href={href}
+        aria-current={current ? "page" : undefined}
+        aria-label={label}
+        className={`relative grid size-10 shrink-0 place-items-center rounded-full transition-colors [&_svg]:size-5 ${
+          current ? "bg-sunken text-ink-strong" : "text-ink hover:bg-sunken"
+        }`}
+      >
+        <Bell aria-hidden strokeWidth={current ? 2.4 : 2} />
+        {badge && (
+          <span
+            aria-hidden
+            className="absolute -end-0.5 -top-0.5 min-w-[1.125rem] rounded-full bg-warn-soft px-1 text-center text-[0.6875rem] leading-4 font-bold text-warn ring-2 ring-chrome"
+          >
+            {badge}
+          </span>
+        )}
+      </Link>
+    </Tip>
   );
 }

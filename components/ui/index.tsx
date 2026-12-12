@@ -1,8 +1,9 @@
 // Shared Tailwind class strings and layout primitives. Colours come from the tokens in
-// app/globals.css; see DESIGN.md for when to use which.
+// app/globals.css; see DESIGN.md for when to use which. The controls themselves (Button, Input,
+// Select, Dialog, ...) are the ui-sdk parts styled in this folder, one file per component.
 
 const btnBase =
-  "inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-[background-color,color,box-shadow] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer [&_svg]:size-4 [&_svg]:shrink-0";
+  "inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-[background-color,color,box-shadow] disabled:opacity-50 disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:cursor-not-allowed cursor-pointer [&_svg]:size-4 [&_svg]:shrink-0";
 
 export const btn = {
   /** One per view: the main action. */
@@ -10,9 +11,9 @@ export const btn = {
   secondary: `${btnBase} bg-surface text-ink shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-lift)]`,
   danger: `${btnBase} text-danger hover:bg-danger-soft`,
   ghost: `${btnBase} text-mute hover:bg-sunken hover:text-ink`,
-  /** Icon-only ghost button (e.g. edit a row, close a dialog). Pass a `title` and `aria-label`. */
+  /** Icon-only ghost button (e.g. edit a row, close a dialog). Give it an `aria-label` and wrap it in a `Tip`. */
   ghostIcon: `${btnBase} !px-1.5 text-mute hover:bg-sunken hover:text-ink`,
-  /** Icon-only destructive button (e.g. remove a row). Pass a `title` for screen readers. */
+  /** Icon-only destructive button (e.g. remove a row). Give it an `aria-label` and wrap it in a `Tip`. */
   dangerIcon: `${btnBase} !px-1.5 text-danger hover:bg-danger-soft`,
 };
 
@@ -23,6 +24,14 @@ export const input =
   "rounded-[0.75rem] border-0 bg-surface px-3 py-1.5 text-sm text-ink shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-lift)] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-pine/30 user-invalid:ring-2 user-invalid:ring-danger/60 aria-invalid:ring-2 aria-invalid:ring-danger/60";
 
 export const label = "flex flex-col gap-1 text-xs font-bold text-mute";
+
+/**
+ * Whether a select, menu or popover inside `el` is open. An editor that closes on Escape checks it first:
+ * those popups close on Escape from a document listener, which runs after the editor's own handler.
+ */
+export function popupOpenIn(el: Element) {
+  return el.querySelector('[aria-haspopup][aria-expanded="true"]') !== null;
+}
 
 /** A plain white panel for forms and detail sections. Never nest one inside another. */
 export function Card({
