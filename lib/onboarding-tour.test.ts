@@ -8,8 +8,7 @@ describe("tourStops", () => {
       layout: "sidebar",
       stops: [
         { stop: "nav", target: "nav-sidebar" },
-        { stop: "apps", target: "apps-top" },
-        { stop: "search", target: "search-top" },
+        { stop: "search", target: "search-row" },
         { stop: "bell", target: "bell" },
         { stop: "account", target: "account" },
       ],
@@ -19,8 +18,26 @@ describe("tourStops", () => {
       layout: "phone",
       stops: [
         { stop: "nav", target: "nav-phone" },
-        { stop: "apps", target: "apps-dock" },
         { stop: "search", target: "search-icon" },
+        { stop: "bell", target: "bell" },
+        { stop: "account", target: "account" },
+      ],
+    },
+    {
+      shell: "staff",
+      layout: "rail",
+      stops: [
+        { stop: "nav", target: "nav-rail" },
+        { stop: "search", target: "search-rail" },
+        { stop: "bell", target: "bell" },
+        { stop: "account", target: "account" },
+      ],
+    },
+    {
+      shell: "student",
+      layout: "phone",
+      stops: [
+        { stop: "nav", target: "nav-phone" },
         { stop: "bell", target: "bell" },
         { stop: "account", target: "account" },
       ],

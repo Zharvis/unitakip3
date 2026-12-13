@@ -13,6 +13,7 @@ import {
 import { roster } from "@/lib/roster";
 import type { AdministrationCategory, ModuleManifest } from "@/lib/module-manifest";
 import { Square } from "lucide-react";
+import { tourStops } from "@/lib/onboarding-tour";
 
 const push = vi.fn();
 const { collapse, layout } = vi.hoisted(() => ({ collapse: vi.fn(), layout: { md: true, xl: true, path: "/board" } }));
@@ -640,4 +641,21 @@ test("in the wide layout, the menu button folds the docked sidebar instead of op
 
   expect(collapse).toHaveBeenCalledExactlyOnceWith(true);
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test.each([
+  { name: "a computer's sidebar", md: true, xl: true, path: "/board", kind: "staff", layout: "sidebar" },
+  { name: "a computer's rail", md: true, xl: false, path: "/board", kind: "staff", layout: "rail" },
+  { name: "a phone's Home", md: false, xl: false, path: "/home", kind: "staff", layout: "phone" },
+  { name: "a Student account on a computer", md: true, xl: true, path: "/me", kind: "student", layout: "sidebar" },
+  { name: "a Student account on a phone", md: false, xl: false, path: "/me", kind: "student", layout: "phone" },
+] as const)("every onboarding tour step points at an element of $name", ({ md, xl, path, kind, layout: tourLayout }) => {
+  layout.md = md;
+  layout.xl = xl;
+  layout.path = path;
+  render(shell({ kind }));
+
+  for (const { target } of tourStops(kind, tourLayout)) {
+    expect(document.querySelector(`[data-tour="${target}"]`), target).not.toBeNull();
+  }
 });
