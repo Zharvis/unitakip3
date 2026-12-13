@@ -3,6 +3,7 @@ import "server-only";
 import type { GuideCounts } from "@/lib/module-manifest";
 import type { ModuleEntry } from "@/modules/registry";
 import { history } from "./history";
+import { staffHomeParts } from "./staff-home";
 import { studentHomeParts } from "./student-home";
 import { schedulesNotifications } from "./notifications";
 import { GroupPanel } from "./panels/group-panel";
@@ -39,5 +40,6 @@ export const registryEntry: Omit<ModuleEntry, "manifest"> = {
   studentBadges,
 
   groupSummaries,
+  staffHomeParts,
   studentHomeParts,
 };

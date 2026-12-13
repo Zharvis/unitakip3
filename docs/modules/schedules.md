@@ -51,7 +51,14 @@ plans, Club plans or Exceptions. (`modules/schedules/uni-plan-submission.ts`)
 
 Staff Home has no Schedules tile any more (ADR 0016). Waiting Uni plan submissions show as a chip
 in its needs-attention row, linking to Uni plans (the entry's `attention`, same count as the Uni
-plans badge). The board-now part is added in a later change.
+plans badge).
+
+Staff Home's **board now** part (order 30, `modules/schedules/staff-home.tsx`) shows the board's
+room view at the request's moment: every room with the students who should be there, read-only,
+with a Group filter that lives in the part (client state, not the URL). It has no time picker,
+search or Exceptions overview; it links to the Live board. While Holiday mode is in effect it shows
+the board's Holiday mode text with a link to Holidays (`HOLIDAYS_HREF`, in Settings → Schedules
+until the Administration area takes over and redirects).
 
 ### Block
 

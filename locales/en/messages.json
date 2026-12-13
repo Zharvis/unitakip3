@@ -1714,7 +1714,9 @@
   },
   "staffHome": {
     "needsAttention": "Needs attention",
-    "partFailed": "This part of Home could not be loaded. The rest still works."
+    "partFailed": "This part of Home could not be loaded. The rest still works.",
+    "boardNow": "Board now",
+    "holidays": "Holidays"
   },
   "onboarding": {
     "welcome": {
