@@ -1748,13 +1748,9 @@
         "title": "Deine Bereiche",
         "body": "Hier findest du alles, was du öffnen kannst. Tippe auf einen Bereich, um ihn zu öffnen."
       },
-      "apps": {
-        "title": "Apps wechseln",
-        "body": "Die Neun-Punkte-Schaltfläche listet alle Teile von uniyurt auf, die du nutzen kannst, etwa das Verzeichnis und die Einstellungen."
-      },
       "search": {
-        "title": "Studenten finden",
-        "body": "Suche überall in der App nach einem Studenten über seinen Namen."
+        "title": "Alles finden",
+        "body": "Suche überall in der App nach einem Studenten, einer Gruppe, einem Club oder einer Seite."
       },
       "bell": {
         "title": "Benachrichtigungen",

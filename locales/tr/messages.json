@@ -1748,13 +1748,9 @@
         "title": "Bölümlerin",
         "body": "Açabileceğin her şey burada. Gitmek için bir bölüme dokun."
       },
-      "apps": {
-        "title": "Uygulama değiştir",
-        "body": "Dokuz noktalı düğme, Mevcut ve Ayarlar gibi kullanabileceğin tüm uniyurt bölümlerini listeler."
-      },
       "search": {
-        "title": "Talebe bul",
-        "body": "Uygulamanın her yerinden bir talebeyi adıyla ara."
+        "title": "Her şeyi bul",
+        "body": "Uygulamanın her yerinden bir talebe, grup, kulüp ya da sayfa ara."
       },
       "bell": {
         "title": "Bildirimler",

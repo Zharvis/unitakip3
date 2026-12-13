@@ -525,7 +525,12 @@ function ShellChrome({
         <ScrollArea className="flex-1" contentClassName="flex min-h-full flex-col items-center gap-1 px-1.5 pt-1 pb-3">
           {searchHref && (
             <Tip label={t("nav.searchLabel")}>
-              <Button onClick={() => onPaletteOpenChange(true)} aria-label={t("nav.searchLabel")} className={iconBtn}>
+              <Button
+                onClick={() => onPaletteOpenChange(true)}
+                aria-label={t("nav.searchLabel")}
+                data-tour="search-rail"
+                className={iconBtn}
+              >
                 <Search aria-hidden />
               </Button>
             </Tip>

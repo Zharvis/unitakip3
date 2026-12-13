@@ -1748,13 +1748,9 @@
         "title": "Your sections",
         "body": "Everything you can open lives here. Tap a section to go to it."
       },
-      "apps": {
-        "title": "Switch apps",
-        "body": "The nine-dot button lists every part of uniyurt you can use, such as the Roster and Settings."
-      },
       "search": {
-        "title": "Find a student",
-        "body": "Search for a student by name from anywhere in the app."
+        "title": "Find anything",
+        "body": "Search for a student, group, club or page from anywhere in the app."
       },
       "bell": {
         "title": "Notifications",
