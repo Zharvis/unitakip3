@@ -26,6 +26,7 @@ import { studentHref } from "@/lib/routes";
 import { DayPreview, DayPreviewProvider, type BoardDays } from "./day-preview";
 import { ChangingSoon } from "./changing-soon";
 import { Tip } from "@/components/ui/tooltip";
+import { LOCATIONS_HREF } from "@/modules/schedules/links";
 
 export type BoardStudent = {
   id: number;
@@ -174,7 +175,7 @@ export function BoardView(props: Props) {
             {t.rich("board.noFacility", {
               count: board.unplaced.length,
               link: (chunks) => (
-                <Link href="/administration/schedules#locations" className="underline">
+                <Link href={LOCATIONS_HREF} className="underline">
                   {chunks}
                 </Link>
               ),

@@ -21,6 +21,7 @@ import {
 import { pushReminderEligible } from "@/lib/reminder";
 import { useReminder, type ReminderKind } from "@/lib/reminder-client";
 import { saveSubscriptionAction } from "@/app/[lang]/inbox-actions";
+import { ADMINISTRATION_HREF } from "@/lib/module-manifest";
 
 const row =
   "flex w-full items-center gap-2.5 rounded-[0.625rem] px-2.5 py-2 text-sm font-semibold transition-colors [&_svg]:size-4 [&_svg]:shrink-0";
@@ -36,9 +37,9 @@ function initials(name: string, email: string, locale: string) {
 }
 
 /**
- * The account avatar in the top bar: a pill with the user's initials. Clicking it (or tapping, or
- * pressing Enter) opens a popover with the name and email, then a link to Settings (everyone) and to Administration (staff), then install, language, theme and sign-out. The daily sections live in the guide and
- * Admin in the top bar (AppShell). A press anywhere outside the panel, focus leaving it, or Escape closes it.
+ * The account avatar: a pill with the user's initials. Clicking it (or tapping, or
+ * pressing Enter) opens a popover with the name and email, then a link to Settings (everyone) and to Administration (staff), then install, language, theme and sign-out. The daily sections live in the
+ * Navigation (AppShell). A press anywhere outside the panel, focus leaving it, or Escape closes it.
  *
  * It now and then opens itself as a reminder (`useReminder`), with the row it's about highlighted: on
  * a phone browsing in a tab, install the app; in the installed app, while notification permission is
@@ -122,10 +123,10 @@ export function UserMenu({
           />
           {administration && (
             <MenuLink
-              href="/administration"
+              href={ADMINISTRATION_HREF}
               icon={Settings}
               label={t("nav.administration")}
-              current={isCurrent("/administration")}
+              current={isCurrent(ADMINISTRATION_HREF)}
               onClick={() => setOpen(false)}
             />
           )}
@@ -279,7 +280,7 @@ function MenuLink({
   current,
   onClick,
 }: {
-  href: "/administration" | "/settings";
+  href: typeof ADMINISTRATION_HREF | "/settings";
   icon: typeof Settings;
   label: string;
   current: boolean;

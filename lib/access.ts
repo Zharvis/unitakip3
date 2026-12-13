@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Constants, type Database } from "@/lib/database.types";
-import type { Grant } from "@/lib/module-manifest";
+import { ADMINISTRATION_HREF, administrationCategoryHref, type Grant } from "@/lib/module-manifest";
 import { check } from "@/lib/action";
 
 /** Pages under these prefixes are public: sign-in (with its OAuth callback) and the legal pages. */
@@ -46,13 +46,10 @@ export function homePath(user: { role: Role; studentId: number | null }) {
 /** My week's old home: every page under it moved to the same path under `/me/week`. */
 const OLD_MY_WEEK = "/my-week";
 
-/** Where Administration lives; Settings' old categories and the admin console and History moved under it. */
-const ADMINISTRATION = "/administration";
-
 /** Pages that moved to one new place, by their exact old path (a `#` suffix is a fragment on the new page). */
 const MOVED_EXACT: Record<string, string> = {
-  "/admin": `${ADMINISTRATION}/users`,
-  "/history": `${ADMINISTRATION}/history`,
+  "/admin": administrationCategoryHref("users"),
+  "/history": administrationCategoryHref("history"),
   "/inbox/settings": "/settings#notifications",
   "/me/inbox/settings": "/settings#notifications",
 };
@@ -66,7 +63,7 @@ const MOVED_EXACT: Record<string, string> = {
  */
 export function movedPath(pathname: string): string | null {
   if (Object.hasOwn(MOVED_EXACT, pathname)) return MOVED_EXACT[pathname];
-  if (pathname.startsWith("/settings/")) return `${ADMINISTRATION}${pathname.slice("/settings".length)}`;
+  if (pathname.startsWith("/settings/")) return `${ADMINISTRATION_HREF}${pathname.slice("/settings".length)}`;
   if (pathname !== OLD_MY_WEEK && !pathname.startsWith(`${OLD_MY_WEEK}/`)) return null;
   return `/me/week${pathname.slice(OLD_MY_WEEK.length)}`;
 }

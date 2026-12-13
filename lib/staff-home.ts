@@ -8,6 +8,7 @@ import type { User } from "@/lib/auth";
 import { loadedPart, type LoadedHomePart } from "@/lib/home-part";
 import type { I18n } from "@/lib/i18n/core";
 import type { Supabase } from "@/lib/supabase";
+import { administrationCategoryHref } from "@/lib/module-manifest";
 
 /** What a part is read with: the signed-in staff member and the moment of the request. */
 export type StaffHomeContext = { supabase: Supabase; i18n: I18n; viewer: User; now: Date };
@@ -45,7 +46,7 @@ export type AttentionItem = {
 };
 
 /** Where the admin's pending Users are handled. */
-export const PENDING_USERS_HREF = "/administration/users";
+export const PENDING_USERS_HREF = administrationCategoryHref("users");
 
 /**
  * The needs-attention row: the Modules' items that have something waiting (in Module order), then

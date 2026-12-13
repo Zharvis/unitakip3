@@ -12,6 +12,7 @@ import * as plans from "@/modules/duties/plans";
 import { formatRoundTitle } from "@/modules/duties/plans-model";
 import { startDraft } from "./actions";
 import { DutiesWorkspace } from "./duties-workspace";
+import { DUTY_TYPES_HREF } from "@/modules/duties/links";
 
 export const generateMetadata = pageTitle("duties.active.title");
 
@@ -159,7 +160,7 @@ async function DutiesSection() {
           {activeTypes.length === 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <p className="text-sm text-mute">{t("duties.active.noTypesHint")}</p>
-              <Link href="/administration/duties#types" className={btn.secondary}>
+              <Link href={DUTY_TYPES_HREF} className={btn.secondary}>
                 <Settings aria-hidden />
                 {t("duties.active.openSettings")}
               </Link>
@@ -172,7 +173,7 @@ async function DutiesSection() {
             <Card className="print:hidden">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-mute">{t("duties.active.noTypesHint")}</p>
-                <Link href="/administration/duties#types" className={btn.secondary}>
+                <Link href={DUTY_TYPES_HREF} className={btn.secondary}>
                   <Settings aria-hidden />
                   {t("duties.active.openSettings")}
                 </Link>

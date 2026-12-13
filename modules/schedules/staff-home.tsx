@@ -10,9 +10,7 @@ import { staffHomePart, type StaffHomeContext } from "@/lib/staff-home";
 import { BoardNowRooms } from "./components/board-now-rooms";
 import { boardNow, type BoardNowData } from "./board-now";
 import { holidayModeText } from "./holiday-period";
-
-/** Where Holidays are edited: Administration's Schedules category. */
-export const HOLIDAYS_HREF = "/administration/schedules#holidays";
+import { HOLIDAYS_HREF } from "./links";
 
 function BoardNowPart({ data, ctx: { i18n } }: { data: BoardNowData; ctx: StaffHomeContext }) {
   const { t } = i18n;

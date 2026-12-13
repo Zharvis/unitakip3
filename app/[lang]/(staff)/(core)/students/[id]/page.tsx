@@ -27,6 +27,7 @@ import {
   setStudentGroup,
   updateStudent,
 } from "../actions";
+import { administrationCategoryHref } from "@/lib/module-manifest";
 
 export const generateMetadata = pageTitle("students.pageTitle");
 
@@ -79,7 +80,7 @@ async function Student({ params, searchParams }: Pick<Props, "params" | "searchP
           </Link>
           <h1 className="text-2xl font-bold tracking-[-0.01em]">{name}</h1>
           {!student.isActive && <Badge>{t("common.inactive")}</Badge>}
-          <Link href={`/administration/history?student=${student.publicId}`} className={`${btn.secondary} ms-auto`}>
+          <Link href={`${administrationCategoryHref("history")}?student=${student.publicId}`} className={`${btn.secondary} ms-auto`}>
             <History aria-hidden />
             {t("nav.history")}
           </Link>
