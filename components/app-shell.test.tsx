@@ -50,14 +50,17 @@ const MODULES: ModuleManifest[] = [
     name: "nav.schedules",
     areaLabel: "nav.board",
     icon,
-    prefixes: ["/board", "/exceptions", "/submissions"],
+    prefixes: ["/board", "/exceptions", "/submissions", "/me/week"],
     sections: {
       staff: [
         { href: "/board", label: "nav.board", icon },
         { href: "/exceptions", label: "nav.exceptions", icon },
         { href: "/submissions", label: "nav.uniPlans", icon },
       ],
-      student: [],
+      student: [
+        { href: "/me/week", label: "nav.myWeek", icon },
+        { href: "/me/week/uni-plan", label: "nav.uniPlan", icon, nested: true },
+      ],
     },
   },
   {
@@ -65,13 +68,13 @@ const MODULES: ModuleManifest[] = [
     name: "attendance.name",
     areaLabel: "attendance.nav.rollCalls",
     icon,
-    prefixes: ["/attendance"],
+    prefixes: ["/attendance", "/me/attendance"],
     sections: {
       staff: [
         { href: "/attendance", label: "attendance.nav.rollCalls", icon },
         { href: "/attendance/report", label: "attendance.nav.report", icon },
       ],
-      student: [],
+      student: [{ href: "/me/attendance", label: "attendance.nav.myAttendance", icon }],
     },
   },
   {
@@ -79,14 +82,14 @@ const MODULES: ModuleManifest[] = [
     name: "duties.name",
     areaLabel: "duties.name",
     icon,
-    prefixes: ["/duties"],
+    prefixes: ["/duties", "/me/duties"],
     sections: {
       staff: [
         { href: "/duties", label: "duties.nav.active", icon },
         { href: "/duties/draft", label: "duties.nav.draft", icon },
         { href: "/duties/archive", label: "duties.nav.archive", icon },
       ],
-      student: [],
+      student: [{ href: "/me/duties", label: "duties.nav.myDuties", icon }],
     },
   },
 ];
@@ -97,7 +100,11 @@ function shell({
   counts = {},
   isAdmin = false,
   pendingUsers = 0,
+  unread = 0,
+  kind = "staff",
 }: {
+  kind?: "staff" | "student";
+  unread?: number;
   searchHref?: string;
   onEnter?: () => void;
   counts?: React.ComponentProps<typeof ShellSessionSync>["counts"];
@@ -106,13 +113,13 @@ function shell({
 } = {}) {
   return (
     <AppShell
-      shell="staff"
-      landing="/home"
-      searchHref={searchHref}
+      shell={kind}
+      landing={kind === "staff" ? "/home" : "/me"}
+      searchHref={kind === "staff" ? searchHref : undefined}
       modules={MODULES}
-      roster={roster}
+      roster={kind === "staff" ? roster : undefined}
       sessionBridge={
-        <ShellSessionSync counts={counts} isAdmin={isAdmin} pendingUsers={pendingUsers} unread={0} students={STUDENTS} />
+        <ShellSessionSync counts={counts} isAdmin={isAdmin} pendingUsers={pendingUsers} unread={unread} students={STUDENTS} />
       }
       bell={<span>bell slot</span>}
       account={<span>account slot</span>}
@@ -123,8 +130,9 @@ function shell({
   );
 }
 
-/** The search is on the phone's top bar: tap its icon to open the field. */
+/** The search is in the phone's Home header: tap its icon to open the field. */
 async function setup(opts: Parameters<typeof shell>[0] = {}) {
+  layout.path = "/home";
   layout.md = false;
   layout.xl = false;
   render(shell(opts));
@@ -362,32 +370,128 @@ test("an admin sees the pending Users on Administration", async () => {
   expect(link.getAttribute("href")).toBe("/admin");
 });
 
-test("on a phone, the top bar keeps the bell and the account menu, and the sidebar has neither", () => {
+/** The phone's floating tab bar. */
+function tabBar(opts: Parameters<typeof shell>[0] = {}) {
   layout.md = false;
   layout.xl = false;
+  render(shell(opts));
+  return document.querySelector<HTMLElement>('[data-tour="nav-phone"]')!;
+}
+
+test("on a phone, a staff member's bar has four named links and the account menu, on any page", () => {
+  for (const path of ["/board", "/students/12", "/inbox", "/duties"]) {
+    cleanup();
+    layout.path = path;
+    const bar = tabBar();
+    expect(within(bar).getAllByRole("link").map((l) => [l.getAttribute("aria-label"), l.getAttribute("href")]), path).toEqual([
+      ["Home", "/home"],
+      ["Live board", "/board"],
+      ["Roll calls", "/attendance"],
+      ["Students", "/students"],
+    ]);
+    expect(within(bar).getByText("account slot")).toBeTruthy();
+    expect(within(bar).getAllByRole("link").every((l) => l.textContent === "")).toBe(true);
+  }
+});
+
+test("on a phone, a Student account's bar is Home, My week, Duties, My attendance and the account menu", () => {
+  layout.path = "/me/duties";
+  const bar = tabBar({ kind: "student" });
+
+  expect(within(bar).getAllByRole("link").map((l) => l.getAttribute("aria-label"))).toEqual(["Home", "My week", "Duties", "My attendance"]);
+  expect(within(bar).getByText("account slot")).toBeTruthy();
+});
+
+test("the tab of the page's area is marked current", () => {
+  layout.path = "/attendance/report";
+  const bar = tabBar();
+
+  expect(within(bar).getAllByRole("link").filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.getAttribute("aria-label"))).toEqual(["Roll calls"]);
+});
+
+test("a tab shows a dot when its area has a badge, and Home when anything is unread", async () => {
+  layout.path = "/students";
+  const bar = tabBar({ unread: 2, counts: { attendance: { "/attendance": { n: 1, label: "1 open" } } } });
+
+  await waitFor(() => {
+    const dotted = within(bar).getAllByRole("link").filter((l) => l.querySelector("[data-dot]"));
+    expect(dotted.map((l) => l.getAttribute("aria-label"))).toEqual(["Home", "Roll calls"]);
+  });
+});
+
+test("there is no 9-dot button or bottom sheet on a phone", async () => {
+  const bar = tabBar();
+
+  expect(document.querySelector('[data-tour="apps-dock"]')).toBeNull();
+  await userEvent.setup().click(within(bar).getByRole("link", { name: "Students" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("on a phone, Home's header has the bell and search for staff; other pages have no header, but keep the bell mounted once", () => {
+  layout.md = false;
+  layout.xl = false;
+  layout.path = "/home";
   render(shell());
 
   const top = screen.getByRole("banner");
   expect(within(top).getByText("bell slot")).toBeTruthy();
-  expect(within(top).getByText("account slot")).toBeTruthy();
+  expect(within(top).getByRole("button", { name: "Search student" })).toBeTruthy();
+  expect(screen.getAllByText("bell slot")).toHaveLength(1);
+
+  cleanup();
+  layout.path = "/board";
+  render(shell());
+  expect(screen.queryByRole("banner")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Search student" })).toBeNull();
   expect(screen.getAllByText("bell slot")).toHaveLength(1);
 });
 
-test("on a phone, the dock's switcher opens a bottom sheet with the apps and the legal links", async () => {
+test("a Student account's Home header has the bell and no search", () => {
   layout.md = false;
   layout.xl = false;
+  layout.path = "/me";
+  render(shell({ kind: "student" }));
+
+  const top = screen.getByRole("banner");
+  expect(within(top).getByText("bell slot")).toBeTruthy();
+  expect(within(top).queryByRole("button", { name: "Search student" })).toBeNull();
+});
+
+test("on a phone, an area's pages are a row of tabs at the top, the page itself current", () => {
+  layout.md = false;
+  layout.xl = false;
+  layout.path = "/exceptions";
   render(shell());
-  const user = userEvent.setup();
-  const opener = document.querySelector<HTMLElement>('[data-tour="apps-dock"]')!;
-  expect(opener.getAttribute("aria-label")).toBe("Sections");
 
-  await user.click(opener);
-  const sheet = await screen.findByRole("dialog", { name: "Sections" });
-  expect(within(sheet).getByRole("link", { name: "Privacy" })).toBeTruthy();
+  const row = screen.getByRole("navigation", { name: "Pages of Live board" });
+  expect(within(row).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("aria-current")])).toEqual([
+    ["Live board", null],
+    ["One-off entries", "page"],
+    ["Uni plans", null],
+  ]);
+});
 
-  await user.keyboard("{Escape}");
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(document.activeElement).toBe(opener);
+test("a computer shows no tab row for staff, and no row below an area's pages", () => {
+  layout.path = "/exceptions";
+  render(shell());
+  expect(screen.queryByRole("navigation", { name: /^Pages of/ })).toBeNull();
+  cleanup();
+
+  layout.md = false;
+  layout.path = "/attendance/12";
+  render(shell());
+  expect(screen.queryByRole("navigation", { name: /^Pages of/ })).toBeNull();
+});
+
+test("My week has the Uni plan as a tab for a Student account on a computer too", () => {
+  layout.path = "/me/week";
+  render(shell({ kind: "student" }));
+
+  const row = screen.getByRole("navigation", { name: "Pages of My week" });
+  expect(within(row).getAllByRole("link").map((l) => [l.getAttribute("href"), l.getAttribute("aria-current")])).toEqual([
+    ["/me/week", "page"],
+    ["/me/week/uni-plan", null],
+  ]);
 });
 
 test("below the wide layout, the menu button opens the sidebar as a drawer; its close button returns focus", async () => {

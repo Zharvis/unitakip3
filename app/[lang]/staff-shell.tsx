@@ -12,7 +12,7 @@ import { roster } from "@/lib/roster";
 import * as onboarding from "@/lib/onboarding";
 import * as students from "@/lib/students";
 import * as users from "@/lib/users";
-import { guideCounts, manifests, settingsCategories, shellLanding } from "@/modules/registry";
+import { guideCounts, manifests, shellLanding } from "@/modules/registry";
 
 /** Staff Home. */
 const HOME = "/home";
@@ -22,7 +22,7 @@ const LANDING = shellLanding("staff") ?? HOME;
 
 /**
  * The staff shell: on a computer one fixed sidebar (ADR 0016) with every area, and Administration,
- * the bell and the account menu at its bottom; on phones the top bar and the floating bottom dock. The (staff) route
+ * the bell and the account menu at its bottom; on phones five fixed tabs in a floating bar. The (staff) route
  * group's layout, and the staff side of the (roll-calls) one.
  */
 export function StaffShell({ children }: { children: React.ReactNode }) {
@@ -33,7 +33,6 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
       searchHref={LANDING}
       modules={manifests}
       roster={roster}
-      settings={settingsCategories}
       sessionBridge={
         <Suspense fallback={null}>
           <StaffSessionBridge />
@@ -106,7 +105,7 @@ async function SessionMenu() {
   );
 }
 
-/** The notification bell, at the bottom of the sidebar (in the top bar on phones). */
+/** The notification bell, at the bottom of the sidebar (in Home's header on phones). */
 async function SessionNotificationBell() {
   const { unread } = await loadSession();
   return <NotificationBell href="/inbox" initialCount={unread} />;
