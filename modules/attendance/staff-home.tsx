@@ -73,13 +73,13 @@ function Trend({ i18n, rates }: { i18n: I18n; rates: HomeRates }) {
 
 /**
  * The Attendance rates as a card: on staff Home, and on the Roll calls page, where it is staff's way
- * on to the Report. Each rate and the card's arrow open the Report for their range.
+ * on to the Report. `id` names the card on its page (card ids are unique per page). Each rate and the card's arrow open the Report for their range.
  */
-export function RatesCard({ i18n, data, title }: { i18n: I18n; data: HomeRates; title?: string }) {
+export function RatesCard({ i18n, data, title, id = "attendance" }: { i18n: I18n; data: HomeRates; title?: string; id?: string }) {
   const { t } = i18n;
   return (
     <SummaryCard
-      id="attendance"
+      id={id}
       title={title ?? t("attendance.home.title")}
       link={{ href: reportHref({ period: data.trendPeriod }), label: t("attendance.home.report") }}
     >

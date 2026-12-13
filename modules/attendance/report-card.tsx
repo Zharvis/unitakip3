@@ -13,7 +13,7 @@ export async function ReportCard() {
   const rates = isStaff ? await homeRates(supabase, new Date()) : null;
   return rates && (
     <div className="mb-4 print:hidden">
-      <RatesCard i18n={i18n} data={rates} title={i18n.t("attendance.nav.report")} />
+      <RatesCard i18n={i18n} id="report" data={rates} title={i18n.t("attendance.nav.report")} />
     </div>
   );
 }

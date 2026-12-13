@@ -1770,8 +1770,7 @@
   "pageActions": {
     "label": "Actions",
     "searchStudents": "Search students",
-    "continueRollCall": "Continue roll call",
-    "filter": "Filter"
+    "continueRollCall": "Continue roll call"
   },
   "summaryCards": {
     "exceptionsNone": "No one-off entries in the next 24 hours.",

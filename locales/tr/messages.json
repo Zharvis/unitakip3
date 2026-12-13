@@ -1770,8 +1770,7 @@
   "pageActions": {
     "label": "İşlemler",
     "searchStudents": "Talebe ara",
-    "continueRollCall": "Yoklamaya devam et",
-    "filter": "Filtrele"
+    "continueRollCall": "Yoklamaya devam et"
   },
   "summaryCards": {
     "exceptionsNone": "Önümüzdeki 24 saatte izin yok.",

@@ -1770,8 +1770,7 @@
   "pageActions": {
     "label": "Aktionen",
     "searchStudents": "Studenten suchen",
-    "continueRollCall": "Anwesenheitskontrolle fortsetzen",
-    "filter": "Filtern"
+    "continueRollCall": "Anwesenheitskontrolle fortsetzen"
   },
   "summaryCards": {
     "exceptionsNone": "Keine einmaligen Einträge in den nächsten 24 Stunden.",

@@ -147,12 +147,13 @@ lower case (`schedules`, `attendance`, …).
   component calls `usePageAction({ key, label, icon, order, href | run })` from
   `components/page-actions.tsx` (`null` registers nothing, for an action that exists only in some
   state; `run` may close over fresh state). From a Server Component use `<PageActions actions={[...]} />`
-  with links. Order 0 is the main action; at most a handful, each named as a verb. Give the page's own
+  with links. The lowest `order` is the main action, nearest the + button; at most a handful, each named as a verb. Give the page's own
   button `max-md:hidden` (a `DialogButton` does it itself with its `pageAction` prop, and opens
   already with `defaultOpen`, for a page reached through a link like `/exceptions?add=1`). Filters go
   in `<PageFilters label order>` (in place from `md` up; behind a "Filter" action in a dialog on a
   phone, with `phone` for a different phone-only picker). The Core renders the floating button; Home's
-  Module parts register their own actions, as the Core's page registers its own (search).
+  Module parts register their own actions, as the Core's page registers its own (search), from a
+  part of their own that renders nothing (an action must not depend on another part's data).
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
   from its entry (optionally `guideCounts`: count badges keyed by section href; `attention`:
   items waiting on staff, each with a translated label, a count and the page that handles it, for

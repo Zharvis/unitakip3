@@ -10,11 +10,13 @@ const LISTED = 3;
 
 /**
  * The Duties page's way on to the Archive (ADR 0016): the last few archived rounds with the number
- * of students each assigned, the card's arrow and every row opening the archive. (The Draft is
+ * of students each assigned, the card's arrow opening the archive and each row its round (`/duties/<publicId>`). (The Draft is
  * reached through the draft banner.) The page checks access itself.
  */
 export async function ArchiveCard() {
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
+  // All archived rounds are read, then 3 shown: a round's number counts every published round, so
+  // `archivedPlans` has no cheap limit.
   const archived = await archivedPlans(supabase);
   return (
     <div className="mt-6 print:hidden">

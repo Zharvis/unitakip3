@@ -19,8 +19,6 @@ function BoardNowPart({ data, ctx: { i18n } }: { data: BoardNowData; ctx: StaffH
   const holiday = holidayModeText(i18n, data.holidayMode, "board");
   return (
     <>
-      {/* Home's page actions beyond search (the Core's): adding an Exception, which Schedules owns. */}
-      <PageActions actions={[{ key: "exception", label: t("students.exceptions.add"), icon: <CalendarPlus />, order: 1, href: ADD_EXCEPTION_HREF }]} />
       <SummaryCard id="board" title={t("staffHome.boardNow")} link={{ href: "/board", label: t("nav.board"), showLabel: true }}>
         <div className="flex flex-col gap-3">
           {holiday && (
@@ -38,4 +36,15 @@ function BoardNowPart({ data, ctx: { i18n } }: { data: BoardNowData; ctx: StaffH
   );
 }
 
-export const staffHomeParts = [staffHomePart({ id: "board", order: 30, load: boardNow, Part: BoardNowPart })];
+/**
+ * Home's page action beyond search (the Core's): adding an Exception, which Schedules owns. A part
+ * of its own that shows nothing, so it stays on a phone when the board part has no data or fails.
+ */
+function AddExceptionAction({ ctx: { i18n } }: { data: true; ctx: StaffHomeContext }) {
+  return <PageActions actions={[{ key: "exception", label: i18n.t("students.exceptions.add"), icon: <CalendarPlus />, order: 1, href: ADD_EXCEPTION_HREF }]} />;
+}
+
+export const staffHomeParts = [
+  staffHomePart({ id: "board", order: 30, load: boardNow, Part: BoardNowPart }),
+  staffHomePart({ id: "addException", order: 31, load: async () => true as const, Part: AddExceptionAction }),
+];
