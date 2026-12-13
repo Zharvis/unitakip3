@@ -241,6 +241,34 @@ describe("active", () => {
   });
 });
 
+describe("activeWithMemberships", () => {
+  test("lists the active Students with their Group and Clubs and whether the Outside is paused", async () => {
+    const [ada, alan, retired] = await Promise.all([
+      fx.student({ firstName: "Ada" }),
+      fx.student({ firstName: "Alan" }),
+      fx.student({ firstName: "Retired", isActive: false }),
+    ]);
+    const [group, club] = await Promise.all([fx.group("Blue", [ada.id]), fx.club("Chess", [ada.id, retired.id])]);
+
+    const everyone = await students.activeWithMemberships(staff);
+    const byId = new Map(everyone.map((s) => [s.id, s]));
+
+    expect(byId.get(ada.id)).toEqual({
+      id: ada.id,
+      publicId: ada.public_id,
+      firstName: "Ada",
+      lastName: ada.last_name,
+      outsidePaused: false,
+      memberships: expect.arrayContaining([
+        { group_id: group.id, group_kind: "group" },
+        { group_id: club.id, group_kind: "club" },
+      ]),
+    });
+    expect(byId.get(alan.id)?.memberships).toEqual([]);
+    expect(byId.has(retired.id)).toBe(false);
+  });
+});
+
 describe("list", () => {
   // Students A–Z by first name; sections as the Students list shows them.
   const name = (first: string, last: string) => `${first} ${last}`;
@@ -336,6 +364,7 @@ describe("byPublicId", () => {
   test("resolves a Student by public_id for staff and enforces RLS for Student accounts", async () => {
     const [ada, ben] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" })]);
     const studentClient = await signIn(await fx.studentAccount(ada.id));
+    const [group, club] = await Promise.all([fx.group("Blue", [ada.id]), fx.club("Chess", [ada.id])]);
 
     expect(await students.byPublicId(staff, ada.public_id)).toEqual({
       id: ada.id,
@@ -343,6 +372,10 @@ describe("byPublicId", () => {
       firstName: "Ada",
       lastName: ada.last_name,
       isActive: true,
+      memberships: expect.arrayContaining([
+        { group_id: group.id, group_kind: "group" },
+        { group_id: club.id, group_kind: "club" },
+      ]),
     });
     expect(await students.byPublicId(studentClient, ada.public_id)).toMatchObject({ id: ada.id, publicId: ada.public_id });
     expect(await students.byPublicId(studentClient, ben.public_id)).toBeNull();

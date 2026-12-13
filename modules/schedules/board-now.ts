@@ -2,8 +2,8 @@
 // puts them at the request's moment, the Locations (rooms) and the Groups for the filter, and
 // whether Holiday mode is in effect. Read-only and always "now": no time travel, no search.
 import "server-only";
-import { check } from "@/lib/action";
 import { getGroups, groupOf } from "@/lib/groups";
+import { activeWithMemberships } from "@/lib/students";
 import type { StaffHomeContext } from "@/lib/staff-home";
 import * as board from "@/modules/schedules/board";
 import type { Block } from "@/modules/schedules/block";
@@ -42,17 +42,13 @@ export async function boardNow({ supabase, i18n, now }: StaffHomeContext): Promi
   const { t } = i18n;
   const [nowById, students, locations, groups, missing, holidayMode] = await Promise.all([
     board.now(supabase, t, now),
-    supabase
-      .from("students")
-      .select("id, public_id, first_name, last_name, group_members(group_id, group_kind)")
-      .eq("is_active", true)
-      .then(check),
+    activeWithMemberships(supabase),
     getLocations(supabase),
     getGroups(supabase),
     uniPlan.missing(supabase, now),
     holiday.at(supabase, now),
   ]);
-  const byId = new Map(students.data.map((s) => [s.id, s]));
+  const byId = new Map(students.map((s) => [s.id, s]));
   return {
     students: [...nowById.values()].flatMap((b) => {
       const s = byId.get(b.studentId);
@@ -60,10 +56,10 @@ export async function boardNow({ supabase, i18n, now }: StaffHomeContext): Promi
       return [
         {
           id: s.id,
-          publicId: s.public_id,
-          name: t("common.fullName", { first: s.first_name, last: s.last_name }),
-          groupIds: s.group_members.map((m) => m.group_id),
-          groupId: groupOf(s.group_members),
+          publicId: s.publicId,
+          name: t("common.fullName", { first: s.firstName, last: s.lastName }),
+          groupIds: s.memberships.map((m) => m.group_id),
+          groupId: groupOf(s.memberships),
           locationId: b.locationId,
           byDefault: b.block.source === "default",
           uniPlanMissing: missing.has(s.id),

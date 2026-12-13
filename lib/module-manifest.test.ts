@@ -1,8 +1,9 @@
+import { Square } from "lucide-react";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { shellNav, type ModuleManifest } from "./module-manifest";
 
-const icon = createElement("span");
+const icon = createElement(Square);
 
 // A Module the Core knows nothing about: a nested page under a section that is not My week.
 const demo: ModuleManifest = {
