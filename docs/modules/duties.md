@@ -108,7 +108,10 @@ the round and warns that later rounds will be renumbered.
 - Backdating a round later than the active plan, or recording past rounds with inactive Students or retired Duty types.
 - Interaction with Schedules (Holiday mode, Outside paused, Exceptions, and the Live board).
 
-## Home
+## Navigation
+
+In the fixed sidebar (ADR 0016) Duties is the **Duties** area, with Active plan, Draft and Archive
+as its pages (`/duties`, `/duties/draft`, `/duties/archive`). A Student account sees My duties.
 
 Staff Home has no Duties tile any more (ADR 0016); the Duty plan in brief is added there as a
 staff Home part in a later change. The Duties badge (gap count) is unchanged.

@@ -14,15 +14,15 @@ import * as students from "@/lib/students";
 import * as users from "@/lib/users";
 import { guideCounts, manifests, settingsCategories, shellLanding } from "@/modules/registry";
 
-/** Staff Home, reachable from the 9-dot app switcher. */
+/** Staff Home. */
 const HOME = "/home";
 
 /** Where the wordmark goes: the Live board, where staff open the app. */
 const LANDING = shellLanding("staff") ?? HOME;
 
 /**
- * The staff shell: top bar with search, bell, 9-dot app switcher and account avatar; focused
- * current-module sidebar on desktop and floating capsule bottom dock on phones. The (staff) route
+ * The staff shell: on a computer one fixed sidebar (ADR 0016) with every area, and Administration,
+ * the bell and the account menu at its bottom; on phones the top bar and the floating bottom dock. The (staff) route
  * group's layout, and the staff side of the (roll-calls) one.
  */
 export function StaffShell({ children }: { children: React.ReactNode }) {
@@ -106,7 +106,7 @@ async function SessionMenu() {
   );
 }
 
-/** Notification bell in the top bar, just before the 9-dot app switcher and account avatar. */
+/** The notification bell, at the bottom of the sidebar (in the top bar on phones). */
 async function SessionNotificationBell() {
   const { unread } = await loadSession();
   return <NotificationBell href="/inbox" initialCount={unread} />;

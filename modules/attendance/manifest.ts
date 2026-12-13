@@ -9,6 +9,7 @@ export const manifest = {
   id: "attendance",
   name: "attendance.name",
   icon: createElement(ClipboardCheck),
+  areaLabel: "attendance.nav.rollCalls",
   prefixes: ["/attendance", "/me/attendance"],
   sections: {
     // The Report lives under Roll calls; the guide makes the longest matching row current.

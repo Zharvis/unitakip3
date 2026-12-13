@@ -91,7 +91,11 @@
     "pendingSubmission": "İncelenecek üniversite planı",
     "searchPlaceholder": "Talebe ara…",
     "searchLabel": "Talebe ara",
-    "clearSearch": "Aramayı temizle"
+    "clearSearch": "Aramayı temizle",
+    "administration": "Yönetim",
+    "expandArea": "{area} sayfalarını göster",
+    "collapseArea": "{area} sayfalarını gizle",
+    "pagesOf": "{area} sayfaları"
   },
   "login": {
     "title": "Giriş yap",
@@ -1341,9 +1345,10 @@
   "duties": {
     "name": "Temizlikler",
     "nav": {
-      "active": "Temizlikler",
+      "active": "Aktif plan",
       "archive": "Arşiv",
-      "myDuties": "Temizlikler"
+      "myDuties": "Temizlikler",
+      "draft": "Taslak"
     },
     "hub": {
       "guideGaps": "{count, plural, one {# temizlik eksiği} other {# temizlik eksiği}}"

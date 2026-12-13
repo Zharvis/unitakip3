@@ -133,3 +133,10 @@ upcoming ones; staff and Student accounts read them. Every change shows in Histo
 - Importing from external calendars.
 - Per-group exceptions, such as cancelling one football session.
 - Staff editing a submission before confirming it.
+
+## Navigation
+
+In the fixed sidebar (ADR 0016) Schedules is the **Live board** area (the manifest's `areaLabel`, its
+main page), with Live board, Exceptions and Uni plans as its pages; the waiting Uni plan submissions
+count is on Uni plans and, while the area is collapsed, on the area. For a Student account the Uni
+plan is `nested` inside My week, not an entry of the sidebar.

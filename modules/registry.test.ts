@@ -131,9 +131,10 @@ describe("shellNav", () => {
 
     expect(nav("staff", "/duties/archive").sidebarItems.map((i) => [i.href, i.current])).toEqual([
       ["/duties", false],
+      ["/duties/draft", false],
       ["/duties/archive", true],
     ]);
-    for (const path of ["/duties", "/duties/draft", "/duties/d7x2m8"]) {
+    for (const path of ["/duties", "/duties/d7x2m8"]) {
       expect(nav("staff", path).sidebarItems.find((i) => i.current)?.href, path).toBe("/duties");
     }
 
@@ -279,6 +280,173 @@ describe("shellNav", () => {
     // Non-admins never include pendingUsers in otherAttention.
     const nonAdmin = nav("staff", "/board", { isAdmin: false, counts, pendingUsers: 4 });
     expect(nonAdmin.otherAttention).toBe(4);
+  });
+});
+
+/** What the fixed Navigation lists, without any current flags: area label and its pages' hrefs. */
+const treeOf = (state: ReturnType<typeof nav>) =>
+  state.navigation.areas.map((a) => [a.label, a.href, a.pages.map((p) => [p.label, p.href])]);
+
+const STAFF_TREE = [
+  ["nav.home", "/home", []],
+  [
+    "nav.board",
+    "/board",
+    [
+      ["nav.board", "/board"],
+      ["nav.exceptions", "/exceptions"],
+      ["nav.uniPlans", "/submissions"],
+    ],
+  ],
+  [
+    "attendance.nav.rollCalls",
+    "/attendance",
+    [
+      ["attendance.nav.rollCalls", "/attendance"],
+      ["attendance.nav.report", "/attendance/report"],
+    ],
+  ],
+  [
+    "duties.name",
+    "/duties",
+    [
+      ["duties.nav.active", "/duties"],
+      ["duties.nav.draft", "/duties/draft"],
+      ["duties.nav.archive", "/duties/archive"],
+    ],
+  ],
+  [
+    "nav.roster",
+    "/students",
+    [
+      ["nav.students", "/students"],
+      ["nav.groups", "/groups"],
+      ["nav.clubs", "/clubs"],
+    ],
+  ],
+];
+
+describe("The fixed Navigation (ADR 0016)", () => {
+  // Every kind of staff page: the tree is the same everywhere; only what is current differs.
+  // [path, the current area, the current page in it]
+  const STAFF_PATHS = [
+    ["/home", "nav.home", null],
+    ["/board", "nav.board", "/board"],
+    ["/exceptions", "nav.board", "/exceptions"],
+    ["/submissions/m8n7p6", "nav.board", "/submissions"],
+    ["/attendance", "attendance.nav.rollCalls", "/attendance"],
+    ["/attendance/12", "attendance.nav.rollCalls", "/attendance"],
+    ["/attendance/report", "attendance.nav.rollCalls", "/attendance/report"],
+    ["/duties", "duties.name", "/duties"],
+    ["/duties/draft", "duties.name", "/duties/draft"],
+    ["/duties/archive", "duties.name", "/duties/archive"],
+    ["/students", "nav.roster", "/students"],
+    ["/students/12", "nav.roster", "/students"],
+    ["/students/12/plan", "nav.roster", "/students"],
+    ["/groups/3/plan", "nav.roster", "/groups"],
+    ["/clubs", "nav.roster", "/clubs"],
+    ["/inbox", null, null],
+    ["/settings/schedules", null, null],
+    ["/admin", null, null],
+    ["/history", null, null],
+  ] as const;
+
+  it.each(STAFF_PATHS)("lists the same staff tree on %s, with %s and its page %s current", (path, area, page) => {
+    const state = nav("staff", path);
+    expect(treeOf(state)).toEqual(STAFF_TREE);
+    expect(state.navigation.areas.filter((a) => a.current).map((a) => a.label)).toEqual(area ? [area] : []);
+    expect(state.navigation.areas.flatMap((a) => a.pages.filter((p) => p.current).map((p) => p.href))).toEqual(page ? [page] : []);
+  });
+
+  it("labels no area after a Module's name", () => {
+    // "Duties" is both the Module's name and its area's plain name, so only the others are checked.
+    const labels = nav("staff", "/home").navigation.areas.map((a) => a.label);
+    expect(labels).not.toContain("nav.schedules");
+    expect(labels).not.toContain("attendance.name");
+  });
+
+  // [path, grants, the current area's href]
+  const STUDENT_PATHS = [
+    ["/me", [], "/me"],
+    ["/me/week", [], "/me/week"],
+    ["/me/week/uni-plan/edit", [], "/me/week"],
+    ["/me/duties", [], "/me/duties"],
+    ["/me/attendance", [], "/me/attendance"],
+    ["/me/inbox", [], null],
+    ["/me/inbox/settings", [], null],
+    ["/me", ["rollCallTaker"], "/me"],
+    ["/attendance/12", ["rollCallTaker"], "/attendance"],
+    ["/me/inbox", ["rollCallTaker"], null],
+  ] as const;
+
+  it.each(STUDENT_PATHS)("lists a Student account's pages flat on %s with grants %j, %s current", (path, grants, current) => {
+    const state = nav("student", path, { grants: [...grants] });
+    const taker = grants.length > 0;
+    expect(state.navigation.areas.map((a) => [a.label, a.href, a.pages])).toEqual([
+      ["nav.home", "/me", []],
+      ["nav.myWeek", "/me/week", []],
+      ["duties.nav.myDuties", "/me/duties", []],
+      ["attendance.nav.myAttendance", "/me/attendance", []],
+      ...(taker ? [["attendance.nav.rollCalls", "/attendance", []]] : []),
+    ]);
+    expect(state.navigation.areas.filter((a) => a.current).map((a) => a.href)).toEqual(current ? [current] : []);
+    expect(state.navigation.bottom.administration).toBeNull();
+  });
+
+  it("puts Administration at the bottom for staff only, with the pending Users badge for admins", () => {
+    const administration = (shell: Shell, opts: Partial<Parameters<typeof nav>[2]>, path = "/home") =>
+      nav(shell, path, opts).navigation.bottom.administration;
+
+    expect(administration("staff", { pendingUsers: 3 })).toMatchObject({ href: "/settings", count: null, current: false });
+    expect(administration("staff", { isAdmin: true, pendingUsers: 3 })).toMatchObject({
+      href: "/admin",
+      count: { n: 3, labelKey: "nav.pendingUsers" },
+    });
+    expect(administration("staff", { isAdmin: true })?.count).toBeNull();
+    expect(administration("student", { isAdmin: true, pendingUsers: 3 })).toBeNull();
+
+    // Settings, Administration and History pages highlight it; the Live board doesn't.
+    for (const path of ["/settings/duties", "/admin", "/history"]) {
+      expect(administration("staff", {}, path)?.current, path).toBe(true);
+    }
+    expect(administration("staff", {}, "/board")?.current).toBe(false);
+  });
+
+  it("puts the bell at the bottom with the unread count, current on the inbox", () => {
+    expect(nav("staff", "/board", { unread: 4 }).navigation.bottom.bell).toMatchObject({
+      href: "/inbox",
+      current: false,
+      count: { n: 4, labelKey: "inbox.bellUnread" },
+    });
+    expect(nav("staff", "/inbox").navigation.bottom.bell.current).toBe(true);
+    expect(nav("student", "/me/inbox/settings", { unread: 0 }).navigation.bottom.bell).toMatchObject({
+      href: "/me/inbox",
+      current: true,
+      count: null,
+    });
+  });
+
+  it("keeps each page's badge, and shows the sum of its pages' badges on the area", () => {
+    const counts = {
+      schedules: {
+        "/submissions": { n: 2, label: "2 pending" },
+        "/exceptions": { n: 1, label: "1 running" },
+        "/board": { n: 0, label: "ignored" },
+      },
+      attendance: { "/attendance": { n: 1, label: "1 open" } },
+    };
+    const { areas } = nav("staff", "/students", { counts }).navigation;
+    const byLabel = Object.fromEntries(areas.map((a) => [a.label, a]));
+
+    expect(byLabel["nav.board"].count).toEqual({ n: 3, label: "1 running · 2 pending" });
+    expect(byLabel["nav.board"].pages.map((p) => [p.href, p.count?.n ?? null])).toEqual([
+      ["/board", null],
+      ["/exceptions", 1],
+      ["/submissions", 2],
+    ]);
+    expect(byLabel["attendance.nav.rollCalls"].count).toEqual({ n: 1, label: "1 open" });
+    expect(byLabel["duties.name"].count).toBeNull();
+    expect(byLabel["nav.roster"].count).toBeNull();
   });
 });
 

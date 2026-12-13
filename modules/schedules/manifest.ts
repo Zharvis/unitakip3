@@ -10,6 +10,8 @@ export const manifest = {
   id: "schedules",
   name: "nav.schedules",
   icon: createElement(CalendarRange),
+  // The area is named after its main page, the Live board, not after the Module.
+  areaLabel: "nav.board",
   prefixes: ["/board", "/exceptions", "/locations", "/submissions", "/me/week"],
   sections: {
     staff: [
@@ -23,7 +25,7 @@ export const manifest = {
     // Student accounts: My week, and their own Uni plan.
     student: [
       { href: "/me/week", label: "nav.myWeek", icon: createElement(CalendarDays) },
-      { href: "/me/week/uni-plan", label: "nav.uniPlan", icon: createElement(GraduationCap) },
+      { href: "/me/week/uni-plan", label: "nav.uniPlan", icon: createElement(GraduationCap), nested: true },
     ],
   },
   notifications: [

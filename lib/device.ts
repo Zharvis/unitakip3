@@ -1,6 +1,6 @@
 // Per-device state for Client Components: media queries and small remembered choices.
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 /** The Tailwind breakpoints the code reads, as media queries (Tailwind's defaults: md 48rem, lg 64rem, xl 80rem). */
 export const BREAKPOINT = {
@@ -96,4 +96,58 @@ export function useStoredBoolean(store: StoredBoolean, fallback: boolean | strin
     () => store.read() ?? (typeof fallback === "string" ? matchesMedia(fallback) : fallback),
     () => null,
   );
+}
+
+/** A remembered list of strings on this device. */
+export type StoredStrings = {
+  /** The remembered list as JSON text (a stable value for `useSyncExternalStore`). */
+  read(): string;
+  write(next: readonly string[]): void;
+  subscribe(cb: () => void): () => void;
+};
+
+const NONE = "[]";
+const unsynced = new Map<string, string>();
+
+/** A list kept in localStorage under `key` when it works, in memory when storage refuses writes. */
+export function storedStrings(key: string): StoredStrings {
+  const subs = listeners.get(key) ?? new Set();
+  listeners.set(key, subs);
+  return {
+    read() {
+      try {
+        return localStorage.getItem(key) ?? NONE;
+      } catch {
+        return unsynced.get(key) ?? NONE;
+      }
+    },
+    write(next) {
+      const json = JSON.stringify(next);
+      try {
+        localStorage.setItem(key, json);
+      } catch {
+        unsynced.set(key, json);
+      }
+      subs.forEach((l) => l());
+    },
+    subscribe(cb) {
+      subs.add(cb);
+      return () => {
+        subs.delete(cb);
+      };
+    },
+  };
+}
+
+/** The remembered strings (none while server rendering), following changes. */
+export function useStoredStrings(store: StoredStrings): readonly string[] {
+  const raw = useSyncExternalStore(store.subscribe, store.read, () => NONE);
+  return useMemo(() => {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : [];
+    } catch {
+      return [];
+    }
+  }, [raw]);
 }
