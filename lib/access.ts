@@ -39,28 +39,29 @@ export function homePath(user: { role: Role; studentId: number | null }) {
 }
 
 // Legacy-URL redirects, kept for old links: My week (a Schedules page) once lived at `/my-week`,
-// and Settings, the admin console, History and Locations at the URLs in MOVED_EXACT. The Core names
+// the admin console, History, Locations and the notification settings at the URLs in MOVED_EXACT, and Settings' categories under `/settings/<category>`. The Core names
 // these URLs only so bookmarks and Home Screen shortcuts from before the move keep working;
 // nothing links to them any more. Don't add Module URLs here otherwise.
 
 /** My week's old home: every page under it moved to the same path under `/me/week`. */
 const OLD_MY_WEEK = "/my-week";
 
-/** Where Administration lives; Settings' old URL and the admin console, History and Locations moved under it. */
+/** Where Administration lives; Settings' old categories and the admin console, History and Locations moved under it. */
 const ADMINISTRATION = "/administration";
 
 /** Pages that moved to one new place, by their exact old path (a `#` suffix is a fragment on the new page). */
 const MOVED_EXACT: Record<string, string> = {
-  "/settings": `${ADMINISTRATION}/general`,
   "/admin": `${ADMINISTRATION}/users`,
   "/history": `${ADMINISTRATION}/history`,
   "/locations": `${ADMINISTRATION}/schedules#locations`,
+  "/inbox/settings": "/settings#notifications",
+  "/me/inbox/settings": "/settings#notifications",
 };
 
 /**
  * Where a page that moved now lives (without a locale prefix), or null if `pathname` didn't move:
- * `/my-week/*` is `/me/week/*`, `/settings/<category>` is `/administration/<category>`, and the
- * admin console, History and Locations moved into Administration (the `MOVED_EXACT` table; a
+ * `/my-week/*` is `/me/week/*`, `/settings/<category>` is `/administration/<category>` (`/settings` itself is now every User's own
+ * page), the notification settings are Settings' Notifications section, and the admin console, History and Locations moved into Administration (the `MOVED_EXACT` table; a
  * `#fragment` in the result is for the new page). The proxy redirects there permanently, keeping
  * the query string (see movedUrl), so old bookmarks and Home Screen shortcuts keep working.
  */

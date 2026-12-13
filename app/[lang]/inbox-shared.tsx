@@ -1,5 +1,5 @@
-// Shared Server Components for the Staff (/inbox) and Student (/me/inbox) inbox and
-// notification settings routes. Each shell's route paths and page guard (`requireStaff` /
+// Shared Server Components for the Staff (/inbox) and Student (/me/inbox) inbox routes
+// (notification settings are a section of Settings, /settings#notifications). Each shell's route paths and page guard (`requireStaff` /
 // `requireStudent`) are derived from `shell`; mutations go through `app/[lang]/inbox-actions.ts`.
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
@@ -10,17 +10,14 @@ import { listAnnouncements } from "@/lib/announcements-server";
 import { requireStaff, requireStudent } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import type { Shell } from "@/lib/module-manifest";
-import { buildNotificationSettingsGroups, type InboxItemView } from "@/lib/notifications";
+import type { InboxItemView } from "@/lib/notifications";
 import {
-  getVapidPublicKey,
   listInbox,
-  listNotificationPreferences,
   unreadCount,
   type InboxFilter,
 } from "@/lib/notifications-server";
 import { firstParam } from "@/lib/search-params";
 import { InboxView } from "@/components/inbox-view";
-import { NotificationSettingsView } from "@/components/notification-settings-view";
 import { PinnedAnnouncements } from "@/components/pinned-announcements";
 import { ListSkeleton } from "@/components/skeleton";
 import { PageHeader, btn } from "@/components/ui";
@@ -36,12 +33,10 @@ type AnnouncementActions = {
 const SHELL_CONFIG = {
   staff: {
     basePath: "/inbox",
-    settingsHref: "/inbox/settings",
     requireViewer: requireStaff,
   },
   student: {
     basePath: "/me/inbox",
-    settingsHref: "/me/inbox/settings",
     requireViewer: requireStudent,
   },
 } as const;
@@ -70,7 +65,7 @@ async function SharedInboxContent({
   shell,
   announcementActions,
 }: SharedInboxPageProps) {
-  const { basePath, settingsHref, requireViewer } = SHELL_CONFIG[shell];
+  const { basePath, requireViewer } = SHELL_CONFIG[shell];
   const sp = await searchParams;
   const filter: InboxFilter = firstParam(sp.filter) === "unread" ? "unread" : "all";
   const page = Math.max(1, Number.parseInt(firstParam(sp.page) ?? "1", 10) || 1);
@@ -116,42 +111,11 @@ async function SharedInboxContent({
       items={viewItems}
       pinned={pinned}
       headerActions={
-        <Link href={settingsHref} className={btn.ghost}>
+        <Link href="/settings#notifications" className={btn.ghost}>
           <Settings aria-hidden />
           {i18n.t("inbox.settingsLink")}
         </Link>
       }
-    />
-  );
-}
-
-type SharedNotificationSettingsPageProps = {
-  shell: Shell;
-};
-
-export async function SharedNotificationSettingsPage(props: SharedNotificationSettingsPageProps) {
-  const { t } = await getI18n();
-  return (
-    <>
-      <PageHeader title={t("inbox.settings.title")} />
-      <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={4} />}>
-        <SharedNotificationSettingsContent {...props} />
-      </Suspense>
-    </>
-  );
-}
-
-async function SharedNotificationSettingsContent({ shell }: SharedNotificationSettingsPageProps) {
-  const { basePath, requireViewer } = SHELL_CONFIG[shell];
-  const [{ supabase }, i18n] = await Promise.all([requireViewer(), getI18n()]);
-  const overrides = await listNotificationPreferences(supabase);
-  const groups = buildNotificationSettingsGroups(notifications, shell, overrides, i18n);
-
-  return (
-    <NotificationSettingsView
-      backHref={basePath}
-      vapidPublicKey={getVapidPublicKey()}
-      groups={groups}
     />
   );
 }

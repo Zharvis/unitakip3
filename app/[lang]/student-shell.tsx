@@ -95,7 +95,6 @@ async function StudentMenu() {
       <UserMenu
         name={name}
         email={email}
-        notificationsHref="/me/inbox/settings"
         vapidPublicKey={getVapidPublicKey()}
       />
     </>

@@ -8,9 +8,14 @@ lower case (`schedules`, `attendance`, …).
 ## Routes
 
 - Staff pages sit under `app/[lang]/(staff)/`, which holds the staff shell's `layout.tsx`. Inside
-  it, one route group per area: `(core)` for the Core's pages (home, admin, history, settings, and the Roster: students, groups,
+  it, one route group per area: `(core)` for the Core's pages (home, Administration, and the Roster: students, groups,
   clubs) and `(<id>)` for each Module (`(schedules)`: board, exceptions, locations, submissions;
   `(attendance)`: attendance; `(duties)`: duties).
+- Settings (`/settings`, every User's own page) is the one page shared by both shells: it lives in
+  `app/[lang]/(settings)/`, whose layout picks the viewer's shell like `(roll-calls)`. Its sections
+  (Account, Language, Appearance, Notifications, About) are Core and nothing in them is facility-wide.
+  The inbox's settings link is `/settings#notifications`; `/inbox/settings` and `/me/inbox/settings`
+  redirect there (`lib/access.ts`).
 - The Roster (ADR 0011, `lib/roster.ts`) owns `/students`, `/groups` and `/clubs`. The plan editors
   under those URLs (`/students/[id]/plan`, `/groups/[id]/plan`, `/clubs/[id]/plan`) are Schedules'
   pages and stay in `(schedules)`, next to their Server Actions; the guide shows them as part of
@@ -194,7 +199,7 @@ lower case (`schedules`, `attendance`, …).
   pages of the Navigation, grouped by kind (`searchAll` in `lib/search.ts`, best match first).
 - Pages are not listed by hand: `searchEntries` in `components/app-shell.tsx` derives them from the
   fixed Navigation (areas, their pages, Administration) the shell already filtered for this User,
-  plus Settings' categories and History, labelled with their translated labels. A new Module page
+  plus Settings and Administration's categories, labelled with their translated labels. A new Module page
   is searchable by being a manifest section; a page the User can't open never reaches the Navigation.
 - Open it from anywhere under the shell with `useSearchPalette().open()` or the
   `<SearchPaletteButton />` (renders nothing without search); ⌘K/Ctrl+K and the sidebar's search row

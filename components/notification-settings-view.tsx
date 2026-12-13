@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
-import { ArrowLeft, Bell, BellOff } from "lucide-react";
+import { Bell, BellOff } from "lucide-react";
 import type { Message } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
 import { useInstallMode } from "@/lib/install-prompt";
@@ -17,7 +16,7 @@ import {
   subscribeCurrentDevice,
   unsubscribeCurrentDevice,
 } from "@/lib/push-client";
-import { Card, Empty, Notice, backLink } from "@/components/ui";
+import { Card, Empty, Notice } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -30,13 +29,11 @@ import {
 type DeviceState = "checking" | "unsupported" | "denied" | "enabled" | "disabled";
 
 type Props = {
-  backHref: "/inbox" | "/me/inbox";
   vapidPublicKey: string | null;
   groups: readonly NotificationSettingGroupView[];
 };
 
 export function NotificationSettingsView({
-  backHref,
   vapidPublicKey,
   groups,
 }: Props) {
@@ -177,13 +174,6 @@ export function NotificationSettingsView({
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <Link href={backHref} className={backLink}>
-          <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
-          {t("inbox.settings.backToInbox")}
-        </Link>
-      </div>
-
       {/* "This device" card: current browser Web Push opt-in/opt-out only. */}
       <Card title={t("inbox.settings.deviceTitle")}>
         <p className="mb-3 text-sm text-mute">{t("inbox.settings.deviceDescription")}</p>
