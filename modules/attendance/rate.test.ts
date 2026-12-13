@@ -2,7 +2,7 @@ import { describe, expect, it, test } from "vitest";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
-import { attendanceRates, band, formatPercent, isPercentStep, type RateCell } from "./rate";
+import { attendanceRates, band, dailyRates, formatPercent, isPercentStep, lastDays, periodRate, type DatedCell, type RateCell } from "./rate";
 
 const { t } = createI18n(localeSettings("en"), en);
 
@@ -122,5 +122,67 @@ describe("attendanceRates", () => {
       bySection: rates.bySection,
       overall: rates.overall,
     }).toEqual(expected);
+  });
+});
+
+describe("per-day and per-period rates (staff Home)", () => {
+  const marks = [
+    { id: 1, weight: 100 },
+    { id: 2, weight: 75 },
+    { id: 3, weight: 0 },
+    { id: 4, weight: null },
+  ];
+  /** A cell of a Roll call started at `startedAt` (an instant). */
+  const at = (startedAt: string, markId: number | null, studentId = 1, rollCallId = 1): DatedCell => ({ studentId, rollCallId, markId, startedAt });
+  const rates = (cells: DatedCell[], days: string[]) => dailyRates({ cells, marks, days }).map((d) => d.percent);
+
+  test("lastDays lists facility-local days ending today, once each across a DST change", () => {
+    // Berlin switches to summer time on 2026-03-29 (a 23 hour day).
+    expect(lastDays(new Date("2026-03-30T10:00:00Z"), 4)).toEqual(["2026-03-27", "2026-03-28", "2026-03-29", "2026-03-30"]);
+    // Just after midnight in Berlin it is already the next day.
+    expect(lastDays(new Date("2026-03-30T22:30:00Z"), 2)).toEqual(["2026-03-30", "2026-03-31"]);
+  });
+
+  test("a day with no cells, or none counted, is a gap, not 0%", () => {
+    const cells = [at("2026-06-02T08:00:00Z", 4), at("2026-06-03T08:00:00Z", null), at("2026-06-04T08:00:00Z", 3)];
+    expect(rates(cells, ["2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04"])).toEqual([null, null, null, 0]);
+  });
+
+  test("Not-counted marks are left out and Mark weights apply, pooled across the day's Roll calls", () => {
+    const cells = [
+      at("2026-06-02T07:00:00Z", 1, 1, 1),
+      at("2026-06-02T07:00:00Z", 2, 2, 1),
+      at("2026-06-02T07:00:00Z", 4, 3, 1),
+      at("2026-06-02T12:00:00Z", 3, 1, 2),
+      at("2026-06-02T12:00:00Z", 1, 2, 2),
+    ];
+    // (100 + 75 + 0 + 100) / 4 counted marks.
+    expect(rates(cells, ["2026-06-02"])).toEqual([68.75]);
+  });
+
+  test.each([
+    { name: "before midnight in summer time (UTC+2)", startedAt: "2026-06-02T21:59:00Z", day: "2026-06-02" },
+    { name: "at midnight in summer time", startedAt: "2026-06-02T22:00:00Z", day: "2026-06-03" },
+    { name: "before midnight in winter time (UTC+1)", startedAt: "2026-01-14T22:59:00Z", day: "2026-01-14" },
+    { name: "at midnight in winter time", startedAt: "2026-01-14T23:00:00Z", day: "2026-01-15" },
+    { name: "late on the day summer time starts", startedAt: "2026-03-29T21:59:00Z", day: "2026-03-29" },
+    { name: "just after midnight after summer time started", startedAt: "2026-03-29T22:00:00Z", day: "2026-03-30" },
+    { name: "late on the day winter time starts (a 25 hour day)", startedAt: "2026-10-25T22:59:00Z", day: "2026-10-25" },
+    { name: "just after midnight after winter time started", startedAt: "2026-10-25T23:00:00Z", day: "2026-10-26" },
+  ])("puts a Roll call $name on $day", ({ startedAt, day }) => {
+    const days = [day, "2026-12-31"];
+    expect(rates([at(startedAt, 1)], days)).toEqual([100, null]);
+  });
+
+  test("a period's rate pools every cell of its facility-local days, the week from Monday to Sunday", () => {
+    const week = { from: "2026-03-23", to: "2026-03-29" };
+    const cells = [
+      at("2026-03-22T22:59:00Z", 3), // Sunday 22nd 23:59 Berlin: the week before
+      at("2026-03-22T23:00:00Z", 1), // Monday 23rd 00:00
+      at("2026-03-29T21:59:00Z", 2), // Sunday 29th 23:59 (summer time): last minute of the week
+      at("2026-03-29T22:00:00Z", 3), // Monday 30th 00:00: next week
+    ];
+    expect(periodRate({ cells, marks, period: week })).toBe(87.5);
+    expect(periodRate({ cells, marks, period: { from: "2026-04-01", to: "2026-04-07" } })).toBeNull();
   });
 });
