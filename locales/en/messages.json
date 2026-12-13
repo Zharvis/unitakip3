@@ -91,7 +91,11 @@
     "pendingSubmission": "Uni plan to review",
     "searchPlaceholder": "Search student…",
     "searchLabel": "Search student",
-    "clearSearch": "Clear search"
+    "clearSearch": "Clear search",
+    "administration": "Administration",
+    "expandArea": "Show the pages of {area}",
+    "collapseArea": "Hide the pages of {area}",
+    "pagesOf": "Pages of {area}"
   },
   "login": {
     "title": "Sign in",
@@ -1355,9 +1359,10 @@
   "duties": {
     "name": "Duties",
     "nav": {
-      "active": "Duties",
+      "active": "Active plan",
       "archive": "Archive",
-      "myDuties": "Duties"
+      "myDuties": "Duties",
+      "draft": "Draft"
     },
     "hub": {
       "noPlan": "No duty plan published yet",

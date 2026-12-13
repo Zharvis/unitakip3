@@ -1,7 +1,7 @@
 // Duties' manifest (ADR 0004): client-safe, read through the Module registry.
 // Staff active plan (#136), Archive (#137), and Student My duties (#138) are registered here.
 import { createElement } from "react";
-import { Archive, ClipboardList } from "./icons";
+import { Archive, ClipboardList, PencilLine } from "./icons";
 import type { ModuleManifest } from "@/lib/module-manifest";
 
 /** Notification kind ids, declared here and imported by `notifications.ts` (one source). */
@@ -12,6 +12,7 @@ export const manifest = {
   id: "duties",
   name: "duties.name",
   icon: createElement(ClipboardList),
+  areaLabel: "duties.name",
   prefixes: ["/duties", "/me/duties"],
   sections: {
     staff: [
@@ -21,6 +22,8 @@ export const manifest = {
         icon: createElement(ClipboardList),
         shortcut: true,
       },
+      // The plan being prepared: the page where staff draft the next one.
+      { href: "/duties/draft", label: "duties.nav.draft", icon: createElement(PencilLine) },
       {
         href: "/duties/archive",
         label: "duties.nav.archive",

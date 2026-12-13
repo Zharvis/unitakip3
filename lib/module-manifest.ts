@@ -32,6 +32,11 @@ export type GuideSection = {
    * first, 0 by default, ties in Module order (e.g. My attendance after Duties).
    */
   drawerOrder?: number;
+  /**
+   * A page inside another section's page (the Uni plan, a tab in My week), not an area of its own
+   * in the fixed Navigation's sidebar.
+   */
+  nested?: boolean;
 };
 
 /** A Notification kind a Module (or Core) declares (client-safe metadata). */
@@ -61,6 +66,11 @@ export type ModuleManifest = {
   id: string;
   name: MessageKey;
   icon: ManifestIcon;
+  /**
+   * What the staff sidebar calls the Module's area: named after its main page, never after the
+   * Module (ADR 0016). Defaults to the first section's label.
+   */
+  areaLabel?: MessageKey;
   /** The URL prefixes the Module owns; a page belongs to it at a prefix or below it. */
   prefixes: readonly string[];
   /**
@@ -121,6 +131,22 @@ export const SETTINGS_HREF = "/settings";
 /** The page of the Settings category `id`. */
 export const settingsHref = (id: string) => `${SETTINGS_HREF}/${id}`;
 
+/** One area of the fixed sidebar: its main page, the pages under it (none for a flat entry) and their badge total. */
+export type NavArea = ShellNavItem & { id: string; pages: ShellNavItem[] };
+
+/**
+ * The fixed Navigation on a computer (ADR 0016): the same sidebar tree on every page, of which
+ * only the `current` flags depend on the path, and the items at the bottom of the sidebar.
+ */
+export type FixedNavigation = {
+  areas: NavArea[];
+  bottom: {
+    /** Staff only; with the pending-Users badge for admins. */
+    administration: ShellNavItem | null;
+    bell: ShellNavItem;
+  };
+};
+
 export type ShellNavInput = {
   shell: Shell;
   path: string;
@@ -158,6 +184,8 @@ export type ShellNavState<M extends ModuleManifest = ModuleManifest> = {
   overflowTabs: ShellNavItem[];
   /** Total pending count across non-active Modules and Admin (when not already on `/admin`). */
   otherAttention: number;
+  /** The fixed Navigation of a computer's sidebar. */
+  navigation: FixedNavigation;
 };
 
 const MOBILE_DOCK_MAX_TABS = 4;
@@ -382,7 +410,168 @@ export function shellNav<M extends ModuleManifest>(
     mobileTabs,
     overflowTabs,
     otherAttention,
+    navigation: fixedNavigation({
+      shell,
+      path,
+      modules,
+      sectionsOf,
+      roster,
+      rosterSections,
+      counts,
+      home,
+      inboxItem,
+      isAdmin,
+      pendingUsers,
+    }),
   };
+}
+
+/** The Administration entry's path today: Settings, and for admins also the Users console. */
+const administrationHref = (isAdmin: boolean) => (isAdmin ? "/admin" : SETTINGS_HREF);
+
+/** The Pages Administration covers, which highlight its entry at the bottom of the sidebar. */
+const ADMINISTRATION_PREFIXES = [SETTINGS_HREF, "/admin", "/history"];
+
+/** The count badge of a page: a Module's own, when it is above zero. */
+const pageBadge = (counts: GuideCounts | undefined, href: string): ShellNavBadge | null => {
+  const entry = counts?.[href];
+  return entry && entry.n > 0 ? entry : null;
+};
+
+/**
+ * The fixed Navigation (ADR 0016) for `shell`: staff get Home, then each Module's area (labelled
+ * after its main page) with its sections as pages, then the Roster; a Student account gets Home
+ * and one flat entry per page (the Uni plan sits inside My week). Nothing in the tree depends on
+ * `path` except which entries are current.
+ */
+function fixedNavigation<M extends ModuleManifest>({
+  shell,
+  path,
+  modules,
+  sectionsOf,
+  roster,
+  rosterSections,
+  counts,
+  home,
+  inboxItem,
+  isAdmin,
+  pendingUsers,
+}: {
+  shell: Shell;
+  path: string;
+  modules: readonly M[];
+  sectionsOf: (m: M) => readonly GuideSection[];
+  roster?: RosterArea;
+  rosterSections: readonly GuideSection[];
+  counts: Record<string, GuideCounts>;
+  home: { href: string; current: boolean };
+  inboxItem: ShellNavItem;
+  isAdmin: boolean;
+  pendingUsers: number;
+}): FixedNavigation {
+  const homeArea: NavArea = {
+    id: "home",
+    key: "home",
+    href: home.href,
+    label: "nav.home",
+    coreIcon: "home",
+    current: home.current,
+    count: null,
+    pages: [],
+  };
+  const staff = shell === "staff";
+
+  const pagesOf = (id: string, sections: readonly GuideSection[], own?: GuideCounts): ShellNavItem[] => {
+    const cur = currentSection(path, sections);
+    return sections.map((s) => ({
+      key: `${id}:${s.href}`,
+      href: s.href,
+      label: s.label,
+      icon: s.icon,
+      current: cur === s.href,
+      count: pageBadge(own, s.href),
+    }));
+  };
+  const total = (pages: readonly ShellNavItem[]): ShellNavBadge | null => {
+    const counted = pages.flatMap((p) => (p.count && "label" in p.count ? [p.count] : []));
+    const n = counted.reduce((sum, c) => sum + c.n, 0);
+    return n > 0 ? { n, label: counted.map((c) => c.label).join(" · ") } : null;
+  };
+
+  let areas: NavArea[];
+  if (staff) {
+    const moduleAreas = modules.flatMap((m): NavArea[] => {
+      const sections = sectionsOf(m);
+      if (sections.length === 0) return [];
+      const pages = pagesOf(m.id, sections, counts[m.id]);
+      return [
+        {
+          id: m.id,
+          key: m.id,
+          href: sections[0].href,
+          label: m.areaLabel ?? sections[0].label,
+          icon: m.icon,
+          // A Roster page (a plan editor) is the Roster's, whichever Module's route it is.
+          current: !findModule(roster ? [roster] : [], path) && findModule([m], path) !== null,
+          count: total(pages),
+          pages,
+        },
+      ];
+    });
+    const rosterArea: NavArea[] =
+      roster && rosterSections.length > 0
+        ? [
+            {
+              id: roster.id,
+              key: roster.id,
+              href: rosterSections[0].href,
+              label: roster.name,
+              icon: roster.icon,
+              current: findModule([roster], path) !== null,
+              count: null,
+              pages: pagesOf(roster.id, rosterSections),
+            },
+          ]
+        : [];
+    areas = [homeArea, ...moduleAreas, ...rosterArea];
+  } else {
+    // Flat: every section a Student account may open, in the drawer's order (ADR 0012).
+    const sections = modules.flatMap((m) => sectionsOf(m).map((section) => ({ id: m.id, section })));
+    const ordered = [
+      ...sections.filter((e) => !e.section.grant).toSorted((a, b) => (a.section.drawerOrder ?? 0) - (b.section.drawerOrder ?? 0)),
+      ...sections.filter((e) => e.section.grant),
+    ].filter((e) => !e.section.nested);
+    // Home only on itself; elsewhere the longest matching href, the Uni plan counting for My week.
+    const cur = currentSection(path, sections.map((e) => e.section));
+    const flat = ordered.map(({ id, section }): NavArea => {
+      const nestedUnder = sections.some((e) => e.section.nested && e.section.href === cur);
+      const current = cur === section.href || (nestedUnder && section.href === "/me/week");
+      return {
+        id: `${id}:${section.href}`,
+        key: `${id}:${section.href}`,
+        href: section.href,
+        label: section.label,
+        icon: section.icon,
+        current,
+        count: pageBadge(counts[id], section.href),
+        pages: [],
+      };
+    });
+    areas = [homeArea, ...flat];
+  }
+
+  const bell: ShellNavItem = { ...inboxItem, key: "bell" };
+  const administration: ShellNavItem | null = staff
+    ? {
+        key: "administration",
+        href: administrationHref(isAdmin),
+        label: "nav.administration",
+        coreIcon: "admin",
+        current: ADMINISTRATION_PREFIXES.some((p) => isCurrent(path, { href: p })),
+        count: isAdmin && pendingUsers > 0 ? { n: pendingUsers, labelKey: "nav.pendingUsers" } : null,
+      }
+    : null;
+  return { areas, bottom: { administration, bell } };
 }
 
 /**

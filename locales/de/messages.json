@@ -91,7 +91,11 @@
     "pendingSubmission": "Uni-Plan zu prüfen",
     "searchPlaceholder": "Student suchen…",
     "searchLabel": "Student suchen",
-    "clearSearch": "Suche löschen"
+    "clearSearch": "Suche löschen",
+    "administration": "Verwaltung",
+    "expandArea": "Seiten von {area} anzeigen",
+    "collapseArea": "Seiten von {area} ausblenden",
+    "pagesOf": "Seiten von {area}"
   },
   "login": {
     "title": "Anmelden",
@@ -1355,9 +1359,10 @@
   "duties": {
     "name": "Dienste",
     "nav": {
-      "active": "Dienste",
+      "active": "Aktiver Plan",
       "archive": "Archiv",
-      "myDuties": "Dienste"
+      "myDuties": "Dienste",
+      "draft": "Entwurf"
     },
     "hub": {
       "noPlan": "Noch kein Dienstplan veröffentlicht",
