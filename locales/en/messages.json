@@ -89,13 +89,17 @@
     "showMore": "Show more",
     "showFewer": "Show fewer",
     "pendingSubmission": "Uni plan to review",
-    "searchPlaceholder": "Search student…",
-    "searchLabel": "Search student",
+    "searchPlaceholder": "Search students, groups, clubs and pages…",
+    "searchLabel": "Search",
     "clearSearch": "Clear search",
     "administration": "Administration",
     "expandArea": "Show the pages of {area}",
     "collapseArea": "Hide the pages of {area}",
-    "pagesOf": "Pages of {area}"
+    "pagesOf": "Pages of {area}",
+    "searchStudents": "Students",
+    "searchGroups": "Groups",
+    "searchClubs": "Clubs",
+    "searchPages": "Pages"
   },
   "login": {
     "title": "Sign in",

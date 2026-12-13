@@ -2,7 +2,14 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
-import { AppShell, ShellSessionSync, useShellSearch, type SearchStudent } from "@/components/app-shell";
+import {
+  AppShell,
+  SearchPaletteButton,
+  ShellSessionSync,
+  useShellSearch,
+  type SearchGroupItem,
+  type SearchStudent,
+} from "@/components/app-shell";
 import { roster } from "@/lib/roster";
 import type { ModuleManifest } from "@/lib/module-manifest";
 import { Square } from "lucide-react";
@@ -34,6 +41,11 @@ const STUDENTS: SearchStudent[] = [
   { id: 1, publicId: "s-kaan", name: "Kaan Arslan" },
   { id: 2, publicId: "s-arda", name: "Arda Yıldız" },
   { id: 3, publicId: "s-ayse", name: "Ayşe Kara" },
+];
+
+const GROUPS: SearchGroupItem[] = [
+  { publicId: "g-owls", name: "Owls", kind: "group" },
+  { publicId: "c-chess", name: "Chess club", kind: "club" },
 ];
 
 function Board({ onEnter }: { onEnter: () => void }) {
@@ -112,7 +124,7 @@ function shell({
       modules={MODULES}
       roster={roster}
       sessionBridge={
-        <ShellSessionSync counts={counts} isAdmin={isAdmin} pendingUsers={pendingUsers} unread={0} students={STUDENTS} />
+        <ShellSessionSync counts={counts} isAdmin={isAdmin} pendingUsers={pendingUsers} unread={0} students={STUDENTS} groups={GROUPS} />
       }
       bell={<span>bell slot</span>}
       account={<span>account slot</span>}
@@ -129,8 +141,8 @@ async function setup(opts: Parameters<typeof shell>[0] = {}) {
   layout.xl = false;
   render(shell(opts));
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Search student" }));
-  const search = screen.getByRole<HTMLInputElement>("combobox", { name: "Search student" });
+  await user.click(within(screen.getByRole("banner")).getByRole("button", { name: "Search" }));
+  const search = screen.getByRole<HTMLInputElement>("combobox", { name: "Search" });
   return { user, search };
 }
 
@@ -149,7 +161,7 @@ test("typing suggests the likely students, best first, and Enter opens the highl
   const { user, search } = await setup();
 
   await user.type(search, "ar");
-  await waitFor(() => expect(suggested()).toEqual(["Arda Yıldız", "Kaan Arslan", "Ayşe Kara"]));
+  await waitFor(() => expect(suggested()).toEqual(["Arda Yıldız", "Kaan Arslan", "Ayşe Kara", "Archive", "Live board"]));
 
   await user.keyboard("{ArrowDown}{Enter}");
   expect(push).toHaveBeenCalledExactlyOnceWith("/students/s-kaan");
@@ -243,6 +255,100 @@ test("on the search page, Enter with nothing suggested runs the page's own submi
   expect(push).not.toHaveBeenCalled();
 });
 
+test("typing finds Groups and Clubs, grouped by kind, and Enter opens the highlighted one", async () => {
+  const { user, search } = await setup();
+
+  await user.type(search, "l");
+  await waitFor(() =>
+    expect(screen.getAllByRole("group").map((g) => g.textContent)).toEqual(
+      expect.arrayContaining(["GroupsOwls", "ClubsChess club"]),
+    ),
+  );
+  await user.clear(search);
+  await user.type(search, "chess{Enter}");
+
+  expect(push).toHaveBeenCalledExactlyOnceWith("/clubs/c-chess");
+});
+
+test("a Group opens its page", async () => {
+  const { user, search } = await setup();
+
+  await user.type(search, "owl");
+  await user.click(await screen.findByRole("option", { name: "Owls" }));
+
+  expect(push).toHaveBeenCalledExactlyOnceWith("/groups/g-owls");
+});
+
+test("pages are found on their labels", async () => {
+  const { user, search } = await setup();
+
+  await user.type(search, "arch{Enter}");
+
+  expect(push).toHaveBeenCalledExactlyOnceWith("/duties/archive");
+});
+
+test("Administration leads an admin to the Users console and other staff to Settings", async () => {
+  const admin = await setup({ isAdmin: true });
+  await admin.user.type(admin.search, "administ{Enter}");
+  expect(push).toHaveBeenLastCalledWith("/admin");
+  cleanup();
+
+  const other = await setup();
+  await other.user.type(other.search, "administ{Enter}");
+  expect(push).toHaveBeenLastCalledWith("/settings");
+}, 15_000);
+
+test("Escape closes the results, then clears the field, then closes the palette", async () => {
+  const { user, search } = await setup();
+
+  await user.type(search, "ar");
+  await screen.findAllByRole("option");
+  await user.keyboard("{Escape}");
+  await user.keyboard("{Escape}");
+  expect(search.value).toBe("");
+  expect(screen.getByRole("dialog")).toBeTruthy();
+
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+test("on a computer Ctrl+K and the sidebar's search row open the palette", async () => {
+  layout.md = true;
+  layout.xl = true;
+  render(shell());
+  const user = userEvent.setup();
+
+  await user.keyboard("{Control>}k{/Control}");
+  expect(await screen.findByRole("combobox", { name: "Search" })).toBeTruthy();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+  const row = document.querySelector<HTMLElement>('[data-tour="search-row"]')!;
+  await user.click(row);
+  expect(await screen.findByRole("combobox", { name: "Search" })).toBeTruthy();
+});
+
+test("the palette's trigger opens it from anywhere; a shell without search has none", async () => {
+  layout.md = false;
+  layout.xl = false;
+  render(
+    <AppShell shell="student" landing="/me" modules={[]} bell={null} account={null} footer={null}>
+      <SearchPaletteButton />
+    </AppShell>,
+  );
+  expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
+  cleanup();
+
+  render(
+    <AppShell shell="staff" landing="/home" searchHref="/board" modules={[]} bell={null} account={null} footer={null}>
+      <SearchPaletteButton className="from-home" />
+    </AppShell>,
+  );
+  const user = userEvent.setup();
+  await user.click(document.querySelector<HTMLElement>(".from-home")!);
+  expect(await screen.findByRole("combobox", { name: "Search" })).toBeTruthy();
+});
+
 /** The docked sidebar of a computer, where the whole Navigation lives. */
 function sidebar({ wide = true } = {}) {
   layout.md = true;
@@ -268,7 +374,7 @@ test("on a computer the sidebar lists every area, and the page has no top bar an
   ]);
   expect(screen.queryByRole("banner")).toBeNull();
   expect(document.querySelector('[data-tour="apps-top"]')).toBeNull();
-  expect(screen.queryByRole("button", { name: "Search student" })).toBeNull();
+  expect(screen.queryByRole("banner")).toBeNull();
 });
 
 test("the current area is expanded with its page highlighted; the others start collapsed", () => {

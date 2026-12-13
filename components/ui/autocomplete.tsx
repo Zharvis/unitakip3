@@ -3,6 +3,8 @@ import {
   AutocompleteClear,
   AutocompleteContent as UiAutocompleteContent,
   AutocompleteEmpty,
+  AutocompleteGroup,
+  AutocompleteGroupLabel as UiAutocompleteGroupLabel,
   AutocompleteInput as UiAutocompleteInput,
   AutocompleteItem as UiAutocompleteItem,
   AutocompleteList as UiAutocompleteList,
@@ -53,4 +55,9 @@ export function AutocompleteItem({ className, ...props }: React.ComponentProps<t
   );
 }
 
-export { Autocomplete, AutocompleteClear, AutocompleteEmpty };
+/** The name of a group of suggestions. */
+export function AutocompleteGroupLabel({ className, ...props }: React.ComponentProps<typeof UiAutocompleteGroupLabel>) {
+  return <UiAutocompleteGroupLabel {...props} className={cx("px-3 pt-1.5 pb-0.5 text-[0.6875rem] font-bold text-mute", className)} />;
+}
+
+export { Autocomplete, AutocompleteClear, AutocompleteEmpty, AutocompleteGroup };
