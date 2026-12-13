@@ -12,7 +12,6 @@ import {
   useState,
 } from "react";
 import {
-  ChevronRight,
   CircleUser,
   History,
   House,
@@ -27,7 +26,6 @@ import { ICON_BUTTON, SearchContext, SearchPalette, SearchPaletteButton, SearchP
 import { Button } from "@/components/ui/button";
 import { NavSlotLayoutProvider } from "@/components/nav-slot-layout";
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent } from "@/components/ui/drawer";
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { useAppPath, useI18n } from "@/lib/i18n/client";
 import { studentHref } from "@/lib/routes";
@@ -37,10 +35,8 @@ import {
   BREAKPOINT,
   matchesMedia,
   storedBoolean,
-  storedStrings,
   useMediaQuery,
   useStoredBoolean,
-  useStoredStrings,
 } from "@/lib/device";
 import {
   shellNav,
@@ -69,7 +65,6 @@ const WIDE = BREAKPOINT.xl;
 /** Remembers, per device, that someone folded the desktop sidebar down to the mini rail. */
 const collapsedStore = storedBoolean("unitakip.guide-collapsed");
 /** Remembers, per device, which areas of the sidebar the User left open (the current area is always open). */
-const expandedStore = storedStrings("unitakip.nav-expanded");
 
 /** Where search lives: `useShellSearch` shares its text with a page, `useSearchPalette` opens it from anywhere. */
 export { useShellSearch };
@@ -411,15 +406,6 @@ function ShellChrome({
 
   const { navigation, tabBar } = useShellNav({ shell, modules, roster }, session, path);
 
-  const expanded = useStoredStrings(expandedStore);
-  const setExpanded = useCallback(
-    (id: string, open: boolean) => {
-      const without = expanded.filter((e) => e !== id);
-      expandedStore.write(open ? [...without, id] : without);
-    },
-    [expanded],
-  );
-
   const toggleSidebar = () => {
     if (matchesMedia(WIDE)) collapsedStore.write(!collapsed);
     else setDrawerAtPath((prev) => (prev === path ? null : path));
@@ -445,12 +431,7 @@ function ShellChrome({
   const onHome = navigation.areas[0].current;
 
   const tree = (
-    <SidebarTree
-      areas={navigation.areas}
-      expanded={expanded}
-      onExpandedChange={setExpanded}
-      onNavigate={() => setDrawerAtPath(null)}
-    />
+<SidebarTree areas={navigation.areas} onNavigate={() => setDrawerAtPath(null)} />
   );
 
   const administration = navigation.bottom.administration;
@@ -479,9 +460,13 @@ function ShellChrome({
       <div className="mt-auto flex flex-col gap-1 pt-4">
         {administration && <SidebarLink item={administration} onNavigate={() => setDrawerAtPath(null)} />}
         {withAccount && (
-          <NavSlotLayoutProvider value="row">
-            <div className="flex flex-col gap-1 [&>[data-tour]]:flex [&>[data-tour]]:w-full">{bellAndAccount}</div>
-          </NavSlotLayoutProvider>
+          // The account as a full-width row, the bell beside it, together on one card.
+          <div className="flex items-center gap-1 rounded-[0.875rem] bg-sunken/70 p-1">
+            <NavSlotLayoutProvider value="row">
+              <div className="min-w-0 flex-1 [&>[data-tour]]:flex [&>[data-tour]]:w-full">{accountNode}</div>
+            </NavSlotLayoutProvider>
+            {bellNode}
+          </div>
         )}
         <div className="border-t border-line pt-3">{footer}</div>
       </div>
@@ -713,77 +698,33 @@ function SidebarLink({ item, onNavigate }: { item: ShellNavItem; onNavigate?: ()
 }
 
 /**
- * The sidebar's areas. An area is a link to its main page (its first page), which it stands for:
- * that page isn't listed again under it. An area with more pages has a button that shows or hides
- * them; the current area is always open. Areas with one page (Home, a Student account's pages) are
+ * The sidebar's areas, nothing to expand or collapse: Home, then each area as a small heading with
+ * all its pages under it, its main page first. Areas without pages (a Student account's pages) are
  * plain links.
  */
-function SidebarTree({
-  areas,
-  expanded,
-  onExpandedChange,
-  onNavigate,
-}: {
-  areas: readonly NavArea[];
-  expanded: readonly string[];
-  onExpandedChange: (id: string, open: boolean) => void;
-  onNavigate: () => void;
-}) {
+function SidebarTree({ areas, onNavigate }: { areas: readonly NavArea[]; onNavigate: () => void }) {
   const { t } = useI18n();
   return (
-    <ul className="flex flex-col gap-0.5">
-      {areas.map((area) => {
-        const [main, ...more] = area.pages;
-        if (!main || more.length === 0) {
-          return (
-            <li key={area.id}>
-              <SidebarLink item={area} onNavigate={onNavigate} />
-            </li>
-          );
-        }
-        const open = area.current || expanded.includes(area.id);
-        const name = t(area.label);
-        // Collapsed, the area carries its pages' badges; open, only its main page's own.
-        const badge = resolveBadge(open ? main.count : area.count, t);
-        return (
-          <li key={area.id}>
-            <Collapsible open={open} onOpenChange={(next) => onExpandedChange(area.id, next)} disabled={area.current}>
-              <div className={`flex items-center rounded-[0.625rem] transition-colors ${rowState(main.current)}`}>
-                <Link
-                  href={area.href}
-                  onClick={() => {
-                    // Open it at once rather than when the page arrives and makes it current.
-                    onExpandedChange(area.id, true);
-                    onNavigate();
-                  }}
-                  aria-current={main.current ? "page" : undefined}
-                  className="flex h-10 min-w-0 flex-1 items-center gap-3 ps-3 text-sm"
-                >
-                  <NavIcon icon={navItemIcon(area)} current={area.current} className={area.current ? "" : "text-mute"} />
-                  <span className={`min-w-0 flex-1 truncate ${area.current ? "font-bold text-ink-strong" : ""}`}>{name}</span>{" "}
-                  {badge && <CountPill n={badge.n} label={badge.label} />}
-                </Link>
-                <CollapsibleTrigger
-                  aria-label={t(open ? "nav.collapseArea" : "nav.expandArea", { area: name })}
-                  className="grid size-10 shrink-0 place-items-center rounded-[0.625rem] text-mute [&_svg]:size-4 [&_svg]:transition-transform data-open:[&_svg]:rotate-90 data-disabled:cursor-default data-disabled:opacity-40"
-                >
-                  <ChevronRight aria-hidden className="rtl:rotate-180 rtl:data-open:-rotate-90" />
-                </CollapsibleTrigger>
-              </div>
-              <CollapsiblePanel>
-                <ul className="ms-5 mt-0.5 flex flex-col gap-0.5 border-s border-line ps-2">
-                  {more.map((page) => (
-                    <li key={page.key}>
-                      <SidebarLink item={page} onNavigate={onNavigate} />
-                    </li>
-                  ))}
-                </ul>
-              </CollapsiblePanel>
-            </Collapsible>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="flex flex-col">
+      {areas.map((area) =>
+        area.pages.length === 0 ? (
+          <SidebarLink key={area.id} item={area} onNavigate={onNavigate} />
+        ) : (
+          <section key={area.id} aria-labelledby={`nav-area-${area.id}`} className="mt-4">
+            <h2 id={`nav-area-${area.id}`} className="px-3 pb-1 text-[0.6875rem] font-bold tracking-wider text-mute uppercase">
+              {t(area.label)}
+            </h2>
+            <ul className="flex flex-col gap-px">
+              {area.pages.map((page) => (
+                <li key={page.key}>
+                  <SidebarLink item={page} onNavigate={onNavigate} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ),
+      )}
+    </div>
   );
 }
 
@@ -832,8 +773,7 @@ function RailLink({ item }: { item: ShellNavItem }) {
 /** An area in the rail: its icon, with a flyout of its pages on hover and on keyboard focus. */
 function RailArea({ area }: { area: NavArea }) {
   const { t } = useI18n();
-  const more = area.pages.slice(1);
-  if (more.length === 0) return <RailLink item={area} />;
+  if (area.pages.length === 0) return <RailLink item={area} />;
   return (
     <HoverCard delay={100} closeDelay={150}>
       <HoverCardTrigger
@@ -845,7 +785,7 @@ function RailArea({ area }: { area: NavArea }) {
       </HoverCardTrigger>
       <HoverCardContent aria-label={t("nav.pagesOf", { area: t(area.label) })} className="w-56">
         <ul className="flex flex-col gap-0.5">
-          {more.map((page) => (
+          {area.pages.map((page) => (
             <li key={page.key}>
               <SidebarLink item={page} />
             </li>

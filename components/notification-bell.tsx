@@ -11,7 +11,6 @@ import {
 } from "@/lib/notifications";
 import { syncAppBadge } from "@/lib/push-client";
 import { Tip } from "@/components/ui/tooltip";
-import { useNavSlotLayout } from "@/components/nav-slot-layout";
 
 type Props = {
   href: "/inbox" | "/me/inbox";
@@ -97,34 +96,8 @@ function LiveNotificationBell({ href, initialCount }: { href: "/inbox" | "/me/in
 
 function BellButton({ href, count, current }: { href: string; count: number; current: boolean }) {
   const { t } = useI18n();
-  const layout = useNavSlotLayout();
   const badge = formatUnreadBadge(count);
   const label = count > 0 ? t("inbox.bellUnread", { count }) : t("inbox.bellLabel");
-
-  // At the bottom of the sidebar: a full-width row like the sidebar's links, named, with the count.
-  if (layout === "row") {
-    return (
-      <Link
-        href={href}
-        aria-current={current ? "page" : undefined}
-        aria-label={label}
-        className={`flex h-10 w-full min-w-0 items-center gap-3 rounded-[0.625rem] px-3 text-sm transition-colors [&_svg]:size-5 [&_svg]:shrink-0 ${
-          current ? "bg-sunken font-bold text-ink-strong" : "font-semibold text-ink hover:bg-sunken"
-        }`}
-      >
-        <Bell aria-hidden strokeWidth={current ? 2.35 : 1.9} className={current ? "" : "text-mute"} />
-        <span className="min-w-0 flex-1 truncate">{t("inbox.bellLabel")}</span>
-        {badge && (
-          <span
-            aria-hidden
-            className="inline-flex min-w-5 items-center justify-center rounded-full bg-warn-soft px-1.5 py-px text-[0.6875rem] leading-4 font-bold text-warn"
-          >
-            {badge}
-          </span>
-        )}
-      </Link>
-    );
-  }
 
   return (
     <Tip label={label}>

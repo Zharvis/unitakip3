@@ -3,7 +3,7 @@
 After weeks in production, navigation that changed with the Module you were in (a per-Module
 sidebar and phone bar, reached through a 9-dot app switcher) felt disorienting, most of all on
 phones, where the app is mostly used. So the **Navigation** no longer depends on where you are: on
-a computer, one sidebar lists every area with its pages, expandable, with search at the top and
+a computer, one sidebar lists every area as a heading with all its pages under it, always visible, with search at the top and
 Administration, the bell and the account menu at the bottom (the top bar goes); on a phone, a
 floating tab bar of five fixed, icon-only items, the last one the account menu, one set for Staff
 and one for Student accounts. Pages without an icon are reached from other pages (Home, tabs at the

@@ -451,76 +451,38 @@ test("on a computer the sidebar lists every area, and the page has no top bar an
   const { aside } = sidebar();
 
   expect(within(aside).getByRole("link", { name: "Home" }).getAttribute("href")).toBe("/home");
-  expect(within(aside).getAllByRole("button", { name: /^(Show|Hide) the pages of / }).map((b) => b.getAttribute("aria-label"))).toEqual([
-    "Hide the pages of Live board",
-    "Show the pages of Roll calls",
-    "Show the pages of Duties",
-    "Show the pages of Roster",
-  ]);
+  expect(within(aside).getAllByRole("heading").map((h) => h.textContent)).toEqual(["Live board", "Roll calls", "Duties", "Roster"]);
   expect(screen.queryByRole("banner")).toBeNull();
   expect(document.querySelector('[data-tour="apps-top"]')).toBeNull();
-  expect(screen.queryByRole("banner")).toBeNull();
 });
 
-test("the current area is expanded with its page highlighted; the others start collapsed", () => {
+test("every area's pages are always listed under its heading, its main page first, nothing to expand", () => {
   layout.path = "/exceptions";
   const { aside } = sidebar();
 
-  const current = within(aside).getByRole("link", { name: "One-off entries" });
-  expect(current.getAttribute("aria-current")).toBe("page");
-  expect(within(aside).getByRole("link", { name: "Uni plans" }).getAttribute("aria-current")).toBeNull();
-  expect(within(aside).getByRole("link", { name: "Live board" }).getAttribute("aria-current")).toBeNull();
-  expect(within(aside).queryByRole("link", { name: "Report" })).toBeNull();
-  expect(within(aside).queryByRole("link", { name: "Archive" })).toBeNull();
+  const pagesOf = (area: string) => {
+    const section = within(aside).getByRole("heading", { name: area }).closest("section")!;
+    return within(section).getAllByRole("link").map((l) => [l.textContent?.trim(), l.getAttribute("href")]);
+  };
+  expect(pagesOf("Live board")).toEqual([
+    ["Live board", "/board"],
+    ["One-off entries", "/exceptions"],
+    ["Uni plans", "/submissions"],
+  ]);
+  expect(pagesOf("Duties").map(([, href]) => href)).toEqual(["/duties", "/duties/draft", "/duties/archive"]);
+  expect(within(aside).queryByRole("button", { name: /pages of/ })).toBeNull();
 });
 
-test("an area's main page is the area itself, not a page listed under it", () => {
-  layout.path = "/board";
+test("only the page itself is marked current", () => {
+  layout.path = "/exceptions";
   const { aside } = sidebar();
 
-  const [area, ...again] = within(aside).getAllByRole("link", { name: "Live board" });
-  expect(again).toEqual([]);
-  expect(area.getAttribute("href")).toBe("/board");
-  expect(area.getAttribute("aria-current")).toBe("page");
-  expect(within(aside).getByRole("link", { name: "One-off entries" })).toBeTruthy();
+  expect(within(aside).getAllByRole("link").filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent?.trim())).toEqual([
+    "One-off entries",
+  ]);
 });
 
-test("an area opens and closes, and the other areas keep their state across a reload", async () => {
-  const { user, aside } = sidebar();
-
-  await user.click(within(aside).getByRole("button", { name: "Show the pages of Roll calls" }));
-  expect(within(aside).getByRole("link", { name: "Report" })).toBeTruthy();
-
-  cleanup();
-  const again = sidebar();
-  expect(within(again.aside).getByRole("link", { name: "Report" })).toBeTruthy();
-
-  await again.user.click(within(again.aside).getByRole("button", { name: "Hide the pages of Roll calls" }));
-  expect(within(again.aside).queryByRole("link", { name: "Report" })).toBeNull();
-  cleanup();
-  expect(within(sidebar().aside).queryByRole("link", { name: "Report" })).toBeNull();
-});
-
-test("the current area can't be collapsed", async () => {
-  const { user, aside } = sidebar();
-  const toggle = within(aside).getByRole("button", { name: "Hide the pages of Live board" });
-
-  await user.click(toggle);
-
-  expect(within(aside).getByRole("link", { name: "Uni plans" })).toBeTruthy();
-});
-
-test("clicking an area goes to its main page and expands it", async () => {
-  const { user, aside } = sidebar();
-  const area = within(aside).getByRole("link", { name: "Duties" });
-  expect(area.getAttribute("href")).toBe("/duties");
-
-  await user.click(area);
-
-  expect(within(aside).getByRole("link", { name: "Draft" }).getAttribute("href")).toBe("/duties/draft");
-});
-
-test("a collapsed area shows the sum of its pages' badges", async () => {
+test("each page shows its own badge", async () => {
   layout.md = true;
   render(
     shell({
@@ -532,8 +494,8 @@ test("a collapsed area shows the sum of its pages' badges", async () => {
   );
   const aside = screen.getByRole("complementary", { name: "Sections" });
 
-  // Roll calls is collapsed, so its badge is the sum; Live board is open and shows its pages' own.
-  expect((await within(aside).findByRole("link", { name: /^Roll calls.*5.*1 open · 4 more$/ })).getAttribute("href")).toBe("/attendance");
+  expect((await within(aside).findByRole("link", { name: /^Roll calls.*1.*1 open$/ })).getAttribute("href")).toBe("/attendance");
+  expect(within(aside).getByRole("link", { name: /^Report.*4.*4 more$/ }).getAttribute("href")).toBe("/attendance/report");
   expect(within(aside).getByRole("link", { name: /^Uni plans.*2.*2 to review$/ }).getAttribute("href")).toBe("/submissions");
 });
 
@@ -544,7 +506,7 @@ test("the rail's flyout lists an area's pages on keyboard focus", async () => {
   within(rail).getByRole("link", { name: "Roll calls" }).focus();
 
   const flyout = (await screen.findByRole("link", { name: "Report" })).closest("ul")!;
-  expect(within(flyout).getAllByRole("link").map((l) => l.textContent)).not.toContain("Roll calls");
+  expect(within(flyout).getAllByRole("link").map((l) => l.textContent?.trim())).toEqual(["Roll calls", "Report"]);
 });
 
 test("the bell and the account menu sit at the bottom of the sidebar, once, with Administration for staff", () => {
@@ -557,13 +519,13 @@ test("the bell and the account menu sit at the bottom of the sidebar, once, with
   expect(within(aside).getByRole("link", { name: "Administration" }).getAttribute("href")).toBe("/administration");
 });
 
-test("in the sidebar the bell and the account menu are full-width rows; in the rail and on a phone, icons", () => {
+test("in the sidebar the account menu is a full-width row with the bell beside it; in the rail and on a phone, icons", () => {
   const Probe = ({ slot }: { slot: string }) => <span>{`${slot}: ${useNavSlotLayout()}`}</span>;
   layout.md = true;
   layout.xl = true;
   render(shell({ bell: <Probe slot="bell" />, account: <Probe slot="account" /> }));
   const aside = screen.getByRole("complementary", { name: "Sections" });
-  expect(within(aside).getByText("bell: row")).toBeTruthy();
+  expect(within(aside).getByText("bell: icon")).toBeTruthy();
   expect(within(aside).getByText("account: row")).toBeTruthy();
 
   cleanup();

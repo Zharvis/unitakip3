@@ -93,8 +93,6 @@
     "searchLabel": "Search",
     "clearSearch": "Clear search",
     "administration": "Administration",
-    "expandArea": "Show the pages of {area}",
-    "collapseArea": "Hide the pages of {area}",
     "pagesOf": "Pages of {area}",
     "searchStudents": "Students",
     "searchGroups": "Groups",

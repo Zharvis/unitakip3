@@ -144,8 +144,8 @@ upcoming ones; staff and Student accounts read them. Every change shows in Histo
 ## Navigation
 
 In the fixed sidebar (ADR 0016) Schedules is the **Live board** area (the manifest's `areaLabel`, its
-main page, which the area itself opens), with Exceptions and Uni plans listed under it; the waiting Uni plan submissions
-count is on Uni plans and, while the area is collapsed, on the area. For a Student account the Uni
+main page) heading, with Live board, Exceptions and Uni plans listed under it; the waiting Uni plan
+submissions count is on Uni plans. For a Student account the Uni
 plan is `nested` inside My week, not an entry of the sidebar.
 
 ## Settings
