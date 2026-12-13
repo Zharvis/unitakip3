@@ -52,6 +52,10 @@ export function useSearchPalette() {
   return use(SearchPaletteContext);
 }
 
+/** The look of a round icon button in the shell's chrome (the palette's trigger, the menu button, the drawer's close). */
+export const ICON_BUTTON =
+  "relative grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink transition-colors hover:bg-sunken [&_svg]:size-5";
+
 /**
  * A search icon button that opens the palette; it renders nothing for a User without search. For
  * headers that have no sidebar (the phone's Home).
@@ -66,10 +70,7 @@ export function SearchPaletteButton({ className }: { className?: string }) {
         onClick={open}
         aria-label={t("nav.searchLabel")}
         data-tour="search-icon"
-        className={
-          className ??
-          "relative grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink transition-colors hover:bg-sunken [&_svg]:size-5"
-        }
+        className={className ?? ICON_BUTTON}
       >
         <Search aria-hidden />
       </Button>

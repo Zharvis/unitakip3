@@ -23,7 +23,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useShortcut, useShortcutHint } from "@ui-sdk/react/shortcuts";
-import { SearchContext, SearchPalette, SearchPaletteButton, SearchPaletteContext, useShellSearch } from "@/components/search-palette";
+import { ICON_BUTTON, SearchContext, SearchPalette, SearchPaletteButton, SearchPaletteContext, useShellSearch } from "@/components/search-palette";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent } from "@/components/ui/drawer";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -418,9 +418,6 @@ function ShellChrome({
     [expanded],
   );
 
-  const iconBtn =
-    "relative grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink transition-colors hover:bg-sunken [&_svg]:size-5";
-
   const toggleSidebar = () => {
     if (matchesMedia(WIDE)) collapsedStore.write(!collapsed);
     else setDrawerAtPath((prev) => (prev === path ? null : path));
@@ -437,7 +434,7 @@ function ShellChrome({
       {account}
     </span>
   );
-  const account_ = (
+  const bellAndAccount = (
     <>
       {bellNode}
       {accountNode}
@@ -479,7 +476,7 @@ function ShellChrome({
       {tree}
       <div className="mt-auto flex flex-col gap-1 pt-4">
         {administration && <SidebarLink item={administration} onNavigate={() => setDrawerAtPath(null)} />}
-        {withAccount && <div className="flex items-center gap-1.5 px-1 py-1">{account_}</div>}
+        {withAccount && <div className="flex items-center gap-1.5 px-1 py-1">{bellAndAccount}</div>}
         <div className="border-t border-line pt-3">{footer}</div>
       </div>
     </ScrollArea>
@@ -498,7 +495,7 @@ function ShellChrome({
           >
             <Wordmark href={landing} />
             <div className="ms-auto flex shrink-0 items-center gap-1">
-              {searchHref && <SearchPaletteButton className={iconBtn} />}
+              {searchHref && <SearchPaletteButton />}
               {bellNode}
             </div>
           </header>
@@ -518,7 +515,7 @@ function ShellChrome({
               onClick={toggleSidebar}
               aria-expanded={wide ? !collapsed : drawerOpen}
               aria-label={t("nav.menu")}
-              className={iconBtn}
+              className={ICON_BUTTON}
             >
               <Menu aria-hidden />
             </Button>
@@ -531,7 +528,7 @@ function ShellChrome({
                 onClick={() => onPaletteOpenChange(true)}
                 aria-label={t("nav.searchLabel")}
                 data-tour="search-rail"
-                className={iconBtn}
+                className={ICON_BUTTON}
               >
                 <Search aria-hidden />
               </Button>
@@ -542,7 +539,7 @@ function ShellChrome({
           ))}
           <div className="mt-auto flex flex-col items-center gap-1 pt-4">
             {administration && <RailLink item={administration} />}
-            {mdUp && !docked && !drawerOpen && <div className="flex flex-col items-center gap-1.5 py-1">{account_}</div>}
+            {mdUp && !docked && !drawerOpen && <div className="flex flex-col items-center gap-1.5 py-1">{bellAndAccount}</div>}
           </div>
         </ScrollArea>
       </nav>
@@ -560,7 +557,7 @@ function ShellChrome({
               onClick={toggleSidebar}
               aria-expanded
               aria-label={t("nav.menu")}
-              className={`${iconBtn} ms-auto`}
+              className={`${ICON_BUTTON} ms-auto`}
             >
               <Menu aria-hidden />
             </Button>
@@ -574,7 +571,7 @@ function ShellChrome({
         <DrawerBackdrop />
         <DrawerContent aria-label={t("nav.main")} className="max-w-60 !rounded-none">
           <div className="flex h-14 shrink-0 items-center gap-2 px-3">
-            <DrawerClose aria-label={t("common.close")} className={iconBtn}>
+            <DrawerClose aria-label={t("common.close")} className={ICON_BUTTON}>
               <Menu aria-hidden />
             </DrawerClose>
             <Wordmark href={landing} />
