@@ -1705,7 +1705,9 @@
   },
   "staffHome": {
     "needsAttention": "İlgi bekleyenler",
-    "partFailed": "Ana sayfanın bu bölümü yüklenemedi. Geri kalanı çalışıyor."
+    "partFailed": "Ana sayfanın bu bölümü yüklenemedi. Geri kalanı çalışıyor.",
+    "boardNow": "Şu anki pano",
+    "holidays": "Tatiller"
   },
   "onboarding": {
     "welcome": {
