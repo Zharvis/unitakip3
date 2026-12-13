@@ -1766,5 +1766,16 @@
     "next": "İleri",
     "finish": "Başla",
     "skip": "Atla"
+  },
+  "pageActions": {
+    "label": "İşlemler",
+    "searchStudents": "Talebe ara",
+    "continueRollCall": "Yoklamaya devam et",
+    "filter": "Filtrele"
+  },
+  "summaryCards": {
+    "exceptionsNone": "Önümüzdeki 24 saatte izin yok.",
+    "exceptionsMore": "+{count} tane daha",
+    "uniPlansNone": "İncelenmeyi bekleyen üniversite planı yok."
   }
 }

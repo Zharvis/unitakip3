@@ -6,6 +6,7 @@ import type { StaffHomeContext, StaffHomePart } from "@/lib/staff-home";
 import { PanelSlot } from "@/components/panel-slot";
 import { ListSkeleton } from "@/components/skeleton";
 import { PageHeader } from "@/components/ui";
+import { HomeActions } from "./home-actions";
 import { staffHomeParts } from "@/modules/registry";
 
 export const generateMetadata = pageTitle("nav.home");
@@ -21,6 +22,7 @@ export default async function StaffHomePage() {
   return (
     <>
       <PageHeader title={i18n.t("nav.home")} />
+      <HomeActions />
       <Suspense fallback={<ListSkeleton label={i18n.t("common.loading")} />}>
         <StaffHome i18n={i18n} />
       </Suspense>

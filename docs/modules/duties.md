@@ -112,6 +112,9 @@ the round and warns that later rounds will be renumbered.
 
 In the fixed sidebar (ADR 0016) Duties is the **Duties** area heading, with Active plan, Draft and
 Archive listed under it (`/duties`, `/duties/draft`, `/duties/archive`). A Student account sees My duties.
+The Duties page shows the last archived rounds as a summary card below the plan (the Draft is reached
+through the draft banner), and on a phone its floating button continues the open draft, or starts a
+new round when none is open, and opens the Archive.
 
 Staff Home has no Duties tile any more (ADR 0016); the Duty plan in brief is added there as a
 staff Home part in a later change. The Duties badge (gap count) is unchanged.

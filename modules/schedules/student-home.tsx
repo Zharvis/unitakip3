@@ -4,7 +4,7 @@
 import "server-only";
 import { studentHomePart, type StudentHomeContext } from "@/lib/student-home";
 import { localDayKey, localToDate, localWeekday, nextDayKey } from "@/lib/time";
-import { HomePartCard } from "@/components/home-part-card";
+import { SummaryCard } from "@/components/summary-card";
 import { Empty, Notice } from "@/components/ui";
 import * as board from "./board";
 import { BlockCard, DayBlocks } from "./components/day-blocks";
@@ -39,7 +39,7 @@ async function loadToday({ supabase, i18n, studentId, now }: StudentHomeContext)
 function TodayPart({ data, ctx: { i18n, now } }: { data: Today; ctx: StudentHomeContext }) {
   const { t, f } = i18n;
   return (
-    <HomePartCard id="today" title={t("myWeek.today")} link={{ href: "/me/week", label: t("nav.myWeek"), showLabel: true }}>
+    <SummaryCard id="today" title={t("myWeek.today")} link={{ href: "/me/week", label: t("nav.myWeek"), showLabel: true }}>
       <div className="flex flex-col gap-4">
         {data.note && <Notice tone="amber">{data.note}</Notice>}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -80,7 +80,7 @@ function TodayPart({ data, ctx: { i18n, now } }: { data: Today; ctx: StudentHome
           )}
         </section>
       </div>
-    </HomePartCard>
+    </SummaryCard>
   );
 }
 
@@ -106,7 +106,7 @@ async function loadTomorrow({ supabase, i18n, studentId, now }: StudentHomeConte
 function TomorrowPart({ data, ctx: { i18n } }: { data: Tomorrow; ctx: StudentHomeContext }) {
   const { t, f } = i18n;
   return (
-    <HomePartCard
+    <SummaryCard
       id="tomorrow"
       title={
         <span className="inline-flex flex-wrap items-baseline gap-x-2">
@@ -118,7 +118,7 @@ function TomorrowPart({ data, ctx: { i18n } }: { data: Tomorrow; ctx: StudentHom
       }
     >
       {data.empty !== null ? <Empty>{data.empty}</Empty> : <DayBlocks blocks={data.blocks} i18n={i18n} />}
-    </HomePartCard>
+    </SummaryCard>
   );
 }
 

@@ -160,8 +160,6 @@ export type AreaTabs = {
   /** The area's name, for the row's accessible name. */
   area: MessageKey;
   items: ShellNavItem[];
-  /** Shown on a computer too (a Student account's My week, which has the Uni plan inside it); otherwise on phones only. */
-  everywhere: boolean;
 };
 
 export type ShellNavInput = {
@@ -182,7 +180,7 @@ export type ShellNavState = {
   navigation: FixedNavigation;
   /** The phone's floating tab bar: five items, the same on every page for a kind of User. */
   tabBar: TabBarItem[];
-  /** The current area's pages as tabs, or null where a page shows none. */
+  /** The page's own tab row (a Student account's My week, which holds the Uni plan), or null where a page shows none. Staff have none (ADR 0016). */
   areaTabs: AreaTabs | null;
 };
 
@@ -312,8 +310,8 @@ function tabBarOf(shell: Shell, areas: readonly NavArea[], unread: boolean): Tab
 }
 
 /**
- * The tab row of the page at `path`: the pages of its area when it is one of them, so not on Home
- * or below them (a Student's page, a Roll call). A Student account's My week holds the Uni plan.
+ * The tab row of the page at `path`: only a Student account's My week has one, holding the Uni plan
+ * (a nested section). Staff reach an area's other pages through summary cards on its pages (ADR 0016).
  */
 function areaTabsOf(
   shell: Shell,
@@ -321,13 +319,9 @@ function areaTabsOf(
   areas: readonly NavArea[],
   sections: readonly GuideSection[],
 ): AreaTabs | null {
+  if (shell === "staff") return null;
   const exact = (items: readonly ShellNavItem[]): ShellNavItem[] | null =>
     items.length > 1 && items.some((i) => i.href === path) ? items.map((i) => ({ ...i, current: i.href === path })) : null;
-  if (shell === "staff") {
-    const area = areas.find((a) => a.pages.some((p) => p.href === path));
-    const items = exact(area?.pages ?? []);
-    return items && area ? { area: area.label, items, everywhere: false } : null;
-  }
   // The nested sections of a page (the Uni plan in My week), as tabs beside it.
   const parent = areas
     .filter((a) => sections.some((s) => s.nested && under(s.href, a.href)))
@@ -338,7 +332,7 @@ function areaTabsOf(
     { key: parent.key, href: parent.href, label: parent.label, icon: parent.icon!, current: false, count: parent.count },
     ...nested.map((s): ShellNavItem => ({ key: s.href, href: s.href, label: s.label, icon: s.icon, current: false, count: null })),
   ]);
-  return items ? { area: parent.label, items, everywhere: true } : null;
+  return items ? { area: parent.label, items } : null;
 }
 
 /** The count badge of a page: a Module's own, when it is above zero. */

@@ -25,6 +25,7 @@ import { useShortcut, useShortcutHint } from "@ui-sdk/react/shortcuts";
 import { ICON_BUTTON, SearchContext, SearchPalette, SearchPaletteButton, SearchPaletteContext, useShellSearch } from "@/components/search-palette";
 import { Button } from "@/components/ui/button";
 import { NavSlotLayoutProvider } from "@/components/nav-slot-layout";
+import { FloatingActionButton, PageActionsProvider } from "@/components/page-actions";
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent } from "@/components/ui/drawer";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { useAppPath, useI18n } from "@/lib/i18n/client";
@@ -162,8 +163,8 @@ export type AppShellProps = {
  * - Computer (`md+`): a sidebar (an icon rail below xl) with every area, Administration, the
  *   bell and the account menu at its bottom; no top bar.
  * - Phone (`< md`): a floating tab bar of five fixed icon-only tabs, the last one the account
- *   menu; on Home a header with the bell (and search for staff); and a row of the area's pages
- *   above its pages.
+ *   menu; on Home a header with the bell (and search for staff); and the floating action button
+ *   with the page's actions (`usePageAction`), above the tab bar.
  * - For staff (`searchHref`), the search palette: ⌘K/Ctrl+K opens it, as does `useSearchPalette()`.
  */
 export function AppShell(props: AppShellProps) {
@@ -208,12 +209,14 @@ export function AppShell(props: AppShellProps) {
         </Suspense>
         {props.sessionBridge}
         <SearchPaletteContext value={palette}>
-          <ShellLayout
-            {...props}
-            session={sessionData}
-            paletteOpen={paletteOpen}
-            onPaletteOpenChange={setPaletteOpen}
-          />
+          <PageActionsProvider>
+            <ShellLayout
+              {...props}
+              session={sessionData}
+              paletteOpen={paletteOpen}
+              onPaletteOpenChange={setPaletteOpen}
+            />
+          </PageActionsProvider>
         </SearchPaletteContext>
       </ShellSessionContext>
     </SearchContext>
@@ -248,6 +251,9 @@ function ShellLayout(props: AppShellProps & ShellState) {
             <AreaTabRow {...props} />
           </Suspense>
           {props.children}
+          <Suspense fallback={null}>
+            <FloatingActionButton />
+          </Suspense>
           {/* The legal links: in the sidebar from md up, at the foot of the page on a phone. */}
           <div className="mt-8 md:hidden print:hidden">{props.footer}</div>
         </div>
@@ -287,16 +293,12 @@ function useShellNav(
   );
 }
 
-/**
- * The pages of the current area as a row of tabs at the top of the page: on phones for staff
- * (a computer has the sidebar), on every screen for a Student account's My week, which holds the Uni plan.
- */
+/** A Student account's My week as a row of tabs at the top of the page, with the Uni plan beside it. Staff have none. */
 function AreaTabRow(props: AppShellProps & { session: ShellSessionData }) {
   const { t } = useI18n();
   const path = useAppPath();
-  const mdUp = useMediaQuery(BREAKPOINT.md);
   const { areaTabs } = useShellNav(props, props.session, path);
-  if (!areaTabs || (mdUp && !areaTabs.everywhere)) return null;
+  if (!areaTabs) return null;
   return (
     <nav aria-label={t("nav.pagesOf", { area: t(areaTabs.area) })} className="mb-4 flex flex-wrap gap-1.5 print:hidden">
       {areaTabs.items.map((item) => {

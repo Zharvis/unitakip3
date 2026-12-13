@@ -331,33 +331,17 @@ describe("The phone's tab bar (ADR 0016)", () => {
 describe("Area tab rows", () => {
   const row = (shell: Shell, path: string) => nav(shell, path).areaTabs?.items.map((i) => [i.href, i.current]) ?? null;
 
-  it("lists an area's pages on each of its pages, the page itself current", () => {
-    expect(row("staff", "/board")).toEqual([["/board", true], ["/exceptions", false], ["/submissions", false]]);
-    expect(row("staff", "/exceptions")).toEqual([["/board", false], ["/exceptions", true], ["/submissions", false]]);
-    expect(row("staff", "/attendance/report")).toEqual([["/attendance", false], ["/attendance/report", true]]);
-    expect(row("staff", "/duties/draft")).toEqual([["/duties", false], ["/duties/draft", true], ["/duties/archive", false]]);
-    expect(row("staff", "/clubs")).toEqual([["/students", false], ["/groups", false], ["/clubs", true]]);
-  });
-
-  it("shows on phones only for staff, and has none on Home, Settings, the inbox or a page below an area's pages", () => {
-    expect(nav("staff", "/board").areaTabs?.everywhere).toBe(false);
-    for (const path of ["/home", "/inbox", "/admin", "/settings", "/students/12", "/attendance/12", "/students/12/plan"]) {
-      expect(row("staff", path), path).toBeNull();
+  it("gives staff no tab row on any page: an area's pages link onward through summary cards", () => {
+    for (const path of ["/home", "/board", "/exceptions", "/attendance/report", "/duties/draft", "/clubs", "/students/12"]) {
+      expect(nav("staff", path).areaTabs, path).toBeNull();
     }
   });
 
-  it("makes the Uni plan a tab of My week for a Student account, on every screen size", () => {
-    const week = nav("student", "/me/week").areaTabs;
-    expect(week?.everywhere).toBe(true);
+  it("makes the Uni plan a tab of My week for a Student account", () => {
     expect(row("student", "/me/week")).toEqual([["/me/week", true], ["/me/week/uni-plan", false]]);
     expect(row("student", "/me/week/uni-plan")).toEqual([["/me/week", false], ["/me/week/uni-plan", true]]);
     expect(row("student", "/me/week/uni-plan/edit")).toBeNull();
     for (const path of ["/me", "/me/duties", "/me/attendance"]) expect(row("student", path), path).toBeNull();
-  });
-
-  it("carries the badges of the pages", () => {
-    const counts = { schedules: { "/submissions": { n: 2, label: "2 pending" } } };
-    expect(nav("staff", "/board", { counts }).areaTabs?.items.map((i) => i.count?.n ?? null)).toEqual([null, null, 2]);
   });
 });
 

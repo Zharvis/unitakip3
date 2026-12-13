@@ -1766,5 +1766,16 @@
     "next": "Next",
     "finish": "Get started",
     "skip": "Skip"
+  },
+  "pageActions": {
+    "label": "Actions",
+    "searchStudents": "Search students",
+    "continueRollCall": "Continue roll call",
+    "filter": "Filter"
+  },
+  "summaryCards": {
+    "exceptionsNone": "No one-off entries in the next 24 hours.",
+    "exceptionsMore": "+{count} more",
+    "uniPlansNone": "No uni plans waiting for review."
   }
 }

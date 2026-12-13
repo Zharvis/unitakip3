@@ -4,31 +4,37 @@
 // the Live board page).
 import "server-only";
 import Link from "next/link";
-import { HomePartCard } from "@/components/home-part-card";
+import { CalendarPlus } from "lucide-react";
+import { PageActions } from "@/components/page-actions";
+import { SummaryCard } from "@/components/summary-card";
 import { Notice } from "@/components/ui";
 import { staffHomePart, type StaffHomeContext } from "@/lib/staff-home";
 import { BoardNowRooms } from "./components/board-now-rooms";
 import { boardNow, type BoardNowData } from "./board-now";
 import { holidayModeText } from "./holiday-period";
-import { HOLIDAYS_HREF } from "./links";
+import { ADD_EXCEPTION_HREF, HOLIDAYS_HREF } from "./links";
 
 function BoardNowPart({ data, ctx: { i18n } }: { data: BoardNowData; ctx: StaffHomeContext }) {
   const { t } = i18n;
   const holiday = holidayModeText(i18n, data.holidayMode, "board");
   return (
-    <HomePartCard id="board" title={t("staffHome.boardNow")} link={{ href: "/board", label: t("nav.board"), showLabel: true }}>
-      <div className="flex flex-col gap-3">
-        {holiday && (
-          <Notice tone="amber">
-            {holiday}{" "}
-            <Link href={HOLIDAYS_HREF} className="underline">
-              {t("staffHome.holidays")}
-            </Link>
-          </Notice>
-        )}
-        <BoardNowRooms students={data.students} locations={data.locations} groups={data.groups} />
-      </div>
-    </HomePartCard>
+    <>
+      {/* Home's page actions beyond search (the Core's): adding an Exception, which Schedules owns. */}
+      <PageActions actions={[{ key: "exception", label: t("students.exceptions.add"), icon: <CalendarPlus />, order: 1, href: ADD_EXCEPTION_HREF }]} />
+      <SummaryCard id="board" title={t("staffHome.boardNow")} link={{ href: "/board", label: t("nav.board"), showLabel: true }}>
+        <div className="flex flex-col gap-3">
+          {holiday && (
+            <Notice tone="amber">
+              {holiday}{" "}
+              <Link href={HOLIDAYS_HREF} className="underline">
+                {t("staffHome.holidays")}
+              </Link>
+            </Notice>
+          )}
+          <BoardNowRooms students={data.students} locations={data.locations} groups={data.groups} />
+        </div>
+      </SummaryCard>
+    </>
   );
 }
 

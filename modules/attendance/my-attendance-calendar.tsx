@@ -5,7 +5,7 @@
 // rules hold: own marks, saved Roll calls only, nothing unmarked.
 import "server-only";
 import Link from "next/link";
-import { HomePartCard } from "@/components/home-part-card";
+import { SummaryCard } from "@/components/summary-card";
 import { Tip } from "@/components/ui/tooltip";
 import { studentHomePart, type StudentHomeContext } from "@/lib/student-home";
 import { localDayKey, nextDayKey } from "@/lib/time";
@@ -55,7 +55,7 @@ function CalendarPart({ data, ctx: { i18n } }: { data: Calendar; ctx: StudentHom
   const { t, f } = i18n;
   const label = t("attendance.my.window", { from: f.isoDate(data.from), to: f.isoDate(data.to) });
   return (
-    <HomePartCard
+    <SummaryCard
       id="my-attendance"
       title={t("attendance.my.title")}
       link={{ href: "/me/attendance", label: t("attendance.my.title") }}
@@ -100,7 +100,7 @@ function CalendarPart({ data, ctx: { i18n } }: { data: Calendar; ctx: StudentHom
           ))}
         </ul>
       )}
-    </HomePartCard>
+    </SummaryCard>
   );
 }
 

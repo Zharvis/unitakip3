@@ -146,7 +146,11 @@ upcoming ones; staff and Student accounts read them. Every change shows in Histo
 In the fixed sidebar (ADR 0016) Schedules is the **Live board** area (the manifest's `areaLabel`, its
 main page) heading, with Live board, Exceptions and Uni plans listed under it; the waiting Uni plan
 submissions count is on Uni plans. For a Student account the Uni
-plan is `nested` inside My week, not an entry of the sidebar.
+plan is `nested` inside My week, not an entry of the sidebar. Staff reach Exceptions and Uni plans
+from the Live board too, through two summary cards below the board (Exceptions in the next 24
+hours, and the waiting Uni plans), and on a phone the page's floating button adds an Exception
+(`/exceptions?add=1`, which opens the add dialog) and filters by Group or Club; the Exceptions page's
+button adds one directly, and staff Home's Schedules part offers adding an Exception too.
 
 ## Settings
 

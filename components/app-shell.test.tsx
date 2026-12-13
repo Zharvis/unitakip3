@@ -14,6 +14,7 @@ import {
 import { roster } from "@/lib/roster";
 import type { AdministrationCategory, ModuleManifest } from "@/lib/module-manifest";
 import { Square } from "lucide-react";
+import { usePageAction } from "@/components/page-actions";
 import { tourStops } from "@/lib/onboarding-tour";
 
 const push = vi.fn();
@@ -59,6 +60,11 @@ const GROUPS: SearchGroupItem[] = [
 function Board({ onEnter }: { onEnter: () => void }) {
   const { registerSubmit } = useShellSearch();
   useEffect(() => registerSubmit(onEnter), [registerSubmit, onEnter]);
+  return null;
+}
+
+function Action() {
+  usePageAction({ key: "search", label: "Search students", icon: <Square />, order: 0, run: () => {} });
   return null;
 }
 
@@ -128,6 +134,7 @@ function shell({
   kind = "staff",
   bell = <span>bell slot</span>,
   account = <span>account slot</span>,
+  withAction = false,
 }: {
   kind?: "staff" | "student";
   bell?: React.ReactNode;
@@ -138,6 +145,7 @@ function shell({
   counts?: React.ComponentProps<typeof ShellSessionSync>["counts"];
   isAdmin?: boolean;
   pendingUsers?: number;
+  withAction?: boolean;
 } = {}) {
   return (
     <AppShell
@@ -162,6 +170,7 @@ function shell({
       footer={<a href="#legal">Privacy</a>}
     >
       {onEnter && <Board onEnter={onEnter} />}
+      {withAction && <Action />}
     </AppShell>
   );
 }
@@ -632,30 +641,22 @@ test("a Student account's Home header has the bell and no search", () => {
   expect(within(top).queryByRole("button", { name: "Search" })).toBeNull();
 });
 
-test("on a phone, an area's pages are a row of tabs at the top, the page itself current", () => {
-  layout.md = false;
-  layout.xl = false;
-  layout.path = "/exceptions";
+test.each([
+  { md: false, path: "/exceptions" },
+  { md: true, path: "/exceptions" },
+  { md: false, path: "/attendance/12" },
+])("staff have no tab row: an area's pages link onward from the pages themselves ($path, md $md)", ({ md, path }) => {
+  layout.md = md;
+  layout.path = path;
   render(shell());
-
-  const row = screen.getByRole("navigation", { name: "Pages of Live board" });
-  expect(within(row).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("aria-current")])).toEqual([
-    ["Live board", null],
-    ["One-off entries", "page"],
-    ["Uni plans", null],
-  ]);
+  expect(screen.queryByRole("navigation", { name: /^Pages of/ })).toBeNull();
 });
 
-test("a computer shows no tab row for staff, and no row below an area's pages", () => {
-  layout.path = "/exceptions";
-  render(shell());
-  expect(screen.queryByRole("navigation", { name: /^Pages of/ })).toBeNull();
-  cleanup();
-
+test("a page's actions reach the floating button above the tab bar, on any page", async () => {
   layout.md = false;
-  layout.path = "/attendance/12";
-  render(shell());
-  expect(screen.queryByRole("navigation", { name: /^Pages of/ })).toBeNull();
+  layout.path = "/home";
+  render(shell({ onEnter: () => {}, withAction: true }));
+  expect(await screen.findByRole("button", { name: "Search students" })).toBeTruthy();
 });
 
 test("My week has the Uni plan as a tab for a Student account on a computer too", () => {

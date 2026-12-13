@@ -1,11 +1,12 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
+import { FloatingActionButton, PageActionsProvider } from "@/components/page-actions";
 import { BoardView } from "./board-view";
 
 vi.mock("@/lib/i18n/client", async () => {
   const { testI18n } = await import("@/test/i18n");
-  return { useI18n: () => testI18n() };
+  return { useI18n: () => testI18n(), useAppPath: () => "/board" };
 });
 const router = { replace: vi.fn(), refresh: vi.fn(), push: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -44,15 +45,13 @@ function board(over: Partial<React.ComponentProps<typeof BoardView>> = {}) {
   );
 }
 
-// The Group filter renders twice (the icon on a phone, then the chip from lg); CSS shows one of them.
-const filters = () => screen.getAllByRole("combobox", { name: "Group or Club" });
+// On a phone the filter is a page action instead (see page-actions.test.tsx); the chip shows from md.
+const filter = () => screen.getByRole("combobox", { name: "Group or Club" });
 
 test("the Group filter lists everyone, then Groups and Clubs by name, and picking one goes to its URL", async () => {
   const user = userEvent.setup();
   render(board());
-  const [icon, chip] = filters();
-  expect(document.getElementById(icon.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Group or Club");
-  expect(filters().length).toBe(2);
+  const chip = filter();
   expect(chip.textContent).toBe("All students");
 
   await user.click(chip);
@@ -64,13 +63,41 @@ test("the Group filter lists everyone, then Groups and Clubs by name, and pickin
   await waitFor(() => expect(document.activeElement).toBe(chip));
 });
 
+test("on a phone the floating button offers adding an entry and a Group filter dialog that marks the picked one", async () => {
+  const user = userEvent.setup();
+  render(
+    <PageActionsProvider>
+      {board({ groupPublicId: "g-b" })}
+      <FloatingActionButton />
+    </PageActionsProvider>,
+  );
+  await user.click(await screen.findByRole("button", { name: "Actions" }));
+  const items = await screen.findAllByRole("menuitem");
+  // The main action, adding an entry, is nearest the +: last.
+  expect(items.map((i) => i.textContent)).toEqual(["Group or Club", "Add one-off entry"]);
+  expect(items[1].getAttribute("href")).toBe("/exceptions?add=1");
+
+  await user.click(items[0]);
+  const dialog = await screen.findByRole("dialog", { name: "Group or Club" });
+  const rows = within(dialog).getAllByRole("button").filter((b) => b.getAttribute("aria-current") !== null);
+  expect(rows.map((r) => [r.textContent, r.getAttribute("aria-current")])).toEqual([
+    ["All students", "false"],
+    ["Alpha", "false"],
+    ["Beta", "true"],
+    ["Chess", "false"],
+  ]);
+
+  await user.click(within(dialog).getByRole("button", { name: "Alpha" }));
+  expect(router.replace).toHaveBeenCalledExactlyOnceWith("/board?group=g-a", { scroll: false });
+});
+
 test.each<[string, () => HTMLElement, string | null]>([
   ["the chip's ✕", () => screen.getByRole("button", { name: "Show all students (clear Beta)" }), null],
-  ["All students in the list", () => filters()[1], "All students"],
+  ["All students in the list", () => filter(), "All students"],
 ])("a picked Group shows on the chip, and %s clears it, keeping a shown time", async (_, control, option) => {
   const user = userEvent.setup();
   render(board({ groupPublicId: "g-b", isLive: false }));
-  expect(filters()[1].textContent).toBe("Beta");
+  expect(filter().textContent).toBe("Beta");
 
   await user.click(control());
   if (option) await user.click(await screen.findByRole("option", { name: option }));

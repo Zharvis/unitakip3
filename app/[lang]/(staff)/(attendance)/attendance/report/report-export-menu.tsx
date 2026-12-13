@@ -3,6 +3,9 @@
 import { useCallback, useRef, useState } from "react";
 import { ChevronDown, Download, FileText, Image as ImageIcon, Loader2 } from "lucide-react";
 import { Toast, type ToastState } from "@/components/toast";
+import { usePageAction } from "@/components/page-actions";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { useI18n } from "@/lib/i18n/client";
 import { formatPercent, type Levels } from "@/modules/attendance/rate";
@@ -67,6 +70,14 @@ export function ReportExportMenu({
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const isDisabled = disabled || busy !== null;
+
+  // On a phone Export is a page action, which asks for the format in a dialog; the menu is for md up.
+  const [choosing, setChoosing] = useState(false);
+  usePageAction(
+    isDisabled
+      ? null
+      : { key: "export", label: t("attendance.report.export"), icon: <Download />, order: 1, run: () => setChoosing(true) },
+  );
 
   const showError = useCallback((text: string) => {
     toastId.current += 1;
@@ -150,7 +161,7 @@ export function ReportExportMenu({
           // Focus comes back here when the menu closes, and must not drop to <body> as the export starts.
           focusableWhenDisabled={busy !== null}
           aria-busy={busy !== null}
-          className="group aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-open:ring-2 data-open:ring-pine/30"
+          className="group max-md:hidden aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-open:ring-2 data-open:ring-pine/30"
         >
           {busy !== null ? <Loader2 aria-hidden className="animate-spin" /> : <Download aria-hidden />}
           <span>{busy !== null ? t("attendance.report.exporting") : t("attendance.report.export")}</span>
@@ -167,6 +178,32 @@ export function ReportExportMenu({
           </MenuItem>
         </MenuContent>
       </Menu>
+
+      {choosing && (
+        <Dialog title={t("attendance.report.export")} onClose={() => setChoosing(false)} swipeToClose>
+          <div className="flex flex-col gap-2">
+            {(
+              [
+                { format: "pdf", label: "attendance.report.exportPdf", icon: <FileText aria-hidden /> },
+                { format: "jpeg", label: "attendance.report.exportJpeg", icon: <ImageIcon aria-hidden /> },
+              ] as const
+            ).map(({ format, label, icon }) => (
+              <Button
+                key={format}
+                variant="secondary"
+                className="justify-start"
+                onClick={() => {
+                  setChoosing(false);
+                  void runExport(format);
+                }}
+              >
+                {icon}
+                {t(label)}
+              </Button>
+            ))}
+          </div>
+        </Dialog>
+      )}
 
       <Toast toast={toast} onClose={() => setToast(null)} />
     </>

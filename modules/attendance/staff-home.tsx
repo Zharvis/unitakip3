@@ -4,7 +4,7 @@
 import "server-only";
 import Link from "next/link";
 import { staffHomePart } from "@/lib/staff-home";
-import { HomePartCard } from "@/components/home-part-card";
+import { SummaryCard } from "@/components/summary-card";
 import type { I18n } from "@/lib/i18n/core";
 import { RateValue } from "./components/rate-value";
 import { TrendBars } from "./components/trend-bars";
@@ -71,28 +71,34 @@ function Trend({ i18n, rates }: { i18n: I18n; rates: HomeRates }) {
   );
 }
 
+/**
+ * The Attendance rates as a card: on staff Home, and on the Roll calls page, where it is staff's way
+ * on to the Report. Each rate and the card's arrow open the Report for their range.
+ */
+export function RatesCard({ i18n, data }: { i18n: I18n; data: HomeRates }) {
+  const { t } = i18n;
+  return (
+    <SummaryCard
+      id="attendance"
+      title={t("attendance.home.title")}
+      link={{ href: reportHref({ period: data.trendPeriod }), label: t("attendance.home.report") }}
+    >
+      <div className="flex flex-col gap-3">
+        <div className="flex gap-2">
+          <RateLink t={t} label={t("attendance.home.today")} rate={data.today.percent} levels={data.levels} href={reportHref({ period: data.today.period })} />
+          <RateLink t={t} label={t("attendance.home.week")} rate={data.week.percent} levels={data.levels} href={reportHref({ period: data.week.period })} />
+        </div>
+        <Trend i18n={i18n} rates={data} />
+      </div>
+    </SummaryCard>
+  );
+}
+
 export const staffHomeParts = [
   staffHomePart({
     id: "attendance",
     order: 40,
     load: ({ supabase, now }) => homeRates(supabase, now),
-    Part: ({ data, ctx: { i18n } }) => {
-      const { t } = i18n;
-      return (
-        <HomePartCard
-          id="attendance"
-          title={t("attendance.home.title")}
-          link={{ href: reportHref({ period: data.trendPeriod }), label: t("attendance.home.report") }}
-        >
-          <div className="flex flex-col gap-3">
-            <div className="flex gap-2">
-              <RateLink t={t} label={t("attendance.home.today")} rate={data.today.percent} levels={data.levels} href={reportHref({ period: data.today.period })} />
-              <RateLink t={t} label={t("attendance.home.week")} rate={data.week.percent} levels={data.levels} href={reportHref({ period: data.week.period })} />
-            </div>
-            <Trend i18n={i18n} rates={data} />
-          </div>
-        </HomePartCard>
-      );
-    },
+    Part: ({ data, ctx: { i18n } }) => <RatesCard i18n={i18n} data={data} />,
   }),
 ];

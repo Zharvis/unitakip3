@@ -12,15 +12,21 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { BoardView, type BoardStudent } from "./board-view";
 import type { BoardDays } from "./day-preview";
 import { BoardSkeleton } from "@/components/skeleton";
+import { BoardSummaryCards } from "@/modules/schedules/components/board-summary-cards";
 
 export const generateMetadata = pageTitle("nav.board");
 
 export default async function BoardPage({ searchParams }: PageProps<"/[lang]/board">) {
   const { t } = await getI18n();
   return (
-    <Suspense fallback={<BoardSkeleton label={t("board.loading")} />}>
-      <Board searchParams={searchParams} />
-    </Suspense>
+    <>
+      <Suspense fallback={<BoardSkeleton label={t("board.loading")} />}>
+        <Board searchParams={searchParams} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <BoardSummaryCards />
+      </Suspense>
+    </>
   );
 }
 

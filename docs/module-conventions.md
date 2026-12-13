@@ -134,9 +134,25 @@ lower case (`schedules`, `attendance`, …).
   (the sidebar tree and its bottom items), `tabBar` (the phone's five fixed tabs, which the Core
   fixes by area: staff get Home, the Schedules, Attendance and Roster areas; a Student account
   gets Home, My week, My duties, My attendance, so a Module's section there is a tab only if it
-  is one of those pages) and `areaTabs` (the row of an area's pages at the top of its pages: on
-  phones for staff, on every screen for a section with `nested` sections). A tab is dotted when its
+  is one of those pages) and `areaTabs` (a Student account's My week, which holds its `nested`
+  Uni plan; staff have none: their pages without a tab are reached through summary cards). A tab is dotted when its
   area has a non-zero guide count, Home when anything is unread.
+- **Reaching a page without a tab (ADR 0016).** A page of a Module's area that has no tab is linked
+  from the pages that do, through **summary cards** (`components/summary-card.tsx`: `SummaryCard`, and
+  `SummaryRows`/`SummaryRow` for a list of links): a Server Component of the Module that owns the page,
+  rendered below (or above) the host page's content in its own `Suspense`, loading its own data, with
+  its copy in messages and an arrow link to the page. The Core's own pages do the same for Core
+  pages (the Students page shows Groups and Clubs). A Module never puts a card on a Core page.
+- **Page actions (ADR 0016).** What a page offers on a phone is registered, not drawn: a client
+  component calls `usePageAction({ key, label, icon, order, href | run })` from
+  `components/page-actions.tsx` (`null` registers nothing, for an action that exists only in some
+  state; `run` may close over fresh state). From a Server Component use `<PageActions actions={[...]} />`
+  with links. Order 0 is the main action; at most a handful, each named as a verb. Give the page's own
+  button `max-md:hidden` (a `DialogButton` does it itself with its `pageAction` prop, and opens
+  already with `defaultOpen`, for a page reached through a link like `/exceptions?add=1`). Filters go
+  in `<PageFilters label order>` (in place from `md` up; behind a "Filter" action in a dialog on a
+  phone, with `phone` for a different phone-only picker). The Core renders the floating button; Home's
+  Module parts register their own actions, as the Core's page registers its own (search).
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
   from its entry (optionally `guideCounts`: count badges keyed by section href; `attention`:
   items waiting on staff, each with a translated label, a count and the page that handles it, for
@@ -153,7 +169,7 @@ lower case (`schedules`, `attendance`, …).
   (`lib/staff-home.ts`): an id, an `order` across Modules (10 needs attention, 20 pinned
   Announcements, then the Modules': 30 board now, 40 attendance, 50 Duties), a `load` that reads the
   part's data or null to show nothing, and a Server Component that renders it, usually inside
-  `components/home-part-card.tsx`. Staff Home is one column; the page gives each part its own
+  `components/summary-card.tsx`. Staff Home is one column; the page gives each part its own
   loading boundary and failure notice. Parts are named for what they show, never for the Module.
   The Core's own parts (`components/needs-attention-part.tsx`, and the staff variant in
   `components/pinned-announcements-part.tsx`) join them in `staffHomeParts` in the registry. There

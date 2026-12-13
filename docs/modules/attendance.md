@@ -130,7 +130,11 @@ attendance** rate (staff views fall back to the current calendar month when no C
 
 In the fixed sidebar (ADR 0016) Attendance is the **Roll calls** area (the manifest's `areaLabel`),
 a heading with Roll calls and the Report listed under it; the open Roll calls count shows on Roll calls. A Student account sees My attendance, and Roll calls only with
-the Roll call taker grant.
+the Roll call taker grant. Staff reach the Report from the Roll calls page through the rates card
+above the list (the staff Home card); a Roll call taker sees no card. On a phone the Roll calls
+page's floating button continues the newest open Roll call (when one exists), starts a new one and
+opens the filters (also for a Roll call taker); the Report's offers Edit (while editing isn't on and
+is allowed), Export (PDF or JPEG) and its filters.
 
 ## Settings
 

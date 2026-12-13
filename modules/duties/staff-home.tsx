@@ -4,7 +4,7 @@
 import "server-only";
 import Link from "next/link";
 import { staffHomePart, type StaffHomeContext } from "@/lib/staff-home";
-import { HomePartCard } from "@/components/home-part-card";
+import { SummaryCard } from "@/components/summary-card";
 import { Empty } from "@/components/ui";
 import { DutyAreas } from "./duty-areas";
 import { activePlanWithStudents } from "./plans";
@@ -32,7 +32,7 @@ export async function loadDutyPlanPart({ supabase, i18n }: StaffHomeContext): Pr
 function DutyPlanPartView({ data, ctx: { i18n } }: { data: DutyPlanPart; ctx: StaffHomeContext }) {
   const { t } = i18n;
   return (
-    <HomePartCard id="duties" title={t("duties.home.title")} link={{ href: "/duties", label: t("duties.active.title") }}>
+    <SummaryCard id="duties" title={t("duties.home.title")} link={{ href: "/duties", label: t("duties.active.title") }}>
       {data.areas === null ? (
         <Empty>
           <Link href="/duties/draft" className="font-semibold underline">
@@ -47,7 +47,7 @@ function DutyPlanPartView({ data, ctx: { i18n } }: { data: DutyPlanPart; ctx: St
           labels={{ inactive: t("duties.badges.inactive"), nobody: t("duties.home.nobody") }}
         />
       )}
-    </HomePartCard>
+    </SummaryCard>
   );
 }
 

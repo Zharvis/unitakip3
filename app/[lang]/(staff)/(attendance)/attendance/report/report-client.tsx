@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Check, Pencil } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
+import { usePageAction } from "@/components/page-actions";
 import { Toast } from "@/components/toast";
 import { Card, Empty, PageHeader } from "@/components/ui";
 import { Button } from "@/components/ui/button";
@@ -84,6 +85,11 @@ export function ReportClient({
     if (canEditMatrix) edit.enter();
   };
 
+  // On a phone Edit is a page action, the main one; Cancel and Save stay in the header while editing.
+  usePageAction(
+    canEditMatrix && !editing ? { key: "edit", label: t("common.edit"), icon: <Pencil />, order: 0, run: enterEditMode } : null,
+  );
+
   const { button: filtersButton, pills: filterPills } = useReportFilters({
     period: filters.period,
     nowIso,
@@ -117,7 +123,7 @@ export function ReportClient({
                 disabled={!canEditMatrix || editing}
               />
               {canEditMatrix && !editing && (
-                <Button variant="secondary" onClick={enterEditMode}>
+                <Button variant="secondary" className="max-md:hidden" onClick={enterEditMode}>
                   <Pencil aria-hidden />
                   {t("common.edit")}
                 </Button>

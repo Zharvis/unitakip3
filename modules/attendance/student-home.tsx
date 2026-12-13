@@ -5,7 +5,7 @@
 import "server-only";
 import Link from "next/link";
 import { ClipboardCheck } from "lucide-react";
-import { HomePartCard } from "@/components/home-part-card";
+import { SummaryCard } from "@/components/summary-card";
 import { btn } from "@/components/ui";
 import { canTakeRollCalls } from "@/lib/access";
 import { studentHomePart, type StudentHomeContext } from "@/lib/student-home";
@@ -30,7 +30,7 @@ async function loadOpen({ supabase, i18n: { t }, viewer }: StudentHomeContext): 
 function OpenPart({ data, ctx: { i18n, now } }: { data: OpenRollCall[]; ctx: StudentHomeContext }) {
   const { t } = i18n;
   return (
-    <HomePartCard
+    <SummaryCard
       id="open-roll-calls"
       title={t("attendance.hub.open", { count: data.length })}
       link={{ href: "/attendance", label: t("attendance.nav.rollCalls") }}
@@ -45,7 +45,7 @@ function OpenPart({ data, ctx: { i18n, now } }: { data: OpenRollCall[]; ctx: Stu
           </li>
         ))}
       </ul>
-    </HomePartCard>
+    </SummaryCard>
   );
 }
 

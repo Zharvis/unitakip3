@@ -57,6 +57,8 @@ async function AddFromOverview({ searchParams }: Pick<Props, "searchParams">) {
       locations={locations}
       initial={todayExceptionTimes(new Date())}
       variant="primary"
+      pageAction={{ order: 0 }}
+      defaultOpen={sp.add === "1"}
     />
   );
 }
