@@ -1700,7 +1700,9 @@
   },
   "staffHome": {
     "needsAttention": "Braucht Aufmerksamkeit",
-    "partFailed": "Dieser Teil der Startseite konnte nicht geladen werden. Der Rest funktioniert weiterhin."
+    "partFailed": "Dieser Teil der Startseite konnte nicht geladen werden. Der Rest funktioniert weiterhin.",
+    "boardNow": "Aktuelle Belegung",
+    "holidays": "Ferien"
   },
   "onboarding": {
     "welcome": {
