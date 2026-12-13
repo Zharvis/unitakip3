@@ -119,7 +119,14 @@ lower case (`schedules`, `attendance`, …).
   Module's name: the manifest's `areaLabel` (default: its first section's label), the area linking to
   its first section and listing all its sections as pages. A section marked `nested` (the Uni plan,
   a tab inside My week) is a page of another section, not an area of its own in a Student account's
-  sidebar.
+  sidebar, and shows as a tab beside its parent's page on every screen size.
+- `shellNav` (`lib/module-manifest.ts`) returns the whole Navigation and nothing else: `navigation`
+  (the sidebar tree and its bottom items), `tabBar` (the phone's five fixed tabs, which the Core
+  fixes by area: staff get Home, the Schedules, Attendance and Roster areas; a Student account
+  gets Home, My week, My duties, My attendance, so a Module's section there is a tab only if it
+  is one of those pages) and `areaTabs` (the row of an area's pages at the top of its pages: on
+  phones for staff, on every screen for a section with `nested` sections). A tab is dotted when its
+  area has a non-zero guide count, Home when anything is unread.
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
   from its entry (optionally `guideCounts`: count badges keyed by section href; `attention`:
   items waiting on staff, each with a translated label, a count and the page that handles it, for

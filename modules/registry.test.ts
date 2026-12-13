@@ -18,7 +18,7 @@ import {
   settingsSections,
   studentPanels,
 } from "@/modules/registry";
-import { currentSection, shellNav, type Shell } from "@/lib/module-manifest";
+import { shellNav, type Shell } from "@/lib/module-manifest";
 import { roster } from "@/lib/roster";
 
 const nav = (
@@ -26,8 +26,6 @@ const nav = (
   path: string,
   opts: Partial<Parameters<typeof shellNav>[1]> = {},
 ) => shellNav(manifests, { shell, path, roster, ...opts });
-
-const hrefs = (items: readonly { href: string }[]) => items.map((i) => i.href);
 
 /** The Roster's pages: the lists, one Student's, Group's or Club's page, and the plan editors. */
 const ROSTER_PAGES = [
@@ -41,9 +39,6 @@ const ROSTER_PAGES = [
   ["/clubs/4", "/clubs"],
   ["/clubs/4/plan", "/clubs"],
 ] as const;
-
-/** A Student account's flat drawer: Home, then every Module's sections for it, then the Inbox. */
-const STUDENT_DRAWER = ["/me", "/me/week", "/me/week/uni-plan", "/me/duties", "/me/attendance", "/me/inbox"];
 
 describe("landingPath", () => {
   it("opens Home for staff, Home for a linked Student account, and the waiting room otherwise", () => {
@@ -90,155 +85,6 @@ describe("moduleAt", () => {
     expect(moduleAt("/attendances")).toBeNull();
     expect(moduleAt("/duties-old")).toBeNull();
     expect(moduleAt("/me/duties-old")).toBeNull();
-  });
-});
-
-describe("shellNav", () => {
-  it("lists visible Modules in registry order, and none to a Student account", () => {
-    expect(nav("staff", "/board").visibleModules.map((m) => ({ id: m.module.id, firstHref: m.firstHref, active: m.active }))).toEqual([
-      { id: "schedules", firstHref: "/board", active: true },
-      { id: "attendance", firstHref: "/attendance", active: false },
-      { id: "duties", firstHref: "/duties", active: false },
-    ]);
-
-    for (const grants of [[], ["rollCallTaker"]] as const) {
-      expect(nav("student", "/me/week", { grants }).visibleModules).toEqual([]);
-    }
-  });
-
-  it("shows the active Module's sections in the sidebar with longest-prefix current highlighting", () => {
-    // Schedules' sections are the Live board, Exceptions and Uni plans, which keeps its place on
-    // the page of one submission.
-    const schedules = nav("staff", "/submissions/m8n7p6");
-    expect(schedules.activeModule?.id).toBe("schedules");
-    expect(schedules.rosterActive).toBe(false);
-    expect(schedules.sidebarItems.map((i) => [i.href, i.current])).toEqual([
-      ["/board", false],
-      ["/exceptions", false],
-      ["/submissions", true],
-    ]);
-
-    const attendanceReport = nav("staff", "/attendance/report");
-    expect(attendanceReport.sidebarItems.map((i) => [i.href, i.current])).toEqual([
-      ["/attendance", false],
-      ["/attendance/report", true],
-    ]);
-
-    for (const path of ["/attendance", "/attendance/new", "/attendance/12", "/attendance/students/5"]) {
-      const state = nav("staff", path);
-      expect(state.sidebarItems.find((i) => i.current)?.href, path).toBe("/attendance");
-    }
-
-    expect(nav("staff", "/duties/archive").sidebarItems.map((i) => [i.href, i.current])).toEqual([
-      ["/duties", false],
-      ["/duties/draft", false],
-      ["/duties/archive", true],
-    ]);
-    for (const path of ["/duties", "/duties/d7x2m8"]) {
-      expect(nav("staff", path).sidebarItems.find((i) => i.current)?.href, path).toBe("/duties");
-    }
-
-    expect(currentSection("/boards", manifests[0].sections.staff)).toBeNull();
-    expect(currentSection(undefined, manifests[0].sections.staff)).toBeNull();
-  });
-
-  it("lists the Roster first among the staff switcher's Core apps, Admin only for admins, and none to a Student account", () => {
-    expect(hrefs(nav("staff", "/home").coreItems)).toEqual(["/students", "/administration/history"]);
-    expect(hrefs(nav("staff", "/home", { isAdmin: true }).coreItems)).toEqual(["/students", "/administration/history", "/administration/users"]);
-
-    const first = (path: string) => nav("staff", path).coreItems[0];
-    expect(first("/home")).toMatchObject({ key: "roster", href: "/students", label: "nav.roster", current: false, count: null });
-    for (const [path] of ROSTER_PAGES) expect(first(path).current, path).toBe(true);
-
-    // A Student account's drawer already lists everything it may open, so its switcher has no apps.
-    for (const grants of [[], ["rollCallTaker"]] as const) {
-      const student = nav("student", "/me", { grants });
-      expect(student.coreItems).toEqual([]);
-      expect(student.rosterActive).toBe(false);
-    }
-  });
-
-  it("shows Students, Groups and Clubs in the sidebar and dock on the Roster's pages, with no overflow", () => {
-    for (const [path, current] of ROSTER_PAGES) {
-      const state = nav("staff", path);
-      expect(state.activeModule, path).toBeNull();
-      expect(state.rosterActive, path).toBe(true);
-      expect(state.visibleModules.some((m) => m.active), path).toBe(false);
-      expect(state.sidebarItems.map((i) => [i.href, i.label, i.current]), path).toEqual([
-        ["/students", "nav.students", current === "/students"],
-        ["/groups", "nav.groups", current === "/groups"],
-        ["/clubs", "nav.clubs", current === "/clubs"],
-      ]);
-      expect(state.mobileTabs, path).toEqual(state.sidebarItems);
-      expect(state.overflowTabs, path).toEqual([]);
-    }
-    // A path that merely starts like a Roster page isn't one, and a Student account has no Roster.
-    expect(nav("staff", "/students-old").rosterActive).toBe(false);
-    expect(nav("student", "/students").rosterActive).toBe(false);
-  });
-
-  it("shows Core tabs in the sidebar on Core pages and gates Admin to admins", () => {
-    const staff = nav("staff", "/administration/history", { isAdmin: false, unread: 3 });
-    expect(staff.activeModule).toBeNull();
-    expect(staff.home).toEqual({ href: "/home", current: false });
-    expect(staff.sidebarItems.map((i) => [i.href, i.current])).toEqual([
-      ["/inbox", false],
-      ["/administration/history", true],
-      ["/administration", false],
-    ]);
-    expect(staff.sidebarItems[0].count).toEqual({ n: 3, labelKey: "inbox.bellUnread" });
-
-    const admin = nav("staff", "/administration/users", { isAdmin: true, pendingUsers: 2 });
-    expect(admin.sidebarItems.map((i) => [i.href, i.current])).toEqual([
-      ["/inbox", false],
-      ["/administration/history", false],
-      ["/administration", false],
-      ["/administration/users", true],
-    ]);
-    expect(admin.sidebarItems[3].count).toEqual({ n: 2, labelKey: "nav.pendingUsers" });
-
-    const studentHome = nav("student", "/me", { unread: 1 });
-    expect(studentHome.home).toEqual({ href: "/me", current: true });
-    expect(studentHome.sidebarItems.find((i) => i.href === "/me/inbox")?.count).toEqual({ n: 1, labelKey: "inbox.bellUnread" });
-    expect(nav("student", "/me/inbox/settings").home.current).toBe(false);
-  });
-
-  it("aggregates Module badges and counts attention outside the active Module and Admin page", () => {
-    const counts = {
-      schedules: {
-        "/submissions": { n: 2, label: "2 pending" },
-        "/exceptions": { n: 0, label: "ignored" },
-      },
-      attendance: { "/attendance": { n: 1, label: "1 open" } },
-      duties: { "/duties": { n: 3, label: "3 unassigned" } },
-    };
-
-    const onBoard = nav("staff", "/board", { isAdmin: true, counts, pendingUsers: 4 });
-    expect(onBoard.visibleModules.map((m) => [m.module.id, m.badge])).toEqual([
-      ["schedules", { n: 2, label: "2 pending" }],
-      ["attendance", { n: 1, label: "1 open" }],
-      ["duties", { n: 3, label: "3 unassigned" }],
-    ]);
-    // Excludes active Module (schedules: 2); includes attendance (1) + duties (3) + pendingUsers (4).
-    expect(onBoard.otherAttention).toBe(8);
-    // The waiting Uni plan submissions sit on Uni plans, not on Students.
-    expect(onBoard.sidebarItems.find((i) => i.href === "/submissions")?.count).toEqual({ n: 2, label: "2 pending" });
-
-    // The Roster carries no count: neither its switcher entry nor its rows. On its pages no
-    // Module is active, so Schedules' waiting submissions count as attention elsewhere.
-    const onStudents = nav("staff", "/students", { isAdmin: true, counts, pendingUsers: 4 });
-    expect(onStudents.coreItems.find((i) => i.key === "roster")?.count).toBeNull();
-    expect(onStudents.sidebarItems.map((i) => i.count)).toEqual([null, null, null]);
-    expect(onStudents.visibleModules.find((m) => m.module.id === "schedules")?.badge).toEqual({ n: 2, label: "2 pending" });
-    expect(onStudents.otherAttention).toBe(10);
-
-    // On the Users console, pendingUsers is no longer "other" attention; all three Modules are.
-    const onAdmin = nav("staff", "/administration/users", { isAdmin: true, counts, pendingUsers: 4 });
-    expect(onAdmin.otherAttention).toBe(6);
-
-    // Non-admins never include pendingUsers in otherAttention.
-    const nonAdmin = nav("staff", "/board", { isAdmin: false, counts, pendingUsers: 4 });
-    expect(nonAdmin.otherAttention).toBe(4);
   });
 });
 
@@ -409,47 +255,115 @@ describe("The fixed Navigation (ADR 0016)", () => {
   });
 });
 
-describe("A Student account's drawer", () => {
-  it("is one flat list on every page, without a Module's name over it, marking the page it is on", () => {
-    // Home only on Home, and My week not on the Uni plan.
-    const currentOn = {
-      "/me": "/me",
-      "/me/week": "/me/week",
-      "/me/week/uni-plan/edit": "/me/week/uni-plan",
-      "/me/duties": "/me/duties",
-      "/me/attendance": "/me/attendance",
-      "/me/inbox/settings": "/me/inbox",
-      "/students": null,
-      "/attendance": null,
+describe("The phone's tab bar (ADR 0016)", () => {
+  const tabs = (state: ReturnType<typeof nav>) => state.tabBar.map((t) => [t.label, t.href]);
+
+  const STAFF_TABS = [
+    ["nav.home", "/home"],
+    ["nav.board", "/board"],
+    ["attendance.nav.rollCalls", "/attendance"],
+    ["nav.students", "/students"],
+    ["nav.account", null],
+  ];
+  const STUDENT_TABS = [
+    ["nav.home", "/me"],
+    ["nav.myWeek", "/me/week"],
+    ["duties.nav.myDuties", "/me/duties"],
+    ["attendance.nav.myAttendance", "/me/attendance"],
+    ["nav.account", null],
+  ];
+
+  // [path, the one current tab's href]
+  const STAFF_PATHS = [
+    ["/home", "/home"],
+    ["/board", "/board"],
+    ["/submissions", "/board"],
+    ["/attendance/12", "/attendance"],
+    ["/attendance/report", "/attendance"],
+    ["/students/12/plan", "/students"],
+    ["/groups", "/students"],
+    ["/duties", null],
+    ["/inbox", null],
+    ["/admin", null],
+  ] as const;
+
+  it.each(STAFF_PATHS)("shows the same five staff tabs on %s, with %s current", (path, current) => {
+    const state = nav("staff", path, { grants: ["rollCallTaker"], isAdmin: path === "/admin" });
+    expect(tabs(state)).toEqual(STAFF_TABS);
+    expect(state.tabBar.filter((t) => t.current).map((t) => t.href)).toEqual(current ? [current] : []);
+  });
+
+  it.each([
+    ["/me", [], "/me"],
+    ["/me/week", [], "/me/week"],
+    ["/me/week/uni-plan", [], "/me/week"],
+    ["/me/duties", [], "/me/duties"],
+    ["/me/attendance", [], "/me/attendance"],
+    ["/me/inbox", [], null],
+    ["/attendance/12", ["rollCallTaker"], null],
+    ["/me/week", ["rollCallTaker"], "/me/week"],
+  ] as const)("shows the same five student tabs on %s with grants %j, %s current", (path, grants, current) => {
+    const state = nav("student", path, { grants: [...grants] });
+    expect(tabs(state)).toEqual(STUDENT_TABS);
+    expect(state.tabBar.filter((t) => t.current).map((t) => t.href)).toEqual(current ? [current] : []);
+  });
+
+  it("dots Home when anything is unread, and an area's tab when the area has a non-zero badge", () => {
+    const dots = (state: ReturnType<typeof nav>) => state.tabBar.filter((t) => t.dot).map((t) => t.key);
+    expect(dots(nav("staff", "/board"))).toEqual([]);
+    expect(dots(nav("staff", "/board", { unread: 2 }))).toEqual(["home"]);
+
+    const counts = {
+      schedules: { "/submissions": { n: 2, label: "2 pending" }, "/exceptions": { n: 0, label: "ignored" } },
+      attendance: { "/attendance": { n: 1, label: "1 open" } },
+      duties: { "/duties": { n: 3, label: "3 unassigned" } },
     };
-    for (const [path, current] of Object.entries(currentOn)) {
-      const state = nav("student", path, { grants: [] });
-      expect(state.activeModule, path).toBeNull();
-      expect(state.sidebarItems.map((i) => [i.href, i.current]), path).toEqual(STUDENT_DRAWER.map((href) => [href, href === current]));
-    }
+    // Duties has no tab, so its count shows nowhere on the bar.
+    expect(dots(nav("staff", "/students", { counts, unread: 1 }))).toEqual(["home", "board", "attendance"]);
+    expect(dots(nav("staff", "/students", { counts: { schedules: {} } }))).toEqual([]);
+    expect(dots(nav("student", "/me", { counts: { duties: { "/me/duties": { n: 1, label: "1 change" } } } }))).toEqual(["duties"]);
   });
 
-  it("puts the first four in the mobile dock and the rest in its overflow", () => {
-    const state = nav("student", "/me");
-    expect(hrefs(state.mobileTabs)).toEqual(STUDENT_DRAWER.slice(0, 4));
-    expect(hrefs(state.overflowTabs)).toEqual(STUDENT_DRAWER.slice(4));
+  it("names every tab and gives each an icon", () => {
+    for (const state of [nav("staff", "/home"), nav("student", "/me")]) {
+      for (const t of state.tabBar) expect(t.coreIcon ?? t.icon, t.key).toBeTruthy();
+    }
   });
 });
 
-describe("Roll call takers' navigation", () => {
-  it("adds Roll calls, not the Report, to the end of a taker's drawer and marks it on Attendance's pages; staff are unaffected", () => {
-    expect(hrefs(nav("student", "/me/week", { grants: ["rollCallTaker"] }).sidebarItems)).toEqual([...STUDENT_DRAWER, "/attendance"]);
+describe("Area tab rows", () => {
+  const row = (shell: Shell, path: string) => nav(shell, path).areaTabs?.items.map((i) => [i.href, i.current]) ?? null;
 
-    for (const path of ["/attendance", "/attendance/12"]) {
-      const taker = nav("student", path, { grants: ["rollCallTaker"] });
-      expect(taker.activeModule, path).toBeNull();
-      expect(hrefs(taker.sidebarItems.filter((i) => i.current)), path).toEqual(["/attendance"]);
+  it("lists an area's pages on each of its pages, the page itself current", () => {
+    expect(row("staff", "/board")).toEqual([["/board", true], ["/exceptions", false], ["/submissions", false]]);
+    expect(row("staff", "/exceptions")).toEqual([["/board", false], ["/exceptions", true], ["/submissions", false]]);
+    expect(row("staff", "/attendance/report")).toEqual([["/attendance", false], ["/attendance/report", true]]);
+    expect(row("staff", "/duties/draft")).toEqual([["/duties", false], ["/duties/draft", true], ["/duties/archive", false]]);
+    expect(row("staff", "/clubs")).toEqual([["/students", false], ["/groups", false], ["/clubs", true]]);
+  });
+
+  it("shows on phones only for staff, and has none on Home, Settings, the inbox or a page below an area's pages", () => {
+    expect(nav("staff", "/board").areaTabs?.everywhere).toBe(false);
+    for (const path of ["/home", "/inbox", "/admin", "/settings", "/students/12", "/attendance/12", "/students/12/plan"]) {
+      expect(row("staff", path), path).toBeNull();
     }
+  });
 
-    // Staff hold no grant, so passing one changes nothing.
-    expect(hrefs(nav("staff", "/attendance", { grants: ["rollCallTaker"] }).sidebarItems)).toEqual(["/attendance", "/attendance/report"]);
+  it("makes the Uni plan a tab of My week for a Student account, on every screen size", () => {
+    const week = nav("student", "/me/week").areaTabs;
+    expect(week?.everywhere).toBe(true);
+    expect(row("student", "/me/week")).toEqual([["/me/week", true], ["/me/week/uni-plan", false]]);
+    expect(row("student", "/me/week/uni-plan")).toEqual([["/me/week", false], ["/me/week/uni-plan", true]]);
+    expect(row("student", "/me/week/uni-plan/edit")).toBeNull();
+    for (const path of ["/me", "/me/duties", "/me/attendance"]) expect(row("student", path), path).toBeNull();
+  });
+
+  it("carries the badges of the pages", () => {
+    const counts = { schedules: { "/submissions": { n: 2, label: "2 pending" } } };
+    expect(nav("staff", "/board", { counts }).areaTabs?.items.map((i) => i.count?.n ?? null)).toEqual([null, null, 2]);
   });
 });
+
 
 describe("registry composition", () => {
   it("collects each optional contribution from the Modules that have it, in registry order", () => {
