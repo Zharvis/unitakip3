@@ -3,6 +3,7 @@
 // locale formatting and Rate band classification. Pure and client-safe; used across Attendance
 // reporting, My attendance, Settings, History and RateValue.
 import type { I18n } from "@/lib/i18n/core";
+import { localDayKey, shiftDayKey } from "@/lib/time";
 
 /** Mark weights and Rate band levels are whole percentages from 0 to 100, in steps of this. */
 export const PERCENT_STEP = 5;
@@ -98,6 +99,63 @@ export function attendanceRates({
     bySection: sections.map((ids) => averageRates(ids.map((id) => byStudent.get(id)))),
     overall: averageRates(byStudent.values()),
   };
+}
+
+/** A cell with the instant its Roll call started, so it can be placed on a facility-local day. */
+export type DatedCell = RateCell & { startedAt: string };
+
+/** The `count` facility-local days ending on the day of `now`, oldest first, as "YYYY-MM-DD". */
+export function lastDays(now: Date, count: number): string[] {
+  const today = localDayKey(now);
+  return Array.from({ length: count }, (_, i) => shiftDayKey(today, i + 1 - count));
+}
+
+/** Cells whose Roll call started on one of `days`, each pooled under the day it started on. */
+function pooledByDay(cells: readonly DatedCell[], marks: readonly { id: number; weight: number | null }[], days: readonly string[]) {
+  const index = new Map(days.map((day, i) => [day, i]));
+  const inDays: RateCell[] = [];
+  for (const { startedAt, ...cell } of cells) {
+    const i = index.get(localDayKey(startedAt));
+    if (i !== undefined) inDays.push({ ...cell, rollCallId: i });
+  }
+  return attendanceRates({ cells: inDays, marks }).byRollCall;
+}
+
+/**
+ * The Attendance rate of each of `days` (facility-local, "YYYY-MM-DD"), in the order given: the
+ * counted marks of all that day's cells pooled, by the same rule as `attendanceRates` (ADR 0010).
+ * A day with nothing counted is null, a gap, never 0%. Pass only cells of saved Roll calls.
+ */
+export function dailyRates({
+  cells,
+  marks,
+  days,
+}: {
+  cells: readonly DatedCell[];
+  marks: readonly { id: number; weight: number | null }[];
+  days: readonly string[];
+}): { day: string; percent: number | null }[] {
+  const byDay = pooledByDay(cells, marks, days);
+  return days.map((day, i) => ({ day, percent: byDay.get(i) ?? null }));
+}
+
+/** The rate of all cells started on the facility-local days of `period` pooled, or null with nothing counted. */
+export function periodRate({
+  cells,
+  marks,
+  period,
+}: {
+  cells: readonly DatedCell[];
+  marks: readonly { id: number; weight: number | null }[];
+  period: { from: string; to: string };
+}): number | null {
+  const inPeriod = cells
+    .filter((c) => {
+      const day = localDayKey(c.startedAt);
+      return day >= period.from && day <= period.to;
+    })
+    .map(({ studentId, markId }): RateCell => ({ studentId, markId, rollCallId: 0 }));
+  return attendanceRates({ cells: inPeriod, marks }).byRollCall.get(0) ?? null;
 }
 
 /**

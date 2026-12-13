@@ -100,7 +100,14 @@ Notification about the grant.
 
 ### Home on staff
 
-Staff Home has no Attendance tile any more (ADR 0016). Open Roll calls show as a chip in its
+Staff Home has no Attendance tile any more (ADR 0016); Attendance contributes an **attendance** part
+(order 40, `staff-home.tsx`, data in `home-rates.ts`) instead. It shows the Attendance rate today
+and this facility-local week (Monday to Sunday), each coloured by its Rate band (current Mark
+weights, ADR 0010) or "No Roll calls yet" when nothing counted, and a 14-day trend of one bar per
+facility-local day ending today. All of it comes from the cells of saved Roll calls (open ones are
+ignored) through `rate.ts` (`dailyRates`, `periodRate`, `lastDays`): a day's rate pools all its counted
+marks, and a day with none is a gap, never 0%. The part links to the Report for the 14 days, and
+each rate to the Report for its own range. Open Roll calls show as a chip in its
 needs-attention row, linking to Roll calls (the entry's `attention`, the same count as the Roll
 calls badge). A Roll call taker's open Roll calls stay a part of their Student Home.
 

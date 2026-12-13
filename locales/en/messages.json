@@ -948,6 +948,20 @@
       "open": "{count, plural, one {# roll call open} other {# roll calls open}}",
       "continue": "Continue {title} ({when})"
     },
+    "home": {
+      "title": "Attendance",
+      "today": "Today",
+      "week": "This week",
+      "none": "No Roll calls yet",
+      "trend": "Last 14 days",
+      "trendLabel": "Daily attendance rate, last 14 days",
+      "trendSummary": "Average {average, number, percent} over {days, plural, one {# day} other {# days}} with Roll calls; the other days have none.",
+      "trendNone": "No Roll calls in the last 14 days.",
+      "day": "Day",
+      "rate": "Rate",
+      "gap": "No Roll calls",
+      "report": "Open the Attendance report"
+    },
     "overview": {
       "title": "Roll calls",
       "empty": "No roll calls yet.",
