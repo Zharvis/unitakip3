@@ -151,6 +151,7 @@
     "updating": "Updating",
     "untilTime": "until {time}",
     "noMatch": "No student matches “{query}”",
+    "searching": "Searching for “{query}”",
     "daySchedule": "Day schedule",
     "dayNow": "now",
     "dayError": "Couldn't load the day schedule.",
@@ -1374,6 +1375,7 @@
     "name": "Duties",
     "nav": {
       "active": "Active plan",
+      "dutyPlan": "Duty plan",
       "archive": "Archive",
       "myDuties": "Duties",
       "draft": "Draft"

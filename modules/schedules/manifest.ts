@@ -5,6 +5,7 @@
 import { createElement } from "react";
 import { CalendarClock, CalendarDays, CalendarRange, GraduationCap, LayoutDashboard } from "./icons";
 import type { ModuleManifest } from "@/lib/module-manifest";
+import { HOLIDAYS_HREF, LOCATIONS_HREF } from "./links";
 
 export const manifest = {
   id: "schedules",
@@ -28,6 +29,11 @@ export const manifest = {
       { href: "/me/week/uni-plan", label: "nav.uniPlan", icon: createElement(GraduationCap), nested: true },
     ],
   },
+  // Places in Administration -> Schedules.
+  searchPages: [
+    { href: HOLIDAYS_HREF, label: "settings.holidays" },
+    { href: LOCATIONS_HREF, label: "nav.locations" },
+  ],
   notifications: [
     {
       id: "uni_plan_submission_waiting",

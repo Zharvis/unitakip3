@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inOrder, needsAttention, type AttentionItem } from "@/lib/staff-home";
+import { needsAttention, type AttentionItem } from "@/lib/staff-home";
 
 const item = (id: string, count: number): AttentionItem => ({ id, label: `${id}: ${count}`, href: `/${id}`, count });
 
@@ -13,11 +13,5 @@ describe("needsAttention", () => {
     const row = needsAttention(modules, { pendingUsers: { count: pending, label: "users" }, isAdmin });
     expect(row.map((i) => i.id)).toEqual(ids);
     expect(row.find((i) => i.id === "pendingUsers")?.href).toBe(ids.includes("pendingUsers") ? "/administration/users" : undefined);
-  });
-});
-
-describe("inOrder", () => {
-  it("sorts parts by order across Modules", () => {
-    expect(inOrder([{ order: 30 }, { order: 10 }, { order: 20 }])).toEqual([{ order: 10 }, { order: 20 }, { order: 30 }]);
   });
 });

@@ -9,6 +9,7 @@ import { useI18n } from "@/lib/i18n/client";
 import { groupByDutyArea } from "@/modules/duties/duty-order";
 import type { CoverageSummary } from "@/modules/duties/workspace-model";
 import { Tip } from "@/components/ui/tooltip";
+import { DUTY_TYPES_HREF } from "@/modules/duties/links";
 
 /**
  * Reusable Coverage (`Verteilung`) panel showing live active-Student counts per active Duty type
@@ -41,7 +42,7 @@ export function CoveragePanel({
         <Empty>{t("duties.active.noActiveTypes")}</Empty>
         {showSettingsLink && (
           <div>
-            <Link href="/administration/duties#types" className={btn.secondary}>
+            <Link href={DUTY_TYPES_HREF} className={btn.secondary}>
               <Settings aria-hidden />
               {t("duties.active.openSettings")}
             </Link>

@@ -76,10 +76,10 @@ export type NotificationSettingGroupView = {
 /** Minimum interval between focus/visibility-triggered unread-count refreshes (30s). */
 export const UNREAD_REFRESH_MIN_INTERVAL_MS = 30_000;
 
-/** Window event dispatched by inbox mutations so the top-bar bell refreshes immediately. */
+/** Window event dispatched by inbox mutations so the bell refreshes immediately. */
 export const NOTIFICATIONS_CHANGED_EVENT = "unitakip:notifications-changed";
 
-/** Dispatches a client-side event telling the top-bar bell to refresh its unread count now. */
+/** Dispatches a client-side event telling the bell to refresh its unread count now. */
 export function notifyNotificationsChanged(): void {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent(NOTIFICATIONS_CHANGED_EVENT));
@@ -87,7 +87,7 @@ export function notifyNotificationsChanged(): void {
 }
 
 /**
- * Formats an unread count for the top-bar badge: returns null at 0 (hide badge), exact numbers up
+ * Formats an unread count for the bell's badge: returns null at 0 (hide badge), exact numbers up
  * to 99, and `"99+"` above 99.
  */
 export function formatUnreadBadge(count: number): string | null {

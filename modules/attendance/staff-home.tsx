@@ -6,13 +6,11 @@ import Link from "next/link";
 import { staffHomePart } from "@/lib/staff-home";
 import { HomePartCard } from "@/components/home-part-card";
 import type { I18n } from "@/lib/i18n/core";
-import { Tip } from "@/components/ui/tooltip";
 import { RateValue } from "./components/rate-value";
+import { TrendBars } from "./components/trend-bars";
 import { homeRates, type HomeRates } from "./home-rates";
-import { band, formatPercent, type Band, type Levels } from "./rate";
+import { band, formatPercent, type Levels } from "./rate";
 import { reportHref } from "./report-period";
-
-const BAR_TONES: Record<Band, string> = { green: "bg-ok", yellow: "bg-warn", red: "bg-danger" };
 
 function RateLink({ t, label, rate, levels, href }: { t: I18n["t"]; label: string; rate: number | null; levels: Levels; href: string }) {
   return (
@@ -44,22 +42,14 @@ function Trend({ i18n, rates }: { i18n: I18n; rates: HomeRates }) {
         <span className="font-semibold text-ink">{t("attendance.home.trend")}</span>{" "}
         {counted.length === 0 ? t("attendance.home.trendNone") : t("attendance.home.trendSummary", { average: average / 100, days: counted.length })}
       </figcaption>
-      <div aria-hidden className="flex h-24 items-end gap-0.5 border-b border-line">
-        {rates.trend.map(({ day, percent }) => (
-          <Tip key={day} label={`${f.isoDate(day)}: ${percent === null ? t("attendance.home.gap") : formatPercent(t, percent)}`}>
-            <div className="flex h-full flex-1 items-end">
-              {percent === null ? (
-                <div className="h-1 w-full border-t-2 border-dashed border-line" />
-              ) : (
-                <div
-                  className={`w-full rounded-t-[4px] ${BAR_TONES[band(percent, rates.levels)]}`}
-                  style={{ height: `${Math.max(percent, 2)}%` }}
-                />
-              )}
-            </div>
-          </Tip>
-        ))}
-      </div>
+      <TrendBars
+        bars={rates.trend.map(({ day, percent }) => ({
+          day,
+          tip: `${f.isoDate(day)}: ${percent === null ? t("attendance.home.gap") : formatPercent(t, percent)}`,
+          percent,
+          tone: band(percent ?? 0, rates.levels),
+        }))}
+      />
       <table className="sr-only">
         <caption>{t("attendance.home.trendLabel")}</caption>
         <thead>

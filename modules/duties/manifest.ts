@@ -3,6 +3,7 @@
 import { createElement } from "react";
 import { Archive, ClipboardList, PencilLine } from "./icons";
 import type { ModuleManifest } from "@/lib/module-manifest";
+import { DUTY_TYPES_HREF } from "./links";
 
 /** Notification kind ids, declared here and imported by `notifications.ts` (one source). */
 export const DUTIES_UPDATED = "duties_updated";
@@ -37,6 +38,11 @@ export const manifest = {
       },
     ],
   },
+  searchPages: [
+    // The active plan page is also found as "Duty plan"; the duty types are set in Administration.
+    { href: "/duties", label: "duties.nav.dutyPlan" },
+    { href: DUTY_TYPES_HREF, label: "duties.settings.types" },
+  ],
   notifications: [
     {
       id: DUTIES_UPDATED,

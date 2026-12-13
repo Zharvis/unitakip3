@@ -37,6 +37,13 @@ export type GuideSection = {
   nested?: boolean;
 };
 
+/**
+ * A page the search palette finds beyond the sidebar's: a place inside Administration (a section
+ * of the Module's category) or another name for one of the Module's pages. A page already in the
+ * Navigation at `href` keeps its own name and gains `label` as another word that finds it.
+ */
+export type SearchPage = { href: string; label: MessageKey };
+
 /** A Notification kind a Module (or Core) declares (client-safe metadata). */
 export type NotificationKindMeta = {
   /** Unique within its Module (e.g. "uni_plan_submission_waiting"). */
@@ -76,6 +83,8 @@ export type ModuleManifest = {
    * with a `grant` is there only for Users holding it.
    */
   sections: Record<Shell, readonly GuideSection[]>;
+  /** Pages the search palette finds besides its sections (no Core code names a Module's URLs, ADR 0003). */
+  searchPages?: readonly SearchPage[];
   /** Notification kinds this Module sends, in display order; empty/omitted if none. */
   notifications?: readonly NotificationKindMeta[];
 };
@@ -315,8 +324,8 @@ function areaTabsOf(
   const exact = (items: readonly ShellNavItem[]): ShellNavItem[] | null =>
     items.length > 1 && items.some((i) => i.href === path) ? items.map((i) => ({ ...i, current: i.href === path })) : null;
   if (shell === "staff") {
-    const items = exact(areas.find((a) => a.pages.some((p) => p.href === path))?.pages ?? []);
     const area = areas.find((a) => a.pages.some((p) => p.href === path));
+    const items = exact(area?.pages ?? []);
     return items && area ? { area: area.label, items, everywhere: false } : null;
   }
   // The nested sections of a page (the Uni plan in My week), as tabs beside it.
@@ -326,7 +335,7 @@ function areaTabsOf(
   if (!parent) return null;
   const nested = sections.filter((s) => s.nested && under(s.href, parent.href));
   const items = exact([
-    { key: parent.key, href: parent.href, label: parent.label, icon: navItemIconOf(parent), current: false, count: parent.count },
+    { key: parent.key, href: parent.href, label: parent.label, icon: parent.icon!, current: false, count: parent.count },
     ...nested.map((s): ShellNavItem => ({ key: s.href, href: s.href, label: s.label, icon: s.icon, current: false, count: null })),
   ]);
   return items ? { area: parent.label, items, everywhere: true } : null;
@@ -441,11 +450,17 @@ function fixedNavigation<M extends ModuleManifest>({
       ...sections.filter((e) => !e.section.grant).toSorted((a, b) => (a.section.drawerOrder ?? 0) - (b.section.drawerOrder ?? 0)),
       ...sections.filter((e) => e.section.grant),
     ].filter((e) => !e.section.nested);
-    // Home only on itself; elsewhere the longest matching href, the Uni plan counting for My week.
+    // Home only on itself; elsewhere the longest matching href, a nested page (the Uni plan)
+    // counting for the entry it sits under (My week).
     const cur = currentSection(path, sections.map((e) => e.section));
+    const curNested = sections.find((e) => e.section.nested && e.section.href === cur);
+    const parentHref = curNested
+      ? ordered
+          .filter((e) => under(curNested.section.href, e.section.href))
+          .toSorted((a, b) => b.section.href.length - a.section.href.length)[0]?.section.href
+      : undefined;
     const flat = ordered.map(({ id, section }): NavArea => {
-      const nestedUnder = sections.some((e) => e.section.nested && e.section.href === cur);
-      const current = cur === section.href || (nestedUnder && section.href === "/me/week");
+      const current = cur === section.href || parentHref === section.href;
       return {
         id: `${id}:${section.href}`,
         key: `${id}:${section.href}`,
@@ -472,9 +487,4 @@ function fixedNavigation<M extends ModuleManifest>({
       }
     : null;
   return { areas, bottom: { administration, bell } };
-}
-
-/** The icon of an item that has a manifest icon (the areas of a Student account do). */
-function navItemIconOf(item: ShellNavItem): ManifestIcon {
-  return item.icon!;
 }

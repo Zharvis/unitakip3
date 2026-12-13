@@ -7,6 +7,7 @@ import { check, parsePublicId } from "@/lib/action";
 import { kindSections } from "@/lib/group-kind";
 import { getGroups, groupOf } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
+import * as students from "@/lib/students";
 import { studentHref } from "@/lib/routes";
 import type { Supabase } from "@/lib/supabase";
 import { OVERVIEW_TAB, STUDENT_TAB_PARAM, studentTab } from "@/lib/roster";
@@ -26,6 +27,7 @@ import {
   setStudentGroup,
   updateStudent,
 } from "../actions";
+import { administrationCategoryHref } from "@/lib/module-manifest";
 
 export const generateMetadata = pageTitle("students.pageTitle");
 
@@ -52,19 +54,11 @@ async function Student({ params, searchParams }: Pick<Props, "params" | "searchP
   const [{ supabase, staff }, i18n, query] = await Promise.all([requireStaff(), getI18n(), searchParams]);
   const { t } = i18n;
 
-  const [{ data: student }, groups] = await Promise.all([
-    supabase
-      .from("students")
-      .select("id, public_id, first_name, last_name, is_active, group_members(group_id, group_kind)")
-      .eq("public_id", publicId)
-      .maybeSingle()
-      .then(check),
-    getGroups(supabase),
-  ]);
+  const [student, groups] = await Promise.all([students.byPublicId(supabase, publicId), getGroups(supabase)]);
   if (!student) notFound();
 
-  const name = t("common.fullName", { first: student.first_name, last: student.last_name });
-  const memberOf = new Set(student.group_members.map((m) => m.group_id));
+  const name = t("common.fullName", { first: student.firstName, last: student.lastName });
+  const memberOf = new Set(student.memberships.map((m) => m.group_id));
   const memberships = groups.filter((g) => memberOf.has(g.id));
   const open = studentTab(
     query[STUDENT_TAB_PARAM],
@@ -85,8 +79,8 @@ async function Student({ params, searchParams }: Pick<Props, "params" | "searchP
             {t("nav.students")}
           </Link>
           <h1 className="text-2xl font-bold tracking-[-0.01em]">{name}</h1>
-          {!student.is_active && <Badge>{t("common.inactive")}</Badge>}
-          <Link href={`/administration/history?student=${student.public_id}`} className={`${btn.secondary} ms-auto`}>
+          {!student.isActive && <Badge>{t("common.inactive")}</Badge>}
+          <Link href={`${administrationCategoryHref("history")}?student=${student.publicId}`} className={`${btn.secondary} ms-auto`}>
             <History aria-hidden />
             {t("nav.history")}
           </Link>
@@ -108,7 +102,7 @@ async function Student({ params, searchParams }: Pick<Props, "params" | "searchP
           {tabs.map((tab) => (
             <Link
               key={tab.id}
-              href={studentHref(student.public_id, { tab: tab.id })}
+              href={studentHref(student.publicId, { tab: tab.id })}
               aria-current={tab.id === open ? "page" : undefined}
               className={tab.id === open ? btn.primary : btn.ghost}
             >
@@ -128,13 +122,7 @@ async function Student({ params, searchParams }: Pick<Props, "params" | "searchP
             supabase={supabase}
             i18n={i18n}
             viewer={staff}
-            student={{
-              id: student.id,
-              publicId: student.public_id,
-              firstName: student.first_name,
-              lastName: student.last_name,
-              isActive: student.is_active,
-            }}
+            student={student}
           />
         </PanelSlot>
       ) : (
@@ -155,13 +143,7 @@ async function Overview({
 }: {
   supabase: Supabase;
   isAdmin: boolean;
-  student: {
-    id: number;
-    first_name: string;
-    last_name: string;
-    is_active: boolean;
-    group_members: Parameters<typeof groupOf>[0];
-  };
+  student: students.StudentByPublicId;
   name: string;
   groups: Awaited<ReturnType<typeof getGroups>>;
   memberOf: Set<number>;
@@ -190,7 +172,7 @@ async function Overview({
 
       {kindSections(groups).map(({ kind, items }) =>
         kind === "group" ? (
-          <GroupCard key={kind} studentId={student.id} options={items} groupId={groupOf(student.group_members)} />
+          <GroupCard key={kind} studentId={student.id} options={items} groupId={groupOf(student.memberships)} />
         ) : (
           <ClubsCard key={kind} studentId={student.id} options={items} memberOf={memberOf} />
         ),
@@ -207,7 +189,7 @@ async function Overview({
             <dt className="text-mute">{t("students.details.notes")}</dt>
             <dd className="whitespace-pre-line">{notes || "—"}</dd>
             <dt className="text-mute">{t("students.details.status")}</dt>
-            <dd>{t(student.is_active ? "students.details.isActive" : "students.details.isInactive")}</dd>
+            <dd>{t(student.isActive ? "students.details.isActive" : "students.details.isInactive")}</dd>
           </dl>
         }
         extra={
@@ -228,11 +210,11 @@ async function Overview({
         <div className="flex flex-wrap gap-3">
           <Field>
             <FieldLabel>{t("students.firstName")}</FieldLabel>
-            <Input name="first_name" required defaultValue={student.first_name} />
+            <Input name="first_name" required defaultValue={student.firstName} />
           </Field>
           <Field>
             <FieldLabel>{t("students.lastName")}</FieldLabel>
-            <Input name="last_name" required defaultValue={student.last_name} />
+            <Input name="last_name" required defaultValue={student.lastName} />
           </Field>
         </div>
         <Field>
@@ -240,7 +222,7 @@ async function Overview({
           <Textarea name="notes" rows={2} defaultValue={notes ?? ""} />
         </Field>
         <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
-          <Checkbox name="is_active" defaultChecked={student.is_active} />
+          <Checkbox name="is_active" defaultChecked={student.isActive} />
           {t("students.details.active")}
         </label>
       </EditableCard>

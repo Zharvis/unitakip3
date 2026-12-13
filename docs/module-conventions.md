@@ -15,7 +15,8 @@ lower case (`schedules`, `attendance`, …).
   `app/[lang]/(settings)/`, whose layout picks the viewer's shell like `(roll-calls)`. Its sections
   (Account, Language, Appearance, Notifications, About) are Core and nothing in them is facility-wide.
   The inbox's settings link is `/settings#notifications`; `/inbox/settings` and `/me/inbox/settings`
-  redirect there (`lib/access.ts`).
+  redirect there (`lib/access.ts`). That table holds only Core URLs: a Module's own legacy URL redirects
+  from a page in its route group (`/locations` -> Administration -> Schedules).
 - The Roster (ADR 0011, `lib/roster.ts`) owns `/students`, `/groups` and `/clubs`. The plan editors
   under those URLs (`/students/[id]/plan`, `/groups/[id]/plan`, `/clubs/[id]/plan`) are Schedules'
   pages and stay in `(schedules)`, next to their Server Actions; the guide shows them as part of

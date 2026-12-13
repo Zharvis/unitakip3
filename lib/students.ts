@@ -11,6 +11,7 @@
 import "server-only";
 import { UserError, check, idArg, parsePublicId, throwFor } from "@/lib/action";
 import type { GroupKind } from "@/lib/group-kind";
+import type { Membership } from "@/lib/groups";
 import { groupSections, type GroupSection } from "@/lib/group-sections";
 import { ROSTER_FLAGS, type RosterFlag } from "@/lib/roster";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
@@ -87,12 +88,38 @@ export async function active(supabase: Supabase, { groupId }: { groupId: number 
   return rows.map((s) => ({ id: s.id, publicId: s.public_id, firstName: s.first_name, lastName: s.last_name }));
 }
 
+/** An active Student with their current Group and Club memberships, as the board reads them. */
+export type ActiveStudentWithMemberships = ActiveStudent & { outsidePaused: boolean; memberships: Membership[] };
+
+/**
+ * Every active Student with their current memberships (not dated: a Group filter on the board
+ * uses today's members at any shown instant) and whether the Outside is paused for them.
+ */
+export async function activeWithMemberships(supabase: Supabase): Promise<ActiveStudentWithMemberships[]> {
+  const { data } = check(
+    await supabase
+      .from("students")
+      .select("id, public_id, first_name, last_name, outside_paused, group_members(group_id, group_kind)")
+      .eq("is_active", true),
+  );
+  return data.map((s) => ({
+    id: s.id,
+    publicId: s.public_id,
+    firstName: s.first_name,
+    lastName: s.last_name,
+    outsidePaused: s.outside_paused,
+    memberships: s.group_members,
+  }));
+}
+
 export type StudentByPublicId = {
   id: number;
   publicId: string;
   firstName: string;
   lastName: string;
   isActive: boolean;
+  /** Their Group and Clubs. */
+  memberships: Membership[];
 };
 
 /**
@@ -105,7 +132,7 @@ export async function byPublicId(supabase: Supabase, publicId: string): Promise<
   const { data } = check(
     await supabase
       .from("students")
-      .select("id, public_id, first_name, last_name, is_active")
+      .select("id, public_id, first_name, last_name, is_active, group_members(group_id, group_kind)")
       .eq("public_id", parsed)
       .maybeSingle(),
   );
@@ -116,6 +143,7 @@ export async function byPublicId(supabase: Supabase, publicId: string): Promise<
     firstName: data.first_name,
     lastName: data.last_name,
     isActive: data.is_active,
+    memberships: data.group_members,
   };
 }
 

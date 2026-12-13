@@ -23,7 +23,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useShortcut, useShortcutHint } from "@ui-sdk/react/shortcuts";
-import { SearchContext, SearchPalette, SearchPaletteButton, SearchPaletteContext, useShellSearch } from "@/components/search-palette";
+import { ICON_BUTTON, SearchContext, SearchPalette, SearchPaletteButton, SearchPaletteContext, useShellSearch } from "@/components/search-palette";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent } from "@/components/ui/drawer";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -56,6 +56,7 @@ import {
   type ShellNavInput,
   type Shell,
   type ShellNavBadge,
+  type SearchPage,
   type ShellNavItem,
   type TabBarItem,
 } from "@/lib/module-manifest";
@@ -145,7 +146,7 @@ export type AppShellProps = {
   shell: Shell;
   /** Where the wordmark goes: the shell's landing page. */
   landing: string;
-  /** When set, the shell has search (staff), and Enter with nothing highlighted navigates here from other pages. */
+  /** When set, the shell has search (staff): the page that filters by the query (the Live board), where Enter with nothing highlighted goes from other pages. */
   searchHref?: string;
   modules: readonly ModuleManifest[];
   /** The Roster (staff only): an entry in the switcher, and the guide on its pages. */
@@ -417,9 +418,6 @@ function ShellChrome({
     [expanded],
   );
 
-  const iconBtn =
-    "relative grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink transition-colors hover:bg-sunken [&_svg]:size-5";
-
   const toggleSidebar = () => {
     if (matchesMedia(WIDE)) collapsedStore.write(!collapsed);
     else setDrawerAtPath((prev) => (prev === path ? null : path));
@@ -436,7 +434,7 @@ function ShellChrome({
       {account}
     </span>
   );
-  const account_ = (
+  const bellAndAccount = (
     <>
       {bellNode}
       {accountNode}
@@ -462,11 +460,12 @@ function ShellChrome({
             students: session.students ?? NO_STUDENTS,
             groups: session.groups ?? NO_GROUPS,
             pages: navigation,
+            extraPages: modules.flatMap((m) => m.searchPages ?? []),
             administration: session.administration ?? NO_CATEGORIES,
             t,
           })
         : [],
-    [searchHref, session.students, session.groups, session.administration, navigation, t],
+    [searchHref, session.students, session.groups, session.administration, navigation, modules, t],
   );
   const searchRow = searchHref ? <SearchRow onOpen={() => onPaletteOpenChange(true)} /> : null;
 
@@ -477,7 +476,7 @@ function ShellChrome({
       {tree}
       <div className="mt-auto flex flex-col gap-1 pt-4">
         {administration && <SidebarLink item={administration} onNavigate={() => setDrawerAtPath(null)} />}
-        {withAccount && <div className="flex items-center gap-1.5 px-1 py-1">{account_}</div>}
+        {withAccount && <div className="flex items-center gap-1.5 px-1 py-1">{bellAndAccount}</div>}
         <div className="border-t border-line pt-3">{footer}</div>
       </div>
     </ScrollArea>
@@ -496,7 +495,7 @@ function ShellChrome({
           >
             <Wordmark href={landing} />
             <div className="ms-auto flex shrink-0 items-center gap-1">
-              {searchHref && <SearchPaletteButton className={iconBtn} />}
+              {searchHref && <SearchPaletteButton />}
               {bellNode}
             </div>
           </header>
@@ -516,7 +515,7 @@ function ShellChrome({
               onClick={toggleSidebar}
               aria-expanded={wide ? !collapsed : drawerOpen}
               aria-label={t("nav.menu")}
-              className={iconBtn}
+              className={ICON_BUTTON}
             >
               <Menu aria-hidden />
             </Button>
@@ -529,7 +528,7 @@ function ShellChrome({
                 onClick={() => onPaletteOpenChange(true)}
                 aria-label={t("nav.searchLabel")}
                 data-tour="search-rail"
-                className={iconBtn}
+                className={ICON_BUTTON}
               >
                 <Search aria-hidden />
               </Button>
@@ -540,7 +539,7 @@ function ShellChrome({
           ))}
           <div className="mt-auto flex flex-col items-center gap-1 pt-4">
             {administration && <RailLink item={administration} />}
-            {mdUp && !docked && !drawerOpen && <div className="flex flex-col items-center gap-1.5 py-1">{account_}</div>}
+            {mdUp && !docked && !drawerOpen && <div className="flex flex-col items-center gap-1.5 py-1">{bellAndAccount}</div>}
           </div>
         </ScrollArea>
       </nav>
@@ -558,7 +557,7 @@ function ShellChrome({
               onClick={toggleSidebar}
               aria-expanded
               aria-label={t("nav.menu")}
-              className={`${iconBtn} ms-auto`}
+              className={`${ICON_BUTTON} ms-auto`}
             >
               <Menu aria-hidden />
             </Button>
@@ -572,7 +571,7 @@ function ShellChrome({
         <DrawerBackdrop />
         <DrawerContent aria-label={t("nav.main")} className="max-w-60 !rounded-none">
           <div className="flex h-14 shrink-0 items-center gap-2 px-3">
-            <DrawerClose aria-label={t("common.close")} className={iconBtn}>
+            <DrawerClose aria-label={t("common.close")} className={ICON_BUTTON}>
               <Menu aria-hidden />
             </DrawerClose>
             <Wordmark href={landing} />
@@ -650,21 +649,20 @@ function searchEntries({
   students,
   groups,
   pages,
+  extraPages,
   administration,
   t,
 }: {
   students: readonly SearchStudent[];
   groups: readonly SearchGroupItem[];
   pages: FixedNavigation;
+  extraPages: readonly SearchPage[];
   administration: readonly AdministrationCategory[];
   t: I18n["t"];
 }): SearchEntry[] {
-  const seen = new Set<string>();
-  const pageEntries: SearchEntry[] = [];
+  const pageEntries = new Map<string, SearchEntry>();
   const addPage = (href: string, label: MessageKey) => {
-    if (seen.has(href)) return;
-    seen.add(href);
-    pageEntries.push({ kind: "page", key: href, name: t(label), href });
+    if (!pageEntries.has(href)) pageEntries.set(href, { kind: "page", key: href, name: t(label), href });
   };
   for (const area of pages.areas) {
     addPage(area.href, area.label);
@@ -673,10 +671,16 @@ function searchEntries({
   if (pages.bottom.administration) addPage(pages.bottom.administration.href, pages.bottom.administration.label);
   addPage("/settings", "settings.title");
   for (const { id, label } of administration) addPage(administrationCategoryHref(id), label);
+  // The Modules' own: a page that exists already is found by this name too.
+  for (const { href, label } of extraPages) {
+    const existing = pageEntries.get(href);
+    if (existing) pageEntries.set(href, { ...existing, keywords: [...(existing.keywords ?? []), t(label)] });
+    else addPage(href, label);
+  }
   return [
     ...students.map((s) => ({ kind: "student" as const, key: s.publicId, name: s.name, href: studentHref(s.publicId) })),
     ...groups.map((g) => ({ kind: g.kind, key: g.publicId, name: g.name, href: `/${g.kind}s/${g.publicId}` })),
-    ...pageEntries,
+    ...pageEntries.values(),
   ];
 }
 

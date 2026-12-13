@@ -15,11 +15,11 @@ import * as students from "@/lib/students";
 import * as users from "@/lib/users";
 import { administrationCategories, guideCounts, manifests, shellLanding } from "@/modules/registry";
 
-/** Staff Home. */
-const HOME = "/home";
+/** Where the wordmark goes: Staff Home. */
+const LANDING = shellLanding("staff");
 
-/** Where the wordmark goes: the Live board, where staff open the app. */
-const LANDING = shellLanding("staff") ?? HOME;
+/** Where a search from another page lands: the Live board, which filters its rooms by the query. */
+const SEARCH_HREF = "/board";
 
 /**
  * The staff shell: on a computer one fixed sidebar (ADR 0016) with every area, and Administration,
@@ -31,7 +31,7 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
     <AppShell
       shell="staff"
       landing={LANDING}
-      searchHref={LANDING}
+      searchHref={SEARCH_HREF}
       modules={manifests}
       roster={roster}
       sessionBridge={

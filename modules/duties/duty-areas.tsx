@@ -1,18 +1,15 @@
 "use client";
 // The brief's Duty areas as collapsible sections: collapsed below md, expanded from md up, until
 // the viewer toggles one.
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { BREAKPOINT, useMediaQuery } from "@/lib/device";
 import type { BriefArea } from "./staff-home-model";
 
-const WIDE = "(width >= 48rem)";
-const subscribe = (notify: () => void) => {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", notify);
-  return () => query.removeEventListener("change", notify);
-};
+/** Below md: a phone, where the sections start collapsed. */
+const NARROW = `not ${BREAKPOINT.md}`;
 
 function Area({ area, wide, labels }: { area: BriefArea; wide: boolean; labels: Labels }) {
   const [chosen, setChosen] = useState<boolean | null>(null);
@@ -56,7 +53,7 @@ type Labels = { inactive: string; nobody: string };
 
 export function DutyAreas({ areas, labels }: { areas: BriefArea[]; labels: Labels }) {
   // Expanded on the server (and without JS); a phone collapses as it hydrates.
-  const wide = useSyncExternalStore(subscribe, () => window.matchMedia(WIDE).matches, () => true);
+  const wide = !useMediaQuery(NARROW);
   return (
     <div className="flex flex-col gap-2">
       {areas.map((area) => (

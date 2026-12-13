@@ -50,10 +50,9 @@ describe("movedPath", () => {
     ["/settings/duties", "/administration/duties"],
     ["/admin", "/administration/users"],
     ["/history", "/administration/history"],
-    ["/locations", "/administration/schedules#locations"],
     ["/inbox/settings", "/settings#notifications"],
     ["/me/inbox/settings", "/settings#notifications"],
-  ])("moves the old Settings, admin console, History and Locations page %s to %s", (from, to) => {
+  ])("moves the old Settings, admin console and History page %s to %s", (from, to) => {
     expect(movedPath(from)).toBe(to);
   });
 
@@ -62,7 +61,6 @@ describe("movedPath", () => {
     ["/history", "?group=k9x2m8", "/administration/history?group=k9x2m8"],
     ["/history", "", "/administration/history"],
     ["/my-week/uni-plan", "?week=3", "/me/week/uni-plan?week=3"],
-    ["/locations", "", "/administration/schedules#locations"],
     ["/inbox/settings", "", "/settings#notifications"],
     ["/me/inbox/settings", "?x=1", "/settings?x=1#notifications"],
     ["/settings/duties", "?x=1", "/administration/duties?x=1"],
@@ -88,6 +86,7 @@ describe("movedPath", () => {
       "/settingsx",
       "/history/board",
       "/admins",
+      "/locations",
       "/locations/3",
     ])
       expect(movedPath(p), p).toBeNull();

@@ -10,60 +10,33 @@ const i18nEn = createI18n(localeSettings("en"), en);
 const i18nTr = createI18n(localeSettings("tr"), tr);
 const i18nDe = createI18n(localeSettings("de"), de);
 
-describe("formatGuideCounts", () => {
-  it("omits the badge when there is no active plan or when gapCount is zero", () => {
-    expect(formatGuideCounts(null, i18nEn)).toEqual({});
-    expect(
-      formatGuideCounts(
-        {
-          totalDutyTypes: 2,
-          coveredCount: 2,
-          unassignedCount: 0,
-          inactiveStudentCount: 0,
-          gapCount: 0,
-        },
-        i18nEn,
-      ),
-    ).toEqual({});
-  });
-
-  it("returns the gap count badge on /duties when gapCount is positive", () => {
-    expect(
-      formatGuideCounts(
-        {
-          totalDutyTypes: 2,
-          coveredCount: 1,
-          unassignedCount: 1,
-          inactiveStudentCount: 0,
-          gapCount: 1,
-        },
-        i18nEn,
-      ),
-    ).toEqual({
-      "/duties": { n: 1, label: "1 duty gap" },
-    });
-
-    expect(
-      formatGuideCounts(
-        {
-          totalDutyTypes: 3,
-          coveredCount: 1,
-          unassignedCount: 2,
-          inactiveStudentCount: 0,
-          gapCount: 2,
-        },
-        i18nEn,
-      ),
-    ).toEqual({
-      "/duties": { n: 2, label: "2 duty gaps" },
-    });
-  });
+const withGaps = (gapCount: number) => ({
+  totalDutyTypes: 3,
+  coveredCount: 3 - gapCount,
+  unassignedCount: gapCount,
+  inactiveStudentCount: 0,
+  gapCount,
 });
 
-describe("formatGuideCounts localized", () => {
-  it("localizes the badge across TR and DE", () => {
-    const gaps = { totalDutyTypes: 3, coveredCount: 2, unassignedCount: 1, inactiveStudentCount: 1, gapCount: 2 };
-    expect(formatGuideCounts(gaps, i18nTr)).toEqual({ "/duties": { n: 2, label: "2 temizlik eksiği" } });
-    expect(formatGuideCounts(gaps, i18nDe)).toEqual({ "/duties": { n: 2, label: "2 Lücken im Dienstplan" } });
+describe("formatGuideCounts", () => {
+  it.each([
+    ["there is no active plan", null],
+    ["gapCount is zero", withGaps(0)],
+  ])("omits the badge when %s", (_, counts) => {
+    expect(formatGuideCounts(counts, i18nEn)).toEqual({});
+  });
+
+  it.each([
+    [1, "1 duty gap"],
+    [2, "2 duty gaps"],
+  ])("returns the gap count badge on /duties when gapCount is %i", (n, label) => {
+    expect(formatGuideCounts(withGaps(n), i18nEn)).toEqual({ "/duties": { n, label } });
+  });
+
+  it.each([
+    ["TR", i18nTr, "2 temizlik eksiği"],
+    ["DE", i18nDe, "2 Lücken im Dienstplan"],
+  ])("localizes the badge in %s", (_, i18n, label) => {
+    expect(formatGuideCounts(withGaps(2), i18n)).toEqual({ "/duties": { n: 2, label } });
   });
 });
