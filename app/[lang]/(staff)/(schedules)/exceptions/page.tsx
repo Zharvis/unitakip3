@@ -16,6 +16,7 @@ import * as students from "@/lib/students";
 import { ExceptionRow, ExceptionSummary } from "@/modules/schedules/components/exception-row";
 import { ListSkeleton } from "@/components/skeleton";
 import { Card, Empty, PageHeader } from "@/components/ui";
+import { ClearAddParam } from "./clear-add-param";
 import { OverviewFilters } from "./overview-filters";
 
 export const generateMetadata = pageTitle("exceptionsOverview.title");
@@ -52,14 +53,18 @@ async function AddFromOverview({ searchParams }: Pick<Props, "searchParams">) {
   const [groups, locations] = await Promise.all([getGroups(supabase), getLocations(supabase)]);
   const listed = await students.active(supabase, { groupId: groupFilter(sp.group, groups)?.id ?? null });
   return (
-    <AddExceptionButton
-      target={{ kind: "pick", students: listed }}
-      locations={locations}
-      initial={todayExceptionTimes(new Date())}
-      variant="primary"
-      pageAction={{ order: 0 }}
-      defaultOpen={sp.add === "1"}
-    />
+    <>
+      <AddExceptionButton
+        target={{ kind: "pick", students: listed }}
+        locations={locations}
+        initial={todayExceptionTimes(new Date())}
+        variant="primary"
+        pageAction={{ order: 0 }}
+        defaultOpen={sp.add === "1"}
+      />
+      {/* The dialog is open by now; the link that opened it must not reopen it. */}
+      {sp.add === "1" && <ClearAddParam />}
+    </>
   );
 }
 
