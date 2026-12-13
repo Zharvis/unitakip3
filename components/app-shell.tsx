@@ -145,7 +145,7 @@ export type AppShellProps = {
   shell: Shell;
   /** Where the wordmark goes: the shell's landing page. */
   landing: string;
-  /** When set, the shell has search (staff), and Enter with nothing highlighted navigates here from other pages. */
+  /** When set, the shell has search (staff): the page that filters by the query (the Live board), where Enter with nothing highlighted goes from other pages. */
   searchHref?: string;
   modules: readonly ModuleManifest[];
   /** The Roster (staff only): an entry in the switcher, and the guide on its pages. */

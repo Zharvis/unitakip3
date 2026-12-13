@@ -151,6 +151,7 @@
     "updating": "Updating",
     "untilTime": "until {time}",
     "noMatch": "No student matches “{query}”",
+    "searching": "Searching for “{query}”",
     "daySchedule": "Day schedule",
     "dayNow": "now",
     "dayError": "Couldn't load the day schedule.",

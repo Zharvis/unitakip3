@@ -92,8 +92,8 @@ export function BoardView(props: Props) {
   const { students, locations, groups, instant, isLive, holidayMode, days } = props;
   const { t, f } = useI18n();
   const router = useRouter();
-  // The search lives in the top bar; the board filters by it and owns what Enter does.
-  const { query, registerSubmit } = useShellSearch();
+  // The search lives in the shell's palette; the board filters by it and owns what Enter does.
+  const { query, setQuery, registerSubmit } = useShellSearch();
 
   const url = useBoardUrl(props.localValue, isLive, props.groupPublicId);
   const selectedGroupId = useMemo(
@@ -131,6 +131,16 @@ export function BoardView(props: Props) {
           filter={<GroupFilterIcon groups={groups} url={url} />}
         />
       </div>
+
+      {query.trim() && (
+        <div className="flex items-center gap-2 text-sm text-mute">
+          <Badge tone="neutral">{t("board.searching", { query: query.trim() })}</Badge>
+          <Button onClick={() => setQuery("")} className={btn.ghost}>
+            <X aria-hidden />
+            {t("nav.clearSearch")}
+          </Button>
+        </div>
+      )}
 
       {live.stale && (
         <TimeNotice action={t("board.retry")} onAction={live.retry} pending={live.retrying}>

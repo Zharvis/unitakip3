@@ -9,11 +9,16 @@ vi.mock("@/lib/i18n/client", async () => {
 });
 const router = { replace: vi.fn(), refresh: vi.fn(), push: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("@/components/app-shell", () => ({ useShellSearch: () => ({ query: "", registerSubmit: () => () => {} }) }));
+const search = vi.hoisted(() => ({ query: "", setQuery: vi.fn() }));
+vi.mock("@/components/app-shell", () => ({
+  useShellSearch: () => ({ ...search, registerSubmit: () => () => {} }),
+}));
 vi.mock("./changing-soon", () => ({ ChangingSoon: () => null }));
 
 beforeEach(() => {
   for (const fn of Object.values(router)) fn.mockClear();
+  search.query = "";
+  search.setQuery.mockClear();
 });
 
 const groups = [
@@ -115,4 +120,21 @@ test("a board that isn't live says so, with a button back to now", async () => {
   await user.click(screen.getByRole("button", { name: "Back to now" }));
 
   expect(router.replace).toHaveBeenCalledExactlyOnceWith("/board", { scroll: false });
+});
+
+test("an active search shows its query on the board, and Clear search drops it", async () => {
+  const user = userEvent.setup();
+  search.query = " ay ";
+  render(board());
+
+  expect(screen.getByText("Searching for “ay”")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Clear search" }));
+
+  expect(search.setQuery).toHaveBeenCalledExactlyOnceWith("");
+});
+
+test("without a search the board shows no query", () => {
+  render(board());
+
+  expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
 });

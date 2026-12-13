@@ -151,6 +151,7 @@
     "updating": "Wird aktualisiert",
     "untilTime": "bis {time}",
     "noMatch": "Kein Student passt zu „{query}“",
+    "searching": "Suche nach „{query}“",
     "daySchedule": "Tagesplan",
     "dayNow": "jetzt",
     "dayError": "Der Tagesplan konnte nicht geladen werden.",

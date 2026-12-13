@@ -278,6 +278,36 @@ test("on the search page, Enter with nothing suggested runs the page's own submi
   expect(push).not.toHaveBeenCalled();
 });
 
+function QueryProbe() {
+  const { query, setQuery } = useShellSearch();
+  return (
+    <>
+      <output data-testid="query">{query}</output>
+      <button onClick={() => setQuery("ayse")}>fill</button>
+    </>
+  );
+}
+
+test("the search text stays on the search page and is dropped on any other page", async () => {
+  layout.path = "/home";
+  const withProbe = () => (
+    <AppShell shell="staff" landing="/home" searchHref="/board" modules={[]} bell={null} account={null} footer={null}>
+      <QueryProbe />
+    </AppShell>
+  );
+  const { rerender } = render(withProbe());
+  await userEvent.click(screen.getByRole("button", { name: "fill" }));
+  expect(screen.getByTestId("query").textContent).toBe("ayse");
+
+  layout.path = "/board";
+  rerender(withProbe());
+  expect(screen.getByTestId("query").textContent).toBe("ayse");
+
+  layout.path = "/exceptions";
+  rerender(withProbe());
+  await waitFor(() => expect(screen.getByTestId("query").textContent).toBe(""));
+});
+
 test("typing finds Groups and Clubs, grouped by kind, and Enter opens the highlighted one", async () => {
   const { user, search } = await setup();
 

@@ -151,6 +151,7 @@
     "updating": "Güncelleniyor",
     "untilTime": "bitiş {time}",
     "noMatch": "“{query}” ile eşleşen talebe yok",
+    "searching": "“{query}” aranıyor",
     "daySchedule": "Günün programı",
     "dayNow": "şu an",
     "dayError": "Günün programı yüklenemedi.",
