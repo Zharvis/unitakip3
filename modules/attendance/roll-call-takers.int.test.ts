@@ -7,12 +7,10 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { backdateSavedRollCalls } from "@/integration/backdate";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import { readHistory } from "@/lib/history-server";
-import type { User } from "@/lib/auth";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import { GENERATED_PUBLIC_ID } from "@/lib/supabase";
 import { localDayKey } from "@/lib/time";
-import { hubSummary } from "@/modules/attendance/hub-summary";
 import * as lists from "@/modules/attendance/lists";
 import * as report from "@/modules/attendance/report";
 import * as rollCalls from "@/modules/attendance/roll-calls";
@@ -140,17 +138,6 @@ describe("a Roll call taker", () => {
     expect(empty.sections).toEqual([]);
     expect(empty.overallAverage).toBeNull();
     expect(await report.ofStudent(taker, i18n, ada.id)).toBeNull();
-  });
-
-  test("sees the open Roll calls on Home's Attendance tile, with starting a new one", async () => {
-    const ada = await fx.student({ firstName: "Ada" });
-    const { publicId } = await staffRollCall([ada.id]);
-    const viewer: User = { id: "x", email: "", fullName: "", role: "student", studentId: takerStudentId, rollCallTaker: true };
-
-    const tile = await hubSummary(taker, i18n, viewer);
-
-    expect(tile?.links?.map((l) => l.href)).toContain(`/attendance/${publicId}`);
-    expect(tile?.links?.map((l) => l.href)).toContain("/attendance/new");
   });
 });
 
@@ -418,8 +405,6 @@ describe("a Roll call taker kept off what they may not change", () => {
     expect(await rollCalls.readByPublicId(taker, publicId)).toBeNull();
     expect((await taker.rpc("roll_call_roster", { p_roll_call_id: id })).data ?? []).toEqual([]);
     expect((await taker.from("roll_call_students").select("student_id").eq("roll_call_id", id)).data ?? []).toEqual([]);
-    const tile = await hubSummary(taker, i18n, { id: "x", email: "", fullName: "", role: "student", studentId: takerStudentId, rollCallTaker: true });
-    expect(tile?.links?.map((l) => l.href) ?? []).not.toContain(`/attendance/${publicId}`);
 
     await expect(rollCalls.setMark(taker, id, ada.id, present.id)).rejects.toThrow();
     await expect(rollCalls.setStudents(taker, t, id, { scope: { kind: "selection" }, studentIds: [ada.id] })).rejects.toThrow();
@@ -536,7 +521,7 @@ describe("a Roll call taker kept off what they may not change", () => {
 });
 
 describe("a plain Student account", () => {
-  test("sees no Roll call, title, Group list or Attendance tile", async () => {
+  test("sees no Roll call, title or Group list", async () => {
     const ada = await fx.student({ firstName: "Ada" });
     const title = await fx.rollCallTitle("Plain");
     const { id } = await staffRollCall([ada.id]);
@@ -545,8 +530,6 @@ describe("a plain Student account", () => {
     expect(await rollCalls.read(plain, id)).toBeNull();
     expect((await lists.titles(plain)).map((x) => x.id)).not.toContain(title.id);
     expect(await rollCalls.groups(plain)).toEqual([]);
-    const viewer: User = { id: "x", email: "", fullName: "", role: "student", studentId: ada.id, rollCallTaker: false };
-    expect(await hubSummary(plain, i18n, viewer)).toBeNull();
   });
 
   test("can't start, change or save a Roll call, or read the students to put in one", async () => {

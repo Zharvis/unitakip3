@@ -4,11 +4,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
-import { localeSettings } from "@/lib/i18n/config";
-import { createI18n } from "@/lib/i18n/core";
 import { MAX_BULK_STUDENTS, nameKey } from "@/lib/student-list";
 import * as students from "@/lib/students";
-import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
 const madeStudentIds: number[] = [];
@@ -332,41 +329,6 @@ describe("list", () => {
     expect(list.total).toBeGreaterThanOrEqual(1);
     expect(list.existingNames).toContain(nameKey("ada", ada.last_name.toUpperCase()));
     expect(list.existingNames).toHaveLength(list.total);
-  });
-});
-
-// The Roster's tile on Home. The count is facility-wide and other test runs on the shared stack
-// change it too, so the tests compare a before and an after read around their own fixtures.
-describe("rosterSummary", () => {
-  const i18n = createI18n(localeSettings("en"), en);
-  /** The number in the line ("12 active students"). */
-  const activeStudents = (line: string) => Number(/^(\d+) active students?$/.exec(line)?.[1]);
-  const seen = async (client: UserClient) => activeStudents((await students.rosterSummary(client, i18n)).line);
-
-  test("says how many Students are active, leaving out an inactive one", async () => {
-    const before = await seen(staff);
-    expect(before).toBeGreaterThanOrEqual(0);
-
-    const [, leaving] = await Promise.all([fx.student(), fx.student()]);
-    expect(await seen(staff)).toBe(before + 2);
-
-    await students.setActive(staff, [leaving.id], false);
-    expect(await seen(staff)).toBe(before + 1);
-  });
-
-  test("counts no other Student for a Student account or a Roll call taker", async () => {
-    const [own, taking] = await Promise.all([fx.student(), fx.student()]);
-    const account = await signIn(await fx.studentAccount(own.id));
-    const taker = await signIn(await fx.rollCallTaker(taking.id));
-    const before = await seen(staff);
-
-    await fx.student();
-    await fx.student();
-
-    // Staff see the two new Students; neither account sees more than the Student it is linked to.
-    expect(await seen(staff)).toBe(before + 2);
-    expect(await seen(account)).toBeLessThanOrEqual(1);
-    expect(await seen(taker)).toBeLessThanOrEqual(1);
   });
 });
 

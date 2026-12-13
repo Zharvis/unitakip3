@@ -98,6 +98,12 @@ any open Roll call for staff to finish. Staff see who took each Roll call. Atten
 their drawer and Home inside the Student account's shell, Roll calls section only. They get no
 Notification about the grant.
 
+### Home on staff
+
+Staff Home has no Attendance tile any more (ADR 0016). Open Roll calls show as a chip in its
+needs-attention row, linking to Roll calls (the entry's `attention`, the same count as the Roll
+calls badge). A Roll call taker's open Roll calls stay a part of their Student Home.
+
 ### Cycle
 
 Roll calls are never linked to a Cycle: Attendance simply uses the Cycle covering today as the

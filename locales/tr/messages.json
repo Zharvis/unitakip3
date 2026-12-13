@@ -355,9 +355,6 @@
     "new": "Yeni kulüp"
   },
   "roster": {
-    "hub": {
-      "activeStudents": "{count, plural, other {# aktif talebe}}"
-    },
     "tabs": {
       "label": "Sayfa bölümleri",
       "overview": "Genel bakış"
@@ -901,12 +898,6 @@
       "group": "Grup",
       "noStudents": "Henüz aktif talebe yok."
     },
-    "hub": {
-      "atFacility": "Şu an yurtta {count} talebe",
-      "withWaiting": "{atFacility} · {waiting}",
-      "now": "Şimdi: {label}",
-      "nowUntil": "Şimdi: {label}, {time} saatine kadar"
-    },
     "notifications": {
       "uniPlanWaiting": {
         "label": "Üniversite planı gönderimi bekliyor",
@@ -951,12 +942,7 @@
     },
     "hub": {
       "open": "{count, plural, one {# açık yoklama} other {# açık yoklama}}",
-      "continue": "Devam et: {title} ({when})",
-      "none": "Henüz yoklama yok",
-      "noneOpen": "Açık yoklama yok",
-      "lastSaved": "{title}, {when} kaydedildi: {counts}",
-      "lastSavedEmpty": "{title}, {when} kaydedildi",
-      "markCount": "{name} {count}"
+      "continue": "Devam et: {title} ({when})"
     },
     "overview": {
       "title": "Yoklamalar",
@@ -1360,13 +1346,6 @@
       "myDuties": "Temizlikler"
     },
     "hub": {
-      "noPlan": "Henüz temizlik planı yayınlanmadı",
-      "noActiveTypes": "Aktif temizlik türü yok",
-      "allCovered": "{count, plural, one {# temizlik atanmış} other {Tüm # temizlik atanmış}}",
-      "coverage": "{covered}/{total} temizlik atanmış",
-      "unassigned": "{count} atanmamış",
-      "inactiveStudents": "{count, plural, one {# pasif talebe} other {# pasif talebe}}",
-      "withGaps": "{coverage} · {gaps}",
       "guideGaps": "{count, plural, one {# temizlik eksiği} other {# temizlik eksiği}}"
     },
     "my": {
@@ -1713,6 +1692,10 @@
   },
   "studentHome": {
     "partFailed": "Ana sayfanın bu bölümü yüklenemedi. Geri kalanı çalışmaya devam ediyor."
+  },
+  "staffHome": {
+    "needsAttention": "İlgi bekleyenler",
+    "partFailed": "Ana sayfanın bu bölümü yüklenemedi. Geri kalanı çalışıyor."
   },
   "onboarding": {
     "welcome": {

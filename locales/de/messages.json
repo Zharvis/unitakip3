@@ -355,9 +355,6 @@
     "new": "Neuer Club"
   },
   "roster": {
-    "hub": {
-      "activeStudents": "{count, plural, one {# aktiver Student} other {# aktive Studenten}}"
-    },
     "tabs": {
       "label": "Bereiche der Seite",
       "overview": "Übersicht"
@@ -901,12 +898,6 @@
       "group": "Gruppe",
       "noStudents": "Noch keine aktiven Studenten."
     },
-    "hub": {
-      "atFacility": "{count} jetzt in der Einrichtung",
-      "withWaiting": "{atFacility} · {waiting}",
-      "now": "Jetzt: {label}",
-      "nowUntil": "Jetzt: {label} bis {time}"
-    },
     "notifications": {
       "uniPlanWaiting": {
         "label": "Uni-Plan-Einreichung offen",
@@ -951,12 +942,7 @@
     },
     "hub": {
       "open": "{count, plural, one {# Anwesenheitskontrolle offen} other {# Anwesenheitskontrollen offen}}",
-      "continue": "{title} fortsetzen ({when})",
-      "none": "Noch keine Anwesenheitskontrollen",
-      "noneOpen": "Keine Anwesenheitskontrolle offen",
-      "lastSaved": "{title} gespeichert {when}: {counts}",
-      "lastSavedEmpty": "{title} gespeichert {when}",
-      "markCount": "{name} {count}"
+      "continue": "{title} fortsetzen ({when})"
     },
     "overview": {
       "title": "Anwesenheitskontrollen",
@@ -1360,13 +1346,6 @@
       "myDuties": "Dienste"
     },
     "hub": {
-      "noPlan": "Noch kein Dienstplan veröffentlicht",
-      "noActiveTypes": "Keine aktiven Dienstarten",
-      "allCovered": "{count, plural, one {# Dienst besetzt} other {Alle # Dienste besetzt}}",
-      "coverage": "{covered} von {total, plural, one {# Dienst} other {# Diensten}} besetzt",
-      "unassigned": "{count} unbesetzt",
-      "inactiveStudents": "{count, plural, one {# inaktiver Student} other {# inaktive Studenten}}",
-      "withGaps": "{coverage} · {gaps}",
       "guideGaps": "{count, plural, one {# Lücke im Dienstplan} other {# Lücken im Dienstplan}}"
     },
     "my": {
@@ -1712,6 +1691,10 @@
     }
   },
   "studentHome": {
+    "partFailed": "Dieser Teil der Startseite konnte nicht geladen werden. Der Rest funktioniert weiterhin."
+  },
+  "staffHome": {
+    "needsAttention": "Braucht Aufmerksamkeit",
     "partFailed": "Dieser Teil der Startseite konnte nicht geladen werden. Der Rest funktioniert weiterhin."
   },
   "onboarding": {

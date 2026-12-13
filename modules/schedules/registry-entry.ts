@@ -2,7 +2,6 @@
 import "server-only";
 import type { GuideCounts } from "@/lib/module-manifest";
 import type { ModuleEntry } from "@/modules/registry";
-import { hubSummary } from "./hub-summary";
 import { history } from "./history";
 import { studentHomeParts } from "./student-home";
 import { schedulesNotifications } from "./notifications";
@@ -14,7 +13,12 @@ import { SchedulesSettings } from "./settings/section";
 import { pendingCount } from "./uni-plan-submission";
 
 export const registryEntry: Omit<ModuleEntry, "manifest"> = {
-  hubSummary,
+
+  /** Waiting Uni plan submissions, on staff Home's needs-attention row. */
+  async attention(supabase, { t }) {
+    const count = await pendingCount(supabase);
+    return [{ id: "waitingSubmissions", label: t("nav.pendingSubmissions", { count }), href: "/submissions", count }];
+  },
 
   history,
 

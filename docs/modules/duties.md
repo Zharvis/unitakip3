@@ -14,8 +14,8 @@ per ADR 0006): the page is titled **Duties** and shows the whole active Duty pla
 and publish time (no round number): every active Duty type by full name (no short code) under its
 Duty area heading, in canonical order, with its instructions and the plain-text full names of the
 active Students on it, or "Nobody assigned". The student's own entries are highlighted in place,
-with no separate card; a student with no Duty sees one line saying so. Their Home tile still
-summarises only their own Duties — never drafts, archived plans, inactive Students, or other
+with no separate card; a student with no Duty sees one line saying so. Their Home part still
+shows only their own Duties — never drafts, archived plans, inactive Students, or other
 Students' profiles or schedules.
 
 ### Duty area
@@ -107,3 +107,8 @@ the round and warns that later rounds will be renumbered.
 - Deleting the active Duty plan (it is only ever replaced by publishing a new one).
 - Backdating a round later than the active plan, or recording past rounds with inactive Students or retired Duty types.
 - Interaction with Schedules (Holiday mode, Outside paused, Exceptions, and the Live board).
+
+## Home
+
+Staff Home has no Duties tile any more (ADR 0016); the Duty plan in brief is added there as a
+staff Home part in a later change. The Duties badge (gap count) is unchanged.
