@@ -1707,6 +1707,11 @@
       "removed": "Kaldırılan: {duties}",
       "renumber": "Turlar yeni yayın zamanına göre yeniden numaralandırılacak.",
       "notified": "{count, plural, =0 {Kimseye bildirim gönderilmez.} one {# talebeye bildirim gönderilecek: {names}} other {# talebeye bildirim gönderilecek: {names}}}"
+    },
+    "home": {
+      "title": "Temizlik planı",
+      "noActivePlan": "Aktif plan yok",
+      "nobody": "Kimse atanmadı"
     }
   },
   "studentHome": {
