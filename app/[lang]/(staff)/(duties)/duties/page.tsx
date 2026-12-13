@@ -90,7 +90,8 @@ async function DutiesSection() {
             </div>
           </Card>
         ) : (
-          <Card>
+          // On a phone, Start new round is a page action: without an active round nothing else is left here.
+          <Card className={activeRound ? undefined : "max-md:hidden"}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 {activeRound ? (

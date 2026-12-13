@@ -175,7 +175,7 @@ function SpeedDial({ actions }: { actions: readonly PageAction[] }) {
       render={a.href !== undefined ? <Link href={a.href} /> : undefined}
       onSelect={a.href !== undefined ? undefined : () => a.run()}
       style={{ transitionDelay: `${(fanned.length - 1 - i) * 35}ms` }}
-      className="flex cursor-pointer items-center gap-3 rounded-none bg-transparent p-0 outline-none transition-[opacity,translate] duration-150 data-starting-style:translate-y-2 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none data-highlighted:bg-transparent data-highlighted:[&>span:last-child]:ring-2 data-highlighted:[&>span:last-child]:ring-pine/50"
+      className="flex w-full cursor-pointer items-center justify-end gap-3 rounded-none bg-transparent p-0 outline-none transition-[opacity,translate] duration-150 data-starting-style:translate-y-2 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none data-highlighted:bg-transparent data-highlighted:[&>span:last-child]:ring-2 data-highlighted:[&>span:last-child]:ring-pine/50"
     >
       <span className={CHIP}>{a.label}</span>
       <span aria-hidden className="grid w-14 place-items-center">
@@ -196,7 +196,7 @@ function SpeedDial({ actions }: { actions: readonly PageAction[] }) {
         align="end"
         sideOffset={12}
         // The house menu panel, undone: the items are the buttons, not a panel's rows.
-        className="min-w-0 space-y-3 overflow-visible! border-0! bg-transparent! p-0! shadow-none!"
+        className="flex min-w-0 flex-col items-end gap-3 overflow-visible! border-0! bg-transparent! p-0! shadow-none!"
       >
         {fanned.map(item)}
       </MenuContent>
