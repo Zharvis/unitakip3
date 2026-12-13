@@ -110,7 +110,8 @@ export function PageFilters({
   usePageAction({ key: "filter", label, icon, order, run: () => setOpen(true) });
   return (
     <>
-      {children && <div className="max-md:hidden">{children}</div>}
+      {/* One instance: while the dialog shows the children (open, on a phone), they are not also in place. */}
+      {children && !(open && phone === undefined) && <div className="max-md:hidden">{children}</div>}
       {open && (
         <Dialog title={label} onClose={() => setOpen(false)} swipeToClose>
           <div className="flex flex-col gap-3">
@@ -161,11 +162,20 @@ function OnlyAction({ action }: { action: PageAction }) {
 }
 
 const CHIP = "rounded-lg bg-surface px-2.5 py-1 text-sm font-semibold text-ink-strong shadow-[var(--shadow-lift)]";
-const ROUND = "grid size-11 place-items-center rounded-full bg-surface text-ink-strong shadow-[var(--shadow-lift)] ring-1 ring-line [&_svg]:size-5";
+// `!` beats the house MenuItem's `[&_svg]:size-4 [&_svg]:text-mute`, which also reaches this icon.
+const ROUND = "grid size-11 place-items-center rounded-full bg-surface text-ink-strong shadow-[var(--shadow-lift)] ring-1 ring-line [&_svg]:size-5! [&_svg]:text-ink-strong!";
 
 function SpeedDial({ actions }: { actions: readonly PageAction[] }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
+  // The chosen action waits for the menu to close: the menu hands focus back to its + as it
+  // closes, and an action that opens a dialog must take focus after that, not race it.
+  const chosen = useRef<PageAction | null>(null);
+  const onOpenChange = (next: boolean) => {
+    const action = chosen.current;
+    if (next || !action) return;
+    chosen.current = null;
+    setTimeout(() => void action.run?.(), 0);
+  };
   // Top to bottom, the main action last: it sits next to the + and the others fan out above it.
   const fanned = actions.toReversed();
   const item = (a: PageAction, i: number) => (
@@ -173,7 +183,7 @@ function SpeedDial({ actions }: { actions: readonly PageAction[] }) {
       key={a.key}
       value={a.key}
       render={a.href !== undefined ? <Link href={a.href} /> : undefined}
-      onSelect={a.href !== undefined ? undefined : () => a.run()}
+      onSelect={a.href !== undefined ? undefined : () => void (chosen.current = a)}
       style={{ transitionDelay: `${(fanned.length - 1 - i) * 35}ms` }}
       className="flex w-full cursor-pointer items-center justify-end gap-3 rounded-none bg-transparent p-0 outline-none transition-[opacity,translate] duration-150 data-starting-style:translate-y-2 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none data-highlighted:bg-transparent data-highlighted:[&>span:last-child]:ring-2 data-highlighted:[&>span:last-child]:ring-pine/50"
     >
@@ -184,13 +194,14 @@ function SpeedDial({ actions }: { actions: readonly PageAction[] }) {
     </MenuItem>
   );
   return (
-    <Menu open={open} onOpenChange={setOpen}>
-      {open && <div aria-hidden className="fixed inset-0 -z-10 bg-black/15 backdrop-blur-[1px]" />}
-      <MenuTrigger aria-label={t("pageActions.label")} className={BUTTON}>
-        <span className={`transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
-          {open ? <X aria-hidden /> : <Plus aria-hidden />}
+    <Menu onOpenChange={onOpenChange}>
+      <MenuTrigger aria-label={t("pageActions.label")} className={`${BUTTON} peer group`}>
+        <span className="grid transition-transform duration-200 group-data-open:rotate-90 motion-reduce:transition-none">
+          <Plus aria-hidden className="group-data-open:hidden" />
+          <X aria-hidden className="hidden group-data-open:block" />
         </span>
       </MenuTrigger>
+      <div aria-hidden className="fixed inset-0 -z-10 hidden bg-black/15 backdrop-blur-[1px] peer-data-open:block" />
       <MenuContent
         side="top"
         align="end"

@@ -17,6 +17,8 @@ vi.mock("@/lib/i18n/client", async () => {
 });
 
 const icon = <Plus />;
+type User = ReturnType<typeof userEvent.setup>;
+const onRunOnce = vi.fn();
 
 /** A page that offers `run` actions by label, in order. */
 function Page({ labels, onRun }: { labels: string[]; onRun: (label: string) => void }) {
@@ -43,16 +45,55 @@ test("a page without actions has no floating button", () => {
   expect(screen.queryByRole("link")).toBeNull();
 });
 
-test("one action is the button itself: named after the action, it runs on a press", async () => {
-  const onRun = vi.fn();
-  const { user } = setup(<Page labels={["Search students"]} onRun={onRun} />);
-  await user.click(await screen.findByRole("button", { name: "Search students" }));
-  expect(onRun).toHaveBeenCalledWith("Search students");
+test.each([
+  {
+    what: "one action is the button itself: named after the action, it runs on a press",
+    ui: <Page labels={["Search students"]} onRun={onRunOnce} />,
+    press: async (user: User) => {
+      await user.click(await screen.findByRole("button", { name: "Search students" }));
+      expect(onRunOnce).toHaveBeenCalledWith("Search students");
+    },
+  },
+  {
+    what: "one action that follows a link is a link",
+    ui: <PageActions actions={[{ key: "x", label: "Add one-off entry", icon, order: 0, href: "/exceptions?add=1" }]} />,
+    press: async () => {
+      expect((await screen.findByRole("link", { name: "Add one-off entry" })).getAttribute("href")).toBe("/exceptions?add=1");
+    },
+  },
+])("$what", async ({ ui, press }) => {
+  const { user } = setup(ui);
+  await press(user);
 });
 
-test("one action that follows a link is a link", async () => {
-  setup(<PageActions actions={[{ key: "x", label: "Add one-off entry", icon, order: 0, href: "/exceptions?add=1" }]} />);
-  expect((await screen.findByRole("link", { name: "Add one-off entry" })).getAttribute("href")).toBe("/exceptions?add=1");
+test("an action runs only once the speed dial has closed", async () => {
+  const menuOpenWhenRun: boolean[] = [];
+  const { user } = setup(<Page labels={["Main", "Other"]} onRun={() => menuOpenWhenRun.push(screen.queryByRole("menuitem") !== null)} />);
+  await user.click(await screen.findByRole("button", { name: "Actions" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Main" }));
+  await waitFor(() => expect(menuOpenWhenRun).toHaveLength(1));
+  expect(menuOpenWhenRun).toEqual([false]);
+});
+
+test("an action that opens a dialog gets the focus, and closing it returns focus to the +", async () => {
+  const { user } = setup(
+    <>
+      <Page labels={["Other"]} onRun={() => {}} />
+      <DialogButton label="Add several" title="Add several students" pageAction={{ key: "bulk", icon, order: -1 }}>
+        <button type="button" data-autofocus>
+          In the dialog
+        </button>
+      </DialogButton>
+    </>,
+  );
+  const trigger = await screen.findByRole("button", { name: "Actions" });
+  await user.click(trigger);
+  await user.click(await screen.findByRole("menuitem", { name: "Add several" }));
+  const dialog = await screen.findByRole("dialog", { name: "Add several students" });
+  await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(trigger));
 });
 
 test("several actions sit behind a + that opens a speed dial, the main action nearest it, and an action closes it", async () => {
@@ -136,9 +177,12 @@ test("filters stay in place and add a Filter action that opens them in a dialog 
   expect(screen.getAllByLabelText("Title")).toHaveLength(1);
   await user.click(await screen.findByRole("button", { name: "Filter roll calls" }));
   const dialog = await screen.findByRole("dialog", { name: "Filter roll calls" });
+  // Mounted once: in the dialog while it is open, not also in place.
+  expect(screen.getAllByLabelText("Title")).toHaveLength(1);
   expect(within(dialog).getByLabelText("Title")).toBeTruthy();
   await user.click(within(dialog).getByRole("button", { name: "Done" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getAllByLabelText("Title")).toHaveLength(1);
 });
 
 test("a phone-only filter shows in the dialog and nothing in place", async () => {
