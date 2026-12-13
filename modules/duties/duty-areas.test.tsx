@@ -21,7 +21,13 @@ const areas = [
   },
 ];
 const labels = { inactive: "Inactive", nobody: "Nobody assigned" };
-const screenIs = (wide: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }));
+// A screen at md or wider matches `(width >= 48rem)`, and so not its negation.
+const screenIs = (wide: boolean) =>
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.startsWith("not ") ? !wide : wide,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
 afterEach(() => vi.unstubAllGlobals());
 
 test("areas start expanded on a wide screen, listing codes, names and flagged students", () => {
