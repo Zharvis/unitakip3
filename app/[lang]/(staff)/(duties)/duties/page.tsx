@@ -13,7 +13,7 @@ import * as plans from "@/modules/duties/plans";
 import { formatRoundTitle } from "@/modules/duties/plans-model";
 import { ArchiveCard } from "@/modules/duties/archive-card";
 import { startDraft } from "./actions";
-import { StartRoundButton } from "./start-round-button";
+import { StartRoundButton, StartRoundPageAction } from "./start-round-button";
 import { DutiesWorkspace } from "./duties-workspace";
 import { DUTY_TYPES_HREF } from "@/modules/duties/links";
 
@@ -67,6 +67,8 @@ async function DutiesSection() {
           { key: "archive", label: t("duties.nav.archive"), icon: <Archive />, order: 1, href: "/duties/archive" },
         ]}
       />
+      {/* Outside the card below, which is hidden on a phone: the floating button's failure toast must show. */}
+      {!draft && <StartRoundPageAction />}
       {/* Open-draft status banner OR active round header + Start new round / Copy active actions */}
       <div className="flex flex-col gap-4 print:hidden">
         {draft ? (
