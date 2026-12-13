@@ -365,6 +365,24 @@ export async function activePlanMeta(supabase: Supabase): Promise<DutyPlanMeta |
   return planMetaByStatus(supabase, "active");
 }
 
+/**
+ * The active Duty plan with its assignments and the Students they name (inactive ones included),
+ * or null when no Duty plan is active. Staff's staff Home reads it without loading every round.
+ */
+export async function activePlanWithStudents(
+  supabase: Supabase,
+): Promise<(DutyPlanDetail & { students: DutyPlanStudent[] }) | null> {
+  const pageSize = normalizePageSize();
+  const active = await planByStatus(supabase, "active", pageSize);
+  if (!active) return null;
+  const students = await studentsByIds(
+    supabase,
+    active.assignments.map((a) => a.studentId),
+    pageSize,
+  );
+  return { ...active, students };
+}
+
 /** The open draft Duty plan's metadata without its assignments, or null when no draft is open. */
 export async function draftPlanMeta(supabase: Supabase): Promise<DutyPlanMeta | null> {
   return planMetaByStatus(supabase, "draft");

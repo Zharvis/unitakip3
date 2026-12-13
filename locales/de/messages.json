@@ -1693,6 +1693,11 @@
       "removed": "Entfernt: {duties}",
       "renumber": "Die Runden werden nach der neuen Veröffentlichungszeit neu nummeriert.",
       "notified": "{count, plural, =0 {Niemand wird benachrichtigt.} one {# Student wird benachrichtigt: {names}} other {# Studenten werden benachrichtigt: {names}}}"
+    },
+    "home": {
+      "title": "Dienstplan",
+      "noActivePlan": "Kein aktiver Plan",
+      "nobody": "Niemand eingeteilt"
     }
   },
   "studentHome": {
