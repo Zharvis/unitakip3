@@ -12,7 +12,7 @@ import { roster } from "@/lib/roster";
 import * as onboarding from "@/lib/onboarding";
 import * as students from "@/lib/students";
 import * as users from "@/lib/users";
-import { guideCounts, manifests, settingsCategories, shellLanding } from "@/modules/registry";
+import { guideCounts, manifests, shellLanding } from "@/modules/registry";
 
 /** Staff Home. */
 const HOME = "/home";
@@ -33,7 +33,6 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
       searchHref={LANDING}
       modules={manifests}
       roster={roster}
-      settings={settingsCategories}
       sessionBridge={
         <Suspense fallback={null}>
           <StaffSessionBridge />
@@ -99,7 +98,7 @@ async function SessionMenu() {
         name={staff.fullName}
         email={staff.email}
         isAdmin={isAdmin}
-        settings
+        administration
         vapidPublicKey={getVapidPublicKey()}
       />
     </>

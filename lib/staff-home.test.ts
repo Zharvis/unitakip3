@@ -12,7 +12,7 @@ describe("needsAttention", () => {
   ])("$name", ({ modules, pending, isAdmin, ids }) => {
     const row = needsAttention(modules, { pendingUsers: { count: pending, label: "users" }, isAdmin });
     expect(row.map((i) => i.id)).toEqual(ids);
-    expect(row.find((i) => i.id === "pendingUsers")?.href).toBe(ids.includes("pendingUsers") ? "/admin" : undefined);
+    expect(row.find((i) => i.id === "pendingUsers")?.href).toBe(ids.includes("pendingUsers") ? "/administration/users" : undefined);
   });
 });
 

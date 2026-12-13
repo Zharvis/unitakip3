@@ -21,7 +21,7 @@ Students' profiles or schedules.
 ### Duty area
 
 A visual section for organizing **Duty types** (e.g. "Kitchen", "Hallway") managed by admins in
-Settings (readable by all staff): a unique trimmed name (1–120 characters, case-insensitive trimmed
+Administration → Duties (readable by all staff): a unique trimmed name (1–120 characters, case-insensitive trimmed
 uniqueness) and manual display order, with no colour swatch, short code, or retire state. Distinct
 from student **Groups** and Schedules **Locations**. One seeded **default Duty area** (initially
 named "General") always exists: admins can rename and reorder it, but never delete it or move its
@@ -33,7 +33,7 @@ fair-assign.
 
 ### Duty type
 
-One entry in the facility's ordered chore catalog managed by admins in Settings (`duty_types`,
+One entry in the facility's ordered chore catalog managed by admins in Administration → Duties (`duty_types`,
 readable by all staff): a unique trimmed name (1–120 characters, case-insensitive trimmed
 uniqueness), a required unique short **code** (1–4 uppercase alphanumeric characters without spaces,
 case-insensitive uniqueness across active and retired Duty types, auto-suggested from the name on
@@ -115,3 +115,8 @@ as its pages (`/duties`, `/duties/draft`, `/duties/archive`). A Student account 
 
 Staff Home has no Duties tile any more (ADR 0016); the Duty plan in brief is added there as a
 staff Home part in a later change. The Duties badge (gap count) is unchanged.
+
+## Settings
+
+Duties' settings (Areas, Types) are its category of Administration (`/administration/duties`);
+`/settings/duties` redirects there.

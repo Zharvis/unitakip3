@@ -12,7 +12,7 @@ export const manifest = {
   icon: createElement(CalendarRange),
   // The area is named after its main page, the Live board, not after the Module.
   areaLabel: "nav.board",
-  prefixes: ["/board", "/exceptions", "/locations", "/submissions", "/me/week"],
+  prefixes: ["/board", "/exceptions", "/submissions", "/me/week"],
   sections: {
     staff: [
       { href: "/board", label: "nav.board", icon: createElement(LayoutDashboard) },

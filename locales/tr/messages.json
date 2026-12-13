@@ -376,6 +376,10 @@
     "delete": "Konumu sil",
     "systemBadge": "Sistem · {role}"
   },
+  "administration": {
+    "title": "Yönetim",
+    "categories": "Yönetim kategorileri"
+  },
   "settings": {
     "title": "Ayarlar",
     "holidayMode": "Tatil modu",

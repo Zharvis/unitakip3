@@ -376,6 +376,10 @@
     "delete": "Ort löschen",
     "systemBadge": "System · {role}"
   },
+  "administration": {
+    "title": "Verwaltung",
+    "categories": "Kategorien der Verwaltung"
+  },
   "settings": {
     "title": "Einstellungen",
     "holidayMode": "Ferienmodus",

@@ -38,21 +38,45 @@ export function homePath(user: { role: Role; studentId: number | null }) {
   return "/waiting";
 }
 
-// Legacy-URL redirect, kept for old links: My week (a Schedules page) once lived at `/my-week`.
-// The Core names that URL only so bookmarks and Home Screen shortcuts from before the move keep
-// working; nothing links to it any more. Don't add Module URLs here otherwise.
+// Legacy-URL redirects, kept for old links: My week (a Schedules page) once lived at `/my-week`,
+// and Settings, the admin console, History and Locations at the URLs in MOVED_EXACT. The Core names
+// these URLs only so bookmarks and Home Screen shortcuts from before the move keep working;
+// nothing links to them any more. Don't add Module URLs here otherwise.
 
 /** My week's old home: every page under it moved to the same path under `/me/week`. */
 const OLD_MY_WEEK = "/my-week";
 
+/** Where Administration lives; Settings' old URL and the admin console, History and Locations moved under it. */
+const ADMINISTRATION = "/administration";
+
+/** Pages that moved to one new place, by their exact old path (a `#` suffix is a fragment on the new page). */
+const MOVED_EXACT: Record<string, string> = {
+  "/settings": `${ADMINISTRATION}/general`,
+  "/admin": `${ADMINISTRATION}/users`,
+  "/history": `${ADMINISTRATION}/history`,
+  "/locations": `${ADMINISTRATION}/schedules#locations`,
+};
+
 /**
  * Where a page that moved now lives (without a locale prefix), or null if `pathname` didn't move:
- * `/my-week/*` is `/me/week/*`. The proxy redirects there permanently, keeping the query string, so
- * old bookmarks and Home Screen shortcuts keep working.
+ * `/my-week/*` is `/me/week/*`, `/settings/<category>` is `/administration/<category>`, and the
+ * admin console, History and Locations moved into Administration (the `MOVED_EXACT` table; a
+ * `#fragment` in the result is for the new page). The proxy redirects there permanently, keeping
+ * the query string (see movedUrl), so old bookmarks and Home Screen shortcuts keep working.
  */
 export function movedPath(pathname: string): string | null {
+  if (Object.hasOwn(MOVED_EXACT, pathname)) return MOVED_EXACT[pathname];
+  if (pathname.startsWith("/settings/")) return `${ADMINISTRATION}${pathname.slice("/settings".length)}`;
   if (pathname !== OLD_MY_WEEK && !pathname.startsWith(`${OLD_MY_WEEK}/`)) return null;
   return `/me/week${pathname.slice(OLD_MY_WEEK.length)}`;
+}
+
+/** The moved page's new URL for a request (`pathname` and `search` as the URL has them), query string kept; null if it didn't move. */
+export function movedUrl(pathname: string, search: string): string | null {
+  const moved = movedPath(pathname);
+  if (moved === null) return null;
+  const [path, fragment] = moved.split("#");
+  return `${path}${search}${fragment === undefined ? "" : `#${fragment}`}`;
 }
 
 /**

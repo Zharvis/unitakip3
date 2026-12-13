@@ -58,7 +58,7 @@ export type AttentionItem = {
 };
 
 /** Where the admin's pending Users are handled. */
-export const PENDING_USERS_HREF = "/admin";
+export const PENDING_USERS_HREF = "/administration/users";
 
 /**
  * The needs-attention row: the Modules' items that have something waiting (in Module order), then

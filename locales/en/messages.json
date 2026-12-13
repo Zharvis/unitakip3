@@ -376,6 +376,10 @@
     "delete": "Delete location",
     "systemBadge": "System · {role}"
   },
+  "administration": {
+    "title": "Administration",
+    "categories": "Administration categories"
+  },
   "settings": {
     "title": "Settings",
     "holidayMode": "Holiday mode",

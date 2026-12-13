@@ -79,7 +79,7 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
 ```
 
 Never run `supabase/seed.sql` against production. Sign-up stays open: every new account
-starts as `pending` and waits until an admin assigns a role in the admin console (`/admin`).
+starts as `pending` and waits until an admin assigns a role in the Users console in Administration (`/administration/users`).
 
 Configure `SUPABASE_SECRET_KEY` (Project Settings -> API -> Secret key) as a server-only runtime
 environment variable on the Next.js container — never bake it into Docker image build layers.
@@ -236,7 +236,7 @@ The local database also holds the seed data, so limit queries to your fixtures.
 | `app/[lang]/(staff)/(schedules)/exceptions` | Upcoming Exceptions: everyone's running and upcoming Exceptions by day, with a period and a Group filter in the URL (`?days=`, `?group=`). The period and the grouping by day are in `modules/schedules/exception-days.ts` |
 | `app/[lang]/(staff)/(core)/students`, `groups`, `clubs` | The Roster (ADR 0011, `lib/roster.ts`): the Students list and the Student, Group and Club pages, Core pages on which Modules show their Panels |
 | `app/[lang]/(staff)/(schedules)/students/[id]/plan`, `groups/[id]/plan`, `clubs/[id]/plan`, `locations` | Schedules' editing screens: the plan editors, under the Roster's URLs, and Locations |
-| `app/[lang]/(staff)/(core)/home`, `admin`, `history`, `settings` | Core pages: staff Home (parts from the registry, `lib/staff-home.ts`), Users and roles, History, Settings |
+| `app/[lang]/(staff)/(core)/home`, `administration` | Core pages: staff Home (parts from the registry, `lib/staff-home.ts`), Administration (General, the Modules' settings, Users and roles, History) |
 | `app/[lang]/(staff)/(schedules)/submissions` | Schedules' Uni plans section: the pending Uni plan submissions, then every active Student's Uni plan status with the schedule flags (`uniPlan.statusAll` in `modules/schedules/uni-plan.ts`), and the detailed review page of one submission. Day-to-day review happens on the Student page's Schedules tab |
 | `app/[lang]/(student)` | The Student account app under `/me`, with its own shell (`layout.tsx`). Home (`(core)/me`): one page of the Student account's own data (ADR 0012). My week (`(schedules)/me/week`, the old `/my-week/*` URLs redirect there permanently): now / coming up next and the week's blocks, plus a prompt to send a uni plan while the student has none. Uni plan (`uni-plan/`): the student's own read-only record, laid out like the staff student page. "Change my uni plan" (`uni-plan/edit/`) sends a Uni plan submission |
 | `modules/schedules/` | The Schedules Module (ADR 0004): its code, components and unit tests. Code outside it imports only its entry, `modules/schedules/index.ts`; lint holds that and keeps `lib/` and `components/` (the Core) from importing any Module |

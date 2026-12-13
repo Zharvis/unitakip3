@@ -7,12 +7,12 @@ import { requireStaff } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { settingsSections } from "@/modules/registry";
 
-export const generateMetadata = pageTitle("settings.title");
+export const generateMetadata = pageTitle("administration.title");
 
-type Props = PageProps<"/[lang]/settings/[category]">;
+type Props = PageProps<"/[lang]/administration/[category]">;
 
 /**
- * A Module's category of Settings (`/settings/<module id>`): the Module's section is the whole
+ * A Module's category of Administration (`/administration/<module id>`): the Module's section is the whole
  * page, read-only for staff and editable for admins; this page knows no Module. It checks access
  * itself, before the section renders. An id that names no Module with settings is a 404.
  */
