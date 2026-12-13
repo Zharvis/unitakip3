@@ -2,7 +2,7 @@
 import "server-only";
 import type { ModuleEntry } from "@/modules/registry";
 import { history } from "./history";
-import { guideCounts, hubSummary } from "./hub-summary";
+import { attention, guideCounts } from "./guide-counts";
 import { studentHomeParts as calendarParts } from "./my-attendance-calendar";
 import { StudentPanel } from "./panels/student-panel";
 import { studentHomeParts as openRollCallParts } from "./student-home";
@@ -10,7 +10,7 @@ import { AttendanceSettings } from "./settings/section";
 
 export const registryEntry: Omit<ModuleEntry, "manifest"> = {
   studentPanel: StudentPanel,
-  hubSummary,
+  attention,
   history,
   /** Roll calls carries the number of open Roll calls. */
   guideCounts,

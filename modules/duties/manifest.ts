@@ -19,13 +19,11 @@ export const manifest = {
         href: "/duties",
         label: "duties.nav.active",
         icon: createElement(ClipboardList),
-        shortcut: true,
       },
       {
         href: "/duties/archive",
         label: "duties.nav.archive",
         icon: createElement(Archive),
-        shortcut: true,
       },
     ],
     student: [
@@ -33,7 +31,6 @@ export const manifest = {
         href: "/me/duties",
         label: "duties.nav.myDuties",
         icon: createElement(ClipboardList),
-        shortcut: true,
       },
     ],
   },

@@ -355,9 +355,6 @@
     "new": "New club"
   },
   "roster": {
-    "hub": {
-      "activeStudents": "{count, plural, one {# active student} other {# active students}}"
-    },
     "tabs": {
       "label": "Student page sections",
       "overview": "Overview"
@@ -901,12 +898,6 @@
       "group": "Group",
       "noStudents": "No active students yet."
     },
-    "hub": {
-      "atFacility": "{count} at the Facility now",
-      "withWaiting": "{atFacility} · {waiting}",
-      "now": "Now: {label}",
-      "nowUntil": "Now: {label} until {time}"
-    },
     "notifications": {
       "uniPlanWaiting": {
         "label": "Uni plan submission waiting",
@@ -951,12 +942,7 @@
     },
     "hub": {
       "open": "{count, plural, one {# roll call open} other {# roll calls open}}",
-      "continue": "Continue {title} ({when})",
-      "none": "No roll calls yet",
-      "noneOpen": "No roll calls open",
-      "lastSaved": "{title} saved {when}: {counts}",
-      "lastSavedEmpty": "{title} saved {when}",
-      "markCount": "{name} {count}"
+      "continue": "Continue {title} ({when})"
     },
     "overview": {
       "title": "Roll calls",
@@ -1360,13 +1346,6 @@
       "myDuties": "Duties"
     },
     "hub": {
-      "noPlan": "No duty plan published yet",
-      "noActiveTypes": "No active duty types",
-      "allCovered": "{count, plural, one {# duty covered} other {All # duties covered}}",
-      "coverage": "{covered} of {total, plural, one {# duty} other {# duties}} covered",
-      "unassigned": "{count} unassigned",
-      "inactiveStudents": "{count, plural, one {# inactive student} other {# inactive students}}",
-      "withGaps": "{coverage} · {gaps}",
       "guideGaps": "{count, plural, one {# duty gap} other {# duty gaps}}"
     },
     "my": {
@@ -1712,6 +1691,10 @@
     }
   },
   "studentHome": {
+    "partFailed": "This part of Home could not be loaded. The rest still works."
+  },
+  "staffHome": {
+    "needsAttention": "Needs attention",
     "partFailed": "This part of Home could not be loaded. The rest still works."
   },
   "onboarding": {

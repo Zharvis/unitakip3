@@ -1,7 +1,6 @@
 // The Roster (ADR 0011): Students, Groups and Clubs as a Core area of the staff app. It describes
 // itself to the shell the way a Module's manifest does, but it is Core: not an entry in the Module
-// registry, so it has no Settings section, History or Notifications of a Module. Its tile on Home
-// gets its summary from `rosterSummary` in lib/students.ts, which also reads the Students list.
+// registry, so it has no Settings section, History or Notifications of a Module.
 //
 // Client-safe: the Roster's definition, and what its pages read from the URL (the Students list's
 // Needs attention filter, the Student page's tab).
@@ -19,8 +18,8 @@ export const roster = {
   prefixes: ["/students", "/groups", "/clubs"],
   sections: {
     staff: [
-      { href: "/students", label: "nav.students", icon: createElement(Users), shortcut: true },
-      { href: "/groups", label: "nav.groups", icon: createElement(Layers), shortcut: true },
+      { href: "/students", label: "nav.students", icon: createElement(Users) },
+      { href: "/groups", label: "nav.groups", icon: createElement(Layers) },
       { href: "/clubs", label: "nav.clubs", icon: createElement(Shapes) },
     ],
     // Student accounts have no Roster.

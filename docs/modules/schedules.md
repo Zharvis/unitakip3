@@ -49,6 +49,10 @@ it (overwrites the whole Uni plan with the submitted entries) or **reject** it, 
 without editing. Decided submissions are kept as a record of requests. Students can't submit Group
 plans, Club plans or Exceptions. (`modules/schedules/uni-plan-submission.ts`)
 
+Staff Home has no Schedules tile any more (ADR 0016). Waiting Uni plan submissions show as a chip
+in its needs-attention row, linking to Uni plans (the entry's `attention`, same count as the Uni
+plans badge). The board-now part is added in a later change.
+
 ### Block
 
 Every screen labels a block by its source: an Exception by its title, a Group or Club block by its

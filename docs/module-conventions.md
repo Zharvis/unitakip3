@@ -111,14 +111,14 @@ lower case (`schedules`, `attendance`, …).
   (`export { X } from "lucide-react"`). In dev, a client reference to a re-export can resolve to
   undefined in a tab left open across a server restart, and React fails with "Element type is
   invalid".
-  A Module with no sections for a shell gets no guide row and no tile on staff Home in that shell.
+  A Module with no sections for a shell gets no guide row in that shell.
   A Student account's drawer is one flat list (ADR 0012): Home, every Module's student sections in
   Module order (a section's `drawerOrder` can move it, as My attendance goes after Duties), Inbox,
   then the sections a grant adds; it never names a Module.
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
-  from its entry (`hubSummary`, the line on its tile on Home and any links into its current
-  items, shown before the shortcuts, and optionally `guideCounts`: count badges keyed by section
-  href, and `settingsSection`: a Server Component that is the whole of the Module's Settings
+  from its entry (optionally `guideCounts`: count badges keyed by section href; `attention`:
+  items waiting on staff, each with a translated label, a count and the page that handles it, for
+  the needs-attention row on staff Home, where the Core drops zero counts; and `settingsSection`: a Server Component that is the whole of the Module's Settings
   category, `/settings/<id>`, listed in the guide on Settings pages).
   For the Roster's pages (ADR 0011) an entry may also offer `groupPanel` and `studentPanel`:
   Server Components showing what the Module knows about one Group or Club, or one Student, on
@@ -127,6 +127,15 @@ lower case (`schedules`, `attendance`, …).
   Students list; and `groupSummaries`: for a set of Groups or Clubs, short summary parts each,
   shown after Core's member count on the Groups and Clubs list cards. A Module without one simply
   offers none.
+  For staff Home (ADR 0016) an entry may offer `staffHomeParts`, each defined with `staffHomePart`
+  (`lib/staff-home.ts`): an id, an `order` across Modules (10 needs attention, 20 pinned
+  Announcements, then the Modules': 30 board now, 40 attendance, 50 Duties), a `load` that reads the
+  part's data or null to show nothing, and a Server Component that renders it, usually inside
+  `components/home-part-card.tsx`. Staff Home is one column; the page gives each part its own
+  loading boundary and failure notice. Parts are named for what they show, never for the Module.
+  The Core's own parts (`components/needs-attention-part.tsx`, and the staff variant in
+  `components/pinned-announcements-part.tsx`) join them in `staffHomeParts` in the registry. There
+  are no Module tiles and no `shortcut` section flag any more.
   For a Student account's Home (ADR 0012) an entry may offer `studentHomeParts`, each defined with
   `studentHomePart` (`lib/student-home.ts`): an id, a column (`main` or `side`), an order within
   it across Modules (main: 10 open Roll calls, 20 pinned Announcements, 30 today, 40 tomorrow;

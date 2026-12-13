@@ -33,7 +33,7 @@ describe("Module boundaries", { timeout: 60_000 }, () => {
   });
 
   it("lets app code outside every Module's route group read Modules only through the registry", async () => {
-    for (const file of ["app/[lang]/(staff)/layout.tsx", "app/[lang]/home-tiles.tsx", "app/[lang]/page.tsx", "proxy.ts", "utils/example.ts"]) {
+    for (const file of ["app/[lang]/(staff)/layout.tsx", "app/[lang]/(staff)/(core)/home/page.tsx", "app/[lang]/page.tsx", "proxy.ts", "utils/example.ts"]) {
       expect(await boundaryErrors(file, "@/modules/registry"), file).toHaveLength(0);
       expect(await boundaryErrors(file, "@/modules/schedules"), file).toHaveLength(1);
       expect(await boundaryErrors(file, "@/modules/schedules/board"), file).toHaveLength(1);

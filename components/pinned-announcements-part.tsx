@@ -2,6 +2,7 @@
 // open Roll calls. Dismissing one here dismisses it in the inbox too, as both read the same list.
 import { dismissAnnouncementAction } from "@/lib/announcement-actions";
 import { listAnnouncements } from "@/lib/announcements-server";
+import { staffHomePart } from "@/lib/staff-home";
 import { studentHomePart } from "@/lib/student-home";
 import { PinnedAnnouncements } from "@/components/pinned-announcements";
 
@@ -15,5 +16,18 @@ export const pinnedAnnouncementsPart = studentHomePart({
   },
   Part: ({ data }) => (
     <PinnedAnnouncements announcements={data} showAllAudienceBadges={false} onDismiss={dismissAnnouncementAction} />
+  ),
+});
+
+/** The staff variant (order 20 on staff Home): every active Announcement, badged by audience, read-only (editing stays in the inbox). */
+export const staffPinnedAnnouncementsPart = staffHomePart({
+  id: "pinned-announcements",
+  order: 20,
+  async load({ supabase }) {
+    const announcements = await listAnnouncements(supabase);
+    return announcements.length > 0 ? announcements : null;
+  },
+  Part: ({ data }) => (
+    <PinnedAnnouncements announcements={data} showAllAudienceBadges />
   ),
 });

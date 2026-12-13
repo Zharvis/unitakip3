@@ -18,7 +18,7 @@ import {
   settingsSections,
   studentPanels,
 } from "@/modules/registry";
-import { currentSection, shellNav, shortcuts, type Shell } from "@/lib/module-manifest";
+import { currentSection, shellNav, type Shell } from "@/lib/module-manifest";
 import { roster } from "@/lib/roster";
 
 const nav = (
@@ -46,7 +46,7 @@ const ROSTER_PAGES = [
 const STUDENT_DRAWER = ["/me", "/me/week", "/me/week/uni-plan", "/me/duties", "/me/attendance", "/me/inbox"];
 
 describe("landingPath", () => {
-  it("opens the Live board for staff, Home for a linked Student account, and the waiting room otherwise", () => {
+  it("opens Home for staff, Home for a linked Student account, and the waiting room otherwise", () => {
     const users = {
       staff: { role: "staff", studentId: null },
       admin: { role: "admin", studentId: null },
@@ -55,8 +55,8 @@ describe("landingPath", () => {
       pending: { role: "pending", studentId: null },
     } as const;
     expect(Object.fromEntries(Object.entries(users).map(([name, user]) => [name, landingPath(user)]))).toEqual({
-      staff: "/board",
-      admin: "/board",
+      staff: "/home",
+      admin: "/home",
       linkedStudent: "/me",
       unlinkedStudent: "/waiting",
       pending: "/waiting",
@@ -279,32 +279,6 @@ describe("shellNav", () => {
     // Non-admins never include pendingUsers in otherAttention.
     const nonAdmin = nav("staff", "/board", { isAdmin: false, counts, pendingUsers: 4 });
     expect(nonAdmin.otherAttention).toBe(4);
-  });
-});
-
-describe("shortcuts", () => {
-  it("puts each Module's shortcuts on staff Home, a Student account's Home and a Roll call taker's", () => {
-    expect(
-      Object.fromEntries(
-        manifests.map((m) => [
-          m.id,
-          {
-            staff: hrefs(shortcuts(m, "staff")),
-            student: hrefs(shortcuts(m, "student")),
-            taker: hrefs(shortcuts(m, "student", ["rollCallTaker"])),
-          },
-        ]),
-      ),
-    ).toEqual({
-      schedules: {
-        staff: ["/board", "/exceptions", "/submissions"],
-        student: ["/me/week", "/me/week/uni-plan"],
-        taker: ["/me/week", "/me/week/uni-plan"],
-      },
-      // Roll calls, not the Report, and only for a taker.
-      attendance: { staff: ["/attendance", "/attendance/report"], student: [], taker: ["/attendance"] },
-      duties: { staff: ["/duties", "/duties/archive"], student: ["/me/duties"], taker: ["/me/duties"] },
-    });
   });
 });
 

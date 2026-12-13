@@ -23,8 +23,6 @@ export type GuideSection = {
   href: string;
   label: MessageKey;
   icon: ManifestIcon;
-  /** Also a shortcut on the Module's tile on Home. */
-  shortcut?: boolean;
   /** Shown only to Users holding this grant (e.g. Roll calls for Roll call takers). */
   grant?: Grant;
   /**
@@ -177,11 +175,6 @@ export function sectionsFor(
   grants: readonly Grant[] = [],
 ): readonly GuideSection[] {
   return module.sections[shell].filter((s) => !s.grant || grants.includes(s.grant));
-}
-
-/** The shortcuts on a Module's (or the Roster's) tile on Home for `shell` and `grants`: its sections marked `shortcut`, in order. */
-export function shortcuts(module: Pick<ModuleManifest, "sections">, shell: Shell, grants: readonly Grant[] = []): readonly GuideSection[] {
-  return sectionsFor(module, shell, grants).filter((s) => s.shortcut);
 }
 
 /** Whether `path` is the page at `href` or below it. */

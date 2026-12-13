@@ -12,7 +12,6 @@ import "server-only";
 import { UserError, check, idArg, parsePublicId, throwFor } from "@/lib/action";
 import type { GroupKind } from "@/lib/group-kind";
 import { groupSections, type GroupSection } from "@/lib/group-sections";
-import type { I18n } from "@/lib/i18n/core";
 import { ROSTER_FLAGS, type RosterFlag } from "@/lib/roster";
 import { MAX_BULK_STUDENTS, nameKey, parseStudentList } from "@/lib/student-list";
 import { GENERATED_PUBLIC_ID, type Supabase } from "@/lib/supabase";
@@ -227,17 +226,6 @@ export async function list(
     sections,
     existingNames: data.map((s) => nameKey(s.first_name, s.last_name)),
   };
-}
-
-/**
- * The Roster's tile on Home (ADR 0011), in the shape of a Module's Home summary: the number of
- * active Students, as the caller's RLS shows them.
- */
-export async function rosterSummary(supabase: Supabase, { t }: Pick<I18n, "t">): Promise<{ line: string }> {
-  const { count } = check(
-    await supabase.from("students").select("id", { count: "exact", head: true }).eq("is_active", true),
-  );
-  return { line: t("roster.hub.activeStudents", { count: count ?? 0 }) };
 }
 
 // ── Commands ─────────────────────────────────────────────────

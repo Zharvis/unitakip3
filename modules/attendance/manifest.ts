@@ -13,8 +13,8 @@ export const manifest = {
   sections: {
     // The Report lives under Roll calls; the guide makes the longest matching row current.
     staff: [
-      { href: "/attendance", label: "attendance.nav.rollCalls", icon: createElement(ListChecks), shortcut: true },
-      { href: "/attendance/report", label: "attendance.nav.report", icon: createElement(ChartColumn), shortcut: true },
+      { href: "/attendance", label: "attendance.nav.rollCalls", icon: createElement(ListChecks) },
+      { href: "/attendance/report", label: "attendance.nav.report", icon: createElement(ChartColumn) },
     ],
     student: [
       // After Duties in the drawer (ADR 0012), though Attendance comes before Duties in Module order.
@@ -23,7 +23,6 @@ export const manifest = {
         href: "/attendance",
         label: "attendance.nav.rollCalls",
         icon: createElement(ListChecks),
-        shortcut: true,
         grant: "rollCallTaker",
       },
     ],
