@@ -1,11 +1,14 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { AppShell, ShellSessionSync, useShellSearch, type SearchStudent } from "@/components/app-shell";
+import { roster } from "@/lib/roster";
+import type { ModuleManifest } from "@/lib/module-manifest";
+import { Square } from "lucide-react";
 
 const push = vi.fn();
-const { collapse, layout } = vi.hoisted(() => ({ collapse: vi.fn(), layout: { md: true, xl: true } }));
+const { collapse, layout } = vi.hoisted(() => ({ collapse: vi.fn(), layout: { md: true, xl: true, path: "/board" } }));
 
 vi.mock("next/link", () => ({
   default: ({ href, ...props }: React.ComponentProps<"a">) => <a href={href} {...props} />,
@@ -13,7 +16,7 @@ vi.mock("next/link", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/i18n/client", async () => {
   const { testI18n } = await import("@/test/i18n");
-  return { useI18n: () => testI18n(), useAppPath: () => "/board" };
+  return { useI18n: () => testI18n(), useAppPath: () => layout.path };
 });
 vi.mock("@/lib/device", async (original) => {
   const device = await original<typeof import("@/lib/device")>();
@@ -39,23 +42,96 @@ function Board({ onEnter }: { onEnter: () => void }) {
   return null;
 }
 
-function setup({ searchHref = "/elsewhere", onEnter }: { searchHref?: string; onEnter?: () => void } = {}) {
-  render(
+// The Core never imports a Module (ADR 0004): these stand in for the real manifests.
+const icon = <Square />;
+const MODULES: ModuleManifest[] = [
+  {
+    id: "schedules",
+    name: "nav.schedules",
+    areaLabel: "nav.board",
+    icon,
+    prefixes: ["/board", "/exceptions", "/submissions"],
+    sections: {
+      staff: [
+        { href: "/board", label: "nav.board", icon },
+        { href: "/exceptions", label: "nav.exceptions", icon },
+        { href: "/submissions", label: "nav.uniPlans", icon },
+      ],
+      student: [],
+    },
+  },
+  {
+    id: "attendance",
+    name: "attendance.name",
+    areaLabel: "attendance.nav.rollCalls",
+    icon,
+    prefixes: ["/attendance"],
+    sections: {
+      staff: [
+        { href: "/attendance", label: "attendance.nav.rollCalls", icon },
+        { href: "/attendance/report", label: "attendance.nav.report", icon },
+      ],
+      student: [],
+    },
+  },
+  {
+    id: "duties",
+    name: "duties.name",
+    areaLabel: "duties.name",
+    icon,
+    prefixes: ["/duties"],
+    sections: {
+      staff: [
+        { href: "/duties", label: "duties.nav.active", icon },
+        { href: "/duties/draft", label: "duties.nav.draft", icon },
+        { href: "/duties/archive", label: "duties.nav.archive", icon },
+      ],
+      student: [],
+    },
+  },
+];
+
+function shell({
+  searchHref = "/elsewhere",
+  onEnter,
+  counts = {},
+  isAdmin = false,
+  pendingUsers = 0,
+}: {
+  searchHref?: string;
+  onEnter?: () => void;
+  counts?: React.ComponentProps<typeof ShellSessionSync>["counts"];
+  isAdmin?: boolean;
+  pendingUsers?: number;
+} = {}) {
+  return (
     <AppShell
       shell="staff"
-      landing="/board"
+      landing="/home"
       searchHref={searchHref}
-      modules={[]}
-      sessionBridge={<ShellSessionSync counts={{}} isAdmin={false} pendingUsers={0} unread={0} students={STUDENTS} />}
-      bell={null}
-      account={null}
+      modules={MODULES}
+      roster={roster}
+      sessionBridge={
+        <ShellSessionSync counts={counts} isAdmin={isAdmin} pendingUsers={pendingUsers} unread={0} students={STUDENTS} />
+      }
+      bell={<span>bell slot</span>}
+      account={<span>account slot</span>}
       footer={<a href="#legal">Privacy</a>}
     >
       {onEnter && <Board onEnter={onEnter} />}
-    </AppShell>,
+    </AppShell>
   );
+}
+
+/** The search is on the phone's top bar: tap its icon to open the field. */
+async function setup(opts: Parameters<typeof shell>[0] = {}) {
+  layout.md = false;
+  layout.xl = false;
+  render(shell(opts));
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Search student" }));
   const search = screen.getByRole<HTMLInputElement>("combobox", { name: "Search student" });
-  return { user: userEvent.setup(), search };
+  return { user, search };
 }
 
 const suggested = () => screen.queryAllByRole("option").map((o) => o.textContent);
@@ -65,10 +141,12 @@ beforeEach(() => {
   collapse.mockClear();
   layout.md = true;
   layout.xl = true;
+  layout.path = "/board";
+  localStorage.clear();
 });
 
 test("typing suggests the likely students, best first, and Enter opens the highlighted one", async () => {
-  const { user, search } = setup();
+  const { user, search } = await setup();
 
   await user.type(search, "ar");
   await waitFor(() => expect(suggested()).toEqual(["Arda Yıldız", "Kaan Arslan", "Ayşe Kara"]));
@@ -79,7 +157,7 @@ test("typing suggests the likely students, best first, and Enter opens the highl
 });
 
 test("Enter right after typing opens the first suggestion", async () => {
-  const { user, search } = setup();
+  const { user, search } = await setup();
 
   await user.type(search, "ays");
   await screen.findByRole("option", { name: "Ayşe Kara" });
@@ -89,7 +167,7 @@ test("Enter right after typing opens the first suggestion", async () => {
 });
 
 test("a click on a suggestion opens that student and leaves the typed text", async () => {
-  const { user, search } = setup();
+  const { user, search } = await setup();
 
   await user.type(search, "ar");
   await user.click(await screen.findByRole("option", { name: "Kaan Arslan" }));
@@ -99,7 +177,7 @@ test("a click on a suggestion opens that student and leaves the typed text", asy
 });
 
 test("after Tab filled a name in, Enter still opens that student", async () => {
-  const { user, search } = setup();
+  const { user, search } = await setup();
 
   await user.type(search, "ard");
   await screen.findByRole("option", { name: "Arda Yıldız" });
@@ -110,7 +188,7 @@ test("after Tab filled a name in, Enter still opens that student", async () => {
 });
 
 test("Tab fills the highlighted name in and keeps focus; once filled, Tab moves on", async () => {
-  const { user, search } = setup();
+  const { user, search } = await setup();
 
   await user.type(search, "ard");
   await screen.findByRole("option", { name: "Arda Yıldız" });
@@ -124,7 +202,7 @@ test("Tab fills the highlighted name in and keeps focus; once filled, Tab moves 
 });
 
 test("Escape closes the suggestions first, then clears the field", async () => {
-  const { user, search } = setup();
+  const { user, search } = await setup();
 
   await user.type(search, "ar");
   await screen.findAllByRole("option");
@@ -137,7 +215,7 @@ test("Escape closes the suggestions first, then clears the field", async () => {
 });
 
 test("the clear button empties the field and hands focus back to it", async () => {
-  const { user, search } = setup();
+  const { user, search } = await setup();
   expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
 
   await user.type(search, "zz");
@@ -148,7 +226,7 @@ test("the clear button empties the field and hands focus back to it", async () =
 });
 
 test("Enter with nothing suggested takes the query to the search page", async () => {
-  const { user, search } = setup();
+  const { user, search } = await setup();
 
   await user.type(search, "zz{Enter}");
 
@@ -157,7 +235,7 @@ test("Enter with nothing suggested takes the query to the search page", async ()
 
 test("on the search page, Enter with nothing suggested runs the page's own submit", async () => {
   const onEnter = vi.fn();
-  const { user, search } = setup({ searchHref: "/board", onEnter });
+  const { user, search } = await setup({ searchHref: "/board", onEnter });
 
   await user.type(search, "zz{Enter}");
 
@@ -165,30 +243,146 @@ test("on the search page, Enter with nothing suggested runs the page's own submi
   expect(push).not.toHaveBeenCalled();
 });
 
-test("the app switcher opens a named popover of apps; Escape closes it and returns focus", async () => {
-  const { user } = setup();
-  const opener = document.querySelector<HTMLElement>('[data-tour="apps-top"] button')!;
-  expect(opener.getAttribute("aria-label")).toBe("Sections");
+/** The docked sidebar of a computer, where the whole Navigation lives. */
+function sidebar({ wide = true } = {}) {
+  layout.md = true;
+  layout.xl = wide;
+  render(shell());
+  return {
+    user: userEvent.setup(),
+    aside: screen.getByRole("complementary", { name: "Sections" }),
+    rail: document.querySelector<HTMLElement>('[data-tour="nav-rail"]')!,
+  };
+}
 
-  await user.click(opener);
-  const popover = await screen.findByRole("dialog", { name: "Sections" });
-  expect(within(popover).getByRole("link", { name: "History" }).getAttribute("href")).toBe("/history");
 
-  await user.keyboard("{Escape}");
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(document.activeElement).toBe(opener);
+test("on a computer the sidebar lists every area, and the page has no top bar and no app switcher", () => {
+  const { aside } = sidebar();
+
+  expect(within(aside).getByRole("link", { name: "Home" }).getAttribute("href")).toBe("/home");
+  expect(within(aside).getAllByRole("button", { name: /^(Show|Hide) the pages of / }).map((b) => b.getAttribute("aria-label"))).toEqual([
+    "Hide the pages of Live board",
+    "Show the pages of Roll calls",
+    "Show the pages of Duties",
+    "Show the pages of Roster",
+  ]);
+  expect(screen.queryByRole("banner")).toBeNull();
+  expect(document.querySelector('[data-tour="apps-top"]')).toBeNull();
+  expect(screen.queryByRole("button", { name: "Search student" })).toBeNull();
+});
+
+test("the current area is expanded with its page highlighted; the others start collapsed", () => {
+  layout.path = "/exceptions";
+  const { aside } = sidebar();
+
+  const current = within(aside).getByRole("link", { name: "One-off entries" });
+  expect(current.getAttribute("aria-current")).toBe("page");
+  expect(within(aside).getByRole("link", { name: "Uni plans" }).getAttribute("aria-current")).toBeNull();
+  expect(within(aside).queryByRole("link", { name: "Report" })).toBeNull();
+  expect(within(aside).queryByRole("link", { name: "Archive" })).toBeNull();
+});
+
+test("an area opens and closes, and the other areas keep their state across a reload", async () => {
+  const { user, aside } = sidebar();
+
+  await user.click(within(aside).getByRole("button", { name: "Show the pages of Roll calls" }));
+  expect(within(aside).getByRole("link", { name: "Report" })).toBeTruthy();
+
+  cleanup();
+  const again = sidebar();
+  expect(within(again.aside).getByRole("link", { name: "Report" })).toBeTruthy();
+
+  await again.user.click(within(again.aside).getByRole("button", { name: "Hide the pages of Roll calls" }));
+  expect(within(again.aside).queryByRole("link", { name: "Report" })).toBeNull();
+  cleanup();
+  expect(within(sidebar().aside).queryByRole("link", { name: "Report" })).toBeNull();
+});
+
+test("the current area can't be collapsed", async () => {
+  const { user, aside } = sidebar();
+  const toggle = within(aside).getByRole("button", { name: "Hide the pages of Live board" });
+
+  await user.click(toggle);
+
+  expect(within(aside).getByRole("link", { name: "Uni plans" })).toBeTruthy();
+});
+
+test("clicking an area goes to its main page and expands it", async () => {
+  const { user, aside } = sidebar();
+  const area = within(aside).getByRole("link", { name: "Duties" });
+  expect(area.getAttribute("href")).toBe("/duties");
+
+  await user.click(area);
+
+  expect(within(aside).getByRole("link", { name: "Draft" }).getAttribute("href")).toBe("/duties/draft");
+});
+
+test("a collapsed area shows the sum of its pages' badges", async () => {
+  layout.md = true;
+  render(
+    shell({
+      counts: {
+        schedules: { "/submissions": { n: 2, label: "2 to review" } },
+        attendance: { "/attendance": { n: 1, label: "1 open" }, "/attendance/report": { n: 4, label: "4 more" } },
+      },
+    }),
+  );
+  const aside = screen.getByRole("complementary", { name: "Sections" });
+
+  // Roll calls is collapsed, so its badge is the sum; Live board is open and shows its pages' own.
+  expect((await within(aside).findByRole("link", { name: /^Roll calls.*5.*1 open · 4 more$/ })).getAttribute("href")).toBe("/attendance");
+  expect(within(aside).getByRole("link", { name: /^Uni plans.*2.*2 to review$/ }).getAttribute("href")).toBe("/submissions");
+});
+
+test("the rail's flyout lists an area's pages on keyboard focus", async () => {
+  const { user, rail } = sidebar();
+
+  await user.tab();
+  within(rail).getByRole("link", { name: "Roll calls" }).focus();
+
+  expect(await screen.findByRole("link", { name: "Report" })).toBeTruthy();
+});
+
+test("the bell and the account menu sit at the bottom of the sidebar, once, with Administration for staff", () => {
+  const { aside } = sidebar();
+
+  expect(within(aside).getByText("bell slot")).toBeTruthy();
+  expect(within(aside).getByText("account slot")).toBeTruthy();
+  expect(screen.getAllByText("bell slot")).toHaveLength(1);
+  expect(screen.getAllByText("account slot")).toHaveLength(1);
+  expect(within(aside).getByRole("link", { name: "Administration" }).getAttribute("href")).toBe("/settings");
+});
+
+test("an admin sees the pending Users on Administration", async () => {
+  layout.md = true;
+  render(shell({ isAdmin: true, pendingUsers: 2 }));
+  const aside = screen.getByRole("complementary", { name: "Sections" });
+
+  const link = await within(aside).findByRole("link", { name: /^Administration.*2 users awaiting approval$/ });
+  expect(link.getAttribute("href")).toBe("/admin");
+});
+
+test("on a phone, the top bar keeps the bell and the account menu, and the sidebar has neither", () => {
+  layout.md = false;
+  layout.xl = false;
+  render(shell());
+
+  const top = screen.getByRole("banner");
+  expect(within(top).getByText("bell slot")).toBeTruthy();
+  expect(within(top).getByText("account slot")).toBeTruthy();
+  expect(screen.getAllByText("bell slot")).toHaveLength(1);
 });
 
 test("on a phone, the dock's switcher opens a bottom sheet with the apps and the legal links", async () => {
   layout.md = false;
   layout.xl = false;
-  const { user } = setup();
+  render(shell());
+  const user = userEvent.setup();
   const opener = document.querySelector<HTMLElement>('[data-tour="apps-dock"]')!;
   expect(opener.getAttribute("aria-label")).toBe("Sections");
 
   await user.click(opener);
   const sheet = await screen.findByRole("dialog", { name: "Sections" });
-  expect(within(sheet).getByRole("link", { name: "History" })).toBeTruthy();
   expect(within(sheet).getByRole("link", { name: "Privacy" })).toBeTruthy();
 
   await user.keyboard("{Escape}");
@@ -197,15 +391,15 @@ test("on a phone, the dock's switcher opens a bottom sheet with the apps and the
 });
 
 test("below the wide layout, the menu button opens the sidebar as a drawer; its close button returns focus", async () => {
-  layout.xl = false;
-  const { user } = setup();
-  const menu = screen.getByRole("button", { name: "Menu" });
+  const { user, rail } = sidebar({ wide: false });
+  const menu = within(rail).getByRole("button", { name: "Menu" });
   expect(menu.getAttribute("aria-expanded")).toBe("false");
 
   await user.click(menu);
   const drawer = await screen.findByRole("dialog", { name: "Sections" });
   expect(menu.getAttribute("aria-expanded")).toBe("true");
   expect(within(drawer).getByRole("link", { name: "Privacy" })).toBeTruthy();
+  expect(within(drawer).getByText("account slot")).toBeTruthy();
   expect(collapse).not.toHaveBeenCalled();
 
   await user.click(within(drawer).getByRole("button", { name: "Close" }));
@@ -214,9 +408,9 @@ test("below the wide layout, the menu button opens the sidebar as a drawer; its 
 });
 
 test("in the wide layout, the menu button folds the docked sidebar instead of opening a drawer", async () => {
-  const { user } = setup();
+  const { user, aside } = sidebar();
 
-  await user.click(screen.getByRole("button", { name: "Menu" }));
+  await user.click(within(aside).getByRole("button", { name: "Menu" }));
 
   expect(collapse).toHaveBeenCalledExactlyOnceWith(true);
   expect(screen.queryByRole("dialog")).toBeNull();

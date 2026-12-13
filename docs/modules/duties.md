@@ -107,3 +107,8 @@ the round and warns that later rounds will be renumbered.
 - Deleting the active Duty plan (it is only ever replaced by publishing a new one).
 - Backdating a round later than the active plan, or recording past rounds with inactive Students or retired Duty types.
 - Interaction with Schedules (Holiday mode, Outside paused, Exceptions, and the Live board).
+
+## Navigation
+
+In the fixed sidebar (ADR 0016) Duties is the **Duties** area, with Active plan, Draft and Archive
+as its pages (`/duties`, `/duties/draft`, `/duties/archive`). A Student account sees My duties.

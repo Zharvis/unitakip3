@@ -115,6 +115,11 @@ lower case (`schedules`, `attendance`, …).
   A Student account's drawer is one flat list (ADR 0012): Home, every Module's student sections in
   Module order (a section's `drawerOrder` can move it, as My attendance goes after Duties), Inbox,
   then the sections a grant adds; it never names a Module.
+- The fixed sidebar (ADR 0016) shows each Module as an area labelled after its main page, never the
+  Module's name: the manifest's `areaLabel` (default: its first section's label), the area linking to
+  its first section and listing all its sections as pages. A section marked `nested` (the Uni plan,
+  a tab inside My week) is a page of another section, not an area of its own in a Student account's
+  sidebar.
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
   from its entry (`hubSummary`, the line on its tile on Home and any links into its current
   items, shown before the shortcuts, and optionally `guideCounts`: count badges keyed by section

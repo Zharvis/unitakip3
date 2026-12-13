@@ -14,6 +14,7 @@ import {
 } from "react";
 import {
   ArrowLeft,
+  ChevronRight,
   Grip,
   History,
   House,
@@ -34,12 +35,21 @@ import {
 } from "@/components/ui/autocomplete";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTrigger } from "@/components/ui/drawer";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { useAppPath, useI18n } from "@/lib/i18n/client";
 import { studentHref } from "@/lib/routes";
 import { completionHint, foldForSearch, rankSuggestions } from "@/lib/search";
 import type { I18n } from "@/lib/i18n/core";
-import { BREAKPOINT, matchesMedia, storedBoolean, useMediaQuery, useStoredBoolean } from "@/lib/device";
+import {
+  BREAKPOINT,
+  matchesMedia,
+  storedBoolean,
+  storedStrings,
+  useMediaQuery,
+  useStoredBoolean,
+  useStoredStrings,
+} from "@/lib/device";
 import {
   shellNav,
   type CoreNavIcon,
@@ -47,6 +57,7 @@ import {
   type GuideCounts,
   type ManifestIcon,
   type ModuleManifest,
+  type NavArea,
   type RosterArea,
   type SettingsCategory,
   type Shell,
@@ -60,6 +71,8 @@ import { Tip } from "@/components/ui/tooltip";
 const WIDE = BREAKPOINT.xl;
 /** Remembers, per device, that someone folded the desktop sidebar down to the mini rail. */
 const collapsedStore = storedBoolean("unitakip.guide-collapsed");
+/** Remembers, per device, which areas of the sidebar the User left open (the current area is always open). */
+const expandedStore = storedStrings("unitakip.nav-expanded");
 
 type SearchState = {
   query: string;
@@ -242,7 +255,7 @@ function TopBarFallback({
   account: React.ReactNode;
 }) {
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 bg-chrome/92 px-3 backdrop-blur-md sm:px-4">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 bg-chrome/92 px-3 backdrop-blur-md sm:px-4 md:hidden">
       <Wordmark href={landing} />
       <div className="flex items-center gap-1.5">
         {bell}
@@ -327,30 +340,27 @@ function ShellChrome({
   const path = useAppPath();
   const scrolled = useScrolled();
   const wide = useMediaQuery(WIDE);
-  // The mobile sheet only exists below md; widening the window closes it.
+  // The top bar and the phone's sheet only exist below md; the sidebar from md up.
   const mdUp = useMediaQuery(BREAKPOINT.md);
+  // The sidebar is docked at its full width from xl, unless someone folded it to the rail.
+  const docked = wide && !collapsed;
 
   // Scope overlay states to the pathname so any navigation dismisses them without an effect.
   const [drawerAtPath, setDrawerAtPath] = useState<string | null>(null);
-  const [switcherAtPath, setSwitcherAtPath] = useState<string | null>(null);
   const [mobileSheetAtPath, setMobileSheetAtPath] = useState<string | null>(null);
   const [searchAtPath, setSearchAtPath] = useState<string | null>(null);
 
   const drawerOpen = drawerAtPath === path && !wide;
-  const switcherOpen = switcherAtPath === path;
   const mobileSheetOpen = mobileSheetAtPath === path && !mdUp;
   const searchOpen = searchAtPath === path;
 
   const {
     visibleModules,
-    activeModule: activeMod,
     coreItems,
-    rosterActive,
-    settingsActive,
-    sidebarItems,
-    mobileTabs,
     overflowTabs,
+    mobileTabs,
     otherAttention,
+    navigation,
   } = useMemo(
     () =>
       shellNav(modules, {
@@ -367,32 +377,25 @@ function ShellChrome({
     [modules, shell, path, roster, settings, session.isAdmin, session.grants, session.counts, session.unread, session.pendingUsers],
   );
 
-  // The area the guide is showing, named above its rows: a Module, the Roster or Settings.
-  const area = activeMod
-    ? { name: activeMod.name, icon: activeMod.icon }
-    : rosterActive && roster
-      ? { name: roster.name, icon: roster.icon }
-      : settingsActive
-        ? { name: "nav.settings" as const, icon: CORE_ICONS.settings }
-        : null;
+  const expanded = useStoredStrings(expandedStore);
+  const setExpanded = useCallback(
+    (id: string, open: boolean) => {
+      const without = expanded.filter((e) => e !== id);
+      expandedStore.write(open ? [...without, id] : without);
+    },
+    [expanded],
+  );
 
-  const closeSwitcher = useCallback(() => setSwitcherAtPath(null), []);
   const closeMobileSheet = useCallback(() => setMobileSheetAtPath(null), []);
-  const closeOverlays = useCallback(() => {
-    closeSwitcher();
-    closeMobileSheet();
-  }, [closeSwitcher, closeMobileSheet]);
 
   const iconBtn =
     "relative grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink transition-colors hover:bg-sunken [&_svg]:size-5";
 
-  const onSearchTarget = Boolean(searchHref && path === searchHref);
-
-  // A Student account's switcher has no apps: its flat drawer lists every page (ADR 0012), and
-  // the mobile sheet only holds what the dock has no room for.
+  // A Student account's switcher has no apps: its flat list lists every page (ADR 0012), and
+  // the phone's sheet only holds what the dock has no room for.
   const hasApps = visibleModules.length + coreItems.length > 0;
 
-  /** Minimal Google Workspace-style 3-column app grid (Modules, then Core apps) shared by desktop popover and mobile sheet. */
+  /** The phone's sheet: the apps (Modules, then Core apps) and the active area's overflow. */
   const appGridContent = (
     <div className="flex flex-col gap-3">
       {hasApps && (
@@ -405,7 +408,7 @@ function ShellChrome({
               label={t(mod.name)}
               active={active}
               badge={badge}
-              onNavigate={closeOverlays}
+              onNavigate={closeMobileSheet}
             />
           ))}
           {coreItems.map((item) => (
@@ -416,7 +419,7 @@ function ShellChrome({
               label={t(item.label)}
               active={item.current}
               badge={resolveBadge(item.count, t)}
-              onNavigate={closeOverlays}
+              onNavigate={closeMobileSheet}
             />
           ))}
         </div>
@@ -424,7 +427,7 @@ function ShellChrome({
 
       {/* Overflow sections of the active area on mobile */}
       {overflowTabs.length > 0 && (
-        <div className={`md:hidden ${hasApps ? "border-t border-line pt-2.5" : ""}`}>
+        <div className={hasApps ? "border-t border-line pt-2.5" : ""}>
           <div className="flex flex-wrap gap-1.5">
             {overflowTabs.map((item) => (
               <Link
@@ -445,36 +448,41 @@ function ShellChrome({
     </div>
   );
 
-  /** The guide: the active area's name, its pages and the legal links. Docked at xl, in a drawer below. */
-  const guide = (
-    <ScrollArea className="flex-1" contentClassName="flex min-h-full flex-col px-3 pt-3 pb-4">
-      {area && (
-        <div className="mb-2 flex items-center gap-2 px-3 text-xs font-bold text-mute">
-          <NavIcon icon={area.icon} current size="sm" />
-          <span className="truncate">{t(area.name)}</span>
-        </div>
-      )}
-      <ul className="flex flex-col gap-0.5">
-        {sidebarItems.map((item) => {
-          const badge = resolveBadge(item.count, t);
-          return (
-            <li key={item.key}>
-              <Link
-                href={item.href}
-                aria-current={item.current ? "page" : undefined}
-                className={`flex h-10 items-center gap-3 rounded-[0.625rem] px-3 text-sm transition-colors ${
-                  item.current ? "bg-sunken font-bold text-ink-strong" : "font-semibold text-ink hover:bg-sunken"
-                }`}
-              >
-                <NavIcon icon={navItemIcon(item)} current={item.current} className={item.current ? "" : "text-mute"} />
-                <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>
-                {badge && <CountPill n={badge.n} label={badge.label} />}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="mt-auto pt-4">
+  const toggleSidebar = () => {
+    if (matchesMedia(WIDE)) collapsedStore.write(!collapsed);
+    else setDrawerAtPath((prev) => (prev === path ? null : path));
+  };
+
+  /** The bell and the account menu, once in the whole page: at the bottom of the sidebar, or in the phone's top bar. */
+  const account_ = (
+    <>
+      <span data-tour="bell" className="inline-flex">
+        {bell}
+      </span>
+      <span data-tour="account" className="inline-flex">
+        {account}
+      </span>
+    </>
+  );
+
+  const tree = (
+    <SidebarTree
+      areas={navigation.areas}
+      expanded={expanded}
+      onExpandedChange={setExpanded}
+      onNavigate={() => setDrawerAtPath(null)}
+    />
+  );
+
+  const administration = navigation.bottom.administration;
+
+  /** The sidebar's whole content, docked or in the drawer: the tree, then the bottom items and the legal links. */
+  const sidebarBody = (withAccount: boolean) => (
+    <ScrollArea className="flex-1" contentClassName="flex min-h-full flex-col px-3 pt-2 pb-3">
+      {tree}
+      <div className="mt-auto flex flex-col gap-1 pt-4">
+        {administration && <SidebarLink item={administration} onNavigate={() => setDrawerAtPath(null)} />}
+        {withAccount && <div className="flex items-center gap-1.5 px-1 py-1">{account_}</div>}
         <div className="border-t border-line pt-3">{footer}</div>
       </div>
     </ScrollArea>
@@ -482,146 +490,96 @@ function ShellChrome({
 
   return (
     <>
-      {/* Top Bar */}
-      <header
-        className={`sticky top-0 z-30 flex h-14 items-center gap-2 bg-chrome/92 px-3 backdrop-blur-md transition-shadow duration-200 sm:px-4 ${
-          scrolled ? "shadow-[var(--shadow-bar)]" : ""
-        }`}
-      >
-        {searchHref && searchOpen ? (
-          <div className="flex flex-1 items-center gap-2">
-            <Button onClick={() => setSearchAtPath(null)} aria-label={t("common.close")} className={iconBtn}>
-              <ArrowLeft aria-hidden className="rtl:rotate-180" />
-            </Button>
-            <SearchField
-              targetHref={searchHref}
-              students={session.students ?? NO_STUDENTS}
-              autoFocus
-              onDone={() => setSearchAtPath(null)}
-              className="w-full max-w-[34rem]"
-            />
-          </div>
-        ) : (
-          <>
-            <div className="flex min-w-0 items-center gap-1.5">
-              {/* Desktop/tablet sidebar toggle (phones use the floating dock) */}
-              <Button
-                onClick={() => {
-                  if (matchesMedia(WIDE)) collapsedStore.write(!collapsed);
-                  else setDrawerAtPath((prev) => (prev === path ? null : path));
-                }}
-                aria-expanded={wide ? !collapsed : drawerOpen}
-                aria-label={t("nav.menu")}
-                className={`${iconBtn} hidden md:grid`}
-              >
-                <Menu aria-hidden />
+      {/* The phone's top bar (< md): search, bell and account. From md up they live in the sidebar. */}
+      {!mdUp && (
+        <header
+          className={`sticky top-0 z-30 flex h-14 items-center gap-2 bg-chrome/92 px-3 backdrop-blur-md transition-shadow duration-200 sm:px-4 ${
+            scrolled ? "shadow-[var(--shadow-bar)]" : ""
+          }`}
+        >
+          {searchHref && searchOpen ? (
+            <div className="flex flex-1 items-center gap-2">
+              <Button onClick={() => setSearchAtPath(null)} aria-label={t("common.close")} className={iconBtn}>
+                <ArrowLeft aria-hidden className="rtl:rotate-180" />
               </Button>
+              <SearchField
+                targetHref={searchHref}
+                students={session.students ?? NO_STUDENTS}
+                autoFocus
+                onDone={() => setSearchAtPath(null)}
+                className="w-full max-w-[34rem]"
+              />
+            </div>
+          ) : (
+            <>
               <Wordmark href={landing} />
-            </div>
-
-            {searchHref && (
-              <div data-tour="search-top" className="mx-auto hidden min-w-0 flex-1 justify-center md:flex">
-                <SearchField
-                  targetHref={searchHref}
-                  students={session.students ?? NO_STUDENTS}
-                  compact={!onSearchTarget}
-                  className={onSearchTarget ? "w-full max-w-[32rem]" : "w-full max-w-xs"}
-                />
+              <div className="ms-auto flex shrink-0 items-center gap-1">
+                {searchHref && (
+                  <Button
+                    onClick={() => setSearchAtPath(path)}
+                    aria-label={t("nav.searchLabel")}
+                    data-tour="search-icon"
+                    className={iconBtn}
+                  >
+                    <Search aria-hidden />
+                  </Button>
+                )}
+                {account_}
               </div>
-            )}
+            </>
+          )}
+        </header>
+      )}
 
-            {/* End cluster: mobile search + Bell + Desktop 9-dot App Switcher + Account Avatar */}
-            <div className="ms-auto flex shrink-0 items-center gap-1">
-              {searchHref && (
-                <Button
-                  onClick={() => setSearchAtPath(path)}
-                  aria-label={t("nav.searchLabel")}
-                  data-tour="search-icon"
-                  className={`${iconBtn} md:hidden`}
-                >
-                  <Search aria-hidden />
-                </Button>
-              )}
-              <span data-tour="bell" className="inline-flex">
-                {bell}
-              </span>
-
-              {/* Desktop top-right 9-dot App Switcher */}
-              {hasApps && (
-                <div data-tour="apps-top" className="hidden md:block">
-                  <Popover open={switcherOpen} onOpenChange={(open) => setSwitcherAtPath(open ? path : null)}>
-                    <Tip label={t("nav.main")}>
-                      <PopoverTrigger
-                        aria-label={t("nav.main")}
-                        className={`${iconBtn} ${switcherOpen ? "bg-sunken text-ink-strong" : ""}`}
-                      >
-                        <Grip aria-hidden />
-                        {otherAttention > 0 && !switcherOpen && (
-                          <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-warn ring-2 ring-chrome" />
-                        )}
-                      </PopoverTrigger>
-                    </Tip>
-                    <PopoverContent aria-label={t("nav.main")} align="end" sideOffset={8} className="w-72">
-                      {appGridContent}
-                    </PopoverContent>
-                  </Popover>
-                </div>
-              )}
-
-              <span data-tour="account" className="inline-flex">
-                {account}
-              </span>
-            </div>
-          </>
-        )}
-      </header>
-
-      {/* Desktop/Tablet Mini Rail (md..xl, or collapsed xl) */}
+      {/* The icon rail (md..xl, or folded at xl): areas as icons, their pages in a flyout */}
       <nav
         aria-label={t("nav.main")}
         data-tour="nav-rail"
-        className="fixed start-0 top-14 bottom-0 z-20 hidden w-[4.75rem] flex-col bg-chrome md:flex xl:group-data-[guide=expanded]/shell:hidden"
+        className="fixed start-0 top-0 bottom-0 z-20 hidden w-[4.75rem] flex-col bg-chrome md:flex xl:group-data-[guide=expanded]/shell:hidden"
       >
-        <ScrollArea className="flex-1" contentClassName="flex flex-col items-center gap-1 px-1.5 pt-3 pb-4">
-        {sidebarItems.map((item) => {
-          const label = t(item.label);
-          return (
-            <Tip key={item.key} label={label} truncated>
-              <Link
-                href={item.href}
-                aria-current={item.current ? "page" : undefined}
-                className={`flex w-full flex-col items-center gap-0.5 rounded-[0.625rem] px-0.5 py-2 text-[0.6875rem] leading-tight transition-colors ${
-                  item.current ? "font-bold text-ink-strong" : "font-semibold text-mute hover:bg-sunken hover:text-ink"
-                }`}
-              >
-                <span
-                  className={`relative inline-flex h-8 w-11 items-center justify-center rounded-full ${
-                    item.current ? "bg-sunken" : ""
-                  }`}
-                >
-                  <NavIcon icon={navItemIcon(item)} current={item.current} />
-                  {item.count && (
-                    <span className="absolute -top-0.5 end-0.5 rounded-full bg-warn-soft px-1 text-[0.625rem] leading-3.5 font-bold text-warn ring-2 ring-chrome">
-                      {item.count.n}
-                    </span>
-                  )}
-                </span>
-                {/* A few short lines rather than a cut-off label: the rail has the height, not the width. */}
-                <span className="line-clamp-3 max-w-full text-center break-words">{label}</span>
-              </Link>
-            </Tip>
-          );
-        })}
-      </ScrollArea>
+        <div className="flex h-14 shrink-0 items-center justify-center gap-1">
+          {!docked && (
+            <Button
+              onClick={toggleSidebar}
+              aria-expanded={wide ? !collapsed : drawerOpen}
+              aria-label={t("nav.menu")}
+              className={iconBtn}
+            >
+              <Menu aria-hidden />
+            </Button>
+          )}
+        </div>
+        <ScrollArea className="flex-1" contentClassName="flex min-h-full flex-col items-center gap-1 px-1.5 pt-1 pb-3">
+          {navigation.areas.map((area) => (
+            <RailArea key={area.id} area={area} />
+          ))}
+          <div className="mt-auto flex flex-col items-center gap-1 pt-4">
+            {administration && <RailLink item={administration} />}
+            {mdUp && !docked && !drawerOpen && <div className="flex flex-col items-center gap-1.5 py-1">{account_}</div>}
+          </div>
+        </ScrollArea>
       </nav>
 
-      {/* Desktop Focused Current-Module Sidebar, docked beside the content (xl+, unless folded) */}
+      {/* The docked sidebar beside the content (xl+, unless folded): the whole Navigation, always the same */}
       <aside
         aria-label={t("nav.main")}
         data-tour="nav-sidebar"
-        className="fixed start-0 top-14 bottom-0 z-20 hidden w-60 flex-col bg-chrome xl:group-data-[guide=expanded]/shell:flex"
+        className="fixed start-0 top-0 bottom-0 z-20 hidden w-60 flex-col bg-chrome xl:group-data-[guide=expanded]/shell:flex"
       >
-        {guide}
+        <div className="flex h-14 shrink-0 items-center gap-2 px-3">
+          <Wordmark href={landing} />
+          {docked && (
+            <Button
+              onClick={toggleSidebar}
+              aria-expanded
+              aria-label={t("nav.menu")}
+              className={`${iconBtn} ms-auto`}
+            >
+              <Menu aria-hidden />
+            </Button>
+          )}
+        </div>
+        {sidebarBody(mdUp && docked)}
       </aside>
 
       {/* The same sidebar as a drawer over the page (md..xl) */}
@@ -634,7 +592,7 @@ function ShellChrome({
             </DrawerClose>
             <Wordmark href={landing} />
           </div>
-          {guide}
+          {sidebarBody(true)}
         </DrawerContent>
       </Drawer>
 
@@ -696,6 +654,163 @@ function ShellChrome({
         </DrawerContent>
       </Drawer>
     </>
+  );
+}
+
+const rowBase = "flex h-10 min-w-0 items-center gap-3 rounded-[0.625rem] px-3 text-sm transition-colors";
+const rowState = (current: boolean) =>
+  current ? "bg-sunken font-bold text-ink-strong" : "font-semibold text-ink hover:bg-sunken";
+
+/** A plain link of the sidebar: Administration, or a flat area. */
+function SidebarLink({ item, onNavigate }: { item: ShellNavItem; onNavigate?: () => void }) {
+  const { t } = useI18n();
+  const badge = resolveBadge(item.count, t);
+  return (
+    <Link
+      href={item.href}
+      onClick={onNavigate}
+      aria-current={item.current ? "page" : undefined}
+      className={`${rowBase} ${rowState(item.current)}`}
+    >
+      <NavIcon icon={navItemIcon(item)} current={item.current} className={item.current ? "" : "text-mute"} />
+      <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>{" "}
+      {badge && <CountPill n={badge.n} label={badge.label} />}
+    </Link>
+  );
+}
+
+/**
+ * The sidebar's areas. An area with pages is a link to its main page (which also expands it) and
+ * a button that shows or hides its pages; the current area is always open. Areas without pages
+ * (Home, a Student account's pages) are plain links.
+ */
+function SidebarTree({
+  areas,
+  expanded,
+  onExpandedChange,
+  onNavigate,
+}: {
+  areas: readonly NavArea[];
+  expanded: readonly string[];
+  onExpandedChange: (id: string, open: boolean) => void;
+  onNavigate: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {areas.map((area) => {
+        if (area.pages.length === 0) {
+          return (
+            <li key={area.id}>
+              <SidebarLink item={area} onNavigate={onNavigate} />
+            </li>
+          );
+        }
+        const open = area.current || expanded.includes(area.id);
+        const name = t(area.label);
+        const badge = open ? null : resolveBadge(area.count, t);
+        return (
+          <li key={area.id}>
+            <Collapsible open={open} onOpenChange={(next) => onExpandedChange(area.id, next)} disabled={area.current}>
+              <div className={`flex items-center rounded-[0.625rem] ${area.current ? "text-ink-strong" : "hover:bg-sunken"}`}>
+                <Link
+                  href={area.href}
+                  onClick={() => onExpandedChange(area.id, true)}
+                  className="flex h-10 min-w-0 flex-1 items-center gap-3 ps-3 text-sm font-semibold text-ink"
+                >
+                  <NavIcon icon={navItemIcon(area)} current={area.current} className={area.current ? "" : "text-mute"} />
+                  <span className="min-w-0 flex-1 truncate">{name}</span>{" "}
+                  {badge && <CountPill n={badge.n} label={badge.label} />}
+                </Link>
+                <CollapsibleTrigger
+                  aria-label={t(open ? "nav.collapseArea" : "nav.expandArea", { area: name })}
+                  className="grid size-10 shrink-0 place-items-center rounded-[0.625rem] text-mute [&_svg]:size-4 [&_svg]:transition-transform data-open:[&_svg]:rotate-90 data-disabled:cursor-default data-disabled:opacity-40"
+                >
+                  <ChevronRight aria-hidden className="rtl:rotate-180 rtl:data-open:-rotate-90" />
+                </CollapsibleTrigger>
+              </div>
+              <CollapsiblePanel>
+                <ul className="ms-5 mt-0.5 flex flex-col gap-0.5 border-s border-line ps-2">
+                  {area.pages.map((page) => (
+                    <li key={page.key}>
+                      <SidebarLink item={page} onNavigate={onNavigate} />
+                    </li>
+                  ))}
+                </ul>
+              </CollapsiblePanel>
+            </Collapsible>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+const railItem =
+  "flex w-full flex-col items-center gap-0.5 rounded-[0.625rem] px-0.5 py-2 text-[0.6875rem] leading-tight transition-colors";
+const railState = (current: boolean) =>
+  current ? "font-bold text-ink-strong" : "font-semibold text-mute hover:bg-sunken hover:text-ink";
+
+function RailBody({ item, label }: { item: ShellNavItem; label: string }) {
+  const { t } = useI18n();
+  const badge = resolveBadge(item.count, t);
+  return (
+    <>
+      <span className={`relative inline-flex h-8 w-11 items-center justify-center rounded-full ${item.current ? "bg-sunken" : ""}`}>
+        <NavIcon icon={navItemIcon(item)} current={item.current} />
+        {badge && (
+          <span className="absolute -top-0.5 end-0.5 rounded-full bg-warn-soft px-1 text-[0.625rem] leading-3.5 font-bold text-warn ring-2 ring-chrome">
+            {badge.n}
+            <span className="sr-only"> · {badge.label}</span>
+          </span>
+        )}
+      </span>
+      {/* A few short lines rather than a cut-off label: the rail has the height, not the width. */}
+      <span className="line-clamp-3 max-w-full text-center break-words">{label}</span>
+    </>
+  );
+}
+
+/** A flat entry of the rail: Home, Administration, a Student account's page. */
+function RailLink({ item }: { item: ShellNavItem }) {
+  const { t } = useI18n();
+  const label = t(item.label);
+  return (
+    <Tip label={label} truncated>
+      <Link
+        href={item.href}
+        aria-current={item.current ? "page" : undefined}
+        className={`${railItem} ${railState(item.current)}`}
+      >
+        <RailBody item={item} label={label} />
+      </Link>
+    </Tip>
+  );
+}
+
+/** An area in the rail: its icon, with a flyout of its pages on hover and on keyboard focus. */
+function RailArea({ area }: { area: NavArea }) {
+  const { t } = useI18n();
+  if (area.pages.length === 0) return <RailLink item={area} />;
+  return (
+    <HoverCard delay={100} closeDelay={150}>
+      <HoverCardTrigger
+        href={area.href}
+        render={<Link href={area.href} />}
+        className={`${railItem} ${railState(area.current)}`}
+      >
+        <RailBody item={area} label={t(area.label)} />
+      </HoverCardTrigger>
+      <HoverCardContent aria-label={t("nav.pagesOf", { area: t(area.label) })} className="w-56">
+        <ul className="flex flex-col gap-0.5">
+          {area.pages.map((page) => (
+            <li key={page.key}>
+              <SidebarLink item={page} />
+            </li>
+          ))}
+        </ul>
+      </HoverCardContent>
+    </HoverCard>
   );
 }
 

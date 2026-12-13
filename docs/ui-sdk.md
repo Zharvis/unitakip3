@@ -26,6 +26,7 @@ is defined in one file. A design change is made there, not in pages.
 | `alert-dialog.tsx` | `ConfirmDialog` (rendered while open: `title`, `onConfirm`, `onClose`; replaces `window.confirm`) and the `AlertDialog*` parts |
 | `drawer.tsx` | `Drawer`, `DrawerTrigger`, `DrawerBackdrop`, `DrawerContent` (bottom sheet or side panel by `data-side`), `DrawerTitle`, `DrawerDescription`, `DrawerClose` |
 | `popover.tsx` | `Popover`, `PopoverTrigger`, `PopoverContent`, `PopoverClose`, `PopoverTitle`, `PopoverDescription` |
+| `hover-card.tsx` | `HoverCard`, `HoverCardTrigger` (a link), `HoverCardContent`: a preview that opens on hover or keyboard focus (the rail's flyout of an area's pages) |
 | `menu.tsx` | `Menu`, `MenuTrigger` (`variant`), `MenuContent`, `MenuItem`, `MenuItemIcon`, `MenuGroup`, `MenuGroupLabel`, `MenuSeparator` |
 | `tooltip.tsx` | `Tip`, `Tooltip`, `TooltipTrigger`, `TooltipContent`, `createTooltipController` |
 | `toast.tsx` | `ToastRegion`, `Toast`, `ToastTitle`, `ToastAction`, `ToastClose`, `createToaster` (the app's one-toast component is `components/toast.tsx`) |
