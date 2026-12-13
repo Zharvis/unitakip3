@@ -37,6 +37,11 @@ export const manifest = {
       },
     ],
   },
+  searchPages: [
+    // The active plan page is also found as "Duty plan"; the duty types are set in Administration.
+    { href: "/duties", label: "duties.nav.dutyPlan" },
+    { href: "/administration/duties#types", label: "duties.settings.types" },
+  ],
   notifications: [
     {
       id: DUTIES_UPDATED,

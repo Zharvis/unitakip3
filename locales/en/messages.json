@@ -1375,6 +1375,7 @@
     "name": "Duties",
     "nav": {
       "active": "Active plan",
+      "dutyPlan": "Duty plan",
       "archive": "Archive",
       "myDuties": "Duties",
       "draft": "Draft"

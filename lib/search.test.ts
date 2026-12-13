@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { completionHint, foldForSearch, rankSuggestions, searchAll, type SearchEntry } from "./search";
+import { completionHint, foldForSearch, searchAll, type SearchEntry } from "./search";
 
 const matches = (name: string, query: string) => foldForSearch(name).includes(foldForSearch(query));
 
@@ -26,25 +26,6 @@ describe("foldForSearch", () => {
 
   it("does not match unrelated names", () => {
     expect(matches("Ivan Petrov", "ivo")).toBe(false);
-  });
-});
-
-describe("rankSuggestions", () => {
-  const ana = { id: 1, name: "Ana Kaya" };
-  const hakan = { id: 2, name: "Hakan Demir" };
-  const kaan = { id: 3, name: "Kaan Arslan" };
-  const ivan = { id: 4, name: "Ivan Petrov" };
-
-  it("puts names that start with the query before names that only contain it", () => {
-    expect(rankSuggestions([hakan, ana, kaan, ivan], "ka").map((s) => s.id)).toEqual([3, 1, 2]);
-  });
-
-  it("suggests no one before anything is typed", () => {
-    expect(rankSuggestions([hakan, ana], "  ")).toEqual([]);
-  });
-
-  it("keeps only the best few", () => {
-    expect(rankSuggestions([hakan, ana, kaan, ivan], "a", 2).map((s) => s.id)).toEqual([1, 3]);
   });
 });
 
@@ -92,6 +73,16 @@ describe("searchAll", () => {
 
   it("folds case and accents", () => {
     expect(names("YILDIZ")).toEqual([["student", ["Arda Yıldız"]]]);
+  });
+
+  it("finds a page by its keywords, after the pages whose name matches", () => {
+    const pages: SearchEntry[] = [
+      { kind: "page", key: "/duties", name: "Active plan", href: "/duties", keywords: ["Duty plan"] },
+      { kind: "page", key: "/duties/archive", name: "Duty archive", href: "/duties/archive" },
+    ];
+
+    expect(searchAll(pages, "duty")[0].items.map((i) => i.name)).toEqual(["Duty archive", "Active plan"]);
+    expect(searchAll(pages, "DUTY PLAN")[0].items.map((i) => i.name)).toEqual(["Active plan"]);
   });
 
   it("caps each kind", () => {

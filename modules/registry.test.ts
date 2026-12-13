@@ -77,15 +77,12 @@ describe("moduleAt", () => {
     for (const path of [...core, ...ROSTER_PAGES.map(([p]) => p)]) expect(moduleAt(path), path).toBeNull();
   });
 
-  it("matches a prefix as a whole path segment", () => {
-    expect(moduleAt("/boards")).toBeNull();
-    expect(moduleAt("/students-old")).toBeNull();
-    expect(moduleAt("/me/weekly")).toBeNull();
-    expect(moduleAt("/administration/board")).toBeNull();
-    expect(moduleAt("/attendances")).toBeNull();
-    expect(moduleAt("/duties-old")).toBeNull();
-    expect(moduleAt("/me/duties-old")).toBeNull();
-  });
+  it.each(["/boards", "/students-old", "/me/weekly", "/administration/board", "/attendances", "/duties-old", "/me/duties-old"])(
+    "does not match %s: a prefix is a whole path segment",
+    (path) => {
+      expect(moduleAt(path)).toBeNull();
+    },
+  );
 });
 
 /** What the fixed Navigation lists, without any current flags: area label and its pages' hrefs. */
@@ -382,6 +379,15 @@ describe("registry composition", () => {
       studentBadges: ["schedules"],
       groupSummaries: ["schedules"],
     });
+  });
+
+  it("lets Modules add searchable pages: Administration's sections and other names for a page", () => {
+    expect(manifests.flatMap((m) => (m.searchPages ?? []).map((p) => [m.id, p.href, p.label]))).toEqual([
+      ["schedules", "/administration/schedules#holidays", "settings.holidays"],
+      ["schedules", "/administration/schedules#locations", "nav.locations"],
+      ["duties", "/duties", "duties.nav.dutyPlan"],
+      ["duties", "/administration/duties#types", "duties.settings.types"],
+    ]);
   });
 
   it("lists Administration's categories: General, one per Module with settings in registry order, Users for admins only, then History", () => {

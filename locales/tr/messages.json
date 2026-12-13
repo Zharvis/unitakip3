@@ -1375,6 +1375,7 @@
     "name": "Temizlikler",
     "nav": {
       "active": "Aktif plan",
+      "dutyPlan": "Temizlik planı",
       "archive": "Arşiv",
       "myDuties": "Temizlikler",
       "draft": "Taslak"

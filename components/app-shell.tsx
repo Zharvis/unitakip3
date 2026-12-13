@@ -56,6 +56,7 @@ import {
   type ShellNavInput,
   type Shell,
   type ShellNavBadge,
+  type SearchPage,
   type ShellNavItem,
   type TabBarItem,
 } from "@/lib/module-manifest";
@@ -462,11 +463,12 @@ function ShellChrome({
             students: session.students ?? NO_STUDENTS,
             groups: session.groups ?? NO_GROUPS,
             pages: navigation,
+            extraPages: modules.flatMap((m) => m.searchPages ?? []),
             administration: session.administration ?? NO_CATEGORIES,
             t,
           })
         : [],
-    [searchHref, session.students, session.groups, session.administration, navigation, t],
+    [searchHref, session.students, session.groups, session.administration, navigation, modules, t],
   );
   const searchRow = searchHref ? <SearchRow onOpen={() => onPaletteOpenChange(true)} /> : null;
 
@@ -650,21 +652,20 @@ function searchEntries({
   students,
   groups,
   pages,
+  extraPages,
   administration,
   t,
 }: {
   students: readonly SearchStudent[];
   groups: readonly SearchGroupItem[];
   pages: FixedNavigation;
+  extraPages: readonly SearchPage[];
   administration: readonly AdministrationCategory[];
   t: I18n["t"];
 }): SearchEntry[] {
-  const seen = new Set<string>();
-  const pageEntries: SearchEntry[] = [];
+  const pageEntries = new Map<string, SearchEntry>();
   const addPage = (href: string, label: MessageKey) => {
-    if (seen.has(href)) return;
-    seen.add(href);
-    pageEntries.push({ kind: "page", key: href, name: t(label), href });
+    if (!pageEntries.has(href)) pageEntries.set(href, { kind: "page", key: href, name: t(label), href });
   };
   for (const area of pages.areas) {
     addPage(area.href, area.label);
@@ -673,10 +674,16 @@ function searchEntries({
   if (pages.bottom.administration) addPage(pages.bottom.administration.href, pages.bottom.administration.label);
   addPage("/settings", "settings.title");
   for (const { id, label } of administration) addPage(administrationCategoryHref(id), label);
+  // The Modules' own: a page that exists already is found by this name too.
+  for (const { href, label } of extraPages) {
+    const existing = pageEntries.get(href);
+    if (existing) pageEntries.set(href, { ...existing, keywords: [...(existing.keywords ?? []), t(label)] });
+    else addPage(href, label);
+  }
   return [
     ...students.map((s) => ({ kind: "student" as const, key: s.publicId, name: s.name, href: studentHref(s.publicId) })),
     ...groups.map((g) => ({ kind: g.kind, key: g.publicId, name: g.name, href: `/${g.kind}s/${g.publicId}` })),
-    ...pageEntries,
+    ...pageEntries.values(),
   ];
 }
 

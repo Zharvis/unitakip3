@@ -28,6 +28,11 @@ export const manifest = {
       { href: "/me/week/uni-plan", label: "nav.uniPlan", icon: createElement(GraduationCap), nested: true },
     ],
   },
+  // Places in Administration -> Schedules.
+  searchPages: [
+    { href: "/administration/schedules#holidays", label: "settings.holidays" },
+    { href: "/administration/schedules#locations", label: "nav.locations" },
+  ],
   notifications: [
     {
       id: "uni_plan_submission_waiting",

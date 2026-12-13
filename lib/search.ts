@@ -14,29 +14,14 @@ export function foldForSearch(text: string) {
 }
 
 /**
- * The students a search most likely means, best first: names that start with the query, then
- * names with a word that does (a last name), then names that merely contain it.
+ * How well `folded` (a folded name) matches the folded query `q`, best first: 0 starts with it,
+ * 1 has a word that does (a last name), 2 merely contains it, -1 no match.
  */
-export function rankSuggestions<T extends { name: string }>(
-  students: readonly T[],
-  query: string,
-  limit = Infinity,
-): T[] {
-  const q = foldForSearch(query);
-  if (!q) return [];
-  const tier = (name: string) => {
-    const folded = foldForSearch(name);
-    if (folded.startsWith(q)) return 0;
-    if (folded.includes(` ${q}`)) return 1;
-    return folded.includes(q) ? 2 : -1;
-  };
-  return students
-    .map((student) => ({ student, tier: tier(student.name) }))
-    .filter((s) => s.tier >= 0)
-    .sort((a, b) => a.tier - b.tier)
-    .slice(0, limit)
-    .map((s) => s.student);
-}
+const tierOf = (folded: string, q: string) => {
+  if (folded.startsWith(q)) return 0;
+  if (folded.includes(` ${q}`)) return 1;
+  return folded.includes(q) ? 2 : -1;
+};
 
 /**
  * The faint rest of `name` shown after what was typed, so the field reads as the whole name; none
@@ -53,28 +38,40 @@ export type SearchKind = "student" | "group" | "club" | "page";
 /** The order of the kinds when their best matches are equally good. */
 const KIND_ORDER: readonly SearchKind[] = ["student", "group", "club", "page"];
 
-export type SearchEntry = { kind: SearchKind; key: string; name: string; href: string };
+export type SearchEntry = {
+  kind: SearchKind;
+  key: string;
+  name: string;
+  href: string;
+  /** Other words that find the entry, ranked below its name (a page also called "Duty plan"). */
+  keywords?: readonly string[];
+};
 
 export type SearchGroup = { kind: SearchKind; items: SearchEntry[] };
 
+/** A keyword match ranks after any name match. */
+const KEYWORD_TIER = 3;
+
+/** The tier of an entry for the folded query `q`: its name's, else its best keyword's, else -1. */
+function entryTier(entry: SearchEntry, q: string) {
+  const byName = tierOf(foldForSearch(entry.name), q);
+  if (byName >= 0 || !entry.keywords?.some((k) => tierOf(foldForSearch(k), q) >= 0)) return byName;
+  return KEYWORD_TIER;
+}
+
 /**
  * The palette's results: the entries matching `query`, grouped by kind. Each group is ranked best
- * first (as `rankSuggestions`), and the group holding the best match comes first, so the first
+ * first (names that start with the query, then names with a word that does, then names that merely
+ * contain it, then keywords), and the group holding the best match comes first, so the first
  * result overall is the best one. At most `limit` per kind.
  */
 export function searchAll(entries: readonly SearchEntry[], query: string, limit = 6): SearchGroup[] {
   const q = foldForSearch(query);
   if (!q) return [];
-  const tier = (name: string) => {
-    const folded = foldForSearch(name);
-    if (folded.startsWith(q)) return 0;
-    if (folded.includes(` ${q}`)) return 1;
-    return folded.includes(q) ? 2 : -1;
-  };
   const groups = KIND_ORDER.map((kind) => {
     const ranked = entries
       .filter((e) => e.kind === kind)
-      .map((entry) => ({ entry, tier: tier(entry.name) }))
+      .map((entry) => ({ entry, tier: entryTier(entry, q) }))
       .filter((m) => m.tier >= 0)
       .sort((a, b) => a.tier - b.tier);
     return { kind, best: ranked[0]?.tier ?? 9, items: ranked.slice(0, limit).map((m) => m.entry) };

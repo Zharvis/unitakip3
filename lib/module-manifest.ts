@@ -37,6 +37,13 @@ export type GuideSection = {
   nested?: boolean;
 };
 
+/**
+ * A page the search palette finds beyond the sidebar's: a place inside Administration (a section
+ * of the Module's category) or another name for one of the Module's pages. A page already in the
+ * Navigation at `href` keeps its own name and gains `label` as another word that finds it.
+ */
+export type SearchPage = { href: string; label: MessageKey };
+
 /** A Notification kind a Module (or Core) declares (client-safe metadata). */
 export type NotificationKindMeta = {
   /** Unique within its Module (e.g. "uni_plan_submission_waiting"). */
@@ -76,6 +83,8 @@ export type ModuleManifest = {
    * with a `grant` is there only for Users holding it.
    */
   sections: Record<Shell, readonly GuideSection[]>;
+  /** Pages the search palette finds besides its sections (no Core code names a Module's URLs, ADR 0003). */
+  searchPages?: readonly SearchPage[];
   /** Notification kinds this Module sends, in display order; empty/omitted if none. */
   notifications?: readonly NotificationKindMeta[];
 };

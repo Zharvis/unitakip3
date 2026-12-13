@@ -110,6 +110,10 @@ const MODULES: ModuleManifest[] = [
       ],
       student: [{ href: "/me/duties", label: "duties.nav.myDuties", icon }],
     },
+    searchPages: [
+      { href: "/duties", label: "duties.nav.dutyPlan" },
+      { href: "/administration/duties#types", label: "duties.settings.types" },
+    ],
   },
 ];
 
@@ -306,6 +310,18 @@ test("the search text stays on the search page and is dropped on any other page"
   layout.path = "/exceptions";
   rerender(withProbe());
   await waitFor(() => expect(screen.getByTestId("query").textContent).toBe(""));
+});
+
+test.each([
+  ["a Module's place inside Administration", "duty types", "Duty types", "/administration/duties#types"],
+  ["a Module's other name for one of its pages", "duty plan", "Duties", "/duties"],
+])("search finds %s", async (_name, typed, result, href) => {
+  const { user, search } = await setup();
+
+  await user.type(search, typed);
+  await user.click(await screen.findByRole("option", { name: result }));
+
+  expect(push).toHaveBeenCalledExactlyOnceWith(href);
 });
 
 test("typing finds Groups and Clubs, grouped by kind, and Enter opens the highlighted one", async () => {
