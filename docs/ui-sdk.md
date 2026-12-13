@@ -31,7 +31,7 @@ is defined in one file. A design change is made there, not in pages.
 | `tooltip.tsx` | `Tip`, `Tooltip`, `TooltipTrigger`, `TooltipContent`, `createTooltipController` |
 | `toast.tsx` | `ToastRegion`, `Toast`, `ToastTitle`, `ToastAction`, `ToastClose`, `createToaster` (the app's one-toast component is `components/toast.tsx`) |
 | `segmented-control.tsx` | `SegmentedControl`, `SegmentedControlItem`: one choice out of a few, shown as a pill of segments |
-| `autocomplete.tsx` | `Autocomplete`, `AutocompleteInput` (`unstyled`), `AutocompleteContent`, `AutocompleteList`, `AutocompleteItem`, `AutocompleteClear`, `AutocompleteEmpty`: free text with suggestions (the shell's search) |
+| `autocomplete.tsx` | `Autocomplete`, `AutocompleteInput` (`unstyled`), `AutocompleteContent`, `AutocompleteList`, `AutocompleteItem`, `AutocompleteClear`, `AutocompleteEmpty`, `AutocompleteGroup`, `AutocompleteGroupLabel`: free text with suggestions (the search palette) |
 | `command.tsx` | `Command`, `CommandInput`, `CommandList`, `CommandItem`, `CommandGroup`, `CommandGroupLabel`, `CommandEmpty`: a search field over an always-shown list (the Duties cell picker) |
 | `toolbar.tsx` | `Toolbar`, `ToolbarButton`, `ToolbarGroup`, `ToolbarSeparator`: buttons and toggles behind one tab stop |
 | `tabs.tsx` | `Tabs`, `TabsList`, `TabsTab`, `TabsPanel`: segments that switch a panel |

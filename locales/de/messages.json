@@ -89,13 +89,17 @@
     "showMore": "Mehr anzeigen",
     "showFewer": "Weniger anzeigen",
     "pendingSubmission": "Uni-Plan zu prüfen",
-    "searchPlaceholder": "Student suchen…",
-    "searchLabel": "Student suchen",
+    "searchPlaceholder": "Studenten, Gruppen, Clubs und Seiten suchen…",
+    "searchLabel": "Suche",
     "clearSearch": "Suche löschen",
     "administration": "Verwaltung",
     "expandArea": "Seiten von {area} anzeigen",
     "collapseArea": "Seiten von {area} ausblenden",
-    "pagesOf": "Seiten von {area}"
+    "pagesOf": "Seiten von {area}",
+    "searchStudents": "Studenten",
+    "searchGroups": "Gruppen",
+    "searchClubs": "Clubs",
+    "searchPages": "Seiten"
   },
   "login": {
     "title": "Anmelden",

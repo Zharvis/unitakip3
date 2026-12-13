@@ -89,13 +89,17 @@
     "showMore": "Daha fazla göster",
     "showFewer": "Daha az göster",
     "pendingSubmission": "İncelenecek üniversite planı",
-    "searchPlaceholder": "Talebe ara…",
-    "searchLabel": "Talebe ara",
+    "searchPlaceholder": "Talebe, grup, kulüp ve sayfa ara…",
+    "searchLabel": "Ara",
     "clearSearch": "Aramayı temizle",
     "administration": "Yönetim",
     "expandArea": "{area} sayfalarını göster",
     "collapseArea": "{area} sayfalarını gizle",
-    "pagesOf": "{area} sayfaları"
+    "pagesOf": "{area} sayfaları",
+    "searchStudents": "Talebeler",
+    "searchGroups": "Gruplar",
+    "searchClubs": "Kulüpler",
+    "searchPages": "Sayfalar"
   },
   "login": {
     "title": "Giriş yap",

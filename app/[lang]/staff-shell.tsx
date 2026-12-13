@@ -10,9 +10,10 @@ import { getI18n } from "@/lib/i18n/server";
 import { getVapidPublicKey, unreadCount } from "@/lib/notifications-server";
 import { roster } from "@/lib/roster";
 import * as onboarding from "@/lib/onboarding";
+import * as groups from "@/lib/groups";
 import * as students from "@/lib/students";
 import * as users from "@/lib/users";
-import { guideCounts, manifests, shellLanding } from "@/modules/registry";
+import { administrationCategories, guideCounts, manifests, shellLanding } from "@/modules/registry";
 
 /** Staff Home. */
 const HOME = "/home";
@@ -59,24 +60,26 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
 const loadSession = cache(async () => {
   const [{ supabase, staff }, i18n] = await Promise.all([requireStaff(), getI18n()]);
   const isAdmin = staff.role === "admin";
-  const [counts, pendingUsers, unread, welcome, active] = await Promise.all([
+  const [counts, pendingUsers, unread, welcome, active, allGroups] = await Promise.all([
     guideCounts(supabase, i18n),
     isAdmin ? users.countPending(supabase) : 0,
     unreadCount(supabase),
     onboarding.needsOnboarding(supabase),
     students.active(supabase, { groupId: null }),
+    groups.getGroups(supabase),
   ]);
-  // What the top-bar search suggests.
+  // What the search palette finds besides pages.
   const searchable = active.map((s) => ({
     id: s.id,
     publicId: s.publicId,
     name: i18n.t("common.fullName", { first: s.firstName, last: s.lastName }),
   }));
-  return { staff, isAdmin, pendingUsers, unread, counts, welcome, searchable };
+  const searchableGroups = allGroups.map((g) => ({ publicId: g.publicId, name: g.name, kind: g.kind }));
+  return { staff, isAdmin, pendingUsers, unread, counts, welcome, searchable, searchableGroups };
 });
 
 async function StaffSessionBridge() {
-  const { counts, isAdmin, pendingUsers, unread, searchable } = await loadSession();
+  const { counts, isAdmin, pendingUsers, unread, searchable, searchableGroups } = await loadSession();
   return (
     <ShellSessionSync
       counts={counts}
@@ -84,6 +87,8 @@ async function StaffSessionBridge() {
       pendingUsers={pendingUsers}
       unread={unread}
       students={searchable}
+      groups={searchableGroups}
+      administration={administrationCategories(isAdmin)}
     />
   );
 }

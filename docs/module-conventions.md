@@ -186,3 +186,17 @@ lower case (`schedules`, `attendance`, …).
   `settle(settleKey)` settles this Module's unsettled Notifications matching `settleKey` across all
   recipients without modifying `read_at`. `schedule` requires a settle key, and `cancel(settleKey)`
   matches because `schedule` stores it as the cancel key.
+
+## Search palette
+
+- Staff search is one palette (`components/search-palette.tsx`, mounted by `AppShell` when it gets
+  `searchHref`; a Student account's shell has none). It finds active Students, Groups, Clubs and the
+  pages of the Navigation, grouped by kind (`searchAll` in `lib/search.ts`, best match first).
+- Pages are not listed by hand: `searchEntries` in `components/app-shell.tsx` derives them from the
+  fixed Navigation (areas, their pages, Administration) the shell already filtered for this User,
+  plus Settings' categories and History, labelled with their translated labels. A new Module page
+  is searchable by being a manifest section; a page the User can't open never reaches the Navigation.
+- Open it from anywhere under the shell with `useSearchPalette().open()` or the
+  `<SearchPaletteButton />` (renders nothing without search); ⌘K/Ctrl+K and the sidebar's search row
+  open it too. The palette's text is the shell's `useShellSearch()` query, so the Live board still
+  filters by it live.

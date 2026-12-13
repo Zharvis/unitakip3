@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Suspense,
   createContext,
@@ -13,7 +12,6 @@ import {
   useState,
 } from "react";
 import {
-  ArrowLeft,
   ChevronRight,
   CircleUser,
   History,
@@ -23,24 +21,17 @@ import {
   Search,
   Settings,
   ShieldCheck,
-  X,
 } from "lucide-react";
-import {
-  Autocomplete,
-  AutocompleteClear,
-  AutocompleteContent,
-  AutocompleteInput,
-  AutocompleteItem,
-  AutocompleteList,
-} from "@/components/ui/autocomplete";
+import { useShortcut, useShortcutHint } from "@ui-sdk/react/shortcuts";
+import { SearchContext, SearchPalette, SearchPaletteButton, SearchPaletteContext, useShellSearch } from "@/components/search-palette";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent } from "@/components/ui/drawer";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { useAppPath, useI18n } from "@/lib/i18n/client";
 import { studentHref } from "@/lib/routes";
-import { completionHint, foldForSearch, rankSuggestions } from "@/lib/search";
-import type { I18n } from "@/lib/i18n/core";
+import type { SearchEntry } from "@/lib/search";
+import type { I18n, MessageKey } from "@/lib/i18n/core";
 import {
   BREAKPOINT,
   matchesMedia,
@@ -57,6 +48,9 @@ import {
   type GuideCounts,
   type ManifestIcon,
   type ModuleManifest,
+  administrationCategoryHref,
+  type AdministrationCategory,
+  type FixedNavigation,
   type NavArea,
   type RosterArea,
   type ShellNavInput,
@@ -75,25 +69,9 @@ const collapsedStore = storedBoolean("unitakip.guide-collapsed");
 /** Remembers, per device, which areas of the sidebar the User left open (the current area is always open). */
 const expandedStore = storedStrings("unitakip.nav-expanded");
 
-type SearchState = {
-  query: string;
-  setQuery: (q: string) => void;
-  /** The board registers what Enter does while it is showing (open the one matching student). Returns the unregister. */
-  registerSubmit: (fn: () => void) => () => void;
-  onSubmit: React.RefObject<(() => void) | null>;
-};
-
-export const SearchContext = createContext<SearchState | null>(null);
-
-/**
- * The top-bar search, shared with whatever page uses it. The target page filters live as it changes;
- * elsewhere, submitting navigates to `searchHref` with the query kept.
- */
-export function useShellSearch() {
-  const ctx = use(SearchContext);
-  if (!ctx) throw new Error("useShellSearch() needs an <AppShell searchHref> above it.");
-  return ctx;
-}
+/** Where search lives: `useShellSearch` shares its text with a page, `useSearchPalette` opens it from anywhere. */
+export { useShellSearch };
+export { SearchPaletteButton, useSearchPalette } from "@/components/search-palette";
 
 export type ShellSessionData = {
   counts: Record<string, GuideCounts>;
@@ -102,14 +80,23 @@ export type ShellSessionData = {
   grants?: readonly Grant[];
   pendingUsers: number;
   unread: number;
-  /** The active Students the top-bar search suggests, by name. */
+  /** The active Students the search finds, by name. */
   students?: readonly SearchStudent[];
+  /** The Groups and Clubs the search finds. */
+  groups?: readonly SearchGroupItem[];
+  /** The Administration categories this User may open (`administrationCategories(isAdmin)`), offered as pages by the palette. */
+  administration?: readonly AdministrationCategory[];
 };
 
-/** A Student the top-bar search can suggest. */
+/** A Student the search can find. */
 export type SearchStudent = { id: number; publicId: string; name: string };
 
+/** A Group or Club the search can find. */
+export type SearchGroupItem = { publicId: string; name: string; kind: "group" | "club" };
+
 const NO_STUDENTS: readonly SearchStudent[] = [];
+const NO_GROUPS: readonly SearchGroupItem[] = [];
+const NO_CATEGORIES: readonly AdministrationCategory[] = [];
 
 const EMPTY_SESSION: ShellSessionData = {
   counts: {},
@@ -127,11 +114,11 @@ const ShellSessionContext = createContext<{
 });
 
 /** Streams server-fetched counts, admin flag, and unread count into the prerendered shell. */
-export function ShellSessionSync({ counts, isAdmin, grants, pendingUsers, unread, students }: ShellSessionData) {
+export function ShellSessionSync({ counts, isAdmin, grants, pendingUsers, unread, students, groups, administration }: ShellSessionData) {
   const { setData } = use(ShellSessionContext);
   useEffect(() => {
-    setData({ counts, isAdmin, grants, pendingUsers, unread, students });
-  }, [counts, isAdmin, grants, pendingUsers, unread, students, setData]);
+    setData({ counts, isAdmin, grants, pendingUsers, unread, students, groups, administration });
+  }, [counts, isAdmin, grants, pendingUsers, unread, students, groups, administration, setData]);
   return null;
 }
 
@@ -158,7 +145,7 @@ export type AppShellProps = {
   shell: Shell;
   /** Where the wordmark goes: the shell's landing page. */
   landing: string;
-  /** When set, shows the top-bar search and navigates here on submit from other pages. */
+  /** When set, the shell has search (staff), and Enter with nothing highlighted navigates here from other pages. */
   searchHref?: string;
   modules: readonly ModuleManifest[];
   /** The Roster (staff only): an entry in the switcher, and the guide on its pages. */
@@ -179,6 +166,7 @@ export type AppShellProps = {
  * - Phone (`< md`): a floating tab bar of five fixed icon-only tabs, the last one the account
  *   menu; on Home a header with the bell (and search for staff); and a row of the area's pages
  *   above its pages.
+ * - For staff (`searchHref`), the search palette: ⌘K/Ctrl+K opens it, as does `useSearchPalette()`.
  */
 export function AppShell(props: AppShellProps) {
   const [sessionData, setSessionData] = useState<ShellSessionData>(EMPTY_SESSION);
@@ -199,6 +187,13 @@ export function AppShell(props: AppShellProps) {
   const sessionValue = useMemo(() => ({ data: sessionData, setData: setSessionData }), [sessionData]);
 
   const { searchHref } = props;
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const available = searchHref !== undefined;
+  const palette = useMemo(
+    () => ({ available, open: () => setPaletteOpen(available) }),
+    [available],
+  );
+  useShortcut(available ? "mod+k" : null, () => setPaletteOpen(true));
   const onNavigate = useCallback(
     (path: string) => {
       // Leaving the search target drops the query; arriving at it (from a submit elsewhere) keeps it.
@@ -214,7 +209,14 @@ export function AppShell(props: AppShellProps) {
           <PathWatcher onChange={onNavigate} />
         </Suspense>
         {props.sessionBridge}
-        <ShellLayout {...props} session={sessionData} />
+        <SearchPaletteContext value={palette}>
+          <ShellLayout
+            {...props}
+            session={sessionData}
+            paletteOpen={paletteOpen}
+            onPaletteOpenChange={setPaletteOpen}
+          />
+        </SearchPaletteContext>
       </ShellSessionContext>
     </SearchContext>
   );
@@ -226,8 +228,14 @@ function PathWatcher({ onChange }: { onChange: (path: string) => void }) {
   return null;
 }
 
+type ShellState = {
+  session: ShellSessionData;
+  paletteOpen: boolean;
+  onPaletteOpenChange: (open: boolean) => void;
+};
+
 /** Static shell frame so `{children}` never suspends when pathname-reading chrome resolves. */
-function ShellLayout(props: AppShellProps & { session: ShellSessionData }) {
+function ShellLayout(props: AppShellProps & ShellState) {
   const collapsed = useStoredBoolean(collapsedStore, false) ?? false;
   return (
     <div data-app-shell data-guide={collapsed ? "collapsed" : "expanded"} className="group/shell flex flex-1 flex-col">
@@ -381,8 +389,10 @@ function ShellChrome({
   account,
   footer,
   session,
+  paletteOpen,
+  onPaletteOpenChange,
   collapsed,
-}: AppShellProps & { session: ShellSessionData; collapsed: boolean }) {
+}: AppShellProps & ShellState & { collapsed: boolean }) {
   const { t } = useI18n();
   const path = useAppPath();
   const scrolled = useScrolled();
@@ -394,10 +404,7 @@ function ShellChrome({
 
   // Scope overlay states to the pathname so any navigation dismisses them without an effect.
   const [drawerAtPath, setDrawerAtPath] = useState<string | null>(null);
-  const [searchAtPath, setSearchAtPath] = useState<string | null>(null);
-
   const drawerOpen = drawerAtPath === path && !wide;
-  const searchOpen = searchAtPath === path;
 
   const { navigation, tabBar } = useShellNav({ shell, modules, roster }, session, path);
 
@@ -448,9 +455,25 @@ function ShellChrome({
 
   const administration = navigation.bottom.administration;
 
+  const entries = useMemo(
+    () =>
+      searchHref
+        ? searchEntries({
+            students: session.students ?? NO_STUDENTS,
+            groups: session.groups ?? NO_GROUPS,
+            pages: navigation,
+            administration: session.administration ?? NO_CATEGORIES,
+            t,
+          })
+        : [],
+    [searchHref, session.students, session.groups, session.administration, navigation, t],
+  );
+  const searchRow = searchHref ? <SearchRow onOpen={() => onPaletteOpenChange(true)} /> : null;
+
   /** The sidebar's whole content, docked or in the drawer: the tree, then the bottom items and the legal links. */
   const sidebarBody = (withAccount: boolean) => (
     <ScrollArea className="flex-1" contentClassName="flex min-h-full flex-col px-3 pt-2 pb-3">
+      {searchRow && <div className="pb-2">{searchRow}</div>}
       {tree}
       <div className="mt-auto flex flex-col gap-1 pt-4">
         {administration && <SidebarLink item={administration} onNavigate={() => setDrawerAtPath(null)} />}
@@ -471,37 +494,11 @@ function ShellChrome({
               scrolled ? "shadow-[var(--shadow-bar)]" : ""
             }`}
           >
-            {searchHref && searchOpen ? (
-              <div className="flex flex-1 items-center gap-2">
-                <Button onClick={() => setSearchAtPath(null)} aria-label={t("common.close")} className={iconBtn}>
-                  <ArrowLeft aria-hidden className="rtl:rotate-180" />
-                </Button>
-                <SearchField
-                  targetHref={searchHref}
-                  students={session.students ?? NO_STUDENTS}
-                  autoFocus
-                  onDone={() => setSearchAtPath(null)}
-                  className="w-full max-w-[34rem]"
-                />
-              </div>
-            ) : (
-              <>
-                <Wordmark href={landing} />
-                <div className="ms-auto flex shrink-0 items-center gap-1">
-                  {searchHref && (
-                    <Button
-                      onClick={() => setSearchAtPath(path)}
-                      aria-label={t("nav.searchLabel")}
-                      data-tour="search-icon"
-                      className={iconBtn}
-                    >
-                      <Search aria-hidden />
-                    </Button>
-                  )}
-                  {bellNode}
-                </div>
-              </>
-            )}
+            <Wordmark href={landing} />
+            <div className="ms-auto flex shrink-0 items-center gap-1">
+              {searchHref && <SearchPaletteButton className={iconBtn} />}
+              {bellNode}
+            </div>
           </header>
         ) : (
           <div hidden>{bellNode}</div>
@@ -526,6 +523,13 @@ function ShellChrome({
           )}
         </div>
         <ScrollArea className="flex-1" contentClassName="flex min-h-full flex-col items-center gap-1 px-1.5 pt-1 pb-3">
+          {searchHref && (
+            <Tip label={t("nav.searchLabel")}>
+              <Button onClick={() => onPaletteOpenChange(true)} aria-label={t("nav.searchLabel")} className={iconBtn}>
+                <Search aria-hidden />
+              </Button>
+            </Tip>
+          )}
           {navigation.areas.map((area) => (
             <RailArea key={area.id} area={area} />
           ))}
@@ -586,6 +590,9 @@ function ShellChrome({
           </nav>
         </div>
       )}
+      {paletteOpen && searchHref && (
+        <SearchPalette entries={entries} targetHref={searchHref} onClose={() => onPaletteOpenChange(false)} />
+      )}
     </>
   );
 }
@@ -607,6 +614,64 @@ function TabBarTab({ item, account }: { item: TabBarItem; account: React.ReactNo
       {item.dot && <span data-dot aria-hidden className="absolute end-[calc(50%-1.1rem)] top-2 size-2 rounded-full bg-warn ring-2 ring-surface" />}
     </Link>
   );
+}
+
+/** The search row at the top of the sidebar: looks like a field, opens the palette. */
+function SearchRow({ onOpen }: { onOpen: () => void }) {
+  const { t } = useI18n();
+  const hint = useShortcutHint("mod+k");
+  return (
+    <Button
+      onClick={onOpen}
+      aria-keyshortcuts={hint.ariaKeyshortcuts}
+      data-tour="search-row"
+      className="flex h-10 w-full cursor-pointer items-center gap-3 rounded-[0.625rem] bg-sunken px-3 text-sm text-mute transition-colors hover:bg-sunken-hover"
+    >
+      <Search aria-hidden className="size-4 shrink-0" />
+      <span className="min-w-0 flex-1 truncate text-start">{t("nav.searchLabel")}</span>
+      <kbd aria-hidden className="shrink-0 font-sans text-xs text-faint">
+        {hint.text}
+      </kbd>
+    </Button>
+  );
+}
+
+/**
+ * Everything the palette finds: the Students, Groups and Clubs, and the pages of the Navigation
+ * (every area and its pages, Administration) that the shell shows this User, so a page they can't
+ * open is never offered. Settings' categories and History are pages too.
+ */
+function searchEntries({
+  students,
+  groups,
+  pages,
+  administration,
+  t,
+}: {
+  students: readonly SearchStudent[];
+  groups: readonly SearchGroupItem[];
+  pages: FixedNavigation;
+  administration: readonly AdministrationCategory[];
+  t: I18n["t"];
+}): SearchEntry[] {
+  const seen = new Set<string>();
+  const pageEntries: SearchEntry[] = [];
+  const addPage = (href: string, label: MessageKey) => {
+    if (seen.has(href)) return;
+    seen.add(href);
+    pageEntries.push({ kind: "page", key: href, name: t(label), href });
+  };
+  for (const area of pages.areas) {
+    addPage(area.href, area.label);
+    for (const page of area.pages) addPage(page.href, page.label);
+  }
+  if (pages.bottom.administration) addPage(pages.bottom.administration.href, pages.bottom.administration.label);
+  for (const { id, label } of administration) addPage(administrationCategoryHref(id), label);
+  return [
+    ...students.map((s) => ({ kind: "student" as const, key: s.publicId, name: s.name, href: studentHref(s.publicId) })),
+    ...groups.map((g) => ({ kind: g.kind, key: g.publicId, name: g.name, href: `/${g.kind}s/${g.publicId}` })),
+    ...pageEntries,
+  ];
 }
 
 const rowBase = "flex h-10 min-w-0 items-center gap-3 rounded-[0.625rem] px-3 text-sm transition-colors";
@@ -763,149 +828,5 @@ function RailArea({ area }: { area: NavArea }) {
         </ul>
       </HoverCardContent>
     </HoverCard>
-  );
-}
-
-/** How many students the search suggests at most. */
-const SUGGESTION_LIMIT = 6;
-
-/**
- * The top-bar search pill. Typing filters the target page live and suggests the likely students
- * below, the highlighted one's name continuing faintly in the field: the arrows move the highlight,
- * Tab fills its name in and Enter (or a click) opens the student. With nothing highlighted, Enter
- * runs the target page's registered submit handler, or takes the query to `targetHref` from any
- * other page.
- */
-function SearchField({
-  targetHref,
-  students,
-  autoFocus,
-  onDone,
-  compact = false,
-  className = "",
-}: {
-  targetHref: string;
-  students: readonly SearchStudent[];
-  autoFocus?: boolean;
-  onDone?: () => void;
-  compact?: boolean;
-  className?: string;
-}) {
-  const { t } = useI18n();
-  const router = useRouter();
-  const { query, setQuery, onSubmit } = useShellSearch();
-  const inputRef = useRef<HTMLInputElement>(null);
-  // The suggestions hang from the whole pill, not from the input inside it.
-  const [pill, setPill] = useState<HTMLFormElement | null>(null);
-  // Typing or focusing the field asks for the suggestions; Escape, leaving it or opening one hides them.
-  const [listWanted, setListWanted] = useState(false);
-  const [highlighted, setHighlighted] = useState<string | null>(null);
-
-  const suggestions = useMemo(() => rankSuggestions(students, query, SUGGESTION_LIMIT), [students, query]);
-  const listOpen = listWanted && suggestions.length > 0;
-  const current = listOpen ? suggestions.find((s) => String(s.id) === highlighted) : undefined;
-  const hint = current ? completionHint(query, current.name) : null;
-
-  const submit = () => {
-    if (onSubmit.current) onSubmit.current();
-    else if (query.trim()) router.push(targetHref);
-    else inputRef.current?.focus();
-  };
-
-  const openStudent = (publicId: string) => {
-    setListWanted(false);
-    router.push(studentHref(publicId));
-    onDone?.();
-  };
-
-  return (
-    <form
-      ref={setPill}
-      role="search"
-      onSubmit={(e) => {
-        e.preventDefault();
-        submit();
-      }}
-      className={`relative flex items-center rounded-full transition-shadow focus-within:shadow-[0_0_0_2px_var(--pine)] ${
-        compact
-          ? "h-9 bg-sunken focus-within:bg-surface"
-          : "h-10 bg-surface shadow-[var(--shadow-card)]"
-      } ${className}`}
-    >
-      <Autocomplete
-        value={query}
-        onValueChange={(next, details) => {
-          // Choosing a suggestion opens that student (below); the text stays what was typed.
-          if (details.reason === "item-press") details.cancel();
-          else setQuery(next);
-        }}
-        open={listOpen}
-        onOpenChange={setListWanted}
-        onHighlight={setHighlighted}
-        // The students are ranked by `rankSuggestions`, which folds case, accents and the Turkish i.
-        filter={false}
-        autoHighlight
-        openOnFocus
-      >
-        <Search aria-hidden className="ms-3.5 size-4 shrink-0 text-faint" />
-        <div className="relative flex min-w-0 flex-1 self-stretch">
-          {/* The rest of the highlighted name, behind the input and lined up after what was typed. */}
-          {hint && (
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-0 flex items-center overflow-hidden px-2.5 text-sm whitespace-pre"
-            >
-              <span className="invisible">{query}</span>
-              <span className="text-faint">{hint}</span>
-            </span>
-          )}
-          <AutocompleteInput
-            unstyled
-            ref={inputRef}
-            type="search"
-            autoComplete="off"
-            autoFocus={autoFocus}
-            placeholder={t("nav.searchPlaceholder")}
-            aria-label={t("nav.searchLabel")}
-            onKeyDown={(e) => {
-              if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-              // Not through `onValueChange`: a name Tab filled in is chosen without a change of text.
-              if (e.key === "Enter" && current) {
-                openStudent(current.publicId);
-                return;
-              }
-              // Tab fills the highlighted name in; once it is filled, Tab moves on as usual.
-              if (e.key === "Tab" && current && foldForSearch(current.name) !== foldForSearch(query)) {
-                e.preventDefault();
-                setQuery(current.name);
-                return;
-              }
-              // The first Escape closes the suggestions, the next clears the field, the last leaves it.
-              if (e.key !== "Escape" || listOpen) return;
-              e.preventDefault();
-              if (query) setQuery("");
-              else onDone?.();
-            }}
-            enterKeyHint="search"
-            className="relative min-w-0 flex-1 bg-transparent px-2.5 text-sm text-ink outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"
-          />
-        </div>
-        <AutocompleteClear
-          aria-label={t("nav.clearSearch")}
-          className="me-1 grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-mute transition-colors hover:bg-sunken hover:text-ink [&_svg]:size-3.5"
-        >
-          <X aria-hidden />
-        </AutocompleteClear>
-        <AutocompleteContent anchor={pill} aria-label={t("nav.searchLabel")}>
-          <AutocompleteList>
-            {suggestions.map((s) => (
-              <AutocompleteItem key={s.id} value={String(s.id)} label={s.name} onClick={() => openStudent(s.publicId)}>
-                {s.name}
-              </AutocompleteItem>
-            ))}
-          </AutocompleteList>
-        </AutocompleteContent>
-      </Autocomplete>
-    </form>
   );
 }
