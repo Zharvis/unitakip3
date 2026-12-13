@@ -44,7 +44,6 @@ describe("movedPath", () => {
   });
 
   it.each([
-    ["/settings", "/administration/general"],
     ["/settings/general", "/administration/general"],
     ["/settings/schedules", "/administration/schedules"],
     ["/settings/attendance", "/administration/attendance"],
@@ -52,6 +51,8 @@ describe("movedPath", () => {
     ["/admin", "/administration/users"],
     ["/history", "/administration/history"],
     ["/locations", "/administration/schedules#locations"],
+    ["/inbox/settings", "/settings#notifications"],
+    ["/me/inbox/settings", "/settings#notifications"],
   ])("moves the old Settings, admin console, History and Locations page %s to %s", (from, to) => {
     expect(movedPath(from)).toBe(to);
   });
@@ -62,6 +63,8 @@ describe("movedPath", () => {
     ["/history", "", "/administration/history"],
     ["/my-week/uni-plan", "?week=3", "/me/week/uni-plan?week=3"],
     ["/locations", "", "/administration/schedules#locations"],
+    ["/inbox/settings", "", "/settings#notifications"],
+    ["/me/inbox/settings", "?x=1", "/settings?x=1#notifications"],
     ["/settings/duties", "?x=1", "/administration/duties?x=1"],
   ])("redirects %s%s keeping its query string", (path, search, to) => {
     expect(movedUrl(path, search)).toBe(to);
@@ -79,6 +82,9 @@ describe("movedPath", () => {
       "/students/my-week",
       "/administration",
       "/administration/history",
+      "/settings",
+      "/inbox",
+      "/me/inbox",
       "/settingsx",
       "/history/board",
       "/admins",

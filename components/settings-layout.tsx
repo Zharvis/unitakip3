@@ -10,11 +10,14 @@ export function SettingsGroup({
   id,
   title,
   description,
+  bare = false,
   children,
 }: {
   id: string;
   title: React.ReactNode;
   description?: React.ReactNode;
+  /** The content brings its own cards, so it isn't wrapped in the rows card. */
+  bare?: boolean;
   children: React.ReactNode;
 }) {
   const headingId = `${id}-heading`;
@@ -28,9 +31,13 @@ export function SettingsGroup({
         </h2>
         {description && <p className="mt-0.5 text-sm text-mute">{description}</p>}
       </header>
-      <div className="flex flex-col divide-y divide-line rounded-[var(--radius-room)] bg-surface px-4 shadow-[var(--shadow-card)]">
-        {children}
-      </div>
+      {bare ? (
+        children
+      ) : (
+        <div className="flex flex-col divide-y divide-line rounded-[var(--radius-room)] bg-surface px-4 shadow-[var(--shadow-card)]">
+          {children}
+        </div>
+      )}
     </section>
   );
 }

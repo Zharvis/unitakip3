@@ -671,6 +671,7 @@ function searchEntries({
     for (const page of area.pages) addPage(page.href, page.label);
   }
   if (pages.bottom.administration) addPage(pages.bottom.administration.href, pages.bottom.administration.label);
+  addPage("/settings", "settings.title");
   for (const { id, label } of administration) addPage(administrationCategoryHref(id), label);
   return [
     ...students.map((s) => ({ kind: "student" as const, key: s.publicId, name: s.name, href: studentHref(s.publicId) })),

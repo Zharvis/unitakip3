@@ -324,6 +324,14 @@ test("Administration's categories are pages, and Users only for an admin", async
   expect(push).toHaveBeenLastCalledWith("/administration/history");
 }, 15_000);
 
+test("Settings, every User's own page, is a page", async () => {
+  const { user, search } = await setup();
+
+  await user.type(search, "settings{Enter}");
+
+  expect(push).toHaveBeenCalledExactlyOnceWith("/settings");
+});
+
 test("Escape closes the results, then clears the field, then closes the palette", async () => {
   const { user, search } = await setup();
 

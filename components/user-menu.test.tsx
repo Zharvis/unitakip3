@@ -77,7 +77,9 @@ test("the avatar shows the initials and opens a named panel with the account and
   expect(trigger().getAttribute("aria-expanded")).toBe("true");
   expect(panel.textContent).toContain("ada@example.com");
   expect(panel.textContent).toContain("nav.roleAdmin");
+  expect(screen.getByRole("link", { name: "nav.administration" }).getAttribute("href")).toBe("/administration");
   expect(screen.getByRole("link", { name: "nav.administration" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("link", { name: "nav.settings" }).getAttribute("href")).toBe("/settings");
   expect(screen.getByRole("radiogroup", { name: "theme.label" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "nav.signOut" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "nav.installApp" })).toBeNull();
@@ -85,7 +87,7 @@ test("the avatar shows the initials and opens a named panel with the account and
 
 test.each([
   { props: { administration: true }, link: "nav.administration", href: "/administration" },
-  { props: { notificationsHref: "/me/inbox/settings" as const }, link: "inbox.settingsLink", href: "/me/inbox/settings" },
+  { props: {}, link: "nav.settings", href: "/settings" },
 ])("following $link closes the panel", async ({ props, link, href }) => {
   const user = userEvent.setup();
   render(<UserMenu name="Ada Lovelace" email="ada@example.com" {...props} />);
@@ -103,7 +105,7 @@ test("Escape closes the panel and returns focus to the avatar", async () => {
   render(<UserMenu name="Ada Lovelace" email="ada@example.com" administration />);
 
   await user.click(trigger());
-  await waitFor(() => expect(screen.getByRole("link", { name: "nav.administration" })).toBe(document.activeElement));
+  await waitFor(() => expect(screen.getByRole("link", { name: "nav.settings" })).toBe(document.activeElement));
   await user.keyboard("{Escape}");
 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

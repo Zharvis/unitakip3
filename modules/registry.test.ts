@@ -73,7 +73,7 @@ describe("moduleAt", () => {
   });
 
   it("finds no Module on a Core page or the Roster's pages, the plan editors included (ADR 0011)", () => {
-    const core = ["/", "/home", "/me", "/inbox", "/inbox/settings", "/me/inbox", "/me/inbox/settings", "/administration", "/administration/history", "/administration/schedules", "/administration/users", "/waiting", "/login"];
+    const core = ["/", "/home", "/me", "/inbox", "/me/inbox", "/settings", "/administration", "/administration/history", "/administration/schedules", "/administration/users", "/waiting", "/login"];
     for (const path of [...core, ...ROSTER_PAGES.map(([p]) => p)]) expect(moduleAt(path), path).toBeNull();
   });
 
@@ -178,7 +178,7 @@ describe("The fixed Navigation (ADR 0016)", () => {
     ["/me/duties", [], "/me/duties"],
     ["/me/attendance", [], "/me/attendance"],
     ["/me/inbox", [], null],
-    ["/me/inbox/settings", [], null],
+    ["/settings", [], null],
     ["/me", ["rollCallTaker"], "/me"],
     ["/attendance/12", ["rollCallTaker"], "/attendance"],
     ["/me/inbox", ["rollCallTaker"], null],
@@ -224,7 +224,7 @@ describe("The fixed Navigation (ADR 0016)", () => {
       count: { n: 4, labelKey: "inbox.bellUnread" },
     });
     expect(nav("staff", "/inbox").navigation.bottom.bell.current).toBe(true);
-    expect(nav("student", "/me/inbox/settings", { unread: 0 }).navigation.bottom.bell).toMatchObject({
+    expect(nav("student", "/me/inbox", { unread: 0 }).navigation.bottom.bell).toMatchObject({
       href: "/me/inbox",
       current: true,
       count: null,
