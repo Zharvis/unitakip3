@@ -13,7 +13,7 @@ import {
   mergeModuleItems,
   moduleAt,
   notifications,
-  settingsCategories,
+  administrationCategories,
   registry,
   settingsSections,
   studentPanels,
@@ -67,7 +67,7 @@ describe("landingPath", () => {
 describe("moduleAt", () => {
   it("finds each Module on its pages and below them", () => {
     const pages = {
-      schedules: ["/board", "/exceptions", "/locations", "/submissions/k9x2m8", "/me/week", "/me/week/uni-plan", "/me/week/uni-plan/edit"],
+      schedules: ["/board", "/exceptions", "/submissions/k9x2m8", "/me/week", "/me/week/uni-plan", "/me/week/uni-plan/edit"],
       attendance: ["/attendance", "/attendance/new", "/attendance/12", "/attendance/students/4", "/attendance/report", "/me/attendance"],
       duties: ["/duties", "/duties/draft", "/duties/archive", "/duties/d7x2m8", "/me/duties"],
     };
@@ -78,7 +78,7 @@ describe("moduleAt", () => {
   });
 
   it("finds no Module on a Core page or the Roster's pages, the plan editors included (ADR 0011)", () => {
-    const core = ["/", "/home", "/me", "/inbox", "/inbox/settings", "/me/inbox", "/me/inbox/settings", "/history", "/settings", "/admin", "/waiting", "/login"];
+    const core = ["/", "/home", "/me", "/inbox", "/inbox/settings", "/me/inbox", "/me/inbox/settings", "/administration", "/administration/history", "/administration/schedules", "/administration/users", "/waiting", "/login"];
     for (const path of [...core, ...ROSTER_PAGES.map(([p]) => p)]) expect(moduleAt(path), path).toBeNull();
   });
 
@@ -86,7 +86,7 @@ describe("moduleAt", () => {
     expect(moduleAt("/boards")).toBeNull();
     expect(moduleAt("/students-old")).toBeNull();
     expect(moduleAt("/me/weekly")).toBeNull();
-    expect(moduleAt("/history/board")).toBeNull();
+    expect(moduleAt("/administration/board")).toBeNull();
     expect(moduleAt("/attendances")).toBeNull();
     expect(moduleAt("/duties-old")).toBeNull();
     expect(moduleAt("/me/duties-old")).toBeNull();
@@ -143,8 +143,8 @@ describe("shellNav", () => {
   });
 
   it("lists the Roster first among the staff switcher's Core apps, Admin only for admins, and none to a Student account", () => {
-    expect(hrefs(nav("staff", "/home").coreItems)).toEqual(["/students", "/history"]);
-    expect(hrefs(nav("staff", "/home", { isAdmin: true }).coreItems)).toEqual(["/students", "/history", "/admin"]);
+    expect(hrefs(nav("staff", "/home").coreItems)).toEqual(["/students", "/administration/history"]);
+    expect(hrefs(nav("staff", "/home", { isAdmin: true }).coreItems)).toEqual(["/students", "/administration/history", "/administration/users"]);
 
     const first = (path: string) => nav("staff", path).coreItems[0];
     expect(first("/home")).toMatchObject({ key: "roster", href: "/students", label: "nav.roster", current: false, count: null });
@@ -178,22 +178,22 @@ describe("shellNav", () => {
   });
 
   it("shows Core tabs in the sidebar on Core pages and gates Admin to admins", () => {
-    const staff = nav("staff", "/history", { isAdmin: false, unread: 3 });
+    const staff = nav("staff", "/administration/history", { isAdmin: false, unread: 3 });
     expect(staff.activeModule).toBeNull();
     expect(staff.home).toEqual({ href: "/home", current: false });
     expect(staff.sidebarItems.map((i) => [i.href, i.current])).toEqual([
       ["/inbox", false],
-      ["/history", true],
-      ["/settings", false],
+      ["/administration/history", true],
+      ["/administration", false],
     ]);
     expect(staff.sidebarItems[0].count).toEqual({ n: 3, labelKey: "inbox.bellUnread" });
 
-    const admin = nav("staff", "/admin", { isAdmin: true, pendingUsers: 2 });
+    const admin = nav("staff", "/administration/users", { isAdmin: true, pendingUsers: 2 });
     expect(admin.sidebarItems.map((i) => [i.href, i.current])).toEqual([
       ["/inbox", false],
-      ["/history", false],
-      ["/settings", false],
-      ["/admin", true],
+      ["/administration/history", false],
+      ["/administration", false],
+      ["/administration/users", true],
     ]);
     expect(admin.sidebarItems[3].count).toEqual({ n: 2, labelKey: "nav.pendingUsers" });
 
@@ -201,47 +201,6 @@ describe("shellNav", () => {
     expect(studentHome.home).toEqual({ href: "/me", current: true });
     expect(studentHome.sidebarItems.find((i) => i.href === "/me/inbox")?.count).toEqual({ n: 1, labelKey: "inbox.bellUnread" });
     expect(nav("student", "/me/inbox/settings").home.current).toBe(false);
-  });
-
-  it("shows the Settings categories in the sidebar and dock on Settings pages", () => {
-    const onSchedules = nav("staff", "/settings/schedules", { settings: settingsCategories });
-    expect(onSchedules.activeModule).toBeNull();
-    expect(onSchedules.settingsActive).toBe(true);
-    expect(onSchedules.sidebarItems.map((i) => [i.href, i.current])).toEqual([
-      ["/settings/general", false],
-      ["/settings/schedules", true],
-      ["/settings/attendance", false],
-      ["/settings/duties", false],
-    ]);
-    expect(onSchedules.sidebarItems[0].coreIcon).toBe("settings");
-    expect(hrefs(onSchedules.mobileTabs)).toEqual(hrefs(onSchedules.sidebarItems));
-    expect(onSchedules.overflowTabs).toEqual([]);
-
-    // Elsewhere the categories don't show, and a path that merely starts with "settings" isn't Settings.
-    expect(nav("staff", "/history", { settings: settingsCategories }).settingsActive).toBe(false);
-    expect(nav("staff", "/settings-old", { settings: settingsCategories }).settingsActive).toBe(false);
-    expect(nav("student", "/me/inbox/settings", { settings: settingsCategories }).settingsActive).toBe(false);
-  });
-
-  it("caps the mobile dock at 4 tabs and promotes a current overflow tab into slot 4", () => {
-    // Every Module's sections fit the dock today, so Settings stands in with six categories.
-    for (const m of manifests) expect(m.sections.staff.length, m.id).toBeLessThanOrEqual(4);
-    expect(nav("staff", "/board").overflowTabs).toEqual([]);
-
-    const settings = ["a", "b", "c", "d", "e", "f"].map((id) => ({ id, label: "nav.settings", coreIcon: "settings" }) as const);
-
-    const onFirst = nav("staff", "/settings/a", { settings });
-    expect(hrefs(onFirst.mobileTabs)).toEqual(["/settings/a", "/settings/b", "/settings/c", "/settings/d"]);
-    expect(hrefs(onFirst.overflowTabs)).toEqual(["/settings/e", "/settings/f"]);
-
-    const onLast = nav("staff", "/settings/f", { settings });
-    expect(onLast.mobileTabs.map((i) => [i.href, i.current])).toEqual([
-      ["/settings/a", false],
-      ["/settings/b", false],
-      ["/settings/c", false],
-      ["/settings/f", true],
-    ]);
-    expect(hrefs(onLast.overflowTabs)).toEqual(["/settings/d", "/settings/e"]);
   });
 
   it("aggregates Module badges and counts attention outside the active Module and Admin page", () => {
@@ -273,8 +232,8 @@ describe("shellNav", () => {
     expect(onStudents.visibleModules.find((m) => m.module.id === "schedules")?.badge).toEqual({ n: 2, label: "2 pending" });
     expect(onStudents.otherAttention).toBe(10);
 
-    // On /admin, pendingUsers is no longer "other" attention; all three Modules are.
-    const onAdmin = nav("staff", "/admin", { isAdmin: true, counts, pendingUsers: 4 });
+    // On the Users console, pendingUsers is no longer "other" attention; all three Modules are.
+    const onAdmin = nav("staff", "/administration/users", { isAdmin: true, counts, pendingUsers: 4 });
     expect(onAdmin.otherAttention).toBe(6);
 
     // Non-admins never include pendingUsers in otherAttention.
@@ -346,9 +305,9 @@ describe("The fixed Navigation (ADR 0016)", () => {
     ["/groups/3/plan", "nav.roster", "/groups"],
     ["/clubs", "nav.roster", "/clubs"],
     ["/inbox", null, null],
-    ["/settings/schedules", null, null],
-    ["/admin", null, null],
-    ["/history", null, null],
+    ["/administration/schedules", null, null],
+    ["/administration/users", null, null],
+    ["/administration/history", null, null],
   ] as const;
 
   it.each(STAFF_PATHS)("lists the same staff tree on %s, with %s and its page %s current", (path, area, page) => {
@@ -397,16 +356,16 @@ describe("The fixed Navigation (ADR 0016)", () => {
     const administration = (shell: Shell, opts: Partial<Parameters<typeof nav>[2]>, path = "/home") =>
       nav(shell, path, opts).navigation.bottom.administration;
 
-    expect(administration("staff", { pendingUsers: 3 })).toMatchObject({ href: "/settings", count: null, current: false });
+    expect(administration("staff", { pendingUsers: 3 })).toMatchObject({ href: "/administration", count: null, current: false });
     expect(administration("staff", { isAdmin: true, pendingUsers: 3 })).toMatchObject({
-      href: "/admin",
+      href: "/administration",
       count: { n: 3, labelKey: "nav.pendingUsers" },
     });
     expect(administration("staff", { isAdmin: true })?.count).toBeNull();
     expect(administration("student", { isAdmin: true, pendingUsers: 3 })).toBeNull();
 
-    // Settings, Administration and History pages highlight it; the Live board doesn't.
-    for (const path of ["/settings/duties", "/admin", "/history"]) {
+    // Every Administration page highlights it; the Live board doesn't.
+    for (const path of ["/administration", "/administration/duties", "/administration/users", "/administration/history"]) {
       expect(administration("staff", {}, path)?.current, path).toBe(true);
     }
     expect(administration("staff", {}, "/board")?.current).toBe(false);
@@ -511,13 +470,16 @@ describe("registry composition", () => {
     });
   });
 
-  it("puts General first in Settings' categories, then one per Module with settings, in registry order", () => {
-    expect(settingsCategories.map((c) => [c.id, c.label])).toEqual([
+  it("lists Administration's categories: General, one per Module with settings in registry order, Users for admins only, then History", () => {
+    const general = [
       ["general", "settings.general"],
       ["schedules", "nav.schedules"],
       ["attendance", "attendance.name"],
       ["duties", "duties.name"],
-    ]);
+    ];
+    const rows = (isAdmin: boolean) => administrationCategories(isAdmin).map((c) => [c.id, c.label]);
+    expect(rows(false)).toEqual([...general, ["history", "history.title"]]);
+    expect(rows(true)).toEqual([...general, ["users", "admin.title"], ["history", "history.title"]]);
   });
 });
 

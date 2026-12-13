@@ -9,10 +9,10 @@ import * as cycles from "@/lib/cycles-server";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { CycleRows } from "./cycles";
 
-export const generateMetadata = pageTitle("settings.title");
+export const generateMetadata = pageTitle("administration.title");
 
 /**
- * Settings' General category: the Core's settings — facility Cycles (editable by admins), this
+ * Administration's General category: the Core's settings — facility Cycles (editable by admins), this
  * device's Appearance (saved locally), and the app's version.
  */
 export default async function GeneralSettingsPage() {

@@ -115,19 +115,17 @@ export type ShellModuleItem<M extends ModuleManifest = ModuleManifest> = {
 };
 
 /**
- * One category of Settings (`/settings/<id>`): General with the settings icon, then one per Module
- * that has settings, with the Module's icon. On Settings pages the shell's guide lists these.
+ * One category of Administration (`/administration/<id>`): General, one per Module that has
+ * settings (the Module's id), Users (admins only) and History. Administration's own
+ * sub-navigation lists them.
  */
-export type SettingsCategory = { id: string; label: MessageKey } & (
-  | { coreIcon: CoreNavIcon; icon?: never }
-  | { icon: ManifestIcon; coreIcon?: never }
-);
+export type AdministrationCategory = { id: string; label: MessageKey; adminOnly?: true };
 
-/** Where Settings lives; its categories are the pages below it. */
-export const SETTINGS_HREF = "/settings";
+/** Where Administration lives; its categories are the pages below it. */
+export const ADMINISTRATION_HREF = "/administration";
 
-/** The page of the Settings category `id`. */
-export const settingsHref = (id: string) => `${SETTINGS_HREF}/${id}`;
+/** The page of the Administration category `id`. */
+export const administrationCategoryHref = (id: string) => `${ADMINISTRATION_HREF}/${id}`;
 
 /** One area of the fixed sidebar: its main page, the pages under it (none for a flat entry) and their badge total. */
 export type NavArea = ShellNavItem & { id: string; pages: ShellNavItem[] };
@@ -150,8 +148,6 @@ export type ShellNavInput = {
   path: string;
   /** The Roster, where the shell has one (staff); its sections are the guide on its pages. */
   roster?: RosterArea;
-  /** Settings' categories, in order (staff only); the guide shows them on Settings pages. */
-  settings?: readonly SettingsCategory[];
   isAdmin?: boolean;
   /** The grants the User holds, which add sections to the shell (see GuideSection.grant). */
   grants?: readonly Grant[];
@@ -168,11 +164,9 @@ export type ShellNavState<M extends ModuleManifest = ModuleManifest> = {
   coreItems: ShellNavItem[];
   /** Whether the page is in the Roster (a plan editor under its URLs included), whose sections the guide then shows. */
   rosterActive: boolean;
-  /** Whether the page is in Settings, whose categories the guide then shows. */
-  settingsActive: boolean;
   /**
    * Focused sidebar and mini-rail items. Staff: the active Module's sections, the Roster's on its
-   * pages, Settings' categories on Settings pages, or Core tabs on other Core pages. A Student
+   * pages, or Core tabs on other Core pages. A Student
    * account: one flat list on every page (ADR 0012).
    */
   sidebarItems: ShellNavItem[];
@@ -180,13 +174,16 @@ export type ShellNavState<M extends ModuleManifest = ModuleManifest> = {
   mobileTabs: ShellNavItem[];
   /** Tabs pushed out of the mobile dock into the mobile switcher sheet (a Student account's drawer, which has more than 4). */
   overflowTabs: ShellNavItem[];
-  /** Total pending count across non-active Modules and Admin (when not already on `/admin`). */
+  /** Total pending count across non-active Modules and Admin (when not already on the Users console). */
   otherAttention: number;
   /** The fixed Navigation of a computer's sidebar. */
   navigation: FixedNavigation;
 };
 
 const MOBILE_DOCK_MAX_TABS = 4;
+
+const HISTORY_HREF = administrationCategoryHref("history");
+const USERS_HREF = administrationCategoryHref("users");
 
 /** The current path under one of `prefix`'s whole segments: "/board" owns "/board/x", not "/boards". */
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
@@ -244,7 +241,7 @@ function moduleBadge(moduleId: string, counts: Record<string, GuideCounts>): { n
  */
 export function shellNav<M extends ModuleManifest>(
   modules: readonly M[],
-  { shell, path, roster, settings = [], isAdmin = false, grants = [], counts = {}, unread = 0, pendingUsers = 0 }: ShellNavInput,
+  { shell, path, roster, isAdmin = false, grants = [], counts = {}, unread = 0, pendingUsers = 0 }: ShellNavInput,
 ): ShellNavState<M> {
   const sectionsOf = (m: M) => sectionsFor(m, shell, grants);
   // A Student account sees no Modules (ADR 0012): its drawer lists every page it may open, flat.
@@ -277,21 +274,25 @@ export function shellNav<M extends ModuleManifest>(
     count: unread > 0 ? { n: unread, labelKey: "inbox.bellUnread" } : null,
   };
 
-  const settingsItem: ShellNavItem = {
-    key: "settings",
-    href: SETTINGS_HREF,
-    label: "nav.settings",
+  const administrationItem: ShellNavItem = {
+    key: "administration",
+    href: ADMINISTRATION_HREF,
+    label: "nav.administration",
     coreIcon: "settings",
-    current: isCurrent(path, { href: SETTINGS_HREF }),
+    // The pages History and Users have tabs of their own below.
+    current:
+      isCurrent(path, { href: ADMINISTRATION_HREF }) &&
+      !isCurrent(path, { href: HISTORY_HREF }) &&
+      !isCurrent(path, { href: USERS_HREF }),
     count: null,
   };
 
   const historyItem: ShellNavItem = {
     key: "history",
-    href: "/history",
+    href: HISTORY_HREF,
     label: "nav.history",
     coreIcon: "history",
-    current: isCurrent(path, { href: "/history" }),
+    current: isCurrent(path, { href: HISTORY_HREF }),
     count: null,
   };
 
@@ -299,10 +300,10 @@ export function shellNav<M extends ModuleManifest>(
     ? [
         {
           key: "admin",
-          href: "/admin",
+          href: USERS_HREF,
           label: "nav.admin",
           coreIcon: "admin",
-          current: isCurrent(path, { href: "/admin" }),
+          current: isCurrent(path, { href: USERS_HREF }),
           count: pendingUsers > 0 ? { n: pendingUsers, labelKey: "nav.pendingUsers" } : null,
         },
       ]
@@ -352,19 +353,9 @@ export function shellNav<M extends ModuleManifest>(
 
   const coreBarItems: ShellNavItem[] = student
     ? studentDrawer(modules, sectionsOf, path, counts, home, inboxItem)
-    : [inboxItem, historyItem, settingsItem, ...adminItems];
+    : [inboxItem, historyItem, administrationItem, ...adminItems];
 
-  // Settings is an area of its own: its guide lists the categories, like a Module's sections.
-  const settingsActive = shell === "staff" && settings.length > 0 && isCurrent(path, { href: SETTINGS_HREF });
-  const settingsItems: ShellNavItem[] = settingsActive
-    ? settings.map(({ id, label, icon, coreIcon }) => {
-        const href = settingsHref(id);
-        const base = { key: `settings:${id}`, href, label, current: isCurrent(path, { href }), count: null };
-        return coreIcon ? { ...base, coreIcon } : { ...base, icon: icon! };
-      })
-    : [];
-
-  const sidebarItems = student ? coreBarItems : activeModule ? moduleItems : rosterActive ? rosterItems : settingsActive ? settingsItems : coreBarItems;
+  const sidebarItems = student ? coreBarItems : activeModule ? moduleItems : rosterActive ? rosterItems : coreBarItems;
 
   // Cap mobile floating dock at 4 section tabs (+ rightmost circular 9-dot button = 5 targets).
   // If the current page is in the overflow (>= 4), promote it into slot 4.
@@ -388,7 +379,7 @@ export function shellNav<M extends ModuleManifest>(
   for (const entry of visibleModules) {
     if (!entry.active) otherAttention += entry.badge?.n ?? 0;
   }
-  if (shell === "staff" && isAdmin && !isCurrent(path, { href: "/admin" })) {
+  if (shell === "staff" && isAdmin && !isCurrent(path, { href: USERS_HREF })) {
     otherAttention += pendingUsers;
   }
 
@@ -398,7 +389,6 @@ export function shellNav<M extends ModuleManifest>(
     home,
     coreItems,
     rosterActive,
-    settingsActive,
     sidebarItems,
     mobileTabs,
     overflowTabs,
@@ -418,12 +408,6 @@ export function shellNav<M extends ModuleManifest>(
     }),
   };
 }
-
-/** The Administration entry's path today: Settings, and for admins also the Users console. */
-const administrationHref = (isAdmin: boolean) => (isAdmin ? "/admin" : SETTINGS_HREF);
-
-/** The Pages Administration covers, which highlight its entry at the bottom of the sidebar. */
-const ADMINISTRATION_PREFIXES = [SETTINGS_HREF, "/admin", "/history"];
 
 /** The count badge of a page: a Module's own, when it is above zero. */
 const pageBadge = (counts: GuideCounts | undefined, href: string): ShellNavBadge | null => {
@@ -557,10 +541,10 @@ function fixedNavigation<M extends ModuleManifest>({
   const administration: ShellNavItem | null = staff
     ? {
         key: "administration",
-        href: administrationHref(isAdmin),
+        href: ADMINISTRATION_HREF,
         label: "nav.administration",
         coreIcon: "admin",
-        current: ADMINISTRATION_PREFIXES.some((p) => isCurrent(path, { href: p })),
+        current: isCurrent(path, { href: ADMINISTRATION_HREF }),
         count: isAdmin && pendingUsers > 0 ? { n: pendingUsers, labelKey: "nav.pendingUsers" } : null,
       }
     : null;

@@ -4,7 +4,7 @@ import { ScrollToHash } from "@/components/scroll-to-hash";
 
 /**
  * A group of related settings under a heading: one full-width row per setting or entry, thin
- * dividers between them. `id` is the group's anchor (`/settings/<category>#<id>`).
+ * dividers between them. `id` is the group's anchor (`/administration/<category>#<id>`).
  */
 export function SettingsGroup({
   id,

@@ -86,7 +86,7 @@ async function Student({ params, searchParams }: Pick<Props, "params" | "searchP
           </Link>
           <h1 className="text-2xl font-bold tracking-[-0.01em]">{name}</h1>
           {!student.is_active && <Badge>{t("common.inactive")}</Badge>}
-          <Link href={`/history?student=${student.public_id}`} className={`${btn.secondary} ms-auto`}>
+          <Link href={`/administration/history?student=${student.public_id}`} className={`${btn.secondary} ms-auto`}>
             <History aria-hidden />
             {t("nav.history")}
           </Link>

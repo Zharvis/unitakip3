@@ -37,7 +37,7 @@ function initials(name: string, email: string, locale: string) {
 
 /**
  * The account avatar in the top bar: a pill with the user's initials. Clicking it (or tapping, or
- * pressing Enter) opens a popover with the name and email, then a link to Settings (staff) or to
+ * pressing Enter) opens a popover with the name and email, then a link to Administration (staff) or to
  * notification settings (students), then install, language, theme and sign-out. The daily sections live in the guide and
  * Admin in the top bar (AppShell). A press anywhere outside the panel, focus leaving it, or Escape closes it.
  *
@@ -50,15 +50,15 @@ export function UserMenu({
   name,
   email,
   isAdmin = false,
-  settings = false,
+  administration = false,
   notificationsHref,
   vapidPublicKey = null,
 }: {
   name: string;
   email: string;
   isAdmin?: boolean;
-  /** Staff: link to Settings (notification settings are reachable from the inbox). */
-  settings?: boolean;
+  /** Staff: link to Administration. */
+  administration?: boolean;
   /** Link to personal notification settings (`/inbox/settings` or `/me/inbox/settings`). */
   notificationsHref?: "/inbox/settings" | "/me/inbox/settings";
   /** Web Push public key; without it the menu doesn't offer notifications. */
@@ -116,14 +116,14 @@ export function UserMenu({
           )}
         </div>
 
-        {(settings || notificationsHref) && (
+        {(administration || notificationsHref) && (
           <nav className="border-t border-line pt-1.5" aria-label={t("nav.more")}>
-            {settings ? (
+            {administration ? (
               <MenuLink
-                href="/settings"
+                href="/administration"
                 icon={Settings}
-                label={t("nav.settings")}
-                current={isCurrent("/settings")}
+                label={t("nav.administration")}
+                current={isCurrent("/administration")}
                 onClick={() => setOpen(false)}
               />
             ) : (
@@ -288,7 +288,7 @@ function MenuLink({
   current,
   onClick,
 }: {
-  href: "/settings" | "/inbox/settings" | "/me/inbox/settings";
+  href: "/administration" | "/inbox/settings" | "/me/inbox/settings";
   icon: typeof Settings;
   label: string;
   current: boolean;

@@ -59,7 +59,6 @@ import {
   type ModuleManifest,
   type NavArea,
   type RosterArea,
-  type SettingsCategory,
   type Shell,
   type ShellNavBadge,
   type ShellNavItem,
@@ -161,8 +160,6 @@ export type AppShellProps = {
   modules: readonly ModuleManifest[];
   /** The Roster (staff only): an entry in the switcher, and the guide on its pages. */
   roster?: RosterArea;
-  /** Settings' categories, which the guide lists on Settings pages (staff only). */
-  settings?: readonly SettingsCategory[];
   /** Streamed server bridge that calls <ShellSessionSync /> inside Suspense. */
   sessionBridge?: React.ReactNode;
   bell: React.ReactNode;
@@ -329,7 +326,6 @@ function ShellChrome({
   searchHref,
   modules,
   roster,
-  settings,
   bell,
   account,
   footer,
@@ -367,14 +363,13 @@ function ShellChrome({
         shell,
         path,
         roster,
-        settings,
         isAdmin: session.isAdmin,
         grants: session.grants,
         counts: session.counts,
         unread: session.unread,
         pendingUsers: session.pendingUsers,
       }),
-    [modules, shell, path, roster, settings, session.isAdmin, session.grants, session.counts, session.unread, session.pendingUsers],
+    [modules, shell, path, roster, session.isAdmin, session.grants, session.counts, session.unread, session.pendingUsers],
   );
 
   const expanded = useStoredStrings(expandedStore);

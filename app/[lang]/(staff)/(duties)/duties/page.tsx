@@ -159,7 +159,7 @@ async function DutiesSection() {
           {activeTypes.length === 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <p className="text-sm text-mute">{t("duties.active.noTypesHint")}</p>
-              <Link href="/settings/duties#types" className={btn.secondary}>
+              <Link href="/administration/duties#types" className={btn.secondary}>
                 <Settings aria-hidden />
                 {t("duties.active.openSettings")}
               </Link>
@@ -172,7 +172,7 @@ async function DutiesSection() {
             <Card className="print:hidden">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-mute">{t("duties.active.noTypesHint")}</p>
-                <Link href="/settings/duties#types" className={btn.secondary}>
+                <Link href="/administration/duties#types" className={btn.secondary}>
                   <Settings aria-hidden />
                   {t("duties.active.openSettings")}
                 </Link>

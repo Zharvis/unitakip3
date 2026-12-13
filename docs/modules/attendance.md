@@ -59,7 +59,7 @@ doesn't change (ADR 0009).
 
 Present is always 100% and absent always 0%; neither can be changed. 0% is not the same as Not
 counted: 0% counts like absent. Excused and every newly added mark start as Not counted. Admins set
-weights. Changing a weight changes every rate, past periods included.
+weights (Administration → Attendance → Marks). Changing a weight changes every rate, past periods included.
 
 ### Attendance rate
 
@@ -80,7 +80,7 @@ else and still never another student's.
 
 ### Rate band
 
-Both levels are admin settings in steps of 5%, by default 90% and 75%, the lower always below the
+Both levels are admin settings (Administration → Attendance → Rate bands) in steps of 5%, by default 90% and 75%, the lower always below the
 upper; the unrounded rate decides the band. A Student account sees it on its own rate. Staff see it
 on a student's rate, on the average of each Group's rates and on the average of all shown students'
 rates (each student counts equally, students without a rate are skipped).
@@ -132,3 +132,8 @@ In the fixed sidebar (ADR 0016) Attendance is the **Roll calls** area (the manif
 with Roll calls and the Report as its pages; the open Roll calls count shows on Roll calls and, while
 the area is collapsed, on the area. A Student account sees My attendance, and Roll calls only with
 the Roll call taker grant.
+
+## Settings
+
+Attendance's settings (Titles, Marks, Rate bands) are its category of Administration
+(`/administration/attendance`); `/settings/attendance` redirects there.

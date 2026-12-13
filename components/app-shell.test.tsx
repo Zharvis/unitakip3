@@ -350,7 +350,7 @@ test("the bell and the account menu sit at the bottom of the sidebar, once, with
   expect(within(aside).getByText("account slot")).toBeTruthy();
   expect(screen.getAllByText("bell slot")).toHaveLength(1);
   expect(screen.getAllByText("account slot")).toHaveLength(1);
-  expect(within(aside).getByRole("link", { name: "Administration" }).getAttribute("href")).toBe("/settings");
+  expect(within(aside).getByRole("link", { name: "Administration" }).getAttribute("href")).toBe("/administration");
 });
 
 test("an admin sees the pending Users on Administration", async () => {
@@ -359,7 +359,7 @@ test("an admin sees the pending Users on Administration", async () => {
   const aside = screen.getByRole("complementary", { name: "Sections" });
 
   const link = await within(aside).findByRole("link", { name: /^Administration.*2 users awaiting approval$/ });
-  expect(link.getAttribute("href")).toBe("/admin");
+  expect(link.getAttribute("href")).toBe("/administration");
 });
 
 test("on a phone, the top bar keeps the bell and the account menu, and the sidebar has neither", () => {

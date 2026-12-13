@@ -26,7 +26,7 @@ lower case (`schedules`, `attendance`, …).
   (`/attendance`, …).
 - Access is checked in the server-only data layer on every page and Server Action
   (`requireStaff()`, …), never in a layout or the proxy. A Core page that renders Module parts
-  (Home, Settings) checks it in its own body first, not only inside each Module's part.
+  (Home, Administration) checks it in its own body first, not only inside each Module's part.
 - A Module's pages are its route group: lint gives `app/**/(<id>)/**` its internals, whatever the
   URL segments. Code outside every Module's group (Core pages, the shells, the proxy) reads
   Modules only through the registry.
@@ -123,8 +123,8 @@ lower case (`schedules`, `attendance`, …).
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
   from its entry (optionally `guideCounts`: count badges keyed by section href; `attention`:
   items waiting on staff, each with a translated label, a count and the page that handles it, for
-  the needs-attention row on staff Home, where the Core drops zero counts; and `settingsSection`: a Server Component that is the whole of the Module's Settings
-  category, `/settings/<id>`, listed in the guide on Settings pages).
+  the needs-attention row on staff Home, where the Core drops zero counts; and `settingsSection`: a Server Component that is the whole of the Module's category of
+  Administration, `/administration/<id>`, listed in Administration's sub-navigation in Module order).
   For the Roster's pages (ADR 0011) an entry may also offer `groupPanel` and `studentPanel`:
   Server Components showing what the Module knows about one Group or Club, or one Student, on
   that one's page, each under a loading boundary and failure notice the page supplies;
@@ -152,7 +152,7 @@ lower case (`schedules`, `attendance`, …).
   `components/pinned-announcements-part.tsx`) joins them in the registry the same way.
   Only the registry may import a Module's entry or manifest from outside the Modules; lint enforces
   it and finds the Modules from the `modules/*/` folders, so a new Module needs no lint change.
-- A Module's Settings section and its Server Actions live in the Module (Schedules:
+- A Module's Settings section (a category of Administration) and its Server Actions live in the Module (Schedules:
   `modules/schedules/settings/`). Each action checks the role itself (`requireAdmin()`), since
   the page showing the form is no guarantee of who calls the action. A section is built from
   `components/settings-layout.tsx` (groups, one setting or entry per row) and

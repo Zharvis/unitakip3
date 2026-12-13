@@ -10,7 +10,7 @@ import { ListSkeleton } from "@/components/skeleton";
 /** Users are listed by role, most access first, then by name. */
 const ROLE_ORDER: Record<Role, number> = { admin: 0, staff: 1, student: 2, pending: 3 };
 
-export const generateMetadata = pageTitle("admin.title");
+export const generateMetadata = pageTitle("administration.title");
 
 export default async function AdminPage() {
   const { t } = await getI18n();

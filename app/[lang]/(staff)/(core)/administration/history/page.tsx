@@ -16,14 +16,17 @@ import {
   type HistoryStudentRef,
 } from "@/lib/history-server";
 import { history } from "@/modules/registry";
+import { administrationCategoryHref } from "@/lib/module-manifest";
 import { Pager } from "@/components/pager";
 import { Tip } from "@/components/ui/tooltip";
 
-export const generateMetadata = pageTitle("history.title");
+export const generateMetadata = pageTitle("administration.title");
+
+const HISTORY_HREF = administrationCategoryHref("history");
 
 const ACTION_TONE = { insert: "blue", update: "amber", delete: "red" } as const;
 
-type Props = PageProps<"/[lang]/history">;
+type Props = PageProps<"/[lang]/administration/history">;
 
 export default async function HistoryPage({ searchParams }: Props) {
   const { t } = await getI18n();
@@ -62,7 +65,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
     const pg = over.page ?? 1;
     if (pg > 1) p.set("page", String(pg));
     const qs = p.toString();
-    return qs ? `/history?${qs}` : "/history";
+    return qs ? `${HISTORY_HREF}?${qs}` : HISTORY_HREF;
   };
 
   // Group items under one heading per facility-local day.
@@ -85,7 +88,7 @@ async function History({ searchParams }: Pick<Props, "searchParams">) {
               { name: target.name },
             )}
             <Tip label={t("history.clearFilter")}>
-              <Link href="/history" className={`${btn.ghost} !px-1 !py-0.5`}>
+              <Link href={HISTORY_HREF} className={`${btn.ghost} !px-1 !py-0.5`}>
                 <X aria-hidden />
               </Link>
             </Tip>
