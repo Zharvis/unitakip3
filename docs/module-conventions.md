@@ -122,8 +122,12 @@ lower case (`schedules`, `attendance`, …).
   Module order (a section's `drawerOrder` can move it, as My attendance goes after Duties), Inbox,
   then the sections a grant adds; it never names a Module.
 - The fixed sidebar (ADR 0016) shows each Module as an area labelled after its main page, never the
-  Module's name: the manifest's `areaLabel` (default: its first section's label), the area linking to
-  its first section and listing all its sections as pages. A section marked `nested` (the Uni plan,
+  Module's name: the manifest's `areaLabel` (default: its first section's label). The area is a link
+  to its first section, its main page, which it stands for: clicking it opens that page at once, and
+  only the other sections are listed under it (an area with one section has nothing to expand). On
+  phones the area's tab row still shows every section, the main page first. At the bottom of the
+  sidebar the bell and the account menu are full-width rows (`useNavSlotLayout()` is `row` there,
+  `icon` in the rail, the phone's Home header and the tab bar). A section marked `nested` (the Uni plan,
   a tab inside My week) is a page of another section, not an area of its own in a Student account's
   sidebar, and shows as a tab beside its parent's page on every screen size.
 - `shellNav` (`lib/module-manifest.ts`) returns the whole Navigation and nothing else: `navigation`

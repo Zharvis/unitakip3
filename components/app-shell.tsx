@@ -25,6 +25,7 @@ import {
 import { useShortcut, useShortcutHint } from "@ui-sdk/react/shortcuts";
 import { ICON_BUTTON, SearchContext, SearchPalette, SearchPaletteButton, SearchPaletteContext, useShellSearch } from "@/components/search-palette";
 import { Button } from "@/components/ui/button";
+import { NavSlotLayoutProvider } from "@/components/nav-slot-layout";
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent } from "@/components/ui/drawer";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
@@ -72,6 +73,7 @@ const expandedStore = storedStrings("unitakip.nav-expanded");
 
 /** Where search lives: `useShellSearch` shares its text with a page, `useSearchPalette` opens it from anywhere. */
 export { useShellSearch };
+export { useNavSlotLayout } from "@/components/nav-slot-layout";
 export { SearchPaletteButton, useSearchPalette } from "@/components/search-palette";
 
 export type ShellSessionData = {
@@ -476,7 +478,11 @@ function ShellChrome({
       {tree}
       <div className="mt-auto flex flex-col gap-1 pt-4">
         {administration && <SidebarLink item={administration} onNavigate={() => setDrawerAtPath(null)} />}
-        {withAccount && <div className="flex items-center gap-1.5 px-1 py-1">{bellAndAccount}</div>}
+        {withAccount && (
+          <NavSlotLayoutProvider value="row">
+            <div className="flex flex-col gap-1 [&>[data-tour]]:flex [&>[data-tour]]:w-full">{bellAndAccount}</div>
+          </NavSlotLayoutProvider>
+        )}
         <div className="border-t border-line pt-3">{footer}</div>
       </div>
     </ScrollArea>
@@ -707,9 +713,10 @@ function SidebarLink({ item, onNavigate }: { item: ShellNavItem; onNavigate?: ()
 }
 
 /**
- * The sidebar's areas. An area with pages is a link to its main page (which also expands it) and
- * a button that shows or hides its pages; the current area is always open. Areas without pages
- * (Home, a Student account's pages) are plain links.
+ * The sidebar's areas. An area is a link to its main page (its first page), which it stands for:
+ * that page isn't listed again under it. An area with more pages has a button that shows or hides
+ * them; the current area is always open. Areas with one page (Home, a Student account's pages) are
+ * plain links.
  */
 function SidebarTree({
   areas,
@@ -726,7 +733,8 @@ function SidebarTree({
   return (
     <ul className="flex flex-col gap-0.5">
       {areas.map((area) => {
-        if (area.pages.length === 0) {
+        const [main, ...more] = area.pages;
+        if (!main || more.length === 0) {
           return (
             <li key={area.id}>
               <SidebarLink item={area} onNavigate={onNavigate} />
@@ -735,18 +743,24 @@ function SidebarTree({
         }
         const open = area.current || expanded.includes(area.id);
         const name = t(area.label);
-        const badge = open ? null : resolveBadge(area.count, t);
+        // Collapsed, the area carries its pages' badges; open, only its main page's own.
+        const badge = resolveBadge(open ? main.count : area.count, t);
         return (
           <li key={area.id}>
             <Collapsible open={open} onOpenChange={(next) => onExpandedChange(area.id, next)} disabled={area.current}>
-              <div className={`flex items-center rounded-[0.625rem] ${area.current ? "text-ink-strong" : "hover:bg-sunken"}`}>
+              <div className={`flex items-center rounded-[0.625rem] transition-colors ${rowState(main.current)}`}>
                 <Link
                   href={area.href}
-                  onClick={() => onExpandedChange(area.id, true)}
-                  className="flex h-10 min-w-0 flex-1 items-center gap-3 ps-3 text-sm font-semibold text-ink"
+                  onClick={() => {
+                    // Open it at once rather than when the page arrives and makes it current.
+                    onExpandedChange(area.id, true);
+                    onNavigate();
+                  }}
+                  aria-current={main.current ? "page" : undefined}
+                  className="flex h-10 min-w-0 flex-1 items-center gap-3 ps-3 text-sm"
                 >
                   <NavIcon icon={navItemIcon(area)} current={area.current} className={area.current ? "" : "text-mute"} />
-                  <span className="min-w-0 flex-1 truncate">{name}</span>{" "}
+                  <span className={`min-w-0 flex-1 truncate ${area.current ? "font-bold text-ink-strong" : ""}`}>{name}</span>{" "}
                   {badge && <CountPill n={badge.n} label={badge.label} />}
                 </Link>
                 <CollapsibleTrigger
@@ -758,7 +772,7 @@ function SidebarTree({
               </div>
               <CollapsiblePanel>
                 <ul className="ms-5 mt-0.5 flex flex-col gap-0.5 border-s border-line ps-2">
-                  {area.pages.map((page) => (
+                  {more.map((page) => (
                     <li key={page.key}>
                       <SidebarLink item={page} onNavigate={onNavigate} />
                     </li>
@@ -818,7 +832,8 @@ function RailLink({ item }: { item: ShellNavItem }) {
 /** An area in the rail: its icon, with a flyout of its pages on hover and on keyboard focus. */
 function RailArea({ area }: { area: NavArea }) {
   const { t } = useI18n();
-  if (area.pages.length === 0) return <RailLink item={area} />;
+  const more = area.pages.slice(1);
+  if (more.length === 0) return <RailLink item={area} />;
   return (
     <HoverCard delay={100} closeDelay={150}>
       <HoverCardTrigger
@@ -830,7 +845,7 @@ function RailArea({ area }: { area: NavArea }) {
       </HoverCardTrigger>
       <HoverCardContent aria-label={t("nav.pagesOf", { area: t(area.label) })} className="w-56">
         <ul className="flex flex-col gap-0.5">
-          {area.pages.map((page) => (
+          {more.map((page) => (
             <li key={page.key}>
               <SidebarLink item={page} />
             </li>

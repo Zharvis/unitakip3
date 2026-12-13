@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { Bell, Download, LogOut, Palette, Settings, UserCog } from "lucide-react";
+import { Bell, ChevronsUpDown, Download, LogOut, Palette, Settings, UserCog } from "lucide-react";
 import { useAppPath, useI18n } from "@/lib/i18n/client";
 import { signOut } from "@/app/[lang]/login/actions";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import { pushReminderEligible } from "@/lib/reminder";
 import { useReminder, type ReminderKind } from "@/lib/reminder-client";
 import { saveSubscriptionAction } from "@/app/[lang]/inbox-actions";
 import { ADMINISTRATION_HREF } from "@/lib/module-manifest";
+import { useNavSlotLayout } from "@/components/nav-slot-layout";
 
 const row =
   "flex w-full items-center gap-2.5 rounded-[0.625rem] px-2.5 py-2 text-sm font-semibold transition-colors [&_svg]:size-4 [&_svg]:shrink-0";
@@ -37,7 +38,8 @@ function initials(name: string, email: string, locale: string) {
 }
 
 /**
- * The account avatar: a pill with the user's initials. Clicking it (or tapping, or
+ * The account avatar: a pill with the user's initials; at the bottom of the sidebar, a full-width row
+ * with the avatar and the name. Clicking it (or tapping, or
  * pressing Enter) opens a popover with the name and email, then a link to Settings (everyone) and to Administration (staff), then install, language, theme and sign-out. The daily sections live in the
  * Navigation (AppShell). A press anywhere outside the panel, focus leaving it, or Escape closes it.
  *
@@ -80,22 +82,35 @@ export function UserMenu({
   useReminder("push", pushEligible, () => setOpenAs((o) => o || "push"));
 
   const displayName = name || email;
+  // At the bottom of the sidebar the trigger is a full-width row: the avatar, then the name.
+  const asRow = useNavSlotLayout() === "row";
+  const avatar = (
+    <Avatar className="text-[0.8125rem] font-bold tracking-[0.02em] transition-[background-color,color,box-shadow] group-data-closed:bg-sunken group-data-closed:text-ink-strong group-data-closed:group-hover:bg-pine-soft group-data-closed:group-hover:text-pine group-data-open:bg-pine group-data-open:text-on-pine">
+      <AvatarFallback aria-hidden>{initials(name, email, locale)}</AvatarFallback>
+    </Avatar>
+  );
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        aria-label={t("nav.account", { name: displayName })}
-        className="group cursor-pointer rounded-full"
-      >
-        <Avatar className="text-[0.8125rem] font-bold tracking-[0.02em] transition-[background-color,color,box-shadow] group-data-closed:bg-sunken group-data-closed:text-ink-strong group-data-closed:group-hover:bg-pine-soft group-data-closed:group-hover:text-pine group-data-open:bg-pine group-data-open:text-on-pine">
-          <AvatarFallback aria-hidden>{initials(name, email, locale)}</AvatarFallback>
-        </Avatar>
-      </PopoverTrigger>
+      {asRow ? (
+        <PopoverTrigger
+          aria-label={t("nav.account", { name: displayName })}
+          className="group flex h-12 w-full min-w-0 cursor-pointer items-center gap-3 rounded-[0.625rem] px-1.5 text-start transition-colors hover:bg-sunken data-open:bg-sunken"
+        >
+          {avatar}
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{displayName}</span>
+          <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-mute" />
+        </PopoverTrigger>
+      ) : (
+        <PopoverTrigger aria-label={t("nav.account", { name: displayName })} className="group cursor-pointer rounded-full">
+          {avatar}
+        </PopoverTrigger>
+      )}
 
       {/* A reminder opens the panel on its own, and must not pull focus out of what the user is doing. */}
       <PopoverContent
-        side="bottom"
-        align="end"
+        side={asRow ? "top" : "bottom"}
+        align={asRow ? "start" : "end"}
         sideOffset={8}
         collisionPadding={16}
         initialFocus={openAs === "menu" ? "auto" : "none"}

@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { UserMenu } from "@/components/user-menu";
+import { NavSlotLayoutProvider } from "@/components/nav-slot-layout";
 
 const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
@@ -83,6 +84,21 @@ test("the avatar shows the initials and opens a named panel with the account and
   expect(screen.getByRole("radiogroup", { name: "theme.label" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "nav.signOut" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "nav.installApp" })).toBeNull();
+});
+
+test("at the bottom of the sidebar the avatar is a full-width row with the name, opening the same panel", async () => {
+  const user = userEvent.setup();
+  render(
+    <NavSlotLayoutProvider value="row">
+      <UserMenu name="Ada Lovelace" email="ada@example.com" administration />
+    </NavSlotLayoutProvider>,
+  );
+  expect(trigger().textContent).toBe("ALAda Lovelace");
+  expect(trigger().className).toContain("w-full");
+
+  await user.click(trigger());
+
+  expect(await screen.findByRole("dialog", { name: "Ada Lovelace" })).toBeTruthy();
 });
 
 test.each([

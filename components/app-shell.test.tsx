@@ -6,6 +6,7 @@ import {
   AppShell,
   SearchPaletteButton,
   ShellSessionSync,
+  useNavSlotLayout,
   useShellSearch,
   type SearchGroupItem,
   type SearchStudent,
@@ -125,8 +126,12 @@ function shell({
   pendingUsers = 0,
   unread = 0,
   kind = "staff",
+  bell = <span>bell slot</span>,
+  account = <span>account slot</span>,
 }: {
   kind?: "staff" | "student";
+  bell?: React.ReactNode;
+  account?: React.ReactNode;
   unread?: number;
   searchHref?: string;
   onEnter?: () => void;
@@ -152,8 +157,8 @@ function shell({
           administration={ADMINISTRATION_CATEGORIES.filter((c) => isAdmin || !c.adminOnly)}
         />
       }
-      bell={<span>bell slot</span>}
-      account={<span>account slot</span>}
+      bell={bell}
+      account={account}
       footer={<a href="#legal">Privacy</a>}
     >
       {onEnter && <Board onEnter={onEnter} />}
@@ -464,8 +469,20 @@ test("the current area is expanded with its page highlighted; the others start c
   const current = within(aside).getByRole("link", { name: "One-off entries" });
   expect(current.getAttribute("aria-current")).toBe("page");
   expect(within(aside).getByRole("link", { name: "Uni plans" }).getAttribute("aria-current")).toBeNull();
+  expect(within(aside).getByRole("link", { name: "Live board" }).getAttribute("aria-current")).toBeNull();
   expect(within(aside).queryByRole("link", { name: "Report" })).toBeNull();
   expect(within(aside).queryByRole("link", { name: "Archive" })).toBeNull();
+});
+
+test("an area's main page is the area itself, not a page listed under it", () => {
+  layout.path = "/board";
+  const { aside } = sidebar();
+
+  const [area, ...again] = within(aside).getAllByRole("link", { name: "Live board" });
+  expect(again).toEqual([]);
+  expect(area.getAttribute("href")).toBe("/board");
+  expect(area.getAttribute("aria-current")).toBe("page");
+  expect(within(aside).getByRole("link", { name: "One-off entries" })).toBeTruthy();
 });
 
 test("an area opens and closes, and the other areas keep their state across a reload", async () => {
@@ -526,7 +543,8 @@ test("the rail's flyout lists an area's pages on keyboard focus", async () => {
   await user.tab();
   within(rail).getByRole("link", { name: "Roll calls" }).focus();
 
-  expect(await screen.findByRole("link", { name: "Report" })).toBeTruthy();
+  const flyout = (await screen.findByRole("link", { name: "Report" })).closest("ul")!;
+  expect(within(flyout).getAllByRole("link").map((l) => l.textContent)).not.toContain("Roll calls");
 });
 
 test("the bell and the account menu sit at the bottom of the sidebar, once, with Administration for staff", () => {
@@ -537,6 +555,24 @@ test("the bell and the account menu sit at the bottom of the sidebar, once, with
   expect(screen.getAllByText("bell slot")).toHaveLength(1);
   expect(screen.getAllByText("account slot")).toHaveLength(1);
   expect(within(aside).getByRole("link", { name: "Administration" }).getAttribute("href")).toBe("/administration");
+});
+
+test("in the sidebar the bell and the account menu are full-width rows; in the rail and on a phone, icons", () => {
+  const Probe = ({ slot }: { slot: string }) => <span>{`${slot}: ${useNavSlotLayout()}`}</span>;
+  layout.md = true;
+  layout.xl = true;
+  render(shell({ bell: <Probe slot="bell" />, account: <Probe slot="account" /> }));
+  const aside = screen.getByRole("complementary", { name: "Sections" });
+  expect(within(aside).getByText("bell: row")).toBeTruthy();
+  expect(within(aside).getByText("account: row")).toBeTruthy();
+
+  cleanup();
+  layout.md = false;
+  layout.xl = false;
+  layout.path = "/home";
+  render(shell({ bell: <Probe slot="bell" />, account: <Probe slot="account" /> }));
+  expect(screen.getByText("bell: icon")).toBeTruthy();
+  expect(screen.getByText("account: icon")).toBeTruthy();
 });
 
 test("an admin sees the pending Users on Administration", async () => {
