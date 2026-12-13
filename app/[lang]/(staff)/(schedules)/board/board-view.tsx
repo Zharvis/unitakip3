@@ -8,6 +8,7 @@ import { Badge, Dot, Notice, btn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@/components/ui/slider";
+import { RadioGroup, RadioIndicator, RadioRow } from "@/components/ui/radio";
 import { Toggle } from "@/components/ui/toggle";
 import { DateField } from "@/components/date-time-inputs";
 import { NameCard } from "@/components/name-card";
@@ -659,6 +660,9 @@ function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
   );
 }
 
+/** The radio value for "All students": no Group has this public id. */
+const ALL_GROUPS = "all";
+
 /**
  * The Group filter on a phone, in the dialog of the "Group or Club" page action: "All students",
  * then every Group and every Club, each a row with a check on the one that is picked. Picking
@@ -670,32 +674,34 @@ function GroupPicker({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
     () => kindSections(groups.toSorted((a, b) => f.compare(a.name, b.name))).filter((s) => s.items.length > 0),
     [groups, f],
   );
-  const row = (publicId: string | null, name: string, color?: string | null) => {
-    const picked = url.groupPublicId === publicId;
-    return (
-      <li key={publicId ?? "all"}>
-        <Button
-          onClick={() => url.selectGroup(publicId)}
-          aria-current={picked}
-          className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-start text-sm font-semibold ${picked ? "bg-pine-soft text-pine" : "hover:bg-sunken"}`}
-        >
-          {color !== undefined && <Dot color={color} />}
-          <span className="min-w-0 flex-1 truncate">{name}</span>
-          {picked && <Check className="size-4 shrink-0" aria-hidden />}
-        </Button>
-      </li>
-    );
-  };
+  const row = (value: string, name: string, color?: string | null) => (
+    <RadioRow
+      key={value}
+      value={value}
+      className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-start text-sm font-semibold hover:bg-sunken data-checked:bg-pine-soft data-checked:text-pine"
+    >
+      {color !== undefined && <Dot color={color} />}
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <RadioIndicator aria-hidden>
+        <Check className="size-4 shrink-0" />
+      </RadioIndicator>
+    </RadioRow>
+  );
   return (
-    <div className="-mx-3 flex max-h-[60dvh] flex-col gap-2 overflow-y-auto">
-      <ul>{row(null, t("board.allStudents"))}</ul>
+    <RadioGroup
+      aria-label={t("board.groupFilter")}
+      value={url.groupPublicId ?? ALL_GROUPS}
+      onValueChange={(next) => url.selectGroup(next === ALL_GROUPS ? null : next)}
+      className="-mx-3 flex max-h-[60dvh] flex-col gap-2 overflow-y-auto"
+    >
+      <div>{row(ALL_GROUPS, t("board.allStudents"))}</div>
       {sections.map((s) => (
         <section key={s.kind} aria-label={t(s.label)}>
           <h3 className="px-3 pt-1 pb-1 text-xs font-bold text-mute">{t(s.label)}</h3>
-          <ul>{s.items.map((g) => row(g.publicId, g.name, g.color))}</ul>
+          {s.items.map((g) => row(g.publicId, g.name, g.color))}
         </section>
       ))}
-    </div>
+    </RadioGroup>
   );
 }
 

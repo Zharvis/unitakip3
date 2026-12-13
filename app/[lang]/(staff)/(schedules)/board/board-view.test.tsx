@@ -79,15 +79,15 @@ test("on a phone the floating button offers adding an entry and a Group filter d
 
   await user.click(items[0]);
   const dialog = await screen.findByRole("dialog", { name: "Group or Club" });
-  const rows = within(dialog).getAllByRole("button").filter((b) => b.getAttribute("aria-current") !== null);
-  expect(rows.map((r) => [r.textContent, r.getAttribute("aria-current")])).toEqual([
+  const rows = within(dialog).getAllByRole("radio");
+  expect(rows.map((r) => [r.textContent, r.getAttribute("aria-checked")])).toEqual([
     ["All students", "false"],
     ["Alpha", "false"],
     ["Beta", "true"],
     ["Chess", "false"],
   ]);
 
-  await user.click(within(dialog).getByRole("button", { name: "Alpha" }));
+  await user.click(within(dialog).getByRole("radio", { name: "Alpha" }));
   expect(router.replace).toHaveBeenCalledExactlyOnceWith("/board?group=g-a", { scroll: false });
 });
 
