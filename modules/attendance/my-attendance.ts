@@ -19,10 +19,10 @@ import { currentForDay } from "@/lib/cycles-server";
 import type { Supabase } from "@/lib/supabase";
 import { localDayKey, localToDate } from "@/lib/time";
 import { mondayAlignedFourWeeks } from "./four-weeks";
-import type { MarkKey } from "./lists";
+import { levelsOf, type MarkKey } from "./lists";
 import type { MyAttendanceWindowSource } from "./my-attendance-window";
 import { attendanceRates, type Levels, type Rate } from "./rate";
-import { readAllPages } from "./report";
+import { readAllPages } from "./paging";
 import { cyclePeriod, periodBounds, type Period } from "./report-period";
 
 export type { MyAttendanceWindowSource };
@@ -70,7 +70,7 @@ export async function myAttendance(supabase: Supabase, { now = new Date() }: { n
   return {
     window,
     windowSource,
-    levels: { lower: levels.yellow_from, upper: levels.green_from },
+    levels: levelsOf(levels),
     rate: rates.byStudent.get(ME) ?? null,
     rollCalls: rows.map(toMyRollCall),
   };

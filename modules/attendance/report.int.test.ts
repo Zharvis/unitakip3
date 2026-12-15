@@ -1,7 +1,8 @@
 // Attendance reporting through `modules/attendance/report.ts` against the local stack: the facility
 // Report (`report.read`), one student's attendance history (`report.ofStudent`) and the Student
-// panel — the shared saved-cell fetch, period clamping and Europe/Berlin DST bounds, the Group/Club
-// filter, inactive Students, Blocks and RLS isolation. How a load becomes rows, sections, columns,
+// panel — period clamping and Europe/Berlin DST bounds, the Group/Club
+// filter, inactive Students, Blocks and RLS isolation. Which Cells count is `rateCells`'
+// (rate-cells.int.test.ts). How a load becomes rows, sections, columns,
 // sorting and rates is the pure Report model's (report-model.test.ts).
 // The stack is shared, so each test looks at Roll calls under its own titles or its own students.
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
@@ -10,7 +11,7 @@ import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import * as cyclesServer from "@/lib/cycles-server";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
-import { localDayKey, localToDate } from "@/lib/time";
+import { localDayKey } from "@/lib/time";
 import * as lists from "@/modules/attendance/lists";
 import * as report from "@/modules/attendance/report";
 import type { ReportRow } from "@/modules/attendance/report-model";
@@ -189,9 +190,6 @@ describe("report.read", () => {
     const { id: own } = await rollCalls.start(taker, t, { titleId, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
     await rollCalls.setMark(taker, own, ada.id, marks.present.id);
     await rollCalls.save(taker, own);
-    // Under RLS the taker reads their own saved Roll call's rows, so only the staff check keeps the Report from them.
-    expect((await report.savedCells(taker, { period: todayQuery, titleId })).cells).not.toEqual([]);
-
     for (const client of [await signIn(await fx.studentAccount(ada.id)), await signIn(await fx.pendingUser()), taker]) {
       const res = await report.read(client, i18n, { ...todayQuery, title: titleId });
       expect(res.rows).toEqual([]);
@@ -252,54 +250,6 @@ describe("report.read", () => {
     );
     expect(overridden.filters.period).toEqual({ from: "2096-03-01", to: "2096-04-05" });
     expect(byStudent(overridden.rows).get(ada.id)).toMatchObject({ rollCalls: 4, rate: { percent: 50, counted: 4 } });
-  });
-});
-
-describe("report.savedCells", () => {
-  // March 2095 in Berlin (CET until the last Sunday): [Mar 1 00:00, Apr 1 00:00) local.
-  const period = { from: "2095-03-01", to: "2095-03-31" };
-  let ada: { id: number };
-  let titleId: number;
-  let otherTitleId: number;
-  let ids: Record<"open" | "before" | "first" | "last" | "after" | "otherTitle", number>;
-
-  beforeAll(async () => {
-    ada = await fx.student({ firstName: "Ada" });
-    [titleId, otherTitleId] = await Promise.all([title(), title()]);
-    ids = {
-      open: await take(titleId, [[ada.id, marks.present.id]], { open: true }),
-      before: await take(titleId, [[ada.id, marks.absent.id]]),
-      first: await take(titleId, [[ada.id, marks.present.id]]),
-      last: await take(titleId, [[ada.id, null]]),
-      after: await take(titleId, [[ada.id, marks.absent.id]]),
-      otherTitle: await take(otherTitleId, [[ada.id, marks.excused.id]]),
-    };
-    backdate({
-      [ids.open]: localToDate("2095-03-10T12:00").toISOString(),
-      [ids.before]: localToDate("2095-02-28T23:59").toISOString(),
-      [ids.first]: localToDate("2095-03-01T00:00").toISOString(),
-      [ids.last]: localToDate("2095-03-31T23:59").toISOString(),
-      [ids.after]: localToDate("2095-04-01T00:00").toISOString(),
-      [ids.otherTitle]: localToDate("2095-03-15T12:00").toISOString(),
-    });
-  });
-
-  test.each<{ label: string; titleOf?: () => number; expected: () => [rollCallId: number, markId: number | null][] }>([
-    {
-      label: "keeps saved Roll calls started in [from, until) of every title, oldest first",
-      expected: () => [[ids.first, marks.present.id], [ids.otherTitle, marks.excused.id], [ids.last, null]],
-    },
-    {
-      label: "narrows to one Roll call title",
-      titleOf: () => titleId,
-      expected: () => [[ids.first, marks.present.id], [ids.last, null]],
-    },
-  ])("$label", async ({ titleOf, expected }) => {
-    const res = await report.savedCells(staff, { period, titleId: titleOf?.() ?? null, studentIds: [ada.id] });
-
-    expect(res.rollCalls.map((rc) => rc.id)).toEqual(expected().map(([id]) => id));
-    expect(res.cells).toEqual(expect.arrayContaining(expected().map(([rollCallId, markId]) => ({ studentId: ada.id, rollCallId, markId }))));
-    expect(res.cells).toHaveLength(expected().length);
   });
 });
 

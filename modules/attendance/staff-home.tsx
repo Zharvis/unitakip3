@@ -10,7 +10,7 @@ import { dayWeekday } from "@/lib/time";
 import { RateValue } from "./components/rate-value";
 import { WeekChart } from "./components/week-chart";
 import { homeRates, type HomeRates } from "./home-rates";
-import { formatPercent, type Levels } from "./rate";
+import { formatPercent, type DayRate, type Levels } from "./rate";
 import { reportHref } from "./report-period";
 
 function RateLink({ t, label, rate, levels, href }: { t: I18n["t"]; label: string; rate: number | null; levels: Levels; href: string }) {
@@ -36,17 +36,16 @@ function RateLink({ t, label, rate, levels, href }: { t: I18n["t"]; label: strin
  */
 function Trend({ i18n, rates }: { i18n: I18n; rates: HomeRates }) {
   const { t, f } = i18n;
-  const value = ({ day, percent }: HomeRates["trend"][number]) => ({
+  const value = ({ day, percent }: DayRate) => ({
     percent,
     date: f.isoDate(day),
     text: percent === null ? t("attendance.home.gap") : formatPercent(t, percent),
   });
-  const half = rates.trend.length / 2;
-  const days = rates.trend.slice(half).map((day, i) => ({
-    key: day.day,
-    weekday: dayWeekday(day.day),
-    current: value(day),
-    previous: value(rates.trend[i]),
+  const days = rates.trend.map(({ current, previous }) => ({
+    key: current.day,
+    weekday: dayWeekday(current.day),
+    current: value(current),
+    previous: value(previous),
   }));
   const legend = { current: t("attendance.home.recent"), previous: t("attendance.home.previous") };
   return (
@@ -74,7 +73,7 @@ function Trend({ i18n, rates }: { i18n: I18n; rates: HomeRates }) {
             </tr>
           </thead>
           <tbody>
-            {rates.trend.map((day) => (
+            {[...rates.trend.map((d) => d.previous), ...rates.trend.map((d) => d.current)].map((day) => (
               <tr key={day.day}>
                 <th scope="row">{f.isoDate(day.day)}</th>
                 <td>{value(day).text}</td>

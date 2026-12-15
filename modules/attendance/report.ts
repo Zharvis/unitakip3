@@ -6,9 +6,9 @@
 //   const data = await report.read(supabase, i18n, searchParams);
 //   const student = await report.ofStudent(supabase, i18n, studentId, searchParams);
 //
-// Takes the caller's Supabase client and does no role checks of its own: RLS lets only staff read
-// `attendance_settings`, and every read here returns an empty Report or null without them. That
-// is the staff check: Roll call takers (ADR 0008) can read some `roll_call_students` rows.
+// Takes the caller's Supabase client and does no role checks of its own: every rate here comes
+// from `rateCells`, which is null for anyone but staff, and every read then returns an empty
+// Report or null.
 import "server-only";
 import { check, idArg, parseId, parsePublicId } from "@/lib/action";
 import { cyclesNewestFirst, type Cycle } from "@/lib/cycles";
@@ -21,14 +21,14 @@ import type { Supabase } from "@/lib/supabase";
 import { localDayKey } from "@/lib/time";
 import * as lists from "./lists";
 import type { MarkKey, RollCallTitle, WeightedMark } from "./lists";
+import { chunked } from "./paging";
 import { attendanceRates, type Levels, type Rate, type RateCell } from "./rate";
-import { buildReport, type RawMatrixRollCall, type Report, type ReportGroup, type ReportInput, type ReportStudent } from "./report-model";
+import { rateCells } from "./rate-cells";
+import { buildReport, type Report, type ReportGroup, type ReportInput, type ReportStudent } from "./report-model";
 import { defaultPeriod, periodBounds, resolvePeriod, type Period, type ReportSort } from "./report-period";
 import { blockKey, blocks, parseStatus, type BlockSnapshot, type Status } from "./roll-calls";
 
 const DEFAULT_LEVELS: Levels = { lower: 75, upper: 90 };
-const PAGE_SIZE = 1000;
-const STUDENT_CHUNK = 200;
 
 type ParamValue = string | string[] | undefined;
 type IdParam = number | string | string[] | null | undefined;
@@ -111,81 +111,7 @@ function resolveSort(value: ParamValue): ReportSort {
   return firstParam(value) === "rate" ? "rate" : "name";
 }
 
-/** `ids` in slices short enough for one `in` filter. */
-function chunked(ids: readonly number[]): (readonly number[])[] {
-  const chunks: (readonly number[])[] = [];
-  for (let i = 0; i < ids.length; i += STUDENT_CHUNK) chunks.push(ids.slice(i, i + STUDENT_CHUNK));
-  return chunks;
-}
-
-/**
- * Paginates a PostgREST query (past its 1000-row cap) until a page comes back shorter than
- * `PAGE_SIZE`. The query must be in a stable order.
- */
-export async function readAllPages<T>(
-  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string; code?: string; details?: string | null } | null }>,
-): Promise<T[]> {
-  const all: T[] = [];
-  for (let offset = 0; ; offset += PAGE_SIZE) {
-    const { data } = check(await fetchPage(offset, offset + PAGE_SIZE - 1));
-    all.push(...data);
-    if (data.length < PAGE_SIZE) return all;
-  }
-}
-
 // ── Public reads ─────────────────────────────────────────────
-
-/** The saved Roll calls (oldest first) and the cells of the students in them. */
-export type SavedCells = { rollCalls: RawMatrixRollCall[]; cells: RateCell[] };
-
-/**
- * The one definition of what counts toward an Attendance rate (ADR 0010): every cell of a saved
- * Roll call started in `period` (facility days, via `periodBounds`), optionally under `titleId`,
- * for `studentIds` (every student when left out). Roll calls come oldest first and only when one
- * of the students is in them.
- * Used by `read`, `ofStudent` and `forStudentPanel`; the rate module trusts it.
- */
-export async function savedCells(
-  supabase: Supabase,
-  { period, titleId = null, studentIds }: { period: Period; titleId?: number | null; studentIds?: readonly number[] },
-): Promise<SavedCells> {
-  const { from, until } = periodBounds(period);
-  const chunks = studentIds ? chunked(studentIds) : [null];
-
-  const pages = await Promise.all(
-    chunks.map((ids) =>
-      readAllPages<{
-        student_id: number;
-        mark_id: number | null;
-        roll_call: { id: number; public_id: string; started_at: string; title: { name: string } | null };
-      }>((start, end) => {
-        let q = supabase
-          .from("roll_call_students")
-          .select("student_id, mark_id, roll_call:roll_calls!inner(id, public_id, started_at, title:roll_call_titles(name))")
-          .eq("roll_call.status", "saved")
-          .gte("roll_call.started_at", from.toISOString())
-          .lt("roll_call.started_at", until.toISOString())
-          .order("id", { ascending: true })
-          .range(start, end);
-        if (ids) q = q.in("student_id", ids);
-        if (titleId !== null) q = q.eq("roll_call.title_id", idArg(titleId));
-        return q;
-      }),
-    ),
-  );
-
-  const rollCalls = new Map<number, RawMatrixRollCall>();
-  const cells: RateCell[] = [];
-  for (const row of pages.flat()) {
-    const rc = row.roll_call;
-    if (!rollCalls.has(rc.id)) rollCalls.set(rc.id, { id: rc.id, publicId: rc.public_id, startedAt: rc.started_at, title: rc.title?.name ?? null });
-    cells.push({ studentId: row.student_id, rollCallId: rc.id, markId: row.mark_id });
-  }
-  return {
-    rollCalls: [...rollCalls.values()].sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id),
-    cells,
-  };
-}
 
 /** One student's Attendance rate over their saved cells (ADR 0010), or null with nothing counted. */
 function rateOfStudent(studentId: number, cells: readonly RateCell[], marks: readonly WeightedMark[]): Rate | null {
@@ -230,7 +156,7 @@ async function studentsWithMemberships(
 /**
  * Reads the Attendance Report for the given URL/filter params: resolves and clamps period, Roll
  * call title, Group/Club filter and sort against live data, loads the saved Roll calls and their
- * cells once (`savedCells`) with the names and memberships of the students in them, and builds
+ * cells once (`rateCells`) with the names and memberships of the students in them, and builds
  * the Report from that one load (`buildReport`). Returns an empty Report to anyone but staff.
  */
 export async function read(
@@ -240,20 +166,19 @@ export async function read(
   { now = new Date() }: ReadOptions = {},
 ): Promise<ReportData> {
   const sort = resolveSort(query.sort);
-  const [levels, titles, marks, groups, allCycles] = await Promise.all([
-    lists.rateLevels(supabase),
-    lists.titles(supabase),
-    lists.weightedMarks(supabase),
-    getGroups(supabase),
-    cycles.list(supabase),
-  ]);
-  const period = resolvePeriod(query, now, levels ? allCycles : []);
+  const [titles, groups, allCycles] = await Promise.all([lists.titles(supabase), getGroups(supabase), cycles.list(supabase)]);
+  const period = resolvePeriod(query, now, allCycles);
   const build = (input: Omit<ReportInput, "sort" | "compare">) => buildReport({ ...input, sort, compare: f.compare });
 
-  // The staff check: only staff can read Attendance settings. Roll call takers can read the
-  // `roll_call_students` rows of Roll calls they took (ADR 0008), so loading on regardless would
-  // show them a Report of those.
-  if (!levels) {
+  const titleId = resolveTitleId(query.title, titles);
+  const selectedGroup = groupFilter(query.group, groups);
+  const groupId = selectedGroup?.id ?? null;
+  const groupPublicId = selectedGroup?.publicId ?? null;
+  // A Group or Club filter matches any membership now, and narrows the cell query to its Members.
+  const studentIds = groupId === null ? undefined : await memberIds(supabase, groupId);
+  const loaded = await rateCells(supabase, period, { titleId, studentIds });
+
+  if (!loaded) {
     return {
       filters: { period, titleId: null, groupId: null, groupPublicId: null, sort },
       cycles: [],
@@ -264,22 +189,15 @@ export async function read(
     };
   }
 
-  const titleId = resolveTitleId(query.title, titles);
-  const selectedGroup = groupFilter(query.group, groups);
-  const groupId = selectedGroup?.id ?? null;
-  const groupPublicId = selectedGroup?.publicId ?? null;
-  // A Group or Club filter matches any membership now, and narrows the cell query to its Members.
-  const studentIds = groupId === null ? undefined : await memberIds(supabase, groupId);
-  const saved = await savedCells(supabase, { period, titleId, studentIds });
-  const { students, memberships } = await studentsWithMemberships(supabase, t, [...new Set(saved.cells.map((c) => c.studentId))]);
+  const { students, memberships } = await studentsWithMemberships(supabase, t, [...new Set(loaded.cells.map((c) => c.studentId))]);
 
   return {
     filters: { period, titleId, groupId, groupPublicId, sort },
     cycles: cyclesNewestFirst(allCycles),
     titles,
     groups,
-    levels,
-    ...build({ ...saved, students, memberships, groups, marks, groupFilter: groupId }),
+    levels: loaded.levels,
+    ...build({ rollCalls: loaded.rollCalls, cells: loaded.cells, students, memberships, groups, marks: loaded.marks, groupFilter: groupId }),
   };
 }
 
@@ -330,14 +248,13 @@ async function readStudentAttendance(
           .from("students")
           .select("id, public_id, first_name, last_name, is_active")
           .eq("public_id", lookup.value);
-  const [levels, titles, marks, allCycles, { data: student }] = await Promise.all([
-    lists.rateLevels(supabase),
+  // Only staff read `students`, so anyone else stops here; `rateCells` below says so again.
+  const [titles, allCycles, { data: student }] = await Promise.all([
     lists.titles(supabase),
-    lists.weightedMarks(supabase),
     cycles.list(supabase),
     studentQuery.maybeSingle().then(check),
   ]);
-  if (!levels || !student) return null;
+  if (!student) return null;
   const id = student.id;
 
   const period = resolvePeriod(query, now, allCycles);
@@ -356,11 +273,12 @@ async function readStudentAttendance(
     .lt("roll_call.started_at", until.toISOString());
   if (titleId !== null) rcQuery = rcQuery.eq("roll_call.title_id", idArg(titleId));
 
-  const [{ data: rows }, blocksByRow, saved] = await Promise.all([
+  const [{ data: rows }, blocksByRow, loaded] = await Promise.all([
     rcQuery.then(check),
     blocks(supabase, { studentId: id }),
-    savedCells(supabase, { period, titleId, studentIds: [id] }),
+    rateCells(supabase, period, { titleId, studentIds: [id] }),
   ]);
+  if (!loaded) return null;
 
   const rollCalls = rows
     .map(
@@ -389,8 +307,8 @@ async function readStudentAttendance(
     filters: { period, titleId },
     cycles: cyclesNewestFirst(allCycles),
     titles,
-    levels,
-    rate: rateOfStudent(id, saved.cells, marks),
+    levels: loaded.levels,
+    rate: rateOfStudent(id, loaded.cells, loaded.marks),
     rollCalls,
   };
 }
@@ -425,9 +343,7 @@ export async function forStudentPanel(
   { now = new Date() }: ReadOptions = {},
 ): Promise<StudentPanelData | null> {
   const id = idArg(studentId);
-  const [levels, marks, activeCycle, latest] = await Promise.all([
-    lists.rateLevels(supabase),
-    lists.weightedMarks(supabase),
+  const [activeCycle, latest] = await Promise.all([
     cycles.currentForDay(supabase, localDayKey(now)),
     supabase
       .from("roll_calls")
@@ -441,15 +357,14 @@ export async function forStudentPanel(
       .limit(PANEL_LATEST)
       .then(check),
   ]);
-  if (!levels) return null;
-
   const period = defaultPeriod(now, activeCycle ? [activeCycle] : []);
-  const saved = await savedCells(supabase, { period, studentIds: [id] });
+  const loaded = await rateCells(supabase, period, { studentIds: [id] });
+  if (!loaded) return null;
 
   return {
     period,
-    levels,
-    rate: rateOfStudent(id, saved.cells, marks),
+    levels: loaded.levels,
+    rate: rateOfStudent(id, loaded.cells, loaded.marks),
     latest: latest.data.map((rc) => {
       const row = rc.rows[0];
       return {
