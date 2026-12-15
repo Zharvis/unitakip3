@@ -137,11 +137,7 @@ export function PinnedAnnouncements({
     });
   }
 
-  const dismissErrorText = dismissError
-    ? "text" in dismissError
-      ? dismissError.text
-      : t(dismissError.key, dismissError.values)
-    : null;
+  const dismissErrorText = dismissError ? t(dismissError.key, dismissError.values) : null;
 
   function toggleExpanded(id: number) {
     setExpandedIds((prev) => {

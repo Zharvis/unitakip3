@@ -13,7 +13,7 @@ const sent: Record<string, FormDataEntryValue>[] = [];
 vi.mock("../actions", () => ({
   deleteArchivedPlanAction: async (_: ActionState, form: FormData): Promise<ActionState> => {
     sent.push(Object.fromEntries(form));
-    return { error: { text: "This plan changed." } };
+    return { error: { key: "duties.errors.planChanged" } };
   },
 }));
 beforeEach(() => void (sent.length = 0));
@@ -45,7 +45,7 @@ test("confirming sends the plan and the time it was loaded; a refusal shows in t
   const { user } = await open();
   await user.click(screen.getByRole("button", { name: "Delete round" }));
 
-  expect((await screen.findByRole("alert")).textContent).toBe("This plan changed.");
+  expect((await screen.findByRole("alert")).textContent).toBe("Someone else changed this duty plan after you opened it. Reload the page and try again.");
   expect(sent).toEqual([{ planId: "42", expectedUpdatedAt: "2026-12-01T10:00:00Z" }]);
   expect(screen.getByRole("dialog")).toBeTruthy();
 });

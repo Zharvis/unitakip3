@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 
 vi.mock("@/lib/i18n/client", () => {
   const t = Object.assign((key: string) => key, {
-    message: (m: { key: string } | { text: string }) => ("key" in m ? m.key : m.text),
+    message: (m: { key: string }) => m.key,
   });
   return { useI18n: () => ({ t }) };
 });

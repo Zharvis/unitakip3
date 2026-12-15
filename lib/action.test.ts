@@ -1,5 +1,17 @@
-import { describe, expect, it } from "vitest";
-import { UserError, errorToMessage, idArg, parsePublicId, timestampArg } from "@/lib/action";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { notFound, redirect } from "next/navigation";
+import { UserError, check, errorToMessage, idArg, parsePublicId, runAction, throwFor, timestampArg } from "@/lib/action";
+
+/** Text an unexpected error carries that must never reach the user. */
+const RAW = 'new row violates row-level security policy for table "profiles"';
+
+let logged: MockInstance<typeof console.error>;
+beforeEach(() => {
+  logged = vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => {
+  logged.mockRestore();
+});
 
 describe("parsePublicId", () => {
   it.each([
@@ -58,19 +70,104 @@ describe("timestampArg", () => {
 });
 
 describe("errorToMessage", () => {
-  it("converts a UserError into a keyed Message with values", () => {
+  it("converts a UserError into a keyed Message with values, without reporting it", () => {
     expect(errorToMessage(new UserError("errors.tooManyStudents", { max: 200 }))).toEqual({
       key: "errors.tooManyStudents",
       values: { max: 200 },
     });
+    expect(logged).not.toHaveBeenCalled();
   });
 
-  it("converts a regular Error with a message into a text Message", () => {
-    expect(errorToMessage(new Error("boom"))).toEqual({ text: "boom" });
+  it.each([
+    ["an Error", new Error(RAW)],
+    ["a Supabase error object", { message: RAW, code: "42P01" }],
+  ])("reports %s once and gives errors.generic", (_, error) => {
+    expect(errorToMessage(error)).toEqual({ key: "errors.generic" });
+    expect(logged).toHaveBeenCalledOnce();
+    expect(logged.mock.calls[0]).toContain(error);
+  });
+});
+
+describe("check", () => {
+  const failed = (code: string) => ({ data: null, error: { code, message: RAW } });
+  const thrown = (fn: () => unknown) => {
+    try {
+      fn();
+    } catch (e) {
+      return e;
+    }
+  };
+
+  it("maps the SQLSTATEs every module reads the same way to UserErrors", () => {
+    const keys = Object.fromEntries(
+      ["23505", "23503", "42501"].map((code) => [code, (thrown(() => check(failed(code))) as UserError).key]),
+    );
+    expect(keys).toEqual({ "23505": "errors.exists", "23503": "errors.inUse", "42501": "errors.forbidden" });
   });
 
-  it("falls back to errors.generic for empty or non-Error values", () => {
-    expect(errorToMessage(new Error(""))).toEqual({ key: "errors.generic" });
-    expect(errorToMessage("oops")).toEqual({ key: "errors.generic" });
+  it("throws any other error as a plain Error carrying the Supabase error, for the log", () => {
+    const res = failed("42P01");
+    const error = thrown(() => check(res));
+    expect(error).not.toBeInstanceOf(UserError);
+    expect(error).toMatchObject({ message: RAW, cause: res.error });
+  });
+
+  it("passes a successful result through", () => {
+    const res = { data: [1], error: null };
+    expect(check(res)).toBe(res);
+  });
+});
+
+describe("throwFor", () => {
+  it.each([
+    ["the module's own mapping", "23505", "errors.studentAlreadyLinked"],
+    ["check()'s mapping for a code the module doesn't map", "42501", "errors.forbidden"],
+  ])("throws %s", (_, code, key) => {
+    expect(() => throwFor({ code, message: RAW }, { "23505": "errors.studentAlreadyLinked" })).toThrow(
+      expect.objectContaining({ key }),
+    );
+  });
+
+  it("does nothing without an error", () => {
+    expect(() => throwFor(null, {})).not.toThrow();
+  });
+});
+
+describe("runAction", () => {
+  it("returns ok when the body succeeds", async () => {
+    expect(await runAction(async () => {})).toEqual({ ok: true });
+  });
+
+  it.each([
+    ["a UserError", new UserError("errors.tooManyStudents", { max: 200 }), { key: "errors.tooManyStudents", values: { max: 200 } }],
+    ["a mapped SQLSTATE", { code: "23503", message: RAW }, { key: "errors.inUse" }],
+  ])("passes the message of %s through", async (_, error, message) => {
+    const state = await runAction(async () => {
+      if (error instanceof UserError) throw error;
+      check({ data: null, error });
+    });
+    expect(state).toEqual({ error: message });
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a thrown Error", () => Promise.reject(new Error(RAW))],
+    ["an unmapped SQLSTATE", async () => void check({ data: null, error: { code: "42P01", message: RAW } })],
+    ["an unmapped SQLSTATE through throwFor", async () => throwFor({ code: "P0001", message: RAW }, { "23505": "errors.exists" })],
+  ])("turns %s into errors.generic, reported once on the server", async (_, fn) => {
+    const state = await runAction(fn);
+    expect(state).toEqual({ error: { key: "errors.generic" } });
+    expect(JSON.stringify(state)).not.toContain("row-level security");
+    expect(logged).toHaveBeenCalledOnce();
+    expect(String(logged.mock.calls[0][1])).toContain(RAW);
+  });
+
+  it.each([
+    ["redirect()", () => redirect("/login")],
+    ["notFound()", () => notFound()],
+  ])("lets %s propagate to Next.js", async (_, fn) => {
+    const error = await runAction(async () => fn()).catch((e: unknown) => e);
+    expect(error).toHaveProperty("digest");
+    expect(logged).not.toHaveBeenCalled();
   });
 });

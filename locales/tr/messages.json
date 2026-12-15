@@ -585,6 +585,7 @@
     "pickStudent": "Bir talebe seçin.",
     "invalidRole": "Geçersiz rol.",
     "ownAdminRole": "Kendi yönetici rolünüzü kaldıramazsınız.",
+    "lastAdmin": "Her zaman en az bir yönetici olmalıdır.",
     "userAlreadyDeleted": "Bu kişi zaten silinmiş.",
     "userNotPending": "Yalnızca onay bekleyen kişiler silinebilir. Önce erişimini kaldırın.",
     "invalidDateTime": "Geçerli bir tarih ve saat girin.",

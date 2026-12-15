@@ -23,6 +23,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ROLE_UPDATE_ERRORS = {
   "23505": "errors.studentAlreadyLinked",
   "23514": "errors.studentInactive",
+  // keep_one_admin() (no SQLSTATE of its own); self-demotion is refused before, so only another admin's concurrent change gets here.
+  P0001: "errors.lastAdmin",
 } as const;
 
 const ROLL_CALL_TAKER_ERRORS = {

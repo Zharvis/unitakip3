@@ -91,7 +91,7 @@ export function NotificationSettingsView({
 
   function formatError(err: Message | null): string | null {
     if (!err) return null;
-    return "text" in err ? err.text : t(err.key, err.values);
+    return t(err.key, err.values);
   }
 
   function handleEnablePush() {

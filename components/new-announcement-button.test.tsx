@@ -8,7 +8,7 @@ import { NewAnnouncementButton } from "@/components/new-announcement-button";
 
 vi.mock("@/lib/i18n/client", () => {
   const t = Object.assign((key: string) => key, {
-    message: (m: { key: string } | { text: string }) => ("key" in m ? m.key : m.text),
+    message: (m: { key: string }) => m.key,
   });
   return { useI18n: () => ({ t, f: { compare: (a: string, b: string) => a.localeCompare(b) } }) };
 });

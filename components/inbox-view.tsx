@@ -104,7 +104,7 @@ export function InboxView({
     }
   }
 
-  const errorText = error ? ("text" in error ? error.text : t(error.key, error.values)) : null;
+  const errorText = error ? t(error.key, error.values) : null;
 
   return (
     <div className="flex flex-col gap-4">

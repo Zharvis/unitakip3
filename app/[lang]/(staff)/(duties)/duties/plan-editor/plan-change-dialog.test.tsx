@@ -56,11 +56,11 @@ test("it lists the change, starts on Cancel, and each button does its own thing"
 });
 
 test("while saving the confirm button is disabled, and a refusal shows in the dialog", async () => {
-  const { user, onConfirm } = setup({ saving: true, error: { text: "This plan changed." } });
+  const { user, onConfirm } = setup({ saving: true, error: { key: "duties.errors.planChanged" } });
   await screen.findByRole("dialog");
   const save = screen.getByRole<HTMLButtonElement>("button", { name: "Save changes" });
   expect(save.disabled).toBe(true);
   await user.click(save);
   expect(onConfirm).not.toHaveBeenCalled();
-  expect(screen.getByRole("alert").textContent).toBe("This plan changed.");
+  expect(screen.getByRole("alert").textContent).toBe("Someone else changed this duty plan after you opened it. Reload the page and try again.");
 });
