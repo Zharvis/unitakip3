@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { discoverLocales } from "./lib/i18n/discover";
+import { discoverLocales, discoverPageErrorMessages } from "./lib/i18n/discover";
 import pkg from "./package.json";
 
 const nextConfig: NextConfig = {
@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   // Languages are the folders in /locales; see lib/i18n/discover.ts.
   env: {
     I18N_REGISTRY: JSON.stringify(discoverLocales()),
+    // The few messages app/global-error.tsx shows, per locale; see discoverPageErrorMessages.
+    PAGE_ERROR_MESSAGES: JSON.stringify(discoverPageErrorMessages()),
     APP_VERSION: pkg.version,
   },
   // The Docker build and CI set SKIP_TYPECHECK: both run `pnpm typecheck` as a separate

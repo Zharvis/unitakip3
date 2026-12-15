@@ -25,6 +25,12 @@ lower case (`schedules`, `attendance`, …).
 - Student account pages sit under `app/[lang]/(student)/`, the student shell, all under `/me`:
   `(core)/me` is their Home and each Module's pages are at `/me/<module>` in its own group
   (Schedules: `(schedules)/me/week`, My week; Duties: `(duties)/me/duties`, Duties).
+- Not found and failed pages stay in the viewer's shell: each shell's group ((staff), (student),
+  (roll-calls), (settings)) has a `not-found.tsx` and an `error.tsx` (`components/not-found-page.tsx`,
+  `components/page-error.tsx`), so a Module page just calls `notFound()` or lets an error throw. A URL
+  no page matches lands in `(unmatched)/[...path]`, not found in the viewer's shell (none when signed
+  out). `app/[lang]/error.tsx` catches a public page or a failing shell; `app/global-error.tsx` the root
+  layout.
 - Every shell stays under the one `app/[lang]/layout.tsx` root layout. Never add a second root
   layout: moving between root layouts is a full page reload.
 - Route groups don't change URLs. Two groups must not resolve to the same path. Schedules keeps

@@ -615,7 +615,16 @@
     "cycleGone": "Diesen Zyklus gibt es nicht mehr, oder du darfst ihn nicht ändern.",
     "emptyPlanArchive": "Es gibt keine aktiven Planeinträge zum Archivieren.",
     "archiveNameTooLong": "Der Name eines Archivierten Plans darf höchstens {max} Zeichen lang sein.",
-    "activePlanHasEntries": "Der aktive Plan hat inzwischen Einträge. Aktiviere erneut, um ihn vorher zu benennen und zu archivieren."
+    "activePlanHasEntries": "Der aktive Plan hat inzwischen Einträge. Aktiviere erneut, um ihn vorher zu benennen und zu archivieren.",
+    "page": {
+      "notFoundTitle": "Seite nicht gefunden",
+      "notFoundBody": "Diese Seite gibt es nicht oder sie wurde entfernt. Prüf die Adresse oder fang auf der Startseite neu an.",
+      "errorTitle": "Diese Seite konnte nicht geladen werden",
+      "errorBody": "Beim Laden ist etwas schiefgelaufen. Versuch es gleich noch einmal.",
+      "reference": "Wenn es weiter passiert, gib einem Admin diese Kennung: {digest}",
+      "retry": "Erneut versuchen",
+      "home": "Zur Startseite"
+    }
   },
   "history": {
     "title": "Verlauf",
