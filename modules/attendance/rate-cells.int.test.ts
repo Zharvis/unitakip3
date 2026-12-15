@@ -1,9 +1,10 @@
 // The Cells every staff Attendance rate is counted from (`rateCells`) against the local stack:
 // only saved Roll calls started on the period's facility-local days count (Europe/Berlin bounds),
-// the title and student filters, long student lists, and the staff check.
+// the title and student filters, long student lists, reads past the API's row cap, and the staff
+// check.
 // The stack is shared, so each test looks at Roll calls of its own students.
 import { beforeAll, describe, expect, test } from "vitest";
-import { backdateRollCalls } from "@/integration/backdate";
+import { backdateRollCalls, seedSavedRollCalls } from "@/integration/backdate";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
@@ -91,6 +92,19 @@ describe("rateCells", () => {
     expect(loaded.cells).toHaveLength(expected().length);
     // Each Cell is dated by its Roll call's start.
     for (const cell of loaded.cells) expect(Date.parse(cell.startedAt)).toBe(Date.parse(loaded.rollCalls.find((rc) => rc.id === cell.rollCallId)!.startedAt));
+  });
+
+  test("reads every Roll call and every Cell past the API's row cap", async () => {
+    const ben = await fx.student({ firstName: "Ben" });
+    const many = await title();
+    seedSavedRollCalls({ count: 1001, lastStartedAt: localToDate("2095-05-20T12:00").toISOString(), titleId: many, studentId: ben.id, markId: marks.present.id });
+
+    for (const filter of [{ titleId: many }, { studentIds: [ben.id] }]) {
+      const loaded = (await rateCells(staff, { from: "2095-05-01", to: "2095-05-31" }, filter))!;
+      expect(loaded.rollCalls).toHaveLength(1001);
+      expect(new Set(loaded.cells.map((c) => c.rollCallId)).size).toBe(1001);
+      expect(loaded.cells.every((c) => c.studentId === ben.id && c.markId === marks.present.id)).toBe(true);
+    }
   });
 
   test("hands staff the current Rate band levels and every Mark weight with the Cells", async () => {

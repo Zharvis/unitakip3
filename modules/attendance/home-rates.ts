@@ -1,11 +1,12 @@
 // What staff Home's attendance part shows (ADR 0016): the Attendance rate today and this
 // facility-local week (Monday to Sunday), and the daily rates of the last 7 days against the 7
-// before, all counted by the rate module from the Cells of saved Roll calls (`rateCells`).
+// before, all counted by the rate module from the Cells of saved Roll calls, which the database
+// hands over counted per Roll call and mark (`rateMarkCounts`) rather than one by one.
 import "server-only";
 import type { Supabase } from "@/lib/supabase";
 import { localDayKey } from "@/lib/time";
 import { dailyRates, lastDays, periodRate, weekOverWeek, WEEK_DAYS, type Levels, type WeekOverWeekDay } from "./rate";
-import { rateCells } from "./rate-cells";
+import { rateMarkCounts } from "./rate-cells";
 import { quickPeriod, type Period } from "./report-period";
 
 /** The trend's days: this week's 7 and the 7 before, to compare with. */
@@ -30,9 +31,9 @@ export async function homeRates(supabase: Supabase, now: Date): Promise<HomeRate
   // The week can start before the trend does, but not the other way round on a Monday: read both.
   const window = { from: week.from < trendPeriod.from ? week.from : trendPeriod.from, to: week.to > today.to ? week.to : today.to };
 
-  const loaded = await rateCells(supabase, window);
+  const loaded = await rateMarkCounts(supabase, window);
   if (!loaded) return null;
-  const { levels, cells, marks } = loaded;
+  const { levels, counts: cells, marks } = loaded;
   return {
     levels,
     today: { period: today, percent: periodRate({ cells, marks, period: today }) },

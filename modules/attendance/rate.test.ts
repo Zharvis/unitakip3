@@ -2,7 +2,7 @@ import { describe, expect, it, test } from "vitest";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
-import { attendanceRates, band, dailyRates, formatPercent, isPercentStep, lastDays, periodRate, weekOverWeek, type DatedCell, type DayRate, type RateCell } from "./rate";
+import { attendanceRates, band, dailyRates, formatPercent, isPercentStep, lastDays, periodRate, weekOverWeek, type DatedCell, type DatedMarkCount, type DayRate, type RateCell } from "./rate";
 
 const { t } = createI18n(localeSettings("en"), en);
 
@@ -184,6 +184,43 @@ describe("per-day and per-period rates (staff Home)", () => {
     ];
     expect(periodRate({ cells, marks, period: week })).toBe(87.5);
     expect(periodRate({ cells, marks, period: { from: "2026-04-01", to: "2026-04-07" } })).toBeNull();
+  });
+
+  /** The same Cells counted per Roll call and mark, as staff Home reads them (`saved_mark_counts`). */
+  const counted = (cells: DatedCell[]): DatedMarkCount[] => {
+    const counts = new Map<string, DatedMarkCount>();
+    for (const { rollCallId, markId, startedAt } of cells) {
+      const key = `${rollCallId}:${markId}`;
+      const count = counts.get(key) ?? { startedAt, markId, cells: 0 };
+      count.cells += 1;
+      counts.set(key, count);
+    }
+    return [...counts.values()];
+  };
+
+  test.each([
+    {
+      name: "weighted marks over a day's Roll calls",
+      cells: [at("2026-06-02T07:00:00Z", 1, 1, 1), at("2026-06-02T07:00:00Z", 1, 2, 1), at("2026-06-02T07:00:00Z", 2, 3, 1), at("2026-06-02T12:00:00Z", 3, 1, 2), at("2026-06-02T12:00:00Z", 2, 2, 2)],
+      // (100 + 100 + 75 + 0 + 75) / 5
+      expected: [70, null],
+    },
+    {
+      name: "unmarked Cells, Not counted marks and marks missing from the list",
+      cells: [at("2026-06-02T07:00:00Z", null, 1), at("2026-06-02T07:00:00Z", null, 2), at("2026-06-02T07:00:00Z", 4, 3), at("2026-06-02T07:00:00Z", 99, 4), at("2026-06-03T07:00:00Z", 3, 1, 2)],
+      expected: [null, 0],
+    },
+    {
+      name: "Cells either side of midnight",
+      cells: [at("2026-06-02T21:59:00Z", 3, 1, 1), at("2026-06-02T21:59:00Z", 1, 2, 1), at("2026-06-02T22:00:00Z", 2, 1, 2), at("2026-06-02T22:00:00Z", 2, 2, 2)],
+      expected: [50, 75],
+    },
+  ])("$name count the same one by one and counted per Roll call and mark", ({ cells, expected }) => {
+    const days = ["2026-06-02", "2026-06-03"];
+    const period = { from: days[0], to: days[1] };
+    expect(rates(cells, days)).toEqual(expected);
+    expect(dailyRates({ cells: counted(cells), marks, days })).toEqual(dailyRates({ cells, marks, days }));
+    expect(periodRate({ cells: counted(cells), marks, period })).toBe(periodRate({ cells, marks, period }));
   });
 
   test("weekOverWeek pairs each day of the second week with the same weekday a week earlier", () => {

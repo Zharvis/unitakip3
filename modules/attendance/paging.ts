@@ -21,6 +21,28 @@ export async function readAllPages<T>(
   }
 }
 
+/**
+ * Reads a PostgREST query past its 1000-row cap by keyset: `fetchPage` returns up to `limit` rows
+ * ordered by `id`, after `afterId` (from the start when null), until a page comes back short.
+ * Unlike `readAllPages`' offsets, no page makes the database walk the rows of the ones before.
+ *
+ *   readAllById((after, limit) => {
+ *     const q = supabase.from("t").select("id, …").order("id").limit(limit);
+ *     return after === null ? q : q.gt("id", after);
+ *   });
+ */
+export async function readAllById<T extends { id: number }>(
+  fetchPage: (afterId: number | null, limit: number) => PromiseLike<{ data: T[] | null; error: { message: string; code?: string; details?: string | null } | null }>,
+): Promise<T[]> {
+  const all: T[] = [];
+  for (let afterId: number | null = null; ; ) {
+    const { data }: { data: T[] } = check(await fetchPage(afterId, PAGE_SIZE));
+    all.push(...data);
+    if (data.length < PAGE_SIZE) return all;
+    afterId = data[data.length - 1].id;
+  }
+}
+
 /** `ids` in slices short enough for one `in` filter. */
 export function chunked(ids: readonly number[]): (readonly number[])[] {
   const chunks: (readonly number[])[] = [];
