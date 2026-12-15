@@ -67,7 +67,7 @@ export function kindMatchesShell(kindShell: Shell | readonly Shell[], shell: She
 
 /** What a Module declares about itself for navigation and Home. Serialisable, so client-safe. */
 export type ModuleManifest = {
-  /** Lower case; names its folder, migrations, SQL tests, cache tags and messages. */
+  /** Lower case; names its folder, migrations, SQL tests and messages. */
   id: string;
   name: MessageKey;
   icon: ManifestIcon;

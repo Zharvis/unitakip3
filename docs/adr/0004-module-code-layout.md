@@ -1,5 +1,10 @@
 # Module code layout
 
+> Partly superseded: the **Caching** bullet was never adopted. Reads stay dynamic and RLS-scoped
+> through the request's cookie-bound Supabase client, and Server Actions use `revalidatePath` and
+> `refresh()`; `"use cache"` would need the service-role client and bypass RLS. See
+> `docs/module-conventions.md`, "Reads and invalidation".
+
 Each Module (ADR 0003) keeps its code, routes, database objects and messages in a predictable place,
 so a new Module copies Schedules' shape and the Core/Module rules are checked by tools, not memory.
 
