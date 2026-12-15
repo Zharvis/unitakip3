@@ -51,6 +51,7 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+          SKIP_TYPECHECK: 1 # pnpm typecheck above already ran
 
   database:
     name: Database & integration (${{ matrix.shard }}/2)

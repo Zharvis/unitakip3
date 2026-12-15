@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
     I18N_REGISTRY: JSON.stringify(discoverLocales()),
     APP_VERSION: pkg.version,
   },
+  // The Docker build and CI set SKIP_TYPECHECK: both run `pnpm typecheck` as a separate
+  // step, so next build skips its own tsc pass. A plain local build still checks types.
+  typescript: { ignoreBuildErrors: process.env.SKIP_TYPECHECK === "1" },
   cacheComponents: true,
   partialPrefetching: true,
   async headers() {
