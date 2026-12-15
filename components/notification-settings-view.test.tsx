@@ -48,7 +48,7 @@ beforeEach(() => {
 });
 
 const view = (vapidPublicKey: string | null = null) =>
-  render(<NotificationSettingsView backHref="/inbox" vapidPublicKey={vapidPublicKey} groups={groups} />);
+  render(<NotificationSettingsView vapidPublicKey={vapidPublicKey} groups={groups} />);
 
 test("every kind is a named switch showing its saved state", () => {
   view();

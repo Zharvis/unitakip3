@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Play } from "lucide-react";
 import { Suspense } from "react";
 import { requireRollCallAccess } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -7,7 +8,9 @@ import * as lists from "@/modules/attendance/lists";
 import { overviewFilter, overviewHref } from "@/modules/attendance/overview-filter";
 import * as rollCalls from "@/modules/attendance/roll-calls";
 import { ListSkeleton } from "@/components/skeleton";
+import { PageActions, PageFilters } from "@/components/page-actions";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
+import { ReportCard } from "@/modules/attendance/report-card";
 import { NewRollCallButton } from "./new-roll-call-button";
 import { OverviewFilters } from "./overview-filters";
 import { Pager } from "@/components/pager";
@@ -31,6 +34,9 @@ export default async function AttendancePage({ searchParams }: Props) {
           <StartAction />
         </Suspense>
       </PageHeader>
+      <Suspense fallback={null}>
+        <ReportCard />
+      </Suspense>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={3} />}>
         <Overview searchParams={searchParams} />
       </Suspense>
@@ -47,17 +53,26 @@ async function StartAction() {
 async function Overview({ searchParams }: Pick<Props, "searchParams">) {
   const filter = overviewFilter(await searchParams);
   const [{ supabase }, { t, f }] = await Promise.all([requireRollCallAccess(), getI18n()]);
-  const [{ rollCalls: list, hasNext }, marks, titles] = await Promise.all([
+  const [{ rollCalls: list, hasNext }, marks, titles, [openRollCall]] = await Promise.all([
     rollCalls.overview(supabase, filter),
     lists.marks(supabase),
     lists.titles(supabase),
+    // The newest open one, whichever page of the list it is on.
+    rollCalls.open(supabase),
   ]);
   const filtered = filter.titleId !== null || filter.from !== null || filter.to !== null;
   const { page } = filter;
 
   return (
     <div className="flex flex-col gap-4">
-      <OverviewFilters filter={filter} titles={titles.map(({ id, name, retiredAt }) => ({ id, name, retiredAt }))} />
+      {openRollCall && (
+        <PageActions
+          actions={[{ key: "continue", label: t("pageActions.continueRollCall"), icon: <Play />, order: 0, href: `/attendance/${openRollCall.publicId}` }]}
+        />
+      )}
+      <PageFilters label={t("attendance.overview.filters")} order={2}>
+        <OverviewFilters filter={filter} titles={titles.map(({ id, name, retiredAt }) => ({ id, name, retiredAt }))} />
+      </PageFilters>
       {list.length === 0 ? (
         <Card>
           <Empty>

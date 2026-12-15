@@ -59,7 +59,7 @@ doesn't change (ADR 0009).
 
 Present is always 100% and absent always 0%; neither can be changed. 0% is not the same as Not
 counted: 0% counts like absent. Excused and every newly added mark start as Not counted. Admins set
-weights. Changing a weight changes every rate, past periods included.
+weights (Administration → Attendance → Marks). Changing a weight changes every rate, past periods included.
 
 ### Attendance rate
 
@@ -80,7 +80,7 @@ else and still never another student's.
 
 ### Rate band
 
-Both levels are admin settings in steps of 5%, by default 90% and 75%, the lower always below the
+Both levels are admin settings (Administration → Attendance → Rate bands) in steps of 5%, by default 90% and 75%, the lower always below the
 upper; the unrounded rate decides the band. A Student account sees it on its own rate. Staff see it
 on a student's rate, on the average of each Group's rates and on the average of all shown students'
 rates (each student counts equally, students without a rate are skipped).
@@ -98,6 +98,21 @@ any open Roll call for staff to finish. Staff see who took each Roll call. Atten
 their drawer and Home inside the Student account's shell, Roll calls section only. They get no
 Notification about the grant.
 
+### Home on staff
+
+Staff Home has no Attendance tile any more (ADR 0016); Attendance contributes an **attendance** part
+(order 40, `staff-home.tsx`, data in `home-rates.ts`) instead. It shows the Attendance rate today
+and this facility-local week (Monday to Sunday), each coloured by its Rate band (current Mark
+weights, ADR 0010) or "No Roll calls yet" when nothing counted, and a 14-day trend ending today
+as an area chart (`components/week-chart.tsx`): the last 7 days in bold, each day over the same
+weekday of the 7 days before (light, dashed), on a fixed 0-100% scale; hovering a day shows both
+days' rates in a card. All of it comes from the cells of saved Roll calls (open ones are
+ignored) through `rate.ts` (`dailyRates`, `periodRate`, `lastDays`): a day's rate pools all its counted
+marks, and a day with none is a gap, never 0%. The part links to the Report for the 14 days, and
+each rate to the Report for its own range. Open Roll calls show as a chip in its
+needs-attention row, linking to Roll calls (the entry's `attention`, the same count as the Roll
+calls badge). A Roll call taker's open Roll calls stay a part of their Student Home.
+
 ### Cycle
 
 Roll calls are never linked to a Cycle: Attendance simply uses the Cycle covering today as the
@@ -112,3 +127,18 @@ attendance** rate (staff views fall back to the current calendar month when no C
 - Student accounts seeing Roll calls, unless they are a Roll call taker (a Student account sees only its own marks from saved Roll calls).
 - Roll call Notifications.
 - A "mark the rest" bulk action.
+
+## Navigation
+
+In the fixed sidebar (ADR 0016) Attendance is the **Roll calls** area (the manifest's `areaLabel`),
+a heading with Roll calls and the Report listed under it; the open Roll calls count shows on Roll calls. A Student account sees My attendance, and Roll calls only with
+the Roll call taker grant. Staff reach the Report from the Roll calls page through the rates card
+above the list (the staff Home card); a Roll call taker sees no card. On a phone the Roll calls
+page's floating button continues the newest open Roll call (when one exists), starts a new one and
+opens the filters (also for a Roll call taker); the Report's offers Edit (while editing isn't on and
+is allowed), Export (PDF or JPEG) and its filters.
+
+## Settings
+
+Attendance's settings (Titles, Marks, Rate bands) are its category of Administration
+(`/administration/attendance`); `/settings/attendance` redirects there.

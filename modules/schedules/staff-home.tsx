@@ -1,0 +1,50 @@
+// Schedules' part of staff Home (ADR 0016): the board's room view at the current time, read-only,
+// with the Group filter, linking to the Live board. While Holiday mode is in effect it says so and
+// links to Holidays in Administration. No time picker, search or Exceptions overview (those stay on
+// the Live board page).
+import "server-only";
+import Link from "next/link";
+import { CalendarPlus } from "lucide-react";
+import { PageActions } from "@/components/page-actions";
+import { SummaryCard } from "@/components/summary-card";
+import { Notice } from "@/components/ui";
+import { staffHomePart, type StaffHomeContext } from "@/lib/staff-home";
+import { BoardNowRooms } from "./components/board-now-rooms";
+import { boardNow, type BoardNowData } from "./board-now";
+import { holidayModeText } from "./holiday-period";
+import { ADD_EXCEPTION_HREF, HOLIDAYS_HREF } from "./links";
+
+function BoardNowPart({ data, ctx: { i18n } }: { data: BoardNowData; ctx: StaffHomeContext }) {
+  const { t } = i18n;
+  const holiday = holidayModeText(i18n, data.holidayMode, "board");
+  return (
+    <>
+      <SummaryCard id="board" title={t("staffHome.boardNow")} link={{ href: "/board", label: t("nav.board"), showLabel: true }}>
+        <div className="flex flex-col gap-3">
+          {holiday && (
+            <Notice tone="amber">
+              {holiday}{" "}
+              <Link href={HOLIDAYS_HREF} className="underline">
+                {t("staffHome.holidays")}
+              </Link>
+            </Notice>
+          )}
+          <BoardNowRooms students={data.students} locations={data.locations} groups={data.groups} />
+        </div>
+      </SummaryCard>
+    </>
+  );
+}
+
+/**
+ * Home's page action beyond search (the Core's): adding an Exception, which Schedules owns. A part
+ * of its own that shows nothing, so it stays on a phone when the board part has no data or fails.
+ */
+function AddExceptionAction({ ctx: { i18n } }: { data: true; ctx: StaffHomeContext }) {
+  return <PageActions actions={[{ key: "exception", label: i18n.t("students.exceptions.add"), icon: <CalendarPlus />, order: 1, href: ADD_EXCEPTION_HREF }]} />;
+}
+
+export const staffHomeParts = [
+  staffHomePart({ id: "board", order: 30, load: boardNow, Part: BoardNowPart }),
+  staffHomePart({ id: "addException", order: 31, load: async () => true as const, Part: AddExceptionAction }),
+];

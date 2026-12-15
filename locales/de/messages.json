@@ -89,9 +89,15 @@
     "showMore": "Mehr anzeigen",
     "showFewer": "Weniger anzeigen",
     "pendingSubmission": "Uni-Plan zu prüfen",
-    "searchPlaceholder": "Student suchen…",
-    "searchLabel": "Student suchen",
-    "clearSearch": "Suche löschen"
+    "searchPlaceholder": "Studenten, Gruppen, Clubs und Seiten suchen…",
+    "searchLabel": "Suche",
+    "clearSearch": "Suche löschen",
+    "administration": "Verwaltung",
+    "pagesOf": "Seiten von {area}",
+    "searchStudents": "Studenten",
+    "searchGroups": "Gruppen",
+    "searchClubs": "Clubs",
+    "searchPages": "Seiten"
   },
   "login": {
     "title": "Anmelden",
@@ -143,6 +149,7 @@
     "updating": "Wird aktualisiert",
     "untilTime": "bis {time}",
     "noMatch": "Kein Student passt zu „{query}“",
+    "searching": "Suche nach „{query}“",
     "daySchedule": "Tagesplan",
     "dayNow": "jetzt",
     "dayError": "Der Tagesplan konnte nicht geladen werden.",
@@ -355,9 +362,6 @@
     "new": "Neuer Club"
   },
   "roster": {
-    "hub": {
-      "activeStudents": "{count, plural, one {# aktiver Student} other {# aktive Studenten}}"
-    },
     "tabs": {
       "label": "Bereiche der Seite",
       "overview": "Übersicht"
@@ -375,6 +379,10 @@
     "delete": "Ort löschen",
     "systemBadge": "System · {role}"
   },
+  "administration": {
+    "title": "Verwaltung",
+    "categories": "Kategorien der Verwaltung"
+  },
   "settings": {
     "title": "Einstellungen",
     "holidayMode": "Ferienmodus",
@@ -383,6 +391,13 @@
     "holidayNote": "Schalte ihn bei einer ungeplanten Schließung ein; geplante Ferien gehören unten in die Ferienzeiträume. Solange er an ist, ist der Uni-Plan jedes Studenten pausiert, sodass Studenten bei Gruppenaktivitäten oder in der Einrichtung angezeigt werden. Einmalige Einträge gelten weiterhin.",
     "appearance": "Darstellung",
     "appearanceNote": "Hell, dunkel oder wie dein Gerät. Wird auf diesem Gerät gespeichert.",
+    "account": "Konto",
+    "name": "Name",
+    "email": "E-Mail",
+    "role": "Rolle",
+    "language": "Sprache",
+    "languageNote": "Die Sprache der App. Auf diesem Gerät gespeichert.",
+    "notifications": "Benachrichtigungen",
     "uniPlansExpectedFrom": "Uni-Pläne erwartet ab",
     "uniPlansExpectedFromNote": "Wenn ein neues Semester beginnt, trag seinen ersten Tag ein. Uni-Pläne, die sich seitdem nicht geändert haben, werden als veraltet markiert, und diese Studenten werden unter Meine Woche gebeten, einen neuen zu schicken. Die Tafel nutzt ihre Pläne weiter. Lösch das Datum, damit niemand markiert wird.",
     "notSet": "nicht gesetzt",
@@ -468,7 +483,11 @@
     "today": "Heute",
     "clear": "Leeren",
     "dateOf": "{label} Datum",
-    "timeOf": "{label} Uhrzeit"
+    "timeOf": "{label} Uhrzeit",
+    "openClock": "Uhr öffnen",
+    "clock": "Uhr",
+    "hour": "Stunde",
+    "minute": "Minute"
   },
   "roles": {
     "pending": "Wartet auf Freigabe",
@@ -901,12 +920,6 @@
       "group": "Gruppe",
       "noStudents": "Noch keine aktiven Studenten."
     },
-    "hub": {
-      "atFacility": "{count} jetzt in der Einrichtung",
-      "withWaiting": "{atFacility} · {waiting}",
-      "now": "Jetzt: {label}",
-      "nowUntil": "Jetzt: {label} bis {time}"
-    },
     "notifications": {
       "uniPlanWaiting": {
         "label": "Uni-Plan-Einreichung offen",
@@ -951,12 +964,20 @@
     },
     "hub": {
       "open": "{count, plural, one {# Anwesenheitskontrolle offen} other {# Anwesenheitskontrollen offen}}",
-      "continue": "{title} fortsetzen ({when})",
+      "continue": "{title} fortsetzen ({when})"
+    },
+    "home": {
+      "title": "Anwesenheit",
+      "today": "Heute",
+      "week": "Diese Woche",
       "none": "Noch keine Anwesenheitskontrollen",
-      "noneOpen": "Keine Anwesenheitskontrolle offen",
-      "lastSaved": "{title} gespeichert {when}: {counts}",
-      "lastSavedEmpty": "{title} gespeichert {when}",
-      "markCount": "{name} {count}"
+      "recent": "Letzte 7 Tage",
+      "previous": "Die 7 Tage davor",
+      "trendLabel": "Tägliche Anwesenheitsquote, letzte 14 Tage",
+      "day": "Tag",
+      "rate": "Quote",
+      "gap": "Keine Anwesenheitskontrollen",
+      "report": "Anwesenheitsbericht öffnen"
     },
     "overview": {
       "title": "Anwesenheitskontrollen",
@@ -1274,7 +1295,6 @@
     "settingsLink": "Benachrichtigungseinstellungen",
     "settings": {
       "title": "Benachrichtigungseinstellungen",
-      "backToInbox": "Zurück zum Posteingang",
       "deviceTitle": "Dieses Gerät",
       "deviceDescription": "Push-Benachrichtigungen in diesem Browser oder in der Home-Bildschirm-App erhalten. Das Ausschalten gilt nur für dieses Gerät.",
       "pushToggleLabel": "Push-Benachrichtigungen auf diesem Gerät",
@@ -1355,18 +1375,13 @@
   "duties": {
     "name": "Dienste",
     "nav": {
-      "active": "Dienste",
+      "active": "Aktiver Plan",
+      "dutyPlan": "Dienstplan",
       "archive": "Archiv",
-      "myDuties": "Dienste"
+      "myDuties": "Dienste",
+      "draft": "Entwurf"
     },
     "hub": {
-      "noPlan": "Noch kein Dienstplan veröffentlicht",
-      "noActiveTypes": "Keine aktiven Dienstarten",
-      "allCovered": "{count, plural, one {# Dienst besetzt} other {Alle # Dienste besetzt}}",
-      "coverage": "{covered} von {total, plural, one {# Dienst} other {# Diensten}} besetzt",
-      "unassigned": "{count} unbesetzt",
-      "inactiveStudents": "{count, plural, one {# inaktiver Student} other {# inaktive Studenten}}",
-      "withGaps": "{coverage} · {gaps}",
       "guideGaps": "{count, plural, one {# Lücke im Dienstplan} other {# Lücken im Dienstplan}}"
     },
     "my": {
@@ -1709,10 +1724,21 @@
       "removed": "Entfernt: {duties}",
       "renumber": "Die Runden werden nach der neuen Veröffentlichungszeit neu nummeriert.",
       "notified": "{count, plural, =0 {Niemand wird benachrichtigt.} one {# Student wird benachrichtigt: {names}} other {# Studenten werden benachrichtigt: {names}}}"
+    },
+    "home": {
+      "title": "Dienstplan",
+      "noActivePlan": "Kein aktiver Plan",
+      "nobody": "Niemand eingeteilt"
     }
   },
   "studentHome": {
     "partFailed": "Dieser Teil der Startseite konnte nicht geladen werden. Der Rest funktioniert weiterhin."
+  },
+  "staffHome": {
+    "needsAttention": "Braucht Aufmerksamkeit",
+    "partFailed": "Dieser Teil der Startseite konnte nicht geladen werden. Der Rest funktioniert weiterhin.",
+    "boardNow": "Aktuelle Belegung",
+    "holidays": "Ferien"
   },
   "onboarding": {
     "welcome": {
@@ -1725,13 +1751,9 @@
         "title": "Deine Bereiche",
         "body": "Hier findest du alles, was du öffnen kannst. Tippe auf einen Bereich, um ihn zu öffnen."
       },
-      "apps": {
-        "title": "Apps wechseln",
-        "body": "Die Neun-Punkte-Schaltfläche listet alle Teile von uniyurt auf, die du nutzen kannst, etwa das Verzeichnis und die Einstellungen."
-      },
       "search": {
-        "title": "Studenten finden",
-        "body": "Suche überall in der App nach einem Studenten über seinen Namen."
+        "title": "Alles finden",
+        "body": "Suche überall in der App nach einem Studenten, einer Gruppe, einem Club oder einer Seite."
       },
       "bell": {
         "title": "Benachrichtigungen",
@@ -1747,5 +1769,15 @@
     "next": "Weiter",
     "finish": "Los geht's",
     "skip": "Überspringen"
+  },
+  "pageActions": {
+    "label": "Aktionen",
+    "searchStudents": "Studenten suchen",
+    "continueRollCall": "Anwesenheitskontrolle fortsetzen"
+  },
+  "summaryCards": {
+    "exceptionsNone": "Keine einmaligen Einträge in den nächsten 24 Stunden.",
+    "exceptionsMore": "+{count} weitere",
+    "uniPlansNone": "Keine Uni-Pläne warten auf Prüfung."
   }
 }

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Copy, FileEdit, Pencil, Plus, Settings } from "lucide-react";
+import { Archive, Copy, FileEdit, Pencil, Settings } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { PageActions } from "@/components/page-actions";
 import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Empty, PageHeader, btn } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
@@ -10,8 +11,11 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
 import { formatRoundTitle } from "@/modules/duties/plans-model";
+import { ArchiveCard } from "@/modules/duties/archive-card";
 import { startDraft } from "./actions";
+import { StartRoundButton, StartRoundPageAction } from "./start-round-button";
 import { DutiesWorkspace } from "./duties-workspace";
+import { DUTY_TYPES_HREF } from "@/modules/duties/links";
 
 export const generateMetadata = pageTitle("duties.active.title");
 
@@ -29,6 +33,9 @@ export default async function DutiesPage() {
       </div>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={4} />}>
         <DutiesSection />
+      </Suspense>
+      <Suspense fallback={null}>
+        <ArchiveCard />
       </Suspense>
     </>
   );
@@ -51,6 +58,17 @@ async function DutiesSection() {
 
   return (
     <div className="flex flex-col gap-4">
+      {/* The phone's floating button: the draft when one is open, else a new round (StartRoundButton); then the archive. */}
+      <PageActions
+        actions={[
+          ...(draft
+            ? [{ key: "round", label: t("duties.active.continueDraft"), icon: <FileEdit />, order: 0, href: "/duties/draft" }]
+            : []),
+          { key: "archive", label: t("duties.nav.archive"), icon: <Archive />, order: 1, href: "/duties/archive" },
+        ]}
+      />
+      {/* Outside the card below, which is hidden on a phone: the floating button's failure toast must show. */}
+      {!draft && <StartRoundPageAction />}
       {/* Open-draft status banner OR active round header + Start new round / Copy active actions */}
       <div className="flex flex-col gap-4 print:hidden">
         {draft ? (
@@ -67,14 +85,15 @@ async function DutiesSection() {
                 </div>
                 <p className="mt-1 text-xs text-mute">{t("duties.active.draftOpenNote")}</p>
               </div>
-              <Link href="/duties/draft" className={`${btn.primary} shrink-0`}>
+              <Link href="/duties/draft" className={`${btn.primary} shrink-0 max-md:hidden`}>
                 <FileEdit aria-hidden />
                 {t("duties.active.continueDraft")}
               </Link>
             </div>
           </Card>
         ) : (
-          <Card>
+          // On a phone, Start new round is a page action: without an active round nothing else is left here.
+          <Card className={activeRound ? undefined : "max-md:hidden"}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 {activeRound ? (
@@ -106,12 +125,7 @@ async function DutiesSection() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <ActionForm action={startDraft}>
-                  <SubmitButton variant="primary">
-                    <Plus aria-hidden />
-                    {t("duties.active.startNewRound")}
-                  </SubmitButton>
-                </ActionForm>
+                <StartRoundButton />
                 {activeRound && (
                   <ActionForm action={startDraft}>
                     <input type="hidden" name="copyFromPlanId" value={activeRound.plan.id} />
@@ -159,7 +173,7 @@ async function DutiesSection() {
           {activeTypes.length === 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <p className="text-sm text-mute">{t("duties.active.noTypesHint")}</p>
-              <Link href="/settings/duties#types" className={btn.secondary}>
+              <Link href={DUTY_TYPES_HREF} className={btn.secondary}>
                 <Settings aria-hidden />
                 {t("duties.active.openSettings")}
               </Link>
@@ -172,7 +186,7 @@ async function DutiesSection() {
             <Card className="print:hidden">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-mute">{t("duties.active.noTypesHint")}</p>
-                <Link href="/settings/duties#types" className={btn.secondary}>
+                <Link href={DUTY_TYPES_HREF} className={btn.secondary}>
                   <Settings aria-hidden />
                   {t("duties.active.openSettings")}
                 </Link>

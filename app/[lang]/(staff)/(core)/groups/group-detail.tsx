@@ -24,6 +24,7 @@ import { addMember, deleteGroup, removeMember, updateGroup } from "./actions";
 import { PanelSlot } from "@/components/panel-slot";
 import { groupPanels } from "@/modules/registry";
 import { KIND, type GroupKind } from "@/lib/group-kind";
+import { administrationCategoryHref } from "@/lib/module-manifest";
 
 type Props = {
   kind: GroupKind;
@@ -83,7 +84,7 @@ async function Group({ kind, params }: Props) {
           <Dot color={group.color} />
           {group.name}
         </h1>
-        <Link href={`/history?group=${group.publicId}`} className={`${btn.secondary} ms-auto`}>
+        <Link href={`${administrationCategoryHref("history")}?group=${group.publicId}`} className={`${btn.secondary} ms-auto`}>
           <History aria-hidden />
           {t("nav.history")}
         </Link>

@@ -13,14 +13,11 @@ import { SiteFooter } from "@/components/site-footer";
 import { getVapidPublicKey, unreadCount } from "@/lib/notifications-server";
 import { manifests, shellLanding } from "@/modules/registry";
 
-/** The Student account's Home, first in its drawer. */
-const HOME = "/me";
-
 /** Where the wordmark goes: Home, where Student accounts open the app (ADR 0012). */
-const LANDING = shellLanding("student") ?? HOME;
+const LANDING = shellLanding("student");
 
 /**
- * The Student account shell: same mobile floating dock and desktop 9-dot app switcher frame
+ * The Student account shell: the same fixed sidebar on a computer and floating five-tab bar on phones,
  * without search, scoped strictly to Student sections, plus those of the grants the account holds
  * (a Roll call taker's Roll calls, ADR 0008). The (student) route group's layout, and the Roll
  * call taker's side of the (roll-calls) one.
@@ -95,7 +92,6 @@ async function StudentMenu() {
       <UserMenu
         name={name}
         email={email}
-        notificationsHref="/me/inbox/settings"
         vapidPublicKey={getVapidPublicKey()}
       />
     </>

@@ -20,7 +20,7 @@ type Props = {
 };
 
 /**
- * Top-bar notification bell linking to the viewer's inbox (`/inbox` or `/me/inbox`).
+ * The notification bell linking to the viewer's inbox (`/inbox` or `/me/inbox`).
  * Hides the badge at 0, shows exact counts up to 99, caps at `99+`, refreshes on window focus /
  * visibilitychange (throttled to 30s), and updates immediately after inbox mutations.
  */

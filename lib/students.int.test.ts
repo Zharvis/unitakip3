@@ -4,11 +4,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
-import { localeSettings } from "@/lib/i18n/config";
-import { createI18n } from "@/lib/i18n/core";
 import { MAX_BULK_STUDENTS, nameKey } from "@/lib/student-list";
 import * as students from "@/lib/students";
-import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
 const madeStudentIds: number[] = [];
@@ -244,6 +241,34 @@ describe("active", () => {
   });
 });
 
+describe("activeWithMemberships", () => {
+  test("lists the active Students with their Group and Clubs and whether the Outside is paused", async () => {
+    const [ada, alan, retired] = await Promise.all([
+      fx.student({ firstName: "Ada" }),
+      fx.student({ firstName: "Alan" }),
+      fx.student({ firstName: "Retired", isActive: false }),
+    ]);
+    const [group, club] = await Promise.all([fx.group("Blue", [ada.id]), fx.club("Chess", [ada.id, retired.id])]);
+
+    const everyone = await students.activeWithMemberships(staff);
+    const byId = new Map(everyone.map((s) => [s.id, s]));
+
+    expect(byId.get(ada.id)).toEqual({
+      id: ada.id,
+      publicId: ada.public_id,
+      firstName: "Ada",
+      lastName: ada.last_name,
+      outsidePaused: false,
+      memberships: expect.arrayContaining([
+        { group_id: group.id, group_kind: "group" },
+        { group_id: club.id, group_kind: "club" },
+      ]),
+    });
+    expect(byId.get(alan.id)?.memberships).toEqual([]);
+    expect(byId.has(retired.id)).toBe(false);
+  });
+});
+
 describe("list", () => {
   // Students A–Z by first name; sections as the Students list shows them.
   const name = (first: string, last: string) => `${first} ${last}`;
@@ -335,45 +360,11 @@ describe("list", () => {
   });
 });
 
-// The Roster's tile on Home. The count is facility-wide and other test runs on the shared stack
-// change it too, so the tests compare a before and an after read around their own fixtures.
-describe("rosterSummary", () => {
-  const i18n = createI18n(localeSettings("en"), en);
-  /** The number in the line ("12 active students"). */
-  const activeStudents = (line: string) => Number(/^(\d+) active students?$/.exec(line)?.[1]);
-  const seen = async (client: UserClient) => activeStudents((await students.rosterSummary(client, i18n)).line);
-
-  test("says how many Students are active, leaving out an inactive one", async () => {
-    const before = await seen(staff);
-    expect(before).toBeGreaterThanOrEqual(0);
-
-    const [, leaving] = await Promise.all([fx.student(), fx.student()]);
-    expect(await seen(staff)).toBe(before + 2);
-
-    await students.setActive(staff, [leaving.id], false);
-    expect(await seen(staff)).toBe(before + 1);
-  });
-
-  test("counts no other Student for a Student account or a Roll call taker", async () => {
-    const [own, taking] = await Promise.all([fx.student(), fx.student()]);
-    const account = await signIn(await fx.studentAccount(own.id));
-    const taker = await signIn(await fx.rollCallTaker(taking.id));
-    const before = await seen(staff);
-
-    await fx.student();
-    await fx.student();
-
-    // Staff see the two new Students; neither account sees more than the Student it is linked to.
-    expect(await seen(staff)).toBe(before + 2);
-    expect(await seen(account)).toBeLessThanOrEqual(1);
-    expect(await seen(taker)).toBeLessThanOrEqual(1);
-  });
-});
-
 describe("byPublicId", () => {
   test("resolves a Student by public_id for staff and enforces RLS for Student accounts", async () => {
     const [ada, ben] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" })]);
     const studentClient = await signIn(await fx.studentAccount(ada.id));
+    const [group, club] = await Promise.all([fx.group("Blue", [ada.id]), fx.club("Chess", [ada.id])]);
 
     expect(await students.byPublicId(staff, ada.public_id)).toEqual({
       id: ada.id,
@@ -381,6 +372,10 @@ describe("byPublicId", () => {
       firstName: "Ada",
       lastName: ada.last_name,
       isActive: true,
+      memberships: expect.arrayContaining([
+        { group_id: group.id, group_kind: "group" },
+        { group_id: club.id, group_kind: "club" },
+      ]),
     });
     expect(await students.byPublicId(studentClient, ada.public_id)).toMatchObject({ id: ada.id, publicId: ada.public_id });
     expect(await students.byPublicId(studentClient, ben.public_id)).toBeNull();

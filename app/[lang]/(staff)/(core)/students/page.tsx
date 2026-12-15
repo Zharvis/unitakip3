@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { ListPlus, Plus } from "lucide-react";
+import { ListPlus, Plus, UserPlus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { getGroups } from "@/lib/groups";
 import { groupFilter } from "@/lib/group-kind";
@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { studentBadges } from "@/modules/registry";
 import { createStudent } from "./actions";
 import { BulkAddStudents } from "./bulk-add";
+import { GroupCards } from "./group-cards";
 import { StudentTable } from "./student-table";
 import { ListSkeleton } from "@/components/skeleton";
 
@@ -37,6 +38,9 @@ export default async function StudentsPage({ searchParams }: Props) {
       </PageHeader>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} />}>
         <StudentList list={list} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <GroupCards />
       </Suspense>
     </>
   );
@@ -70,10 +74,21 @@ async function NewStudentButtons({ list }: { list: List }) {
   if (staff.role !== "admin") return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <DialogButton label={t("students.bulk.open")} icon={<ListPlus aria-hidden />} title={t("students.bulk.title")} variant="secondary">
+      <DialogButton
+        label={t("students.bulk.open")}
+        icon={<ListPlus aria-hidden />}
+        title={t("students.bulk.title")}
+        variant="secondary"
+        pageAction={{ key: "bulk", icon: <ListPlus />, order: 1 }}
+      >
         <BulkAddStudents existing={roster.existingNames} />
       </DialogButton>
-      <DialogButton label={t("students.new")} icon={<Plus aria-hidden />} title={t("students.new")}>
+      <DialogButton
+        label={t("students.new")}
+        icon={<Plus aria-hidden />}
+        title={t("students.new")}
+        pageAction={{ key: "student", icon: <UserPlus />, order: 0 }}
+      >
         <DialogForm action={createStudent} submit={<><Plus aria-hidden />{t("common.add")}</>}>
           <Field>
             <FieldLabel>{t("students.firstName")}</FieldLabel>

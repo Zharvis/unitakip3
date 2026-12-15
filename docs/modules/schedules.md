@@ -49,6 +49,17 @@ it (overwrites the whole Uni plan with the submitted entries) or **reject** it, 
 without editing. Decided submissions are kept as a record of requests. Students can't submit Group
 plans, Club plans or Exceptions. (`modules/schedules/uni-plan-submission.ts`)
 
+Staff Home has no Schedules tile any more (ADR 0016). Waiting Uni plan submissions show as a chip
+in its needs-attention row, linking to Uni plans (the entry's `attention`, same count as the Uni
+plans badge).
+
+Staff Home's **board now** part (order 30, `modules/schedules/staff-home.tsx`) shows the board's
+room view at the request's moment: every room with the students who should be there, read-only,
+with a Group filter that lives in the part (client state, not the URL). It has no time picker,
+search or Exceptions overview; it links to the Live board. While Holiday mode is in effect it shows
+the board's Holiday mode text with a link to Holidays (`HOLIDAYS_HREF`, in Settings → Schedules
+until the Administration area takes over and redirects).
+
 ### Block
 
 Every screen labels a block by its source: an Exception by its title, a Group or Club block by its
@@ -85,8 +96,8 @@ switch is on during a period. The switch stays for unplanned closures. (`holiday
 
 It runs from facility midnight at the start of its first day to facility midnight after its last
 day, also across a daylight-saving change. A period that ends before it starts is rejected; periods
-may overlap. Admins add, edit and delete them on the Settings page, which lists the current and
-upcoming ones; staff and Student accounts read them. Every change shows in History under Settings.
+may overlap. Admins add, edit and delete them in Administration (Schedules → Holidays), which lists the current and
+upcoming ones; staff and Student accounts read them. Every change shows in History (Administration) under Settings.
 
 ## UI conventions
 
@@ -129,3 +140,19 @@ upcoming ones; staff and Student accounts read them. Every change shows in Histo
 - Importing from external calendars.
 - Per-group exceptions, such as cancelling one football session.
 - Staff editing a submission before confirming it.
+
+## Navigation
+
+In the fixed sidebar (ADR 0016) Schedules is the **Live board** area (the manifest's `areaLabel`, its
+main page) heading, with Live board, Exceptions and Uni plans listed under it; the waiting Uni plan
+submissions count is on Uni plans. For a Student account the Uni
+plan is `nested` inside My week, not an entry of the sidebar. Staff reach Exceptions and Uni plans
+from the Live board too, through two summary cards below the board (Exceptions in the next 24
+hours, and the waiting Uni plans), and on a phone the page's floating button adds an Exception
+(`/exceptions?add=1`, which opens the add dialog) and filters by Group or Club; the Exceptions page's
+button adds one directly, and staff Home's Schedules part offers adding an Exception too.
+
+## Settings
+
+Schedules' settings (Holidays, Uni plans expected from, Locations) are its category of
+Administration (`/administration/schedules`); `/settings/schedules` and `/locations` redirect there.

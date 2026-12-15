@@ -8,9 +8,15 @@ lower case (`schedules`, `attendance`, …).
 ## Routes
 
 - Staff pages sit under `app/[lang]/(staff)/`, which holds the staff shell's `layout.tsx`. Inside
-  it, one route group per area: `(core)` for the Core's pages (home, admin, history, settings, and the Roster: students, groups,
+  it, one route group per area: `(core)` for the Core's pages (home, Administration, and the Roster: students, groups,
   clubs) and `(<id>)` for each Module (`(schedules)`: board, exceptions, locations, submissions;
   `(attendance)`: attendance; `(duties)`: duties).
+- Settings (`/settings`, every User's own page) is the one page shared by both shells: it lives in
+  `app/[lang]/(settings)/`, whose layout picks the viewer's shell like `(roll-calls)`. Its sections
+  (Account, Language, Appearance, Notifications, About) are Core and nothing in them is facility-wide.
+  The inbox's settings link is `/settings#notifications`; `/inbox/settings` and `/me/inbox/settings`
+  redirect there (`lib/access.ts`). That table holds only Core URLs: a Module's own legacy URL redirects
+  from a page in its route group (`/locations` -> Administration -> Schedules).
 - The Roster (ADR 0011, `lib/roster.ts`) owns `/students`, `/groups` and `/clubs`. The plan editors
   under those URLs (`/students/[id]/plan`, `/groups/[id]/plan`, `/clubs/[id]/plan`) are Schedules'
   pages and stay in `(schedules)`, next to their Server Actions; the guide shows them as part of
@@ -26,7 +32,7 @@ lower case (`schedules`, `attendance`, …).
   (`/attendance`, …).
 - Access is checked in the server-only data layer on every page and Server Action
   (`requireStaff()`, …), never in a layout or the proxy. A Core page that renders Module parts
-  (Home, Settings) checks it in its own body first, not only inside each Module's part.
+  (Home, Administration) checks it in its own body first, not only inside each Module's part.
 - A Module's pages are its route group: lint gives `app/**/(<id>)/**` its internals, whatever the
   URL segments. Code outside every Module's group (Core pages, the shells, the proxy) reads
   Modules only through the registry.
@@ -111,15 +117,48 @@ lower case (`schedules`, `attendance`, …).
   (`export { X } from "lucide-react"`). In dev, a client reference to a re-export can resolve to
   undefined in a tab left open across a server restart, and React fails with "Element type is
   invalid".
-  A Module with no sections for a shell gets no guide row and no tile on staff Home in that shell.
+  A Module with no sections for a shell gets no guide row in that shell.
   A Student account's drawer is one flat list (ADR 0012): Home, every Module's student sections in
   Module order (a section's `drawerOrder` can move it, as My attendance goes after Duties), Inbox,
   then the sections a grant adds; it never names a Module.
+- The fixed sidebar (ADR 0016) shows each Module as an area labelled after its main page, never the
+  Module's name: the manifest's `areaLabel` (default: its first section's label). The area is a
+  small heading with every section listed under it as a page, its main page (the first section)
+  first; nothing expands or collapses, so every page is always one click away. In the rail an area
+  is its icon, linking to its main page, with its pages in a flyout. At the bottom of the sidebar
+  the account menu is a full-width row with the bell beside it, together on one card
+  (`useNavSlotLayout()` is `row` for the account menu there, `icon` everywhere else). A section marked `nested` (the Uni plan,
+  a tab inside My week) is a page of another section, not an area of its own in a Student account's
+  sidebar, and shows as a tab beside its parent's page on every screen size.
+- `shellNav` (`lib/module-manifest.ts`) returns the whole Navigation and nothing else: `navigation`
+  (the sidebar tree and its bottom items), `tabBar` (the phone's five fixed tabs, which the Core
+  fixes by area: staff get Home, the Schedules, Attendance and Roster areas; a Student account
+  gets Home, My week, My duties, My attendance, so a Module's section there is a tab only if it
+  is one of those pages) and `areaTabs` (a Student account's My week, which holds its `nested`
+  Uni plan; staff have none: their pages without a tab are reached through summary cards). A tab is dotted when its
+  area has a non-zero guide count, Home when anything is unread.
+- **Reaching a page without a tab (ADR 0016).** A page of a Module's area that has no tab is linked
+  from the pages that do, through **summary cards** (`components/summary-card.tsx`: `SummaryCard`, and
+  `SummaryRows`/`SummaryRow` for a list of links): a Server Component of the Module that owns the page,
+  rendered below (or above) the host page's content in its own `Suspense`, loading its own data, with
+  its copy in messages and an arrow link to the page. The Core's own pages do the same for Core
+  pages (the Students page shows Groups and Clubs). A Module never puts a card on a Core page.
+- **Page actions (ADR 0016).** What a page offers on a phone is registered, not drawn: a client
+  component calls `usePageAction({ key, label, icon, order, href | run })` from
+  `components/page-actions.tsx` (`null` registers nothing, for an action that exists only in some
+  state; `run` may close over fresh state). From a Server Component use `<PageActions actions={[...]} />`
+  with links. The lowest `order` is the main action, nearest the + button; at most a handful, each named as a verb. Give the page's own
+  button `max-md:hidden` (a `DialogButton` does it itself with its `pageAction` prop, and opens
+  already with `defaultOpen`, for a page reached through a link like `/exceptions?add=1`). Filters go
+  in `<PageFilters label order>` (in place from `md` up; behind a "Filter" action in a dialog on a
+  phone, with `phone` for a different phone-only picker). The Core renders the floating button; Home's
+  Module parts register their own actions, as the Core's page registers its own (search), from a
+  part of their own that renders nothing (an action must not depend on another part's data).
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
-  from its entry (`hubSummary`, the line on its tile on Home and any links into its current
-  items, shown before the shortcuts, and optionally `guideCounts`: count badges keyed by section
-  href, and `settingsSection`: a Server Component that is the whole of the Module's Settings
-  category, `/settings/<id>`, listed in the guide on Settings pages).
+  from its entry (optionally `guideCounts`: count badges keyed by section href; `attention`:
+  items waiting on staff, each with a translated label, a count and the page that handles it, for
+  the needs-attention row on staff Home, where the Core drops zero counts; and `settingsSection`: a Server Component that is the whole of the Module's category of
+  Administration, `/administration/<id>`, listed in Administration's sub-navigation in Module order).
   For the Roster's pages (ADR 0011) an entry may also offer `groupPanel` and `studentPanel`:
   Server Components showing what the Module knows about one Group or Club, or one Student, on
   that one's page, each under a loading boundary and failure notice the page supplies;
@@ -127,6 +166,15 @@ lower case (`schedules`, `attendance`, …).
   Students list; and `groupSummaries`: for a set of Groups or Clubs, short summary parts each,
   shown after Core's member count on the Groups and Clubs list cards. A Module without one simply
   offers none.
+  For staff Home (ADR 0016) an entry may offer `staffHomeParts`, each defined with `staffHomePart`
+  (`lib/staff-home.ts`): an id, an `order` across Modules (10 needs attention, 20 pinned
+  Announcements, then the Modules': 30 board now, 40 attendance, 50 Duties), a `load` that reads the
+  part's data or null to show nothing, and a Server Component that renders it, usually inside
+  `components/summary-card.tsx`. Staff Home is one column; the page gives each part its own
+  loading boundary and failure notice. Parts are named for what they show, never for the Module.
+  The Core's own parts (`components/needs-attention-part.tsx`, and the staff variant in
+  `components/pinned-announcements-part.tsx`) join them in `staffHomeParts` in the registry. There
+  are no Module tiles and no `shortcut` section flag any more.
   For a Student account's Home (ADR 0012) an entry may offer `studentHomeParts`, each defined with
   `studentHomePart` (`lib/student-home.ts`): an id, a column (`main` or `side`), an order within
   it across Modules (main: 10 open Roll calls, 20 pinned Announcements, 30 today, 40 tomorrow;
@@ -138,7 +186,7 @@ lower case (`schedules`, `attendance`, …).
   `components/pinned-announcements-part.tsx`) joins them in the registry the same way.
   Only the registry may import a Module's entry or manifest from outside the Modules; lint enforces
   it and finds the Modules from the `modules/*/` folders, so a new Module needs no lint change.
-- A Module's Settings section and its Server Actions live in the Module (Schedules:
+- A Module's Settings section (a category of Administration) and its Server Actions live in the Module (Schedules:
   `modules/schedules/settings/`). Each action checks the role itself (`requireAdmin()`), since
   the page showing the form is no guarantee of who calls the action. A section is built from
   `components/settings-layout.tsx` (groups, one setting or entry per row) and
@@ -165,3 +213,17 @@ lower case (`schedules`, `attendance`, …).
   `settle(settleKey)` settles this Module's unsettled Notifications matching `settleKey` across all
   recipients without modifying `read_at`. `schedule` requires a settle key, and `cancel(settleKey)`
   matches because `schedule` stores it as the cancel key.
+
+## Search palette
+
+- Staff search is one palette (`components/search-palette.tsx`, mounted by `AppShell` when it gets
+  `searchHref`; a Student account's shell has none). It finds active Students, Groups, Clubs and the
+  pages of the Navigation, grouped by kind (`searchAll` in `lib/search.ts`, best match first).
+- Pages are not listed by hand: `searchEntries` in `components/app-shell.tsx` derives them from the
+  fixed Navigation (areas, their pages, Administration) the shell already filtered for this User,
+  plus Settings and Administration's categories, labelled with their translated labels. A new Module page
+  is searchable by being a manifest section; a page the User can't open never reaches the Navigation.
+- Open it from anywhere under the shell with `useSearchPalette().open()` or the
+  `<SearchPaletteButton />` (renders nothing without search); ⌘K/Ctrl+K and the sidebar's search row
+  open it too. The palette's text is the shell's `useShellSearch()` query, so the Live board still
+  filters by it live.

@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
-import { ChevronDown, ListFilter, LoaderCircle, X } from "lucide-react";
+import { CalendarPlus, Check, ChevronDown, ListFilter, LoaderCircle, X } from "lucide-react";
 import { Badge, Dot, Notice, btn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@/components/ui/slider";
+import { RadioGroup, RadioIndicator, RadioRow } from "@/components/ui/radio";
 import { Toggle } from "@/components/ui/toggle";
 import { DateField } from "@/components/date-time-inputs";
 import { NameCard } from "@/components/name-card";
+import { PageActions, PageFilters } from "@/components/page-actions";
 import { ComingUpNext } from "@/modules/schedules/components/coming-up-next";
 import { AddExceptionButton } from "@/modules/schedules/components/exception-dialog";
 import { defaultExceptionTimes } from "@/modules/schedules/exception-times";
@@ -26,6 +28,7 @@ import { studentHref } from "@/lib/routes";
 import { DayPreview, DayPreviewProvider, type BoardDays } from "./day-preview";
 import { ChangingSoon } from "./changing-soon";
 import { Tip } from "@/components/ui/tooltip";
+import { ADD_EXCEPTION_HREF, LOCATIONS_HREF } from "@/modules/schedules/links";
 
 export type BoardStudent = {
   id: number;
@@ -92,8 +95,8 @@ export function BoardView(props: Props) {
   const { students, locations, groups, instant, isLive, holidayMode, days } = props;
   const { t, f } = useI18n();
   const router = useRouter();
-  // The search lives in the top bar; the board filters by it and owns what Enter does.
-  const { query, registerSubmit } = useShellSearch();
+  // The search lives in the shell's palette; the board filters by it and owns what Enter does.
+  const { query, setQuery, registerSubmit } = useShellSearch();
 
   const url = useBoardUrl(props.localValue, isLive, props.groupPublicId);
   const selectedGroupId = useMemo(
@@ -127,10 +130,18 @@ export function BoardView(props: Props) {
           travel={url}
           isLive={isLive}
           stale={live.stale}
-          // Phone only: the Group filter sits by the date as an icon; from lg it's a chip below.
-          filter={<GroupFilterIcon groups={groups} url={url} />}
         />
       </div>
+
+      {query.trim() && (
+        <div className="flex items-center gap-2 text-sm text-mute">
+          <Badge tone="neutral">{t("board.searching", { query: query.trim() })}</Badge>
+          <Button onClick={() => setQuery("")} className={btn.ghost}>
+            <X aria-hidden />
+            {t("nav.clearSearch")}
+          </Button>
+        </div>
+      )}
 
       {live.stale && (
         <TimeNotice action={t("board.retry")} onAction={live.retry} pending={live.retrying}>
@@ -144,13 +155,16 @@ export function BoardView(props: Props) {
         </TimeNotice>
       )}
 
-      {/* On a phone the row holds only the Holiday mode badge: without one it takes no space. */}
-      <div className={`${holidayMode ? "flex" : "hidden lg:flex"} flex-wrap items-center gap-2 text-sm text-mute`}>
+      {/* Below md the row holds only the Holiday mode badge: without one it takes no space. */}
+      <div className={`${holidayMode ? "flex" : "hidden md:flex"} flex-wrap items-center gap-2 text-sm text-mute`}>
         {holidayMode && <Badge tone="amber">{holidayModeText({ t, f }, holidayMode, "board")}</Badge>}
-        <span className="hidden lg:contents">
+        {/* On a phone the filter is the "Group or Club" page action. */}
+        <span className="hidden md:contents">
           <GroupFilter groups={groups} url={url} />
         </span>
       </div>
+      <PageFilters label={t("board.groupFilter")} icon={<ListFilter />} order={1} phone={<GroupPicker groups={groups} url={url} />} />
+      <PageActions actions={[{ key: "exception", label: t("students.exceptions.add"), icon: <CalendarPlus />, order: 0, href: ADD_EXCEPTION_HREF }]} />
 
       {/* While a new time loads, the rooms still show the old one: dim them until it arrives. */}
       <div
@@ -164,7 +178,7 @@ export function BoardView(props: Props) {
             {t.rich("board.noFacility", {
               count: board.unplaced.length,
               link: (chunks) => (
-                <Link href="/settings/schedules#locations" className="underline">
+                <Link href={LOCATIONS_HREF} className="underline">
                   {chunks}
                 </Link>
               ),
@@ -646,43 +660,65 @@ function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
   );
 }
 
+/** The radio value for "All students": no Group has this public id. */
+const ALL_GROUPS = "all";
+
 /**
- * The Group filter on a phone: a filter icon by the date that opens the same select. While a Group
- * or Club is picked the icon turns pine and carries its colour dot; "All students" clears it.
+ * The Group filter on a phone, in the dialog of the "Group or Club" page action: "All students",
+ * then every Group and every Club, each a row with a check on the one that is picked. Picking
+ * applies it straight away.
  */
-function GroupFilterIcon({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
-  const { t } = useI18n();
-  const current = groups.find((g) => g.publicId === url.groupPublicId);
-  return (
-    <GroupSelect
-      groups={groups}
-      url={url}
-      current={current}
-      title={current ? current.name : t("board.groupFilter")}
-      className={`${current ? `${btn.secondary} !bg-pine-soft !text-pine` : btn.secondary} !px-2.5 lg:!hidden`}
+function GroupPicker({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
+  const { t, f } = useI18n();
+  const sections = useMemo(
+    () => kindSections(groups.toSorted((a, b) => f.compare(a.name, b.name))).filter((s) => s.items.length > 0),
+    [groups, f],
+  );
+  const row = (value: string, name: string, color?: string | null) => (
+    <RadioRow
+      key={value}
+      value={value}
+      className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-start text-sm font-semibold hover:bg-sunken data-checked:bg-pine-soft data-checked:text-pine"
     >
-      <ListFilter className="size-4" aria-hidden />
-      {current && <Dot color={current.color} />}
-    </GroupSelect>
+      {color !== undefined && <Dot color={color} />}
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <RadioIndicator aria-hidden>
+        <Check className="size-4 shrink-0" />
+      </RadioIndicator>
+    </RadioRow>
+  );
+  return (
+    <RadioGroup
+      aria-label={t("board.groupFilter")}
+      value={url.groupPublicId ?? ALL_GROUPS}
+      onValueChange={(next) => url.selectGroup(next === ALL_GROUPS ? null : next)}
+      className="-mx-3 flex max-h-[60dvh] flex-col gap-2 overflow-y-auto"
+    >
+      <div>{row(ALL_GROUPS, t("board.allStudents"))}</div>
+      {sections.map((s) => (
+        <section key={s.kind} aria-label={t(s.label)}>
+          <h3 className="px-3 pt-1 pb-1 text-xs font-bold text-mute">{t(s.label)}</h3>
+          {s.items.map((g) => row(g.publicId, g.name, g.color))}
+        </section>
+      ))}
+    </RadioGroup>
   );
 }
 
 /**
- * The Group filter's select; `children` are what its trigger shows (the chip or the icon), which
+ * The Group filter's select; `children` are what its trigger shows (the chip), which
  * also says what is picked, so the trigger is named "Group or Club". The options are plain names.
  */
 function GroupSelect({
   groups,
   url,
   current,
-  title,
   className,
   children,
 }: {
   groups: BoardGroup[];
   url: BoardUrl;
   current: BoardGroup | undefined;
-  title?: string;
   className: string;
   children: React.ReactNode;
 }) {
@@ -693,11 +729,9 @@ function GroupSelect({
   }, [groups, f]);
   return (
     <Select value={current ? current.publicId : ""} onValueChange={(next) => url.selectGroup(next || null)}>
-      <Tip label={title} describe>
-        <SelectTrigger unstyled aria-label={t("board.groupFilter")} className={className}>
-          {children}
-        </SelectTrigger>
-      </Tip>
+      <SelectTrigger unstyled aria-label={t("board.groupFilter")} className={className}>
+        {children}
+      </SelectTrigger>
       <SelectContent>
         <SelectItem value="">{t("board.allStudents")}</SelectItem>
         {sections.map((s) => (
@@ -757,13 +791,10 @@ function TimeControls({
   travel,
   isLive,
   stale,
-  filter,
 }: {
   travel: BoardUrl;
   isLive: boolean;
   stale: boolean;
-  /** Shown right after the date field. */
-  filter?: React.ReactNode;
 }) {
   const { t, f } = useI18n();
   const { date, minutes, pending } = travel;
@@ -790,7 +821,6 @@ function TimeControls({
         {t("board.now")}
       </Toggle>
       <DateField value={date} onValueChange={(iso) => iso && travel.pickDate(iso)} aria-label={t("board.date")} />
-      {filter}
       <Slider
         value={minutes}
         onValueChange={(value) => {

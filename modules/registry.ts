@@ -11,13 +11,16 @@ import type { I18n } from "@/lib/i18n/core";
 import type { Supabase as Client } from "@/lib/supabase";
 import { coreHistory, historyCatalog, type HistoryDescriber } from "@/lib/history";
 import { coreNotifications, notificationCatalog, type NotificationRenderer } from "@/lib/notifications";
+import { inOrder } from "@/lib/home-part";
+import type { AttentionItem, StaffHomeContext, StaffHomePart } from "@/lib/staff-home";
 import { inPageOrder, type StudentHomeContext, type StudentHomePart } from "@/lib/student-home";
-import { pinnedAnnouncementsPart } from "@/components/pinned-announcements-part";
+import { pinnedAnnouncementsPart, staffPinnedAnnouncementsPart } from "@/components/pinned-announcements-part";
+import { needsAttentionPart } from "@/components/needs-attention-part";
 import {
   findModule,
   type GuideCounts,
   type ModuleManifest,
-  type SettingsCategory,
+  type AdministrationCategory,
   type Shell,
 } from "@/lib/module-manifest";
 import * as attendance from "@/modules/attendance";
@@ -26,15 +29,6 @@ import * as duties from "@/modules/duties";
 import { manifest as dutiesManifest } from "@/modules/duties/manifest";
 import * as schedules from "@/modules/schedules";
 import { manifest as schedulesManifest } from "@/modules/schedules/manifest";
-
-/** A link on a Module's tile on Home that its summary chooses (into an open item, say). */
-export type HubLink = { label: string; href: string };
-
-/**
- * A tile's live line on Home, with an optional attention tone and optional links, which Home
- * shows before the manifest's shortcuts; null hides the tile.
- */
-export type HubSummary = { line: string; tone?: "attention"; links?: readonly HubLink[] } | null;
 
 /** What a Module's Settings section is rendered with: the signed-in staff member as `viewer`. */
 export type SettingsSectionProps = { supabase: Client; i18n: I18n; viewer: User };
@@ -59,12 +53,16 @@ export type StudentBadge = { label: string; tone?: BadgeTone };
 /** What each Module contributes to the Core's pages. */
 export type ModuleEntry = {
   manifest: ModuleManifest;
-  /** Home's tile summary for `viewer`, in the request's language and facility-local times. */
-  hubSummary(supabase: Client, i18n: I18n, viewer: User): Promise<HubSummary>;
+  /**
+   * What waits on staff in this Module, for the needs-attention row on staff Home: items with their
+   * count and the page that handles them (zero counts are dropped by the Core), in the request's
+   * language.
+   */
+  attention?(supabase: Client, i18n: I18n): Promise<AttentionItem[]>;
   /** Count badges on the Module's staff navigation sections, keyed by section href. */
   guideCounts?(supabase: Client, i18n: I18n): Promise<GuideCounts>;
   /**
-   * The Module's category of Settings (a Server Component), the whole body of `/settings/<id>`:
+   * The Module's category of Administration (a Server Component), the whole body of `/administration/<id>`:
    * built from components/settings-layout and settings-editor, read-only for staff and editable
    * behind Edit for admins. Its Server Actions check the admin role themselves.
    */
@@ -90,6 +88,11 @@ export type ModuleEntry = {
    * Groups or Clubs without summary parts are left out.
    */
   groupSummaries?(supabase: Client, i18n: I18n, groupIds: readonly number[]): Promise<Map<number, string[]>>;
+  /**
+   * The Module's parts of staff Home (ADR 0016), stacked by `order`; named for what they show,
+   * never for the Module.
+   */
+  staffHomeParts?: readonly StaffHomePart[];
   /**
    * The Module's parts of a Student account's Home (ADR 0012), each with its column and order
    * there; named for what they show, never for the Module.
@@ -135,7 +138,7 @@ export const moduleAt = (path: string) => findModule(manifests, path);
 
 /**
  * Where a signed-in user opens the app (from "/" and after sign-in), their shell's landing: staff
- * on the Live board, Student accounts on their Home (ADR 0012). Users without access get their
+ * and Student accounts on their Home (ADR 0012, ADR 0016). Users without access get their
  * homePath (the waiting room).
  */
 export function landingPath(user: Parameters<typeof homePath>[0]): string {
@@ -144,12 +147,8 @@ export function landingPath(user: Parameters<typeof homePath>[0]): string {
   return (shell && shellLanding(shell)) || home;
 }
 
-/**
- * Where `shell` opens (also the wordmark's target): for staff the first Module's first section,
- * for a Student account its Home, which is one page of its own data (ADR 0012).
- */
-export const shellLanding = (shell: Shell): string | undefined =>
-  shell === "student" ? "/me" : manifests[0]?.sections[shell][0]?.href;
+/** Where `shell` opens (also the wordmark's target): its Home, staff's `/home` and a Student account's `/me`. */
+export const shellLanding = (shell: Shell): string => (shell === "student" ? "/me" : "/home");
 
 /** The Modules with a Settings section, in display order, each with its section. */
 export const settingsSections = registry.flatMap((e) =>
@@ -192,11 +191,47 @@ export async function studentHome(ctx: StudentHomeContext) {
   return loaded.filter((p) => p !== null);
 }
 
-/** Settings' categories: General, then one per Module with a Settings section, in display order. */
-export const settingsCategories: readonly SettingsCategory[] = [
-  { id: "general", label: "settings.general", coreIcon: "settings" },
-  ...settingsSections.map(({ module }) => ({ id: module.id, label: module.name, icon: module.icon })),
-];
+/**
+ * Every Module's needs-attention items for staff Home, in Module order. A Module that fails is
+ * logged and left out, so the row (and Home) still shows the rest.
+ */
+async function moduleAttention({ supabase, i18n }: StaffHomeContext): Promise<AttentionItem[]> {
+  const loaded = await Promise.all(
+    registry.map(async (e) => {
+      try {
+        return (await e.attention?.(supabase, i18n)) ?? [];
+      } catch (error) {
+        console.error(`Needs attention of ${e.manifest.id} failed`, error);
+        return [];
+      }
+    }),
+  );
+  return loaded.flat();
+}
+
+/**
+ * The parts of staff Home, the Core's (needs attention, pinned Announcements) and every Module's,
+ * in page order. The Home page loads each in a boundary of its own.
+ */
+export const staffHomeParts: readonly StaffHomePart[] = inOrder([
+  needsAttentionPart(moduleAttention),
+  staffPinnedAnnouncementsPart,
+  ...registry.flatMap((e) => e.staffHomeParts ?? []),
+]);
+
+/**
+ * Administration's categories, in order: General, one per Module with a Settings section (the
+ * Module's id), Users (admins only: left out for everyone else) and History.
+ */
+export function administrationCategories(isAdmin: boolean): readonly AdministrationCategory[] {
+  const categories: AdministrationCategory[] = [
+    { id: "general", label: "settings.general" },
+    ...settingsSections.map(({ module }) => ({ id: module.id, label: module.name })),
+    { id: "users", label: "admin.title", adminOnly: true },
+    { id: "history", label: "history.title" },
+  ];
+  return categories.filter((c) => isAdmin || !c.adminOnly);
+}
 
 /** Every Module's staff navigation counts, keyed by Module id. */
 export async function guideCounts(supabase: Client, i18n: I18n): Promise<Record<string, GuideCounts>> {

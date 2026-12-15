@@ -89,9 +89,15 @@
     "showMore": "Show more",
     "showFewer": "Show fewer",
     "pendingSubmission": "Uni plan to review",
-    "searchPlaceholder": "Search student…",
-    "searchLabel": "Search student",
-    "clearSearch": "Clear search"
+    "searchPlaceholder": "Search students, groups, clubs and pages…",
+    "searchLabel": "Search",
+    "clearSearch": "Clear search",
+    "administration": "Administration",
+    "pagesOf": "Pages of {area}",
+    "searchStudents": "Students",
+    "searchGroups": "Groups",
+    "searchClubs": "Clubs",
+    "searchPages": "Pages"
   },
   "login": {
     "title": "Sign in",
@@ -143,6 +149,7 @@
     "updating": "Updating",
     "untilTime": "until {time}",
     "noMatch": "No student matches “{query}”",
+    "searching": "Searching for “{query}”",
     "daySchedule": "Day schedule",
     "dayNow": "now",
     "dayError": "Couldn't load the day schedule.",
@@ -355,9 +362,6 @@
     "new": "New club"
   },
   "roster": {
-    "hub": {
-      "activeStudents": "{count, plural, one {# active student} other {# active students}}"
-    },
     "tabs": {
       "label": "Student page sections",
       "overview": "Overview"
@@ -375,6 +379,10 @@
     "delete": "Delete location",
     "systemBadge": "System · {role}"
   },
+  "administration": {
+    "title": "Administration",
+    "categories": "Administration categories"
+  },
   "settings": {
     "title": "Settings",
     "holidayMode": "Holiday mode",
@@ -383,6 +391,13 @@
     "holidayNote": "Turn it on for an unplanned closure; planned holidays go in Holiday periods below. While on, every student’s uni plan is paused, so students show at group activities or at the facility. One-off entries still apply.",
     "appearance": "Appearance",
     "appearanceNote": "Light, dark, or follow your device. Saved on this device.",
+    "account": "Account",
+    "name": "Name",
+    "email": "Email",
+    "role": "Role",
+    "language": "Language",
+    "languageNote": "The language of the app. Saved on this device.",
+    "notifications": "Notifications",
     "uniPlansExpectedFrom": "Uni plans expected from",
     "uniPlansExpectedFromNote": "When a new semester starts, set its first day. Uni plans that haven’t changed since then are marked out of date, and those students are asked on My week to send a new one. The board keeps using their plans. Clear the date to flag nobody.",
     "notSet": "not set",
@@ -468,7 +483,11 @@
     "today": "Today",
     "clear": "Clear",
     "dateOf": "{label} date",
-    "timeOf": "{label} time"
+    "timeOf": "{label} time",
+    "openClock": "Open clock",
+    "clock": "Clock",
+    "hour": "Hour",
+    "minute": "Minute"
   },
   "roles": {
     "pending": "Awaiting approval",
@@ -901,12 +920,6 @@
       "group": "Group",
       "noStudents": "No active students yet."
     },
-    "hub": {
-      "atFacility": "{count} at the Facility now",
-      "withWaiting": "{atFacility} · {waiting}",
-      "now": "Now: {label}",
-      "nowUntil": "Now: {label} until {time}"
-    },
     "notifications": {
       "uniPlanWaiting": {
         "label": "Uni plan submission waiting",
@@ -951,12 +964,20 @@
     },
     "hub": {
       "open": "{count, plural, one {# roll call open} other {# roll calls open}}",
-      "continue": "Continue {title} ({when})",
-      "none": "No roll calls yet",
-      "noneOpen": "No roll calls open",
-      "lastSaved": "{title} saved {when}: {counts}",
-      "lastSavedEmpty": "{title} saved {when}",
-      "markCount": "{name} {count}"
+      "continue": "Continue {title} ({when})"
+    },
+    "home": {
+      "title": "Attendance",
+      "today": "Today",
+      "week": "This week",
+      "none": "No Roll calls yet",
+      "recent": "Last 7 days",
+      "previous": "The 7 days before",
+      "trendLabel": "Daily attendance rate, last 14 days",
+      "day": "Day",
+      "rate": "Rate",
+      "gap": "No Roll calls",
+      "report": "Open the Attendance report"
     },
     "overview": {
       "title": "Roll calls",
@@ -1274,7 +1295,6 @@
     "settingsLink": "Notification settings",
     "settings": {
       "title": "Notification settings",
-      "backToInbox": "Back to inbox",
       "deviceTitle": "This device",
       "deviceDescription": "Receive push notifications on this browser or Home Screen app. Turning it off only affects this device.",
       "pushToggleLabel": "Push notifications on this device",
@@ -1355,18 +1375,13 @@
   "duties": {
     "name": "Duties",
     "nav": {
-      "active": "Duties",
+      "active": "Active plan",
+      "dutyPlan": "Duty plan",
       "archive": "Archive",
-      "myDuties": "Duties"
+      "myDuties": "Duties",
+      "draft": "Draft"
     },
     "hub": {
-      "noPlan": "No duty plan published yet",
-      "noActiveTypes": "No active duty types",
-      "allCovered": "{count, plural, one {# duty covered} other {All # duties covered}}",
-      "coverage": "{covered} of {total, plural, one {# duty} other {# duties}} covered",
-      "unassigned": "{count} unassigned",
-      "inactiveStudents": "{count, plural, one {# inactive student} other {# inactive students}}",
-      "withGaps": "{coverage} · {gaps}",
       "guideGaps": "{count, plural, one {# duty gap} other {# duty gaps}}"
     },
     "my": {
@@ -1709,10 +1724,21 @@
       "removed": "Removed: {duties}",
       "renumber": "The rounds will be renumbered to follow the new publish time.",
       "notified": "{count, plural, =0 {Nobody is notified.} one {# student will be notified: {names}} other {# students will be notified: {names}}}"
+    },
+    "home": {
+      "title": "Duty plan",
+      "noActivePlan": "No active plan",
+      "nobody": "Nobody assigned"
     }
   },
   "studentHome": {
     "partFailed": "This part of Home could not be loaded. The rest still works."
+  },
+  "staffHome": {
+    "needsAttention": "Needs attention",
+    "partFailed": "This part of Home could not be loaded. The rest still works.",
+    "boardNow": "Board now",
+    "holidays": "Holidays"
   },
   "onboarding": {
     "welcome": {
@@ -1725,13 +1751,9 @@
         "title": "Your sections",
         "body": "Everything you can open lives here. Tap a section to go to it."
       },
-      "apps": {
-        "title": "Switch apps",
-        "body": "The nine-dot button lists every part of uniyurt you can use, such as the Roster and Settings."
-      },
       "search": {
-        "title": "Find a student",
-        "body": "Search for a student by name from anywhere in the app."
+        "title": "Find anything",
+        "body": "Search for a student, group, club or page from anywhere in the app."
       },
       "bell": {
         "title": "Notifications",
@@ -1747,5 +1769,15 @@
     "next": "Next",
     "finish": "Get started",
     "skip": "Skip"
+  },
+  "pageActions": {
+    "label": "Actions",
+    "searchStudents": "Search students",
+    "continueRollCall": "Continue roll call"
+  },
+  "summaryCards": {
+    "exceptionsNone": "No one-off entries in the next 24 hours.",
+    "exceptionsMore": "+{count} more",
+    "uniPlansNone": "No uni plans waiting for review."
   }
 }

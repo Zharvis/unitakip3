@@ -1,5 +1,5 @@
 // The shape a Module's manifest takes (ADR 0004), and how the shell resolves manifests into
-// navigation: active Module, sidebar/dock tabs, mobile overflow promotion, and attention counts.
+// navigation: the fixed sidebar tree (ADR 0016), the phone's tab bar and an area's tab row.
 // Client-safe and Module-agnostic: the Module registry (modules/registry.ts) hands the Core the
 // real manifests.
 import type { ReactElement } from "react";
@@ -23,8 +23,6 @@ export type GuideSection = {
   href: string;
   label: MessageKey;
   icon: ManifestIcon;
-  /** Also a shortcut on the Module's tile on Home. */
-  shortcut?: boolean;
   /** Shown only to Users holding this grant (e.g. Roll calls for Roll call takers). */
   grant?: Grant;
   /**
@@ -32,7 +30,19 @@ export type GuideSection = {
    * first, 0 by default, ties in Module order (e.g. My attendance after Duties).
    */
   drawerOrder?: number;
+  /**
+   * A page inside another section's page (the Uni plan, a tab in My week), not an area of its own
+   * in the fixed Navigation's sidebar.
+   */
+  nested?: boolean;
 };
+
+/**
+ * A page the search palette finds beyond the sidebar's: a place inside Administration (a section
+ * of the Module's category) or another name for one of the Module's pages. A page already in the
+ * Navigation at `href` keeps its own name and gains `label` as another word that finds it.
+ */
+export type SearchPage = { href: string; label: MessageKey };
 
 /** A Notification kind a Module (or Core) declares (client-safe metadata). */
 export type NotificationKindMeta = {
@@ -61,6 +71,11 @@ export type ModuleManifest = {
   id: string;
   name: MessageKey;
   icon: ManifestIcon;
+  /**
+   * What the staff sidebar calls the Module's area: named after its main page, never after the
+   * Module (ADR 0016). Defaults to the first section's label.
+   */
+  areaLabel?: MessageKey;
   /** The URL prefixes the Module owns; a page belongs to it at a prefix or below it. */
   prefixes: readonly string[];
   /**
@@ -68,6 +83,8 @@ export type ModuleManifest = {
    * with a `grant` is there only for Users holding it.
    */
   sections: Record<Shell, readonly GuideSection[]>;
+  /** Pages the search palette finds besides its sections (no Core code names a Module's URLs, ADR 0003). */
+  searchPages?: readonly SearchPage[];
   /** Notification kinds this Module sends, in display order; empty/omitted if none. */
   notifications?: readonly NotificationKindMeta[];
 };
@@ -82,7 +99,7 @@ export type RosterArea = Pick<ModuleManifest, "id" | "name" | "icon" | "prefixes
 export type GuideCounts = Record<string, { n: number; label: string }>;
 
 /** Icon tokens for Core navigation items so `shellNav` stays JSX-free. */
-export type CoreNavIcon = "home" | "inbox" | "history" | "settings" | "admin";
+export type CoreNavIcon = "home" | "inbox" | "history" | "settings" | "admin" | "account";
 
 /** A badge count on a navigation item: server-formatted (Module) or count-keyed (Core). */
 export type ShellNavBadge =
@@ -98,36 +115,58 @@ export type ShellNavItem = {
   count: ShellNavBadge | null;
 } & ({ coreIcon: CoreNavIcon; icon?: never } | { icon: ManifestIcon; coreIcon?: never });
 
-/** One visible Module entry in the 9-dot app switcher. */
-export type ShellModuleItem<M extends ModuleManifest = ModuleManifest> = {
-  module: M;
-  firstHref: string;
-  active: boolean;
-  badge: { n: number; label: string } | null;
-};
+/**
+ * One category of Administration (`/administration/<id>`): General, one per Module that has
+ * settings (the Module's id), Users (admins only) and History. Administration's own
+ * sub-navigation lists them.
+ */
+export type AdministrationCategory = { id: string; label: MessageKey; adminOnly?: true };
+
+/** Where Administration lives; its categories are the pages below it. */
+export const ADMINISTRATION_HREF = "/administration";
+
+/** The page of the Administration category `id`. */
+export const administrationCategoryHref = (id: string) => `${ADMINISTRATION_HREF}/${id}`;
+
+/** One area of the fixed sidebar: its main page, the pages under it (none for a flat entry) and their badge total. */
+export type NavArea = ShellNavItem & { id: string; pages: ShellNavItem[] };
 
 /**
- * One category of Settings (`/settings/<id>`): General with the settings icon, then one per Module
- * that has settings, with the Module's icon. On Settings pages the shell's guide lists these.
+ * The fixed Navigation on a computer (ADR 0016): the same sidebar tree on every page, of which
+ * only the `current` flags depend on the path, and the items at the bottom of the sidebar.
  */
-export type SettingsCategory = { id: string; label: MessageKey } & (
-  | { coreIcon: CoreNavIcon; icon?: never }
-  | { icon: ManifestIcon; coreIcon?: never }
-);
+export type FixedNavigation = {
+  areas: NavArea[];
+  bottom: {
+    /** Staff only; with the pending-Users badge for admins. */
+    administration: ShellNavItem | null;
+    bell: ShellNavItem;
+  };
+};
 
-/** Where Settings lives; its categories are the pages below it. */
-export const SETTINGS_HREF = "/settings";
+/** One of the five fixed icon-only tabs of the phone's bar. Its `label` is the tab's accessible name. */
+export type TabBarItem = {
+  key: string;
+  /** Where the tab goes; null for the account menu, which opens a popover instead. */
+  href: string | null;
+  label: MessageKey;
+  current: boolean;
+  /** A dot on the icon: unread Notifications on Home, a non-zero badge on an area's tab. */
+  dot: boolean;
+} & ({ coreIcon: CoreNavIcon; icon?: never } | { icon: ManifestIcon; coreIcon?: never });
 
-/** The page of the Settings category `id`. */
-export const settingsHref = (id: string) => `${SETTINGS_HREF}/${id}`;
+/** The pages of the current area as a row of tabs at the top of the page. */
+export type AreaTabs = {
+  /** The area's name, for the row's accessible name. */
+  area: MessageKey;
+  items: ShellNavItem[];
+};
 
 export type ShellNavInput = {
   shell: Shell;
   path: string;
-  /** The Roster, where the shell has one (staff); its sections are the guide on its pages. */
+  /** The Roster, where the shell has one (staff). */
   roster?: RosterArea;
-  /** Settings' categories, in order (staff only); the guide shows them on Settings pages. */
-  settings?: readonly SettingsCategory[];
   isAdmin?: boolean;
   /** The grants the User holds, which add sections to the shell (see GuideSection.grant). */
   grants?: readonly Grant[];
@@ -136,31 +175,14 @@ export type ShellNavInput = {
   pendingUsers?: number;
 };
 
-export type ShellNavState<M extends ModuleManifest = ModuleManifest> = {
-  visibleModules: ShellModuleItem<M>[];
-  activeModule: M | null;
-  home: { href: string; current: boolean };
-  /** Core apps shown as tiles after the Modules in the 9-dot switcher: the Roster first (staff), no Home or Settings, Admin only for admins. */
-  coreItems: ShellNavItem[];
-  /** Whether the page is in the Roster (a plan editor under its URLs included), whose sections the guide then shows. */
-  rosterActive: boolean;
-  /** Whether the page is in Settings, whose categories the guide then shows. */
-  settingsActive: boolean;
-  /**
-   * Focused sidebar and mini-rail items. Staff: the active Module's sections, the Roster's on its
-   * pages, Settings' categories on Settings pages, or Core tabs on other Core pages. A Student
-   * account: one flat list on every page (ADR 0012).
-   */
-  sidebarItems: ShellNavItem[];
-  /** Up to 4 section tabs in the mobile floating dock (active overflow section promoted to slot 4). */
-  mobileTabs: ShellNavItem[];
-  /** Tabs pushed out of the mobile dock into the mobile switcher sheet (a Student account's drawer, which has more than 4). */
-  overflowTabs: ShellNavItem[];
-  /** Total pending count across non-active Modules and Admin (when not already on `/admin`). */
-  otherAttention: number;
+export type ShellNavState = {
+  /** The fixed Navigation of a computer's sidebar. */
+  navigation: FixedNavigation;
+  /** The phone's floating tab bar: five items, the same on every page for a kind of User. */
+  tabBar: TabBarItem[];
+  /** The page's own tab row (a Student account's My week, which holds the Uni plan), or null where a page shows none. Staff have none (ADR 0016). */
+  areaTabs: AreaTabs | null;
 };
-
-const MOBILE_DOCK_MAX_TABS = 4;
 
 /** The current path under one of `prefix`'s whole segments: "/board" owns "/board/x", not "/boards". */
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
@@ -177,11 +199,6 @@ export function sectionsFor(
   grants: readonly Grant[] = [],
 ): readonly GuideSection[] {
   return module.sections[shell].filter((s) => !s.grant || grants.includes(s.grant));
-}
-
-/** The shortcuts on a Module's (or the Roster's) tile on Home for `shell` and `grants`: its sections marked `shortcut`, in order. */
-export function shortcuts(module: Pick<ModuleManifest, "sections">, shell: Shell, grants: readonly Grant[] = []): readonly GuideSection[] {
-  return sectionsFor(module, shell, grants).filter((s) => s.shortcut);
 }
 
 /** Whether `path` is the page at `href` or below it. */
@@ -202,51 +219,20 @@ export function currentSection(path: string | undefined, rows: readonly { href: 
   return best;
 }
 
-function moduleBadge(moduleId: string, counts: Record<string, GuideCounts>): { n: number; label: string } | null {
-  const modCounts = counts[moduleId];
-  if (!modCounts) return null;
-  let total = 0;
-  const labels: string[] = [];
-  for (const entry of Object.values(modCounts)) {
-    if (entry.n > 0) {
-      total += entry.n;
-      labels.push(entry.label);
-    }
-  }
-  return total > 0 ? { n: total, label: labels.join(" · ") } : null;
-}
-
 /**
- * Resolves the shell's full navigation state for `shell` at `path`: visible Modules in the 9-dot
- * switcher, active Module, focused sidebar/mini-rail tabs, mobile floating dock tabs + overflow
- * promotion, and the switcher's attention rollup.
+ * Resolves the shell's navigation for `shell` at `path`: the sidebar's fixed tree, the phone's
+ * tab bar and the current area's tab row. Only the `current` flags depend on the path.
  */
 export function shellNav<M extends ModuleManifest>(
   modules: readonly M[],
-  { shell, path, roster, settings = [], isAdmin = false, grants = [], counts = {}, unread = 0, pendingUsers = 0 }: ShellNavInput,
-): ShellNavState<M> {
+  { shell, path, roster, isAdmin = false, grants = [], counts = {}, unread = 0, pendingUsers = 0 }: ShellNavInput,
+): ShellNavState {
   const sectionsOf = (m: M) => sectionsFor(m, shell, grants);
-  // A Student account sees no Modules (ADR 0012): its drawer lists every page it may open, flat.
-  const student = shell === "student";
-  const visible = student ? [] : modules.filter((m) => sectionsOf(m).length > 0);
-  // The Roster is an area of its own, like an active Module: its guide lists its sections. It is
-  // found by its own prefixes and never among the Modules, so a Module's page under one of its
-  // URLs (a plan editor) shows as the Roster.
   const rosterSections = roster ? sectionsFor(roster, shell, grants) : [];
-  const rosterActive = rosterSections.length > 0 && findModule([roster!], path) !== null;
-  const activeModule = rosterActive ? null : findModule(visible, path);
-
-  const visibleModules: ShellModuleItem<M>[] = visible.map((mod) => ({
-    module: mod,
-    firstHref: sectionsOf(mod)[0].href,
-    active: activeModule?.id === mod.id,
-    badge: moduleBadge(mod.id, counts),
-  }));
 
   const homeHref = shell === "staff" ? "/home" : "/me";
-  const inboxHref = shell === "staff" ? "/inbox" : "/me/inbox";
   const home = { href: homeHref, current: path === homeHref };
-
+  const inboxHref = shell === "staff" ? "/inbox" : "/me/inbox";
   const inboxItem: ShellNavItem = {
     key: "inbox",
     href: inboxHref,
@@ -256,166 +242,243 @@ export function shellNav<M extends ModuleManifest>(
     count: unread > 0 ? { n: unread, labelKey: "inbox.bellUnread" } : null,
   };
 
-  const settingsItem: ShellNavItem = {
-    key: "settings",
-    href: SETTINGS_HREF,
-    label: "nav.settings",
-    coreIcon: "settings",
-    current: isCurrent(path, { href: SETTINGS_HREF }),
-    count: null,
-  };
-
-  const historyItem: ShellNavItem = {
-    key: "history",
-    href: "/history",
-    label: "nav.history",
-    coreIcon: "history",
-    current: isCurrent(path, { href: "/history" }),
-    count: null,
-  };
-
-  const adminItems: ShellNavItem[] = isAdmin
-    ? [
-        {
-          key: "admin",
-          href: "/admin",
-          label: "nav.admin",
-          coreIcon: "admin",
-          current: isCurrent(path, { href: "/admin" }),
-          count: pendingUsers > 0 ? { n: pendingUsers, labelKey: "nav.pendingUsers" } : null,
-        },
-      ]
-    : [];
-
-  const rosterEntry: ShellNavItem[] =
-    roster && rosterSections.length > 0
-      ? [
-          {
-            key: roster.id,
-            href: rosterSections[0].href,
-            label: roster.name,
-            icon: roster.icon,
-            current: rosterActive,
-            count: null,
-          },
-        ]
-      : [];
-  const rosterCurrent = rosterActive ? currentSection(path, rosterSections) : null;
-  const rosterItems: ShellNavItem[] = rosterActive
-    ? rosterSections.map((s) => ({
-        key: `${roster!.id}:${s.href}`,
-        href: s.href,
-        label: s.label,
-        icon: s.icon,
-        current: rosterCurrent === s.href,
-        count: null,
-      }))
-    : [];
-
-  const coreItems: ShellNavItem[] = student ? [] : [...rosterEntry, historyItem, ...adminItems];
-
-  const moduleItems: ShellNavItem[] = activeModule
-    ? (() => {
-        const secs = sectionsOf(activeModule);
-        const cur = currentSection(path, secs);
-        return secs.map((s) => ({
-          key: `${activeModule.id}:${s.href}`,
-          href: s.href,
-          label: s.label,
-          icon: s.icon,
-          current: cur === s.href,
-          count: counts[activeModule.id]?.[s.href] ?? null,
-        }));
-      })()
-    : [];
-
-  const coreBarItems: ShellNavItem[] = student
-    ? studentDrawer(modules, sectionsOf, path, counts, home, inboxItem)
-    : [inboxItem, historyItem, settingsItem, ...adminItems];
-
-  // Settings is an area of its own: its guide lists the categories, like a Module's sections.
-  const settingsActive = shell === "staff" && settings.length > 0 && isCurrent(path, { href: SETTINGS_HREF });
-  const settingsItems: ShellNavItem[] = settingsActive
-    ? settings.map(({ id, label, icon, coreIcon }) => {
-        const href = settingsHref(id);
-        const base = { key: `settings:${id}`, href, label, current: isCurrent(path, { href }), count: null };
-        return coreIcon ? { ...base, coreIcon } : { ...base, icon: icon! };
-      })
-    : [];
-
-  const sidebarItems = student ? coreBarItems : activeModule ? moduleItems : rosterActive ? rosterItems : settingsActive ? settingsItems : coreBarItems;
-
-  // Cap mobile floating dock at 4 section tabs (+ rightmost circular 9-dot button = 5 targets).
-  // If the current page is in the overflow (>= 4), promote it into slot 4.
-  let mobileTabs: ShellNavItem[];
-  let overflowTabs: ShellNavItem[];
-  if (sidebarItems.length <= MOBILE_DOCK_MAX_TABS) {
-    mobileTabs = sidebarItems;
-    overflowTabs = [];
-  } else {
-    const activeIdx = sidebarItems.findIndex((item) => item.current);
-    if (activeIdx >= MOBILE_DOCK_MAX_TABS) {
-      mobileTabs = [...sidebarItems.slice(0, MOBILE_DOCK_MAX_TABS - 1), sidebarItems[activeIdx]];
-      overflowTabs = sidebarItems.filter((_, idx) => idx >= MOBILE_DOCK_MAX_TABS - 1 && idx !== activeIdx);
-    } else {
-      mobileTabs = sidebarItems.slice(0, MOBILE_DOCK_MAX_TABS);
-      overflowTabs = sidebarItems.slice(MOBILE_DOCK_MAX_TABS);
-    }
-  }
-
-  let otherAttention = 0;
-  for (const entry of visibleModules) {
-    if (!entry.active) otherAttention += entry.badge?.n ?? 0;
-  }
-  if (shell === "staff" && isAdmin && !isCurrent(path, { href: "/admin" })) {
-    otherAttention += pendingUsers;
-  }
-
-  return {
-    visibleModules,
-    activeModule,
+  const navigation = fixedNavigation({
+    shell,
+    path,
+    modules,
+    sectionsOf,
+    roster,
+    rosterSections,
+    counts,
     home,
-    coreItems,
-    rosterActive,
-    settingsActive,
-    sidebarItems,
-    mobileTabs,
-    overflowTabs,
-    otherAttention,
+    inboxItem,
+    isAdmin,
+    pendingUsers,
+  });
+  return {
+    navigation,
+    tabBar: tabBarOf(shell, navigation.areas, unread > 0),
+    areaTabs: areaTabsOf(shell, path, navigation.areas, modules.flatMap(sectionsOf)),
   };
 }
 
+/** The areas the staff tab bar has a tab for, after Home; each tab goes to the area's first page. */
+const STAFF_TAB_AREAS = [
+  { key: "board", area: "schedules" },
+  { key: "attendance", area: "attendance" },
+  { key: "students", area: "roster" },
+] as const;
+
+/** The pages a Student account's tab bar has a tab for, after Home (Roll call takers get no more). */
+const STUDENT_TAB_PAGES = [
+  { key: "week", href: "/me/week" },
+  { key: "duties", href: "/me/duties" },
+  { key: "attendance", href: "/me/attendance" },
+] as const;
+
+const accountTab: TabBarItem = { key: "account", href: null, label: "nav.account", coreIcon: "account", current: false, dot: false };
+
 /**
- * A Student account's flat drawer (ADR 0012): Home, every Module's sections for it in Module
- * order (unless a section's `drawerOrder` moves it), the Inbox, then the sections a grant adds (Roll calls for a Roll call taker). Home is
- * current only on itself; elsewhere the longest matching href is.
+ * The phone's five fixed tabs (ADR 0016): Home, then three areas, then the account menu. A tab is
+ * dotted when its area has a non-zero badge, Home when anything is unread.
  */
-function studentDrawer<M extends ModuleManifest>(
-  modules: readonly M[],
-  sectionsOf: (m: M) => readonly GuideSection[],
+function tabBarOf(shell: Shell, areas: readonly NavArea[], unread: boolean): TabBarItem[] {
+  const home = areas[0];
+  const homeTab: TabBarItem = { key: "home", href: home.href, label: "nav.home", coreIcon: "home", current: home.current, dot: unread };
+  const tab = (key: string, area: NavArea | undefined, first: ShellNavItem | undefined = area): TabBarItem[] =>
+    area && first
+      ? [
+          {
+            key,
+            href: first.href,
+            label: first.label,
+            current: area.current,
+            dot: area.count !== null,
+            ...(first.coreIcon ? { coreIcon: first.coreIcon } : { icon: first.icon! }),
+          } as TabBarItem,
+        ]
+      : [];
+  const rest =
+    shell === "staff"
+      ? STAFF_TAB_AREAS.flatMap(({ key, area }) => {
+          const found = areas.find((a) => a.id === area);
+          // The tab shows the area's main page's icon and name (the Roster's is "Students").
+          return tab(key, found, found?.pages[0]);
+        })
+      : STUDENT_TAB_PAGES.flatMap(({ key, href }) => tab(key, areas.find((a) => a.href === href)));
+  return [homeTab, ...rest, accountTab];
+}
+
+/**
+ * The tab row of the page at `path`: only a Student account's My week has one, holding the Uni plan
+ * (a nested section). Staff reach an area's other pages through summary cards on its pages (ADR 0016).
+ */
+function areaTabsOf(
+  shell: Shell,
   path: string,
-  counts: Record<string, GuideCounts>,
-  home: { href: string; current: boolean },
-  inboxItem: ShellNavItem,
-): ShellNavItem[] {
-  const sections = modules.flatMap((m) => sectionsOf(m).map((s) => ({ module: m, section: s })));
-  const ungranted = sections
-    .filter((e) => !e.section.grant)
-    .toSorted((a, b) => (a.section.drawerOrder ?? 0) - (b.section.drawerOrder ?? 0));
-  const granted = sections.filter((e) => e.section.grant);
-  const current = currentSection(path, [...sections.map((e) => e.section), inboxItem]);
-  const sectionItem = (e: (typeof sections)[number]): ShellNavItem => ({
-    key: `${e.module.id}:${e.section.href}`,
-    href: e.section.href,
-    label: e.section.label,
-    icon: e.section.icon,
-    current: current === e.section.href,
-    count: counts[e.module.id]?.[e.section.href] ?? null,
-  });
-  return [
-    { key: "home", href: home.href, label: "nav.home", coreIcon: "home", current: home.current, count: null },
-    ...ungranted.map(sectionItem),
-    { ...inboxItem, current: current === inboxItem.href },
-    ...granted.map(sectionItem),
-  ];
+  areas: readonly NavArea[],
+  sections: readonly GuideSection[],
+): AreaTabs | null {
+  if (shell === "staff") return null;
+  const exact = (items: readonly ShellNavItem[]): ShellNavItem[] | null =>
+    items.length > 1 && items.some((i) => i.href === path) ? items.map((i) => ({ ...i, current: i.href === path })) : null;
+  // The nested sections of a page (the Uni plan in My week), as tabs beside it.
+  const parent = areas
+    .filter((a) => sections.some((s) => s.nested && under(s.href, a.href)))
+    .toSorted((a, b) => b.href.length - a.href.length)[0];
+  if (!parent) return null;
+  const nested = sections.filter((s) => s.nested && under(s.href, parent.href));
+  const items = exact([
+    { key: parent.key, href: parent.href, label: parent.label, icon: parent.icon!, current: false, count: parent.count },
+    ...nested.map((s): ShellNavItem => ({ key: s.href, href: s.href, label: s.label, icon: s.icon, current: false, count: null })),
+  ]);
+  return items ? { area: parent.label, items } : null;
+}
+
+/** The count badge of a page: a Module's own, when it is above zero. */
+const pageBadge = (counts: GuideCounts | undefined, href: string): ShellNavBadge | null => {
+  const entry = counts?.[href];
+  return entry && entry.n > 0 ? entry : null;
+};
+
+/**
+ * The fixed Navigation (ADR 0016) for `shell`: staff get Home, then each Module's area (labelled
+ * after its main page) with its sections as pages, then the Roster; a Student account gets Home
+ * and one flat entry per page (the Uni plan sits inside My week). Nothing in the tree depends on
+ * `path` except which entries are current.
+ */
+function fixedNavigation<M extends ModuleManifest>({
+  shell,
+  path,
+  modules,
+  sectionsOf,
+  roster,
+  rosterSections,
+  counts,
+  home,
+  inboxItem,
+  isAdmin,
+  pendingUsers,
+}: {
+  shell: Shell;
+  path: string;
+  modules: readonly M[];
+  sectionsOf: (m: M) => readonly GuideSection[];
+  roster?: RosterArea;
+  rosterSections: readonly GuideSection[];
+  counts: Record<string, GuideCounts>;
+  home: { href: string; current: boolean };
+  inboxItem: ShellNavItem;
+  isAdmin: boolean;
+  pendingUsers: number;
+}): FixedNavigation {
+  const homeArea: NavArea = {
+    id: "home",
+    key: "home",
+    href: home.href,
+    label: "nav.home",
+    coreIcon: "home",
+    current: home.current,
+    count: null,
+    pages: [],
+  };
+  const staff = shell === "staff";
+
+  const pagesOf = (id: string, sections: readonly GuideSection[], own?: GuideCounts): ShellNavItem[] => {
+    const cur = currentSection(path, sections);
+    return sections.map((s) => ({
+      key: `${id}:${s.href}`,
+      href: s.href,
+      label: s.label,
+      icon: s.icon,
+      current: cur === s.href,
+      count: pageBadge(own, s.href),
+    }));
+  };
+  const total = (pages: readonly ShellNavItem[]): ShellNavBadge | null => {
+    const counted = pages.flatMap((p) => (p.count && "label" in p.count ? [p.count] : []));
+    const n = counted.reduce((sum, c) => sum + c.n, 0);
+    return n > 0 ? { n, label: counted.map((c) => c.label).join(" · ") } : null;
+  };
+
+  let areas: NavArea[];
+  if (staff) {
+    const moduleAreas = modules.flatMap((m): NavArea[] => {
+      const sections = sectionsOf(m);
+      if (sections.length === 0) return [];
+      const pages = pagesOf(m.id, sections, counts[m.id]);
+      return [
+        {
+          id: m.id,
+          key: m.id,
+          href: sections[0].href,
+          label: m.areaLabel ?? sections[0].label,
+          icon: m.icon,
+          // A Roster page (a plan editor) is the Roster's, whichever Module's route it is.
+          current: !findModule(roster ? [roster] : [], path) && findModule([m], path) !== null,
+          count: total(pages),
+          pages,
+        },
+      ];
+    });
+    const rosterArea: NavArea[] =
+      roster && rosterSections.length > 0
+        ? [
+            {
+              id: roster.id,
+              key: roster.id,
+              href: rosterSections[0].href,
+              label: roster.name,
+              icon: roster.icon,
+              current: findModule([roster], path) !== null,
+              count: null,
+              pages: pagesOf(roster.id, rosterSections),
+            },
+          ]
+        : [];
+    areas = [homeArea, ...moduleAreas, ...rosterArea];
+  } else {
+    // Flat: every section a Student account may open, in the drawer's order (ADR 0012).
+    const sections = modules.flatMap((m) => sectionsOf(m).map((section) => ({ id: m.id, section })));
+    const ordered = [
+      ...sections.filter((e) => !e.section.grant).toSorted((a, b) => (a.section.drawerOrder ?? 0) - (b.section.drawerOrder ?? 0)),
+      ...sections.filter((e) => e.section.grant),
+    ].filter((e) => !e.section.nested);
+    // Home only on itself; elsewhere the longest matching href, a nested page (the Uni plan)
+    // counting for the entry it sits under (My week).
+    const cur = currentSection(path, sections.map((e) => e.section));
+    const curNested = sections.find((e) => e.section.nested && e.section.href === cur);
+    const parentHref = curNested
+      ? ordered
+          .filter((e) => under(curNested.section.href, e.section.href))
+          .toSorted((a, b) => b.section.href.length - a.section.href.length)[0]?.section.href
+      : undefined;
+    const flat = ordered.map(({ id, section }): NavArea => {
+      const current = cur === section.href || parentHref === section.href;
+      return {
+        id: `${id}:${section.href}`,
+        key: `${id}:${section.href}`,
+        href: section.href,
+        label: section.label,
+        icon: section.icon,
+        current,
+        count: pageBadge(counts[id], section.href),
+        pages: [],
+      };
+    });
+    areas = [homeArea, ...flat];
+  }
+
+  const bell: ShellNavItem = { ...inboxItem, key: "bell" };
+  const administration: ShellNavItem | null = staff
+    ? {
+        key: "administration",
+        href: ADMINISTRATION_HREF,
+        label: "nav.administration",
+        coreIcon: "admin",
+        current: isCurrent(path, { href: ADMINISTRATION_HREF }),
+        count: isAdmin && pendingUsers > 0 ? { n: pendingUsers, labelKey: "nav.pendingUsers" } : null,
+      }
+    : null;
+  return { areas, bottom: { administration, bell } };
 }

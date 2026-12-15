@@ -29,14 +29,22 @@ export function AddExceptionButton({
   locations,
   initial,
   variant = "secondary",
+  pageAction,
+  defaultOpen = false,
 }: {
   target: ExceptionTarget;
   locations: ExceptionFormProps["locations"];
   initial: Partial<ExceptionFields> | (() => Partial<ExceptionFields>);
   variant?: ButtonVariant;
+  /** Offer adding as a page action too (the phone's floating button), at this `order`. */
+  pageAction?: { order: number };
+  /** Start with the dialog open (the Exceptions page reached through its "add" link). */
+  defaultOpen?: boolean;
 }) {
   const { t } = useI18n();
-  const [start, setStart] = useState<Partial<ExceptionFields>>({});
+  const [start, setStart] = useState<Partial<ExceptionFields>>(() =>
+    defaultOpen ? (typeof initial === "function" ? initial() : initial) : {},
+  );
   const title =
     target.kind === "student"
       ? t("students.exceptions.forName", { name: target.name })
@@ -47,6 +55,8 @@ export function AddExceptionButton({
       icon={<CalendarPlus aria-hidden />}
       title={title}
       variant={variant}
+      defaultOpen={defaultOpen}
+      pageAction={pageAction && { key: "exception", icon: <CalendarPlus />, order: pageAction.order }}
       onOpen={() => setStart(typeof initial === "function" ? initial() : initial)}
     >
       <ExceptionDialogForm target={target} locations={locations} initial={start} />

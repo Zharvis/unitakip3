@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
-import { check } from "@/lib/action";
 import * as board from "@/modules/schedules/board";
 import { getGroups, groupOf } from "@/lib/groups";
+import { activeWithMemberships } from "@/lib/students";
 import { getLocations } from "@/modules/schedules/data";
 import { groupFilter } from "@/lib/group-kind";
 import * as holiday from "@/modules/schedules/holiday";
@@ -12,15 +12,21 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { BoardView, type BoardStudent } from "./board-view";
 import type { BoardDays } from "./day-preview";
 import { BoardSkeleton } from "@/components/skeleton";
+import { BoardSummaryCards } from "@/modules/schedules/components/board-summary-cards";
 
 export const generateMetadata = pageTitle("nav.board");
 
 export default async function BoardPage({ searchParams }: PageProps<"/[lang]/board">) {
   const { t } = await getI18n();
   return (
-    <Suspense fallback={<BoardSkeleton label={t("board.loading")} />}>
-      <Board searchParams={searchParams} />
-    </Suspense>
+    <>
+      <Suspense fallback={<BoardSkeleton label={t("board.loading")} />}>
+        <Board searchParams={searchParams} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <BoardSummaryCards />
+      </Suspense>
+    </>
   );
 }
 
@@ -50,11 +56,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
     board.next(supabase, t, instant),
     // Membership (Groups and Clubs) is current, not dated: the Group filter uses today's members at
     // any shown instant.
-    supabase
-      .from("students")
-      .select("id, public_id, first_name, last_name, outside_paused, group_members(group_id, group_kind)")
-      .eq("is_active", true)
-      .then(check),
+    activeWithMemberships(supabase),
     getLocations(supabase),
     getGroups(supabase),
     // Whether a Uni plan is on file is current, like membership; whether Holiday mode pauses
@@ -65,7 +67,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
 
   const groupPublicId = groupFilter(group, groups)?.publicId ?? null;
 
-  const studentById = new Map(students.data.map((s) => [s.id, s]));
+  const studentById = new Map(students.map((s) => [s.id, s]));
 
   const rows: BoardStudent[] = [...nowById.values()].flatMap((now) => {
     const s = studentById.get(now.studentId);
@@ -73,12 +75,12 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
     return [
       {
         id: s.id,
-        publicId: s.public_id,
-        name: t("common.fullName", { first: s.first_name, last: s.last_name }),
-        outsidePaused: s.outside_paused,
-        groupIds: s.group_members.map((m) => m.group_id),
+        publicId: s.publicId,
+        name: t("common.fullName", { first: s.firstName, last: s.lastName }),
+        outsidePaused: s.outsidePaused,
+        groupIds: s.memberships.map((m) => m.group_id),
         // Clubs don't split a room.
-        groupId: groupOf(s.group_members),
+        groupId: groupOf(s.memberships),
         locationId: now.locationId,
         byDefault: now.block.source === "default",
         uniPlanMissing: uniPlanMissing.has(s.id),

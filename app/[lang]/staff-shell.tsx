@@ -10,19 +10,20 @@ import { getI18n } from "@/lib/i18n/server";
 import { getVapidPublicKey, unreadCount } from "@/lib/notifications-server";
 import { roster } from "@/lib/roster";
 import * as onboarding from "@/lib/onboarding";
+import * as groups from "@/lib/groups";
 import * as students from "@/lib/students";
 import * as users from "@/lib/users";
-import { guideCounts, manifests, settingsCategories, shellLanding } from "@/modules/registry";
+import { administrationCategories, guideCounts, manifests, shellLanding } from "@/modules/registry";
 
-/** Staff Home, reachable from the 9-dot app switcher. */
-const HOME = "/home";
+/** Where the wordmark goes: Staff Home. */
+const LANDING = shellLanding("staff");
 
-/** Where the wordmark goes: the Live board, where staff open the app. */
-const LANDING = shellLanding("staff") ?? HOME;
+/** Where a search from another page lands: the Live board, which filters its rooms by the query. */
+const SEARCH_HREF = "/board";
 
 /**
- * The staff shell: top bar with search, bell, 9-dot app switcher and account avatar; focused
- * current-module sidebar on desktop and floating capsule bottom dock on phones. The (staff) route
+ * The staff shell: on a computer one fixed sidebar (ADR 0016) with every area, and Administration,
+ * the bell and the account menu at its bottom; on phones five fixed tabs in a floating bar. The (staff) route
  * group's layout, and the staff side of the (roll-calls) one.
  */
 export function StaffShell({ children }: { children: React.ReactNode }) {
@@ -30,10 +31,9 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
     <AppShell
       shell="staff"
       landing={LANDING}
-      searchHref={LANDING}
+      searchHref={SEARCH_HREF}
       modules={manifests}
       roster={roster}
-      settings={settingsCategories}
       sessionBridge={
         <Suspense fallback={null}>
           <StaffSessionBridge />
@@ -60,24 +60,26 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
 const loadSession = cache(async () => {
   const [{ supabase, staff }, i18n] = await Promise.all([requireStaff(), getI18n()]);
   const isAdmin = staff.role === "admin";
-  const [counts, pendingUsers, unread, welcome, active] = await Promise.all([
+  const [counts, pendingUsers, unread, welcome, active, allGroups] = await Promise.all([
     guideCounts(supabase, i18n),
     isAdmin ? users.countPending(supabase) : 0,
     unreadCount(supabase),
     onboarding.needsOnboarding(supabase),
     students.active(supabase, { groupId: null }),
+    groups.getGroups(supabase),
   ]);
-  // What the top-bar search suggests.
+  // What the search palette finds besides pages.
   const searchable = active.map((s) => ({
     id: s.id,
     publicId: s.publicId,
     name: i18n.t("common.fullName", { first: s.firstName, last: s.lastName }),
   }));
-  return { staff, isAdmin, pendingUsers, unread, counts, welcome, searchable };
+  const searchableGroups = allGroups.map((g) => ({ publicId: g.publicId, name: g.name, kind: g.kind }));
+  return { staff, isAdmin, pendingUsers, unread, counts, welcome, searchable, searchableGroups };
 });
 
 async function StaffSessionBridge() {
-  const { counts, isAdmin, pendingUsers, unread, searchable } = await loadSession();
+  const { counts, isAdmin, pendingUsers, unread, searchable, searchableGroups } = await loadSession();
   return (
     <ShellSessionSync
       counts={counts}
@@ -85,6 +87,8 @@ async function StaffSessionBridge() {
       pendingUsers={pendingUsers}
       unread={unread}
       students={searchable}
+      groups={searchableGroups}
+      administration={administrationCategories(isAdmin)}
     />
   );
 }
@@ -99,14 +103,14 @@ async function SessionMenu() {
         name={staff.fullName}
         email={staff.email}
         isAdmin={isAdmin}
-        settings
+        administration
         vapidPublicKey={getVapidPublicKey()}
       />
     </>
   );
 }
 
-/** Notification bell in the top bar, just before the 9-dot app switcher and account avatar. */
+/** The notification bell, at the bottom of the sidebar (in Home's header on phones). */
 async function SessionNotificationBell() {
   const { unread } = await loadSession();
   return <NotificationBell href="/inbox" initialCount={unread} />;

@@ -3,6 +3,7 @@
 // locale formatting and Rate band classification. Pure and client-safe; used across Attendance
 // reporting, My attendance, Settings, History and RateValue.
 import type { I18n } from "@/lib/i18n/core";
+import { localDayKey, shiftDayKey } from "@/lib/time";
 
 /** Mark weights and Rate band levels are whole percentages from 0 to 100, in steps of this. */
 export const PERCENT_STEP = 5;
@@ -32,7 +33,29 @@ export type AttendanceRates = {
   overall: number | null;
 };
 
+/** A Mark as the rate reads it: its current weight, or null when it is Not counted. */
+export type RateMark = { id: number; weight: number | null };
+
 type Tally = { sum: number; counted: number };
+
+/** The weight each Mark counts with; unmarked cells and Not counted marks have none. */
+function weightsOf(marks: readonly RateMark[]): (markId: number | null) => number | null {
+  const weights = new Map(marks.map((m) => [m.id, m.weight]));
+  return (markId) => (markId === null ? null : (weights.get(markId) ?? null));
+}
+
+/** The rate of marks pooled into one: the average of the counted marks' weights, or null with none counted. */
+function pooledRate(markIds: Iterable<number | null>, marks: readonly RateMark[]): number | null {
+  const weightOf = weightsOf(marks);
+  const pool: Tally = { sum: 0, counted: 0 };
+  for (const markId of markIds) {
+    const weight = weightOf(markId);
+    if (weight === null) continue;
+    pool.sum += weight;
+    pool.counted += 1;
+  }
+  return rateOf(pool)?.percent ?? null;
+}
 
 function rateOf({ sum, counted }: Tally): Rate | null {
   return counted === 0 ? null : { percent: sum / counted, counted };
@@ -72,19 +95,19 @@ export function attendanceRates({
   sections = [],
 }: {
   cells: readonly RateCell[];
-  marks: readonly { id: number; weight: number | null }[];
+  marks: readonly RateMark[];
   /** Student ids per section (e.g. per Group), for `bySection`. */
   sections?: readonly (readonly number[])[];
 }): AttendanceRates {
-  const weights = new Map(marks.map((m) => [m.id, m.weight]));
+  const weightOf = weightsOf(marks);
   const students = new Map<number, Tally>();
   const rollCalls = new Map<number, Tally>();
 
   for (const { studentId, rollCallId, markId } of cells) {
     const student = tallyOf(students, studentId);
     const rollCall = tallyOf(rollCalls, rollCallId);
-    const weight = markId === null ? null : weights.get(markId);
-    if (weight === null || weight === undefined) continue;
+    const weight = weightOf(markId);
+    if (weight === null) continue;
     for (const tally of [student, rollCall]) {
       tally.sum += weight;
       tally.counted += 1;
@@ -98,6 +121,51 @@ export function attendanceRates({
     bySection: sections.map((ids) => averageRates(ids.map((id) => byStudent.get(id)))),
     overall: averageRates(byStudent.values()),
   };
+}
+
+/** A cell with the instant its Roll call started, so it can be placed on a facility-local day. */
+export type DatedCell = RateCell & { startedAt: string };
+
+/** The `count` facility-local days ending on the day of `now`, oldest first, as "YYYY-MM-DD". */
+export function lastDays(now: Date, count: number): string[] {
+  const today = localDayKey(now);
+  return Array.from({ length: count }, (_, i) => shiftDayKey(today, i + 1 - count));
+}
+
+/**
+ * The Attendance rate of each of `days` (facility-local, "YYYY-MM-DD"), in the order given: the
+ * counted marks of all that day's cells pooled, by the same rule as `attendanceRates` (ADR 0010).
+ * A day with nothing counted is null, a gap, never 0%. Pass only cells of saved Roll calls.
+ */
+export function dailyRates({
+  cells,
+  marks,
+  days,
+}: {
+  cells: readonly DatedCell[];
+  marks: readonly RateMark[];
+  days: readonly string[];
+}): { day: string; percent: number | null }[] {
+  const markIdsByDay = new Map<string, (number | null)[]>(days.map((day) => [day, []]));
+  for (const { startedAt, markId } of cells) markIdsByDay.get(localDayKey(startedAt))?.push(markId);
+  return days.map((day) => ({ day, percent: pooledRate(markIdsByDay.get(day)!, marks) }));
+}
+
+/** The rate of all cells started on the facility-local days of `period` pooled, or null with nothing counted. */
+export function periodRate({
+  cells,
+  marks,
+  period,
+}: {
+  cells: readonly DatedCell[];
+  marks: readonly RateMark[];
+  period: { from: string; to: string };
+}): number | null {
+  const inPeriod = cells.filter((c) => {
+    const day = localDayKey(c.startedAt);
+    return day >= period.from && day <= period.to;
+  });
+  return pooledRate(inPeriod.map((c) => c.markId), marks);
 }
 
 /**

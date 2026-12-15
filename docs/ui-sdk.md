@@ -26,16 +26,17 @@ is defined in one file. A design change is made there, not in pages.
 | `alert-dialog.tsx` | `ConfirmDialog` (rendered while open: `title`, `onConfirm`, `onClose`; replaces `window.confirm`) and the `AlertDialog*` parts |
 | `drawer.tsx` | `Drawer`, `DrawerTrigger`, `DrawerBackdrop`, `DrawerContent` (bottom sheet or side panel by `data-side`), `DrawerTitle`, `DrawerDescription`, `DrawerClose` |
 | `popover.tsx` | `Popover`, `PopoverTrigger`, `PopoverContent`, `PopoverClose`, `PopoverTitle`, `PopoverDescription` |
+| `hover-card.tsx` | `HoverCard`, `HoverCardTrigger` (a link), `HoverCardContent`: a preview that opens on hover or keyboard focus (the rail's flyout of an area's pages) |
 | `menu.tsx` | `Menu`, `MenuTrigger` (`variant`), `MenuContent`, `MenuItem`, `MenuItemIcon`, `MenuGroup`, `MenuGroupLabel`, `MenuSeparator` |
 | `tooltip.tsx` | `Tip`, `Tooltip`, `TooltipTrigger`, `TooltipContent`, `createTooltipController` |
 | `toast.tsx` | `ToastRegion`, `Toast`, `ToastTitle`, `ToastAction`, `ToastClose`, `createToaster` (the app's one-toast component is `components/toast.tsx`) |
 | `segmented-control.tsx` | `SegmentedControl`, `SegmentedControlItem`: one choice out of a few, shown as a pill of segments |
-| `autocomplete.tsx` | `Autocomplete`, `AutocompleteInput` (`unstyled`), `AutocompleteContent`, `AutocompleteList`, `AutocompleteItem`, `AutocompleteClear`, `AutocompleteEmpty`: free text with suggestions (the shell's search) |
+| `autocomplete.tsx` | `Autocomplete`, `AutocompleteInput` (`unstyled`), `AutocompleteContent`, `AutocompleteList`, `AutocompleteItem`, `AutocompleteClear`, `AutocompleteEmpty`, `AutocompleteGroup`, `AutocompleteGroupLabel`: free text with suggestions (the search palette) |
 | `command.tsx` | `Command`, `CommandInput`, `CommandList`, `CommandItem`, `CommandGroup`, `CommandGroupLabel`, `CommandEmpty`: a search field over an always-shown list (the Duties cell picker) |
 | `toolbar.tsx` | `Toolbar`, `ToolbarButton`, `ToolbarGroup`, `ToolbarSeparator`: buttons and toggles behind one tab stop |
 | `tabs.tsx` | `Tabs`, `TabsList`, `TabsTab`, `TabsPanel`: segments that switch a panel |
 | `toggle.tsx` | `Toggle`, `ToggleGroup`, `ToggleIcon`: a button that stays pressed (replaces `aria-pressed` buttons) |
-| `radio.tsx` | `Radio`, `RadioGroup` |
+| `radio.tsx` | `Radio`, `RadioRow`, `RadioGroup`, `RadioIndicator`, `createRadioGroupController` |
 | `collapsible.tsx` | `Collapsible`, `CollapsibleTrigger`, `CollapsiblePanel` (replaces `<details>`) |
 | `calendar.tsx`, `slider.tsx`, `color-picker.tsx` | The `Calendar*`, `Slider*` and `ColorPicker*` parts |
 | `date-picker.tsx` | `DatePicker`, `DatePickerInput`, `DatePickerTrigger` (icon over the input's end), `DatePickerContent`, `DatePickerPreset`, `DatePickerClear`, `DatePickerHint`; the calendar inside is the `Calendar*` parts |
@@ -48,7 +49,10 @@ is defined in one file. A design change is made there, not in pages.
 Date and time fields are `DateField`, `TimeField` and `DateTimeField` in `components/date-time-inputs.tsx`:
 ui-sdk's Date Picker (with the calendar, Today and Clear) and Time Input, set to the locale's `intlLocale`
 (`en-GB` for English: day-first dates, 24h clock),
-the facility's time zone and the locale's first weekday. They type and show dates and times the way
+the facility's time zone and the locale's first weekday. Every `TimeField` (so `DateTimeField` too) has a
+clock button: `ClockPicker` in `components/clock-picker.tsx`, a round 24-hour dial where you pick the hour
+(1–12 outside, 13–00 inside), then the minute. Each face is a `RadioGroup`, so arrows and Enter work; a drag
+or a tap between numbers picks by position through `dialValue` in `lib/clock-dial.ts`. They type and show dates and times the way
 `Intl` writes them for that locale, not `dateFormat`/`timeFormat` from `locale.json` (those still format
 text the app displays), and submit ISO values (`YYYY-MM-DD`, `HH:mm`, `YYYY-MM-DDTHH:mm`).
 Newer/older paging is `components/pager.tsx`, and the colour field is `components/color-picker.tsx`.

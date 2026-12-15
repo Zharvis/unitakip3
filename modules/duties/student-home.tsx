@@ -3,7 +3,7 @@
 // active Duty plan) it says "No duties" rather than disappearing.
 import "server-only";
 import { studentHomePart, type StudentHomeContext } from "@/lib/student-home";
-import { HomePartCard } from "@/components/home-part-card";
+import { SummaryCard } from "@/components/summary-card";
 import { Empty } from "@/components/ui";
 import { myDuties, type MyDuty } from "./student-duties";
 
@@ -18,7 +18,7 @@ async function loadOwnDuties({ supabase, i18n }: StudentHomeContext): Promise<Ow
 function OwnDutiesPart({ data, ctx: { i18n } }: { data: OwnDuties; ctx: StudentHomeContext }) {
   const { t } = i18n;
   return (
-    <HomePartCard id="duties" title={t("duties.nav.myDuties")} link={{ href: "/me/duties", label: t("duties.my.title") }}>
+    <SummaryCard id="duties" title={t("duties.nav.myDuties")} link={{ href: "/me/duties", label: t("duties.my.title") }}>
       {data.empty !== null ? (
         <Empty>{data.empty}</Empty>
       ) : (
@@ -30,7 +30,7 @@ function OwnDutiesPart({ data, ctx: { i18n } }: { data: OwnDuties; ctx: StudentH
           ))}
         </ul>
       )}
-    </HomePartCard>
+    </SummaryCard>
   );
 }
 

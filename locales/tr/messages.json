@@ -89,9 +89,15 @@
     "showMore": "Daha fazla göster",
     "showFewer": "Daha az göster",
     "pendingSubmission": "İncelenecek üniversite planı",
-    "searchPlaceholder": "Talebe ara…",
-    "searchLabel": "Talebe ara",
-    "clearSearch": "Aramayı temizle"
+    "searchPlaceholder": "Talebe, grup, kulüp ve sayfa ara…",
+    "searchLabel": "Ara",
+    "clearSearch": "Aramayı temizle",
+    "administration": "Yönetim",
+    "pagesOf": "{area} sayfaları",
+    "searchStudents": "Talebeler",
+    "searchGroups": "Gruplar",
+    "searchClubs": "Kulüpler",
+    "searchPages": "Sayfalar"
   },
   "login": {
     "title": "Giriş yap",
@@ -143,6 +149,7 @@
     "updating": "Güncelleniyor",
     "untilTime": "bitiş {time}",
     "noMatch": "“{query}” ile eşleşen talebe yok",
+    "searching": "“{query}” aranıyor",
     "daySchedule": "Günün programı",
     "dayNow": "şu an",
     "dayError": "Günün programı yüklenemedi.",
@@ -355,9 +362,6 @@
     "new": "Yeni kulüp"
   },
   "roster": {
-    "hub": {
-      "activeStudents": "{count, plural, other {# aktif talebe}}"
-    },
     "tabs": {
       "label": "Sayfa bölümleri",
       "overview": "Genel bakış"
@@ -375,6 +379,10 @@
     "delete": "Konumu sil",
     "systemBadge": "Sistem · {role}"
   },
+  "administration": {
+    "title": "Yönetim",
+    "categories": "Yönetim kategorileri"
+  },
   "settings": {
     "title": "Ayarlar",
     "holidayMode": "Tatil modu",
@@ -383,6 +391,13 @@
     "holidayNote": "Plansız bir kapanış için açın; planlı tatiller aşağıdaki tatil dönemlerine girilir. Açıkken tüm talebelerin üniversite planları duraklatılır; talebeler grup etkinliklerinde veya yurtta görünür. Tek seferlik kayıtlar yine geçerlidir.",
     "appearance": "Görünüm",
     "appearanceNote": "Açık, koyu ya da cihazınızla aynı. Bu cihazda kaydedilir.",
+    "account": "Hesap",
+    "name": "Ad",
+    "email": "E-posta",
+    "role": "Rol",
+    "language": "Dil",
+    "languageNote": "Uygulamanın dili. Bu cihazda saklanır.",
+    "notifications": "Bildirimler",
     "uniPlansExpectedFrom": "Üniversite planlarının beklendiği tarih",
     "uniPlansExpectedFromNote": "Yeni bir dönem başladığında ilk gününü girin. O günden beri değişmeyen üniversite planları güncel değil olarak işaretlenir ve bu talebelerden Haftam sayfasında yeni bir plan göndermeleri istenir. Pano planlarını kullanmaya devam eder. Kimsenin işaretlenmemesi için tarihi silin.",
     "notSet": "ayarlanmadı",
@@ -468,7 +483,11 @@
     "today": "Bugün",
     "clear": "Temizle",
     "dateOf": "{label} tarihi",
-    "timeOf": "{label} saati"
+    "timeOf": "{label} saati",
+    "openClock": "Saati aç",
+    "clock": "Saat",
+    "hour": "Saat",
+    "minute": "Dakika"
   },
   "roles": {
     "pending": "Onay bekliyor",
@@ -901,12 +920,6 @@
       "group": "Grup",
       "noStudents": "Henüz aktif talebe yok."
     },
-    "hub": {
-      "atFacility": "Şu an yurtta {count} talebe",
-      "withWaiting": "{atFacility} · {waiting}",
-      "now": "Şimdi: {label}",
-      "nowUntil": "Şimdi: {label}, {time} saatine kadar"
-    },
     "notifications": {
       "uniPlanWaiting": {
         "label": "Üniversite planı gönderimi bekliyor",
@@ -951,12 +964,20 @@
     },
     "hub": {
       "open": "{count, plural, one {# açık yoklama} other {# açık yoklama}}",
-      "continue": "Devam et: {title} ({when})",
+      "continue": "Devam et: {title} ({when})"
+    },
+    "home": {
+      "title": "Yoklama",
+      "today": "Bugün",
+      "week": "Bu hafta",
       "none": "Henüz yoklama yok",
-      "noneOpen": "Açık yoklama yok",
-      "lastSaved": "{title}, {when} kaydedildi: {counts}",
-      "lastSavedEmpty": "{title}, {when} kaydedildi",
-      "markCount": "{name} {count}"
+      "recent": "Son 7 gün",
+      "previous": "Önceki 7 gün",
+      "trendLabel": "Günlük katılım oranı, son 14 gün",
+      "day": "Gün",
+      "rate": "Oran",
+      "gap": "Yoklama yok",
+      "report": "Yoklama raporunu aç"
     },
     "overview": {
       "title": "Yoklamalar",
@@ -1274,7 +1295,6 @@
     "settingsLink": "Bildirim ayarları",
     "settings": {
       "title": "Bildirim ayarları",
-      "backToInbox": "Gelen kutusuna dön",
       "deviceTitle": "Bu cihaz",
       "deviceDescription": "Bu tarayıcıda veya Ana Ekran uygulamasında anlık bildirim al. Kapatmak yalnızca bu cihazı etkiler.",
       "pushToggleLabel": "Bu cihazda anlık bildirimler",
@@ -1355,18 +1375,13 @@
   "duties": {
     "name": "Temizlikler",
     "nav": {
-      "active": "Temizlikler",
+      "active": "Aktif plan",
+      "dutyPlan": "Temizlik planı",
       "archive": "Arşiv",
-      "myDuties": "Temizlikler"
+      "myDuties": "Temizlikler",
+      "draft": "Taslak"
     },
     "hub": {
-      "noPlan": "Henüz temizlik planı yayınlanmadı",
-      "noActiveTypes": "Aktif temizlik türü yok",
-      "allCovered": "{count, plural, one {# temizlik atanmış} other {Tüm # temizlik atanmış}}",
-      "coverage": "{covered}/{total} temizlik atanmış",
-      "unassigned": "{count} atanmamış",
-      "inactiveStudents": "{count, plural, one {# pasif talebe} other {# pasif talebe}}",
-      "withGaps": "{coverage} · {gaps}",
       "guideGaps": "{count, plural, one {# temizlik eksiği} other {# temizlik eksiği}}"
     },
     "my": {
@@ -1709,10 +1724,21 @@
       "removed": "Kaldırılan: {duties}",
       "renumber": "Turlar yeni yayın zamanına göre yeniden numaralandırılacak.",
       "notified": "{count, plural, =0 {Kimseye bildirim gönderilmez.} one {# talebeye bildirim gönderilecek: {names}} other {# talebeye bildirim gönderilecek: {names}}}"
+    },
+    "home": {
+      "title": "Temizlik planı",
+      "noActivePlan": "Aktif plan yok",
+      "nobody": "Kimse atanmadı"
     }
   },
   "studentHome": {
     "partFailed": "Ana sayfanın bu bölümü yüklenemedi. Geri kalanı çalışmaya devam ediyor."
+  },
+  "staffHome": {
+    "needsAttention": "İlgi bekleyenler",
+    "partFailed": "Ana sayfanın bu bölümü yüklenemedi. Geri kalanı çalışıyor.",
+    "boardNow": "Şu anki pano",
+    "holidays": "Tatiller"
   },
   "onboarding": {
     "welcome": {
@@ -1725,13 +1751,9 @@
         "title": "Bölümlerin",
         "body": "Açabileceğin her şey burada. Gitmek için bir bölüme dokun."
       },
-      "apps": {
-        "title": "Uygulama değiştir",
-        "body": "Dokuz noktalı düğme, Mevcut ve Ayarlar gibi kullanabileceğin tüm uniyurt bölümlerini listeler."
-      },
       "search": {
-        "title": "Talebe bul",
-        "body": "Uygulamanın her yerinden bir talebeyi adıyla ara."
+        "title": "Her şeyi bul",
+        "body": "Uygulamanın her yerinden bir talebe, grup, kulüp ya da sayfa ara."
       },
       "bell": {
         "title": "Bildirimler",
@@ -1747,5 +1769,15 @@
     "next": "İleri",
     "finish": "Başla",
     "skip": "Atla"
+  },
+  "pageActions": {
+    "label": "İşlemler",
+    "searchStudents": "Talebe ara",
+    "continueRollCall": "Yoklamaya devam et"
+  },
+  "summaryCards": {
+    "exceptionsNone": "Önümüzdeki 24 saatte izin yok.",
+    "exceptionsMore": "+{count} tane daha",
+    "uniPlansNone": "İncelenmeyi bekleyen üniversite planı yok."
   }
 }

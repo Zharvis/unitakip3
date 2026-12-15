@@ -14,14 +14,14 @@ per ADR 0006): the page is titled **Duties** and shows the whole active Duty pla
 and publish time (no round number): every active Duty type by full name (no short code) under its
 Duty area heading, in canonical order, with its instructions and the plain-text full names of the
 active Students on it, or "Nobody assigned". The student's own entries are highlighted in place,
-with no separate card; a student with no Duty sees one line saying so. Their Home tile still
-summarises only their own Duties — never drafts, archived plans, inactive Students, or other
+with no separate card; a student with no Duty sees one line saying so. Their Home part still
+shows only their own Duties — never drafts, archived plans, inactive Students, or other
 Students' profiles or schedules.
 
 ### Duty area
 
 A visual section for organizing **Duty types** (e.g. "Kitchen", "Hallway") managed by admins in
-Settings (readable by all staff): a unique trimmed name (1–120 characters, case-insensitive trimmed
+Administration → Duties (readable by all staff): a unique trimmed name (1–120 characters, case-insensitive trimmed
 uniqueness) and manual display order, with no colour swatch, short code, or retire state. Distinct
 from student **Groups** and Schedules **Locations**. One seeded **default Duty area** (initially
 named "General") always exists: admins can rename and reorder it, but never delete it or move its
@@ -33,7 +33,7 @@ fair-assign.
 
 ### Duty type
 
-One entry in the facility's ordered chore catalog managed by admins in Settings (`duty_types`,
+One entry in the facility's ordered chore catalog managed by admins in Administration → Duties (`duty_types`,
 readable by all staff): a unique trimmed name (1–120 characters, case-insensitive trimmed
 uniqueness), a required unique short **code** (1–4 uppercase alphanumeric characters without spaces,
 case-insensitive uniqueness across active and retired Duty types, auto-suggested from the name on
@@ -107,3 +107,28 @@ the round and warns that later rounds will be renumbered.
 - Deleting the active Duty plan (it is only ever replaced by publishing a new one).
 - Backdating a round later than the active plan, or recording past rounds with inactive Students or retired Duty types.
 - Interaction with Schedules (Holiday mode, Outside paused, Exceptions, and the Live board).
+
+## Navigation
+
+In the fixed sidebar (ADR 0016) Duties is the **Duties** area heading, with Active plan, Draft and
+Archive listed under it (`/duties`, `/duties/draft`, `/duties/archive`). A Student account sees My duties.
+The Duties page shows the last archived rounds as a summary card below the plan (the Draft is reached
+through the draft banner), and on a phone its floating button continues the open draft, or starts a
+new round when none is open, and opens the Archive.
+
+Staff Home has no Duties tile any more (ADR 0016); the Duty plan in brief is added there as a
+staff Home part in a later change. The Duties badge (gap count) is unchanged.
+
+## Staff Home part
+
+Staff Home (`/home`, order 50) shows **Duty plan**: the active Duty plan grouped by Duty area (canonical
+order), each active Duty type with its name and Students sorted by name; inactive Students carry the
+Inactive badge, an unstaffed Duty type reads "Nobody assigned". Areas are collapsible: collapsed below `md`
+(48rem), expanded from `md` up and on the server, until toggled. With no active plan it shows "No active
+plan" linking to `/duties/draft`; an open draft changes nothing. The card links to `/duties`. Model in
+`staff-home-model.ts`, read in `staff-home.tsx`.
+
+## Settings
+
+Duties' settings (Areas, Types) are its category of Administration (`/administration/duties`);
+`/settings/duties` redirects there.

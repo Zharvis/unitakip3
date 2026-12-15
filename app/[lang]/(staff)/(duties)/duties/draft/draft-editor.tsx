@@ -58,6 +58,7 @@ import { DraftCellPicker } from "./draft-cell-picker";
 import { usePendingDraftEdits } from "./use-pending-draft-edits";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tip } from "@/components/ui/tooltip";
+import { DUTY_TYPES_HREF } from "@/modules/duties/links";
 
 /**
  * Matrix-first shared draft Duty plan editor (`/duties/draft`, Spec #147, Ticket #152):
@@ -506,7 +507,7 @@ export function DraftEditor({
         <Card className="print:hidden">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-mute">{t("duties.active.noTypesHint")}</p>
-            <Link href="/settings/duties#types" className={btn.secondary}>
+            <Link href={DUTY_TYPES_HREF} className={btn.secondary}>
               <Settings aria-hidden />
               {t("duties.active.openSettings")}
             </Link>

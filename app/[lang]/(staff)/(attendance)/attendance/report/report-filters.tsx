@@ -17,6 +17,7 @@ import {
   type ReportFilterPill,
   type ReportFilterState,
 } from "@/modules/attendance/report-period";
+import { usePageAction } from "@/components/page-actions";
 import { Dialog } from "@/components/ui/dialog";
 import { GroupFilterSelect } from "@/components/group-filter-select";
 import { btn, Dot } from "@/components/ui";
@@ -44,7 +45,8 @@ type Group = { id: number; publicId: string; name: string; color?: string | null
  * facility time), the Roll call title, the Group or Club, the sort (name or Attendance rate) and
  * the layout view (spreadsheet matrix or summary), and the `pills`: every setting that differs from
  * its default, whose cross puts that setting back (null when all are at their defaults). The two
- * are placed apart by the caller. Each change goes to the URL, which the page reads.
+ * are placed apart by the caller. Below `md` the button hides and the same dialog opens from a
+ * "Filters & sort" page action. Each change goes to the URL, which the page reads.
  */
 export function useReportFilters({
   period,
@@ -87,6 +89,8 @@ export function useReportFilters({
     start(() => router.push(href));
   };
   const go = (next: Partial<ReportFilterState>) => navigate(reportHref({ ...current, ...next }));
+  // On a phone the button is a page action ("Filters & sort"), the last one; the dialog is the same.
+  usePageAction({ key: "filter", label: t("attendance.report.filters"), icon: <SlidersHorizontal />, order: 2, run: () => setOpen(true) });
 
   const button = (
     <>
@@ -96,7 +100,7 @@ export function useReportFilters({
           aria-haspopup="dialog"
           aria-busy={pending}
           onClick={() => setOpen(true)}
-          className={pills.length > 0 ? "!text-pine" : undefined}
+          className={`max-md:hidden ${pills.length > 0 ? "!text-pine" : ""}`}
         >
           <SlidersHorizontal aria-hidden />
           <span className="sr-only sm:not-sr-only">{t("attendance.report.filters")}</span>

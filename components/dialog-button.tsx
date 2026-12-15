@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n/client";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Button, type ButtonVariant } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { usePageAction } from "@/components/page-actions";
 
 // Creating something starts from a button that opens a dialog (docs/CONTEXT.md, "UI conventions"):
 // no create form is open on a page. Cancel, Escape or a click outside discards what was typed; a
@@ -25,6 +26,10 @@ export function useCloseDialog() {
 /**
  * A button that opens a dialog holding `children` (usually a DialogForm). The dialog's content
  * mounts on opening, so every opening starts from its defaults; `onOpen` runs just before.
+ *
+ * `pageAction` offers the opening as a page action (the phone's floating button) and hides the
+ * button itself below `md`. `defaultOpen` starts with the dialog open, for a page reached to add
+ * something (`/exceptions?add=1`).
  */
 export function DialogButton({
   label,
@@ -33,6 +38,8 @@ export function DialogButton({
   variant = "primary",
   disabled,
   onOpen,
+  pageAction,
+  defaultOpen = false,
   children,
 }: {
   label: React.ReactNode;
@@ -42,10 +49,13 @@ export function DialogButton({
   variant?: ButtonVariant;
   disabled?: boolean;
   onOpen?: () => void;
+  /** Also a page action: `order` as in `usePageAction`, `label` the button's own when that is text. */
+  pageAction?: { key: string; icon: React.ReactNode; order: number; label?: string };
+  defaultOpen?: boolean;
   children: React.ReactNode;
 }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [notice, setNotice] = useState<Message | null>(null);
 
   const close = (next?: Message) => {
@@ -53,17 +63,21 @@ export function DialogButton({
     setNotice(next ?? null);
   };
 
+  const opener = () => {
+    onOpen?.();
+    setNotice(null);
+    setOpen(true);
+  };
+  const actionLabel = pageAction?.label ?? (typeof label === "string" ? label : undefined);
+  usePageAction(
+    pageAction && actionLabel !== undefined && !disabled
+      ? { key: pageAction.key, label: actionLabel, icon: pageAction.icon, order: pageAction.order, run: opener }
+      : null,
+  );
+
   return (
     <>
-      <Button
-        variant={variant}
-        disabled={disabled}
-        onClick={() => {
-          onOpen?.();
-          setNotice(null);
-          setOpen(true);
-        }}
-      >
+      <Button variant={variant} disabled={disabled} className={pageAction ? "max-md:hidden" : undefined} onClick={opener}>
         {icon}
         {label}
       </Button>

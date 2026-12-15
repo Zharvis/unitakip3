@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { UserMenu } from "@/components/user-menu";
+import { NavSlotLayoutProvider } from "@/components/nav-slot-layout";
 
 const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
@@ -25,7 +26,7 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("@/lib/i18n/client", () => ({
   useI18n: () => ({ t: (key: string) => key, locale: "en" }),
-  useAppPath: () => "/settings/general",
+  useAppPath: () => "/administration/general",
 }));
 vi.mock("@/lib/i18n/config", () => ({ LOCALE_COOKIE: "locale", localeOptions: [] }));
 vi.mock("@/app/[lang]/login/actions", () => ({ signOut: mocks.signOut }));
@@ -67,7 +68,7 @@ const trigger = () => screen.getByRole("button", { name: "nav.account" });
 
 test("the avatar shows the initials and opens a named panel with the account and its actions", async () => {
   const user = userEvent.setup();
-  render(<UserMenu name="Ada Lovelace" email="ada@example.com" isAdmin settings />);
+  render(<UserMenu name="Ada Lovelace" email="ada@example.com" isAdmin administration />);
   expect(trigger().textContent).toBe("AL");
   expect(trigger().getAttribute("aria-expanded")).toBe("false");
 
@@ -77,15 +78,32 @@ test("the avatar shows the initials and opens a named panel with the account and
   expect(trigger().getAttribute("aria-expanded")).toBe("true");
   expect(panel.textContent).toContain("ada@example.com");
   expect(panel.textContent).toContain("nav.roleAdmin");
-  expect(screen.getByRole("link", { name: "nav.settings" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("link", { name: "nav.administration" }).getAttribute("href")).toBe("/administration");
+  expect(screen.getByRole("link", { name: "nav.administration" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("link", { name: "nav.settings" }).getAttribute("href")).toBe("/settings");
   expect(screen.getByRole("radiogroup", { name: "theme.label" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "nav.signOut" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "nav.installApp" })).toBeNull();
 });
 
+test("at the bottom of the sidebar the avatar is a full-width row with the name, opening the same panel", async () => {
+  const user = userEvent.setup();
+  render(
+    <NavSlotLayoutProvider value="row">
+      <UserMenu name="Ada Lovelace" email="ada@example.com" administration />
+    </NavSlotLayoutProvider>,
+  );
+  expect(trigger().textContent).toBe("ALAda Lovelace");
+  expect(trigger().className).toContain("w-full");
+
+  await user.click(trigger());
+
+  expect(await screen.findByRole("dialog", { name: "Ada Lovelace" })).toBeTruthy();
+});
+
 test.each([
-  { props: { settings: true }, link: "nav.settings", href: "/settings" },
-  { props: { notificationsHref: "/me/inbox/settings" as const }, link: "inbox.settingsLink", href: "/me/inbox/settings" },
+  { props: { administration: true }, link: "nav.administration", href: "/administration" },
+  { props: {}, link: "nav.settings", href: "/settings" },
 ])("following $link closes the panel", async ({ props, link, href }) => {
   const user = userEvent.setup();
   render(<UserMenu name="Ada Lovelace" email="ada@example.com" {...props} />);
@@ -100,7 +118,7 @@ test.each([
 
 test("Escape closes the panel and returns focus to the avatar", async () => {
   const user = userEvent.setup();
-  render(<UserMenu name="Ada Lovelace" email="ada@example.com" settings />);
+  render(<UserMenu name="Ada Lovelace" email="ada@example.com" administration />);
 
   await user.click(trigger());
   await waitFor(() => expect(screen.getByRole("link", { name: "nav.settings" })).toBe(document.activeElement));

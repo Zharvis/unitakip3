@@ -1,8 +1,9 @@
 // Duties' manifest (ADR 0004): client-safe, read through the Module registry.
 // Staff active plan (#136), Archive (#137), and Student My duties (#138) are registered here.
 import { createElement } from "react";
-import { Archive, ClipboardList } from "./icons";
+import { Archive, ClipboardList, PencilLine } from "./icons";
 import type { ModuleManifest } from "@/lib/module-manifest";
+import { DUTY_TYPES_HREF } from "./links";
 
 /** Notification kind ids, declared here and imported by `notifications.ts` (one source). */
 export const DUTIES_UPDATED = "duties_updated";
@@ -12,6 +13,7 @@ export const manifest = {
   id: "duties",
   name: "duties.name",
   icon: createElement(ClipboardList),
+  areaLabel: "duties.name",
   prefixes: ["/duties", "/me/duties"],
   sections: {
     staff: [
@@ -19,13 +21,13 @@ export const manifest = {
         href: "/duties",
         label: "duties.nav.active",
         icon: createElement(ClipboardList),
-        shortcut: true,
       },
+      // The plan being prepared: the page where staff draft the next one.
+      { href: "/duties/draft", label: "duties.nav.draft", icon: createElement(PencilLine) },
       {
         href: "/duties/archive",
         label: "duties.nav.archive",
         icon: createElement(Archive),
-        shortcut: true,
       },
     ],
     student: [
@@ -33,10 +35,14 @@ export const manifest = {
         href: "/me/duties",
         label: "duties.nav.myDuties",
         icon: createElement(ClipboardList),
-        shortcut: true,
       },
     ],
   },
+  searchPages: [
+    // The active plan page is also found as "Duty plan"; the duty types are set in Administration.
+    { href: "/duties", label: "duties.nav.dutyPlan" },
+    { href: DUTY_TYPES_HREF, label: "duties.settings.types" },
+  ],
   notifications: [
     {
       id: DUTIES_UPDATED,

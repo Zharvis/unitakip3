@@ -1,32 +1,39 @@
 // Schedules' manifest (ADR 0004): client-safe, read through the Module registry. The guide finds
-// Schedules by these prefixes and lists these sections for each shell; the sections marked
-// `shortcut` are also the shortcuts on its tile on Home. Students, Groups and Clubs are the
+// Schedules by these prefixes and lists these sections for each shell. Students, Groups and Clubs are the
 // Roster's (ADR 0011, lib/roster.ts): Schedules' plan editors live under those URLs, in its route
 // group, and the guide shows them as part of the Roster.
 import { createElement } from "react";
 import { CalendarClock, CalendarDays, CalendarRange, GraduationCap, LayoutDashboard } from "./icons";
 import type { ModuleManifest } from "@/lib/module-manifest";
+import { HOLIDAYS_HREF, LOCATIONS_HREF } from "./links";
 
 export const manifest = {
   id: "schedules",
   name: "nav.schedules",
   icon: createElement(CalendarRange),
-  prefixes: ["/board", "/exceptions", "/locations", "/submissions", "/me/week"],
+  // The area is named after its main page, the Live board, not after the Module.
+  areaLabel: "nav.board",
+  prefixes: ["/board", "/exceptions", "/submissions", "/me/week"],
   sections: {
     staff: [
-      { href: "/board", label: "nav.board", icon: createElement(LayoutDashboard), shortcut: true },
+      { href: "/board", label: "nav.board", icon: createElement(LayoutDashboard) },
       // Everyone's running and upcoming Exceptions, for a shift handover.
-      { href: "/exceptions", label: "nav.exceptions", icon: createElement(CalendarClock), shortcut: true },
+      { href: "/exceptions", label: "nav.exceptions", icon: createElement(CalendarClock) },
       // The waiting Uni plan submissions and every active student's Uni plan status; carries the
       // count of waiting submissions (a guide count).
-      { href: "/submissions", label: "nav.uniPlans", icon: createElement(GraduationCap), shortcut: true },
+      { href: "/submissions", label: "nav.uniPlans", icon: createElement(GraduationCap) },
     ],
     // Student accounts: My week, and their own Uni plan.
     student: [
-      { href: "/me/week", label: "nav.myWeek", icon: createElement(CalendarDays), shortcut: true },
-      { href: "/me/week/uni-plan", label: "nav.uniPlan", icon: createElement(GraduationCap), shortcut: true },
+      { href: "/me/week", label: "nav.myWeek", icon: createElement(CalendarDays) },
+      { href: "/me/week/uni-plan", label: "nav.uniPlan", icon: createElement(GraduationCap), nested: true },
     ],
   },
+  // Places in Administration -> Schedules.
+  searchPages: [
+    { href: HOLIDAYS_HREF, label: "settings.holidays" },
+    { href: LOCATIONS_HREF, label: "nav.locations" },
+  ],
   notifications: [
     {
       id: "uni_plan_submission_waiting",

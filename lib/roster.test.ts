@@ -1,19 +1,8 @@
-// The Roster's client-safe parts (lib/roster.ts): its shortcuts on Home, and what its pages read
+// The Roster's client-safe parts (lib/roster.ts): what its pages read
 // from the URL.
 import { describe, expect, it, test } from "vitest";
-import { shortcuts } from "@/lib/module-manifest";
-import { roster, rosterFlagFilter, studentTab } from "@/lib/roster";
+import { rosterFlagFilter, studentTab } from "@/lib/roster";
 import { studentHref, studentsHref } from "@/lib/routes";
-
-describe("the Roster's shortcuts", () => {
-  it("puts Students and Groups on staff Home's Roster tile", () => {
-    expect(shortcuts(roster, "staff").map((s) => s.href)).toEqual(["/students", "/groups"]);
-  });
-
-  it("has none for a Student account, which has no Roster", () => {
-    expect(shortcuts(roster, "student")).toEqual([]);
-  });
-});
 
 describe("rosterFlagFilter", () => {
   it("reads a roster flag from the URL", () => {
