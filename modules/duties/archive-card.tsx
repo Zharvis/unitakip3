@@ -15,8 +15,8 @@ const LISTED = 3;
  */
 export async function ArchiveCard() {
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
-  // All archived rounds are read, then 3 shown: a round's number counts every published round, so
-  // `archivedPlans` has no cheap limit.
+  // All archived rounds are read, then 3 shown: a round's number counts every published round.
+  // It costs the Duties page nothing extra: `archivedPlans` shares the page's own read of the rounds.
   const archived = await archivedPlans(supabase);
   return (
     <div className="mt-6 print:hidden">
