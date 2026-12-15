@@ -71,6 +71,8 @@ export function newestCreatedAt(deployments) {
  * The deployment this run triggered: the one with `id` once it is known (Dokploy renames a
  * deployment when its build ends, so the title no longer finds it); before that, the first one
  * created after `after` (any, if null) with this title. Null if there is none (yet).
+ * @param {any[]} deployments
+ * @param {{ after: string | null, title: string, id?: string | null }} options
  */
 export function findTriggeredDeployment(deployments, { after, title, id }) {
   if (id != null) return deployments.find((deployment) => deployment.deploymentId === id) ?? null;
