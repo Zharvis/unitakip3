@@ -1,11 +1,11 @@
 // The Duty plan in brief on staff Home: the active Duty plan's active Duty types grouped by Duty area,
-// each with its code, name and Students. Pure, so it is tested without a database or a DOM.
+// each with its name and Students. Pure, so it is tested without a database or a DOM.
 import { groupByDutyArea } from "./duty-order";
 import type { DutyType } from "./duty-types-validation";
 import type { DutyAssignment, DutyPlanStudent } from "./plans-model";
 
 export type BriefStudent = { id: number; name: string; isActive: boolean };
-export type BriefDuty = { dutyTypeId: number; code: string; name: string; students: BriefStudent[] };
+export type BriefDuty = { dutyTypeId: number; name: string; students: BriefStudent[] };
 export type BriefArea = { areaId: number; areaName: string; duties: BriefDuty[] };
 
 export function dutyPlanBrief({
@@ -31,7 +31,6 @@ export function dutyPlanBrief({
     areaName: group.areaName,
     duties: group.items.map((d) => ({
       dutyTypeId: d.id,
-      code: d.code,
       name: d.name,
       students: assignments
         .filter((a) => a.dutyTypeId === d.id)

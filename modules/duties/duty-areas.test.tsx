@@ -10,7 +10,6 @@ const areas = [
     duties: [
       {
         dutyTypeId: 1,
-        code: "KIT",
         name: "Dishes",
         students: [
           { id: 1, name: "Ada", isActive: true },
@@ -30,7 +29,7 @@ const screenIs = (wide: boolean) =>
   }));
 afterEach(() => vi.unstubAllGlobals());
 
-test("areas start expanded on a wide screen, listing codes, names and flagged students", () => {
+test("areas start expanded on a wide screen, listing names and flagged students", () => {
   screenIs(true);
   render(<DutyAreas areas={areas} labels={labels} />);
   expect(screen.getByRole("button", { name: "Kitchen" }).getAttribute("aria-expanded")).toBe("true");

@@ -49,7 +49,6 @@ describe("dutyPlanBrief", () => {
         duties: [
           {
             dutyTypeId: 1,
-            code: "KIT",
             name: "Dishes",
             students: [
               { id: 20, name: "Ada", isActive: true },
@@ -59,7 +58,7 @@ describe("dutyPlanBrief", () => {
           },
         ],
       },
-      { areaId: 2, areaName: "Hall", duties: [{ dutyTypeId: 2, code: "D2", name: "Duty 2", students: [] }] },
+      { areaId: 2, areaName: "Hall", duties: [{ dutyTypeId: 2, name: "Duty 2", students: [] }] },
     ]);
   });
 });

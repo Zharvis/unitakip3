@@ -1,5 +1,5 @@
 // Duties' part of staff Home (ADR 0016): the active Duty plan in brief, grouped by Duty area, with
-// each Duty type's code, name and Students, linking to the Duties page. With no active Duty plan it
+// each Duty type's name and Students, linking to the Duties page. With no active Duty plan it
 // says so and links to the draft. Never throws on an absent plan: the part always shows.
 import "server-only";
 import Link from "next/link";

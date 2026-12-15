@@ -47,7 +47,7 @@ describe("staff Home duty plan part", () => {
     expect(await loadDutyPlanPart(ctx())).toEqual({ areas: null });
   });
 
-  test("the active plan lists codes, names and students, flagging inactive ones", async () => {
+  test("the active plan lists names and students, flagging inactive ones", async () => {
     const name = uniqueName("Brief");
     const code = randomUUID().replace(/-/g, "").slice(0, 4).toUpperCase();
     const id = await catalog.addDutyType(admin, { name, code });
@@ -62,7 +62,6 @@ describe("staff Home duty plan part", () => {
 
     const { areas } = await loadDutyPlanPart(ctx());
     const duty = areas!.flatMap((a) => a.duties).find((d) => d.dutyTypeId === id)!;
-    expect(duty.code).toBe(code);
     expect(duty.name).toBe(name);
     expect(duty.students.map((s) => [s.id, s.name.split(" ")[0], s.isActive])).toEqual([
       [adaId, "Ada", true],

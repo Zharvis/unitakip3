@@ -27,7 +27,7 @@ function Area({ area, wide, labels }: { area: BriefArea; wide: boolean; labels: 
           {area.duties.map((duty) => (
             <li key={duty.dutyTypeId} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:gap-3">
               <span className="font-semibold text-ink sm:w-56 sm:shrink-0">
-                <span className="text-mute">{duty.code}</span> {duty.name}
+                {duty.name}
               </span>
               {duty.students.length === 0 ? (
                 <span className="text-mute">{labels.nobody}</span>
