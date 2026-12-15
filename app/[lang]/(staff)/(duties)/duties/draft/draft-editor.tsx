@@ -12,10 +12,8 @@ import {
   Settings,
   Sparkles,
   Trash2,
-  X,
 } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Dialog } from "@/components/ui/dialog";
 import { Toast, type ToastState } from "@/components/toast";
 import { Badge, Card, Notice, btn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
@@ -41,9 +39,7 @@ import {
   type RoundSource,
 } from "@/modules/duties/workspace-model";
 import {
-  discardDraft,
   fairAssignDraftUnassignedAction,
-  publishDraft,
   saveDraftTitle,
 } from "../actions";
 import { CoveragePanel } from "../coverage-panel";
@@ -55,6 +51,8 @@ import { HighlightBanner } from "../highlight-banner";
 import { RoundMatrix } from "../round-matrix";
 import { useDutiesWorkspace } from "../use-duties-workspace";
 import { DraftCellPicker } from "./draft-cell-picker";
+import { DiscardDraftDialog, PublishDraftDialog } from "./draft-confirm-dialogs";
+import { InactiveDraftStudentsBanner } from "./inactive-draft-students-banner";
 import { usePendingDraftEdits } from "./use-pending-draft-edits";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tip } from "@/components/ui/tooltip";
@@ -404,53 +402,12 @@ export function DraftEditor({
     <div className="flex flex-col gap-4">
       {/* Blocking banner when any Student in the draft has become inactive */}
       {!publishSummary.canPublish && (
-        <section
-          role="alert"
-          className="rounded-[var(--radius-room)] bg-danger-soft p-4 print:hidden"
-        >
-          <p className="text-sm font-bold text-danger">{t("duties.draft.inactiveBannerTitle")}</p>
-          <p className="mt-1 text-xs text-danger">{t("duties.draft.inactiveBannerNote")}</p>
-          <ul className="mt-3 flex flex-col gap-2">
-            {publishSummary.inactiveStudents.map(({ student, dutyTypes: studentDuties }) => {
-              const busy = pendingEdits.isSaving(student.id);
-              return (
-                <li
-                  key={student.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2 text-sm shadow-[var(--shadow-card)]"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-ink">{fullName(student)}</span>
-                    <Badge tone="danger">{t("duties.badges.inactive")}</Badge>
-                    {studentDuties.map((dutyType) => (
-                      <span
-                        key={dutyType.id}
-                        className="inline-flex items-center gap-1 text-xs text-mute"
-                      >
-                        <span>·</span>
-                        <span className="rounded-full bg-sunken px-1.5 py-0.5 font-bold text-ink-strong">
-                          {dutyType.code}
-                        </span>
-                        <span>{dutyType.name}</span>
-                      </span>
-                    ))}
-                  </div>
-                  <Button
-                    disabled={busy}
-                    onClick={() => handleRemoveInactiveStudent(student.id)}
-                    variant="danger"
-                  >
-                    {busy ? (
-                      <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
-                    ) : (
-                      <X aria-hidden />
-                    )}
-                    {t("duties.draft.remove")}
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+        <InactiveDraftStudentsBanner
+          inactiveStudents={publishSummary.inactiveStudents}
+          isSaving={pendingEdits.isSaving}
+          fullName={fullName}
+          onRemove={handleRemoveInactiveStudent}
+        />
       )}
 
       {/* Title editor + Discard / Publish bar */}
@@ -739,85 +696,11 @@ export function DraftEditor({
 
       {/* Publish confirmation Dialog */}
       {publishOpen && (
-        <Dialog
-          title={t("duties.draft.publishTitle")}
-          onClose={() => setPublishOpen(false)}
-          swipeToClose
-        >
-          <div className="flex flex-col gap-3 text-sm text-ink">
-            {publishSummary.changedStudentCount === 0 ? (
-              <p>{t("duties.draft.publishNoChanges")}</p>
-            ) : (
-              <ul className="flex flex-col gap-1">
-                {publishSummary.updatedStudentCount > 0 && (
-                  <li>
-                    {t("duties.draft.publishUpdatedCount", {
-                      count: publishSummary.updatedStudentCount,
-                    })}
-                  </li>
-                )}
-                {publishSummary.clearedStudentCount > 0 && (
-                  <li>
-                    {t("duties.draft.publishClearedCount", {
-                      count: publishSummary.clearedStudentCount,
-                    })}
-                  </li>
-                )}
-              </ul>
-            )}
-
-            {publishSummary.unassignedDutyTypes.length > 0 && (
-              <Notice tone="amber">
-                {t("duties.draft.publishUnassignedWarning", {
-                  count: publishSummary.unassignedDutyTypes.length,
-                  names: publishSummary.unassignedDutyTypes
-                    .map((d) => `[${d.code}] ${d.name}`)
-                    .join(", "),
-                })}
-              </Notice>
-            )}
-
-            <p className="text-xs text-mute">{t("duties.draft.publishArchiveNote")}</p>
-          </div>
-
-          <ActionForm action={publishDraft} className="flex flex-wrap justify-end gap-2">
-            <Button
-              onClick={() => setPublishOpen(false)}
-              variant="secondary"
-            >
-              {t("common.cancel")}
-            </Button>
-            <SubmitButton disabled={!publishSummary.canPublish}>
-              <Send aria-hidden />
-              {t("duties.draft.publishConfirm")}
-            </SubmitButton>
-          </ActionForm>
-        </Dialog>
+        <PublishDraftDialog publishSummary={publishSummary} onClose={() => setPublishOpen(false)} />
       )}
 
       {/* Discard confirmation Dialog */}
-      {discardOpen && (
-        <Dialog
-          title={t("duties.draft.discardTitle")}
-          onClose={() => setDiscardOpen(false)}
-          swipeToClose
-        >
-          <p className="text-sm text-ink">{t("duties.draft.discardConfirm")}</p>
-          <ActionForm action={discardDraft} className="flex flex-wrap justify-end gap-2">
-            <input type="hidden" name="draftId" value={draft.id} />
-            <Button
-              onClick={() => setDiscardOpen(false)}
-              variant="secondary"
-            >
-              {t("common.cancel")}
-            </Button>
-            <SubmitButton variant="danger">
-              <Trash2 aria-hidden />
-              {t("duties.draft.discard")}
-            </SubmitButton>
-          </ActionForm>
-        </Dialog>
-      )}
+      {discardOpen && <DiscardDraftDialog draftId={draft.id} onClose={() => setDiscardOpen(false)} />}
 
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>

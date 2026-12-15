@@ -1,31 +1,23 @@
 "use client";
 
 import { useEffect, useEffectEvent, useId, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Calendar, Check, ChevronDown, ChevronRight, Copy, Filter, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
+import { Calendar, Check, Copy, Filter, MessageSquareText, Trash2 } from "lucide-react";
 import type { ActionState } from "@/lib/action";
-import type { GroupKind } from "@/lib/group-kind";
 import { groupSections } from "@/lib/group-sections";
 import { useI18n } from "@/lib/i18n/client";
-import { localDayKey } from "@/lib/time";
-import { ActionForm, SubmitButton } from "@/components/action-form";
-import { DateField } from "@/components/date-time-inputs";
 import { Toast, type ToastState } from "@/components/toast";
 import { Badge, Card, Dot, Empty } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Toggle } from "@/components/ui/toggle";
 import { BlockLine } from "@/modules/attendance/components/block-line";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
-import { StudentChecklist, type ChecklistGroup, type ChecklistStudent } from "@/modules/attendance/components/student-checklist";
+import type { ChecklistGroup, ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { guardUntitledLeave } from "@/modules/attendance/leave-guard";
-import { NOTE_MAX, isPinnedMark, nextMark, nextOtherMark, otherMarksButton, progress } from "@/modules/attendance/marking";
+import { isPinnedMark, nextMark, nextOtherMark, otherMarksButton, progress } from "@/modules/attendance/marking";
 import {
   ROLL_CALL_REFRESH_MS,
   needsFullRender,
@@ -35,42 +27,25 @@ import {
   singleFlight,
   type PollOutcome,
 } from "@/modules/attendance/poll";
-import { replaceRollCallDay } from "@/modules/attendance/roll-call-date";
-import type { MarkKey } from "@/modules/attendance/lists";
-import type { RollCall, RollCallStudent, Scope } from "@/modules/attendance/roll-calls";
+import type { RollCall } from "@/modules/attendance/roll-calls";
 import {
-  addStudents,
   copyRollCall,
   deleteRollCall,
   removeStudent,
   saveRollCall,
-  scopeStudentIds,
   setMark,
   setNote,
-  setRollCallDate,
   setRollCallTitle,
-  updateRollCallStudents,
 } from "../actions";
 import { Tip } from "@/components/ui/tooltip";
+import { AddStudents } from "./add-students";
+import { ChangeDateDialog } from "./change-date-dialog";
+import { NoteSheet } from "./note-sheet";
+import { ReadOnlyRow, markedLine, type Mark, type Row } from "./roll-call-row";
+import { StudentFilterDialog, type GroupOption, type LocationOption } from "./student-filter-dialog";
 
 type TitleOption = { id: number; name: string; retiredAt: string | null };
-type Mark = { id: number; key: MarkKey | null; name: string; code: string; color: string; retiredAt: string | null };
-type GroupOption = { id: number; name: string; color: string | null; kind: GroupKind };
-type LocationOption = { id: number; name: string };
 type Patch = { markId?: number | null; note?: string | null; removed?: true };
-type Row = RollCallStudent & { name: string; removed?: true };
-type ScopeChoice = { kind: "everyone" | "selection" } | { kind: "group" | "club" | "location"; id: number | null };
-
-const SCOPES = ["everyone", "group", "club", "location", "selection"] as const;
-
-const PICK_LABEL = {
-  group: "attendance.start.pickGroup",
-  club: "attendance.start.pickClub",
-  location: "attendance.start.pickLocation",
-} as const;
-
-const chip =
-  "inline-flex min-h-10 items-center rounded-full bg-surface px-4 text-sm font-semibold text-ink shadow-[var(--shadow-card)] transition-[background-color,color,box-shadow] hover:shadow-[var(--shadow-lift)] data-pressed:bg-pine data-pressed:text-on-pine";
 
 /**
  * Taking a Roll call on a phone: a sticky header with a title dropdown, a Filter button to limit
@@ -576,389 +551,5 @@ export function RollCallView({
       )}
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
-  );
-}
-
-/** Modal dialog letting Staff change a Roll call's date (keeping wall-clock time, disallowing future dates). */
-function ChangeDateDialog({
-  rollCallId,
-  startedAt,
-  onOptimisticChange,
-  onClose,
-  onError,
-}: {
-  rollCallId: number;
-  startedAt: string;
-  onOptimisticChange: (nextStartedAt: string) => void;
-  onClose: () => void;
-  onError: (res: ActionState) => void;
-}) {
-  const { t, f } = useI18n();
-  const currentDay = localDayKey(startedAt);
-  const [draftDay, setDraftDay] = useState(currentDay);
-  const [saving, startSave] = useTransition();
-  const today = localDayKey(new Date());
-  const preview = replaceRollCallDay(startedAt, draftDay);
-  const isFutureError = draftDay !== "" && !preview.ok && preview.error === "future";
-
-  return (
-    <Dialog title={t("attendance.take.changeDate")} onClose={onClose}>
-      <form
-        className="flex flex-col gap-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!preview.ok) return;
-          if (draftDay === currentDay) {
-            onClose();
-            return;
-          }
-          onClose();
-          startSave(async () => {
-            onOptimisticChange(preview.startedAt);
-            onError(await setRollCallDate(rollCallId, draftDay));
-          });
-        }}
-      >
-        <Field>
-          <FieldLabel>{t("attendance.take.dateLabel")}</FieldLabel>
-          <DateField value={draftDay} onValueChange={(v) => setDraftDay(v ?? "")} max={today} required autoFocus />
-        </Field>
-        <p className="text-xs text-mute">{t("attendance.take.dateHint", { time: f.time(startedAt) })}</p>
-        {isFutureError && (
-          <p role="alert" className="text-xs font-semibold text-danger">
-            {t("attendance.errors.futureDate")}
-          </p>
-        )}
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
-          <Button type="submit" variant="primary" disabled={saving || !preview.ok}>
-            {t("common.save")}
-          </Button>
-        </div>
-      </form>
-    </Dialog>
-  );
-}
-
-/**
- * Who last changed a row's mark or note, and when (`time`, formatted). A Prefilled mark (ADR 0009)
- * has no person: staff read that it came from an Exception, a Roll call taker only that it was set
- * automatically (they learn nothing of another student's whereabouts, ADR 0008).
- */
-function markedLine(t: ReturnType<typeof useI18n>["t"], row: Row, staff: boolean, time: string): string {
-  if (row.prefilled && row.markedById === null) {
-    return t(staff ? "attendance.take.prefilledFromException" : "attendance.take.prefilledAutomatically", { time });
-  }
-  return t("attendance.take.markedBy", { name: row.markedBy ?? "—", time });
-}
-
-/** One student in a read-only Roll call: their name, note and mark, and who marked them. */
-function ReadOnlyRow({ row, mark, staff }: { row: Row; mark: Mark | null; staff: boolean }) {
-  const { t, f } = useI18n();
-  return (
-    <li className="flex items-center gap-2 py-1.5">
-      <div className="flex min-h-11 min-w-0 flex-1 flex-col justify-center px-1">
-        <span className="truncate text-sm font-semibold">{row.name}</span>
-        {row.note && <span className="truncate text-xs text-mute">{row.note}</span>}
-        {row.markedAt && <span className="truncate text-xs text-mute">{markedLine(t, row, staff, f.time(row.markedAt))}</span>}
-      </div>
-      {mark ? (
-        <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-          <span className="mark-pill-on inline-flex size-8 items-center justify-center rounded-full" style={{ "--c": mark.color } as React.CSSProperties}>
-            <MarkIcon mark={mark} />
-          </span>
-          {mark.name}
-        </span>
-      ) : (
-        <span className="text-sm text-mute">{t("attendance.take.unmarked")}</span>
-      )}
-    </li>
-  );
-}
-
-/**
- * Modal dialog behind the Filter icon button: lets staff limit or change which students are in
- * the Roll call by scope (Everyone, Group, Club, Expected at a Location now, or Pick students)
- * and fine-tune via the searchable checklist.
- */
-function StudentFilterDialog({
-  rollCallId,
-  initialScopeKind,
-  initialSelected,
-  groups,
-  locations,
-  byLocation,
-  candidates,
-  onClose,
-  onError,
-}: {
-  rollCallId: number;
-  initialScopeKind: Scope["kind"];
-  initialSelected: readonly number[];
-  groups: readonly GroupOption[];
-  locations: readonly LocationOption[];
-  /** Whether the Location scope is offered (staff only). */
-  byLocation: boolean;
-  candidates: readonly ChecklistStudent[];
-  onClose: () => void;
-  onError: (res: ActionState) => void;
-}) {
-  const { t, f } = useI18n();
-  const [scope, setScope] = useState<ScopeChoice>(() =>
-    initialScopeKind === "group" || initialScopeKind === "club" || initialScopeKind === "location"
-      ? { kind: "selection" }
-      : { kind: initialScopeKind },
-  );
-  const [chosen, setChosen] = useState<readonly number[]>(initialSelected);
-  const [checklistKey, setChecklistKey] = useState(0);
-  const [loadingScope, startLoad] = useTransition();
-
-  const ofKind = (kind: GroupKind) => groups.filter((g) => g.kind === kind).sort((a, b) => f.compare(a.name, b.name));
-  const picked = "id" in scope ? scope.id : null;
-  const options = scope.kind === "location" ? locations : scope.kind === "group" || scope.kind === "club" ? ofKind(scope.kind) : [];
-
-  const pickItems = [{ value: "", label: t("attendance.start.choose") }, ...options.map((o) => ({ value: String(o.id), label: o.name }))];
-
-  const applyScopeChoice = (next: ScopeChoice) => {
-    setScope(next);
-    if ("id" in next && next.id === null) {
-      setChosen([]);
-      setChecklistKey((k) => k + 1);
-      return;
-    }
-    const resolved: Scope = "id" in next ? { kind: next.kind, id: next.id! } : next;
-    startLoad(async () => {
-      const res = await scopeStudentIds(resolved);
-      if (res.error) {
-        onError({ error: res.error });
-        return;
-      }
-      setChosen(res.ids ?? []);
-      setChecklistKey((k) => k + 1);
-    });
-  };
-
-  const pickParam = (kind: "group" | "club" | "location") => (kind === "location" ? "location" : "group");
-
-  return (
-    <Dialog title={t("attendance.take.filterStudents")} onClose={onClose} swipeToClose>
-      <ActionForm action={updateRollCallStudents.bind(null, rollCallId)} onSuccess={onClose} className="flex flex-col gap-3">
-        <input type="hidden" name="scope" value={scope.kind} />
-        {"id" in scope && picked !== null && <input type="hidden" name={pickParam(scope.kind)} value={picked} />}
-
-        <div role="group" aria-label={t("attendance.start.studentsStep")} className="flex flex-wrap gap-2">
-          {SCOPES.filter((kind) => byLocation || kind !== "location").map((kind) => (
-            // Pressing the chosen one again applies it again: its students replace what was ticked since.
-            <Toggle
-              key={kind}
-              pressed={scope.kind === kind}
-              onPressedChange={() => applyScopeChoice(kind === "everyone" || kind === "selection" ? { kind } : { kind, id: null })}
-              className={chip}
-            >
-              {t(`attendance.start.scope.${kind}`)}
-            </Toggle>
-          ))}
-        </div>
-
-        {"id" in scope && (
-          <Field className="max-w-xs">
-            <FieldLabel>{t(PICK_LABEL[scope.kind])}</FieldLabel>
-            <Select
-              items={pickItems}
-              value={picked === null ? "" : String(picked)}
-              onValueChange={(next) => applyScopeChoice({ kind: scope.kind, id: next ? Number(next) : null })}
-            >
-              <SelectTrigger />
-              <SelectContent>
-                {pickItems.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {scope.kind === "location" && <FieldDescription>{t("attendance.start.locationHint")}</FieldDescription>}
-          </Field>
-        )}
-
-        <div className={loadingScope ? "opacity-60" : undefined} aria-busy={loadingScope}>
-          <StudentChecklist key={checklistKey} students={candidates} groups={ofKind("group")} defaultChecked={chosen} />
-        </div>
-
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
-          <SubmitButton disabled={loadingScope || ("id" in scope && picked === null)}>{t("attendance.take.applyFilter")}</SubmitButton>
-        </div>
-      </ActionForm>
-    </Dialog>
-  );
-}
-
-/**
- * One student's sheet: large mark buttons, Clear mark, the note, who marked it and when. Its
- * title, the student's name, links to their Roll calls for staff (the row's name itself steps the mark).
- */
-function NoteSheet({
-  row,
-  marks,
-  historyLink,
-  staff,
-  onMark,
-  onNote,
-  onRemove,
-  onClose,
-}: {
-  row: Row;
-  marks: readonly Mark[];
-  /** Whether the title links to the student's attendance history (staff only). */
-  historyLink: boolean;
-  /** Whether the viewer is staff, who learn that a Prefilled mark came from an Exception. */
-  staff: boolean;
-  onMark: (markId: number | null) => void;
-  onNote: (note: string) => void;
-  onRemove: () => void;
-  onClose: () => void;
-}) {
-  const { t, f } = useI18n();
-  const [note, setNoteText] = useState(row.note ?? "");
-  const [confirmingRemove, setConfirmingRemove] = useState(false);
-  return (
-    <Dialog
-      title={
-        historyLink && row.studentPublicId ? (
-          <Tip label={t("attendance.student.open", { name: row.name })} describe>
-            <Link
-              href={`/attendance/students/${row.studentPublicId}`}
-              className="inline-flex max-w-full items-center gap-1 underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
-            >
-              <span className="truncate">{row.name}</span>
-              <ChevronRight aria-hidden className="size-4 shrink-0 text-mute rtl:-scale-x-100" />
-            </Link>
-          </Tip>
-        ) : (
-          row.name
-        )
-      }
-      onClose={onClose}
-      swipeToClose
-    >
-      {row.block && <BlockLine block={row.block} prefixed />}
-      <div className="grid grid-cols-2 gap-2">
-        {marks.map((m) => {
-          const on = row.markId === m.id;
-          return (
-            <Toggle
-              key={m.id}
-              pressed={on}
-              onPressedChange={(pressed) => onMark(pressed ? m.id : null)}
-              className={`inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl px-3 text-base font-bold transition-colors ${
-                on ? "mark-tile-on" : "mark-tile"
-              }`}
-              style={{ "--c": m.color } as React.CSSProperties}
-            >
-              <span className={on ? "inline-flex" : "mark-tile-icon inline-flex"}>
-                <MarkIcon mark={m} size="lg" />
-              </span>
-              {m.name}
-            </Toggle>
-          );
-        })}
-        <Button variant="secondary" onClick={() => onMark(null)} disabled={row.markId === null} className="min-h-14 rounded-2xl">
-          {t("attendance.take.clearMark")}
-        </Button>
-      </div>
-
-      <form
-        className="flex flex-col gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          onNote(note);
-        }}
-      >
-        <Field>
-          <FieldLabel>{t("attendance.take.noteLabel")}</FieldLabel>
-          <Textarea
-            value={note}
-            onValueChange={setNoteText}
-            maxLength={NOTE_MAX}
-            rows={2}
-            placeholder={t("attendance.take.notePlaceholder")}
-            className="resize-none"
-          />
-        </Field>
-        <div className="flex justify-end">
-          <Button type="submit" variant="secondary" disabled={note.trim() === (row.note ?? "")}>
-            {t("attendance.take.saveNote")}
-          </Button>
-        </div>
-      </form>
-
-      <p className="text-xs text-mute">
-        {row.markedAt ? markedLine(t, row, staff, f.dateTime(row.markedAt)) : t("attendance.take.notMarked")}
-      </p>
-
-      <Button variant="danger" className="self-start" onClick={() => setConfirmingRemove(true)}>
-        <Trash2 aria-hidden />
-        {t("attendance.take.remove")}
-      </Button>
-      {confirmingRemove && (
-        <ConfirmDialog
-          title={t("attendance.take.removeConfirm", { name: row.name })}
-          confirmLabel={t("attendance.take.remove")}
-          variant="danger"
-          onConfirm={onRemove}
-          onClose={() => setConfirmingRemove(false)}
-        />
-      )}
-    </Dialog>
-  );
-}
-
-/**
- * Adding active students while the Roll call is open (or later). The page's refreshes keep what is
- * ticked (minus whoever is no longer addable); only the user's own add starts the list afresh.
- */
-function AddStudents({
-  rollCallId,
-  addable,
-  groups,
-}: {
-  rollCallId: number;
-  addable: readonly ChecklistStudent[];
-  groups: readonly ChecklistGroup[];
-}) {
-  const { t } = useI18n();
-  const [added, setAdded] = useState(0);
-  return (
-    <Collapsible className="group rounded-[var(--radius-room)] bg-surface shadow-[var(--shadow-card)]">
-      <CollapsibleTrigger className="flex min-h-12 w-full items-center gap-2 rounded-[var(--radius-room)] px-4 text-start text-sm font-bold">
-        <UserPlus aria-hidden className="size-4 text-mute" />
-        {t("attendance.take.addStudents")}
-        <ChevronDown
-          aria-hidden
-          className="ms-auto size-4 shrink-0 text-mute transition-transform group-data-open:rotate-180 motion-reduce:transition-none"
-        />
-      </CollapsibleTrigger>
-      {/* Stays mounted while closed, so what is ticked is still ticked on opening it again. */}
-      <CollapsiblePanel keepMounted className="px-4 pb-4">
-        {addable.length === 0 ? (
-          <Empty>{t("attendance.take.nobodyToAdd")}</Empty>
-        ) : (
-          <ActionForm action={addStudents.bind(null, rollCallId)} onSuccess={() => setAdded((n) => n + 1)} className="flex flex-col gap-3">
-            <StudentChecklist key={added} students={addable} groups={groups} />
-            <div className="flex justify-end">
-              <SubmitButton variant="secondary">
-                <Plus aria-hidden />
-                {t("attendance.take.add")}
-              </SubmitButton>
-            </div>
-          </ActionForm>
-        )}
-      </CollapsiblePanel>
-    </Collapsible>
   );
 }

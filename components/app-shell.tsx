@@ -12,16 +12,10 @@ import {
   useState,
 } from "react";
 import {
-  CircleUser,
-  History,
-  House,
-  Inbox,
   Menu,
   Search,
-  Settings,
-  ShieldCheck,
 } from "lucide-react";
-import { useShortcut, useShortcutHint } from "@ui-sdk/react/shortcuts";
+import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
   ICON_BUTTON,
   SearchContext,
@@ -37,11 +31,8 @@ import { Button } from "@/components/ui/button";
 import { NavSlotLayoutProvider } from "@/components/nav-slot-layout";
 import { FloatingActionButton, PageActionsProvider } from "@/components/page-actions";
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent } from "@/components/ui/drawer";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { useAppPath, useI18n } from "@/lib/i18n/client";
-import { studentHref } from "@/lib/routes";
-import type { SearchEntry, SearchGroupItem, SearchIndex, SearchStudent } from "@/lib/search";
-import type { I18n, MessageKey } from "@/lib/i18n/core";
+import type { SearchGroupItem, SearchIndex, SearchStudent } from "@/lib/search";
 import {
   BREAKPOINT,
   matchesMedia,
@@ -51,25 +42,21 @@ import {
 } from "@/lib/device";
 import {
   shellNav,
-  type CoreNavIcon,
   type Grant,
   type GuideCounts,
-  type ManifestIcon,
   type ModuleManifest,
-  administrationCategoryHref,
   type AdministrationCategory,
-  type FixedNavigation,
-  type NavArea,
   type RosterArea,
   type ShellNavInput,
   type Shell,
-  type ShellNavBadge,
-  type SearchPage,
-  type ShellNavItem,
-  type TabBarItem,
 } from "@/lib/module-manifest";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tip } from "@/components/ui/tooltip";
+import { CountPill, Wordmark, resolveBadge } from "@/components/shell-nav-parts";
+import { RailArea, RailLink } from "@/components/shell-rail";
+import { searchEntries } from "@/components/shell-search-entries";
+import { SearchRow, SidebarLink, SidebarTree } from "@/components/shell-sidebar";
+import { TabBarFallback, TabBarTab } from "@/components/shell-tab-bar";
 
 /** From here the desktop sidebar sits beside the content; md..xl uses the mini rail + drawer. */
 const WIDE = BREAKPOINT.xl;
@@ -121,25 +108,6 @@ export function ShellSessionSync({ counts, isAdmin, grants, pendingUsers, unread
     setData({ counts, isAdmin, grants, pendingUsers, unread, administration });
   }, [counts, isAdmin, grants, pendingUsers, unread, administration, setData]);
   return null;
-}
-
-const CORE_ICONS: Record<CoreNavIcon, ManifestIcon> = {
-  home: <House />,
-  inbox: <Inbox />,
-  history: <History />,
-  settings: <Settings />,
-  admin: <ShieldCheck />,
-  account: <CircleUser />,
-};
-
-function navItemIcon(item: ShellNavItem): ManifestIcon {
-  return item.coreIcon ? CORE_ICONS[item.coreIcon] : item.icon;
-}
-
-function resolveBadge(badge: ShellNavBadge | null, t: I18n["t"]): { n: number; label: string } | null {
-  if (!badge) return null;
-  if ("label" in badge) return badge;
-  return { n: badge.n, label: t(badge.labelKey, { count: badge.n }) };
 }
 
 export type AppShellProps = {
@@ -277,14 +245,6 @@ function ShellLayout(props: AppShellProps & ShellState) {
   );
 }
 
-/** The tab bar before the path is known: only the account menu. */
-function TabBarFallback({ account }: { account: React.ReactNode }) {
-  return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-end px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
-      <div className="pointer-events-auto grid h-14 w-14 place-items-center rounded-full bg-surface/95 shadow-[var(--shadow-lift)]">{account}</div>
-    </div>
-  );
-}
 
 /** The shell's navigation state for the page at `path`, shared by the chrome and the area's tab row. */
 function useShellNav(
@@ -333,53 +293,6 @@ function AreaTabRow(props: AppShellProps & { session: ShellSessionData }) {
         );
       })}
     </nav>
-  );
-}
-
-/** Wraps an icon without cloneElement (manifest icons can be lazy client references). */
-function NavIcon({
-  icon,
-  current,
-  size = "md",
-  className = "",
-}: {
-  icon: ManifestIcon;
-  current?: boolean;
-  size?: "sm" | "md" | "lg";
-  className?: string;
-}) {
-  const sizeCls =
-    size === "lg" ? "[&_svg]:size-6" : size === "sm" ? "[&_svg]:size-4" : "[&_svg]:size-5";
-  return (
-    <span
-      aria-hidden
-      className={`inline-flex shrink-0 items-center justify-center ${sizeCls} ${
-        current ? "text-ink-strong [&_svg]:stroke-[2.35]" : "[&_svg]:stroke-[1.9]"
-      } ${className}`}
-    >
-      {icon}
-    </span>
-  );
-}
-
-function Wordmark({ href }: { href: string }) {
-  return (
-    <Link href={href} className="rounded-sm px-1 text-xl font-bold tracking-[-0.01em] text-pine">
-      uniyurt
-    </Link>
-  );
-}
-
-function CountPill({ n, label }: { n: number; label: string }) {
-  return (
-    <Tip label={label} describe>
-      <span
-        className="inline-flex min-w-5 items-center justify-center rounded-full bg-warn-soft px-1.5 py-px text-[0.6875rem] leading-4 font-bold text-warn"
-      >
-        {n}
-        <span className="sr-only"> · {label}</span>
-      </span>
-    </Tip>
   );
 }
 
@@ -614,216 +527,5 @@ function ShellChrome({
         />
       )}
     </>
-  );
-}
-
-/** One tab of the phone's bar: an icon with an accessible name, a dot when something waits; the account's is the avatar. */
-function TabBarTab({ item, account }: { item: TabBarItem; account: React.ReactNode }) {
-  const { t } = useI18n();
-  if (item.href === null) return <div className="flex h-11 items-center justify-center">{account}</div>;
-  return (
-    <Link
-      href={item.href}
-      aria-label={t(item.label)}
-      aria-current={item.current ? "page" : undefined}
-      className={`relative grid h-11 place-items-center rounded-full transition-colors ${
-        item.current ? "bg-sunken text-ink-strong" : "text-mute"
-      }`}
-    >
-      <NavIcon icon={item.coreIcon ? CORE_ICONS[item.coreIcon] : item.icon} current={item.current} size="lg" />
-      {item.dot && <span data-dot aria-hidden className="absolute end-[calc(50%-1.1rem)] top-2 size-2 rounded-full bg-warn ring-2 ring-surface" />}
-    </Link>
-  );
-}
-
-/** The search row at the top of the sidebar: looks like a field, opens the palette. */
-function SearchRow({ onOpen, onWarm }: { onOpen: () => void; onWarm: () => void }) {
-  const { t } = useI18n();
-  const hint = useShortcutHint("mod+k");
-  return (
-    <Button
-      onClick={onOpen}
-      onPointerEnter={onWarm}
-      onFocus={onWarm}
-      aria-keyshortcuts={hint.ariaKeyshortcuts}
-      data-tour="search-row"
-      className="flex h-10 w-full cursor-pointer items-center gap-3 rounded-[0.625rem] bg-sunken px-3 text-sm text-mute transition-colors hover:bg-sunken-hover"
-    >
-      <Search aria-hidden className="size-4 shrink-0" />
-      <span className="min-w-0 flex-1 truncate text-start">{t("nav.searchLabel")}</span>
-      <kbd aria-hidden className="shrink-0 font-sans text-xs text-faint">
-        {hint.text}
-      </kbd>
-    </Button>
-  );
-}
-
-/**
- * Everything the palette finds: the Students, Groups and Clubs, and the pages of the Navigation
- * (every area and its pages, Administration) that the shell shows this User, so a page they can't
- * open is never offered. Settings' categories and History are pages too.
- */
-function searchEntries({
-  students,
-  groups,
-  pages,
-  extraPages,
-  administration,
-  t,
-}: {
-  students: readonly SearchStudent[];
-  groups: readonly SearchGroupItem[];
-  pages: FixedNavigation;
-  extraPages: readonly SearchPage[];
-  administration: readonly AdministrationCategory[];
-  t: I18n["t"];
-}): SearchEntry[] {
-  const pageEntries = new Map<string, SearchEntry>();
-  const addPage = (href: string, label: MessageKey) => {
-    if (!pageEntries.has(href)) pageEntries.set(href, { kind: "page", key: href, name: t(label), href });
-  };
-  for (const area of pages.areas) {
-    addPage(area.href, area.label);
-    for (const page of area.pages) addPage(page.href, page.label);
-  }
-  if (pages.bottom.administration) addPage(pages.bottom.administration.href, pages.bottom.administration.label);
-  addPage("/settings", "settings.title");
-  for (const { id, label } of administration) addPage(administrationCategoryHref(id), label);
-  // The Modules' own: a page that exists already is found by this name too.
-  for (const { href, label } of extraPages) {
-    const existing = pageEntries.get(href);
-    if (existing) pageEntries.set(href, { ...existing, keywords: [...(existing.keywords ?? []), t(label)] });
-    else addPage(href, label);
-  }
-  return [
-    ...students.map((s) => ({
-      kind: "student" as const,
-      key: s.publicId,
-      name: t("common.fullName", { first: s.firstName, last: s.lastName }),
-      href: studentHref(s.publicId),
-    })),
-    ...groups.map((g) => ({ kind: g.kind, key: g.publicId, name: g.name, href: `/${g.kind}s/${g.publicId}` })),
-    ...pageEntries.values(),
-  ];
-}
-
-const rowBase = "flex h-10 min-w-0 items-center gap-3 rounded-[0.625rem] px-3 text-sm transition-colors";
-const rowState = (current: boolean) =>
-  current ? "bg-sunken font-bold text-ink-strong" : "font-semibold text-ink hover:bg-sunken";
-
-/** A plain link of the sidebar: Administration, or a flat area. */
-function SidebarLink({ item, onNavigate }: { item: ShellNavItem; onNavigate?: () => void }) {
-  const { t } = useI18n();
-  const badge = resolveBadge(item.count, t);
-  return (
-    <Link
-      href={item.href}
-      onClick={onNavigate}
-      aria-current={item.current ? "page" : undefined}
-      className={`${rowBase} ${rowState(item.current)}`}
-    >
-      <NavIcon icon={navItemIcon(item)} current={item.current} className={item.current ? "" : "text-mute"} />
-      <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>{" "}
-      {badge && <CountPill n={badge.n} label={badge.label} />}
-    </Link>
-  );
-}
-
-/**
- * The sidebar's areas, nothing to expand or collapse: Home, then each area as a small heading with
- * all its pages under it, its main page first. Areas without pages (a Student account's pages) are
- * plain links.
- */
-function SidebarTree({ areas, onNavigate }: { areas: readonly NavArea[]; onNavigate: () => void }) {
-  const { t } = useI18n();
-  return (
-    <div className="flex flex-col">
-      {areas.map((area) =>
-        area.pages.length === 0 ? (
-          <SidebarLink key={area.id} item={area} onNavigate={onNavigate} />
-        ) : (
-          <section key={area.id} aria-labelledby={`nav-area-${area.id}`} className="mt-4">
-            <h2 id={`nav-area-${area.id}`} className="px-3 pb-1 text-[0.6875rem] font-bold tracking-wider text-mute uppercase">
-              {t(area.label)}
-            </h2>
-            <ul className="flex flex-col gap-px">
-              {area.pages.map((page) => (
-                <li key={page.key}>
-                  <SidebarLink item={page} onNavigate={onNavigate} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ),
-      )}
-    </div>
-  );
-}
-
-const railItem =
-  "flex w-full flex-col items-center gap-0.5 rounded-[0.625rem] px-0.5 py-2 text-[0.6875rem] leading-tight transition-colors";
-const railState = (current: boolean) =>
-  current ? "font-bold text-ink-strong" : "font-semibold text-mute hover:bg-sunken hover:text-ink";
-
-function RailBody({ item, label }: { item: ShellNavItem; label: string }) {
-  const { t } = useI18n();
-  const badge = resolveBadge(item.count, t);
-  return (
-    <>
-      <span className={`relative inline-flex h-8 w-11 items-center justify-center rounded-full ${item.current ? "bg-sunken" : ""}`}>
-        <NavIcon icon={navItemIcon(item)} current={item.current} />
-        {badge && (
-          <span className="absolute -top-0.5 end-0.5 rounded-full bg-warn-soft px-1 text-[0.625rem] leading-3.5 font-bold text-warn ring-2 ring-chrome">
-            {badge.n}
-            <span className="sr-only"> · {badge.label}</span>
-          </span>
-        )}
-      </span>
-      {/* A few short lines rather than a cut-off label: the rail has the height, not the width. */}
-      <span className="line-clamp-3 max-w-full text-center break-words">{label}</span>
-    </>
-  );
-}
-
-/** A flat entry of the rail: Home, Administration, a Student account's page. */
-function RailLink({ item }: { item: ShellNavItem }) {
-  const { t } = useI18n();
-  const label = t(item.label);
-  return (
-    <Tip label={label} truncated>
-      <Link
-        href={item.href}
-        aria-current={item.current ? "page" : undefined}
-        className={`${railItem} ${railState(item.current)}`}
-      >
-        <RailBody item={item} label={label} />
-      </Link>
-    </Tip>
-  );
-}
-
-/** An area in the rail: its icon, with a flyout of its pages on hover and on keyboard focus. */
-function RailArea({ area }: { area: NavArea }) {
-  const { t } = useI18n();
-  if (area.pages.length === 0) return <RailLink item={area} />;
-  return (
-    <HoverCard delay={100} closeDelay={150}>
-      <HoverCardTrigger
-        href={area.href}
-        render={<Link href={area.href} />}
-        className={`${railItem} ${railState(area.current)}`}
-      >
-        <RailBody item={area} label={t(area.label)} />
-      </HoverCardTrigger>
-      <HoverCardContent aria-label={t("nav.pagesOf", { area: t(area.label) })} className="w-56">
-        <ul className="flex flex-col gap-0.5">
-          {area.pages.map((page) => (
-            <li key={page.key}>
-              <SidebarLink item={page} />
-            </li>
-          ))}
-        </ul>
-      </HoverCardContent>
-    </HoverCard>
   );
 }
