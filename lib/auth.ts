@@ -32,7 +32,8 @@ export type User = {
 
 /**
  * Supabase client bound to the current request's session (RLS applies). One client per request:
- * the layout, the page and any module share it, so memoised reads (lib/groups.ts) share too.
+ * the layout, the page and any module share it, so reads memoised per client (the viewer below,
+ * lib/groups.ts) share too.
  * `cache()` memoises only within a render; a Server Action gets a fresh client per call, which
  * can still write the refreshed auth cookies.
  *
@@ -50,7 +51,20 @@ type LoadedViewer =
   | { status: "no-profile" }
   | { status: "ok"; user: User };
 
-async function loadViewer(supabase: Supabase): Promise<LoadedViewer> {
+/**
+ * Who `supabase` is signed in as: claims, profile and, for student-role users, the linked Student
+ * and Roll call taker. Memoised per client like getSupabase: within a render the layout, the shells
+ * and the page all get the request's one client, so its viewer loads once however many require*
+ * calls there are (polling pages pay it once per `router.refresh()`, not once per call).
+ *
+ * Only the loaded data is memoised; the require* wrappers below still decide (and redirect or
+ * throw) on every call. A failed load is memoised too: the rest of that render sees the same
+ * error instead of retrying, and the next request starts over. Outside a render (Server Actions,
+ * Route Handlers, the integration tests) `cache()` does nothing, so each call loads afresh: an
+ * action reads the viewer as it is when it runs, and its own re-render after a mutation is a new
+ * render with a new client.
+ */
+const loadViewer = cache(async (supabase: Supabase): Promise<LoadedViewer> => {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (!claims) return { status: "unauthenticated" };
@@ -78,7 +92,7 @@ async function loadViewer(supabase: Supabase): Promise<LoadedViewer> {
       rollCallTaker,
     },
   };
-}
+});
 
 /** Returns the signed-in user with any role (including `pending`), or redirects to /login. */
 export async function requireUser() {
