@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { discoverLocales, discoverPageErrorMessages } from "./lib/i18n/discover";
+import { securityHeaders } from "./lib/security-headers";
 import pkg from "./package.json";
 
 const nextConfig: NextConfig = {
@@ -15,10 +16,14 @@ const nextConfig: NextConfig = {
   // The Docker build and CI set SKIP_TYPECHECK: both run `pnpm typecheck` as a separate
   // step, so next build skips its own tsc pass. A plain local build still checks types.
   typescript: { ignoreBuildErrors: process.env.SKIP_TYPECHECK === "1" },
+  poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
   async headers() {
     return [
+      // CSP, HSTS and friends on every route (lib/security-headers.ts). Headers with other
+      // keys below are added on top; a later entry setting the same key would override it.
+      { source: "/:path*", headers: securityHeaders({ dev: process.env.NODE_ENV === "development" }) },
       {
         source: "/sw.js",
         headers: [
