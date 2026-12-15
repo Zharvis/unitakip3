@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { History } from "lucide-react";
 import { Badge, Card, Dot, Empty } from "@/components/ui";
 import { Button } from "@/components/ui/button";
@@ -54,8 +54,9 @@ export function RoundMatrix({
   const { tipHandlers, clearTips, tooltip: cellTooltip } = useCellTips();
 
   // Auto-scroll horizontally to the rightmost (active/draft) column on mount so mobile users land
-  // immediately on today's active round or open draft.
-  useEffect(() => {
+  // immediately on today's active round or open draft. A layout effect, so it happens before the
+  // first paint: an effect would show the oldest rounds for a frame and then jump.
+  useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const isRtl = getComputedStyle(el).direction === "rtl";
