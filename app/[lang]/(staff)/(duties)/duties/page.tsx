@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Archive, Copy, FileEdit, Pencil, Settings } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { PageActions } from "@/components/page-actions";
-import { ListSkeleton } from "@/components/skeleton";
+import { DutiesArchiveSkeleton, DutiesSkeleton } from "@/components/skeleton";
 import { Badge, Card, Empty, PageHeader, btn } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getGroups } from "@/lib/groups";
@@ -31,10 +31,10 @@ export default async function DutiesPage() {
       <div className="print:hidden">
         <PageHeader title={t("duties.active.title")} />
       </div>
-      <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={4} />}>
+      <Suspense fallback={<DutiesSkeleton label={t("common.loading")} />}>
         <DutiesSection />
       </Suspense>
-      <Suspense fallback={null}>
+      <Suspense fallback={<DutiesArchiveSkeleton />}>
         <ArchiveCard />
       </Suspense>
     </>

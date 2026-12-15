@@ -151,6 +151,78 @@ export function ListSkeleton({ label, rows = 8 }: { label: string; rows?: number
   );
 }
 
+const MATRIX_NAME_W = ["w-28", "w-24", "w-32", "w-20", "w-28", "w-24", "w-32", "w-20"];
+
+/**
+ * The staff Duties page while it loads: the round's header card, the workspace toolbar (view
+ * switch and drawer buttons, then the filters) and the Round Matrix with its name column.
+ */
+export function DutiesSkeleton({ label }: { label: string }) {
+  return (
+    <Skeleton label={label} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3 rounded-[var(--radius-room)] bg-surface p-4 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2.5">
+          <Bone className="h-3.5 w-44" />
+          <Bone className="h-2.5 w-56 max-w-full" />
+        </div>
+        <div className="flex gap-2">
+          <Bone className="h-9 w-32" />
+          <Bone className="h-9 w-28" />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Bone className="h-9 w-44" />
+          <div className="flex gap-2">
+            <Bone className="h-9 w-28" />
+            <Bone className="h-9 w-24" />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="h-9 w-36 rounded-[0.75rem] bg-surface shadow-[var(--shadow-card)]" />
+          <div className="flex h-9 min-w-[11rem] flex-1 items-center rounded-full bg-surface ps-9 shadow-[var(--shadow-card)] sm:max-w-xs sm:flex-initial sm:basis-80">
+            <Bone className="h-2.5 w-24" />
+          </div>
+          <Bone className="h-2.5 w-28" />
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-[var(--radius-room)] bg-surface shadow-[var(--shadow-card)]">
+        <div className="flex items-center border-b border-line px-4 py-2.5">
+          <Bone className="h-2.5 w-40" />
+        </div>
+        <div className="divide-y divide-line">
+          {MATRIX_NAME_W.map((w, i) => (
+            <div key={i} className="flex h-10 items-center">
+              <div className="flex h-full w-[10.5rem] shrink-0 items-center border-e border-line px-3 sm:w-[14rem]">
+                <Bone className={`h-2.5 ${i === 0 ? "w-16" : w}`} />
+              </div>
+              <div className="flex min-w-0 flex-1 items-center gap-6 overflow-hidden px-4">
+                {Array.from({ length: 6 }, (_, c) => (
+                  <Bone key={c} className={`h-2.5 ${(i + c) % 3 === 0 ? "w-24" : "w-20"}`} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Skeleton>
+  );
+}
+
+/**
+ * The Duties page's archive card while it loads: the same box, so the page doesn't grow when it
+ * arrives. Hidden from screen readers: DutiesSkeleton above already announces the loading.
+ */
+export function DutiesArchiveSkeleton() {
+  return (
+    <div aria-hidden className="skeleton mt-6 print:hidden">
+      <SkeletonListCard rows={3} />
+    </div>
+  );
+}
+
 /** The group list: room tiles in the same 1 / 2 / 3 column grid. */
 export function TilesSkeleton({ label, tiles = 6 }: { label: string; tiles?: number }) {
   return (
