@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { completionHint, foldForSearch, searchAll, type SearchEntry } from "./search";
+import {
+  SEARCH_INDEX_MAX_AGE_MS,
+  completionHint,
+  foldForSearch,
+  searchAll,
+  searchIndexStale,
+  type SearchEntry,
+} from "./search";
 
 const matches = (name: string, query: string) => foldForSearch(name).includes(foldForSearch(query));
 
@@ -93,5 +100,20 @@ describe("searchAll", () => {
       href: `/p${i}`,
     }));
     expect(searchAll(many, "page", 4)[0].items).toHaveLength(4);
+  });
+});
+
+describe("searchIndexStale", () => {
+  const session = {};
+  const at = 1_000_000;
+
+  it.each([
+    ["never loaded", null, at, session, true],
+    ["loaded just now", { at, session }, at, session, false],
+    ["loaded a moment under the max age ago", { at, session }, at + SEARCH_INDEX_MAX_AGE_MS - 1, session, false],
+    ["loaded the max age ago", { at, session }, at + SEARCH_INDEX_MAX_AGE_MS, session, true],
+    ["loaded before the server rendered the shell again", { at, session }, at, {}, true],
+  ])("%s", (_name, loaded, now, current, stale) => {
+    expect(searchIndexStale(loaded, now, current)).toBe(stale);
   });
 });

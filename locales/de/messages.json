@@ -97,7 +97,9 @@
     "searchStudents": "Studenten",
     "searchGroups": "Gruppen",
     "searchClubs": "Clubs",
-    "searchPages": "Seiten"
+    "searchPages": "Seiten",
+    "searchIndexLoading": "Studenten, Gruppen und Clubs werden geladen…",
+    "searchIndexFailed": "Studenten, Gruppen und Clubs konnten nicht geladen werden. Schließe die Suche und öffne sie erneut, um es noch einmal zu versuchen."
   },
   "login": {
     "title": "Anmelden",

@@ -35,6 +35,35 @@ export function completionHint(query: string, name: string): string | null {
 /** What the search palette finds. */
 export type SearchKind = "student" | "group" | "club" | "page";
 
+/** An active Student the search can find; the palette formats the name in the page's locale. */
+export type SearchStudent = { publicId: string; firstName: string; lastName: string };
+
+/** A Group or Club the search can find. */
+export type SearchGroupItem = { publicId: string; name: string; kind: "group" | "club" };
+
+/**
+ * What the palette finds besides pages, loaded the first time it opens (GET /api/search-index,
+ * staff only) rather than with every render of the shell.
+ */
+export type SearchIndex = { students: SearchStudent[]; groups: SearchGroupItem[] };
+
+/** How long a loaded index is reused before opening the palette loads it again. */
+export const SEARCH_INDEX_MAX_AGE_MS = 60_000;
+
+/**
+ * Whether opening the palette should load the index (again): never loaded, older than
+ * `SEARCH_INDEX_MAX_AGE_MS`, or the server has rendered the shell since (`session` is the shell's
+ * session data, a new object after every server render: a Server Action's, a `router.refresh()`),
+ * so a Student or Group just added, renamed or deactivated is found as it is now.
+ */
+export function searchIndexStale(
+  loaded: { at: number; session: unknown } | null,
+  now: number,
+  session: unknown,
+): boolean {
+  return loaded === null || loaded.session !== session || now - loaded.at >= SEARCH_INDEX_MAX_AGE_MS;
+}
+
 /** The order of the kinds when their best matches are equally good. */
 const KIND_ORDER: readonly SearchKind[] = ["student", "group", "club", "page"];
 

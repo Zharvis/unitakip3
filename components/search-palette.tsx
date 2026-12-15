@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, use, useMemo, useRef, useState } from "react";
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import {
   Autocomplete,
@@ -17,7 +17,15 @@ import { Button } from "@/components/ui/button";
 import { DialogCloseIcon, DialogContent, DialogRoot, DialogTitle } from "@/components/ui/dialog";
 import { Tip } from "@/components/ui/tooltip";
 import { useI18n } from "@/lib/i18n/client";
-import { completionHint, foldForSearch, searchAll, type SearchEntry, type SearchKind } from "@/lib/search";
+import {
+  completionHint,
+  foldForSearch,
+  searchAll,
+  searchIndexStale,
+  type SearchEntry,
+  type SearchIndex,
+  type SearchKind,
+} from "@/lib/search";
 
 /** The shell's search text, shared with the page: the board filters by it while it changes. */
 type SearchState = {
@@ -40,9 +48,10 @@ export function useShellSearch() {
   return ctx;
 }
 
-type PaletteControl = { available: boolean; open: () => void };
+/** `warm` starts loading the Students and Groups early, when a pointer or focus reaches a trigger. */
+type PaletteControl = { available: boolean; open: () => void; warm: () => void };
 
-export const SearchPaletteContext = createContext<PaletteControl>({ available: false, open: () => {} });
+export const SearchPaletteContext = createContext<PaletteControl>({ available: false, open: () => {}, warm: () => {} });
 
 /**
  * Opens the search palette from anywhere under the shell. `available` is false where there is none
@@ -62,12 +71,14 @@ export const ICON_BUTTON =
  */
 export function SearchPaletteButton({ className }: { className?: string }) {
   const { t } = useI18n();
-  const { available, open } = useSearchPalette();
+  const { available, open, warm } = useSearchPalette();
   if (!available) return null;
   return (
     <Tip label={t("nav.searchLabel")}>
       <Button
         onClick={open}
+        onPointerEnter={warm}
+        onFocus={warm}
         aria-label={t("nav.searchLabel")}
         data-tour="search-icon"
         className={className ?? ICON_BUTTON}
@@ -76,6 +87,56 @@ export function SearchPaletteButton({ className }: { className?: string }) {
       </Button>
     </Tip>
   );
+}
+
+/** Where the palette loads its Students and Groups from (`app/api/search-index/route.ts`). */
+export const SEARCH_INDEX_URL = "/api/search-index";
+
+/** `loading` and `error` only while there is no index to show: a reload keeps showing the last one. */
+export type SearchIndexStatus = "idle" | "loading" | "ready" | "error";
+
+/**
+ * The palette's Students and Groups, fetched from `SEARCH_INDEX_URL` on the first `load()` and kept
+ * for the life of the shell. A later `load()` (opening the palette again) fetches again only when
+ * the index is stale (`searchIndexStale`: a minute old, or the server rendered `session` anew since)
+ * and keeps the old one meanwhile; after a failure the next `load()` retries. One request at a time,
+ * aborted on unmount.
+ */
+export function useSearchIndex(session: unknown) {
+  const [state, setState] = useState<{ status: SearchIndexStatus; index: SearchIndex | null }>({
+    status: "idle",
+    index: null,
+  });
+  const loaded = useRef<{ at: number; session: unknown } | null>(null);
+  const pending = useRef<AbortController | null>(null);
+  const currentSession = useRef(session);
+  useEffect(() => {
+    currentSession.current = session;
+  }, [session]);
+  useEffect(() => () => pending.current?.abort(), []);
+
+  const load = useCallback(() => {
+    const session = currentSession.current;
+    if (pending.current || !searchIndexStale(loaded.current, Date.now(), session)) return;
+    const request = new AbortController();
+    pending.current = request;
+    setState((s) => (s.index ? s : { status: "loading", index: null }));
+    fetch(SEARCH_INDEX_URL, { cache: "no-store", signal: request.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`search index: HTTP ${res.status}`);
+        const index = (await res.json()) as SearchIndex;
+        loaded.current = { at: Date.now(), session };
+        setState({ status: "ready", index });
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setState((s) => (s.index ? s : { status: "error", index: null }));
+      })
+      .finally(() => {
+        if (pending.current === request) pending.current = null;
+      });
+  }, []);
+
+  return { ...state, load };
 }
 
 const KIND_LABEL = {
@@ -94,10 +155,13 @@ const KIND_LABEL = {
  */
 export function SearchPalette({
   entries,
+  indexStatus = "ready",
   targetHref,
   onClose,
 }: {
   entries: readonly SearchEntry[];
+  /** Whether the Students and Groups in `entries` are there yet: pages are found meanwhile. */
+  indexStatus?: SearchIndexStatus;
   targetHref: string;
   onClose: () => void;
 }) {
@@ -112,7 +176,12 @@ export function SearchPalette({
   const [highlighted, setHighlighted] = useState<string | null>(null);
 
   const groups = useMemo(() => searchAll(entries, query), [entries, query]);
-  const listOpen = listWanted && groups.length > 0;
+  // While the Students and Groups load (or failed to), a query shows a note in the results.
+  const indexNote =
+    foldForSearch(query) && (indexStatus === "loading" || indexStatus === "error")
+      ? t(indexStatus === "loading" ? "nav.searchIndexLoading" : "nav.searchIndexFailed")
+      : null;
+  const listOpen = listWanted && (groups.length > 0 || indexNote !== null);
   const current = listOpen
     ? groups.flatMap((g) => g.items).find((e) => `${e.kind}:${e.key}` === highlighted)
     : undefined;
@@ -164,6 +233,7 @@ export function SearchPalette({
             onHighlight={setHighlighted}
             // Ranked by `searchAll`, which folds case, accents and the Turkish i.
             filter={false}
+            status={indexStatus === "loading" ? "loading" : indexStatus === "error" ? "error" : "idle"}
             autoHighlight
             openOnFocus
           >
@@ -219,6 +289,11 @@ export function SearchPalette({
               <X aria-hidden />
             </AutocompleteClear>
             <AutocompleteContent anchor={pill} aria-label={t("nav.searchLabel")}>
+              {indexNote && (
+                <p role="status" className="px-3 py-1.5 text-xs text-mute">
+                  {indexNote}
+                </p>
+              )}
               <AutocompleteList>
                 {groups.map((group) => (
                   <AutocompleteGroup key={group.kind}>
