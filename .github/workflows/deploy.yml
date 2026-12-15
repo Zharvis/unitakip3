@@ -77,8 +77,10 @@ jobs:
           DOKPLOY_API_TOKEN: ${{ secrets.DOKPLOY_API_TOKEN }}
           DOKPLOY_APPLICATION_ID: ${{ secrets.DOKPLOY_APPLICATION_ID }}
           DEPLOY_DESCRIPTION: ${{ inputs.release_note || 'Manual CI/CD release' }}
+          DEPLOY_COMMIT: ${{ github.sha }}
           DEPLOY_TIMEOUT_SECONDS: 1200
           DEPLOY_POLL_INTERVAL_SECONDS: 10
-        # The title identifies the deployment this run triggered among Dokploy's deployments.
+        # The title identifies the deployment this run triggered while it runs; Dokploy renames it
+        # after the build, so the script then follows it by id.
         run: |
           DEPLOY_TITLE="Release: ${GITHUB_SHA::7}" node scripts/dokploy-deploy.mjs

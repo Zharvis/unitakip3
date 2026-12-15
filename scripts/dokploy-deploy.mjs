@@ -4,8 +4,11 @@
 // `application.deploy` only queues a job and returns no deployment id; Dokploy creates the
 // deployment record when the job starts. So before triggering, this script records the newest
 // deployment's `createdAt`, then polls `deployment.all` for a deployment created after it with the
-// title it sent. It exits 0 when that deployment's status is `done`, and 1 when it is `error` or
-// `cancelled`, when the timeout passes, or when Dokploy cannot be reached.
+// title it sent, and from then on follows that deployment by its id: when a build ends, Dokploy
+// replaces the title with the built commit's message and the description with `Commit: <hash>`
+// (deployApplication's `finally` in packages/server/src/services/application.ts), so the title only
+// identifies a deployment while it runs. It exits 0 when that deployment's status is `done`, and 1
+// when it is `error` or `cancelled`, when the timeout passes, or when Dokploy cannot be reached.
 //
 // Endpoints and fields, from the Dokploy source (apps/dokploy/server/api/routers/application.ts,
 // routers/deployment.ts, packages/server/src/db/schema/deployment.ts) and its OpenAPI reference:
@@ -15,7 +18,7 @@
 //
 // Env: DOKPLOY_URL, DOKPLOY_API_TOKEN, DOKPLOY_APPLICATION_ID, DEPLOY_TITLE (required);
 // DEPLOY_DESCRIPTION, DEPLOY_TIMEOUT_SECONDS (default 1200), DEPLOY_POLL_INTERVAL_SECONDS
-// (default 10). Writes the outcome to $GITHUB_STEP_SUMMARY when set. Never logs the API token.
+// (default 10), DEPLOY_COMMIT (the commit this run deploys: a different built commit is a warning). Writes the outcome to $GITHUB_STEP_SUMMARY when set. Never logs the API token.
 
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -64,8 +67,15 @@ export function newestCreatedAt(deployments) {
   return newest;
 }
 
-/** The first deployment created after `after` (any, if null) with this title; null if none yet. */
-export function findTriggeredDeployment(deployments, { after, title }) {
+/**
+ * The deployment this run triggered: the one with `id` once it is known (Dokploy renames a
+ * deployment when its build ends, so the title no longer finds it); before that, the first one
+ * created after `after` (any, if null) with this title. Null if there is none (yet).
+ * @param {any[]} deployments
+ * @param {{ after: string | null, title: string, id?: string | null }} options
+ */
+export function findTriggeredDeployment(deployments, { after, title, id }) {
+  if (id != null) return deployments.find((deployment) => deployment.deploymentId === id) ?? null;
   const candidates = deployments.filter(
     (deployment) =>
       deployment.title === title &&
@@ -73,6 +83,16 @@ export function findTriggeredDeployment(deployments, { after, title }) {
   );
   candidates.sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
   return candidates[0] ?? null;
+}
+
+/** The commit Dokploy says it built (`Commit: <hash>` in a finished deployment's description), or null. */
+export function builtCommit(deployment) {
+  return /^Commit: ([0-9a-f]{7,40})$/.exec(deployment?.description ?? "")?.[1] ?? null;
+}
+
+/** Whether two commit hashes name the same commit, one possibly abbreviated. */
+export function sameCommit(a, b) {
+  return a.startsWith(b) || b.startsWith(a);
 }
 
 /**
@@ -99,7 +119,8 @@ export async function waitForDeployment({
     try {
       const deployments = await listDeployments();
       failures = 0;
-      deployment = findTriggeredDeployment(deployments, { after, title }) ?? deployment;
+      const id = deployment?.deploymentId ?? null;
+      deployment = findTriggeredDeployment(deployments, { after, title, id }) ?? deployment;
       const status = deployment?.status ?? "queued";
       if (status !== lastStatus) {
         log(`Deployment status: ${status}`);
@@ -201,6 +222,13 @@ async function main() {
   });
 
   log(OUTCOME_TEXT[outcome]);
+  const built = builtCommit(deployment);
+  const expected = process.env.DEPLOY_COMMIT ?? "";
+  const mismatch = built !== null && expected !== "" && !sameCommit(built, expected);
+  if (mismatch) {
+    // Dokploy builds the branch head: a commit merged after this run started ships without its migrations.
+    console.log(`::warning::Dokploy built commit ${built}, but this run deploys ${expected}.`);
+  }
   writeSummary([
     "### Dokploy deployment",
     "",
@@ -209,6 +237,7 @@ async function main() {
     `| Title | ${title} |`,
     `| Deployment id | ${deployment?.deploymentId ?? "not created yet"} |`,
     `| Status | ${deployment?.status ?? "queued"} |`,
+    `| Built commit | ${built ?? "unknown"}${mismatch ? ` (this run deploys ${expected})` : ""} |`,
     `| Outcome | ${OUTCOME_TEXT[outcome]} |`,
   ]);
   return outcome === "done" ? 0 : 1;
