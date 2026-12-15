@@ -72,10 +72,10 @@ async function StudentRollCalls({ params, searchParams }: Props) {
         titles={titles}
       />
       <div className="flex flex-col gap-1">
-        <p className="flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-semibold">{t("attendance.report.rate")}</span>
           <RateValue t={t} value={rate?.percent ?? null} counted={rate?.counted} levels={levels} />
-        </p>
+        </div>
         <p className="text-xs text-mute">{t("attendance.student.rateNote")}</p>
       </div>
       <p className="text-sm text-mute">{t("attendance.student.count", { count: rollCalls.length })}</p>

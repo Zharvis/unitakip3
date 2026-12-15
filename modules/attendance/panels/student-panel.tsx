@@ -34,7 +34,7 @@ export async function StudentPanel({ supabase, i18n, student }: StudentPanelProp
       }
     >
       <div className="flex flex-col gap-1">
-        <p className="flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
           {rate ? (
             <RateValue t={t} value={rate.percent} counted={rate.counted} levels={levels} />
           ) : (
@@ -43,7 +43,7 @@ export async function StudentPanel({ supabase, i18n, student }: StudentPanelProp
           <span className="text-mute">
             {t("attendance.report.caption", { from: f.isoDate(period.from), to: f.isoDate(period.to) })}
           </span>
-        </p>
+        </div>
         {!none && <p className="text-xs text-mute">{t("attendance.panel.rateNote")}</p>}
       </div>
 
