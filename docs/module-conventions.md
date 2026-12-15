@@ -1,7 +1,7 @@
 # Module conventions
 
 Where a Module (see `docs/CONTEXT.md`, "Module" and "Core") puts its routes, database objects,
-tests, cache tags and messages, so the next Module copies Schedules' shape. The decisions behind
+tests and messages, and how it reads and invalidates data, so the next Module copies Schedules' shape. The decisions behind
 these rules are in ADR 0003 and ADR 0004; this page is the checklist. `<id>` is the Module's id,
 lower case (`schedules`, `attendance`, …).
 
@@ -103,12 +103,19 @@ lower case (`schedules`, `attendance`, …).
   tables such as `audit_log`), and reserve full `pnpm test:int` for the final pre-review / post-fix
   verification.
 
-## Cache tags
+## Reads and invalidation
 
-- A Module tags its cached reads `<id>:<thing>`, for example `schedules:board` or
-  `attendance:roll-calls`.
-- A Module invalidates only its own tags, and only in its own Server Actions. Another Module, or
-  the Core, never invalidates them.
+- Every read is dynamic: it goes through the request's Supabase client (`getSupabase()` in
+  `lib/auth.ts`), bound to the signed-in User's cookies, so RLS scopes it. Nothing is cached across
+  requests: no `"use cache"`, `cacheTag` or `unstable_cache` (`cacheComponents` stays on in
+  `next.config.ts`).
+- A Server Action that changes data calls `refresh()` so the page it ran from re-renders. When the
+  change shows on other pages too, it also calls `revalidatePath("/[lang]/(<group>)/…", "page")` for
+  each, whoever owns them: Attendance's report actions revalidate its roll-call and `/me/attendance`
+  pages and the Core's `/students/[id]`; the Core's inbox actions revalidate `/me/inbox`.
+- No `"use cache"`, by decision: a cached read cannot use the User's cookies, so it would have to
+  read through the service-role client and bypass RLS. That changes the security model for a small
+  saving. The `<id>:<thing>` cache tags ADR 0004 planned were never used; don't add them.
 
 ## Messages
 

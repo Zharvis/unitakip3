@@ -7,7 +7,7 @@ How the engineering skills should consume this repo's domain documentation when 
 - **`docs/CONTEXT.md`**: this repo's domain context. It holds the glossary (User, Student, Location, Uni plan, Exception, Group, Archived plan, …) and the resolution rule for where a student should be at a given time. Treat it as this repo's `GLOSSARY.md`.
 - **`docs/modules/<id>.md`**: the rules behind one Module's terms (Schedules, Attendance, Duties), plus its UI conventions, History entries and out-of-scope list. Read the Module's file before working in that Module; put a new Module rule there, and keep `docs/CONTEXT.md` to one- or two-sentence definitions.
 - **`GLOSSARY.md`** at the repo root, if one is ever added.
-- **`docs/module-conventions.md`**: where a Module puts its routes, migrations, SQL tests, cache tags and messages. Follow it when adding to the Core or a Module.
+- **`docs/module-conventions.md`**: where a Module puts its routes, migrations, SQL tests and messages, and how it reads and invalidates data. Follow it when adding to the Core or a Module.
 - **`docs/adr/`**: read ADRs that touch the area you're about to work in. In multi-context repos, also check `src/<context>/docs/adr/` for context-scoped decisions.
 
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
