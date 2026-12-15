@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { RollCall, RollCallStudent } from "@/modules/attendance/roll-calls";
+import { hydrationErrors } from "@/test/hydrate";
 import { RollCallView } from "./roll-call-view";
 
 const actions = vi.hoisted(() => ({
@@ -195,6 +196,16 @@ test.each([
   await act(async () => {});
   expect(router.refresh).toHaveBeenCalledTimes(refreshed);
   expect(row("Ali")).toBeTruthy();
+});
+
+// A mismatch renders the page again on load, and a mark tapped meanwhile is lost.
+test.each([
+  { who: "staff on an open Roll call (the date is a button with a hint)", more: {} },
+  { who: "a Roll call taker", more: { staff: false } },
+  { who: "staff on a saved Roll call", more: { rollCall: rollCall({ titleId: 10, status: "saved", savedAt: "2026-03-02T09:00:00Z" }) } },
+  { who: "a read-only reader", more: { readOnly: true } },
+])("the server's markup hydrates without a mismatch for $who", async ({ more }) => {
+  expect(await hydrationErrors(<RollCallView {...props(more)} />)).toEqual([]);
 });
 
 test("the title is a named select of the active titles that saves the picked one", async () => {

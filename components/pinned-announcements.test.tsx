@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { AnnouncementView } from "@/lib/announcements";
 import { PinnedAnnouncements } from "@/components/pinned-announcements";
+import { hydrationErrors } from "@/test/hydrate";
 
 vi.mock("@/lib/i18n/client", () => ({
   useI18n: () => ({
@@ -50,4 +51,10 @@ test.each([
   await user.click(screen.getByRole("button", { name: button }));
 
   expect(screen.getByText(opens)).toBeTruthy();
+});
+
+test("the server's markup hydrates without a mismatch, hints on the posted and edited times included", async () => {
+  const edited = { ...announcement(1), updatedAt: "2026-01-02T10:00:00Z" };
+
+  expect(await hydrationErrors(<PinnedAnnouncements announcements={[edited]} showAllAudienceBadges={false} />)).toEqual([]);
 });

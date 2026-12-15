@@ -62,7 +62,6 @@ import { TabBarFallback, TabBarTab } from "@/components/shell-tab-bar";
 const WIDE = BREAKPOINT.xl;
 /** Remembers, per device, that someone folded the desktop sidebar down to the mini rail. */
 const collapsedStore = storedBoolean("unitakip.guide-collapsed");
-/** Remembers, per device, which areas of the sidebar the User left open (the current area is always open). */
 
 /** Where search lives: `useShellSearch` shares its text with a page, `useSearchPalette` opens it from anywhere. */
 export { useShellSearch };

@@ -240,7 +240,7 @@ export function PinnedAnnouncements({
                     onToggle={() => toggleExpanded(item.id)}
                   />
 
-                  <p className="flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums text-mute">
+                  <div className="flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums text-mute">
                     <Tip label={f.dateTime(item.createdAt)} describe>
                       <span>
                         {t("announcements.postedMeta", {
@@ -259,7 +259,7 @@ export function PinnedAnnouncements({
                         </Tip>
                       </>
                     )}
-                  </p>
+                  </div>
                 </article>
               </li>
             );

@@ -285,7 +285,7 @@ export function RollCallView({
                 {t("attendance.errors.pickTitle")}
               </p>
             )}
-            <p className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-mute">
+            <div className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-mute">
               {!readOnly && staff ? (
                 <Tip label={t("attendance.take.changeDate")} describe>
                   <Button
@@ -308,7 +308,7 @@ export function RollCallView({
                   <span>{t("attendance.overview.startedBy", { name: rollCall.startedBy })}</span>
                 </>
               )}
-            </p>
+            </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {!readOnly && (
