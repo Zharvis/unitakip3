@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  builtCommit,
   findTriggeredDeployment,
   HttpError,
   newestCreatedAt,
   retryTransient,
+  sameCommit,
   waitForDeployment,
 } from "./dokploy-deploy.mjs";
 
@@ -50,6 +52,26 @@ describe("newestCreatedAt and findTriggeredDeployment", () => {
     expect(findTriggeredDeployment([deployment({})], { after: BEFORE, title: TITLE })).toBeNull();
     expect(findTriggeredDeployment([deployment({})], { after: null, title: TITLE })?.deploymentId).toBe("d-old");
   });
+
+  it("finds a known deployment by its id, whatever its title has become", () => {
+    const renamed = deployment({ deploymentId: "d-ours", title: "fix: a commit message" });
+    expect(findTriggeredDeployment([renamed, deployment({})], { after: BEFORE, title: TITLE, id: "d-ours" })).toBe(renamed);
+    expect(findTriggeredDeployment([deployment({})], { after: BEFORE, title: TITLE, id: "d-ours" })).toBeNull();
+  });
+
+  it.each([
+    ["Commit: 5d1d0248954f8704c3d5cd875acc605310940862", "5d1d0248954f8704c3d5cd875acc605310940862"],
+    ["Commit: 5d1d024", "5d1d024"],
+    ["Manual CI/CD release", null],
+    [undefined, null],
+  ])("reads the built commit from the description %j", (description, hash) => {
+    expect(builtCommit({ description })).toBe(hash);
+  });
+
+  it("compares commits by prefix", () => {
+    expect(sameCommit("5d1d024", "5d1d0248954f8704c3d5cd875acc605310940862")).toBe(true);
+    expect(sameCommit("5d1d0248954f8704c3d5cd875acc605310940862", "aa57e49")).toBe(false);
+  });
 });
 
 describe("waitForDeployment", () => {
@@ -71,6 +93,24 @@ describe("waitForDeployment", () => {
     });
     expect(result).toEqual({ outcome: status, deployment: expect.objectContaining({ deploymentId: "d-new", status }) });
     expect(clock.now()).toBe(2_000);
+  });
+
+  it("follows the deployment after Dokploy renames it when the build ends", async () => {
+    const result = await waitForDeployment({
+      listDeployments: listFrom([
+        [deployment({ deploymentId: "d-new", createdAt: NEW, status: "running" }), deployment({})],
+        [
+          deployment({ deploymentId: "d-new", createdAt: NEW, status: "done", title: "fix: a commit message", description: "Commit: abc1234" }),
+          deployment({}),
+        ],
+      ]),
+      after: BEFORE,
+      title: TITLE,
+      timeoutMs: 60_000,
+      intervalMs: 1_000,
+      ...fakeClock(),
+    });
+    expect(result).toEqual({ outcome: "done", deployment: expect.objectContaining({ deploymentId: "d-new", description: "Commit: abc1234" }) });
   });
 
   it("times out while the deployment is queued or running", async () => {
