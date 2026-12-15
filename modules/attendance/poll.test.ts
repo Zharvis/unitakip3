@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { pollWhileVisible } from "./poll";
+import { needsFullRender, pollWhileVisible, readPollResponse, singleFlight } from "./poll";
+import type { RollCall } from "./roll-calls";
 
 /** A document whose visibility the test flips. */
 function page(initial: DocumentVisibilityState = "visible") {
@@ -82,5 +83,90 @@ describe("pollWhileVisible", () => {
     hide();
     show();
     expect(tick).not.toHaveBeenCalled();
+  });
+});
+
+describe("readPollResponse", () => {
+  const rollCall = { id: 7, publicId: "abc123", status: "open" } as RollCall;
+
+  test("maps each answer to what the page does next", async () => {
+    const answers = {
+      ok: Response.json({ rollCall }),
+      unauthorized: new Response(null, { status: 401 }),
+      forbidden: new Response(null, { status: 403 }),
+      notFound: new Response(null, { status: 404 }),
+      serverError: new Response(null, { status: 500 }),
+      notJson: new Response("<html></html>", { status: 200, headers: { "content-type": "text/html" } }),
+      noRollCall: Response.json({}),
+    };
+    const outcomes = Object.fromEntries(
+      await Promise.all(Object.entries(answers).map(async ([name, res]) => [name, await readPollResponse(res)])),
+    );
+
+    expect(outcomes).toEqual({
+      ok: { kind: "rollCall", rollCall },
+      unauthorized: { kind: "gone" },
+      forbidden: { kind: "gone" },
+      notFound: { kind: "gone" },
+      serverError: { kind: "skip" },
+      notJson: { kind: "skip" },
+      noRollCall: { kind: "skip" },
+    });
+  });
+});
+
+describe("needsFullRender", () => {
+  const known = { titleIds: new Set([10]), markIds: new Set([1, 2]) };
+  const next = (more: Partial<RollCall> = {}) =>
+    ({ status: "open", titleId: 10, students: [{ markId: 1 }, { markId: null }], ...more }) as RollCall;
+
+  test.each([
+    { when: "only rows changed", next: next(), full: false },
+    { when: "untitled", next: next({ titleId: null }), full: false },
+    { when: "the status changed", next: next({ status: "saved" }), full: true },
+    { when: "a title the page doesn't know", next: next({ titleId: 11 }), full: true },
+    { when: "a mark the page doesn't know", next: next({ students: [{ markId: 3 }] as RollCall["students"] }), full: true },
+  ])("$when: $full", ({ next, full }) => {
+    expect(needsFullRender({ status: "open" }, next, known)).toBe(full);
+  });
+});
+
+describe("singleFlight", () => {
+  /** A load the test finishes by hand. */
+  function loads() {
+    const calls: { signal: AbortSignal; finish: () => void; fail: () => void }[] = [];
+    const load = vi.fn(
+      (signal: AbortSignal) =>
+        new Promise<void>((resolve, reject) => calls.push({ signal, finish: resolve, fail: () => reject(new Error("down")) })),
+    );
+    return { load, calls };
+  }
+
+  test("skips a run while one is in flight, and runs again once it settles, even after a failure", async () => {
+    const { load, calls } = loads();
+    const flight = singleFlight(load);
+
+    flight.run();
+    flight.run();
+    expect(load).toHaveBeenCalledTimes(1);
+
+    calls[0].fail();
+    await vi.waitFor(() => {
+      flight.run();
+      expect(load).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  test("stop aborts the run in flight and lets the next one start", () => {
+    const { load, calls } = loads();
+    const flight = singleFlight(load);
+
+    flight.run();
+    flight.stop();
+    expect(calls[0].signal.aborted).toBe(true);
+
+    flight.run();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(calls[1].signal.aborted).toBe(false);
   });
 });

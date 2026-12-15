@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Calendar, Check, ChevronDown, ChevronRight, Copy, Filter, MessageSquareText, Plus, Trash2, UserPlus } from "lucide-react";
@@ -26,7 +26,15 @@ import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import { StudentChecklist, type ChecklistGroup, type ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { guardUntitledLeave } from "@/modules/attendance/leave-guard";
 import { NOTE_MAX, isPinnedMark, nextMark, nextOtherMark, otherMarksButton, progress } from "@/modules/attendance/marking";
-import { ROLL_CALL_REFRESH_MS, pollWhileVisible } from "@/modules/attendance/poll";
+import {
+  ROLL_CALL_REFRESH_MS,
+  needsFullRender,
+  pollWhileVisible,
+  readPollResponse,
+  rollCallPollUrl,
+  singleFlight,
+  type PollOutcome,
+} from "@/modules/attendance/poll";
 import { replaceRollCallDay } from "@/modules/attendance/roll-call-date";
 import type { MarkKey } from "@/modules/attendance/lists";
 import type { RollCall, RollCallStudent, Scope } from "@/modules/attendance/roll-calls";
@@ -71,16 +79,18 @@ const chip =
  * before navigating away. `readOnly` shows the same Roll call without any control: its title,
  * progress and each student's mark and note. A saved one can be copied into a new open one with
  * the same students and marks (no title), for Roll calls taken back to back.
+ *
+ * While shown it polls the Roll call alone (./poll.ts) and renders the latest answer in place of
+ * `rollCall`, until the server renders the page again (after the viewer's own action), which wins.
  */
 export function RollCallView({
-  rollCall,
+  rollCall: served,
   titles,
   marks,
   groups,
   allGroups,
   locations,
   candidates,
-  addable,
   viewerId,
   readOnly = false,
   staff = true,
@@ -96,10 +106,8 @@ export function RollCallView({
   allGroups: readonly GroupOption[];
   /** Every Location, in the board's order, for the student filter dialog. */
   locations: readonly LocationOption[];
-  /** Every active Student, for the student filter dialog. */
+  /** Every active Student, for the student filter dialog and adding students. */
   candidates: readonly ChecklistStudent[];
-  /** Active students not in the Roll call. */
-  addable: readonly ChecklistStudent[];
   viewerId: string;
   /** Shows the Roll call without changing anything (a Roll call taker reading one). */
   readOnly?: boolean;
@@ -125,8 +133,40 @@ export function RollCallView({
   const titleErrorId = useId();
   const router = useRouter();
 
-  // No Realtime: fetch the rows again while the page is visible (never while hidden).
-  useEffect(() => pollWhileVisible(document, () => router.refresh(), ROLL_CALL_REFRESH_MS), [router]);
+  // No Realtime: fetch the Roll call again while the page is visible (never while hidden). A poll's
+  // answer stands in for `served` until the server renders the page again: an answer to a request
+  // sent before that is dropped (its `base` is no longer what is served), so it never undoes a newer
+  // render. Optimistic changes still pending apply over either, so a poll never clobbers them.
+  const [polled, setPolled] = useState<{ base: RollCall; rollCall: RollCall } | null>(null);
+  const rollCall = polled !== null && polled.base === served ? polled.rollCall : served;
+  const servedNow = useEffectEvent(() => served);
+  const onPolled = useEffectEvent((base: RollCall, outcome: PollOutcome) => {
+    if (base !== served || outcome.kind === "skip") return;
+    if (outcome.kind === "gone") {
+      router.refresh();
+      return;
+    }
+    const known = { titleIds: new Set(titles.map((tt) => tt.id)), markIds: new Set(marks.map((m) => m.id)) };
+    if (needsFullRender(rollCall, outcome.rollCall, known)) router.refresh();
+    else if (JSON.stringify(outcome.rollCall) !== JSON.stringify(rollCall)) setPolled({ base, rollCall: outcome.rollCall });
+  });
+  const publicId = served.publicId;
+  useEffect(() => {
+    const flight = singleFlight(async (signal) => {
+      const base = servedNow();
+      const outcome = await readPollResponse(await fetch(rollCallPollUrl(publicId), { signal, cache: "no-store" }));
+      if (!signal.aborted) onPolled(base, outcome);
+    });
+    const stop = pollWhileVisible(document, flight.run, ROLL_CALL_REFRESH_MS);
+    return () => {
+      stop();
+      flight.stop();
+    };
+  }, [publicId]);
+  const addable = useMemo(() => {
+    const inIt = new Set(rollCall.students.map((s) => s.studentId));
+    return candidates.filter((s) => !inIt.has(s.id));
+  }, [candidates, rollCall.students]);
 
   const [optimisticTitleId, setOptimisticTitleId] = useOptimistic(rollCall.titleId, (_prev: number | null, next: number | null) => next);
   const [optimisticStartedAt, setOptimisticStartedAt] = useOptimistic(rollCall.startedAt, (_prev: string, next: string) => next);
