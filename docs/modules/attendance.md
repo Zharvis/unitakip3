@@ -103,8 +103,10 @@ Notification about the grant.
 Staff Home has no Attendance tile any more (ADR 0016); Attendance contributes an **attendance** part
 (order 40, `staff-home.tsx`, data in `home-rates.ts`) instead. It shows the Attendance rate today
 and this facility-local week (Monday to Sunday), each coloured by its Rate band (current Mark
-weights, ADR 0010) or "No Roll calls yet" when nothing counted, and a 14-day trend of one bar per
-facility-local day ending today. All of it comes from the cells of saved Roll calls (open ones are
+weights, ADR 0010) or "No Roll calls yet" when nothing counted, and a 14-day trend ending today
+as an area chart (`components/week-chart.tsx`): the last 7 days in bold, each day over the same
+weekday of the 7 days before (light, dashed), on a fixed 0-100% scale; hovering a day shows both
+days' rates in a card. All of it comes from the cells of saved Roll calls (open ones are
 ignored) through `rate.ts` (`dailyRates`, `periodRate`, `lastDays`): a day's rate pools all its counted
 marks, and a day with none is a gap, never 0%. The part links to the Report for the 14 days, and
 each rate to the Report for its own range. Open Roll calls show as a chip in its

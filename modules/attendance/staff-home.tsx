@@ -1,15 +1,16 @@
 // Attendance's part of staff Home (ADR 0016): the Attendance rate today and this week, each in its
-// Rate band's colour (or "No Roll calls yet"), and a 14-day trend of daily rates with gaps for days
-// without a counted Cell. The part and each rate link to the Attendance Report for their range.
+// Rate band's colour (or "No Roll calls yet"), and the daily rates of the last 7 days against the 7
+// days before, with gaps for days without a counted Cell. The part and each rate link to the Attendance Report for their range.
 import "server-only";
 import Link from "next/link";
 import { staffHomePart } from "@/lib/staff-home";
 import { SummaryCard } from "@/components/summary-card";
 import type { I18n } from "@/lib/i18n/core";
+import { dayWeekday } from "@/lib/time";
 import { RateValue } from "./components/rate-value";
-import { TrendBars } from "./components/trend-bars";
+import { WeekChart } from "./components/week-chart";
 import { homeRates, type HomeRates } from "./home-rates";
-import { band, formatPercent, type Levels } from "./rate";
+import { formatPercent, type Levels } from "./rate";
 import { reportHref } from "./report-period";
 
 function RateLink({ t, label, rate, levels, href }: { t: I18n["t"]; label: string; rate: number | null; levels: Levels; href: string }) {
@@ -30,31 +31,40 @@ function RateLink({ t, label, rate, levels, href }: { t: I18n["t"]; label: strin
 }
 
 /**
- * One bar per day on a fixed 0-100% scale, coloured by Rate band. A day without counted Cells has
- * no bar (a short dashed stub marks the gap). The picture is hidden from assistive technology; the
- * caption summarises it and a table, visible to screen readers only, lists every day.
+ * The last 7 days against the 7 days before, each day over the same weekday a week earlier. The
+ * chart is hidden from assistive technology; a table, visible to screen readers only, lists them.
  */
 function Trend({ i18n, rates }: { i18n: I18n; rates: HomeRates }) {
   const { t, f } = i18n;
-  const counted = rates.trend.filter((d) => d.percent !== null);
-  const average = counted.reduce((sum, d) => sum + d.percent!, 0) / (counted.length || 1);
+  const value = ({ day, percent }: HomeRates["trend"][number]) => ({
+    percent,
+    date: f.isoDate(day),
+    text: percent === null ? t("attendance.home.gap") : formatPercent(t, percent),
+  });
+  const half = rates.trend.length / 2;
+  const days = rates.trend.slice(half).map((day, i) => ({
+    key: day.day,
+    weekday: dayWeekday(day.day),
+    current: value(day),
+    previous: value(rates.trend[i]),
+  }));
+  const legend = { current: t("attendance.home.recent"), previous: t("attendance.home.previous") };
   return (
     <figure className="flex flex-col gap-2 px-2">
-      <figcaption className="text-xs text-mute">
-        <span className="font-semibold text-ink">{t("attendance.home.trend")}</span>{" "}
-        {counted.length === 0 ? t("attendance.home.trendNone") : t("attendance.home.trendSummary", { average: average / 100, days: counted.length })}
-      </figcaption>
-      <TrendBars
-        bars={rates.trend.map(({ day, percent }) => ({
-          day,
-          tip: `${f.isoDate(day)}: ${percent === null ? t("attendance.home.gap") : formatPercent(t, percent)}`,
-          percent,
-          tone: band(percent ?? 0, rates.levels),
+      <WeekChart
+        days={days.map(({ key, weekday, current, previous }) => ({
+          key,
+          label: f.weekday(weekday, "short"),
+          title: f.weekday(weekday, "long"),
+          current,
+          previous,
         }))}
+        ticks={[0, 50, 100].map((v) => ({ value: v, label: formatPercent(t, v) }))}
+        legend={legend}
       />
       {/* sr-only on a wrapper, not the table: a <caption> is drawn outside the table box, so some
-          browsers would leave it visible over the figcaption. */}
-      <div className="sr-only">
+          browsers would leave it visible. */}
+      <figcaption className="sr-only">
         <table>
           <caption>{t("attendance.home.trendLabel")}</caption>
           <thead>
@@ -64,15 +74,15 @@ function Trend({ i18n, rates }: { i18n: I18n; rates: HomeRates }) {
             </tr>
           </thead>
           <tbody>
-            {rates.trend.map(({ day, percent }) => (
-              <tr key={day}>
-                <th scope="row">{f.isoDate(day)}</th>
-                <td>{percent === null ? t("attendance.home.gap") : formatPercent(t, percent)}</td>
+            {rates.trend.map((day) => (
+              <tr key={day.day}>
+                <th scope="row">{f.isoDate(day.day)}</th>
+                <td>{value(day).text}</td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </figcaption>
     </figure>
   );
 }
