@@ -153,8 +153,6 @@ export type AppShellProps = {
   sessionBridge?: React.ReactNode;
   bell: React.ReactNode;
   account: React.ReactNode;
-  /** Quiet legal links shown at the foot of the sidebar and mobile switcher sheet. */
-  footer: React.ReactNode;
   children: React.ReactNode;
 };
 
@@ -254,8 +252,6 @@ function ShellLayout(props: AppShellProps & ShellState) {
           <Suspense fallback={null}>
             <FloatingActionButton />
           </Suspense>
-          {/* The legal links: in the sidebar from md up, at the foot of the page on a phone. */}
-          <div className="mt-8 md:hidden print:hidden">{props.footer}</div>
         </div>
       </main>
     </div>
@@ -387,7 +383,6 @@ function ShellChrome({
   roster,
   bell,
   account,
-  footer,
   session,
   paletteOpen,
   onPaletteOpenChange,
@@ -470,7 +465,6 @@ function ShellChrome({
             {bellNode}
           </div>
         )}
-        <div className="border-t border-line pt-3">{footer}</div>
       </div>
     </ScrollArea>
   );

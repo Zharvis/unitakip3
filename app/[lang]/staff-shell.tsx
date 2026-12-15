@@ -5,7 +5,6 @@ import { NotificationBell } from "@/components/notification-bell";
 import { UserMenu } from "@/components/user-menu";
 import { PushLocaleSync } from "@/components/push-locale-sync";
 import { OnboardingDialog } from "@/components/onboarding-dialog";
-import { SiteFooter } from "@/components/site-footer";
 import { getI18n } from "@/lib/i18n/server";
 import { getVapidPublicKey, unreadCount } from "@/lib/notifications-server";
 import { roster } from "@/lib/roster";
@@ -49,7 +48,6 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
           <SessionMenu />
         </Suspense>
       }
-      footer={<SiteFooter variant="guide" />}
     >
       {children}
     </AppShell>

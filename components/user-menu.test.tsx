@@ -128,6 +128,17 @@ test("Escape closes the panel and returns focus to the avatar", async () => {
   expect(document.activeElement).toBe(trigger());
 });
 
+test("the panel ends with the Privacy and Terms links, which close it", async () => {
+  const user = userEvent.setup();
+  render(<UserMenu name="Ada Lovelace" email="ada@example.com" />);
+
+  await user.click(trigger());
+  expect((await screen.findByRole("link", { name: "legal.footer.privacy" })).getAttribute("href")).toBe("/privacy");
+  await user.click(screen.getByRole("link", { name: "legal.footer.terms" }));
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
 test("Sign out unsubscribes this device and signs out with its endpoint", async () => {
   const user = userEvent.setup();
   render(<UserMenu name="" email="ada@example.com" />);

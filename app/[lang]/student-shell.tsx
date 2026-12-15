@@ -9,7 +9,6 @@ import { UserMenu } from "@/components/user-menu";
 import { PushLocaleSync } from "@/components/push-locale-sync";
 import { OnboardingDialog } from "@/components/onboarding-dialog";
 import * as onboarding from "@/lib/onboarding";
-import { SiteFooter } from "@/components/site-footer";
 import { getVapidPublicKey, unreadCount } from "@/lib/notifications-server";
 import { manifests, shellLanding } from "@/modules/registry";
 
@@ -43,7 +42,6 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
           <StudentMenu />
         </Suspense>
       }
-      footer={<SiteFooter variant="guide" />}
     >
       {children}
     </AppShell>

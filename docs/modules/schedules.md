@@ -53,10 +53,11 @@ Staff Home has no Schedules tile any more (ADR 0016). Waiting Uni plan submissio
 in its needs-attention row, linking to Uni plans (the entry's `attention`, same count as the Uni
 plans badge).
 
-Staff Home's **board now** part (order 30, `modules/schedules/staff-home.tsx`) shows the board's
-room view at the request's moment: every room with the students who should be there, read-only,
-with a Group filter that lives in the part (client state, not the URL). It has no time picker,
-search or Exceptions overview; it links to the Live board. While Holiday mode is in effect it shows
+Staff Home's **board now** part (order 30, `modules/schedules/staff-home.tsx`) shows the Live
+board's rooms at the request's moment, laid out and carded as the board lays them out (the shared
+`modules/schedules/components/board-rooms.tsx`, day previews included): every room with the
+students who should be there, read-only. It has no time picker, Group filter, search or Exceptions
+overview; it links to the Live board. While Holiday mode is in effect it shows
 the board's Holiday mode text with a link to Holidays (`HOLIDAYS_HREF`, in Settings → Schedules
 until the Administration area takes over and redirects).
 

@@ -1,63 +1,43 @@
-"use client";
-// The brief's Duty areas as collapsible sections: collapsed below md, expanded from md up, until
-// the viewer toggles one.
-import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+// The brief's Duty areas: each a heading over its Duty types and their Students, always shown.
 import { Badge } from "@/components/ui";
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { BREAKPOINT, useMediaQuery } from "@/lib/device";
 import type { BriefArea } from "./staff-home-model";
 
-/** Below md: a phone, where the sections start collapsed. */
-const NARROW = `not ${BREAKPOINT.md}`;
-
-function Area({ area, wide, labels }: { area: BriefArea; wide: boolean; labels: Labels }) {
-  const [chosen, setChosen] = useState<boolean | null>(null);
+function Area({ area, labels }: { area: BriefArea; labels: Labels }) {
   return (
-    <Collapsible open={chosen ?? wide} onOpenChange={setChosen}>
-      <CollapsibleTrigger className="group flex w-full items-center gap-2 py-1 text-start text-sm font-bold text-ink-strong select-none">
-        <ChevronRight
-          aria-hidden
-          className="size-4 shrink-0 text-mute transition-transform duration-200 group-data-open:rotate-90 rtl:rotate-180 rtl:group-data-open:rotate-90 motion-reduce:transition-none"
-        />
-        {area.areaName}
-      </CollapsibleTrigger>
-      <CollapsiblePanel>
-        <ul className="mt-1 flex flex-col divide-y divide-line text-sm">
-          {area.duties.map((duty) => (
-            <li key={duty.dutyTypeId} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:gap-3">
-              <span className="font-semibold text-ink sm:w-56 sm:shrink-0">
-                {duty.name}
+    <section aria-label={area.areaName}>
+      <h3 className="py-1 text-sm font-bold text-ink-strong">{area.areaName}</h3>
+      <ul className="mt-1 flex flex-col divide-y divide-line text-sm">
+        {area.duties.map((duty) => (
+          <li key={duty.dutyTypeId} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:gap-3">
+            <span className="font-semibold text-ink sm:w-56 sm:shrink-0">
+              {duty.name}
+            </span>
+            {duty.students.length === 0 ? (
+              <span className="text-mute">{labels.nobody}</span>
+            ) : (
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-ink">
+                {duty.students.map((s) => (
+                  <span key={s.id} className="inline-flex items-center gap-1">
+                    {s.name}
+                    {!s.isActive && <Badge>{labels.inactive}</Badge>}
+                  </span>
+                ))}
               </span>
-              {duty.students.length === 0 ? (
-                <span className="text-mute">{labels.nobody}</span>
-              ) : (
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-ink">
-                  {duty.students.map((s) => (
-                    <span key={s.id} className="inline-flex items-center gap-1">
-                      {s.name}
-                      {!s.isActive && <Badge>{labels.inactive}</Badge>}
-                    </span>
-                  ))}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </CollapsiblePanel>
-    </Collapsible>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
 type Labels = { inactive: string; nobody: string };
 
 export function DutyAreas({ areas, labels }: { areas: BriefArea[]; labels: Labels }) {
-  // Expanded on the server (and without JS); a phone collapses as it hydrates.
-  const wide = !useMediaQuery(NARROW);
   return (
     <div className="flex flex-col gap-2">
       {areas.map((area) => (
-        <Area key={area.areaId} area={area} wide={wide} labels={labels} />
+        <Area key={area.areaId} area={area} labels={labels} />
       ))}
     </div>
   );

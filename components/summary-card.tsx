@@ -17,26 +17,40 @@ export function SummaryCard({
   id: string;
   title: ReactNode;
   /**
-   * The part's own page. `label` names the link; it shows beside the arrow with `showLabel`,
-   * else it is the arrow's accessible name only.
+   * The part's own page: the card's whole header row links to it, ending in an arrow. `label` shows
+   * beside the arrow with `showLabel`.
    */
   link?: { href: string; label: string; showLabel?: boolean };
   children: ReactNode;
 }) {
   const headingId = `summary-${id}`;
+  const heading = (
+    <h2 id={headingId} className="text-base font-bold text-ink-strong">
+      {title}
+    </h2>
+  );
+  if (!link) {
+    return (
+      <Card aria-labelledby={headingId} title={<span id={headingId}>{title}</span>}>
+        {children}
+      </Card>
+    );
+  }
   return (
-    <Card
-      aria-labelledby={headingId}
-      title={<span id={headingId}>{title}</span>}
-      actions={
-        link && (
-          <Link href={link.href} className={btn.ghost} aria-label={link.showLabel ? undefined : link.label}>
+    <Card aria-labelledby={headingId}>
+      {/* The whole row is the link, reaching into the card's padding so the top of the card is one target. */}
+      <header className="-mx-2 -mt-2 mb-1">
+        <Link
+          href={link.href}
+          className="group flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-sunken"
+        >
+          {heading}
+          <span className={`${btn.ghost} group-hover:text-ink`}>
             {link.showLabel && link.label}
             <ArrowRight aria-hidden className="rtl:-scale-x-100" />
-          </Link>
-        )
-      }
-    >
+          </span>
+        </Link>
+      </header>
       {children}
     </Card>
   );

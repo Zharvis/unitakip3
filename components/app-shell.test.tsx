@@ -167,7 +167,6 @@ function shell({
       }
       bell={bell}
       account={account}
-      footer={<a href="#legal">Privacy</a>}
     >
       {onEnter && <Board onEnter={onEnter} />}
       {withAction && <Action />}
@@ -309,7 +308,7 @@ function QueryProbe() {
 test("the search text stays on the search page and is dropped on any other page", async () => {
   layout.path = "/home";
   const withProbe = () => (
-    <AppShell shell="staff" landing="/home" searchHref="/board" modules={[]} bell={null} account={null} footer={null}>
+    <AppShell shell="staff" landing="/home" searchHref="/board" modules={[]} bell={null} account={null}>
       <QueryProbe />
     </AppShell>
   );
@@ -426,7 +425,7 @@ test("the palette's trigger opens it from anywhere; a shell without search has n
   layout.md = false;
   layout.xl = false;
   render(
-    <AppShell shell="student" landing="/me" modules={[]} bell={null} account={null} footer={null}>
+    <AppShell shell="student" landing="/me" modules={[]} bell={null} account={null}>
       <SearchPaletteButton />
     </AppShell>,
   );
@@ -434,7 +433,7 @@ test("the palette's trigger opens it from anywhere; a shell without search has n
   cleanup();
 
   render(
-    <AppShell shell="staff" landing="/home" searchHref="/board" modules={[]} bell={null} account={null} footer={null}>
+    <AppShell shell="staff" landing="/home" searchHref="/board" modules={[]} bell={null} account={null}>
       <SearchPaletteButton className="from-home" />
     </AppShell>,
   );
@@ -678,7 +677,6 @@ test("below the wide layout, the menu button opens the sidebar as a drawer; its 
   await user.click(menu);
   const drawer = await screen.findByRole("dialog", { name: "Sections" });
   expect(menu.getAttribute("aria-expanded")).toBe("true");
-  expect(within(drawer).getByRole("link", { name: "Privacy" })).toBeTruthy();
   expect(within(drawer).getByText("account slot")).toBeTruthy();
   expect(collapse).not.toHaveBeenCalled();
 

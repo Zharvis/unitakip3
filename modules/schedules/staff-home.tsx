@@ -1,7 +1,7 @@
-// Schedules' part of staff Home (ADR 0016): the board's room view at the current time, read-only,
-// with the Group filter, linking to the Live board. While Holiday mode is in effect it says so and
-// links to Holidays in Administration. No time picker, search or Exceptions overview (those stay on
-// the Live board page).
+// Schedules' part of staff Home (ADR 0016): the Live board's rooms and student cards at the current
+// time, read-only, linking to the Live board. While Holiday mode is in effect it says so and links
+// to Holidays in Administration. No time picker, Group filter, search or Exceptions overview (those
+// stay on the Live board page).
 import "server-only";
 import Link from "next/link";
 import { CalendarPlus } from "lucide-react";
@@ -9,7 +9,7 @@ import { PageActions } from "@/components/page-actions";
 import { SummaryCard } from "@/components/summary-card";
 import { Notice } from "@/components/ui";
 import { staffHomePart, type StaffHomeContext } from "@/lib/staff-home";
-import { BoardNowRooms } from "./components/board-now-rooms";
+import { AllBoardRooms } from "./components/board-rooms";
 import { boardNow, type BoardNowData } from "./board-now";
 import { holidayModeText } from "./holiday-period";
 import { ADD_EXCEPTION_HREF, HOLIDAYS_HREF } from "./links";
@@ -29,7 +29,13 @@ function BoardNowPart({ data, ctx: { i18n } }: { data: BoardNowData; ctx: StaffH
               </Link>
             </Notice>
           )}
-          <BoardNowRooms students={data.students} locations={data.locations} groups={data.groups} />
+          <AllBoardRooms
+            students={data.students}
+            locations={data.locations}
+            groups={data.groups}
+            instant={data.instant}
+            days={data.days}
+          />
         </div>
       </SummaryCard>
     </>

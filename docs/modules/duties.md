@@ -123,8 +123,8 @@ staff Home part in a later change. The Duties badge (gap count) is unchanged.
 
 Staff Home (`/home`, order 50) shows **Duty plan**: the active Duty plan grouped by Duty area (canonical
 order), each active Duty type with its name and Students sorted by name; inactive Students carry the
-Inactive badge, an unstaffed Duty type reads "Nobody assigned". Areas are collapsible: collapsed below `md`
-(48rem), expanded from `md` up and on the server, until toggled. With no active plan it shows "No active
+Inactive badge, an unstaffed Duty type reads "Nobody assigned". Every area is always shown as a heading over
+its list, on every screen size (nothing collapses). With no active plan it shows "No active
 plan" linking to `/duties/draft`; an open draft changes nothing. The card links to `/duties`. Model in
 `staff-home-model.ts`, read in `staff-home.tsx`.
 

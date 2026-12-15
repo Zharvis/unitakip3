@@ -40,7 +40,7 @@ function initials(name: string, email: string, locale: string) {
 /**
  * The account avatar: a pill with the user's initials; at the bottom of the sidebar, a full-width row
  * with the avatar and the name. Clicking it (or tapping, or
- * pressing Enter) opens a popover with the name and email, then a link to Settings (everyone) and to Administration (staff), then install, language, theme and sign-out. The daily sections live in the
+ * pressing Enter) opens a popover with the name and email, then a link to Settings (everyone) and to Administration (staff), then install, language, theme and sign-out, and quiet Privacy and Terms links at its foot. The daily sections live in the
  * Navigation (AppShell). A press anywhere outside the panel, focus leaving it, or Escape closes it.
  *
  * It now and then opens itself as a reminder (`useReminder`), with the row it's about highlighted: on
@@ -182,6 +182,19 @@ export function UserMenu({
             <LogOut aria-hidden className="text-mute group-hover:text-danger" />
             {t("nav.signOut")}
           </Button>
+        </div>
+
+        <div className="mt-1.5 flex gap-3 border-t border-line px-2.5 pt-2 pb-1 text-xs font-semibold text-faint">
+          {(["privacy", "terms"] as const).map((page) => (
+            <Link
+              key={page}
+              href={`/${page}`}
+              onClick={() => setOpen(false)}
+              className="rounded-sm transition-colors hover:text-mute focus-visible:outline-2 focus-visible:outline-pine"
+            >
+              {t(`legal.footer.${page}`)}
+            </Link>
+          ))}
         </div>
       </PopoverContent>
     </Popover>

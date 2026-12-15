@@ -11,54 +11,22 @@ import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from
 import { RadioGroup, RadioIndicator, RadioRow } from "@/components/ui/radio";
 import { Toggle } from "@/components/ui/toggle";
 import { DateField } from "@/components/date-time-inputs";
-import { NameCard } from "@/components/name-card";
 import { PageActions, PageFilters } from "@/components/page-actions";
 import { ComingUpNext } from "@/modules/schedules/components/coming-up-next";
 import { AddExceptionButton } from "@/modules/schedules/components/exception-dialog";
 import { defaultExceptionTimes } from "@/modules/schedules/exception-times";
-import type { Block } from "@/modules/schedules/block";
-import type { TimedBlock } from "@/modules/schedules/board";
 import { type HolidayMode, holidayModeText } from "@/modules/schedules/holiday-period";
-import { kindSections, type GroupKind } from "@/lib/group-kind";
+import { kindSections } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import { useShellSearch } from "@/components/app-shell";
-import { arrangeRooms, type LocationRole, type Room } from "@/modules/schedules/board-rooms";
-import { groupSections } from "@/lib/group-sections";
+import { arrangeRooms } from "@/modules/schedules/board-rooms";
+import type { BoardGroup, BoardLocation, BoardStudent } from "@/modules/schedules/board-now";
+import { BoardDaysProvider, BoardRooms, Reason, Tags } from "@/modules/schedules/components/board-rooms";
+import type { BoardDays } from "@/modules/schedules/components/day-preview";
 import { studentHref } from "@/lib/routes";
-import { DayPreview, DayPreviewProvider, type BoardDays } from "./day-preview";
 import { ChangingSoon } from "./changing-soon";
 import { Tip } from "@/components/ui/tooltip";
 import { ADD_EXCEPTION_HREF, LOCATIONS_HREF } from "@/modules/schedules/links";
-
-export type BoardStudent = {
-  id: number;
-  publicId: string;
-  name: string;
-  outsidePaused: boolean;
-  /** Where they are now (`now.locationId`), which room lists them; null for none. */
-  locationId: number | null;
-  /** The Groups and Clubs the student is currently a member of, for the Group filter. */
-  groupIds: readonly number[];
-  /** The student's Group (Clubs don't count), which their room lists them under; null for none. */
-  groupId: number | null;
-  /** In the default block: nothing else places them. */
-  byDefault: boolean;
-  /** Their Uni plan is empty and not paused (`uniPlan.missing`). */
-  uniPlanMissing: boolean;
-  /** Where they are now (`board.now`). */
-  now: TimedBlock;
-  /** Where they go next (`board.next`); null when nothing changes before the end of tomorrow. */
-  next: (TimedBlock & { startsAt: string }) | null;
-};
-
-type BoardLocation = {
-  id: number;
-  name: string;
-  color: string | null;
-  role: LocationRole;
-};
-
-type BoardGroup = { id: number; publicId: string; name: string; color: string | null; kind: GroupKind };
 
 type Props = {
   students: BoardStudent[];
@@ -76,8 +44,6 @@ type Props = {
   /** Every student's blocks on the shown day, streamed after the board for the card previews. */
   days: Promise<BoardDays>;
 };
-
-type BoardRoom = Room<BoardLocation, BoardStudent>;
 
 const REFRESH_MS = 60_000;
 /** The slider's last position: 23:45. */
@@ -118,12 +84,9 @@ export function BoardView(props: Props) {
     [registerSubmit, single, router],
   );
   const live = useLiveRefresh(isLive, instant);
-  const preview = useMemo(() => ({ days, instant }), [days, instant]);
-  // The Groups a room splits its students by; Clubs don't.
-  const roomGroups = useMemo(() => groups.filter((g) => g.kind === "group"), [groups]);
 
   return (
-    <DayPreviewProvider value={preview}>
+    <BoardDaysProvider days={days} instant={instant}>
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <TimeControls
@@ -201,42 +164,10 @@ export function BoardView(props: Props) {
           </p>
         )}
 
-        {board.main && (
-          // Phone: occupied rooms, then the fullest room, then empty rooms.
-          // From lg: the fullest room on the left; on the right, occupied rooms full-width by
-          // headcount, then empty rooms as a quiet two-up group.
-          <div
-            className={`grid items-start gap-4 ${board.side.length || board.empty.length ? "lg:grid-cols-[1.55fr_1fr]" : ""}`}
-          >
-            {(board.side.length > 0 || board.empty.length > 0) && (
-              <div className="contents lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-4">
-                {board.side.map((r) => (
-                  <div key={r.location.id} className="order-1 lg:order-none">
-                    <RoomView room={r} groups={roomGroups} instant={instant} />
-                  </div>
-                ))}
-                {board.empty.length > 0 && (
-                  <EmptyRooms rooms={board.empty} className="order-3 lg:order-none" />
-                )}
-              </div>
-            )}
-            <div className="order-2 lg:order-none lg:col-start-1 lg:row-start-1">
-              <RoomView room={board.main} groups={roomGroups} instant={instant} />
-            </div>
-          </div>
-        )}
-
-        {/* A Group with nobody in any room: no room takes the main column, all of them stay quiet. */}
-        {!board.main && board.empty.length > 0 && (
-          <EmptyRooms rooms={board.empty} />
-        )}
-
-        {board.noUniPlan.length > 0 && (
-          <NoUniPlan students={board.noUniPlan} groups={roomGroups} instant={instant} />
-        )}
+        <BoardRooms board={board} groups={groups} instant={instant} />
       </div>
     </div>
-    </DayPreviewProvider>
+    </BoardDaysProvider>
   );
 }
 
@@ -262,216 +193,6 @@ function TimeNotice({
         </Button>
       </span>
     </Notice>
-  );
-}
-
-/** Rooms with nobody in them: as many columns as fit at a width that keeps the room name whole. */
-function EmptyRooms({ rooms, className = "" }: { rooms: BoardRoom[]; className?: string }) {
-  return (
-    <div className={`grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2 ${className}`}>
-      {rooms.map((r) => (
-        <QuietRoom key={r.location.id} location={r.location} />
-      ))}
-    </div>
-  );
-}
-
-/** A room with nobody in it: one quiet line, its name and a faint zero. */
-function QuietRoom({ location }: { location: BoardLocation }) {
-  const { f } = useI18n();
-  return (
-    <section
-      className="room room-quiet flex items-center gap-2 px-3.5 py-2.5"
-      style={{ "--c": location.color ?? undefined } as React.CSSProperties}
-      aria-label={location.name}
-    >
-      <Dot color={location.color} />
-      <h2 className="truncate text-sm font-bold">{location.name}</h2>
-      <span className="ms-auto text-base leading-none font-bold text-faint">{f.number(0)}</span>
-    </section>
-  );
-}
-
-/**
- * An occupied room: its students under a heading per Group present in it (Groups A–Z, then "No
- * group"). A Group with nobody in the room gets no heading, and a room where nobody has a Group gets
- * none at all.
- */
-function RoomView({
-  room,
-  groups,
-  instant,
-}: {
-  room: BoardRoom;
-  groups: readonly BoardGroup[];
-  instant: string;
-}) {
-  const { t, f } = useI18n();
-  const { location, students } = room;
-  if (students.length === 0) return <QuietRoom location={location} />;
-  const sections = groupSections(students, groups, f.compare);
-  const headed = sections.some((s) => s.group);
-  return (
-    <section
-      className="room p-3.5"
-      style={{ "--c": location.color ?? undefined } as React.CSSProperties}
-      aria-label={location.name}
-    >
-      <header className="flex items-baseline gap-2 px-1 pb-3">
-        <h2 className="room-ink truncate text-base font-bold">{location.name}</h2>
-        <span className="room-ink ms-auto text-[1.625rem] leading-none font-bold">{f.number(students.length)}</span>
-      </header>
-      <div className="flex flex-col gap-3">
-        {sections.map(({ group, students }) => {
-          const name = group?.name ?? t("students.groups.noGroup");
-          return (
-            <section key={group?.id ?? "none"} aria-label={headed ? name : undefined}>
-              {headed && (
-                <h3 className="flex items-center gap-1.5 px-1 pb-1.5 text-xs font-bold text-mute">
-                  {group && <Dot color={group.color} />}
-                  <span className="truncate">{name}</span>
-                  <span className="text-faint">{f.number(students.length)}</span>
-                </h3>
-              )}
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-2">
-                {students.map((s) => (
-                  <li key={s.id} className="grid">
-                    <StudentCard s={s} instant={instant} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-/**
- * Students in the Facility by default with no Uni plan on file: listed apart from every room, as
- * the board can't tell whether they are at Uni.
- */
-function NoUniPlan({
-  students,
-  groups,
-  instant,
-}: {
-  students: BoardStudent[];
-  groups: readonly BoardGroup[];
-  instant: string;
-}) {
-  const { t, f } = useI18n();
-  const sections = groupSections(students, groups, f.compare);
-  const headed = sections.some((s) => s.group);
-  return (
-    <section className="room room-quiet p-3.5" aria-label={t("board.noUniPlan")}>
-      <header className="flex items-baseline gap-2 px-1 pb-1">
-        <h2 className="truncate text-base font-bold">{t("board.noUniPlan")}</h2>
-        <span className="ms-auto text-[1.625rem] leading-none font-bold text-mute">{f.number(students.length)}</span>
-      </header>
-      <p className="px-1 pb-3 text-xs text-mute">{t("board.noUniPlanNote")}</p>
-      <div className="flex flex-col gap-3">
-        {sections.map(({ group, students: sectionStudents }) => {
-          const name = group?.name ?? t("students.groups.noGroup");
-          return (
-            <section key={group?.id ?? "none"} aria-label={headed ? name : undefined}>
-              {headed && (
-                <h3 className="flex items-center gap-1.5 px-1 pb-1.5 text-xs font-bold text-mute">
-                  {group && <Dot color={group.color} />}
-                  <span className="truncate">{name}</span>
-                  <span className="text-faint">{f.number(sectionStudents.length)}</span>
-                </h3>
-              )}
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-2">
-                {sectionStudents.map((s) => (
-                  <li key={s.id} className="grid">
-                    <StudentCard s={s} instant={instant} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-/**
- * Why the student is where they are: the block's label and detail. The card already sits in the
- * block's location, so the place is left out: the default block shows nothing, and a Uni plan block
- * (labelled by its location) shows only its course.
- */
-function Reason({ s }: { s: BoardStudent }) {
-  const { block } = s.now;
-  if (block.source === "default") return null;
-  const text = block.source === "uni_plan" ? block.detail : labelWithDetail(block);
-  if (!text) return null;
-  return (
-    <>
-      {(block.source === "group" || block.source === "club") && <Dot color={block.color} />}
-      <span className="truncate">{text}</span>
-    </>
-  );
-}
-
-/** "Football · Training": a one-line label. */
-function labelWithDetail(block: Block) {
-  return block.detail ? `${block.label} · ${block.detail}` : block.label;
-}
-
-/**
- * What comes next. When it starts as the current block ends, the card's "until" time already says
- * when, so the line names only what.
- */
-function NextLine({ next, endsAt, instant }: { next: BoardStudent["next"]; endsAt: string | null; instant: string }) {
-  const { t, f } = useI18n();
-  if (!next) return null;
-  const tomorrow = f.date(next.startsAt) !== f.date(instant);
-  const what = labelWithDetail(next.block);
-  const timeShown = !tomorrow && endsAt !== null && Date.parse(endsAt) === Date.parse(next.startsAt);
-  return (
-    <>
-      <span className="sr-only">{t("next.title")}:</span>
-      <Dot color={next.block.color} />
-      <span className="truncate">
-        {timeShown
-          ? what
-          : t(tomorrow ? "next.shortTomorrow" : "next.short", { time: f.time(next.startsAt), what })}
-      </span>
-    </>
-  );
-}
-
-function Tags({ s }: { s: BoardStudent }) {
-  const { t } = useI18n();
-  return (
-    <>
-      {s.now.block.oneOff && <Badge tone="red">{t("board.oneOff")}</Badge>}
-      {s.now.block.club && <Badge>{t("board.club")}</Badge>}
-      {s.outsidePaused && <Badge tone="amber">{t("common.paused")}</Badge>}
-    </>
-  );
-}
-
-function StudentCard({ s, instant }: { s: BoardStudent; instant: string }) {
-  const { t, f } = useI18n();
-  return (
-    <DayPreview studentId={s.id} studentPublicId={s.publicId} name={s.name}>
-      {(describedBy, action) => (
-        <NameCard
-          name={s.name}
-          href={studentHref(s.publicId)}
-          describedBy={describedBy}
-          action={action}
-          tags={<Tags s={s} />}
-          detail={<Reason s={s} />}
-          time={s.now.endsAt ? t("board.untilTime", { time: f.time(s.now.endsAt) }) : undefined}
-          footer={<NextLine next={s.next} endsAt={s.now.endsAt} instant={instant} />}
-        />
-      )}
-    </DayPreview>
   );
 }
 
