@@ -2,9 +2,8 @@
 // #213): what a staff member sees of one Student's Duties on the active Duty plan. Cleans up test Duty plans, Duty types and
 // Duty areas via service_role (`fx.db`) so the singleton draft/active slots never collide with
 // other integration suites.
-import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
+import { setupFixtures, signIn, uniqueDutyTypeCode, uniqueName, type UserClient } from "@/integration/fixtures";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
 
@@ -47,10 +46,9 @@ afterAll(async () => {
   if (madeAreas.length > 0) await fx.db.from("duty_areas").delete().in("id", madeAreas);
 });
 
-const uniqueCode = () => randomUUID().replace(/-/g, "").slice(0, 4).toUpperCase();
 
 async function newDutyType(name: string, areaId?: number) {
-  const id = await catalog.addDutyType(admin, { name: uniqueName(name), code: uniqueCode(), areaId });
+  const id = await catalog.addDutyType(admin, { name: uniqueName(name), code: uniqueDutyTypeCode(), areaId });
   madeDutyTypes.push(id);
   return id;
 }

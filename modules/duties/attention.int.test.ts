@@ -2,9 +2,8 @@
 // registry (`attention`), against the local Supabase stack.
 // Cleans up test Duty plans and Duty types via service_role (`fx.db`) so singleton draft/active
 // slots never collide with other integration suites.
-import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
+import { setupFixtures, signIn, uniqueDutyTypeCode, uniqueName, type UserClient } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
@@ -45,7 +44,7 @@ async function cleanupTestData() {
 
 async function newDutyType(label: string) {
   const name = uniqueName(label);
-  const code = randomUUID().replace(/-/g, "").slice(0, 4).toUpperCase();
+  const code = uniqueDutyTypeCode();
   const id = await catalog.addDutyType(admin, { name, code });
   madeDutyTypes.push(id);
   return { id, name };

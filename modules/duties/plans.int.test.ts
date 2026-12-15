@@ -1,9 +1,8 @@
 // Standing Duty plans & assignments through the server-only DAL against the local Supabase stack.
 // Because duty_plans enforces singleton `draft` and `active` slots globally, this file cleans up
 // any test plans via service_role (`fx.db`) before and after tests so runs stay isolated.
-import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
+import { setupFixtures, signIn, uniqueDutyTypeCode, uniqueName, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
@@ -78,7 +77,7 @@ afterAll(async () => {
 });
 
 async function newDutyType(name: string) {
-  const code = randomUUID().replace(/-/g, "").slice(0, 4).toUpperCase();
+  const code = uniqueDutyTypeCode();
   const id = await catalog.addDutyType(admin, { name: uniqueName(name), code });
   madeDutyTypes.push(id);
   return id;

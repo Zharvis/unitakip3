@@ -1,9 +1,8 @@
 // Duties' managed catalog of Duty types through its server-only data layer, against the local
 // stack, signed in as admin, staff, and a linked Student account. The stack is shared, so tests
 // compare the entries they created and clean up in afterAll.
-import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
+import { setupFixtures, signIn, uniqueDutyTypeCode, uniqueName, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
 import { readHistory } from "@/lib/history-server";
 import { localeSettings } from "@/lib/i18n/config";
@@ -21,7 +20,6 @@ let admin: UserClient;
 let staff: UserClient;
 let studentClient: UserClient;
 
-const uniqueCode = () => randomUUID().replace(/-/g, "").slice(0, 4).toUpperCase();
 
 beforeAll(async () => {
   const [adminUser, staffUser, student] = await Promise.all([
@@ -55,7 +53,7 @@ async function newDutyArea(name = "Kitchen area") {
 async function newDutyType(
   name = "Kitchen cleanup",
   description?: string | null,
-  code: string = uniqueCode(),
+  code: string = uniqueDutyTypeCode(),
   areaId?: number,
 ) {
   const id = await catalog.addDutyType(admin, { name: uniqueName(name), code, description, areaId });
@@ -74,7 +72,7 @@ const ids = (list: catalog.DutyType[], only: number[]) =>
 
 describe("Duty types catalog", () => {
   test("an admin adds Duty types with normalized short codes and optional multiline instructions, and staff read them in order", async () => {
-    const code1 = uniqueCode();
+    const code1 = uniqueDutyTypeCode();
     const first = await newDutyType("Kitchen cleanup", "Wipe counters\r\nSweep floor", `  ${code1.toLowerCase()}  `);
     const second = await newDutyType("Tea service", undefined, "çö1");
 
@@ -93,9 +91,9 @@ describe("Duty types catalog", () => {
   });
 
   test("an admin edits name, short code, and instructions in place and reorders entries", async () => {
-    const codeA = uniqueCode();
-    const codeB = uniqueCode();
-    const newCodeA = uniqueCode();
+    const codeA = uniqueDutyTypeCode();
+    const codeB = uniqueDutyTypeCode();
+    const newCodeA = uniqueDutyTypeCode();
     const a = await newDutyType("Hallway care", "Sweep hallway", codeA);
     const b = await newDutyType("Trash duty", undefined, codeB);
     const renamed = uniqueName("Hallway & stairs");
@@ -159,7 +157,7 @@ describe("Duty types catalog", () => {
     const taken = all.find((d) => d.id === id)!;
     const retiredTaken = all.find((d) => d.id === retiredId)!;
 
-    expect((await failure(catalog.addDutyType(admin, { name: "   ", code: uniqueCode() }))).key).toBe(
+    expect((await failure(catalog.addDutyType(admin, { name: "   ", code: uniqueDutyTypeCode() }))).key).toBe(
       "errors.nameRequired",
     );
     expect(
@@ -167,7 +165,7 @@ describe("Duty types catalog", () => {
         await failure(
           catalog.addDutyType(admin, {
             name: "a".repeat(catalog.DUTY_TYPE_NAME_MAX + 1),
-            code: uniqueCode(),
+            code: uniqueDutyTypeCode(),
           }),
         )
       ).key,
@@ -177,7 +175,7 @@ describe("Duty types catalog", () => {
         await failure(
           catalog.addDutyType(admin, {
             name: uniqueName("Long desc"),
-            code: uniqueCode(),
+            code: uniqueDutyTypeCode(),
             description: "b".repeat(catalog.DUTY_TYPE_DESCRIPTION_MAX + 1),
           }),
         )
@@ -186,7 +184,7 @@ describe("Duty types catalog", () => {
     expect(
       (
         await failure(
-          catalog.addDutyType(admin, { name: `  ${taken.name.toUpperCase()}  `, code: uniqueCode() }),
+          catalog.addDutyType(admin, { name: `  ${taken.name.toUpperCase()}  `, code: uniqueDutyTypeCode() }),
         )
       ).key,
     ).toBe("duties.errors.nameTaken");
@@ -241,10 +239,11 @@ describe("Duty types catalog", () => {
     const id = await newDutyType("Admin only");
 
     expect(
-      (await failure(catalog.addDutyType(staff, { name: uniqueName("Sneaky"), code: uniqueCode() }))).key,
+      (await failure(catalog.addDutyType(staff, { name: uniqueName("Sneaky"), code: uniqueDutyTypeCode() }))).key,
     ).toBe("errors.forbidden");
     expect(
-      (await failure(catalog.updateDutyType(staff, id, { name: uniqueName("Sneaky"), code: uniqueCode() }))).key,
+      (await failure(catalog.updateDutyType(staff, id, { name: uniqueName("Sneaky"), code: uniqueDutyTypeCode() })))
+        .key,
     ).toBe("errors.invalidSelection");
     expect((await failure(catalog.moveDutyType(staff, id, true))).key).toBe("errors.forbidden");
     expect((await failure(catalog.retireDutyType(staff, id, true))).key).toBe("errors.forbidden");
@@ -253,8 +252,11 @@ describe("Duty types catalog", () => {
     // Student accounts see zero rows and cannot write.
     expect(await catalog.dutyTypes(studentClient)).toEqual([]);
     expect(
-      (await failure(catalog.addDutyType(studentClient, { name: uniqueName("Student sneaky"), code: uniqueCode() })))
-        .key,
+      (
+        await failure(
+          catalog.addDutyType(studentClient, { name: uniqueName("Student sneaky"), code: uniqueDutyTypeCode() }),
+        )
+      ).key,
     ).toBe("errors.forbidden");
   });
 
@@ -263,8 +265,8 @@ describe("Duty types catalog", () => {
 
     const originalName = uniqueName("History chore");
     const updatedName = uniqueName("History chore v2");
-    const originalCode = uniqueCode();
-    const updatedCode = uniqueCode();
+    const originalCode = uniqueDutyTypeCode();
+    const updatedCode = uniqueDutyTypeCode();
     const id = await catalog.addDutyType(admin, {
       name: originalName,
       code: originalCode,
@@ -341,11 +343,11 @@ describe("Duty areas catalog", () => {
     const areaB = await newDutyArea("Area Beta");
 
     const dtDefault = await newDutyType("Default chore");
-    const dtA1 = await newDutyType("Alpha One", null, uniqueCode(), areaA);
-    const dtA2 = await newDutyType("Alpha Two", null, uniqueCode(), areaA);
-    const dtARetired = await newDutyType("Alpha Retired", null, uniqueCode(), areaA);
+    const dtA1 = await newDutyType("Alpha One", null, uniqueDutyTypeCode(), areaA);
+    const dtA2 = await newDutyType("Alpha Two", null, uniqueDutyTypeCode(), areaA);
+    const dtARetired = await newDutyType("Alpha Retired", null, uniqueDutyTypeCode(), areaA);
     await catalog.retireDutyType(admin, dtARetired, true);
-    const dtB1 = await newDutyType("Beta One", null, uniqueCode(), areaB);
+    const dtB1 = await newDutyType("Beta One", null, uniqueDutyTypeCode(), areaB);
 
     // Check areaId/areaName populated and canonical ordering (defaultArea < areaA < areaB).
     let list = await catalog.dutyTypes(staff);
@@ -401,9 +403,9 @@ describe("Duty areas catalog", () => {
     // Move Delta above Gamma so area order and creation order disagree.
     expect(await catalog.moveDutyArea(admin, areaB, true)).toBe(true);
 
-    const a1 = await newDutyType("Gamma One", null, uniqueCode(), areaA);
-    const a2 = await newDutyType("Gamma Two", null, uniqueCode(), areaA);
-    const b1 = await newDutyType("Delta One", null, uniqueCode(), areaB);
+    const a1 = await newDutyType("Gamma One", null, uniqueDutyTypeCode(), areaA);
+    const a2 = await newDutyType("Gamma Two", null, uniqueDutyTypeCode(), areaA);
+    const b1 = await newDutyType("Delta One", null, uniqueDutyTypeCode(), areaB);
 
     const [areas, list] = await Promise.all([catalog.dutyAreas(staff), catalog.dutyTypes(staff)]);
     const positionOf = (areaId: number) => areas.find((a) => a.id === areaId)!.position;

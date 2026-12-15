@@ -3,9 +3,8 @@
 // hold. Later parts (open Roll calls, pinned Announcements, Duties, My attendance) add their cases
 // here. Rendering isn't tested; each part's data is. The Duties cases publish Duty plans, so like the
 // Duties suites they clear the singleton draft and active Duty plans before and after.
-import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { setupFixtures, signIn, type TestUser, type UserClient } from "@/integration/fixtures";
+import { setupFixtures, signIn, uniqueDutyTypeCode, type TestUser, type UserClient } from "@/integration/fixtures";
 import { dismissAnnouncement, listAnnouncements } from "@/lib/announcements-server";
 import type { AnnouncementView } from "@/lib/announcements";
 import type { User } from "@/lib/auth";
@@ -203,7 +202,7 @@ describe("a Student account's Duties on Home", () => {
   /** A Duty type in the default Duty area, at `position` within it. */
   async function dutyType(name: string, position: number) {
     const area = await fx.db.from("duty_areas").select("id").eq("is_default", true).single();
-    const code = randomUUID().replace(/-/g, "").slice(0, 4).toUpperCase();
+    const code = uniqueDutyTypeCode();
     const row = { name: `${name} ${code}`, code, area_id: area.data!.id, position };
     const { data, error } = await fx.db.from("duty_types").insert(row).select("id, name").single();
     if (error) throw error;
