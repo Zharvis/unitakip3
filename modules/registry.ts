@@ -2,7 +2,7 @@
 // order. The Core's pages and shells (navigation, Home, History and Settings) read Modules only
 // through it, and lint lets nothing else import a Module's entry or manifest.
 import "server-only";
-import type { ReactNode } from "react";
+import { cache, type ReactNode } from "react";
 import type { BadgeTone } from "@/components/ui";
 import type { User } from "@/lib/auth";
 import type { GroupKind } from "@/lib/group-kind";
@@ -54,13 +54,11 @@ export type StudentBadge = { label: string; tone?: BadgeTone };
 export type ModuleEntry = {
   manifest: ModuleManifest;
   /**
-   * What waits on staff in this Module, for the needs-attention row on staff Home: items with their
-   * count and the page that handles them (zero counts are dropped by the Core), in the request's
-   * language.
+   * What waits on staff in this Module: items with their count, the page that handles them and a
+   * label, in the request's language. The Core shows them on staff Home's needs-attention row and
+   * as count badges on the Module's navigation pages (keyed by href); zero counts are dropped.
    */
   attention?(supabase: Client, i18n: I18n): Promise<AttentionItem[]>;
-  /** Count badges on the Module's staff navigation sections, keyed by section href. */
-  guideCounts?(supabase: Client, i18n: I18n): Promise<GuideCounts>;
   /**
    * The Module's category of Administration (a Server Component), the whole body of `/administration/<id>`:
    * built from components/settings-layout and settings-editor, read-only for staff and editable
@@ -192,22 +190,47 @@ export async function studentHome(ctx: StudentHomeContext) {
 }
 
 /**
- * Every Module's needs-attention items for staff Home, in Module order. A Module that fails is
- * logged and left out, so the row (and Home) still shows the rest.
+ * Each Module's attention items, by Module id in Module order. A Module that throws is logged and
+ * left out, so the navigation and Home still show the rest.
  */
-async function moduleAttention({ supabase, i18n }: StaffHomeContext): Promise<AttentionItem[]> {
-  const loaded = await Promise.all(
-    registry.map(async (e) => {
+export async function attentionByModule<E extends Pick<ModuleEntry, "manifest" | "attention">>(
+  entries: readonly E[],
+  supabase: Client,
+  i18n: I18n,
+): Promise<[id: string, items: AttentionItem[]][]> {
+  return Promise.all(
+    entries.map(async (e): Promise<[string, AttentionItem[]]> => {
       try {
-        return (await e.attention?.(supabase, i18n)) ?? [];
+        return [e.manifest.id, (await e.attention?.(supabase, i18n)) ?? []];
       } catch (error) {
         console.error(`Needs attention of ${e.manifest.id} failed`, error);
-        return [];
+        return [e.manifest.id, []];
       }
     }),
   );
-  return loaded.flat();
 }
+
+/** The navigation's count badges from the Modules' attention items: per Module id, keyed by href, zero counts left out. */
+export function navCounts(byModule: readonly (readonly [string, readonly AttentionItem[]])[]): Record<string, GuideCounts> {
+  return Object.fromEntries(
+    byModule.flatMap(([id, items]) => {
+      const counted = items.filter((i) => i.count > 0);
+      return counted.length > 0
+        ? [[id, Object.fromEntries(counted.map((i) => [i.href, { n: i.count, label: i.label }]))]]
+        : [];
+    }),
+  );
+}
+
+/**
+ * Every Module's attention items, read once per request (React's `cache()`, keyed by the client and
+ * i18n, both memoised per request) for the staff shell's badges and Home's needs-attention row.
+ */
+const registryAttention = cache((supabase: Client, i18n: I18n) => attentionByModule(registry, supabase, i18n));
+
+/** Every Module's needs-attention items for staff Home, in Module order. */
+const moduleAttention = async ({ supabase, i18n }: StaffHomeContext): Promise<AttentionItem[]> =>
+  (await registryAttention(supabase, i18n)).flatMap(([, items]) => items);
 
 /**
  * The parts of staff Home, the Core's (needs attention, pinned Announcements) and every Module's,
@@ -233,12 +256,9 @@ export function administrationCategories(isAdmin: boolean): readonly Administrat
   return categories.filter((c) => isAdmin || !c.adminOnly);
 }
 
-/** Every Module's staff navigation counts, keyed by Module id. */
+/** Every Module's staff navigation counts, keyed by Module id: its attention items by href. */
 export async function guideCounts(supabase: Client, i18n: I18n): Promise<Record<string, GuideCounts>> {
-  const loaded = await Promise.all(
-    registry.map(async (e) => [e.manifest.id, await e.guideCounts?.(supabase, i18n)] as const),
-  );
-  return Object.fromEntries(loaded.filter((pair): pair is readonly [string, GuideCounts] => pair[1] !== undefined));
+  return navCounts(await registryAttention(supabase, i18n));
 }
 
 /**

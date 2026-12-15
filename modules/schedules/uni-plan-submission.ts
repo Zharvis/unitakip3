@@ -13,6 +13,7 @@
 // This module is server-only; its limits live in `uni-plan-submission-limits`, imported directly.
 
 import "server-only";
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { UserError, check, idArg, parsePublicId, throwFor } from "@/lib/action";
 import type { Database } from "@/lib/database.types";
@@ -155,13 +156,17 @@ export async function pendingQueue(supabase: Client) {
   return data.map(({ entries, ...s }) => ({ ...s, entryCount: entries[0]?.count ?? 0 }));
 }
 
-/** How many submissions are pending. */
-export async function pendingCount(supabase: Client): Promise<number> {
+/**
+ * How many submissions are pending. Memoised per request with React's `cache()` (keyed by the
+ * client): the navigation's badge, Home's needs-attention row and the Live board's summary card
+ * share one count. Outside a render (Server Actions, tests) every call queries.
+ */
+export const pendingCount = cache(async (supabase: Client): Promise<number> => {
   const { count } = check(
     await supabase.from("uni_plan_submissions").select("id", { count: "exact", head: true }).eq("status", "pending"),
   );
   return count ?? 0;
-}
+});
 
 /**
  * One submission for review: its entries, the student's Uni plan as it is now, and what
