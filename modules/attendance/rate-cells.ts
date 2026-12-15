@@ -1,8 +1,9 @@
 // The Cells every staff Attendance rate is counted from (docs/CONTEXT.md, "Cell"; ADR 0010), with
 // what counting them needs: the current Mark weights and the Rate band levels. The Report, a
 // Student's attendance, the Student panel and staff Home all load through here, so which Cells
-// count, and who may see them, is decided in one place. A Student account's own rate (My
-// attendance) has its own `security definer` path (`my-attendance.ts`).
+// count, and who may see them, is decided in one place. Staff Home needs only whole days, so it
+// gets the same Cells counted per Roll call and mark (`rateMarkCounts`). A Student account's own
+// rate (My attendance) has its own `security definer` path (`my-attendance.ts`).
 //
 //   import { rateCells } from "@/modules/attendance/rate-cells";
 //   const loaded = await rateCells(supabase, period, { titleId, studentIds });
@@ -17,8 +18,8 @@ import { idArg } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
 import * as lists from "./lists";
 import type { WeightedMark } from "./lists";
-import { chunked, readAllPages } from "./paging";
-import type { DatedCell, Levels } from "./rate";
+import { chunked, readAllById, readAllPages } from "./paging";
+import type { DatedCell, DatedMarkCount, Levels, RateCell, RateMark } from "./rate";
 import type { RawMatrixRollCall } from "./report-model";
 import { periodBounds, type Period } from "./report-period";
 
@@ -51,6 +52,38 @@ export async function rateCells(
   return { levels, marks, ...saved };
 }
 
+/** Staff Home's read (`homeRates`): the period's Cells counted per Roll call and mark, not one by one. */
+export type RateMarkCounts = {
+  levels: Levels;
+  /** Every mark's current Mark weight, retired ones included. */
+  marks: RateMark[];
+  /** Per saved Roll call and mark (null for unmarked): how many of its Cells have it. */
+  counts: DatedMarkCount[];
+};
+
+/**
+ * The Cells of every saved Roll call started on the facility-local days of `period`, counted per
+ * Roll call and mark by the database (`saved_mark_counts`), with the current Mark weights and Rate
+ * band levels: for rates of whole days and periods (`dailyRates`, `periodRate`), which count them
+ * exactly as they count the Cells `rateCells` reads. Open Roll calls never count. Null for anyone
+ * but staff, and the database hands anyone else no counts to begin with.
+ */
+export async function rateMarkCounts(supabase: Supabase, period: Period): Promise<RateMarkCounts | null> {
+  const { from, until } = periodBounds(period);
+  const [levels, marks, rows] = await Promise.all([
+    lists.rateLevels(supabase),
+    lists.markWeights(supabase),
+    // Ordered by Roll call and mark, so pages follow each other.
+    readAllPages((start, end) => supabase.rpc("saved_mark_counts", { p_from: from.toISOString(), p_until: until.toISOString() }).range(start, end)),
+  ]);
+  if (!levels) return null;
+  return { levels, marks, counts: rows.map((r) => ({ startedAt: r.started_at, markId: r.mark_id, cells: r.cells })) };
+}
+
+/**
+ * The saved Roll calls once, and their Cells without them: the Roll call is a filter on the Cells
+ * (an embed without columns), not a copy in every row, and both are read by keyset on `id`.
+ */
 async function savedCells(
   supabase: Supabase,
   period: Period,
@@ -60,37 +93,60 @@ async function savedCells(
   const { from, until } = periodBounds(period);
   const chunks = studentIds ? chunked(studentIds) : [null];
 
-  const pages = await Promise.all(
-    chunks.map((ids) =>
-      readAllPages<{
-        student_id: number;
-        mark_id: number | null;
-        roll_call: { id: number; public_id: string; started_at: string; title: { name: string } | null };
-      }>((start, end) => {
-        let q = supabase
-          .from("roll_call_students")
-          .select("student_id, mark_id, roll_call:roll_calls!inner(id, public_id, started_at, title:roll_call_titles(name))")
-          .eq("roll_call.status", "saved")
-          .gte("roll_call.started_at", from.toISOString())
-          .lt("roll_call.started_at", until.toISOString())
-          .order("id", { ascending: true })
-          .range(start, end);
-        if (ids) q = q.in("student_id", ids);
-        if (titleId !== null) q = q.eq("roll_call.title_id", idArg(titleId));
-        return q;
-      }),
+  const [saved, pages] = await Promise.all([
+    readAllById((afterId, limit) => {
+      let q = supabase
+        .from("roll_calls")
+        .select("id, public_id, started_at, title:roll_call_titles(name)")
+        .eq("status", "saved")
+        .gte("started_at", from.toISOString())
+        .lt("started_at", until.toISOString())
+        .order("id", { ascending: true })
+        .limit(limit);
+      if (titleId !== null) q = q.eq("title_id", idArg(titleId));
+      return afterId === null ? q : q.gt("id", afterId);
+    }),
+    Promise.all(
+      chunks.map((ids) =>
+        readAllById((afterId, limit) => {
+          let q = supabase
+            .from("roll_call_students")
+            .select("id, roll_call_id, student_id, mark_id, roll_call:roll_calls!inner()")
+            .eq("roll_call.status", "saved")
+            .gte("roll_call.started_at", from.toISOString())
+            .lt("roll_call.started_at", until.toISOString())
+            .order("id", { ascending: true })
+            .limit(limit);
+          if (ids) q = q.in("student_id", ids);
+          if (titleId !== null) q = q.eq("roll_call.title_id", idArg(titleId));
+          return afterId === null ? q : q.gt("id", afterId);
+        }),
+      ),
     ),
+  ]);
+  return joinCells(
+    saved.map((rc) => ({ id: rc.id, publicId: rc.public_id, startedAt: rc.started_at, title: rc.title?.name ?? null })),
+    pages.flat().map((row) => ({ studentId: row.student_id, rollCallId: row.roll_call_id, markId: row.mark_id })),
   );
+}
 
-  const rollCalls = new Map<number, RawMatrixRollCall>();
-  const cells: DatedCell[] = [];
-  for (const row of pages.flat()) {
-    const rc = row.roll_call;
-    if (!rollCalls.has(rc.id)) rollCalls.set(rc.id, { id: rc.id, publicId: rc.public_id, startedAt: rc.started_at, title: rc.title?.name ?? null });
-    cells.push({ studentId: row.student_id, rollCallId: rc.id, markId: row.mark_id, startedAt: rc.started_at });
+/**
+ * Dates each Cell by its Roll call's start and keeps the Roll calls that have Cells, oldest first.
+ * The two are read side by side: a Cell of a Roll call saved between the reads has no Roll call
+ * here and is left out, as if read a moment earlier.
+ */
+export function joinCells(saved: readonly RawMatrixRollCall[], cells: readonly RateCell[]): Pick<RateCells, "cells" | "rollCalls"> {
+  const byId = new Map(saved.map((rc) => [rc.id, rc]));
+  const withCells = new Map<number, RawMatrixRollCall>();
+  const dated: DatedCell[] = [];
+  for (const cell of cells) {
+    const rc = byId.get(cell.rollCallId);
+    if (!rc) continue;
+    withCells.set(rc.id, rc);
+    dated.push({ ...cell, startedAt: rc.startedAt });
   }
   return {
-    rollCalls: [...rollCalls.values()].sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id),
-    cells,
+    rollCalls: [...withCells.values()].sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id),
+    cells: dated,
   };
 }

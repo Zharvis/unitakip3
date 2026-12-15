@@ -2004,6 +2004,15 @@ export type Database = {
         }[]
       }
       save_roll_call: { Args: { p_roll_call_id: number }; Returns: boolean }
+      saved_mark_counts: {
+        Args: { p_from: string; p_until: string }
+        Returns: {
+          cells: number
+          mark_id: number
+          roll_call_id: number
+          started_at: string
+        }[]
+      }
       schedule_notification: {
         Args: {
           p_audience: Database["public"]["Enums"]["notification_audience"]

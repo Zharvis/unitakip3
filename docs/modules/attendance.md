@@ -108,7 +108,11 @@ as an area chart (`components/week-chart.tsx`): the last 7 days in bold, each da
 weekday of the 7 days before (light, dashed), on a fixed 0-100% scale; hovering a day shows both
 days' rates in a card. All of it comes from the cells of saved Roll calls (open ones are
 ignored) through `rate.ts` (`dailyRates`, `periodRate`, `lastDays`): a day's rate pools all its counted
-marks, and a day with none is a gap, never 0%. The part links to the Report for the 14 days, and
+marks, and a day with none is a gap, never 0%. Home doesn't read the cells one by one: the
+staff-only `saved_mark_counts(p_from, p_until)` (`security invoker`, so RLS applies too) counts
+them per Roll call and mark, with the Roll call's start, and `rate.ts` counts those exactly as it
+counts single cells (`rateMarkCounts` in `rate-cells.ts`). Which marks count, their weights and the
+facility-local day stay in the app. The part links to the Report for the 14 days, and
 each rate to the Report for its own range. Open Roll calls show as a chip in its
 needs-attention row, linking to Roll calls (the entry's `attention`, the same count as the Roll
 calls badge). A Roll call taker's open Roll calls stay a part of their Student Home.

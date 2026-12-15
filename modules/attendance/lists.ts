@@ -14,7 +14,7 @@ import "server-only";
 import { UserError, check, idArg, throwFor } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
 import { markCode } from "./marking";
-import { isPercentStep, type Levels } from "./rate";
+import { isPercentStep, type Levels, type RateMark } from "./rate";
 
 /** One entry of either list. A retired one (`retiredAt` set) is kept for old Roll calls. */
 export type ListEntry = { id: number; name: string; position: number; retiredAt: string | null };
@@ -73,9 +73,14 @@ export async function marks(supabase: Supabase): Promise<RollCallMark[]> {
  * counted).
  */
 export async function weightedMarks(supabase: Supabase): Promise<WeightedMark[]> {
-  const [list, { data }] = await Promise.all([marks(supabase), supabase.rpc("roll_call_mark_weights").then(check)]);
+  const [list, data] = await Promise.all([marks(supabase), markWeights(supabase)]);
   const weights = new Map(data.map((w) => [w.id, w.weight]));
   return list.map((m) => ({ ...m, weight: weights.get(m.id) ?? null }));
+}
+
+/** Every Roll call mark's id and Mark weight, retired ones included: all a rate needs. Staff only (empty for anyone else). */
+export async function markWeights(supabase: Supabase): Promise<RateMark[]> {
+  return (await supabase.rpc("roll_call_mark_weights").then(check)).data;
 }
 
 type Table = "roll_call_titles" | "roll_call_marks";

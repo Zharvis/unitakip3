@@ -44,16 +44,22 @@ function weightsOf(marks: readonly RateMark[]): (markId: number | null) => numbe
   return (markId) => (markId === null ? null : (weights.get(markId) ?? null));
 }
 
+/**
+ * Counts `cells` Cells of a mark with `weight` into `tally` (ADR 0010): a counted mark adds its
+ * weight and 1 per Cell; a mark without a weight (unmarked, Not counted) adds nothing to either.
+ * Weights are whole numbers, so counting n Cells at once sums exactly as counting them one by one.
+ */
+function addCells(tally: Tally, weight: number | null, cells = 1): void {
+  if (weight === null) return;
+  tally.sum += weight * cells;
+  tally.counted += cells;
+}
+
 /** The rate of marks pooled into one: the average of the counted marks' weights, or null with none counted. */
-function pooledRate(markIds: Iterable<number | null>, marks: readonly RateMark[]): number | null {
+function pooledRate(marked: Iterable<DatedCells>, marks: readonly RateMark[]): number | null {
   const weightOf = weightsOf(marks);
   const pool: Tally = { sum: 0, counted: 0 };
-  for (const markId of markIds) {
-    const weight = weightOf(markId);
-    if (weight === null) continue;
-    pool.sum += weight;
-    pool.counted += 1;
-  }
+  for (const entry of marked) addCells(pool, weightOf(entry.markId), cellsIn(entry));
   return rateOf(pool)?.percent ?? null;
 }
 
@@ -107,11 +113,7 @@ export function attendanceRates({
     const student = tallyOf(students, studentId);
     const rollCall = tallyOf(rollCalls, rollCallId);
     const weight = weightOf(markId);
-    if (weight === null) continue;
-    for (const tally of [student, rollCall]) {
-      tally.sum += weight;
-      tally.counted += 1;
-    }
+    for (const tally of [student, rollCall]) addCells(tally, weight);
   }
 
   const byStudent = new Map([...students].map(([id, tally]) => [id, rateOf(tally)]));
@@ -126,6 +128,18 @@ export function attendanceRates({
 /** A cell with the instant its Roll call started, so it can be placed on a facility-local day. */
 export type DatedCell = RateCell & { startedAt: string };
 
+/**
+ * `cells` Cells with one mark (null for unmarked) in a Roll call started at `startedAt`, counted at
+ * once: staff Home reads its Cells this way (`saved_mark_counts`), and they count exactly like
+ * that many single Cells.
+ */
+export type DatedMarkCount = { startedAt: string; markId: number | null; cells: number };
+
+/** What the per-day and per-period rates count: single Cells, or Cells counted by mark. */
+export type DatedCells = DatedCell | DatedMarkCount;
+
+const cellsIn = (entry: DatedCells): number => ("cells" in entry ? entry.cells : 1);
+
 /** The `count` facility-local days ending on the day of `now`, oldest first, as "YYYY-MM-DD". */
 export function lastDays(now: Date, count: number): string[] {
   const today = localDayKey(now);
@@ -135,20 +149,21 @@ export function lastDays(now: Date, count: number): string[] {
 /**
  * The Attendance rate of each of `days` (facility-local, "YYYY-MM-DD"), in the order given: the
  * counted marks of all that day's cells pooled, by the same rule as `attendanceRates` (ADR 0010).
- * A day with nothing counted is null, a gap, never 0%. Pass only cells of saved Roll calls.
+ * A day with nothing counted is null, a gap, never 0%. Pass only Cells (single or counted by
+ * mark) of saved Roll calls.
  */
 export function dailyRates({
   cells,
   marks,
   days,
 }: {
-  cells: readonly DatedCell[];
+  cells: readonly DatedCells[];
   marks: readonly RateMark[];
   days: readonly string[];
 }): DayRate[] {
-  const markIdsByDay = new Map<string, (number | null)[]>(days.map((day) => [day, []]));
-  for (const { startedAt, markId } of cells) markIdsByDay.get(localDayKey(startedAt))?.push(markId);
-  return days.map((day) => ({ day, percent: pooledRate(markIdsByDay.get(day)!, marks) }));
+  const byDay = new Map<string, DatedCells[]>(days.map((day) => [day, []]));
+  for (const entry of cells) byDay.get(localDayKey(entry.startedAt))?.push(entry);
+  return days.map((day) => ({ day, percent: pooledRate(byDay.get(day)!, marks) }));
 }
 
 /** Days in a week, for comparing each day with the same weekday a week earlier. */
@@ -174,7 +189,7 @@ export function periodRate({
   marks,
   period,
 }: {
-  cells: readonly DatedCell[];
+  cells: readonly DatedCells[];
   marks: readonly RateMark[];
   period: { from: string; to: string };
 }): number | null {
@@ -182,7 +197,7 @@ export function periodRate({
     const day = localDayKey(c.startedAt);
     return day >= period.from && day <= period.to;
   });
-  return pooledRate(inPeriod.map((c) => c.markId), marks);
+  return pooledRate(inPeriod, marks);
 }
 
 /**
