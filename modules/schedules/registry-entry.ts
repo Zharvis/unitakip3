@@ -1,6 +1,5 @@
 // What Schedules contributes to the Core's pages through the Module registry (ADR 0004).
 import "server-only";
-import type { GuideCounts } from "@/lib/module-manifest";
 import type { ModuleEntry } from "@/modules/registry";
 import { history } from "./history";
 import { staffHomeParts } from "./staff-home";
@@ -15,21 +14,15 @@ import { pendingCount } from "./uni-plan-submission";
 
 export const registryEntry: Omit<ModuleEntry, "manifest"> = {
 
-  /** Waiting Uni plan submissions, on staff Home's needs-attention row. */
+  /** Waiting Uni plan submissions, on staff Home's needs-attention row and as Uni plans' count badge. */
   async attention(supabase, { t }) {
     const count = await pendingCount(supabase);
-    return [{ id: "waitingSubmissions", label: t("nav.pendingSubmissions", { count }), href: "/submissions", count }];
+    return count ? [{ id: "waitingSubmissions", label: t("nav.pendingSubmissions", { count }), href: "/submissions", count }] : [];
   },
 
   history,
 
   notifications: schedulesNotifications,
-
-  /** Uni plans carries the Uni plan submissions waiting for review. */
-  async guideCounts(supabase, { t }): Promise<GuideCounts> {
-    const n = await pendingCount(supabase);
-    return n ? { "/submissions": { n, label: t("nav.pendingSubmissions", { count: n }) } } : {};
-  },
 
   settingsSection: SchedulesSettings,
 

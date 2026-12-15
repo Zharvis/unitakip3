@@ -1,5 +1,5 @@
-// Duties' Staff guide gap count badge through
-// the Module registry (`guideCounts`), against the local Supabase stack.
+// Duties' gaps on staff Home's needs-attention row and in the navigation, through the Module
+// registry (`attention`), against the local Supabase stack.
 // Cleans up test Duty plans and Duty types via service_role (`fx.db`) so singleton draft/active
 // slots never collide with other integration suites.
 import { randomUUID } from "node:crypto";
@@ -15,6 +15,7 @@ import * as plans from "@/modules/duties/plans";
 const fx = setupFixtures();
 const i18n = createI18n(localeSettings("en"), en);
 const duties = registry.find((e) => e.manifest.id === "duties")!;
+const gaps = (count: number, label: string) => ({ id: "dutyGaps", label, href: "/duties", count });
 
 const madePlans: number[] = [];
 const madeDutyTypes: number[] = [];
@@ -107,17 +108,17 @@ afterAll(async () => {
   await cleanupTestData();
 });
 
-describe("Staff guide gap badge", () => {
+describe("Duty gaps", () => {
   test("no active plan shows empty-plan summary with no badge; open draft prepends Continue draft link", async () => {
     await newDutyType("Kitchen");
 
-    expect(await duties.guideCounts!(staff, i18n)).toEqual({});
+    expect(await duties.attention!(staff, i18n)).toEqual([]);
 
     const draftId = await plans.createDutyPlanDraft(staff, { title: "First Draft" });
     madePlans.push(draftId);
 
     // Open draft before any active plan exists must not produce a guide badge.
-    expect(await duties.guideCounts!(staff, i18n)).toEqual({});
+    expect(await duties.attention!(staff, i18n)).toEqual([]);
   });
 
   test("clean active plan has calm coverage and zero badge; open draft edits never affect live badge", async () => {
@@ -131,17 +132,17 @@ describe("Staff guide gap badge", () => {
     await plans.setDraftStudentDuties(staff, draftId, benId, [tea.id]);
     await plans.publishDutyPlanDraft(staff);
 
-    expect(await duties.guideCounts!(staff, i18n)).toEqual({});
+    expect(await duties.attention!(staff, i18n)).toEqual([]);
 
     // Starting an empty draft (leaving everything unassigned in the draft) adds Continue draft
     // link on Home, but never turns the live tile into attention or adds a live guide badge.
     const nextDraftId = await plans.createDutyPlanDraft(staff, { title: "WIP Draft" });
     madePlans.push(nextDraftId);
 
-    expect(await duties.guideCounts!(staff, i18n)).toEqual({});
+    expect(await duties.attention!(staff, i18n)).toEqual([]);
   });
 
-  test("unassigned active Duty type and deactivated Student create attention tone and accurate guide badge; retiring excludes Duty type", async () => {
+  test("unassigned active Duty type and deactivated Student create attention tone and accurate gap count; retiring excludes Duty type", async () => {
     const kitchen = await newDutyType("Kitchen");
     const tea = await newDutyType("Tea");
     const hallway = await newDutyType("Hallway");
@@ -155,35 +156,27 @@ describe("Staff guide gap badge", () => {
     await plans.publishDutyPlanDraft(staff);
 
     // 1 unassigned active Duty type (Hallway).
-    expect(await duties.guideCounts!(staff, i18n)).toEqual({
-      "/duties": { n: 1, label: "1 duty gap" },
-    });
+    expect(await duties.attention!(staff, i18n)).toEqual([gaps(1, "1 duty gap")]);
 
     // Deactivating Ada leaves Kitchen with 0 active assignees: 2 unassigned + 1 inactive student = 3 gaps.
     await fx.db.from("students").update({ is_active: false }).eq("id", adaId);
-    expect(await duties.guideCounts!(staff, i18n)).toEqual({
-      "/duties": { n: 3, label: "3 duty gaps" },
-    });
+    expect(await duties.attention!(staff, i18n)).toEqual([gaps(3, "3 duty gaps")]);
 
     // Deactivating Ben leaves Tea still covered by Cy: 2 unassigned + 2 inactive students = 4 gaps.
     await fx.db.from("students").update({ is_active: false }).eq("id", benId);
-    expect(await duties.guideCounts!(staff, i18n)).toEqual({
-      "/duties": { n: 4, label: "4 duty gaps" },
-    });
+    expect(await duties.attention!(staff, i18n)).toEqual([gaps(4, "4 duty gaps")]);
 
     // Retiring Hallway removes it from active Duty types: 1 unassigned + 2 inactive students = 3 gaps.
     await catalog.retireDutyType(admin, hallway.id, true);
-    expect(await duties.guideCounts!(staff, i18n)).toEqual({
-      "/duties": { n: 3, label: "3 duty gaps" },
-    });
+    expect(await duties.attention!(staff, i18n)).toEqual([gaps(3, "3 duty gaps")]);
   });
 });
 
 describe("a Student account or user without access", () => {
-  test("gets no guide badge", async () => {
+  test("gets nothing", async () => {
     await newDutyType("Kitchen");
-    expect(await duties.guideCounts!(adaClient, i18n)).toEqual({});
-    expect(await duties.guideCounts!(unlinkedStudentClient, i18n)).toEqual({});
-    expect(await duties.guideCounts!(pendingClient, i18n)).toEqual({});
+    expect(await duties.attention!(adaClient, i18n)).toEqual([]);
+    expect(await duties.attention!(unlinkedStudentClient, i18n)).toEqual([]);
+    expect(await duties.attention!(pendingClient, i18n)).toEqual([]);
   });
 });

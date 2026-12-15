@@ -2,7 +2,7 @@
 import "server-only";
 import type { ModuleEntry } from "@/modules/registry";
 import { history } from "./history";
-import { attention, guideCounts } from "./guide-counts";
+import { attention } from "./attention";
 import { studentHomeParts as calendarParts } from "./my-attendance-calendar";
 import { StudentPanel } from "./panels/student-panel";
 import { staffHomeParts } from "./staff-home";
@@ -11,10 +11,9 @@ import { AttendanceSettings } from "./settings/section";
 
 export const registryEntry: Omit<ModuleEntry, "manifest"> = {
   studentPanel: StudentPanel,
+  /** The open Roll calls, on Home's needs-attention row and as Roll calls' count badge. */
   attention,
   history,
-  /** Roll calls carries the number of open Roll calls. */
-  guideCounts,
   settingsSection: AttendanceSettings,
   /** A Roll call taker's open Roll calls at the top of Home; My attendance's 4-week calendar in the side column. */
   studentHomeParts: [...openRollCallParts, ...calendarParts],

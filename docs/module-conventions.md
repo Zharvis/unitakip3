@@ -155,9 +155,10 @@ lower case (`schedules`, `attendance`, …).
   Module parts register their own actions, as the Core's page registers its own (search), from a
   part of their own that renders nothing (an action must not depend on another part's data).
 - Add the Module to `modules/registry.ts`, in display order: its manifest plus a `ModuleEntry`
-  from its entry (optionally `guideCounts`: count badges keyed by section href; `attention`:
-  items waiting on staff, each with a translated label, a count and the page that handles it, for
-  the needs-attention row on staff Home, where the Core drops zero counts; and `settingsSection`: a Server Component that is the whole of the Module's category of
+  from its entry (optionally `attention`: items waiting on staff, each with a translated label, a
+  count and the page that handles it, which the Core shows both on staff Home's needs-attention
+  row and as count badges on the Module's navigation pages (keyed by href), reading them once per
+  request and dropping zero counts and a Module that fails; and `settingsSection`: a Server Component that is the whole of the Module's category of
   Administration, `/administration/<id>`, listed in Administration's sub-navigation in Module order).
   For the Roster's pages (ADR 0011) an entry may also offer `groupPanel` and `studentPanel`:
   Server Components showing what the Module knows about one Group or Club, or one Student, on

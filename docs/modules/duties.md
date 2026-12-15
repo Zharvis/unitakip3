@@ -117,7 +117,9 @@ through the draft banner), and on a phone its floating button continues the open
 new round when none is open, and opens the Archive.
 
 Staff Home has no Duties tile any more (ADR 0016); the Duty plan in brief is added there as a
-staff Home part in a later change. The Duties badge (gap count) is unchanged.
+staff Home part in a later change. The active plan's gaps (unassigned Duty types and inactive
+Students) show as a chip in Home's needs-attention row, linking to Duties (the entry's `attention`,
+the same count as the Duties badge).
 
 ## Staff Home part
 

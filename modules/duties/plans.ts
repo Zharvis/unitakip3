@@ -433,7 +433,7 @@ export async function hasOpenDraft(supabase: Supabase): Promise<boolean> {
  * evaluating active Duty types and currently active Students.
  *
  * Memoised per request with React's `cache()` (keyed by the client and page size): Home reads it
- * for both the Staff guide badge and the Duties tile and runs the coverage queries once. Outside a
+ * for both its needs-attention gaps (Home's row and the navigation badge) and the Duties part and runs the coverage queries once. Outside a
  * render (Server Actions, tests) every call queries.
  */
 export async function activePlanCoverage(

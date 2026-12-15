@@ -1,7 +1,7 @@
 // The Core's needs-attention part of staff Home (ADR 0016): a row of chips, one per thing that
-// waits (open Roll calls, waiting Uni plan submissions, and pending Users for admins), each
-// linking to the page that handles it. Modules offer their items through the registry (`attention`);
-// the part is hidden while nothing waits.
+// waits (waiting Uni plan submissions, open Roll calls, Duty plan gaps, and pending Users for
+// admins), each linking to the page that handles it. Modules offer their items through the registry
+// (`attention`, which also gives the navigation its count badges); the part is hidden while nothing waits.
 import Link from "next/link";
 import { AlertCircle } from "lucide-react";
 import { needsAttention, staffHomePart, type AttentionItem, type StaffHomeContext } from "@/lib/staff-home";

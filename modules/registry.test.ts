@@ -7,11 +7,13 @@ import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
 import {
+  attentionByModule,
   groupPanels,
   landingPath,
   manifests,
   mergeModuleItems,
   moduleAt,
+  navCounts,
   notifications,
   administrationCategories,
   registry,
@@ -349,19 +351,21 @@ describe("Area tab rows", () => {
 describe("registry composition", () => {
   it("collects each optional contribution from the Modules that have it, in registry order", () => {
     const ids = (entries: readonly { module: { id: string } }[]) => entries.map((e) => e.module.id);
-    const having = (hook: "studentBadges" | "groupSummaries") => registry.filter((e) => e[hook]).map((e) => e.manifest.id);
+    const having = (hook: "studentBadges" | "groupSummaries" | "attention") => registry.filter((e) => e[hook]).map((e) => e.manifest.id);
     expect({
       settingsSections: ids(settingsSections),
       groupPanels: ids(groupPanels),
       studentPanels: ids(studentPanels),
       studentBadges: having("studentBadges"),
       groupSummaries: having("groupSummaries"),
+      attention: having("attention"),
     }).toEqual({
       settingsSections: ["schedules", "attendance", "duties"],
       groupPanels: ["schedules"],
       studentPanels: ["schedules", "attendance", "duties"],
       studentBadges: ["schedules"],
       groupSummaries: ["schedules"],
+      attention: ["schedules", "attendance", "duties"],
     });
   });
 
@@ -384,6 +388,45 @@ describe("registry composition", () => {
     const rows = (isAdmin: boolean) => administrationCategories(isAdmin).map((c) => [c.id, c.label]);
     expect(rows(false)).toEqual([...general, ["history", "history.title"]]);
     expect(rows(true)).toEqual([...general, ["users", "admin.title"], ["history", "history.title"]]);
+  });
+});
+
+describe("attention", () => {
+  const item = (id: string, href: string, count: number) => ({ id, label: `${count} ${id}`, href, count });
+  const i18n = createI18n(localeSettings("en"), en);
+  const supabase = {} as Parameters<typeof attentionByModule>[1];
+
+  it("reads each Module's items in Module order, logging and leaving out a Module that throws", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const entries = [
+        { manifest: manifests[0], attention: async () => [item("waiting", "/submissions", 2)] },
+        { manifest: manifests[1], attention: async () => Promise.reject(new Error("db down")) },
+        { manifest: manifests[2] },
+      ];
+
+      expect(await attentionByModule(entries, supabase, i18n)).toEqual([
+        [manifests[0].id, [item("waiting", "/submissions", 2)]],
+        [manifests[1].id, []],
+        [manifests[2].id, []],
+      ]);
+      expect(errSpy).toHaveBeenCalledOnce();
+    } finally {
+      errSpy.mockRestore();
+    }
+  });
+
+  it("turns the items into navigation badges: per Module, keyed by href, zero counts left out", () => {
+    expect(
+      navCounts([
+        ["schedules", [item("waiting", "/submissions", 2), item("idle", "/exceptions", 0)]],
+        ["attendance", [item("open", "/attendance", 0)]],
+        ["duties", [item("gaps", "/duties", 3)]],
+      ]),
+    ).toEqual({
+      schedules: { "/submissions": { n: 2, label: "2 waiting" } },
+      duties: { "/duties": { n: 3, label: "3 gaps" } },
+    });
   });
 });
 

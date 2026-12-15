@@ -1,5 +1,5 @@
-// What Schedules offers staff Home and the navigation (its registry entry's attention and
-// guideCounts), against the local stack. The count is facility-wide, which other test runs on the
+// What Schedules offers staff Home and the navigation (its registry entry's attention, and the
+// review queue), against the local stack. The count is facility-wide, which other test runs on the
 // shared stack also change, so the tests compare against what is there instead of absolute numbers.
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
@@ -21,18 +21,6 @@ beforeAll(async () => {
 });
 
 describe("for staff", () => {
-  test("puts the count of waiting submissions on the Uni plans section, and on no other", async () => {
-    const student = await fx.student();
-    const account = await signIn(await fx.studentAccount(student.id));
-    await submissions.submit(account, "[]");
-
-    const counts = await schedules.guideCounts!(staff, i18n);
-
-    expect(Object.keys(counts)).toEqual(["/submissions"]);
-    expect(counts["/submissions"].n).toBeGreaterThanOrEqual(1);
-    expect(counts["/submissions"].label).toBe(i18n.t("nav.pendingSubmissions", { count: counts["/submissions"].n }));
-  });
-
   test("lists a waiting submission in the review queue with its Student, to link to their page", async () => {
     const student = await fx.student();
     const account = await signIn(await fx.studentAccount(student.id));
