@@ -483,7 +483,11 @@
     "today": "Bugün",
     "clear": "Temizle",
     "dateOf": "{label} tarihi",
-    "timeOf": "{label} saati"
+    "timeOf": "{label} saati",
+    "openClock": "Saati aç",
+    "clock": "Saat",
+    "hour": "Saat",
+    "minute": "Dakika"
   },
   "roles": {
     "pending": "Onay bekliyor",

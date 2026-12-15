@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { DateField, DateTimeField, TimeField } from "@/components/date-time-inputs";
@@ -106,6 +106,65 @@ test("a time field submits a 24-hour time under its name", async () => {
   await user.click(segment("Start", "hour"));
   await user.keyboard("0915");
   expect(submitted()).toEqual({ time: "09:15" });
+});
+
+test("the clock picks the hour, then the minute, and sets the time", async () => {
+  const user = userEvent.setup();
+  const onValueChange = vi.fn();
+  render(
+    <form>
+      <TimeField name="time" aria-label="Start" defaultValue="" onValueChange={onValueChange} />
+    </form>,
+  );
+
+  await user.click(screen.getByRole("button", { name: "Open clock" }));
+  const clock = screen.getByRole("dialog", { name: "Clock" });
+  await user.click(within(clock).getByRole("radio", { name: "14" }));
+  await user.click(within(clock).getByRole("radio", { name: "30" }));
+
+  expect(onValueChange).toHaveBeenLastCalledWith("14:30");
+  expect(submitted()).toEqual({ time: "14:30" });
+  expect(screen.queryByRole("dialog", { name: "Clock" })).toBeNull();
+});
+
+test("the clock works from the keyboard: arrows move, Enter picks, Escape keeps the old time", async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn((e: Event) => e.preventDefault());
+  render(
+    <form onSubmit={(e) => onSubmit(e.nativeEvent)}>
+      <TimeField name="time" aria-label="Start" defaultValue="08:00" />
+    </form>,
+  );
+  const trigger = screen.getByRole("button", { name: "Open clock" });
+
+  await user.click(trigger);
+  expect(document.activeElement).toBe(screen.getByRole("radio", { name: "8" }));
+  await user.keyboard("{ArrowRight}{Escape}");
+  expect(screen.queryByRole("dialog", { name: "Clock" })).toBeNull();
+  expect(submitted()).toEqual({ time: "08:00" });
+
+  await user.click(trigger);
+  await user.keyboard("{ArrowRight}{Enter}");
+  expect(document.activeElement).toBe(screen.getByRole("radio", { name: "00" }));
+  await user.keyboard("{ArrowRight}{ArrowRight}{Enter}");
+
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(submitted()).toEqual({ time: "09:02" });
+  expect(screen.queryByRole("dialog", { name: "Clock" })).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});
+
+test("a time picked on the clock submits with its date", async () => {
+  const user = userEvent.setup();
+  render(
+    <form>
+      <DateTimeField name="starts_at" aria-label="From" defaultValue="2026-10-01T08:00:00" required />
+    </form>,
+  );
+  await user.click(screen.getByRole("button", { name: "Open clock" }));
+  await user.click(screen.getByRole("radio", { name: "14" }));
+  await user.click(screen.getByRole("radio", { name: "45" }));
+  expect(submitted()).toEqual({ starts_at: "2026-10-01T14:45" });
 });
 
 test.each([

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ClockPicker } from "@/components/clock-picker";
 import { CalendarDays } from "lucide-react";
 import {
   CalendarDay,
@@ -20,7 +21,7 @@ import {
   DatePickerPreset,
   DatePickerTrigger,
 } from "@/components/ui/date-picker";
-import { TimeInput } from "@/components/ui/time-input";
+import { TimeInput, createTimeInputController } from "@/components/ui/time-input";
 import { useI18n } from "@/lib/i18n/client";
 import { FACILITY_TIME_ZONE, localDayKey } from "@/lib/time";
 import { Tip } from "@/components/ui/tooltip";
@@ -109,15 +110,25 @@ export function TimeField({
   ...props
 }: FieldProps & { min?: string; max?: string; unstyled?: boolean }) {
   const { settings } = useI18n();
+  const [controller] = useState(() => createTimeInputController());
   return (
-    <TimeInput
-      {...props}
-      unstyled={unstyled}
-      value={orNull(value)}
-      defaultValue={orNull(defaultValue)}
-      onValueChange={(next) => onValueChange?.(next)}
-      locale={settings.intlLocale}
-    />
+    <span className={unstyled ? "contents" : "relative inline-flex"}>
+      <TimeInput
+        {...props}
+        className={unstyled ? props.className : `pe-7 ${props.className ?? ""}`}
+        controller={controller}
+        unstyled={unstyled}
+        value={orNull(value)}
+        defaultValue={orNull(defaultValue)}
+        onValueChange={(next) => onValueChange?.(next)}
+        locale={settings.intlLocale}
+      />
+      <ClockPicker
+        getValue={() => controller.getValue()}
+        onPick={(time) => controller.setValue(time)}
+        className={unstyled ? undefined : "absolute inset-y-0 end-0"}
+      />
+    </span>
   );
 }
 

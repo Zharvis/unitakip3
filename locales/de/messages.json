@@ -483,7 +483,11 @@
     "today": "Heute",
     "clear": "Leeren",
     "dateOf": "{label} Datum",
-    "timeOf": "{label} Uhrzeit"
+    "timeOf": "{label} Uhrzeit",
+    "openClock": "Uhr öffnen",
+    "clock": "Uhr",
+    "hour": "Stunde",
+    "minute": "Minute"
   },
   "roles": {
     "pending": "Wartet auf Freigabe",

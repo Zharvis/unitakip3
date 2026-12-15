@@ -1,4 +1,4 @@
-import { Radio as UiRadio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
+import { Radio as UiRadio, RadioGroup, RadioIndicator, createRadioGroupController } from "@ui-sdk/react/radio";
 import { cx } from "@/components/ui/cx";
 
 export function Radio({ className, ...props }: Omit<React.ComponentProps<typeof UiRadio>, "children">) {
@@ -20,4 +20,4 @@ export function RadioRow({ className, ...props }: React.ComponentProps<typeof Ui
   return <UiRadio {...props} className={cx("cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-pine/40 data-disabled:cursor-not-allowed data-disabled:opacity-50", className)} />;
 }
 
-export { RadioGroup, RadioIndicator };
+export { RadioGroup, RadioIndicator, createRadioGroupController };

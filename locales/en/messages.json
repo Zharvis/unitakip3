@@ -483,7 +483,11 @@
     "today": "Today",
     "clear": "Clear",
     "dateOf": "{label} date",
-    "timeOf": "{label} time"
+    "timeOf": "{label} time",
+    "openClock": "Open clock",
+    "clock": "Clock",
+    "hour": "Hour",
+    "minute": "Minute"
   },
   "roles": {
     "pending": "Awaiting approval",
