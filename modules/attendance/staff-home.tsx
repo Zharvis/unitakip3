@@ -14,10 +14,12 @@ import { reportHref } from "./report-period";
 
 function RateLink({ t, label, rate, levels, href }: { t: I18n["t"]; label: string; rate: number | null; levels: Levels; href: string }) {
   return (
-    <Link href={href} className="flex flex-1 flex-col gap-1 rounded-lg px-2 py-2 transition-colors hover:bg-sunken">
+    // min-w-0 and hyphens let a long word (German "Anwesenheitskontrollen") break on a phone
+    // instead of pushing the other rate off the card.
+    <Link href={href} className="flex min-w-0 flex-1 flex-col gap-1 rounded-lg px-2 py-2 transition-colors hover:bg-sunken">
       <span className="text-xs font-semibold text-mute">{label}</span>
       {rate === null ? (
-        <span className="text-sm font-semibold text-ink">{t("attendance.home.none")}</span>
+        <span className="text-sm font-semibold text-ink break-words hyphens-auto">{t("attendance.home.none")}</span>
       ) : (
         <span className="text-lg">
           <RateValue t={t} value={rate} levels={levels} />
@@ -50,23 +52,27 @@ function Trend({ i18n, rates }: { i18n: I18n; rates: HomeRates }) {
           tone: band(percent ?? 0, rates.levels),
         }))}
       />
-      <table className="sr-only">
-        <caption>{t("attendance.home.trendLabel")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("attendance.home.day")}</th>
-            <th scope="col">{t("attendance.home.rate")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rates.trend.map(({ day, percent }) => (
-            <tr key={day}>
-              <th scope="row">{f.isoDate(day)}</th>
-              <td>{percent === null ? t("attendance.home.gap") : formatPercent(t, percent)}</td>
+      {/* sr-only on a wrapper, not the table: a <caption> is drawn outside the table box, so some
+          browsers would leave it visible over the figcaption. */}
+      <div className="sr-only">
+        <table>
+          <caption>{t("attendance.home.trendLabel")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("attendance.home.day")}</th>
+              <th scope="col">{t("attendance.home.rate")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rates.trend.map(({ day, percent }) => (
+              <tr key={day}>
+                <th scope="row">{f.isoDate(day)}</th>
+                <td>{percent === null ? t("attendance.home.gap") : formatPercent(t, percent)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }
