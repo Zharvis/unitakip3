@@ -22,7 +22,17 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useShortcut, useShortcutHint } from "@ui-sdk/react/shortcuts";
-import { ICON_BUTTON, SearchContext, SearchPalette, SearchPaletteButton, SearchPaletteContext, useShellSearch } from "@/components/search-palette";
+import {
+  ICON_BUTTON,
+  SearchContext,
+  SearchPalette,
+  SearchPaletteButton,
+  SearchPaletteContext,
+  useSearchIndex,
+  useSearchPalette,
+  useShellSearch,
+  type SearchIndexStatus,
+} from "@/components/search-palette";
 import { Button } from "@/components/ui/button";
 import { NavSlotLayoutProvider } from "@/components/nav-slot-layout";
 import { FloatingActionButton, PageActionsProvider } from "@/components/page-actions";
@@ -30,7 +40,7 @@ import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent } from "@/components
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { useAppPath, useI18n } from "@/lib/i18n/client";
 import { studentHref } from "@/lib/routes";
-import type { SearchEntry } from "@/lib/search";
+import type { SearchEntry, SearchGroupItem, SearchIndex, SearchStudent } from "@/lib/search";
 import type { I18n, MessageKey } from "@/lib/i18n/core";
 import {
   BREAKPOINT,
@@ -79,22 +89,14 @@ export type ShellSessionData = {
   grants?: readonly Grant[];
   pendingUsers: number;
   unread: number;
-  /** The active Students the search finds, by name. */
-  students?: readonly SearchStudent[];
-  /** The Groups and Clubs the search finds. */
-  groups?: readonly SearchGroupItem[];
   /** The Administration categories this User may open (`administrationCategories(isAdmin)`), offered as pages by the palette. */
   administration?: readonly AdministrationCategory[];
 };
 
-/** A Student the search can find. */
-export type SearchStudent = { id: number; publicId: string; name: string };
+/** The Students, Groups and Clubs the search finds, loaded when the palette opens (`useSearchIndex`). */
+export type { SearchGroupItem, SearchIndex, SearchStudent };
 
-/** A Group or Club the search can find. */
-export type SearchGroupItem = { publicId: string; name: string; kind: "group" | "club" };
-
-const NO_STUDENTS: readonly SearchStudent[] = [];
-const NO_GROUPS: readonly SearchGroupItem[] = [];
+const NO_INDEX: SearchIndex = { students: [], groups: [] };
 const NO_CATEGORIES: readonly AdministrationCategory[] = [];
 
 const EMPTY_SESSION: ShellSessionData = {
@@ -113,11 +115,11 @@ const ShellSessionContext = createContext<{
 });
 
 /** Streams server-fetched counts, admin flag, and unread count into the prerendered shell. */
-export function ShellSessionSync({ counts, isAdmin, grants, pendingUsers, unread, students, groups, administration }: ShellSessionData) {
+export function ShellSessionSync({ counts, isAdmin, grants, pendingUsers, unread, administration }: ShellSessionData) {
   const { setData } = use(ShellSessionContext);
   useEffect(() => {
-    setData({ counts, isAdmin, grants, pendingUsers, unread, students, groups, administration });
-  }, [counts, isAdmin, grants, pendingUsers, unread, students, groups, administration, setData]);
+    setData({ counts, isAdmin, grants, pendingUsers, unread, administration });
+  }, [counts, isAdmin, grants, pendingUsers, unread, administration, setData]);
   return null;
 }
 
@@ -186,11 +188,24 @@ export function AppShell(props: AppShellProps) {
   const { searchHref } = props;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const available = searchHref !== undefined;
-  const palette = useMemo(
-    () => ({ available, open: () => setPaletteOpen(available) }),
-    [available],
+  // The palette's Students and Groups: fetched when it first opens, again when stale.
+  const searchIndex = useSearchIndex(sessionData);
+  const loadIndex = searchIndex.load;
+  const warm = useCallback(() => {
+    if (available) loadIndex();
+  }, [available, loadIndex]);
+  const onPaletteOpenChange = useCallback(
+    (open: boolean) => {
+      setPaletteOpen(open && available);
+      if (open) warm();
+    },
+    [available, warm],
   );
-  useShortcut(available ? "mod+k" : null, () => setPaletteOpen(true));
+  const palette = useMemo(
+    () => ({ available, open: () => onPaletteOpenChange(true), warm }),
+    [available, onPaletteOpenChange, warm],
+  );
+  useShortcut(available ? "mod+k" : null, () => onPaletteOpenChange(true));
   const onNavigate = useCallback(
     (path: string) => {
       // Leaving the search target drops the query; arriving at it (from a submit elsewhere) keeps it.
@@ -211,8 +226,10 @@ export function AppShell(props: AppShellProps) {
             <ShellLayout
               {...props}
               session={sessionData}
+              searchIndex={searchIndex.index ?? NO_INDEX}
+              searchIndexStatus={searchIndex.status}
               paletteOpen={paletteOpen}
-              onPaletteOpenChange={setPaletteOpen}
+              onPaletteOpenChange={onPaletteOpenChange}
             />
           </PageActionsProvider>
         </SearchPaletteContext>
@@ -229,6 +246,8 @@ function PathWatcher({ onChange }: { onChange: (path: string) => void }) {
 
 type ShellState = {
   session: ShellSessionData;
+  searchIndex: SearchIndex;
+  searchIndexStatus: SearchIndexStatus;
   paletteOpen: boolean;
   onPaletteOpenChange: (open: boolean) => void;
 };
@@ -384,11 +403,14 @@ function ShellChrome({
   bell,
   account,
   session,
+  searchIndex,
+  searchIndexStatus,
   paletteOpen,
   onPaletteOpenChange,
   collapsed,
 }: AppShellProps & ShellState & { collapsed: boolean }) {
   const { t } = useI18n();
+  const { warm } = useSearchPalette();
   const path = useAppPath();
   const scrolled = useScrolled();
   const wide = useMediaQuery(WIDE);
@@ -437,17 +459,17 @@ function ShellChrome({
     () =>
       searchHref
         ? searchEntries({
-            students: session.students ?? NO_STUDENTS,
-            groups: session.groups ?? NO_GROUPS,
+            students: searchIndex.students,
+            groups: searchIndex.groups,
             pages: navigation,
             extraPages: modules.flatMap((m) => m.searchPages ?? []),
             administration: session.administration ?? NO_CATEGORIES,
             t,
           })
         : [],
-    [searchHref, session.students, session.groups, session.administration, navigation, modules, t],
+    [searchHref, searchIndex, session.administration, navigation, modules, t],
   );
-  const searchRow = searchHref ? <SearchRow onOpen={() => onPaletteOpenChange(true)} /> : null;
+  const searchRow = searchHref ? <SearchRow onOpen={() => onPaletteOpenChange(true)} onWarm={warm} /> : null;
 
   /** The sidebar's whole content, docked or in the drawer: the tree, then the bottom items and the legal links. */
   const sidebarBody = (withAccount: boolean) => (
@@ -513,6 +535,8 @@ function ShellChrome({
             <Tip label={t("nav.searchLabel")}>
               <Button
                 onClick={() => onPaletteOpenChange(true)}
+                onPointerEnter={warm}
+                onFocus={warm}
                 aria-label={t("nav.searchLabel")}
                 data-tour="search-rail"
                 className={ICON_BUTTON}
@@ -582,7 +606,12 @@ function ShellChrome({
         </div>
       )}
       {paletteOpen && searchHref && (
-        <SearchPalette entries={entries} targetHref={searchHref} onClose={() => onPaletteOpenChange(false)} />
+        <SearchPalette
+          entries={entries}
+          indexStatus={searchIndexStatus}
+          targetHref={searchHref}
+          onClose={() => onPaletteOpenChange(false)}
+        />
       )}
     </>
   );
@@ -608,12 +637,14 @@ function TabBarTab({ item, account }: { item: TabBarItem; account: React.ReactNo
 }
 
 /** The search row at the top of the sidebar: looks like a field, opens the palette. */
-function SearchRow({ onOpen }: { onOpen: () => void }) {
+function SearchRow({ onOpen, onWarm }: { onOpen: () => void; onWarm: () => void }) {
   const { t } = useI18n();
   const hint = useShortcutHint("mod+k");
   return (
     <Button
       onClick={onOpen}
+      onPointerEnter={onWarm}
+      onFocus={onWarm}
       aria-keyshortcuts={hint.ariaKeyshortcuts}
       data-tour="search-row"
       className="flex h-10 w-full cursor-pointer items-center gap-3 rounded-[0.625rem] bg-sunken px-3 text-sm text-mute transition-colors hover:bg-sunken-hover"
@@ -665,7 +696,12 @@ function searchEntries({
     else addPage(href, label);
   }
   return [
-    ...students.map((s) => ({ kind: "student" as const, key: s.publicId, name: s.name, href: studentHref(s.publicId) })),
+    ...students.map((s) => ({
+      kind: "student" as const,
+      key: s.publicId,
+      name: t("common.fullName", { first: s.firstName, last: s.lastName }),
+      href: studentHref(s.publicId),
+    })),
     ...groups.map((g) => ({ kind: g.kind, key: g.publicId, name: g.name, href: `/${g.kind}s/${g.publicId}` })),
     ...pageEntries.values(),
   ];

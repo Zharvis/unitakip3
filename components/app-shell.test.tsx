@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   AppShell,
   SearchPaletteButton,
@@ -9,6 +9,7 @@ import {
   useNavSlotLayout,
   useShellSearch,
   type SearchGroupItem,
+  type SearchIndex,
   type SearchStudent,
 } from "@/components/app-shell";
 import { roster } from "@/lib/roster";
@@ -41,9 +42,9 @@ vi.mock("@/lib/device", async (original) => {
 });
 
 const STUDENTS: SearchStudent[] = [
-  { id: 1, publicId: "s-kaan", name: "Kaan Arslan" },
-  { id: 2, publicId: "s-arda", name: "Arda Yıldız" },
-  { id: 3, publicId: "s-ayse", name: "Ayşe Kara" },
+  { publicId: "s-kaan", firstName: "Kaan", lastName: "Arslan" },
+  { publicId: "s-arda", firstName: "Arda", lastName: "Yıldız" },
+  { publicId: "s-ayse", firstName: "Ayşe", lastName: "Kara" },
 ];
 
 const ADMINISTRATION_CATEGORIES: AdministrationCategory[] = [
@@ -56,6 +57,10 @@ const GROUPS: SearchGroupItem[] = [
   { publicId: "g-owls", name: "Owls", kind: "group" },
   { publicId: "c-chess", name: "Chess club", kind: "club" },
 ];
+
+/** GET /api/search-index, as the palette fetches it when it opens. */
+const fetchIndex = vi.fn<typeof fetch>();
+const indexResponse = () => Response.json({ students: STUDENTS, groups: GROUPS } satisfies SearchIndex);
 
 function Board({ onEnter }: { onEnter: () => void }) {
   const { registerSubmit } = useShellSearch();
@@ -160,8 +165,6 @@ function shell({
           isAdmin={isAdmin}
           pendingUsers={pendingUsers}
           unread={unread}
-          students={STUDENTS}
-          groups={GROUPS}
           administration={ADMINISTRATION_CATEGORIES.filter((c) => isAdmin || !c.adminOnly)}
         />
       }
@@ -179,11 +182,13 @@ async function setup(opts: Parameters<typeof shell>[0] = {}) {
   layout.path = "/home";
   layout.md = false;
   layout.xl = false;
-  render(shell(opts));
+  const { rerender } = render(shell(opts));
   const user = userEvent.setup();
-  await user.click(within(screen.getByRole("banner")).getByRole("button", { name: "Search" }));
-  const search = screen.getByRole<HTMLInputElement>("combobox", { name: "Search" });
-  return { user, search };
+  const open = async () => {
+    await user.click(within(screen.getByRole("banner")).getByRole("button", { name: "Search" }));
+    return screen.getByRole<HTMLInputElement>("combobox", { name: "Search" });
+  };
+  return { user, search: await open(), open, rerender };
 }
 
 const suggested = () => screen.queryAllByRole("option").map((o) => o.textContent);
@@ -195,6 +200,13 @@ beforeEach(() => {
   layout.xl = true;
   layout.path = "/board";
   localStorage.clear();
+  fetchIndex.mockReset();
+  fetchIndex.mockImplementation(async () => indexResponse());
+  vi.stubGlobal("fetch", fetchIndex);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 test("typing suggests the likely students, best first, and Enter opens the highlighted one", async () => {
@@ -403,6 +415,85 @@ test("Escape closes the results, then clears the field, then closes the palette"
 
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+const LOADING = "Loading students, groups and clubs…";
+const FAILED = "Couldn't load students, groups and clubs. Close and reopen search to try again.";
+
+test("the Students and Groups load when the palette opens, not with the page; pages are found meanwhile", async () => {
+  let answer: (res: Response) => void = () => {};
+  fetchIndex.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+  layout.path = "/home";
+  layout.md = false;
+  layout.xl = false;
+  render(shell());
+  expect(fetchIndex).not.toHaveBeenCalled();
+
+  const user = userEvent.setup();
+  await user.click(within(screen.getByRole("banner")).getByRole("button", { name: "Search" }));
+  expect(fetchIndex).toHaveBeenCalledExactlyOnceWith("/api/search-index", expect.objectContaining({ cache: "no-store" }));
+  await user.type(screen.getByRole("combobox", { name: "Search" }), "ar");
+  await waitFor(() => expect(suggested()).toEqual(["Archive", "Live board"]));
+  expect(screen.getByText(LOADING)).toBeTruthy();
+
+  answer(indexResponse());
+  await waitFor(() => expect(suggested()).toEqual(["Arda Yıldız", "Kaan Arslan", "Ayşe Kara", "Archive", "Live board"]));
+  expect(screen.queryByText(LOADING)).toBeNull();
+  expect(fetchIndex).toHaveBeenCalledTimes(1);
+});
+
+/** Escape out of the palette: the results, then the text, then the palette. */
+async function closePalette(user: ReturnType<typeof userEvent.setup>) {
+  await user.keyboard("{Escape}{Escape}{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+}
+
+test("opening the palette again reuses the index, until the server renders the shell anew", async () => {
+  const { user, search, open, rerender } = await setup();
+  await user.type(search, "kaan");
+  await screen.findByRole("option", { name: "Kaan Arslan" });
+  await closePalette(user);
+
+  await user.type(await open(), "kaan");
+  expect(await screen.findByRole("option", { name: "Kaan Arslan" })).toBeTruthy();
+  expect(fetchIndex).toHaveBeenCalledTimes(1);
+  await closePalette(user);
+
+  // A Server Action or router.refresh() renders the shell's session again: the next open reloads.
+  rerender(shell({ unread: 1 }));
+  await open();
+  expect(fetchIndex).toHaveBeenCalledTimes(2);
+});
+
+test("a failed load says so and keeps the pages; opening the palette again retries", async () => {
+  fetchIndex.mockImplementation(async () => new Response(null, { status: 500 }));
+  const { user, search, open } = await setup();
+
+  await user.type(search, "ar");
+  expect(await screen.findByText(FAILED)).toBeTruthy();
+  expect(suggested()).toEqual(["Archive", "Live board"]);
+  await closePalette(user);
+  const failed = fetchIndex.mock.calls.length;
+
+  fetchIndex.mockImplementation(async () => indexResponse());
+  await user.type(await open(), "ar");
+  await waitFor(() => expect(suggested()).toEqual(["Arda Yıldız", "Kaan Arslan", "Ayşe Kara", "Archive", "Live board"]));
+  expect(screen.queryByText(FAILED)).toBeNull();
+  expect(fetchIndex.mock.calls.length).toBeGreaterThan(failed);
+});
+
+test("pointing at the sidebar's search row starts the load before the palette opens", async () => {
+  layout.md = true;
+  layout.xl = true;
+  render(shell());
+  const user = userEvent.setup();
+  const row = document.querySelector<HTMLElement>('[data-tour="search-row"]')!;
+
+  await user.hover(row);
+  expect(fetchIndex).toHaveBeenCalledTimes(1);
+  await user.click(row);
+  expect(await screen.findByRole("combobox", { name: "Search" })).toBeTruthy();
+  expect(fetchIndex).toHaveBeenCalledTimes(1);
 });
 
 test("on a computer Ctrl+K and the sidebar's search row open the palette", async () => {

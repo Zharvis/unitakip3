@@ -97,7 +97,9 @@
     "searchStudents": "Students",
     "searchGroups": "Groups",
     "searchClubs": "Clubs",
-    "searchPages": "Pages"
+    "searchPages": "Pages",
+    "searchIndexLoading": "Loading students, groups and clubs…",
+    "searchIndexFailed": "Couldn't load students, groups and clubs. Close and reopen search to try again."
   },
   "login": {
     "title": "Sign in",

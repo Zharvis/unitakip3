@@ -97,7 +97,9 @@
     "searchStudents": "Talebeler",
     "searchGroups": "Gruplar",
     "searchClubs": "Kulüpler",
-    "searchPages": "Sayfalar"
+    "searchPages": "Sayfalar",
+    "searchIndexLoading": "Talebeler, gruplar ve kulüpler yükleniyor…",
+    "searchIndexFailed": "Talebeler, gruplar ve kulüpler yüklenemedi. Tekrar denemek için aramayı kapatıp yeniden açın."
   },
   "login": {
     "title": "Giriş yap",

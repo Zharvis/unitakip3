@@ -230,6 +230,11 @@ lower case (`schedules`, `attendance`, …).
 - Staff search is one palette (`components/search-palette.tsx`, mounted by `AppShell` when it gets
   `searchHref`; a Student account's shell has none). It finds active Students, Groups, Clubs and the
   pages of the Navigation, grouped by kind (`searchAll` in `lib/search.ts`, best match first).
+- The Students, Groups and Clubs are not part of the shell's render: the palette fetches them
+  from `GET /api/search-index` (staff only, `lib/search-index-server.ts`, never cached) the first
+  time it opens, or when a pointer or focus reaches a search trigger, and keeps them for the life
+  of the shell. Opening it again refetches only when they are stale (`searchIndexStale`: a minute
+  old, or the server rendered the shell since); pages are found meanwhile.
 - Pages are not listed by hand: `searchEntries` in `components/app-shell.tsx` derives them from the
   fixed Navigation (areas, their pages, Administration) the shell already filtered for this User,
   plus Settings and Administration's categories, labelled with their translated labels. A new Module page
