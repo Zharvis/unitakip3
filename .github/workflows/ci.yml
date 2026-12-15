@@ -34,10 +34,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
+      # Fast checks first, so a type or translation error fails before the test suite runs.
       - run: pnpm lint
-      - run: pnpm test
       - run: pnpm i18n:check
       - run: pnpm typecheck
+      - run: pnpm test
 
       - name: Cache Next.js build
         uses: actions/cache@v4
