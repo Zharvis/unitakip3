@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 
 vi.mock("@/lib/i18n/client", () => {
   const t = Object.assign((key: string) => key, {
-    message: (m: { key: string } | { text: string }) => ("key" in m ? m.key : m.text),
+    message: (m: { key: string }) => m.key,
   });
   return { useI18n: () => ({ t }) };
 });
@@ -80,7 +80,7 @@ test.each<[string, string | undefined, string]>([
 
 test("without `confirm` the form submits at once and shows the action's notice", async () => {
   const user = userEvent.setup();
-  const { action, sent } = recorder({ ok: true, notice: { text: "Saved." } });
+  const { action, sent } = recorder({ ok: true, notice: { key: "duties.draft.titleSaved" } });
   render(
     <ActionForm action={action}>
       <Input name="name" aria-label="Name" defaultValue="Ada" />
@@ -92,7 +92,7 @@ test("without `confirm` the form submits at once and shows the action's notice",
 
   await user.click(screen.getByRole("button", { name: "Save" }));
 
-  expect((await screen.findByRole("status")).textContent).toBe("Saved.");
+  expect((await screen.findByRole("status")).textContent).toBe("duties.draft.titleSaved");
   expect(sent).toEqual([{ name: "Ada" }]);
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });

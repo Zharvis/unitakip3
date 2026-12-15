@@ -585,6 +585,7 @@
     "pickStudent": "Pick a student.",
     "invalidRole": "Invalid role.",
     "ownAdminRole": "You can't remove your own admin role.",
+    "lastAdmin": "There must always be at least one admin.",
     "userAlreadyDeleted": "This person was already deleted.",
     "userNotPending": "Only people waiting for approval can be deleted. Remove their access first.",
     "invalidDateTime": "Enter a valid date and time.",

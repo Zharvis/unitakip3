@@ -585,6 +585,7 @@
     "pickStudent": "Wähle einen Studenten.",
     "invalidRole": "Ungültige Rolle.",
     "ownAdminRole": "Du kannst dir deine eigene Admin-Rolle nicht entziehen.",
+    "lastAdmin": "Es muss immer mindestens einen Admin geben.",
     "userAlreadyDeleted": "Diese Person wurde bereits gelöscht.",
     "userNotPending": "Nur Personen, die auf Freigabe warten, können gelöscht werden. Entziehe zuerst den Zugang.",
     "invalidDateTime": "Gib ein gültiges Datum und eine gültige Uhrzeit ein.",

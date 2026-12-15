@@ -68,10 +68,10 @@ test.each([
 
 test("a failed action shows its error", async () => {
   const user = userEvent.setup();
-  actions.markAllRead.mockResolvedValue({ error: { text: "Nope" } });
+  actions.markAllRead.mockResolvedValue({ error: { key: "errors.generic" } });
   view(2);
 
   await user.click(screen.getByRole("button", { name: "inbox.markAllRead" }));
 
-  await screen.findByText("Nope");
+  await screen.findByText("errors.generic");
 });

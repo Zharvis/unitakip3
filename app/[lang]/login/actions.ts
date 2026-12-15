@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
-import { str, type ActionState } from "@/lib/action";
+import { reportError, str, type ActionState } from "@/lib/action";
 import { devLoginCredentials, isLocalSupabase } from "@/lib/dev-auth";
 import { publicOrigin } from "@/lib/origin";
 import { linkedStudentId } from "@/lib/access";
@@ -22,7 +22,10 @@ export async function signInWithGoogle(): Promise<ActionState> {
     provider: "google",
     options: { redirectTo: `${origin}/login/callback` },
   });
-  if (error || !data.url) return { error: error ? { text: error.message } : { key: "errors.generic" } };
+  if (error || !data.url) {
+    reportError(error ?? new Error("Supabase returned no OAuth URL"));
+    return { error: { key: "errors.generic" } };
+  }
   redirect(data.url);
 }
 

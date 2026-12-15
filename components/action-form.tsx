@@ -89,7 +89,7 @@ export function ActionForm({ action, children, className, resetOnSuccess, confir
   // Ties an error about one field to that field until the field changes or the form is sent again.
   useEffect(() => {
     const error = state?.error;
-    const name = error && "key" in error ? fieldFor(error.key) : undefined;
+    const name = error ? fieldFor(error.key) : undefined;
     const named = name ? ref.current?.elements.namedItem(name) : null;
     if (!(named instanceof HTMLInputElement || named instanceof HTMLTextAreaElement || named instanceof HTMLSelectElement)) {
       return;

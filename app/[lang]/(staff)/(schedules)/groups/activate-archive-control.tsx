@@ -35,7 +35,7 @@ export function ActivateArchiveControl({
   if (!hasActiveEntries && !stale) {
     const activateNow = async (prev: ActionState, form: FormData): Promise<ActionState> => {
       const res = await activate(prev, form);
-      if (res?.error && "key" in res.error && res.error.key === "errors.activePlanHasEntries") {
+      if (res?.error?.key === "errors.activePlanHasEntries") {
         setStale(true);
         confirm.show();
         return null;

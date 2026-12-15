@@ -92,13 +92,13 @@ test("a switch is disabled while its change saves", async () => {
 
 test("a failed save puts the switch back and shows the error", async () => {
   const user = userEvent.setup();
-  mocks.toggle.mockResolvedValue({ error: { text: "No permission" } });
+  mocks.toggle.mockResolvedValue({ error: { key: "errors.forbidden" } });
   view();
   const toggle = screen.getByRole("switch", { name: "Roll call opened" });
 
   await user.click(toggle);
 
-  await screen.findByText("No permission");
+  await screen.findByText("errors.forbidden");
   expect(toggle.getAttribute("aria-checked")).toBe("true");
 });
 

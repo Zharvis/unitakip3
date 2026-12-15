@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 
 vi.mock("@/lib/i18n/client", () => {
   const t = Object.assign((key: string) => key, {
-    message: (m: { key: string } | { text: string }) => ("key" in m ? m.key : m.text),
+    message: (m: { key: string }) => m.key,
   });
   return { useI18n: () => ({ t }) };
 });
@@ -54,7 +54,7 @@ test.each<[string, (user: UserEvent) => Promise<void>]>([
 });
 
 test("a successful submit closes the dialog and shows its notice next to the button", async () => {
-  const { sent, user, opener } = setup({ ok: true, notice: { text: "Group added." } });
+  const { sent, user, opener } = setup({ ok: true, notice: { key: "students.bulk.added" } });
 
   await user.click(opener);
   await screen.findByRole("dialog", { name: "Add a group" });
@@ -63,7 +63,7 @@ test("a successful submit closes the dialog and shows its notice next to the but
 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(sent).toEqual([{ name: "Year 5" }]);
-  expect(screen.getByRole("status").textContent).toBe("Group added.");
+  expect(screen.getByRole("status").textContent).toBe("students.bulk.added");
   expect(document.activeElement).toBe(opener);
 
   // Opening again clears the notice.
@@ -73,14 +73,14 @@ test("a successful submit closes the dialog and shows its notice next to the but
 });
 
 test("a failed submit keeps the dialog open with the error and what was typed", async () => {
-  const { user, opener } = setup({ error: { text: "That name is taken." } });
+  const { user, opener } = setup({ error: { key: "errors.exists" } });
 
   await user.click(opener);
   await screen.findByRole("dialog", { name: "Add a group" });
   await user.type(screen.getByRole("textbox", { name: "Name" }), "Year 5");
   await user.click(screen.getByRole("button", { name: "Add" }));
 
-  expect((await screen.findByRole("alert")).textContent).toBe("That name is taken.");
+  expect((await screen.findByRole("alert")).textContent).toBe("errors.exists");
   expect(screen.getByRole("dialog", { name: "Add a group" })).toBeTruthy();
   expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("Year 5");
 });

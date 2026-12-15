@@ -27,9 +27,10 @@ type RichValues = Record<string, string | number | Date | ((chunks: ReactNode[])
 
 /**
  * Something to show the user that the server can't translate itself (Server Actions don't
- * know the locale): a message id plus values, or literal text such as a database error.
+ * know the locale): a message id plus values. Never literal text: an error the server has no
+ * message for reaches the user as errors.generic (see errorToMessage in lib/action.ts).
  */
-export type Message = { key: MessageKey; values?: MessageValues } | { text: string };
+export type Message = { key: MessageKey; values?: MessageValues };
 
 export type I18n = ReturnType<typeof createI18n>;
 
@@ -69,7 +70,7 @@ export function createI18n(settings: LocaleSettings, messages: Messages) {
   };
 
   /** Renders a Message returned by a Server Action. */
-  t.message = (m: Message) => ("text" in m ? m.text : t(m.key, m.values));
+  t.message = (m: Message) => t(m.key, m.values);
 
   return { locale: code, settings, t, f: createFormatters(settings) };
 }

@@ -15,10 +15,24 @@ export class UserError extends Error {
   }
 }
 
-/** Turns a thrown error into a client-translatable Message. */
+/**
+ * Reports an error the user can't act on: a bug, a database error no module maps, a network
+ * failure. The one place such errors from Server Actions are reported; hook an error reporter in
+ * here.
+ */
+export function reportError(error: unknown) {
+  console.error("[action] unexpected error", error);
+}
+
+/**
+ * Turns a thrown error into a client-translatable Message. A UserError keeps its message; anything
+ * else is reported and reaches the user only as errors.generic, never as its own text (that may
+ * name tables, columns or constraints, and isn't translated).
+ */
 export function errorToMessage(e: unknown): Message {
   if (e instanceof UserError) return { key: e.key, values: e.values };
-  return e instanceof Error && e.message ? { text: e.message } : { key: "errors.generic" };
+  reportError(e);
+  return { key: "errors.generic" };
 }
 
 /** Wraps a Server Action body: turns thrown errors / Supabase errors into a form message. */
@@ -36,14 +50,18 @@ export async function runAction(fn: () => Promise<void>): Promise<ActionState> {
 /** What a Supabase query resolves to, as far as `check` cares. */
 export type SupabaseResult = { data: unknown; error: { message: string; code?: string } | null };
 
-/** Throws a readable error when a Supabase call failed; on success `data` is non-null. */
+/**
+ * Throws when a Supabase call failed; on success `data` is non-null. The SQLSTATEs every module
+ * reads the same way become UserErrors; anything else an Error for the server's log (the Supabase
+ * error, with its code and details, as the cause), which the user sees as errors.generic.
+ */
 export function check<T extends SupabaseResult>(res: T): T & { data: NonNullable<T["data"]>; error: null } {
   if (res.error) {
     const { code, message } = res.error;
     if (code === "23505") throw new UserError("errors.exists");
     if (code === "23503") throw new UserError("errors.inUse");
     if (code === "42501") throw new UserError("errors.forbidden");
-    throw new Error(message);
+    throw new Error(message, { cause: res.error });
   }
   return res as T & { data: NonNullable<T["data"]>; error: null };
 }
