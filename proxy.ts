@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/utils/supabase/middleware";
 import { LOCALE_COOKIE, isLocale, negotiateLocale } from "@/lib/i18n/config";
 import { movedUrl } from "@/lib/access";
+import { logErrorReport } from "@/lib/report-error";
 
 /**
  * Every page lives under app/[lang], but URLs carry no locale: "/students" is rewritten to
@@ -10,8 +11,26 @@ import { movedUrl } from "@/lib/access";
  * plain URL, so language-specific links can still be shared. Pages that moved (`/my-week/*`, now
  * `/me/week/*`, and Settings, the admin console and History, now in Administration) redirect permanently to their new path, query string kept: a legacy-URL redirect
  * kept for old links (see movedUrl).
+ *
+ * An error thrown here is reported by hand: this Next.js version passes a Node.js proxy's errors
+ * to `onRequestError` only on the Edge runtime, so instrumentation.ts never sees them (it skips
+ * routeType "proxy", so a fixed Next.js can't log one twice).
  */
 export async function proxy(request: NextRequest) {
+    try {
+        return await route(request);
+    } catch (error) {
+        logErrorReport(error, {
+            source: "proxy",
+            method: request.method,
+            path: request.nextUrl.pathname,
+            next: { routeType: "proxy" },
+        });
+        throw error;
+    }
+}
+
+async function route(request: NextRequest) {
     const { pathname, search } = request.nextUrl;
     const first = pathname.split("/")[1];
 
