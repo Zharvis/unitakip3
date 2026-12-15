@@ -27,12 +27,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # A pull request checks out its merge commit; depth 2 brings its first parent, the base.
+          fetch-depth: 2
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+
+      # Migrations the pull request adds must sort after the base's (`supabase db push` refuses
+      # them otherwise, at deploy time).
+      - name: Check migration order
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-migration-order.mjs HEAD^1 HEAD
 
       # Fast checks first, so a type or translation error fails before the test suite runs.
       - run: pnpm lint
@@ -93,4 +102,4 @@ jobs:
           pnpm db:types
           git diff --exit-code lib/database.types.ts
       - name: Run integration tests (shard ${{ matrix.shard }}/2)
-        run: pnpm test:int
+        run: pnpm test:int --shard=${{ matrix.shard }}/2

@@ -34,4 +34,8 @@ fi
 
 if [ "$has_sql" -eq 1 ]; then
   pnpm exec vitest run --project unit scripts/module-sql-boundaries.test.ts scripts/sql-test-files.test.ts
+  # A new migration must sort after every migration in HEAD (skipped before the first commit).
+  if git rev-parse --verify --quiet HEAD >/dev/null; then
+    node scripts/check-migration-order.mjs --staged
+  fi
 fi

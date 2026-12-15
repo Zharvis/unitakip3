@@ -55,8 +55,9 @@ The Docker image gets the production values as build secrets (see `Dockerfile`).
 
 ### Schema changes
 
-1. Write a migration: `pnpm dlx supabase migration new <name>`, then edit the new file in
-   `supabase/migrations/`.
+1. Write a migration: `pnpm db:new <id>_<what>`, then edit the new file in
+   `supabase/migrations/`. Don't use `supabase migration new`: its real-time timestamp sorts
+   before the existing migrations (see "Migrations" in `docs/module-conventions.md`).
 2. Apply it locally from scratch and test: `pnpm db:reset`, then `pnpm test:db`. Extend
    `supabase/seed.sql` when the change needs sample data.
 3. Regenerate the types from the local database: `pnpm db:types`.
@@ -139,9 +140,13 @@ jobs. Both install with pnpm from the lockfile (`--frozen-lockfile`, store cache
 - **checks**: `pnpm lint`, `pnpm test`, `pnpm i18n:check`, `pnpm typecheck` and `pnpm build`. The
   build gets placeholder values for `NEXT_PUBLIC_SUPABASE_URL` and
   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; it never calls Supabase.
-- **database**: starts the local Supabase stack with the Supabase CLI (migrations and seed applied),
-  writes `.env.test.local` from `supabase status -o env`, then runs `pnpm test:db` and
-  `pnpm test:int` against it.
+- **database**: two parallel shards, each starting the local Supabase stack with the Supabase CLI
+  (migrations and seed applied) and writing `.env.test.local` from `supabase status -o env`. Each
+  runs half of the integration test files (`pnpm test:int --shard=<n>/2`); shard 1 also runs
+  `pnpm test:db` and checks that `lib/database.types.ts` matches `pnpm db:types`.
+
+On pull requests, **checks** also verifies that added migrations sort after the base's
+(`scripts/check-migration-order.mjs`, see "Migrations" in `docs/module-conventions.md`).
 
 CI uses no repository secrets and never links to, pushes to or reads from the hosted project. Any
 failing step fails the run.

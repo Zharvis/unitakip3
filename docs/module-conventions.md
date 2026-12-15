@@ -42,6 +42,16 @@ lower case (`schedules`, `attendance`, …).
 - Flat in `supabase/migrations/` (the Supabase CLI reads no subfolders), named
   `<timestamp>_<id>_<what>.sql`, for example `20261201000000_attendance_roll_calls.sql`.
 - Existing files keep their names; don't rename a migration that has run.
+- Timestamps are synthetic, one day apart and ahead of the real date. A new migration must sort
+  after every existing one, or `supabase db push` rejects it at deploy; a name with the real time
+  (`supabase migration new`) sorts too early. Create migrations with `pnpm db:new <id>_<what>`,
+  which takes the day after the latest one. The pre-commit hook checks staged new migrations
+  against `HEAD`, and CI checks a pull request's against its base
+  (`scripts/check-migration-order.mjs`).
+- The deploy pushes migrations before the new code is live, so the previous release runs against
+  the new schema until Dokploy finishes. Every migration must work with the previously deployed
+  release: destructive changes (dropping or renaming a column or function, tightening a constraint)
+  ship one release after the code stops using them.
 - A Module's tables, RLS policies and functions live in its own migrations and use the Core's role
   helpers and audit triggers. Everything stays in the `public` schema.
 - The Core's `write_audit_log` logs one entry per row change. Where that logs the wrong things a

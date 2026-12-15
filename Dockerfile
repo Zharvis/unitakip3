@@ -21,7 +21,8 @@ COPY . .
 # NEXT_PUBLIC_* values are inlined into the bundle at build time. They are passed as
 # build secrets so they never land in image layers, ENV, or build-arg metadata.
 # Secret contents are not part of the cache key: rebuild with --no-cache after changing them.
-# Types are checked by CI (pnpm typecheck), which passes before every deploy, not here.
+# The image build skips the type check. CI runs `pnpm typecheck` on every pull request and push to
+# main; the deploy workflow does not wait for it.
 ENV SKIP_TYPECHECK=1
 RUN --mount=type=secret,id=NEXT_PUBLIC_SUPABASE_URL,env=NEXT_PUBLIC_SUPABASE_URL,required=true \
     --mount=type=secret,id=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,env=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,required=true \
