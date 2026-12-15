@@ -118,6 +118,25 @@ snapshots on Roll calls taken by Roll call takers.
    inactivity, and `pg_cron` jobs (both the 5-minute scheduled delivery job and the daily 90-day
    retention purge) do not run while a project is paused.
 
+### Security headers
+
+`next.config.ts` sends the headers built in `lib/security-headers.ts` on every route (and drops
+`X-Powered-By`): a Content-Security-Policy, `X-Frame-Options: DENY`, `X-Content-Type-Options:
+nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` that turns off
+camera, microphone, geolocation, payment and similar unused features, and, outside `next dev`,
+`Strict-Transport-Security: max-age=15552000` (no `includeSubDomains`, no `preload`). The values are
+fixed at build time, so a change needs a new image.
+
+The policy allows only the app's own origin for scripts, styles, fonts, images (plus `data:` and
+`blob:`), fetches and form posts, and forbids framing. Scripts and styles also need
+`'unsafe-inline'`: Next's inline bootstrap scripts and the theme script can only be allowed
+otherwise by a per-request nonce, which would make every page render dynamically. The browser never
+talks to Supabase directly; if it ever does (the browser client, realtime), add the Supabase origin
+(and its `wss://` form for realtime) to `connect-src` in `lib/security-headers.ts`. A new third-party
+script, font, image or iframe likewise needs its origin added to the matching directive; the
+browser console names the directive a blocked request violated. If the reverse proxy also sets any
+of these headers, keep one source so browsers don't receive conflicting values.
+
 ## Tests
 
 The TypeScript tests run with Vitest in three projects (see `vitest.config.mts`):
