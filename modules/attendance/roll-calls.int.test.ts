@@ -557,7 +557,8 @@ describe("batchSetMarks", () => {
     expect(result).toEqual({ ok: true });
 
     // Verify through report.read() (published Report read interface).
-    const today = new Date().toISOString().slice(0, 10);
+    // The facility's day, not UTC's: the two differ around midnight, and the Report reads by the facility's.
+    const today = localDayKey(new Date());
     const rep = await report.read(staff, i18n, { from: today, to: today, title: own.id });
     expect(rep.matrix.cells[ada.id]).toEqual({ [rc1]: marks.present.id, [rc2]: marks.absent.id });
     expect(rep.matrix.cells[ben.id]).toEqual({ [rc1]: marks.present.id, [rc2]: marks.present.id });
@@ -737,7 +738,7 @@ describe("batchSetMarks", () => {
       "errors.forbidden",
     );
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDayKey(new Date());
     expect((await report.read(takerClient, i18n, { from: today, to: today, title: own.id })).rows).toEqual([]);
   });
 });
