@@ -195,6 +195,34 @@ async function fetchAssignmentsByPlanIds(
   return byPlan;
 }
 
+/**
+ * Every assignment of the published (active and archived) Duty plans, by plan. It filters on the
+ * plan's status through the join, so it needs no plan ids and can run beside the plans read.
+ */
+async function fetchPublishedAssignments(
+  supabase: Supabase,
+  pageSize: number,
+): Promise<Map<number, DutyAssignment[]>> {
+  const rows = await fetchAllPages<{ duty_plan_id: number; duty_type_id: number; student_id: number }>(
+    (from, to) =>
+      supabase
+        .from("duty_assignments")
+        .select("duty_plan_id, duty_type_id, student_id, plan:duty_plans!inner(status)")
+        .in("plan.status", ["active", "archived"])
+        .order("id", { ascending: true })
+        .range(from, to),
+    pageSize,
+  );
+  const byPlan = new Map<number, DutyAssignment[]>();
+  for (const row of rows) {
+    const assignment = { dutyTypeId: row.duty_type_id, studentId: row.student_id };
+    const list = byPlan.get(row.duty_plan_id);
+    if (list) list.push(assignment);
+    else byPlan.set(row.duty_plan_id, [assignment]);
+  }
+  return byPlan;
+}
+
 async function fetchActiveStudentIds(
   supabase: Supabase,
   studentIds: readonly number[],
@@ -264,11 +292,10 @@ async function studentsByIds(
   return toPlanStudents(studentRows, membershipRows);
 }
 
-async function planStudents(
-  supabase: Supabase,
-  extraStudentIds: readonly number[],
-  pageSize: number,
-): Promise<DutyPlanStudent[]> {
+type Roster = { activeRows: StudentRow[]; membershipRows: MembershipRow[] };
+
+/** Every active Student and every Group/Club membership: what a plan's Student list starts from. */
+async function fetchRoster(supabase: Supabase, pageSize: number): Promise<Roster> {
   const [activeRows, membershipRows] = await Promise.all([
     fetchAllPages<StudentRow>(
       (from, to) =>
@@ -291,26 +318,35 @@ async function planStudents(
       pageSize,
     ),
   ]);
+  return { activeRows, membershipRows };
+}
 
+/** The roster's Students plus those of `extraStudentIds` it lacks (inactive ones a plan still names). */
+async function planStudents(
+  supabase: Supabase,
+  { activeRows, membershipRows }: Roster,
+  extraStudentIds: Iterable<number>,
+  pageSize: number,
+): Promise<DutyPlanStudent[]> {
   const seen = new Set(activeRows.map((s) => s.id));
   const missingIds = [...new Set(extraStudentIds)].filter((id) => !seen.has(id));
 
-  const extraRows: StudentRow[] = [];
-  for (const chunk of chunkIds(missingIds)) {
-    const rows = await fetchAllPages<StudentRow>(
-      (from, to) =>
-        supabase
-          .from("students")
-          .select("id, first_name, last_name, is_active")
-          .in("id", chunk)
-          .order("id", { ascending: true })
-          .range(from, to),
-      pageSize,
-    );
-    extraRows.push(...rows);
-  }
+  const extraRows = await Promise.all(
+    chunkIds(missingIds).map((chunk) =>
+      fetchAllPages<StudentRow>(
+        (from, to) =>
+          supabase
+            .from("students")
+            .select("id, first_name, last_name, is_active")
+            .in("id", chunk)
+            .order("id", { ascending: true })
+            .range(from, to),
+        pageSize,
+      ),
+    ),
+  );
 
-  return toPlanStudents([...activeRows, ...extraRows], membershipRows);
+  return toPlanStudents([...activeRows, ...extraRows.flat()], membershipRows);
 }
 
 async function publishedRoundNumbers(
@@ -496,44 +532,16 @@ export async function archivedPlans(
   supabase: Supabase,
   options: { pageSize?: number } = {},
 ): Promise<ArchivedDutyPlanSummary[]> {
-  const pageSize = normalizePageSize(options.pageSize);
-  const publishedRows = await fetchAllPages<PlanRow>(
-    (from, to) =>
-      supabase
-        .from("duty_plans")
-        .select(PLAN_SELECT)
-        .in("status", ["active", "archived"])
-        .order("published_at", { ascending: true })
-        .order("id", { ascending: true })
-        .range(from, to),
-    pageSize,
-  );
-
-  const archivedEntries: { row: PlanRow; roundNumber: number }[] = [];
-  for (let idx = 0; idx < publishedRows.length; idx += 1) {
-    const row = publishedRows[idx];
-    if (row.status === "archived") {
-      archivedEntries.push({ row, roundNumber: idx + 1 });
-    }
-  }
-  if (archivedEntries.length === 0) return [];
-  archivedEntries.reverse();
-
-  const byPlan = await fetchAssignmentsByPlanIds(
-    supabase,
-    archivedEntries.map((entry) => entry.row.id),
-    pageSize,
-  );
-
-  const allStudentIds: number[] = [];
-  for (const list of byPlan.values()) {
-    for (const a of list) allStudentIds.push(a.studentId);
-  }
-  const activeStudentIds = await fetchActiveStudentIds(supabase, allStudentIds, pageSize);
-
-  return archivedEntries.map(({ row, roundNumber }) =>
-    summarizeArchivedPlan(mapPlan(row), roundNumber, byPlan.get(row.id) ?? [], activeStudentIds),
-  );
+  // The same read as `publishedRounds`: a page showing both (the Duties page and its archive
+  // card) loads the rounds once.
+  const { rounds, students } = await publishedRounds(supabase, options);
+  const activeStudentIds = new Set(students.filter((s) => s.isActive).map((s) => s.id));
+  return rounds
+    .filter((round) => round.plan.status === "archived")
+    .reverse()
+    .map((round) =>
+      summarizeArchivedPlan(round.plan, round.roundNumber, round.assignments, activeStudentIds),
+    );
 }
 
 async function archivedPlanWhere(
@@ -599,47 +607,58 @@ export async function archivedPlanByPublicId(
   return archivedPlanWhere(supabase, { column: "public_id", value: parsed }, normalizePageSize(options.pageSize));
 }
 
-/** Chronological published rounds plus the Students they (and `extraStudentIds`) need. */
+/**
+ * Chronological published rounds plus the Students they (and `extraStudentIds`) need. The plans,
+ * their assignments and the roster are read side by side; only inactive Students a round still
+ * names cost a second step.
+ */
 async function loadPublishedRounds(
   supabase: Supabase,
   extraStudentIds: readonly number[],
   pageSize: number,
 ): Promise<PublishedRoundsData> {
-  const planRows = await fetchAllPages<PlanRow>(
-    (from, to) =>
-      supabase
-        .from("duty_plans")
-        .select(PLAN_SELECT)
-        .in("status", ["active", "archived"])
-        .order("published_at", { ascending: true })
-        .order("id", { ascending: true })
-        .range(from, to),
-    pageSize,
-  );
+  const [planRows, byPlan, roster] = await Promise.all([
+    fetchAllPages<PlanRow>(
+      (from, to) =>
+        supabase
+          .from("duty_plans")
+          .select(PLAN_SELECT)
+          .in("status", ["active", "archived"])
+          .order("published_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to),
+      pageSize,
+    ),
+    fetchPublishedAssignments(supabase, pageSize),
+    fetchRoster(supabase, pageSize),
+  ]);
   if (planRows.length === 0) {
     const { data: staff } = check(await supabase.rpc("is_staff"));
     if (!staff) return { rounds: [], students: [] };
-    const students = await planStudents(supabase, extraStudentIds, pageSize);
+    const students = await planStudents(supabase, roster, extraStudentIds, pageSize);
     return { rounds: [], students };
   }
 
-  const planIds = planRows.map((p) => p.id);
-  const byPlan = await fetchAssignmentsByPlanIds(supabase, planIds, pageSize);
-
-  const referencedStudentIds = new Set<number>(extraStudentIds);
-  for (const list of byPlan.values()) {
-    for (const a of list) referencedStudentIds.add(a.studentId);
-  }
-
-  const students = await planStudents(supabase, [...referencedStudentIds], pageSize);
   const rounds: PublishedRound[] = planRows.map((row, idx) => ({
     roundNumber: idx + 1,
     plan: mapPlan(row),
     assignments: byPlan.get(row.id) ?? [],
   }));
 
+  const referencedStudentIds = new Set<number>(extraStudentIds);
+  for (const round of rounds) {
+    for (const a of round.assignments) referencedStudentIds.add(a.studentId);
+  }
+  const students = await planStudents(supabase, roster, referencedStudentIds, pageSize);
+
   return { rounds, students };
 }
+
+/** `loadPublishedRounds` without extra Students, once per render for a client and page size. */
+const cachedPublishedRounds = cache(
+  (supabase: Supabase, pageSize: number): Promise<PublishedRoundsData> =>
+    loadPublishedRounds(supabase, [], pageSize),
+);
 
 /**
  * Loads all published Duty plans (`active` and `archived`) in chronological order
@@ -653,7 +672,7 @@ export async function publishedRounds(
   supabase: Supabase,
   options: { pageSize?: number } = {},
 ): Promise<PublishedRoundsData> {
-  return loadPublishedRounds(supabase, [], normalizePageSize(options.pageSize));
+  return cachedPublishedRounds(supabase, normalizePageSize(options.pageSize));
 }
 
 /**
