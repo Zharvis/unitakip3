@@ -1,0 +1,21 @@
+-- ─────────────────────────────────────────────────────────────
+-- History reads audit_log newest first (`order by changed_at desc, id desc`, 50 a page, filtered by
+-- `table_name = any(...)` and sometimes by a Student's or Group's id in the snapshots). No index
+-- had that order, so every History page read and sorted every matching row: at ~2 million entries
+-- the unfiltered first page took ~1.8 s, a Module or kind ~0.5-1.4 s, a Student ~1.1 s. Walking
+-- this index instead stops after the page: ~0.3 ms unfiltered or by Module/kind, ~25 ms for a
+-- Student, ~9 ms for a Group. Rare kinds (Cycles, settings) keep using audit_log_row_idx.
+--
+-- Not added, because the planner did not use them or they did not help:
+-- - (table_name, changed_at desc, id desc): a `table_name = any(...)` list can't return rows in
+--   changed_at order from it, and for one table the planner preferred audit_log_row_idx + sort.
+-- - Expression indexes or statistics on the snapshots' student_id/group_id: History reads under
+--   RLS, and `->>` is not leakproof, so those filters can't become index conditions there.
+--
+-- Locking: create index (not concurrently: migrations run in a transaction) blocks writes to
+-- audit_log, so every audited write, until it is built. At production's tens of thousands of rows
+-- that is milliseconds (2 million rows took ~1.4 s locally). Each write costs one more btree insert
+-- (~7% on a bulk insert into audit_log, negligible next to the audited write itself).
+-- ─────────────────────────────────────────────────────────────
+
+create index audit_log_changed_idx on public.audit_log (changed_at desc, id desc);
