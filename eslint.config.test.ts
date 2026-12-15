@@ -48,6 +48,10 @@ describe("Module boundaries", { timeout: 60_000 }, () => {
     expect(await boundaryErrors("app/[lang]/(staff)/(schedules)/new-page/page.tsx", "@/modules/schedules/board")).toHaveLength(0);
     expect(await boundaryErrors("app/[lang]/(student)/(schedules)/me/week/page.tsx", "@/modules/schedules/uni-plan")).toHaveLength(0);
     expect(await boundaryErrors("app/[lang]/(staff)/(schedules)/board/page.tsx", "@/modules/schedules")).toHaveLength(0);
+    // So is a Route Handler in its group outside app/[lang], and it gets no other Module's internals.
+    expect(await boundaryErrors("app/api/(attendance)/attendance/roll-calls/[id]/route.ts", "@/modules/attendance/poll-server")).toHaveLength(0);
+    expect(await boundaryErrors("app/api/(attendance)/attendance/roll-calls/[id]/route.ts", "@/modules/schedules/board")).toHaveLength(1);
+    expect(await boundaryErrors("app/api/notifications/unread-count/route.ts", "@/modules/attendance/poll-server")).toHaveLength(1);
   });
 
   it("holds the Roster's pages to the Core's rule, and leaves the plan editors under their URLs to Schedules", async () => {

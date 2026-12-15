@@ -1,6 +1,6 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { RollCall, RollCallStudent } from "@/modules/attendance/roll-calls";
 import { RollCallView } from "./roll-call-view";
 
@@ -77,26 +77,33 @@ const candidates = [
   { id: 4, firstName: "Deniz", lastName: "Kaya", groupId: 20 },
 ];
 
-function setup(props: Partial<React.ComponentProps<typeof RollCallView>> = {}) {
-  render(
-    <RollCallView
-      rollCall={rollCall()}
-      titles={titles}
-      marks={marks}
-      groups={[{ id: 20, name: "Year 5", color: null }]}
-      allGroups={[
-        { id: 20, name: "Year 5", color: null, kind: "group" },
-        { id: 30, name: "Chess", color: null, kind: "club" },
-      ]}
-      locations={[{ id: 40, name: "Library" }]}
-      candidates={candidates}
-      addable={[candidates[3]]}
-      viewerId="me"
-      {...props}
-    />,
-  );
+type Props = React.ComponentProps<typeof RollCallView>;
+
+const props = (more: Partial<Props> = {}): Props => ({
+  rollCall: rollCall(),
+  titles,
+  marks,
+  groups: [{ id: 20, name: "Year 5", color: null }],
+  allGroups: [
+    { id: 20, name: "Year 5", color: null, kind: "group" },
+    { id: 30, name: "Chess", color: null, kind: "club" },
+  ],
+  locations: [{ id: 40, name: "Library" }],
+  candidates,
+  viewerId: "me",
+  ...more,
+});
+
+function setup(more: Partial<Props> = {}) {
+  render(<RollCallView {...props(more)} />);
   return userEvent.setup();
 }
+
+/** The poll endpoint, stubbed: each test says what it answers. */
+const fetchMock = vi.fn<typeof fetch>();
+const answer = (rc: RollCall) => Response.json({ rollCall: rc });
+/** Showing the page polls at once (pollWhileVisible), without waiting for the interval. */
+const poll = () => act(() => document.dispatchEvent(new Event("visibilitychange")));
 
 const row = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name} Kaya: `) }).closest("li")!;
 const sent = (mock: ReturnType<typeof vi.fn>) => {
@@ -107,6 +114,87 @@ const sent = (mock: ReturnType<typeof vi.fn>) => {
 beforeEach(() => {
   for (const action of Object.values(actions)) action.mockReset().mockResolvedValue(null);
   router.push.mockReset();
+  router.refresh.mockReset();
+  vi.stubGlobal("fetch", fetchMock.mockReset().mockResolvedValue(new Response(null, { status: 500 })));
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+const pressedOn = (name: string) =>
+  within(row(name))
+    .queryAllByRole("button", { pressed: true })
+    .map((b) => b.getAttribute("aria-label"));
+
+test("polling shows other takers' marks and students in place, without rendering the page again", async () => {
+  setup();
+  expect(screen.getByRole("checkbox", { name: "Deniz Kaya", hidden: true })).toBeTruthy();
+  fetchMock.mockResolvedValue(
+    answer(
+      rollCall({
+        students: [
+          student(1, "Ali", { markId: ABSENT.id, markedBy: "Defne", markedById: "other", markedAt: "2026-03-02T08:05:00Z" }),
+          student(2, "Bora", { markId: PRESENT.id }),
+          student(3, "Cem", { markId: SICK.id }),
+          student(4, "Deniz", { groupId: 20 }),
+        ],
+      }),
+    ),
+  );
+
+  await poll();
+
+  await waitFor(() => expect(pressedOn("Ali")).toEqual(["Absent"]));
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/attendance/roll-calls/rc-7", expect.objectContaining({ cache: "no-store" }));
+  expect(row("Deniz")).toBeTruthy();
+  expect(screen.queryByRole("checkbox", { name: "Deniz Kaya", hidden: true })).toBeNull();
+  expect(router.refresh).not.toHaveBeenCalled();
+});
+
+test("a poll never undoes a mark still being saved", async () => {
+  let saved: (res: null) => void = () => {};
+  actions.setMark.mockReturnValue(new Promise((resolve) => (saved = resolve)));
+  const user = setup();
+  await user.click(within(row("Ali")).getByRole("button", { name: "Present" }));
+  fetchMock.mockResolvedValue(
+    answer(rollCall({ students: [student(1, "Ali"), student(2, "Bora", { markId: ABSENT.id }), student(3, "Cem", { markId: SICK.id })] })),
+  );
+
+  await poll();
+
+  await waitFor(() => expect(pressedOn("Bora")).toEqual(["Absent"]));
+  expect(pressedOn("Ali")).toEqual(["Present"]);
+  // React entangles later transitions with a pending one: let it finish.
+  await act(async () => saved(null));
+});
+
+test("an answer to a poll sent before the page was rendered again is dropped", async () => {
+  let respond: (res: Response) => void = () => {};
+  fetchMock.mockReturnValue(new Promise((resolve) => (respond = resolve)));
+  const view = render(<RollCallView {...props()} />);
+  await poll();
+  const newer = rollCall({ students: [student(1, "Ali", { markId: PRESENT.id }), student(2, "Bora"), student(3, "Cem")] });
+  view.rerender(<RollCallView {...props({ rollCall: newer })} />);
+
+  await act(async () => respond(answer(rollCall({ students: [student(1, "Ali", { markId: ABSENT.id })] }))));
+
+  expect(pressedOn("Ali")).toEqual(["Present"]);
+  expect(router.refresh).not.toHaveBeenCalled();
+});
+
+test.each([
+  { when: "the Roll call is gone (or no longer readable)", res: () => new Response(null, { status: 404 }), refreshed: 1 },
+  { when: "someone saved it", res: () => answer(rollCall({ status: "saved", savedAt: "2026-03-02T09:00:00Z" })), refreshed: 1 },
+  { when: "the server fails", res: () => new Response(null, { status: 500 }), refreshed: 0 },
+])("the page renders again only when it must: $when", async ({ res, refreshed }) => {
+  setup();
+  fetchMock.mockImplementation(async () => res());
+
+  await poll();
+
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+  await act(async () => {});
+  expect(router.refresh).toHaveBeenCalledTimes(refreshed);
+  expect(row("Ali")).toBeTruthy();
 });
 
 test("the title is a named select of the active titles that saves the picked one", async () => {

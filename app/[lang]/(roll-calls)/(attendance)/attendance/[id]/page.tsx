@@ -52,8 +52,8 @@ async function RollCall({ params }: Pick<Props, "params">) {
     isStaff ? board.locations(supabase) : [],
   ]);
   if (!rollCall) notFound();
+  // A status change re-renders the page (the view's poll asks for it), so this stays right.
   const readOnly = !isStaff && rollCall.status !== "open";
-  const inIt = new Set(rollCall.students.map((s) => s.studentId));
 
   return (
     <RollCallView
@@ -64,7 +64,6 @@ async function RollCall({ params }: Pick<Props, "params">) {
       allGroups={groups.map(({ id, name, color, kind }) => ({ id, name, color, kind }))}
       locations={locations.map(({ id, name }) => ({ id, name }))}
       candidates={active}
-      addable={active.filter((s) => !inIt.has(s.id))}
       viewerId={user.id}
       readOnly={readOnly}
       staff={isStaff}

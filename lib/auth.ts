@@ -145,6 +145,23 @@ export async function requireRollCallAccess() {
   return { supabase, user, isStaff: hasAppAccess(user.role) };
 }
 
+export type RollCallAccessResult =
+  | { status: "ok"; supabase: Supabase; user: User; isStaff: boolean }
+  | { status: "unauthenticated" }
+  | { status: "forbidden" };
+
+/**
+ * requireRollCallAccess without redirecting, for JSON Route Handlers: the same rule
+ * (canTakeRollCalls), answering `unauthenticated` for a signed-out caller and `forbidden` for
+ * anyone else who can't take Roll calls (no profile included).
+ */
+export async function resolveRollCallAccess(supabase: Supabase): Promise<RollCallAccessResult> {
+  const loaded = await loadViewer(supabase);
+  if (loaded.status === "unauthenticated") return { status: "unauthenticated" };
+  if (loaded.status === "no-profile" || !canTakeRollCalls(loaded.user)) return { status: "forbidden" };
+  return { status: "ok", supabase, user: loaded.user, isStaff: hasAppAccess(loaded.user.role) };
+}
+
 /** Like requireStaff, but also requires the admin role. Throws for other staff. */
 export async function requireAdmin() {
   const ctx = await requireStaff();

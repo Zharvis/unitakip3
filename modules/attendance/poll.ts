@@ -1,7 +1,16 @@
-// Polling only while a page is in view (#106): a Roll call page refreshes its rows on an interval,
-// makes no requests while the tab is hidden, and catches up as soon as it is shown again.
+// Polling only while a page is in view (#106): a Roll call page fetches its Roll call again on an
+// interval, makes no requests while the tab is hidden, and catches up as soon as it is shown again.
+// A tick reads only the Roll call, as JSON (`rollCallPollUrl`, answered by ./poll-server.ts), not
+// the whole page and its shell; the page renders again (router.refresh) only when the answer says
+// it must (`gone`, or `needsFullRender`). See roll-call-view.tsx:
 //
-//   useEffect(() => pollWhileVisible(document, () => router.refresh(), ROLL_CALL_REFRESH_MS), [router]);
+//   const flight = singleFlight(async (signal) => {
+//     const outcome = await readPollResponse(await fetch(rollCallPollUrl(publicId), { signal }));
+//     if (!signal.aborted) onPolled(outcome);
+//   });
+//   const stop = pollWhileVisible(document, flight.run, ROLL_CALL_REFRESH_MS);
+//   return () => { stop(); flight.stop(); };
+import type { RollCall } from "./roll-calls";
 
 /** How often an open Roll call page fetches its rows again. */
 export const ROLL_CALL_REFRESH_MS = 10_000;
@@ -36,5 +45,67 @@ export function pollWhileVisible(doc: VisibleDocument, tick: () => void, ms: num
   return () => {
     stopTimer();
     doc.removeEventListener("visibilitychange", onChange);
+  };
+}
+
+/** The poll endpoint's 200 body. */
+export type PolledRollCall = { rollCall: RollCall };
+
+/** Where a Roll call page polls its Roll call (app/api/(attendance)/attendance/roll-calls/[id]). */
+export const rollCallPollUrl = (publicId: string) => `/api/attendance/roll-calls/${encodeURIComponent(publicId)}`;
+
+/**
+ * What a poll's answer means for the page: the Roll call as it is now; `gone` when the caller may
+ * no longer read it (signed out, no longer a Roll call taker, deleted, or hidden by RLS, as a saved
+ * one is from a taker after an hour), which a full render turns into the page's own redirect or
+ * not-found; `skip` for anything else (a server error, an answer that isn't the Roll call), to try
+ * again on the next tick.
+ */
+export type PollOutcome = { kind: "rollCall"; rollCall: RollCall } | { kind: "gone" } | { kind: "skip" };
+
+export async function readPollResponse(res: Response): Promise<PollOutcome> {
+  if (res.status === 401 || res.status === 403 || res.status === 404) return { kind: "gone" };
+  if (!res.ok || res.redirected || !res.headers.get("content-type")?.includes("application/json")) return { kind: "skip" };
+  const body = (await res.json()) as Partial<PolledRollCall>;
+  return body.rollCall ? { kind: "rollCall", rollCall: body.rollCall } : { kind: "skip" };
+}
+
+/**
+ * Whether a polled Roll call needs the whole page rendered again rather than only its rows: its
+ * status changed (saving decides what the page offers, and whether a taker may still read it), or
+ * it names a title or mark the page's lists don't hold yet (added since the page was rendered).
+ */
+export function needsFullRender(
+  current: Pick<RollCall, "status">,
+  next: Pick<RollCall, "status" | "titleId" | "students">,
+  known: { titleIds: ReadonlySet<number>; markIds: ReadonlySet<number> },
+): boolean {
+  if (next.status !== current.status) return true;
+  if (next.titleId !== null && !known.titleIds.has(next.titleId)) return true;
+  return next.students.some((s) => s.markId !== null && !known.markIds.has(s.markId));
+}
+
+/**
+ * Runs `load` at most once at a time: `run` while one is still in flight does nothing (that tick
+ * is skipped). `stop` aborts the one in flight through its signal; failures, aborts included, are
+ * swallowed (the next tick tries again).
+ */
+export function singleFlight(load: (signal: AbortSignal) => Promise<void>): { run: () => void; stop: () => void } {
+  let inFlight: AbortController | null = null;
+  return {
+    run() {
+      if (inFlight) return;
+      const controller = new AbortController();
+      inFlight = controller;
+      load(controller.signal)
+        .catch(() => {})
+        .finally(() => {
+          if (inFlight === controller) inFlight = null;
+        });
+    },
+    stop() {
+      inFlight?.abort();
+      inFlight = null;
+    },
   };
 }
