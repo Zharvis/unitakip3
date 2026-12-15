@@ -615,7 +615,16 @@
     "cycleGone": "This cycle no longer exists, or you can’t change it.",
     "emptyPlanArchive": "There are no active plan entries to archive.",
     "archiveNameTooLong": "An Archived plan name can be at most {max} characters.",
-    "activePlanHasEntries": "The active plan has entries now. Activate again to name and archive it first."
+    "activePlanHasEntries": "The active plan has entries now. Activate again to name and archive it first.",
+    "page": {
+      "notFoundTitle": "Page not found",
+      "notFoundBody": "This page doesn't exist, or it has been removed. Check the address, or start again from Home.",
+      "errorTitle": "This page couldn't be loaded",
+      "errorBody": "Something went wrong while loading it. Try again in a moment.",
+      "reference": "If it keeps happening, give an admin this reference: {digest}",
+      "retry": "Try again",
+      "home": "Go to Home"
+    }
   },
   "history": {
     "title": "History",

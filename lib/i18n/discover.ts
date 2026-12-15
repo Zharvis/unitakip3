@@ -6,7 +6,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import type { Registry, RawLocaleConfig } from "./config";
+import { fallbackChainIn, type Registry, type RawLocaleConfig } from "./config";
 
 const DATE_TOKENS = /^(?=.*\bD{1,2}\b)(?=.*\bM{1,2}\b)(?=.*\bYYYY\b)[DMY.\/\- ]+$/;
 const TIME_FORMATS = ["HH:mm", "H:mm", "hh:mm a", "h:mm a"];
@@ -61,4 +61,26 @@ export function discoverLocales(dir = path.join(process.cwd(), "locales")): Regi
     }
   }
   return { defaultLocale, locales };
+}
+
+/**
+ * `errors.page` for every locale, each filled in along its fallback chain: the only messages
+ * app/global-error.tsx shows. It replaces the root layout, so it has no I18nProvider; next.config.ts
+ * inlines these (process.env.PAGE_ERROR_MESSAGES) instead of bundling every messages.json into it.
+ */
+export function discoverPageErrorMessages(
+  registry: Registry = discoverLocales(),
+  dir = path.join(process.cwd(), "locales"),
+): Record<string, Record<string, string>> {
+  const page = (code: string): Record<string, string> => {
+    const file = path.join(dir, code, "messages.json");
+    if (!fs.existsSync(file)) return {};
+    return JSON.parse(fs.readFileSync(file, "utf8"))?.errors?.page ?? {};
+  };
+  return Object.fromEntries(
+    Object.keys(registry.locales).map((code) => [
+      code,
+      Object.assign({}, ...fallbackChainIn(registry, code).reverse().map(page)),
+    ]),
+  );
 }

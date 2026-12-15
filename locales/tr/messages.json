@@ -615,7 +615,16 @@
     "cycleGone": "Bu döngü artık yok ya da onu değiştiremezsiniz.",
     "emptyPlanArchive": "Arşivlenecek aktif plan kaydı yok.",
     "archiveNameTooLong": "Arşivlenmiş plan adı en fazla {max} karakter olabilir.",
-    "activePlanHasEntries": "Aktif planda artık kayıtlar var. Önce adlandırıp arşivlemek için yeniden Aktif yap’a basın."
+    "activePlanHasEntries": "Aktif planda artık kayıtlar var. Önce adlandırıp arşivlemek için yeniden Aktif yap’a basın.",
+    "page": {
+      "notFoundTitle": "Sayfa bulunamadı",
+      "notFoundBody": "Bu sayfa yok ya da kaldırılmış. Adresi kontrol edin veya ana sayfadan yeniden başlayın.",
+      "errorTitle": "Bu sayfa yüklenemedi",
+      "errorBody": "Yüklenirken bir şeyler ters gitti. Birazdan tekrar deneyin.",
+      "reference": "Sorun devam ederse bir yöneticiye şu kodu iletin: {digest}",
+      "retry": "Tekrar dene",
+      "home": "Ana sayfaya git"
+    }
   },
   "history": {
     "title": "Geçmiş",
