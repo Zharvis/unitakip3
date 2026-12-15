@@ -247,8 +247,11 @@ export const isMarkWeight = (weight: unknown): weight is number | null => weight
  */
 export async function rateLevels(supabase: Supabase): Promise<Levels | null> {
   const { data } = check(await supabase.from("attendance_settings").select("yellow_from, green_from").eq("id", 1).maybeSingle());
-  return data ? { lower: data.yellow_from, upper: data.green_from } : null;
+  return data && levelsOf(data);
 }
+
+/** The Rate band levels from how the database stores them: yellow from `lower`, green from `upper`. */
+export const levelsOf = ({ yellow_from, green_from }: { yellow_from: number; green_from: number }): Levels => ({ lower: yellow_from, upper: green_from });
 
 /** Whether `levels` are Rate band levels: whole percentages 0–100 in steps of 5, the lower below the upper. */
 export const isRateLevels = ({ lower, upper }: Levels): boolean => isPercentStep(lower) && isPercentStep(upper) && lower < upper;

@@ -145,10 +145,27 @@ export function dailyRates({
   cells: readonly DatedCell[];
   marks: readonly RateMark[];
   days: readonly string[];
-}): { day: string; percent: number | null }[] {
+}): DayRate[] {
   const markIdsByDay = new Map<string, (number | null)[]>(days.map((day) => [day, []]));
   for (const { startedAt, markId } of cells) markIdsByDay.get(localDayKey(startedAt))?.push(markId);
   return days.map((day) => ({ day, percent: pooledRate(markIdsByDay.get(day)!, marks) }));
+}
+
+/** Days in a week, for comparing each day with the same weekday a week earlier. */
+export const WEEK_DAYS = 7;
+
+export type DayRate = { day: string; percent: number | null };
+
+/** One day of the last week with the same weekday a week earlier. */
+export type WeekOverWeekDay = { current: DayRate; previous: DayRate };
+
+/**
+ * Pairs two weeks of consecutive daily rates (oldest first, as `dailyRates` gives them): each day of
+ * the second week with the day 7 days before it, so the same weekday. Throws unless given exactly 14.
+ */
+export function weekOverWeek(days: readonly DayRate[]): WeekOverWeekDay[] {
+  if (days.length !== 2 * WEEK_DAYS) throw new Error(`weekOverWeek needs ${2 * WEEK_DAYS} days, got ${days.length}`);
+  return days.slice(WEEK_DAYS).map((current, i) => ({ current, previous: days[i] }));
 }
 
 /** The rate of all cells started on the facility-local days of `period` pooled, or null with nothing counted. */

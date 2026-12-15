@@ -2,7 +2,7 @@ import { describe, expect, it, test } from "vitest";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
-import { attendanceRates, band, dailyRates, formatPercent, isPercentStep, lastDays, periodRate, type DatedCell, type RateCell } from "./rate";
+import { attendanceRates, band, dailyRates, formatPercent, isPercentStep, lastDays, periodRate, weekOverWeek, type DatedCell, type DayRate, type RateCell } from "./rate";
 
 const { t } = createI18n(localeSettings("en"), en);
 
@@ -184,5 +184,18 @@ describe("per-day and per-period rates (staff Home)", () => {
     ];
     expect(periodRate({ cells, marks, period: week })).toBe(87.5);
     expect(periodRate({ cells, marks, period: { from: "2026-04-01", to: "2026-04-07" } })).toBeNull();
+  });
+
+  test("weekOverWeek pairs each day of the second week with the same weekday a week earlier", () => {
+    const days: DayRate[] = Array.from({ length: 14 }, (_, i) => ({ day: `2026-06-${String(i + 1).padStart(2, "0")}`, percent: i === 3 ? null : i * 5 }));
+    const paired = weekOverWeek(days);
+    expect(paired).toHaveLength(7);
+    expect(paired[0]).toEqual({ current: days[7], previous: days[0] });
+    expect(paired[3]).toEqual({ current: { day: "2026-06-11", percent: 50 }, previous: { day: "2026-06-04", percent: null } });
+    expect(paired.at(-1)).toEqual({ current: days[13], previous: days[6] });
+  });
+
+  test.each([0, 7, 13, 15])("weekOverWeek refuses %i days", (length) => {
+    expect(() => weekOverWeek(Array.from({ length }, (_, i) => ({ day: String(i), percent: null })))).toThrow();
   });
 });
