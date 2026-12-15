@@ -10,11 +10,11 @@ import { SummaryCard } from "@/components/summary-card";
 import { Notice } from "@/components/ui";
 import { staffHomePart, type StaffHomeContext } from "@/lib/staff-home";
 import { AllBoardRooms } from "./components/board-rooms";
-import { boardNow, type BoardNowData } from "./board-now";
+import { boardNow, type BoardSnapshot } from "./board-now";
 import { holidayModeText } from "./holiday-period";
 import { ADD_EXCEPTION_HREF, HOLIDAYS_HREF } from "./links";
 
-function BoardNowPart({ data, ctx: { i18n } }: { data: BoardNowData; ctx: StaffHomeContext }) {
+function BoardNowPart({ data, ctx: { i18n } }: { data: BoardSnapshot; ctx: StaffHomeContext }) {
   const { t } = i18n;
   const holiday = holidayModeText(i18n, data.holidayMode, "board");
   return (

@@ -1,15 +1,9 @@
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
-import * as board from "@/modules/schedules/board";
-import { getGroups } from "@/lib/groups";
-import { activeWithMemberships } from "@/lib/students";
-import { getLocations } from "@/modules/schedules/data";
 import { groupFilter } from "@/lib/group-kind";
-import * as holiday from "@/modules/schedules/holiday";
-import * as uniPlan from "@/modules/schedules/uni-plan";
 import { dateToLocal, localToDate } from "@/lib/time";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
-import { boardDays, boardStudents } from "@/modules/schedules/board-now";
+import { boardSnapshot } from "@/modules/schedules/board-now";
 import { BoardView } from "./board-view";
 import { BoardSkeleton } from "@/components/skeleton";
 import { BoardSummaryCards } from "@/modules/schedules/components/board-summary-cards";
@@ -44,44 +38,8 @@ async function Board({ searchParams }: { searchParams: PageProps<"/[lang]/board"
     }
   }
 
-  // The shown day for every student, for the card previews. Not awaited: it streams in after
-  // the board, and a failure only means the previews say so.
-  const days = boardDays(supabase, t, instant);
+  const snapshot = await boardSnapshot(supabase, t, instant);
+  const groupPublicId = groupFilter(group, snapshot.groups)?.publicId ?? null;
 
-  const [nowById, nextById, students, locations, groups, uniPlanMissing, holidayMode] = await Promise.all([
-    board.now(supabase, t, instant),
-    board.next(supabase, t, instant),
-    // Membership (Groups and Clubs) is current, not dated: the Group filter uses today's members at
-    // any shown instant.
-    activeWithMemberships(supabase),
-    getLocations(supabase),
-    getGroups(supabase),
-    // Whether a Uni plan is on file is current, like membership; whether Holiday mode pauses
-    // every plan is read at the shown instant.
-    uniPlan.missing(supabase, instant),
-    holiday.at(supabase, instant),
-  ]);
-
-  const groupPublicId = groupFilter(group, groups)?.publicId ?? null;
-
-  const rows = boardStudents(t, { nowById, nextById, students, uniPlanMissing });
-
-  return (
-    <BoardView
-      students={rows}
-      locations={locations.map((l) => ({
-        id: l.id,
-        name: l.name,
-        color: l.color,
-        role: l.role,
-      }))}
-      groups={groups}
-      groupPublicId={groupPublicId}
-      instant={instant.toISOString()}
-      localValue={dateToLocal(instant)}
-      isLive={isLive}
-      holidayMode={holidayMode}
-      days={days}
-    />
-  );
+  return <BoardView {...snapshot} groupPublicId={groupPublicId} localValue={dateToLocal(instant)} isLive={isLive} />;
 }
