@@ -2,9 +2,8 @@
 // messages, and the real Module registry (Spec #134, Ticket #140). Drives only Duties' server-only
 // commands (`plans.ts` & `duty-types.ts`), never Server Actions; push transport delivery is covered
 // by the Core send suite (`lib/notification-sender.int.test.ts`, `lib/push-delivery.int.test.ts`).
-import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
+import { setupFixtures, signIn, uniqueDutyTypeCode, uniqueName, type UserClient } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import { listInbox, unreadCount } from "@/lib/notifications-server";
@@ -57,11 +56,10 @@ async function cleanupNotifications() {
   await fx.db.from("notifications").delete().in("user_id", userIds);
 }
 
-const uniqueCode = () => randomUUID().replace(/-/g, "").slice(0, 4).toUpperCase();
 
 async function newDutyType(name: string) {
   const label = uniqueName(name);
-  const id = await catalog.addDutyType(admin, { name: label, code: uniqueCode() });
+  const id = await catalog.addDutyType(admin, { name: label, code: uniqueDutyTypeCode() });
   madeDutyTypes.push(id);
   return { id, name: label };
 }
@@ -393,7 +391,7 @@ describe("Duties Notifications on Duty type retirement and Settings edits", () =
     const renamedTea = uniqueName("Tea renamed");
     await catalog.updateDutyType(admin, tea.id, {
       name: renamedTea,
-      code: uniqueCode(),
+      code: uniqueDutyTypeCode(),
       description: "Boil kettle",
     });
     await catalog.moveDutyType(admin, tea.id, true);

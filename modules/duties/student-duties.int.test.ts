@@ -7,9 +7,8 @@
 // Cleans up test Duty plans and Duty types via service_role (`fx.db`) so singleton draft/active
 // slots never collide with other suites. The Duty type catalog is shared with other suites and the
 // seed, so overview assertions look only at the Duty types made here.
-import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
+import { setupFixtures, signIn, uniqueDutyTypeCode, uniqueName, type UserClient } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import de from "@/locales/de/messages.json";
@@ -101,12 +100,11 @@ afterAll(async () => {
   }
 });
 
-const uniqueCode = () => randomUUID().replace(/-/g, "").slice(0, 4).toUpperCase();
 
 async function newDutyType(name: string, description?: string | null, areaId?: number) {
   const id = await catalog.addDutyType(admin, {
     name: uniqueName(name),
-    code: uniqueCode(),
+    code: uniqueDutyTypeCode(),
     description: description ?? null,
     areaId,
   });
@@ -140,13 +138,13 @@ describe("myDuties server-only DAL", () => {
 
     const kitchen = await catalog.addDutyType(admin, {
       name: kitchenName,
-      code: uniqueCode(),
+      code: uniqueDutyTypeCode(),
       description: "Wipe counters\nTake out bins",
     });
-    const tea = await catalog.addDutyType(admin, { name: teaName, code: uniqueCode(), description: null });
+    const tea = await catalog.addDutyType(admin, { name: teaName, code: uniqueDutyTypeCode(), description: null });
     const hallway = await catalog.addDutyType(admin, {
       name: hallwayName,
-      code: uniqueCode(),
+      code: uniqueDutyTypeCode(),
       description: "Sweep stairs",
     });
     madeDutyTypes.push(kitchen, tea, hallway);

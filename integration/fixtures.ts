@@ -53,6 +53,24 @@ export const uniqueName = (name: string) => `${name} #${randomUUID().slice(0, 8)
 export const uniqueMarkCode = () =>
   Array.from({ length: 2 }, () => String.fromCodePoint(0x4e00 + Math.floor(Math.random() * 0x5000))).join("");
 
+const CODE_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const DUTY_TYPE_CODES = 10 * CODE_LETTERS.length ** 3;
+let nextDutyTypeCode = Math.floor(Math.random() * DUTY_TYPE_CODES);
+
+/**
+ * A Duty type short code no other Duty type in this test file has: a digit and three letters
+ * (`7KQX`). Codes are 1–4 characters and unique case-insensitively, retired types included, so
+ * random ones collide often enough to fail CI. These count up from a random start instead: unique
+ * within the file, unlikely to meet a leftover from an earlier run, and never a seeded code (those
+ * have no digit). The letters keep tests that lowercase a code meaningful.
+ */
+export function uniqueDutyTypeCode() {
+  const n = nextDutyTypeCode++ % DUTY_TYPE_CODES;
+  const base = CODE_LETTERS.length;
+  const letter = (place: number) => CODE_LETTERS[Math.floor(n / base ** place) % base];
+  return `${Math.floor(n / base ** 3)}${letter(2)}${letter(1)}${letter(0)}`;
+}
+
 function must<T>(result: { data: T; error: { message: string } | null }, what: string): NonNullable<T> {
   if (result.error || result.data == null) {
     throw new Error(`Fixture ${what} failed: ${result.error?.message ?? "no data"}`);

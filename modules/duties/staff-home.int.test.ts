@@ -1,7 +1,6 @@
 // Duties' part of staff Home against the local Supabase stack: the active Duty plan in brief.
-import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { setupFixtures, signIn, uniqueName, type UserClient } from "@/integration/fixtures";
+import { setupFixtures, signIn, uniqueDutyTypeCode, uniqueName, type UserClient } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
@@ -49,7 +48,7 @@ describe("staff Home duty plan part", () => {
 
   test("the active plan lists names and students, flagging inactive ones", async () => {
     const name = uniqueName("Brief");
-    const code = randomUUID().replace(/-/g, "").slice(0, 4).toUpperCase();
+    const code = uniqueDutyTypeCode();
     const id = await catalog.addDutyType(admin, { name, code });
     madeTypes.push(id);
     const baseline = (await catalog.dutyTypes(staff)).filter((d) => d.retiredAt === null && d.id !== id);
