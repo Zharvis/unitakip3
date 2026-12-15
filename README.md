@@ -137,6 +137,29 @@ script, font, image or iframe likewise needs its origin added to the matching di
 browser console names the directive a blocked request violated. If the reverse proxy also sets any
 of these headers, keep one source so browsers don't receive conflicting values.
 
+### Finding an error in the log
+
+The container's log (Dokploy: the app's Logs tab, or `docker logs <container>`) is the only error
+log. Every unexpected server error is written there as one JSON line (`lib/report-error.ts`):
+
+```json
+{"ts":"…","level":"error","msg":"unexpected error","source":"request","digest":"1834644004","method":"GET","path":"/home","routePath":"/[lang]/home","routeType":"render",…,"error":{"name":"Error","message":"…","stack":"…","cause":{…}}}
+```
+
+- **A user reports a reference** ("give an admin this reference: 1834644004"): that is the
+  `digest`. `docker logs <container> 2>&1 | grep '"digest":"1834644004"'`. Next.js also prints its
+  own multi-line `⨯ Error: …` with `digest: '1834644004'` just before it.
+- **A form said "Something went wrong"** (a Server Action's errors.generic): there is no reference;
+  find the `"source":"action"` line by time. Route Handler (`"routeType":"route"`) and proxy
+  (`"source":"proxy"`) errors have no reference either.
+- `grep '"msg":"unexpected error"'` lists them all; a Supabase error is under `error.cause` with its
+  `code`, `message`, `details` and `hint`.
+
+What it leaves out: headers, cookies, request bodies and form fields, the query string, and who
+the user was (match by time). Postgres error `details` can contain row values (a unique violation
+names the duplicate key), so treat the log as personal data. Errors that happen only in the
+browser are not reported to the server.
+
 ## Tests
 
 The TypeScript tests run with Vitest in three projects (see `vitest.config.mts`):

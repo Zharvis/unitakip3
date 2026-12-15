@@ -1,4 +1,5 @@
 import type { Message, MessageKey, MessageValues } from "@/lib/i18n/core";
+import { logErrorReport } from "@/lib/report-error";
 
 // Shared shape for Server Action results consumed by <ActionForm>. Errors are message ids that
 // the client translates: Server Actions don't know the page's locale. `notice` is an optional
@@ -17,11 +18,11 @@ export class UserError extends Error {
 
 /**
  * Reports an error the user can't act on: a bug, a database error no module maps, a network
- * failure. The one place such errors from Server Actions are reported; hook an error reporter in
- * here.
+ * failure. Written to the server log as one line, like every unexpected server error (see
+ * lib/report-error.ts); the user sees errors.generic, so this line has no digest.
  */
 export function reportError(error: unknown) {
-  console.error("[action] unexpected error", error);
+  logErrorReport(error, { source: "action" });
 }
 
 /**

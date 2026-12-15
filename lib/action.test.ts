@@ -84,7 +84,7 @@ describe("errorToMessage", () => {
   ])("reports %s once and gives errors.generic", (_, error) => {
     expect(errorToMessage(error)).toEqual({ key: "errors.generic" });
     expect(logged).toHaveBeenCalledOnce();
-    expect(logged.mock.calls[0]).toContain(error);
+    expect(JSON.parse(String(logged.mock.calls[0][0]))).toMatchObject({ source: "action", error: { message: RAW } });
   });
 });
 
@@ -159,7 +159,7 @@ describe("runAction", () => {
     expect(state).toEqual({ error: { key: "errors.generic" } });
     expect(JSON.stringify(state)).not.toContain("row-level security");
     expect(logged).toHaveBeenCalledOnce();
-    expect(String(logged.mock.calls[0][1])).toContain(RAW);
+    expect(JSON.parse(String(logged.mock.calls[0][0]))).toMatchObject({ source: "action", error: { message: RAW } });
   });
 
   it.each([
