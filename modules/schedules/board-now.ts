@@ -1,8 +1,8 @@
-// The board's students at a moment, as the Live board and staff Home's board-now part (ADR 0016)
-// show them: every active Student with where the board puts them and where they go next. Home's
-// part reads it at the request's moment with the Locations (rooms), the Groups, whether Holiday mode
-// is in effect and the day for the card previews. Read-only and always "now": no time travel, no
-// search, no Group filter.
+// The board at a moment (`boardSnapshot`), as the Live board and staff Home's board-now part
+// (ADR 0016) show it: every active Student with where the board puts them and where they go next,
+// the Locations (rooms), the Groups, whether Holiday mode is in effect and the day for the card
+// previews. The Live board reads it at its shown instant (`?at=`) and adds its Group filter; Home's
+// part (`boardNow`) reads it at the request's moment.
 import "server-only";
 import { getGroups, groupOf } from "@/lib/groups";
 import { activeWithMemberships } from "@/lib/students";
@@ -47,7 +47,7 @@ export type BoardLocation = { id: number; name: string; color: string | null; ro
 export type BoardGroup = { id: number; publicId: string; name: string; color: string | null; kind: GroupKind };
 
 /** The board's row for every active Student that `board.now` places. */
-export function boardStudents(
+function boardStudents(
   t: Translate,
   {
     nowById,
@@ -85,14 +85,14 @@ export function boardStudents(
 }
 
 /** Every student's blocks on the day of `at`, for the card previews; null when reading them fails. */
-export function boardDays(supabase: Supabase, t: Translate, at: Date): Promise<BoardDays> {
+function boardDays(supabase: Supabase, t: Translate, at: Date): Promise<BoardDays> {
   return board
     .day(supabase, t, at)
     .then((byStudent) => Object.fromEntries(byStudent))
     .catch(() => null);
 }
 
-export type BoardNowData = {
+export type BoardSnapshot = {
   students: BoardStudent[];
   locations: BoardLocation[];
   groups: BoardGroup[];
@@ -103,25 +103,32 @@ export type BoardNowData = {
   days: Promise<BoardDays>;
 };
 
-export async function boardNow({ supabase, i18n, now }: StaffHomeContext): Promise<BoardNowData> {
-  const { t } = i18n;
+/** The board at `instant`: the Live board's shown instant, or the request's moment on Home. */
+export async function boardSnapshot(supabase: Supabase, t: Translate, instant: Date): Promise<BoardSnapshot> {
   // Not awaited: it streams in after the rooms, and a failure only means the previews say so.
-  const days = boardDays(supabase, t, now);
+  const days = boardDays(supabase, t, instant);
   const [nowById, nextById, students, locations, groups, uniPlanMissing, holidayMode] = await Promise.all([
-    board.now(supabase, t, now),
-    board.next(supabase, t, now),
+    board.now(supabase, t, instant),
+    board.next(supabase, t, instant),
+    // Membership (Groups and Clubs) is current, not dated: the Group filter uses today's members at
+    // any shown instant.
     activeWithMemberships(supabase),
     getLocations(supabase),
     getGroups(supabase),
-    uniPlan.missing(supabase, now),
-    holiday.at(supabase, now),
+    // Whether a Uni plan is on file is current, like membership; whether Holiday mode pauses
+    // every plan is read at the shown instant.
+    uniPlan.missing(supabase, instant),
+    holiday.at(supabase, instant),
   ]);
   return {
     students: boardStudents(t, { nowById, nextById, students, uniPlanMissing }),
     locations: locations.map((l) => ({ id: l.id, name: l.name, color: l.color, role: l.role })),
     groups,
     holidayMode,
-    instant: now.toISOString(),
+    instant: instant.toISOString(),
     days,
   };
 }
+
+/** Staff Home's board-now part: the board at the request's moment. */
+export const boardNow = ({ supabase, i18n, now }: StaffHomeContext): Promise<BoardSnapshot> => boardSnapshot(supabase, i18n.t, now);
