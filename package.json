@@ -17,6 +17,7 @@
     "db:stop": "pnpm dlx supabase stop",
     "db:reset": "node scripts/db-reset.mjs",
     "db:types": "node scripts/db-types.mjs",
+    "db:new": "node scripts/db-new.mjs",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
