@@ -20,7 +20,7 @@ let pending: UserClient;
 
 beforeAll(async () => {
   const [adminUser, staffUser, activeS, inactiveS, unlinkedUser, pendingUser] = await Promise.all([
-    fx.admin(),
+    fx.facilityAdmin(),
     fx.staff(),
     fx.student({ firstName: "Ada", lastName: "Cycle" }),
     fx.student({ firstName: "Dormant", lastName: "Cycle" }),

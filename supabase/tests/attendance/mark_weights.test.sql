@@ -24,6 +24,6 @@ select pg_temp.assert_rows(
   $$ select w.weight from public.roll_call_mark_weights() w join public.roll_call_marks m using (id) where m.key in ('present', 'absent') $$,
   'select 0::smallint union all select 100::smallint', 'staff: read the weights');
 
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 select pg_temp.assert_eq((select w.weight from public.roll_call_mark_weights() w join public.roll_call_marks m using (id) where m.key = 'present'),
   100::smallint, 'admin: read the weights');

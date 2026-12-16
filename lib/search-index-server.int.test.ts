@@ -32,7 +32,7 @@ const answer = async (client: UserClient) => {
 describe("searchIndexResponse", () => {
   test.each([
     ["staff", () => fx.staff()],
-    ["an admin", () => fx.admin()],
+    ["an admin", () => fx.facilityAdmin()],
   ])("answers %s with every active Student and every Group and Club, as the Roster reads them", async (_who, user) => {
     const client = await signIn(await user());
     const { status, body } = await answer(client);

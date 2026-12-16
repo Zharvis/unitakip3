@@ -77,7 +77,7 @@ select pg_temp.assert_eq(
 );
 
 -- Admins add (multi-day, single-day, gaps, adjacent days), edit in place without self-collision, and delete.
-select pg_temp.act_as_admin() as admin \gset
+select pg_temp.act_as_facility_admin() as admin \gset
 select pg_temp.act_as_staff() as other_user \gset
 select pg_temp.act_as(:'admin');
 

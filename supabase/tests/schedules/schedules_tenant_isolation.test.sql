@@ -9,7 +9,6 @@ declare
   v_fac_raw        bigint;
 
   v_fadmin_a       uuid := pg_temp.create_user('facility_admin', v_fac_a);
-  v_legacy_admin_a uuid := pg_temp.create_user('admin', v_fac_a);
   v_staff_a        uuid := pg_temp.create_user('staff', v_fac_a);
   v_fadmin_b       uuid := pg_temp.create_user('facility_admin', v_fac_b);
   v_staff_b        uuid := pg_temp.create_user('staff', v_fac_b);
@@ -232,10 +231,9 @@ begin
     'student_uni_plan_changes rejects cross-Facility student', '23503');
 
   -- ── 5. Two-Facility isolation: independent Holiday mode, board resolution, RLS, and RPCs ──
-  -- Turn Holiday mode ON only in Facility A (via facility_admin A, and verify legacy admin alias works too).
-  perform pg_temp.act_as(v_legacy_admin_a);
-  update public.schedules_settings set holiday_mode = true where facility_id = v_fac_a;
+  -- Turn Holiday mode ON only in Facility A.
   perform pg_temp.act_as(v_fadmin_a);
+  update public.schedules_settings set holiday_mode = true where facility_id = v_fac_a;
   update public.schedules_settings set uni_plans_expected_from = '2098-01-01' where facility_id = v_fac_a;
   update public.schedules_settings set holiday_mode = false where facility_id = v_fac_b;
   get diagnostics v_count = row_count;

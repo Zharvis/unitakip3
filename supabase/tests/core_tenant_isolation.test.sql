@@ -203,12 +203,6 @@ begin
   perform pg_temp.assert_raises(
     format('update public.profiles set role = ''system_admin'', facility_id = null where id = %L', v_pending_a),
     'facility_admin A cannot promote to system_admin', '42501');
-  perform pg_temp.assert_raises(
-    format('select public.delete_pending_user(%L)', v_pending_b),
-    'facility_admin A cannot delete Facility B pending user', 'P0002');
-  perform pg_temp.assert_raises(
-    format('select public.delete_pending_user(%L)', v_pending_none),
-    'facility_admin A cannot delete unassigned pending user', 'P0002');
 
   -- Cross-Facility announcement dismissal is denied (42501).
   perform pg_temp.act_as(v_u_stu_a);
@@ -257,9 +251,6 @@ begin
     perform pg_temp.assert_raises(
       format('select public.set_student_clubs(%s, array[%s]::bigint[])', v_stu_a, v_club_a),
       'denied role cannot call set_student_clubs', '42501');
-    perform pg_temp.assert_raises(
-      format('select public.delete_pending_user(%L)', v_pending_a),
-      'denied role cannot call delete_pending_user', '42501');
     perform pg_temp.assert_raises(
       'select * from public.upsert_push_subscription(''https://push.example/denied'', ''k'', ''a'', ''en'')',
       'denied role cannot call upsert_push_subscription', '42501');

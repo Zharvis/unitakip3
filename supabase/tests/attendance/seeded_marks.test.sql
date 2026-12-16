@@ -2,7 +2,7 @@
 -- recolour and reorder them, but never delete or retire them or change their key, and nobody adds
 -- another mark with a key.
 
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 select pg_temp.remember('present', (select id from public.roll_call_marks where key = 'present'));
 
 update public.roll_call_marks set name = pg_temp.unique_name('Here'), color = '#22c55e', position = 0

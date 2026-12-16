@@ -251,7 +251,7 @@ select pg_temp.assert_rows(
 );
 
 -- Admin archives a Club plan with blank name -> normalized to null, group_kind = club.
-select pg_temp.act_as_admin() as admin_user \gset
+select pg_temp.act_as_facility_admin() as admin_user \gset
 select pg_temp.remember('arch_club', public.archive_group_plan(pg_temp.fx('club_arch'), '   '));
 select pg_temp.assert(
   (select name is null from public.group_plan_archives where id = pg_temp.fx('arch_club')),

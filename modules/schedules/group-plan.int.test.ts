@@ -114,7 +114,7 @@ describe("of and commands", () => {
 describe("archives and archive", () => {
   test("archives non-empty Group and Club plans newest-first with trimmed/null/duplicate names and Location info", async () => {
     const [adminUser, group, club, gym, hall] = await Promise.all([
-      fx.admin(),
+      fx.facilityAdmin(),
       fx.group("ArchGroup"),
       fx.club("ArchClub"),
       fx.location("ArchGym"),
@@ -421,7 +421,7 @@ describe("renameArchive and deleteArchive", () => {
 
   test("permanently deletes an Archived plan, unblocks Location deletion, rejects unknown IDs, and denies Student RLS", async () => {
     const [adminUser, club, exclusiveLoc] = await Promise.all([
-      fx.admin(),
+      fx.facilityAdmin(),
       fx.club("DeleteArchClub"),
       fx.location("ExclusiveArchiveLoc"),
     ]);

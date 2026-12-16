@@ -32,7 +32,7 @@ const todayQuery = { from: today, to: today };
 beforeAll(async () => {
   [staff, admin, marks] = await Promise.all([
     fx.staff().then(signIn),
-    fx.admin().then(signIn),
+    fx.facilityAdmin().then(signIn),
     fx.seededMarks(),
   ]);
 });

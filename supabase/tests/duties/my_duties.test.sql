@@ -212,7 +212,7 @@ select pg_temp.assert_eq(
 );
 
 -- 7. Reordering Duty types updates the ordering returned by my_duties().
-select pg_temp.act_as_admin() as admin1 \gset
+select pg_temp.act_as_facility_admin() as admin1 \gset
 select public.move_duty_type(pg_temp.fx('garden'), true);
 
 select pg_temp.act_as(:'ada_user'::uuid);

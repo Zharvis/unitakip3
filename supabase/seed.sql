@@ -7,7 +7,8 @@
 
 -- ─────────────────────────────────────────────────────────────
 -- Dev logins (the "Dev only" dropdown on /login, listed in lib/dev-auth.ts), email / password:
---   admin@example.test    / admin     admin
+--   admin@example.test    / admin     facility_admin
+--   system@example.test   / system    system_admin (platform-only, facility_id = null)
 --   staff@example.test    / staff     staff
 --   student@example.test  / student   student account, linked to Mia Hoffmann
 -- The passwords are shorter than Auth's minimum length; that only applies when setting one.
@@ -22,7 +23,8 @@ select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authentic
        '{"provider": "email", "providers": ["email"]}', jsonb_build_object('full_name', u.full_name), now(), now(),
        '', '', '', ''
 from (values
-  ('00000000-0000-0000-0000-00000000a001'::uuid, 'admin@example.test',   'admin',   'Dev Admin'),
+  ('00000000-0000-0000-0000-00000000a000'::uuid, 'system@example.test',  'system',  'Dev System Admin'),
+  ('00000000-0000-0000-0000-00000000a001'::uuid, 'admin@example.test',   'admin',   'Dev Facility Admin'),
   ('00000000-0000-0000-0000-00000000a002'::uuid, 'staff@example.test',   'staff',   'Dev Staff'),
   ('00000000-0000-0000-0000-00000000a003'::uuid, 'student@example.test', 'student', 'Mia Hoffmann')
 ) as u(id, email, password, full_name);
@@ -32,9 +34,14 @@ select gen_random_uuid(), id, id::text, 'email',
        jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true), now(), now(), now()
 from auth.users;
 
--- The new-user trigger created the profiles as `pending` without a Facility; attach seeded dev accounts to the initial Facility.
+-- The new-user trigger created the profiles as `pending` without a Facility; promote the seeded
+-- dev accounts (keeping system_admin platform-only with facility_id = null).
 update public.profiles
-set role = 'admin',
+set role = 'system_admin',
+    facility_id = null
+where id = '00000000-0000-0000-0000-00000000a000';
+update public.profiles
+set role = 'facility_admin',
     facility_id = (select id from public.facilities order by id limit 1)
 where id = '00000000-0000-0000-0000-00000000a001';
 update public.profiles

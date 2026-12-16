@@ -130,7 +130,7 @@ select pg_temp.assert_eq(pg_temp.unsettled_count('inactive', :'staff_a', :'staff
 -- Unlinking the Student account settles its pending submission's waiting Notification.
 -- ─────────────────────────────────────────────────────────────
 select pg_temp.student_with_waiting_notif('unlinked') as unlinked_user \gset
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 update public.profiles set student_id = null where id = :'unlinked_user';
 select pg_temp.act_as_owner();
 select pg_temp.assert_eq(pg_temp.unsettled_count('unlinked', :'staff_a', :'staff_b'), 0::bigint,
@@ -141,7 +141,7 @@ select pg_temp.assert_eq(pg_temp.unsettled_count('unlinked', :'staff_a', :'staff
 -- ─────────────────────────────────────────────────────────────
 select pg_temp.student_with_waiting_notif('relinked') as relinked_user \gset
 select pg_temp.remember('relinked_target', pg_temp.create_student('Relink', 'Target'));
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 update public.profiles set student_id = pg_temp.fx('relinked_target') where id = :'relinked_user';
 select pg_temp.act_as_owner();
 select pg_temp.assert_eq(pg_temp.unsettled_count('relinked', :'staff_a', :'staff_b'), 0::bigint,
@@ -151,7 +151,7 @@ select pg_temp.assert_eq(pg_temp.unsettled_count('relinked', :'staff_a', :'staff
 -- Changing the User's role away from `student` settles its waiting Notification.
 -- ─────────────────────────────────────────────────────────────
 select pg_temp.student_with_waiting_notif('role_changed') as role_changed_user \gset
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 update public.profiles set role = 'staff' where id = :'role_changed_user';
 select pg_temp.act_as_owner();
 select pg_temp.assert_eq(pg_temp.unsettled_count('role_changed', :'staff_a', :'staff_b'), 0::bigint,
@@ -169,7 +169,7 @@ select pg_temp.assert_eq(pg_temp.unsettled_count('user_deleted', :'staff_a', :'s
 -- Deleting the Student settles its pending submission's waiting Notification.
 -- ─────────────────────────────────────────────────────────────
 select pg_temp.student_with_waiting_notif('student_deleted') as student_deleted_user \gset
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 delete from public.students where id = pg_temp.fx('student_deleted');
 select pg_temp.act_as_owner();
 select pg_temp.assert_eq(pg_temp.unsettled_count('student_deleted', :'staff_a', :'staff_b'), 0::bigint,

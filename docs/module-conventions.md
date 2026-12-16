@@ -196,7 +196,7 @@ lower case (`schedules`, `attendance`, …).
   Only the registry may import a Module's entry or manifest from outside the Modules; lint enforces
   it and finds the Modules from the `modules/*/` folders, so a new Module needs no lint change.
 - A Module's Settings section (a category of Administration) and its Server Actions live in the Module (Schedules:
-  `modules/schedules/settings/`). Each action checks the role itself (`requireAdmin()`), since
+  `modules/schedules/settings/`). Each action checks the role itself (`requireFacilityAdmin()`), since
   the page showing the form is no guarantee of who calls the action. A section is built from
   `components/settings-layout.tsx` (groups, one setting or entry per row) and
   `components/settings-editor.tsx` (rows read-only until an admin presses Edit, one inline

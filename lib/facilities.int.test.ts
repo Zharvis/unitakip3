@@ -17,7 +17,6 @@ let inactiveFacilityStudentId: number;
 let clients: {
   activeStaff: UserClient;
   activeFacilityAdmin: UserClient;
-  activeLegacyAdmin: UserClient;
   activeStudent: UserClient;
   activeTaker: UserClient;
   activePending: UserClient;
@@ -42,7 +41,6 @@ beforeAll(async () => {
   const [
     activeStaff,
     activeFacilityAdmin,
-    activeLegacyAdmin,
     activeStudent,
     activeTaker,
     activePending,
@@ -55,7 +53,6 @@ beforeAll(async () => {
   ] = await Promise.all([
     fx.staff(activeFac.id).then(signIn),
     fx.facilityAdmin(activeFac.id).then(signIn),
-    fx.admin(activeFac.id).then(signIn),
     fx.studentAccount(activeStudentId, activeFac.id).then(signIn),
     fx
       .student({ firstName: "Oak", lastName: "Taker", facilityId: activeFac.id })
@@ -76,7 +73,6 @@ beforeAll(async () => {
   clients = {
     activeStaff,
     activeFacilityAdmin,
-    activeLegacyAdmin,
     activeStudent,
     activeTaker,
     activePending,
@@ -117,7 +113,6 @@ describe("server viewer loading and access resolution", () => {
   test.each([
     { key: "activeStaff" as const, role: "staff", fac: "active" as const, facilityActive: true, staffStatus: "ok", rollCallStatus: "ok", viewerStatus: "ok", landing: "/home" },
     { key: "activeFacilityAdmin" as const, role: "facility_admin", fac: "active" as const, facilityActive: true, staffStatus: "ok", rollCallStatus: "ok", viewerStatus: "ok", landing: "/home" },
-    { key: "activeLegacyAdmin" as const, role: "admin", fac: "active" as const, facilityActive: true, staffStatus: "ok", rollCallStatus: "ok", viewerStatus: "ok", landing: "/home" },
     { key: "activeStudent" as const, role: "student", fac: "active" as const, facilityActive: true, staffStatus: "forbidden", rollCallStatus: "forbidden", viewerStatus: "ok", landing: "/me" },
     { key: "activeTaker" as const, role: "student", fac: "active" as const, facilityActive: true, staffStatus: "forbidden", rollCallStatus: "ok", viewerStatus: "ok", landing: "/me" },
     { key: "activePending" as const, role: "pending", fac: "active" as const, facilityActive: true, staffStatus: "forbidden", rollCallStatus: "forbidden", viewerStatus: "forbidden", landing: "/waiting" },
@@ -183,10 +178,9 @@ describe("getFacilityCode and regenerateFacilityCode", () => {
     await expect(regenerateFacilityCode(client)).rejects.toEqual(forbidden);
   });
 
-  test("lets active facility_admin (and legacy admin) view and regenerate the Facility code without affecting joined Users", async () => {
+  test("lets active facility_admin view and regenerate the Facility code without affecting joined Users", async () => {
     const oldCode = await getFacilityCode(clients.activeFacilityAdmin);
     expect(oldCode).toBe(activeFac.join_code);
-    expect(await getFacilityCode(clients.activeLegacyAdmin)).toBe(oldCode);
 
     const newCode = await regenerateFacilityCode(clients.activeFacilityAdmin);
     expect(newCode).toMatch(FACILITY_CODE_RE);

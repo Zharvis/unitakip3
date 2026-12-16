@@ -25,12 +25,12 @@ export function isRole(value: unknown): value is Role {
 
 /** Roles that may use the staff app. `pending` waits for approval; students get their Home instead; `system_admin` uses `/system`. */
 export function hasAppAccess(role: Role) {
-  return role === "staff" || role === "facility_admin" || role === "admin";
+  return role === "staff" || role === "facility_admin";
 }
 
-/** True when `role` holds Facility admin privileges (`facility_admin`, or legacy `admin` during expand). */
+/** True when `role` holds Facility admin privileges (`facility_admin`). */
 export function isFacilityAdminRole(role: Role) {
-  return role === "facility_admin" || role === "admin";
+  return role === "facility_admin";
 }
 
 /**

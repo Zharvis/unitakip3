@@ -49,7 +49,7 @@ begin
   perform pg_temp.assert_raises(
     format('insert into public.announcement_dismissals (announcement_id) values (%s)', v_everyone),
     'staff cannot dismiss an Announcement', '42501');
-  perform pg_temp.act_as_admin();
+  perform pg_temp.act_as_facility_admin();
   perform pg_temp.assert_raises(
     format('insert into public.announcement_dismissals (announcement_id) values (%s)', v_everyone),
     'an admin cannot dismiss an Announcement', '42501');

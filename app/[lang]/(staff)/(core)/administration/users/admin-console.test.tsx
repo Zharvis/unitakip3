@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-const { staff } = vi.hoisted(() => ({ staff: { role: "staff" as "staff" | "facility_admin" | "admin" } }));
+const { staff } = vi.hoisted(() => ({ staff: { role: "staff" as "staff" | "facility_admin" } }));
 
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -23,8 +23,8 @@ describe("the Users category", () => {
     await expect(AdminConsole()).rejects.toThrow("404");
   });
 
-  it.each(["facility_admin", "admin"] as const)("opens for %s", async (role) => {
-    staff.role = role;
+  it("opens for facility_admin", async () => {
+    staff.role = "facility_admin";
 
     await expect(AdminConsole()).resolves.toBeTruthy();
   });

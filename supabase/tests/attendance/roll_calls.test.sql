@@ -187,7 +187,7 @@ delete from public.roll_call_students where roll_call_id = pg_temp.fx('rc') and 
 -- ─────────────────────────────────────────────────────────────
 -- A used title or mark can't be deleted.
 -- ─────────────────────────────────────────────────────────────
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 select pg_temp.assert_raises(format($$ delete from public.roll_call_titles where id = %s $$, pg_temp.fx('evening')),
   'a title a Roll call uses cannot be deleted', '23503');
 insert into public.roll_call_marks (name, code, color, position) values (pg_temp.unique_name('Late'), 'ωl', '#7c3aed', 98);
@@ -195,7 +195,7 @@ select pg_temp.remember('late', (select max(id) from public.roll_call_marks));
 select pg_temp.act_as(:'saver');
 update public.roll_call_students set mark_id = pg_temp.fx('late')
   where roll_call_id = pg_temp.fx('rc') and student_id = pg_temp.fx('ada');
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 select pg_temp.assert_raises(format($$ delete from public.roll_call_marks where id = %s $$, pg_temp.fx('late')),
   'a mark a Roll call uses cannot be deleted', '23503');
 

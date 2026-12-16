@@ -54,7 +54,7 @@ select pg_temp.assert_eq(
 -- ─────────────────────────────────────────────────────────────
 -- Deleting a Student removes their rows.
 -- ─────────────────────────────────────────────────────────────
-select pg_temp.act_as_admin() as remover \gset
+select pg_temp.act_as_facility_admin() as remover \gset
 delete from public.students where id = pg_temp.fx('cem');
 select pg_temp.assert(not exists (select 1 from public.roll_call_students where student_id = pg_temp.fx('cem')),
   'a deleted Student''s rows are gone');

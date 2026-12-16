@@ -38,15 +38,7 @@ update public.app_settings set updated_at = now() where facility_id = pg_temp.de
 select pg_temp.act_as_owner();
 select pg_temp.assert((select updated_at < now() from public.app_settings where facility_id = pg_temp.default_facility_id()), 'staff cannot change the settings');
 
--- Admin: can change the facility settings row.
-select pg_temp.act_as_admin();
-update public.app_settings set updated_at = now() where facility_id = pg_temp.default_facility_id();
-select pg_temp.act_as_owner();
-select pg_temp.assert((select updated_at = now() from public.app_settings where facility_id = pg_temp.default_facility_id()), 'admin can change the settings');
-
--- Facility admin: equivalent to admin during the expand phase.
-select pg_temp.act_as_owner();
-update public.app_settings set updated_at = now() - interval '1 hour' where facility_id = pg_temp.default_facility_id();
+-- Facility admin: can change the facility settings row.
 select pg_temp.act_as_facility_admin();
 update public.app_settings set updated_at = now() where facility_id = pg_temp.default_facility_id();
 select pg_temp.act_as_owner();
@@ -79,8 +71,7 @@ select pg_temp.assert_eq(
   'no public non-trigger function is executable by public or anon'
 );
 
--- Trigger functions in public must revoke execute from public, anon, and authenticated
--- (aside from the 10 pre-existing legacy triggers left untouched for migration safety).
+-- Trigger functions in public must revoke execute from public, anon, and authenticated.
 select pg_temp.assert_eq(
   coalesce((
     select string_agg(p.proname, ', ' order by p.proname)
@@ -88,16 +79,54 @@ select pg_temp.assert_eq(
     join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public'
       and p.prorettype = 'trigger'::regtype
-      and p.proname not in (
-        'check_roll_call_mark_order',
-        'keep_one_admin',
-        'protect_default_duty_area',
-        'protect_seeded_roll_call_marks',
-        'protect_system_locations',
-        'refuse_roll_call_mark_key',
-        'set_authorship',
-        'set_default_duty_area',
-        'touch_updated_at'
+      and (
+        has_function_privilege('public', p.oid, 'execute')
+        or has_function_privilege('anon', p.oid, 'execute')
+        or has_function_privilege('authenticated', p.oid, 'execute')
+      )
+  ), ''),
+  '',
+  'all trigger functions in public revoke execute from public, anon, and authenticated'
+);
+
+-- Internal non-trigger SQL functions (seeders, copy helpers, generators, notification/cron engines)
+-- must revoke execute from public, anon, and authenticated.
+select pg_temp.assert_eq(
+  coalesce((
+    select string_agg(p.proname, ', ' order by p.proname)
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname in (
+        'attendance_copy_facility_settings',
+        'attendance_seed_facility',
+        'board_at_for_facility',
+        'cancel_scheduled_notification',
+        'claim_due_scheduled_notifications',
+        'dispatch_scheduled_notifications',
+        'duties_copy_facility_settings',
+        'duties_seed_facility',
+        'duty_changes_for_active_students',
+        'duty_plan_student_changes',
+        'duty_plan_student_sets',
+        'duty_type_backfill_code',
+        'generate_facility_join_code',
+        'generate_public_id',
+        'lock_duty_plan_round_order',
+        'purge_old_notifications',
+        'resolve_notification_audience',
+        'resolve_notification_facility_id',
+        'rewrite_entity_notification_links',
+        'roll_call_new_rows',
+        'schedule_notification',
+        'schedules_copy_facility_settings',
+        'schedules_seed_facility',
+        'send_notifications',
+        'settle_expired_announcement_notifications',
+        'settle_notifications',
+        'store_roll_call_blocks',
+        'student_group_id',
+        'withdraw_pending_uni_plan_submission'
       )
       and (
         has_function_privilege('public', p.oid, 'execute')
@@ -106,7 +135,7 @@ select pg_temp.assert_eq(
       )
   ), ''),
   '',
-  'trigger functions in public revoke execute from public, anon, and authenticated'
+  'internal non-trigger functions in public revoke execute from public, anon, and authenticated'
 );
 
 -- History / audit_log and audit schema are removed.

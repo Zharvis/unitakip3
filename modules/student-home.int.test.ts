@@ -54,7 +54,14 @@ async function announceTo(members: number | number[], title: string, showUntil: 
   const group = await fx.club("Announced", [members].flat());
   const { data, error } = await fx.db
     .from("announcements")
-    .insert({ title, body: "Read me.", audience_type: "group", group_id: group.id, show_until: showUntil })
+    .insert({
+      title,
+      body: "Read me.",
+      audience_type: "group",
+      group_id: group.id,
+      facility_id: group.facility_id,
+      show_until: showUntil,
+    })
     .select("id")
     .single();
   if (error) throw new Error(`announcement ${title}: ${error.message}`);
@@ -197,9 +204,14 @@ describe("a Student account's Duties on Home", () => {
   const madePlans: number[] = [];
   const madeDutyTypes: number[] = [];
 
+  let defaultFacilityId: number;
+  beforeAll(async () => {
+    defaultFacilityId = (await fx.settings()).facility_id;
+  });
+
   async function clearDutyPlans() {
     if (madePlans.length > 0) await fx.db.from("duty_plans").delete().in("id", madePlans.splice(0));
-    await fx.db.from("duty_plans").delete().in("status", ["draft", "active"]);
+    await fx.db.from("duty_plans").delete().eq("facility_id", defaultFacilityId).in("status", ["draft", "active"]);
   }
 
   beforeEach(clearDutyPlans);
@@ -210,9 +222,14 @@ describe("a Student account's Duties on Home", () => {
 
   /** A Duty type in the default Duty area, at `position` within it. */
   async function dutyType(name: string, position: number) {
-    const area = await fx.db.from("duty_areas").select("id").eq("is_default", true).single();
+    const area = await fx.db
+      .from("duty_areas")
+      .select("id")
+      .eq("facility_id", defaultFacilityId)
+      .eq("is_default", true)
+      .single();
     const code = uniqueDutyTypeCode();
-    const row = { name: `${name} ${code}`, code, area_id: area.data!.id, position };
+    const row = { name: `${name} ${code}`, code, area_id: area.data!.id, facility_id: defaultFacilityId, position };
     const { data, error } = await fx.db.from("duty_types").insert(row).select("id, name").single();
     if (error) throw error;
     madeDutyTypes.push(data.id);
@@ -226,6 +243,7 @@ describe("a Student account's Duties on Home", () => {
       .insert({
         status: "draft",
         title: status,
+        facility_id: defaultFacilityId,
         public_id: GENERATED_PUBLIC_ID,
       })
       .select("id")
@@ -233,7 +251,7 @@ describe("a Student account's Duties on Home", () => {
     if (error) throw error;
     madePlans.push(data.id);
     const rows = duties.flatMap(([studentId, ids]) =>
-      ids.map((id) => ({ duty_plan_id: data.id, student_id: studentId, duty_type_id: id })),
+      ids.map((id) => ({ duty_plan_id: data.id, student_id: studentId, duty_type_id: id, facility_id: defaultFacilityId })),
     );
     const assigned = await fx.db.from("duty_assignments").insert(rows);
     if (assigned.error) throw assigned.error;

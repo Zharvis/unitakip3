@@ -25,7 +25,6 @@ select pg_temp.assert_raises('select public.assign_facility_join_code()', 'anon 
 select pg_temp.assert_raises('select public.current_facility_id()', 'anon cannot call current_facility_id', '42501');
 select pg_temp.assert_raises('select public.is_facility_admin()', 'anon cannot call is_facility_admin', '42501');
 select pg_temp.assert_raises('select public.is_system_admin()', 'anon cannot call is_system_admin', '42501');
-select pg_temp.assert_raises('select public.is_admin()', 'anon cannot call is_admin', '42501');
 select pg_temp.assert_raises('select public.is_staff()', 'anon cannot call is_staff', '42501');
 select pg_temp.assert_raises('select public.current_student_id()', 'anon cannot call current_student_id', '42501');
 select pg_temp.assert_raises('select public.is_roll_call_taker()', 'anon cannot call is_roll_call_taker', '42501');
@@ -34,6 +33,19 @@ select pg_temp.assert_raises('select id, name from public.facilities', 'anon can
 select pg_temp.act_as_staff();
 select pg_temp.assert_raises('select public.generate_facility_join_code()', 'authenticated cannot call generate_facility_join_code', '42501');
 select pg_temp.assert_raises('select public.assign_facility_join_code()', 'authenticated cannot call assign_facility_join_code', '42501');
+
+select pg_temp.assert(
+  not ('admin' = any(enum_range(null::public.app_role)::text[])),
+  'legacy admin enum value is removed from app_role'
+);
+select pg_temp.assert(
+  to_regprocedure('public.is_admin()') is null,
+  'legacy is_admin() alias is dropped'
+);
+select pg_temp.assert(
+  to_regprocedure('public.delete_pending_user(uuid)') is null,
+  'legacy delete_pending_user(uuid) is dropped'
+);
 
 -- 3. Backfill & seed invariants: initial active Facility exists and seeded profiles are attached.
 select pg_temp.act_as_owner();
@@ -175,10 +187,6 @@ begin
     'facility_admin requires non-null facility_id', '23514'
   );
   perform pg_temp.assert_raises(
-    format($$ update public.profiles set role = 'admin' where id = %L $$, v_new_id),
-    'admin requires non-null facility_id', '23514'
-  );
-  perform pg_temp.assert_raises(
     format($$ update public.profiles set role = 'student', student_id = %s where id = %L $$, v_stu_id, v_new_id),
     'student requires non-null facility_id', '23514'
   );
@@ -215,7 +223,6 @@ select pg_temp.create_user('student', :fac_a) as u_student_a \gset
 update public.profiles set student_id = :stu_active where id = :'u_student_a';
 update public.profiles set roll_call_taker = true where id = :'u_student_a';
 select pg_temp.create_user('staff', :fac_a) as u_staff_a \gset
-select pg_temp.create_user('admin', :fac_a) as u_admin_a \gset
 select pg_temp.create_user('facility_admin', :fac_b) as u_fadmin_b \gset
 select pg_temp.create_user('student', :fac_b) as u_student_b \gset
 update public.profiles set student_id = :stu_inactive_fac where id = :'u_student_b';
@@ -226,7 +233,6 @@ select pg_temp.act_as(:'u_pending_a');
 select pg_temp.assert_eq(public.current_facility_id(), :fac_a::bigint, 'pending in active Facility has current_facility_id');
 select pg_temp.assert_eq(public.is_staff(), false, 'pending is not staff');
 select pg_temp.assert_eq(public.is_facility_admin(), false, 'pending is not facility_admin');
-select pg_temp.assert_eq(public.is_admin(), false, 'pending is not admin');
 select pg_temp.assert_eq(public.is_system_admin(), false, 'pending is not system_admin');
 
 -- Active Facility student + roll_call_taker
@@ -241,20 +247,13 @@ select pg_temp.act_as(:'u_staff_a');
 select pg_temp.assert_eq(public.current_facility_id(), :fac_a::bigint, 'staff in active Facility has current_facility_id');
 select pg_temp.assert_eq(public.is_staff(), true, 'staff in active Facility is_staff');
 select pg_temp.assert_eq(public.is_facility_admin(), false, 'staff is not facility_admin');
-select pg_temp.assert_eq(public.is_admin(), false, 'staff is not admin');
 
--- Active Facility facility_admin & legacy admin
+-- Active Facility facility_admin
 select pg_temp.act_as(:'u_fadmin_a');
 select pg_temp.assert_eq(public.current_facility_id(), :fac_a::bigint, 'facility_admin in active Facility has current_facility_id');
 select pg_temp.assert_eq(public.is_staff(), true, 'facility_admin is_staff');
 select pg_temp.assert_eq(public.is_facility_admin(), true, 'facility_admin is_facility_admin');
-select pg_temp.assert_eq(public.is_admin(), true, 'facility_admin is_admin');
 select pg_temp.assert_eq(public.is_system_admin(), false, 'facility_admin is not system_admin');
-
-select pg_temp.act_as(:'u_admin_a');
-select pg_temp.assert_eq(public.is_facility_admin(), true, 'legacy admin in active Facility is_facility_admin');
-select pg_temp.assert_eq(public.is_admin(), true, 'legacy admin in active Facility is_admin');
-select pg_temp.assert_eq(public.is_staff(), true, 'legacy admin in active Facility is_staff');
 
 -- Inactive Facility: zero operational access for every Facility role
 select pg_temp.act_as(:'u_staff_b');
@@ -264,7 +263,6 @@ select pg_temp.assert_eq(public.is_staff(), false, 'staff in inactive Facility l
 select pg_temp.act_as(:'u_fadmin_b');
 select pg_temp.assert(public.current_facility_id() is null, 'facility_admin in inactive Facility has null current_facility_id');
 select pg_temp.assert_eq(public.is_facility_admin(), false, 'facility_admin in inactive Facility loses is_facility_admin');
-select pg_temp.assert_eq(public.is_admin(), false, 'facility_admin in inactive Facility loses is_admin');
 select pg_temp.assert_eq(public.is_staff(), false, 'facility_admin in inactive Facility loses is_staff');
 
 select pg_temp.act_as(:'u_student_b');
@@ -283,7 +281,6 @@ select pg_temp.act_as(:'u_sysadmin');
 select pg_temp.assert_eq(public.is_system_admin(), true, 'system_admin is_system_admin');
 select pg_temp.assert(public.current_facility_id() is null, 'system_admin has null current_facility_id');
 select pg_temp.assert_eq(public.is_facility_admin(), false, 'system_admin is not facility_admin');
-select pg_temp.assert_eq(public.is_admin(), false, 'system_admin is not admin');
 select pg_temp.assert_eq(public.is_staff(), false, 'system_admin is not staff');
 select pg_temp.assert(public.current_student_id() is null, 'system_admin has null current_student_id');
 select pg_temp.assert_eq(public.is_roll_call_taker(), false, 'system_admin is not roll_call_taker');

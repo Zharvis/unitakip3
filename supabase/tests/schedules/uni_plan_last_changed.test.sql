@@ -75,7 +75,7 @@ select pg_temp.assert(
 select pg_temp.act_as_owner();
 select pg_temp.remember('doomed', pg_temp.create_student('Doomed', 'Student'));
 select pg_temp.add_uni_entry(pg_temp.fx('doomed'), 2, '10:00', '11:00', 'Chemistry');
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 delete from public.students where id = pg_temp.fx('doomed');
 select pg_temp.act_as_owner();
 select pg_temp.assert(

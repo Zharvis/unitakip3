@@ -81,9 +81,8 @@ describe("parseRoleChanges", () => {
     expect(() => parseRoleChanges([{ id: U1, role: "student", studentId: "7" }])).toThrow(failsWith("errors.invalidSelection"));
   });
 
-  it("blocks removing the actor's own admin role while allowing keeping admin or facility_admin", () => {
+  it("blocks removing the actor's own admin role while allowing keeping facility_admin", () => {
     expect(() => parseRoleChanges([{ id: U1, role: "pending", studentId: null }], U1)).toThrow(failsWith("errors.ownAdminRole"));
-    expect(parseRoleChanges([{ id: U1, role: "admin", studentId: null }], U1)).toEqual([{ id: U1, role: "admin", studentId: null }]);
     expect(parseRoleChanges([{ id: U1, role: "facility_admin", studentId: null }], U1)).toEqual([
       { id: U1, role: "facility_admin", studentId: null },
     ]);

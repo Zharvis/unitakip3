@@ -31,7 +31,7 @@ with m as (
 )
 select pg_temp.remember('old', id) from m;
 
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 select public.set_roll_call_mark_locations(pg_temp.fx('ev'), array[pg_temp.fx('home')]::bigint[]);
 
 select pg_temp.act_as_staff() as starter \gset

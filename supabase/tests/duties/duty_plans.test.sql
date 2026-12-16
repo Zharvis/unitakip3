@@ -324,7 +324,7 @@ select pg_temp.assert_raises(
 );
 
 -- Deleting a Duty type referenced by an archived or active plan fails with 23503 (on delete restrict).
-select pg_temp.act_as_admin() as admin \gset
+select pg_temp.act_as_facility_admin() as admin \gset
 select pg_temp.assert_raises(
   $$ delete from public.duty_types where id = pg_temp.fx('tea') $$,
   'cannot delete duty_type referenced by archived plan',

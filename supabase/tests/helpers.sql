@@ -159,7 +159,6 @@ create function pg_temp.act_as_pending()        returns uuid language sql as $$ 
 -- A User with the `student` role. Not linked to a Student, so not yet a Student account.
 create function pg_temp.act_as_student_role()   returns uuid language sql as $$ select pg_temp.act_as_new('student') $$;
 create function pg_temp.act_as_staff()          returns uuid language sql as $$ select pg_temp.act_as_new('staff') $$;
-create function pg_temp.act_as_admin()          returns uuid language sql as $$ select pg_temp.act_as_new('admin') $$;
 create function pg_temp.act_as_facility_admin() returns uuid language sql as $$ select pg_temp.act_as_new('facility_admin') $$;
 create function pg_temp.act_as_system_admin()   returns uuid language sql as $$ select pg_temp.act_as_new('system_admin', null) $$;
 

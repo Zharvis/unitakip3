@@ -36,8 +36,9 @@ Needs Docker and the PostgreSQL client (`psql`).
    stack). Seeded logins:
 
    | Email | Password | Role |
-   |---|---|---|
-   | `admin@example.test` | `admin` | admin |
+   |---|---|---|---|
+   | `admin@example.test` | `admin` | facility_admin |
+   | `system@example.test` | `system` | system_admin (platform console `/system`) |
    | `staff@example.test` | `staff` | staff |
    | `student@example.test` | `student` | student account, linked to Mia Hoffmann |
 
@@ -72,15 +73,21 @@ Never edit production's schema in the dashboard: every change goes through a mig
 
 ### Production setup (once)
 
-Apply the migrations with `pnpm dlx supabase db push --remote`, sign in once with Google, then make
-yourself the first admin in the dashboard's SQL editor:
+Apply the migrations with `pnpm dlx supabase db push --remote`, sign in once with your dedicated
+platform-operator Google account, then promote it to the first `system_admin` in the dashboard's
+SQL editor (clearing `facility_id` as required by `profiles_system_admin_invariants`):
 
 ```sql
-update public.profiles set role = 'admin' where email = 'you@example.com';
+update public.profiles set role = 'system_admin', facility_id = null where email = 'you@example.com';
 ```
 
-Never run `supabase/seed.sql` against production. Sign-up stays open: every new account
-starts as `pending` and waits until an admin assigns a role in the Users console in Administration (`/administration/users`).
+Once promoted, sign in to `/system` to create Facilities, manage Facility codes, and promote each
+Facility's initial `facility_admin` (use a separate Google account if you also operate inside a
+Facility, because `system_admin` accounts have no operational Facility access). Never run
+`supabase/seed.sql` against production. Sign-up stays open: every new account starts as `pending`
+without a Facility, enters a Facility's **Facility code** in `/waiting`, and waits until that
+Facility's `facility_admin` assigns a role in the Users console in Administration
+(`/administration/users`).
 
 Configure `SUPABASE_SECRET_KEY` (Project Settings -> API -> Secret key) as a server-only runtime
 environment variable on the Next.js container — never bake it into Docker image build layers.
@@ -287,7 +294,7 @@ The local database also holds the seed data, so limit queries to your fixtures.
 | `app/[lang]/(staff)/(schedules)/submissions` | Schedules' Uni plans section: the pending Uni plan submissions, then every active Student's Uni plan status with the schedule flags (`uniPlan.statusAll` in `modules/schedules/uni-plan.ts`), and the detailed review page of one submission. Day-to-day review happens on the Student page's Schedules tab |
 | `app/[lang]/(student)` | The Student account app under `/me`, with its own shell (`layout.tsx`). Home (`(core)/me`): one page of the Student account's own data (ADR 0012). My week (`(schedules)/me/week`, the old `/my-week/*` URLs redirect there permanently): now / coming up next and the week's blocks, plus a prompt to send a uni plan while the student has none. Uni plan (`uni-plan/`): the student's own read-only record, laid out like the staff student page. "Change my uni plan" (`uni-plan/edit/`) sends a Uni plan submission |
 | `modules/schedules/` | The Schedules Module (ADR 0004): its code, components and unit tests. Code outside it imports only its entry, `modules/schedules/index.ts`; lint holds that and keeps `lib/` and `components/` (the Core) from importing any Module |
-| `lib/auth.ts` | `requireStaff()` / `requireAdmin()` / `requireStudent()`, called by every page and Server Action |
+| `lib/auth.ts` | `requireStaff()` / `requireFacilityAdmin()` / `requireSystemAdmin()` / `requireStudent()`, called by every page and Server Action |
 | `lib/time.ts` | Facility time-zone helpers, date/time patterns |
 | `locales/` | Languages: one folder per locale (see below) |
 | `lib/i18n/` | Translation and formatting runtime |

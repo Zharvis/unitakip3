@@ -27,7 +27,6 @@ let facB: { id: number; name: string };
 let facInactive: { id: number; name: string };
 
 let fadminA: UserClient;
-let legacyAdminA: UserClient;
 let staffA: UserClient;
 let takerA: UserClient;
 let studentAClient: UserClient;
@@ -74,7 +73,6 @@ beforeAll(async () => {
     mA,
     mB,
     fadminAUser,
-    legacyAdminAUser,
     staffAUser,
     fadminBUser,
     staffBUser,
@@ -93,7 +91,6 @@ beforeAll(async () => {
     fx.seededMarks(facA.id),
     fx.seededMarks(facB.id),
     fx.facilityAdmin(facA.id),
-    fx.admin(facA.id),
     fx.staff(facA.id),
     fx.facilityAdmin(facB.id),
     fx.staff(facB.id),
@@ -127,7 +124,6 @@ beforeAll(async () => {
 
   [
     fadminA,
-    legacyAdminA,
     staffA,
     takerA,
     studentAClient,
@@ -142,7 +138,6 @@ beforeAll(async () => {
     sysAdmin,
   ] = await Promise.all([
     signIn(fadminAUser),
-    signIn(legacyAdminAUser),
     signIn(staffAUser),
     signIn(takerAUser),
     signIn(stuAUser),
@@ -178,7 +173,7 @@ describe("Attendance settings, titles, marks, and Mark links isolation", () => {
       weight: 50,
       locationIds: [locAId],
     });
-    await lists.setRateLevels(legacyAdminA, { lower: 60, upper: 80 });
+    await lists.setRateLevels(fadminA, { lower: 60, upper: 80 });
 
     const [settingsA, settingsB] = await Promise.all([lists.settings(staffA), lists.settings(staffB)]);
     expect(settingsA.levels).toEqual({ lower: 60, upper: 80 });

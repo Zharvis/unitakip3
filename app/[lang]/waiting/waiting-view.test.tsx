@@ -177,18 +177,6 @@ describe("WaitingView", () => {
       heading: "waiting.facilityInactiveHeading",
       body: 'waiting.facilityInactiveBody:{"facility":"Pine House"}',
     },
-    {
-      label: "legacy admin in deactivated Facility",
-      user: {
-        email: "admin@example.test",
-        role: "admin" as const,
-        facilityId: 3,
-        facilityName: "Pine House",
-        facilityActive: false,
-      },
-      heading: "waiting.facilityInactiveHeading",
-      body: 'waiting.facilityInactiveBody:{"facility":"Pine House"}',
-    },
   ])("State 3 ($label): shows status naming Facility with NO Change facility button", ({ user, heading, body }) => {
     render(<WaitingView user={user} />);
 

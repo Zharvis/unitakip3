@@ -10,7 +10,6 @@ declare
   v_fac_cascade   bigint;
 
   v_fadmin_a      uuid := pg_temp.create_user('facility_admin', v_fac_a);
-  v_legacy_adm_a  uuid := pg_temp.create_user('admin', v_fac_a);
   v_staff_a       uuid := pg_temp.create_user('staff', v_fac_a);
   v_fadmin_b      uuid := pg_temp.create_user('facility_admin', v_fac_b);
   v_staff_b       uuid := pg_temp.create_user('staff', v_fac_b);
@@ -307,9 +306,8 @@ begin
 
   -- ── 5. Two-Facility isolation across RLS, view, and every Attendance RPC ──
   -- Independent attendance_settings.
-  perform pg_temp.act_as(v_legacy_adm_a);
-  update public.attendance_settings set yellow_from = 60, green_from = 80 where facility_id = v_fac_a;
   perform pg_temp.act_as(v_fadmin_a);
+  update public.attendance_settings set yellow_from = 60, green_from = 80 where facility_id = v_fac_a;
   update public.attendance_settings set yellow_from = 50 where facility_id = v_fac_b;
   get diagnostics v_count = row_count;
   perform pg_temp.assert_eq(v_count, 0, 'facility_admin A cannot update Facility B attendance_settings');

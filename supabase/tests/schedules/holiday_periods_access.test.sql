@@ -43,7 +43,7 @@ select pg_temp.assert_eq((select name from public.holiday_periods where id = pg_
   'neither a Student account nor staff can change or delete a period');
 
 -- Admins add, edit and delete them.
-select pg_temp.act_as_admin() as admin \gset
+select pg_temp.act_as_facility_admin() as admin \gset
 insert into public.holiday_periods (first_day, last_day, name) values ('2027-02-01', '2027-02-05', 'Winter break');
 select pg_temp.remember('winter', (select id from public.holiday_periods where name = 'Winter break'));
 update public.holiday_periods set last_day = '2027-02-06' where id = pg_temp.fx('winter');
