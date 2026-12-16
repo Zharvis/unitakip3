@@ -164,7 +164,10 @@ begin
     'cannot change seeded mark key', '23514'
   );
 
-  v_fac_cascade := pg_temp.create_facility('Att Cascade', true);
+  insert into public.facilities (name, is_active)
+  values (pg_temp.unique_name('Att Cascade'), true)
+  returning id into v_fac_cascade;
+  perform public.attendance_seed_facility(v_fac_cascade);
   delete from public.facilities where id = v_fac_cascade;
   perform pg_temp.assert_eq(
     (select count(*)::int from public.roll_call_marks where facility_id = v_fac_cascade),

@@ -219,6 +219,7 @@ begin
   returning id into v_id;
   perform public.schedules_seed_facility(v_id);
   perform public.attendance_seed_facility(v_id);
+  perform public.duties_seed_facility(v_id);
   return v_id;
 end;
 $$;

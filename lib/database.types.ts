@@ -239,6 +239,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          facility_id: number
           id: number
           is_default: boolean
           name: string
@@ -250,6 +251,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          facility_id?: number
           id?: never
           is_default?: boolean
           name: string
@@ -260,6 +262,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          facility_id?: number
           id?: never
           is_default?: boolean
           name?: string
@@ -273,6 +276,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duty_areas_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
             referencedColumns: ["id"]
           },
           {
@@ -290,6 +300,7 @@ export type Database = {
           created_by: string | null
           duty_plan_id: number
           duty_type_id: number
+          facility_id: number
           id: number
           student_id: number
         }
@@ -299,6 +310,7 @@ export type Database = {
           created_by?: string | null
           duty_plan_id: number
           duty_type_id: number
+          facility_id?: number
           id?: never
           student_id: number
         }
@@ -307,6 +319,7 @@ export type Database = {
           created_by?: string | null
           duty_plan_id?: number
           duty_type_id?: number
+          facility_id?: number
           id?: never
           student_id?: number
         }
@@ -319,25 +332,32 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "duty_assignments_duty_plan_id_fkey"
-            columns: ["duty_plan_id"]
+            foreignKeyName: "duty_assignments_duty_plan_facility_fkey"
+            columns: ["duty_plan_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "duty_plans"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
           {
-            foreignKeyName: "duty_assignments_duty_type_id_fkey"
-            columns: ["duty_type_id"]
+            foreignKeyName: "duty_assignments_duty_type_facility_fkey"
+            columns: ["duty_type_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "duty_types"
+            referencedColumns: ["id", "facility_id"]
+          },
+          {
+            foreignKeyName: "duty_assignments_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "duty_assignments_student_id_fkey"
-            columns: ["student_id"]
+            foreignKeyName: "duty_assignments_student_facility_fkey"
+            columns: ["student_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "students"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
         ]
       }
@@ -345,6 +365,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          facility_id: number
           id: number
           public_id: string
           published_at: string | null
@@ -358,6 +379,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          facility_id?: number
           id?: never
           public_id: string
           published_at?: string | null
@@ -370,6 +392,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          facility_id?: number
           id?: never
           public_id?: string
           published_at?: string | null
@@ -385,6 +408,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duty_plans_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
             referencedColumns: ["id"]
           },
           {
@@ -410,6 +440,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string | null
+          facility_id: number
           id: number
           name: string
           position: number
@@ -424,6 +455,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
+          facility_id?: number
           id?: never
           name: string
           position?: number
@@ -437,6 +469,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
+          facility_id?: number
           id?: never
           name?: string
           position?: number
@@ -446,17 +479,24 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "duty_types_area_id_fkey"
-            columns: ["area_id"]
+            foreignKeyName: "duty_types_area_facility_fkey"
+            columns: ["area_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "duty_areas"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
           {
             foreignKeyName: "duty_types_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duty_types_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
             referencedColumns: ["id"]
           },
           {
@@ -2133,6 +2173,10 @@ export type Database = {
         Args: { p_op: string; p_relid: unknown }
         Returns: boolean
       }
+      duties_seed_facility: {
+        Args: { p_facility_id: number }
+        Returns: undefined
+      }
       duty_changes_for_active_students: {
         Args: { p_changes: Json }
         Returns: Json
@@ -2209,7 +2253,7 @@ export type Database = {
         Returns: boolean
       }
       lock_duty_plan_round_order: {
-        Args: Record<PropertyKey, never>
+        Args: { p_facility_id: number }
         Returns: undefined
       }
       move_duty_area: {
