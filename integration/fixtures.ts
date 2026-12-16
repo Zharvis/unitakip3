@@ -119,6 +119,7 @@ export function setupFixtures() {
     if (created.cycles.length) note("cycles")(await db.from("cycles").delete().in("id", created.cycles));
     if (created.locations.length) note("locations")(await db.from("locations").delete().in("id", created.locations));
     if (created.facilities.length) {
+      note("facility holiday periods")(await db.from("holiday_periods").delete().in("facility_id", created.facilities));
       note("facility notifications")(await db.from("notifications").delete().in("facility_id", created.facilities));
       note("facility scheduled notifications")(
         await db.from("scheduled_notifications").delete().in("facility_id", created.facilities),
@@ -255,32 +256,59 @@ export function setupFixtures() {
     club: (name = "Club", members: number[] = [], facilityId?: number): Promise<Row<"groups">> =>
       group("club", name, members, facilityId),
 
-    async location(name = "Location"): Promise<Row<"locations">> {
-      const row = must(await db.from("locations").insert({ name: uniqueName(name) }).select().single(), `location ${name}`);
+    async location(name = "Location", facilityId?: number): Promise<Row<"locations">> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      const row = must(
+        await db
+          .from("locations")
+          .insert({ name: uniqueName(name), facility_id: resolvedFacilityId })
+          .select()
+          .single(),
+        `location ${name}`,
+      );
       created.locations.push(row.id);
       return row;
     },
 
-    /** A system location (`facility` or `uni`), from the seed. */
-    async systemLocation(role: "facility" | "uni"): Promise<Row<"locations">> {
-      return must(await db.from("locations").select().eq("role", role).single(), `${role} location`);
+    /** A system location (`facility` or `uni`) in `facilityId` (default active Facility if omitted). */
+    async systemLocation(role: "facility" | "uni", facilityId?: number): Promise<Row<"locations">> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      return must(
+        await db.from("locations").select().eq("role", role).eq("facility_id", resolvedFacilityId).single(),
+        `${role} location`,
+      );
     },
 
     /**
-     * The current Schedules settings (holiday mode, Uni plans expected from). Read-only on purpose:
-     * the settings are shared with every other run, so tests adapt to them instead of changing them.
+     * The current Schedules settings (holiday mode, Uni plans expected from) for `facilityId`
+     * (default active Facility if omitted). Read-only on purpose: default-Facility settings are
+     * shared with every other run, so tests adapt to them instead of changing them.
      */
-    async settings(): Promise<Row<"schedules_settings">> {
-      return must(await db.from("schedules_settings").select().single(), "settings");
+    async settings(facilityId?: number): Promise<Row<"schedules_settings">> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      return must(
+        await db.from("schedules_settings").select().eq("facility_id", resolvedFacilityId).single(),
+        "settings",
+      );
     },
 
     /**
-     * A Holiday period, days as "YYYY-MM-DD". Periods are shared with every other run and put
-     * Holiday mode in effect, so tests use days far from today.
+     * A Holiday period, days as "YYYY-MM-DD". Periods in the default Facility are shared with every
+     * other run and put Holiday mode in effect, so tests use days far from today.
      */
-    async holidayPeriod(firstDay: string, lastDay: string, name: string | null = null): Promise<Row<"holiday_periods">> {
+    async holidayPeriod(
+      firstDay: string,
+      lastDay: string,
+      name: string | null = null,
+      facilityId?: number,
+    ): Promise<Row<"holiday_periods">> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
       const row = must(
-        await db.from("holiday_periods").insert({ first_day: firstDay, last_day: lastDay, name }).select().single(),
+        await db
+          .from("holiday_periods")
+          .insert({ first_day: firstDay, last_day: lastDay, name, facility_id: resolvedFacilityId })
+          .select()
+          .single(),
         "holiday period",
       );
       created.holidayPeriods.push(row.id);
@@ -485,6 +513,8 @@ export function setupFixtures() {
         `facility ${name}`,
       );
       created.facilities.push(row.id);
+      const { error: seedErr } = await db.rpc("schedules_seed_facility", { p_facility_id: row.id });
+      if (seedErr) throw new Error(`Fixture facility ${name} schedules seed failed: ${seedErr.message}`);
       return row;
     },
 

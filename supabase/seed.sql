@@ -45,16 +45,21 @@ where id = '00000000-0000-0000-0000-00000000a002';
 -- ─────────────────────────────────────────────────────────────
 -- Locations
 -- ─────────────────────────────────────────────────────────────
-update public.locations set color = '#717171' where role = 'facility';
-update public.locations set color = '#2e76b4' where role = 'uni';
+update public.locations set color = '#717171'
+where role = 'facility' and facility_id = (select id from public.facilities order by id limit 1);
+update public.locations set color = '#2e76b4'
+where role = 'uni' and facility_id = (select id from public.facilities order by id limit 1);
 
-insert into public.locations (id, name, color) overriding system value values
+insert into public.locations (id, facility_id, name, color) overriding system value
+select l.id, (select id from public.facilities order by id limit 1), l.name, l.color
+from (values
   (3, 'Sports hall',   '#4b853e'),
   (4, 'Study room',    '#b65928'),
   (5, 'Music room',    '#ad4b71'),
   (6, 'Swimming pool', '#068683'),
   (7, 'Doctor',        '#b94644'),
-  (8, 'Home',          '#7e5db1');
+  (8, 'Home',          '#7e5db1')
+) as l(id, name, color);
 
 -- ─────────────────────────────────────────────────────────────
 -- Students: 12, each with a different week

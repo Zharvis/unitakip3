@@ -13,11 +13,11 @@ const madeLocations: number[] = [];
 
 let admin: UserClient;
 let staff: UserClient;
-let initialSettings: { holiday_mode: boolean };
+let initialSettings: { facility_id: number; holiday_mode: boolean };
 
 beforeAll(async () => {
   const [adminUser, staffUser, current] = await Promise.all([fx.admin(), fx.staff(), fx.settings()]);
-  initialSettings = { holiday_mode: current.holiday_mode };
+  initialSettings = { facility_id: current.facility_id, holiday_mode: current.holiday_mode };
   [admin, staff] = await Promise.all([signIn(adminUser), signIn(staffUser)]);
 });
 
@@ -25,8 +25,8 @@ afterAll(async () => {
   const errors: string[] = [];
   const { error: settingsErr } = await fx.db
     .from("schedules_settings")
-    .update(initialSettings)
-    .eq("id", 1);
+    .update({ holiday_mode: initialSettings.holiday_mode })
+    .eq("facility_id", initialSettings.facility_id);
   if (settingsErr) errors.push(`restore schedules_settings: ${settingsErr.message}`);
 
   if (madeLocations.length > 0) {

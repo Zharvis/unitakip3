@@ -16,7 +16,11 @@ type Client = SupabaseClient<Database>;
 /** Turns the manual Holiday mode switch on or off. */
 export async function setHolidayMode(supabase: Client, on: boolean): Promise<void> {
   const { data } = check(
-    await supabase.from("schedules_settings").update({ holiday_mode: Boolean(on) }).eq("id", 1).select("id"),
+    await supabase
+      .from("schedules_settings")
+      .update({ holiday_mode: Boolean(on) })
+      .gt("facility_id", 0)
+      .select("facility_id"),
   );
   if (!data.length) throw new UserError("errors.forbidden");
 }
