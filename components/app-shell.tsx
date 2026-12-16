@@ -507,7 +507,7 @@ function ShellChrome({
           {session.facilityName && (
             <p className="truncate px-4 pb-1 text-xs font-medium text-mute">{session.facilityName}</p>
           )}
-          {sidebarBody(true)}
+          {sidebarBody(drawerOpen)}
         </DrawerContent>
       </Drawer>
 

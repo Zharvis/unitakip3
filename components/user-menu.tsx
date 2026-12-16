@@ -74,7 +74,7 @@ export function UserMenu({
   const [openAs, setOpenAs] = useState<false | "menu" | ReminderKind>(false);
   const open = openAs !== false;
   const setOpen = (next: boolean) => setOpenAs(next && "menu");
-  const [signingOut, setSigningOut] = useState(false);
+  const [signingOut, startSignOut] = useTransition();
   const installMode = useInstallMode();
   const phone = useMediaQuery(COARSE_POINTER);
   useReminder("install", phone && installMode !== "none", () => setOpenAs((o) => o || "install"));
@@ -170,17 +170,14 @@ export function UserMenu({
           </div>
           <Button
             disabled={signingOut}
-            onClick={async () => {
-              setSigningOut(true);
-              try {
+            onClick={() => {
+              startSignOut(async () => {
                 const [endpoint] = await Promise.all([
                   unsubscribeCurrentDevice().catch(() => null),
                   syncAppBadge(0),
                 ]);
                 await signOut(endpoint ?? undefined);
-              } finally {
-                setSigningOut(false);
-              }
+              });
             }}
             className={`${row} group cursor-pointer text-ink hover:bg-danger-soft hover:text-danger data-disabled:opacity-50`}
           >

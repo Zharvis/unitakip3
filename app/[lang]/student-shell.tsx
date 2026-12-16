@@ -62,6 +62,7 @@ const loadStudent = cache(async () => {
     onboarding.needsOnboarding(supabase),
   ]);
   return {
+    userId: user.id,
     firstName: data.first_name,
     welcome,
     name: t("common.fullName", { first: data.first_name, last: data.last_name }),
@@ -73,16 +74,20 @@ const loadStudent = cache(async () => {
 });
 
 async function StudentSessionBridge() {
-  const { unread, grants, facilityName } = await loadStudent();
+  const { userId, firstName, welcome, unread, grants, facilityName } = await loadStudent();
   return (
-    <ShellSessionSync
-      counts={{}}
-      isAdmin={false}
-      grants={grants}
-      pendingUsers={0}
-      unread={unread}
-      facilityName={facilityName}
-    />
+    <>
+      <PushLocaleSync />
+      {welcome && <OnboardingDialog shell="student" name={firstName} userId={userId} />}
+      <ShellSessionSync
+        counts={{}}
+        isAdmin={false}
+        grants={grants}
+        pendingUsers={0}
+        unread={unread}
+        facilityName={facilityName}
+      />
+    </>
   );
 }
 
@@ -92,17 +97,13 @@ async function StudentNotificationBell() {
 }
 
 async function StudentMenu() {
-  const { name, email, facilityName, firstName, welcome } = await loadStudent();
+  const { name, email, facilityName } = await loadStudent();
   return (
-    <>
-      <PushLocaleSync />
-      {welcome && <OnboardingDialog shell="student" name={firstName} />}
-      <UserMenu
-        name={name}
-        email={email}
-        facilityName={facilityName}
-        vapidPublicKey={getVapidPublicKey()}
-      />
-    </>
+    <UserMenu
+      name={name}
+      email={email}
+      facilityName={facilityName}
+      vapidPublicKey={getVapidPublicKey()}
+    />
   );
 }

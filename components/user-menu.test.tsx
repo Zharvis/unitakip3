@@ -1,3 +1,4 @@
+import { Component, type ReactNode } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -148,6 +149,42 @@ test("Sign out unsubscribes this device and signs out with its endpoint", async 
   await user.click(await screen.findByRole("button", { name: "nav.signOut" }));
 
   await waitFor(() => expect(mocks.signOut).toHaveBeenCalledExactlyOnceWith("https://push.example/endpoint"));
+});
+
+class RedirectBoundary extends Component<{ children: ReactNode }, { caught: boolean }> {
+  state = { caught: false };
+  static getDerivedStateFromError() {
+    return { caught: true };
+  }
+  render() {
+    return this.state.caught ? null : this.props.children;
+  }
+}
+
+test("Sign out does not log a ui-sdk action failure when Next.js redirect rejects the action", async () => {
+  const user = userEvent.setup();
+  const redirectError = Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/login;307;" });
+  mocks.signOut.mockRejectedValueOnce(redirectError);
+  const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+  const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    render(
+      <RedirectBoundary>
+        <UserMenu name="Ada Lovelace" email="ada@example.com" />
+      </RedirectBoundary>,
+    );
+    await user.click(trigger());
+    await user.click(await screen.findByRole("button", { name: "nav.signOut" }));
+
+    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledOnce());
+    const uiSdkLogs = [...errorSpy.mock.calls, ...warnSpy.mock.calls].filter((args) =>
+      args.some((a) => String(a).includes("[ui-sdk]")),
+    );
+    expect(uiSdkLogs).toEqual([]);
+  } finally {
+    errorSpy.mockRestore();
+    warnSpy.mockRestore();
+  }
 });
 
 test("Install app prompts the browser and closes the panel", async () => {

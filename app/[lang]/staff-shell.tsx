@@ -69,34 +69,34 @@ const loadSession = cache(async () => {
 });
 
 async function StaffSessionBridge() {
-  const { staff, counts, isAdmin, pendingUsers, unread } = await loadSession();
+  const { staff, counts, isAdmin, pendingUsers, unread, welcome } = await loadSession();
   return (
-    <ShellSessionSync
-      counts={counts}
-      isAdmin={isAdmin}
-      pendingUsers={pendingUsers}
-      unread={unread}
-      facilityName={staff.facilityName}
-      administration={administrationCategories(isAdmin)}
-    />
+    <>
+      <PushLocaleSync />
+      {welcome && <OnboardingDialog shell="staff" name={staff.fullName} userId={staff.id} />}
+      <ShellSessionSync
+        counts={counts}
+        isAdmin={isAdmin}
+        pendingUsers={pendingUsers}
+        unread={unread}
+        facilityName={staff.facilityName}
+        administration={administrationCategories(isAdmin)}
+      />
+    </>
   );
 }
 
 async function SessionMenu() {
-  const { staff, isAdmin, welcome } = await loadSession();
+  const { staff, isAdmin } = await loadSession();
   return (
-    <>
-      <PushLocaleSync />
-      {welcome && <OnboardingDialog shell="staff" name={staff.fullName} />}
-      <UserMenu
-        name={staff.fullName}
-        email={staff.email}
-        facilityName={staff.facilityName}
-        isAdmin={isAdmin}
-        administration
-        vapidPublicKey={getVapidPublicKey()}
-      />
-    </>
+    <UserMenu
+      name={staff.fullName}
+      email={staff.email}
+      facilityName={staff.facilityName}
+      isAdmin={isAdmin}
+      administration
+      vapidPublicKey={getVapidPublicKey()}
+    />
   );
 }
 

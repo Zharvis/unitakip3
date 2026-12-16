@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { DialogContent, DialogRoot, DialogTitle } from "@/components/ui/dialog";
 
 const noSubscribe = () => () => {};
+const dismissedUsers = new Set<string>();
 
 /** Which of the shell's three layouts is showing (see AppShell). */
 function currentLayout(): TourLayout {
@@ -68,10 +69,11 @@ function placement(rect: DOMRect) {
  * the shell one by one with an arrow. Finishing, skipping or Escape marks it done for good;
  * changing the language reloads the page, and the dialog comes back where it started.
  */
-export function OnboardingDialog({ shell, name }: { shell: Shell; name: string }) {
-  const [open, setOpen] = useState(true);
+export function OnboardingDialog({ shell, name, userId }: { shell: Shell; name: string; userId?: string }) {
+  const [open, setOpen] = useState(() => (userId ? !dismissedUsers.has(userId) : true));
   const [, startTransition] = useTransition();
   const finish = () => {
+    if (userId) dismissedUsers.add(userId);
     setOpen(false);
     startTransition(async () => {
       await finishOnboardingAction();
