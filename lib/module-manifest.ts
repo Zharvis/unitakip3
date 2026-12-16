@@ -266,7 +266,7 @@ export function shellNav<M extends ModuleManifest>(
 const STAFF_TAB_AREAS = [
   { key: "board", area: "schedules" },
   { key: "attendance", area: "attendance" },
-  { key: "students", area: "roster" },
+  { key: "duties", area: "duties" },
 ] as const;
 
 /** The pages a Student account's tab bar has a tab for, after Home (Roll call takers get no more). */
@@ -279,7 +279,8 @@ const STUDENT_TAB_PAGES = [
 const accountTab: TabBarItem = { key: "account", href: null, label: "nav.account", coreIcon: "account", current: false, dot: false };
 
 /**
- * The phone's five fixed tabs (ADR 0016): Home, then three areas, then the account menu. A tab is
+ * The phone's five fixed tabs (ADR 0016): Home, then three areas, then the account menu; staff reach
+ * the Roster through Administration's row of links. A tab is
  * dotted when its area has a non-zero badge, Home when anything is unread.
  */
 function tabBarOf(shell: Shell, areas: readonly NavArea[], unread: boolean): TabBarItem[] {
@@ -291,7 +292,7 @@ function tabBarOf(shell: Shell, areas: readonly NavArea[], unread: boolean): Tab
           {
             key,
             href: first.href,
-            label: first.label,
+            label: area.label,
             current: area.current,
             dot: area.count !== null,
             ...(first.coreIcon ? { coreIcon: first.coreIcon } : { icon: first.icon! }),
@@ -302,7 +303,7 @@ function tabBarOf(shell: Shell, areas: readonly NavArea[], unread: boolean): Tab
     shell === "staff"
       ? STAFF_TAB_AREAS.flatMap(({ key, area }) => {
           const found = areas.find((a) => a.id === area);
-          // The tab shows the area's main page's icon and name (the Roster's is "Students").
+          // The tab is named for its area and shows its main page's icon (Duties' Active plan).
           return tab(key, found, found?.pages[0]);
         })
       : STUDENT_TAB_PAGES.flatMap(({ key, href }) => tab(key, areas.find((a) => a.href === href)));

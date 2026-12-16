@@ -53,3 +53,13 @@ less readable than cards that already match Home).
   Component); the shell, not the page, owns the button. Adding a card or an action needs no change
   in the Core.
 - Onboarding's tour is rewritten for the new Navigation; already onboarded Users don't see it again.
+
+## Amendment: Duties takes the Students tab; the Roster is reached through Administration
+
+Staff on phones reach Duties daily but had no tab for it, while Students, Groups and Clubs are
+opened less often and are also found through search. So the staff tab bar is Home, Live board,
+Roll calls, Duties and the account menu, each tab named for its area. Administration's row of
+categories (open to every staff member) ends with links to Students, Groups and Clubs, so on a phone
+the Roster is reached from the account menu through Administration. These links are not
+Administration categories: search already lists the Roster's pages, and they keep their own place
+in the sidebar.

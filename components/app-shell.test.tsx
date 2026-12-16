@@ -654,7 +654,7 @@ function tabBar(opts: Parameters<typeof shell>[0] = {}) {
 }
 
 test("on a phone, a staff member's bar has four named links and the account menu, on any page", () => {
-  for (const path of ["/board", "/students/12", "/inbox", "/duties"]) {
+  for (const path of ["/board", "/students/12", "/inbox", "/duties/archive"]) {
     cleanup();
     layout.path = path;
     const bar = tabBar();
@@ -662,7 +662,7 @@ test("on a phone, a staff member's bar has four named links and the account menu
       ["Home", "/home"],
       ["Live board", "/board"],
       ["Roll calls", "/attendance"],
-      ["Students", "/students"],
+      ["Duties", "/duties"],
     ]);
     expect(within(bar).getByText("account slot")).toBeTruthy();
     expect(within(bar).getAllByRole("link").every((l) => l.textContent === "")).toBe(true);
@@ -698,7 +698,7 @@ test("there is no 9-dot button or bottom sheet on a phone", async () => {
   const bar = tabBar();
 
   expect(document.querySelector('[data-tour="apps-dock"]')).toBeNull();
-  await userEvent.setup().click(within(bar).getByRole("link", { name: "Students" }));
+  await userEvent.setup().click(within(bar).getByRole("link", { name: "Duties" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 

@@ -261,7 +261,7 @@ describe("The phone's tab bar (ADR 0016)", () => {
     ["nav.home", "/home"],
     ["nav.board", "/board"],
     ["attendance.nav.rollCalls", "/attendance"],
-    ["nav.students", "/students"],
+    ["duties.name", "/duties"],
     ["nav.account", null],
   ];
   const STUDENT_TABS = [
@@ -279,9 +279,11 @@ describe("The phone's tab bar (ADR 0016)", () => {
     ["/submissions", "/board"],
     ["/attendance/12", "/attendance"],
     ["/attendance/report", "/attendance"],
-    ["/students/12/plan", "/students"],
-    ["/groups", "/students"],
-    ["/duties", null],
+    ["/duties", "/duties"],
+    ["/duties/draft", "/duties"],
+    ["/duties/archive", "/duties"],
+    ["/students/12/plan", null],
+    ["/groups", null],
     ["/inbox", null],
     ["/admin", null],
   ] as const;
@@ -317,8 +319,7 @@ describe("The phone's tab bar (ADR 0016)", () => {
       attendance: { "/attendance": { n: 1, label: "1 open" } },
       duties: { "/duties": { n: 3, label: "3 unassigned" } },
     };
-    // Duties has no tab, so its count shows nowhere on the bar.
-    expect(dots(nav("staff", "/students", { counts, unread: 1 }))).toEqual(["home", "board", "attendance"]);
+    expect(dots(nav("staff", "/students", { counts, unread: 1 }))).toEqual(["home", "board", "attendance", "duties"]);
     expect(dots(nav("staff", "/students", { counts: { schedules: {} } }))).toEqual([]);
     expect(dots(nav("student", "/me", { counts: { duties: { "/me/duties": { n: 1, label: "1 change" } } } }))).toEqual(["duties"]);
   });
