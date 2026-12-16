@@ -36,16 +36,33 @@ export function errorToMessage(e: unknown): Message {
   return { key: "errors.generic" };
 }
 
-/** Wraps a Server Action body: turns thrown errors / Supabase errors into a form message. */
-export async function runAction(fn: () => Promise<void>): Promise<ActionState> {
+/**
+ * Wraps a non-form Server Action body: returns the result (or `{}` for void) on success, lets
+ * Next.js `redirect()`/`notFound()` errors propagate, and turns any other error into `{ error }`.
+ */
+export async function guardAction(fn: () => Promise<void>): Promise<{ error?: Message }>;
+export async function guardAction<T extends Record<string, unknown>>(
+  fn: () => Promise<T>,
+): Promise<Partial<T> & { error?: Message }>;
+export async function guardAction<T extends Record<string, unknown>>(
+  fn: () => Promise<T | void>,
+): Promise<(Partial<T> & { error?: Message }) | { error?: Message }> {
   try {
-    await fn();
-    return { ok: true };
+    const result = await fn();
+    return (result ?? {}) as Partial<T> & { error?: Message };
   } catch (e) {
     // Let Next.js redirect()/notFound() errors propagate.
     if (e && typeof e === "object" && "digest" in e) throw e;
     return { error: errorToMessage(e) };
   }
+}
+
+/** Wraps a Server Action body: turns thrown errors / Supabase errors into a form message. */
+export async function runAction(fn: () => Promise<void>): Promise<ActionState> {
+  return guardAction(async () => {
+    await fn();
+    return { ok: true };
+  });
 }
 
 /** What a Supabase query resolves to, as far as `check` cares. */

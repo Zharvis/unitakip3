@@ -38,23 +38,93 @@ const createdFacilityIds: number[] = [];
 const createdUserIds: string[] = [];
 
 afterAll(async () => {
-  // Delete test users first so profile FKs / authored rows don't block facility cleanup.
+  const errors: string[] = [];
+  const note = (what: string) => ({ error }: { error: { message: string } | null }) => {
+    if (error) errors.push(`${what}: ${error.message}`);
+  };
+
   for (const id of createdUserIds) {
-    await fx.db.auth.admin.deleteUser(id);
+    note(`user ${id}`)(await fx.db.auth.admin.deleteUser(id));
   }
+
   if (createdFacilityIds.length > 0) {
-    await fx.db.from("roll_calls").delete().in("facility_id", createdFacilityIds);
-    await fx.db.from("holiday_periods").delete().in("facility_id", createdFacilityIds);
-    await fx.db.from("notifications").delete().in("facility_id", createdFacilityIds);
-    await fx.db.from("scheduled_notifications").delete().in("facility_id", createdFacilityIds);
-    await fx.db.from("announcements").delete().in("facility_id", createdFacilityIds);
-    await fx.db.from("duty_plans").delete().in("facility_id", createdFacilityIds);
-    await fx.db.from("duty_types").delete().in("facility_id", createdFacilityIds);
-    await fx.db.from("duty_areas").delete().in("facility_id", createdFacilityIds);
-    await fx.db.from("students").delete().in("facility_id", createdFacilityIds);
-    await fx.db.from("groups").delete().in("facility_id", createdFacilityIds);
-    await fx.db.from("locations").delete().in("facility_id", createdFacilityIds);
-    await fx.db.from("facilities").delete().in("id", createdFacilityIds);
+    // Detach any remaining facility-bound profiles (e.g. if setupFixtures afterAll runs after this).
+    note("detach facility profiles")(
+      await fx.db
+        .from("profiles")
+        .update({ role: "pending", student_id: null, roll_call_taker: false, facility_id: null })
+        .in("facility_id", createdFacilityIds),
+    );
+
+    // Attendance children (roll_calls restrict roll_call_titles/marks; roll_call_students restrict marks).
+    note("roll_call_students")(
+      await fx.db.from("roll_call_students").delete().in("facility_id", createdFacilityIds),
+    );
+    note("roll_calls")(await fx.db.from("roll_calls").delete().in("facility_id", createdFacilityIds));
+    note("roll_call_mark_locations")(
+      await fx.db.from("roll_call_mark_locations").delete().in("facility_id", createdFacilityIds),
+    );
+    note("roll_call_titles")(
+      await fx.db.from("roll_call_titles").delete().in("facility_id", createdFacilityIds),
+    );
+    // Seeded marks are protected from direct delete while the Facility exists; they cascade on Facility delete.
+    note("custom roll_call_marks")(
+      await fx.db.from("roll_call_marks").delete().in("facility_id", createdFacilityIds).is("key", null),
+    );
+
+    // Duties children.
+    note("duty_assignments")(
+      await fx.db.from("duty_assignments").delete().in("facility_id", createdFacilityIds),
+    );
+    note("duty_plans")(await fx.db.from("duty_plans").delete().in("facility_id", createdFacilityIds));
+    note("duty_types")(await fx.db.from("duty_types").delete().in("facility_id", createdFacilityIds));
+    note("duty_areas")(await fx.db.from("duty_areas").delete().in("facility_id", createdFacilityIds));
+
+    // Schedules children (those referencing locations must go before locations).
+    note("student_exceptions")(
+      await fx.db.from("student_exceptions").delete().in("facility_id", createdFacilityIds),
+    );
+    note("student_schedule_entries")(
+      await fx.db.from("student_schedule_entries").delete().in("facility_id", createdFacilityIds),
+    );
+    note("group_schedule_entries")(
+      await fx.db.from("group_schedule_entries").delete().in("facility_id", createdFacilityIds),
+    );
+    note("group_plan_archives")(
+      await fx.db.from("group_plan_archives").delete().in("facility_id", createdFacilityIds),
+    );
+    note("uni_plan_submissions")(
+      await fx.db.from("uni_plan_submissions").delete().in("facility_id", createdFacilityIds),
+    );
+    note("student_uni_plan_changes")(
+      await fx.db.from("student_uni_plan_changes").delete().in("facility_id", createdFacilityIds),
+    );
+    note("holiday_periods")(
+      await fx.db.from("holiday_periods").delete().in("facility_id", createdFacilityIds),
+    );
+
+    // Core children.
+    note("announcement_dismissals")(
+      await fx.db.from("announcement_dismissals").delete().in("facility_id", createdFacilityIds),
+    );
+    note("announcements")(await fx.db.from("announcements").delete().in("facility_id", createdFacilityIds));
+    note("notifications")(await fx.db.from("notifications").delete().in("facility_id", createdFacilityIds));
+    note("scheduled_notifications")(
+      await fx.db.from("scheduled_notifications").delete().in("facility_id", createdFacilityIds),
+    );
+    note("cycles")(await fx.db.from("cycles").delete().in("facility_id", createdFacilityIds));
+    note("students")(await fx.db.from("students").delete().in("facility_id", createdFacilityIds));
+    note("groups")(await fx.db.from("groups").delete().in("facility_id", createdFacilityIds));
+    // System locations are protected while the Facility exists; they cascade on Facility delete.
+    note("custom locations")(
+      await fx.db.from("locations").delete().in("facility_id", createdFacilityIds).is("role", null),
+    );
+
+    note("facilities")(await fx.db.from("facilities").delete().in("id", createdFacilityIds));
+  }
+
+  if (errors.length > 0) {
+    throw new Error(`E2E cleanup failed:\n${errors.join("\n")}`);
   }
 });
 

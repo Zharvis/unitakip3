@@ -6,7 +6,11 @@
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Rate bands'));
 select pg_temp.create_student_account(pg_temp.fx('ada')) as ada_user \gset
 
-select pg_temp.assert_eq((select count(*) from public.attendance_settings), 1::bigint, 'one row');
+select pg_temp.assert_eq(
+  (select count(*) from public.attendance_settings where facility_id = pg_temp.default_facility_id()),
+  1::bigint,
+  'one row'
+);
 select pg_temp.assert_raises(
   format('insert into public.attendance_settings (facility_id) values (%s)', pg_temp.default_facility_id()),
   'a second row for the same Facility is refused', '23505');

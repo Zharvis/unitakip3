@@ -178,6 +178,16 @@ describe("Locations, Holiday mode, Holiday periods, and Uni plans expected from 
     await location.update(fadminA, facLocAId, { name: renamedFacA, color: "#111111" });
     expect((await getLocations(staffA)).find((l) => l.id === facLocAId)?.name).toBe(renamedFacA);
     expect((await getLocations(staffB)).find((l) => l.id === facLocBId)?.name).toBe("Facility");
+
+    // Service-role helpers accept optional facilityId to scope explicitly without RLS.
+    const [svcLocsA, svcBoardLocsB] = await Promise.all([
+      getLocations(fx.db, facA.id),
+      board.locations(fx.db, facB.id),
+    ]);
+    expect(svcLocsA.every((l) => l.facility_id === facA.id)).toBe(true);
+    expect(svcLocsA.some((l) => l.id === createdA)).toBe(true);
+    expect(svcBoardLocsB.some((l) => l.id === createdB)).toBe(true);
+    expect(svcBoardLocsB.some((l) => l.id === createdA)).toBe(false);
   });
 
   test("Holiday mode, Holiday periods, and Uni plans expected from are independent per Facility", async () => {

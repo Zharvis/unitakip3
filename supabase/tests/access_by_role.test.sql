@@ -101,6 +101,7 @@ select pg_temp.assert_eq(
         'attendance_copy_facility_settings',
         'attendance_seed_facility',
         'board_at_for_facility',
+        'can_read_roll_call',
         'cancel_scheduled_notification',
         'claim_due_scheduled_notifications',
         'dispatch_scheduled_notifications',

@@ -239,6 +239,15 @@ describe("System console Facility lifecycle & atomic default seeding", () => {
       .select()
       .single()
       .throwOnError();
+    await fx.db
+      .from("roll_call_titles")
+      .insert({
+        facility_id: sourceFac.id,
+        name: "Retired Title",
+        position: 3,
+        retired_at: new Date().toISOString(),
+      })
+      .throwOnError();
 
     const { present: srcPresent, absent: srcAbsent, excused: srcExcused } = await fx.seededMarks(sourceFac.id);
     await fx.db.from("roll_call_marks").update({ name: "Here", code: "h", color: "#15803d" }).eq("id", srcPresent.id).throwOnError();
@@ -400,13 +409,13 @@ describe("System console Facility lifecycle & atomic default seeding", () => {
 
     const { data: dstTitles } = await fx.db
       .from("roll_call_titles")
-      .select("name, position")
+      .select("name, position, retired_at")
       .eq("facility_id", targetFac.id)
       .order("position")
       .throwOnError();
     expect(dstTitles).toEqual([
-      { name: "Morning", position: 1 },
-      { name: "Evening", position: 2 },
+      { name: "Morning", position: 1, retired_at: null },
+      { name: "Evening", position: 2, retired_at: null },
     ]);
 
     const { data: dstMarks } = await fx.db

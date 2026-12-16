@@ -217,6 +217,9 @@ describe("Roster, Cycles, and Search index isolation", () => {
 
     // Groups & memberships
     expect((await groups.getGroups(staffA)).some((g) => g.id === grpBId)).toBe(false);
+    const svcGroupsA = await groups.getGroups(fx.db, facA.id);
+    expect(svcGroupsA.some((g) => g.id === grpAId)).toBe(true);
+    expect(svcGroupsA.some((g) => g.id === grpBId)).toBe(false);
     expect(await groups.detailByPublicId(staffA, "group", grpAPublicId)).not.toBeNull();
     expect(await groups.detail(staffA, "group", grpBId)).toBeNull();
     await expect(groups.setGroup(staffA, stuBId, grpAId)).rejects.toEqual(failsWith("errors.invalidSelection"));

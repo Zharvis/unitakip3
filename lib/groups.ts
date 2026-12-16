@@ -130,8 +130,10 @@ async function setGroupOf(supabase: Supabase, studentIds: number[], groupId: num
  * Outside a render (Server Actions) every call queries. RLS scopes it: staff read all, a Student
  * account only its own Group and Clubs.
  */
-export const getGroups = cache(async (supabase: Supabase) => {
-  const { data } = check(await supabase.from("groups").select("id, public_id, name, color, kind").order("name"));
+const getGroupsCached = cache(async (supabase: Supabase, facilityId: number | undefined) => {
+  let query = supabase.from("groups").select("id, public_id, name, color, kind");
+  if (facilityId !== undefined) query = query.eq("facility_id", idArg(facilityId));
+  const { data } = check(await query.order("name"));
   return data.map((g) => ({
     id: g.id,
     publicId: g.public_id,
@@ -140,6 +142,10 @@ export const getGroups = cache(async (supabase: Supabase) => {
     kind: g.kind,
   }));
 });
+
+export function getGroups(supabase: Supabase, facilityId?: number) {
+  return getGroupsCached(supabase, facilityId);
+}
 
 /** Lists Groups or Clubs of `kind`, by name, with their Core fields and member counts. */
 export async function list(supabase: Supabase, kind: GroupKind): Promise<GroupListItem[]> {
