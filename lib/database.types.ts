@@ -2097,6 +2097,7 @@ export type Database = {
         Returns: string
       }
       generate_public_id: { Args: Record<PropertyKey, never>; Returns: string }
+      get_facility_code: { Args: Record<PropertyKey, never>; Returns: string }
       holiday_at: {
         Args: { p_at?: string }
         Returns: {
@@ -2181,8 +2182,16 @@ export type Database = {
         Args: { p_assignments: Json; p_published_at: string; p_title: string }
         Returns: number
       }
+      regenerate_facility_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       reject_uni_plan_submission: {
         Args: { p_id: number; p_reason?: string }
+        Returns: undefined
+      }
+      remove_pending_user_from_facility: {
+        Args: { p_id: string }
         Returns: undefined
       }
       resolve_notification_audience: {

@@ -11,6 +11,7 @@ import {
   canTakeRollCalls,
   hasAppAccess,
   homePath,
+  isFacilityAdminRole,
   isRole,
   isRollCallTaker,
   linkedStudentId,
@@ -195,7 +196,7 @@ export async function resolveStaffAccess(supabase: Supabase): Promise<StaffAcces
 /** Like requireStaff, but also requires a Facility admin (`facility_admin` or legacy `admin`) in an active Facility. */
 export async function requireFacilityAdmin() {
   const ctx = await requireStaff();
-  if (ctx.staff.role !== "facility_admin" && ctx.staff.role !== "admin") {
+  if (!isFacilityAdminRole(ctx.staff.role)) {
     throw new UserError("errors.adminOnly");
   }
   return ctx;

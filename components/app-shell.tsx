@@ -75,6 +75,8 @@ export type ShellSessionData = {
   grants?: readonly Grant[];
   pendingUsers: number;
   unread: number;
+  /** The signed-in User's active Facility name, displayed subtly in Navigation. */
+  facilityName?: string | null;
   /** The Administration categories this User may open (`administrationCategories(isAdmin)`), offered as pages by the palette. */
   administration?: readonly AdministrationCategory[];
 };
@@ -100,12 +102,12 @@ const ShellSessionContext = createContext<{
   setData: () => {},
 });
 
-/** Streams server-fetched counts, admin flag, and unread count into the prerendered shell. */
-export function ShellSessionSync({ counts, isAdmin, grants, pendingUsers, unread, administration }: ShellSessionData) {
+/** Streams server-fetched counts, admin flag, Facility name, and unread count into the prerendered shell. */
+export function ShellSessionSync({ counts, isAdmin, grants, pendingUsers, unread, facilityName, administration }: ShellSessionData) {
   const { setData } = use(ShellSessionContext);
   useEffect(() => {
-    setData({ counts, isAdmin, grants, pendingUsers, unread, administration });
-  }, [counts, isAdmin, grants, pendingUsers, unread, administration, setData]);
+    setData({ counts, isAdmin, grants, pendingUsers, unread, facilityName, administration });
+  }, [counts, isAdmin, grants, pendingUsers, unread, facilityName, administration, setData]);
   return null;
 }
 
@@ -486,6 +488,9 @@ function ShellChrome({
             </Button>
           )}
         </div>
+        {session.facilityName && (
+          <p className="truncate px-4 pb-1 text-xs font-medium text-mute">{session.facilityName}</p>
+        )}
         {sidebarBody(mdUp && docked)}
       </aside>
 
@@ -499,6 +504,9 @@ function ShellChrome({
             </DrawerClose>
             <Wordmark href={landing} />
           </div>
+          {session.facilityName && (
+            <p className="truncate px-4 pb-1 text-xs font-medium text-mute">{session.facilityName}</p>
+          )}
           {sidebarBody(true)}
         </DrawerContent>
       </Drawer>

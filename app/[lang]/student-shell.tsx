@@ -66,14 +66,24 @@ const loadStudent = cache(async () => {
     welcome,
     name: t("common.fullName", { first: data.first_name, last: data.last_name }),
     email: user.email,
+    facilityName: user.facilityName,
     grants: grantsOf(user),
     unread,
   };
 });
 
 async function StudentSessionBridge() {
-  const { unread, grants } = await loadStudent();
-  return <ShellSessionSync counts={{}} isAdmin={false} grants={grants} pendingUsers={0} unread={unread} />;
+  const { unread, grants, facilityName } = await loadStudent();
+  return (
+    <ShellSessionSync
+      counts={{}}
+      isAdmin={false}
+      grants={grants}
+      pendingUsers={0}
+      unread={unread}
+      facilityName={facilityName}
+    />
+  );
 }
 
 async function StudentNotificationBell() {
@@ -82,7 +92,7 @@ async function StudentNotificationBell() {
 }
 
 async function StudentMenu() {
-  const { name, email, firstName, welcome } = await loadStudent();
+  const { name, email, facilityName, firstName, welcome } = await loadStudent();
   return (
     <>
       <PushLocaleSync />
@@ -90,6 +100,7 @@ async function StudentMenu() {
       <UserMenu
         name={name}
         email={email}
+        facilityName={facilityName}
         vapidPublicKey={getVapidPublicKey()}
       />
     </>

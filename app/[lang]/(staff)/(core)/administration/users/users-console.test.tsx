@@ -5,7 +5,7 @@ import { UsersConsole, type AdminUser } from "./users-console";
 
 const actions = vi.hoisted(() => ({
   setRoles: vi.fn(async (changes: { id: string }[]) => ({ done: changes.map((c) => c.id) })),
-  deletePendingUser: vi.fn(async () => ({})),
+  removePendingUserFromFacility: vi.fn(async () => ({})),
   setRollCallTaker: vi.fn(async () => ({})),
 }));
 vi.mock("./actions", () => actions);
@@ -25,7 +25,7 @@ const user = (over: Partial<AdminUser> & Pick<AdminUser, "id" | "name" | "role">
 });
 
 const ADA = user({ id: "u-ada", name: "Ada", role: "staff" });
-const BORA = user({ id: "u-bora", name: "Bora", role: "admin" });
+const BORA = user({ id: "u-bora", name: "Bora", role: "facility_admin" });
 const CEM = user({ id: "u-cem", name: "Cem", role: "student", studentId: 7, student: { name: "Cem", active: true } });
 const DENIZ = user({ id: "u-deniz", name: "Deniz", role: "pending" });
 const EFE = user({ id: "u-efe", name: "Efe", role: "pending" });
@@ -61,9 +61,9 @@ test("the role editor opens on the saved role, with focus on it, and Save waits 
 });
 
 test.each([
-  { name: "Ada", pick: /^Admin/, question: /^Make Ada an admin\?/, role: "admin" },
-  { name: "Bora", pick: /^Staff/, question: /^Remove admin rights from Bora\?/, role: "staff" },
-])("giving or taking admin rights asks first: $name to $role", async ({ name, pick, question, role }) => {
+  { name: "Ada", pick: /^Facility admin/, question: /^Make Ada a facility admin\?/, role: "facility_admin" },
+  { name: "Bora", pick: /^Staff/, question: /^Remove facility admin rights from Bora\?/, role: "staff" },
+])("giving or taking facility admin rights asks first: $name to $role", async ({ name, pick, question, role }) => {
   const ui = setup();
   const roles = await openEditor(ui, name);
   await ui.click(within(roles).getByRole("radio", { name: pick }));
@@ -158,20 +158,20 @@ test("Escape closes the Student list, not the editor, before focus has moved int
   expect(screen.getByRole("radiogroup", { name: "Role for Ada" })).toBeTruthy();
 });
 
-test("deleting a waiting account asks first, then deletes it and moves focus to the next row", async () => {
+test("removing a waiting account from the facility asks first, then removes it and moves focus to the next row", async () => {
   const ui = setup();
 
-  await ui.click(screen.getByRole("button", { name: "Delete Deniz" }));
-  const asked = await screen.findByRole("alertdialog", { name: /^Delete Deniz\?/ });
+  await ui.click(screen.getByRole("button", { name: "Remove Deniz from facility" }));
+  const asked = await screen.findByRole("alertdialog", { name: /^Remove Deniz from this facility\?/ });
   await ui.click(within(asked).getByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-  expect(actions.deletePendingUser).not.toHaveBeenCalled();
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Delete Deniz" }));
+  expect(actions.removePendingUserFromFacility).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Remove Deniz from facility" }));
 
-  await ui.click(screen.getByRole("button", { name: "Delete Deniz" }));
-  await ui.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
-  await waitFor(() => expect(actions.deletePendingUser).toHaveBeenCalledExactlyOnceWith("u-deniz"));
-  await waitFor(() => expect(screen.queryByRole("button", { name: "Delete Deniz" })).toBeNull());
+  await ui.click(screen.getByRole("button", { name: "Remove Deniz from facility" }));
+  await ui.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove from facility" }));
+  await waitFor(() => expect(actions.removePendingUserFromFacility).toHaveBeenCalledExactlyOnceWith("u-deniz"));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Remove Deniz from facility" })).toBeNull());
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Approve Efe as staff" })));
 });
 
@@ -198,4 +198,16 @@ test("the select-all box is mixed while only some waiting accounts are picked", 
 
   await ui.click(all);
   expect(all.getAttribute("aria-checked")).toBe("false");
+});
+
+test("displays a legacy admin user as Facility admin and opens their role editor on Facility admin", async () => {
+  const legacyAdmin = user({ id: "u-legacy", name: "Legacy", role: "admin" });
+  render(<UsersConsole pending={[]} users={[legacyAdmin]} selfId="u-self" unlinked={[]} />);
+  const ui = userEvent.setup();
+
+  expect(screen.getByText("Facility admin")).toBeTruthy();
+  const roles = await openEditor(ui, "Legacy");
+  expect(within(roles).getByRole("radio", { name: /^Facility admin/ }).getAttribute("aria-checked")).toBe("true");
+  expect(within(roles).queryByRole("radio", { name: /^Admin/ })).toBeNull();
+  expect(within(roles).queryByRole("radio", { name: /^System admin/ })).toBeNull();
 });

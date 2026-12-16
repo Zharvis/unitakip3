@@ -5,7 +5,7 @@ import { SettingSummary, SettingsGroup, SettingsGroups } from "@/components/sett
 import { ListSkeleton } from "@/components/skeleton";
 import { ThemePicker } from "@/components/theme-picker";
 import { PageHeader } from "@/components/ui";
-import { hasAppAccess } from "@/lib/access";
+import { hasAppAccess, isFacilityAdminRole } from "@/lib/access";
 import { requireStudent, requireUser } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { buildNotificationSettingsGroups } from "@/lib/notifications";
@@ -52,7 +52,10 @@ async function Sections() {
           <SettingSummary label={t("settings.email")} value={user.email} />
         </div>
         <div className="py-3">
-          <SettingSummary label={t("settings.role")} value={t(`roles.${user.role}`)} />
+          <SettingSummary
+            label={t("settings.role")}
+            value={t(`roles.${isFacilityAdminRole(user.role) ? "facility_admin" : user.role}`)}
+          />
         </div>
       </SettingsGroup>
       <SettingsGroup id="language" title={t("settings.language")}>

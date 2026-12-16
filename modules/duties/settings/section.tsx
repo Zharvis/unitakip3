@@ -22,6 +22,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { I18n } from "@/lib/i18n/core";
 import type { SettingsSectionProps } from "@/modules/registry";
+import { isFacilityAdminRole } from "@/lib/access";
 import { groupByDutyArea } from "../duty-order";
 import * as catalog from "../duty-types";
 import {
@@ -43,7 +44,7 @@ import { RetireDutyTypeButton } from "./retire-button";
  */
 export async function DutiesSettings({ supabase, i18n, viewer }: SettingsSectionProps) {
   const { t } = i18n;
-  const isAdmin = viewer.role === "admin";
+  const isAdmin = isFacilityAdminRole(viewer.role);
   const [areas, types, counts] = await Promise.all([
     catalog.dutyAreas(supabase),
     catalog.dutyTypes(supabase),

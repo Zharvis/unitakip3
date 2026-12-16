@@ -1,4 +1,4 @@
-import type { Role } from "@/lib/access";
+import { isFacilityAdminRole, type Role } from "@/lib/access";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
@@ -14,7 +14,7 @@ const ROLE_ORDER: Record<Role, number> = { facility_admin: 0, admin: 0, staff: 1
  */
 export async function AdminConsole() {
   const [{ supabase, staff }, { t, f, locale }] = await Promise.all([requireStaff(), getI18n()]);
-  if (staff.role !== "admin") notFound();
+  if (!isFacilityAdminRole(staff.role)) notFound();
 
   const { profiles, unlinkedStudents } = await users.listForAdmin(supabase);
   const unlinked: LinkableStudent[] = unlinkedStudents.map((s) => ({
@@ -22,7 +22,9 @@ export async function AdminConsole() {
     name: t("common.fullName", { first: s.firstName, last: s.lastName }),
   }));
 
-  const rows: AdminUser[] = profiles.map((u) => ({
+  const rows: AdminUser[] = profiles
+    .filter((u) => u.role !== "system_admin")
+    .map((u) => ({
     id: u.id,
     name: u.fullName || u.email,
     email: u.fullName ? u.email : null,

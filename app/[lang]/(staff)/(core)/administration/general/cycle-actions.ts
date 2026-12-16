@@ -4,12 +4,12 @@
 // Every action enforces admin role before delegating to lib/cycles-server.ts (where RLS applies).
 import { refresh } from "next/cache";
 import { idField, runAction, type ActionState } from "@/lib/action";
-import { requireAdmin } from "@/lib/auth";
+import { requireFacilityAdmin } from "@/lib/auth";
 import * as cycles from "@/lib/cycles-server";
 
-function admin(run: (supabase: Awaited<ReturnType<typeof requireAdmin>>["supabase"]) => Promise<unknown>): Promise<ActionState> {
+function admin(run: (supabase: Awaited<ReturnType<typeof requireFacilityAdmin>>["supabase"]) => Promise<unknown>): Promise<ActionState> {
   return runAction(async () => {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireFacilityAdmin();
     await run(supabase);
     refresh();
   });
