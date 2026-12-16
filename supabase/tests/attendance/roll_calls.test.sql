@@ -16,7 +16,7 @@ select pg_temp.remember('old', pg_temp.create_student('Old', 'Rollcall', false))
 select pg_temp.remember('evening', pg_temp.create_roll_call_title('Evening roll call'));
 select pg_temp.remember('retired_title', pg_temp.create_roll_call_title('Old check'));
 update public.roll_call_titles set retired_at = now() where id = pg_temp.fx('retired_title');
-insert into public.roll_call_marks (name, code, color, position, retired_at) values (pg_temp.unique_name('Gone'), 'ωg', '#123456', 99, now());
+insert into public.roll_call_marks (facility_id, name, code, color, position, retired_at) values (pg_temp.default_facility_id(), pg_temp.unique_name('Gone'), 'ωg', '#123456', 99, now());
 select pg_temp.remember('gone', (select max(id) from public.roll_call_marks));
 
 -- ─────────────────────────────────────────────────────────────

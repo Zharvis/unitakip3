@@ -42,14 +42,16 @@ export function seedSavedRollCalls({
   studentId: number;
   markId: number;
 }) {
-  psql(`with rc as (
-      insert into public.roll_calls (title_id, public_id, status, started_at, saved_at)
-      select ${Number(titleId)}, public.generate_public_id(), 'saved', '${new Date(lastStartedAt).toISOString()}'::timestamptz - make_interval(mins => g), now()
-      from generate_series(0, ${Number(count) - 1}) g
-      returning id
+  psql(`with title as (
+      select facility_id from public.roll_call_titles where id = ${Number(titleId)}
+    ), rc as (
+      insert into public.roll_calls (facility_id, title_id, public_id, status, started_at, saved_at)
+      select title.facility_id, ${Number(titleId)}, public.generate_public_id(), 'saved', '${new Date(lastStartedAt).toISOString()}'::timestamptz - make_interval(mins => g), now()
+      from title, generate_series(0, ${Number(count) - 1}) g
+      returning id, facility_id
     )
-    insert into public.roll_call_students (roll_call_id, student_id, mark_id)
-    select id, ${Number(studentId)}, ${Number(markId)} from rc;`);
+    insert into public.roll_call_students (facility_id, roll_call_id, student_id, mark_id)
+    select facility_id, id, ${Number(studentId)}, ${Number(markId)} from rc;`);
 }
 
 /** Runs `sql` with triggers off (`session_replication_role = replica`). */

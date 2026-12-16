@@ -412,7 +412,10 @@ describe("Rate band levels", () => {
     before = (await lists.rateLevels(staff))!;
   });
   afterAll(async () => {
-    await fx.db.from("attendance_settings").update({ yellow_from: before.lower, green_from: before.upper }).eq("id", 1);
+    const { data: fac } = await fx.db.from("facilities").select("id").order("id").limit(1).single();
+    if (fac) {
+      await fx.db.from("attendance_settings").update({ yellow_from: before.lower, green_from: before.upper }).eq("facility_id", fac.id);
+    }
   });
 
   test("start at 75% (yellow from) and 90% (green from)", async () => {
@@ -446,7 +449,7 @@ describe("Rate band levels", () => {
 
   test("the database refuses invalid levels written past the data layer", async () => {
     for (const bad of [{ yellow_from: 72 }, { green_from: 105 }, { yellow_from: 90, green_from: 90 }, { yellow_from: 95, green_from: 90 }]) {
-      const { error } = await admin.from("attendance_settings").update(bad).eq("id", 1);
+      const { error } = await admin.from("attendance_settings").update(bad).gt("facility_id", 0);
       expect(error?.code).toBe("23514");
     }
   });

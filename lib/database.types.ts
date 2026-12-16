@@ -151,25 +151,33 @@ export type Database = {
       }
       attendance_settings: {
         Row: {
+          facility_id: number
           green_from: number
-          id: number
           updated_at: string
           yellow_from: number
         }
         ComputedFields: never
         Insert: {
+          facility_id: number
           green_from?: number
-          id?: number
           updated_at?: string
           yellow_from?: number
         }
         Update: {
+          facility_id?: number
           green_from?: number
-          id?: number
           updated_at?: string
           yellow_from?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "attendance_settings_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: true
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cycles: {
         Row: {
@@ -1129,6 +1137,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          facility_id: number
           id: number
           location_id: number
           mark_id: number
@@ -1139,6 +1148,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          facility_id?: number
           id?: never
           location_id: number
           mark_id: number
@@ -1148,6 +1158,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          facility_id?: number
           id?: never
           location_id?: number
           mark_id?: number
@@ -1163,18 +1174,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "roll_call_mark_locations_location_id_fkey"
-            columns: ["location_id"]
-            isOneToOne: true
-            referencedRelation: "locations"
+            foreignKeyName: "roll_call_mark_locations_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "roll_call_mark_locations_mark_id_fkey"
-            columns: ["mark_id"]
+            foreignKeyName: "roll_call_mark_locations_location_facility_fkey"
+            columns: ["location_id", "facility_id"]
+            isOneToOne: true
+            referencedRelation: "locations"
+            referencedColumns: ["id", "facility_id"]
+          },
+          {
+            foreignKeyName: "roll_call_mark_locations_mark_facility_fkey"
+            columns: ["mark_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "roll_call_marks"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
           {
             foreignKeyName: "roll_call_mark_locations_updated_by_fkey"
@@ -1191,6 +1209,7 @@ export type Database = {
           color: string
           created_at: string
           created_by: string | null
+          facility_id: number
           id: number
           key: string | null
           name: string
@@ -1206,6 +1225,7 @@ export type Database = {
           color?: string
           created_at?: string
           created_by?: string | null
+          facility_id?: number
           id?: never
           key?: string | null
           name: string
@@ -1220,6 +1240,7 @@ export type Database = {
           color?: string
           created_at?: string
           created_by?: string | null
+          facility_id?: number
           id?: never
           key?: string | null
           name?: string
@@ -1235,6 +1256,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_call_marks_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
             referencedColumns: ["id"]
           },
           {
@@ -1254,6 +1282,7 @@ export type Database = {
           block_location_id: number | null
           block_location_name: string | null
           block_source: string | null
+          facility_id: number
           id: number
           mark_id: number | null
           mark_prefilled: boolean
@@ -1271,6 +1300,7 @@ export type Database = {
           block_location_id?: number | null
           block_location_name?: string | null
           block_source?: string | null
+          facility_id?: number
           id?: never
           mark_id?: number | null
           mark_prefilled?: boolean
@@ -1287,6 +1317,7 @@ export type Database = {
           block_location_id?: number | null
           block_location_name?: string | null
           block_source?: string | null
+          facility_id?: number
           id?: never
           mark_id?: number | null
           mark_prefilled?: boolean
@@ -1298,11 +1329,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "roll_call_students_mark_id_fkey"
-            columns: ["mark_id"]
+            foreignKeyName: "roll_call_students_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_call_students_mark_facility_fkey"
+            columns: ["mark_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "roll_call_marks"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
           {
             foreignKeyName: "roll_call_students_marked_by_fkey"
@@ -1312,25 +1350,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "roll_call_students_roll_call_id_fkey"
-            columns: ["roll_call_id"]
+            foreignKeyName: "roll_call_students_roll_call_facility_fkey"
+            columns: ["roll_call_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "roll_call_summaries"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
           {
-            foreignKeyName: "roll_call_students_roll_call_id_fkey"
-            columns: ["roll_call_id"]
+            foreignKeyName: "roll_call_students_roll_call_facility_fkey"
+            columns: ["roll_call_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "roll_calls"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
           {
-            foreignKeyName: "roll_call_students_student_id_fkey"
-            columns: ["student_id"]
+            foreignKeyName: "roll_call_students_student_facility_fkey"
+            columns: ["student_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "students"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
         ]
       }
@@ -1338,6 +1376,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          facility_id: number
           id: number
           name: string
           position: number
@@ -1349,6 +1388,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          facility_id?: number
           id?: never
           name: string
           position?: number
@@ -1359,6 +1399,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          facility_id?: number
           id?: never
           name?: string
           position?: number
@@ -1375,6 +1416,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "roll_call_titles_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "roll_call_titles_updated_by_fkey"
             columns: ["updated_by"]
             isOneToOne: false
@@ -1387,6 +1435,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          facility_id: number
           id: number
           public_id: string
           saved_at: string | null
@@ -1404,6 +1453,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          facility_id?: number
           id?: never
           public_id: string
           saved_at?: string | null
@@ -1420,6 +1470,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          facility_id?: number
           id?: never
           public_id?: string
           saved_at?: string | null
@@ -1442,6 +1493,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "roll_calls_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "roll_calls_saved_by_fkey"
             columns: ["saved_by"]
             isOneToOne: false
@@ -1456,11 +1514,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "roll_calls_title_id_fkey"
-            columns: ["title_id"]
+            foreignKeyName: "roll_calls_title_facility_fkey"
+            columns: ["title_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "roll_call_titles"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
           {
             foreignKeyName: "roll_calls_updated_by_fkey"
@@ -1929,6 +1987,7 @@ export type Database = {
       roll_call_summaries: {
         Row: {
           counts: Json | null
+          facility_id: number
           id: number
           public_id: string
           saved_at: string | null
@@ -1946,6 +2005,13 @@ export type Database = {
         ComputedFields: never
         Relationships: [
           {
+            foreignKeyName: "roll_calls_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "roll_calls_started_by_fkey"
             columns: ["started_by"]
             isOneToOne: false
@@ -1953,11 +2019,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "roll_calls_title_id_fkey"
-            columns: ["title_id"]
+            foreignKeyName: "roll_calls_title_facility_fkey"
+            columns: ["title_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "roll_call_titles"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
         ]
       }
@@ -1982,6 +2048,10 @@ export type Database = {
         Args: { p_group: number; p_name?: string }
         Returns: number
       }
+      attendance_seed_facility: {
+        Args: { p_facility_id: number }
+        Returns: undefined
+      }
       batch_update_roll_call_marks: {
         Args: { p_edits: Json }
         Returns: {
@@ -1991,6 +2061,18 @@ export type Database = {
       }
       board_at: {
         Args: { p_at?: string }
+        Returns: {
+          ends_at: string
+          group_id: number
+          location_id: number
+          source: string
+          starts_at: string
+          student_id: number
+          title: string
+        }[]
+      }
+      board_at_for_facility: {
+        Args: { p_at?: string; p_facility_id: number }
         Returns: {
           ends_at: string
           group_id: number
@@ -2166,6 +2248,10 @@ export type Database = {
         }[]
       }
       leave_facility: { Args: Record<PropertyKey, never>; Returns: undefined }
+      location_in_facility: {
+        Args: { p_facility_id: number; p_location_id: number }
+        Returns: boolean
+      }
       lock_duty_plan_round_order: {
         Args: { p_facility_id: number }
         Returns: undefined
@@ -2318,7 +2404,11 @@ export type Database = {
         Returns: Json
       }
       roll_call_prefill_mark: {
-        Args: { p_block_source: string; p_location_id: number }
+        Args: {
+          p_block_source: string
+          p_facility_id?: number
+          p_location_id: number
+        }
         Returns: number
       }
       roll_call_roster: {

@@ -5,13 +5,15 @@
 select pg_temp.remember('home', pg_temp.create_location('Home'));
 select pg_temp.remember('camp', pg_temp.create_location('Camp'));
 with m as (
-  insert into public.roll_call_marks (name, color, code, position)
-  values (pg_temp.unique_name('Ev'), '#336699', 'zq', (select max(position) + 1 from public.roll_call_marks))
+  insert into public.roll_call_marks (facility_id, name, color, code, position)
+  values (pg_temp.default_facility_id(), pg_temp.unique_name('Ev'), '#336699', 'zq',
+    (select max(position) + 1 from public.roll_call_marks where facility_id = pg_temp.default_facility_id()))
   returning id)
 select pg_temp.remember('ev', id) from m;
 with m as (
-  insert into public.roll_call_marks (name, color, code, position)
-  values (pg_temp.unique_name('Trip'), '#996633', 'zr', (select max(position) + 1 from public.roll_call_marks))
+  insert into public.roll_call_marks (facility_id, name, color, code, position)
+  values (pg_temp.default_facility_id(), pg_temp.unique_name('Trip'), '#996633', 'zr',
+    (select max(position) + 1 from public.roll_call_marks where facility_id = pg_temp.default_facility_id()))
   returning id)
 select pg_temp.remember('trip', id) from m;
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Prefill'));

@@ -119,6 +119,7 @@ export function setupFixtures() {
     if (created.cycles.length) note("cycles")(await db.from("cycles").delete().in("id", created.cycles));
     if (created.locations.length) note("locations")(await db.from("locations").delete().in("id", created.locations));
     if (created.facilities.length) {
+      note("facility roll calls")(await db.from("roll_calls").delete().in("facility_id", created.facilities));
       note("facility holiday periods")(await db.from("holiday_periods").delete().in("facility_id", created.facilities));
       note("facility notifications")(await db.from("notifications").delete().in("facility_id", created.facilities));
       note("facility scheduled notifications")(
@@ -435,11 +436,20 @@ export function setupFixtures() {
      * A Roll call title, at the end of the list. Roll calls started under it are deleted with it,
      * so a test that starts its Roll calls under its own titles leaves nothing behind.
      */
-    async rollCallTitle(name = "Roll call", { retired = false } = {}): Promise<Row<"roll_call_titles">> {
+    async rollCallTitle(
+      name = "Roll call",
+      { retired = false, facilityId }: { retired?: boolean; facilityId?: number } = {},
+    ): Promise<Row<"roll_call_titles">> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
       const row = must(
         await db
           .from("roll_call_titles")
-          .insert({ name: uniqueName(name), position: 1000 + created.rollCallTitles.length, retired_at: retired ? new Date().toISOString() : null })
+          .insert({
+            name: uniqueName(name),
+            position: 1000 + created.rollCallTitles.length,
+            retired_at: retired ? new Date().toISOString() : null,
+            facility_id: resolvedFacilityId,
+          })
           .select()
           .single(),
         `roll call title ${name}`,
@@ -449,7 +459,11 @@ export function setupFixtures() {
     },
 
     /** A Roll call mark at the end of the list. Use it only in Roll calls under `rollCallTitle`s. */
-    async rollCallMark(name = "Late", { color = "#7c3aed", retired = false } = {}): Promise<Row<"roll_call_marks">> {
+    async rollCallMark(
+      name = "Late",
+      { color = "#7c3aed", retired = false, facilityId }: { color?: string; retired?: boolean; facilityId?: number } = {},
+    ): Promise<Row<"roll_call_marks">> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
       const row = must(
         await db
           .from("roll_call_marks")
@@ -459,6 +473,7 @@ export function setupFixtures() {
             color,
             position: 1000 + created.rollCallMarks.length,
             retired_at: retired ? new Date().toISOString() : null,
+            facility_id: resolvedFacilityId,
           })
           .select()
           .single(),
@@ -473,24 +488,43 @@ export function setupFixtures() {
      * started at `startedAt`: for reads of saved marks from outside Attendance, such as student Home.
      */
     async savedRollCall(studentId: number, markId: number, startedAt: string): Promise<number> {
+      const resolvedFacilityId = await studentFacilityId(studentId);
       const title = must(
-        await db.from("roll_call_titles").insert({ name: uniqueName("Saved"), position: 1000 + created.rollCallTitles.length }).select().single(),
+        await db
+          .from("roll_call_titles")
+          .insert({ name: uniqueName("Saved"), position: 1000 + created.rollCallTitles.length, facility_id: resolvedFacilityId })
+          .select()
+          .single(),
         "roll call title",
       );
       created.rollCallTitles.push(title.id);
       const { id } = must(
-        await db.from("roll_calls").insert({ title_id: title.id, public_id: GENERATED_PUBLIC_ID }).select("id").single(),
+        await db
+          .from("roll_calls")
+          .insert({ title_id: title.id, public_id: GENERATED_PUBLIC_ID, facility_id: resolvedFacilityId })
+          .select("id")
+          .single(),
         "roll call",
       );
-      must(await db.from("roll_call_students").insert({ roll_call_id: id, student_id: studentId, mark_id: markId }).select(), "roll call student");
+      must(
+        await db
+          .from("roll_call_students")
+          .insert({ roll_call_id: id, student_id: studentId, mark_id: markId, facility_id: resolvedFacilityId })
+          .select(),
+        "roll call student",
+      );
       must(await db.from("roll_calls").update({ status: "saved" }).eq("id", id).select(), "saved roll call");
       backdateRollCalls({ [id]: startedAt });
       return id;
     },
 
-    /** The seeded Roll call marks (present, absent, excused), by key. */
-    async seededMarks(): Promise<Record<"present" | "absent" | "excused", Row<"roll_call_marks">>> {
-      const rows = must(await db.from("roll_call_marks").select().not("key", "is", null), "seeded marks");
+    /** The seeded Roll call marks (present, absent, excused), by key, for `facilityId` (default active Facility if omitted). */
+    async seededMarks(facilityId?: number): Promise<Record<"present" | "absent" | "excused", Row<"roll_call_marks">>> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      const rows = must(
+        await db.from("roll_call_marks").select().eq("facility_id", resolvedFacilityId).not("key", "is", null),
+        "seeded marks",
+      );
       return Object.fromEntries(rows.map((m) => [m.key, m])) as Record<"present" | "absent" | "excused", Row<"roll_call_marks">>;
     },
 
@@ -518,6 +552,8 @@ export function setupFixtures() {
       created.facilities.push(row.id);
       const { error: schedulesSeedErr } = await db.rpc("schedules_seed_facility", { p_facility_id: row.id });
       if (schedulesSeedErr) throw new Error(`Fixture facility ${name} schedules seed failed: ${schedulesSeedErr.message}`);
+      const { error: attendanceSeedErr } = await db.rpc("attendance_seed_facility", { p_facility_id: row.id });
+      if (attendanceSeedErr) throw new Error(`Fixture facility ${name} attendance seed failed: ${attendanceSeedErr.message}`);
       const { error: dutiesSeedErr } = await db.rpc("duties_seed_facility", { p_facility_id: row.id });
       if (dutiesSeedErr) throw new Error(`Fixture facility ${name} duties seed failed: ${dutiesSeedErr.message}`);
       return row;
