@@ -209,8 +209,8 @@ end $body$;
 
 -- 7. Core SQL auth helpers across active Facility, inactive Facility, unassigned pending, and system_admin.
 select pg_temp.act_as_owner();
-select pg_temp.create_student('Active', 'Taker') as stu_active \gset
-select pg_temp.create_student('InactiveFac', 'Taker') as stu_inactive_fac \gset
+select pg_temp.create_student('Active', 'Taker', true, false, :fac_a) as stu_active \gset
+select pg_temp.create_student('InactiveFac', 'Taker', true, false, :fac_b) as stu_inactive_fac \gset
 select pg_temp.create_user('student', :fac_a) as u_student_a \gset
 update public.profiles set student_id = :stu_active where id = :'u_student_a';
 update public.profiles set roll_call_taker = true where id = :'u_student_a';

@@ -262,41 +262,50 @@ create function pg_temp.create_student(
   p_first_name text default 'Test',
   p_last_name text default 'Student',
   p_is_active boolean default true,
-  p_outside_paused boolean default false
+  p_outside_paused boolean default false,
+  p_facility_id bigint default pg_temp.default_facility_id()
 )
 returns bigint
 language sql
 as $$
-  insert into public.students (first_name, last_name, is_active, outside_paused)
-  values (p_first_name, p_last_name, p_is_active, p_outside_paused)
+  insert into public.students (first_name, last_name, is_active, outside_paused, facility_id)
+  values (p_first_name, p_last_name, p_is_active, p_outside_paused, p_facility_id)
   returning id
 $$;
 
 -- A Group (kind = 'group'), optionally with members.
-create function pg_temp.create_group(p_name text default 'Group', p_members bigint[] default '{}')
+create function pg_temp.create_group(
+  p_name text default 'Group',
+  p_members bigint[] default '{}',
+  p_facility_id bigint default pg_temp.default_facility_id()
+)
 returns bigint
 language plpgsql
 as $$
 declare
   v_id bigint;
 begin
-  insert into public.groups (name) values (pg_temp.unique_name(p_name)) returning id into v_id;
-  insert into public.group_members (group_id, student_id) select v_id, unnest(p_members);
+  insert into public.groups (name, facility_id) values (pg_temp.unique_name(p_name), p_facility_id) returning id into v_id;
+  insert into public.group_members (group_id, student_id, facility_id) select v_id, unnest(p_members), p_facility_id;
   return v_id;
 end;
 $$;
 
 -- A Club (a group with kind = 'club', see docs/CONTEXT.md), optionally with members. Add Club
 -- plan entries with pg_temp.add_group_entry: Groups and Clubs share the plan-entry table.
-create function pg_temp.create_club(p_name text default 'Club', p_members bigint[] default '{}')
+create function pg_temp.create_club(
+  p_name text default 'Club',
+  p_members bigint[] default '{}',
+  p_facility_id bigint default pg_temp.default_facility_id()
+)
 returns bigint
 language plpgsql
 as $$
 declare
   v_id bigint;
 begin
-  insert into public.groups (name, kind) values (pg_temp.unique_name(p_name), 'club') returning id into v_id;
-  insert into public.group_members (group_id, student_id) select v_id, unnest(p_members);
+  insert into public.groups (name, kind, facility_id) values (pg_temp.unique_name(p_name), 'club', p_facility_id) returning id into v_id;
+  insert into public.group_members (group_id, student_id, facility_id) select v_id, unnest(p_members), p_facility_id;
   return v_id;
 end;
 $$;
@@ -373,13 +382,14 @@ as $$
   where id = 1
 $$;
 
--- A Student account: a User with the `student` role, linked to `p_student`. Returns the user's id.
+-- A Student account: a User with the `student` role, linked to `p_student` in its Facility. Returns the user's id.
 create function pg_temp.create_student_account(p_student bigint)
 returns uuid
 language plpgsql
 as $$
 declare
-  v_user uuid := pg_temp.create_user('student');
+  v_facility_id bigint := (select facility_id from public.students where id = p_student);
+  v_user        uuid := pg_temp.create_user('student', v_facility_id);
 begin
   update public.profiles set student_id = p_student where id = v_user;
   return v_user;

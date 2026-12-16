@@ -176,7 +176,7 @@ async function notifyAnnouncementPosted(
   }
 
   for (const target of targets) {
-    await coreSender.send({ ...base, ...target });
+    await coreSender.send({ ...base, ...target, facilityId: row.facility_id });
   }
 }
 

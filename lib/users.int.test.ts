@@ -18,6 +18,9 @@ const extraUsers = new Set<string>();
 const failsWith = (key: string) => expect.objectContaining({ constructor: UserError, key });
 
 async function createDisposablePendingUser(): Promise<string> {
+  const { data: fac, error: facErr } = await fx.db.from("facilities").select("id").order("id").limit(1).single();
+  if (facErr || !fac) throw new Error(`Default facility lookup failed: ${facErr?.message ?? "none"}`);
+
   const { data, error } = await fx.db.auth.admin.createUser({
     email: `int-del-${randomUUID()}@example.test`,
     password: randomUUID(),
@@ -26,6 +29,9 @@ async function createDisposablePendingUser(): Promise<string> {
   });
   if (error || !data.user) throw new Error(`Disposable pending user failed: ${error?.message ?? "no user"}`);
   extraUsers.add(data.user.id);
+
+  const { error: attachErr } = await fx.db.from("profiles").update({ facility_id: fac.id }).eq("id", data.user.id);
+  if (attachErr) throw new Error(`Disposable pending user attach failed: ${attachErr.message}`);
   return data.user.id;
 }
 

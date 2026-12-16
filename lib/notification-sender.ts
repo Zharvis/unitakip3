@@ -42,6 +42,8 @@ export type SendInput = {
   params?: Record<string, Json | undefined>;
   link: string;
   settleKey?: string;
+  /** Target Facility id; scopes audience resolution and stored inbox rows. */
+  facilityId?: number;
 };
 
 export type ScheduleInput = Omit<SendInput, "settleKey"> & {
@@ -67,12 +69,12 @@ export type NotificationSender = {
    */
   schedule(input: ScheduleInput): Promise<ScheduledNotificationRow>;
   /** Cancels this source's pending scheduled Notifications with `settleKey`; returns how many. */
-  cancel(settleKey: string): Promise<number>;
+  cancel(settleKey: string, facilityId?: number): Promise<number>;
   /**
    * Settles this source's unsettled Notifications matching `settleKey` across all recipients
    * without modifying `read_at`. Best-effort: any failure is logged and resolves to `0`.
    */
-  settle(settleKey: string): Promise<number>;
+  settle(settleKey: string, facilityId?: number): Promise<number>;
 };
 
 /** Creates the Notification sender bound to `source`. */
@@ -119,17 +121,25 @@ export function createNotificationSender(
       return scheduleNotification(db(), source.id, input);
     },
 
-    async cancel(settleKey) {
+    async cancel(settleKey, facilityId) {
       const { data } = check(
-        await db().rpc("cancel_scheduled_notification", { p_module: source.id, p_cancel_key: settleKey }),
+        await db().rpc("cancel_scheduled_notification", {
+          p_module: source.id,
+          p_cancel_key: settleKey,
+          ...(facilityId !== undefined ? { p_facility_id: facilityId } : {}),
+        }),
       );
       return data;
     },
 
-    async settle(settleKey) {
+    async settle(settleKey, facilityId) {
       try {
         const { data } = check(
-          await db().rpc("settle_notifications", { p_module: source.id, p_settle_key: settleKey }),
+          await db().rpc("settle_notifications", {
+            p_module: source.id,
+            p_settle_key: settleKey,
+            ...(facilityId !== undefined ? { p_facility_id: facilityId } : {}),
+          }),
         );
         return data;
       } catch (error) {
@@ -158,6 +168,7 @@ function notificationRpcParams(module: string, input: SendInput) {
     p_params: (input.params ?? {}) as Json,
     p_link: input.link,
     p_settle_key: input.settleKey,
+    ...(input.facilityId !== undefined ? { p_facility_id: input.facilityId } : {}),
   };
 }
 

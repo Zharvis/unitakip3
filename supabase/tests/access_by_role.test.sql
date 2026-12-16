@@ -34,23 +34,23 @@ select pg_temp.assert(
   'staff see the student on the board'
 );
 select pg_temp.assert_eq((select count(*) from public.app_settings), 1::bigint, 'staff read the settings row');
-update public.app_settings set updated_at = now() where id;
+update public.app_settings set updated_at = now() where facility_id = pg_temp.default_facility_id();
 select pg_temp.act_as_owner();
-select pg_temp.assert((select updated_at < now() from public.app_settings), 'staff cannot change the settings');
+select pg_temp.assert((select updated_at < now() from public.app_settings where facility_id = pg_temp.default_facility_id()), 'staff cannot change the settings');
 
 -- Admin: can change the facility settings row.
 select pg_temp.act_as_admin();
-update public.app_settings set updated_at = now() where id;
+update public.app_settings set updated_at = now() where facility_id = pg_temp.default_facility_id();
 select pg_temp.act_as_owner();
-select pg_temp.assert((select updated_at = now() from public.app_settings), 'admin can change the settings');
+select pg_temp.assert((select updated_at = now() from public.app_settings where facility_id = pg_temp.default_facility_id()), 'admin can change the settings');
 
 -- Facility admin: equivalent to admin during the expand phase.
 select pg_temp.act_as_owner();
-update public.app_settings set updated_at = now() - interval '1 hour' where id;
+update public.app_settings set updated_at = now() - interval '1 hour' where facility_id = pg_temp.default_facility_id();
 select pg_temp.act_as_facility_admin();
-update public.app_settings set updated_at = now() where id;
+update public.app_settings set updated_at = now() where facility_id = pg_temp.default_facility_id();
 select pg_temp.act_as_owner();
-select pg_temp.assert((select updated_at = now() from public.app_settings), 'facility_admin can change the settings');
+select pg_temp.assert((select updated_at = now() from public.app_settings where facility_id = pg_temp.default_facility_id()), 'facility_admin can change the settings');
 
 -- System admin: platform-only, receives no operational access.
 select pg_temp.act_as_system_admin() as sysadmin \gset

@@ -59,7 +59,9 @@ insert into public.locations (id, name, color) overriding system value values
 -- ─────────────────────────────────────────────────────────────
 -- Students: 12, each with a different week
 -- ─────────────────────────────────────────────────────────────
-insert into public.students (id, first_name, last_name, notes, outside_paused) overriding system value values
+insert into public.students (id, facility_id, first_name, last_name, notes, outside_paused) overriding system value
+select s.id, (select id from public.facilities order by id limit 1), s.first_name, s.last_name, s.notes, s.outside_paused
+from (values
   (1,  'Anna',   'Becker',   null,                                         false),
   (2,  'Jonas',  'Schmidt',  null,                                         false),
   (3,  'Lea',    'Wagner',   'Allergic to nuts.',                          false),
@@ -71,7 +73,8 @@ insert into public.students (id, first_name, last_name, notes, outside_paused) o
   (9,  'Elif',   'Kaya',     null,                                         false),
   (10, 'Noah',   'Fischer',  'Gap year: no uni plan.',                     false),
   (11, 'Zeynep', 'Arslan',   null,                                         false),
-  (12, 'Ben',    'Weber',    'Internship this term: uni plan paused.',     true);
+  (12, 'Ben',    'Weber',    'Internship this term: uni plan paused.',     true)
+) as s(id, first_name, last_name, notes, outside_paused);
 
 update public.profiles
 set role = 'student',
@@ -145,11 +148,14 @@ insert into public.student_schedule_entries (student_id, weekday, start_time, en
 -- Groups and Clubs and their active weekly plans (plus an Archived plan on Football). A student
 -- is in at most one Group (Study hall) and any number of Clubs.
 -- ─────────────────────────────────────────────────────────────
-insert into public.groups (id, name, color, description, kind) overriding system value values
-  (1, 'Football',   '#4b853e', 'Training twice a week in the sports hall.', 'club'),
-  (2, 'Study hall', '#b65928', 'Supervised homework time.',                 'group'),
-  (3, 'Choir',      '#ad4b71', null,                                        'club'),
-  (4, 'Swimming',   '#068683', 'At the public pool.',                       'club');
+insert into public.groups (id, facility_id, name, color, description, kind) overriding system value
+select g.id, (select id from public.facilities order by id limit 1), g.name, g.color, g.description, g.kind
+from (values
+  (1, 'Football',   '#4b853e', 'Training twice a week in the sports hall.', 'club'::public.group_kind),
+  (2, 'Study hall', '#b65928', 'Supervised homework time.',                 'group'::public.group_kind),
+  (3, 'Choir',      '#ad4b71', null,                                        'club'::public.group_kind),
+  (4, 'Swimming',   '#068683', 'At the public pool.',                       'club'::public.group_kind)
+) as g(id, name, color, description, kind);
 
 insert into public.group_members (group_id, student_id) values
   (1, 2), (1, 4), (1, 6), (1, 10),
