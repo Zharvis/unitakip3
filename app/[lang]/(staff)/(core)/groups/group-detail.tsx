@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, Plus, Trash2, UserPlus } from "lucide-react";
+import { isFacilityAdminRole } from "@/lib/access";
 import { requireStaff } from "@/lib/auth";
 import { parsePublicId } from "@/lib/action";
 import * as groups from "@/lib/groups";
@@ -49,7 +50,7 @@ async function Group({ kind, params }: Props) {
   if (publicId === null) notFound();
   const [{ supabase, staff }, i18n] = await Promise.all([requireStaff(), getI18n()]);
   const { t, f } = i18n;
-  const isAdmin = staff.role === "admin";
+  const isAdmin = isFacilityAdminRole(staff.role);
 
   const group = await groups.detailByPublicId(supabase, kind, publicId);
   if (!group) notFound();

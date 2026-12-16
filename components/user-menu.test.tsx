@@ -68,7 +68,7 @@ const trigger = () => screen.getByRole("button", { name: "nav.account" });
 
 test("the avatar shows the initials and opens a named panel with the account and its actions", async () => {
   const user = userEvent.setup();
-  render(<UserMenu name="Ada Lovelace" email="ada@example.com" isAdmin administration />);
+  render(<UserMenu name="Ada Lovelace" email="ada@example.com" facilityName="Oak House" isAdmin administration />);
   expect(trigger().textContent).toBe("AL");
   expect(trigger().getAttribute("aria-expanded")).toBe("false");
 
@@ -77,6 +77,7 @@ test("the avatar shows the initials and opens a named panel with the account and
   const panel = await screen.findByRole("dialog", { name: "Ada Lovelace" });
   expect(trigger().getAttribute("aria-expanded")).toBe("true");
   expect(panel.textContent).toContain("ada@example.com");
+  expect(panel.textContent).toContain("Oak House");
   expect(panel.textContent).toContain("nav.roleAdmin");
   expect(screen.getByRole("link", { name: "nav.administration" }).getAttribute("href")).toBe("/administration");
   expect(screen.getByRole("link", { name: "nav.administration" }).getAttribute("aria-current")).toBe("page");

@@ -3,7 +3,7 @@
 // The Settings actions for Duties' Duty areas and Duty types catalog. Each checks the admin role
 // itself: the page showing the form is no guarantee of who calls the action.
 import { refresh } from "next/cache";
-import { requireAdmin } from "@/lib/auth";
+import { requireFacilityAdmin } from "@/lib/auth";
 import { idField, runAction, str, type ActionState } from "@/lib/action";
 import * as catalog from "../duty-types";
 
@@ -19,9 +19,9 @@ const dutyTypeInput = (form: FormData) => ({
   areaId: form.get("areaId") ? idField(form, "areaId") : undefined,
 });
 
-function admin(run: (supabase: Awaited<ReturnType<typeof requireAdmin>>["supabase"]) => Promise<unknown>) {
+function admin(run: (supabase: Awaited<ReturnType<typeof requireFacilityAdmin>>["supabase"]) => Promise<unknown>) {
   return runAction(async () => {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireFacilityAdmin();
     await run(supabase);
     refresh();
   });

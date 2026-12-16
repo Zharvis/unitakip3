@@ -28,6 +28,11 @@ export function hasAppAccess(role: Role) {
   return role === "staff" || role === "facility_admin" || role === "admin";
 }
 
+/** True when `role` holds Facility admin privileges (`facility_admin`, or legacy `admin` during expand). */
+export function isFacilityAdminRole(role: Role) {
+  return role === "facility_admin" || role === "admin";
+}
+
 /**
  * Where a user belongs: System admins on `/system`, users without an active Facility in the waiting
  * room (`/waiting`), staff/Facility admins in an active Facility on Home (`/home`), active linked

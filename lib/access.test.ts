@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "vitest";
-import { hasAppAccess, homePath, isPublicPath, movedPath, movedUrl } from "@/lib/access";
+import { hasAppAccess, homePath, isFacilityAdminRole, isPublicPath, movedPath, movedUrl } from "@/lib/access";
 
 describe("isPublicPath", () => {
   it("lets signed-out visitors open the landing page", () => {
@@ -26,6 +26,19 @@ describe("hasAppAccess", () => {
     { role: "system_admin" as const, expected: false },
   ])("returns $expected for $role", ({ role, expected }) => {
     expect(hasAppAccess(role)).toBe(expected);
+  });
+});
+
+describe("isFacilityAdminRole", () => {
+  test.each([
+    { role: "facility_admin" as const, expected: true },
+    { role: "admin" as const, expected: true },
+    { role: "staff" as const, expected: false },
+    { role: "student" as const, expected: false },
+    { role: "pending" as const, expected: false },
+    { role: "system_admin" as const, expected: false },
+  ])("returns $expected for $role", ({ role, expected }) => {
+    expect(isFacilityAdminRole(role)).toBe(expected);
   });
 });
 

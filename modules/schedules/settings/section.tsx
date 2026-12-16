@@ -16,6 +16,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Radio, RadioGroup } from "@/components/ui/radio";
 import { DateField } from "@/components/date-time-inputs";
 import type { SettingsSectionProps } from "@/modules/registry";
+import { isFacilityAdminRole } from "@/lib/access";
 import { getLocations, getSettings } from "../data";
 import * as holiday from "../holiday";
 import {
@@ -32,7 +33,7 @@ import { LocationRows } from "./locations";
  */
 export async function SchedulesSettings({ supabase, i18n, viewer }: SettingsSectionProps) {
   const { t, f } = i18n;
-  const isAdmin = viewer.role === "admin";
+  const isAdmin = isFacilityAdminRole(viewer.role);
   const [settings, periods, locations] = await Promise.all([
     getSettings(supabase),
     holiday.list(supabase),

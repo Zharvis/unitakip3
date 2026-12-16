@@ -4,6 +4,7 @@
 // (`attention`, which also gives the navigation its count badges); the part is hidden while nothing waits.
 import Link from "next/link";
 import { AlertCircle } from "lucide-react";
+import { isFacilityAdminRole } from "@/lib/access";
 import { needsAttention, staffHomePart, type AttentionItem, type StaffHomeContext } from "@/lib/staff-home";
 import * as users from "@/lib/users";
 import { Card } from "@/components/ui";
@@ -16,7 +17,7 @@ export const needsAttentionPart = (moduleItems: ModuleAttention) =>
     id: "needs-attention",
     order: 10,
     async load(ctx) {
-      const isAdmin = ctx.viewer.role === "admin";
+      const isAdmin = isFacilityAdminRole(ctx.viewer.role);
       const [items, pending] = await Promise.all([moduleItems(ctx), isAdmin ? users.countPending(ctx.supabase) : 0]);
       const row = needsAttention(items, {
         isAdmin,

@@ -1,4 +1,5 @@
 import { Suspense, cache } from "react";
+import { isFacilityAdminRole } from "@/lib/access";
 import { requireStaff } from "@/lib/auth";
 import { AppShell, ShellSessionSync } from "@/components/app-shell";
 import { NotificationBell } from "@/components/notification-bell";
@@ -55,7 +56,7 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
 /** The signed-in staff member and the counts the shell shows; loaded once per request. */
 const loadSession = cache(async () => {
   const [{ supabase, staff }, i18n] = await Promise.all([requireStaff(), getI18n()]);
-  const isAdmin = staff.role === "admin";
+  const isAdmin = isFacilityAdminRole(staff.role);
   // The search palette's Students and Groups are not loaded here: it fetches them when it opens
   // (GET /api/search-index), so a page render doesn't read the whole Roster.
   const [counts, pendingUsers, unread, welcome] = await Promise.all([
@@ -68,13 +69,14 @@ const loadSession = cache(async () => {
 });
 
 async function StaffSessionBridge() {
-  const { counts, isAdmin, pendingUsers, unread } = await loadSession();
+  const { staff, counts, isAdmin, pendingUsers, unread } = await loadSession();
   return (
     <ShellSessionSync
       counts={counts}
       isAdmin={isAdmin}
       pendingUsers={pendingUsers}
       unread={unread}
+      facilityName={staff.facilityName}
       administration={administrationCategories(isAdmin)}
     />
   );
@@ -89,6 +91,7 @@ async function SessionMenu() {
       <UserMenu
         name={staff.fullName}
         email={staff.email}
+        facilityName={staff.facilityName}
         isAdmin={isAdmin}
         administration
         vapidPublicKey={getVapidPublicKey()}

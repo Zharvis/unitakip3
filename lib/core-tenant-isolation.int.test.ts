@@ -117,7 +117,7 @@ beforeAll(async () => {
 });
 
 describe("Users console and Student-link isolation", () => {
-  test("listForAdmin, countPending, suggestions, setRoles, setRollCallTaker, and deletePending are scoped to caller Facility", async () => {
+  test("listForAdmin, countPending, suggestions, setRoles, setRollCallTaker, and removePendingFromFacility are scoped to caller Facility", async () => {
     // Matchable student in facB with same name as a pending user in facA must NOT generate a cross-Facility suggestion.
     const stuBMatch = await fx.student({ firstName: "Cross", lastName: "Match", facilityId: facB.id });
     const pendingMatch = await fx.pendingUser(facA.id);
@@ -177,14 +177,20 @@ describe("Users console and Student-link isolation", () => {
       failsWith("errors.invalidSelection"),
     );
 
-    await expect(users.deletePending(fadminA, pendingBUser.id)).rejects.toEqual(failsWith("errors.userAlreadyDeleted"));
-    await expect(users.deletePending(fadminA, unassignedPendingUser.id)).rejects.toEqual(
-      failsWith("errors.userAlreadyDeleted"),
+    await expect(users.removePendingFromFacility(fadminA, pendingBUser.id)).rejects.toEqual(
+      failsWith("errors.userAlreadyRemoved"),
+    );
+    await expect(users.removePendingFromFacility(fadminA, unassignedPendingUser.id)).rejects.toEqual(
+      failsWith("errors.userAlreadyRemoved"),
     );
 
-    // system_admin and inactive Facility admin cannot delete pending or list other users/students.
-    await expect(users.deletePending(sysAdmin, pendingAUser.id)).rejects.toEqual(failsWith("errors.forbidden"));
-    await expect(users.deletePending(fadminInactive, pendingAUser.id)).rejects.toEqual(failsWith("errors.forbidden"));
+    // system_admin and inactive Facility admin cannot remove pending or list other users/students.
+    await expect(users.removePendingFromFacility(sysAdmin, pendingAUser.id)).rejects.toEqual(
+      failsWith("errors.forbidden"),
+    );
+    await expect(users.removePendingFromFacility(fadminInactive, pendingAUser.id)).rejects.toEqual(
+      failsWith("errors.forbidden"),
+    );
     expect((await users.listForAdmin(sysAdmin)).unlinkedStudents).toEqual([]);
     expect((await users.listForAdmin(fadminInactive)).unlinkedStudents).toEqual([]);
   });

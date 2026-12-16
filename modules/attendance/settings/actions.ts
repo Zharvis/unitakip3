@@ -3,7 +3,7 @@
 // The Settings actions for Attendance's Roll call titles and marks and its Rate band levels. Each
 // checks the admin role itself: the page showing the form is no guarantee of who calls the action.
 import { refresh } from "next/cache";
-import { requireAdmin } from "@/lib/auth";
+import { requireFacilityAdmin } from "@/lib/auth";
 import { idField, runAction, str, type ActionState } from "@/lib/action";
 import * as lists from "../lists";
 
@@ -11,9 +11,9 @@ const up = (form: FormData) => str(form, "direction") === "up";
 const retired = (form: FormData) => str(form, "retired") === "true";
 const mark = (form: FormData) => ({ name: str(form, "name"), color: str(form, "color"), code: str(form, "code") });
 
-function admin(run: (supabase: Awaited<ReturnType<typeof requireAdmin>>["supabase"]) => Promise<unknown>) {
+function admin(run: (supabase: Awaited<ReturnType<typeof requireFacilityAdmin>>["supabase"]) => Promise<unknown>) {
   return runAction(async () => {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireFacilityAdmin();
     await run(supabase);
     refresh();
   });

@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin, requireStaff } from "@/lib/auth";
+import { requireFacilityAdmin, requireStaff } from "@/lib/auth";
 import { UserError, idField, optIdField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
 import type { Message } from "@/lib/i18n/core";
 import * as groups from "@/lib/groups";
@@ -14,7 +14,7 @@ import * as students from "@/lib/students";
 /** Creates one Student; the admin stays on the student list. */
 export async function createStudent(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireFacilityAdmin();
     await students.create(supabase, {
       firstName: str(form, "first_name"),
       lastName: str(form, "last_name"),
@@ -28,7 +28,7 @@ export async function createStudents(_p: ActionState, form: FormData): Promise<A
   let added = 0;
   let skipped = 0;
   const res = await runAction(async () => {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireFacilityAdmin();
     ({ added, skipped } = await students.createMany(supabase, String(form.get("list") ?? "")));
     refresh();
   });
@@ -38,7 +38,7 @@ export async function createStudents(_p: ActionState, form: FormData): Promise<A
 
 export async function updateStudent(_p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireFacilityAdmin();
     await students.update(supabase, idField(form, "id"), {
       firstName: str(form, "first_name"),
       lastName: str(form, "last_name"),
@@ -51,7 +51,7 @@ export async function updateStudent(_p: ActionState, form: FormData): Promise<Ac
 
 export async function deleteStudent(_p: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireFacilityAdmin();
     await students.remove(supabase, idField(form, "id"));
   });
   if (res?.error) return res;
@@ -90,7 +90,7 @@ export async function bulkUpdateStudents(_p: ActionState, form: FormData): Promi
       const key = op === "add_group" ? "students.selection.addedToGroup" : "students.selection.removedFromGroup";
       notice = { key, values: { count, group: group.name } };
     } else if (op === "activate" || op === "deactivate") {
-      const { supabase } = await requireAdmin();
+      const { supabase } = await requireFacilityAdmin();
       const count = await students.setActive(supabase, ids, op === "activate");
       const key = op === "activate" ? "students.selection.activated" : "students.selection.deactivated";
       notice = { key, values: { count } };

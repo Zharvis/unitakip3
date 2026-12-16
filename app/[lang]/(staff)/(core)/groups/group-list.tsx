@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Plus } from "lucide-react";
+import { isFacilityAdminRole } from "@/lib/access";
 import { requireStaff } from "@/lib/auth";
 import * as groups from "@/lib/groups";
 import { getI18n } from "@/lib/i18n/server";
@@ -36,7 +37,7 @@ export async function GroupListPage({ kind }: { kind: GroupKind }) {
 async function NewGroupButton({ kind }: { kind: GroupKind }) {
   const { ns } = KIND[kind];
   const [{ staff }, { t }] = await Promise.all([requireStaff(), getI18n()]);
-  if (staff.role !== "admin") return null;
+  if (!isFacilityAdminRole(staff.role)) return null;
   return (
     <DialogButton label={t(`${ns}.new`)} icon={<Plus aria-hidden />} title={t(`${ns}.new`)}>
       <DialogForm action={createGroup.bind(null, kind)} submit={<><Plus aria-hidden />{t("common.add")}</>}>
