@@ -491,6 +491,33 @@ export type Database = {
         }
         Relationships: []
       }
+      facility_join_attempts: {
+        Row: {
+          attempted_at: string
+          id: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempted_at?: string
+          id?: never
+          user_id: string
+        }
+        Update: {
+          attempted_at?: string
+          id?: never
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "facility_join_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_members: {
         Row: {
           created_at: string
@@ -1976,6 +2003,15 @@ export type Database = {
       is_roll_call_taker: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_system_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      join_facility_by_code: {
+        Args: { p_code: string }
+        Returns: {
+          facility_id: number
+          facility_name: string
+          joined: boolean
+        }[]
+      }
+      leave_facility: { Args: Record<PropertyKey, never>; Returns: undefined }
       lock_duty_plan_round_order: {
         Args: Record<PropertyKey, never>
         Returns: undefined
