@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Check, GraduationCap, LoaderCircle, Pencil, Search, Trash2, UserX, X } from "lucide-react";
+import { Check, GraduationCap, LoaderCircle, Pencil, Search, UserMinus, UserX, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { foldForSearch } from "@/lib/search";
 import { Badge, Empty, popupOpenIn } from "@/components/ui";
@@ -14,14 +14,16 @@ import { Radio, RadioGroup } from "@/components/ui/radio";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Toast, type ToastState } from "@/components/toast";
-import { deletePendingUser, setRoles, setRollCallTaker } from "./actions";
-import type { Role } from "@/lib/access";
+import { removePendingUserFromFacility, setRoles, setRollCallTaker } from "./actions";
+import { isFacilityAdminRole, type Role } from "@/lib/access";
 import type { RoleChange } from "@/lib/users";
 import { Tip } from "@/components/ui/tooltip";
 
-/** The roles an admin picks between. Waiting for approval is not a role you give; it's what "Remove access" does. */
-const CHOICES = ["staff", "admin", "student"] as const satisfies readonly Role[];
+/** The roles a facility admin picks between. Waiting for approval is not a role you give; it's what "Remove access" does. */
+const CHOICES = ["staff", "facility_admin", "student"] as const satisfies readonly Role[];
 type Choice = (typeof CHOICES)[number];
+
+const displayRole = (role: Role): Role => (role === "admin" ? "facility_admin" : role);
 
 const ROLE_TONE: Record<Role, "slate" | "amber" | "blue"> = {
   pending: "amber",
@@ -100,8 +102,8 @@ export function UsersConsole({
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<ToastState | null>(null);
   const [query, setQuery] = useState("");
-  // The waiting account whose deletion is being asked about.
-  const [deleting, setDeleting] = useState<AdminUser | null>(null);
+  // The waiting account whose removal from the facility is being asked about.
+  const [removing, setRemoving] = useState<AdminUser | null>(null);
   const [, startTransition] = useTransition();
   const toastId = useRef(0);
   const pendingHeading = useRef<HTMLHeadingElement>(null);
@@ -217,22 +219,22 @@ export function UsersConsole({
       hide: list.map((u) => u.id),
     });
 
-  /** Deletes the pending User `u` entirely, once confirmed. There's no undo: the account is gone. */
-  const deletePending = (u: AdminUser) => {
+  /** Removes the pending User `u` from this Facility once confirmed (preserving their auth account). */
+  const removePending = (u: AdminUser) => {
     setBusy((b) => new Set([...b, u.id]));
     setOpen((cur) => (cur === u.id ? null : cur));
     focusPast([u.id]);
     setHidden((h) => new Set([...h, u.id]));
     setPicked((p) => without(p, [u.id]));
     startTransition(async () => {
-      const res = await deletePendingUser(u.id);
+      const res = await removePendingUserFromFacility(u.id);
       setBusy((b) => without(b, [u.id]));
       if (res.error) {
         setHidden((h) => without(h, [u.id]));
         say("error", t.message(res.error));
         return;
       }
-      say("ok", t("admin.toast.deleted", { name: u.name }));
+      say("ok", t("admin.toast.removedFromFacility", { name: u.name }));
     });
   };
 
@@ -245,10 +247,10 @@ export function UsersConsole({
           ? t("admin.toast.approvedStudent", { name: u.name, student: student?.name ?? "" })
           : role === "staff"
             ? t("admin.toast.approvedStaff", { name: u.name })
-            : t("admin.toast.roleChanged", { name: u.name, role: t(`roles.${role}`) })
+            : t("admin.toast.roleChanged", { name: u.name, role: t(`roles.${displayRole(role)}`) })
         : role === "pending"
           ? t("admin.toast.revoked", { name: u.name })
-          : t("admin.toast.roleChanged", { name: u.name, role: t(`roles.${role}`) });
+          : t("admin.toast.roleChanged", { name: u.name, role: t(`roles.${displayRole(role)}`) });
     apply({
       changes: [{ id: u.id, role, studentId }],
       message,
@@ -386,15 +388,15 @@ export function UsersConsole({
                     <span className="sm:hidden">{t("roles.student")}…</span>
                     <span className="max-sm:hidden">{t("admin.approveStudent")}</span>
                   </Button>
-                  <Tip label={t("common.delete")} describe>
+                  <Tip label={t("admin.removeFromFacility")} describe>
                     <Button
                       variant="dangerIcon"
                       disabled={busy.has(u.id)}
-                      aria-label={t("admin.deleteFor", { name: u.name })}
-                      onClick={() => setDeleting(u)}
+                      aria-label={t("admin.removeFromFacilityFor", { name: u.name })}
+                      onClick={() => setRemoving(u)}
                       className="max-sm:min-h-10 max-sm:min-w-10"
                     >
-                      <Trash2 aria-hidden />
+                      <UserMinus aria-hidden />
                     </Button>
                   </Tip>
                 </span>
@@ -435,7 +437,7 @@ export function UsersConsole({
               >
                 <Who user={u} self={u.id === selfId} />
                 <span className="col-span-full row-start-2 flex flex-wrap items-center gap-1.5 sm:col-span-1 sm:col-start-2 sm:row-start-1">
-                  <Badge tone={ROLE_TONE[u.role]}>{t(`roles.${u.role}`)}</Badge>
+                  <Badge tone={ROLE_TONE[u.role]}>{t(`roles.${displayRole(u.role)}`)}</Badge>
                   {u.role === "student" && <StudentLink user={u} />}
                   {u.role === "student" && u.student?.active && (
                     <TakerSwitch user={u} busy={busy.has(u.id)} onChange={(on) => setTaker(u, on)} />
@@ -467,7 +469,11 @@ export function UsersConsole({
                 {open === u.id &&
                   editor(
                     u,
-                    u.role === "staff" || u.role === "admin" || u.role === "student" ? u.role : "staff",
+                    isFacilityAdminRole(u.role)
+                      ? "facility_admin"
+                      : u.role === "staff" || u.role === "student"
+                        ? u.role
+                        : "staff",
                   )}
               </li>
             ))}
@@ -475,13 +481,13 @@ export function UsersConsole({
         )}
       </section>
 
-      {deleting && (
+      {removing && (
         <ConfirmDialog
-          title={t("admin.confirmDelete", { name: deleting.name })}
-          confirmLabel={t("common.delete")}
+          title={t("admin.confirmRemoveFromFacility", { name: removing.name })}
+          confirmLabel={t("admin.removeFromFacility")}
           variant="danger"
-          onConfirm={() => deletePending(deleting)}
-          onClose={() => setDeleting(null)}
+          onConfirm={() => removePending(removing)}
+          onClose={() => setRemoving(null)}
         />
       )}
       <Toast toast={toast} onClose={() => setToast(null)} />
@@ -579,12 +585,13 @@ function RoleEditor({
     ref.current?.querySelector<HTMLElement>("[aria-checked=true]")?.focus();
   }, []);
 
-  const changed = role !== user.role || (role === "student" && studentId !== String(user.studentId ?? ""));
+  const savedRole = displayRole(user.role);
+  const changed = role !== savedRole || (role === "student" && studentId !== String(user.studentId ?? ""));
   const complete = role !== "student" || studentId !== "";
   const confirm =
-    role === "admin" && user.role !== "admin"
+    isFacilityAdminRole(role) && !isFacilityAdminRole(user.role)
       ? t("admin.confirmMakeAdmin", { name: user.name })
-      : role !== "admin" && user.role === "admin"
+      : !isFacilityAdminRole(role) && isFacilityAdminRole(user.role)
         ? t("admin.confirmRemoveAdmin", { name: user.name })
         : undefined;
 

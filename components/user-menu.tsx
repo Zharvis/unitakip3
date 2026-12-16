@@ -51,12 +51,14 @@ function initials(name: string, email: string, locale: string) {
 export function UserMenu({
   name,
   email,
+  facilityName = null,
   isAdmin = false,
   administration = false,
   vapidPublicKey = null,
 }: {
   name: string;
   email: string;
+  facilityName?: string | null;
   isAdmin?: boolean;
   /** Staff: link to Administration. */
   administration?: boolean;
@@ -121,6 +123,7 @@ export function UserMenu({
             {displayName}
           </PopoverTitle>
           {name && <p className="truncate text-sm text-mute">{email}</p>}
+          {facilityName && <p className="mt-1 truncate text-xs font-medium text-mute">{facilityName}</p>}
           {isAdmin && (
             <p className="mt-1.5 inline-flex rounded-full bg-sunken px-2 text-xs font-bold text-ink">
               {t("nav.roleAdmin")}

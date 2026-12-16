@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { DEFAULT_MARK_COLOR } from "@/lib/color-swatches";
 import type { I18n } from "@/lib/i18n/core";
 import type { SettingsSectionProps } from "@/modules/registry";
+import { isFacilityAdminRole } from "@/lib/access";
 import { board } from "@/modules/schedules";
 import * as lists from "../lists";
 import { isPinnedMark } from "../marking";
@@ -50,7 +51,7 @@ type Action = Parameters<typeof ActionForm>[0]["action"];
  */
 export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSectionProps) {
   const { t } = i18n;
-  const isAdmin = viewer.role === "admin";
+  const isAdmin = isFacilityAdminRole(viewer.role);
   const [{ titles, marks, levels }, locations] = await Promise.all([lists.settings(supabase), board.locations(supabase)]);
   const locationName = new Map(locations.map((l) => [l.id, l.name]));
   // Which mark each linked Location is linked to.

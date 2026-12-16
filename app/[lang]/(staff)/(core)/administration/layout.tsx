@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AdministrationNav } from "@/components/administration-nav";
+import { isFacilityAdminRole } from "@/lib/access";
 import { requireStaff } from "@/lib/auth";
 import { administrationCategories } from "@/modules/registry";
 
@@ -20,5 +21,5 @@ export default function AdministrationLayout({ children }: LayoutProps<"/[lang]/
 
 async function Categories() {
   const { staff } = await requireStaff();
-  return <AdministrationNav categories={administrationCategories(staff.role === "admin")} />;
+  return <AdministrationNav categories={administrationCategories(isFacilityAdminRole(staff.role))} />;
 }

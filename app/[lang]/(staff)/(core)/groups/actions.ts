@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin, requireStaff } from "@/lib/auth";
+import { requireFacilityAdmin, requireStaff } from "@/lib/auth";
 import { UserError, idField, optStr, runAction, str, type ActionState } from "@/lib/action";
 import { KIND, type GroupKind } from "@/lib/group-kind";
 import * as groups from "@/lib/groups";
@@ -13,7 +13,7 @@ import * as groups from "@/lib/groups";
 /** Creates a Group or Club; the admin stays on the list. */
 export async function createGroup(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireFacilityAdmin();
     await groups.create(supabase, kind, {
       name: str(form, "name"),
       color: optStr(form, "color"),
@@ -25,7 +25,7 @@ export async function createGroup(kind: GroupKind, _p: ActionState, form: FormDa
 
 export async function updateGroup(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireFacilityAdmin();
     await groups.update(supabase, kind, idField(form, "id"), {
       name: str(form, "name"),
       color: optStr(form, "color"),
@@ -37,7 +37,7 @@ export async function updateGroup(kind: GroupKind, _p: ActionState, form: FormDa
 
 export async function deleteGroup(kind: GroupKind, _p: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireFacilityAdmin();
     await groups.remove(supabase, kind, idField(form, "id"));
   });
   if (res?.error) return res;

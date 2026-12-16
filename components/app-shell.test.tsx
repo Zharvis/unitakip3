@@ -135,6 +135,7 @@ function shell({
   isAdmin = false,
   pendingUsers = 0,
   unread = 0,
+  facilityName,
   kind = "staff",
   bell = <span>bell slot</span>,
   account = <span>account slot</span>,
@@ -144,6 +145,7 @@ function shell({
   bell?: React.ReactNode;
   account?: React.ReactNode;
   unread?: number;
+  facilityName?: string | null;
   searchHref?: string;
   onEnter?: () => void;
   counts?: React.ComponentProps<typeof ShellSessionSync>["counts"];
@@ -164,6 +166,7 @@ function shell({
           isAdmin={isAdmin}
           pendingUsers={pendingUsers}
           unread={unread}
+          facilityName={facilityName}
           administration={ADMINISTRATION_CATEGORIES.filter((c) => isAdmin || !c.adminOnly)}
         />
       }
@@ -643,6 +646,17 @@ test("an admin sees the pending Users on Administration", async () => {
   const link = await within(aside).findByRole("link", { name: /^Administration.*2 users awaiting approval$/ });
   expect(link.getAttribute("href")).toBe("/administration");
 });
+
+test.each(["staff", "student"] as const)(
+  "the desktop sidebar displays the signed-in %s shell's Facility name subtly",
+  async (kind) => {
+    layout.md = true;
+    layout.xl = true;
+    render(shell({ kind, facilityName: "Oak House" }));
+    const aside = screen.getByRole("complementary", { name: "Sections" });
+    expect(await within(aside).findByText("Oak House")).toBeTruthy();
+  },
+);
 
 /** The phone's floating tab bar. */
 function tabBar(opts: Parameters<typeof shell>[0] = {}) {

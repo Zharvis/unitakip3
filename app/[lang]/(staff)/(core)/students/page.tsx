@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { ListPlus, Plus, UserPlus } from "lucide-react";
+import { isFacilityAdminRole } from "@/lib/access";
 import { requireStaff } from "@/lib/auth";
 import { getGroups } from "@/lib/groups";
 import { groupFilter } from "@/lib/group-kind";
@@ -71,7 +72,7 @@ async function NewStudentButtons({ list }: { list: List }) {
     i18n: { t },
     roster,
   } = await list;
-  if (staff.role !== "admin") return null;
+  if (!isFacilityAdminRole(staff.role)) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
       <DialogButton
@@ -117,7 +118,7 @@ async function StudentList({ list }: { list: List }) {
           <Empty>{i18n.t("students.empty")}</Empty>
         ) : (
           <StudentTable
-            isAdmin={staff.role === "admin"}
+            isAdmin={isFacilityAdminRole(staff.role)}
             groups={groups}
             // A new filter starts a new selection.
             key={`${groupPublicId ?? "all"}-${attention ?? "all"}`}

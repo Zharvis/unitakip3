@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, Trash2 } from "lucide-react";
+import { isFacilityAdminRole } from "@/lib/access";
 import { requireStaff } from "@/lib/auth";
 import { check, parsePublicId } from "@/lib/action";
 import { kindSections } from "@/lib/group-kind";
@@ -121,7 +122,7 @@ async function Student({ params, searchParams }: Pick<Props, "params" | "searchP
           />
         </PanelSlot>
       ) : (
-        <Overview supabase={supabase} isAdmin={staff.role === "admin"} student={student} name={name} groups={groups} memberOf={memberOf} />
+        <Overview supabase={supabase} isAdmin={isFacilityAdminRole(staff.role)} student={student} name={name} groups={groups} memberOf={memberOf} />
       )}
     </div>
   );
