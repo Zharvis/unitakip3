@@ -20,11 +20,11 @@ Students' profiles or schedules.
 
 ### Duty area
 
-A visual section for organizing **Duty types** (e.g. "Kitchen", "Hallway") managed by admins in
+A visual section for organizing **Duty types** (e.g. "Kitchen", "Hallway") managed by Facility admins in
 Administration → Duties (readable by all staff): a unique trimmed name (1–120 characters, case-insensitive trimmed
 uniqueness) and manual display order, with no colour swatch, short code, or retire state. Distinct
 from student **Groups** and Schedules **Locations**. One seeded **default Duty area** (initially
-named "General") always exists: admins can rename and reorder it, but never delete it or move its
+named "General") always exists: Facility admins can rename and reorder it, but never delete it or move its
 default role elsewhere. Deleting any other Duty area moves all of its Duty types (active and
 retired) to the end of the default Duty area in their existing relative order. Duty areas are
 strictly for visual grouping and sorting — on staff views and as headings on a Student account's
@@ -33,7 +33,7 @@ fair-assign.
 
 ### Duty type
 
-One entry in the facility's ordered chore catalog managed by admins in Administration → Duties (`duty_types`,
+One entry in the Facility's ordered chore catalog managed by Facility admins in Administration → Duties (`duty_types`,
 readable by all staff): a unique trimmed name (1–120 characters, case-insensitive trimmed
 uniqueness), a required unique short **code** (1–4 uppercase alphanumeric characters without spaces,
 case-insensitive uniqueness across active and retired Duty types, auto-suggested from the name on

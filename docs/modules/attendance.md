@@ -57,7 +57,7 @@ doesn't change (ADR 0009).
 ### Mark weight
 
 Present is always 100% and absent always 0%; neither can be changed. 0% is not the same as Not
-counted: 0% counts like absent. Excused and every newly added mark start as Not counted. Admins set
+counted: 0% counts like absent. Excused and every newly added mark start as Not counted. Facility admins set
 weights (Administration → Attendance → Marks). Changing a weight changes every rate, past periods included.
 
 ### Attendance rate
@@ -79,14 +79,14 @@ else and still never another student's.
 
 ### Rate band
 
-Both levels are admin settings (Administration → Attendance → Rate bands) in steps of 5%, by default 90% and 75%, the lower always below the
+Both levels are Facility admin settings (Administration → Attendance → Rate bands) in steps of 5%, by default 90% and 75%, the lower always below the
 upper; the unrounded rate decides the band. A Student account sees it on its own rate. Staff see it
 on a student's rate, on the average of each Group's rates and on the average of all shown students'
 rates (each student counts equally, students without a rate are skipped).
 
 ### Roll call taker
 
-Only admins grant or withdraw it; it lapses when the account stops being an active, linked Student
+Only Facility admins grant or withdraw it; it lapses when the account stops being an active, linked Student
 account. A taker starts Roll calls, gives marks and notes (their own row included), adds or removes
 students and saves; they may edit any Roll call while it is open, and none once it is saved. Their
 list shows every open Roll call except those scoped to a Location, which they never see, and, for an
