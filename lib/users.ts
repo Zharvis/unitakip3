@@ -121,7 +121,7 @@ function parseRoleChange(value: unknown): RoleChange {
   if (!value || typeof value !== "object") throw new UserError("errors.invalidRole");
   const { id, role, studentId } = value as Record<string, unknown>;
   const validId = parseUuid(id, "errors.invalidRole");
-  if (typeof role !== "string" || !isRole(role)) throw new UserError("errors.invalidRole");
+  if (typeof role !== "string" || !isRole(role) || role === "system_admin") throw new UserError("errors.invalidRole");
   // A Student account is linked to one Student; the database clears the link for other roles.
   if (role !== "student") return { id: validId, role, studentId: null };
   // An unlinked Student account would just sit in the waiting room.
@@ -138,7 +138,7 @@ export function parseRoleChanges(changes: unknown, actorId?: string): RoleChange
     throw new UserError("errors.invalidSelection");
   }
   const parsed = changes.map(parseRoleChange);
-  if (actorId && parsed.some((c) => c.id === actorId && c.role !== "admin")) {
+  if (actorId && parsed.some((c) => c.id === actorId && c.role !== "admin" && c.role !== "facility_admin")) {
     throw new UserError("errors.ownAdminRole");
   }
   return parsed;

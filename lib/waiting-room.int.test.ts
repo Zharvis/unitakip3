@@ -89,7 +89,7 @@ describe("joinFacilityByCode", () => {
   });
 
   test("refuses approved users and already-attached pending users", async () => {
-    const student = await fx.student({ firstName: "Wait", lastName: "Student" });
+    const student = await fx.student({ firstName: "Wait", lastName: "Student", facilityId: activeFacA.id });
     const approved: UserClient[] = await Promise.all([
       fx.studentAccount(student.id, activeFacA.id).then(signIn),
       fx.staff(activeFacA.id).then(signIn),
@@ -111,7 +111,7 @@ describe("leaveFacility", () => {
     await leaveFacility(pendingInactive);
     expect((await pendingInactive.from("facilities").select("id")).data).toEqual([]);
 
-    const student = await fx.student({ firstName: "Leave", lastName: "Student" });
+    const student = await fx.student({ firstName: "Leave", lastName: "Student", facilityId: activeFacA.id });
     const approved: UserClient[] = await Promise.all([
       fx.studentAccount(student.id, activeFacA.id).then(signIn),
       fx.staff(activeFacA.id).then(signIn),

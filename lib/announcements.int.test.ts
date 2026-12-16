@@ -198,7 +198,13 @@ describe("Core Announcements server DAL", () => {
     });
     if (createErr || !createdUser.user) throw new Error(`Disposable staff failed: ${createErr?.message}`);
     const tempStaff = { id: createdUser.user.id, email, password };
-    await fx.db.from("profiles").update({ role: "staff", full_name: "Temporary Staff" }).eq("id", tempStaff.id);
+    const { data: fac, error: facErr } = await fx.db.from("facilities").select("id").order("id").limit(1).single();
+    if (facErr || !fac) throw new Error(`Default facility lookup failed: ${facErr?.message}`);
+    const { error: profErr } = await fx.db
+      .from("profiles")
+      .update({ role: "staff", full_name: "Temporary Staff", facility_id: fac.id })
+      .eq("id", tempStaff.id);
+    if (profErr) throw new Error(`Disposable staff profile update failed: ${profErr.message}`);
     let tempStaffDeleted = false;
 
     try {

@@ -3,7 +3,7 @@
 -- admin), and authorship triggers.
 
 -- Seed a test Cycle as owner and prepare one active and one deactivated Student account.
-insert into public.cycles (first_day, last_day) values ('2099-01-05', '2099-01-31');
+insert into public.cycles (facility_id, first_day, last_day) values (pg_temp.default_facility_id(), '2099-01-05', '2099-01-31');
 select pg_temp.remember('jan', (select id from public.cycles where first_day = '2099-01-05'));
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Cycle'));
 select pg_temp.remember('inactive_s', pg_temp.create_student('Inactive', 'Cycle'));

@@ -31,8 +31,8 @@ beforeAll(async () => {
     fx.facility({ name: "Pine House", isActive: false }),
   ]);
   [activeStudentId, inactiveFacilityStudentId] = await Promise.all([
-    fx.student({ firstName: "Oak", lastName: "Student" }).then((s) => s.id),
-    fx.student({ firstName: "Pine", lastName: "Student" }).then((s) => s.id),
+    fx.student({ firstName: "Oak", lastName: "Student", facilityId: activeFac.id }).then((s) => s.id),
+    fx.student({ firstName: "Pine", lastName: "Student", facilityId: inactiveFac.id }).then((s) => s.id),
   ]);
 
   const [
@@ -53,13 +53,19 @@ beforeAll(async () => {
     fx.facilityAdmin(activeFac.id).then(signIn),
     fx.admin(activeFac.id).then(signIn),
     fx.studentAccount(activeStudentId, activeFac.id).then(signIn),
-    fx.student({ firstName: "Oak", lastName: "Taker" }).then((s) => fx.rollCallTaker(s.id, activeFac.id)).then(signIn),
+    fx
+      .student({ firstName: "Oak", lastName: "Taker", facilityId: activeFac.id })
+      .then((s) => fx.rollCallTaker(s.id, activeFac.id))
+      .then(signIn),
     fx.pendingUser(activeFac.id).then(signIn),
     fx.unassignedPendingUser().then(signIn),
     fx.staff(inactiveFac.id).then(signIn),
     fx.facilityAdmin(inactiveFac.id).then(signIn),
     fx.studentAccount(inactiveFacilityStudentId, inactiveFac.id).then(signIn),
-    fx.student({ firstName: "Pine", lastName: "Taker" }).then((s) => fx.rollCallTaker(s.id, inactiveFac.id)).then(signIn),
+    fx
+      .student({ firstName: "Pine", lastName: "Taker", facilityId: inactiveFac.id })
+      .then((s) => fx.rollCallTaker(s.id, inactiveFac.id))
+      .then(signIn),
     fx.systemAdmin().then(signIn),
   ]);
 

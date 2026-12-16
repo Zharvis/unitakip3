@@ -138,7 +138,7 @@ export async function schedulePushTask(
 
 // ── Outbound delivery engine ─────────────────────────────────
 
-type NotificationDeliveryRow = Pick<Tables<"notifications">, "user_id" | "module" | "kind" | "link">;
+type NotificationDeliveryRow = Pick<Tables<"notifications">, "facility_id" | "user_id" | "module" | "kind" | "link">;
 
 /**
  * Delivers Web Push notifications for a batch of newly created `notifications` rows.
@@ -216,7 +216,7 @@ export async function deliverPushForNotifications(
   }
 
   const targets: Array<{ row: NotificationDeliveryRow; kindMeta: PushKindMeta; userSubs: typeof subscriptions }> = [];
-  const recipientUserIds = new Set<string>();
+  const recipientFacilityKeys = new Map<string, { userId: string; facilityId: number }>();
 
   for (const { row, kindMeta } of eligible) {
     const userPrefs = prefsByUser.get(row.user_id) ?? new Map<string, boolean>();
@@ -230,24 +230,28 @@ export async function deliverPushForNotifications(
     if (!userSubs || userSubs.length === 0) continue;
 
     targets.push({ row, kindMeta, userSubs });
-    recipientUserIds.add(row.user_id);
+    recipientFacilityKeys.set(`${row.user_id}:${row.facility_id}`, {
+      userId: row.user_id,
+      facilityId: row.facility_id,
+    });
   }
   if (targets.length === 0) return;
 
-  const unreadByUser = new Map<string, number>();
+  const unreadByUserFacility = new Map<string, number>();
   await Promise.all(
-    [...recipientUserIds].map(async (userId) => {
+    [...recipientFacilityKeys.entries()].map(async ([key, { userId, facilityId }]) => {
       const { count, error } = await db
         .from("notifications")
         .select("id", { count: "exact", head: true })
         .eq("user_id", userId)
+        .eq("facility_id", facilityId)
         .is("read_at", null)
         .is("settled_at", null);
       if (error) {
         console.error("[push] Failed to count unread notifications for badge:", error);
         return;
       }
-      if (typeof count === "number") unreadByUser.set(userId, count);
+      if (typeof count === "number") unreadByUserFacility.set(key, count);
     }),
   );
 
@@ -255,7 +259,7 @@ export async function deliverPushForNotifications(
   const deliveries: Promise<void>[] = [];
 
   for (const { row, kindMeta, userSubs } of targets) {
-    const unreadCount = unreadByUser.get(row.user_id);
+    const unreadCount = unreadByUserFacility.get(`${row.user_id}:${row.facility_id}`);
     for (const sub of userSubs) {
       deliveries.push(
         (async () => {

@@ -118,15 +118,23 @@ export function setupFixtures() {
     if (created.holidayPeriods.length) note("holiday periods")(await db.from("holiday_periods").delete().in("id", created.holidayPeriods));
     if (created.cycles.length) note("cycles")(await db.from("cycles").delete().in("id", created.cycles));
     if (created.locations.length) note("locations")(await db.from("locations").delete().in("id", created.locations));
-    if (created.facilities.length) note("facilities")(await db.from("facilities").delete().in("id", created.facilities));
+    if (created.facilities.length) {
+      note("facility notifications")(await db.from("notifications").delete().in("facility_id", created.facilities));
+      note("facility scheduled notifications")(
+        await db.from("scheduled_notifications").delete().in("facility_id", created.facilities),
+      );
+      note("facility announcements")(await db.from("announcements").delete().in("facility_id", created.facilities));
+      note("facilities")(await db.from("facilities").delete().in("id", created.facilities));
+    }
     if (errors.length) throw new Error(`Fixture cleanup failed:\n${errors.join("\n")}`);
   });
 
-  async function group(kind: "group" | "club", name: string, members: number[]) {
+  async function group(kind: "group" | "club", name: string, members: number[], facilityId?: number) {
+    const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
     const row = must(
       await db
         .from("groups")
-        .insert({ name: uniqueName(name), kind, public_id: GENERATED_PUBLIC_ID })
+        .insert({ name: uniqueName(name), kind, facility_id: resolvedFacilityId, public_id: GENERATED_PUBLIC_ID })
         .select()
         .single(),
       `${kind} ${name}`,
@@ -134,7 +142,17 @@ export function setupFixtures() {
     created.groups.push(row.id);
     if (members.length) {
       must(
-        await db.from("group_members").insert(members.map((student_id) => ({ group_id: row.id, group_kind: kind, student_id }))).select(),
+        await db
+          .from("group_members")
+          .insert(
+            members.map((student_id) => ({
+              group_id: row.id,
+              group_kind: kind,
+              facility_id: resolvedFacilityId,
+              student_id,
+            })),
+          )
+          .select(),
         `${kind} ${name} members`,
       );
     }
@@ -148,6 +166,11 @@ export function setupFixtures() {
       return row.id;
     })();
     return defaultFacilityIdPromise;
+  }
+
+  async function studentFacilityId(studentId: number): Promise<number> {
+    const row = must(await db.from("students").select("facility_id").eq("id", studentId).single(), "student facility");
+    return row.facility_id;
   }
 
   async function user(
@@ -194,13 +217,16 @@ export function setupFixtures() {
       isActive = true,
       outsidePaused = false,
       travelMinutes = null,
+      facilityId,
     }: {
       firstName?: string;
       lastName?: string;
       isActive?: boolean;
       outsidePaused?: boolean;
       travelMinutes?: number | null;
+      facilityId?: number;
     } = {}): Promise<Row<"students">> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
       const row = must(
         await db
           .from("students")
@@ -210,6 +236,7 @@ export function setupFixtures() {
             is_active: isActive,
             outside_paused: outsidePaused,
             travel_minutes: travelMinutes,
+            facility_id: resolvedFacilityId,
             public_id: GENERATED_PUBLIC_ID,
           })
           .select()
@@ -221,10 +248,12 @@ export function setupFixtures() {
     },
 
     /** A Group (kind `group`), optionally with members. A Student is in at most one Group. */
-    group: (name = "Group", members: number[] = []): Promise<Row<"groups">> => group("group", name, members),
+    group: (name = "Group", members: number[] = [], facilityId?: number): Promise<Row<"groups">> =>
+      group("group", name, members, facilityId),
 
     /** A Club (a group with kind `club`, see docs/CONTEXT.md), optionally with members. */
-    club: (name = "Club", members: number[] = []): Promise<Row<"groups">> => group("club", name, members),
+    club: (name = "Club", members: number[] = [], facilityId?: number): Promise<Row<"groups">> =>
+      group("club", name, members, facilityId),
 
     async location(name = "Location"): Promise<Row<"locations">> {
       const row = must(await db.from("locations").insert({ name: uniqueName(name) }).select().single(), `location ${name}`);
@@ -262,9 +291,10 @@ export function setupFixtures() {
      * A Cycle, days as "YYYY-MM-DD". Cycles are shared with every other run and may not overlap
      * (and alter Attendance defaults when covering today), so tests use isolated far-future dates.
      */
-    async cycle(firstDay: string, lastDay: string): Promise<Row<"cycles">> {
+    async cycle(firstDay: string, lastDay: string, facilityId?: number): Promise<Row<"cycles">> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
       const row = must(
-        await db.from("cycles").insert({ first_day: firstDay, last_day: lastDay }).select().single(),
+        await db.from("cycles").insert({ first_day: firstDay, last_day: lastDay, facility_id: resolvedFacilityId }).select().single(),
         "cycle",
       );
       created.cycles.push(row.id);
@@ -471,14 +501,18 @@ export function setupFixtures() {
     systemAdmin: (): Promise<TestUser> => user("system_admin", null, null),
 
     /** A Student account: a User with the `student` role, linked to an active Student. */
-    studentAccount: (studentId: number, facilityId?: number): Promise<TestUser> => user("student", studentId, facilityId),
+    async studentAccount(studentId: number, facilityId?: number): Promise<TestUser> {
+      const resolvedFacilityId = facilityId ?? (await studentFacilityId(studentId));
+      return user("student", studentId, resolvedFacilityId);
+    },
 
     /**
      * A Roll call taker (ADR 0008): a Student account linked to `studentId` (an active Student)
      * that holds the grant. Withdraw it, or deactivate the Student, through `db`.
      */
     async rollCallTaker(studentId: number, facilityId?: number): Promise<TestUser> {
-      const account = await user("student", studentId, facilityId);
+      const resolvedFacilityId = facilityId ?? (await studentFacilityId(studentId));
+      const account = await user("student", studentId, resolvedFacilityId);
       must(await db.from("profiles").update({ roll_call_taker: true }).eq("id", account.id).select().single(), "roll call taker grant");
       return account;
     },
