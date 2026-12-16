@@ -42,6 +42,7 @@ describe("homePath", () => {
     { label: "inactive facility_admin -> /waiting", user: { role: "facility_admin" as const, studentId: null, facilityActive: false }, expected: "/waiting" },
     { label: "inactive legacy admin -> /waiting", user: { role: "admin" as const, studentId: null, facilityActive: false }, expected: "/waiting" },
     { label: "inactive linked student -> /waiting", user: { role: "student" as const, studentId: 7, facilityActive: false }, expected: "/waiting" },
+    { label: "inactive unlinked student -> /waiting", user: { role: "student" as const, studentId: null, facilityActive: false }, expected: "/waiting" },
     { label: "inactive pending -> /waiting", user: { role: "pending" as const, studentId: null, facilityActive: false }, expected: "/waiting" },
   ])("$label", ({ user, expected }) => {
     expect(homePath(user)).toBe(expected);
