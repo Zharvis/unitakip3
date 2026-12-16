@@ -50,7 +50,6 @@ const STUDENTS: SearchStudent[] = [
 const ADMINISTRATION_CATEGORIES: AdministrationCategory[] = [
   { id: "general", label: "settings.general" },
   { id: "users", label: "admin.title", adminOnly: true },
-  { id: "history", label: "history.title" },
 ];
 
 const GROUPS: SearchGroupItem[] = [
@@ -391,8 +390,8 @@ test("Administration's categories are pages, and Users only for an admin", async
   await other.user.type(other.search, "console");
   expect(suggested()).toEqual([]);
   await other.user.clear(other.search);
-  await other.user.type(other.search, "histor{Enter}");
-  expect(push).toHaveBeenLastCalledWith("/administration/history");
+  await other.user.type(other.search, "gener{Enter}");
+  expect(push).toHaveBeenLastCalledWith("/administration/general");
 }, 15_000);
 
 test("Settings, every User's own page, is a page", async () => {

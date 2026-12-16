@@ -4,13 +4,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueDutyTypeCode, uniqueName, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
-import { readHistory } from "@/lib/history-server";
-import { localeSettings } from "@/lib/i18n/config";
-import { createI18n } from "@/lib/i18n/core";
-import en from "@/locales/en/messages.json";
 import { sortByDutyOrder } from "@/modules/duties/duty-order";
 import * as catalog from "@/modules/duties/duty-types";
-import { history } from "@/modules/registry";
 
 const fx = setupFixtures();
 const made: number[] = [];
@@ -259,44 +254,6 @@ describe("Duty types catalog", () => {
       ).key,
     ).toBe("errors.forbidden");
   });
-
-  test("records create, edit (including code), retire, restore, and delete in Core History under Duties → Duty types", async () => {
-    const i18n = createI18n(localeSettings("en"), en);
-
-    const originalName = uniqueName("History chore");
-    const updatedName = uniqueName("History chore v2");
-    const originalCode = uniqueDutyTypeCode();
-    const updatedCode = uniqueDutyTypeCode();
-    const id = await catalog.addDutyType(admin, {
-      name: originalName,
-      code: originalCode,
-      description: "Step 1",
-    });
-    made.push(id);
-
-    await catalog.updateDutyType(admin, id, {
-      name: updatedName,
-      code: updatedCode,
-      description: "Step 1\nStep 2",
-    });
-    await catalog.retireDutyType(admin, id, true);
-    await catalog.retireDutyType(admin, id, false);
-    await catalog.deleteDutyType(admin, id);
-
-    const page = await readHistory(staff, history, i18n, { module: "duties", kind: "dutyTypes" });
-    const entries = page.items.filter((item) => item.rowId === id).reverse();
-
-    expect(entries.map((e) => e.action)).toEqual(["insert", "update", "update", "update", "delete"]);
-    expect(entries[0].summary).toBe(`[${originalCode}] ${originalName}`);
-    expect(entries[1].changes).toEqual([
-      { field: "name", label: "Name", before: originalName, after: updatedName },
-      { field: "code", label: "Code", before: originalCode, after: updatedCode },
-      { field: "description", label: "Instructions", before: "Step 1", after: "Step 1\nStep 2" },
-    ]);
-    expect(entries[2].summary).toBe(`[${updatedCode}] ${updatedName} · retired`);
-    expect(entries[3].summary).toBe(`[${updatedCode}] ${updatedName}`);
-    expect(entries[0].tableLabel).toBe("duty type");
-  });
 });
 
 describe("Duty areas catalog", () => {
@@ -416,39 +373,5 @@ describe("Duty areas catalog", () => {
     }
     expect(mine.map((d) => d.id)).toEqual([b1, a1, a2]);
     expect(sortByDutyOrder([...mine].reverse()).map((d) => d.id)).toEqual([b1, a1, a2]);
-  });
-
-  test("records Duty area lifecycle and Duty type area changes with area names in Core History", async () => {
-    const i18n = createI18n(localeSettings("en"), en);
-    const defaultArea = (await catalog.dutyAreas(staff)).find((a) => a.isDefault)!;
-    const areaName = uniqueName("History Area");
-    const areaId = await catalog.addDutyArea(admin, { name: areaName });
-    madeAreas.push(areaId);
-    const dtId = await newDutyType("History Area Duty");
-    const dtRow = (await catalog.dutyTypes(staff)).find((d) => d.id === dtId)!;
-
-    await catalog.updateDutyType(admin, dtId, {
-      name: dtRow.name,
-      code: dtRow.code,
-      description: dtRow.description,
-      areaId,
-    });
-    await catalog.deleteDutyArea(admin, areaId);
-
-    const page = await readHistory(staff, history, i18n, { module: "duties", kind: "dutyTypes" });
-    const areaEntries = page.items.filter((item) => item.table === "duty_areas" && item.rowId === areaId).reverse();
-    expect(areaEntries.map((e) => e.action)).toEqual(["insert", "delete"]);
-    expect(areaEntries[0].tableLabel).toBe("duty area");
-    expect(areaEntries[0].summary).toBe(areaName);
-
-    const dtAreaMove = page.items
-      .filter((item) => item.table === "duty_types" && item.rowId === dtId && item.action === "update")
-      .reverse()[0];
-    expect(dtAreaMove.changes).toContainEqual({
-      field: "area_id",
-      label: "Area",
-      before: defaultArea.name,
-      after: areaName,
-    });
   });
 });

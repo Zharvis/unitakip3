@@ -80,13 +80,6 @@ select pg_temp.assert_raises($$ update public.roll_call_marks set color = 'red' 
   'a mark colour is a hex colour', '23514');
 
 select pg_temp.act_as_owner();
-select pg_temp.assert_rows(
-  format($$ select action, actor_id from public.audit_log
-            where table_name = 'roll_call_titles' and row_id = %s $$, pg_temp.fx('drill')),
-  format($$ values ('insert'::text, %1$L::uuid), ('update', %1$L::uuid), ('update', %1$L::uuid),
-                   ('update', %1$L::uuid), ('delete', %1$L::uuid) $$, :'admin'),
-  'every change to a title is audited, attributed to the admin'
-);
 select pg_temp.assert_eq(
   (select created_by from public.roll_call_marks where id = pg_temp.fx('late')) is null
   and (select updated_by from public.roll_call_marks where id = pg_temp.fx('late')) = :'admin'::uuid,

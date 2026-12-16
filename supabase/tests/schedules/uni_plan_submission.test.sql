@@ -20,9 +20,9 @@ select pg_temp.remember('ada_first', public.submit_uni_plan($$[
 ]$$::jsonb));
 
 select pg_temp.assert_rows(
-  'select student_id, status::text, submitted_by from public.uni_plan_submissions',
-  format($$ select %s::bigint, 'pending'::text, %L::uuid $$, pg_temp.fx('ada'), :'ada_user'),
-  'submit: the student reads their pending submission'
+  'select student_id, status::text, submitted_by, withdrawn_at is null from public.uni_plan_submissions',
+  format($$ select %s::bigint, 'pending'::text, %L::uuid, true $$, pg_temp.fx('ada'), :'ada_user'),
+  'submit: the student reads their pending submission with null withdrawn_at'
 );
 select pg_temp.assert_rows(
   'select weekday, start_time, end_time, title from public.uni_plan_submission_entries',
@@ -39,9 +39,9 @@ select pg_temp.assert_rows('select id from public.student_schedule_entries', $$ 
 -- ─────────────────────────────────────────────────────────────
 select pg_temp.remember('ada_second', public.submit_uni_plan('[]'::jsonb));
 select pg_temp.assert_rows(
-  'select id, status::text from public.uni_plan_submissions',
-  $$ values (pg_temp.fx('ada_first'), 'withdrawn'::text), (pg_temp.fx('ada_second'), 'pending'::text) $$,
-  'resubmit: the previous submission is withdrawn, the new one pending'
+  'select id, status::text, withdrawn_at is not null from public.uni_plan_submissions',
+  $$ values (pg_temp.fx('ada_first'), 'withdrawn'::text, true), (pg_temp.fx('ada_second'), 'pending'::text, false) $$,
+  'resubmit: the previous submission is withdrawn with withdrawn_at, the new one pending'
 );
 select pg_temp.assert_eq(
   (select count(*) from public.uni_plan_submission_entries where submission_id = pg_temp.fx('ada_second')),
@@ -110,9 +110,11 @@ select pg_temp.assert_raises(
   format('select public.withdraw_uni_plan_submission(%s)', pg_temp.fx('ada_first')),
   'withdraw: an already withdrawn submission', 'P0002');
 select public.withdraw_uni_plan_submission(pg_temp.fx('ada_second'));
-select pg_temp.assert_eq(
-  (select status::text from public.uni_plan_submissions where id = pg_temp.fx('ada_second')),
-  'withdrawn', 'withdraw: the pending submission is withdrawn');
+select pg_temp.assert_rows(
+  'select status::text, withdrawn_at is not null from public.uni_plan_submissions where id = ' || pg_temp.fx('ada_second'),
+  $$ values ('withdrawn'::text, true) $$,
+  'withdraw: the pending submission is withdrawn with withdrawn_at'
+);
 select pg_temp.assert_eq((select count(*) from public.uni_plan_submissions where status = 'pending'), 0::bigint,
   'withdraw: nothing pending afterwards');
 select pg_temp.assert_rows('select id from public.student_schedule_entries', $$ select pg_temp.fx('ada_uni') $$,
@@ -176,19 +178,15 @@ select pg_temp.act_as_owner();
 update public.students set is_active = true where id = pg_temp.fx('ada');
 
 -- ─────────────────────────────────────────────────────────────
--- Changes are audited, with the student as the actor.
+-- withdrawn_at check constraint: only and always set when status is withdrawn.
 -- ─────────────────────────────────────────────────────────────
-select pg_temp.assert_rows(
-  format($$ select action, new_data ->> 'status', actor_id from public.audit_log
-            where table_name = 'uni_plan_submissions' and row_id = %s $$, pg_temp.fx('ada_first')),
-  format($$ values ('insert'::text, 'pending'::text, %1$L::uuid), ('update', 'withdrawn', %1$L::uuid) $$, :'ada_user'),
-  'audit: the submission''s insert and withdrawal are logged');
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log a
-   join public.uni_plan_submission_entries e on e.id = a.row_id
-   where a.table_name = 'uni_plan_submission_entries' and a.action = 'insert'
-     and e.submission_id = pg_temp.fx('ada_first')),
-  2::bigint, 'audit: the submitted entries are logged');
+select pg_temp.act_as_owner();
+select pg_temp.assert_raises(
+  format($$ insert into public.uni_plan_submissions (student_id, status) values (%s, 'withdrawn') $$, pg_temp.fx('ada')),
+  'check: withdrawn submission requires withdrawn_at', '23514');
+select pg_temp.assert_raises(
+  format($$ insert into public.uni_plan_submissions (student_id, status, withdrawn_at) values (%s, 'pending', now()) $$, pg_temp.fx('ada')),
+  'check: pending submission forbids withdrawn_at', '23514');
 
 -- ─────────────────────────────────────────────────────────────
 -- public_id on uni_plan_submissions: RPC auto-generation, direct insert, constraints, immutability, and link rewriting.
@@ -242,19 +240,19 @@ select pg_temp.assert(
   'uni_plan_submissions direct insert auto-populates a valid public_id'
 );
 select pg_temp.assert_raises(
-  format($$ insert into public.uni_plan_submissions (student_id, status, public_id) values (%s, 'withdrawn', 'V7X2M8') $$, pg_temp.fx('sub_stu_2')),
+  format($$ insert into public.uni_plan_submissions (student_id, status, withdrawn_at, public_id) values (%s, 'withdrawn', now(), 'V7X2M8') $$, pg_temp.fx('sub_stu_2')),
   'uni_plan_submissions uppercase public_id fails CHECK constraint', '23514'
 );
 select pg_temp.assert_raises(
-  format($$ insert into public.uni_plan_submissions (student_id, status, public_id) values (%s, 'withdrawn', 'u12345') $$, pg_temp.fx('sub_stu_2')),
+  format($$ insert into public.uni_plan_submissions (student_id, status, withdrawn_at, public_id) values (%s, 'withdrawn', now(), 'u12345') $$, pg_temp.fx('sub_stu_2')),
   'uni_plan_submissions disallowed char in public_id fails CHECK constraint', '23514'
 );
 select pg_temp.assert_raises(
-  format($$ insert into public.uni_plan_submissions (student_id, status, public_id) values (%s, 'withdrawn', 'abc12') $$, pg_temp.fx('sub_stu_2')),
+  format($$ insert into public.uni_plan_submissions (student_id, status, withdrawn_at, public_id) values (%s, 'withdrawn', now(), 'abc12') $$, pg_temp.fx('sub_stu_2')),
   'uni_plan_submissions short public_id fails CHECK constraint', '23514'
 );
 select pg_temp.assert_raises(
-  format($$ insert into public.uni_plan_submissions (student_id, status, public_id) values (%s, 'withdrawn', 'v7x2m8') $$, pg_temp.fx('sub_stu_2')),
+  format($$ insert into public.uni_plan_submissions (student_id, status, withdrawn_at, public_id) values (%s, 'withdrawn', now(), 'v7x2m8') $$, pg_temp.fx('sub_stu_2')),
   'uni_plan_submissions duplicate public_id fails UNIQUE constraint', '23505'
 );
 

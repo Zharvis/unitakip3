@@ -88,14 +88,6 @@ select pg_temp.assert(
   (select created_by is not null from public.group_schedule_entries where group_id = :football),
   'Club plan entries carry authorship'
 );
-select pg_temp.assert(
-  exists (
-    select 1 from public.audit_log
-    where table_name = 'group_schedule_entries' and action = 'insert'
-      and (new_data->>'group_id')::bigint = :football
-  ),
-  'Club plan entries are audited'
-);
 
 -- Admin: create, rename, recolour and delete Clubs.
 select pg_temp.act_as_admin();
@@ -110,18 +102,6 @@ select pg_temp.assert(not exists (select 1 from public.groups where id = :footba
 select pg_temp.assert(
   not exists (select 1 from public.group_members where group_id = :football),
   'deleting a Club removes its memberships'
-);
-
--- History still knows a deleted Club is a Club: the audit log keeps the deleted row, kind included.
-select pg_temp.assert_eq(
-  (select old_data->>'kind' from public.audit_log where table_name = 'groups' and action = 'delete' and row_id = :football),
-  'club',
-  'the audit log keeps a deleted Club with its kind'
-);
-select pg_temp.act_as_staff();
-select pg_temp.assert(
-  exists (select 1 from public.audit_log where table_name = 'groups' and row_id = :football),
-  'staff can read a deleted Club''s audit row'
 );
 
 -- public.set_student_clubs(student, clubs) sets a student's Clubs to exactly those, all or nothing,

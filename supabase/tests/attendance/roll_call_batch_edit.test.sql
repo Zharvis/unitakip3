@@ -66,7 +66,6 @@ select pg_temp.remember('rc_open', pg_temp.start_roll_call(pg_temp.fx('title'), 
 select pg_temp.act_as_owner();
 update public.roll_call_marks set retired_at = now() where id = pg_temp.fx('old');
 update public.students set is_active = false where id = pg_temp.fx('ben');
-delete from public.audit_log where table_name = 'roll_call_students';
 
 -- Non-staff cannot call batch_update_roll_call_marks.
 select pg_temp.create_student_account(pg_temp.fx('ada')) as student_user \gset
@@ -148,7 +147,7 @@ select pg_temp.assert_eq(
 -- 2) rc1 Ben (inactive): present -> absent
 -- 3) rc1 Cem (retired mark): old -> null (unmarked)
 -- 4) rc2 Ada: null -> excused
--- 5) rc2 Ben (inactive): absent -> absent (no-op: should keep marked_by = starter and write no audit entry)
+-- 5) rc2 Ben (inactive): absent -> absent (no-op: should keep marked_by = starter)
 select pg_temp.assert_eq(
   (select count(*) from public.batch_update_roll_call_marks(jsonb_build_array(
     jsonb_build_object('roll_call_id', pg_temp.fx('rc1'), 'student_id', pg_temp.fx('ada'), 'expected_mark_id', pg_temp.fx('ev'), 'mark_id', pg_temp.mark('present')),
@@ -184,13 +183,6 @@ select pg_temp.assert_rows(
   'batch update applies all changes, preserves notes, clears prefilled, and skips no-ops'
 );
 
-select pg_temp.act_as_owner();
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log where table_name = 'roll_call_students' and actor_id = :'editor'::uuid),
-  4::bigint,
-  'audit_log has exactly 4 entries (no-op skipped)'
-);
-
 -- Optimistic concurrency conflict detection (#242):
 -- Colleague concurrently changes rc1 Ben (absent -> present) and rc2 Ada (excused -> null).
 select pg_temp.act_as_staff() as colleague \gset
@@ -224,7 +216,7 @@ select pg_temp.assert_rows(
   'conflicting batch returns all conflicting (roll_call_id, student_id) pairs sorted'
 );
 
--- Zero rows updated anywhere in the aborted batch, and zero History entries written for editor2.
+-- Zero rows updated anywhere in the aborted batch.
 select pg_temp.assert_rows(
   format($$
     select roll_call_id, student_id, mark_id, marked_by
@@ -244,13 +236,6 @@ select pg_temp.assert_rows(
     pg_temp.fx('rc2'), pg_temp.fx('ben'), pg_temp.mark('absent'), :'starter'
   ),
   'conflicting batch leaves every row in the batch untouched'
-);
-
-select pg_temp.act_as_owner();
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log where table_name = 'roll_call_students' and actor_id = :'editor2'::uuid),
-  0::bigint,
-  'aborted batch writes zero History entries'
 );
 
 -- Re-submitting with fresh expected_mark_id values succeeds.

@@ -27,6 +27,7 @@ export const MODULE_TABLES = {
     "schedules_settings",
     "group_plan_archives",
     "group_plan_archive_entries",
+    "student_uni_plan_changes",
   ],
 };
 
@@ -37,7 +38,6 @@ export const CORE_TABLES = [
   "groups",
   "group_members",
   "app_settings",
-  "audit_log",
   "notifications",
   "notification_preferences",
   "push_subscriptions",

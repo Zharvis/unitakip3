@@ -1,5 +1,4 @@
--- Per-Group and per-Club Archived plans schema, constraints, cascades, RLS, and bulk-audit
--- suppression on `group_schedule_entries` (ADR 0007).
+-- Per-Group and per-Club Archived plans schema, constraints, cascades, and RLS (ADR 0007).
 
 select pg_temp.remember('hall', pg_temp.create_location('Archive hall'));
 select pg_temp.remember('gym', pg_temp.create_location('Archive gym'));
@@ -137,33 +136,7 @@ select pg_temp.assert(
 );
 
 -- ─────────────────────────────────────────────────────────────
--- Bulk audit suppression on group_schedule_entries: suppressed when flag is on, audited normally
--- otherwise.
--- ─────────────────────────────────────────────────────────────
-delete from public.audit_log where table_name = 'group_schedule_entries';
-
-select pg_temp.act_as_staff();
-select pg_temp.remember('live_entry', pg_temp.add_group_entry(pg_temp.fx('study'), 2, '15:00', '16:00', pg_temp.fx('gym')));
-
-select pg_temp.act_as_owner();
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log where table_name = 'group_schedule_entries' and row_id = pg_temp.fx('live_entry')),
-  1::bigint,
-  'direct active plan entry insert is audited'
-);
-
-select set_config('schedules.suppress_group_plan_audit', 'on', true);
-delete from public.group_schedule_entries where id = pg_temp.fx('live_entry');
-select set_config('schedules.suppress_group_plan_audit', '', true);
-
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log where table_name = 'group_schedule_entries' and row_id = pg_temp.fx('live_entry')),
-  1::bigint,
-  'bulk suppression flag prevents per-entry audit rows'
-);
-
--- ─────────────────────────────────────────────────────────────
--- archive_group_plan() RPC: permissions, validation, atomicity, advisory lock, rollback, audit.
+-- archive_group_plan() RPC: permissions, validation, atomicity, and advisory lock.
 -- ─────────────────────────────────────────────────────────────
 select pg_temp.act_as_owner();
 select pg_temp.remember('club_arch', pg_temp.create_club('ArchClub', array[pg_temp.fx('ada')]));
@@ -238,9 +211,6 @@ select pg_temp.assert_eq(
   'failed archive rolls back active entries deletion'
 );
 
--- Clear audit log before verifying exact audit emission and suppression.
-delete from public.audit_log where table_name in ('group_schedule_entries', 'group_plan_archives');
-
 -- Happy path: Staff archives a Group plan with untrimmed name.
 select pg_temp.act_as(:'staff_user');
 select pg_temp.remember('arch_study', public.archive_group_plan(pg_temp.fx('study'), '  Winter 2026  '));
@@ -280,47 +250,6 @@ select pg_temp.assert_rows(
   'archiving snapshots all active entries verbatim'
 );
 
--- Audit check: 0 per-entry deletes on group_schedule_entries, 1 clean insert on group_plan_archives.
-select pg_temp.act_as_owner();
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log where table_name = 'group_schedule_entries'),
-  0::bigint,
-  'archiving suppresses per-entry delete audit noise'
-);
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log where table_name = 'group_plan_archives' and row_id = pg_temp.fx('arch_study')),
-  1::bigint,
-  'archiving writes one audit_log row under group_plan_archives'
-);
-select pg_temp.assert(
-  exists (
-    select 1
-    from public.audit_log
-    where table_name = 'group_plan_archives'
-      and row_id = pg_temp.fx('arch_study')
-      and action = 'insert'
-      and actor_id = :'staff_user'::uuid
-      and old_data is null
-      and (new_data ->> 'group_id')::bigint = pg_temp.fx('study')
-      and new_data ->> 'group_kind' = 'group'
-      and new_data ->> 'name' = 'Winter 2026'
-      and (new_data ->> 'entry_count')::int = 2
-      and new_data ->> 'event' = 'archived'
-      and new_data ? 'archived_at'
-  ),
-  'group archive audit_log snapshot carries group_id, group_kind, name, archived_at, entry_count, and event'
-);
-
--- Subsequent direct active-plan entry insert is still audited normally (suppression flag reset).
-select pg_temp.act_as(:'staff_user');
-select pg_temp.remember('after_arch_entry', pg_temp.add_group_entry(pg_temp.fx('study'), 4, '14:00', '15:00', pg_temp.fx('gym')));
-select pg_temp.act_as_owner();
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log where table_name = 'group_schedule_entries' and row_id = pg_temp.fx('after_arch_entry')),
-  1::bigint,
-  'direct active-plan edit after archiving still audits per entry'
-);
-
 -- Admin archives a Club plan with blank name -> normalized to null, group_kind = club.
 select pg_temp.act_as_admin() as admin_user \gset
 select pg_temp.remember('arch_club', public.archive_group_plan(pg_temp.fx('club_arch'), '   '));
@@ -328,27 +257,10 @@ select pg_temp.assert(
   (select name is null from public.group_plan_archives where id = pg_temp.fx('arch_club')),
   'blank archive name normalizes to null'
 );
-select pg_temp.act_as_owner();
-select pg_temp.assert(
-  exists (
-    select 1
-    from public.audit_log
-    where table_name = 'group_plan_archives'
-      and row_id = pg_temp.fx('arch_club')
-      and action = 'insert'
-      and actor_id = :'admin_user'::uuid
-      and (new_data ->> 'group_id')::bigint = pg_temp.fx('club_arch')
-      and new_data ->> 'group_kind' = 'club'
-      and new_data -> 'name' = 'null'::jsonb
-      and (new_data ->> 'entry_count')::int = 1
-      and new_data ->> 'event' = 'archived'
-  ),
-  'club archive audit_log records group_kind = club and null name'
-);
 
 -- ─────────────────────────────────────────────────────────────
 -- activate_group_plan_archive() RPC: permissions, validation, empty vs non-empty auto-archive,
--- rollback atomicity, advisory lock, attribution, immutability, and audit emission/suppression.
+-- rollback atomicity, advisory lock, attribution, and immutability.
 -- ─────────────────────────────────────────────────────────────
 select pg_temp.act_as_owner();
 select pg_temp.remember('act_hall', pg_temp.create_location('Activate hall'));
@@ -401,9 +313,6 @@ select pg_temp.assert_raises(
 );
 
 -- 1. Activate onto an EMPTY active plan (as a different Staff user to verify attribution).
-select pg_temp.act_as_owner();
-delete from public.audit_log where table_name in ('group_schedule_entries', 'group_plan_archives');
-
 select pg_temp.act_as_staff() as activator_user \gset
 select public.activate_group_plan_archive(pg_temp.fx('act_arch_a')) as res_empty \gset
 
@@ -451,41 +360,8 @@ select pg_temp.assert_eq(
   'source archived plan entries remain intact'
 );
 
--- Audit check: 0 per-entry inserts on group_schedule_entries, 1 activation audit row on group_plan_archives.
-select pg_temp.act_as_owner();
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log where table_name = 'group_schedule_entries'),
-  0::bigint,
-  'empty-active activation suppresses per-entry insert audit noise'
-);
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log where table_name = 'group_plan_archives'),
-  1::bigint,
-  'empty-active activation writes exactly one audit_log row under group_plan_archives'
-);
-select pg_temp.assert(
-  exists (
-    select 1
-    from public.audit_log
-    where table_name = 'group_plan_archives'
-      and row_id = pg_temp.fx('act_arch_a')
-      and action = 'update'
-      and actor_id = :'activator_user'::uuid
-      and old_data is null
-      and (new_data ->> 'id')::bigint = pg_temp.fx('act_arch_a')
-      and (new_data ->> 'group_id')::bigint = pg_temp.fx('act_group')
-      and new_data ->> 'group_kind' = 'group'
-      and new_data ->> 'group_name' = (select name from public.groups where id = pg_temp.fx('act_group'))
-      and new_data ->> 'name' = 'Plan A'
-      and (new_data ->> 'entry_count')::int = 2
-      and new_data ->> 'event' = 'activated'
-      and new_data -> 'outgoing_archive_id' = 'null'::jsonb
-      and new_data ? 'archived_at'
-  ),
-  'activation audit_log row carries full metadata, event = activated, old_data = null, and outgoing_archive_id = null'
-);
-
 -- 2. Rollback atomicity when active plan is NON-EMPTY and a failure occurs mid-activation.
+select pg_temp.act_as_owner();
 create function pg_temp.fail_group_entry_insert() returns trigger language plpgsql as $$
 begin
   raise exception 'simulated activation insert failure' using errcode = 'P0001';
@@ -515,8 +391,6 @@ select pg_temp.assert_eq(
 );
 
 -- 3. Activate onto a NON-EMPTY active plan with untrimmed outgoing name -> auto-archives outgoing plan.
-delete from public.audit_log where table_name in ('group_schedule_entries', 'group_plan_archives');
-
 select pg_temp.act_as(:'staff_user');
 select public.activate_group_plan_archive(pg_temp.fx('act_arch_b'), '  Outgoing Spring  ', true) as res_swap \gset
 select pg_temp.remember('outgoing_id', (:'res_swap'::jsonb ->> 'outgoing_archive_id')::bigint);
@@ -554,60 +428,7 @@ select pg_temp.assert_eq(
   'target archive Plan B remains untouched after activation'
 );
 
--- Audit check: 0 per-entry rows on group_schedule_entries, 2 rows on group_plan_archives (1 archived + 1 activated).
-select pg_temp.act_as_owner();
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log where table_name = 'group_schedule_entries'),
-  0::bigint,
-  'non-empty activation suppresses per-entry delete and insert audit noise'
-);
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log where table_name = 'group_plan_archives'),
-  2::bigint,
-  'non-empty activation writes exactly two audit_log rows (archived outgoing + activated target)'
-);
-select pg_temp.assert(
-  exists (
-    select 1
-    from public.audit_log
-    where table_name = 'group_plan_archives'
-      and row_id = pg_temp.fx('outgoing_id')
-      and action = 'insert'
-      and actor_id = :'staff_user'::uuid
-      and new_data ->> 'event' = 'archived'
-      and new_data ->> 'name' = 'Outgoing Spring'
-      and (new_data ->> 'entry_count')::int = 2
-  ),
-  'non-empty activation writes archived audit_log entry for outgoing plan'
-);
-select pg_temp.assert(
-  exists (
-    select 1
-    from public.audit_log
-    where table_name = 'group_plan_archives'
-      and row_id = pg_temp.fx('act_arch_b')
-      and action = 'update'
-      and actor_id = :'staff_user'::uuid
-      and old_data is null
-      and new_data ->> 'event' = 'activated'
-      and (new_data ->> 'outgoing_archive_id')::bigint = pg_temp.fx('outgoing_id')
-      and (new_data ->> 'entry_count')::int = 1
-  ),
-  'non-empty activation writes activated audit_log entry referencing outgoing_archive_id'
-);
-
--- Subsequent direct edit to active plan is still audited normally (suppression flag reset).
-select pg_temp.act_as(:'staff_user');
-select pg_temp.remember('after_act_entry', pg_temp.add_group_entry(pg_temp.fx('act_group'), 6, '11:00', '12:00', pg_temp.fx('act_hall')));
-select pg_temp.act_as_owner();
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log where table_name = 'group_schedule_entries' and row_id = pg_temp.fx('after_act_entry')),
-  1::bigint,
-  'direct active-plan edit after activation still audits per entry'
-);
-
 -- 4. Club activation with blank outgoing name -> normalizes to null, group_kind = club.
-delete from public.audit_log where table_name in ('group_schedule_entries', 'group_plan_archives');
 select pg_temp.act_as(:'admin_user');
 select pg_temp.add_group_entry(pg_temp.fx('act_club'), 3, '17:00', '18:00', pg_temp.fx('act_gym'), 'Current club');
 select public.activate_group_plan_archive(pg_temp.fx('act_arch_club'), '   ', true) as res_club \gset
@@ -617,29 +438,11 @@ select pg_temp.assert(
   (select name is null from public.group_plan_archives where id = pg_temp.fx('club_outgoing_id')),
   'blank outgoing name normalizes to null on auto-archived Club plan'
 );
-select pg_temp.act_as_owner();
-select pg_temp.assert(
-  exists (
-    select 1
-    from public.audit_log
-    where table_name = 'group_plan_archives'
-      and row_id = pg_temp.fx('act_arch_club')
-      and action = 'update'
-      and actor_id = :'admin_user'::uuid
-      and (new_data ->> 'group_id')::bigint = pg_temp.fx('act_club')
-      and new_data ->> 'group_kind' = 'club'
-      and new_data -> 'name' = 'null'::jsonb
-      and new_data ->> 'event' = 'activated'
-      and (new_data ->> 'outgoing_archive_id')::bigint = pg_temp.fx('club_outgoing_id')
-  ),
-  'club activation audit_log records group_kind = club, null name, and outgoing_archive_id'
-);
 
 -- ─────────────────────────────────────────────────────────────
--- Rename & Delete RLS, immutability, and custom audit triggers (Ticket #171).
+-- Rename & Delete RLS and immutability (Ticket #171).
 -- ─────────────────────────────────────────────────────────────
 select pg_temp.act_as_owner();
-delete from public.audit_log where table_name = 'group_plan_archives';
 
 -- Entries remain strictly immutable for Staff (no insert, update, or delete).
 select pg_temp.act_as(:'staff_user');
@@ -677,11 +480,6 @@ select pg_temp.assert_eq(
   'Winter 2026'::text,
   'student/pending/anon update and delete attempts leave archive untouched'
 );
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log where table_name = 'group_plan_archives'),
-  0::bigint,
-  'denied update/delete attempts write no audit_log rows'
-);
 
 -- Staff cannot mutate immutable columns (group_id, archived_at, created_by).
 select pg_temp.act_as(:'staff_user');
@@ -702,81 +500,31 @@ select pg_temp.assert_eq(
   'staff: created_by stays locked to original author'
 );
 
--- Bookkeeping-only and no-op name updates write zero audit_log rows.
-update public.group_plan_archives set name = 'Winter 2026' where id = pg_temp.fx('arch_study');
-select pg_temp.act_as_owner();
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log where table_name = 'group_plan_archives'),
-  0::bigint,
-  'no-op rename and bookkeeping updates skip audit_log'
-);
-
 -- Staff renames a Group archive ('Winter 2026' -> 'Spring 2026') and clears it (-> null).
 select pg_temp.act_as(:'staff_user');
 update public.group_plan_archives set name = 'Spring 2026' where id = pg_temp.fx('arch_study');
+select pg_temp.assert_eq(
+  (select name from public.group_plan_archives where id = pg_temp.fx('arch_study')),
+  'Spring 2026'::text,
+  'staff: renames group archive'
+);
 update public.group_plan_archives set name = null where id = pg_temp.fx('arch_study');
+select pg_temp.assert_eq(
+  (select name from public.group_plan_archives where id = pg_temp.fx('arch_study')),
+  null::text,
+  'staff: clears group archive name'
+);
 
 -- Admin names an unnamed Club archive (null -> 'Summer Club').
 select pg_temp.act_as(:'admin_user');
 update public.group_plan_archives set name = 'Summer Club' where id = pg_temp.fx('arch_club');
-
-select pg_temp.act_as_owner();
 select pg_temp.assert_eq(
-  (select count(*) from public.audit_log where table_name = 'group_plan_archives' and action = 'update'),
-  3::bigint,
-  'three meaningful renames produce three update audit_log rows'
-);
-select pg_temp.assert(
-  exists (
-    select 1
-    from public.audit_log
-    where table_name = 'group_plan_archives'
-      and row_id = pg_temp.fx('arch_study')
-      and action = 'update'
-      and actor_id = :'staff_user'::uuid
-      and (old_data ->> 'group_id')::bigint = pg_temp.fx('study')
-      and old_data ->> 'group_kind' = 'group'
-      and old_data ->> 'group_name' = (select g.name from public.groups g where g.id = pg_temp.fx('study'))
-      and old_data ->> 'name' = 'Winter 2026'
-      and (old_data ->> 'entry_count')::int = 2
-      and new_data ->> 'name' = 'Spring 2026'
-      and (new_data ->> 'entry_count')::int = 2
-      and new_data ->> 'event' = 'renamed'
-      and new_data ? 'archived_at'
-  ),
-  'rename audit row captures before/after name, group metadata, archived_at, and entry_count'
-);
-select pg_temp.assert(
-  exists (
-    select 1
-    from public.audit_log
-    where table_name = 'group_plan_archives'
-      and row_id = pg_temp.fx('arch_study')
-      and action = 'update'
-      and old_data ->> 'name' = 'Spring 2026'
-      and new_data -> 'name' = 'null'::jsonb
-      and new_data ->> 'event' = 'renamed'
-  ),
-  'clearing archive name logs old name -> null'
-);
-select pg_temp.assert(
-  exists (
-    select 1
-    from public.audit_log
-    where table_name = 'group_plan_archives'
-      and row_id = pg_temp.fx('arch_club')
-      and action = 'update'
-      and actor_id = :'admin_user'::uuid
-      and old_data -> 'name' = 'null'::jsonb
-      and new_data ->> 'name' = 'Summer Club'
-      and new_data ->> 'group_kind' = 'club'
-      and (new_data ->> 'entry_count')::int = 1
-      and new_data ->> 'event' = 'renamed'
-  ),
-  'naming an unnamed Club archive logs null -> new name with group_kind = club'
+  (select name from public.group_plan_archives where id = pg_temp.fx('arch_club')),
+  'Summer Club'::text,
+  'admin: names unnamed club archive'
 );
 
--- Direct delete by Staff captures entry_count BEFORE ON DELETE CASCADE deletes entries.
+-- Direct delete by Staff removes archive and its entries.
 select pg_temp.act_as(:'staff_user');
 delete from public.group_plan_archives where id = pg_temp.fx('arch_study');
 
@@ -789,36 +537,12 @@ select pg_temp.assert(
   not exists (select 1 from public.group_plan_archive_entries where archive_id = pg_temp.fx('arch_study')),
   'staff: deleted archive entries are cascade-removed'
 );
-select pg_temp.assert(
-  exists (
-    select 1
-    from public.audit_log
-    where table_name = 'group_plan_archives'
-      and row_id = pg_temp.fx('arch_study')
-      and action = 'delete'
-      and actor_id = :'staff_user'::uuid
-      and new_data is null
-      and (old_data ->> 'group_id')::bigint = pg_temp.fx('study')
-      and old_data ->> 'group_kind' = 'group'
-      and old_data ->> 'group_name' = (select g.name from public.groups g where g.id = pg_temp.fx('study'))
-      and old_data -> 'name' = 'null'::jsonb
-      and (old_data ->> 'entry_count')::int = 2
-      and old_data ? 'archived_at'
-  ),
-  'direct archive delete logs one clean audit_log row with pre-cascade entry_count = 2'
-);
 
--- Parent Club cascade delete removes remaining archive cleanly without redundant archive delete audit noise.
-delete from public.audit_log where table_name = 'group_plan_archives' and action = 'delete';
+-- Parent Club cascade delete removes remaining archive cleanly.
 delete from public.groups where id = pg_temp.fx('club_arch');
 select pg_temp.assert(
   not exists (select 1 from public.group_plan_archives where group_id = pg_temp.fx('club_arch')),
   'parent Club delete cascades to its archives'
-);
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log where table_name = 'group_plan_archives' and action = 'delete' and row_id = pg_temp.fx('arch_club')),
-  0::bigint,
-  'parent Club cascade delete skips redundant per-archive delete audit_log rows'
 );
 
 -- ─────────────────────────────────────────────────────────────

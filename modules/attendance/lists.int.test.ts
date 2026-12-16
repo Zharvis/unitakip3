@@ -4,25 +4,21 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueMarkCode, uniqueName, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
-import { readHistory } from "@/lib/history-server";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import * as lists from "@/modules/attendance/lists";
 import { type Levels } from "@/modules/attendance/rate";
 import * as rollCalls from "@/modules/attendance/roll-calls";
-import { history } from "@/modules/registry";
 import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
 const made = { titles: [] as number[], marks: [] as number[] };
 
 let admin: UserClient;
-let adminId: string;
 let staff: UserClient;
 
 beforeAll(async () => {
   const adminUser = await fx.admin();
-  adminId = adminUser.id;
   [admin, staff] = await Promise.all([signIn(adminUser), fx.staff().then(signIn)]);
 });
 
@@ -291,18 +287,6 @@ describe("Mark weights", () => {
     expect(await weight(absent.id)).toBe(0);
   });
 
-  test("a weight change shows in History, with who made it", async () => {
-    const id = await newMark();
-    await weigh(admin, id, 75);
-
-    const page = await readHistory(staff, history, createI18n(localeSettings("en"), en), { module: "attendance", kind: "rollCallLists" });
-    const change = page.items.find((item) => item.table === "roll_call_marks" && item.rowId === id && item.action === "update");
-
-    expect(change?.actorId).toBe(adminId);
-    expect(change?.changedAt).toBeTruthy();
-    expect(change?.changes.map(({ label, before, after }) => [label, before, after])).toEqual([["Weight", "not counted", "75%"]]);
-  });
-
   test("a Roll call taker reads the marks but never their weights; staff do", async () => {
     const taker = await signIn(await fx.rollCallTaker((await fx.student()).id));
 
@@ -330,10 +314,6 @@ describe("Editing a mark", () => {
     const { data } = await staff.from("roll_call_mark_locations").select("location_id").eq("mark_id", id).order("location_id");
     return { name: m.name, color: m.color, code: m.code, weight: m.weight, locations: (data ?? []).map((l) => l.location_id) };
   };
-  const updates = async (id: number) => {
-    const page = await readHistory(staff, history, createI18n(localeSettings("en"), en), { module: "attendance", kind: "rollCallLists" });
-    return page.items.filter((item) => item.table === "roll_call_marks" && item.rowId === id && item.action === "update").length;
-  };
 
   test("an admin saves the name, colour, code, weight and Mark links together", async () => {
     const id = await newMark();
@@ -353,11 +333,10 @@ describe("Editing a mark", () => {
     expect((await read(id)).locations).toEqual([]);
   });
 
-  test("an invalid weight changes nothing, and adds no History entry", async () => {
+  test("an invalid weight changes nothing", async () => {
     const id = await newMark();
     const hall = await fx.location("Hall");
     const before = await read(id);
-    const historyBefore = await updates(id);
     const edit = { name: uniqueName("Changed"), color: "#0891b2", code: uniqueMarkCode(), locationIds: [hall.id] };
 
     for (const bad of [72, -5, Number.NaN]) {
@@ -365,14 +344,12 @@ describe("Editing a mark", () => {
     }
 
     expect(await read(id)).toEqual(before);
-    expect(await updates(id)).toBe(historyBefore);
   });
 
   test("a weight the database refuses rolls back the rest of the edit", async () => {
     const id = await newMark();
     const hall = await fx.location("Hall");
     const before = await read(id);
-    const historyBefore = await updates(id);
 
     // Past the data layer's own check, so the database's is the one that refuses.
     const { error } = await admin.rpc("update_roll_call_mark", {
@@ -388,20 +365,17 @@ describe("Editing a mark", () => {
 
     expect(error?.code).toBe("23514");
     expect(await read(id)).toEqual(before);
-    expect(await updates(id)).toBe(historyBefore);
   });
 
   test("a fixed weight changes nothing: present keeps its name and 100%", async () => {
     const present = (await lists.weightedMarks(staff)).find((m) => m.key === "present")!;
     const before = await read(present.id);
-    const historyBefore = await updates(present.id);
 
     expect(
       await failure(lists.updateMark(admin, present.id, { name: uniqueName("Here"), color: present.color, code: present.code, weight: 90 })),
     ).toBe("attendance.errors.weightFixed");
 
     expect(await read(present.id)).toEqual(before);
-    expect(await updates(present.id)).toBe(historyBefore);
   });
 
   test("a Location linked to another mark changes nothing", async () => {
@@ -409,7 +383,6 @@ describe("Editing a mark", () => {
     const [hall, yard] = await Promise.all([fx.location("Hall"), fx.location("Yard")]);
     await lists.updateMark(admin, other, { name: uniqueName("Other"), color: "#7c3aed", code: await code(other), locationIds: [hall.id] });
     const before = await read(id);
-    const historyBefore = await updates(id);
 
     expect(
       await failure(
@@ -418,7 +391,6 @@ describe("Editing a mark", () => {
     ).toBe("attendance.errors.locationLinked");
 
     expect(await read(id)).toEqual(before);
-    expect(await updates(id)).toBe(historyBefore);
     expect((await read(other)).locations).toEqual([hall.id]);
   });
 
@@ -494,20 +466,6 @@ describe("Rate band levels", () => {
       expect(await lists.rateLevels(user)).toBeNull();
     }
     expect(await lists.rateLevels(staff)).toEqual({ lower: 65, upper: 85 });
-  });
-
-  test("a level change shows in History, with who made it", async () => {
-    await lists.setRateLevels(admin, { lower: 75, upper: 90 });
-    await lists.setRateLevels(admin, { lower: 70, upper: 95 });
-
-    const page = await readHistory(staff, history, createI18n(localeSettings("en"), en), { module: "attendance", kind: "attendanceSettings" });
-    const change = page.items.find((item) => item.table === "attendance_settings" && item.action === "update" && item.actorId === adminId);
-
-    expect(change?.changedAt).toBeTruthy();
-    expect(change?.changes.map(({ label, before, after }) => [label, before, after])).toEqual([
-      ["Yellow from", "75%", "70%"],
-      ["Green from", "90%", "95%"],
-    ]);
   });
 });
 

@@ -6,7 +6,6 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { backdateSavedRollCalls } from "@/integration/backdate";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
-import { readHistory } from "@/lib/history-server";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import { GENERATED_PUBLIC_ID } from "@/lib/supabase";
@@ -14,7 +13,6 @@ import { localDayKey } from "@/lib/time";
 import * as lists from "@/modules/attendance/lists";
 import * as report from "@/modules/attendance/report";
 import * as rollCalls from "@/modules/attendance/roll-calls";
-import { history } from "@/modules/registry";
 import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
@@ -280,23 +278,6 @@ describe("a Roll call taker taking Roll calls", () => {
     expect(students.data ?? []).toEqual([]);
     expect(members.data ?? []).toEqual([]);
     expect(exceptions.data ?? []).toEqual([]);
-  });
-
-  test("shows in History as who started and saved", async () => {
-    const ada = await fx.student({ firstName: "Ada" });
-    const title = await fx.rollCallTitle("Taker history");
-    const { present } = await fx.seededMarks();
-    const { id } = await rollCalls.start(taker, t, { titleId: title.id, scope: { kind: "selection" }, studentIds: [ada.id] });
-    await rollCalls.setMark(taker, id, ada.id, present.id);
-    await rollCalls.save(taker, id);
-
-    const page = await readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls" });
-    const entries = page.items.filter((item) => item.table === "roll_calls" && item.rowId === id).reverse();
-
-    expect(entries.map((e) => [e.action, e.actorId])).toEqual([
-      ["insert", takerId],
-      ["update", takerId],
-    ]);
   });
 });
 

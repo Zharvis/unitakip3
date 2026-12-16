@@ -71,7 +71,6 @@
     "adminUser": "{name} · Admin",
     "admin": "Admin",
     "pendingUsers": "{count, plural, one {# Benutzer wartet auf Freigabe} other {# Benutzer warten auf Freigabe}}",
-    "history": "Verlauf",
     "account": "Kontomenü für {name}",
     "more": "Mehr",
     "roleAdmin": "Admin",
@@ -626,116 +625,6 @@
       "home": "Zur Startseite"
     }
   },
-  "history": {
-    "title": "Verlauf",
-    "note": "Jede Änderung an Studenten, einmaligen Einträgen, Uni-Plänen, Wegzeiten, Gruppenplänen, Clubplänen, Mitgliedschaften, Ankündigungen und Einstellungen, neueste zuerst.",
-    "filterLabel": "Änderungen anzeigen für",
-    "moduleFilterLabel": "Änderungen anzeigen in",
-    "modules": {
-      "all": "Alle",
-      "core": "Kern"
-    },
-    "kinds": {
-      "all": "Alle",
-      "exceptions": "Einmalige Einträge",
-      "uni": "Uni-Pläne",
-      "group": "Gruppen- und Clubpläne",
-      "settings": "Einstellungen",
-      "students": "Studenten",
-      "memberships": "Mitgliedschaften",
-      "rollCallTakers": "Kontrollberechtigte",
-      "announcements": "Ankündigungen",
-      "cycles": "Zyklen"
-    },
-    "forStudent": "Änderungen für {name}",
-    "forGroup": "Änderungen für Gruppe {name}",
-    "forClub": "Änderungen für Club {name}",
-    "clearFilter": "Alle anzeigen",
-    "actions": {
-      "insert": "hinzugefügt",
-      "update": "geändert",
-      "delete": "entfernt",
-      "paused": "pausiert",
-      "resumed": "fortgesetzt",
-      "deactivated": "deaktiviert",
-      "reactivated": "reaktiviert",
-      "renamed": "umbenannt",
-      "notesChanged": "Notizen geändert",
-      "archived": "archiviert",
-      "activated": "aktiviert"
-    },
-    "tables": {
-      "student_exceptions": "einmaliger Eintrag",
-      "student_schedule_entries": "Uni-Plan-Eintrag",
-      "group_schedule_entries": "Gruppenplan-Eintrag",
-      "group_plan_archives": "archivierter Gruppenplan",
-      "student_travel_time": "Wegzeit",
-      "app_settings": "Einstellungen",
-      "schedules_settings": "Einstellungen",
-      "students": "Student",
-      "group_members": "Gruppenmitgliedschaft",
-      "roll_call_taker": "Kontrollberechtigung",
-      "announcements": "Ankündigung",
-      "cycles": "Zyklus",
-      "holiday_periods": "Ferienzeitraum"
-    },
-    "clubEntry": "Clubplan-Eintrag",
-    "clubPlanArchive": "archivierter Clubplan",
-    "planArchiveEntries": "{count, plural, one {# Eintrag} other {# Einträge}}",
-    "clubMembership": "Clubmitgliedschaft",
-    "membership": {
-      "group": "Gruppe",
-      "club": "Club"
-    },
-    "fields": {
-      "student_id": "Student",
-      "group_id": "Gruppe",
-      "season_id": "Saison",
-      "weekday": "Tag",
-      "start_time": "Beginn",
-      "end_time": "Ende",
-      "starts_at": "Von",
-      "ends_at": "Bis",
-      "location_id": "Ort",
-      "title": "Titel",
-      "note": "Notiz",
-      "travel_minutes": "Wegzeit",
-      "holiday_mode": "Ferienmodus",
-      "active_season_id": "Aktive Saison",
-      "first_name": "Vorname",
-      "last_name": "Nachname",
-      "is_active": "Status",
-      "outside_paused": "Uni-Plan pausiert",
-      "roll_call_taker": "Kontrollberechtigt",
-      "notes": "Notizen",
-      "first_day": "Erster Tag",
-      "last_day": "Letzter Tag",
-      "name": "Name",
-      "uni_plans_expected_from": "Uni-Pläne erwartet ab",
-      "body": "Nachricht",
-      "audience_type": "Zielgruppe",
-      "show_until": "Anzeigen bis"
-    },
-    "changedTo": "geändert zu",
-    "noSeason": "keine",
-    "on": "an",
-    "off": "aus",
-    "active": "aktiv",
-    "inactive": "inaktiv",
-    "planPaused": "Uni-Plan pausiert",
-    "rollCallTaker": "kontrollberechtigt",
-    "system": "System",
-    "deletedStudent": "Gelöschter Student #{id}",
-    "deletedGroup": "Gelöschte Gruppe #{id}",
-    "deletedClub": "Gelöschter Club #{id}",
-    "deletedItem": "gelöscht #{id}",
-    "empty": "Noch keine Änderungen aufgezeichnet.",
-    "noMore": "Keine älteren Änderungen.",
-    "newer": "Neuer",
-    "older": "Älter",
-    "noDate": "keins",
-    "noName": "keiner"
-  },
   "legal": {
     "footer": {
       "privacy": "Datenschutz",
@@ -749,7 +638,7 @@
       "sections": {
         "collect": {
           "heading": "Was wir erfassen",
-          "body": "Wenn du dich mit Google anmeldest, erhalten wir deinen Namen und deine E-Mail-Adresse. Wir speichern sie mit deinem Konto und der Rolle, die dir ein Administrator gibt.\n\nMitarbeiter erfassen Daten über Studenten: Namen, Uni-Stundenpläne, Gruppenzugehörigkeiten und datierte Ausnahmen wie Termine oder Heimfahrten. Die App führt außerdem einen Änderungsverlauf, der festhält, wer was wann geändert hat."
+          "body": "Wenn du dich mit Google anmeldest, erhalten wir deinen Namen und deine E-Mail-Adresse. Wir speichern sie mit deinem Konto und der Rolle, die dir ein Administrator gibt.\n\nMitarbeiter erfassen Daten über Studenten: Namen, Uni-Stundenpläne, Gruppenzugehörigkeiten und datierte Ausnahmen wie Termine oder Heimfahrten."
         },
         "use": {
           "heading": "Wie wir sie nutzen",
@@ -757,7 +646,7 @@
         },
         "sharing": {
           "heading": "Wer sie sehen kann",
-          "body": "Nur freigegebene Mitarbeiter der Einrichtung können Studentendaten sehen. Dein Name und deine E-Mail-Adresse sind für andere Mitarbeiter sichtbar, zum Beispiel im Änderungsverlauf. Wir geben keine Daten an Dritte weiter, abgesehen von den unten genannten Dienstleistern, die die App hosten und betreiben."
+          "body": "Nur freigegebene Mitarbeiter der Einrichtung können Studentendaten sehen. Dein Name und deine E-Mail-Adresse sind für andere Mitarbeiter sichtbar. Wir geben keine Daten an Dritte weiter, abgesehen von den unten genannten Dienstleistern, die die App hosten und betreiben."
         },
         "storage": {
           "heading": "Wo sie gespeichert werden",
@@ -769,7 +658,7 @@
         },
         "retention": {
           "heading": "Wie lange wir sie aufbewahren",
-          "body": "Wir bewahren Daten auf, solange sie für die Pläne der Einrichtung benötigt werden. Ein Administrator kann Studenteneinträge und Benutzerkonten jederzeit löschen. Der Änderungsverlauf bleibt erhalten, damit frühere Änderungen nachvollziehbar bleiben."
+          "body": "Wir bewahren Daten auf, solange sie für die Pläne der Einrichtung benötigt werden. Ein Administrator kann Studenteneinträge und Benutzerkonten jederzeit löschen."
         },
         "rights": {
           "heading": "Deine Rechte",
@@ -1131,47 +1020,6 @@
       "levelsInvalid": "Jede Schwelle ist ein Prozentwert von 0 bis 100 in 5er-Schritten, und Gelb beginnt unter Grün.",
       "futureDate": "Das Datum der Anwesenheitskontrolle darf nicht in der Zukunft liegen."
     },
-    "history": {
-      "kinds": {
-        "rollCalls": "Anwesenheitskontrollen",
-        "rollCallLists": "Listen der Anwesenheitskontrolle",
-        "attendanceSettings": "Anwesenheitseinstellungen"
-      },
-      "tables": {
-        "roll_calls": "Anwesenheitskontrolle",
-        "roll_call_students": "Person in Kontrolle",
-        "roll_call_titles": "Kontrolltitel",
-        "roll_call_marks": "Markierung",
-        "roll_call_mark_locations": "Markierungsverknüpfung",
-        "attendance_settings": "Anwesenheitseinstellungen"
-      },
-      "fields": {
-        "title_id": "Titel",
-        "status": "Status",
-        "started_at": "Gestartet",
-        "saved_at": "Gespeichert",
-        "roll_call_id": "Anwesenheitskontrolle",
-        "mark_id": "Markierung",
-        "note": "Notiz",
-        "name": "Name",
-        "color": "Farbe",
-        "code": "Kürzel",
-        "position": "Reihenfolge",
-        "retired_at": "Ausgemustert",
-        "mark_prefilled": "Vorausgefüllt",
-        "location_id": "Ort",
-        "weight": "Gewicht",
-        "yellow_from": "Gelb ab",
-        "green_from": "Grün ab"
-      },
-      "retired": "ausgemustert",
-      "no": "nein",
-      "open": "offen",
-      "saved": "gespeichert",
-      "unmarked": "ohne Markierung",
-      "yes": "ja",
-      "notCounted": "nicht gezählt"
-    },
     "status": {
       "open": "Offen",
       "saved": "Gespeichert"
@@ -1235,7 +1083,7 @@
       "empty": "Niemand in dieser Kontrolle.",
       "expected": "Erwartet: {label}",
       "delete": "Kontrolle löschen",
-      "deleteConfirm": "Diese Kontrolle löschen? Markierungen und Notizen gehen mit. Der Verlauf behält einen Eintrag.",
+      "deleteConfirm": "Diese Kontrolle löschen? Markierungen und Notizen gehen mit.",
       "chooseTitle": "Titel wählen…",
       "copy": "Kopieren",
       "copyHint": "Neue Anwesenheitskontrolle mit diesen Personen und Markierungen starten",
@@ -1593,7 +1441,7 @@
       "deleteAreaConfirmEmpty": "Den Dienstbereich {name} löschen?",
       "deleteAreaConfirmMove": "Den Dienstbereich {name} löschen? {count, plural, one {# Dienstart wechselt} other {# Dienstarten wechseln}} zu {defaultArea}.",
       "types": "Dienstarten",
-      "typesNote": "Regelmäßige tägliche Aufgaben für Studenten. Mitarbeiter wählen beim Erstellen eines Plans aus aktiven Dienstarten; eine ausgemusterte Dienstart wird nicht mehr angeboten, bleibt aber in archivierten Plänen und im Verlauf lesbar.",
+      "typesNote": "Regelmäßige tägliche Aufgaben für Studenten. Mitarbeiter wählen beim Erstellen eines Plans aus aktiven Dienstarten; eine ausgemusterte Dienstart wird nicht mehr angeboten, bleibt aber in archivierten Plänen lesbar.",
       "noTypes": "Noch keine Dienstarten. Füge die erste Aufgabe hinzu, damit Mitarbeiter Dienste zuteilen können.",
       "typeName": "Dienstname",
       "typePlaceholder": "z. B. Küchendienst",
@@ -1640,41 +1488,6 @@
       "planCannotAssign": "Nur aktive Studenten und aktive Dienstarten können einem Dienstplan hinzugefügt werden.",
       "onlyPublishedEditable": "Hier können nur veröffentlichte Dienstpläne bearbeitet werden. Ändere den Entwurf im Entwurfseditor.",
       "activePublishTimeLocked": "Die Veröffentlichungszeit der aktuellen Runde kann nicht geändert werden."
-    },
-    "history": {
-      "kinds": {
-        "dutyPlans": "Dienstpläne",
-        "dutyTypes": "Dienstarten"
-      },
-      "tables": {
-        "duty_plans": "Dienstplan",
-        "duty_assignments": "Dienstzuteilung",
-        "duty_types": "Dienstart",
-        "duty_areas": "Dienstbereich"
-      },
-      "fields": {
-        "published_at": "Veröffentlicht",
-        "duty_names": "Dienste",
-        "name": "Name",
-        "code": "Kürzel",
-        "area_id": "Bereich",
-        "description": "Hinweise",
-        "position": "Reihenfolge",
-        "retired_at": "Ausgemustert"
-      },
-      "planCovered": "{count, plural, =0 {Keine Dienste besetzt} one {# Dienst besetzt} other {# Dienste besetzt}}",
-      "planUnassigned": "{count, plural, one {# unbesetzt} other {# unbesetzt}}",
-      "planStudents": "{count, plural, =0 {Keine Studenten} one {# Student} other {# Studenten}}",
-      "dutyTypeRetired": "Dienstart ausgemustert",
-      "none": "keine",
-      "retired": "ausgemustert",
-      "no": "nein",
-      "dutyPlanDeleted": "Dienstplan gelöscht",
-      "actions": {
-        "deleted": "gelöscht",
-        "pastRoundRecorded": "vergangene Runde erfasst",
-        "edited": "bearbeitet"
-      }
     },
     "notifications": {
       "updated": {

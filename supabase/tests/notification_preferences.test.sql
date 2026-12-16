@@ -1,5 +1,5 @@
 -- Core Notifications: RLS on push_subscriptions & notification_preferences,
--- shared-device endpoint transfer, access-loss cleanup triggers, and audit_log exclusion.
+-- shared-device endpoint transfer, and access-loss cleanup triggers.
 
 do $$
 declare
@@ -17,8 +17,6 @@ declare
   v_student2     uuid := pg_temp.create_student_account(v_s2);
   v_inactive_u   uuid := pg_temp.create_student_account(v_s_inactive);
 
-  v_audit_before bigint;
-  v_audit_after  bigint;
   v_sub          public.push_subscriptions;
   v_count        int;
   v_owner        uuid;
@@ -27,9 +25,6 @@ declare
 begin
   -- Deactivate Alan after linking to test inactive linked Student account.
   update public.students set is_active = false where id = v_s_inactive;
-
-  -- Record audit_log count before subscription/preference activity.
-  select count(*) into v_audit_before from public.audit_log;
 
   -- ── 1. anon is completely blocked ──────────────────────────────────────────
   perform pg_temp.act_as_anon();
@@ -124,12 +119,7 @@ begin
   insert into public.notification_preferences (user_id, module, kind, push_enabled)
   values (v_admin, 'schedules', 'uni_plan_submission_waiting', true);
 
-  -- ── 6. No audit triggers on push_subscriptions or notification_preferences ─
-  perform pg_temp.act_as_owner();
-  select count(*) into v_audit_after from public.audit_log;
-  perform pg_temp.assert_eq(v_audit_after, v_audit_before, 'push_subscriptions and notification_preferences stay out of audit_log');
-
-  -- ── 7. Access-loss cleanup triggers ────────────────────────────────────────
+  -- ── 6. Access-loss cleanup triggers ────────────────────────────────────────
   -- Give staff2 and student2 subscriptions as well (student1 already has shared-1).
   perform pg_temp.act_as(v_staff2);
   perform public.upsert_push_subscription('https://push.example/staff2-dev', 'k-s2', 'a-s2', 'en');

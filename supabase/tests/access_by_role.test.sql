@@ -79,8 +79,7 @@ select pg_temp.assert_eq(
         'refuse_roll_call_mark_key',
         'set_authorship',
         'set_default_duty_area',
-        'touch_updated_at',
-        'write_audit_log'
+        'touch_updated_at'
       )
       and (
         has_function_privilege('public', p.oid, 'execute')
@@ -90,4 +89,14 @@ select pg_temp.assert_eq(
   ), ''),
   '',
   'trigger functions in public revoke execute from public, anon, and authenticated'
+);
+
+-- History / audit_log and audit schema are removed.
+select pg_temp.assert(
+  to_regclass('public.audit_log') is null,
+  'public.audit_log is dropped'
+);
+select pg_temp.assert(
+  not exists (select 1 from pg_namespace where nspname = 'audit'),
+  'audit schema is dropped'
 );

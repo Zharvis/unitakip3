@@ -7,8 +7,8 @@ schedules we have on file, and nothing a Module records changes it.
 
 ## Glossary
 
-Each row defines a term in one or two sentences. How a Module's term behaves (its rules, limits,
-screens and History) goes in that Module's `docs/modules/<id>.md`, not here.
+Each row defines a term in one or two sentences. How a Module's term behaves (its rules, limits
+and screens) goes in that Module's `docs/modules/<id>.md`, not here.
 
 ### Core
 
@@ -28,20 +28,20 @@ screens and History) goes in that Module's `docs/modules/<id>.md`, not here.
 | **Panel** | What one Module shows about one Student, Group or Club on that one's page in the **Roster**: a Student panel, or a Group panel (also used for Clubs). A Module decides whether it has one and how much it holds, from a short summary that links into the Module to everything staff do there. Not a **section**, which is a Module's entry in the navigation. |
 | **Student badge** | A short label next to a Student's name on the **Roster**'s Students list, saying that a Module has something waiting for or noteworthy about that Student. A Module offers its Student badges through the registry, like a **Panel**; Schedules offers "New plan" (a pending Uni plan submission) and "plan paused". Not a **Needs attention** flag: a badge is neither counted nor filtered by. (`modules/registry.ts`, ADR 0011) |
 | **Module** | One self-contained area of unitakip with its own data and permissions, built on the **Core**. Modules are how the app is built, not something a User needs to know: the **Navigation** shows areas and pages by plain names, never "Modules". It may read another Module only through that Module's published read interface, never write to it. The board, plans, Exceptions, Locations and Holiday mode together form the first Module, **Schedules** (its staff sections: Live board, Exceptions and Uni plans), followed by **Attendance** and **Duties**; planned next: Laundry booking. There are no Module roles, and a Module can't be switched off (ADR 0003, ADR 0006). |
-| **Core** | What every Module shares: Users and roles, the **Roster** (Students, active or not, Groups, Clubs and their Memberships), **Cycles**, the audit log and History, localization, facility time, settings, Notifications and Announcements. It never depends on a Module. |
-| **Cycle** | A manually scheduled internal period of the facility (typically roughly a month), owned by the **Core**: a range of facility-local days from a first day to a last day (both included, last day on or after first day), with no name (always shown as its formatted date range). Cycles may be created in advance for future dates and may have gaps between them, but may not overlap, so any day belongs to at most one Cycle. Admins add, edit and delete any Cycle (past, current or future, with delete confirmation) under Administration → General, which lists current and upcoming Cycles directly and past Cycles in a collapsible section; staff and Student accounts read them. Every add, edit and delete shows in Core History under "Cycles". |
+| **Core** | What every Module shares: Users and roles, the **Roster** (Students, active or not, Groups, Clubs and their Memberships), **Cycles**, localization, facility time, settings, Notifications and Announcements. It never depends on a Module. |
+| **Cycle** | A manually scheduled internal period of the facility (typically roughly a month), owned by the **Core**: a range of facility-local days from a first day to a last day (both included, last day on or after first day), with no name (always shown as its formatted date range). Cycles may be created in advance for future dates and may have gaps between them, but may not overlap, so any day belongs to at most one Cycle. Admins add, edit and delete any Cycle (past, current or future, with delete confirmation) under Administration → General, which lists current and upcoming Cycles directly and past Cycles in a collapsible section; staff and Student accounts read them. |
 | **Settings** | Every User's own page for themselves and their device: account, language, Appearance and Notification preferences. Nothing in it is facility-wide; configuring the facility is **Administration**. |
-| **Administration** | The Staff area for running the facility: its configuration (a **General** category, then one per Module that has settings, in Module order), the Users console (approving, roles, Roll call taker grants, deleting pending Users) and History; its row of categories ends with links to the Roster's Students, Groups and Clubs, which the phone's tab bar has no tab for. Admins change everything in it; other Staff read the configuration and History but change nothing, and the Users console is admins only. Student accounts have none. |
+| **Administration** | The Staff area for running the facility: its configuration (a **General** category, then one per Module that has settings, in Module order) and the Users console (approving, roles, Roll call taker grants, deleting pending Users); its row of categories ends with links to the Roster's Students, Groups and Clubs, which the phone's tab bar has no tab for. Admins change everything in it; other Staff read the configuration but change nothing, and the Users console is admins only. Student accounts have none. |
 | **Navigation** | How a User moves around the app, the same on every page. On a computer: one sidebar listing every area they can use as a heading with all its pages under it (nothing to expand or collapse), with search at the top and Administration, the bell and the account menu at the bottom. On a phone: a floating **tab bar** of five fixed icons, the last one the account menu; Staff and Student accounts have different icons but each has the same five everywhere (Staff: Home, Live board, Roll calls, Duties, account). Staff have no tab row at the top of a page: pages without an icon are reached from other pages, through the **summary cards** an area's pages show of their area's other pages (Students: Groups and Clubs; Live board: Exceptions and Uni plans; Roll calls: the Report; Duties: the Archive), from Home, links on a Student, Group or Club page, Administration's row (which also links Students, Groups and Clubs) and search. A Student account's My week has a tab row holding the Uni plan. |
 | **Summary card** | A card on a page that shows a small live preview of another page of the same area (its heading, a few rows, an arrow link to that page), in the style of Home's parts (`components/summary-card.tsx`). It is how staff reach pages without a tab on a phone, and is shown at every width; the Module that owns the page owns the card. (ADR 0016) |
 | **Page actions** | What a page offers on a phone through the floating action button (FAB) at the bottom right, just above the tab bar: a page registers its actions (a name, an icon, an order, and a link or a function), the lowest order being the main one. No actions: no button. One action: the button is that action, named after it. More: the + opens a speed dial fanning the actions out upward, the main one nearest the +, over a light scrim. The page's own buttons for the same things hide below `md` and stay from `md` up, where there is no floating button. A page's filters sit behind a "Filter" action there, in a dialog. (`components/page-actions.tsx`, ADR 0016) |
-| **Notification** | A message from the Core or a Module to one User: it always lands in that User's inbox and may also be pushed to their devices. A sender addresses one User, all Staff, all active Student accounts, Everyone (all Staff and all active Student accounts), a Student's Student account, or the Student accounts of a Group's or Club's Members; Users without access are skipped. It can be scheduled for later and cancelled until then. When what it is about is handled, removed or expires, the sender **settles** it for everyone, and it stops counting as unread. A push never carries personal data. Notifications are kept for 90 days and are not part of History (ADR 0005). |
+| **Notification** | A message from the Core or a Module to one User: it always lands in that User's inbox and may also be pushed to their devices. A sender addresses one User, all Staff, all active Student accounts, Everyone (all Staff and all active Student accounts), a Student's Student account, or the Student accounts of a Group's or Club's Members; Users without access are skipped. It can be scheduled for later and cancelled until then. When what it is about is handled, removed or expires, the sender **settles** it for everyone, and it stops counting as unread. A push never carries personal data. Notifications are kept for 90 days (ADR 0005). |
 | **Notification kind** | A type of Notification that the Core or a Module declares, with a default for push. Each User turns push on or off per kind; the inbox always receives every kind. |
-| **Announcement** | A plain-text notice staff post to one of four audiences (**Everyone**, **All Students**, **All Staff**, or **One Group or Club** — the Student accounts of its active Members) that stays readable until staff remove it or its optional facility-local **Show until** date passes (inclusive through the end of that day in `Europe/Berlin`). It is part of the Core, not a Module: it has no Home tile and is read in the inbox, pinned above the Notifications (Staff see all active Announcements badged by audience; Student accounts see theirs evaluated live against current memberships). A Student account also sees its pinned Announcements on its **Home**, and can **dismiss** one: that hides it for that account alone, on Home and in the inbox alike, for good; everyone else still sees it. Any Staff member can edit an active Announcement's title, message or **Show until** date in place (with its audience locked and without re-notifying) or remove it. Posting one sends a Core Notification (`announcement_posted`) excluding the author; removing it, deleting its Group or Club, or letting **Show until** pass settles any still-unread Notifications for it. The Announcement itself is not a Notification and does not expire after 90 days. Creating, editing and removing Announcements (including Group/Club cascade deletes, but not natural expiry) are audited in Core History under **Announcements** and under the target Group or Club (ADR 0006). |
+| **Announcement** | A plain-text notice staff post to one of four audiences (**Everyone**, **All Students**, **All Staff**, or **One Group or Club** — the Student accounts of its active Members) that stays readable until staff remove it or its optional facility-local **Show until** date passes (inclusive through the end of that day in `Europe/Berlin`). It is part of the Core, not a Module: it has no Home tile and is read in the inbox, pinned above the Notifications (Staff see all active Announcements badged by audience; Student accounts see theirs evaluated live against current memberships). A Student account also sees its pinned Announcements on its **Home**, and can **dismiss** one: that hides it for that account alone, on Home and in the inbox alike, for good; everyone else still sees it. Any Staff member can edit an active Announcement's title, message or **Show until** date in place (with its audience locked and without re-notifying) or remove it. Posting one sends a Core Notification (`announcement_posted`) excluding the author; removing it, deleting its Group or Club, or letting **Show until** pass settles any still-unread Notifications for it. The Announcement itself is not a Notification and does not expire after 90 days (ADR 0006). |
 
 ### Schedules
 
-Rules and details for these terms, Schedules' UI conventions, History entries and out of scope: `docs/modules/schedules.md`. Read it before changing Schedules.
+Rules and details for these terms, Schedules' UI conventions and out of scope: `docs/modules/schedules.md`. Read it before changing Schedules.
 
 | Term | Meaning |
 |---|---|
@@ -85,7 +85,7 @@ Rules and details for these terms, and how Attendance uses Cycles: `docs/modules
 
 ### Duties
 
-Rules and details for these terms, Duties' History entries and out of scope: `docs/modules/duties.md`. Read it before changing Duties.
+Rules and details for these terms and out of scope: `docs/modules/duties.md`. Read it before changing Duties.
 
 | Term | Meaning |
 |---|---|
@@ -167,7 +167,7 @@ show one facility-local day of it (the board-read module's day narrowing).
   names) is not translated. A person's name always reads "Firstname Lastname" (`common.fullName`),
   in every language, and lists of Students sort by it (`lib/i18n/names.test.ts` guards the order).
 - IDs: every app table uses a `bigint generated always as identity` primary key for internal foreign
-  keys, joins, Server Actions, RPCs and `audit_log`; only `profiles` keeps a uuid,
+  keys, joins and Server Actions; only `profiles` keeps a uuid,
   because it mirrors `auth.users`. URL-addressable entities (`students`, `groups`, `roll_calls`,
   `uni_plan_submissions`, `duty_plans`, and any future URL-addressable entity) also carry an
   immutable 6-character lowercase Crockford Base32 `public_id` generated by Postgres (ADR 0015),
@@ -176,32 +176,9 @@ show one facility-local day of it (the board-read module's day narrowing).
   UI. Parse URL `public_id` params strictly with `parsePublicId` and internal form/action IDs with
   `parseId` / `idField` from `lib/action.ts`. A malformed route `public_id` (including uppercase or
   numeric IDs) gives a 404.
-- Authorship: exceptions and plan entries (uni, Group and Club) carry `created_by` / `updated_by` /
-  `updated_at`, and every insert, update and delete on them is appended to `audit_log` with
-  before/after snapshots. Triggers fill both from `auth.uid()`, so server actions don't (and can't)
-  set them. `audit_log` is read-only for staff and has no foreign keys, so entries outlive the
-  deleted row or user. Deleting a Group or Club is logged too (its last row, kind included), so
-  History still shows a deleted Club's plan entries as Club changes. Adding, editing and deleting a
-  Cycle is logged under `cycles` (also with authorship on the row, like plan entries) and listed
-  under Core's "Cycles" kind, never under a student, Group or Club. A Student's own record is
-  audited under `students`: creating, renaming, deactivating or reactivating, turning *outside
-  paused* on or off (History reads it as paused / resumed), changing the notes and deleting each
-  write one entry (a bulk paste one per Student). Its snapshots leave out Travel time, which keeps
-  its own entry, so an update that only changed Travel time or bookkeeping columns writes nothing
-  here. History lists these under its "Students" kind and with the student's other entries on their
-  filter; a deleted Student's entries keep the name from the snapshot. Memberships are audited as
-  well: each time a student joins or leaves a Group or Club, one entry is logged under
-  `group_members`, with the student's id as its row id (a Membership has no id) and the student, the
-  Group or Club and its kind as the snapshot, so a deleted Club's Memberships still read as Club
-  changes. Moving to another Group is a leave and a join, also when a Membership's Group is changed
-  in place; a bulk change is one entry per student; deleting a Student or a Group logs each
-  Membership ending, attributed to whoever deleted it. History lists them under its "Memberships"
-  kind, and in both the student's and the Group's or Club's History. Announcements are audited under
-  `announcements`: creating, editing (title, message or **Show until**; skipping bookkeeping-only
-  updates) and removing (including when deleting a Group or Club cascades to its Announcements,
-  keeping the Group's or Club's name and kind in the snapshot) each write one entry, while expiring
-  past **Show until** writes none. History lists them under Core's "Announcements" kind and in the
-  target Group's or Club's History.
+- Authorship: exceptions, plan entries (uni, Group and Club), cycles, announcements and catalog
+  rows carry `created_by` / `updated_by` / `updated_at` filled from `auth.uid()` by `set_authorship`
+  triggers, so server actions don't (and can't) set them.
 
 ## Out of scope
 

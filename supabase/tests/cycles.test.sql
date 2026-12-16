@@ -1,6 +1,6 @@
 -- Core Cycles (#233): schema constraints (date order, non-overlapping inclusive ranges),
 -- RLS across all roles (anon, pending, unlinked student, inactive student, active student, staff,
--- admin), authorship triggers, and audit_log entries.
+-- admin), and authorship triggers.
 
 -- Seed a test Cycle as owner and prepare one active and one deactivated Student account.
 insert into public.cycles (first_day, last_day) values ('2099-01-05', '2099-01-31');
@@ -133,20 +133,9 @@ select pg_temp.assert_raises(
   'in-place update overlapping another cycle is refused', '23P01'
 );
 
--- Admin can delete a cycle; audit_log records insert, update, delete attributed to the admin.
+-- Admin can delete a cycle.
 delete from public.cycles where id = pg_temp.fx('feb');
 select pg_temp.assert(
   not exists (select 1 from public.cycles where id = pg_temp.fx('feb')),
   'admin deletes a cycle'
-);
-
-select pg_temp.act_as_owner();
-select pg_temp.assert_rows(
-  format($$ select action, actor_id, old_data ->> 'first_day', old_data ->> 'last_day', new_data ->> 'first_day', new_data ->> 'last_day'
-            from public.audit_log
-            where table_name = 'cycles' and row_id = %s $$, pg_temp.fx('feb')),
-  format($$ values ('insert'::text, %1$L::uuid, null::text, null::text, '2099-02-02'::text, '2099-02-20'::text),
-                   ('update', %1$L::uuid, '2099-02-02', '2099-02-20', '2099-02-01', '2099-02-24'),
-                   ('delete', %1$L::uuid, '2099-02-01', '2099-02-24', null, null) $$, :'admin'),
-  'every change to a cycle is audited under cycles and attributed to the admin'
 );

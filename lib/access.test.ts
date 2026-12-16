@@ -49,17 +49,13 @@ describe("movedPath", () => {
     ["/settings/attendance", "/administration/attendance"],
     ["/settings/duties", "/administration/duties"],
     ["/admin", "/administration/users"],
-    ["/history", "/administration/history"],
     ["/inbox/settings", "/settings#notifications"],
     ["/me/inbox/settings", "/settings#notifications"],
-  ])("moves the old Settings, admin console and History page %s to %s", (from, to) => {
+  ])("moves the old Settings and admin console page %s to %s", (from, to) => {
     expect(movedPath(from)).toBe(to);
   });
 
   it.each([
-    ["/history", "?student=ab12&module=schedules&page=2", "/administration/history?student=ab12&module=schedules&page=2"],
-    ["/history", "?group=k9x2m8", "/administration/history?group=k9x2m8"],
-    ["/history", "", "/administration/history"],
     ["/my-week/uni-plan", "?week=3", "/me/week/uni-plan?week=3"],
     ["/inbox/settings", "", "/settings#notifications"],
     ["/me/inbox/settings", "?x=1", "/settings?x=1#notifications"],
@@ -80,6 +76,7 @@ describe("movedPath", () => {
       "/students/my-week",
       "/administration",
       "/administration/history",
+      "/history",
       "/settings",
       "/inbox",
       "/me/inbox",

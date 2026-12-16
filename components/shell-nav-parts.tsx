@@ -3,7 +3,6 @@
 import Link from "next/link";
 import {
   CircleUser,
-  History,
   House,
   Inbox,
   Settings,
@@ -16,7 +15,6 @@ import { Tip } from "@/components/ui/tooltip";
 export const CORE_ICONS: Record<CoreNavIcon, ManifestIcon> = {
   home: <House />,
   inbox: <Inbox />,
-  history: <History />,
   settings: <Settings />,
   admin: <ShieldCheck />,
   account: <CircleUser />,

@@ -449,9 +449,6 @@ insert into public.duty_types (name, code, description, position)
   values (pg_temp.unique_name('Hallway'), 'HP1', 'Sweep hallway', 4);
 select pg_temp.remember('hallway', (select max(id) from public.duty_types));
 
--- Capture audit_log high-water mark to verify zero audit_log writes across all setter calls.
-select coalesce(max(id), 0) as setter_audit_mark from public.audit_log \gset
-
 -- Authorization: anon, pending, unlinked student, and linked active Student account are rejected.
 select pg_temp.act_as_anon();
 select pg_temp.assert_raises(
@@ -601,14 +598,6 @@ select pg_temp.assert_raises(
   $$ select public.set_draft_student_duties(999999999::bigint, pg_temp.fx('ada'), '{}'::bigint[]) $$,
   'missing plan id is rejected',
   'P0002'
-);
-
--- Zero audit_log entries written by any set_draft_student_duties call.
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log
-   where id > :'setter_audit_mark'::bigint and table_name in ('duty_plans', 'duty_assignments')),
-  0::bigint,
-  'set_draft_student_duties writes zero audit_log entries'
 );
 
 -- ─────────────────────────────────────────────────────────────

@@ -5,12 +5,9 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { randomUUID } from "node:crypto";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
-import type { HistoryEntry } from "@/lib/history";
-import { readHistory } from "@/lib/history-server";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import { localDayKey, shiftDayKey, zonedParts } from "@/lib/time";
-import { history } from "@/modules/registry";
 import * as report from "@/modules/attendance/report";
 import * as rollCalls from "@/modules/attendance/roll-calls";
 import en from "@/locales/en/messages.json";
@@ -298,24 +295,7 @@ describe("correcting a saved Roll call", () => {
     return { id, title: own.name, ada: ada.id, ben: ben.id };
   }
 
-  /** The History entries of a Roll call's student rows, oldest first. */
-  async function rowEntries(id: number): Promise<HistoryEntry[]> {
-    const { data } = await staff
-      .from("audit_log")
-      .select("table_name, action, old_data, new_data")
-      .eq("table_name", "roll_call_students")
-      .or(`new_data->>roll_call_id.eq.${id},old_data->>roll_call_id.eq.${id}`)
-      .order("id");
-    return data!.map((e) => ({
-      table: e.table_name,
-      action: e.action as HistoryEntry["action"],
-      before: e.old_data as HistoryEntry["before"],
-      after: e.new_data as HistoryEntry["after"],
-    }));
-  }
-  const changes = (entries: HistoryEntry[]) => entries.map((e) => [e.action, Number((e.after ?? e.before)!.student_id)]);
-
-  test("any staff member changes marks, notes and the student list, each change one History entry", async () => {
+  test("any staff member changes marks, notes and the student list", async () => {
     const { id, ada, ben } = await saved();
     const [cem] = await students(1);
 
@@ -328,29 +308,9 @@ describe("correcting a saved Roll call", () => {
     expect(rc!.status).toBe("saved");
     expect(studentIds(rc)).toEqual(sorted([ada, cem.id]));
     expect(rc!.students.find((s) => s.studentId === ada)!.markId).toBe(marks.excused.id);
-    expect(changes(await rowEntries(id))).toEqual([
-      ["update", ada],
-      ["update", ben],
-      ["insert", cem.id],
-      ["delete", ben],
-    ]);
   });
 
-  test("a change's History entry names the Roll call (title and start time), the student and the mark", async () => {
-    const { id, title: name, ada } = await saved();
-    const i18n = createI18n(localeSettings("en"), en);
-    await rollCalls.setMark(colleague, id, ada, marks.absent.id);
-
-    const [page, rc] = await Promise.all([
-      readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls", studentId: ada }),
-      rollCalls.read(staff, id),
-    ]);
-
-    expect(page.items).toHaveLength(1);
-    expect(page.items[0].summary).toBe(`${name} · ${i18n.f.dateTime(rc!.startedAt)} · ${page.target!.name} · ${marks.absent.name}`);
-  });
-
-  test("deleting one removes it and its rows, with one History entry", async () => {
+  test("deleting one removes it and its rows", async () => {
     const { id } = await saved();
 
     await rollCalls.remove(colleague, id);
@@ -358,9 +318,6 @@ describe("correcting a saved Roll call", () => {
     expect(await rollCalls.read(staff, id)).toBeNull();
     const { data: rows } = await fx.db.from("roll_call_students").select("id").eq("roll_call_id", id);
     expect(rows).toEqual([]);
-    const { data: entries } = await staff.from("audit_log").select("action").eq("table_name", "roll_calls").eq("row_id", id).order("id");
-    expect(entries!.map((e) => e.action)).toEqual(["insert", "update", "delete"]);
-    expect(await rowEntries(id)).toEqual([]);
   });
 
   test("an open one can be deleted too; one that isn't there, or a Student account's try, fails", async () => {
@@ -470,51 +427,10 @@ describe("the overview", () => {
   });
 });
 
-describe("History", () => {
-  const i18n = createI18n(localeSettings("en"), en);
-
-  test("a Roll call marked while open records exactly its start and its save, the save with the counts", async () => {
-    const [ada, ben] = await students(2);
-    const own = await fx.rollCallTitle("History");
-    const { id } = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
-    await rollCalls.setMark(staff, id, ada.id, marks.present.id);
-    await rollCalls.setMark(colleague, id, ada.id, marks.absent.id);
-    await rollCalls.setNote(staff, id, ben.id, "at the doctor");
-    await rollCalls.save(staff, id);
-
-    const [page, adaPage, benPage] = await Promise.all([
-      readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls" }),
-      readHistory(staff, history, i18n, { module: "attendance", studentId: ada.id }),
-      readHistory(staff, history, i18n, { module: "attendance", studentId: ben.id }),
-    ]);
-
-    const entries = page.items.filter((item) => item.table === "roll_calls" && item.rowId === id).reverse();
-    expect(entries.map((e) => [e.table, e.action])).toEqual([
-      ["roll_calls", "insert"],
-      ["roll_calls", "update"],
-    ]);
-    expect(adaPage.items).toEqual([]);
-    expect(benPage.items).toEqual([]);
-    expect(entries[0].summary.startsWith(`${own.name} · `) && entries[0].summary.endsWith(" · open")).toBe(true);
-    expect(entries[1].summary).toContain(`saved · ${marks.absent.name}: 1, unmarked: 1`);
-  });
-
-  test("an untitled open Roll call reads cleanly in History", async () => {
-    const [ada] = await students(1);
-    const { id } = await rollCalls.start(staff, t, { titleId: null, scope: { kind: "everyone" }, studentIds: [ada.id] });
-
-    const page = await readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls" });
-
-    const entry = page.items.find((item) => item.table === "roll_calls" && item.rowId === id);
-    expect(entry).toBeDefined();
-    expect(entry!.summary).toMatch(/^Untitled roll call · .+ · open$/);
-  });
-});
-
 describe("batchSetMarks", () => {
   const i18n = createI18n(localeSettings("en"), en);
 
-  test("updates multiple saved Roll calls atomically, preserves notes, clears prefilled, logs History, and updates report.read()", async () => {
+  test("updates multiple saved Roll calls atomically, preserves notes, clears prefilled, and updates report.read()", async () => {
     const [ada, ben, cem] = await students(3);
     const own = await fx.rollCallTitle("Batch edit");
     const loc = await fx.location("Home");
@@ -575,21 +491,6 @@ describe("batchSetMarks", () => {
     });
     const ben2 = read2!.students.find((s) => s.studentId === ben.id)!;
     expect(ben2.markId).toBe(marks.present.id);
-
-    // Verify standard per-row History entries under Roll calls & affected Students (skipping no-op).
-    const [rcHistory, adaHistory, benHistory, cemHistory] = await Promise.all([
-      readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls" }),
-      readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls", studentId: ada.id }),
-      readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls", studentId: ben.id }),
-      readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls", studentId: cem.id }),
-    ]);
-    const batchRcEntries = rcHistory.items.filter(
-      (item) => item.table === "roll_call_students" && item.summary.startsWith(`${own.name} · `),
-    );
-    expect(batchRcEntries).toHaveLength(4);
-    expect(adaHistory.items).toHaveLength(2);
-    expect(benHistory.items).toHaveLength(1);
-    expect(cemHistory.items).toHaveLength(1);
   });
 
   test("rejects retired marks, open Roll calls, missing rows, and empty/duplicate payloads atomically", async () => {
@@ -658,7 +559,7 @@ describe("batchSetMarks", () => {
     }
   });
 
-  test("aborts atomically on concurrent modification, writes zero History entries, and returns exact conflicts", async () => {
+  test("aborts atomically on concurrent modification and returns exact conflicts", async () => {
     const [ada, ben] = await students(2);
     const own = await fx.rollCallTitle("Batch conflicts");
 
@@ -697,13 +598,6 @@ describe("batchSetMarks", () => {
     expect(read1!.students.find((s) => s.studentId === ben.id)!.markId).toBe(marks.excused.id);
     expect(read2!.students.find((s) => s.studentId === ada.id)!.markId).toBe(marks.present.id);
     expect(read2!.students.find((s) => s.studentId === ben.id)!.markId).toBe(marks.present.id);
-
-    // Zero History entries written for the aborted batch (only the 2 concurrent colleague edits exist).
-    const rcHistory = await readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls" });
-    const conflictRcEntries = rcHistory.items.filter(
-      (item) => item.table === "roll_call_students" && item.summary.startsWith(`${own.name} · `),
-    );
-    expect(conflictRcEntries).toHaveLength(2);
 
     // A non-conflicting batch with fresh expectedMarkId values still succeeds cleanly.
     const retryResult = await rollCalls.batchSetMarks(staff, [
@@ -744,7 +638,7 @@ describe("batchSetMarks", () => {
 });
 
 describe("changing a Roll call date", () => {
-  test("Staff can change an open and saved Roll call date, preserving time of day, reflecting in Report & History", async () => {
+  test("Staff can change an open and saved Roll call date, preserving time of day, reflecting in Report", async () => {
     const i18n = createI18n(localeSettings("en"), en);
     const [ada] = await students(1);
     const own = await fx.rollCallTitle("Date edit");
@@ -771,19 +665,13 @@ describe("changing a Roll call date", () => {
     const repBefore = await report.read(staff, i18n, { from: sevenDaysAgo, to: localDayKey(initial.startedAt), title: own.id });
     expect(repBefore.matrix.rollCalls.map((rc) => rc.day)).toEqual([threeDaysAgo]);
 
-    // Change after saving -> updates Report and writes Core History under Roll calls.
+    // Change after saving -> updates Report.
     await rollCalls.setDate(colleague, id, sevenDaysAgo);
     const movedSaved = (await rollCalls.read(staff, id))!;
     expect(localDayKey(movedSaved.startedAt)).toBe(sevenDaysAgo);
 
     const repAfter = await report.read(staff, i18n, { from: sevenDaysAgo, to: localDayKey(initial.startedAt), title: own.id });
     expect(repAfter.matrix.rollCalls.map((rc) => rc.day)).toEqual([sevenDaysAgo]);
-
-    const rcHistory = await readHistory(staff, history, i18n, { module: "attendance", kind: "rollCalls" });
-    const updateEntry = rcHistory.items.find(
-      (item) => item.table === "roll_calls" && item.rowId === id && item.action === "update" && item.summary.startsWith(`${own.name} · `),
-    );
-    expect(updateEntry).toBeDefined();
   });
 
   test("rejects future dates, invalid dates, Roll call takers, and Student accounts without changing startedAt", async () => {

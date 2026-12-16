@@ -214,8 +214,7 @@ insert into public.roll_call_titles (id, name, position) overriding system value
   (4, 'Night check',       4);
 
 -- Roll calls are backdated, which the app never does: their triggers stamp now() on start, save
--- and every mark. Switch them off for the seed rows, so History has no entries for these, while
--- keeping public_id assignment active.
+-- and every mark. Switch them off for the seed rows, while keeping public_id assignment active.
 alter table public.roll_calls disable trigger user;
 alter table public.roll_calls enable trigger roll_calls_assign_public_id;
 alter table public.roll_call_students disable trigger user;

@@ -207,9 +207,8 @@ select pg_temp.assert_rows(
 );
 
 -- 6. delete_duty_area() moves all active & retired Duty types to end of default area preserving relative order
---    (dt_k2, dt_k1, dt_kr) and audits both the area deletion and duty_type updates.
+--    (dt_k2, dt_k1, dt_kr).
 select pg_temp.act_as(:'admin'::uuid);
-select coalesce(max(id), 0) as mark_del from public.audit_log \gset
 
 select pg_temp.assert_eq(
   public.delete_duty_area(pg_temp.fx('kitchen_area')),
@@ -236,18 +235,4 @@ select pg_temp.assert_rows(
       (pg_temp.fx('dt_kr'))
   $$,
   'moved active and retired duty_types append to default area in preserved relative order'
-);
-
-select pg_temp.act_as_owner();
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log
-   where id > :'mark_del'::bigint and table_name = 'duty_areas' and row_id = pg_temp.fx('kitchen_area') and action = 'delete' and actor_id = :'admin'::uuid),
-  1::bigint,
-  'delete_duty_area audits duty_areas deletion attributed to admin'
-);
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log
-   where id > :'mark_del'::bigint and table_name = 'duty_types' and action = 'update' and actor_id = :'admin'::uuid),
-  3::bigint,
-  'delete_duty_area audits each moved duty_type update attributed to admin'
 );
