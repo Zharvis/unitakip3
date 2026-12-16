@@ -494,7 +494,9 @@
     "pending": "Wartet auf Freigabe",
     "student": "Student",
     "staff": "Mitarbeiter",
-    "admin": "Admin"
+    "admin": "Admin",
+    "facility_admin": "Einrichtungs-Admin",
+    "system_admin": "System-Admin"
   },
   "admin": {
     "title": "Admin-Konsole",

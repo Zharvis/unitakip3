@@ -494,7 +494,9 @@
     "pending": "Awaiting approval",
     "student": "Student",
     "staff": "Staff",
-    "admin": "Admin"
+    "admin": "Admin",
+    "facility_admin": "Facility admin",
+    "system_admin": "System admin"
   },
   "admin": {
     "title": "Admin console",

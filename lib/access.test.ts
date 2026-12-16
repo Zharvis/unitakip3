@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { homePath, isPublicPath, movedPath, movedUrl } from "@/lib/access";
+import { describe, expect, it, test } from "vitest";
+import { hasAppAccess, homePath, isPublicPath, movedPath, movedUrl } from "@/lib/access";
 
 describe("isPublicPath", () => {
   it("lets signed-out visitors open the landing page", () => {
@@ -11,24 +11,40 @@ describe("isPublicPath", () => {
   });
 
   it("keeps every app page behind sign-in", () => {
-    for (const p of ["/board", "/students", "/students/12", "/groups/3/plan", "/home", "/me", "/me/week", "/me/week/uni-plan/edit", "/my-week", "/waiting", "/administration", "/administration/users"])
+    for (const p of ["/board", "/students", "/students/12", "/groups/3/plan", "/home", "/me", "/me/week", "/me/week/uni-plan/edit", "/my-week", "/waiting", "/administration", "/administration/users", "/system", "/system/facilities"])
       expect(isPublicPath(p), p).toBe(false);
   });
 });
 
+describe("hasAppAccess", () => {
+  test.each([
+    { role: "staff" as const, expected: true },
+    { role: "facility_admin" as const, expected: true },
+    { role: "admin" as const, expected: true },
+    { role: "student" as const, expected: false },
+    { role: "pending" as const, expected: false },
+    { role: "system_admin" as const, expected: false },
+  ])("returns $expected for $role", ({ role, expected }) => {
+    expect(hasAppAccess(role)).toBe(expected);
+  });
+});
+
 describe("homePath", () => {
-  it("sends staff and admins to Home", () => {
-    expect(homePath({ role: "staff", studentId: null })).toBe("/home");
-    expect(homePath({ role: "admin", studentId: null })).toBe("/home");
-  });
-
-  it("sends a Student account with a linked Student to their Home", () => {
-    expect(homePath({ role: "student", studentId: 7 })).toBe("/me");
-  });
-
-  it("sends pending users and unlinked student users to the waiting room", () => {
-    expect(homePath({ role: "pending", studentId: null })).toBe("/waiting");
-    expect(homePath({ role: "student", studentId: null })).toBe("/waiting");
+  test.each([
+    { label: "system_admin -> /system", user: { role: "system_admin" as const, studentId: null, facilityActive: false }, expected: "/system" },
+    { label: "active staff -> /home", user: { role: "staff" as const, studentId: null, facilityActive: true }, expected: "/home" },
+    { label: "active facility_admin -> /home", user: { role: "facility_admin" as const, studentId: null, facilityActive: true }, expected: "/home" },
+    { label: "active legacy admin -> /home", user: { role: "admin" as const, studentId: null, facilityActive: true }, expected: "/home" },
+    { label: "active linked student -> /me", user: { role: "student" as const, studentId: 7, facilityActive: true }, expected: "/me" },
+    { label: "active unlinked student -> /waiting", user: { role: "student" as const, studentId: null, facilityActive: true }, expected: "/waiting" },
+    { label: "active pending -> /waiting", user: { role: "pending" as const, studentId: null, facilityActive: true }, expected: "/waiting" },
+    { label: "inactive staff -> /waiting", user: { role: "staff" as const, studentId: null, facilityActive: false }, expected: "/waiting" },
+    { label: "inactive facility_admin -> /waiting", user: { role: "facility_admin" as const, studentId: null, facilityActive: false }, expected: "/waiting" },
+    { label: "inactive legacy admin -> /waiting", user: { role: "admin" as const, studentId: null, facilityActive: false }, expected: "/waiting" },
+    { label: "inactive linked student -> /waiting", user: { role: "student" as const, studentId: 7, facilityActive: false }, expected: "/waiting" },
+    { label: "inactive pending -> /waiting", user: { role: "pending" as const, studentId: null, facilityActive: false }, expected: "/waiting" },
+  ])("$label", ({ user, expected }) => {
+    expect(homePath(user)).toBe(expected);
   });
 });
 

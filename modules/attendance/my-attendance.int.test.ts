@@ -46,6 +46,9 @@ function studentViewer(user: TestUser, studentId: number) {
     email: user.email,
     fullName: "Test Student",
     role: "student" as const,
+    facilityId: 1,
+    facilityName: "Default Facility",
+    facilityActive: true,
     studentId,
     rollCallTaker: false,
   };

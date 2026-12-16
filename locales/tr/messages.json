@@ -494,7 +494,9 @@
     "pending": "Onay bekliyor",
     "student": "Talebe",
     "staff": "Personel",
-    "admin": "Yönetici"
+    "admin": "Yönetici",
+    "facility_admin": "Yurt yöneticisi",
+    "system_admin": "Sistem yöneticisi"
   },
   "admin": {
     "title": "Yönetim paneli",

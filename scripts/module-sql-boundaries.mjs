@@ -33,6 +33,7 @@ export const MODULE_TABLES = {
 
 /** SQL tables owned by the Core. */
 export const CORE_TABLES = [
+  "facilities",
   "profiles",
   "students",
   "groups",

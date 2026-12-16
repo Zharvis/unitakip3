@@ -32,9 +32,15 @@ select gen_random_uuid(), id, id::text, 'email',
        jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true), now(), now(), now()
 from auth.users;
 
--- The new-user trigger created the profiles as `pending`; the student link is set further down.
-update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-00000000a001';
-update public.profiles set role = 'staff' where id = '00000000-0000-0000-0000-00000000a002';
+-- The new-user trigger created the profiles as `pending` without a Facility; attach seeded dev accounts to the initial Facility.
+update public.profiles
+set role = 'admin',
+    facility_id = (select id from public.facilities order by id limit 1)
+where id = '00000000-0000-0000-0000-00000000a001';
+update public.profiles
+set role = 'staff',
+    facility_id = (select id from public.facilities order by id limit 1)
+where id = '00000000-0000-0000-0000-00000000a002';
 
 -- ─────────────────────────────────────────────────────────────
 -- Locations
@@ -67,7 +73,11 @@ insert into public.students (id, first_name, last_name, notes, outside_paused) o
   (11, 'Zeynep', 'Arslan',   null,                                         false),
   (12, 'Ben',    'Weber',    'Internship this term: uni plan paused.',     true);
 
-update public.profiles set role = 'student', student_id = 5 where id = '00000000-0000-0000-0000-00000000a003';
+update public.profiles
+set role = 'student',
+    student_id = 5,
+    facility_id = (select id from public.facilities order by id limit 1)
+where id = '00000000-0000-0000-0000-00000000a003';
 
 -- Uni plans. Entries have no location: during them the student is at Uni.
 insert into public.student_schedule_entries (student_id, weekday, start_time, end_time, title) values

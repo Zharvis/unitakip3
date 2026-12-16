@@ -275,7 +275,7 @@ describe("setRollCallTaker", () => {
 
     await fx.db.from("students").update({ is_active: false }).eq("id", student.id);
     expect(await isRollCallTaker(taker, "student")).toBe(false);
-    expect(homePath({ role: "student", studentId: await linkedStudentId(taker, "student") })).toBe("/waiting");
+    expect(homePath({ role: "student", studentId: await linkedStudentId(taker, "student"), facilityActive: true })).toBe("/waiting");
 
     await fx.db.from("students").update({ is_active: true }).eq("id", student.id);
     expect(await isRollCallTaker(taker, "student")).toBe(true);

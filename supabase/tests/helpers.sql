@@ -130,7 +130,18 @@ $$;
 
 -- Shortcuts: create a fresh user with the given role and act as them. Return the user's id.
 -- They work from any role: the user is created as the owner first.
-create function pg_temp.act_as_new(p_role public.app_role)
+create function pg_temp.default_facility_id()
+returns bigint
+language sql
+stable
+security definer
+set search_path = ''
+as $$ select id from public.facilities order by id limit 1 $$;
+
+create function pg_temp.act_as_new(
+  p_role public.app_role,
+  p_facility_id bigint default pg_temp.default_facility_id()
+)
 returns uuid
 language plpgsql
 as $$
@@ -138,17 +149,19 @@ declare
   v_user uuid;
 begin
   perform pg_temp.act_as_owner();
-  v_user := pg_temp.create_user(p_role);
+  v_user := pg_temp.create_user(p_role, p_facility_id);
   perform pg_temp.act_as(v_user);
   return v_user;
 end;
 $$;
 
-create function pg_temp.act_as_pending() returns uuid language sql as $$ select pg_temp.act_as_new('pending') $$;
+create function pg_temp.act_as_pending()        returns uuid language sql as $$ select pg_temp.act_as_new('pending') $$;
 -- A User with the `student` role. Not linked to a Student, so not yet a Student account.
-create function pg_temp.act_as_student_role() returns uuid language sql as $$ select pg_temp.act_as_new('student') $$;
-create function pg_temp.act_as_staff()   returns uuid language sql as $$ select pg_temp.act_as_new('staff') $$;
-create function pg_temp.act_as_admin()   returns uuid language sql as $$ select pg_temp.act_as_new('admin') $$;
+create function pg_temp.act_as_student_role()   returns uuid language sql as $$ select pg_temp.act_as_new('student') $$;
+create function pg_temp.act_as_staff()          returns uuid language sql as $$ select pg_temp.act_as_new('staff') $$;
+create function pg_temp.act_as_admin()          returns uuid language sql as $$ select pg_temp.act_as_new('admin') $$;
+create function pg_temp.act_as_facility_admin() returns uuid language sql as $$ select pg_temp.act_as_new('facility_admin') $$;
+create function pg_temp.act_as_system_admin()   returns uuid language sql as $$ select pg_temp.act_as_new('system_admin', null) $$;
 
 -- ─────────────────────────────────────────────────────────────
 -- Fixtures. Call them as the owner (the default, or after pg_temp.act_as_owner()).
@@ -191,18 +204,38 @@ returns text
 language sql
 as $$ select p_name || ' #' || substr(md5(random()::text), 1, 8) $$;
 
--- A signed-in user (auth.users row + its profile) with the given role.
-create function pg_temp.create_user(p_role public.app_role default 'pending')
+create function pg_temp.create_facility(
+  p_name text default 'Facility',
+  p_is_active boolean default true
+)
+returns bigint
+language sql
+as $$
+  insert into public.facilities (name, is_active)
+  values (pg_temp.unique_name(p_name), p_is_active)
+  returning id
+$$;
+
+-- A signed-in user (auth.users row + its profile) with the given role and optional Facility.
+-- system_admin always gets facility_id = null regardless of p_facility_id.
+create function pg_temp.create_user(
+  p_role public.app_role default 'pending',
+  p_facility_id bigint default pg_temp.default_facility_id()
+)
 returns uuid
 language plpgsql
 as $$
 declare
   v_id uuid := gen_random_uuid();
+  v_facility_id bigint := case when p_role = 'system_admin' then null else p_facility_id end;
 begin
   insert into auth.users (id, email, raw_user_meta_data, aud, role)
   values (v_id, 'test-' || v_id || '@example.test',
           jsonb_build_object('full_name', 'Test ' || p_role), 'authenticated', 'authenticated');
-  update public.profiles set role = p_role where id = v_id;
+  update public.profiles
+  set role = p_role,
+      facility_id = v_facility_id
+  where id = v_id;
   return v_id;
 end;
 $$;

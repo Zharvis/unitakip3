@@ -14,7 +14,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, inject } from "vitest";
 import type { Database } from "@/lib/database.types";
-import { GENERATED_PUBLIC_ID } from "@/lib/supabase";
+import { GENERATED_JOIN_CODE, GENERATED_PUBLIC_ID } from "@/lib/supabase";
 import { backdateRollCalls } from "./backdate";
 
 type Tables = Database["public"]["Tables"];
@@ -85,6 +85,7 @@ function must<T>(result: { data: T; error: { message: string } | null }, what: s
 export function setupFixtures() {
   const db = serviceClient();
   const created = {
+    facilities: [] as number[],
     users: [] as string[],
     students: [] as number[],
     groups: [] as number[],
@@ -117,6 +118,7 @@ export function setupFixtures() {
     if (created.holidayPeriods.length) note("holiday periods")(await db.from("holiday_periods").delete().in("id", created.holidayPeriods));
     if (created.cycles.length) note("cycles")(await db.from("cycles").delete().in("id", created.cycles));
     if (created.locations.length) note("locations")(await db.from("locations").delete().in("id", created.locations));
+    if (created.facilities.length) note("facilities")(await db.from("facilities").delete().in("id", created.facilities));
     if (errors.length) throw new Error(`Fixture cleanup failed:\n${errors.join("\n")}`);
   });
 
@@ -139,7 +141,26 @@ export function setupFixtures() {
     return row;
   }
 
-  async function user(role: Role, studentId: number | null = null): Promise<TestUser> {
+  let defaultFacilityIdPromise: Promise<number> | null = null;
+  function defaultFacilityId(): Promise<number> {
+    defaultFacilityIdPromise ??= (async () => {
+      const row = must(await db.from("facilities").select("id").order("id").limit(1).single(), "default facility");
+      return row.id;
+    })();
+    return defaultFacilityIdPromise;
+  }
+
+  async function user(
+    role: Role,
+    studentId: number | null = null,
+    facilityId?: number | null,
+  ): Promise<TestUser> {
+    const resolvedFacilityId =
+      role === "system_admin"
+        ? null
+        : facilityId === undefined
+          ? await defaultFacilityId()
+          : facilityId;
     const email = `int-${randomUUID()}@example.test`;
     const password = randomUUID();
     const { data, error } = await db.auth.admin.createUser({
@@ -151,7 +172,12 @@ export function setupFixtures() {
     if (error || !data.user) throw new Error(`Fixture user failed: ${error?.message ?? "no user"}`);
     created.users.push(data.user.id);
     must(
-      await db.from("profiles").update({ role, student_id: studentId }).eq("id", data.user.id).select().single(),
+      await db
+        .from("profiles")
+        .update({ role, student_id: studentId, facility_id: resolvedFacilityId })
+        .eq("id", data.user.id)
+        .select()
+        .single(),
       `${role} profile`,
     );
     return { id: data.user.id, email, password };
@@ -407,26 +433,60 @@ export function setupFixtures() {
       return Object.fromEntries(rows.map((m) => [m.key, m])) as Record<"present" | "absent" | "excused", Row<"roll_call_marks">>;
     },
 
-    /** A staff User. Sign in with `signIn`. */
-    staff: (): Promise<TestUser> => user("staff"),
+    /** A Facility (boarding house). The name gets a random suffix. */
+    async facility({
+      name = "Facility",
+      isActive = true,
+    }: {
+      name?: string;
+      isActive?: boolean;
+    } = {}): Promise<Row<"facilities">> {
+      const row = must(
+        await db
+          .from("facilities")
+          .insert({
+            name: uniqueName(name),
+            is_active: isActive,
+            public_id: GENERATED_PUBLIC_ID,
+            join_code: GENERATED_JOIN_CODE,
+          })
+          .select()
+          .single(),
+        `facility ${name}`,
+      );
+      created.facilities.push(row.id);
+      return row;
+    },
 
-    /** An admin User. Sign in with `signIn`. */
-    admin: (): Promise<TestUser> => user("admin"),
+    /** A staff User in `facilityId` (default active Facility if omitted). Sign in with `signIn`. */
+    staff: (facilityId?: number): Promise<TestUser> => user("staff", null, facilityId),
+
+    /** A legacy admin User in `facilityId` (default active Facility if omitted). Sign in with `signIn`. */
+    admin: (facilityId?: number): Promise<TestUser> => user("admin", null, facilityId),
+
+    /** A Facility admin User in `facilityId` (default active Facility if omitted). Sign in with `signIn`. */
+    facilityAdmin: (facilityId?: number): Promise<TestUser> => user("facility_admin", null, facilityId),
+
+    /** A platform-only System admin User (`facility_id` always null). Sign in with `signIn`. */
+    systemAdmin: (): Promise<TestUser> => user("system_admin", null, null),
 
     /** A Student account: a User with the `student` role, linked to an active Student. */
-    studentAccount: (studentId: number): Promise<TestUser> => user("student", studentId),
+    studentAccount: (studentId: number, facilityId?: number): Promise<TestUser> => user("student", studentId, facilityId),
 
     /**
      * A Roll call taker (ADR 0008): a Student account linked to `studentId` (an active Student)
      * that holds the grant. Withdraw it, or deactivate the Student, through `db`.
      */
-    async rollCallTaker(studentId: number): Promise<TestUser> {
-      const account = await user("student", studentId);
+    async rollCallTaker(studentId: number, facilityId?: number): Promise<TestUser> {
+      const account = await user("student", studentId, facilityId);
       must(await db.from("profiles").update({ roll_call_taker: true }).eq("id", account.id).select().single(), "roll call taker grant");
       return account;
     },
 
-    /** A User still waiting for access: the `pending` role, no linked Student. */
-    pendingUser: (): Promise<TestUser> => user("pending"),
+    /** A User still waiting for access: the `pending` role attached to `facilityId` (default active Facility if omitted). */
+    pendingUser: (facilityId?: number | null): Promise<TestUser> => user("pending", null, facilityId),
+
+    /** A newly signed-in `pending` User with no Facility attached (`facility_id` is null). */
+    unassignedPendingUser: (): Promise<TestUser> => user("pending", null, null),
   };
 }
