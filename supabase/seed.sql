@@ -219,20 +219,28 @@ cross join (values
 -- (relative to today in Berlin time) plus one open Roll call, so the Report has data to show.
 -- Present (1), absent (2) and excused (3) come from the migrations.
 -- ─────────────────────────────────────────────────────────────
-insert into public.roll_call_marks (id, name, code, color, weight, position) overriding system value values
+insert into public.roll_call_marks (id, facility_id, name, code, color, weight, position) overriding system value
+select m.id, (select id from public.facilities order by id limit 1), m.name, m.code, m.color, m.weight, m.position
+from (values
   (4, 'Late',   'l', '#ca8a04', 50,   4),
   (5, 'Home',   'h', '#7e5db1', null, 5),
   (6, 'At uni', 'u', '#2e76b4', null, 6),
-  (7, 'Sick',   's', '#0891b2', null, 7);
+  (7, 'Sick',   's', '#0891b2', null, 7)
+) as m(id, name, code, color, weight, position);
 
 -- Mark links: an Exception at Home prefills "Home", one at Uni prefills "At uni".
-insert into public.roll_call_mark_locations (mark_id, location_id) values (5, 8), (6, 2);
+insert into public.roll_call_mark_locations (facility_id, mark_id, location_id)
+select (select id from public.facilities order by id limit 1), l.mark_id, l.location_id
+from (values (5, 8), (6, 2)) as l(mark_id, location_id);
 
-insert into public.roll_call_titles (id, name, position) overriding system value values
+insert into public.roll_call_titles (id, facility_id, name, position) overriding system value
+select t.id, (select id from public.facilities order by id limit 1), t.name, t.position
+from (values
   (1, 'Morning roll call', 1),
   (2, 'Study hall',        2),
   (3, 'Evening roll call', 3),
-  (4, 'Night check',       4);
+  (4, 'Night check',       4)
+) as t(id, name, position);
 
 -- Roll calls are backdated, which the app never does: their triggers stamp now() on start, save
 -- and every mark. Switch them off for the seed rows, while keeping public_id assignment active.
@@ -262,10 +270,10 @@ where x.started_at < now() - interval '15 minutes';
 
 -- Staff take most Roll calls, the admin every third.
 insert into public.roll_calls (
-  id, title_id, status, scope_kind, scope_label, started_at, started_by, saved_at, saved_by,
+  id, facility_id, title_id, status, scope_kind, scope_label, started_at, started_by, saved_at, saved_by,
   created_at, created_by, updated_at, updated_by
 ) overriding system value
-select rc.id, rc.title_id, 'saved', rc.scope_kind, rc.scope_label, rc.started_at, u.id,
+select rc.id, (select id from public.facilities order by id limit 1), rc.title_id, 'saved', rc.scope_kind, rc.scope_label, rc.started_at, u.id,
        rc.started_at + interval '10 minutes', u.id, rc.started_at, u.id, rc.started_at + interval '10 minutes', u.id
 from seed_roll_calls rc
 cross join lateral (
@@ -277,10 +285,11 @@ cross join lateral (
 -- misses (Ben most, Mia least). Sofia's "Sick at home" Exception gave her a Prefilled "Home";
 -- Can goes home at weekends; about one row in a hundred is left unmarked.
 insert into public.roll_call_students (
-  roll_call_id, student_id, mark_id, note, marked_by, marked_at, mark_prefilled,
+  facility_id, roll_call_id, student_id, mark_id, note, marked_by, marked_at, mark_prefilled,
   block_label, block_source, block_location_name, block_location_color, block_location_id
 )
-select r.roll_call_id, r.student_id, r.mark_id,
+select (select id from public.facilities order by id limit 1),
+       r.roll_call_id, r.student_id, r.mark_id,
        case when r.mark_id = 4 and r.h % 4 = 0 then 'Missed the bus'
             when r.mark_id = 2 and r.h % 3 = 0 then 'Not in the room, phone off' end,
        case when r.mark_id is null or r.prefilled then null else r.taker end,
@@ -322,14 +331,17 @@ from (
 
 -- One open, untitled Roll call started a few minutes ago, half marked.
 insert into public.roll_calls (
-  id, title_id, status, scope_kind, started_at, started_by, created_at, created_by, updated_at, updated_by
+  id, facility_id, title_id, status, scope_kind, started_at, started_by, created_at, created_by, updated_at, updated_by
 ) overriding system value
-select (select count(*) + 1 from seed_roll_calls), null, 'open', 'everyone', now() - interval '5 minutes',
+select (select count(*) + 1 from seed_roll_calls),
+       (select id from public.facilities order by id limit 1),
+       null, 'open', 'everyone', now() - interval '5 minutes',
        '00000000-0000-0000-0000-00000000a002', now() - interval '5 minutes',
        '00000000-0000-0000-0000-00000000a002', now(), '00000000-0000-0000-0000-00000000a002';
 
-insert into public.roll_call_students (roll_call_id, student_id, mark_id, marked_by, marked_at)
-select (select max(id) from public.roll_calls), s.id,
+insert into public.roll_call_students (facility_id, roll_call_id, student_id, mark_id, marked_by, marked_at)
+select (select id from public.facilities order by id limit 1),
+       (select max(id) from public.roll_calls), s.id,
        case when s.id <= 6 then 1 end,
        case when s.id <= 6 then '00000000-0000-0000-0000-00000000a002'::uuid end,
        case when s.id <= 6 then now() - interval '3 minutes' end

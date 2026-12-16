@@ -405,7 +405,8 @@ describe("the overview", () => {
     const password = randomUUID();
     const { data } = await fx.db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: "Gone Starter" } });
     const gone = data.user!;
-    await fx.db.from("profiles").update({ role: "staff" }).eq("id", gone.id).throwOnError();
+    const { data: fac } = await fx.db.from("facilities").select("id").order("id").limit(1).single();
+    await fx.db.from("profiles").update({ role: "staff", facility_id: fac!.id }).eq("id", gone.id).throwOnError();
     const leaver = await signIn({ id: gone.id, email, password });
     const { id: kept } = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id] });
     const { id: orphan } = await rollCalls.start(leaver, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id] });

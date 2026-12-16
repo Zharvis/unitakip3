@@ -250,11 +250,13 @@ async function storeBlocks(
   added: readonly number[],
   at: Date,
   blocksFrom: Snapshot["blocksFrom"],
+  facilityId?: number,
 ) {
   if (!blocksFrom || blocksFrom === supabase || added.length === 0) return;
   try {
     const admin = typeof blocksFrom === "function" ? blocksFrom() : blocksFrom;
-    const rows = await studentRows(admin, t, added, at);
+    const resolvedFacilityId = facilityId ?? (await readRollCallInfo(supabase, rollCallId)).facilityId;
+    const rows = await studentRows(admin, t, added, at, resolvedFacilityId);
     check(await admin.rpc("store_roll_call_blocks", { p_roll_call_id: rollCallId, p_students: rows }));
   } catch (error) {
     // Best-effort: the Roll call / roster write has already committed, and Blocks are informational only.
@@ -275,8 +277,17 @@ const ROSTER_ERRORS = {
  * Block the board gives the student at `at`, as values (none for a student it doesn't place,
  * such as an inactive one).
  */
-async function studentRows(supabase: Supabase, t: Translate, studentIds: readonly number[], at: Date): Promise<NewRow[]> {
-  const [blocks, locations] = await Promise.all([board.now(supabase, t, at), board.locations(supabase)]);
+async function studentRows(
+  supabase: Supabase,
+  t: Translate,
+  studentIds: readonly number[],
+  at: Date,
+  facilityId?: number,
+): Promise<NewRow[]> {
+  const [blocks, locations] = await Promise.all([
+    facilityId === undefined ? board.now(supabase, t, at) : board.now(supabase, t, at, undefined, facilityId),
+    facilityId === undefined ? board.locations(supabase) : board.locations(supabase, facilityId),
+  ]);
   const locationById = new Map(locations.map((l) => [l.id, l]));
   return studentIds.map((student_id) => {
     const timed = blocks.get(student_id);
@@ -308,9 +319,9 @@ export function blockSnapshot(row: Omit<NewRow, "student_id" | "block_location_i
 
 export type CreatedRollCall = { id: number; publicId: string };
 
-async function readPublicId(supabase: Supabase, id: number): Promise<string> {
-  const { data } = check(await supabase.from("roll_calls").select("public_id").eq("id", id).single());
-  return data.public_id;
+async function readRollCallInfo(supabase: Supabase, id: number): Promise<{ publicId: string; facilityId: number | undefined }> {
+  const { data } = check(await supabase.from("roll_calls").select("public_id, facility_id").eq("id", id).single());
+  return { publicId: data.public_id, facilityId: data.facility_id };
 }
 
 /**
@@ -342,7 +353,8 @@ export async function start(
   });
   throwFor(error, ROSTER_ERRORS);
   const id = data!;
-  const [, publicId] = await Promise.all([storeBlocks(supabase, t, id, ids, at, blocksFrom), readPublicId(supabase, id)]);
+  const { publicId, facilityId } = await readRollCallInfo(supabase, id);
+  await storeBlocks(supabase, t, id, ids, at, blocksFrom, facilityId);
   return { id, publicId };
 }
 
@@ -366,7 +378,8 @@ export async function copy(
   const { data, error } = await supabase.rpc("copy_roll_call", { p_roll_call_id: id, p_students: rows });
   throwFor(error, ROSTER_ERRORS);
   const copyId = data!;
-  const [, publicId] = await Promise.all([storeBlocks(supabase, t, copyId, ids, at, blocksFrom), readPublicId(supabase, copyId)]);
+  const { publicId, facilityId } = await readRollCallInfo(supabase, copyId);
+  await storeBlocks(supabase, t, copyId, ids, at, blocksFrom, facilityId);
   return { id: copyId, publicId };
 }
 

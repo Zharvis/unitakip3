@@ -218,6 +218,7 @@ begin
   values (pg_temp.unique_name(p_name), p_is_active)
   returning id into v_id;
   perform public.schedules_seed_facility(v_id);
+  perform public.attendance_seed_facility(v_id);
   return v_id;
 end;
 $$;
@@ -410,21 +411,31 @@ $$;
 -- Attendance fixtures.
 -- ─────────────────────────────────────────────────────────────
 -- A Roll call title at the end of the list. Returns its id.
-create function pg_temp.create_roll_call_title(p_name text default 'Roll call')
+create function pg_temp.create_roll_call_title(
+  p_name text default 'Roll call',
+  p_facility_id bigint default pg_temp.default_facility_id()
+)
 returns bigint
 language sql
 as $$
-  insert into public.roll_call_titles (name, position)
-  values (pg_temp.unique_name(p_name), (select coalesce(max(position), 0) + 1 from public.roll_call_titles))
+  insert into public.roll_call_titles (facility_id, name, position)
+  values (
+    p_facility_id,
+    pg_temp.unique_name(p_name),
+    (select coalesce(max(position), 0) + 1 from public.roll_call_titles where facility_id = p_facility_id)
+  )
   returning id
 $$;
 
 -- The id of a seeded Roll call mark: 'present', 'absent' or 'excused'.
-create function pg_temp.mark(p_key text)
+create function pg_temp.mark(
+  p_key text,
+  p_facility_id bigint default pg_temp.default_facility_id()
+)
 returns bigint
 language sql
 stable
-as $$ select id from public.roll_call_marks where key = p_key $$;
+as $$ select id from public.roll_call_marks where key = p_key and facility_id = p_facility_id $$;
 
 -- Starts a Roll call under `p_title` for `p_students` as a hand-picked selection, as the current
 -- user (act as staff first). Returns its id.
