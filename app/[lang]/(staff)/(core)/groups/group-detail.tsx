@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, History, Plus, Trash2, UserPlus } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, UserPlus } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { parsePublicId } from "@/lib/action";
 import * as groups from "@/lib/groups";
@@ -14,7 +14,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { DialogButton, DialogForm } from "@/components/dialog-button";
 import { EditableCard } from "@/components/editable-card";
 import { ColorPicker } from "@/components/color-picker";
-import { Badge, Card, Dot, Empty, backLink, btn, label } from "@/components/ui";
+import { Badge, Card, Dot, Empty, backLink, label } from "@/components/ui";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
@@ -24,7 +24,6 @@ import { addMember, deleteGroup, removeMember, updateGroup } from "./actions";
 import { PanelSlot } from "@/components/panel-slot";
 import { groupPanels } from "@/modules/registry";
 import { KIND, type GroupKind } from "@/lib/group-kind";
-import { administrationCategoryHref } from "@/lib/module-manifest";
 
 type Props = {
   kind: GroupKind;
@@ -84,10 +83,6 @@ async function Group({ kind, params }: Props) {
           <Dot color={group.color} />
           {group.name}
         </h1>
-        <Link href={`${administrationCategoryHref("history")}?group=${group.publicId}`} className={`${btn.secondary} ms-auto`}>
-          <History aria-hidden />
-          {t("nav.history")}
-        </Link>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">

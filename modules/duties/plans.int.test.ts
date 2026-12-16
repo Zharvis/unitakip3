@@ -771,12 +771,11 @@ describe("Duty plans DAL lifecycle", () => {
     }
 
     const snapshot = async () => {
-      const [{ data: planRows }, { data: assignmentRows }, { data: auditRows }] = await Promise.all([
+      const [{ data: planRows }, { data: assignmentRows }] = await Promise.all([
         fx.db.from("duty_plans").select("id, status, title, updated_at").in("id", [archivedId, activeId, draftId]).order("id"),
         fx.db.from("duty_assignments").select("id").in("duty_plan_id", [archivedId, activeId, draftId]).order("id"),
-        fx.db.from("audit_log").select("id").in("table_name", ["duty_plans", "duty_assignments"]).order("id"),
       ]);
-      return { planRows, assignmentRows, auditRows };
+      return { planRows, assignmentRows };
     };
     const before = await snapshot();
 
@@ -1009,12 +1008,11 @@ describe("Duty plans DAL lifecycle", () => {
       const ctx: Ctx = { kitchen, retired, activePublishedAt: (await plans.activePlanMeta(staff1))!.publishedAt! };
 
       const snapshot = async () => {
-        const [{ data: planRows }, { data: assignmentRows }, { data: auditRows }] = await Promise.all([
+        const [{ data: planRows }, { data: assignmentRows }] = await Promise.all([
           fx.db.from("duty_plans").select("id, status, title, published_at, updated_at").in("id", [archivedId, activeId, draftId]).order("id"),
           fx.db.from("duty_assignments").select("id").in("duty_plan_id", [archivedId, activeId, draftId]).order("id"),
-          fx.db.from("audit_log").select("id").in("table_name", ["duty_plans", "duty_assignments"]).order("id"),
         ]);
-        return { planRows, assignmentRows, auditRows };
+        return { planRows, assignmentRows };
       };
       const before = await snapshot();
 
@@ -1032,7 +1030,7 @@ describe("Duty plans DAL lifecycle", () => {
     });
   });
 
-  test("setDraftStudentDuties atomically replaces, sets multiple (deduplicated), clears (including inactive), validates guards, and writes zero audit rows", async () => {
+  test("setDraftStudentDuties atomically replaces, sets multiple (deduplicated), clears (including inactive), and validates guards", async () => {
     const kitchen = await newDutyType("Kitchen setter");
     const tea = await newDutyType("Tea setter");
     const hallway = await newDutyType("Hallway setter");
@@ -1045,13 +1043,6 @@ describe("Duty plans DAL lifecycle", () => {
 
     const draftId = await plans.createDutyPlanDraft(staff1, { title: "Setter Draft" });
     madePlans.push(draftId);
-
-    const { data: markRows } = await fx.db
-      .from("audit_log")
-      .select("id")
-      .order("id", { ascending: false })
-      .limit(1);
-    const auditMark = markRows?.[0]?.id ?? 0;
 
     // 1. Set single duty on Ada and Ben.
     await plans.setDraftStudentDuties(staff1, draftId, adaId, [kitchen]);
@@ -1142,17 +1133,9 @@ describe("Duty plans DAL lifecycle", () => {
     expect(
       (await failure(plans.setDraftStudentDuties(studentClient, draftId, adaId, [tea]))).key,
     ).toBe("errors.forbidden");
-
-    // 11. Zero audit_log entries written for duty_plans / duty_assignments before publish.
-    const { data: auditRows } = await fx.db
-      .from("audit_log")
-      .select("id")
-      .gt("id", auditMark)
-      .in("table_name", ["duty_plans", "duty_assignments"]);
-    expect(auditRows ?? []).toHaveLength(0);
   });
 
-  test("fairAssignUnassignedDraftStudents fills unassigned active students fairly using published history, leaves existing assignments untouched, and writes zero audit rows", async () => {
+  test("fairAssignUnassignedDraftStudents fills unassigned active students fairly using published history and leaves existing assignments untouched", async () => {
     const kitchen = await newDutyType("Kitchen fair");
     const tea = await newDutyType("Tea fair");
     const retired = await newDutyType("Retired fair");
@@ -1174,13 +1157,6 @@ describe("Duty plans DAL lifecycle", () => {
     const draftId = await plans.createDutyPlanDraft(staff1, { title: "Fair Draft" });
     madePlans.push(draftId);
     await plans.setDraftStudentDuties(staff1, draftId, cyId, [kitchen]);
-
-    const { data: markRows } = await fx.db
-      .from("audit_log")
-      .select("id")
-      .order("id", { ascending: false })
-      .limit(1);
-    const auditMark = markRows?.[0]?.id ?? 0;
 
     // Non-draft plan rejected with duties.errors.noDraft; Student account rejected with errors.forbidden.
     expect(
@@ -1224,13 +1200,5 @@ describe("Duty plans DAL lifecycle", () => {
 
     // Calling again when all active students are assigned is a no-op returning [].
     expect(await plans.fairAssignUnassignedDraftStudents(staff1, draftId, "last10")).toEqual([]);
-
-    // Zero audit_log entries written before publish.
-    const { data: auditRows } = await fx.db
-      .from("audit_log")
-      .select("id")
-      .gt("id", auditMark)
-      .in("table_name", ["duty_plans", "duty_assignments"]);
-    expect(auditRows ?? []).toHaveLength(0);
   });
 });

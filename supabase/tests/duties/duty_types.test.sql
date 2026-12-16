@@ -190,23 +190,7 @@ select pg_temp.assert_eq(
   '1-4 char uppercase ASCII, digit, and Unicode codes are accepted'
 );
 
--- Audit log & authorship verification (including code changes in old_data/new_data).
-select pg_temp.act_as_owner();
-select pg_temp.assert_rows(
-  format($$ select action, actor_id from public.audit_log
-            where table_name = 'duty_types' and row_id = %s $$, pg_temp.fx('hallway')),
-  format($$ values ('insert'::text, %1$L::uuid), ('update', %1$L::uuid), ('update', %1$L::uuid),
-                   ('update', %1$L::uuid), ('delete', %1$L::uuid) $$, :'admin'),
-  'every change to a duty_type is audited and attributed to the admin'
-);
-select pg_temp.assert_eq(
-  (select (old_data ->> 'code') || '->' || (new_data ->> 'code')
-   from public.audit_log
-   where table_name = 'duty_types' and row_id = pg_temp.fx('hallway') and action = 'update'
-   order by id asc limit 1),
-  'HC->HS',
-  'audit_log captures duty_types.code before and after an update'
-);
+-- Authorship verification.
 select pg_temp.act_as(:'admin');
 update public.duty_types set description = 'Updated note' where id = pg_temp.fx('kitchen');
 select pg_temp.act_as_owner();

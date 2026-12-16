@@ -1,6 +1,5 @@
 -- Holiday periods: written by admins only, read by staff and Student accounts (see
--- docs/CONTEXT.md, "Permissions"). A period that ends before it starts is refused. Every change
--- is audited under holiday_periods, attributed to the admin.
+-- docs/CONTEXT.md, "Permissions"). A period that ends before it starts is refused.
 
 insert into public.holiday_periods (first_day, last_day, name) values ('2026-12-21', '2027-01-03', 'Christmas break');
 select pg_temp.remember('xmas', (select id from public.holiday_periods where name = 'Christmas break'));
@@ -42,7 +41,7 @@ delete from public.holiday_periods where id = pg_temp.fx('xmas');
 select pg_temp.assert_eq((select name from public.holiday_periods where id = pg_temp.fx('xmas')), 'Christmas break',
   'neither a Student account nor staff can change or delete a period');
 
--- Admins add, edit and delete them; each change is audited and attributed.
+-- Admins add, edit and delete them.
 select pg_temp.act_as_admin() as admin \gset
 insert into public.holiday_periods (first_day, last_day, name) values ('2027-02-01', '2027-02-05', 'Winter break');
 select pg_temp.remember('winter', (select id from public.holiday_periods where name = 'Winter break'));
@@ -54,13 +53,3 @@ select pg_temp.assert_raises($$ insert into public.holiday_periods (first_day, l
   'a period that ends before it starts is refused', '23514');
 select pg_temp.assert_raises($$ update public.holiday_periods set last_day = '2026-12-20' where id = pg_temp.fx('xmas') $$,
   'an edit that makes a period end before it starts is refused', '23514');
-
-select pg_temp.act_as_owner();
-select pg_temp.assert_rows(
-  format($$ select action, actor_id, new_data ->> 'last_day', old_data ->> 'last_day' from public.audit_log
-            where table_name = 'holiday_periods' and row_id = %s $$, pg_temp.fx('winter')),
-  format($$ values ('insert'::text, %1$L::uuid, '2027-02-05'::text, null::text),
-                   ('update', %1$L::uuid, '2027-02-06', '2027-02-05'),
-                   ('delete', %1$L::uuid, null, '2027-02-06') $$, :'admin'),
-  'every change to a period is audited, attributed to the admin'
-);

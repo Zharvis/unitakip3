@@ -291,7 +291,7 @@ test.each([
 
   await user.click(opener);
   const question = await screen.findByRole("alertdialog", {
-    name: "Delete this roll call? Its marks and notes go with it. History keeps a record.",
+    name: "Delete this roll call? Its marks and notes go with it.",
   });
   await user.click(within(question).getByRole("button", { name: answer }));
 

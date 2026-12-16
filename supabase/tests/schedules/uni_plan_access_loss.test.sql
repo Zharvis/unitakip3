@@ -31,6 +31,11 @@ returns text
 language sql
 as $$ select status::text from public.uni_plan_submissions where id = pg_temp.fx(p_name || '_sub') $$;
 
+create function pg_temp.withdrawn_at_of(p_name text)
+returns timestamptz
+language sql
+as $$ select withdrawn_at from public.uni_plan_submissions where id = pg_temp.fx(p_name || '_sub') $$;
+
 select pg_temp.student_with_pending('bystander') as bystander_user \gset
 
 -- ─────────────────────────────────────────────────────────────
@@ -42,14 +47,12 @@ update public.students set is_active = false where id = pg_temp.fx('inactive');
 select pg_temp.act_as_owner();
 select pg_temp.assert_eq(pg_temp.status_of('inactive'), 'withdrawn',
   'inactive: the pending submission is withdrawn');
+select pg_temp.assert(pg_temp.withdrawn_at_of('inactive') is not null,
+  'inactive: withdrawn_at is stamped');
 select pg_temp.assert_eq(pg_temp.status_of('bystander'), 'pending',
   'inactive: other Students'' submissions stay pending');
-select pg_temp.assert_rows(
-  format($$ select new_data ->> 'status', actor_id from public.audit_log
-            where table_name = 'uni_plan_submissions' and row_id = %s and action = 'update' $$,
-         pg_temp.fx('inactive_sub')),
-  format($$ values ('withdrawn'::text, %L::uuid) $$, :'staff_user'),
-  'inactive: the withdrawal is audited with the staff member as the actor');
+select pg_temp.assert(pg_temp.withdrawn_at_of('bystander') is null,
+  'bystander: withdrawn_at stays null while pending');
 
 -- ─────────────────────────────────────────────────────────────
 -- Clearing the account link withdraws the pending submission.
@@ -60,6 +63,8 @@ update public.profiles set student_id = null where id = :'unlinked_user';
 select pg_temp.act_as_owner();
 select pg_temp.assert_eq(pg_temp.status_of('unlinked'), 'withdrawn',
   'unlink: the pending submission is withdrawn');
+select pg_temp.assert(pg_temp.withdrawn_at_of('unlinked') is not null,
+  'unlink: withdrawn_at is stamped');
 
 -- ─────────────────────────────────────────────────────────────
 -- Moving the account to another Student withdraws the old Student's pending submission.
@@ -71,6 +76,8 @@ update public.profiles set student_id = pg_temp.fx('moved_to') where id = :'move
 select pg_temp.act_as_owner();
 select pg_temp.assert_eq(pg_temp.status_of('moved'), 'withdrawn',
   'relink: the old Student''s pending submission is withdrawn');
+select pg_temp.assert(pg_temp.withdrawn_at_of('moved') is not null,
+  'relink: withdrawn_at is stamped');
 
 -- ─────────────────────────────────────────────────────────────
 -- Changing the role away from `student` clears the link and withdraws the pending submission.
@@ -81,6 +88,8 @@ update public.profiles set role = 'staff' where id = :'promoted_user';
 select pg_temp.act_as_owner();
 select pg_temp.assert_eq(pg_temp.status_of('promoted'), 'withdrawn',
   'role change: the pending submission is withdrawn');
+select pg_temp.assert(pg_temp.withdrawn_at_of('promoted') is not null,
+  'role change: withdrawn_at is stamped');
 select pg_temp.assert_eq((select student_id from public.profiles where id = :'promoted_user'), null::bigint,
   'role change: the link is cleared');
 
@@ -96,6 +105,8 @@ select pg_temp.student_with_pending('user_gone') as user_gone_user \gset
 delete from auth.users where id = :'user_gone_user';
 select pg_temp.assert_eq(pg_temp.status_of('user_gone'), 'withdrawn',
   'user deleted: the pending submission is withdrawn');
+select pg_temp.assert(pg_temp.withdrawn_at_of('user_gone') is not null,
+  'user deleted: withdrawn_at is stamped');
 
 -- ─────────────────────────────────────────────────────────────
 -- Deleting the Student removes its submissions and their entries.

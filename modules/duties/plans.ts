@@ -766,7 +766,7 @@ export async function setDraftStudentDuties(
  * Fairly assigns one active Duty to every active Student who currently has no assignment in the
  * open draft, using the live Fairness Tally window (`last10` / `last20` / `all`) and balancing
  * live Coverage across active Duty types. Existing draft assignments, inactive Students, and
- * retired Duty types are untouched, and zero audit_log entries are written before publish.
+ * retired Duty types are untouched.
  */
 export async function fairAssignUnassignedDraftStudents(
   supabase: Supabase,

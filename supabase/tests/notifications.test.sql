@@ -1,5 +1,5 @@
 -- Core Notifications: audience resolution, RLS isolation, settling, read/unread guards,
--- audit_log exclusion, and 90-day retention purge.
+-- and 90-day retention purge.
 
 do $$
 declare
@@ -21,8 +21,6 @@ declare
   v_group          bigint := pg_temp.create_group('Alpha', array[v_active_s1, v_inactive_s, v_unlinked_s]);
   v_club           bigint := pg_temp.create_club('Robotics', array[v_active_s1, v_active_s2, v_inactive_s]);
 
-  v_audit_before   bigint;
-  v_audit_after    bigint;
   v_notif_id       bigint;
   v_settled_id     bigint;
   v_old_unread_id  bigint;
@@ -35,9 +33,6 @@ declare
 begin
   -- Deactivate Alan after linking his Student account so we test inactive linked Student accounts.
   update public.students set is_active = false where id = v_inactive_s;
-
-  -- Track audit_log count before any Notification activity.
-  select count(*) into v_audit_before from public.audit_log;
 
   -- ── 1. Internal functions are revoked from anon & authenticated ─────────────
   perform pg_temp.act_as_anon();
@@ -301,9 +296,5 @@ begin
     select 1 from cron.job where jobname = 'purge-old-notifications'
   ) into v_cron_exists;
   perform pg_temp.assert(v_cron_exists, 'daily pg_cron purge-old-notifications job is scheduled');
-
-  -- ── 6. Notifications never write to audit_log / History ────────────────────
-  select count(*) into v_audit_after from public.audit_log;
-  perform pg_temp.assert_eq(v_audit_after, v_audit_before, 'notifications write no entries to audit_log');
 end;
 $$;

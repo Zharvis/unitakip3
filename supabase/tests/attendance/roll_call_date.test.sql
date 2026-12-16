@@ -1,7 +1,7 @@
 -- Manual Roll call date editing (`started_at`) by Staff while open and after saving:
 -- - INSERT still forces `started_at := now()` (instant creation is unchanged).
 -- - Staff can update `started_at` on open and saved Roll calls to today or an earlier Europe/Berlin
---   calendar day, keeping `started_by` unchanged; saved updates log in Core History, open ones don't.
+--   calendar day, keeping `started_by` unchanged.
 -- - Future Europe/Berlin calendar dates and null `started_at` are rejected (`22023`).
 -- - Roll call takers cannot change `started_at` on open Roll calls (`42501`).
 
@@ -24,7 +24,7 @@ select pg_temp.assert_eq(
 insert into public.roll_call_students (roll_call_id, student_id)
 values (pg_temp.fx('open_rc'), pg_temp.fx('ada'));
 
--- Staff backdates the open Roll call by 3 days -> succeeds, keeps started_by, writes 0 audit updates.
+-- Staff backdates the open Roll call by 3 days -> succeeds, keeps started_by.
 update public.roll_calls
 set started_at = :'init_rc_started_at'::timestamptz - interval '3 days'
 where id = pg_temp.fx('open_rc');
@@ -37,15 +37,7 @@ select pg_temp.assert_eq(
   'Staff can backdate an open Roll call while started_by stays unchanged'
 );
 
-select pg_temp.act_as_owner();
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log
-   where table_name = 'roll_calls' and row_id = pg_temp.fx('open_rc') and action = 'update'),
-  0::bigint,
-  'backdating an open Roll call writes no update History entry'
-);
-
--- Save it, then another Staff member moves it back 2 more days -> succeeds and writes History.
+-- Save it, then another Staff member moves it back 2 more days -> succeeds.
 select pg_temp.act_as(:'starter');
 update public.roll_calls set status = 'saved' where id = pg_temp.fx('open_rc');
 
@@ -60,19 +52,6 @@ select pg_temp.assert_eq(
    from public.roll_calls where id = pg_temp.fx('open_rc')),
   true,
   'Staff can backdate a saved Roll call'
-);
-
-select pg_temp.act_as_owner();
-select pg_temp.assert_eq(
-  (select count(*) from public.audit_log
-   where table_name = 'roll_calls'
-     and row_id = pg_temp.fx('open_rc')
-     and action = 'update'
-     and actor_id = :'editor'::uuid
-     and (old_data ->> 'started_at')::timestamptz = :'init_rc_started_at'::timestamptz - interval '3 days'
-     and (new_data ->> 'started_at')::timestamptz = :'init_rc_started_at'::timestamptz - interval '5 days'),
-  1::bigint,
-  'backdating a saved Roll call logs old and new started_at in History'
 );
 
 -- Rejections: future date in Europe/Berlin and null started_at.

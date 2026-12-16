@@ -114,7 +114,7 @@ export type HistoryItem = {
   /** The reviewer's name (or email). */
   reviewer: string | null;
   reason: string | null;
-  /** When it was withdrawn, if it was and the audit log has it. */
+  /** When it was withdrawn, if it was. */
   withdrawnAt: string | null;
 };
 
@@ -123,23 +123,19 @@ export async function historyFor(supabase: Client, studentId: number, { limit }:
   const { data } = check(
     await supabase
       .from("uni_plan_submissions")
-      .select(`id, public_id, status, submitted_at, reviewed_at, reason, ${REVIEWER}`)
+      .select(`id, public_id, status, submitted_at, reviewed_at, withdrawn_at, reason, ${REVIEWER}`)
       .eq("student_id", studentId)
       .neq("status", "pending")
       .order("submitted_at", { ascending: false })
       .order("id", { ascending: false })
       .limit(limit),
   );
-  const withdrawnAt = await withdrawalTimes(
-    supabase,
-    data.filter((s) => s.status === "withdrawn").map((s) => s.id),
-  );
-  return data.map(({ reviewer, public_id, ...s }) => ({
+  return data.map(({ reviewer, public_id, withdrawn_at, ...s }) => ({
     ...s,
     publicId: public_id,
     status: s.status as HistoryItem["status"],
     reviewer: reviewerName(reviewer),
-    withdrawnAt: withdrawnAt.get(s.id) ?? null,
+    withdrawnAt: withdrawn_at,
   }));
 }
 
@@ -223,24 +219,6 @@ function reviewerName(reviewer: { full_name: string | null; email: string | null
 }
 
 const reasonTooLong = () => new UserError("errors.reasonTooLong", { max: MAX_REASON_LENGTH });
-
-/**
- * When each submission was withdrawn. A withdrawal has no column of its own, so the time comes
- * from the audit log; ids without a logged withdrawal are left out.
- */
-async function withdrawalTimes(supabase: Client, ids: number[]): Promise<Map<number, string>> {
-  if (ids.length === 0) return new Map();
-  const { data } = check(
-    await supabase
-      .from("audit_log")
-      .select("row_id, changed_at")
-      .eq("table_name", "uni_plan_submissions")
-      .eq("action", "update")
-      .eq("new_data->>status", "withdrawn")
-      .in("row_id", ids),
-  );
-  return new Map(data.map((w) => [w.row_id, w.changed_at]));
-}
 
 // The Notification helpers run after the command's write committed. Schedules' sender is already
 // best-effort (it logs and swallows insert and push failures); the helpers' re-read of the

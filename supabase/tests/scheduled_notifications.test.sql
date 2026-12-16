@@ -1,6 +1,6 @@
 -- Scheduled Notifications: table constraints, RLS blocking anon/authenticated,
 -- scheduling, cancellation, delivery-time audience resolution, atomic claiming,
--- 90-day retention purge, pg_cron + pg_net Vault no-op, and audit_log exclusion.
+-- 90-day retention purge, and pg_cron + pg_net Vault no-op.
 
 do $$
 declare
@@ -18,9 +18,6 @@ declare
   v_u3             uuid := pg_temp.create_student_account(v_s3);
 
   v_club           bigint := pg_temp.create_club('Robotics', array[v_s1, v_s2]);
-
-  v_audit_before   bigint;
-  v_audit_after    bigint;
 
   v_sched_future   public.scheduled_notifications;
   v_sched_cancel1  public.scheduled_notifications;
@@ -41,8 +38,6 @@ declare
   v_req_id         bigint;
   v_cron_exists    boolean;
 begin
-  select count(*) into v_audit_before from public.audit_log;
-
   -- ── 1. Internal functions are revoked from anon & authenticated ─────────────
   perform pg_temp.act_as_anon();
   perform pg_temp.assert_raises(
@@ -310,18 +305,5 @@ begin
   perform pg_temp.act_as_service_role();
   select public.dispatch_scheduled_notifications() into v_req_id;
   perform pg_temp.assert(v_req_id is null, 'dispatch_scheduled_notifications cleanly no-ops when Vault secrets are absent');
-
-  -- ── 8. Scheduled notifications never write to audit_log / History ───────────
-  perform pg_temp.act_as_owner();
-  -- Note: earlier we mutated group_members, students, and profiles for delivery-time resolution;
-  -- check specifically that no trigger exists on scheduled_notifications writing to audit_log.
-  select count(*) into v_count
-  from pg_trigger t
-  join pg_class c on c.oid = t.tgrelid
-  join pg_namespace n on n.oid = c.relnamespace
-  where n.nspname = 'public'
-    and c.relname = 'scheduled_notifications'
-    and not t.tgisinternal;
-  perform pg_temp.assert_eq(v_count, 0, 'scheduled_notifications has no audit or user triggers');
 end;
 $$;

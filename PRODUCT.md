@@ -19,7 +19,7 @@ Student accounts use only their own pages under `/me`: **My week** (where a stud
 
 ## Product Purpose
 
-unitakip is the staff's working tool for one boarding facility. It is a platform of **Modules**, each covering one job, built on a shared **Core** that holds the people, Groups and Clubs, roles, History and Notifications every Module uses (ADR 0003). Success means staff run the facility's routine from one place, trust what it shows them, and spend little effort keeping it current.
+unitakip is the staff's working tool for one boarding facility. It is a platform of **Modules**, each covering one job, built on a shared **Core** that holds the people, Groups and Clubs, roles and Notifications every Module uses (ADR 0003). Success means staff run the facility's routine from one place, trust what it shows them, and spend little effort keeping it current.
 
 - **Schedules** (the first Module) shows, live, where every student *should* be right now. It works this out from the schedules on file: each student's weekly uni plan, one-off dated exceptions, and the active weekly plans of the Groups and Clubs they belong to. When nothing applies, the student is at the Facility.
 - **Attendance** comes next: staff take a **Roll call** (*Yoklama*) and give each student a mark.
@@ -38,7 +38,6 @@ The Schedules board is a deterministic projection of the schedules, built on one
 
 - Signed-in users open the app on their **Home** (staff at `/home`, Student accounts at `/me`). Staff Home is one overview page, not tiles per Module: a needs-attention row (open Roll calls, waiting Uni plan submissions, pending Users for admins), then pinned Announcements and the parts the Modules contribute through the registry (ADR 0016). Navigation itself is being rebuilt as one fixed sidebar and tab bar (ADR 0016).
 - **Notifications** arrive in an in-app inbox, with Web Push as optional delivery and no email (ADR 0005). Announcements are a Core record and are pinned in that inbox (ADR 0006).
-- Every change is recorded with an author and before/after snapshots in an audit log, which has its own History page.
 - Users and roles, Students, Groups, Clubs and Memberships, localization, facility time and settings are Core. Each Module has its own code under `modules/<id>/` (ADR 0004).
 
 **Schedules**
@@ -55,7 +54,7 @@ The Schedules board is a deterministic projection of the schedules, built on one
 **Duties**
 
 - Admins maintain the ordered catalog of **Duty types** (unique name, optional instructions, retire/restore, delete when unused) in Settings; all staff read it.
-- Standing daily **Duty plans** follow a `draft` → `active` → `archived` lifecycle (at most one shared draft and one active plan at a time) across `/duties`, `/duties/draft`, `/duties/archive`, and `/duties/[id]`. Publishing atomically archives the prior active plan, records the publish and per-student changes in Core History (unpublished drafts never clutter History), and sends immediate Core Notifications (`duties_updated` / `duties_cleared`) strictly to active Student accounts whose Duties changed.
+- Standing daily **Duty plans** follow a `draft` → `active` → `archived` lifecycle (at most one shared draft and one active plan at a time) across `/duties`, `/duties/draft`, `/duties/archive`, and `/duties/[id]`. Publishing atomically archives the prior active plan and sends immediate Core Notifications (`duties_updated` / `duties_cleared`) strictly to active Student accounts whose Duties changed.
 - Student accounts see only their own active Duties and the plain-text full names of active co-assigned partners at `/me/duties` via a narrow `my_duties()` RPC without widening `students` RLS — strictly read-only, keeping Laundry booking as the first Module where Student accounts write Module data (ADR 0006).
 
 Domain glossary and rules: `docs/CONTEXT.md`. Open feature ideas and links to the specs already written: `docs/feature-ideas.md`.

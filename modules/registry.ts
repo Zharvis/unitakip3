@@ -1,5 +1,5 @@
 // The Module registry (ADR 0004): the one composition root that knows every Module, in display
-// order. The Core's pages and shells (navigation, Home, History and Settings) read Modules only
+// order. The Core's pages and shells (navigation, Home and Settings) read Modules only
 // through it, and lint lets nothing else import a Module's entry or manifest.
 import "server-only";
 import { cache, type ReactNode } from "react";
@@ -9,7 +9,6 @@ import type { GroupKind } from "@/lib/group-kind";
 import { homePath } from "@/lib/access";
 import type { I18n } from "@/lib/i18n/core";
 import type { Supabase as Client } from "@/lib/supabase";
-import { coreHistory, historyCatalog, type HistoryDescriber } from "@/lib/history";
 import { coreNotifications, notificationCatalog, type NotificationRenderer } from "@/lib/notifications";
 import { inOrder } from "@/lib/home-part";
 import type { AttentionItem, StaffHomeContext, StaffHomePart } from "@/lib/staff-home";
@@ -96,8 +95,6 @@ export type ModuleEntry = {
    * there; named for what they show, never for the Module.
    */
   studentHomeParts?: readonly StudentHomePart[];
-  /** How History lists and reads the Module's audit entries; every table it audits is claimed here. */
-  history?: HistoryDescriber;
   /** Inbox renderers for the Notification kinds declared in `manifest.notifications`. */
   notifications?: Record<string, NotificationRenderer>;
 };
@@ -110,12 +107,6 @@ export const registry: readonly ModuleEntry[] = [
 
 /** Every Module's manifest, in display order: client-safe, for the shell. */
 export const manifests: readonly ModuleManifest[] = registry.map((e) => e.manifest);
-
-/** History over the Core's kinds and then each Module's, filterable by Module and kind. */
-export const history = historyCatalog(
-  { id: "core", label: "history.modules.core", describer: coreHistory },
-  registry.flatMap((e) => (e.history ? [{ id: e.manifest.id, label: e.manifest.name, describer: e.history }] : [])),
-);
 
 /** Notification kinds over the Core and then each Module, in registry order. */
 export const notifications = notificationCatalog(
@@ -244,14 +235,13 @@ export const staffHomeParts: readonly StaffHomePart[] = inOrder([
 
 /**
  * Administration's categories, in order: General, one per Module with a Settings section (the
- * Module's id), Users (admins only: left out for everyone else) and History.
+ * Module's id), and Users (admins only: left out for everyone else).
  */
 export function administrationCategories(isAdmin: boolean): readonly AdministrationCategory[] {
   const categories: AdministrationCategory[] = [
     { id: "general", label: "settings.general" },
     ...settingsSections.map(({ module }) => ({ id: module.id, label: module.name })),
     { id: "users", label: "admin.title", adminOnly: true },
-    { id: "history", label: "history.title" },
   ];
   return categories.filter((c) => isAdmin || !c.adminOnly);
 }

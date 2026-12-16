@@ -75,7 +75,7 @@ describe("moduleAt", () => {
   });
 
   it("finds no Module on a Core page or the Roster's pages, the plan editors included (ADR 0011)", () => {
-    const core = ["/", "/home", "/me", "/inbox", "/me/inbox", "/settings", "/administration", "/administration/history", "/administration/schedules", "/administration/users", "/waiting", "/login"];
+    const core = ["/", "/home", "/me", "/inbox", "/me/inbox", "/settings", "/administration", "/administration/schedules", "/administration/users", "/waiting", "/login"];
     for (const path of [...core, ...ROSTER_PAGES.map(([p]) => p)]) expect(moduleAt(path), path).toBeNull();
   });
 
@@ -152,7 +152,6 @@ describe("The fixed Navigation (ADR 0016)", () => {
     ["/inbox", null, null],
     ["/administration/schedules", null, null],
     ["/administration/users", null, null],
-    ["/administration/history", null, null],
   ] as const;
 
   it.each(STAFF_PATHS)("lists the same staff tree on %s, with %s and its page %s current", (path, area, page) => {
@@ -210,7 +209,7 @@ describe("The fixed Navigation (ADR 0016)", () => {
     expect(administration("student", { isAdmin: true, pendingUsers: 3 })).toBeNull();
 
     // Every Administration page highlights it; the Live board doesn't.
-    for (const path of ["/administration", "/administration/duties", "/administration/users", "/administration/history"]) {
+    for (const path of ["/administration", "/administration/duties", "/administration/users"]) {
       expect(administration("staff", {}, path)?.current, path).toBe(true);
     }
     expect(administration("staff", {}, "/board")?.current).toBe(false);
@@ -379,7 +378,7 @@ describe("registry composition", () => {
     ]);
   });
 
-  it("lists Administration's categories: General, one per Module with settings in registry order, Users for admins only, then History", () => {
+  it("lists Administration's categories: General, one per Module with settings in registry order, Users for admins only", () => {
     const general = [
       ["general", "settings.general"],
       ["schedules", "nav.schedules"],
@@ -387,8 +386,8 @@ describe("registry composition", () => {
       ["duties", "duties.name"],
     ];
     const rows = (isAdmin: boolean) => administrationCategories(isAdmin).map((c) => [c.id, c.label]);
-    expect(rows(false)).toEqual([...general, ["history", "history.title"]]);
-    expect(rows(true)).toEqual([...general, ["users", "admin.title"], ["history", "history.title"]]);
+    expect(rows(false)).toEqual(general);
+    expect(rows(true)).toEqual([...general, ["users", "admin.title"]]);
   });
 });
 

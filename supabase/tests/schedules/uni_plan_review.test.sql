@@ -35,9 +35,9 @@ select pg_temp.assert_rows(
             (3::smallint, '14:00'::time, '16:30'::time, 'Lab'::text) $$,
   'confirm: the Uni plan equals the submitted entries');
 select pg_temp.assert_rows(
-  format('select status::text, reviewed_by, reviewed_at = now(), reason from public.uni_plan_submissions where id = %s',
+  format('select status::text, reviewed_by, reviewed_at = now(), withdrawn_at is null, reason from public.uni_plan_submissions where id = %s',
          pg_temp.fx('ada_sub')),
-  format($$ select 'confirmed'::text, %L::uuid, true, null::text $$, :'reviewer'),
+  format($$ select 'confirmed'::text, %L::uuid, true, true, null::text $$, :'reviewer'),
   'confirm: the submission is confirmed, with reviewer and time');
 select pg_temp.assert_eq(
   (select outside_paused from public.students where id = pg_temp.fx('ada')), true,
@@ -47,15 +47,6 @@ select pg_temp.assert_rows(
   $$ select pg_temp.fx('ben_uni') $$,
   'confirm: other students'' plans are untouched');
 
--- The plan changes are audited with the reviewer as the actor: the old entries deleted, the new inserted.
-select pg_temp.assert_rows(
-  format($$ select action, actor_id from public.audit_log
-            where table_name = 'student_schedule_entries'
-              and coalesce(new_data, old_data) ->> 'student_id' = %L $$, pg_temp.fx('ada')),
-  format($$ values ('insert'::text, null::uuid), ('insert', null),
-                   ('delete', %1$L::uuid), ('delete', %1$L),
-                   ('insert', %1$L), ('insert', %1$L), ('insert', %1$L) $$, :'reviewer'),
-  'audit: the plan changes name the reviewer');
 select pg_temp.assert_eq(
   (select created_by from public.student_schedule_entries where student_id = pg_temp.fx('ada') limit 1),
   :'reviewer'::uuid, 'confirm: the new entries are authored by the reviewer');
@@ -112,9 +103,9 @@ select pg_temp.assert_eq(
 select pg_temp.act_as_staff() as rejecter \gset
 select public.reject_uni_plan_submission(pg_temp.fx('ben_sub'), '  Lab times are wrong  ');
 select pg_temp.assert_rows(
-  format('select status::text, reviewed_by, reviewed_at = now(), reason from public.uni_plan_submissions where id = %s',
+  format('select status::text, reviewed_by, reviewed_at = now(), withdrawn_at is null, reason from public.uni_plan_submissions where id = %s',
          pg_temp.fx('ben_sub')),
-  format($$ select 'rejected'::text, %L::uuid, true, 'Lab times are wrong'::text $$, :'rejecter'),
+  format($$ select 'rejected'::text, %L::uuid, true, true, 'Lab times are wrong'::text $$, :'rejecter'),
   'reject: the submission is rejected, with reviewer, time and reason');
 select pg_temp.assert_rows(
   format('select id from public.student_schedule_entries where student_id = %s', pg_temp.fx('ben')),
@@ -167,11 +158,3 @@ select pg_temp.act_as_owner();
 select pg_temp.assert_eq(
   (select status::text from public.uni_plan_submissions where id = pg_temp.fx('ada_pending')), 'pending',
   'callers: the submission is still pending');
-
--- Decisions are audited with the reviewer as the actor.
-select pg_temp.assert_rows(
-  format($$ select new_data ->> 'status', actor_id from public.audit_log
-            where table_name = 'uni_plan_submissions' and action = 'update' and row_id = any(array[%s, %s]) $$,
-         pg_temp.fx('ada_sub'), pg_temp.fx('ben_sub')),
-  format($$ values ('confirmed'::text, %L::uuid), ('rejected', %L) $$, :'reviewer', :'rejecter'),
-  'audit: confirm and reject name the reviewer');

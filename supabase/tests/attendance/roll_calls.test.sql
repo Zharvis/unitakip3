@@ -1,8 +1,6 @@
 -- Roll calls and their students: staff start, mark and save them, Student accounts and pending
 -- users see nothing. A Roll call starts in one call with its active students; who marked a row
--- and when is set by the database. History records a Roll call's start and its save (with the
--- counts per mark), not the marking while it is open; once saved, each student row change is
--- one entry, and deleting a Roll call is one entry. A used title or mark can't be deleted.
+-- and when is set by the database. A used title or mark can't be deleted.
 
 -- Verify pre-existing (seeded) roll_calls all have valid, unique backfilled public_ids.
 select pg_temp.assert(
@@ -20,14 +18,6 @@ select pg_temp.remember('retired_title', pg_temp.create_roll_call_title('Old che
 update public.roll_call_titles set retired_at = now() where id = pg_temp.fx('retired_title');
 insert into public.roll_call_marks (name, code, color, position, retired_at) values (pg_temp.unique_name('Gone'), 'ωg', '#123456', 99, now());
 select pg_temp.remember('gone', (select max(id) from public.roll_call_marks));
-
--- The fixtures' own entries are not what this file looks at.
-delete from public.audit_log where table_name in ('roll_calls', 'roll_call_students');
-
-create function pg_temp.entries(p_table text)
-returns bigint
-language sql
-as $$ select count(*) from public.audit_log where table_name = p_table $$;
 
 -- ─────────────────────────────────────────────────────────────
 -- Starting: staff start a Roll call with its students in one call.
@@ -174,17 +164,8 @@ select pg_temp.assert_rows(
 );
 
 -- ─────────────────────────────────────────────────────────────
--- History while open: only the start. Then the save, with the counts per mark.
+-- Saving a Roll call sets saved_by and saved_at; a saved Roll call cannot be reopened.
 -- ─────────────────────────────────────────────────────────────
-select pg_temp.act_as_owner();
-select pg_temp.assert_rows(
-  $$ select action, actor_id from public.audit_log where table_name = 'roll_calls' $$,
-  format($$ values ('insert'::text, %L::uuid) $$, :'starter'),
-  'starting writes one entry, by the starter; nothing else on the Roll call while open'
-);
-select pg_temp.assert_eq(pg_temp.entries('roll_call_students'), 0::bigint,
-  'marking, notes, adding and removing write nothing while the Roll call is open');
-
 select pg_temp.act_as_staff() as saver \gset
 update public.roll_calls set status = 'saved', saved_by = null where id = pg_temp.fx('rc');
 select pg_temp.assert_rows(
@@ -192,30 +173,16 @@ select pg_temp.assert_rows(
   format($$ values ('saved'::text, %L::uuid, true) $$, :'saver'),
   'saving sets saved_by and saved_at from the signed-in user'
 );
-select pg_temp.act_as_owner();
-select pg_temp.assert_rows(
-  $$ select action, actor_id, new_data->>'status', new_data->'counts', (new_data->>'unmarked')::int
-     from public.audit_log where table_name = 'roll_calls' and action = 'update' $$,
-  format($$ values ('update'::text, %L::uuid, 'saved'::text, jsonb_build_object(%L, 1, %L, 1), 0) $$,
-    :'saver', pg_temp.mark('present'), pg_temp.mark('absent')),
-  'saving writes one entry, carrying the counts per mark at save'
-);
 
 select pg_temp.act_as(:'saver');
 select pg_temp.assert_raises(format($$ update public.roll_calls set status = 'open' where id = %s $$, pg_temp.fx('rc')),
   'a saved Roll call cannot be reopened', '22023');
 
--- Once saved, each change to a student row is one entry.
+-- Once saved, student rows can still be edited.
 update public.roll_call_students set mark_id = pg_temp.mark('excused')
   where roll_call_id = pg_temp.fx('rc') and student_id = pg_temp.fx('ben');
 insert into public.roll_call_students (roll_call_id, student_id) values (pg_temp.fx('rc'), pg_temp.fx('cem'));
 delete from public.roll_call_students where roll_call_id = pg_temp.fx('rc') and student_id = pg_temp.fx('cem');
-select pg_temp.act_as_owner();
-select pg_temp.assert_rows(
-  $$ select action, (coalesce(new_data, old_data)->>'student_id')::bigint from public.audit_log where table_name = 'roll_call_students' $$,
-  format($$ values ('update'::text, %s::bigint), ('insert', %s), ('delete', %s) $$, pg_temp.fx('ben'), pg_temp.fx('cem'), pg_temp.fx('cem')),
-  'once saved, each student row change writes one entry, naming the student'
-);
 
 -- ─────────────────────────────────────────────────────────────
 -- A used title or mark can't be deleted.
@@ -233,15 +200,13 @@ select pg_temp.assert_raises(format($$ delete from public.roll_call_marks where 
   'a mark a Roll call uses cannot be deleted', '23503');
 
 -- ─────────────────────────────────────────────────────────────
--- Deleting a Roll call is one entry; its rows go with it and write none.
+-- Deleting a Roll call removes it and its rows.
 -- ─────────────────────────────────────────────────────────────
-select pg_temp.act_as_owner();
-delete from public.audit_log where table_name in ('roll_calls', 'roll_call_students');
 select pg_temp.act_as(:'saver');
 delete from public.roll_calls where id = pg_temp.fx('rc');
 select pg_temp.act_as_owner();
-select pg_temp.assert_eq(pg_temp.entries('roll_calls'), 1::bigint, 'deleting a Roll call writes one entry');
-select pg_temp.assert_eq(pg_temp.entries('roll_call_students'), 0::bigint, 'its rows go with it and write none');
+select pg_temp.assert(not exists (select 1 from public.roll_calls where id = pg_temp.fx('rc')),
+  'the Roll call is gone');
 select pg_temp.assert(not exists (select 1 from public.roll_call_students where roll_call_id = pg_temp.fx('rc')),
   'its rows are gone');
 

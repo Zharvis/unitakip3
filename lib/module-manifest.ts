@@ -99,7 +99,7 @@ export type RosterArea = Pick<ModuleManifest, "id" | "name" | "icon" | "prefixes
 export type GuideCounts = Record<string, { n: number; label: string }>;
 
 /** Icon tokens for Core navigation items so `shellNav` stays JSX-free. */
-export type CoreNavIcon = "home" | "inbox" | "history" | "settings" | "admin" | "account";
+export type CoreNavIcon = "home" | "inbox" | "settings" | "admin" | "account";
 
 /** A badge count on a navigation item: server-formatted (Module) or count-keyed (Core). */
 export type ShellNavBadge =
@@ -117,8 +117,7 @@ export type ShellNavItem = {
 
 /**
  * One category of Administration (`/administration/<id>`): General, one per Module that has
- * settings (the Module's id), Users (admins only) and History. Administration's own
- * sub-navigation lists them.
+ * settings (the Module's id), and Users (admins only). Administration's own sub-navigation lists them.
  */
 export type AdministrationCategory = { id: string; label: MessageKey; adminOnly?: true };
 

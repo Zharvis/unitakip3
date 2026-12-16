@@ -113,7 +113,6 @@ select pg_temp.assert_eq((select count(*) from public.group_plan_archives), 0::b
 select pg_temp.assert_eq((select count(*) from public.group_plan_archive_entries), 0::bigint, 'student: reads no archived plan entries');
 select pg_temp.assert_rows('select id from public.profiles', format('select %L::uuid', :'ada_user'),
   'student: reads only their own profile');
-select pg_temp.assert_eq((select count(*) from public.audit_log), 0::bigint, 'student: reads no audit log');
 
 -- Writes: inserts are refused, updates and deletes don't match any row.
 select pg_temp.assert_raises(

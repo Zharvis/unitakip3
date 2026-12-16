@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, History, Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { check, parsePublicId } from "@/lib/action";
 import { kindSections } from "@/lib/group-kind";
@@ -27,7 +27,6 @@ import {
   setStudentGroup,
   updateStudent,
 } from "../actions";
-import { administrationCategoryHref } from "@/lib/module-manifest";
 
 export const generateMetadata = pageTitle("students.pageTitle");
 
@@ -80,10 +79,6 @@ async function Student({ params, searchParams }: Pick<Props, "params" | "searchP
           </Link>
           <h1 className="text-2xl font-bold tracking-[-0.01em]">{name}</h1>
           {!student.isActive && <Badge>{t("common.inactive")}</Badge>}
-          <Link href={`${administrationCategoryHref("history")}?student=${student.publicId}`} className={`${btn.secondary} ms-auto`}>
-            <History aria-hidden />
-            {t("nav.history")}
-          </Link>
         </div>
         {memberships.length > 0 && (
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label={t("roster.memberships")}>

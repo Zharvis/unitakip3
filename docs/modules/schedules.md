@@ -10,9 +10,9 @@ this page holds what the definition leaves out. Keep a new rule here, under its 
 It has **no validity period**: editing it overwrites it. Staff see when it **last changed** ("never"
 if it was never entered): adding, editing or removing an entry, clearing the plan and confirming a
 Uni plan submission count, the last even when the entries stay the same; Travel time and pausing
-don't. That date is read from `audit_log` by `uni_plan_last_changed()`, not stored; staff may read
-anyone's, a Student account only its own. (Stored in `student_schedule_entries`, read and changed
-through `modules/schedules/uni-plan.ts`.)
+don't. That date is tracked in `student_uni_plan_changes` and read by `uni_plan_last_changed()`;
+staff may read anyone's, a Student account only its own. (Entries stored in `student_schedule_entries`,
+read and changed through `modules/schedules/uni-plan.ts`.)
 
 ### Out of date
 
@@ -72,11 +72,11 @@ already name it. (`modules/schedules/block.ts`)
 ### Exception
 
 Staff can edit one in place (its start, end, location, title and note), also after it has ended
-while it is still listed; it can't be moved to another student (remove it and add it again). Every
-edit shows in History. Staff can add one for several students at once (up to 100, from the student
+while it is still listed; it can't be moved to another student (remove it and add it again).
+Staff can add one for several students at once (up to 100, from the student
 list's selection): each active student gets their own, independent Exception, as if it were added on
 their page, and inactive students are skipped. It is added for all of them or for none; nothing
-links them afterwards, and History shows one entry per student. (`modules/schedules/exceptions.ts`)
+links them afterwards. (`modules/schedules/exceptions.ts`)
 
 ### Archived plan
 
@@ -98,7 +98,7 @@ switch is on during a period. The switch stays for unplanned closures. (`holiday
 It runs from facility midnight at the start of its first day to facility midnight after its last
 day, also across a daylight-saving change. A period that ends before it starts is rejected; periods
 may overlap. Admins add, edit and delete them in Administration (Schedules → Holidays), which lists the current and
-upcoming ones; staff and Student accounts read them. Every change shows in History (Administration) under Settings.
+upcoming ones; staff and Student accounts read them.
 
 ## UI conventions
 
@@ -118,21 +118,6 @@ upcoming ones; staff and Student accounts read them. Every change shows in Histo
   they are at Uni. An Exception, Group or Club block still places them in that room; while holiday
   mode or their outside-paused switch pauses the plan, they stay in the Facility.
   (`uniPlan.missing`, `arrangeRooms`)
-
-## History
-
-- Archiving, activating, renaming and deleting a Group or Club **Archived plan** each write a single
-  clean `audit_log` entry under that Group's or Club's History rather than logging per-entry
-  deletes/inserts, while direct active-plan entry edits keep logging per entry. Changes to a
-  Student's Travel time are logged in `audit_log` the same way (under `student_travel_time`), so
-  History shows them. Settings are audited too: turning Holiday mode on or off and setting or
-  clearing **Uni plans expected from** are logged under `schedules_settings` (Schedules' own
-  settings row, before and after); an update that changes none of them writes no entry. Entries from
-  before those settings moved out of `app_settings` stay logged under `app_settings` (and historical
-  entries mentioning the removed `season_id` / `active_season_id` degrade gracefully). Adding,
-  editing and deleting a Holiday period is logged under `holiday_periods` (with authorship on the
-  row, like plan entries). History lists all of these under Schedules' "Settings" kind, never under
-  a student, Group or Club.
 
 ## Out of scope
 

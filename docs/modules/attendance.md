@@ -19,7 +19,7 @@ call's date (keeping its time of day, never in the future) while open or after s
 also toggle an edit mode on the Attendance Report's matrix view to batch-edit marks on existing rows
 across saved Roll calls (never adding students who were not in a Roll call, preserving existing
 notes, and applying active marks or clearing to unmarked), reviewing a summary of all net changes
-and confirming before they are saved atomically and logged per row in History. A saved Roll call can
+and confirming before they are saved atomically. A saved Roll call can
 be **copied**, for Roll calls taken back to back where little changes: the copy is a new open Roll
 call, untitled, for the same (still active) students chosen the same way, each with the mark they
 had (unless that mark has been retired); notes don't carry over, and the marks count as given by
@@ -44,8 +44,7 @@ list; excused can't be deleted or retired, so the other-marks button always has 
 Only that Block counts, so where Exceptions overlap the one the board shows decides. It is a real
 mark (the Report counts it like any other, without telling it apart, and it needs no confirmation),
 given by the schedule and not by a person: staff see "from Exception", a Roll call taker sees only
-"set automatically" and never learns of the Exception. History shows it like any other mark, with no
-person. It is set once and never follows later changes to the Exception or the link; when staff
+"set automatically" and never learns of the Exception. It is set once and never follows later changes to the Exception or the link; when staff
 change it, it becomes their own mark. Group, Club and Uni plan Blocks never prefill (ADR 0009).
 
 ### Mark link

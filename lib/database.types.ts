@@ -143,43 +143,6 @@ export type Database = {
         }
         Relationships: []
       }
-      audit_log: {
-        Row: {
-          action: string
-          actor_email: string | null
-          actor_id: string | null
-          changed_at: string
-          id: number
-          new_data: Json | null
-          old_data: Json | null
-          row_id: number
-          table_name: string
-        }
-        ComputedFields: never
-        Insert: {
-          action: string
-          actor_email?: string | null
-          actor_id?: string | null
-          changed_at?: string
-          id?: never
-          new_data?: Json | null
-          old_data?: Json | null
-          row_id: number
-          table_name: string
-        }
-        Update: {
-          action?: string
-          actor_email?: string | null
-          actor_id?: string | null
-          changed_at?: string
-          id?: never
-          new_data?: Json | null
-          old_data?: Json | null
-          row_id?: number
-          table_name?: string
-        }
-        Relationships: []
-      }
       cycles: {
         Row: {
           created_at: string
@@ -1491,6 +1454,30 @@ export type Database = {
           },
         ]
       }
+      student_uni_plan_changes: {
+        Row: {
+          changed_at: string
+          student_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at: string
+          student_id: number
+        }
+        Update: {
+          changed_at?: string
+          student_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_uni_plan_changes_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       students: {
         Row: {
           created_at: string
@@ -1578,6 +1565,7 @@ export type Database = {
           student_id: number
           submitted_at: string
           submitted_by: string | null
+          withdrawn_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1590,6 +1578,7 @@ export type Database = {
           student_id: number
           submitted_at?: string
           submitted_by?: string | null
+          withdrawn_at?: string | null
         }
         Update: {
           id?: never
@@ -1601,6 +1590,7 @@ export type Database = {
           student_id?: number
           submitted_at?: string
           submitted_by?: string | null
+          withdrawn_at?: string | null
         }
         Relationships: [
           {
@@ -1790,7 +1780,6 @@ export type Database = {
         Args: { p_changes: Json }
         Returns: Json
       }
-      duty_plan_audit_snapshot: { Args: { p_plan_id: number }; Returns: Json }
       duty_plan_overview: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1844,21 +1833,6 @@ export type Database = {
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       lock_duty_plan_round_order: {
         Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      log_duty_plan_change: {
-        Args: {
-          p_action: string
-          p_changes: Json
-          p_new_data: Json
-          p_next_plan_id: number
-          p_next_plan_title: string
-          p_old_data: Json
-          p_plan_id: number
-          p_previous_plan_id: number
-          p_previous_plan_title: string
-          p_reason: string
-        }
         Returns: undefined
       }
       move_duty_area: {

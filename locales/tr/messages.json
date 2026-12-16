@@ -71,7 +71,6 @@
     "adminUser": "{name} · yönetici",
     "admin": "Yönetim",
     "pendingUsers": "{count, plural, one {Onay bekleyen # kullanıcı} other {Onay bekleyen # kullanıcı}}",
-    "history": "Geçmiş",
     "account": "{name} hesap menüsü",
     "more": "Diğer",
     "roleAdmin": "Yönetici",
@@ -626,116 +625,6 @@
       "home": "Ana sayfaya git"
     }
   },
-  "history": {
-    "title": "Geçmiş",
-    "note": "Talebelerde, tek seferlik kayıtlarda, üniversite planlarında, yol sürelerinde, grup planlarında, kulüp planlarında, üyeliklerde, duyurularda ve ayarlarda yapılan tüm değişiklikler, en yenisi üstte.",
-    "filterLabel": "Değişiklikleri göster",
-    "moduleFilterLabel": "Değişiklikleri göster:",
-    "modules": {
-      "all": "Tümü",
-      "core": "Çekirdek"
-    },
-    "kinds": {
-      "all": "Tümü",
-      "exceptions": "Tek seferlik kayıtlar",
-      "uni": "Üniversite planları",
-      "group": "Grup ve kulüp planları",
-      "settings": "Ayarlar",
-      "students": "Talebeler",
-      "memberships": "Üyelikler",
-      "rollCallTakers": "Yoklama alanlar",
-      "announcements": "Duyurular",
-      "cycles": "Döngüler"
-    },
-    "forStudent": "{name} için değişiklikler",
-    "forGroup": "{name} grubu için değişiklikler",
-    "forClub": "{name} kulübü için değişiklikler",
-    "clearFilter": "Herkesi göster",
-    "actions": {
-      "insert": "ekledi",
-      "update": "değiştirdi",
-      "delete": "kaldırdı",
-      "paused": "duraklatıldı",
-      "resumed": "devam ettirildi",
-      "deactivated": "pasif yapıldı",
-      "reactivated": "yeniden aktif yapıldı",
-      "renamed": "yeniden adlandırıldı",
-      "notesChanged": "notlar değiştirildi",
-      "archived": "arşivlendi",
-      "activated": "aktif yapıldı"
-    },
-    "tables": {
-      "student_exceptions": "tek seferlik kayıt",
-      "student_schedule_entries": "üniversite planı kaydı",
-      "group_schedule_entries": "grup planı kaydı",
-      "group_plan_archives": "arşivlenmiş grup planı",
-      "student_travel_time": "yol süresi",
-      "app_settings": "ayarlar",
-      "schedules_settings": "ayarlar",
-      "students": "talebe",
-      "group_members": "grup üyeliği",
-      "roll_call_taker": "yoklama alma izni",
-      "announcements": "duyuru",
-      "cycles": "döngü",
-      "holiday_periods": "tatil dönemi"
-    },
-    "clubEntry": "kulüp planı kaydı",
-    "clubPlanArchive": "arşivlenmiş kulüp planı",
-    "planArchiveEntries": "{count, plural, other {# kayıt}}",
-    "clubMembership": "kulüp üyeliği",
-    "membership": {
-      "group": "Grup",
-      "club": "Birim"
-    },
-    "fields": {
-      "student_id": "Talebe",
-      "group_id": "Grup",
-      "season_id": "Dönem",
-      "weekday": "Gün",
-      "start_time": "Başlangıç",
-      "end_time": "Bitiş",
-      "starts_at": "Başlangıç",
-      "ends_at": "Bitiş",
-      "location_id": "Konum",
-      "title": "Başlık",
-      "note": "Not",
-      "travel_minutes": "Yol süresi",
-      "holiday_mode": "Tatil modu",
-      "active_season_id": "Aktif dönem",
-      "first_name": "Ad",
-      "last_name": "Soyad",
-      "is_active": "Durum",
-      "outside_paused": "Üniversite planı duraklatıldı",
-      "roll_call_taker": "Yoklama alabilir",
-      "notes": "Notlar",
-      "first_day": "İlk gün",
-      "last_day": "Son gün",
-      "name": "Ad",
-      "uni_plans_expected_from": "Üniversite planlarının beklendiği tarih",
-      "body": "Mesaj",
-      "audience_type": "Hedef kitle",
-      "show_until": "Gösterim bitiş tarihi"
-    },
-    "changedTo": "yeni değer",
-    "noSeason": "yok",
-    "on": "açık",
-    "off": "kapalı",
-    "active": "aktif",
-    "inactive": "pasif",
-    "planPaused": "üniversite planı duraklatıldı",
-    "rollCallTaker": "yoklama alabilir",
-    "system": "Sistem",
-    "deletedStudent": "Silinmiş talebe #{id}",
-    "deletedGroup": "Silinmiş grup #{id}",
-    "deletedClub": "Silinmiş kulüp #{id}",
-    "deletedItem": "silinmiş #{id}",
-    "empty": "Henüz kaydedilmiş değişiklik yok.",
-    "noMore": "Daha eski değişiklik yok.",
-    "newer": "Daha yeni",
-    "older": "Daha eski",
-    "noDate": "yok",
-    "noName": "yok"
-  },
   "legal": {
     "footer": {
       "privacy": "Gizlilik",
@@ -749,7 +638,7 @@
       "sections": {
         "collect": {
           "heading": "Hangi verileri topluyoruz",
-          "body": "Google ile giriş yaptığınızda adınızı ve e-posta adresinizi alırız. Bunları hesabınızla ve bir yöneticinin size verdiği rolle birlikte saklarız.\n\nPersonel, talebelerle ilgili veriler girer: adlar, üniversite ders programları, grup üyelikleri ve randevu ya da eve gidiş gibi tarihli istisnalar. Uygulama ayrıca kimin neyi ne zaman değiştirdiğini kaydeden bir değişiklik geçmişi tutar."
+          "body": "Google ile giriş yaptığınızda adınızı ve e-posta adresinizi alırız. Bunları hesabınızla ve bir yöneticinin size verdiği rolle birlikte saklarız.\n\nPersonel, talebelerle ilgili veriler girer: adlar, üniversite ders programları, grup üyelikleri ve randevu ya da eve gidiş gibi tarihli istisnalar."
         },
         "use": {
           "heading": "Verileri nasıl kullanıyoruz",
@@ -757,7 +646,7 @@
         },
         "sharing": {
           "heading": "Verileri kim görebilir",
-          "body": "Talebe verilerini yalnızca kurumun onaylı personeli görebilir. Adınız ve e-posta adresiniz diğer personele, örneğin değişiklik geçmişinde, görünür. Uygulamayı barındıran ve çalıştıran aşağıdaki hizmet sağlayıcılar dışında verileri üçüncü taraflarla paylaşmayız."
+          "body": "Talebe verilerini yalnızca kurumun onaylı personeli görebilir. Adınız ve e-posta adresiniz diğer personele görünür. Uygulamayı barındıran ve çalıştıran aşağıdaki hizmet sağlayıcılar dışında verileri üçüncü taraflarla paylaşmayız."
         },
         "storage": {
           "heading": "Veriler nerede saklanıyor",
@@ -769,7 +658,7 @@
         },
         "retention": {
           "heading": "Verileri ne kadar süre saklıyoruz",
-          "body": "Verileri, kurumun programlarını yürütmek için gerekli olduğu sürece saklarız. Bir yönetici talebe kayıtlarını ve kullanıcı hesaplarını istediği zaman silebilir. Geçmiş değişikliklerin izlenebilir kalması için değişiklik geçmişi saklanır."
+          "body": "Verileri, kurumun programlarını yürütmek için gerekli olduğu sürece saklarız. Bir yönetici talebe kayıtlarını ve kullanıcı hesaplarını istediği zaman silebilir."
         },
         "rights": {
           "heading": "Haklarınız",
@@ -1131,47 +1020,6 @@
       "levelsInvalid": "Her eşik, 5'er adımlarla 0 ile 100 arasında bir yüzdedir ve sarı yeşilden önce başlar.",
       "futureDate": "Yoklama tarihi gelecekte olamaz."
     },
-    "history": {
-      "kinds": {
-        "rollCalls": "Yoklamalar",
-        "rollCallLists": "Yoklama listeleri",
-        "attendanceSettings": "Yoklama ayarları"
-      },
-      "tables": {
-        "roll_calls": "yoklama",
-        "roll_call_students": "yoklamadaki talebe",
-        "roll_call_titles": "yoklama başlığı",
-        "roll_call_marks": "yoklama işareti",
-        "roll_call_mark_locations": "işaret bağlantısı",
-        "attendance_settings": "yoklama ayarları"
-      },
-      "fields": {
-        "title_id": "Başlık",
-        "status": "Durum",
-        "started_at": "Başladı",
-        "saved_at": "Kaydedildi",
-        "roll_call_id": "Yoklama",
-        "mark_id": "İşaret",
-        "note": "Not",
-        "name": "Ad",
-        "color": "Renk",
-        "code": "Kod",
-        "position": "Sıra",
-        "retired_at": "Emekli",
-        "mark_prefilled": "Önceden dolduruldu",
-        "location_id": "Konum",
-        "weight": "Ağırlık",
-        "yellow_from": "Sarı başlangıcı",
-        "green_from": "Yeşil başlangıcı"
-      },
-      "retired": "emekli",
-      "no": "hayır",
-      "open": "açık",
-      "saved": "kaydedildi",
-      "unmarked": "işaretsiz",
-      "yes": "evet",
-      "notCounted": "sayılmaz"
-    },
     "status": {
       "open": "Açık",
       "saved": "Kaydedildi"
@@ -1235,7 +1083,7 @@
       "empty": "Bu yoklamada talebe yok.",
       "expected": "Beklenen: {label}",
       "delete": "Yoklamayı sil",
-      "deleteConfirm": "Bu yoklama silinsin mi? İşaretleri ve notları da silinir. Geçmişte bir kaydı kalır.",
+      "deleteConfirm": "Bu yoklama silinsin mi? İşaretleri ve notları da silinir.",
       "chooseTitle": "Başlık seçin…",
       "copy": "Kopyala",
       "copyHint": "Bu kişiler ve işaretlerle yeni bir yoklama başlat",
@@ -1593,7 +1441,7 @@
       "deleteAreaConfirmEmpty": "{name} temizlik alanı silinsin mi?",
       "deleteAreaConfirmMove": "{name} temizlik alanı silinsin mi? {count, plural, one {# temizlik türü} other {# temizlik türü}} {defaultArea} alanına taşınacak.",
       "types": "Temizlik türleri",
-      "typesNote": "Talebelere atanan günlük düzenli temizlikler. Personel yeni bir plan hazırlarken aktif temizlik türleri arasından seçim yapar; emekliye ayrılan bir temizlik türü artık sunulmaz ama arşivlenen planlarda ve geçmişte okunabilir kalır.",
+      "typesNote": "Talebelere atanan günlük düzenli temizlikler. Personel yeni bir plan hazırlarken aktif temizlik türleri arasından seçim yapar; emekliye ayrılan bir temizlik türü artık sunulmaz ama arşivlenen planlarda okunabilir kalır.",
       "noTypes": "Henüz temizlik türü yok. Personelin temizlik atayabilmesi için ilk temizliki ekleyin.",
       "typeName": "Temizlik adı",
       "typePlaceholder": "ör. Mutfak temizliği",
@@ -1640,41 +1488,6 @@
       "planCannotAssign": "Bir temizlik planına yalnızca aktif talebeler ve aktif temizlik türleri eklenebilir.",
       "onlyPublishedEditable": "Burada yalnızca yayınlanmış temizlik planları düzenlenebilir. Taslağı taslak düzenleyicisinde değiştirin.",
       "activePublishTimeLocked": "Mevcut turun yayın zamanı değiştirilemez."
-    },
-    "history": {
-      "kinds": {
-        "dutyPlans": "Temizlik planları",
-        "dutyTypes": "Temizlik türleri"
-      },
-      "tables": {
-        "duty_plans": "Temizlik planı",
-        "duty_assignments": "Temizlik ataması",
-        "duty_types": "Temizlik türü",
-        "duty_areas": "Temizlik alanı"
-      },
-      "fields": {
-        "published_at": "Yayınlandı",
-        "duty_names": "Temizlikler",
-        "name": "Ad",
-        "code": "Kod",
-        "area_id": "Alan",
-        "description": "Açıklama",
-        "position": "Sıra",
-        "retired_at": "Emekli"
-      },
-      "planCovered": "{count, plural, =0 {Hiç temizlik dolu değil} one {# temizlik dolu} other {# temizlik dolu}}",
-      "planUnassigned": "{count, plural, one {# atanmamış} other {# atanmamış}}",
-      "planStudents": "{count, plural, =0 {Talebe yok} one {# talebe} other {# talebe}}",
-      "dutyTypeRetired": "Temizlik türü emekliye ayrıldı",
-      "none": "yok",
-      "retired": "emekli",
-      "no": "hayır",
-      "dutyPlanDeleted": "temizlik planı silindi",
-      "actions": {
-        "deleted": "sildi",
-        "pastRoundRecorded": "geçmiş tur kaydedildi",
-        "edited": "düzenledi"
-      }
     },
     "notifications": {
       "updated": {

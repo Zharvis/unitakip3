@@ -15,7 +15,7 @@ test("Administration's row links its categories, then the Roster's Students, Gro
     <AdministrationNav
       categories={[
         { id: "general", label: "settings.general" },
-        { id: "history", label: "history.title" },
+        { id: "schedules", label: "nav.schedules" },
       ]}
     />,
   );
@@ -23,7 +23,7 @@ test("Administration's row links its categories, then the Roster's Students, Gro
 
   expect(within(row).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
     ["settings.general", "/administration/general"],
-    ["history.title", "/administration/history"],
+    ["nav.schedules", "/administration/schedules"],
     ["nav.students", "/students"],
     ["nav.groups", "/groups"],
     ["nav.clubs", "/clubs"],

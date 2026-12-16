@@ -43,15 +43,13 @@ evaluated live across active, draft, and archived views), manual display order w
 (canonical display order is Duty area order, then Duty type order within that area, owned in code by
 `modules/duties/duty-order.ts`), and retire/restore state. Deleting a Duty type is blocked once
 referenced by any active, draft, or archived plan. Retiring one removes its assignments from the
-active plan (audited in Core History and notifying affected active Students) and from any open draft
-(unaudited), while leaving archived plans intact.
+active plan (notifying affected active Students) and from any open draft, while leaving archived plans intact.
 
 ### Duty plan
 
 At most one shared `draft` and at most one `active` plan exist at a time. New rounds are planned in
 the shared draft; publishing atomically archives the previous active plan, promotes the draft to
-active, records the publish and per-Student changes in Core History, and notifies active Students
-whose Duties changed. Staff view and plan rounds through a **Round matrix** (Students × numbered
+active, and notifies active Students whose Duties changed. Staff view and plan rounds through a **Round matrix** (Students × numbered
 rounds using Duty short codes, with the open draft as the editable rightmost column), a **Fairness
 tally** (per-Student assignment counts per active Duty type over a selectable round window,
 live-including the open draft), a **Coverage** summary (live assigned count per active Duty type),
@@ -72,24 +70,6 @@ later rounds) but never the active plan, which is replaced only by publishing. E
 is confirmed first: an edit confirmation lists the per-Student changes plus any title or
 publish-time change (and, for the active plan, who will be notified); a delete confirmation names
 the round and warns that later rounds will be renumbered.
-
-## History
-
-- Duties' catalog (`duty_areas` and `duty_types`) uses `write_audit_log` so every area creation,
-  rename, reorder, and deletion, and every Duty type addition, edit (including area changes),
-  reorder, retirement, restoration, and deletion appears under Duties' "Duty types" kind. Duty plans
-  and assignments (`duty_plans`, `duty_assignments`) follow Attendance's custom auditing convention
-  so creating, editing, or discarding an unpublished draft writes zero entries to `audit_log`:
-  publishing writes one `duty_plans` entry (title, publish time, covered/unassigned active Duty type
-  counts, and assigned Student count) and one `duty_assignments` entry per changed Student (carrying
-  numeric `student_id` and preserved Duty type names and IDs; unchanged Students write none), and
-  retiring a Duty type writes one `duty_assignments` removal entry per Student removed from the
-  active plan (preserving the retired Duty type's name snapshot; draft-only removals write none).
-  Recording a past round, editing the active or an archived plan, and deleting an archived plan are
-  audited the same way (one `duty_plans` entry plus one `duty_assignments` entry per changed
-  Student); a deletion keeps a snapshot of the plan's title, publish time and assignments so History
-  still reads correctly once the plan is gone. History lists both under Duties' "Duty plans" kind
-  and in each affected Student's History.
 
 ## Out of scope
 

@@ -32,36 +32,16 @@ update public.students set travel_minutes = 20 where id = pg_temp.fx('ben');
 select pg_temp.assert_eq((select travel_minutes from public.students where id = pg_temp.fx('ben')), 20::smallint,
   'admins set a Travel time');
 
--- Other changes to a Student leave no Travel time entry.
-select pg_temp.act_as_staff();
-update public.students set first_name = 'Adele' where id = pg_temp.fx('ada');
-
--- A Student created with a Travel time (admins create them) gets an insert entry; one created
--- without gets none.
+-- A Student created with a Travel time (admins create them) or without one.
 select pg_temp.act_as_admin() as creator \gset
 insert into public.students (first_name, last_name, travel_minutes) values ('Cem', 'Travel', 60)
   returning pg_temp.remember('cem', id);
 insert into public.students (first_name, last_name) values ('Dan', 'Travel')
   returning pg_temp.remember('dan', id);
-
-select pg_temp.act_as_owner();
-select pg_temp.assert_rows(
-  format($$ select row_id, action, actor_id, old_data, new_data from public.audit_log
-            where table_name = 'student_travel_time' and row_id = any(%L::bigint[]) $$,
-         pg_temp.fx_ids('ada', 'ben', 'cem', 'dan')),
-  format($$ values
-    (%1$s::bigint, 'update'::text, %2$L::uuid,
-      jsonb_build_object('student_id', %1$s, 'travel_minutes', null),
-      jsonb_build_object('student_id', %1$s, 'travel_minutes', 45)),
-    (%3$s::bigint, 'update'::text, %4$L::uuid,
-      jsonb_build_object('student_id', %3$s, 'travel_minutes', null),
-      jsonb_build_object('student_id', %3$s, 'travel_minutes', 20)),
-    (%5$s::bigint, 'insert'::text, %6$L::uuid,
-      null::jsonb,
-      jsonb_build_object('student_id', %5$s, 'travel_minutes', 60)) $$,
-    pg_temp.fx('ada'), :'staff_user', pg_temp.fx('ben'), :'admin_user', pg_temp.fx('cem'), :'creator'),
-  'audit: each Travel time change is logged once under student_travel_time, with its actor and before/after'
-);
+select pg_temp.assert_eq((select travel_minutes from public.students where id = pg_temp.fx('cem')), 60::smallint,
+  'admin creates a Student with Travel time');
+select pg_temp.assert_eq((select travel_minutes from public.students where id = pg_temp.fx('dan')), null::smallint,
+  'admin creates a Student without Travel time');
 
 -- ─────────────────────────────────────────────────────────────
 -- Student account: reads its own Travel time only, and can't change it.

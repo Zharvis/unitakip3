@@ -19,6 +19,6 @@ Review standards for judgement calls not already enforced by ESLint, TypeScript,
 
 ## Related references
 
-- Module structure, migrations, SQL tests, reads and invalidation, History, and Notifications: `docs/module-conventions.md`
+- Module structure, migrations, SQL tests, reads and invalidation, and Notifications: `docs/module-conventions.md`
 - Domain glossary and resolution rules: `docs/CONTEXT.md`
 - Architectural decisions: `docs/adr/`

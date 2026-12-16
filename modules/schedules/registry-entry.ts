@@ -1,7 +1,6 @@
 // What Schedules contributes to the Core's pages through the Module registry (ADR 0004).
 import "server-only";
 import type { ModuleEntry } from "@/modules/registry";
-import { history } from "./history";
 import { staffHomeParts } from "./staff-home";
 import { studentHomeParts } from "./student-home";
 import { schedulesNotifications } from "./notifications";
@@ -19,8 +18,6 @@ export const registryEntry: Omit<ModuleEntry, "manifest"> = {
     const count = await pendingCount(supabase);
     return count ? [{ id: "waitingSubmissions", label: t("nav.pendingSubmissions", { count }), href: "/submissions", count }] : [];
   },
-
-  history,
 
   notifications: schedulesNotifications,
 

@@ -5,15 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setupFixtures, signIn, type TestUser, type UserClient } from "@/integration/fixtures";
 import { homePath, isRollCallTaker, linkedStudentId } from "@/lib/access";
 import { UserError } from "@/lib/action";
-import { coreHistory, historyCatalog } from "@/lib/history";
-import { readHistory } from "@/lib/history-server";
-import { localeSettings } from "@/lib/i18n/config";
-import { createI18n } from "@/lib/i18n/core";
 import * as users from "@/lib/users";
-import en from "@/locales/en/messages.json";
-
-// The Core's own History (a Core test can't load the Module registry, ADR 0004).
-const history = historyCatalog({ id: "core", label: "history.modules.core", describer: coreHistory }, []);
 
 const fx = setupFixtures();
 
@@ -289,17 +281,9 @@ describe("setRollCallTaker", () => {
     expect(await isRollCallTaker(taker, "student")).toBe(true);
   });
 
-  it("records granting and withdrawing in History under the Student, attributed to the admin, with no Notification", async () => {
-    const { student, account } = await grantedAccount("History");
+  it("sends no Notification when granting or withdrawing Roll call taker", async () => {
+    const { account } = await grantedAccount("Notify");
     await users.setRollCallTaker(admin, account.id, false);
-
-    const i18n = createI18n(localeSettings("en"), en);
-    const page = await readHistory(staff, history, i18n, { studentId: student.id, kind: "rollCallTakers" });
-    const entries = page.items.filter((item) => item.table === "roll_call_taker").reverse();
-    expect(entries.map((e) => [e.actorId, e.summary, e.changes.map((c) => [c.label, c.before, c.after])])).toEqual([
-      [adminUser.id, `Taker ${student.last_name} · roll call taker`, [["Roll call taker", "off", "on"]]],
-      [adminUser.id, `Taker ${student.last_name}`, [["Roll call taker", "on", "off"]]],
-    ]);
 
     const { data: notifications } = await fx.db.from("notifications").select("id").eq("user_id", account.id);
     expect(notifications).toEqual([]);

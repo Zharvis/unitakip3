@@ -11,7 +11,7 @@ import {
 /**
  * Everything the palette finds: the Students, Groups and Clubs, and the pages of the Navigation
  * (every area and its pages, Administration) that the shell shows this User, so a page they can't
- * open is never offered. Settings' categories and History are pages too.
+ * open is never offered. Administration's categories are pages too.
  */
 export function searchEntries({
   students,

@@ -142,7 +142,7 @@ function SkeletonListCard({ rows }: { rows: number }) {
   );
 }
 
-/** List pages (students, locations, history, submissions, settings, admin). */
+/** List pages (students, locations, submissions, settings, admin). */
 export function ListSkeleton({ label, rows = 8 }: { label: string; rows?: number }) {
   return (
     <Skeleton label={label}>

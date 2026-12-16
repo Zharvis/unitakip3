@@ -71,7 +71,6 @@
     "adminUser": "{name} · admin",
     "admin": "Admin",
     "pendingUsers": "{count, plural, one {# user awaiting approval} other {# users awaiting approval}}",
-    "history": "History",
     "account": "Account menu for {name}",
     "more": "More",
     "roleAdmin": "Admin",
@@ -626,116 +625,6 @@
       "home": "Go to Home"
     }
   },
-  "history": {
-    "title": "History",
-    "note": "Every change to students, one-off entries, uni plans, travel times, group plans, club plans, memberships, announcements and settings, newest first.",
-    "filterLabel": "Show changes to",
-    "moduleFilterLabel": "Show changes in",
-    "modules": {
-      "all": "All",
-      "core": "Core"
-    },
-    "kinds": {
-      "all": "All",
-      "exceptions": "One-off entries",
-      "uni": "Uni plans",
-      "group": "Group and club plans",
-      "settings": "Settings",
-      "students": "Students",
-      "memberships": "Memberships",
-      "rollCallTakers": "Roll call takers",
-      "announcements": "Announcements",
-      "cycles": "Cycles"
-    },
-    "forStudent": "Changes for {name}",
-    "forGroup": "Changes for group {name}",
-    "forClub": "Changes for club {name}",
-    "clearFilter": "Show everyone",
-    "actions": {
-      "insert": "added",
-      "update": "changed",
-      "delete": "removed",
-      "paused": "paused",
-      "resumed": "resumed",
-      "deactivated": "deactivated",
-      "reactivated": "reactivated",
-      "renamed": "renamed",
-      "notesChanged": "notes changed",
-      "archived": "archived",
-      "activated": "activated"
-    },
-    "tables": {
-      "student_exceptions": "one-off entry",
-      "student_schedule_entries": "uni plan entry",
-      "group_schedule_entries": "group plan entry",
-      "group_plan_archives": "archived group plan",
-      "student_travel_time": "travel time",
-      "app_settings": "settings",
-      "schedules_settings": "settings",
-      "students": "student",
-      "group_members": "group membership",
-      "roll_call_taker": "roll call taker",
-      "announcements": "announcement",
-      "cycles": "cycle",
-      "holiday_periods": "holiday period"
-    },
-    "clubEntry": "club plan entry",
-    "clubPlanArchive": "archived club plan",
-    "planArchiveEntries": "{count, plural, one {# entry} other {# entries}}",
-    "clubMembership": "club membership",
-    "membership": {
-      "group": "Group",
-      "club": "Club"
-    },
-    "fields": {
-      "student_id": "Student",
-      "group_id": "Group",
-      "season_id": "Season",
-      "weekday": "Day",
-      "start_time": "Start",
-      "end_time": "End",
-      "starts_at": "From",
-      "ends_at": "To",
-      "location_id": "Location",
-      "title": "Title",
-      "note": "Note",
-      "travel_minutes": "Travel time",
-      "holiday_mode": "Holiday mode",
-      "active_season_id": "Active season",
-      "first_name": "First name",
-      "last_name": "Last name",
-      "is_active": "Status",
-      "outside_paused": "Uni plan paused",
-      "roll_call_taker": "Roll call taker",
-      "notes": "Notes",
-      "first_day": "First day",
-      "last_day": "Last day",
-      "name": "Name",
-      "uni_plans_expected_from": "Uni plans expected from",
-      "body": "Message",
-      "audience_type": "Audience",
-      "show_until": "Show until"
-    },
-    "changedTo": "changed to",
-    "noSeason": "none",
-    "on": "on",
-    "off": "off",
-    "active": "active",
-    "inactive": "inactive",
-    "planPaused": "uni plan paused",
-    "rollCallTaker": "roll call taker",
-    "system": "System",
-    "deletedStudent": "Deleted student #{id}",
-    "deletedGroup": "Deleted group #{id}",
-    "deletedClub": "Deleted club #{id}",
-    "deletedItem": "deleted #{id}",
-    "empty": "No changes recorded yet.",
-    "noMore": "No older changes.",
-    "newer": "Newer",
-    "older": "Older",
-    "noDate": "none",
-    "noName": "none"
-  },
   "legal": {
     "footer": {
       "privacy": "Privacy",
@@ -749,7 +638,7 @@
       "sections": {
         "collect": {
           "heading": "What we collect",
-          "body": "When you sign in with Google we receive your name and email address. We store them with your account and the role an administrator gives you.\n\nStaff enter data about students: names, university timetables, group memberships, and dated exceptions such as appointments or trips home. The app also keeps a history of changes, recording who changed what and when."
+          "body": "When you sign in with Google we receive your name and email address. We store them with your account and the role an administrator gives you.\n\nStaff enter data about students: names, university timetables, group memberships, and dated exceptions such as appointments or trips home."
         },
         "use": {
           "heading": "How we use it",
@@ -757,7 +646,7 @@
         },
         "sharing": {
           "heading": "Who can see it",
-          "body": "Only approved staff of the facility can see student data. Your name and email are visible to other staff, for example in the change history. We don't share data with third parties, apart from the service providers below that host and run the app."
+          "body": "Only approved staff of the facility can see student data. Your name and email are visible to other staff. We don't share data with third parties, apart from the service providers below that host and run the app."
         },
         "storage": {
           "heading": "Where it's stored",
@@ -769,7 +658,7 @@
         },
         "retention": {
           "heading": "How long we keep it",
-          "body": "We keep data while it's needed to run the facility's schedules. An administrator can delete student records and user accounts at any time. The change history is kept so past changes stay traceable."
+          "body": "We keep data while it's needed to run the facility's schedules. An administrator can delete student records and user accounts at any time."
         },
         "rights": {
           "heading": "Your rights",
@@ -1131,47 +1020,6 @@
       "levelsInvalid": "Each level is a percentage from 0 to 100 in steps of 5, and yellow starts below green.",
       "futureDate": "The roll call date can't be in the future."
     },
-    "history": {
-      "kinds": {
-        "rollCalls": "Roll calls",
-        "rollCallLists": "Roll call lists",
-        "attendanceSettings": "Attendance settings"
-      },
-      "tables": {
-        "roll_calls": "roll call",
-        "roll_call_students": "roll call student",
-        "roll_call_titles": "roll call title",
-        "roll_call_marks": "roll call mark",
-        "roll_call_mark_locations": "mark link",
-        "attendance_settings": "attendance settings"
-      },
-      "fields": {
-        "title_id": "Title",
-        "status": "Status",
-        "started_at": "Started",
-        "saved_at": "Saved",
-        "roll_call_id": "Roll call",
-        "mark_id": "Mark",
-        "note": "Note",
-        "name": "Name",
-        "color": "Colour",
-        "code": "Code",
-        "position": "Order",
-        "retired_at": "Retired",
-        "mark_prefilled": "Prefilled",
-        "location_id": "Location",
-        "weight": "Weight",
-        "yellow_from": "Yellow from",
-        "green_from": "Green from"
-      },
-      "retired": "retired",
-      "no": "no",
-      "open": "open",
-      "saved": "saved",
-      "unmarked": "unmarked",
-      "yes": "yes",
-      "notCounted": "not counted"
-    },
     "status": {
       "open": "Open",
       "saved": "Saved"
@@ -1235,7 +1083,7 @@
       "empty": "No students in this roll call.",
       "expected": "Expected: {label}",
       "delete": "Delete roll call",
-      "deleteConfirm": "Delete this roll call? Its marks and notes go with it. History keeps a record.",
+      "deleteConfirm": "Delete this roll call? Its marks and notes go with it.",
       "chooseTitle": "Choose a title…",
       "copy": "Copy",
       "copyHint": "Start a new roll call with these students and marks",
@@ -1593,7 +1441,7 @@
       "deleteAreaConfirmEmpty": "Delete the duty area {name}?",
       "deleteAreaConfirmMove": "Delete the duty area {name}? {count, plural, one {# duty type will move} other {# duty types will move}} to {defaultArea}.",
       "types": "Duty types",
-      "typesNote": "Standing daily chores assigned to students. Staff pick from active duty types when drafting a plan; a retired duty type is no longer offered but stays readable in archived plans and history.",
+      "typesNote": "Standing daily chores assigned to students. Staff pick from active duty types when drafting a plan; a retired duty type is no longer offered but stays readable in archived plans.",
       "noTypes": "No duty types yet. Add the first chore so staff can start assigning duties.",
       "typeName": "Duty name",
       "typePlaceholder": "e.g. Kitchen cleanup",
@@ -1640,41 +1488,6 @@
       "planCannotAssign": "Only active students and active duty types can be added to a duty plan.",
       "onlyPublishedEditable": "Only published duty plans can be edited here. Change the draft in the draft editor.",
       "activePublishTimeLocked": "The current round's publish time can't be changed."
-    },
-    "history": {
-      "kinds": {
-        "dutyPlans": "Duty plans",
-        "dutyTypes": "Duty types"
-      },
-      "tables": {
-        "duty_plans": "duty plan",
-        "duty_assignments": "duty assignment",
-        "duty_types": "duty type",
-        "duty_areas": "duty area"
-      },
-      "fields": {
-        "published_at": "Published",
-        "duty_names": "Duties",
-        "name": "Name",
-        "code": "Code",
-        "area_id": "Area",
-        "description": "Instructions",
-        "position": "Order",
-        "retired_at": "Retired"
-      },
-      "planCovered": "{count, plural, =0 {No duties covered} one {# duty covered} other {# duties covered}}",
-      "planUnassigned": "{count, plural, one {# unassigned} other {# unassigned}}",
-      "planStudents": "{count, plural, =0 {No students} one {# student} other {# students}}",
-      "dutyTypeRetired": "duty type retired",
-      "none": "none",
-      "retired": "retired",
-      "no": "no",
-      "dutyPlanDeleted": "duty plan deleted",
-      "actions": {
-        "deleted": "deleted",
-        "pastRoundRecorded": "recorded past round",
-        "edited": "edited"
-      }
     },
     "notifications": {
       "updated": {

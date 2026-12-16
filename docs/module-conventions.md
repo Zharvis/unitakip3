@@ -59,24 +59,10 @@ lower case (`schedules`, `attendance`, …).
   release: destructive changes (dropping or renaming a column or function, tightening a constraint)
   ship one release after the code stops using them.
 - A Module's tables, RLS policies and functions live in its own migrations and use the Core's role
-  helpers and audit triggers. Everything stays in the `public` schema.
-- The Core's `write_audit_log` logs one entry per row change. Where that logs the wrong things a
-  Module writes its own trigger, still into `audit_log`. Attendance's `roll_calls` and
-  `roll_call_students` use `write_roll_call_audit` and `write_roll_call_student_audit`: while a
-  Roll call is open only its start and its save are History (not every tap of a mark), the save
-  carries the counts at save time, and deleting a Roll call doesn't log one entry per student
-  row its cascade removes. Its lists (titles, marks) use `write_audit_log`. Duties follows the same
-  pattern: `duty_types` uses `write_audit_log`, while the Duty plan commands write `duty_plans` and
-  `duty_assignments` entries directly so unpublished draft edits and discards never enter History.
-  `publish_duty_plan_draft()`, `record_duty_plan_past_round()`, `edit_published_duty_plan()` and
-  `delete_archived_duty_plan()` write them through the internal `log_duty_plan_change()` helper
-  (with a `reason` for record, edit and delete), and `retire_duty_type()` writes its own. These
-  commands bypass the Duty plan guards through the transaction-local `duties.privileged_op` flag
-  (`'publish'` for the plan commands, `'retire'` for retiring); the flag names the guard bypass, not
-  only the publish command. One more exception there: a `duty_assignments`
-  entry's `row_id` is the Student's id, not an assignment row's, because one entry summarizes a
-  Student's whole change of Duties across many rows. Student History still finds it by
-  `student_id` in the entry's data, as for every other table.
+  helpers and authorship triggers (`set_authorship`). Everything stays in the `public` schema.
+- Duties' plan commands bypass the Duty plan guards through the transaction-local
+  `duties.privileged_op` flag (`'publish'` for the plan commands, `'retire'` for retiring); the
+  flag names the guard bypass, not only the publish command.
 - `public.students` uses column-level `SELECT` grants (`20261118000000_student_accounts.sql`,
   excluding `notes`); any new column on `students` read by signed-in users must explicitly run
   `grant select (<col>) on public.students to authenticated;`.
@@ -106,8 +92,7 @@ lower case (`schedules`, `attendance`, …).
   (`pnpm test:int modules/<id>/`, `pnpm test:int lib/<file>.int.test.ts`, plus `pnpm test:db <id>/`
   when SQL changes) rather than the full 40+-file suite. Run `pnpm db:reset` only when migrations
   or `supabase/seed.sql` changed (or before `pnpm test:db` if a prior `test:int` run dirtied shared
-  tables such as `audit_log`), and reserve full `pnpm test:int` for the final pre-review / post-fix
-  verification.
+  tables), and reserve full `pnpm test:int` for the final pre-review / post-fix verification.
 
 ## Reads and invalidation
 
@@ -217,16 +202,6 @@ lower case (`schedules`, `attendance`, …).
   `components/settings-editor.tsx` (rows read-only until an admin presses Edit, one inline
   Cancel / Save editor open per page, rarer actions inside it); staff get the same rows without
   Edit or Add.
-- Every table the Module audits belongs to it in History: its entry's `history` describer
-  (`HistoryDescriber` in `lib/history.ts`; Schedules: `modules/schedules/history.ts`) lists them
-  under its kinds, or as `unlisted`, and says how their entries read: its `fields` (label and
-  how a value reads, after the Core's own), its summary line, and a `names` hook that loads the
-  names its entries mention (Schedules: Locations). An optional `actionLabel` hook names an
-  entry's action badge when a plain added / changed / removed doesn't say what happened
-  (Schedules: an Archived plan's archived / activated / renamed); returning null keeps the
-  default. The Core's History knows none of a Module's fields. The Module filter on History then
-  offers the Module.
-  `modules/history.int.test.ts` fails for an audited table nobody claims.
 - Notifications: a Module declares its kinds in its manifest (`notifications`), binds one sender
   to that manifest in its own Notifications module (`createNotificationSender` in
   `lib/notification-sender.ts`; Schedules: `modules/schedules/notifications.ts`), and sends from

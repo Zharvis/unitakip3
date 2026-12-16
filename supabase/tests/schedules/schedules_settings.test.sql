@@ -1,9 +1,8 @@
 -- Schedules' settings (ADR 0004, "Settings", ADR 0007): Holiday mode and "Uni plans expected from"
 -- live in Schedules' own one-row table, schedules_settings, no longer on the facility settings row
 -- (app_settings, the Core's) and with Seasons / Active season removed. Staff and Student accounts
--- read it; only admins change it. Each change leaves one History entry with who and before/after
--- (the standard audit trigger); an update that changes nothing leaves none. The board follows the
--- table and resolves active Group plans directly without Seasons.
+-- read it; only admins change it. The board follows the table and resolves active Group plans
+-- directly without Seasons.
 -- ("Uni plans expected from" in detail: uni_plans_expected_from.test.sql.)
 
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Settings'));
@@ -40,10 +39,9 @@ select pg_temp.assert(
 select pg_temp.assert_raises($$ insert into public.schedules_settings (id) values (2) $$,
   'one row: a second row is refused', '23514');
 
--- A known starting point, then forget the entries it left.
+-- A known starting point.
 select pg_temp.set_settings(p_holiday_mode => false);
 update public.schedules_settings set uni_plans_expected_from = null where id = 1;
-delete from public.audit_log where table_name = 'schedules_settings';
 
 -- ─────────────────────────────────────────────────────────────
 -- Reads: staff and a linked Student account read it; a pending user, the bare Student role and an
@@ -94,11 +92,9 @@ select pg_temp.assert_rows(
   'select false, null::date',
   'staff, student: cannot change the settings'
 );
-select pg_temp.assert_eq((select count(*) from public.audit_log where table_name = 'schedules_settings'), 0::bigint,
-  'refused writes leave no entry');
 
 -- ─────────────────────────────────────────────────────────────
--- Admins change the settings; each change is one entry with its actor.
+-- Admins change the settings.
 -- ─────────────────────────────────────────────────────────────
 select pg_temp.act_as_admin() as holiday_admin \gset
 update public.schedules_settings set holiday_mode = true where id = 1;
@@ -106,33 +102,12 @@ update public.schedules_settings set holiday_mode = true where id = 1;
 select pg_temp.act_as_admin() as date_admin \gset
 update public.schedules_settings set uni_plans_expected_from = '2026-10-01' where id = 1;
 
--- Updates that change nothing (same values, or only the bookkeeping column) leave no entry.
-update public.schedules_settings set holiday_mode = true where id = 1;
-update public.schedules_settings set updated_at = now() - interval '1 day' where id = 1;
-
 select pg_temp.act_as_owner();
 select pg_temp.assert_rows(
-  $$ select row_id, action, actor_id,
-            old_data - 'id' - 'updated_at', new_data - 'id' - 'updated_at'
-     from public.audit_log where table_name = 'schedules_settings' order by id $$,
-  format($$ values
-    (1::bigint, 'update'::text, %1$L::uuid,
-      jsonb_build_object('holiday_mode', false, 'uni_plans_expected_from', null),
-      jsonb_build_object('holiday_mode', true,  'uni_plans_expected_from', null)),
-    (1::bigint, 'update'::text, %2$L::uuid,
-      jsonb_build_object('holiday_mode', true, 'uni_plans_expected_from', null),
-      jsonb_build_object('holiday_mode', true, 'uni_plans_expected_from', '2026-10-01')) $$,
-    :'holiday_admin', :'date_admin'),
-  'audit: each settings change is logged once under schedules_settings, with its actor and before/after; no-ops are not'
+  'select holiday_mode, uni_plans_expected_from from public.schedules_settings',
+  $$ select true, '2026-10-01'::date $$,
+  'admin: changes holiday_mode and uni_plans_expected_from'
 );
-
--- Staff read the entries; a Student account reads none.
-select pg_temp.act_as_staff();
-select pg_temp.assert_eq((select count(*) from public.audit_log where table_name = 'schedules_settings'), 2::bigint,
-  'staff: read the settings entries');
-select pg_temp.act_as(:'ada_user');
-select pg_temp.assert_eq((select count(*) from public.audit_log where table_name = 'schedules_settings'), 0::bigint,
-  'student: reads no settings entries');
 
 -- ─────────────────────────────────────────────────────────────
 -- The board resolves active Group plans directly and follows Holiday mode in schedules_settings.

@@ -549,4 +549,33 @@ describe("submissions", () => {
       expect(await submissions.forReviewByPublicId(staff, bad), bad).toBeNull();
     }
   });
+
+  test("historyFor returns withdrawnAt for manual, replacement, and access-loss withdrawals, and null for confirmed/rejected", async () => {
+    const student = await fx.student({ firstName: "Wera" });
+    const account = await signIn(await fx.studentAccount(student.id));
+
+    const replacedId = await submissions.submit(account, JSON.stringify([nine]));
+    const manualId = await submissions.submit(account, "[]");
+    await submissions.withdraw(account, manualId);
+
+    const confirmedId = await submissions.submit(account, JSON.stringify([nine]));
+    await submissions.confirm(staff, confirmedId);
+
+    const rejectedId = await submissions.submit(account, "[]");
+    await submissions.reject(staff, rejectedId, "No");
+
+    const accessLossId = await submissions.submit(account, JSON.stringify([nine]));
+    await staff.from("students").update({ is_active: false }).eq("id", student.id).throwOnError();
+
+    const history = await submissions.historyFor(staff, student.id, { limit: 10 });
+    const byId = new Map(history.map((item) => [item.id, item]));
+
+    for (const id of [replacedId, manualId, accessLossId]) {
+      expect(byId.get(id)?.status).toBe("withdrawn");
+      expect(byId.get(id)?.withdrawnAt).toEqual(expect.any(String));
+      expect(Number.isNaN(Date.parse(byId.get(id)!.withdrawnAt!))).toBe(false);
+    }
+    expect(byId.get(confirmedId)).toMatchObject({ status: "confirmed", withdrawnAt: null });
+    expect(byId.get(rejectedId)).toMatchObject({ status: "rejected", withdrawnAt: null });
+  });
 });
