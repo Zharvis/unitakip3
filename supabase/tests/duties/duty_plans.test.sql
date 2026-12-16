@@ -25,16 +25,16 @@ delete from public.duty_plans;
 select pg_temp.act_as_owner();
 
 -- Fixtures: three Duty types (two active, one retired) and three Students (two active, one inactive).
-insert into public.duty_types (name, code, description, position)
-  values (pg_temp.unique_name('Kitchen'), 'KP1', 'Wipe counters', 1);
+insert into public.duty_types (facility_id, name, code, description, position)
+  values (pg_temp.default_facility_id(), pg_temp.unique_name('Kitchen'), 'KP1', 'Wipe counters', 1);
 select pg_temp.remember('kitchen', (select max(id) from public.duty_types));
 
-insert into public.duty_types (name, code, description, position)
-  values (pg_temp.unique_name('Tea'), 'TP1', 'Make tea', 2);
+insert into public.duty_types (facility_id, name, code, description, position)
+  values (pg_temp.default_facility_id(), pg_temp.unique_name('Tea'), 'TP1', 'Make tea', 2);
 select pg_temp.remember('tea', (select max(id) from public.duty_types));
 
-insert into public.duty_types (name, code, description, position, retired_at)
-  values (pg_temp.unique_name('Old Chore'), 'OP1', null, 3, now());
+insert into public.duty_types (facility_id, name, code, description, position, retired_at)
+  values (pg_temp.default_facility_id(), pg_temp.unique_name('Old Chore'), 'OP1', null, 3, now());
 select pg_temp.remember('old_chore', (select max(id) from public.duty_types));
 
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Active'));
@@ -116,7 +116,7 @@ select pg_temp.assert_raises(
   '22023'
 );
 select pg_temp.assert_raises(
-  $$ insert into public.duty_plans (status, published_at) values ('active', now()) $$,
+  $$ insert into public.duty_plans (facility_id, status, published_at) values (pg_temp.default_facility_id(), 'active', now()) $$,
   'direct insert of active plan is rejected by guard trigger',
   '22023'
 );
@@ -208,8 +208,8 @@ select pg_temp.assert_raises(
   '22023'
 );
 select pg_temp.assert_raises(
-  $$ insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id)
-     values (pg_temp.fx('plan1'), pg_temp.fx('kitchen'), pg_temp.fx('cy')) $$,
+  $$ insert into public.duty_assignments (facility_id, duty_plan_id, duty_type_id, student_id)
+     values (pg_temp.default_facility_id(), pg_temp.fx('plan1'), pg_temp.fx('kitchen'), pg_temp.fx('cy')) $$,
   'guard trigger blocks inserting into active plan',
   '22023'
 );
@@ -445,8 +445,8 @@ select set_config('duties.privileged_op', '', true);
 -- Kitchen is retired, Tea is active, Ada & Cy are active, inactive_s is inactive.
 -- Add a fresh active Duty type 'Hallway' so we can test replace & multi-duty cleanly.
 select pg_temp.act_as_owner();
-insert into public.duty_types (name, code, description, position)
-  values (pg_temp.unique_name('Hallway'), 'HP1', 'Sweep hallway', 4);
+insert into public.duty_types (facility_id, name, code, description, position)
+  values (pg_temp.default_facility_id(), pg_temp.unique_name('Hallway'), 'HP1', 'Sweep hallway', 4);
 select pg_temp.remember('hallway', (select max(id) from public.duty_types));
 
 -- Authorization: anon, pending, unlinked student, and linked active Student account are rejected.
@@ -607,8 +607,8 @@ select pg_temp.act_as_service_role();
 delete from public.duty_plans;
 select pg_temp.act_as_owner();
 
-insert into public.duty_types (name, code, position)
-  values (pg_temp.unique_name('Duty PublicId'), 'DPID', 1)
+insert into public.duty_types (facility_id, name, code, position)
+  values (pg_temp.default_facility_id(), pg_temp.unique_name('Duty PublicId'), 'DPID', 1)
   returning pg_temp.remember('dp_type', id);
 select pg_temp.remember('dp_stu', pg_temp.create_student('Duty', 'PublicId'));
 
@@ -666,8 +666,8 @@ end $$;
 
 -- Direct draft insert: preserves explicit valid public_id, rejects invalid/duplicate, and prevents update.
 select pg_temp.act_as_owner();
-insert into public.duty_plans (status, title, public_id)
-values ('draft', 'Explicit Draft', 'd7x2m8')
+insert into public.duty_plans (facility_id, status, title, public_id)
+values (pg_temp.default_facility_id(), 'draft', 'Explicit Draft', 'd7x2m8')
   returning pg_temp.remember('dp_explicit', id);
 
 select pg_temp.assert_eq(
@@ -675,19 +675,19 @@ select pg_temp.assert_eq(
   'duty_plans direct insert preserves valid explicit public_id'
 );
 select pg_temp.assert_raises(
-  $$ insert into public.duty_plans (status, title, public_id) values ('draft', 'Bad Upper', 'D7X2M8') $$,
+  $$ insert into public.duty_plans (facility_id, status, title, public_id) values (pg_temp.default_facility_id(), 'draft', 'Bad Upper', 'D7X2M8') $$,
   'duty_plans uppercase public_id fails CHECK constraint', '23514'
 );
 select pg_temp.assert_raises(
-  $$ insert into public.duty_plans (status, title, public_id) values ('draft', 'Bad Char', 'i12345') $$,
+  $$ insert into public.duty_plans (facility_id, status, title, public_id) values (pg_temp.default_facility_id(), 'draft', 'Bad Char', 'i12345') $$,
   'duty_plans disallowed char in public_id fails CHECK constraint', '23514'
 );
 select pg_temp.assert_raises(
-  $$ insert into public.duty_plans (status, title, public_id) values ('draft', 'Bad Short', 'abc12') $$,
+  $$ insert into public.duty_plans (facility_id, status, title, public_id) values (pg_temp.default_facility_id(), 'draft', 'Bad Short', 'abc12') $$,
   'duty_plans short public_id fails CHECK constraint', '23514'
 );
 select pg_temp.assert_raises(
-  $$ insert into public.duty_plans (status, title, public_id) values ('draft', 'Dup Id', 'd7x2m8') $$,
+  $$ insert into public.duty_plans (facility_id, status, title, public_id) values (pg_temp.default_facility_id(), 'draft', 'Dup Id', 'd7x2m8') $$,
   'duty_plans duplicate public_id fails UNIQUE constraint', '23505'
 );
 

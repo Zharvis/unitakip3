@@ -346,14 +346,19 @@ alter table public.roll_call_students enable trigger user;
 -- "General" (1) comes from the migrations.
 -- ─────────────────────────────────────────────────────────────
 -- General goes last: a Duty type added in the app lands in the default area, so it shows at the end.
-insert into public.duty_areas (id, name, position) overriding system value values
+insert into public.duty_areas (id, facility_id, name, position) overriding system value
+select a.id, (select id from public.facilities order by id limit 1), a.name, a.position
+from (values
   (2, 'Kitchen',     1),
   (3, 'Hallways',    2),
-  (4, 'Common room', 3);
+  (4, 'Common room', 3)
+) as a(id, name, position);
 update public.duty_areas set position = 4 where is_default;
 
-insert into public.duty_types (id, area_id, name, code, description, position, retired_at) overriding system value values
-  (1,  2, 'Breakfast setup', 'BRK',  'Lay the tables by 7:00 and put out bread, cheese and tea.',          1, null),
+insert into public.duty_types (id, facility_id, area_id, name, code, description, position, retired_at) overriding system value
+select dt.id, (select id from public.facilities order by id limit 1), dt.area_id, dt.name, dt.code, dt.description, dt.position, dt.retired_at
+from (values
+  (1,  2, 'Breakfast setup', 'BRK',  'Lay the tables by 7:00 and put out bread, cheese and tea.',          1, null::timestamptz),
   (2,  2, 'Dinner cleanup',  'DIN',  'Clear and wipe the tables, sweep the dining room.',                    2, null),
   (3,  2, 'Dishwasher',      'DW',   'Run the dishwasher after dinner and empty it in the morning.',         3, null),
   (4,  2, 'Tea service',     'TEA',  'Make tea for the evening study hour.',                                 4, null),
@@ -363,7 +368,8 @@ insert into public.duty_types (id, area_id, name, code, description, position, r
   (8,  4, 'Tidy up',         'TIDY', 'Cushions, books and games back in place before 22:00.',               1, null),
   (9,  4, 'Plants',          'PLT',  'Water the plants twice a week.',                                       2, null),
   (10, 1, 'Shoe rack',       'SHOE', null,                                                                   1, null),
-  (11, 1, 'Laundry room',    'LND',  'Retired: the laundry room got its own booking system.',               2, now() - interval '20 days');
+  (11, 1, 'Laundry room',    'LND',  'Retired: the laundry room got its own booking system.',               2, now() - interval '20 days')
+) as dt(id, area_id, name, code, description, position, retired_at);
 
 -- Plans skip their guards the same way: published plans can't be inserted directly,
 -- while keeping public_id assignment active.
@@ -372,9 +378,9 @@ alter table public.duty_plans enable trigger duty_plans_assign_public_id;
 alter table public.duty_assignments disable trigger user;
 
 -- Rounds 1–6 archived and 7 active, a week apart; 8 is the open draft.
-insert into public.duty_plans (id, status, title, published_at, published_by, created_at, created_by, updated_at, updated_by)
+insert into public.duty_plans (id, facility_id, status, title, published_at, published_by, created_at, created_by, updated_at, updated_by)
 overriding system value
-select r, status, title, published_at, case when status = 'draft' then null else actor end, coalesce(published_at, now()) - interval '1 day', actor,
+select r, (select id from public.facilities order by id limit 1), status, title, published_at, case when status = 'draft' then null else actor end, coalesce(published_at, now()) - interval '1 day', actor,
        coalesce(published_at, now()), actor
 from (values
   (1, 'archived'::public.duty_plan_status, 'Start of term'),
@@ -394,8 +400,8 @@ cross join lateral (
 
 -- Each Duty type rotates through the students, one per round; the busier kitchen Duties take two.
 -- The retired Laundry room only appears in rounds before it was retired; the draft leaves Plants open.
-insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id, created_at, created_by)
-select p.id, t.id, ((t.id * 5 + p.id * 3 + extra) % 12) + 1, coalesce(p.published_at, now()) - interval '1 day',
+insert into public.duty_assignments (facility_id, duty_plan_id, duty_type_id, student_id, created_at, created_by)
+select p.facility_id, p.id, t.id, ((t.id * 5 + p.id * 3 + extra) % 12) + 1, coalesce(p.published_at, now()) - interval '1 day',
        '00000000-0000-0000-0000-00000000a002'
 from public.duty_plans p
 cross join public.duty_types t
@@ -404,8 +410,8 @@ where (t.retired_at is null or p.id <= 4)
   and not (p.status = 'draft' and t.id = 9);
 
 -- Mia (the student login) also makes tea this round, so her Duties page has something to highlight.
-insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id, created_at, created_by)
-values (7, 4, 5, now() - interval '4 days', '00000000-0000-0000-0000-00000000a002');
+insert into public.duty_assignments (facility_id, duty_plan_id, duty_type_id, student_id, created_at, created_by)
+values ((select id from public.facilities order by id limit 1), 7, 4, 5, now() - interval '4 days', '00000000-0000-0000-0000-00000000a002');
 
 alter table public.duty_plans enable trigger user;
 alter table public.duty_assignments enable trigger user;

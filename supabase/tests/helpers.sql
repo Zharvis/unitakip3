@@ -218,6 +218,7 @@ begin
   values (pg_temp.unique_name(p_name), p_is_active)
   returning id into v_id;
   perform public.schedules_seed_facility(v_id);
+  perform public.duties_seed_facility(v_id);
   return v_id;
 end;
 $$;

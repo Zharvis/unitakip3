@@ -12,12 +12,12 @@ select pg_temp.act_as_service_role();
 delete from public.duty_plans;
 select pg_temp.act_as_owner();
 
-insert into public.duty_types (name, code, description, position)
-  values (pg_temp.unique_name('Kitchen'), 'KL1', 'Wipe counters', 1);
+insert into public.duty_types (facility_id, name, code, description, position)
+  values (pg_temp.default_facility_id(), pg_temp.unique_name('Kitchen'), 'KL1', 'Wipe counters', 1);
 select pg_temp.remember('kitchen', (select max(id) from public.duty_types));
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Lock'));
 
-create function pg_temp.holds_round_order_lock()
+create function pg_temp.holds_round_order_lock(p_facility_id bigint default pg_temp.default_facility_id())
 returns boolean
 language sql
 as $$
@@ -28,31 +28,31 @@ as $$
       and granted
       and objsubid = 2
       and classid = hashtext('public.duty_plans')::oid
-      and objid = hashtext('round_sequence')::oid
+      and objid = hashtext('round_sequence:' || p_facility_id::text)::oid
   );
 $$;
 
 -- Fixtures written directly (as service_role), so no fixture step takes the lock: an archived plan,
 -- an active plan and an open draft, each with Ada -> Kitchen.
 select pg_temp.act_as_service_role();
-insert into public.duty_plans (status, title) values ('draft', 'Archived lock');
+insert into public.duty_plans (facility_id, status, title) values (pg_temp.default_facility_id(), 'draft', 'Archived lock');
 select pg_temp.remember('archived', (select max(id) from public.duty_plans));
-insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id)
-  values (pg_temp.fx('archived'), pg_temp.fx('kitchen'), pg_temp.fx('ada'));
+insert into public.duty_assignments (facility_id, duty_plan_id, duty_type_id, student_id)
+  values (pg_temp.default_facility_id(), pg_temp.fx('archived'), pg_temp.fx('kitchen'), pg_temp.fx('ada'));
 update public.duty_plans set status = 'archived', published_at = now() - interval '2 days'
   where id = pg_temp.fx('archived');
 
-insert into public.duty_plans (status, title) values ('draft', 'Active lock');
+insert into public.duty_plans (facility_id, status, title) values (pg_temp.default_facility_id(), 'draft', 'Active lock');
 select pg_temp.remember('active', (select max(id) from public.duty_plans));
-insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id)
-  values (pg_temp.fx('active'), pg_temp.fx('kitchen'), pg_temp.fx('ada'));
+insert into public.duty_assignments (facility_id, duty_plan_id, duty_type_id, student_id)
+  values (pg_temp.default_facility_id(), pg_temp.fx('active'), pg_temp.fx('kitchen'), pg_temp.fx('ada'));
 update public.duty_plans set status = 'active', published_at = now() - interval '1 day'
   where id = pg_temp.fx('active');
 
-insert into public.duty_plans (status, title) values ('draft', 'Draft lock');
+insert into public.duty_plans (facility_id, status, title) values (pg_temp.default_facility_id(), 'draft', 'Draft lock');
 select pg_temp.remember('draft', (select max(id) from public.duty_plans));
-insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id)
-  values (pg_temp.fx('draft'), pg_temp.fx('kitchen'), pg_temp.fx('ada'));
+insert into public.duty_assignments (facility_id, duty_plan_id, duty_type_id, student_id)
+  values (pg_temp.default_facility_id(), pg_temp.fx('draft'), pg_temp.fx('kitchen'), pg_temp.fx('ada'));
 
 select pg_temp.act_as_staff();
 select pg_temp.assert(not pg_temp.holds_round_order_lock(), 'the round order lock starts free');
@@ -94,6 +94,6 @@ select pg_temp.assert(pg_temp.holds_round_order_lock(), 'delete_archived_duty_pl
 rollback to savepoint cmd;
 
 select pg_temp.assert(
-  not has_function_privilege('authenticated', 'public.lock_duty_plan_round_order()', 'execute'),
+  not has_function_privilege('authenticated', 'public.lock_duty_plan_round_order(bigint)', 'execute'),
   'the round order lock helper is internal'
 );
