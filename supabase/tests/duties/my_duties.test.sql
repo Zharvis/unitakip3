@@ -21,20 +21,20 @@ select pg_temp.unique_name('Tea')     as tea_name     \gset
 select pg_temp.unique_name('Hallway') as hallway_name \gset
 select pg_temp.unique_name('Garden')  as garden_name  \gset
 
-insert into public.duty_types (name, code, description, position)
-  values (:'kitchen_name', 'KM1', E'Wipe counters\nTake out bins', 10);
+insert into public.duty_types (facility_id, name, code, description, position)
+  values (pg_temp.default_facility_id(), :'kitchen_name', 'KM1', E'Wipe counters\nTake out bins', 10);
 select pg_temp.remember('kitchen', (select max(id) from public.duty_types));
 
-insert into public.duty_types (name, code, description, position)
-  values (:'tea_name', 'TM1', null, 20);
+insert into public.duty_types (facility_id, name, code, description, position)
+  values (pg_temp.default_facility_id(), :'tea_name', 'TM1', null, 20);
 select pg_temp.remember('tea', (select max(id) from public.duty_types));
 
-insert into public.duty_types (name, code, description, position)
-  values (:'hallway_name', 'HM1', 'Sweep stairs', 30);
+insert into public.duty_types (facility_id, name, code, description, position)
+  values (pg_temp.default_facility_id(), :'hallway_name', 'HM1', 'Sweep stairs', 30);
 select pg_temp.remember('hallway', (select max(id) from public.duty_types));
 
-insert into public.duty_types (name, code, description, position)
-  values (:'garden_name', 'GM1', 'Water plants', 40);
+insert into public.duty_types (facility_id, name, code, description, position)
+  values (pg_temp.default_facility_id(), :'garden_name', 'GM1', 'Water plants', 40);
 select pg_temp.remember('garden', (select max(id) from public.duty_types));
 
 -- Fixtures: five Students (all active initially) and linked Student accounts.

@@ -125,6 +125,9 @@ export function setupFixtures() {
         await db.from("scheduled_notifications").delete().in("facility_id", created.facilities),
       );
       note("facility announcements")(await db.from("announcements").delete().in("facility_id", created.facilities));
+      note("facility duty plans")(await db.from("duty_plans").delete().in("facility_id", created.facilities));
+      note("facility duty types")(await db.from("duty_types").delete().in("facility_id", created.facilities));
+      note("facility duty areas")(await db.from("duty_areas").delete().in("facility_id", created.facilities));
       note("facilities")(await db.from("facilities").delete().in("id", created.facilities));
     }
     if (errors.length) throw new Error(`Fixture cleanup failed:\n${errors.join("\n")}`);
@@ -491,7 +494,7 @@ export function setupFixtures() {
       return Object.fromEntries(rows.map((m) => [m.key, m])) as Record<"present" | "absent" | "excused", Row<"roll_call_marks">>;
     },
 
-    /** A Facility (boarding house). The name gets a random suffix. */
+    /** A Facility (boarding house). The name gets a random suffix, and its default Duty area is seeded. */
     async facility({
       name = "Facility",
       isActive = true,
@@ -513,8 +516,10 @@ export function setupFixtures() {
         `facility ${name}`,
       );
       created.facilities.push(row.id);
-      const { error: seedErr } = await db.rpc("schedules_seed_facility", { p_facility_id: row.id });
-      if (seedErr) throw new Error(`Fixture facility ${name} schedules seed failed: ${seedErr.message}`);
+      const { error: schedulesSeedErr } = await db.rpc("schedules_seed_facility", { p_facility_id: row.id });
+      if (schedulesSeedErr) throw new Error(`Fixture facility ${name} schedules seed failed: ${schedulesSeedErr.message}`);
+      const { error: dutiesSeedErr } = await db.rpc("duties_seed_facility", { p_facility_id: row.id });
+      if (dutiesSeedErr) throw new Error(`Fixture facility ${name} duties seed failed: ${dutiesSeedErr.message}`);
       return row;
     },
 

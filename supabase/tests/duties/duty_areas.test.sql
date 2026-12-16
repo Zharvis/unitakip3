@@ -16,11 +16,11 @@ select pg_temp.act_as_owner();
 
 -- 1. Seeded default area exists and is unique.
 select pg_temp.assert_eq(
-  (select count(*) from public.duty_areas where is_default),
+  (select count(*) from public.duty_areas where facility_id = pg_temp.default_facility_id() and is_default),
   1::bigint,
   'exactly one seeded default duty_area exists'
 );
-select pg_temp.remember('default_area', (select id from public.duty_areas where is_default));
+select pg_temp.remember('default_area', (select id from public.duty_areas where facility_id = pg_temp.default_facility_id() and is_default));
 select pg_temp.assert_eq(
   (select name from public.duty_areas where id = pg_temp.fx('default_area')),
   'General',
