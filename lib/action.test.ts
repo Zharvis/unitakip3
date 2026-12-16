@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { notFound, redirect } from "next/navigation";
-import { UserError, check, errorToMessage, idArg, parsePublicId, runAction, throwFor, timestampArg } from "@/lib/action";
+import { UserError, check, errorToMessage, guardAction, idArg, parsePublicId, runAction, throwFor, timestampArg } from "@/lib/action";
 
 /** Text an unexpected error carries that must never reach the user. */
 const RAW = 'new row violates row-level security policy for table "profiles"';
@@ -167,6 +167,37 @@ describe("runAction", () => {
     ["notFound()", () => notFound()],
   ])("lets %s propagate to Next.js", async (_, fn) => {
     const error = await runAction(async () => fn()).catch((e: unknown) => e);
+    expect(error).toHaveProperty("digest");
+    expect(logged).not.toHaveBeenCalled();
+  });
+});
+
+describe("guardAction", () => {
+  it("returns {} for void and preserves returned fields on success", async () => {
+    expect(await guardAction(async () => {})).toEqual({});
+    expect(await guardAction(async () => ({ code: "ABCD2345" }))).toEqual({ code: "ABCD2345" });
+  });
+
+  it("turns a UserError into { error } without logging", async () => {
+    expect(await guardAction(async () => {
+      throw new UserError("errors.forbidden");
+    })).toEqual({ error: { key: "errors.forbidden" } });
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  it("reports unexpected errors and returns errors.generic", async () => {
+    const res = await guardAction(async () => {
+      throw new Error(RAW);
+    });
+    expect(res).toEqual({ error: { key: "errors.generic" } });
+    expect(logged).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["redirect()", () => redirect("/login")],
+    ["notFound()", () => notFound()],
+  ])("lets %s propagate to Next.js", async (_, fn) => {
+    const error = await guardAction(async () => fn()).catch((e: unknown) => e);
     expect(error).toHaveProperty("digest");
     expect(logged).not.toHaveBeenCalled();
   });

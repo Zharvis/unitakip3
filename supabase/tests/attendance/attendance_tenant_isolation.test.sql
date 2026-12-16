@@ -355,7 +355,10 @@ begin
     'staff A student_is_active returns null for Facility B student'
   );
   perform pg_temp.assert_eq(public.can_use_roll_call(v_rc_b_open), false, 'staff A cannot use Facility B roll call');
-  perform pg_temp.assert_eq(public.can_read_roll_call(v_rc_b_saved), false, 'staff A cannot read Facility B roll call');
+  perform pg_temp.assert_raises(
+    format('select public.can_read_roll_call(%s)', v_rc_b_saved),
+    'authenticated staff cannot call internal can_read_roll_call', '42501'
+  );
   perform pg_temp.assert_eq(public.save_roll_call(v_rc_b_open), false, 'staff A cannot save Facility B roll call');
   perform pg_temp.assert_eq(
     (select count(*)::int from public.saved_mark_counts(now() - interval '1 day', now() + interval '1 day')
@@ -498,7 +501,10 @@ begin
   perform pg_temp.assert_eq((select count(*)::int from public.roll_call_summaries), 0, 'system_admin reads no roll_call_summaries');
   perform pg_temp.assert_eq(public.can_take_roll_calls(), false, 'system_admin can_take_roll_calls is false');
   perform pg_temp.assert_eq(public.can_use_roll_call(v_rc_a_open), false, 'system_admin can_use_roll_call is false');
-  perform pg_temp.assert_eq(public.can_read_roll_call(v_rc_a_saved), false, 'system_admin can_read_roll_call is false');
+  perform pg_temp.assert_raises(
+    format('select public.can_read_roll_call(%s)', v_rc_a_saved),
+    'system_admin cannot call internal can_read_roll_call', '42501'
+  );
   perform pg_temp.assert_eq(public.save_roll_call(v_rc_a_open), false, 'system_admin save_roll_call returns false');
   perform pg_temp.assert_eq((select count(*)::int from public.roll_call_mark_weights()), 0, 'system_admin gets 0 weights');
   perform pg_temp.assert_eq((select count(*)::int from public.roll_call_candidates()), 0, 'system_admin gets 0 candidates');

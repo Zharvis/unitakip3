@@ -43,6 +43,9 @@ begin
   values (v_fac_src, 'Morning', 1)
   returning id into v_title_src_1;
 
+  insert into public.roll_call_titles (facility_id, name, position, retired_at)
+  values (v_fac_src, 'Retired Title', 3, now());
+
   update public.roll_call_marks
   set name = 'Here', code = 'h', color = '#123456'
   where id = v_present_src;
@@ -129,11 +132,11 @@ begin
     'attendance_settings rate bands are copied'
   );
 
-  -- Titles in position order
+  -- Active titles only in position order (retired titles excluded)
   perform pg_temp.assert_rows(
-    format('select name, position from public.roll_call_titles where facility_id = %s order by position, id', v_fac_dst),
-    $$ select 'Morning'::text, 1 union all select 'Evening'::text, 2 $$,
-    'roll_call_titles are copied in position order'
+    format('select name, position, retired_at from public.roll_call_titles where facility_id = %s order by position, id', v_fac_dst),
+    $$ select 'Morning'::text, 1, null::timestamptz union all select 'Evening'::text, 2, null::timestamptz $$,
+    'active roll_call_titles are copied in position order and retired titles are excluded'
   );
 
   -- Active marks only, preserving key, name, code, color, weight, position

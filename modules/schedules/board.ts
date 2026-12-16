@@ -50,33 +50,8 @@ type BoardRow = BlockRow & { student_id: number; starts_at: string | null; ends_
 
 const describer = async (supabase: Client, t: Translate, facilityId?: number) => {
   const [locations, groups] = await Promise.all([
-    facilityId === undefined
-      ? getLocations(supabase)
-      : supabase
-          .from("locations")
-          .select("*")
-          .eq("facility_id", facilityId)
-          .order("role", { nullsFirst: false })
-          .order("name")
-          .then(check)
-          .then((r) => r.data),
-    facilityId === undefined
-      ? getGroups(supabase)
-      : supabase
-          .from("groups")
-          .select("id, public_id, name, color, kind")
-          .eq("facility_id", facilityId)
-          .order("name")
-          .then(check)
-          .then((r) =>
-            r.data.map((g) => ({
-              id: g.id,
-              publicId: g.public_id,
-              name: g.name,
-              color: g.color,
-              kind: g.kind as "group" | "club",
-            })),
-          ),
+    getLocations(supabase, facilityId),
+    getGroups(supabase, facilityId),
   ]);
   return blockDescriber({ locations, groups, t });
 };
@@ -219,17 +194,7 @@ export type Location = { id: number; name: string; color: string | null };
  * the others by name.
  */
 export async function locations(supabase: Client, facilityId?: number): Promise<Location[]> {
-  const rows =
-    facilityId === undefined
-      ? await getLocations(supabase)
-      : check(
-          await supabase
-            .from("locations")
-            .select("*")
-            .eq("facility_id", facilityId)
-            .order("role", { nullsFirst: false })
-            .order("name"),
-        ).data;
+  const rows = await getLocations(supabase, facilityId);
   return rows.map(({ id, name, color }) => ({ id, name, color }));
 }
 
