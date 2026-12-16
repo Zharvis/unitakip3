@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { setupFixtures, signIn, uniqueName, type TestUser, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
 import { FACILITY_CODE_RE } from "@/lib/facility-code";
+import { GENERATED_PUBLIC_ID } from "@/lib/supabase";
 import { joinFacilityByCode } from "@/lib/waiting-room";
 import {
   createFacility,
@@ -67,10 +68,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (createdFacilityIds.length === 0) return;
-  await fx.db.from("locations").delete().in("facility_id", createdFacilityIds);
-  await fx.db.from("roll_call_marks").delete().in("facility_id", createdFacilityIds);
-  await fx.db.from("duty_areas").delete().in("facility_id", createdFacilityIds);
-  await fx.db.from("facilities").delete().in("id", createdFacilityIds);
+  await fx.db.from("profiles").update({ facility_id: null }).in("facility_id", createdFacilityIds).throwOnError();
+  await fx.db.from("duty_types").delete().in("facility_id", createdFacilityIds).throwOnError();
+  await fx.db.from("duty_areas").delete().in("facility_id", createdFacilityIds).throwOnError();
+  await fx.db.from("facilities").delete().in("id", createdFacilityIds).throwOnError();
 });
 
 describe("System console DAL access control & operational denial", () => {
@@ -78,7 +79,11 @@ describe("System console DAL access control & operational denial", () => {
     for (const client of [fadminA, staffA, studentA, pendingA]) {
       await expectUserError(listFacilities(client), "errors.forbidden");
       await expectUserError(getFacilityByPublicId(client, facA.public_id), "errors.forbidden");
-      await expectUserError(createFacility(client, "Blocked House"), "errors.forbidden");
+      await expectUserError(createFacility(client, { name: "Blocked House" }), "errors.forbidden");
+      await expectUserError(
+        createFacility(client, { name: "Blocked Copy", sourceFacilityId: facA.id }),
+        "errors.forbidden",
+      );
       await expectUserError(renameFacility(client, facA.id, "Hack"), "errors.forbidden");
       await expectUserError(setFacilityActive(client, facA.id, false), "errors.forbidden");
       await expectUserError(regenerateFacilityCode(client, facA.id), "errors.forbidden");
@@ -116,10 +121,18 @@ describe("System console DAL access control & operational denial", () => {
 
 describe("System console Facility lifecycle & atomic default seeding", () => {
   test("createFacility trims name, returns Facility metadata, and atomically seeds all Core & Module defaults", async () => {
-    await expectUserError(createFacility(sysAdmin1, "   "), "errors.nameRequired");
+    await expectUserError(createFacility(sysAdmin1, { name: "   " }), "errors.nameRequired");
+    await expectUserError(
+      createFacility(sysAdmin1, { name: "Bad Id", sourceFacilityId: 0 }),
+      "errors.invalidSelection",
+    );
+    await expectUserError(
+      createFacility(sysAdmin1, { name: "Missing Source", sourceFacilityId: 99999999 }),
+      "errors.facilityNotFound",
+    );
 
     const name = uniqueName("Cedar House");
-    const created = await createFacility(sysAdmin1, `  ${name}  `);
+    const created = await createFacility(sysAdmin1, { name: `  ${name}  ` });
     createdFacilityIds.push(created.id);
 
     expect(created.name).toBe(name);
@@ -168,8 +181,325 @@ describe("System console Facility lifecycle & atomic default seeding", () => {
     expect(await getFacilityByPublicId(sysAdmin1, "zzzzzz")).toBeNull();
   });
 
+  test("createFacility copies starting catalogs/settings atomically without operational data and keeps Facilities independent", async () => {
+    const sourceFac = await fx.facility({ name: uniqueName("Source Boarding"), isActive: true });
+
+    const srcStu = await fx.student({ firstName: "Mira", lastName: "Source", facilityId: sourceFac.id });
+    const srcStaffUser = await fx.staff(sourceFac.id);
+    const srcGroup = await fx.group("Study Group", [srcStu.id], sourceFac.id);
+    const srcClub = await fx.club("Chess Club", [srcStu.id], sourceFac.id);
+    const srcCycle = await fx.cycle("2026-09-01", "2026-12-20", sourceFac.id);
+
+    // Schedules: enable holiday_mode + uni_plans_expected_from, rename/recolour system locations, add custom location & operational rows.
+    await fx.db
+      .from("schedules_settings")
+      .update({ holiday_mode: true, uni_plans_expected_from: "2026-09-01" })
+      .eq("facility_id", sourceFac.id)
+      .throwOnError();
+
+    const srcFacLoc = (await fx.systemLocation("facility", sourceFac.id)).id;
+    const srcUniLoc = (await fx.systemLocation("uni", sourceFac.id)).id;
+    await fx.db.from("locations").update({ name: "North Wing", color: "#112233" }).eq("id", srcFacLoc).throwOnError();
+    await fx.db.from("locations").update({ name: "Technical Uni", color: "#445566" }).eq("id", srcUniLoc).throwOnError();
+    const customLocA = await fx.location("Infirmary", sourceFac.id);
+    const customLocB = await fx.location("Study Hall", sourceFac.id);
+    await fx.db.from("locations").update({ color: "#778899" }).eq("id", customLocA.id).throwOnError();
+    await fx.db.from("locations").update({ color: "#223344" }).eq("id", customLocB.id).throwOnError();
+
+    await fx.holidayPeriod("2026-10-15", "2026-10-20", "Midterm Break", sourceFac.id);
+    await fx.uniEntry(srcStu.id, { weekday: 1, start: "09:00", end: "11:00", title: "Math" });
+    await fx.groupEntry(srcGroup.id, { weekday: 2, start: "14:00", end: "16:00", locationId: customLocB.id, title: "Prep" });
+    await fx.groupEntry(srcClub.id, { weekday: 3, start: "17:00", end: "18:00", locationId: customLocB.id, title: "Chess" });
+    await fx.groupPlanArchive(srcGroup.id, {
+      name: "Archived Plan",
+      entries: [{ weekday: 2, start: "14:00", end: "16:00", locationId: customLocB.id, title: "Prep" }],
+    });
+    await fx.exception(srcStu.id, {
+      startsAt: "2026-06-01T10:00:00+02:00",
+      endsAt: "2026-06-01T12:00:00+02:00",
+      locationId: customLocA.id,
+      title: "Doctor",
+    });
+    await fx.db
+      .from("uni_plan_submissions")
+      .insert({ facility_id: sourceFac.id, student_id: srcStu.id, public_id: GENERATED_PUBLIC_ID, status: "pending" })
+      .throwOnError();
+
+    // Attendance: custom rate bands, ordered titles, customised seeded marks + active & retired marks + mark links + roll calls.
+    await fx.db.from("attendance_settings").update({ yellow_from: 65, green_from: 85 }).eq("facility_id", sourceFac.id).throwOnError();
+    const { data: titleEvening } = await fx.db
+      .from("roll_call_titles")
+      .insert({ facility_id: sourceFac.id, name: "Evening", position: 2 })
+      .select()
+      .single()
+      .throwOnError();
+    const { data: titleMorning } = await fx.db
+      .from("roll_call_titles")
+      .insert({ facility_id: sourceFac.id, name: "Morning", position: 1 })
+      .select()
+      .single()
+      .throwOnError();
+
+    const { present: srcPresent, absent: srcAbsent, excused: srcExcused } = await fx.seededMarks(sourceFac.id);
+    await fx.db.from("roll_call_marks").update({ name: "Here", code: "h", color: "#15803d" }).eq("id", srcPresent.id).throwOnError();
+    await fx.db.from("roll_call_marks").update({ name: "Away", code: "aw", color: "#b91c1c" }).eq("id", srcAbsent.id).throwOnError();
+    await fx.db
+      .from("roll_call_marks")
+      .update({ name: "Approved", code: "ap", color: "#b45309", weight: 50, position: 3 })
+      .eq("id", srcExcused.id)
+      .throwOnError();
+
+    const { data: activeMark } = await fx.db
+      .from("roll_call_marks")
+      .insert({ facility_id: sourceFac.id, name: "Late", code: "l", color: "#eab308", weight: 75, position: 4 })
+      .select("id")
+      .single()
+      .throwOnError();
+    const { data: retiredMark } = await fx.db
+      .from("roll_call_marks")
+      .insert({
+        facility_id: sourceFac.id,
+        name: "Retired Mark",
+        code: "rm",
+        color: "#6b7280",
+        weight: 25,
+        position: 5,
+        retired_at: new Date().toISOString(),
+      })
+      .select("id")
+      .single()
+      .throwOnError();
+
+    await fx.db
+      .from("roll_call_mark_locations")
+      .insert([
+        { facility_id: sourceFac.id, mark_id: srcExcused.id, location_id: customLocA.id },
+        { facility_id: sourceFac.id, mark_id: activeMark.id, location_id: srcUniLoc },
+        { facility_id: sourceFac.id, mark_id: retiredMark.id, location_id: customLocB.id },
+      ])
+      .throwOnError();
+
+    const { data: srcRc } = await fx.db
+      .from("roll_calls")
+      .insert({
+        facility_id: sourceFac.id,
+        title_id: titleMorning.id,
+        public_id: GENERATED_PUBLIC_ID,
+        scope_kind: "everyone",
+        scope_label: "Everyone",
+      })
+      .select("id")
+      .single()
+      .throwOnError();
+    await fx.db
+      .from("roll_call_students")
+      .insert({ facility_id: sourceFac.id, roll_call_id: srcRc.id, student_id: srcStu.id, mark_id: srcPresent.id })
+      .throwOnError();
+
+    // Duties: rename & move default area to pos 2, add custom area at pos 1, active + retired duty types, draft plan + assignment.
+    const { data: srcDefArea } = await fx.db
+      .from("duty_areas")
+      .select("id")
+      .eq("facility_id", sourceFac.id)
+      .eq("is_default", true)
+      .single()
+      .throwOnError();
+    await fx.db.from("duty_areas").update({ name: "Shared Spaces", position: 2 }).eq("id", srcDefArea.id).throwOnError();
+    const { data: srcKitchenArea } = await fx.db
+      .from("duty_areas")
+      .insert({ facility_id: sourceFac.id, name: "Kitchen", position: 1, is_default: false })
+      .select("id")
+      .single()
+      .throwOnError();
+
+    const { data: srcDishDuty } = await fx.db
+      .from("duty_types")
+      .insert({ facility_id: sourceFac.id, area_id: srcKitchenArea.id, name: "Dishes", code: "DS", description: "Wash pots", position: 1 })
+      .select("id")
+      .single()
+      .throwOnError();
+    await fx.db
+      .from("duty_types")
+      .insert({ facility_id: sourceFac.id, area_id: srcDefArea.id, name: "Hallway", code: "HW", description: null, position: 1 })
+      .throwOnError();
+    await fx.db
+      .from("duty_types")
+      .insert({
+        facility_id: sourceFac.id,
+        area_id: srcKitchenArea.id,
+        name: "Retired Chore",
+        code: "RC",
+        description: "Old",
+        position: 2,
+        retired_at: new Date().toISOString(),
+      })
+      .throwOnError();
+
+    const { data: srcPlan } = await fx.db
+      .from("duty_plans")
+      .insert({ facility_id: sourceFac.id, public_id: GENERATED_PUBLIC_ID, status: "draft", title: "Source Draft" })
+      .select("id")
+      .single()
+      .throwOnError();
+    await fx.db
+      .from("duty_assignments")
+      .insert({ facility_id: sourceFac.id, duty_plan_id: srcPlan.id, duty_type_id: srcDishDuty.id, student_id: srcStu.id })
+      .throwOnError();
+
+    // Core announcements & notifications
+    await fx.db
+      .from("announcements")
+      .insert({ facility_id: sourceFac.id, audience_type: "everyone", title: "Notice", body: "Text" })
+      .throwOnError();
+    await fx.db
+      .from("notifications")
+      .insert({ facility_id: sourceFac.id, user_id: srcStaffUser.id, module: "core", kind: "announcement", link: "/" })
+      .throwOnError();
+
+    // Also test copying from an inactive Facility works.
+    await setFacilityActive(sysAdmin1, sourceFac.id, false);
+    const copiedName = uniqueName("Target Boarding");
+    const targetFac = await createFacility(sysAdmin1, { name: `  ${copiedName}  `, sourceFacilityId: sourceFac.id });
+    createdFacilityIds.push(targetFac.id);
+    expect(targetFac.name).toBe(copiedName);
+    expect(targetFac.isActive).toBe(true);
+    expect(targetFac.joinCode).not.toBe(sourceFac.join_code);
+    expect(titleEvening.id).toBeGreaterThan(0);
+
+    // Verify Schedules copy + fresh settings.
+    const { data: dstSchedSettings } = await fx.db
+      .from("schedules_settings")
+      .select("holiday_mode, uni_plans_expected_from")
+      .eq("facility_id", targetFac.id)
+      .single()
+      .throwOnError();
+    expect(dstSchedSettings).toEqual({ holiday_mode: false, uni_plans_expected_from: null });
+
+    const { data: dstLocations } = await fx.db
+      .from("locations")
+      .select("id, name, color, role")
+      .eq("facility_id", targetFac.id)
+      .order("id")
+      .throwOnError();
+    expect(dstLocations.map(({ name, color, role }) => ({ name, color, role }))).toEqual([
+      { name: "North Wing", color: "#112233", role: "facility" },
+      { name: "Technical Uni", color: "#445566", role: "uni" },
+      { name: customLocA.name, color: "#778899", role: null },
+      { name: customLocB.name, color: "#223344", role: null },
+    ]);
+    const dstLocByName = new Map(dstLocations.map((l) => [l.name, l.id]));
+
+    // Verify Attendance copy: rate bands, titles order, active marks only, re-wired mark links.
+    const { data: dstAttSettings } = await fx.db
+      .from("attendance_settings")
+      .select("yellow_from, green_from")
+      .eq("facility_id", targetFac.id)
+      .single()
+      .throwOnError();
+    expect(dstAttSettings).toEqual({ yellow_from: 65, green_from: 85 });
+
+    const { data: dstTitles } = await fx.db
+      .from("roll_call_titles")
+      .select("name, position")
+      .eq("facility_id", targetFac.id)
+      .order("position")
+      .throwOnError();
+    expect(dstTitles).toEqual([
+      { name: "Morning", position: 1 },
+      { name: "Evening", position: 2 },
+    ]);
+
+    const { data: dstMarks } = await fx.db
+      .from("roll_call_marks")
+      .select("id, key, name, code, color, weight, position, retired_at")
+      .eq("facility_id", targetFac.id)
+      .order("position")
+      .throwOnError();
+    expect(dstMarks.map(({ key, name, code, color, weight, position, retired_at }) => ({ key, name, code, color, weight, position, retired_at }))).toEqual([
+      { key: "present", name: "Here", code: "h", color: "#15803d", weight: 100, position: 1, retired_at: null },
+      { key: "absent", name: "Away", code: "aw", color: "#b91c1c", weight: 0, position: 2, retired_at: null },
+      { key: "excused", name: "Approved", code: "ap", color: "#b45309", weight: 50, position: 3, retired_at: null },
+      { key: null, name: "Late", code: "l", color: "#eab308", weight: 75, position: 4, retired_at: null },
+    ]);
+    const dstMarkByCode = new Map(dstMarks.map((m) => [m.code, m.id]));
+
+    const { data: dstLinks } = await fx.db
+      .from("roll_call_mark_locations")
+      .select("mark_id, location_id")
+      .eq("facility_id", targetFac.id)
+      .order("id")
+      .throwOnError();
+    expect(dstLinks).toEqual([
+      { mark_id: dstMarkByCode.get("ap"), location_id: dstLocByName.get(customLocA.name) },
+      { mark_id: dstMarkByCode.get("l"), location_id: dstLocByName.get("Technical Uni") },
+    ]);
+
+    // Verify Duties copy: areas in order with preserved is_default, active duty types mapped to new areas, retired excluded.
+    const { data: dstAreas } = await fx.db
+      .from("duty_areas")
+      .select("id, name, position, is_default")
+      .eq("facility_id", targetFac.id)
+      .order("position")
+      .throwOnError();
+    expect(dstAreas.map(({ name, position, is_default }) => ({ name, position, is_default }))).toEqual([
+      { name: "Kitchen", position: 1, is_default: false },
+      { name: "Shared Spaces", position: 2, is_default: true },
+    ]);
+    const dstAreaByName = new Map(dstAreas.map((a) => [a.name, a.id]));
+
+    const { data: dstDutyTypes } = await fx.db
+      .from("duty_types")
+      .select("id, area_id, name, code, description, position, retired_at")
+      .eq("facility_id", targetFac.id)
+      .order("position")
+      .throwOnError();
+    expect(dstDutyTypes.map(({ area_id, name, code, description, position, retired_at }) => ({ area_id, name, code, description, position, retired_at }))).toEqual([
+      { area_id: dstAreaByName.get("Kitchen"), name: "Dishes", code: "DS", description: "Wash pots", position: 1, retired_at: null },
+      { area_id: dstAreaByName.get("Shared Spaces"), name: "Hallway", code: "HW", description: null, position: 1, retired_at: null },
+    ]);
+
+    // Verify zero operational / personal data copied across Core & all Modules.
+    const operationalCounts = await Promise.all([
+      fx.db.from("students").select("id", { count: "exact", head: true }).eq("facility_id", targetFac.id),
+      fx.db.from("groups").select("id", { count: "exact", head: true }).eq("facility_id", targetFac.id),
+      fx.db.from("cycles").select("id", { count: "exact", head: true }).eq("facility_id", targetFac.id),
+      fx.db.from("holiday_periods").select("id", { count: "exact", head: true }).eq("facility_id", targetFac.id),
+      fx.db.from("student_schedule_entries").select("id", { count: "exact", head: true }).eq("facility_id", targetFac.id),
+      fx.db.from("group_schedule_entries").select("id", { count: "exact", head: true }).eq("facility_id", targetFac.id),
+      fx.db.from("group_plan_archives").select("id", { count: "exact", head: true }).eq("facility_id", targetFac.id),
+      fx.db.from("student_exceptions").select("id", { count: "exact", head: true }).eq("facility_id", targetFac.id),
+      fx.db.from("uni_plan_submissions").select("id", { count: "exact", head: true }).eq("facility_id", targetFac.id),
+      fx.db.from("roll_calls").select("id", { count: "exact", head: true }).eq("facility_id", targetFac.id),
+      fx.db.from("roll_call_students").select("id", { count: "exact", head: true }).eq("facility_id", targetFac.id),
+      fx.db.from("duty_plans").select("id", { count: "exact", head: true }).eq("facility_id", targetFac.id),
+      fx.db.from("duty_assignments").select("id", { count: "exact", head: true }).eq("facility_id", targetFac.id),
+      fx.db.from("announcements").select("id", { count: "exact", head: true }).eq("facility_id", targetFac.id),
+      fx.db.from("notifications").select("id", { count: "exact", head: true }).eq("facility_id", targetFac.id),
+      fx.db.from("profiles").select("id", { count: "exact", head: true }).eq("facility_id", targetFac.id),
+    ]);
+    expect(operationalCounts.map((r) => r.count)).toEqual(new Array(operationalCounts.length).fill(0));
+    expect(srcCycle.id).toBeGreaterThan(0);
+
+    // Post-creation independence: editing/deleting copied catalog items in target or source has zero effect on the other.
+    await fx.db.from("locations").delete().eq("id", dstLocByName.get(customLocB.name)!).throwOnError();
+    await fx.db.from("roll_call_marks").update({ name: "Target Late" }).eq("id", dstMarkByCode.get("l")!).throwOnError();
+    await fx.db.from("duty_types").delete().eq("id", dstDutyTypes[0].id).throwOnError();
+    await fx.db.from("roll_call_titles").update({ name: "Source Morning Edited" }).eq("id", titleMorning.id).throwOnError();
+
+    const [srcLocCheck, srcMarkCheck, srcDutyCheck, dstTitleCheck] = await Promise.all([
+      fx.db.from("locations").select("name").eq("id", customLocB.id).single().throwOnError(),
+      fx.db.from("roll_call_marks").select("name").eq("id", activeMark.id).single().throwOnError(),
+      fx.db.from("duty_types").select("name").eq("id", srcDishDuty.id).single().throwOnError(),
+      fx.db.from("roll_call_titles").select("name").eq("facility_id", targetFac.id).eq("position", 1).single().throwOnError(),
+    ]);
+    expect(srcLocCheck.data.name).toBe(customLocB.name);
+    expect(srcMarkCheck.data.name).toBe("Late");
+    expect(srcDutyCheck.data.name).toBe("Dishes");
+    expect(dstTitleCheck.data.name).toBe("Morning");
+  });
+
   test("rename, deactivate/reactivate, and code regeneration work without losing Facility data", async () => {
-    const created = await createFacility(sysAdmin1, uniqueName("Willow House"));
+    const created = await createFacility(sysAdmin1, { name: uniqueName("Willow House") });
     createdFacilityIds.push(created.id);
 
     const renamed = uniqueName("Willow North");

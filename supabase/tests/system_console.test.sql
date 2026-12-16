@@ -21,6 +21,7 @@ select pg_temp.create_user('pending', :fac_b) as pending_b \gset
 select pg_temp.act_as_anon();
 select pg_temp.assert_raises('select public.keep_one_system_admin()', 'anon cannot call keep_one_system_admin', '42501');
 select pg_temp.assert_raises('select * from public.create_facility(''Anon House'')', 'anon cannot call create_facility', '42501');
+select pg_temp.assert_raises(format('select * from public.create_facility(''Anon House'', %s)', :fac_a), 'anon cannot call create_facility with source', '42501');
 select pg_temp.assert_raises('select * from public.system_list_facilities()', 'anon cannot call system_list_facilities', '42501');
 select pg_temp.assert_raises('select * from public.system_get_facility(''aaaaaa'')', 'anon cannot call system_get_facility', '42501');
 select pg_temp.assert_raises(format('select public.system_rename_facility(%s, ''X'')', :fac_a), 'anon cannot call system_rename_facility', '42501');
@@ -45,6 +46,7 @@ begin
   perform pg_temp.act_as(p_caller);
   perform pg_temp.assert_raises('select public.keep_one_system_admin()', 'non-system_admin cannot call keep_one_system_admin', '42501');
   perform pg_temp.assert_raises('select * from public.create_facility(''No Access'')', 'non-system_admin cannot call create_facility', '42501');
+  perform pg_temp.assert_raises(format('select * from public.create_facility(''No Access'', %s)', p_fac), 'non-system_admin cannot call create_facility with source', '42501');
   perform pg_temp.assert_raises('select * from public.system_list_facilities()', 'non-system_admin cannot call system_list_facilities', '42501');
   perform pg_temp.assert_raises('select * from public.system_get_facility(''aaaaaa'')', 'non-system_admin cannot call system_get_facility', '42501');
   perform pg_temp.assert_raises(format('select public.system_rename_facility(%s, ''X'')', p_fac), 'non-system_admin cannot call system_rename_facility', '42501');
@@ -102,6 +104,49 @@ select pg_temp.assert(
   exists (select 1 from public.app_settings where facility_id = :created_id),
   'create_facility creates Core app_settings row'
 );
+
+-- Copy-settings creation: missing source returns P0002 atomically; active & inactive source succeed without copying Core operational data.
+insert into public.groups (facility_id, name, kind) values (:fac_a, 'Source Group', 'group');
+insert into public.cycles (facility_id, first_day, last_day) values (:fac_a, date '2026-09-01', date '2026-10-01');
+insert into public.announcements (facility_id, audience_type, title, body) values (:fac_a, 'everyone', 'Source News', 'Hello');
+insert into public.notifications (facility_id, user_id, module, kind, link)
+values (:fac_a, :'staff_a', 'core', 'announcement', '/');
+
+select pg_temp.act_as(:'sys1');
+select pg_temp.assert_raises(
+  'select * from public.create_facility(''Missing Source House'', 99999999)',
+  'create_facility rejects missing source Facility with P0002',
+  'P0002'
+);
+select pg_temp.assert_eq(
+  (select count(*) from public.system_list_facilities() where name = 'Missing Source House'),
+  0::bigint,
+  'missing source Facility creation rolls back atomically'
+);
+
+select id as copied_id, public_id as copied_pub, name as copied_name, join_code as copied_code, is_active as copied_active
+from public.create_facility('  Pine House  ', :fac_a) \gset
+
+select pg_temp.assert_eq(:'copied_name'::text, 'Pine House'::text, 'create_facility with source creates named Facility');
+select pg_temp.assert(:'copied_id' <> :fac_a, 'copied Facility has new id');
+select pg_temp.assert(:'copied_code' <> (select join_code from public.system_list_facilities() where id = :fac_a), 'copied Facility gets fresh join_code');
+select pg_temp.assert_eq(:'copied_active'::boolean, true, 'copied Facility starts active');
+
+-- Inactive source Facility can also be copied from, and copied target stays active.
+select public.system_set_facility_active(:fac_b, false);
+select id as from_inactive_id, is_active as from_inactive_active
+from public.create_facility('From Inactive House', :fac_b) \gset
+select pg_temp.assert_eq(:'from_inactive_active'::boolean, true, 'Facility copied from inactive source starts active');
+select public.system_set_facility_active(:fac_b, true);
+
+select pg_temp.act_as_owner();
+select pg_temp.assert(exists (select 1 from public.app_settings where facility_id = :copied_id), 'copied Facility gets Core app_settings row');
+select pg_temp.assert_eq((select count(*) from public.students where facility_id = :copied_id), 0::bigint, 'students are never copied');
+select pg_temp.assert_eq((select count(*) from public.groups where facility_id = :copied_id), 0::bigint, 'groups are never copied');
+select pg_temp.assert_eq((select count(*) from public.cycles where facility_id = :copied_id), 0::bigint, 'cycles are never copied');
+select pg_temp.assert_eq((select count(*) from public.announcements where facility_id = :copied_id), 0::bigint, 'announcements are never copied');
+select pg_temp.assert_eq((select count(*) from public.notifications where facility_id = :copied_id), 0::bigint, 'notifications are never copied');
+select pg_temp.assert_eq((select count(*) from public.profiles where facility_id = :copied_id), 0::bigint, 'profiles are never copied');
 
 -- Rename
 select pg_temp.act_as(:'sys1');

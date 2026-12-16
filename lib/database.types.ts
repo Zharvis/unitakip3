@@ -2048,6 +2048,14 @@ export type Database = {
         Args: { p_group: number; p_name?: string }
         Returns: number
       }
+      attendance_copy_facility_settings: {
+        Args: {
+          p_location_map: Json
+          p_source_facility_id: number
+          p_target_facility_id: number
+        }
+        Returns: undefined
+      }
       attendance_seed_facility: {
         Args: { p_facility_id: number }
         Returns: undefined
@@ -2158,7 +2166,7 @@ export type Database = {
         Returns: number
       }
       create_facility: {
-        Args: { p_name: string }
+        Args: { p_name: string; p_source_facility_id?: number }
         Returns: {
           created_at: string
           id: number
@@ -2179,6 +2187,10 @@ export type Database = {
       dispatch_scheduled_notifications: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      duties_copy_facility_settings: {
+        Args: { p_source_facility_id: number; p_target_facility_id: number }
+        Returns: undefined
       }
       duties_privileged_op: {
         Args: { p_op: string; p_relid: unknown }
@@ -2481,6 +2493,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      schedules_copy_facility_settings: {
+        Args: { p_source_facility_id: number; p_target_facility_id: number }
+        Returns: Json
       }
       schedules_seed_facility: {
         Args: { p_facility_id: number }

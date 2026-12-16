@@ -142,10 +142,23 @@ export async function getFacilityByPublicId(
   return data ? mapFacility(data) : null;
 }
 
-/** Creates a new active Facility and atomically seeds all minimum Core & Module defaults. */
-export async function createFacility(supabase: Supabase, name: unknown): Promise<SystemFacility> {
+/**
+ * Creates a new active Facility and atomically seeds defaults or copies starting catalogs/settings
+ * from `sourceFacilityId` (`system_admin` only).
+ */
+export async function createFacility(
+  supabase: Supabase,
+  { name, sourceFacilityId }: { name: unknown; sourceFacilityId?: unknown },
+): Promise<SystemFacility> {
   const validName = parseFacilityName(name);
-  const { data, error } = await supabase.rpc("create_facility", { p_name: validName }).single();
+  const validSourceId =
+    sourceFacilityId === undefined || sourceFacilityId === null ? null : idArg(sourceFacilityId);
+  const { data, error } = await supabase
+    .rpc("create_facility", {
+      p_name: validName,
+      p_source_facility_id: validSourceId ?? undefined,
+    })
+    .single();
   throwFor(error, FACILITY_NAME_ERRORS);
   return mapFacility(check({ data, error: null }).data);
 }
