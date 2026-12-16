@@ -36,11 +36,18 @@ export default async function SettingsPage() {
 async function Sections() {
   const [{ supabase, user }, i18n] = await Promise.all([requireUser(), getI18n()]);
   const { t } = i18n;
+  const isSystemAdmin = user.role === "system_admin";
   const staff = hasAppAccess(user.role);
-  // An account that is neither staff nor a linked Student leaves like from any Student page.
-  if (!staff) await requireStudent();
-  const overrides = await listNotificationPreferences(supabase);
-  const groups = buildNotificationSettingsGroups(notifications, staff ? "staff" : "student", overrides, i18n);
+  // An account that is neither system_admin, staff, nor a linked Student leaves like from any Student page.
+  if (!isSystemAdmin && !staff) await requireStudent();
+  const groups = isSystemAdmin
+    ? null
+    : buildNotificationSettingsGroups(
+        notifications,
+        staff ? "staff" : "student",
+        await listNotificationPreferences(supabase),
+        i18n,
+      );
 
   return (
     <SettingsGroups>
@@ -72,9 +79,11 @@ async function Sections() {
           <SettingSummary label={t("settings.theme")} description={t("settings.appearanceNote")} value={<ThemePicker />} />
         </div>
       </SettingsGroup>
-      <SettingsGroup id="notifications" title={t("settings.notifications")} bare>
-        <NotificationSettingsView vapidPublicKey={getVapidPublicKey()} groups={groups} />
-      </SettingsGroup>
+      {groups !== null && (
+        <SettingsGroup id="notifications" title={t("settings.notifications")} bare>
+          <NotificationSettingsView vapidPublicKey={getVapidPublicKey()} groups={groups} />
+        </SettingsGroup>
+      )}
       <SettingsGroup id="about" title={t("settings.about")}>
         <div className="py-3">
           <SettingSummary label={t("settings.version")} value={process.env.APP_VERSION} />
