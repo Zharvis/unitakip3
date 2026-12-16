@@ -200,13 +200,13 @@ test("the select-all box is mixed while only some waiting accounts are picked", 
   expect(all.getAttribute("aria-checked")).toBe("false");
 });
 
-test("displays a legacy admin user as Facility admin and opens their role editor on Facility admin", async () => {
-  const legacyAdmin = user({ id: "u-legacy", name: "Legacy", role: "admin" });
-  render(<UsersConsole pending={[]} users={[legacyAdmin]} selfId="u-self" unlinked={[]} />);
+test("displays a Facility admin user as Facility admin and opens their role editor on Facility admin", async () => {
+  const facilityAdmin = user({ id: "u-fadmin", name: "Admin", role: "facility_admin" });
+  render(<UsersConsole pending={[]} users={[facilityAdmin]} selfId="u-self" unlinked={[]} />);
   const ui = userEvent.setup();
 
   expect(screen.getByText("Facility admin")).toBeTruthy();
-  const roles = await openEditor(ui, "Legacy");
+  const roles = await openEditor(ui, "Admin");
   expect(within(roles).getByRole("radio", { name: /^Facility admin/ }).getAttribute("aria-checked")).toBe("true");
   expect(within(roles).queryByRole("radio", { name: /^Admin/ })).toBeNull();
   expect(within(roles).queryByRole("radio", { name: /^System admin/ })).toBeNull();

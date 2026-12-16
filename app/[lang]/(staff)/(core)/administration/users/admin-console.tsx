@@ -6,7 +6,7 @@ import * as users from "@/lib/users";
 import { UsersConsole, type AdminUser, type LinkableStudent } from "./users-console";
 
 /** Users are listed by role, most access first, then by name. */
-const ROLE_ORDER: Record<Role, number> = { facility_admin: 0, admin: 0, staff: 1, student: 2, pending: 3, system_admin: 4 };
+const ROLE_ORDER: Record<Role, number> = { facility_admin: 0, staff: 1, student: 2, pending: 3, system_admin: 4 };
 
 /**
  * The Users category's body. Only admins have the category (the navigation hides it from everyone

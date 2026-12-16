@@ -45,7 +45,6 @@ select pg_temp.create_user('pending', :fac_inactive) as u_pending_inactive \gset
 select pg_temp.create_user('student', :fac_active) as u_student \gset
 select pg_temp.create_user('staff', :fac_active) as u_staff \gset
 select pg_temp.create_user('facility_admin', :fac_active) as u_fadmin \gset
-select pg_temp.create_user('admin', :fac_active) as u_admin \gset
 select pg_temp.create_user('system_admin') as u_sysadmin \gset
 
 -- facility_join_attempts is locked down from every authenticated role.
@@ -70,8 +69,6 @@ select pg_temp.act_as(:'u_staff');
 select pg_temp.assert_raises(format('select * from public.join_facility_by_code(%L)', :'code_active'), 'staff cannot join by code', '42501');
 select pg_temp.act_as(:'u_fadmin');
 select pg_temp.assert_raises(format('select * from public.join_facility_by_code(%L)', :'code_active'), 'facility_admin cannot join by code', '42501');
-select pg_temp.act_as(:'u_admin');
-select pg_temp.assert_raises(format('select * from public.join_facility_by_code(%L)', :'code_active'), 'admin cannot join by code', '42501');
 select pg_temp.act_as(:'u_sysadmin');
 select pg_temp.assert_raises(format('select * from public.join_facility_by_code(%L)', :'code_active'), 'system_admin cannot join by code', '42501');
 
@@ -213,7 +210,5 @@ select pg_temp.act_as(:'u_staff');
 select pg_temp.assert_raises('select public.leave_facility()', 'staff cannot leave_facility', '42501');
 select pg_temp.act_as(:'u_fadmin');
 select pg_temp.assert_raises('select public.leave_facility()', 'facility_admin cannot leave_facility', '42501');
-select pg_temp.act_as(:'u_admin');
-select pg_temp.assert_raises('select public.leave_facility()', 'admin cannot leave_facility', '42501');
 select pg_temp.act_as(:'u_sysadmin');
 select pg_temp.assert_raises('select public.leave_facility()', 'system_admin cannot leave_facility', '42501');

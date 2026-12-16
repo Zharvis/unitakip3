@@ -26,7 +26,7 @@ update public.attendance_settings set yellow_from = 50 where facility_id = pg_te
 select pg_temp.act_as_anon();
 select pg_temp.assert_raises('select * from public.attendance_settings', 'anon: cannot read the levels', '42501');
 
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 select pg_temp.assert_raises('delete from public.attendance_settings', 'admin: cannot remove the row', '42501');
 select pg_temp.assert_raises(
   format('insert into public.attendance_settings (facility_id) values (%s)', pg_temp.default_facility_id()),
@@ -42,7 +42,7 @@ select pg_temp.act_as_owner();
 select pg_temp.assert_rows('select yellow_from, green_from from public.attendance_settings',
   'select 75::smallint, 90::smallint', 'staff, student: cannot change the levels');
 
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 update public.attendance_settings set yellow_from = 60, green_from = 85 where facility_id = pg_temp.default_facility_id();
 select pg_temp.assert_rows('select yellow_from, green_from from public.attendance_settings',
   'select 60::smallint, 85::smallint', 'admin: changes the levels');

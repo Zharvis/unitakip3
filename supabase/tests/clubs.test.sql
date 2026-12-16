@@ -90,12 +90,12 @@ select pg_temp.assert(
 );
 
 -- Admin: create, rename, recolour and delete Clubs.
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 insert into public.groups (name, kind) values (pg_temp.unique_name('Chess'), 'club');
 update public.groups set name = pg_temp.unique_name('Soccer'), color = '#123456' where id = :football;
 select pg_temp.act_as_owner();
 select pg_temp.assert_eq((select color from public.groups where id = :football), '#123456', 'admin can recolour a Club');
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 delete from public.groups where id = :football;
 select pg_temp.act_as_owner();
 select pg_temp.assert(not exists (select 1 from public.groups where id = :football), 'admin can delete a Club');

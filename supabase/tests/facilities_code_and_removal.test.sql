@@ -6,7 +6,7 @@ select pg_temp.create_facility('Code Fac B') as fac_b \gset
 select pg_temp.create_facility('Code Fac Inactive', false) as fac_inactive \gset
 
 select pg_temp.create_user('facility_admin', :fac_a) as fadmin_a \gset
-select pg_temp.create_user('admin', :fac_a) as legacy_admin_a \gset
+select pg_temp.create_user('facility_admin', :fac_a) as fadmin_a2 \gset
 select pg_temp.create_user('staff', :fac_a) as staff_a \gset
 select pg_temp.create_user('student', :fac_a) as student_a \gset
 select pg_temp.create_user('pending', :fac_a) as pending_a \gset
@@ -59,8 +59,8 @@ select pg_temp.assert_rows(
 );
 select pg_temp.assert(exists (select 1 from auth.users where id = :'pending_a'), 'auth.users record is preserved');
 
--- Legacy admin can also remove pending_a2 during expand phase.
-select pg_temp.act_as(:'legacy_admin_a');
+-- Second facility_admin can also remove pending_a2.
+select pg_temp.act_as(:'fadmin_a2');
 select public.remove_pending_user_from_facility(:'pending_a2');
 
 -- Removed user can join Facility B using its code.
@@ -128,7 +128,7 @@ select pg_temp.assert_join(:'initial_code_a', false, null::bigint, 'old facility
 select pg_temp.assert_join(:'regen_code_a', true, :fac_a, 'new facility code attaches unassigned pending user');
 
 -- 3. Per-Facility last-admin and no-self-demotion guards in keep_one_admin().
--- Fac B has only one facility_admin (fadmin_b), while Fac A has fadmin_a and legacy_admin_a.
+-- Fac B has only one facility_admin (fadmin_b), while Fac A has fadmin_a and fadmin_a2.
 select pg_temp.act_as(:'fadmin_b');
 select pg_temp.assert_raises(
   format($$ update public.profiles set role = 'staff' where id = %L $$, :'fadmin_b'),
@@ -136,7 +136,7 @@ select pg_temp.assert_raises(
   'P0001'
 );
 
--- In Fac A (two admins: fadmin_a + legacy_admin_a), self-demotion is still forbidden (42501).
+-- In Fac A (two admins: fadmin_a + fadmin_a2), self-demotion is still forbidden (42501).
 select pg_temp.act_as(:'fadmin_a');
 select pg_temp.assert_raises(
   format($$ update public.profiles set role = 'staff' where id = %L $$, :'fadmin_a'),
@@ -144,9 +144,9 @@ select pg_temp.assert_raises(
   '42501'
 );
 
--- fadmin_a can demote legacy_admin_a to staff (leaving fadmin_a as sole facility_admin of Fac A).
-update public.profiles set role = 'staff' where id = :'legacy_admin_a';
-select pg_temp.assert_eq((select role::text from public.profiles where id = :'legacy_admin_a'), 'staff', 'facility_admin can demote second admin when another remains');
+-- fadmin_a can demote fadmin_a2 to staff (leaving fadmin_a as sole facility_admin of Fac A).
+update public.profiles set role = 'staff' where id = :'fadmin_a2';
+select pg_temp.assert_eq((select role::text from public.profiles where id = :'fadmin_a2'), 'staff', 'facility_admin can demote second admin when another remains');
 
 -- Now fadmin_a is the last admin of Fac A and cannot be demoted by authenticated caller.
 select pg_temp.assert_raises(

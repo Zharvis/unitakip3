@@ -124,7 +124,7 @@ function leaveShell(user: User): never {
 }
 
 /**
- * Returns the signed-in staff member (role `staff` or `admin`). Signed-out users go to /login,
+ * Returns the signed-in staff member (role `staff` or `facility_admin`). Signed-out users go to /login,
  * Student accounts to their landing page, and everyone else without app access to the waiting room.
  * Call this at the top of every page and Server Action (inside a Suspense boundary for pages).
  */
@@ -193,18 +193,13 @@ export async function resolveStaffAccess(supabase: Supabase): Promise<StaffAcces
   return { status: "ok", supabase, staff: loaded.user };
 }
 
-/** Like requireStaff, but also requires a Facility admin (`facility_admin` or legacy `admin`) in an active Facility. */
+/** Like requireStaff, but also requires a Facility admin (`facility_admin`) in an active Facility. */
 export async function requireFacilityAdmin() {
   const ctx = await requireStaff();
   if (!isFacilityAdminRole(ctx.staff.role)) {
     throw new UserError("errors.adminOnly");
   }
   return ctx;
-}
-
-/** Legacy alias kept during the expand phase; delegates to requireFacilityAdmin(). */
-export async function requireAdmin() {
-  return requireFacilityAdmin();
 }
 
 /** Returns the signed-in System admin (`role = 'system_admin'`). Everyone else leaves to their landing page. */

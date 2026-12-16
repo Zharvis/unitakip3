@@ -23,13 +23,10 @@ import { Tip } from "@/components/ui/tooltip";
 const CHOICES = ["staff", "facility_admin", "student"] as const satisfies readonly Role[];
 type Choice = (typeof CHOICES)[number];
 
-const displayRole = (role: Role): Role => (role === "admin" ? "facility_admin" : role);
-
 const ROLE_TONE: Record<Role, "slate" | "amber" | "blue"> = {
   pending: "amber",
   student: "slate",
   staff: "slate",
-  admin: "blue",
   facility_admin: "blue",
   system_admin: "blue",
 };
@@ -247,10 +244,10 @@ export function UsersConsole({
           ? t("admin.toast.approvedStudent", { name: u.name, student: student?.name ?? "" })
           : role === "staff"
             ? t("admin.toast.approvedStaff", { name: u.name })
-            : t("admin.toast.roleChanged", { name: u.name, role: t(`roles.${displayRole(role)}`) })
+            : t("admin.toast.roleChanged", { name: u.name, role: t(`roles.${role}`) })
         : role === "pending"
           ? t("admin.toast.revoked", { name: u.name })
-          : t("admin.toast.roleChanged", { name: u.name, role: t(`roles.${displayRole(role)}`) });
+          : t("admin.toast.roleChanged", { name: u.name, role: t(`roles.${role}`) });
     apply({
       changes: [{ id: u.id, role, studentId }],
       message,
@@ -437,7 +434,7 @@ export function UsersConsole({
               >
                 <Who user={u} self={u.id === selfId} />
                 <span className="col-span-full row-start-2 flex flex-wrap items-center gap-1.5 sm:col-span-1 sm:col-start-2 sm:row-start-1">
-                  <Badge tone={ROLE_TONE[u.role]}>{t(`roles.${displayRole(u.role)}`)}</Badge>
+                  <Badge tone={ROLE_TONE[u.role]}>{t(`roles.${u.role}`)}</Badge>
                   {u.role === "student" && <StudentLink user={u} />}
                   {u.role === "student" && u.student?.active && (
                     <TakerSwitch user={u} busy={busy.has(u.id)} onChange={(on) => setTaker(u, on)} />
@@ -585,8 +582,7 @@ function RoleEditor({
     ref.current?.querySelector<HTMLElement>("[aria-checked=true]")?.focus();
   }, []);
 
-  const savedRole = displayRole(user.role);
-  const changed = role !== savedRole || (role === "student" && studentId !== String(user.studentId ?? ""));
+  const changed = role !== user.role || (role === "student" && studentId !== String(user.studentId ?? ""));
   const complete = role !== "student" || studentId !== "";
   const confirm =
     isFacilityAdminRole(role) && !isFacilityAdminRole(user.role)

@@ -18,7 +18,7 @@ let admin: UserClient;
 let staff: UserClient;
 
 beforeAll(async () => {
-  const adminUser = await fx.admin();
+  const adminUser = await fx.facilityAdmin();
   [admin, staff] = await Promise.all([signIn(adminUser), fx.staff().then(signIn)]);
 });
 

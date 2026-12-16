@@ -27,7 +27,7 @@ select pg_temp.assert_raises(
   format($$ select public.set_roll_call_mark_locations(%s, array[%s]::bigint[]) $$, pg_temp.fx('ev'), pg_temp.fx('home')),
   'staff cannot link Locations', '42501');
 
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 select public.set_roll_call_mark_locations(pg_temp.fx('ev'), array[pg_temp.fx('home'), pg_temp.fx('camp')]);
 select public.set_roll_call_mark_locations(pg_temp.fx('ev'), array[pg_temp.fx('home')]);
 select pg_temp.assert_rows(
@@ -96,7 +96,7 @@ select pg_temp.assert_eq(
   'a student added again is prefilled again');
 
 -- A retired mark doesn't prefill.
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 update public.roll_call_marks set retired_at = now() where id = pg_temp.fx('ev');
 select pg_temp.act_as_staff();
 delete from public.roll_call_students where roll_call_id = pg_temp.fx('rc') and student_id = pg_temp.fx('ada');
@@ -105,7 +105,7 @@ insert into public.roll_call_students (roll_call_id, student_id, block_label, bl
 select pg_temp.assert(
   (select mark_id is null from public.roll_call_students where roll_call_id = pg_temp.fx('rc') and student_id = pg_temp.fx('ada')),
   'a retired linked mark does not prefill');
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 update public.roll_call_marks set retired_at = null where id = pg_temp.fx('ev');
 
 -- A taker's rows: the server stores the Block, and with it the Prefilled mark.

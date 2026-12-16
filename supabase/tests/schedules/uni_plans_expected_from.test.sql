@@ -22,7 +22,7 @@ select pg_temp.assert_eq((select count(*) from public.schedules_settings where u
 -- ─────────────────────────────────────────────────────────────
 -- Admins set and clear it.
 -- ─────────────────────────────────────────────────────────────
-select pg_temp.act_as_admin() as admin \gset
+select pg_temp.act_as_facility_admin() as admin \gset
 update public.schedules_settings set uni_plans_expected_from = '2026-10-01' where facility_id = pg_temp.default_facility_id();
 select pg_temp.assert_eq((select uni_plans_expected_from from public.schedules_settings), '2026-10-01'::date,
   'admin: sets the date');

@@ -5,7 +5,7 @@ import type { Supabase } from "@/lib/supabase";
 
 /**
  * Returns the caller's active Facility's 8-character uppercase Crockford Base32 join code.
- * Restricted to active `facility_admin` (or legacy `admin`) callers via DB RPC.
+ * Restricted to active `facility_admin` callers via DB RPC.
  */
 export async function getFacilityCode(supabase: Supabase): Promise<string> {
   return check(await supabase.rpc("get_facility_code")).data;

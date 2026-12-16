@@ -7,7 +7,7 @@ select pg_temp.create_facility('Existing Fac B') as fac_b \gset
 
 select pg_temp.create_user('system_admin') as sys1 \gset
 select pg_temp.create_user('facility_admin', :fac_a) as fadmin_a \gset
-select pg_temp.create_user('admin', :fac_a) as legacy_admin_a \gset
+select pg_temp.create_user('facility_admin', :fac_a) as fadmin_a2 \gset
 select pg_temp.create_user('staff', :fac_a) as staff_a \gset
 select pg_temp.create_user('pending', :fac_a) as pending_a \gset
 select pg_temp.create_student('Stu', 'One', true, false, :fac_a) as stu_a_rec \gset
@@ -61,7 +61,7 @@ end;
 $$;
 
 select pg_temp.assert_non_sysadmin_rejected(:'fadmin_a', :fac_a, :'pending_a', :'pending_doomed');
-select pg_temp.assert_non_sysadmin_rejected(:'legacy_admin_a', :fac_a, :'pending_a', :'pending_doomed');
+select pg_temp.assert_non_sysadmin_rejected(:'fadmin_a2', :fac_a, :'pending_a', :'pending_doomed');
 select pg_temp.assert_non_sysadmin_rejected(:'staff_a', :fac_a, :'pending_a', :'pending_doomed');
 select pg_temp.assert_non_sysadmin_rejected(:'student_a', :fac_a, :'pending_a', :'pending_doomed');
 select pg_temp.assert_non_sysadmin_rejected(:'pending_a', :fac_a, :'pending_a', :'pending_doomed');
@@ -198,7 +198,7 @@ select pg_temp.assert_rows(
     select %L::uuid union all
     select %L::uuid union all
     select %L::uuid
-  $$, :'fadmin_a', :'legacy_admin_a', :'staff_a', :'student_a', :'pending_a'),
+  $$, :'fadmin_a', :'fadmin_a2', :'staff_a', :'student_a', :'pending_a'),
   'system_list_facility_users returns only users in that Facility (no other Facility, unassigned, or system_admin)'
 );
 
@@ -211,11 +211,11 @@ select pg_temp.assert_raises(format('select public.system_set_facility_user_role
 select pg_temp.assert_raises(format('select public.system_set_facility_user_role(%s, %L, ''demote_to_staff'')', :fac_a, :'staff_a'), 'non-admin cannot be demoted', '55000');
 
 -- Demote both admins of Fac A (including the SOLE remaining facility_admin) for recovery!
-select public.system_set_facility_user_role(:fac_a, :'legacy_admin_a', 'demote_to_staff');
+select public.system_set_facility_user_role(:fac_a, :'fadmin_a2', 'demote_to_staff');
 select public.system_set_facility_user_role(:fac_a, :'fadmin_a', 'demote_to_pending');
 select pg_temp.assert_rows(
-  format('select id, role::text from public.system_list_facility_users(%s) where id in (%L, %L)', :fac_a, :'legacy_admin_a', :'fadmin_a'),
-  format($$ select %L::uuid, 'staff'::text union all select %L::uuid, 'pending'::text $$, :'legacy_admin_a', :'fadmin_a'),
+  format('select id, role::text from public.system_list_facility_users(%s) where id in (%L, %L)', :fac_a, :'fadmin_a2', :'fadmin_a'),
+  format($$ select %L::uuid, 'staff'::text union all select %L::uuid, 'pending'::text $$, :'fadmin_a2', :'fadmin_a'),
   'system_admin can demote even the sole facility_admin of a Facility'
 );
 
@@ -235,6 +235,12 @@ select pg_temp.assert_rows(
 select pg_temp.assert(exists (select 1 from auth.users where id = :'fadmin_a'), 'removed pending user auth.users record is preserved');
 
 -- 4. System admins and unassigned pending users: list, promote, demote, self/last guards, and delete.
+-- Temporarily move any seeded system_admin out of system_admin/unassigned-pending inside this rolled-back
+-- transaction so global last-admin and list-contents assertions stay deterministic against seed.sql.
+update public.profiles
+set role = 'staff', facility_id = pg_temp.default_facility_id()
+where role = 'system_admin' and id <> :'sys1';
+
 select pg_temp.act_as(:'sys1');
 select pg_temp.assert_rows(
   'select id, role::text from public.system_list_admins_and_unassigned()',
@@ -325,6 +331,15 @@ select pg_temp.act_as_owner();
 select pg_temp.assert(not exists (select 1 from auth.users where id = :'pending_doomed'), 'system_delete_unassigned_pending_user deletes auth.users row');
 select pg_temp.assert(not exists (select 1 from public.profiles where id = :'pending_doomed'), 'system_delete_unassigned_pending_user cascades profile');
 
+-- Signing in again with the same Google account starts over as a new unassigned pending User.
+insert into auth.users (id, email, raw_user_meta_data, aud, role)
+values (gen_random_uuid(), 'test-' || :'pending_doomed' || '@example.test', '{"full_name": "Back again"}', 'authenticated', 'authenticated')
+returning id as returned_doomed \gset
+select pg_temp.assert_rows(
+  format('select role::text, facility_id, full_name from public.profiles where id = %L', :'returned_doomed'),
+  $$select 'pending'::text, null::bigint, 'Back again'::text$$,
+  'a deleted User who signs in again starts over as a new unassigned pending User');
+
 -- 5. Verify system_admin has ZERO operational Core access or Facility-admin RPC access.
 select pg_temp.act_as(:'sys1');
 select pg_temp.assert_eq((select count(*) from public.students), 0::bigint, 'system_admin sees 0 students');
@@ -336,5 +351,4 @@ select pg_temp.assert_eq((select count(*) from public.app_settings), 0::bigint, 
 select pg_temp.assert_raises($$ insert into public.students (first_name, last_name) values ('No', 'Access') $$, 'system_admin cannot insert students', '42501');
 select pg_temp.assert_raises('select public.get_facility_code()', 'system_admin cannot call get_facility_code', '42501');
 select pg_temp.assert_raises('select public.regenerate_facility_code()', 'system_admin cannot call regenerate_facility_code', '42501');
-select pg_temp.assert_raises(format('select public.delete_pending_user(%L)', :'pending_b'), 'system_admin cannot call delete_pending_user', '42501');
 select pg_temp.assert_raises(format('select public.remove_pending_user_from_facility(%L)', :'pending_b'), 'system_admin cannot call remove_pending_user_from_facility', '42501');

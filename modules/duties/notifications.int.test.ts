@@ -66,7 +66,7 @@ async function newDutyType(name: string) {
 
 beforeAll(async () => {
   const [adminUser, staffUser, ada, ben, cy, unlinked, inactive] = await Promise.all([
-    fx.admin(),
+    fx.facilityAdmin(),
     fx.staff(),
     fx.student({ firstName: "Ada", lastName: "Notify" }),
     fx.student({ firstName: "Ben", lastName: "Notify" }),

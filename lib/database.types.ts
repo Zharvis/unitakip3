@@ -2183,7 +2183,6 @@ export type Database = {
         Returns: undefined
       }
       delete_duty_area: { Args: { p_id: number }; Returns: number }
-      delete_pending_user: { Args: { p_id: string }; Returns: undefined }
       dispatch_scheduled_notifications: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -2257,7 +2256,6 @@ export type Database = {
           period_name: string
         }[]
       }
-      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_facility_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_roll_call_taker: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -2737,7 +2735,6 @@ export type Database = {
         | "pending"
         | "student"
         | "staff"
-        | "admin"
         | "facility_admin"
         | "system_admin"
       duty_plan_status: "draft" | "active" | "archived"
@@ -2892,7 +2889,6 @@ export const Constants = {
         "pending",
         "student",
         "staff",
-        "admin",
         "facility_admin",
         "system_admin",
       ],

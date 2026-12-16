@@ -32,7 +32,6 @@ let facB: { id: number; name: string };
 let facInactive: { id: number; name: string };
 
 let fadminA: UserClient;
-let legacyAdminA: UserClient;
 let staffA: UserClient;
 let studentAClient: UserClient;
 
@@ -75,7 +74,6 @@ beforeAll(async () => {
     facLocB,
     uniLocB,
     fadminAUser,
-    legacyAdminAUser,
     staffAUser,
     fadminBUser,
     staffBUser,
@@ -93,7 +91,6 @@ beforeAll(async () => {
     fx.systemLocation("facility", facB.id),
     fx.systemLocation("uni", facB.id),
     fx.facilityAdmin(facA.id),
-    fx.admin(facA.id),
     fx.staff(facA.id),
     fx.facilityAdmin(facB.id),
     fx.staff(facB.id),
@@ -129,7 +126,6 @@ beforeAll(async () => {
 
   [
     fadminA,
-    legacyAdminA,
     staffA,
     studentAClient,
     fadminB,
@@ -141,7 +137,6 @@ beforeAll(async () => {
     sysAdmin,
   ] = await Promise.all([
     signIn(fadminAUser),
-    signIn(legacyAdminAUser),
     signIn(staffAUser),
     signIn(stuAUser),
     signIn(fadminBUser),
@@ -180,7 +175,7 @@ describe("Locations, Holiday mode, Holiday periods, and Uni plans expected from 
 
     // Renaming Facility A's system location leaves Facility B's untouched, and facility_admin/admin alias both work.
     const renamedFacA = uniqueName("House Alpha");
-    await location.update(legacyAdminA, facLocAId, { name: renamedFacA, color: "#111111" });
+    await location.update(fadminA, facLocAId, { name: renamedFacA, color: "#111111" });
     expect((await getLocations(staffA)).find((l) => l.id === facLocAId)?.name).toBe(renamedFacA);
     expect((await getLocations(staffB)).find((l) => l.id === facLocBId)?.name).toBe("Facility");
   });

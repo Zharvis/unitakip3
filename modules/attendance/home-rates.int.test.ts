@@ -25,7 +25,7 @@ let admin: UserClient;
 let marks: Awaited<ReturnType<typeof fx.seededMarks>>;
 
 beforeAll(async () => {
-  [staff, admin, marks] = await Promise.all([fx.staff().then(signIn), fx.admin().then(signIn), fx.seededMarks()]);
+  [staff, admin, marks] = await Promise.all([fx.staff().then(signIn), fx.facilityAdmin().then(signIn), fx.seededMarks()]);
 });
 
 /** Takes a Roll call of `marked` students (a null mark leaves them unmarked), saved unless `open`. */

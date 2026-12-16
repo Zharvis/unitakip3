@@ -55,7 +55,7 @@ select pg_temp.assert_eq(
 -- Only a pending submission can be confirmed: a second confirm (e.g. by another reviewer) raises
 -- and changes nothing.
 -- ─────────────────────────────────────────────────────────────
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 select pg_temp.assert_raises(format('select public.confirm_uni_plan_submission(%s)', pg_temp.fx('ada_sub')),
   'confirm: an already confirmed submission', 'P0002');
 select pg_temp.assert_raises('select public.confirm_uni_plan_submission(-1)', 'confirm: an unknown id', 'P0002');
@@ -123,7 +123,7 @@ select pg_temp.assert_rows(
 select pg_temp.remember('ben_second', public.submit_uni_plan('[]'::jsonb));
 select pg_temp.remember('ben_third', public.submit_uni_plan('[]'::jsonb));
 -- ben_second was withdrawn by the resubmission; only ben_third is pending.
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 select public.reject_uni_plan_submission(pg_temp.fx('ben_third'), '   ');
 select pg_temp.assert_eq(
   (select reason from public.uni_plan_submissions where id = pg_temp.fx('ben_third')), null::text,

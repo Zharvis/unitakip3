@@ -56,7 +56,7 @@ select pg_temp.assert_raises($$ select public.move_roll_call_mark(pg_temp.fx('la
   'staff cannot reorder marks', '42501');
 
 -- Admins add, rename, recolour, retire, bring back and delete entries; each change is audited.
-select pg_temp.act_as_admin() as admin \gset
+select pg_temp.act_as_facility_admin() as admin \gset
 insert into public.roll_call_titles (name, position) values (pg_temp.unique_name('Fire drill'), 2);
 select pg_temp.remember('drill', (select max(id) from public.roll_call_titles));
 update public.roll_call_titles set name = pg_temp.unique_name('Fire alarm') where id = pg_temp.fx('drill');

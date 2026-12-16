@@ -562,9 +562,6 @@ export function setupFixtures() {
     /** A staff User in `facilityId` (default active Facility if omitted). Sign in with `signIn`. */
     staff: (facilityId?: number): Promise<TestUser> => user("staff", null, facilityId),
 
-    /** A legacy admin User in `facilityId` (default active Facility if omitted). Sign in with `signIn`. */
-    admin: (facilityId?: number): Promise<TestUser> => user("admin", null, facilityId),
-
     /** A Facility admin User in `facilityId` (default active Facility if omitted). Sign in with `signIn`. */
     facilityAdmin: (facilityId?: number): Promise<TestUser> => user("facility_admin", null, facilityId),
 

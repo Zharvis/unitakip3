@@ -71,7 +71,7 @@ select pg_temp.assert_raises($$ select public.duty_type_backfill_code('Kitchen',
   'authenticated staff cannot call internal backfill helper', '42501');
 
 -- Admins add, edit (preserving line breaks), retire/restore via RPC, and delete; every change is audited.
-select pg_temp.act_as_admin() as admin \gset
+select pg_temp.act_as_facility_admin() as admin \gset
 insert into public.duty_types (name, code, description, position)
   values (pg_temp.unique_name('Hallway care'), 'HC', E'Sweep hallway\nEmpty bins', 2);
 select pg_temp.remember('hallway', (select max(id) from public.duty_types));

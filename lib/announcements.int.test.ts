@@ -25,7 +25,7 @@ describe("Core Announcements server DAL", () => {
   it("creates and lists announcements newest first with author names and Group/Club metadata across roles", async () => {
     const staff = await fx.staff();
     const otherStaff = await fx.staff();
-    const admin = await fx.admin();
+    const admin = await fx.facilityAdmin();
     const pending = await fx.pendingUser();
 
     // Give the posting staff member a distinctive display name so we verify Student resolution
@@ -467,7 +467,7 @@ describe("Core Announcements server DAL", () => {
   it("edits an announcement in place by another staff member or admin without re-notifying, and denies students", async () => {
     const author = await fx.staff();
     const otherStaff = await fx.staff();
-    const admin = await fx.admin();
+    const admin = await fx.facilityAdmin();
     const student = await fx.student({ firstName: "Marie" });
     const studentUser = await fx.studentAccount(student.id);
 
@@ -557,7 +557,7 @@ describe("Core Announcements server DAL", () => {
   it("removes announcements by another staff member or admin and denies deletion to students", async () => {
     const author = await fx.staff();
     const otherStaff = await fx.staff();
-    const admin = await fx.admin();
+    const admin = await fx.facilityAdmin();
     const student = await fx.student({ firstName: "Nikola" });
     const studentUser = await fx.studentAccount(student.id);
     const group = await fx.group("AnnDeleteGroup", [student.id]);

@@ -84,7 +84,7 @@ update public.schedules_settings set holiday_mode = true,
 select pg_temp.act_as(:'ada_user');
 update public.schedules_settings set holiday_mode = true where facility_id = pg_temp.default_facility_id();
 
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 select pg_temp.assert_raises('delete from public.schedules_settings', 'admin: cannot remove the row', '42501');
 select pg_temp.assert_raises(
   format('insert into public.schedules_settings (facility_id) values (%s)', pg_temp.default_facility_id()),
@@ -101,10 +101,10 @@ select pg_temp.assert_rows(
 -- ─────────────────────────────────────────────────────────────
 -- Admins change the settings.
 -- ─────────────────────────────────────────────────────────────
-select pg_temp.act_as_admin() as holiday_admin \gset
+select pg_temp.act_as_facility_admin() as holiday_admin \gset
 update public.schedules_settings set holiday_mode = true where facility_id = pg_temp.default_facility_id();
 
-select pg_temp.act_as_admin() as date_admin \gset
+select pg_temp.act_as_facility_admin() as date_admin \gset
 update public.schedules_settings set uni_plans_expected_from = '2026-10-01' where facility_id = pg_temp.default_facility_id();
 
 select pg_temp.act_as_owner();

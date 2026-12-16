@@ -81,7 +81,7 @@ select pg_temp.assert_raises($$ select public.delete_duty_area(pg_temp.fx('defau
   'staff cannot call delete_duty_area', '42501');
 
 -- 3. Admin CRUD, validation constraints, and default-area protection.
-select pg_temp.act_as_admin() as admin \gset
+select pg_temp.act_as_facility_admin() as admin \gset
 
 select pg_temp.assert_raises($$ insert into public.duty_areas (name) values ('   ') $$,
   'blank area name is refused', '23514');

@@ -26,14 +26,14 @@ update public.students set travel_minutes = 45 where id = pg_temp.fx('ada');
 select pg_temp.assert_eq((select travel_minutes from public.students where id = pg_temp.fx('ada')), 45::smallint,
   'staff set a Travel time');
 
-select pg_temp.act_as_admin() as admin_user \gset
+select pg_temp.act_as_facility_admin() as admin_user \gset
 update public.students set travel_minutes = null where id = pg_temp.fx('ben');
 update public.students set travel_minutes = 20 where id = pg_temp.fx('ben');
 select pg_temp.assert_eq((select travel_minutes from public.students where id = pg_temp.fx('ben')), 20::smallint,
   'admins set a Travel time');
 
 -- A Student created with a Travel time (admins create them) or without one.
-select pg_temp.act_as_admin() as creator \gset
+select pg_temp.act_as_facility_admin() as creator \gset
 insert into public.students (first_name, last_name, travel_minutes) values ('Cem', 'Travel', 60)
   returning pg_temp.remember('cem', id);
 insert into public.students (first_name, last_name) values ('Dan', 'Travel')

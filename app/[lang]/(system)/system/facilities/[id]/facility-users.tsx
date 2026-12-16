@@ -15,12 +15,9 @@ const ROLE_TONE: Record<Role, BadgeTone> = {
   pending: "warn",
   student: "neutral",
   staff: "neutral",
-  admin: "pine",
   facility_admin: "pine",
   system_admin: "pine",
 };
-
-const displayRole = (role: Role): Role => (role === "admin" ? "facility_admin" : role);
 
 type PendingConfirmation = {
   user: SystemFacilityUser;
@@ -115,13 +112,12 @@ export function FacilityUsers({
           <ul className="divide-y divide-line">
             {users.map((u) => {
               const name = displayName(u);
-              const shownRole = displayRole(u.role);
               return (
                 <li key={u.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="truncate text-sm font-semibold text-ink-strong">{name}</span>
-                      <Badge tone={ROLE_TONE[u.role]}>{t(`roles.${shownRole}`)}</Badge>
+                      <Badge tone={ROLE_TONE[u.role]}>{t(`roles.${u.role}`)}</Badge>
                     </div>
                     {u.fullName && u.email && (
                       <p className="truncate text-sm text-mute">{u.email}</p>

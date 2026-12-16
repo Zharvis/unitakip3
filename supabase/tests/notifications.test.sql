@@ -5,7 +5,7 @@ do $$
 declare
   v_staff1         uuid := pg_temp.create_user('staff');
   v_staff2         uuid := pg_temp.create_user('staff');
-  v_admin          uuid := pg_temp.create_user('admin');
+  v_admin          uuid := pg_temp.create_user('facility_admin');
   v_pending        uuid := pg_temp.create_user('pending');
   v_unlinked       uuid := pg_temp.create_user('student');
 

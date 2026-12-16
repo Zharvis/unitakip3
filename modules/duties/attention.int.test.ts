@@ -64,7 +64,7 @@ async function coverBaselineTypes(
 
 beforeAll(async () => {
   const [adminUser, staffUser, pendingUser, unlinkedUser, ada, ben, cy] = await Promise.all([
-    fx.admin(),
+    fx.facilityAdmin(),
     fx.staff(),
     fx.pendingUser(),
     fx.pendingUser(),

@@ -209,7 +209,7 @@ select pg_temp.assert_eq((select student_id from public.profiles where id = :'ot
 select pg_temp.assert_eq((select student_id from public.profiles where id = :'ada_user'), pg_temp.fx('ada'),
   'staff cannot clear a link');
 
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 update public.profiles set student_id = pg_temp.fx('cem') where id = :'other_user';
 select pg_temp.assert_eq((select student_id from public.profiles where id = :'other_user'), pg_temp.fx('cem'),
   'admin sets a link');
