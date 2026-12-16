@@ -142,13 +142,19 @@ describe("a Student account's Home", () => {
     // Holiday mode is shared with every other run: each case sets it, and it's put back afterwards
     // (as modules/schedules/settings.int.test.ts does). Holiday periods in tests lie far from today.
     let holidayModeBefore: boolean;
+    let defaultFacilityId: number;
     beforeAll(async () => {
-      holidayModeBefore = (await fx.settings()).holiday_mode;
+      const settings = await fx.settings();
+      holidayModeBefore = settings.holiday_mode;
+      defaultFacilityId = settings.facility_id;
     });
     afterAll(() => setHolidayMode(holidayModeBefore));
 
     async function setHolidayMode(on: boolean) {
-      const { error } = await fx.db.from("schedules_settings").update({ holiday_mode: on }).eq("id", 1);
+      const { error } = await fx.db
+        .from("schedules_settings")
+        .update({ holiday_mode: on })
+        .eq("facility_id", defaultFacilityId);
       expect(error).toBeNull();
     }
 

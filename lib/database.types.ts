@@ -569,6 +569,7 @@ export type Database = {
         Row: {
           archive_id: number
           end_time: string
+          facility_id: number
           id: number
           location_id: number
           start_time: string
@@ -579,6 +580,7 @@ export type Database = {
         Insert: {
           archive_id: number
           end_time: string
+          facility_id?: number
           id?: never
           location_id: number
           start_time: string
@@ -588,6 +590,7 @@ export type Database = {
         Update: {
           archive_id?: number
           end_time?: string
+          facility_id?: number
           id?: never
           location_id?: number
           start_time?: string
@@ -596,18 +599,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "group_plan_archive_entries_archive_id_fkey"
-            columns: ["archive_id"]
+            foreignKeyName: "group_plan_archive_entries_archive_facility_fkey"
+            columns: ["archive_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "group_plan_archives"
+            referencedColumns: ["id", "facility_id"]
+          },
+          {
+            foreignKeyName: "group_plan_archive_entries_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "group_plan_archive_entries_location_id_fkey"
-            columns: ["location_id"]
+            foreignKeyName: "group_plan_archive_entries_location_facility_fkey"
+            columns: ["location_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "locations"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
         ]
       }
@@ -615,6 +625,7 @@ export type Database = {
         Row: {
           archived_at: string
           created_by: string | null
+          facility_id: number
           group_id: number
           id: number
           name: string | null
@@ -625,6 +636,7 @@ export type Database = {
         Insert: {
           archived_at?: string
           created_by?: string | null
+          facility_id?: number
           group_id: number
           id?: never
           name?: string | null
@@ -634,6 +646,7 @@ export type Database = {
         Update: {
           archived_at?: string
           created_by?: string | null
+          facility_id?: number
           group_id?: number
           id?: never
           name?: string | null
@@ -649,11 +662,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "group_plan_archives_group_id_fkey"
-            columns: ["group_id"]
+            foreignKeyName: "group_plan_archives_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_plan_archives_group_facility_fkey"
+            columns: ["group_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "groups"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
           {
             foreignKeyName: "group_plan_archives_updated_by_fkey"
@@ -669,6 +689,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           end_time: string
+          facility_id: number
           group_id: number
           id: number
           location_id: number
@@ -683,6 +704,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           end_time: string
+          facility_id?: number
           group_id: number
           id?: never
           location_id: number
@@ -696,6 +718,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           end_time?: string
+          facility_id?: number
           group_id?: number
           id?: never
           location_id?: number
@@ -714,18 +737,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "group_schedule_entries_group_id_fkey"
-            columns: ["group_id"]
+            foreignKeyName: "group_schedule_entries_facility_id_fkey"
+            columns: ["facility_id"]
             isOneToOne: false
-            referencedRelation: "groups"
+            referencedRelation: "facilities"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "group_schedule_entries_location_id_fkey"
-            columns: ["location_id"]
+            foreignKeyName: "group_schedule_entries_group_facility_fkey"
+            columns: ["group_id", "facility_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id", "facility_id"]
+          },
+          {
+            foreignKeyName: "group_schedule_entries_location_facility_fkey"
+            columns: ["location_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "locations"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
           {
             foreignKeyName: "group_schedule_entries_updated_by_fkey"
@@ -782,6 +812,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          facility_id: number
           first_day: string
           id: number
           last_day: string
@@ -793,6 +824,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          facility_id?: number
           first_day: string
           id?: never
           last_day: string
@@ -803,6 +835,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          facility_id?: number
           first_day?: string
           id?: never
           last_day?: string
@@ -819,6 +852,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "holiday_periods_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "holiday_periods_updated_by_fkey"
             columns: ["updated_by"]
             isOneToOne: false
@@ -831,6 +871,7 @@ export type Database = {
         Row: {
           color: string | null
           created_at: string
+          facility_id: number
           id: number
           name: string
           role: Database["public"]["Enums"]["location_role"] | null
@@ -839,6 +880,7 @@ export type Database = {
         Insert: {
           color?: string | null
           created_at?: string
+          facility_id?: number
           id?: never
           name: string
           role?: Database["public"]["Enums"]["location_role"] | null
@@ -846,11 +888,20 @@ export type Database = {
         Update: {
           color?: string | null
           created_at?: string
+          facility_id?: number
           id?: never
           name?: string
           role?: Database["public"]["Enums"]["location_role"] | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "locations_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       notification_preferences: {
         Row: {
@@ -1448,31 +1499,40 @@ export type Database = {
       }
       schedules_settings: {
         Row: {
+          facility_id: number
           holiday_mode: boolean
-          id: number
           uni_plans_expected_from: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          facility_id: number
           holiday_mode?: boolean
-          id?: number
           uni_plans_expected_from?: string | null
           updated_at?: string
         }
         Update: {
+          facility_id?: number
           holiday_mode?: boolean
-          id?: number
           uni_plans_expected_from?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "schedules_settings_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: true
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       student_exceptions: {
         Row: {
           created_at: string
           created_by: string | null
           ends_at: string
+          facility_id: number
           id: number
           location_id: number
           note: string | null
@@ -1487,6 +1547,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           ends_at: string
+          facility_id?: number
           id?: never
           location_id: number
           note?: string | null
@@ -1500,6 +1561,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           ends_at?: string
+          facility_id?: number
           id?: never
           location_id?: number
           note?: string | null
@@ -1518,18 +1580,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "student_exceptions_location_id_fkey"
-            columns: ["location_id"]
+            foreignKeyName: "student_exceptions_facility_id_fkey"
+            columns: ["facility_id"]
             isOneToOne: false
-            referencedRelation: "locations"
+            referencedRelation: "facilities"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "student_exceptions_student_id_fkey"
-            columns: ["student_id"]
+            foreignKeyName: "student_exceptions_location_facility_fkey"
+            columns: ["location_id", "facility_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id", "facility_id"]
+          },
+          {
+            foreignKeyName: "student_exceptions_student_facility_fkey"
+            columns: ["student_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "students"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
           {
             foreignKeyName: "student_exceptions_updated_by_fkey"
@@ -1545,6 +1614,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           end_time: string
+          facility_id: number
           id: number
           start_time: string
           student_id: number
@@ -1558,6 +1628,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           end_time: string
+          facility_id?: number
           id?: never
           start_time: string
           student_id: number
@@ -1570,6 +1641,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           end_time?: string
+          facility_id?: number
           id?: never
           start_time?: string
           student_id?: number
@@ -1587,11 +1659,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "student_schedule_entries_student_id_fkey"
-            columns: ["student_id"]
+            foreignKeyName: "student_schedule_entries_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_schedule_entries_student_facility_fkey"
+            columns: ["student_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "students"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
           {
             foreignKeyName: "student_schedule_entries_updated_by_fkey"
@@ -1605,24 +1684,34 @@ export type Database = {
       student_uni_plan_changes: {
         Row: {
           changed_at: string
+          facility_id: number
           student_id: number
         }
         ComputedFields: never
         Insert: {
           changed_at: string
+          facility_id?: number
           student_id: number
         }
         Update: {
           changed_at?: string
+          facility_id?: number
           student_id?: number
         }
         Relationships: [
           {
-            foreignKeyName: "student_uni_plan_changes_student_id_fkey"
-            columns: ["student_id"]
-            isOneToOne: true
-            referencedRelation: "students"
+            foreignKeyName: "student_uni_plan_changes_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_uni_plan_changes_student_facility_fkey"
+            columns: ["student_id", "facility_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "facility_id"]
           },
         ]
       }
@@ -1680,6 +1769,7 @@ export type Database = {
       uni_plan_submission_entries: {
         Row: {
           end_time: string
+          facility_id: number
           id: number
           start_time: string
           submission_id: number
@@ -1689,6 +1779,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           end_time: string
+          facility_id?: number
           id?: never
           start_time: string
           submission_id: number
@@ -1697,6 +1788,7 @@ export type Database = {
         }
         Update: {
           end_time?: string
+          facility_id?: number
           id?: never
           start_time?: string
           submission_id?: number
@@ -1705,16 +1797,24 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "uni_plan_submission_entries_submission_id_fkey"
-            columns: ["submission_id"]
+            foreignKeyName: "uni_plan_submission_entries_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "uni_plan_submission_entries_submission_facility_fkey"
+            columns: ["submission_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "uni_plan_submissions"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
         ]
       }
       uni_plan_submissions: {
         Row: {
+          facility_id: number
           id: number
           public_id: string
           reason: string | null
@@ -1728,6 +1828,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          facility_id?: number
           id?: never
           public_id: string
           reason?: string | null
@@ -1740,6 +1841,7 @@ export type Database = {
           withdrawn_at?: string | null
         }
         Update: {
+          facility_id?: number
           id?: never
           public_id?: string
           reason?: string | null
@@ -1753,6 +1855,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "uni_plan_submissions_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "uni_plan_submissions_reviewed_by_fkey"
             columns: ["reviewed_by"]
             isOneToOne: false
@@ -1760,11 +1869,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "uni_plan_submissions_student_id_fkey"
-            columns: ["student_id"]
+            foreignKeyName: "uni_plan_submissions_student_facility_fkey"
+            columns: ["student_id", "facility_id"]
             isOneToOne: false
             referencedRelation: "students"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "facility_id"]
           },
           {
             foreignKeyName: "uni_plan_submissions_submitted_by_fkey"
@@ -2227,6 +2336,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      schedules_seed_facility: {
+        Args: { p_facility_id: number }
+        Returns: undefined
       }
       send_notifications: {
         Args: {

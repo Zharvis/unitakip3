@@ -209,11 +209,17 @@ create function pg_temp.create_facility(
   p_is_active boolean default true
 )
 returns bigint
-language sql
+language plpgsql
 as $$
+declare
+  v_id bigint;
+begin
   insert into public.facilities (name, is_active)
   values (pg_temp.unique_name(p_name), p_is_active)
-  returning id
+  returning id into v_id;
+  perform public.schedules_seed_facility(v_id);
+  return v_id;
+end;
 $$;
 
 -- A signed-in user (auth.users row + its profile) with the given role and optional Facility.
@@ -240,21 +246,24 @@ begin
 end;
 $$;
 
-create function pg_temp.facility_id()
+create function pg_temp.facility_id(p_facility_id bigint default pg_temp.default_facility_id())
 returns bigint
 language sql
-as $$ select id from public.locations where role = 'facility' $$;
+as $$ select id from public.locations where role = 'facility' and facility_id = p_facility_id $$;
 
-create function pg_temp.uni_id()
+create function pg_temp.uni_id(p_facility_id bigint default pg_temp.default_facility_id())
 returns bigint
 language sql
-as $$ select id from public.locations where role = 'uni' $$;
+as $$ select id from public.locations where role = 'uni' and facility_id = p_facility_id $$;
 
-create function pg_temp.create_location(p_name text default 'Location')
+create function pg_temp.create_location(
+  p_name text default 'Location',
+  p_facility_id bigint default pg_temp.default_facility_id()
+)
 returns bigint
 language sql
 as $$
-  insert into public.locations (name) values (pg_temp.unique_name(p_name))
+  insert into public.locations (name, facility_id) values (pg_temp.unique_name(p_name), p_facility_id)
   returning id
 $$;
 
@@ -372,14 +381,15 @@ $$;
 -- Schedules' settings (schedules_settings) for this test. Pass only what the test depends on; null keeps the current value.
 -- The singleton row stays locked until the test's transaction ends.
 create function pg_temp.set_settings(
-  p_holiday_mode boolean default null
+  p_holiday_mode boolean default null,
+  p_facility_id bigint default pg_temp.default_facility_id()
 )
 returns void
 language sql
 as $$
   update public.schedules_settings set
     holiday_mode = coalesce(p_holiday_mode, holiday_mode)
-  where id = 1
+  where facility_id = p_facility_id
 $$;
 
 -- A Student account: a User with the `student` role, linked to `p_student` in its Facility. Returns the user's id.

@@ -231,14 +231,14 @@ async function notifySubmissionWaiting(supabase: Client, submissionId: number): 
     const { data } = check(
       await supabase
         .from("uni_plan_submissions")
-        .select("student_id, student:students(public_id, first_name, last_name)")
+        .select("facility_id, student_id, student:students(public_id, first_name, last_name)")
         .eq("id", submissionId)
         .single(),
     );
-    return { student: data.student };
+    return { facilityId: data.facility_id, student: data.student };
   });
   if (!read?.student) return;
-  const { student } = read;
+  const { facilityId, student } = read;
   await schedulesNotificationSender.send({
     kind: UNI_PLAN_SUBMISSION_WAITING,
     audience: { type: "all_staff" },
@@ -246,19 +246,21 @@ async function notifySubmissionWaiting(supabase: Client, submissionId: number): 
     // The Student page reviews a pending submission on Schedules' tab.
     link: studentHref(student.public_id, { tab: manifest.id }),
     settleKey: uniPlanSubmissionSettleKey(submissionId),
+    facilityId,
   });
 }
 
 /** Notifies the Student's Student account that their submission was confirmed. */
 async function notifySubmissionConfirmed(supabase: Client, submissionId: number): Promise<void> {
-  const studentId = await rereadForNotification(UNI_PLAN_SUBMISSION_CONFIRMED, submissionId, () =>
-    submissionStudentId(supabase, submissionId),
+  const target = await rereadForNotification(UNI_PLAN_SUBMISSION_CONFIRMED, submissionId, () =>
+    submissionTarget(supabase, submissionId),
   );
-  if (studentId === null) return;
+  if (!target) return;
   await schedulesNotificationSender.send({
     kind: UNI_PLAN_SUBMISSION_CONFIRMED,
-    audience: { type: "student", studentId },
+    audience: { type: "student", studentId: target.studentId },
     link: "/me/week/uni-plan",
+    facilityId: target.facilityId,
   });
 }
 
@@ -267,23 +269,27 @@ async function notifySubmissionConfirmed(supabase: Client, submissionId: number)
  * whether a reason was given, never its text.
  */
 async function notifySubmissionRejected(supabase: Client, submissionId: number, hasReason: boolean): Promise<void> {
-  const studentId = await rereadForNotification(UNI_PLAN_SUBMISSION_REJECTED, submissionId, () =>
-    submissionStudentId(supabase, submissionId),
+  const target = await rereadForNotification(UNI_PLAN_SUBMISSION_REJECTED, submissionId, () =>
+    submissionTarget(supabase, submissionId),
   );
-  if (studentId === null) return;
+  if (!target) return;
   await schedulesNotificationSender.send({
     kind: UNI_PLAN_SUBMISSION_REJECTED,
-    audience: { type: "student", studentId },
+    audience: { type: "student", studentId: target.studentId },
     params: { hasReason },
     link: "/me/week/uni-plan",
+    facilityId: target.facilityId,
   });
 }
 
-async function submissionStudentId(supabase: Client, submissionId: number): Promise<number> {
+async function submissionTarget(
+  supabase: Client,
+  submissionId: number,
+): Promise<{ studentId: number; facilityId: number }> {
   const { data } = check(
-    await supabase.from("uni_plan_submissions").select("student_id").eq("id", submissionId).single(),
+    await supabase.from("uni_plan_submissions").select("student_id, facility_id").eq("id", submissionId).single(),
   );
-  return data.student_id;
+  return { studentId: data.student_id, facilityId: data.facility_id };
 }
 
 /** Runs a helper's re-read; on failure logs it and returns null, so no send is attempted. */

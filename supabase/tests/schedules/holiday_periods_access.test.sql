@@ -1,7 +1,8 @@
 -- Holiday periods: written by admins only, read by staff and Student accounts (see
 -- docs/CONTEXT.md, "Permissions"). A period that ends before it starts is refused.
 
-insert into public.holiday_periods (first_day, last_day, name) values ('2026-12-21', '2027-01-03', 'Christmas break');
+insert into public.holiday_periods (facility_id, first_day, last_day, name)
+values (pg_temp.default_facility_id(), '2026-12-21', '2027-01-03', 'Christmas break');
 select pg_temp.remember('xmas', (select id from public.holiday_periods where name = 'Christmas break'));
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Access'));
 
