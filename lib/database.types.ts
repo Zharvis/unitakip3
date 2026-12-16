@@ -2157,6 +2157,17 @@ export type Database = {
         Args: { p_copy_from_plan_id?: number; p_title?: string }
         Returns: number
       }
+      create_facility: {
+        Args: { p_name: string }
+        Returns: {
+          created_at: string
+          id: number
+          is_active: boolean
+          join_code: string
+          name: string
+          public_id: string
+        }[]
+      }
       current_facility_id: { Args: Record<PropertyKey, never>; Returns: number }
       current_student_id: { Args: Record<PropertyKey, never>; Returns: number }
       delete_archived_duty_plan: {
@@ -2562,6 +2573,70 @@ export type Database = {
       student_is_active: { Args: { p_student_id: number }; Returns: boolean }
       student_notes: { Args: { p_student: number }; Returns: string }
       submit_uni_plan: { Args: { p_entries: Json }; Returns: number }
+      system_delete_unassigned_pending_user: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
+      system_get_facility: {
+        Args: { p_public_id: string }
+        Returns: {
+          created_at: string
+          id: number
+          is_active: boolean
+          join_code: string
+          name: string
+          public_id: string
+        }[]
+      }
+      system_list_admins_and_unassigned: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          full_name: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+        }[]
+      }
+      system_list_facilities: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          id: number
+          is_active: boolean
+          join_code: string
+          name: string
+          public_id: string
+        }[]
+      }
+      system_list_facility_users: {
+        Args: { p_facility_id: number }
+        Returns: {
+          email: string
+          full_name: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+        }[]
+      }
+      system_regenerate_facility_code: {
+        Args: { p_id: number }
+        Returns: string
+      }
+      system_rename_facility: {
+        Args: { p_id: number; p_name: string }
+        Returns: undefined
+      }
+      system_set_facility_active: {
+        Args: { p_id: number; p_is_active: boolean }
+        Returns: undefined
+      }
+      system_set_facility_user_role: {
+        Args: { p_action: string; p_facility_id: number; p_user_id: string }
+        Returns: undefined
+      }
+      system_set_system_admin_role: {
+        Args: { p_promote: boolean; p_user_id: string }
+        Returns: undefined
+      }
       taker_may_read_roll_call: {
         Args: {
           p_saved_at: string

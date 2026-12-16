@@ -53,6 +53,7 @@ export function UserMenu({
   email,
   facilityName = null,
   isAdmin = false,
+  isSystemAdmin = false,
   administration = false,
   vapidPublicKey = null,
 }: {
@@ -60,6 +61,7 @@ export function UserMenu({
   email: string;
   facilityName?: string | null;
   isAdmin?: boolean;
+  isSystemAdmin?: boolean;
   /** Staff: link to Administration. */
   administration?: boolean;
   /** Web Push public key; without it the menu doesn't offer notifications. */
@@ -124,9 +126,9 @@ export function UserMenu({
           </PopoverTitle>
           {name && <p className="truncate text-sm text-mute">{email}</p>}
           {facilityName && <p className="mt-1 truncate text-xs font-medium text-mute">{facilityName}</p>}
-          {isAdmin && (
+          {(isAdmin || isSystemAdmin) && (
             <p className="mt-1.5 inline-flex rounded-full bg-sunken px-2 text-xs font-bold text-ink">
-              {t("nav.roleAdmin")}
+              {t(isSystemAdmin ? "roles.system_admin" : "nav.roleAdmin")}
             </p>
           )}
         </div>

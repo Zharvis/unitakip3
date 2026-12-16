@@ -120,7 +120,7 @@ export async function requireUser() {
  */
 function leaveShell(user: User): never {
   const home = homePath(user);
-  redirect(home === "/waiting" ? home : "/");
+  redirect(home === "/waiting" || home === "/system" ? home : "/");
 }
 
 /**

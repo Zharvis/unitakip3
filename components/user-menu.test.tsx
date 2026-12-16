@@ -213,3 +213,13 @@ test("the theme segments are named and set the theme", async () => {
   expect(mocks.setTheme).toHaveBeenCalledExactlyOnceWith("dark");
   expect(screen.getByRole("dialog")).toBeTruthy();
 });
+
+test("isSystemAdmin shows the System admin badge and omits Administration", async () => {
+  const user = userEvent.setup();
+  render(<UserMenu name="Sys Operator" email="sys@example.com" isSystemAdmin />);
+
+  await user.click(trigger());
+  expect(await screen.findByText("roles.system_admin")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "nav.settings" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "nav.administration" })).toBeNull();
+});
