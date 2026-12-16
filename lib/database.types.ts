@@ -422,6 +422,37 @@ export type Database = {
           },
         ]
       }
+      facilities: {
+        Row: {
+          created_at: string
+          id: number
+          is_active: boolean
+          join_code: string
+          name: string
+          public_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          is_active?: boolean
+          join_code: string
+          name: string
+          public_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          is_active?: boolean
+          join_code?: string
+          name?: string
+          public_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       group_members: {
         Row: {
           created_at: string
@@ -817,6 +848,7 @@ export type Database = {
         Row: {
           created_at: string
           email: string
+          facility_id: number | null
           full_name: string
           id: string
           onboarded_at: string | null
@@ -828,6 +860,7 @@ export type Database = {
         Insert: {
           created_at?: string
           email?: string
+          facility_id?: number | null
           full_name?: string
           id: string
           onboarded_at?: string | null
@@ -838,6 +871,7 @@ export type Database = {
         Update: {
           created_at?: string
           email?: string
+          facility_id?: number | null
           full_name?: string
           id?: string
           onboarded_at?: string | null
@@ -846,6 +880,13 @@ export type Database = {
           student_id?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "profiles_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "profiles_student_id_fkey"
             columns: ["student_id"]
@@ -1761,6 +1802,7 @@ export type Database = {
         Args: { p_copy_from_plan_id?: number; p_title?: string }
         Returns: number
       }
+      current_facility_id: { Args: Record<PropertyKey, never>; Returns: number }
       current_student_id: { Args: Record<PropertyKey, never>; Returns: number }
       delete_archived_duty_plan: {
         Args: { p_expected_updated_at: string; p_plan_id: number }
@@ -1817,6 +1859,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      generate_facility_join_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       generate_public_id: { Args: Record<PropertyKey, never>; Returns: string }
       holiday_at: {
         Args: { p_at?: string }
@@ -1829,8 +1875,10 @@ export type Database = {
         }[]
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_facility_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_roll_call_taker: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_system_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       lock_duty_plan_round_order: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -2190,7 +2238,13 @@ export type Database = {
     }
     Enums: {
       announcement_audience: "everyone" | "all_students" | "all_staff" | "group"
-      app_role: "pending" | "student" | "staff" | "admin"
+      app_role:
+        | "pending"
+        | "student"
+        | "staff"
+        | "admin"
+        | "facility_admin"
+        | "system_admin"
       duty_plan_status: "draft" | "active" | "archived"
       group_kind: "group" | "club"
       location_role: "facility" | "uni"
@@ -2339,7 +2393,14 @@ export const Constants = {
   public: {
     Enums: {
       announcement_audience: ["everyone", "all_students", "all_staff", "group"],
-      app_role: ["pending", "student", "staff", "admin"],
+      app_role: [
+        "pending",
+        "student",
+        "staff",
+        "admin",
+        "facility_admin",
+        "system_admin",
+      ],
       duty_plan_status: ["draft", "active", "archived"],
       group_kind: ["group", "club"],
       location_role: ["facility", "uni"],

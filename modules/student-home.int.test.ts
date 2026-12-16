@@ -24,6 +24,9 @@ const viewer = (user: TestUser, studentId: number, rollCallTaker = false): User 
   email: user.email,
   fullName: "Test",
   role: "student",
+  facilityId: 1,
+  facilityName: "Default Facility",
+  facilityActive: true,
   studentId,
   rollCallTaker,
 });

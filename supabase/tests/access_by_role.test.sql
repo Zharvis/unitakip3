@@ -44,6 +44,24 @@ update public.app_settings set updated_at = now() where id;
 select pg_temp.act_as_owner();
 select pg_temp.assert((select updated_at = now() from public.app_settings), 'admin can change the settings');
 
+-- Facility admin: equivalent to admin during the expand phase.
+select pg_temp.act_as_owner();
+update public.app_settings set updated_at = now() - interval '1 hour' where id;
+select pg_temp.act_as_facility_admin();
+update public.app_settings set updated_at = now() where id;
+select pg_temp.act_as_owner();
+select pg_temp.assert((select updated_at = now() from public.app_settings), 'facility_admin can change the settings');
+
+-- System admin: platform-only, receives no operational access.
+select pg_temp.act_as_system_admin() as sysadmin \gset
+select pg_temp.assert_eq((select count(*) from public.board_at()), 0::bigint, 'system_admin sees no board rows');
+select pg_temp.assert_eq((select count(*) from public.students), 0::bigint, 'system_admin sees no students');
+select pg_temp.assert_rows(
+  'select id, role::text from public.profiles',
+  format('select %L::uuid, ''system_admin''', :'sysadmin'),
+  'system_admin sees only their own profile via table RLS'
+);
+
 -- Non-trigger functions in public must never grant execute to public or anon.
 select pg_temp.assert_eq(
   coalesce((

@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { publicOrigin } from "@/lib/origin";
-import { linkedStudentId } from "@/lib/access";
+import { readLandingInput } from "@/lib/access";
 import { landingPath } from "@/modules/registry";
 
 /**
@@ -22,8 +22,7 @@ export async function GET(request: NextRequest) {
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) return NextResponse.redirect(failed);
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
-  if (!profile) return NextResponse.redirect(new URL("/login?error=no-profile", origin));
-  const studentId = await linkedStudentId(supabase, profile.role);
-  return NextResponse.redirect(new URL(landingPath({ role: profile.role, studentId }), origin));
+  const landing = await readLandingInput(supabase, data.user.id);
+  if (!landing) return NextResponse.redirect(new URL("/login?error=no-profile", origin));
+  return NextResponse.redirect(new URL(landingPath(landing), origin));
 }

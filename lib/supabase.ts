@@ -12,3 +12,9 @@ export type Supabase = SupabaseClient<Database>;
  * skip collision retry.
  */
 export const GENERATED_PUBLIC_ID = undefined as unknown as string;
+
+/**
+ * Placeholder for Postgres `join_code` on `facilities.Insert` types. The `BEFORE INSERT` trigger
+ * `assign_facility_join_code()` populates `join_code` with collision retry when omitted.
+ */
+export const GENERATED_JOIN_CODE = GENERATED_PUBLIC_ID;

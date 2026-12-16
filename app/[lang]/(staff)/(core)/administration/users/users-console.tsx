@@ -23,7 +23,14 @@ import { Tip } from "@/components/ui/tooltip";
 const CHOICES = ["staff", "admin", "student"] as const satisfies readonly Role[];
 type Choice = (typeof CHOICES)[number];
 
-const ROLE_TONE: Record<Role, "slate" | "amber" | "blue"> = { pending: "amber", student: "slate", staff: "slate", admin: "blue" };
+const ROLE_TONE: Record<Role, "slate" | "amber" | "blue"> = {
+  pending: "amber",
+  student: "slate",
+  staff: "slate",
+  admin: "blue",
+  facility_admin: "blue",
+  system_admin: "blue",
+};
 
 /** Show the users search once the list is longer than one glance. */
 const SEARCH_FROM = 8;
@@ -457,7 +464,11 @@ export function UsersConsole({
                     </Button>
                   )}
                 </span>
-                {open === u.id && editor(u, u.role === "pending" ? "staff" : u.role)}
+                {open === u.id &&
+                  editor(
+                    u,
+                    u.role === "staff" || u.role === "admin" || u.role === "student" ? u.role : "staff",
+                  )}
               </li>
             ))}
           </ul>

@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isPublicPath, linkedStudentId } from "@/lib/access";
+import { isPublicPath, readLandingInput } from "@/lib/access";
 import { landingPath } from "@/modules/registry";
 import type { Database } from "@/lib/database.types";
 
@@ -67,7 +67,7 @@ export async function updateSession(
     return supabaseResponse;
 }
 
-const STAFF_LANDING = landingPath({ role: "staff", studentId: null });
+const STAFF_LANDING = landingPath({ role: "staff", studentId: null, facilityActive: true });
 
 /**
  * Where a signed-in user opens the app (see landingPath), resolved here so "/" redirects once, on
@@ -75,9 +75,8 @@ const STAFF_LANDING = landingPath({ role: "staff", studentId: null });
  */
 async function signedInLanding(supabase: SupabaseClient<Database>, userId: string) {
     try {
-        const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
-        if (!profile) return STAFF_LANDING;
-        return landingPath({ role: profile.role, studentId: await linkedStudentId(supabase, profile.role) });
+        const input = await readLandingInput(supabase, userId);
+        return input ? landingPath(input) : STAFF_LANDING;
     } catch {
         return STAFF_LANDING;
     }

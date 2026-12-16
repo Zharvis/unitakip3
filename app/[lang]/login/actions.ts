@@ -6,7 +6,7 @@ import { createClient } from "@/utils/supabase/server";
 import { reportError, str, type ActionState } from "@/lib/action";
 import { devLoginCredentials, isLocalSupabase } from "@/lib/dev-auth";
 import { publicOrigin } from "@/lib/origin";
-import { linkedStudentId } from "@/lib/access";
+import { readLandingInput } from "@/lib/access";
 import { deletePushSubscription } from "@/lib/notifications-server";
 import { landingPath } from "@/modules/registry";
 
@@ -42,10 +42,9 @@ export async function signInWithPasswordDev(_prev: ActionState, form: FormData):
   const { data, error } = await supabase.auth.signInWithPassword(credentials);
   if (error) return { error: { key: "login.dev.invalid" } };
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
-  if (!profile) redirect("/login?error=no-profile");
-  const studentId = await linkedStudentId(supabase, profile.role);
-  redirect(landingPath({ role: profile.role, studentId }));
+  const landing = await readLandingInput(supabase, data.user.id);
+  if (!landing) redirect("/login?error=no-profile");
+  redirect(landingPath(landing));
 }
 
 export async function signOut(pushEndpoint?: FormData | string) {

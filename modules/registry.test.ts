@@ -43,20 +43,28 @@ const ROSTER_PAGES = [
 ] as const;
 
 describe("landingPath", () => {
-  it("opens Home for staff, Home for a linked Student account, and the waiting room otherwise", () => {
+  it("opens /system for system_admin, Home for active staff/Student accounts, and /waiting otherwise", () => {
     const users = {
-      staff: { role: "staff", studentId: null },
-      admin: { role: "admin", studentId: null },
-      linkedStudent: { role: "student", studentId: 7 },
-      unlinkedStudent: { role: "student", studentId: null },
-      pending: { role: "pending", studentId: null },
+      systemAdmin: { role: "system_admin", studentId: null, facilityActive: false },
+      staff: { role: "staff", studentId: null, facilityActive: true },
+      facilityAdmin: { role: "facility_admin", studentId: null, facilityActive: true },
+      admin: { role: "admin", studentId: null, facilityActive: true },
+      linkedStudent: { role: "student", studentId: 7, facilityActive: true },
+      unlinkedStudent: { role: "student", studentId: null, facilityActive: true },
+      pending: { role: "pending", studentId: null, facilityActive: true },
+      inactiveStaff: { role: "staff", studentId: null, facilityActive: false },
+      inactiveStudent: { role: "student", studentId: 7, facilityActive: false },
     } as const;
     expect(Object.fromEntries(Object.entries(users).map(([name, user]) => [name, landingPath(user)]))).toEqual({
+      systemAdmin: "/system",
       staff: "/home",
+      facilityAdmin: "/home",
       admin: "/home",
       linkedStudent: "/me",
       unlinkedStudent: "/waiting",
       pending: "/waiting",
+      inactiveStaff: "/waiting",
+      inactiveStudent: "/waiting",
     });
   });
 });
