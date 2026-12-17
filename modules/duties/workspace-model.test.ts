@@ -111,6 +111,26 @@ describe("buildCoverage", () => {
 });
 
 describe("projectDutiesWorkspace", () => {
+  it("flags an inactive Student who is only on a Planned round, so staff see the gap before it publishes", () => {
+    const ki = dutyType(1, "KI", "Kitchen");
+    const gone = student(20, "Gone", "Beta", { isActive: false });
+    const ws = projectDutiesWorkspace({
+      rounds: [],
+      planned: [{ plan: planMeta(2, "planned", "2026-11-01T00:00:00Z"), assignments: [{ dutyTypeId: ki.id, studentId: gone.id }] }],
+      dutyTypes: [ki],
+      students: [student(10, "Ada", "Alpha"), gone],
+      filter: emptyFilter,
+      roundWindow: "recent",
+      fairnessWindow: "last10",
+      fairnessSort: null,
+      locale: enLocale,
+    });
+    expect(ws.matrix.rows.map((r) => [r.student.firstName, r.isFlaggedInactive])).toEqual([
+      ["Ada", false],
+      ["Gone", true],
+    ]);
+  });
+
   it("shows Planned rounds in publish-time order between the active plan and the draft, and counts them in the Fairness tally", () => {
     const ki = dutyType(1, "KI", "Kitchen");
     const ada = student(10, "Ada", "Alpha");

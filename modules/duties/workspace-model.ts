@@ -474,12 +474,14 @@ type FilteredDutyStudents = {
 function resolveEligibleStudents(
   activeRound: PublishedRound | null,
   draft: DraftRoundColumn | null,
+  planned: readonly DraftRoundColumn[],
   students: readonly DutyPlanStudent[],
   filter: DutiesFilter,
   locale: Pick<DutiesLocale, "locale" | "compare" | "formatFullName">,
 ): FilteredDutyStudents {
   const activeAssigned = new Set((activeRound?.assignments ?? []).map((a) => a.studentId));
   const draftAssigned = new Set((draft?.assignments ?? []).map((a) => a.studentId));
+  const plannedAssigned = new Set(planned.flatMap((p) => p.assignments.map((a) => a.studentId)));
   const targetAssigned = draft ? draftAssigned : activeAssigned;
   const compareNames = makeCompareNames(locale);
 
@@ -493,7 +495,8 @@ function resolveEligibleStudents(
       eligible.push({ student, isFlaggedInactive: false });
       continue;
     }
-    const isFlaggedInactive = activeAssigned.has(student.id) || draftAssigned.has(student.id);
+    const isFlaggedInactive =
+      activeAssigned.has(student.id) || draftAssigned.has(student.id) || plannedAssigned.has(student.id);
     if (isFlaggedInactive) {
       eligible.push({ student, isFlaggedInactive: true });
     } else {
@@ -791,7 +794,7 @@ export function projectDutiesWorkspace(input: DutiesWorkspaceInput): DutiesWorks
     rows: filtered,
     activeStudentCount,
     hiddenInactiveCount,
-  } = resolveEligibleStudents(activeRound, draft, students, filter, locale);
+  } = resolveEligibleStudents(activeRound, draft, unorderedPlanned, students, filter, locale);
 
   // 1. Round Matrix
   const visiblePublished = selectPublishedRounds(rounds, roundWindow, recentLimit);

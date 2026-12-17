@@ -10,8 +10,9 @@ import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
-import { formatRoundTitle } from "@/modules/duties/plans-model";
+import { formatRoundTitle, withStudents } from "@/modules/duties/plans-model";
 import { ArchiveCard } from "@/modules/duties/archive-card";
+import { PlannedCard } from "@/modules/duties/planned-card";
 import { startDraft } from "./actions";
 import { StartRoundButton, StartRoundPageAction } from "./start-round-button";
 import { DutiesWorkspace } from "./duties-workspace";
@@ -35,6 +36,7 @@ export default async function DutiesPage() {
         <DutiesSection />
       </Suspense>
       <Suspense fallback={<DutiesArchiveSkeleton />}>
+        <PlannedCard />
         <ArchiveCard />
       </Suspense>
     </>
@@ -43,8 +45,9 @@ export default async function DutiesPage() {
 
 async function DutiesSection() {
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
-  const [{ rounds, students }, draft, allTypes, groups] = await Promise.all([
+  const [{ rounds, students }, plannedDetails, draft, allTypes, groups] = await Promise.all([
     plans.publishedRounds(supabase),
+    plans.plannedRoundDetails(supabase),
     plans.draftPlanMeta(supabase),
     catalog.dutyTypes(supabase),
     getGroups(supabase),
@@ -195,8 +198,9 @@ async function DutiesSection() {
           )}
           <DutiesWorkspace
             rounds={rounds}
+            planned={plannedDetails.planned}
             dutyTypes={allTypes}
-            students={students}
+            students={withStudents(students, plannedDetails.students)}
             groups={groups}
           />
         </>
