@@ -604,3 +604,16 @@ $$;
 
 revoke execute on function public.delete_planned_round(bigint, timestamptz) from public, anon;
 grant execute on function public.delete_planned_round(bigint, timestamptz) to authenticated;
+
+do $$
+begin
+  if exists (select 1 from cron.job where jobname = 'publish-due-planned-rounds') then
+    perform cron.unschedule('publish-due-planned-rounds');
+  end if;
+  perform cron.schedule(
+    'publish-due-planned-rounds',
+    '* * * * *',
+    'select public.publish_due_planned_rounds()'
+  );
+end;
+$$;

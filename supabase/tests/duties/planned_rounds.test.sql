@@ -275,3 +275,13 @@ select pg_temp.assert_eq(
   'August 1',
   'direct writes to a Planned round change nothing'
 );
+
+-- pg_cron publishes due Planned rounds every minute.
+select pg_temp.act_as_owner();
+select pg_temp.assert(
+  exists (select 1 from cron.job
+          where jobname = 'publish-due-planned-rounds'
+            and schedule = '* * * * *'
+            and command = 'select public.publish_due_planned_rounds()'),
+  'the publish-due-planned-rounds pg_cron job runs every minute'
+);
