@@ -128,3 +128,18 @@ select pg_temp.assert_rows(
   format($$ values (%s::bigint, 'duties_updated') $$, pg_temp.fx('cy')),
   'only Cy is notified: Ada ends with the Duty she started with'
 );
+
+-- Retiring a Duty type clears it from Planned rounds straight away, as from the draft.
+select pg_temp.act_as(:'staff1');
+select pg_temp.remember('round_c', public.create_duty_plan_draft(null, 'May'));
+select public.set_draft_student_duties(pg_temp.fx('round_c'), pg_temp.fx('ada'), array[pg_temp.fx('kitchen')]::bigint[]);
+select public.set_draft_student_duties(pg_temp.fx('round_c'), pg_temp.fx('cy'), array[pg_temp.fx('tea')]::bigint[]);
+select public.schedule_duty_plan_draft('2099-05-01 00:00+00');
+select pg_temp.act_as_facility_admin();
+select public.retire_duty_type(pg_temp.fx('tea'), true);
+select pg_temp.act_as_owner();
+select pg_temp.assert_rows(
+  format($$ select student_id, duty_type_id from public.duty_assignments where duty_plan_id = %s $$, pg_temp.fx('round_c')),
+  format($$ values (%s::bigint, %s::bigint) $$, pg_temp.fx('ada'), pg_temp.fx('kitchen')),
+  'the retired Duty type is gone from the Planned round, the rest stays'
+);

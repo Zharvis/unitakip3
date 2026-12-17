@@ -160,3 +160,129 @@ end;
 $$;
 
 revoke execute on function public.publish_due_planned_rounds(timestamptz) from public, anon, authenticated;
+
+-- Retiring a Duty type also clears it from every Planned round (as from the draft and the active plan).
+create or replace function public.retire_duty_type(p_id bigint, p_retired boolean)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_facility_id       bigint := public.current_facility_id();
+  v_active_plan_id    bigint;
+  v_draft_plan_id     bigint;
+  v_active_cleared    int := 0;
+  v_draft_cleared     int := 0;
+  v_planned_cleared   int := 0;
+  v_removed_students  bigint[] := '{}'::bigint[];
+  v_affected_students jsonb := '[]'::jsonb;
+begin
+  if not public.is_facility_admin() or v_facility_id is null then
+    raise exception 'Only admins can retire or restore Duty types.'
+      using errcode = 'insufficient_privilege';
+  end if;
+
+  update public.duty_types
+  set retired_at = case when p_retired then coalesce(retired_at, now()) else null end
+  where id = p_id and facility_id = v_facility_id;
+
+  if not found then
+    raise exception 'No Duty type with this id.'
+      using errcode = 'invalid_parameter_value';
+  end if;
+
+  if p_retired then
+    select id into v_active_plan_id
+    from public.duty_plans
+    where facility_id = v_facility_id and status = 'active'
+    for update;
+
+    select id into v_draft_plan_id
+    from public.duty_plans
+    where facility_id = v_facility_id and status = 'draft'
+    for update;
+
+    perform set_config('duties.privileged_op', 'retire', true);
+
+    if v_draft_plan_id is not null then
+      delete from public.duty_assignments
+      where duty_plan_id = v_draft_plan_id
+        and facility_id = v_facility_id
+        and duty_type_id = p_id;
+      get diagnostics v_draft_cleared = row_count;
+    end if;
+
+    perform 1
+    from public.duty_plans
+    where facility_id = v_facility_id and status = 'planned'
+    for update;
+
+    delete from public.duty_assignments da
+    using public.duty_plans p
+    where p.id = da.duty_plan_id
+      and p.facility_id = v_facility_id
+      and p.status = 'planned'
+      and da.facility_id = v_facility_id
+      and da.duty_type_id = p_id;
+    get diagnostics v_planned_cleared = row_count;
+
+    if v_active_plan_id is not null then
+      with deleted as (
+        delete from public.duty_assignments
+        where duty_plan_id = v_active_plan_id
+          and facility_id = v_facility_id
+          and duty_type_id = p_id
+        returning student_id
+      )
+      select coalesce(array_agg(student_id order by student_id), '{}'::bigint[])
+      into v_removed_students
+      from deleted;
+
+      v_active_cleared := cardinality(v_removed_students);
+
+      if v_active_cleared > 0 then
+        with remaining as (
+          select
+            da.student_id,
+            array_agg(da.duty_type_id order by ar.position, ar.name, ar.id, dt.position, dt.name, dt.id) as duty_type_ids,
+            array_agg(dt.name order by ar.position, ar.name, ar.id, dt.position, dt.name, dt.id) as duty_names
+          from public.duty_assignments da
+          join public.duty_types dt on dt.id = da.duty_type_id and dt.facility_id = v_facility_id
+          join public.duty_areas ar on ar.id = dt.area_id and ar.facility_id = v_facility_id
+          where da.duty_plan_id = v_active_plan_id
+            and da.facility_id = v_facility_id
+            and da.student_id = any(v_removed_students)
+          group by da.student_id
+        )
+        select coalesce(
+          jsonb_agg(
+            jsonb_build_object(
+              'student_id', s.id,
+              'duty_type_ids', to_jsonb(coalesce(r.duty_type_ids, '{}'::bigint[])),
+              'duty_names', to_jsonb(coalesce(r.duty_names, '{}'::text[]))
+            )
+            order by s.id
+          ),
+          '[]'::jsonb
+        )
+        into v_affected_students
+        from public.students s
+        left join remaining r on r.student_id = s.id
+        where s.id = any(v_removed_students)
+          and s.facility_id = v_facility_id
+          and s.is_active;
+      end if;
+    end if;
+
+    perform set_config('duties.privileged_op', '', true);
+  end if;
+
+  return jsonb_build_object(
+    'active_cleared', v_active_cleared,
+    'draft_cleared', v_draft_cleared,
+    'planned_cleared', v_planned_cleared,
+    'affected_students', v_affected_students
+  );
+end;
+$$;
