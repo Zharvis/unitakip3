@@ -989,7 +989,8 @@ export type EditPublishedPlanResult = {
  * Edits a published Duty plan in place (ADR 0014): replaces its full assignment set and changes its
  * title (`undefined` keeps it, a blank string clears it) and publish time (`undefined` keeps it) when
  * given. An archived plan's publish time must stay earlier than the active plan's; the rounds are
- * renumbered. The active plan's publish time is locked. Only active Students and active Duty types
+ * renumbered. A Planned round's publish time may move to any other free future time (ADR 0018). The
+ * active plan's publish time is locked. Only active Students and active Duty types
  * can be added; existing assignments to inactive Students or retired Duty types may stay.
  *
  * `expectedUpdatedAt` is the plan's `updatedAt` as the caller loaded it: if the plan changed (or was
@@ -1025,6 +1026,7 @@ export async function editPublishedPlan(
     DP409: "duties.errors.planChanged",
     "55000": "duties.errors.onlyPublishedEditable",
     DP423: "duties.errors.activePublishTimeLocked",
+    DP422: "duties.errors.plannedRoundNotInFuture",
     "22008": "duties.errors.publishTimeTooLate",
     "22023": "duties.errors.planCannotAssign",
     "23503": "errors.invalidSelection",

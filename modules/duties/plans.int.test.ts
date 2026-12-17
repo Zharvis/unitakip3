@@ -251,6 +251,28 @@ describe("Duty plans DAL lifecycle", () => {
     );
   });
 
+  test("editPublishedPlan moves a Planned round to another future time, refuses a past one, and notifies nobody", async () => {
+    const kitchen = await newDutyType("Kitchen");
+    const id = await plans.createDutyPlanDraft(staff1, { title: "June" });
+    madePlans.push(id);
+    await plans.setDraftStudentDuties(staff1, id, adaId, [kitchen]);
+    await plans.schedulePlannedRound(staff1, { publishAt: "2099-06-01T00:00:00Z" });
+    const loaded = (await plans.plannedRounds(staff1))[0];
+    const assignments = [{ studentId: benId, dutyTypeId: kitchen }];
+
+    expect(
+      (await failure(plans.editPublishedPlan(staff1, {
+        planId: id, expectedUpdatedAt: loaded.updatedAt, publishedAt: "2000-01-01T00:00:00Z", assignments,
+      }))).key,
+    ).toBe("duties.errors.plannedRoundNotInFuture");
+
+    const edited = await plans.editPublishedPlan(staff1, {
+      planId: id, expectedUpdatedAt: loaded.updatedAt, publishedAt: "2099-06-02T00:00:00Z", assignments,
+    });
+    expect(edited).toEqual({ changed: true, changedStudents: [] });
+    expect(Date.parse((await plans.plannedRounds(staff1))[0].publishedAt!)).toBe(Date.parse("2099-06-02T00:00:00Z"));
+  });
+
   test("discarding a draft leaves the active plan untouched", async () => {
     const kitchen = await newDutyType("Kitchen discard");
     const plan1 = await plans.createDutyPlanDraft(staff1, { title: "Live" });
