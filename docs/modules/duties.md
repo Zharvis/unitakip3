@@ -53,7 +53,9 @@ active, and notifies active Students whose Duties changed. Staff view and plan r
 rounds using Duty short codes, with the open draft as the editable rightmost column), a **Fairness
 tally** (per-Student assignment counts per active Duty type over a selectable round window,
 live-including the open draft), a **Coverage** summary (live assigned count per active Duty type),
-and a printable/copyable **Current round** readout. Archived plans remain reference records that
+and a printable **Current round** readout. The Duties page opens on the Current round (By duty
+first, filters and Print behind icon buttons); the Round matrix of every round is on the Archive
+page, and the Fairness tally and Coverage are part of drafting. Archived plans remain reference records that
 staff can inspect and copy into a new draft (omitting inactive Students and retired Duty types).
 Staff can **record a past round**: an archived Duty plan created directly (outside the shared draft,
 optionally starting from a copy of an existing plan) with a chosen publish time earlier than the
@@ -112,7 +114,8 @@ for Duty plans since the audit log was removed).
 - Showing Student accounts their upcoming Duties from a Planned round.
 - Assigning Duties directly to Groups or Clubs (Groups and Clubs serve as filters only).
 - Filtering by Duty area or weighting Fairness / fair-assign by Duty area (Duty areas are strictly visual grouping and sorting).
-- Student-side writes to Duties (Student accounts stay read-only per ADR 0006), or Print / Copy as text for Student accounts.
+- Student-side writes to Duties (Student accounts stay read-only per ADR 0006), or Print for Student accounts.
+- Copying a round as plain text (removed: unused; Print covers sharing a round).
 - Notifying Students whose own Duties did not change when a plan is published, even though every Student account sees the whole plan.
 - Deleting the active Duty plan (it is only ever replaced by publishing a new one).
 - Backdating a round later than the active plan, or recording past rounds with inactive Students or retired Duty types.

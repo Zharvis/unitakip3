@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, Copy, Printer } from "lucide-react";
-import { Toast, type ToastState } from "@/components/toast";
+import { useId, useMemo, useState } from "react";
+import { Printer } from "lucide-react";
 import { Badge, Card, Dot, Empty } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
@@ -12,7 +11,6 @@ import type { DutyType } from "@/modules/duties/duty-types-validation";
 import type { DutyAssignment, DutyPlanStudent } from "@/modules/duties/plans-model";
 import {
   formatRoundHeading,
-  formatRoundReadoutAsText,
   projectRoundReadout,
   type DutiesFilter,
   type RoundMatrixGroup,
@@ -29,8 +27,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
  * - Supports **By student** (`Nr. | Student | Code + Full Duty name`, `-` when unassigned) and
  *   **By duty** (code, full name, instructions preview, assignees, unassigned & inactive badges).
  * - Respects the shared toolbar filters (`groupId`, `search`, `unassignedOnly`, `showInactive`).
- * - Provides **Print** (`window.print()` with `@media print` sheet styling) and **Copy as text**
- *   (matching the active sub-view and active filters, with `<Toast>` confirmation).
+ * - Prints (`window.print()` with `@media print` sheet styling) from its own Print button when
+ *   `printButton` is set; `/duties` puts Print in its toolbar instead.
  */
 export function CurrentRoundView({
   round,
@@ -39,8 +37,7 @@ export function CurrentRoundView({
   students,
   groups,
   filter,
-  isHistorical = false,
-  onReturnToActive,
+  printButton = false,
   compact = false,
 }: {
   round: RoundSource;
@@ -50,10 +47,8 @@ export function CurrentRoundView({
   students: readonly DutyPlanStudent[];
   groups: readonly RoundMatrixGroup[];
   filter: DutiesFilter;
-  /** True when inspecting a historical (archived) round from `/duties`. */
-  isHistorical?: boolean;
-  /** One-click callback to return to the active round when viewing a historical round. */
-  onReturnToActive?: () => void;
+  /** Shows a Print button beside the By duty / By student switch. */
+  printButton?: boolean;
   /** Compact layout for rendering inside the `/duties/draft` preview drawer (#152). */
   compact?: boolean;
 }) {
@@ -61,17 +56,7 @@ export function CurrentRoundView({
   const headingId = useId();
   const localeBundle = useDutiesLocale();
   const fullName = localeBundle.formatFullName;
-  const [subView, setSubView] = useState<RoundReadoutSubView>("byStudent");
-  const [toast, setToast] = useState<ToastState | null>(null);
-  const [copiedRecently, setCopiedRecently] = useState(false);
-  const toastId = useRef(0);
-  const copyTimer = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
-    };
-  }, []);
+  const [subView, setSubView] = useState<RoundReadoutSubView>("byDuty");
 
   const heading = useMemo(
     () =>
@@ -118,67 +103,6 @@ export function CurrentRoundView({
     () => groupByDutyArea(dutyModel.rows, (row) => row.dutyType),
     [dutyModel.rows],
   );
-
-  const showToast = (tone: ToastState["tone"], text: string) => {
-    toastId.current += 1;
-    setToast({ id: toastId.current, tone, text });
-  };
-
-  const handleCopyAsText = async () => {
-    const labels = {
-      unassigned: t("duties.badges.unassigned"),
-      inactive: t("duties.badges.inactive"),
-      retired: t("duties.badges.retired"),
-      noGroup: t("students.groups.noGroup"),
-      empty:
-        subView === "byStudent"
-          ? studentModel.totalEligibleCount === 0
-            ? t("duties.student.noStudents")
-            : t("duties.filters.noMatch")
-          : dutyModel.totalDutyCount === 0
-            ? t("duties.active.noActiveTypes")
-            : t("duties.filters.noMatch"),
-    };
-
-    const text =
-      subView === "byStudent"
-        ? formatRoundReadoutAsText({
-            view: "byStudent",
-            heading,
-            subtitle,
-            rows: studentModel.rows,
-            sections: studentModel.sections,
-            formatFullName: fullName,
-            labels,
-          })
-        : formatRoundReadoutAsText({
-            view: "byDuty",
-            heading,
-            subtitle,
-            rows: dutyModel.rows,
-            formatFullName: fullName,
-            labels,
-          });
-
-    try {
-      if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
-        throw new Error("Clipboard API unavailable");
-      }
-      await navigator.clipboard.writeText(text);
-      showToast("ok", t("duties.currentRound.copied"));
-      setCopiedRecently(true);
-      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
-      copyTimer.current = window.setTimeout(() => setCopiedRecently(false), 2000);
-    } catch {
-      showToast("error", t("duties.currentRound.copyFailed"));
-    }
-  };
-
-  const handlePrint = () => {
-    if (typeof window !== "undefined") {
-      window.print();
-    }
-  };
 
   const statusBadge =
     round.kind === "active" ? (
@@ -267,39 +191,18 @@ export function CurrentRoundView({
       }}
       className="flex flex-col gap-3"
     >
-      {/* Historical round indicator banner with one-click return to active round */}
-      {isHistorical && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-info-soft px-3.5 py-2 text-xs font-semibold text-info print:hidden">
-          <span>{t("duties.currentRound.viewingHistorical", { title: heading })}</span>
-          {onReturnToActive && (
-            <Button
-              onClick={onReturnToActive}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-ink shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-lift)]"
-            >
-              <ArrowLeft className="size-3.5 rtl:rotate-180" aria-hidden />
-              <span>{t("duties.currentRound.backToActive")}</span>
-            </Button>
-          )}
-        </div>
-      )}
-
-      {/* Sub-view switcher (By student / By duty) + Copy as text & Print actions */}
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <TabsList aria-label={t("duties.views.label")}>
-          <TabsTab value="byStudent">{t("duties.views.byStudent")}</TabsTab>
           <TabsTab value="byDuty">{t("duties.views.byDuty")}</TabsTab>
+          <TabsTab value="byStudent">{t("duties.views.byStudent")}</TabsTab>
         </TabsList>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={handleCopyAsText} variant="secondary">
-            {copiedRecently ? <Check aria-hidden className="text-ok" /> : <Copy aria-hidden />}
-            <span>{t("duties.currentRound.copyAsText")}</span>
-          </Button>
-          <Button onClick={handlePrint} variant="secondary">
+        {printButton && (
+          <Button onClick={() => window.print()} variant="secondary">
             <Printer aria-hidden />
             <span>{t("duties.currentRound.print")}</span>
           </Button>
-        </div>
+        )}
       </div>
 
       {/* Printable Current Round sheet */}
@@ -484,8 +387,6 @@ export function CurrentRoundView({
         )}
         </TabsPanel>
       </div>
-
-      <Toast toast={toast} onClose={() => setToast(null)} />
     </Tabs>
   );
 }

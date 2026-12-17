@@ -707,6 +707,7 @@ export function DraftEditor({
             students={students}
             groups={groups}
             filter={ws.filter}
+            printButton
             compact
           />
         </DutiesDrawer>

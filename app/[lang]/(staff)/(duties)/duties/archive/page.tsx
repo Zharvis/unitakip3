@@ -4,14 +4,18 @@ import { History } from "lucide-react";
 import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Empty, PageHeader, btn } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
+import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
+import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
+import { withStudents } from "@/modules/duties/plans-model";
+import { ArchiveMatrix } from "./archive-matrix";
 
 export const generateMetadata = pageTitle("duties.archive.title");
 
 /**
  * Archived Duty plans browser (`/duties/archive`), with "Record past round" (ADR 0014) opening the
- * plan editor at `/duties/archive/record`. Lists every archived plan newest
+ * plan editor at `/duties/archive/record`. Opens on the Round matrix of every round, then lists every archived plan newest
  * first with sequential round number (`#N`), title (or formatted publish date fallback), publish
  * timestamp in facility time, publisher display name, and assignment counts.
  */
@@ -33,17 +37,39 @@ export default async function DutyArchivePage() {
 }
 
 async function ArchiveListSection() {
-  const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
-  const list = await plans.archivedPlans(supabase);
+  const [{ supabase }, { t }] = await Promise.all([requireStaff(), getI18n()]);
+  const [list, { rounds, students }, plannedDetails, dutyTypes, groups] = await Promise.all([
+    plans.archivedPlans(supabase),
+    plans.publishedRounds(supabase),
+    plans.plannedRoundDetails(supabase),
+    catalog.dutyTypes(supabase),
+    getGroups(supabase),
+  ]);
 
-  if (list.length === 0) {
-    return (
-      <Card>
-        <Empty>{t("duties.archive.empty")}</Empty>
-      </Card>
-    );
-  }
+  return (
+    <div className="flex flex-col gap-4">
+      {rounds.length > 0 && (
+        <ArchiveMatrix
+          rounds={rounds}
+          planned={plannedDetails.planned}
+          dutyTypes={dutyTypes}
+          students={withStudents(students, plannedDetails.students)}
+          groups={groups}
+        />
+      )}
+      {list.length === 0 ? (
+        <Card>
+          <Empty>{t("duties.archive.empty")}</Empty>
+        </Card>
+      ) : (
+        <ArchiveList list={list} />
+      )}
+    </div>
+  );
+}
 
+async function ArchiveList({ list }: { list: Awaited<ReturnType<typeof plans.archivedPlans>> }) {
+  const { t, f } = await getI18n();
   return (
     <Card>
       <ul className="-my-2 flex flex-col divide-y divide-line">

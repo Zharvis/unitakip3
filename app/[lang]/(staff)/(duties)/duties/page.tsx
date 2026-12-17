@@ -10,7 +10,7 @@ import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
-import { formatRoundTitle, withStudents } from "@/modules/duties/plans-model";
+import { formatRoundTitle } from "@/modules/duties/plans-model";
 import { ArchiveCard } from "@/modules/duties/archive-card";
 import { PlannedCard } from "@/modules/duties/planned-card";
 import { startDraft } from "./actions";
@@ -21,9 +21,9 @@ import { DUTY_TYPES_HREF } from "@/modules/duties/links";
 export const generateMetadata = pageTitle("duties.active.title");
 
 /**
- * Staff Duties page (`/duties`): spreadsheet-familiar read-only workspace opening on the Round
- * Matrix with an on-demand Coverage (`Verteilung`) drawer, keeping the shared draft banner and
- * Start new round / Copy active plan actions at the top.
+ * Staff Duties page (`/duties`): the Current round readout of the active round, with the shared
+ * draft banner and Start new round / Copy active plan actions at the top. The Round matrix of every
+ * round is on `/duties/archive`.
  */
 export default async function DutiesPage() {
   const { t } = await getI18n();
@@ -45,9 +45,8 @@ export default async function DutiesPage() {
 
 async function DutiesSection() {
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
-  const [{ rounds, students }, plannedDetails, draft, allTypes, groups] = await Promise.all([
+  const [{ rounds, students }, draft, allTypes, groups] = await Promise.all([
     plans.publishedRounds(supabase),
-    plans.plannedRoundDetails(supabase),
     plans.draftPlanMeta(supabase),
     catalog.dutyTypes(supabase),
     getGroups(supabase),
@@ -196,12 +195,7 @@ async function DutiesSection() {
               </div>
             </Card>
           )}
-          <DutiesWorkspace
-            rounds={rounds}
-            planned={plannedDetails.planned}
-            dutyTypes={allTypes}
-            students={withStudents(students, plannedDetails.students)}
-            groups={groups}
+          <DutiesWorkspace rounds={rounds} dutyTypes={allTypes} students={students} groups={groups}
           />
         </>
       )}

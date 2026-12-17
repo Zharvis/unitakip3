@@ -326,33 +326,6 @@ export type RoundReadoutModel = {
   byDuty: RoundDutyReadout;
 };
 
-export type RoundTextLabels = {
-  unassigned: string;
-  inactive: string;
-  retired: string;
-  empty: string;
-  noGroup?: string;
-};
-
-export type FormatRoundReadoutAsTextInput =
-  | {
-      view: "byStudent";
-      heading: string;
-      subtitle?: string | null;
-      rows: readonly RoundStudentRow[];
-      sections?: readonly RoundStudentSection[];
-      formatFullName: (s: DutyPlanStudent) => string;
-      labels: RoundTextLabels;
-    }
-  | {
-      view: "byDuty";
-      heading: string;
-      subtitle?: string | null;
-      rows: readonly RoundDutyRow[];
-      formatFullName: (s: DutyPlanStudent) => string;
-      labels: RoundTextLabels;
-    };
-
 export type DraftPickerOption = {
   dutyType: DutyType;
   /** Live active-Student count assigned to this Duty type in the shared draft. */
@@ -1266,77 +1239,6 @@ export function projectRoundReadout(input: RoundReadoutInput): RoundReadoutModel
       unassignedCount: dutyUnassignedCount,
     },
   };
-}
-
-/**
- * Formats the currently displayed Current Round readout (`byStudent` or `byDuty`, respecting any
- * active filters) as clean, locale-aware plain text ready to paste into chat or Core Announcements.
- */
-export function formatRoundReadoutAsText(input: FormatRoundReadoutAsTextInput): string {
-  const { heading, subtitle, formatFullName, labels } = input;
-  const headerLines: string[] = [heading.trim()];
-  const trimmedSubtitle = subtitle?.trim() ?? "";
-  if (trimmedSubtitle.length > 0) {
-    headerLines.push(trimmedSubtitle);
-  }
-
-  const formatStudentLabel = (student: DutyPlanStudent) => {
-    const base = formatFullName(student);
-    return student.isActive ? base : `${base} (${labels.inactive})`;
-  };
-
-  const formatDutyLabel = (duty: DutyType) => {
-    const base = `[${duty.code}] ${duty.name}`;
-    return duty.retiredAt !== null ? `${base} (${labels.retired})` : base;
-  };
-
-  let bodyLines: string[];
-  if (input.rows.length === 0) {
-    bodyLines = [labels.empty];
-  } else if (input.view === "byStudent") {
-    const formatRow = (row: RoundStudentRow) => {
-      const dutiesText =
-        row.duties.length === 0 ? "-" : row.duties.map(formatDutyLabel).join(", ");
-      return `${row.rowNumber}. ${formatStudentLabel(row.student)} — ${dutiesText}`;
-    };
-    const grouped = input.sections && input.sections.some((s) => s.group !== null);
-    if (!grouped) {
-      bodyLines = input.rows.map(formatRow);
-    } else {
-      bodyLines = [];
-      input.sections!.forEach((section, idx) => {
-        if (idx > 0) bodyLines.push("");
-        bodyLines.push(section.group?.name ?? labels.noGroup ?? "");
-        for (const row of section.rows) {
-          bodyLines.push(formatRow(row));
-        }
-      });
-    }
-  } else {
-    const formatRow = (row: RoundDutyRow) => {
-      const assigneesText =
-        row.assignees.length === 0
-          ? labels.unassigned
-          : row.assignees.map(formatStudentLabel).join(", ");
-      return `${formatDutyLabel(row.dutyType)}: ${assigneesText}`;
-    };
-
-    const grouped = groupByDutyArea(input.rows, (row) => row.dutyType);
-    if (!grouped.showHeaders) {
-      bodyLines = grouped.groups.flatMap((group) => group.items).map(formatRow);
-    } else {
-      bodyLines = [];
-      grouped.groups.forEach((group, idx) => {
-        if (idx > 0) bodyLines.push("");
-        bodyLines.push(group.areaName);
-        for (const row of group.items) {
-          bodyLines.push(formatRow(row));
-        }
-      });
-    }
-  }
-
-  return [...headerLines, "", ...bodyLines].join("\n");
 }
 
 // ── Inline Draft cell picker options ──────────────────────────

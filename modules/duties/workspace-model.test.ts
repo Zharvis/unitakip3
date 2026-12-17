@@ -11,7 +11,6 @@ import {
   buildDraftPickerOptions,
   cellMatchesHighlight,
   formatRoundHeading,
-  formatRoundReadoutAsText,
   nextFairnessSort,
   projectDutiesWorkspace,
   projectRoundReadout,
@@ -435,7 +434,7 @@ describe("projectDutiesWorkspace", () => {
   });
 });
 
-describe("projectRoundReadout and formatRoundReadoutAsText", () => {
+describe("projectRoundReadout", () => {
   const kitchen = { areaId: 10, areaName: "Kitchen", areaPosition: 1 };
   const hall = { areaId: 20, areaName: "Hallway", areaPosition: 2 };
   const ab = dutyType(1, "AB", "Abwasch", { ...kitchen, position: 1 });
@@ -445,14 +444,7 @@ describe("projectRoundReadout and formatRoundReadoutAsText", () => {
   const ben = student(20, "Ben", "Beta", { groupIds: [2] });
   const past = student(30, "Old", "Student", { isActive: false, groupIds: [1] });
 
-  const labels = {
-    unassigned: "Unassigned",
-    inactive: "Inactive",
-    retired: "Retired",
-    empty: "Nothing to show",
-  };
-
-  it("projects Current Round (including unassigned active Students & Duties) and formats plain text", () => {
+  it("projects Current Round (including unassigned active Students & Duties)", () => {
     const round = {
       kind: "active" as const,
       plan: planMeta(1, "active", "2026-10-10T10:00:00Z", "Week 1"),
@@ -492,48 +484,9 @@ describe("projectRoundReadout and formatRoundReadoutAsText", () => {
       ["ST", true, false],
       ["OL", true, true],
     ]);
-
-    const byStudentText = formatRoundReadoutAsText({
-      view: "byStudent",
-      heading: "Week 1 (#3)",
-      subtitle: "Published Oct 10",
-      rows: readout.byStudent.rows,
-      formatFullName: enLocale.formatFullName,
-      labels,
-    });
-    expect(byStudentText).toBe(
-      [
-        "Week 1 (#3)",
-        "Published Oct 10",
-        "",
-        "1. Ada Alpha — [AB] Abwasch",
-        "2. Ben Beta — -",
-        "3. Old Student (Inactive) — [OL] Old (Retired)",
-      ].join("\n"),
-    );
-
-    const byDutyText = formatRoundReadoutAsText({
-      view: "byDuty",
-      heading: "Week 1 (#3)",
-      rows: readout.byDuty.rows,
-      formatFullName: enLocale.formatFullName,
-      labels,
-    });
-    expect(byDutyText).toBe(
-      [
-        "Week 1 (#3)",
-        "",
-        "Kitchen",
-        "[AB] Abwasch: Ada Alpha",
-        "",
-        "Hallway",
-        "[ST] Stairs: Unassigned",
-        "[OL] Old (Retired): Old Student (Inactive)",
-      ].join("\n"),
-    );
   });
 
-  it("subdivides By Student readout and plain-text export by Group (ignoring Clubs)", () => {
+  it("subdivides By Student readout by Group (ignoring Clubs)", () => {
     const groups: readonly RoundMatrixGroup[] = [
       { id: 2, name: "Group B", kind: "group" },
       { id: 1, name: "Group A", kind: "group" },
@@ -566,29 +519,6 @@ describe("projectRoundReadout and formatRoundReadoutAsText", () => {
       ["Group B", [[2, "Ben"]]],
       [null, [[3, "Cem"]]],
     ]);
-
-    const text = formatRoundReadoutAsText({
-      view: "byStudent",
-      heading: "Week 1 (#3)",
-      rows: readout.byStudent.rows,
-      sections: readout.byStudent.sections,
-      formatFullName: enLocale.formatFullName,
-      labels: { ...labels, noGroup: "No group" },
-    });
-    expect(text).toBe(
-      [
-        "Week 1 (#3)",
-        "",
-        "Group A",
-        "1. Ada Alpha — [AB] Abwasch",
-        "",
-        "Group B",
-        "2. Ben Beta — [ST] Stairs",
-        "",
-        "No group",
-        "3. Cem Club — -",
-      ].join("\n"),
-    );
   });
 
   it("supports assignedOnly historical mode for immutable /duties/[id] archive views", () => {
