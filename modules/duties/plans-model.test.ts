@@ -11,6 +11,7 @@ import {
   parsePlanEditorValues,
   planEditorDayTime,
   pastRoundPublishedAt,
+  plannedRoundPublishAtForCycle,
   validatePlanTitle,
   type DutyPlanMeta,
 } from "./plans-model";
@@ -132,6 +133,15 @@ describe("assignableCopy", () => {
         [dutyType(10), dutyType(11, "2026-01-01T00:00:00Z")],
       ),
     ).toEqual([{ studentId: 1, dutyTypeId: 10 }]);
+  });
+});
+
+describe("plannedRoundPublishAtForCycle", () => {
+  it.each([
+    ["2027-02-01", "2027-01-31T23:00:00.000Z"],
+    ["2027-07-01", "2027-06-30T22:00:00.000Z"],
+  ])("a Cycle starting %s publishes at facility-local midnight (%s)", (firstDay, iso) => {
+    expect(plannedRoundPublishAtForCycle({ firstDay })).toBe(iso);
   });
 });
 

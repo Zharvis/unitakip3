@@ -150,6 +150,14 @@ export function pastRoundPublishedAt(day: string, time: string = PAST_ROUND_DEFA
   return localToDate(`${day}T${time}`).toISOString();
 }
 
+/**
+ * The publish time a Planned round gets when staff pick a Cycle (ADR 0018): facility-local midnight
+ * at the start of the Cycle's first day. Filled in once; the round keeps no link to the Cycle.
+ */
+export function plannedRoundPublishAtForCycle(cycle: { firstDay: string }): string {
+  return pastRoundPublishedAt(cycle.firstDay, "00:00");
+}
+
 /** A stored publish time as the plan editor shows it: facility-local day and time of day. */
 export function planEditorDayTime(publishedAt: string): { day: string; time: string } {
   const [day, time] = dateToLocal(new Date(publishedAt)).split("T");
