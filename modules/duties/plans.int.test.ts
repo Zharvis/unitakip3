@@ -221,6 +221,36 @@ describe("Duty plans DAL lifecycle", () => {
     expect(await plans.plannedRounds(studentClient)).toEqual([]);
   });
 
+  test("a Planned round can be published now, unscheduled back into the draft, or deleted", async () => {
+    const kitchen = await newDutyType("Kitchen");
+    const plan = async (title: string, publishAt: string) => {
+      const id = await plans.createDutyPlanDraft(staff1, { title });
+      madePlans.push(id);
+      await plans.setDraftStudentDuties(staff1, id, adaId, [kitchen]);
+      await plans.schedulePlannedRound(staff1, { publishAt });
+      return (await plans.plannedRounds(staff1)).find((p) => p.id === id)!;
+    };
+    const march = await plan("March", "2099-03-01T00:00:00Z");
+    const april = await plan("April", "2099-04-01T00:00:00Z");
+    const may = await plan("May", "2099-05-01T00:00:00Z");
+
+    const published = await plans.publishPlannedRoundNow(staff2, { planId: march.id, expectedUpdatedAt: march.updatedAt });
+    expect(published.changedStudents.map((c) => c.studentId)).toEqual([adaId]);
+    expect(await plans.activePlanMeta(staff1)).toMatchObject({ id: march.id, publishedBy: (await staff2.auth.getUser()).data.user!.id });
+
+    await plans.unschedulePlannedRound(staff1, { planId: april.id, expectedUpdatedAt: april.updatedAt });
+    expect((await plans.draftPlanMeta(staff1))?.id).toBe(april.id);
+    expect((await failure(plans.unschedulePlannedRound(staff1, { planId: may.id, expectedUpdatedAt: may.updatedAt }))).key).toBe(
+      "duties.errors.draftExists",
+    );
+
+    await plans.deletePlannedRound(staff1, { planId: may.id, expectedUpdatedAt: may.updatedAt });
+    expect(await plans.plannedRounds(staff1)).toEqual([]);
+    expect((await failure(plans.deletePlannedRound(staff1, { planId: may.id, expectedUpdatedAt: may.updatedAt }))).key).toBe(
+      "duties.errors.planChanged",
+    );
+  });
+
   test("discarding a draft leaves the active plan untouched", async () => {
     const kitchen = await newDutyType("Kitchen discard");
     const plan1 = await plans.createDutyPlanDraft(staff1, { title: "Live" });

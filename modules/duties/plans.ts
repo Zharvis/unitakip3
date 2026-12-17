@@ -878,6 +878,60 @@ export async function plannedRounds(supabase: Supabase): Promise<DutyPlanMeta[]>
   return (data as PlanRow[]).map(mapPlan);
 }
 
+type PlannedRoundRef = { planId: number; expectedUpdatedAt: string };
+
+const PLANNED_ROUND_CHANGED = {
+  P0002: "duties.errors.planChanged",
+  DP409: "duties.errors.planChanged",
+} as const;
+
+/**
+ * Publishes a Planned round at once, exactly like publishing the draft: the active plan is archived,
+ * the round becomes active now with the caller as publisher, and the active Students whose Duties
+ * changed are notified. Refused with `duties.errors.planChanged` if the round changed since loaded.
+ */
+export async function publishPlannedRoundNow(
+  supabase: Supabase,
+  { planId, expectedUpdatedAt }: PlannedRoundRef,
+): Promise<PublishDutyPlanResult> {
+  const { data, error } = await supabase.rpc("publish_planned_round_now", {
+    p_plan_id: idArg(planId),
+    p_expected_updated_at: expectedUpdatedAt,
+  });
+  throwFor(error, PLANNED_ROUND_CHANGED);
+  const raw = (data ?? {}) as { plan_id?: unknown; archived_plan_id?: unknown; changed_students?: unknown };
+  const changedStudents = await notifyChangedDutyStudents(raw.changed_students);
+  return {
+    planId: Number(raw.plan_id),
+    archivedPlanId: raw.archived_plan_id == null ? null : Number(raw.archived_plan_id),
+    changedStudents,
+  };
+}
+
+/** Turns a Planned round back into the shared draft; refused while another draft is open. */
+export async function unschedulePlannedRound(
+  supabase: Supabase,
+  { planId, expectedUpdatedAt }: PlannedRoundRef,
+): Promise<void> {
+  const { error } = await supabase.rpc("unschedule_planned_round", {
+    p_plan_id: idArg(planId),
+    p_expected_updated_at: expectedUpdatedAt,
+  });
+  throwFor(error, { ...PLANNED_ROUND_CHANGED, "23505": "duties.errors.draftExists" });
+}
+
+/** Deletes a Planned round and its assignments. Nobody is notified. */
+export async function deletePlannedRound(
+  supabase: Supabase,
+  { planId, expectedUpdatedAt }: PlannedRoundRef,
+): Promise<void> {
+  const { error } = await supabase.rpc("delete_planned_round", {
+    p_plan_id: idArg(planId),
+    p_expected_updated_at: expectedUpdatedAt,
+  });
+  throwFor(error, PLANNED_ROUND_CHANGED);
+}
+
 /** Assignments as the Duty plan commands take them: [{ student_id, duty_type_id }]. */
 function assignmentsArg(assignments: readonly DutyAssignment[]) {
   return assignments.map((a) => ({ student_id: idArg(a.studentId), duty_type_id: idArg(a.dutyTypeId) }));
