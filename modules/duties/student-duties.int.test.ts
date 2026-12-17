@@ -55,7 +55,7 @@ async function cleanupDutyPlans() {
 
 beforeAll(async () => {
   const [adminUser, staffUser, pendingUser, adaRow, benRow, danaRow, eve] = await Promise.all([
-    fx.admin(),
+    fx.facilityAdmin(),
     fx.staff(),
     fx.pendingUser(),
     fx.student({ firstName: "Ada", lastName: "Lovelace" }),

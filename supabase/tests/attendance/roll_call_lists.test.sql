@@ -2,9 +2,9 @@
 -- change them, and Student accounts and pending users see nothing. Every change is audited and
 -- attributed. Admins reorder either list, and retire an entry or bring it back.
 
-insert into public.roll_call_titles (name, position) values (pg_temp.unique_name('Evening roll call'), 1);
+insert into public.roll_call_titles (facility_id, name, position) values (pg_temp.default_facility_id(), pg_temp.unique_name('Evening roll call'), 1);
 select pg_temp.remember('evening', (select max(id) from public.roll_call_titles));
-insert into public.roll_call_marks (name, code, color, position) values (pg_temp.unique_name('Late'), 'ωl', '#7c3aed', 4);
+insert into public.roll_call_marks (facility_id, name, code, color, position) values (pg_temp.default_facility_id(), pg_temp.unique_name('Late'), 'ωl', '#7c3aed', 4);
 select pg_temp.remember('late', (select max(id) from public.roll_call_marks));
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Access'));
 
@@ -56,7 +56,7 @@ select pg_temp.assert_raises($$ select public.move_roll_call_mark(pg_temp.fx('la
   'staff cannot reorder marks', '42501');
 
 -- Admins add, rename, recolour, retire, bring back and delete entries; each change is audited.
-select pg_temp.act_as_admin() as admin \gset
+select pg_temp.act_as_facility_admin() as admin \gset
 insert into public.roll_call_titles (name, position) values (pg_temp.unique_name('Fire drill'), 2);
 select pg_temp.remember('drill', (select max(id) from public.roll_call_titles));
 update public.roll_call_titles set name = pg_temp.unique_name('Fire alarm') where id = pg_temp.fx('drill');
@@ -141,7 +141,7 @@ select pg_temp.assert_raises($$ update public.roll_call_marks set code = chr(804
 select pg_temp.assert_raises($$ update public.roll_call_marks set code = chr(4352) || chr(4449) where id = pg_temp.fx('late') $$,
   'a code is composed: conjoining jamo are their syllable', '23514');
 select pg_temp.act_as_owner();
-insert into public.roll_call_titles (name, position) values (pg_temp.unique_name('Outing'), 1000);
+insert into public.roll_call_titles (facility_id, name, position) values (pg_temp.default_facility_id(), pg_temp.unique_name('Outing'), 1000);
 select pg_temp.remember('outing', (select max(id) from public.roll_call_titles));
 select pg_temp.act_as(:'admin');
 select pg_temp.assert_eq(public.move_roll_call_title(pg_temp.fx('outing'), false), false, 'the last title cannot move down');

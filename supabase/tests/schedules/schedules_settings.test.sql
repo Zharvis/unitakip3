@@ -36,12 +36,14 @@ select pg_temp.assert(
   ),
   'seasons removed: move_season and copy_group_plan are dropped'
 );
-select pg_temp.assert_raises($$ insert into public.schedules_settings (id) values (2) $$,
-  'one row: a second row is refused', '23514');
+select pg_temp.assert_raises(
+  format('insert into public.schedules_settings (facility_id) values (%s)', pg_temp.default_facility_id()),
+  'one row per Facility: a second row for the same Facility is refused', '23505'
+);
 
 -- A known starting point.
 select pg_temp.set_settings(p_holiday_mode => false);
-update public.schedules_settings set uni_plans_expected_from = null where id = 1;
+update public.schedules_settings set uni_plans_expected_from = null where facility_id = pg_temp.default_facility_id();
 
 -- ─────────────────────────────────────────────────────────────
 -- Reads: staff and a linked Student account read it; a pending user, the bare Student role and an
@@ -77,14 +79,17 @@ select pg_temp.assert_raises('select * from public.schedules_settings', 'anon: c
 -- ─────────────────────────────────────────────────────────────
 select pg_temp.act_as_staff();
 update public.schedules_settings set holiday_mode = true,
-  uni_plans_expected_from = '2026-10-01' where id = 1;
+  uni_plans_expected_from = '2026-10-01' where facility_id = pg_temp.default_facility_id();
 
 select pg_temp.act_as(:'ada_user');
-update public.schedules_settings set holiday_mode = true where id = 1;
+update public.schedules_settings set holiday_mode = true where facility_id = pg_temp.default_facility_id();
 
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 select pg_temp.assert_raises('delete from public.schedules_settings', 'admin: cannot remove the row', '42501');
-select pg_temp.assert_raises('insert into public.schedules_settings default values', 'admin: cannot add a row', '42501');
+select pg_temp.assert_raises(
+  format('insert into public.schedules_settings (facility_id) values (%s)', pg_temp.default_facility_id()),
+  'admin: cannot add a row', '42501'
+);
 
 select pg_temp.act_as_owner();
 select pg_temp.assert_rows(
@@ -96,15 +101,15 @@ select pg_temp.assert_rows(
 -- ─────────────────────────────────────────────────────────────
 -- Admins change the settings.
 -- ─────────────────────────────────────────────────────────────
-select pg_temp.act_as_admin() as holiday_admin \gset
-update public.schedules_settings set holiday_mode = true where id = 1;
+select pg_temp.act_as_facility_admin() as holiday_admin \gset
+update public.schedules_settings set holiday_mode = true where facility_id = pg_temp.default_facility_id();
 
-select pg_temp.act_as_admin() as date_admin \gset
-update public.schedules_settings set uni_plans_expected_from = '2026-10-01' where id = 1;
+select pg_temp.act_as_facility_admin() as date_admin \gset
+update public.schedules_settings set uni_plans_expected_from = '2026-10-01' where facility_id = pg_temp.default_facility_id();
 
 select pg_temp.act_as_owner();
 select pg_temp.assert_rows(
-  'select holiday_mode, uni_plans_expected_from from public.schedules_settings',
+  format('select holiday_mode, uni_plans_expected_from from public.schedules_settings where facility_id = %s', pg_temp.default_facility_id()),
   $$ select true, '2026-10-01'::date $$,
   'admin: changes holiday_mode and uni_plans_expected_from'
 );
@@ -121,7 +126,8 @@ select pg_temp.add_group_entry(pg_temp.fx('football'), 1, '09:00', '11:00', pg_t
 select pg_temp.remember('cem', pg_temp.create_student('Cem', 'Settings'));
 select pg_temp.add_uni_entry(pg_temp.fx('cem'), 1, '08:00', '12:00');
 
-update public.schedules_settings set holiday_mode = false where id = 1;
+update public.schedules_settings set holiday_mode = false where facility_id = pg_temp.default_facility_id();
+select pg_temp.act_as_staff();
 select pg_temp.assert_eq(
   (select source from public.board_at('2026-11-16 10:00 Europe/Berlin') where student_id = pg_temp.fx('ben')),
   'group', 'board: resolves active Group plans directly');
@@ -134,7 +140,9 @@ select pg_temp.assert_eq(
   (select source from public.board_at('2026-11-16 10:00 Europe/Berlin') where student_id = pg_temp.fx('cem')),
   'uni_plan', 'board: the Uni plan applies outside Holiday mode');
 
-update public.schedules_settings set holiday_mode = true where id = 1;
+select pg_temp.act_as_owner();
+update public.schedules_settings set holiday_mode = true where facility_id = pg_temp.default_facility_id();
+select pg_temp.act_as_staff();
 select pg_temp.assert_eq(
   (select source from public.board_at('2026-11-16 10:00 Europe/Berlin') where student_id = pg_temp.fx('cem')),
   'default', 'board: Holiday mode in schedules_settings suspends the Uni plan');

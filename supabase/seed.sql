@@ -7,7 +7,8 @@
 
 -- ─────────────────────────────────────────────────────────────
 -- Dev logins (the "Dev only" dropdown on /login, listed in lib/dev-auth.ts), email / password:
---   admin@example.test    / admin     admin
+--   admin@example.test    / admin     facility_admin
+--   system@example.test   / system    system_admin (platform-only, facility_id = null)
 --   staff@example.test    / staff     staff
 --   student@example.test  / student   student account, linked to Mia Hoffmann
 -- The passwords are shorter than Auth's minimum length; that only applies when setting one.
@@ -22,7 +23,8 @@ select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authentic
        '{"provider": "email", "providers": ["email"]}', jsonb_build_object('full_name', u.full_name), now(), now(),
        '', '', '', ''
 from (values
-  ('00000000-0000-0000-0000-00000000a001'::uuid, 'admin@example.test',   'admin',   'Dev Admin'),
+  ('00000000-0000-0000-0000-00000000a000'::uuid, 'system@example.test',  'system',  'Dev System Admin'),
+  ('00000000-0000-0000-0000-00000000a001'::uuid, 'admin@example.test',   'admin',   'Dev Facility Admin'),
   ('00000000-0000-0000-0000-00000000a002'::uuid, 'staff@example.test',   'staff',   'Dev Staff'),
   ('00000000-0000-0000-0000-00000000a003'::uuid, 'student@example.test', 'student', 'Mia Hoffmann')
 ) as u(id, email, password, full_name);
@@ -32,28 +34,46 @@ select gen_random_uuid(), id, id::text, 'email',
        jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true), now(), now(), now()
 from auth.users;
 
--- The new-user trigger created the profiles as `pending`; the student link is set further down.
-update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-00000000a001';
-update public.profiles set role = 'staff' where id = '00000000-0000-0000-0000-00000000a002';
+-- The new-user trigger created the profiles as `pending` without a Facility; promote the seeded
+-- dev accounts (keeping system_admin platform-only with facility_id = null).
+update public.profiles
+set role = 'system_admin',
+    facility_id = null
+where id = '00000000-0000-0000-0000-00000000a000';
+update public.profiles
+set role = 'facility_admin',
+    facility_id = (select id from public.facilities order by id limit 1)
+where id = '00000000-0000-0000-0000-00000000a001';
+update public.profiles
+set role = 'staff',
+    facility_id = (select id from public.facilities order by id limit 1)
+where id = '00000000-0000-0000-0000-00000000a002';
 
 -- ─────────────────────────────────────────────────────────────
 -- Locations
 -- ─────────────────────────────────────────────────────────────
-update public.locations set color = '#717171' where role = 'facility';
-update public.locations set color = '#2e76b4' where role = 'uni';
+update public.locations set color = '#717171'
+where role = 'facility' and facility_id = (select id from public.facilities order by id limit 1);
+update public.locations set color = '#2e76b4'
+where role = 'uni' and facility_id = (select id from public.facilities order by id limit 1);
 
-insert into public.locations (id, name, color) overriding system value values
+insert into public.locations (id, facility_id, name, color) overriding system value
+select l.id, (select id from public.facilities order by id limit 1), l.name, l.color
+from (values
   (3, 'Sports hall',   '#4b853e'),
   (4, 'Study room',    '#b65928'),
   (5, 'Music room',    '#ad4b71'),
   (6, 'Swimming pool', '#068683'),
   (7, 'Doctor',        '#b94644'),
-  (8, 'Home',          '#7e5db1');
+  (8, 'Home',          '#7e5db1')
+) as l(id, name, color);
 
 -- ─────────────────────────────────────────────────────────────
 -- Students: 12, each with a different week
 -- ─────────────────────────────────────────────────────────────
-insert into public.students (id, first_name, last_name, notes, outside_paused) overriding system value values
+insert into public.students (id, facility_id, first_name, last_name, notes, outside_paused) overriding system value
+select s.id, (select id from public.facilities order by id limit 1), s.first_name, s.last_name, s.notes, s.outside_paused
+from (values
   (1,  'Anna',   'Becker',   null,                                         false),
   (2,  'Jonas',  'Schmidt',  null,                                         false),
   (3,  'Lea',    'Wagner',   'Allergic to nuts.',                          false),
@@ -65,9 +85,14 @@ insert into public.students (id, first_name, last_name, notes, outside_paused) o
   (9,  'Elif',   'Kaya',     null,                                         false),
   (10, 'Noah',   'Fischer',  'Gap year: no uni plan.',                     false),
   (11, 'Zeynep', 'Arslan',   null,                                         false),
-  (12, 'Ben',    'Weber',    'Internship this term: uni plan paused.',     true);
+  (12, 'Ben',    'Weber',    'Internship this term: uni plan paused.',     true)
+) as s(id, first_name, last_name, notes, outside_paused);
 
-update public.profiles set role = 'student', student_id = 5 where id = '00000000-0000-0000-0000-00000000a003';
+update public.profiles
+set role = 'student',
+    student_id = 5,
+    facility_id = (select id from public.facilities order by id limit 1)
+where id = '00000000-0000-0000-0000-00000000a003';
 
 -- Uni plans. Entries have no location: during them the student is at Uni.
 insert into public.student_schedule_entries (student_id, weekday, start_time, end_time, title) values
@@ -135,11 +160,14 @@ insert into public.student_schedule_entries (student_id, weekday, start_time, en
 -- Groups and Clubs and their active weekly plans (plus an Archived plan on Football). A student
 -- is in at most one Group (Study hall) and any number of Clubs.
 -- ─────────────────────────────────────────────────────────────
-insert into public.groups (id, name, color, description, kind) overriding system value values
-  (1, 'Football',   '#4b853e', 'Training twice a week in the sports hall.', 'club'),
-  (2, 'Study hall', '#b65928', 'Supervised homework time.',                 'group'),
-  (3, 'Choir',      '#ad4b71', null,                                        'club'),
-  (4, 'Swimming',   '#068683', 'At the public pool.',                       'club');
+insert into public.groups (id, facility_id, name, color, description, kind) overriding system value
+select g.id, (select id from public.facilities order by id limit 1), g.name, g.color, g.description, g.kind
+from (values
+  (1, 'Football',   '#4b853e', 'Training twice a week in the sports hall.', 'club'::public.group_kind),
+  (2, 'Study hall', '#b65928', 'Supervised homework time.',                 'group'::public.group_kind),
+  (3, 'Choir',      '#ad4b71', null,                                        'club'::public.group_kind),
+  (4, 'Swimming',   '#068683', 'At the public pool.',                       'club'::public.group_kind)
+) as g(id, name, color, description, kind);
 
 insert into public.group_members (group_id, student_id) values
   (1, 2), (1, 4), (1, 6), (1, 10),
@@ -198,20 +226,28 @@ cross join (values
 -- (relative to today in Berlin time) plus one open Roll call, so the Report has data to show.
 -- Present (1), absent (2) and excused (3) come from the migrations.
 -- ─────────────────────────────────────────────────────────────
-insert into public.roll_call_marks (id, name, code, color, weight, position) overriding system value values
+insert into public.roll_call_marks (id, facility_id, name, code, color, weight, position) overriding system value
+select m.id, (select id from public.facilities order by id limit 1), m.name, m.code, m.color, m.weight, m.position
+from (values
   (4, 'Late',   'l', '#ca8a04', 50,   4),
   (5, 'Home',   'h', '#7e5db1', null, 5),
   (6, 'At uni', 'u', '#2e76b4', null, 6),
-  (7, 'Sick',   's', '#0891b2', null, 7);
+  (7, 'Sick',   's', '#0891b2', null, 7)
+) as m(id, name, code, color, weight, position);
 
 -- Mark links: an Exception at Home prefills "Home", one at Uni prefills "At uni".
-insert into public.roll_call_mark_locations (mark_id, location_id) values (5, 8), (6, 2);
+insert into public.roll_call_mark_locations (facility_id, mark_id, location_id)
+select (select id from public.facilities order by id limit 1), l.mark_id, l.location_id
+from (values (5, 8), (6, 2)) as l(mark_id, location_id);
 
-insert into public.roll_call_titles (id, name, position) overriding system value values
+insert into public.roll_call_titles (id, facility_id, name, position) overriding system value
+select t.id, (select id from public.facilities order by id limit 1), t.name, t.position
+from (values
   (1, 'Morning roll call', 1),
   (2, 'Study hall',        2),
   (3, 'Evening roll call', 3),
-  (4, 'Night check',       4);
+  (4, 'Night check',       4)
+) as t(id, name, position);
 
 -- Roll calls are backdated, which the app never does: their triggers stamp now() on start, save
 -- and every mark. Switch them off for the seed rows, while keeping public_id assignment active.
@@ -241,10 +277,10 @@ where x.started_at < now() - interval '15 minutes';
 
 -- Staff take most Roll calls, the admin every third.
 insert into public.roll_calls (
-  id, title_id, status, scope_kind, scope_label, started_at, started_by, saved_at, saved_by,
+  id, facility_id, title_id, status, scope_kind, scope_label, started_at, started_by, saved_at, saved_by,
   created_at, created_by, updated_at, updated_by
 ) overriding system value
-select rc.id, rc.title_id, 'saved', rc.scope_kind, rc.scope_label, rc.started_at, u.id,
+select rc.id, (select id from public.facilities order by id limit 1), rc.title_id, 'saved', rc.scope_kind, rc.scope_label, rc.started_at, u.id,
        rc.started_at + interval '10 minutes', u.id, rc.started_at, u.id, rc.started_at + interval '10 minutes', u.id
 from seed_roll_calls rc
 cross join lateral (
@@ -256,10 +292,11 @@ cross join lateral (
 -- misses (Ben most, Mia least). Sofia's "Sick at home" Exception gave her a Prefilled "Home";
 -- Can goes home at weekends; about one row in a hundred is left unmarked.
 insert into public.roll_call_students (
-  roll_call_id, student_id, mark_id, note, marked_by, marked_at, mark_prefilled,
+  facility_id, roll_call_id, student_id, mark_id, note, marked_by, marked_at, mark_prefilled,
   block_label, block_source, block_location_name, block_location_color, block_location_id
 )
-select r.roll_call_id, r.student_id, r.mark_id,
+select (select id from public.facilities order by id limit 1),
+       r.roll_call_id, r.student_id, r.mark_id,
        case when r.mark_id = 4 and r.h % 4 = 0 then 'Missed the bus'
             when r.mark_id = 2 and r.h % 3 = 0 then 'Not in the room, phone off' end,
        case when r.mark_id is null or r.prefilled then null else r.taker end,
@@ -301,14 +338,17 @@ from (
 
 -- One open, untitled Roll call started a few minutes ago, half marked.
 insert into public.roll_calls (
-  id, title_id, status, scope_kind, started_at, started_by, created_at, created_by, updated_at, updated_by
+  id, facility_id, title_id, status, scope_kind, started_at, started_by, created_at, created_by, updated_at, updated_by
 ) overriding system value
-select (select count(*) + 1 from seed_roll_calls), null, 'open', 'everyone', now() - interval '5 minutes',
+select (select count(*) + 1 from seed_roll_calls),
+       (select id from public.facilities order by id limit 1),
+       null, 'open', 'everyone', now() - interval '5 minutes',
        '00000000-0000-0000-0000-00000000a002', now() - interval '5 minutes',
        '00000000-0000-0000-0000-00000000a002', now(), '00000000-0000-0000-0000-00000000a002';
 
-insert into public.roll_call_students (roll_call_id, student_id, mark_id, marked_by, marked_at)
-select (select max(id) from public.roll_calls), s.id,
+insert into public.roll_call_students (facility_id, roll_call_id, student_id, mark_id, marked_by, marked_at)
+select (select id from public.facilities order by id limit 1),
+       (select max(id) from public.roll_calls), s.id,
        case when s.id <= 6 then 1 end,
        case when s.id <= 6 then '00000000-0000-0000-0000-00000000a002'::uuid end,
        case when s.id <= 6 then now() - interval '3 minutes' end
@@ -325,14 +365,19 @@ alter table public.roll_call_students enable trigger user;
 -- "General" (1) comes from the migrations.
 -- ─────────────────────────────────────────────────────────────
 -- General goes last: a Duty type added in the app lands in the default area, so it shows at the end.
-insert into public.duty_areas (id, name, position) overriding system value values
+insert into public.duty_areas (id, facility_id, name, position) overriding system value
+select a.id, (select id from public.facilities order by id limit 1), a.name, a.position
+from (values
   (2, 'Kitchen',     1),
   (3, 'Hallways',    2),
-  (4, 'Common room', 3);
+  (4, 'Common room', 3)
+) as a(id, name, position);
 update public.duty_areas set position = 4 where is_default;
 
-insert into public.duty_types (id, area_id, name, code, description, position, retired_at) overriding system value values
-  (1,  2, 'Breakfast setup', 'BRK',  'Lay the tables by 7:00 and put out bread, cheese and tea.',          1, null),
+insert into public.duty_types (id, facility_id, area_id, name, code, description, position, retired_at) overriding system value
+select dt.id, (select id from public.facilities order by id limit 1), dt.area_id, dt.name, dt.code, dt.description, dt.position, dt.retired_at
+from (values
+  (1,  2, 'Breakfast setup', 'BRK',  'Lay the tables by 7:00 and put out bread, cheese and tea.',          1, null::timestamptz),
   (2,  2, 'Dinner cleanup',  'DIN',  'Clear and wipe the tables, sweep the dining room.',                    2, null),
   (3,  2, 'Dishwasher',      'DW',   'Run the dishwasher after dinner and empty it in the morning.',         3, null),
   (4,  2, 'Tea service',     'TEA',  'Make tea for the evening study hour.',                                 4, null),
@@ -342,7 +387,8 @@ insert into public.duty_types (id, area_id, name, code, description, position, r
   (8,  4, 'Tidy up',         'TIDY', 'Cushions, books and games back in place before 22:00.',               1, null),
   (9,  4, 'Plants',          'PLT',  'Water the plants twice a week.',                                       2, null),
   (10, 1, 'Shoe rack',       'SHOE', null,                                                                   1, null),
-  (11, 1, 'Laundry room',    'LND',  'Retired: the laundry room got its own booking system.',               2, now() - interval '20 days');
+  (11, 1, 'Laundry room',    'LND',  'Retired: the laundry room got its own booking system.',               2, now() - interval '20 days')
+) as dt(id, area_id, name, code, description, position, retired_at);
 
 -- Plans skip their guards the same way: published plans can't be inserted directly,
 -- while keeping public_id assignment active.
@@ -351,9 +397,9 @@ alter table public.duty_plans enable trigger duty_plans_assign_public_id;
 alter table public.duty_assignments disable trigger user;
 
 -- Rounds 1–6 archived and 7 active, a week apart; 8 is the open draft.
-insert into public.duty_plans (id, status, title, published_at, published_by, created_at, created_by, updated_at, updated_by)
+insert into public.duty_plans (id, facility_id, status, title, published_at, published_by, created_at, created_by, updated_at, updated_by)
 overriding system value
-select r, status, title, published_at, case when status = 'draft' then null else actor end, coalesce(published_at, now()) - interval '1 day', actor,
+select r, (select id from public.facilities order by id limit 1), status, title, published_at, case when status = 'draft' then null else actor end, coalesce(published_at, now()) - interval '1 day', actor,
        coalesce(published_at, now()), actor
 from (values
   (1, 'archived'::public.duty_plan_status, 'Start of term'),
@@ -373,8 +419,8 @@ cross join lateral (
 
 -- Each Duty type rotates through the students, one per round; the busier kitchen Duties take two.
 -- The retired Laundry room only appears in rounds before it was retired; the draft leaves Plants open.
-insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id, created_at, created_by)
-select p.id, t.id, ((t.id * 5 + p.id * 3 + extra) % 12) + 1, coalesce(p.published_at, now()) - interval '1 day',
+insert into public.duty_assignments (facility_id, duty_plan_id, duty_type_id, student_id, created_at, created_by)
+select p.facility_id, p.id, t.id, ((t.id * 5 + p.id * 3 + extra) % 12) + 1, coalesce(p.published_at, now()) - interval '1 day',
        '00000000-0000-0000-0000-00000000a002'
 from public.duty_plans p
 cross join public.duty_types t
@@ -383,8 +429,8 @@ where (t.retired_at is null or p.id <= 4)
   and not (p.status = 'draft' and t.id = 9);
 
 -- Mia (the student login) also makes tea this round, so her Duties page has something to highlight.
-insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id, created_at, created_by)
-values (7, 4, 5, now() - interval '4 days', '00000000-0000-0000-0000-00000000a002');
+insert into public.duty_assignments (facility_id, duty_plan_id, duty_type_id, student_id, created_at, created_by)
+values ((select id from public.facilities order by id limit 1), 7, 4, 5, now() - interval '4 days', '00000000-0000-0000-0000-00000000a002');
 
 alter table public.duty_plans enable trigger user;
 alter table public.duty_assignments enable trigger user;

@@ -48,8 +48,11 @@ export type TimedBlock = {
 /** A board_*() row. The generated types mark the nullable columns non-null. */
 type BoardRow = BlockRow & { student_id: number; starts_at: string | null; ends_at: string | null };
 
-const describer = async (supabase: Client, t: Translate) => {
-  const [locations, groups] = await Promise.all([getLocations(supabase), getGroups(supabase)]);
+const describer = async (supabase: Client, t: Translate, facilityId?: number) => {
+  const [locations, groups] = await Promise.all([
+    getLocations(supabase, facilityId),
+    getGroups(supabase, facilityId),
+  ]);
   return blockDescriber({ locations, groups, t });
 };
 
@@ -63,10 +66,14 @@ async function read(
   fn: "board_at" | "board_next" | "board_week",
   at: Date,
   studentId: number | undefined,
+  facilityId?: number,
 ) {
-  let query = supabase.rpc(fn, { p_at: at.toISOString() });
+  let query =
+    facilityId !== undefined && fn === "board_at"
+      ? supabase.rpc("board_at_for_facility", { p_facility_id: facilityId, p_at: at.toISOString() })
+      : supabase.rpc(fn, { p_at: at.toISOString() });
   if (studentId !== undefined) query = query.eq("student_id", studentId);
-  const [{ data }, describe] = await Promise.all([query.then(check), describer(supabase, t)]);
+  const [{ data }, describe] = await Promise.all([query.then(check), describer(supabase, t, facilityId)]);
   return [data as BoardRow[], describe] as const;
 }
 
@@ -81,8 +88,15 @@ function toIso<S extends string | null>(value: S): S {
  */
 export function now(supabase: Client, t: Translate, at: Date): Promise<Map<number, TimedBlock>>;
 export function now(supabase: Client, t: Translate, at: Date, studentId: number): Promise<TimedBlock | null>;
-export async function now(supabase: Client, t: Translate, at: Date, studentId?: number) {
-  const [data, describe] = await read(supabase, t, "board_at", at, studentId);
+export function now(
+  supabase: Client,
+  t: Translate,
+  at: Date,
+  studentId: undefined,
+  facilityId: number,
+): Promise<Map<number, TimedBlock>>;
+export async function now(supabase: Client, t: Translate, at: Date, studentId?: number, facilityId?: number) {
+  const [data, describe] = await read(supabase, t, "board_at", at, studentId, facilityId);
   const byStudent = new Map<number, TimedBlock>();
   for (const row of data as BoardRow[]) {
     const block = describe(row);
@@ -179,8 +193,9 @@ export type Location = { id: number; name: string; color: string | null };
  * Every Location a Block can be at (a TimedBlock's `locationId`): the Facility, then Uni, then
  * the others by name.
  */
-export async function locations(supabase: Client): Promise<Location[]> {
-  return (await getLocations(supabase)).map(({ id, name, color }) => ({ id, name, color }));
+export async function locations(supabase: Client, facilityId?: number): Promise<Location[]> {
+  const rows = await getLocations(supabase, facilityId);
+  return rows.map(({ id, name, color }) => ({ id, name, color }));
 }
 
 async function weeks(supabase: Client, t: Translate, at: Date, studentId: number | undefined) {

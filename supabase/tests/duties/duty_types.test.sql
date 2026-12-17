@@ -4,8 +4,8 @@
 -- retire/restore via retire_duty_type(). Each Duty type has a required, unique 1–4 character
 -- uppercase alphanumeric short code across active and retired entries.
 
-insert into public.duty_types (name, code, description, position)
-  values (pg_temp.unique_name('Kitchen cleanup'), 'KC', E'Wipe counters\nSweep floor', 1);
+insert into public.duty_types (facility_id, name, code, description, position)
+  values (pg_temp.default_facility_id(), pg_temp.unique_name('Kitchen cleanup'), 'KC', E'Wipe counters\nSweep floor', 1);
 select pg_temp.remember('kitchen', (select max(id) from public.duty_types));
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Duty'));
 select pg_temp.create_student_account(pg_temp.fx('ada')) as student_account \gset
@@ -71,7 +71,7 @@ select pg_temp.assert_raises($$ select public.duty_type_backfill_code('Kitchen',
   'authenticated staff cannot call internal backfill helper', '42501');
 
 -- Admins add, edit (preserving line breaks), retire/restore via RPC, and delete; every change is audited.
-select pg_temp.act_as_admin() as admin \gset
+select pg_temp.act_as_facility_admin() as admin \gset
 insert into public.duty_types (name, code, description, position)
   values (pg_temp.unique_name('Hallway care'), 'HC', E'Sweep hallway\nEmpty bins', 2);
 select pg_temp.remember('hallway', (select max(id) from public.duty_types));
@@ -220,9 +220,9 @@ select pg_temp.assert_eq(public.duty_type_backfill_code('One Two Three Four', ar
   'backfill truncates 4-char base to stay within 4 chars on collision');
 
 -- Reordering: move_duty_type swaps with neighbour in (position, name, id) order, renumbers, no-ops at ends.
-insert into public.duty_types (name, code, position) values (pg_temp.unique_name('Tea service'), 'TS', 1000);
+insert into public.duty_types (facility_id, name, code, position) values (pg_temp.default_facility_id(), pg_temp.unique_name('Tea service'), 'TS', 1000);
 select pg_temp.remember('tea', (select max(id) from public.duty_types));
-insert into public.duty_types (name, code, position) values (pg_temp.unique_name('Trash duty'), 'TD', 1001);
+insert into public.duty_types (facility_id, name, code, position) values (pg_temp.default_facility_id(), pg_temp.unique_name('Trash duty'), 'TD', 1001);
 select pg_temp.remember('trash', (select max(id) from public.duty_types));
 
 select pg_temp.act_as(:'admin');

@@ -16,7 +16,7 @@ let staff: UserClient;
 let manual: boolean;
 
 beforeAll(async () => {
-  [admin, staff] = await Promise.all([signIn(await fx.admin()), signIn(await fx.staff())]);
+  [admin, staff] = await Promise.all([signIn(await fx.facilityAdmin()), signIn(await fx.staff())]);
   manual = (await fx.settings()).holiday_mode;
 });
 

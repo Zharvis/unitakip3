@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-const { staff } = vi.hoisted(() => ({ staff: { role: "staff" as "staff" | "admin" } }));
+const { staff } = vi.hoisted(() => ({ staff: { role: "staff" as "staff" | "facility_admin" } }));
 
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -17,14 +17,14 @@ vi.mock("@/lib/users", () => ({ listForAdmin: async () => ({ profiles: [], unlin
 import { AdminConsole } from "./admin-console";
 
 describe("the Users category", () => {
-  it("does not exist for staff who are not admins: a 404, not an empty state", async () => {
+  it("does not exist for staff who are not facility admins: a 404, not an empty state", async () => {
     staff.role = "staff";
 
     await expect(AdminConsole()).rejects.toThrow("404");
   });
 
-  it("opens for an admin", async () => {
-    staff.role = "admin";
+  it("opens for facility_admin", async () => {
+    staff.role = "facility_admin";
 
     await expect(AdminConsole()).resolves.toBeTruthy();
   });

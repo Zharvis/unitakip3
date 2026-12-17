@@ -31,7 +31,8 @@ select pg_temp.remember('chess_entry', pg_temp.add_group_entry(pg_temp.fx('chess
 select pg_temp.remember('football_archive', pg_temp.create_group_plan_archive(pg_temp.fx('football'), 'Archived'));
 select pg_temp.add_group_plan_archive_entry(pg_temp.fx('football_archive'), 1, '17:00', '18:00', pg_temp.fx('sports_hall'));
 
--- What the board says as the owner (no RLS), to compare staff and student results against.
+-- What the board says as staff in the Facility, to compare student results against.
+select pg_temp.act_as_staff();
 create temp table expected_now as
   select * from public.board_at('2026-11-16 10:00 Europe/Berlin')
   where student_id = any(pg_temp.fx_ids('ada', 'ben'));
@@ -40,6 +41,7 @@ create temp table expected_next as
   where student_id = any(pg_temp.fx_ids('ada', 'ben'));
 grant select on expected_now, expected_next to authenticated;
 
+select pg_temp.act_as_owner();
 select pg_temp.create_student_account(pg_temp.fx('ada')) as ada_user \gset
 select pg_temp.create_student_account(pg_temp.fx('ben')) as ben_user \gset
 
@@ -138,7 +140,7 @@ delete from public.student_schedule_entries;
 delete from public.group_schedule_entries;
 update public.students set outside_paused = true;
 update public.students set first_name = 'Hacked';
-update public.schedules_settings set holiday_mode = true where id = 1;
+update public.schedules_settings set holiday_mode = true where facility_id = pg_temp.default_facility_id();
 update public.profiles set student_id = pg_temp.fx('ben');
 
 select pg_temp.act_as_owner();
@@ -207,7 +209,7 @@ select pg_temp.assert_eq((select student_id from public.profiles where id = :'ot
 select pg_temp.assert_eq((select student_id from public.profiles where id = :'ada_user'), pg_temp.fx('ada'),
   'staff cannot clear a link');
 
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 update public.profiles set student_id = pg_temp.fx('cem') where id = :'other_user';
 select pg_temp.assert_eq((select student_id from public.profiles where id = :'other_user'), pg_temp.fx('cem'),
   'admin sets a link');

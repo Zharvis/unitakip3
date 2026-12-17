@@ -24,7 +24,7 @@ let admin: UserClient;
 let marks: Awaited<ReturnType<typeof fx.seededMarks>>;
 
 beforeAll(async () => {
-  [staff, admin, marks] = await Promise.all([fx.staff().then(signIn), fx.admin().then(signIn), fx.seededMarks()]);
+  [staff, admin, marks] = await Promise.all([fx.staff().then(signIn), fx.facilityAdmin().then(signIn), fx.seededMarks()]);
 });
 
 /** Takes a Roll call: each student with their mark (null for unmarked), saved unless `open`. */
@@ -46,6 +46,9 @@ function studentViewer(user: TestUser, studentId: number) {
     email: user.email,
     fullName: "Test Student",
     role: "student" as const,
+    facilityId: 1,
+    facilityName: "Default Facility",
+    facilityActive: true,
     studentId,
     rollCallTaker: false,
   };

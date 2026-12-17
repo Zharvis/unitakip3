@@ -76,7 +76,7 @@ select pg_temp.assert_eq(
   'staff: in a stable order (start, Roll call, mark), for paging'
 );
 
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 select pg_temp.assert_eq((select sum(cells) from public.saved_mark_counts('2091-01-01 00:00:00+00', '2091-01-08 00:00:00+00')), 7::bigint,
   'admin: the same counts');
 

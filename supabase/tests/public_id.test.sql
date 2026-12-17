@@ -80,7 +80,7 @@ select pg_temp.assert(
   'existing students have unique, valid public_ids'
 );
 
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 insert into public.students (first_name, last_name) values ('Ada', 'PublicId')
   returning pg_temp.remember('stu_auto', id);
 insert into public.students (first_name, last_name, public_id) values ('Ben', 'PublicId', 's7x2m8')
@@ -209,7 +209,7 @@ select pg_temp.assert(
   'existing groups and clubs have unique, valid public_ids'
 );
 
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 insert into public.groups (name, kind) values ('Group Auto PublicId', 'group')
   returning pg_temp.remember('grp_auto', id);
 insert into public.groups (name, kind, public_id) values ('Club Auto PublicId', 'club', 'c7x2m8')

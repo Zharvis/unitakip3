@@ -82,3 +82,16 @@ test("a press beside the card doesn't skip the tour", async () => {
   expect(screen.getByRole("dialog")).toBeTruthy();
   expect(finish).not.toHaveBeenCalled();
 });
+
+test("once dismissed for a user, remounting the dialog does not show it again", async () => {
+  const user = userEvent.setup();
+  const { unmount } = render(<OnboardingDialog shell="student" name="Ada" userId="user-dismissed-once" />);
+  await screen.findByRole("dialog");
+
+  await user.click(screen.getByRole("button", { name: "onboarding.skip" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  unmount();
+
+  render(<OnboardingDialog shell="student" name="Ada" userId="user-dismissed-once" />);
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

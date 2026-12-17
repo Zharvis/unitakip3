@@ -5,13 +5,15 @@
 select pg_temp.remember('home', pg_temp.create_location('Home'));
 select pg_temp.remember('camp', pg_temp.create_location('Camp'));
 with m as (
-  insert into public.roll_call_marks (name, color, code, position)
-  values (pg_temp.unique_name('Ev'), '#336699', 'zq', (select max(position) + 1 from public.roll_call_marks))
+  insert into public.roll_call_marks (facility_id, name, color, code, position)
+  values (pg_temp.default_facility_id(), pg_temp.unique_name('Ev'), '#336699', 'zq',
+    (select max(position) + 1 from public.roll_call_marks where facility_id = pg_temp.default_facility_id()))
   returning id)
 select pg_temp.remember('ev', id) from m;
 with m as (
-  insert into public.roll_call_marks (name, color, code, position)
-  values (pg_temp.unique_name('Trip'), '#996633', 'zr', (select max(position) + 1 from public.roll_call_marks))
+  insert into public.roll_call_marks (facility_id, name, color, code, position)
+  values (pg_temp.default_facility_id(), pg_temp.unique_name('Trip'), '#996633', 'zr',
+    (select max(position) + 1 from public.roll_call_marks where facility_id = pg_temp.default_facility_id()))
   returning id)
 select pg_temp.remember('trip', id) from m;
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Prefill'));
@@ -25,7 +27,7 @@ select pg_temp.assert_raises(
   format($$ select public.set_roll_call_mark_locations(%s, array[%s]::bigint[]) $$, pg_temp.fx('ev'), pg_temp.fx('home')),
   'staff cannot link Locations', '42501');
 
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 select public.set_roll_call_mark_locations(pg_temp.fx('ev'), array[pg_temp.fx('home'), pg_temp.fx('camp')]);
 select public.set_roll_call_mark_locations(pg_temp.fx('ev'), array[pg_temp.fx('home')]);
 select pg_temp.assert_rows(
@@ -94,7 +96,7 @@ select pg_temp.assert_eq(
   'a student added again is prefilled again');
 
 -- A retired mark doesn't prefill.
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 update public.roll_call_marks set retired_at = now() where id = pg_temp.fx('ev');
 select pg_temp.act_as_staff();
 delete from public.roll_call_students where roll_call_id = pg_temp.fx('rc') and student_id = pg_temp.fx('ada');
@@ -103,7 +105,7 @@ insert into public.roll_call_students (roll_call_id, student_id, block_label, bl
 select pg_temp.assert(
   (select mark_id is null from public.roll_call_students where roll_call_id = pg_temp.fx('rc') and student_id = pg_temp.fx('ada')),
   'a retired linked mark does not prefill');
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 update public.roll_call_marks set retired_at = null where id = pg_temp.fx('ev');
 
 -- A taker's rows: the server stores the Block, and with it the Prefilled mark.

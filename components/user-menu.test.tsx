@@ -1,3 +1,4 @@
+import { Component, type ReactNode } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -68,7 +69,7 @@ const trigger = () => screen.getByRole("button", { name: "nav.account" });
 
 test("the avatar shows the initials and opens a named panel with the account and its actions", async () => {
   const user = userEvent.setup();
-  render(<UserMenu name="Ada Lovelace" email="ada@example.com" isAdmin administration />);
+  render(<UserMenu name="Ada Lovelace" email="ada@example.com" facilityName="Oak House" isAdmin administration />);
   expect(trigger().textContent).toBe("AL");
   expect(trigger().getAttribute("aria-expanded")).toBe("false");
 
@@ -77,6 +78,7 @@ test("the avatar shows the initials and opens a named panel with the account and
   const panel = await screen.findByRole("dialog", { name: "Ada Lovelace" });
   expect(trigger().getAttribute("aria-expanded")).toBe("true");
   expect(panel.textContent).toContain("ada@example.com");
+  expect(panel.textContent).toContain("Oak House");
   expect(panel.textContent).toContain("nav.roleAdmin");
   expect(screen.getByRole("link", { name: "nav.administration" }).getAttribute("href")).toBe("/administration");
   expect(screen.getByRole("link", { name: "nav.administration" }).getAttribute("aria-current")).toBe("page");
@@ -149,6 +151,42 @@ test("Sign out unsubscribes this device and signs out with its endpoint", async 
   await waitFor(() => expect(mocks.signOut).toHaveBeenCalledExactlyOnceWith("https://push.example/endpoint"));
 });
 
+class RedirectBoundary extends Component<{ children: ReactNode }, { caught: boolean }> {
+  state = { caught: false };
+  static getDerivedStateFromError() {
+    return { caught: true };
+  }
+  render() {
+    return this.state.caught ? null : this.props.children;
+  }
+}
+
+test("Sign out does not log a ui-sdk action failure when Next.js redirect rejects the action", async () => {
+  const user = userEvent.setup();
+  const redirectError = Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/login;307;" });
+  mocks.signOut.mockRejectedValueOnce(redirectError);
+  const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+  const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    render(
+      <RedirectBoundary>
+        <UserMenu name="Ada Lovelace" email="ada@example.com" />
+      </RedirectBoundary>,
+    );
+    await user.click(trigger());
+    await user.click(await screen.findByRole("button", { name: "nav.signOut" }));
+
+    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledOnce());
+    const uiSdkLogs = [...errorSpy.mock.calls, ...warnSpy.mock.calls].filter((args) =>
+      args.some((a) => String(a).includes("[ui-sdk]")),
+    );
+    expect(uiSdkLogs).toEqual([]);
+  } finally {
+    errorSpy.mockRestore();
+    warnSpy.mockRestore();
+  }
+});
+
 test("Install app prompts the browser and closes the panel", async () => {
   const user = userEvent.setup();
   mocks.installMode = "prompt";
@@ -211,4 +249,14 @@ test("the theme segments are named and set the theme", async () => {
 
   expect(mocks.setTheme).toHaveBeenCalledExactlyOnceWith("dark");
   expect(screen.getByRole("dialog")).toBeTruthy();
+});
+
+test("isSystemAdmin shows the System admin badge and omits Administration", async () => {
+  const user = userEvent.setup();
+  render(<UserMenu name="Sys Operator" email="sys@example.com" isSystemAdmin />);
+
+  await user.click(trigger());
+  expect(await screen.findByText("roles.system_admin")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "nav.settings" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "nav.administration" })).toBeNull();
 });

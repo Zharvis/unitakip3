@@ -158,7 +158,7 @@ select pg_temp.assert_raises(
   format('select public.withdraw_uni_plan_submission(%s)', pg_temp.fx('ben_first')),
   'staff cannot withdraw', 'P0002');
 
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 select pg_temp.assert_raises($$ select public.submit_uni_plan('[]') $$, 'admin cannot submit', '42501');
 select pg_temp.act_as_student_role();
 select pg_temp.assert_raises($$ select public.submit_uni_plan('[]') $$, 'unlinked student cannot submit', '42501');

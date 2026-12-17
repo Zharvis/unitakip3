@@ -16,20 +16,22 @@ select pg_temp.remember('home', pg_temp.create_location('Home'));
 select pg_temp.remember('title', pg_temp.create_roll_call_title('Evening'));
 
 with m as (
-  insert into public.roll_call_marks (name, color, code, position)
-  values (pg_temp.unique_name('Ev'), '#336699', 'ze', (select max(position) + 1 from public.roll_call_marks))
+  insert into public.roll_call_marks (facility_id, name, color, code, position)
+  values (pg_temp.default_facility_id(), pg_temp.unique_name('Ev'), '#336699', 'ze',
+    (select max(position) + 1 from public.roll_call_marks where facility_id = pg_temp.default_facility_id()))
   returning id
 )
 select pg_temp.remember('ev', id) from m;
 
 with m as (
-  insert into public.roll_call_marks (name, color, code, position)
-  values (pg_temp.unique_name('Old'), '#888888', 'zo', (select max(position) + 1 from public.roll_call_marks))
+  insert into public.roll_call_marks (facility_id, name, color, code, position)
+  values (pg_temp.default_facility_id(), pg_temp.unique_name('Old'), '#888888', 'zo',
+    (select max(position) + 1 from public.roll_call_marks where facility_id = pg_temp.default_facility_id()))
   returning id
 )
 select pg_temp.remember('old', id) from m;
 
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 select public.set_roll_call_mark_locations(pg_temp.fx('ev'), array[pg_temp.fx('home')]::bigint[]);
 
 select pg_temp.act_as_staff() as starter \gset

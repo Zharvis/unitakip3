@@ -58,7 +58,7 @@ select pg_temp.assert(pg_temp.withdrawn_at_of('bystander') is null,
 -- Clearing the account link withdraws the pending submission.
 -- ─────────────────────────────────────────────────────────────
 select pg_temp.student_with_pending('unlinked') as unlinked_user \gset
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 update public.profiles set student_id = null where id = :'unlinked_user';
 select pg_temp.act_as_owner();
 select pg_temp.assert_eq(pg_temp.status_of('unlinked'), 'withdrawn',
@@ -71,7 +71,7 @@ select pg_temp.assert(pg_temp.withdrawn_at_of('unlinked') is not null,
 -- ─────────────────────────────────────────────────────────────
 select pg_temp.student_with_pending('moved') as moved_user \gset
 select pg_temp.remember('moved_to', pg_temp.create_student('Moved', 'Target'));
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 update public.profiles set student_id = pg_temp.fx('moved_to') where id = :'moved_user';
 select pg_temp.act_as_owner();
 select pg_temp.assert_eq(pg_temp.status_of('moved'), 'withdrawn',
@@ -83,7 +83,7 @@ select pg_temp.assert(pg_temp.withdrawn_at_of('moved') is not null,
 -- Changing the role away from `student` clears the link and withdraws the pending submission.
 -- ─────────────────────────────────────────────────────────────
 select pg_temp.student_with_pending('promoted') as promoted_user \gset
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 update public.profiles set role = 'staff' where id = :'promoted_user';
 select pg_temp.act_as_owner();
 select pg_temp.assert_eq(pg_temp.status_of('promoted'), 'withdrawn',
@@ -116,7 +116,7 @@ select pg_temp.act_as(:'student_gone_user');
 select public.withdraw_uni_plan_submission(pg_temp.fx('student_gone_sub'));
 select pg_temp.remember('student_gone_sub2', public.submit_uni_plan(
   '[{"weekday": 2, "start_time": "10:00", "end_time": "12:00"}]'));
-select pg_temp.act_as_admin();
+select pg_temp.act_as_facility_admin();
 delete from public.students where id = pg_temp.fx('student_gone');
 select pg_temp.act_as_owner();
 select pg_temp.assert_eq(

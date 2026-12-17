@@ -67,10 +67,11 @@ describe("parseRoleChanges", () => {
     expect(() => parseRoleChanges(tooMany)).toThrow(failsWith("errors.invalidSelection"));
   });
 
-  it("rejects malformed entries, bad UUIDs, and unknown roles", () => {
+  it("rejects malformed entries, bad UUIDs, unknown roles, and system_admin", () => {
     expect(() => parseRoleChanges([null])).toThrow(failsWith("errors.invalidRole"));
     expect(() => parseRoleChanges([{ id: "not-a-uuid", role: "staff", studentId: null }])).toThrow(failsWith("errors.invalidRole"));
     expect(() => parseRoleChanges([{ id: U1, role: "owner", studentId: null }])).toThrow(failsWith("errors.invalidRole"));
+    expect(() => parseRoleChanges([{ id: U1, role: "system_admin", studentId: null }])).toThrow(failsWith("errors.invalidRole"));
   });
 
   it("requires a valid positive integer studentId for the student role", () => {
@@ -80,8 +81,10 @@ describe("parseRoleChanges", () => {
     expect(() => parseRoleChanges([{ id: U1, role: "student", studentId: "7" }])).toThrow(failsWith("errors.invalidSelection"));
   });
 
-  it("blocks removing the actor's own admin role while allowing keeping admin", () => {
+  it("blocks removing the actor's own admin role while allowing keeping facility_admin", () => {
     expect(() => parseRoleChanges([{ id: U1, role: "pending", studentId: null }], U1)).toThrow(failsWith("errors.ownAdminRole"));
-    expect(parseRoleChanges([{ id: U1, role: "admin", studentId: null }], U1)).toEqual([{ id: U1, role: "admin", studentId: null }]);
+    expect(parseRoleChanges([{ id: U1, role: "facility_admin", studentId: null }], U1)).toEqual([
+      { id: U1, role: "facility_admin", studentId: null },
+    ]);
   });
 });

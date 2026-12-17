@@ -97,7 +97,7 @@ switch is on during a period. The switch stays for unplanned closures. (`holiday
 
 It runs from facility midnight at the start of its first day to facility midnight after its last
 day, also across a daylight-saving change. A period that ends before it starts is rejected; periods
-may overlap. Admins add, edit and delete them in Administration (Schedules → Holidays), which lists the current and
+may overlap. Facility admins add, edit and delete them in Administration (Schedules → Holidays), which lists the current and
 upcoming ones; staff and Student accounts read them.
 
 ## UI conventions

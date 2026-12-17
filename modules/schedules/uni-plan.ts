@@ -56,7 +56,8 @@ export const TRAVEL_MINUTES = { min: 1, max: 180 } as const;
 export async function add(supabase: Client, studentId: number, entries: unknown): Promise<void> {
   const student_id = idArg(studentId);
   const rows = parsePlanEntries(entries, { max: MAX_ADD }).map((e) => ({ student_id, ...e }));
-  check(await supabase.from("student_schedule_entries").insert(rows));
+  const { error } = await supabase.from("student_schedule_entries").insert(rows);
+  throwFor(error, { "23503": "errors.invalidSelection" });
 }
 
 /** Replaces one Uni plan entry. */
@@ -236,7 +237,14 @@ export async function lastChangedAll(supabase: Client): Promise<Map<number, stri
  */
 export async function setExpectedFrom(supabase: Client, day: string | null): Promise<void> {
   if (day && !isDayKey(day)) throw new UserError("errors.invalidDate");
-  check(await supabase.from("schedules_settings").update({ uni_plans_expected_from: day || null }).eq("id", 1));
+  const { data } = check(
+    await supabase
+      .from("schedules_settings")
+      .update({ uni_plans_expected_from: day || null })
+      .gt("facility_id", 0)
+      .select("facility_id"),
+  );
+  if (!data.length) throw new UserError("errors.forbidden");
 }
 
 /**

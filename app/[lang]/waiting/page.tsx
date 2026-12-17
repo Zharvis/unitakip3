@@ -1,22 +1,18 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { Hourglass, LogOut, RefreshCw } from "lucide-react";
 import { homePath } from "@/lib/access";
 import { landingPath } from "@/modules/registry";
 import { requireUser } from "@/lib/auth";
-import { getI18n, pageTitle } from "@/lib/i18n/server";
-import { signOut } from "@/app/[lang]/login/actions";
-import { btn } from "@/components/ui";
-import { Button } from "@/components/ui/button";
+import { pageTitle } from "@/lib/i18n/server";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { WaitingView } from "@/app/[lang]/waiting/waiting-view";
 
 export const generateMetadata = pageTitle("waiting.title");
 
 /**
- * Waiting room for signed-in users without access: new accounts (`pending`) until an admin
- * approves them, and student-role users without a linked, active Student. requireStaff() and
- * requireStudent() send them here.
+ * Waiting room for signed-in users without access: unassigned `pending` users entering a Facility
+ * code, attached `pending` users awaiting Facility admin approval, and approved Facility users
+ * without access (unlinked/inactive Student accounts or deactivated Facilities).
  */
 export default function WaitingPage() {
   return (
@@ -34,33 +30,19 @@ export default function WaitingPage() {
 }
 
 async function WaitingRoom() {
-  const [{ user }, { t }] = await Promise.all([requireUser(), getI18n()]);
+  const { user } = await requireUser();
   const home = homePath(user);
   if (home !== "/waiting") redirect(landingPath(user));
-  const student = user.role === "student";
 
   return (
-    <>
-      <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-warn-soft text-warn">
-        <Hourglass className="size-6" aria-hidden />
-      </span>
-      <h1 className="text-xl font-bold">{t(student ? "waiting.studentHeading" : "waiting.heading")}</h1>
-      <p className="mt-2 text-sm text-mute">
-        {t(student ? "waiting.studentBody" : "waiting.body")}
-      </p>
-      <p className="mt-4 text-sm">{t("waiting.signedInAs", { email: user.email })}</p>
-      <div className="mt-6 flex justify-center gap-2">
-        <Link href="/" className={btn.secondary}>
-          <RefreshCw aria-hidden />
-          {t("waiting.checkAgain")}
-        </Link>
-        <form action={signOut}>
-          <Button type="submit" variant="ghost">
-            <LogOut aria-hidden />
-            {t("nav.signOut")}
-          </Button>
-        </form>
-      </div>
-    </>
+    <WaitingView
+      user={{
+        email: user.email,
+        role: user.role,
+        facilityId: user.facilityId,
+        facilityName: user.facilityName,
+        facilityActive: user.facilityActive,
+      }}
+    />
   );
 }

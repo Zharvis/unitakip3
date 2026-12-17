@@ -51,13 +51,17 @@ function initials(name: string, email: string, locale: string) {
 export function UserMenu({
   name,
   email,
+  facilityName = null,
   isAdmin = false,
+  isSystemAdmin = false,
   administration = false,
   vapidPublicKey = null,
 }: {
   name: string;
   email: string;
+  facilityName?: string | null;
   isAdmin?: boolean;
+  isSystemAdmin?: boolean;
   /** Staff: link to Administration. */
   administration?: boolean;
   /** Web Push public key; without it the menu doesn't offer notifications. */
@@ -70,7 +74,7 @@ export function UserMenu({
   const [openAs, setOpenAs] = useState<false | "menu" | ReminderKind>(false);
   const open = openAs !== false;
   const setOpen = (next: boolean) => setOpenAs(next && "menu");
-  const [signingOut, setSigningOut] = useState(false);
+  const [signingOut, startSignOut] = useTransition();
   const installMode = useInstallMode();
   const phone = useMediaQuery(COARSE_POINTER);
   useReminder("install", phone && installMode !== "none", () => setOpenAs((o) => o || "install"));
@@ -121,9 +125,10 @@ export function UserMenu({
             {displayName}
           </PopoverTitle>
           {name && <p className="truncate text-sm text-mute">{email}</p>}
-          {isAdmin && (
+          {facilityName && <p className="mt-1 truncate text-xs font-medium text-mute">{facilityName}</p>}
+          {(isAdmin || isSystemAdmin) && (
             <p className="mt-1.5 inline-flex rounded-full bg-sunken px-2 text-xs font-bold text-ink">
-              {t("nav.roleAdmin")}
+              {t(isSystemAdmin ? "roles.system_admin" : "nav.roleAdmin")}
             </p>
           )}
         </div>
@@ -165,17 +170,14 @@ export function UserMenu({
           </div>
           <Button
             disabled={signingOut}
-            onClick={async () => {
-              setSigningOut(true);
-              try {
+            onClick={() => {
+              startSignOut(async () => {
                 const [endpoint] = await Promise.all([
                   unsubscribeCurrentDevice().catch(() => null),
                   syncAppBadge(0),
                 ]);
                 await signOut(endpoint ?? undefined);
-              } finally {
-                setSigningOut(false);
-              }
+              });
             }}
             className={`${row} group cursor-pointer text-ink hover:bg-danger-soft hover:text-danger data-disabled:opacity-50`}
           >

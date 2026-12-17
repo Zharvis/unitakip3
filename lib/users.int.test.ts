@@ -1,11 +1,12 @@
 // Admin User and role management through lib/users.ts against the local Supabase stack:
-// listForAdmin, countPending, setRoles (partial-batch progress, SQLSTATEs, RLS), and deletePending.
+// listForAdmin, countPending, setRoles (partial-batch progress, SQLSTATEs, RLS), and removePendingFromFacility.
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { setupFixtures, signIn, type TestUser, type UserClient } from "@/integration/fixtures";
 import { homePath, isRollCallTaker, linkedStudentId } from "@/lib/access";
 import { UserError } from "@/lib/action";
 import * as users from "@/lib/users";
+import { joinFacilityByCode } from "@/lib/waiting-room";
 
 const fx = setupFixtures();
 
@@ -13,32 +14,12 @@ let adminUser: TestUser;
 let admin: UserClient;
 let staff: UserClient;
 
-const extraUsers = new Set<string>();
-
 const failsWith = (key: string) => expect.objectContaining({ constructor: UserError, key });
 
-async function createDisposablePendingUser(): Promise<string> {
-  const { data, error } = await fx.db.auth.admin.createUser({
-    email: `int-del-${randomUUID()}@example.test`,
-    password: randomUUID(),
-    email_confirm: true,
-    user_metadata: { full_name: "Disposable Pending" },
-  });
-  if (error || !data.user) throw new Error(`Disposable pending user failed: ${error?.message ?? "no user"}`);
-  extraUsers.add(data.user.id);
-  return data.user.id;
-}
-
 beforeAll(async () => {
-  adminUser = await fx.admin();
+  adminUser = await fx.facilityAdmin();
   admin = await signIn(adminUser);
   staff = await signIn(await fx.staff());
-});
-
-afterAll(async () => {
-  for (const id of extraUsers) {
-    await fx.db.auth.admin.deleteUser(id);
-  }
 });
 
 describe("listForAdmin and countPending", () => {
@@ -165,28 +146,77 @@ describe("setRoles", () => {
   });
 });
 
-describe("deletePending", () => {
-  it("deletes a pending User for admins and maps already-deleted (P0002), non-pending (55000), and RLS (42501)", async () => {
-    const doomedId = await createDisposablePendingUser();
+describe("removePendingFromFacility", () => {
+  it("clears facility_id for facility_admins while preserving auth account, and maps P0002, 55000, and 42501", async () => {
+    const target = await fx.pendingUser();
+    const otherFacility = await fx.facility({ name: "Transfer Target" });
 
-    // Non-admin is refused (42501) and the pending User remains.
-    await expect(users.deletePending(staff, doomedId)).rejects.toEqual(failsWith("errors.forbidden"));
+    // Non-admin is refused (42501) and the pending User remains attached.
+    await expect(users.removePendingFromFacility(staff, target.id)).rejects.toEqual(failsWith("errors.forbidden"));
 
-    // Admin deletes the pending User.
-    await users.deletePending(admin, doomedId);
-    extraUsers.delete(doomedId);
-    const { data: gone } = await fx.db.from("profiles").select("id").eq("id", doomedId).maybeSingle();
-    expect(gone).toBeNull();
+    // Facility admin removes the pending User from their Facility without deleting auth/profile.
+    await users.removePendingFromFacility(admin, target.id);
+    const { data: profile } = await fx.db.from("profiles").select("role, facility_id").eq("id", target.id).single();
+    expect(profile).toEqual({ role: "pending", facility_id: null });
+    const { data: authUser } = await fx.db.auth.admin.getUserById(target.id);
+    expect(authUser.user?.id).toBe(target.id);
 
-    // Deleting the same User again raises userAlreadyDeleted (P0002).
-    await expect(users.deletePending(admin, doomedId)).rejects.toEqual(failsWith("errors.userAlreadyDeleted"));
+    // The removed User can re-enter another Facility's code in the waiting room.
+    const targetClient = await signIn(target);
+    expect(await joinFacilityByCode(targetClient, otherFacility.join_code)).toEqual({
+      facilityId: otherFacility.id,
+      facilityName: otherFacility.name,
+    });
 
-    // Deleting a non-pending User raises userNotPending (55000).
+    // Removing an already-removed User raises userAlreadyRemoved (P0002).
+    await expect(users.removePendingFromFacility(admin, target.id)).rejects.toEqual(
+      failsWith("errors.userAlreadyRemoved"),
+    );
+
+    // Removing a non-pending User raises userNotPendingInFacility (55000).
     const activeStaff = await fx.staff();
-    await expect(users.deletePending(admin, activeStaff.id)).rejects.toEqual(failsWith("errors.userNotPending"));
+    await expect(users.removePendingFromFacility(admin, activeStaff.id)).rejects.toEqual(
+      failsWith("errors.userNotPendingInFacility"),
+    );
 
     // Malformed id fails validation before touching the database.
-    await expect(users.deletePending(admin, "not-a-uuid")).rejects.toEqual(failsWith("errors.invalidSelection"));
+    await expect(users.removePendingFromFacility(admin, "not-a-uuid")).rejects.toEqual(
+      failsWith("errors.invalidSelection"),
+    );
+  });
+});
+
+describe("per-Facility last-admin and no-self-demotion protection", () => {
+  it("prevents demoting the last facility_admin of a Facility and blocks self-demotion even with a second admin", async () => {
+    const [fac1, fac2] = await Promise.all([
+      fx.facility({ name: "Guard Fac 1" }),
+      fx.facility({ name: "Guard Fac 2" }),
+    ]);
+    const [fa1, fa1b] = await Promise.all([fx.facilityAdmin(fac1.id), fx.facilityAdmin(fac1.id)]);
+    const fa2 = await fx.facilityAdmin(fac2.id);
+    const [fa1Client, fa2Client] = await Promise.all([signIn(fa1), signIn(fa2)]);
+
+    // Self-demotion blocked in DAL.
+    const dalSelf = await users.setRoles(fa1Client, fa1.id, [{ id: fa1.id, role: "staff", studentId: null }]);
+    expect(dalSelf.error).toEqual(failsWith("errors.ownAdminRole"));
+
+    // Even if actorId check is bypassed, DB trigger blocks self-demotion when another admin exists (42501).
+    const dbSelf = await users.setRoles(fa1Client, randomUUID(), [{ id: fa1.id, role: "staff", studentId: null }]);
+    expect(dbSelf.error).toEqual(failsWith("errors.forbidden"));
+
+    // Demoting the second admin succeeds while fa1 remains.
+    expect(await users.setRoles(fa1Client, fa1.id, [{ id: fa1b.id, role: "staff", studentId: null }])).toEqual({
+      done: [fa1b.id],
+    });
+
+    // Now fa1 is the sole facility_admin of fac1; DB trigger blocks demotion (P0001 -> lastAdmin)
+    // even though fa2 is facility_admin of fac2.
+    const lastInFac1 = await users.setRoles(fa1Client, randomUUID(), [{ id: fa1.id, role: "staff", studentId: null }]);
+    expect(lastInFac1.error).toEqual(failsWith("errors.lastAdmin"));
+
+    // Same for fa2 in fac2.
+    const lastInFac2 = await users.setRoles(fa2Client, randomUUID(), [{ id: fa2.id, role: "staff", studentId: null }]);
+    expect(lastInFac2.error).toEqual(failsWith("errors.lastAdmin"));
   });
 });
 
@@ -275,7 +305,7 @@ describe("setRollCallTaker", () => {
 
     await fx.db.from("students").update({ is_active: false }).eq("id", student.id);
     expect(await isRollCallTaker(taker, "student")).toBe(false);
-    expect(homePath({ role: "student", studentId: await linkedStudentId(taker, "student") })).toBe("/waiting");
+    expect(homePath({ role: "student", studentId: await linkedStudentId(taker, "student"), facilityActive: true })).toBe("/waiting");
 
     await fx.db.from("students").update({ is_active: true }).eq("id", student.id);
     expect(await isRollCallTaker(taker, "student")).toBe(true);

@@ -130,7 +130,18 @@ $$;
 
 -- Shortcuts: create a fresh user with the given role and act as them. Return the user's id.
 -- They work from any role: the user is created as the owner first.
-create function pg_temp.act_as_new(p_role public.app_role)
+create function pg_temp.default_facility_id()
+returns bigint
+language sql
+stable
+security definer
+set search_path = ''
+as $$ select id from public.facilities order by id limit 1 $$;
+
+create function pg_temp.act_as_new(
+  p_role public.app_role,
+  p_facility_id bigint default pg_temp.default_facility_id()
+)
 returns uuid
 language plpgsql
 as $$
@@ -138,17 +149,18 @@ declare
   v_user uuid;
 begin
   perform pg_temp.act_as_owner();
-  v_user := pg_temp.create_user(p_role);
+  v_user := pg_temp.create_user(p_role, p_facility_id);
   perform pg_temp.act_as(v_user);
   return v_user;
 end;
 $$;
 
-create function pg_temp.act_as_pending() returns uuid language sql as $$ select pg_temp.act_as_new('pending') $$;
+create function pg_temp.act_as_pending()        returns uuid language sql as $$ select pg_temp.act_as_new('pending') $$;
 -- A User with the `student` role. Not linked to a Student, so not yet a Student account.
-create function pg_temp.act_as_student_role() returns uuid language sql as $$ select pg_temp.act_as_new('student') $$;
-create function pg_temp.act_as_staff()   returns uuid language sql as $$ select pg_temp.act_as_new('staff') $$;
-create function pg_temp.act_as_admin()   returns uuid language sql as $$ select pg_temp.act_as_new('admin') $$;
+create function pg_temp.act_as_student_role()   returns uuid language sql as $$ select pg_temp.act_as_new('student') $$;
+create function pg_temp.act_as_staff()          returns uuid language sql as $$ select pg_temp.act_as_new('staff') $$;
+create function pg_temp.act_as_facility_admin() returns uuid language sql as $$ select pg_temp.act_as_new('facility_admin') $$;
+create function pg_temp.act_as_system_admin()   returns uuid language sql as $$ select pg_temp.act_as_new('system_admin', null) $$;
 
 -- ─────────────────────────────────────────────────────────────
 -- Fixtures. Call them as the owner (the default, or after pg_temp.act_as_owner()).
@@ -191,37 +203,68 @@ returns text
 language sql
 as $$ select p_name || ' #' || substr(md5(random()::text), 1, 8) $$;
 
--- A signed-in user (auth.users row + its profile) with the given role.
-create function pg_temp.create_user(p_role public.app_role default 'pending')
+create function pg_temp.create_facility(
+  p_name text default 'Facility',
+  p_is_active boolean default true
+)
+returns bigint
+language plpgsql
+as $$
+declare
+  v_id bigint;
+begin
+  insert into public.facilities (name, is_active)
+  values (pg_temp.unique_name(p_name), p_is_active)
+  returning id into v_id;
+  perform public.schedules_seed_facility(v_id);
+  perform public.attendance_seed_facility(v_id);
+  perform public.duties_seed_facility(v_id);
+  return v_id;
+end;
+$$;
+
+-- A signed-in user (auth.users row + its profile) with the given role and optional Facility.
+-- system_admin always gets facility_id = null regardless of p_facility_id.
+create function pg_temp.create_user(
+  p_role public.app_role default 'pending',
+  p_facility_id bigint default pg_temp.default_facility_id()
+)
 returns uuid
 language plpgsql
 as $$
 declare
   v_id uuid := gen_random_uuid();
+  v_facility_id bigint := case when p_role = 'system_admin' then null else p_facility_id end;
 begin
   insert into auth.users (id, email, raw_user_meta_data, aud, role)
   values (v_id, 'test-' || v_id || '@example.test',
           jsonb_build_object('full_name', 'Test ' || p_role), 'authenticated', 'authenticated');
-  update public.profiles set role = p_role where id = v_id;
+  update public.profiles
+  set role = p_role,
+      facility_id = v_facility_id
+  where id = v_id;
   return v_id;
 end;
 $$;
 
-create function pg_temp.facility_id()
+create function pg_temp.facility_id(p_facility_id bigint default pg_temp.default_facility_id())
 returns bigint
 language sql
-as $$ select id from public.locations where role = 'facility' $$;
+as $$ select id from public.locations where role = 'facility' and facility_id = p_facility_id $$;
 
-create function pg_temp.uni_id()
+create function pg_temp.uni_id(p_facility_id bigint default pg_temp.default_facility_id())
 returns bigint
 language sql
-as $$ select id from public.locations where role = 'uni' $$;
+as $$ select id from public.locations where role = 'uni' and facility_id = p_facility_id $$;
 
-create function pg_temp.create_location(p_name text default 'Location')
+create function pg_temp.create_location(
+  p_name text default 'Location',
+  p_facility_id bigint default pg_temp.default_facility_id()
+)
 returns bigint
 language sql
 as $$
-  insert into public.locations (name) values (pg_temp.unique_name(p_name))
+  insert into public.locations (name, facility_id) values (pg_temp.unique_name(p_name), p_facility_id)
   returning id
 $$;
 
@@ -229,41 +272,50 @@ create function pg_temp.create_student(
   p_first_name text default 'Test',
   p_last_name text default 'Student',
   p_is_active boolean default true,
-  p_outside_paused boolean default false
+  p_outside_paused boolean default false,
+  p_facility_id bigint default pg_temp.default_facility_id()
 )
 returns bigint
 language sql
 as $$
-  insert into public.students (first_name, last_name, is_active, outside_paused)
-  values (p_first_name, p_last_name, p_is_active, p_outside_paused)
+  insert into public.students (first_name, last_name, is_active, outside_paused, facility_id)
+  values (p_first_name, p_last_name, p_is_active, p_outside_paused, p_facility_id)
   returning id
 $$;
 
 -- A Group (kind = 'group'), optionally with members.
-create function pg_temp.create_group(p_name text default 'Group', p_members bigint[] default '{}')
+create function pg_temp.create_group(
+  p_name text default 'Group',
+  p_members bigint[] default '{}',
+  p_facility_id bigint default pg_temp.default_facility_id()
+)
 returns bigint
 language plpgsql
 as $$
 declare
   v_id bigint;
 begin
-  insert into public.groups (name) values (pg_temp.unique_name(p_name)) returning id into v_id;
-  insert into public.group_members (group_id, student_id) select v_id, unnest(p_members);
+  insert into public.groups (name, facility_id) values (pg_temp.unique_name(p_name), p_facility_id) returning id into v_id;
+  insert into public.group_members (group_id, student_id, facility_id) select v_id, unnest(p_members), p_facility_id;
   return v_id;
 end;
 $$;
 
 -- A Club (a group with kind = 'club', see docs/CONTEXT.md), optionally with members. Add Club
 -- plan entries with pg_temp.add_group_entry: Groups and Clubs share the plan-entry table.
-create function pg_temp.create_club(p_name text default 'Club', p_members bigint[] default '{}')
+create function pg_temp.create_club(
+  p_name text default 'Club',
+  p_members bigint[] default '{}',
+  p_facility_id bigint default pg_temp.default_facility_id()
+)
 returns bigint
 language plpgsql
 as $$
 declare
   v_id bigint;
 begin
-  insert into public.groups (name, kind) values (pg_temp.unique_name(p_name), 'club') returning id into v_id;
-  insert into public.group_members (group_id, student_id) select v_id, unnest(p_members);
+  insert into public.groups (name, kind, facility_id) values (pg_temp.unique_name(p_name), 'club', p_facility_id) returning id into v_id;
+  insert into public.group_members (group_id, student_id, facility_id) select v_id, unnest(p_members), p_facility_id;
   return v_id;
 end;
 $$;
@@ -330,23 +382,25 @@ $$;
 -- Schedules' settings (schedules_settings) for this test. Pass only what the test depends on; null keeps the current value.
 -- The singleton row stays locked until the test's transaction ends.
 create function pg_temp.set_settings(
-  p_holiday_mode boolean default null
+  p_holiday_mode boolean default null,
+  p_facility_id bigint default pg_temp.default_facility_id()
 )
 returns void
 language sql
 as $$
   update public.schedules_settings set
     holiday_mode = coalesce(p_holiday_mode, holiday_mode)
-  where id = 1
+  where facility_id = p_facility_id
 $$;
 
--- A Student account: a User with the `student` role, linked to `p_student`. Returns the user's id.
+-- A Student account: a User with the `student` role, linked to `p_student` in its Facility. Returns the user's id.
 create function pg_temp.create_student_account(p_student bigint)
 returns uuid
 language plpgsql
 as $$
 declare
-  v_user uuid := pg_temp.create_user('student');
+  v_facility_id bigint := (select facility_id from public.students where id = p_student);
+  v_user        uuid := pg_temp.create_user('student', v_facility_id);
 begin
   update public.profiles set student_id = p_student where id = v_user;
   return v_user;
@@ -357,21 +411,31 @@ $$;
 -- Attendance fixtures.
 -- ─────────────────────────────────────────────────────────────
 -- A Roll call title at the end of the list. Returns its id.
-create function pg_temp.create_roll_call_title(p_name text default 'Roll call')
+create function pg_temp.create_roll_call_title(
+  p_name text default 'Roll call',
+  p_facility_id bigint default pg_temp.default_facility_id()
+)
 returns bigint
 language sql
 as $$
-  insert into public.roll_call_titles (name, position)
-  values (pg_temp.unique_name(p_name), (select coalesce(max(position), 0) + 1 from public.roll_call_titles))
+  insert into public.roll_call_titles (facility_id, name, position)
+  values (
+    p_facility_id,
+    pg_temp.unique_name(p_name),
+    (select coalesce(max(position), 0) + 1 from public.roll_call_titles where facility_id = p_facility_id)
+  )
   returning id
 $$;
 
 -- The id of a seeded Roll call mark: 'present', 'absent' or 'excused'.
-create function pg_temp.mark(p_key text)
+create function pg_temp.mark(
+  p_key text,
+  p_facility_id bigint default pg_temp.default_facility_id()
+)
 returns bigint
 language sql
 stable
-as $$ select id from public.roll_call_marks where key = p_key $$;
+as $$ select id from public.roll_call_marks where key = p_key and facility_id = p_facility_id $$;
 
 -- Starts a Roll call under `p_title` for `p_students` as a hand-picked selection, as the current
 -- user (act as staff first). Returns its id.

@@ -14,7 +14,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, inject } from "vitest";
 import type { Database } from "@/lib/database.types";
-import { GENERATED_PUBLIC_ID } from "@/lib/supabase";
+import { GENERATED_JOIN_CODE, GENERATED_PUBLIC_ID } from "@/lib/supabase";
 import { backdateRollCalls } from "./backdate";
 
 type Tables = Database["public"]["Tables"];
@@ -85,6 +85,7 @@ function must<T>(result: { data: T; error: { message: string } | null }, what: s
 export function setupFixtures() {
   const db = serviceClient();
   const created = {
+    facilities: [] as number[],
     users: [] as string[],
     students: [] as number[],
     groups: [] as number[],
@@ -117,14 +118,28 @@ export function setupFixtures() {
     if (created.holidayPeriods.length) note("holiday periods")(await db.from("holiday_periods").delete().in("id", created.holidayPeriods));
     if (created.cycles.length) note("cycles")(await db.from("cycles").delete().in("id", created.cycles));
     if (created.locations.length) note("locations")(await db.from("locations").delete().in("id", created.locations));
+    if (created.facilities.length) {
+      note("facility roll calls")(await db.from("roll_calls").delete().in("facility_id", created.facilities));
+      note("facility holiday periods")(await db.from("holiday_periods").delete().in("facility_id", created.facilities));
+      note("facility notifications")(await db.from("notifications").delete().in("facility_id", created.facilities));
+      note("facility scheduled notifications")(
+        await db.from("scheduled_notifications").delete().in("facility_id", created.facilities),
+      );
+      note("facility announcements")(await db.from("announcements").delete().in("facility_id", created.facilities));
+      note("facility duty plans")(await db.from("duty_plans").delete().in("facility_id", created.facilities));
+      note("facility duty types")(await db.from("duty_types").delete().in("facility_id", created.facilities));
+      note("facility duty areas")(await db.from("duty_areas").delete().in("facility_id", created.facilities));
+      note("facilities")(await db.from("facilities").delete().in("id", created.facilities));
+    }
     if (errors.length) throw new Error(`Fixture cleanup failed:\n${errors.join("\n")}`);
   });
 
-  async function group(kind: "group" | "club", name: string, members: number[]) {
+  async function group(kind: "group" | "club", name: string, members: number[], facilityId?: number) {
+    const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
     const row = must(
       await db
         .from("groups")
-        .insert({ name: uniqueName(name), kind, public_id: GENERATED_PUBLIC_ID })
+        .insert({ name: uniqueName(name), kind, facility_id: resolvedFacilityId, public_id: GENERATED_PUBLIC_ID })
         .select()
         .single(),
       `${kind} ${name}`,
@@ -132,14 +147,48 @@ export function setupFixtures() {
     created.groups.push(row.id);
     if (members.length) {
       must(
-        await db.from("group_members").insert(members.map((student_id) => ({ group_id: row.id, group_kind: kind, student_id }))).select(),
+        await db
+          .from("group_members")
+          .insert(
+            members.map((student_id) => ({
+              group_id: row.id,
+              group_kind: kind,
+              facility_id: resolvedFacilityId,
+              student_id,
+            })),
+          )
+          .select(),
         `${kind} ${name} members`,
       );
     }
     return row;
   }
 
-  async function user(role: Role, studentId: number | null = null): Promise<TestUser> {
+  let defaultFacilityIdPromise: Promise<number> | null = null;
+  function defaultFacilityId(): Promise<number> {
+    defaultFacilityIdPromise ??= (async () => {
+      const row = must(await db.from("facilities").select("id").order("id").limit(1).single(), "default facility");
+      return row.id;
+    })();
+    return defaultFacilityIdPromise;
+  }
+
+  async function studentFacilityId(studentId: number): Promise<number> {
+    const row = must(await db.from("students").select("facility_id").eq("id", studentId).single(), "student facility");
+    return row.facility_id;
+  }
+
+  async function user(
+    role: Role,
+    studentId: number | null = null,
+    facilityId?: number | null,
+  ): Promise<TestUser> {
+    const resolvedFacilityId =
+      role === "system_admin"
+        ? null
+        : facilityId === undefined
+          ? await defaultFacilityId()
+          : facilityId;
     const email = `int-${randomUUID()}@example.test`;
     const password = randomUUID();
     const { data, error } = await db.auth.admin.createUser({
@@ -151,7 +200,12 @@ export function setupFixtures() {
     if (error || !data.user) throw new Error(`Fixture user failed: ${error?.message ?? "no user"}`);
     created.users.push(data.user.id);
     must(
-      await db.from("profiles").update({ role, student_id: studentId }).eq("id", data.user.id).select().single(),
+      await db
+        .from("profiles")
+        .update({ role, student_id: studentId, facility_id: resolvedFacilityId })
+        .eq("id", data.user.id)
+        .select()
+        .single(),
       `${role} profile`,
     );
     return { id: data.user.id, email, password };
@@ -168,13 +222,16 @@ export function setupFixtures() {
       isActive = true,
       outsidePaused = false,
       travelMinutes = null,
+      facilityId,
     }: {
       firstName?: string;
       lastName?: string;
       isActive?: boolean;
       outsidePaused?: boolean;
       travelMinutes?: number | null;
+      facilityId?: number;
     } = {}): Promise<Row<"students">> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
       const row = must(
         await db
           .from("students")
@@ -184,6 +241,7 @@ export function setupFixtures() {
             is_active: isActive,
             outside_paused: outsidePaused,
             travel_minutes: travelMinutes,
+            facility_id: resolvedFacilityId,
             public_id: GENERATED_PUBLIC_ID,
           })
           .select()
@@ -195,37 +253,66 @@ export function setupFixtures() {
     },
 
     /** A Group (kind `group`), optionally with members. A Student is in at most one Group. */
-    group: (name = "Group", members: number[] = []): Promise<Row<"groups">> => group("group", name, members),
+    group: (name = "Group", members: number[] = [], facilityId?: number): Promise<Row<"groups">> =>
+      group("group", name, members, facilityId),
 
     /** A Club (a group with kind `club`, see docs/CONTEXT.md), optionally with members. */
-    club: (name = "Club", members: number[] = []): Promise<Row<"groups">> => group("club", name, members),
+    club: (name = "Club", members: number[] = [], facilityId?: number): Promise<Row<"groups">> =>
+      group("club", name, members, facilityId),
 
-    async location(name = "Location"): Promise<Row<"locations">> {
-      const row = must(await db.from("locations").insert({ name: uniqueName(name) }).select().single(), `location ${name}`);
+    async location(name = "Location", facilityId?: number): Promise<Row<"locations">> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      const row = must(
+        await db
+          .from("locations")
+          .insert({ name: uniqueName(name), facility_id: resolvedFacilityId })
+          .select()
+          .single(),
+        `location ${name}`,
+      );
       created.locations.push(row.id);
       return row;
     },
 
-    /** A system location (`facility` or `uni`), from the seed. */
-    async systemLocation(role: "facility" | "uni"): Promise<Row<"locations">> {
-      return must(await db.from("locations").select().eq("role", role).single(), `${role} location`);
+    /** A system location (`facility` or `uni`) in `facilityId` (default active Facility if omitted). */
+    async systemLocation(role: "facility" | "uni", facilityId?: number): Promise<Row<"locations">> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      return must(
+        await db.from("locations").select().eq("role", role).eq("facility_id", resolvedFacilityId).single(),
+        `${role} location`,
+      );
     },
 
     /**
-     * The current Schedules settings (holiday mode, Uni plans expected from). Read-only on purpose:
-     * the settings are shared with every other run, so tests adapt to them instead of changing them.
+     * The current Schedules settings (holiday mode, Uni plans expected from) for `facilityId`
+     * (default active Facility if omitted). Read-only on purpose: default-Facility settings are
+     * shared with every other run, so tests adapt to them instead of changing them.
      */
-    async settings(): Promise<Row<"schedules_settings">> {
-      return must(await db.from("schedules_settings").select().single(), "settings");
+    async settings(facilityId?: number): Promise<Row<"schedules_settings">> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      return must(
+        await db.from("schedules_settings").select().eq("facility_id", resolvedFacilityId).single(),
+        "settings",
+      );
     },
 
     /**
-     * A Holiday period, days as "YYYY-MM-DD". Periods are shared with every other run and put
-     * Holiday mode in effect, so tests use days far from today.
+     * A Holiday period, days as "YYYY-MM-DD". Periods in the default Facility are shared with every
+     * other run and put Holiday mode in effect, so tests use days far from today.
      */
-    async holidayPeriod(firstDay: string, lastDay: string, name: string | null = null): Promise<Row<"holiday_periods">> {
+    async holidayPeriod(
+      firstDay: string,
+      lastDay: string,
+      name: string | null = null,
+      facilityId?: number,
+    ): Promise<Row<"holiday_periods">> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
       const row = must(
-        await db.from("holiday_periods").insert({ first_day: firstDay, last_day: lastDay, name }).select().single(),
+        await db
+          .from("holiday_periods")
+          .insert({ first_day: firstDay, last_day: lastDay, name, facility_id: resolvedFacilityId })
+          .select()
+          .single(),
         "holiday period",
       );
       created.holidayPeriods.push(row.id);
@@ -236,9 +323,10 @@ export function setupFixtures() {
      * A Cycle, days as "YYYY-MM-DD". Cycles are shared with every other run and may not overlap
      * (and alter Attendance defaults when covering today), so tests use isolated far-future dates.
      */
-    async cycle(firstDay: string, lastDay: string): Promise<Row<"cycles">> {
+    async cycle(firstDay: string, lastDay: string, facilityId?: number): Promise<Row<"cycles">> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
       const row = must(
-        await db.from("cycles").insert({ first_day: firstDay, last_day: lastDay }).select().single(),
+        await db.from("cycles").insert({ first_day: firstDay, last_day: lastDay, facility_id: resolvedFacilityId }).select().single(),
         "cycle",
       );
       created.cycles.push(row.id);
@@ -348,11 +436,20 @@ export function setupFixtures() {
      * A Roll call title, at the end of the list. Roll calls started under it are deleted with it,
      * so a test that starts its Roll calls under its own titles leaves nothing behind.
      */
-    async rollCallTitle(name = "Roll call", { retired = false } = {}): Promise<Row<"roll_call_titles">> {
+    async rollCallTitle(
+      name = "Roll call",
+      { retired = false, facilityId }: { retired?: boolean; facilityId?: number } = {},
+    ): Promise<Row<"roll_call_titles">> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
       const row = must(
         await db
           .from("roll_call_titles")
-          .insert({ name: uniqueName(name), position: 1000 + created.rollCallTitles.length, retired_at: retired ? new Date().toISOString() : null })
+          .insert({
+            name: uniqueName(name),
+            position: 1000 + created.rollCallTitles.length,
+            retired_at: retired ? new Date().toISOString() : null,
+            facility_id: resolvedFacilityId,
+          })
           .select()
           .single(),
         `roll call title ${name}`,
@@ -362,7 +459,11 @@ export function setupFixtures() {
     },
 
     /** A Roll call mark at the end of the list. Use it only in Roll calls under `rollCallTitle`s. */
-    async rollCallMark(name = "Late", { color = "#7c3aed", retired = false } = {}): Promise<Row<"roll_call_marks">> {
+    async rollCallMark(
+      name = "Late",
+      { color = "#7c3aed", retired = false, facilityId }: { color?: string; retired?: boolean; facilityId?: number } = {},
+    ): Promise<Row<"roll_call_marks">> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
       const row = must(
         await db
           .from("roll_call_marks")
@@ -372,6 +473,7 @@ export function setupFixtures() {
             color,
             position: 1000 + created.rollCallMarks.length,
             retired_at: retired ? new Date().toISOString() : null,
+            facility_id: resolvedFacilityId,
           })
           .select()
           .single(),
@@ -386,47 +488,107 @@ export function setupFixtures() {
      * started at `startedAt`: for reads of saved marks from outside Attendance, such as student Home.
      */
     async savedRollCall(studentId: number, markId: number, startedAt: string): Promise<number> {
+      const resolvedFacilityId = await studentFacilityId(studentId);
       const title = must(
-        await db.from("roll_call_titles").insert({ name: uniqueName("Saved"), position: 1000 + created.rollCallTitles.length }).select().single(),
+        await db
+          .from("roll_call_titles")
+          .insert({ name: uniqueName("Saved"), position: 1000 + created.rollCallTitles.length, facility_id: resolvedFacilityId })
+          .select()
+          .single(),
         "roll call title",
       );
       created.rollCallTitles.push(title.id);
       const { id } = must(
-        await db.from("roll_calls").insert({ title_id: title.id, public_id: GENERATED_PUBLIC_ID }).select("id").single(),
+        await db
+          .from("roll_calls")
+          .insert({ title_id: title.id, public_id: GENERATED_PUBLIC_ID, facility_id: resolvedFacilityId })
+          .select("id")
+          .single(),
         "roll call",
       );
-      must(await db.from("roll_call_students").insert({ roll_call_id: id, student_id: studentId, mark_id: markId }).select(), "roll call student");
+      must(
+        await db
+          .from("roll_call_students")
+          .insert({ roll_call_id: id, student_id: studentId, mark_id: markId, facility_id: resolvedFacilityId })
+          .select(),
+        "roll call student",
+      );
       must(await db.from("roll_calls").update({ status: "saved" }).eq("id", id).select(), "saved roll call");
       backdateRollCalls({ [id]: startedAt });
       return id;
     },
 
-    /** The seeded Roll call marks (present, absent, excused), by key. */
-    async seededMarks(): Promise<Record<"present" | "absent" | "excused", Row<"roll_call_marks">>> {
-      const rows = must(await db.from("roll_call_marks").select().not("key", "is", null), "seeded marks");
+    /** The seeded Roll call marks (present, absent, excused), by key, for `facilityId` (default active Facility if omitted). */
+    async seededMarks(facilityId?: number): Promise<Record<"present" | "absent" | "excused", Row<"roll_call_marks">>> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      const rows = must(
+        await db.from("roll_call_marks").select().eq("facility_id", resolvedFacilityId).not("key", "is", null),
+        "seeded marks",
+      );
       return Object.fromEntries(rows.map((m) => [m.key, m])) as Record<"present" | "absent" | "excused", Row<"roll_call_marks">>;
     },
 
-    /** A staff User. Sign in with `signIn`. */
-    staff: (): Promise<TestUser> => user("staff"),
+    /** A Facility (boarding house). The name gets a random suffix, and its default Duty area is seeded. */
+    async facility({
+      name = "Facility",
+      isActive = true,
+    }: {
+      name?: string;
+      isActive?: boolean;
+    } = {}): Promise<Row<"facilities">> {
+      const row = must(
+        await db
+          .from("facilities")
+          .insert({
+            name: uniqueName(name),
+            is_active: isActive,
+            public_id: GENERATED_PUBLIC_ID,
+            join_code: GENERATED_JOIN_CODE,
+          })
+          .select()
+          .single(),
+        `facility ${name}`,
+      );
+      created.facilities.push(row.id);
+      const { error: schedulesSeedErr } = await db.rpc("schedules_seed_facility", { p_facility_id: row.id });
+      if (schedulesSeedErr) throw new Error(`Fixture facility ${name} schedules seed failed: ${schedulesSeedErr.message}`);
+      const { error: attendanceSeedErr } = await db.rpc("attendance_seed_facility", { p_facility_id: row.id });
+      if (attendanceSeedErr) throw new Error(`Fixture facility ${name} attendance seed failed: ${attendanceSeedErr.message}`);
+      const { error: dutiesSeedErr } = await db.rpc("duties_seed_facility", { p_facility_id: row.id });
+      if (dutiesSeedErr) throw new Error(`Fixture facility ${name} duties seed failed: ${dutiesSeedErr.message}`);
+      return row;
+    },
 
-    /** An admin User. Sign in with `signIn`. */
-    admin: (): Promise<TestUser> => user("admin"),
+    /** A staff User in `facilityId` (default active Facility if omitted). Sign in with `signIn`. */
+    staff: (facilityId?: number): Promise<TestUser> => user("staff", null, facilityId),
+
+    /** A Facility admin User in `facilityId` (default active Facility if omitted). Sign in with `signIn`. */
+    facilityAdmin: (facilityId?: number): Promise<TestUser> => user("facility_admin", null, facilityId),
+
+    /** A platform-only System admin User (`facility_id` always null). Sign in with `signIn`. */
+    systemAdmin: (): Promise<TestUser> => user("system_admin", null, null),
 
     /** A Student account: a User with the `student` role, linked to an active Student. */
-    studentAccount: (studentId: number): Promise<TestUser> => user("student", studentId),
+    async studentAccount(studentId: number, facilityId?: number): Promise<TestUser> {
+      const resolvedFacilityId = facilityId ?? (await studentFacilityId(studentId));
+      return user("student", studentId, resolvedFacilityId);
+    },
 
     /**
      * A Roll call taker (ADR 0008): a Student account linked to `studentId` (an active Student)
      * that holds the grant. Withdraw it, or deactivate the Student, through `db`.
      */
-    async rollCallTaker(studentId: number): Promise<TestUser> {
-      const account = await user("student", studentId);
+    async rollCallTaker(studentId: number, facilityId?: number): Promise<TestUser> {
+      const resolvedFacilityId = facilityId ?? (await studentFacilityId(studentId));
+      const account = await user("student", studentId, resolvedFacilityId);
       must(await db.from("profiles").update({ roll_call_taker: true }).eq("id", account.id).select().single(), "roll call taker grant");
       return account;
     },
 
-    /** A User still waiting for access: the `pending` role, no linked Student. */
-    pendingUser: (): Promise<TestUser> => user("pending"),
+    /** A User still waiting for access: the `pending` role attached to `facilityId` (default active Facility if omitted). */
+    pendingUser: (facilityId?: number | null): Promise<TestUser> => user("pending", null, facilityId),
+
+    /** A newly signed-in `pending` User with no Facility attached (`facility_id` is null). */
+    unassignedPendingUser: (): Promise<TestUser> => user("pending", null, null),
   };
 }

@@ -1,6 +1,7 @@
 // The Core Admin User and role management module (see docs/CONTEXT.md, "User" and "Student
 // account"): listing accounts with Student-link suggestions, counting pending Users, applying
-// ordered role/link changes with partial-batch progress for Undo, and deleting pending Users.
+// ordered role/link changes with partial-batch progress for Undo, and removing pending Users
+// from the Facility.
 //
 //   import * as users from "@/lib/users";
 //   const overview = await users.listForAdmin(supabase);
@@ -8,10 +9,10 @@
 //
 // Every function takes the caller's Supabase client: RLS and database functions decide who may
 // read or change Users (`profiles` admin update policy, `keep_one_admin()`, `keep_student_link()`,
-// `delete_pending_user()`). Untrusted inputs are validated here and SQLSTATE contracts are mapped
-// to UserErrors.
+// `remove_pending_user_from_facility()`). Untrusted inputs are validated here and SQLSTATE contracts
+// are mapped to UserErrors.
 import "server-only";
-import { type Role, isRole } from "@/lib/access";
+import { type Role, isFacilityAdminRole, isRole } from "@/lib/access";
 import { UserError, check, idArg, throwFor } from "@/lib/action";
 import { foldForSearch } from "@/lib/search";
 import type { Supabase } from "@/lib/supabase";
@@ -31,9 +32,9 @@ const ROLL_CALL_TAKER_ERRORS = {
   "23514": "errors.rollCallTakerNotStudent",
 } as const;
 
-const DELETE_PENDING_ERRORS = {
-  P0002: "errors.userAlreadyDeleted",
-  "55000": "errors.userNotPending",
+const REMOVE_PENDING_ERRORS = {
+  P0002: "errors.userAlreadyRemoved",
+  "55000": "errors.userNotPendingInFacility",
 } as const;
 
 /** One account's new role; `studentId` is the linked Student for student accounts, else null. */
@@ -121,7 +122,7 @@ function parseRoleChange(value: unknown): RoleChange {
   if (!value || typeof value !== "object") throw new UserError("errors.invalidRole");
   const { id, role, studentId } = value as Record<string, unknown>;
   const validId = parseUuid(id, "errors.invalidRole");
-  if (typeof role !== "string" || !isRole(role)) throw new UserError("errors.invalidRole");
+  if (typeof role !== "string" || !isRole(role) || role === "system_admin") throw new UserError("errors.invalidRole");
   // A Student account is linked to one Student; the database clears the link for other roles.
   if (role !== "student") return { id: validId, role, studentId: null };
   // An unlinked Student account would just sit in the waiting room.
@@ -138,7 +139,7 @@ export function parseRoleChanges(changes: unknown, actorId?: string): RoleChange
     throw new UserError("errors.invalidSelection");
   }
   const parsed = changes.map(parseRoleChange);
-  if (actorId && parsed.some((c) => c.id === actorId && c.role !== "admin")) {
+  if (actorId && parsed.some((c) => c.id === actorId && !isFacilityAdminRole(c.role))) {
     throw new UserError("errors.ownAdminRole");
   }
   return parsed;
@@ -252,11 +253,12 @@ export async function setRollCallTaker(supabase: Supabase, id: unknown, on: unkn
 }
 
 /**
- * Deletes a pending User entirely (their sign-in record and profile); see delete_pending_user().
- * If they sign in again they start over as a new pending User. There is no undo.
+ * Removes a pending User from the caller's Facility by clearing `facility_id` while keeping their
+ * sign-in record and `pending` role so they can enter another Facility code in the waiting room;
+ * see remove_pending_user_from_facility().
  */
-export async function deletePending(supabase: Supabase, id: unknown): Promise<void> {
+export async function removePendingFromFacility(supabase: Supabase, id: unknown): Promise<void> {
   const userId = parseUuid(id, "errors.invalidSelection");
-  const { error } = await supabase.rpc("delete_pending_user", { p_id: userId });
-  throwFor(error, DELETE_PENDING_ERRORS);
+  const { error } = await supabase.rpc("remove_pending_user_from_facility", { p_id: userId });
+  throwFor(error, REMOVE_PENDING_ERRORS);
 }

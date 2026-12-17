@@ -5,7 +5,7 @@ do $$
 declare
   v_staff1       uuid := pg_temp.create_user('staff');
   v_staff2       uuid := pg_temp.create_user('staff');
-  v_admin        uuid := pg_temp.create_user('admin');
+  v_admin        uuid := pg_temp.create_user('facility_admin');
   v_pending      uuid := pg_temp.create_user('pending');
   v_unlinked     uuid := pg_temp.create_user('student');
 
@@ -459,8 +459,8 @@ begin
   -- Create an expired announcement (backdated as owner, simulating yesterday's expiry).
   perform pg_temp.act_as_owner();
   alter table public.announcements disable trigger check_announcement_show_until;
-  insert into public.announcements (title, body, audience_type, show_until)
-  values ('Yesterday notice', 'Already expired.', 'everyone', v_today_berlin - 1)
+  insert into public.announcements (facility_id, title, body, audience_type, show_until)
+  values (pg_temp.default_facility_id(), 'Yesterday notice', 'Already expired.', 'everyone', v_today_berlin - 1)
   returning id into v_ann_expired;
   alter table public.announcements enable trigger check_announcement_show_until;
 
@@ -589,11 +589,11 @@ begin
   -- Fall back: 2026-10-25 switches CEST (UTC+2) -> CET (UTC+1) at 03:00,
   -- so 2026-10-25 23:59:59 Berlin is 2026-10-25 22:59:59 UTC and 2026-10-26 00:00:00 Berlin is 2026-10-25 23:00:00 UTC.
   alter table public.announcements disable trigger check_announcement_show_until;
-  insert into public.announcements (title, body, audience_type, show_until)
-  values ('Spring DST notice', 'Ends on spring DST day.', 'everyone', date '2026-03-29')
+  insert into public.announcements (facility_id, title, body, audience_type, show_until)
+  values (pg_temp.default_facility_id(), 'Spring DST notice', 'Ends on spring DST day.', 'everyone', date '2026-03-29')
   returning id into v_ann_dst_spr;
-  insert into public.announcements (title, body, audience_type, show_until)
-  values ('Autumn DST notice', 'Ends on autumn DST day.', 'everyone', date '2026-10-25')
+  insert into public.announcements (facility_id, title, body, audience_type, show_until)
+  values (pg_temp.default_facility_id(), 'Autumn DST notice', 'Ends on autumn DST day.', 'everyone', date '2026-10-25')
   returning id into v_ann_dst_aut;
   alter table public.announcements enable trigger check_announcement_show_until;
 

@@ -24,10 +24,13 @@ select pg_temp.add_uni_entry(pg_temp.fx('ada'), 1, '08:00', '10:00', 'Analysis')
 select pg_temp.add_exception(pg_temp.fx('bo'), '2026-12-21 08:30 Europe/Berlin', '2026-12-21 09:00 Europe/Berlin',
                              pg_temp.fx('doctor'), 'Doctor');
 
-insert into public.holiday_periods (first_day, last_day, name) values ('2026-12-21', '2027-01-03', 'Christmas break');
+insert into public.holiday_periods (facility_id, first_day, last_day, name)
+values (pg_temp.default_facility_id(), '2026-12-21', '2027-01-03', 'Christmas break');
 select pg_temp.remember('xmas', (select id from public.holiday_periods where name = 'Christmas break'));
-insert into public.holiday_periods (first_day, last_day) values ('2027-03-22', '2027-03-29');
-insert into public.holiday_periods (first_day, last_day) values ('2026-12-08', '2026-12-08');
+insert into public.holiday_periods (facility_id, first_day, last_day)
+values (pg_temp.default_facility_id(), '2027-03-22', '2027-03-29');
+insert into public.holiday_periods (facility_id, first_day, last_day)
+values (pg_temp.default_facility_id(), '2026-12-08', '2026-12-08');
 
 -- Where ada is at an instant: her source there.
 create function pg_temp.ada_at(p_at timestamptz) returns text language sql stable
@@ -174,7 +177,8 @@ select pg_temp.assert_rows(
 
 -- Overlapping periods are allowed; the one that started first is named.
 select pg_temp.act_as_owner();
-insert into public.holiday_periods (first_day, last_day, name) values ('2026-12-28', '2027-01-06', 'Overlap');
+insert into public.holiday_periods (facility_id, first_day, last_day, name)
+values (pg_temp.default_facility_id(), '2026-12-28', '2027-01-06', 'Overlap');
 select pg_temp.act_as_staff();
 select pg_temp.assert_eq((select period_id from public.holiday_at('2027-01-02 12:00 Europe/Berlin')), pg_temp.fx('xmas'),
   'holiday_at: of overlapping periods, the one that started first is named');

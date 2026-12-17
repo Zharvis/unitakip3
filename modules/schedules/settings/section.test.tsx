@@ -47,7 +47,7 @@ beforeEach(() => {
   state.sent.length = 0;
 });
 
-async function settings(role: "admin" | "staff" = "admin") {
+async function settings(role: "facility_admin" | "staff" = "facility_admin") {
   const props = { supabase: {}, i18n: testI18n(), viewer: { role } } as unknown as SettingsSectionProps;
   render(<SettingsEditorScope>{await SchedulesSettings(props)}</SettingsEditorScope>);
   return userEvent.setup();

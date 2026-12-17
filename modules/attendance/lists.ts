@@ -93,13 +93,14 @@ const ERRORS: Record<Table, Record<string, UserError["key"]>> = {
 
 /** A mark's code, weight and Mark links break their own constraints, told apart from the name's by their names. */
 const MARK_ERRORS: { code: string; constraint: string; key: UserError["key"] }[] = [
-  { code: "23505", constraint: "roll_call_marks_code_idx", key: "attendance.errors.codeTaken" },
+  { code: "23505", constraint: "roll_call_marks_facility_code_idx", key: "attendance.errors.codeTaken" },
   { code: "23514", constraint: "roll_call_marks_code_check", key: "attendance.errors.codeInvalid" },
   { code: "23514", constraint: "roll_call_marks_weight_check", key: "attendance.errors.weightInvalid" },
   { code: "23514", constraint: "roll_call_marks_fixed_weight", key: "attendance.errors.weightFixed" },
   // A mark's edit sets its Mark links too (`updateMark`).
-  { code: "23505", constraint: "roll_call_mark_locations_location_id_key", key: "attendance.errors.locationLinked" },
-  { code: "23503", constraint: "roll_call_mark_locations_location_id_fkey", key: "errors.invalidSelection" },
+  { code: "23505", constraint: "roll_call_mark_locations_facility_location_key", key: "attendance.errors.locationLinked" },
+  { code: "23503", constraint: "roll_call_mark_locations_location_facility_fkey", key: "errors.invalidSelection" },
+  { code: "23503", constraint: "roll_call_mark_locations_mark_facility_fkey", key: "errors.invalidSelection" },
 ];
 
 function throwListError(table: Table, error: { message: string; code?: string; details?: string | null } | null) {
@@ -251,7 +252,7 @@ export const isMarkWeight = (weight: unknown): weight is number | null => weight
  * only: for anyone else RLS hides the row, and this is null rather than an error.
  */
 export async function rateLevels(supabase: Supabase): Promise<Levels | null> {
-  const { data } = check(await supabase.from("attendance_settings").select("yellow_from, green_from").eq("id", 1).maybeSingle());
+  const { data } = check(await supabase.from("attendance_settings").select("yellow_from, green_from").maybeSingle());
   return data && levelsOf(data);
 }
 
@@ -267,8 +268,8 @@ export async function setRateLevels(supabase: Supabase, levels: Levels): Promise
   const { data, error } = await supabase
     .from("attendance_settings")
     .update({ yellow_from: levels.lower, green_from: levels.upper })
-    .eq("id", 1)
-    .select("id");
+    .gt("facility_id", 0)
+    .select("facility_id");
   if (error?.code === "23514") throw new UserError("attendance.errors.levelsInvalid");
   check({ data, error });
   if (!data?.length) throw new UserError("errors.forbidden");

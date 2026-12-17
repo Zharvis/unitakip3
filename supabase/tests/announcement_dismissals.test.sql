@@ -11,10 +11,10 @@ declare
   v_everyone bigint;
   v_chess    bigint;
 begin
-  insert into public.announcements (title, body, audience_type)
-    values ('House rules', 'Quiet after 22:00.', 'everyone') returning id into v_everyone;
-  insert into public.announcements (title, body, audience_type, group_id)
-    values ('Chess night', 'Bring a board.', 'group', v_club) returning id into v_chess;
+  insert into public.announcements (facility_id, title, body, audience_type)
+    values (pg_temp.default_facility_id(), 'House rules', 'Quiet after 22:00.', 'everyone') returning id into v_everyone;
+  insert into public.announcements (facility_id, title, body, audience_type, group_id)
+    values (pg_temp.default_facility_id(), 'Chess night', 'Bring a board.', 'group', v_club) returning id into v_chess;
 
   perform pg_temp.act_as_anon();
   perform pg_temp.assert_raises(
@@ -49,7 +49,7 @@ begin
   perform pg_temp.assert_raises(
     format('insert into public.announcement_dismissals (announcement_id) values (%s)', v_everyone),
     'staff cannot dismiss an Announcement', '42501');
-  perform pg_temp.act_as_admin();
+  perform pg_temp.act_as_facility_admin();
   perform pg_temp.assert_raises(
     format('insert into public.announcement_dismissals (announcement_id) values (%s)', v_everyone),
     'an admin cannot dismiss an Announcement', '42501');

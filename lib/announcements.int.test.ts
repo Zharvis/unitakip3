@@ -25,7 +25,7 @@ describe("Core Announcements server DAL", () => {
   it("creates and lists announcements newest first with author names and Group/Club metadata across roles", async () => {
     const staff = await fx.staff();
     const otherStaff = await fx.staff();
-    const admin = await fx.admin();
+    const admin = await fx.facilityAdmin();
     const pending = await fx.pendingUser();
 
     // Give the posting staff member a distinctive display name so we verify Student resolution
@@ -198,7 +198,13 @@ describe("Core Announcements server DAL", () => {
     });
     if (createErr || !createdUser.user) throw new Error(`Disposable staff failed: ${createErr?.message}`);
     const tempStaff = { id: createdUser.user.id, email, password };
-    await fx.db.from("profiles").update({ role: "staff", full_name: "Temporary Staff" }).eq("id", tempStaff.id);
+    const { data: fac, error: facErr } = await fx.db.from("facilities").select("id").order("id").limit(1).single();
+    if (facErr || !fac) throw new Error(`Default facility lookup failed: ${facErr?.message}`);
+    const { error: profErr } = await fx.db
+      .from("profiles")
+      .update({ role: "staff", full_name: "Temporary Staff", facility_id: fac.id })
+      .eq("id", tempStaff.id);
+    if (profErr) throw new Error(`Disposable staff profile update failed: ${profErr.message}`);
     let tempStaffDeleted = false;
 
     try {
@@ -461,7 +467,7 @@ describe("Core Announcements server DAL", () => {
   it("edits an announcement in place by another staff member or admin without re-notifying, and denies students", async () => {
     const author = await fx.staff();
     const otherStaff = await fx.staff();
-    const admin = await fx.admin();
+    const admin = await fx.facilityAdmin();
     const student = await fx.student({ firstName: "Marie" });
     const studentUser = await fx.studentAccount(student.id);
 
@@ -551,7 +557,7 @@ describe("Core Announcements server DAL", () => {
   it("removes announcements by another staff member or admin and denies deletion to students", async () => {
     const author = await fx.staff();
     const otherStaff = await fx.staff();
-    const admin = await fx.admin();
+    const admin = await fx.facilityAdmin();
     const student = await fx.student({ firstName: "Nikola" });
     const studentUser = await fx.studentAccount(student.id);
     const group = await fx.group("AnnDeleteGroup", [student.id]);

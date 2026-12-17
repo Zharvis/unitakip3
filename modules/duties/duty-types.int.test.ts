@@ -18,7 +18,7 @@ let studentClient: UserClient;
 
 beforeAll(async () => {
   const [adminUser, staffUser, student] = await Promise.all([
-    fx.admin(),
+    fx.facilityAdmin(),
     fx.staff(),
     fx.student({ firstName: "Ada", lastName: "Duties" }),
   ]);

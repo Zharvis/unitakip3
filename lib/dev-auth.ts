@@ -11,7 +11,8 @@ export function isLocalSupabase() {
 
 /** The seeded dev logins (supabase/seed.sql), picked from the dropdown on /login by key. */
 export const devLogins = [
-  { key: "admin", label: "Dev Admin (admin)", email: "admin@example.test", password: "admin" },
+  { key: "facility_admin", label: "Dev Facility Admin (facility_admin)", email: "admin@example.test", password: "admin" },
+  { key: "system_admin", label: "Dev System Admin (system_admin)", email: "system@example.test", password: "system" },
   { key: "staff", label: "Dev Staff (staff)", email: "staff@example.test", password: "staff" },
   { key: "student", label: "Mia Hoffmann (student)", email: "student@example.test", password: "student" },
 ] as const;

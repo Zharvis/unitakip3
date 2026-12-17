@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { requireAdmin } from "@/lib/auth";
+import { requireFacilityAdmin } from "@/lib/auth";
 import { errorToMessage, runAction } from "@/lib/action";
 import * as users from "@/lib/users";
 import type { Message } from "@/lib/i18n/core";
@@ -16,7 +16,7 @@ export type RolesResult = { done: string[]; error?: Message };
 export async function setRoles(changes: unknown): Promise<RolesResult> {
   const done: string[] = [];
   try {
-    const { supabase, staff } = await requireAdmin();
+    const { supabase, staff } = await requireFacilityAdmin();
     const res = await users.setRoles(supabase, staff.id, changes);
     done.push(...res.done);
     return res.error ? { done, error: errorToMessage(res.error) } : { done };
@@ -33,7 +33,7 @@ export type RollCallTakerResult = { error?: Message };
 /** Grants (`on`) or withdraws Roll call taker on a Student account (ADR 0008). */
 export async function setRollCallTaker(id: unknown, on: unknown): Promise<RollCallTakerResult> {
   const res = await runAction(async () => {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireFacilityAdmin();
     try {
       await users.setRollCallTaker(supabase, id, on);
     } finally {
@@ -43,19 +43,19 @@ export async function setRollCallTaker(id: unknown, on: unknown): Promise<RollCa
   return res?.error ? { error: res.error } : {};
 }
 
-export type DeleteResult = { error?: Message };
+export type RemoveFromFacilityResult = { error?: Message };
 
 /**
- * Deletes a pending User entirely (their sign-in record and profile); see delete_pending_user().
- * If they sign in again they start over as a new pending User. There is no undo.
+ * Removes a pending User from the caller's Facility by clearing `facility_id` while preserving
+ * their sign-in record and `pending` role so they can enter another Facility code.
  */
-export async function deletePendingUser(id: unknown): Promise<DeleteResult> {
+export async function removePendingUserFromFacility(id: unknown): Promise<RemoveFromFacilityResult> {
   const res = await runAction(async () => {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireFacilityAdmin();
     try {
-      await users.deletePending(supabase, id);
+      await users.removePendingFromFacility(supabase, id);
     } finally {
-      // Also after "already deleted" or "not pending": the list must catch up with the other admin.
+      // Also after "already removed" or "not pending": the list must catch up with the other admin.
       refresh();
     }
   });

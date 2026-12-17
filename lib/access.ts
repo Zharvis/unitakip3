@@ -23,19 +23,49 @@ export function isRole(value: unknown): value is Role {
   return (ROLES as readonly unknown[]).includes(value);
 }
 
-/** Roles that may use the staff app. `pending` waits for approval; students get their Home instead. */
+/** Roles that may use the staff app. `pending` waits for approval; students get their Home instead; `system_admin` uses `/system`. */
 export function hasAppAccess(role: Role) {
-  return role === "staff" || role === "admin";
+  return role === "staff" || role === "facility_admin";
+}
+
+/** True when `role` holds Facility admin privileges (`facility_admin`). */
+export function isFacilityAdminRole(role: Role) {
+  return role === "facility_admin";
 }
 
 /**
- * Where a user belongs: staff on Home (`/home`), Student accounts (`studentId` is their linked,
- * active Student) on their own Home (`/me`), everyone else in the waiting room.
+ * Where a user belongs: System admins on `/system`, users without an active Facility in the waiting
+ * room (`/waiting`), staff/Facility admins in an active Facility on Home (`/home`), active linked
+ * Student accounts on their own Home (`/me`), and everyone else in the waiting room.
  */
-export function homePath(user: { role: Role; studentId: number | null }) {
+export function homePath(user: { role: Role; studentId: number | null; facilityActive: boolean }) {
+  if (user.role === "system_admin") return "/system";
+  if (!user.facilityActive) return "/waiting";
   if (hasAppAccess(user.role)) return "/home";
   if (user.studentId !== null) return "/me";
   return "/waiting";
+}
+
+/**
+ * Reads a signed-in User's landing target input from `profiles` and `facilities`.
+ * Returns null when the profile row does not exist yet.
+ */
+export async function readLandingInput(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<{ role: Role; studentId: number | null; facilityActive: boolean } | null> {
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role, facilities(is_active)")
+    .eq("id", userId)
+    .maybeSingle();
+  if (!profile) return null;
+  const studentId = await linkedStudentId(supabase, profile.role);
+  return {
+    role: profile.role,
+    studentId,
+    facilityActive: profile.facilities?.is_active ?? false,
+  };
 }
 
 // Legacy-URL redirects, kept for old links: My week (a Schedules page) once lived at `/my-week`,

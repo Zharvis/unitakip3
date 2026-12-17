@@ -3,7 +3,7 @@
 -- admin), and authorship triggers.
 
 -- Seed a test Cycle as owner and prepare one active and one deactivated Student account.
-insert into public.cycles (first_day, last_day) values ('2099-01-05', '2099-01-31');
+insert into public.cycles (facility_id, first_day, last_day) values (pg_temp.default_facility_id(), '2099-01-05', '2099-01-31');
 select pg_temp.remember('jan', (select id from public.cycles where first_day = '2099-01-05'));
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'Cycle'));
 select pg_temp.remember('inactive_s', pg_temp.create_student('Inactive', 'Cycle'));
@@ -77,7 +77,7 @@ select pg_temp.assert_eq(
 );
 
 -- Admins add (multi-day, single-day, gaps, adjacent days), edit in place without self-collision, and delete.
-select pg_temp.act_as_admin() as admin \gset
+select pg_temp.act_as_facility_admin() as admin \gset
 select pg_temp.act_as_staff() as other_user \gset
 select pg_temp.act_as(:'admin');
 
