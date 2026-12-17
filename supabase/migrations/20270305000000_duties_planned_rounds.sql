@@ -539,3 +539,49 @@ $$;
 
 revoke execute on function public.unschedule_planned_round(bigint, timestamptz) from public, anon;
 grant execute on function public.unschedule_planned_round(bigint, timestamptz) to authenticated;
+
+-- Publishes a Planned round at once, exactly like publishing the draft: the active plan is archived,
+-- the round becomes active at the current time with the caller as publisher, and the active Students
+-- whose Duties changed are returned for the app to notify.
+create function public.publish_planned_round_now(p_plan_id bigint, p_expected_updated_at timestamptz)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_plan           public.duty_plans%rowtype := public.lock_planned_round_for_staff(p_plan_id, p_expected_updated_at);
+  v_published_at   timestamptz := clock_timestamp();
+  v_prev_active_id bigint;
+  v_changes        jsonb;
+begin
+  select id into v_prev_active_id
+  from public.duty_plans
+  where facility_id = v_plan.facility_id and status = 'active'
+  for update;
+
+  v_changes := public.duty_plan_student_changes(
+    public.duty_plan_student_sets(v_prev_active_id),
+    public.duty_plan_student_sets(v_plan.id)
+  );
+
+  perform set_config('duties.privileged_op', 'publish', true);
+  if v_prev_active_id is not null then
+    update public.duty_plans set status = 'archived'
+    where id = v_prev_active_id and facility_id = v_plan.facility_id;
+  end if;
+  update public.duty_plans
+  set status = 'active', published_at = v_published_at, published_by = auth.uid()
+  where id = v_plan.id and facility_id = v_plan.facility_id;
+  perform set_config('duties.privileged_op', '', true);
+
+  return jsonb_build_object(
+    'plan_id', v_plan.id,
+    'archived_plan_id', v_prev_active_id,
+    'changed_students', public.duty_changes_for_active_students(v_changes)
+  );
+end;
+$$;
+
+revoke execute on function public.publish_planned_round_now(bigint, timestamptz) from public, anon;
+grant execute on function public.publish_planned_round_now(bigint, timestamptz) to authenticated;

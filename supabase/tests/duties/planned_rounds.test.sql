@@ -223,3 +223,27 @@ select pg_temp.assert_eq(
   'draft - -',
   'the unscheduled round is the shared draft again, with no publish time'
 );
+
+-- Publish now: a Planned round is published at once like a manual publish, notifying changed Students.
+select public.schedule_duty_plan_draft('2099-06-01 00:00+00');
+select pg_temp.act_as_owner();
+delete from public.scheduled_notifications where module = 'duties';
+select pg_temp.act_as(:'staff1');
+select pg_temp.assert_eq(
+  (select array_agg((e ->> 'student_id')::bigint order by (e ->> 'student_id')::bigint)
+   from jsonb_array_elements(public.publish_planned_round_now(
+     pg_temp.fx('round_d'), (select updated_at from public.duty_plans where id = pg_temp.fx('round_d'))
+   ) -> 'changed_students') e),
+  array[pg_temp.fx('ada'), pg_temp.fx('cy')]::bigint[],
+  'Publish now returns the Students whose Duties changed (Ada loses Kitchen, Cy gains it), for the app to notify'
+);
+select pg_temp.assert_eq(
+  (select status::text || ' ' || (published_at >= now())::text from public.duty_plans where id = pg_temp.fx('round_d')),
+  'active true',
+  'Publish now makes the round active with the current time as its publish time'
+);
+select pg_temp.assert_eq(
+  (select status::text from public.duty_plans where id = pg_temp.fx('round_c')),
+  'archived',
+  'the previously active plan is archived'
+);
