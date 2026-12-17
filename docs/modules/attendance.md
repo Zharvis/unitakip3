@@ -139,7 +139,9 @@ the Roll call taker grant. Staff reach the Report from the Roll calls page throu
 above the list (the staff Home card); a Roll call taker sees no card. On a phone the Roll calls
 page's floating button continues the newest open Roll call (when one exists), starts a new one and
 opens the filters (also for a Roll call taker); the Report's offers Edit (while editing isn't on and
-is allowed), Export (PDF or JPEG) and its filters.
+is allowed), Export (PDF or JPEG) and its filters. On a phone, a Roll call taker's **My attendance**
+page also offers a floating button whose main action starts a new Roll call and whose second action
+opens the Roll calls list (`/attendance`).
 
 ## Settings
 

@@ -11,6 +11,7 @@ import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import { myAttendance, type MyAttendance, type MyRollCall } from "@/modules/attendance/my-attendance";
 import { rateWindowCaption } from "@/modules/attendance/my-attendance-window";
 import { band, formatPercent, type Band } from "@/modules/attendance/rate";
+import { TakerActions } from "./taker-actions-slot";
 
 export const generateMetadata = pageTitle("attendance.my.title");
 
@@ -25,13 +26,17 @@ const NOT_PRESENT = "not-present";
  * covers today) with its Rate band, then every saved Roll call they were given a mark in, newest
  * first, grouped by day, filterable to those not present. Only their own marks; never notes, who
  * marked, unmarked rows or open Roll calls (the read, `modules/attendance/my-attendance.ts`, never
- * returns them).
+ * returns them). Roll call takers (ADR 0008) also get phone floating actions to start a new Roll
+ * call or open the Roll calls list.
  */
 export default async function MyAttendancePage({ searchParams }: Props) {
   const { t } = await getI18n();
   return (
     <>
       <PageHeader title={t("attendance.my.title")} />
+      <Suspense fallback={null}>
+        <TakerActions />
+      </Suspense>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={4} />}>
         <MyAttendanceContent searchParams={searchParams} />
       </Suspense>
