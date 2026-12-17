@@ -83,8 +83,8 @@ export function PlanEditor({
   saveLabel: string;
   cancelHref: string;
   onSave: (values: PlanEditorValues) => Promise<ActionState>;
-  /** Editing a published plan: the plan as loaded, and whether it is the active plan. */
-  edit?: { original: PlanVersion & { publishedAt: string }; isActivePlan: boolean };
+  /** Editing a saved plan: the plan as loaded, whether it is the active plan or a Planned round (ADR 0018). */
+  edit?: { original: PlanVersion & { publishedAt: string }; isActivePlan: boolean; isPlanned?: boolean };
 }) {
   const { t, f } = useI18n();
   const isDesktop = useMediaQuery(BREAKPOINT.lg);
@@ -320,7 +320,7 @@ export function PlanEditor({
                   <DateField
                     defaultValue={initial.day}
                     onValueChange={(v) => setDay(v ?? "")}
-                    max={today}
+                    {...(edit?.isPlanned ? { min: today } : { max: today })}
                     required
                     aria-label={t("duties.planEditor.publishDate")}
                   />
@@ -350,7 +350,11 @@ export function PlanEditor({
             )}
           </div>
           <p className="text-xs text-mute">
-            {edit?.isActivePlan ? t("duties.planEdit.publishTimeLocked") : t("duties.planEditor.publishTimeHint")}{" "}
+            {edit?.isActivePlan
+              ? t("duties.planEdit.publishTimeLocked")
+              : edit?.isPlanned
+                ? t("duties.planned.autoNote")
+                : t("duties.planEditor.publishTimeHint")}{" "}
             {edit ? t("duties.planEdit.keptHint") : t("duties.planEditor.copyHint")}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -382,6 +386,7 @@ export function PlanEditor({
       {confirming && change && (
         <PlanChangeDialog
           change={change}
+          renumbers={!edit?.isPlanned}
           students={students}
           dutyTypes={dutyTypes}
           formatFullName={fullName}

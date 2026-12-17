@@ -10,8 +10,8 @@ import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
-import { formatRoundTitle, planEditorDayTime } from "@/modules/duties/plans-model";
-import { editArchivedPlanAction } from "../../actions";
+import { formatRoundTitle, planEditorDayTime, withStudents } from "@/modules/duties/plans-model";
+import { editArchivedPlanAction, editPlannedRoundAction } from "../../actions";
 import { PlanEditor } from "../../plan-editor/plan-editor";
 
 export const generateMetadata = pageTitle("duties.planEdit.title");
@@ -44,7 +44,35 @@ async function EditArchivedPlanSection({ params }: Pick<Props, "params">) {
     catalog.dutyTypes(supabase),
     getGroups(supabase),
   ]);
-  if (!archived?.plan.publishedAt) notFound();
+  if (!archived?.plan.publishedAt) {
+    const planned = await plans.plannedRoundByPublicId(supabase, publicId);
+    if (!planned) notFound();
+    const { plan, assignments } = planned;
+    const publishedAt = plan.publishedAt!;
+    return (
+      <>
+        <div className="mb-3">
+          <Link href={`/duties/${plan.publicId}`} className={backLink}>
+            <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
+            {plan.title ?? t("duties.planned.label", { time: f.dateTime(publishedAt) })}
+          </Link>
+        </div>
+        <PageHeader title={t("duties.planEdit.title")} />
+        <PlanEditor
+          rounds={rounds}
+          dutyTypes={dutyTypes}
+          students={withStudents(students, planned.students)}
+          groups={groups}
+          initial={{ title: plan.title ?? "", ...planEditorDayTime(publishedAt), assignments }}
+          columnLabel={t("duties.planned.column")}
+          saveLabel={t("duties.planEdit.review")}
+          cancelHref={`/duties/${plan.publicId}`}
+          onSave={editPlannedRoundAction.bind(null, plan.id, plan.updatedAt, publishedAt)}
+          edit={{ original: { title: plan.title, publishedAt, assignments }, isActivePlan: false, isPlanned: true }}
+        />
+      </>
+    );
+  }
   const { plan, assignments } = archived;
   const publishedAt = plan.publishedAt!;
 
