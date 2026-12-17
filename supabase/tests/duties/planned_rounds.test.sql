@@ -143,3 +143,31 @@ select pg_temp.assert_rows(
   format($$ values (%s::bigint, %s::bigint) $$, pg_temp.fx('ada'), pg_temp.fx('kitchen')),
   'the retired Duty type is gone from the Planned round, the rest stays'
 );
+
+-- A Student deactivated while on a Planned round is published as is, flagged like on the active plan.
+update public.students set is_active = false where id = pg_temp.fx('ada');
+select pg_temp.assert_eq(
+  public.publish_due_planned_rounds('2099-05-01 00:00+00'),
+  1,
+  'a Planned round with a deactivated Student still publishes'
+);
+select pg_temp.assert(
+  exists (select 1 from public.duty_assignments
+          where duty_plan_id = pg_temp.fx('round_c') and student_id = pg_temp.fx('ada')),
+  'the deactivated Student stays on the published plan'
+);
+update public.students set is_active = true where id = pg_temp.fx('ada');
+
+-- Only staff schedule, and only the scheduler (never a signed-in User) publishes due rounds.
+select pg_temp.act_as_student_role();
+select pg_temp.assert_raises(
+  $$ select public.schedule_duty_plan_draft('2099-06-01 00:00+00') $$,
+  'a Student account cannot schedule a Duty plan',
+  '42501'
+);
+select pg_temp.act_as(:'staff1');
+select pg_temp.assert_raises(
+  $$ select public.publish_due_planned_rounds() $$,
+  'staff cannot run the scheduler themselves',
+  '42501'
+);
