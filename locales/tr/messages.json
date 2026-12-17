@@ -1318,6 +1318,7 @@
       "planned": "Planlandı"
     },
     "filters": {
+      "open": "Filtreler",
       "search": "Talebe ara",
       "searchPlaceholder": "Ada göre ara…",
       "unassignedOnly": "Yalnızca atanmamışlar",
@@ -1373,14 +1374,8 @@
       "inactiveNote": "{count, plural, one {+ # pasif} other {+ # pasif}}"
     },
     "currentRound": {
-      "tabLabel": "Güncel tur",
       "dutyColumn": "Temizlik",
-      "copyAsText": "Metin olarak kopyala",
-      "copied": "Panoya kopyalandı.",
-      "copyFailed": "Panoya kopyalanamadı.",
       "print": "Yazdır",
-      "viewingHistorical": "Arşivlenen tur görüntüleniyor: {title}",
-      "backToActive": "Aktif tura dön",
       "draftPreviewTitle": "Taslak önizlemesi",
       "draftPreviewMeta": "Yayınlanmamış taslak önizlemesi",
       "noAssignees": "Atanmış talebe yok",

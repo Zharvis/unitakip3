@@ -1318,6 +1318,7 @@
       "planned": "Planned"
     },
     "filters": {
+      "open": "Filters",
       "search": "Search students",
       "searchPlaceholder": "Search by name…",
       "unassignedOnly": "Unassigned only",
@@ -1373,14 +1374,8 @@
       "inactiveNote": "{count, plural, one {+ # inactive} other {+ # inactive}}"
     },
     "currentRound": {
-      "tabLabel": "Current round",
       "dutyColumn": "Duty",
-      "copyAsText": "Copy as text",
-      "copied": "Copied to clipboard.",
-      "copyFailed": "Could not copy to clipboard.",
       "print": "Print",
-      "viewingHistorical": "Viewing archived round: {title}",
-      "backToActive": "Back to active round",
       "draftPreviewTitle": "Draft preview",
       "draftPreviewMeta": "Unpublished draft preview",
       "noAssignees": "No students assigned",
