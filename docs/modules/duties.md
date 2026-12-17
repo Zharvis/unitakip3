@@ -79,9 +79,10 @@ Planned rounds may exist, each with its own publish time. Planned rounds are edi
 archived plans, and can be unscheduled back into the shared draft when no draft is open. When its
 publish time arrives, the round is published automatically, exactly as a manual publish: the plan
 active at that moment is archived, the Planned round becomes active, and active Students whose
-Duties changed compared with that plan are notified. Deactivating a Student or retiring a Duty type
-removes it from Planned rounds straight away (as from the open draft), and the Planned round shows the
-resulting gaps. Planned rounds appear in the Round matrix between the active plan and the draft,
+Duties changed compared with that plan are notified. Retiring a Duty type removes it from Planned rounds
+straight away (as from the open draft and the active plan). A Student deactivated while on a Planned
+round stays on it, flagged for staff, and is published as is, then stays flagged on the active plan
+like any Student deactivated after publish. The Planned round shows these gaps. Planned rounds appear in the Round matrix between the active plan and the draft,
 marked as planned, and count toward the Fairness tally. Student accounts see only the active plan.
 
 Staff and Facility admins schedule, edit, unschedule, delete and **Publish now** Planned rounds. A

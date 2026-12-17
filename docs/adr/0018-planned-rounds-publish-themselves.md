@@ -25,7 +25,7 @@ replaces it, so a gap between Cycles never leaves the facility without a plan.
 - A Duty plan has a fourth status, `planned`. Planned rounds count toward the Fairness tally and show
   in the Round matrix, but have no round number until they publish.
 - Rounds can now become active with no staff action. Scheduling checks the same rules as publishing;
-  gaps that appear later (a deactivated Student, a retired Duty type) are removed and shown as
-  warnings, and never stop the publish.
+  gaps that appear later never stop the publish: a retired Duty type is removed, and a deactivated
+  Student is published flagged, as on the active plan.
 - Missed publishes are caught up in order with their scheduled times, with one Student notification
   for the overall change.
