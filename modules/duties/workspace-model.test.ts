@@ -111,6 +111,37 @@ describe("buildCoverage", () => {
 });
 
 describe("projectDutiesWorkspace", () => {
+  it("shows Planned rounds in publish-time order between the active plan and the draft, and counts them in the Fairness tally", () => {
+    const ki = dutyType(1, "KI", "Kitchen");
+    const ada = student(10, "Ada", "Alpha");
+    const ws = projectDutiesWorkspace({
+      rounds: [
+        { roundNumber: 1, plan: planMeta(1, "active", "2026-10-01T10:00:00Z"), assignments: [{ dutyTypeId: ki.id, studentId: ada.id }] },
+      ],
+      planned: [
+        { plan: planMeta(3, "planned", "2026-12-01T00:00:00Z", "December"), assignments: [{ dutyTypeId: ki.id, studentId: ada.id }] },
+        { plan: planMeta(2, "planned", "2026-11-01T00:00:00Z"), assignments: [{ dutyTypeId: ki.id, studentId: ada.id }] },
+      ],
+      draft: { plan: planMeta(4, "draft", null), assignments: [] },
+      dutyTypes: [ki],
+      students: [ada],
+      filter: emptyFilter,
+      roundWindow: "recent",
+      fairnessWindow: "last10",
+      fairnessSort: null,
+      locale: enLocale,
+    });
+
+    expect(ws.matrix.columns.map((c) => [c.planId, c.kind, c.roundLabel, c.shortDate, c.customTitle])).toEqual([
+      [1, "active", "#1", "01.10", null],
+      [2, "planned", "", "01.11", null],
+      [3, "planned", "", "01.12", "December"],
+      [4, "draft", "", "", null],
+    ]);
+    expect(ws.matrix.rows[0].cells.map((c) => c.displayText)).toEqual(["KI", "KI", "KI", "-"]);
+    expect(ws.fairnessMap.get(ada.id)?.get(ki.id)).toBe(3);
+  });
+
   it("projects Round matrix, Coverage, Fairness tally, shared fairnessMap, and Draft publish summary in sync", () => {
     const kitchen = { areaId: 10, areaName: "Kitchen", areaPosition: 1 };
     const hall = { areaId: 20, areaName: "Hallway", areaPosition: 2 };

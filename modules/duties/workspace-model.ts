@@ -40,7 +40,7 @@ export type DutiesLocale = {
 export type RoundMatrixColumn = {
   key: string;
   planId: number;
-  kind: "archived" | "active" | "draft";
+  kind: "archived" | "active" | "planned" | "draft";
   roundNumber: number | null;
   roundLabel: string;
   shortDate: string;
@@ -219,6 +219,8 @@ export type DraftPublishSummary = {
 
 export type DutiesWorkspaceInput = {
   rounds: readonly PublishedRound[];
+  /** Planned rounds (ADR 0018): shown between the active plan and the draft, counted in fairness. */
+  planned?: readonly DraftRoundColumn[];
   draft?: DraftRoundColumn | null;
   /** Full Duty type catalog (active + retired); active-only filtering happens internally. */
   dutyTypes: readonly DutyType[];
@@ -663,11 +665,12 @@ export function buildCoverage(
  */
 export function buildStudentFairnessMap(input: {
   rounds: readonly PublishedRound[];
+  planned?: readonly DraftRoundColumn[];
   draft?: DraftRoundColumn | null;
   dutyTypes: readonly DutyType[];
   window: FairnessWindow;
 }): StudentFairnessMap {
-  const { rounds, draft = null, dutyTypes, window } = input;
+  const { rounds, planned = [], draft = null, dutyTypes, window } = input;
   const activeTypeIds = new Set(activeDutyTypes(dutyTypes).map((d) => d.id));
   const selectedRounds = selectFairnessRounds(rounds, window);
 
@@ -687,8 +690,8 @@ export function buildStudentFairnessMap(input: {
       addAssignment(a.studentId, a.dutyTypeId);
     }
   }
-  if (draft) {
-    for (const a of draft.assignments) {
+  for (const round of draft ? [...planned, draft] : planned) {
+    for (const a of round.assignments) {
       addAssignment(a.studentId, a.dutyTypeId);
     }
   }
@@ -762,6 +765,7 @@ export function formatRoundHeading(
 export function projectDutiesWorkspace(input: DutiesWorkspaceInput): DutiesWorkspaceModel {
   const {
     rounds,
+    planned: unorderedPlanned = [],
     draft = null,
     dutyTypes,
     students,
@@ -804,6 +808,24 @@ export function projectDutiesWorkspace(input: DutiesWorkspaceInput): DutiesWorks
     publishedByName: round.plan.publishedByName,
   }));
 
+  const planned = [...unorderedPlanned].sort(
+    (a, b) => Date.parse(a.plan.publishedAt ?? "") - Date.parse(b.plan.publishedAt ?? "") || a.plan.id - b.plan.id,
+  );
+  for (const round of planned) {
+    matrixColumns.push({
+      key: `plan-${round.plan.id}`,
+      planId: round.plan.id,
+      kind: "planned",
+      roundNumber: null,
+      roundLabel: "",
+      shortDate: round.plan.publishedAt ? formatShortRoundDate(round.plan.publishedAt, dateFormat) : "",
+      fullTitle: round.plan.title?.trim() || "",
+      customTitle: round.plan.title?.trim() || null,
+      publishedAt: round.plan.publishedAt,
+      publishedByName: round.plan.publishedByName,
+    });
+  }
+
   if (draft) {
     matrixColumns.push({
       key: `plan-${draft.plan.id}`,
@@ -838,7 +860,7 @@ export function projectDutiesWorkspace(input: DutiesWorkspaceInput): DutiesWorks
     assignmentsByPlan.set(planId, byStudent);
   };
 
-  for (const round of visiblePublished) {
+  for (const round of [...visiblePublished, ...planned]) {
     indexPlanAssignments(round.plan.id, round.assignments);
   }
   if (draft) {
@@ -902,6 +924,7 @@ export function projectDutiesWorkspace(input: DutiesWorkspaceInput): DutiesWorks
   const selectedFairnessRounds = selectFairnessRounds(rounds, fairnessWindow);
   const fairnessMap = buildStudentFairnessMap({
     rounds,
+    planned,
     draft,
     dutyTypes: activeTypes,
     window: fairnessWindow,
