@@ -273,6 +273,31 @@ describe("Duty plans DAL lifecycle", () => {
     expect(Date.parse((await plans.plannedRounds(staff1))[0].publishedAt!)).toBe(Date.parse("2099-06-02T00:00:00Z"));
   });
 
+  test("plannedRoundDetails and plannedRoundByPublicId load Planned rounds with assignments and their Students, a deactivated one included", async () => {
+    const kitchen = await newDutyType("Kitchen");
+    const id = await plans.createDutyPlanDraft(staff1, { title: "Planned detail" });
+    madePlans.push(id);
+    await plans.setDraftStudentDuties(staff1, id, adaId, [kitchen]);
+    await plans.setDraftStudentDuties(staff1, id, benId, [kitchen]);
+    await plans.schedulePlannedRound(staff1, { publishAt: "2099-09-01T00:00:00Z" });
+    await fx.db.from("students").update({ is_active: false }).eq("id", benId);
+
+    const details = await plans.plannedRoundDetails(staff1);
+    expect(details.planned.map((p) => [p.plan.id, p.assignments.length])).toEqual([[id, 2]]);
+    expect(details.students.map((s) => [s.id, s.isActive]).sort()).toEqual([[adaId, true], [benId, false]].sort());
+
+    const meta = details.planned[0].plan;
+    const one = await plans.plannedRoundByPublicId(staff1, meta.publicId);
+    expect(one?.plan.id).toBe(id);
+    expect(one?.assignments).toHaveLength(2);
+    expect(one?.students.map((s) => s.id).sort()).toEqual([adaId, benId].sort());
+
+    expect(await plans.plannedRoundByPublicId(studentClient, meta.publicId)).toBeNull();
+    expect(await plans.plannedRoundDetails(studentClient)).toEqual({ planned: [], students: [] });
+    const archivedPublicId = (await plans.archivedPlans(staff1))[0]?.plan.publicId;
+    if (archivedPublicId) expect(await plans.plannedRoundByPublicId(staff1, archivedPublicId)).toBeNull();
+  });
+
   test("discarding a draft leaves the active plan untouched", async () => {
     const kitchen = await newDutyType("Kitchen discard");
     const plan1 = await plans.createDutyPlanDraft(staff1, { title: "Live" });

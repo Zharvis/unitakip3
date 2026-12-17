@@ -17,6 +17,7 @@ import {
   validatePlanTitle,
   type ArchivedDutyPlanSummary,
   type ChangedStudent,
+  type DraftRoundColumn,
   type DutyAssignment,
   type DutyPlanMeta,
   type DutyPlanStatus,
@@ -32,6 +33,7 @@ export {
   validatePlanTitle,
   type ArchivedDutyPlanSummary,
   type ChangedStudent,
+  type DraftRoundColumn,
   type CoverageSummary,
   type DutyAssignment,
   type DutyPlanMeta,
@@ -846,6 +848,49 @@ export async function publishDutyPlanDraft(supabase: Supabase): Promise<PublishD
     archivedPlanId: raw.archived_plan_id == null ? null : Number(raw.archived_plan_id),
     changedStudents,
   };
+}
+
+export type PlannedRoundDetails = {
+  planned: DraftRoundColumn[];
+  /** The Students the Planned rounds name, inactive ones included. */
+  students: DutyPlanStudent[];
+};
+
+/** Planned rounds in publish-time order with their assignments and the Students they name. */
+export async function plannedRoundDetails(
+  supabase: Supabase,
+  options: { pageSize?: number } = {},
+): Promise<PlannedRoundDetails> {
+  const pageSize = normalizePageSize(options.pageSize);
+  const metas = await plannedRounds(supabase);
+  if (metas.length === 0) return { planned: [], students: [] };
+  const byPlan = await fetchAssignmentsByPlanIds(supabase, metas.map((p) => p.id), pageSize);
+  const planned = metas.map((plan) => ({ plan, assignments: byPlan.get(plan.id) ?? [] }));
+  const students = await studentsByIds(
+    supabase,
+    planned.flatMap((p) => p.assignments.map((a) => a.studentId)),
+    pageSize,
+  );
+  return { planned, students };
+}
+
+/** One Planned round by its URL `public_id`, with assignments and Students; null otherwise. */
+export async function plannedRoundByPublicId(
+  supabase: Supabase,
+  publicId: string,
+  options: { pageSize?: number } = {},
+): Promise<(DutyPlanDetail & { students: DutyPlanStudent[] }) | null> {
+  const parsed = parsePublicId(publicId);
+  if (parsed === null) return null;
+  const pageSize = normalizePageSize(options.pageSize);
+  const { data: row } = check(
+    await supabase.from("duty_plans").select(PLAN_SELECT).eq("public_id", parsed).eq("status", "planned").maybeSingle(),
+  );
+  if (!row) return null;
+  const plan = mapPlan(row as PlanRow);
+  const assignments = (await fetchAssignmentsByPlanIds(supabase, [plan.id], pageSize)).get(plan.id) ?? [];
+  const students = await studentsByIds(supabase, assignments.map((a) => a.studentId), pageSize);
+  return { plan, assignments, students };
 }
 
 /**
