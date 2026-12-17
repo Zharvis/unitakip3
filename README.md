@@ -14,24 +14,20 @@ sample data in `supabase/seed.sql`. Nothing you do in `pnpm dev` or `pnpm test:d
 
 Needs Docker and the PostgreSQL client (`psql`).
 
-1. Start the local stack (first run pulls the images):
+1. After `pnpm install`, run the one-shot local setup:
    ```bash
-   pnpm db:start
+   pnpm dev:setup
    ```
-   Studio: http://127.0.0.1:54323
-2. Create `.env.development.local` with the local values (`pnpm dlx supabase status -o env` prints
-   them):
-   ```bash
-   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
-   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY>
-   SUPABASE_SECRET_KEY=<SECRET_KEY>
-   ```
-3. `pnpm db:reset` rebuilds the local database from the migrations and loads `supabase/seed.sql`:
+   This verifies Docker is running, starts the local Supabase stack (`pnpm db:start`, Studio at
+   http://127.0.0.1:54323, first run pulls images and loads `supabase/seed.sql`), writes
+   `.env.development.local` and `.env.test.local` from `supabase status` (preserving existing files
+   unless `--force` is passed), and reports optional tool checks (`psql`, `gh`, remote Supabase link).
+2. `pnpm db:reset` rebuilds the local database from the migrations and loads `supabase/seed.sql`:
    12 Students with different uni plans (one without a plan, one paused), a Group and three Clubs
    with active weekly plans (Football also has an Archived plan), locations and a few one-off entries placed around the day of the reset. `supabase
    start` loads it too on the first run. It only ever resets the local database: it refuses
    `--remote` and every other flag except `--no-seed` (see `scripts/db-reset.mjs`).
-4. `pnpm dev` and open http://localhost:3000. Google sign-in isn't configured locally; use the
+3. `pnpm dev` and open http://localhost:3000. Google sign-in isn't configured locally; use the
    **Dev only** email + password form on `/login` (shown only when the app talks to the local
    stack). Seeded logins:
 
