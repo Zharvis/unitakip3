@@ -12,7 +12,7 @@ lower case (`schedules`, `attendance`, …).
   clubs) and `(<id>)` for each Module (`(schedules)`: board, exceptions, locations, submissions;
   `(attendance)`: attendance; `(duties)`: duties).
 - Settings (`/settings`, every User's own page) is the one page shared by both shells: it lives in
-  `app/[lang]/(settings)/`, whose layout picks the viewer's shell like `(roll-calls)`. Its sections
+  `app/[lang]/(settings)/`, whose layout picks the viewer's shell. Its sections
   (Account, Language, Appearance, Notifications, About) are Core and nothing in them is facility-wide.
   The inbox's settings link is `/settings#notifications`; `/inbox/settings` and `/me/inbox/settings`
   redirect there (`lib/access.ts`). That table holds only Core URLs: a Module's own legacy URL redirects
@@ -25,8 +25,14 @@ lower case (`schedules`, `attendance`, …).
 - Student account pages sit under `app/[lang]/(student)/`, the student shell, all under `/me`:
   `(core)/me` is their Home and each Module's pages are at `/me/<module>` in its own group
   (Schedules: `(schedules)/me/week`, My week; Duties: `(duties)/me/duties`, Duties).
+- Roll call pages (`/attendance`, `/attendance/new`, `/attendance/<id>`) have one URL in both shells
+  (ADR 0008) but are served from each shell's own group, so moving to them never remounts the shell:
+  staff get `(staff)/(attendance)/attendance`, everyone else the Roll call taker's copies in
+  `(student)/(attendance)/me/attendance/roll-calls`, which re-export the staff pages. The proxy picks
+  the copy from the User's role (`lib/roll-call-paths.ts`, `utils/supabase/middleware.ts`); that only
+  picks a shell, the pages still check access. `useAppPath()` reports a copy at its public URL.
 - Not found and failed pages stay in the viewer's shell: each shell's group ((staff), (student),
-  (roll-calls), (settings)) has a `not-found.tsx` and an `error.tsx` (`components/not-found-page.tsx`,
+  (settings)) has a `not-found.tsx` and an `error.tsx` (`components/not-found-page.tsx`,
   `components/page-error.tsx`), so a Module page just calls `notFound()` or lets an error throw. A URL
   no page matches lands in `(unmatched)/[...path]`, not found in the viewer's shell (none when signed
   out). `app/[lang]/error.tsx` catches a public page or a failing shell; `app/global-error.tsx` the root

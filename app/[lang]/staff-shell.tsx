@@ -22,7 +22,7 @@ const SEARCH_HREF = "/board";
 /**
  * The staff shell: on a computer one fixed sidebar (ADR 0016) with every area, and Administration,
  * the bell and the account menu at its bottom; on phones five fixed tabs in a floating bar. The (staff) route
- * group's layout, and the staff side of the (roll-calls) one.
+ * group's layout.
  */
 export function StaffShell({ children }: { children: React.ReactNode }) {
   return (

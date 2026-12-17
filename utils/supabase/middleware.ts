@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isPublicPath, readLandingInput } from "@/lib/access";
+import { hasAppAccess, isPublicPath, readLandingInput } from "@/lib/access";
+import { takerRollCallPath } from "@/lib/roll-call-paths";
 import { landingPath } from "@/modules/registry";
 import type { Database } from "@/lib/database.types";
 
@@ -11,11 +12,13 @@ const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 /**
  * Refreshes the Supabase session, sends signed-out users to /login and signed-in users past the
  * landing page.
- * `next` builds the pass-through response (the proxy uses it to rewrite to the locale route).
+ * `next` builds the pass-through response (the proxy uses it to rewrite to the locale route); given a
+ * path, it serves that page instead, keeping the URL. Roll call pages are served from the Roll call
+ * taker's copies to anyone who isn't staff (see takerRollCallPath).
  */
 export async function updateSession(
     request: NextRequest,
-    next: () => NextResponse = () => NextResponse.next({ request }),
+    next: (pathname?: string) => NextResponse = () => NextResponse.next({ request }),
 ) {
     let supabaseResponse = next();
 
@@ -62,6 +65,14 @@ export async function updateSession(
         return redirect;
     }
 
+    // Every method, not only page loads: a Server Action posts to the page's URL and re-renders that page.
+    const takerPath = data?.claims ? takerRollCallPath(pathname) : null;
+    if (takerPath && data?.claims && !(await isStaff(supabase, data.claims.sub))) {
+        const rewrite = next(takerPath);
+        supabaseResponse.cookies.getAll().forEach((cookie) => rewrite.cookies.set(cookie));
+        return rewrite;
+    }
+
     // IMPORTANT: return supabaseResponse as-is. If you create a new response,
     // copy its cookies over, or the browser and server sessions will go out of sync.
     return supabaseResponse;
@@ -79,5 +90,19 @@ async function signedInLanding(supabase: SupabaseClient<Database>, userId: strin
         return input ? landingPath(input) : STAFF_LANDING;
     } catch {
         return STAFF_LANDING;
+    }
+}
+
+/**
+ * Whether the signed-in user gets the staff shell's Roll call pages. Only picks the shell: the page
+ * still checks access (requireRollCallAccess). A missing profile, or an error, counts as staff, like
+ * signedInLanding: the staff page sorts it out.
+ */
+async function isStaff(supabase: SupabaseClient<Database>, userId: string) {
+    try {
+        const input = await readLandingInput(supabase, userId);
+        return input ? hasAppAccess(input.role) : true;
+    } catch {
+        return true;
     }
 }

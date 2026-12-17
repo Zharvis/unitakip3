@@ -18,8 +18,7 @@ const LANDING = shellLanding("student");
 /**
  * The Student account shell: the same fixed sidebar on a computer and floating five-tab bar on phones,
  * without search, scoped strictly to Student sections, plus those of the grants the account holds
- * (a Roll call taker's Roll calls, ADR 0008). The (student) route group's layout, and the Roll
- * call taker's side of the (roll-calls) one.
+ * (a Roll call taker's Roll calls, ADR 0008). The (student) route group's layout.
  */
 export function StudentShell({ children }: { children: React.ReactNode }) {
   return (

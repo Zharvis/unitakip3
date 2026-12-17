@@ -49,8 +49,9 @@ async function route(request: NextRequest) {
     }
 
     const locale = negotiateLocale(request.cookies.get(LOCALE_COOKIE)?.value, request.headers.get("accept-language"));
-    const target = new URL(`/${locale}${pathname}${search}`, request.url);
-    return await updateSession(request, () => NextResponse.rewrite(target, { request }));
+    return await updateSession(request, (path = pathname) =>
+        NextResponse.rewrite(new URL(`/${locale}${path}${search}`, request.url), { request }),
+    );
 }
 
 export const config = {

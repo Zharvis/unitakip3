@@ -18,7 +18,7 @@ vi.mock("@/lib/i18n/client", async () => {
   return { useI18n: () => testI18n(), useAppPath: () => "/me/attendance" };
 });
 vi.mock("@/lib/auth", () => ({ requireStudent }));
-vi.mock("@/app/[lang]/(roll-calls)/(attendance)/attendance/actions", () => ({ createRollCall }));
+vi.mock("@/app/[lang]/(staff)/(attendance)/attendance/actions", () => ({ createRollCall }));
 
 function studentViewer(rollCallTaker: boolean) {
   return {
