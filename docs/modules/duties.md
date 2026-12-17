@@ -97,8 +97,8 @@ get one notification comparing the plan active before the catch-up with the fina
 deletes are confirmed, use the same optimistic concurrency as other plan edits (ADR 0014) and notify
 nobody. An automatic publish notifies no staff, and only the active plan's gaps count toward Home's
 needs-attention chip and the Duties badge; a Planned round's gaps show on the Duties pages (ADR 0018).
-An automatic publish appears in the plan's History as "Published automatically (scheduled by
-<staff name>)", with whoever scheduled it as the author.
+An automatically published plan keeps whoever scheduled it as its publisher (there is no History
+for Duty plans since the audit log was removed).
 
 ## Out of scope
 

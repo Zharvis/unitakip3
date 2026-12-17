@@ -286,3 +286,197 @@ begin
   );
 end;
 $$;
+
+-- Editing a Planned round: its publish time may move to any other future time (ADR 0018).
+create or replace function public.edit_published_duty_plan(
+  p_plan_id             bigint,
+  p_expected_updated_at timestamptz,
+  p_title               text,
+  p_published_at        timestamptz,
+  p_assignments         jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_facility_id         bigint := public.current_facility_id();
+  v_plan                public.duty_plans%rowtype;
+  v_title               text;
+  v_published_at        timestamptz;
+  v_active_published_at timestamptz;
+  v_before_sets         jsonb;
+  v_changes             jsonb;
+  v_assignments_changed boolean := false;
+begin
+  if not public.is_staff() or v_facility_id is null then
+    raise exception 'Only staff can edit a Duty plan.'
+      using errcode = 'insufficient_privilege';
+  end if;
+
+  -- Serialise with publishing (and other re-dating commands) within this Facility.
+  perform public.lock_duty_plan_round_order(v_facility_id);
+
+  select * into v_plan
+  from public.duty_plans
+  where id = p_plan_id and facility_id = v_facility_id
+  for update;
+
+  if not found then
+    raise exception 'Duty plan not found.'
+      using errcode = 'no_data_found';
+  end if;
+
+  if v_plan.status = 'draft' then
+    raise exception 'Only published Duty plans can be edited here; the draft has its own editor.'
+      using errcode = 'object_not_in_prerequisite_state';
+  end if;
+
+  if v_plan.updated_at is distinct from p_expected_updated_at then
+    raise exception 'The Duty plan changed since it was loaded.'
+      using errcode = 'DP409';
+  end if;
+
+  v_title := case
+    when p_title is null then v_plan.title
+    else nullif(btrim(p_title, E' \t\r\n'), '')
+  end;
+  v_published_at := coalesce(p_published_at, v_plan.published_at);
+
+  if v_published_at is distinct from v_plan.published_at then
+    if v_plan.status = 'active' then
+      raise exception 'The active Duty plan''s publish time cannot be changed.'
+        using errcode = 'DP423';
+    end if;
+  end if;
+
+  if v_published_at is distinct from v_plan.published_at and v_plan.status = 'planned' then
+    if v_published_at <= now() then
+      raise exception 'A Planned round must publish in the future.'
+        using errcode = 'invalid_parameter_value';
+    end if;
+  elsif v_published_at is distinct from v_plan.published_at then
+    select published_at into v_active_published_at
+    from public.duty_plans
+    where facility_id = v_facility_id and status = 'active'
+    for update;
+
+    if v_published_at >= coalesce(v_active_published_at, 'infinity'::timestamptz)
+       or (v_active_published_at is null and v_published_at > now()) then
+      raise exception 'An archived Duty plan must be published before the active one (and not in the future).'
+        using errcode = 'datetime_field_overflow';
+    end if;
+  end if;
+
+  if p_assignments is not null then
+    create temp table if not exists pg_temp.duty_plan_edit_wanted (
+      duty_type_id bigint not null,
+      student_id   bigint not null,
+      primary key (duty_type_id, student_id)
+    ) on commit drop;
+    truncate pg_temp.duty_plan_edit_wanted;
+
+    insert into pg_temp.duty_plan_edit_wanted (duty_type_id, student_id)
+    select distinct (e ->> 'duty_type_id')::bigint, (e ->> 'student_id')::bigint
+    from jsonb_array_elements(p_assignments) e;
+
+    -- Only additions are checked: kept assignments of inactive Students or retired Duty types stay.
+    if exists (
+      select 1
+      from pg_temp.duty_plan_edit_wanted w
+      where not exists (
+          select 1 from public.duty_assignments da
+          where da.duty_plan_id = p_plan_id
+            and da.facility_id = v_facility_id
+            and da.duty_type_id = w.duty_type_id
+            and da.student_id = w.student_id
+        )
+        and (
+          exists (
+            select 1 from public.students s
+            where s.id = w.student_id and s.facility_id = v_facility_id and not s.is_active
+          )
+          or exists (
+            select 1 from public.duty_types dt
+            where dt.id = w.duty_type_id and dt.facility_id = v_facility_id and dt.retired_at is not null
+          )
+        )
+    ) then
+      raise exception 'Only active Students and active Duty types can be added.'
+        using errcode = 'invalid_parameter_value';
+    end if;
+
+    v_assignments_changed :=
+      exists (
+        select 1 from pg_temp.duty_plan_edit_wanted w
+        where not exists (
+          select 1 from public.duty_assignments da
+          where da.duty_plan_id = p_plan_id
+            and da.facility_id = v_facility_id
+            and da.duty_type_id = w.duty_type_id
+            and da.student_id = w.student_id
+        )
+      )
+      or exists (
+        select 1 from public.duty_assignments da
+        where da.duty_plan_id = p_plan_id
+          and da.facility_id = v_facility_id
+          and not exists (
+            select 1 from pg_temp.duty_plan_edit_wanted w
+            where w.duty_type_id = da.duty_type_id and w.student_id = da.student_id
+          )
+      );
+  end if;
+
+  if not v_assignments_changed
+     and v_title is not distinct from v_plan.title
+     and v_published_at is not distinct from v_plan.published_at then
+    return jsonb_build_object('plan_id', p_plan_id, 'changed', false, 'changed_students', '[]'::jsonb);
+  end if;
+
+  v_before_sets := public.duty_plan_student_sets(p_plan_id);
+
+  perform set_config('duties.privileged_op', 'publish', true);
+
+  if v_assignments_changed then
+    delete from public.duty_assignments da
+    where da.duty_plan_id = p_plan_id
+      and da.facility_id = v_facility_id
+      and not exists (
+        select 1 from pg_temp.duty_plan_edit_wanted w
+        where w.duty_type_id = da.duty_type_id and w.student_id = da.student_id
+      );
+
+    insert into public.duty_assignments (facility_id, duty_plan_id, duty_type_id, student_id)
+    select v_facility_id, p_plan_id, w.duty_type_id, w.student_id
+    from pg_temp.duty_plan_edit_wanted w
+    where not exists (
+      select 1 from public.duty_assignments da
+      where da.duty_plan_id = p_plan_id
+        and da.facility_id = v_facility_id
+        and da.duty_type_id = w.duty_type_id
+        and da.student_id = w.student_id
+    );
+  end if;
+
+  -- Always written, so `updated_at` moves on and a concurrent editor's save is refused.
+  update public.duty_plans
+  set title = v_title,
+      published_at = v_published_at
+  where id = p_plan_id and facility_id = v_facility_id;
+
+  perform set_config('duties.privileged_op', '', true);
+
+  v_changes := public.duty_plan_student_changes(v_before_sets, public.duty_plan_student_sets(p_plan_id));
+
+  return jsonb_build_object(
+    'plan_id', p_plan_id,
+    'changed', true,
+    'changed_students', case
+      when v_plan.status = 'active' then public.duty_changes_for_active_students(v_changes)
+      else '[]'::jsonb
+    end
+  );
+end;
+$$;

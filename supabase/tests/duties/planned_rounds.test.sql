@@ -171,3 +171,36 @@ select pg_temp.assert_raises(
   'staff cannot run the scheduler themselves',
   '42501'
 );
+
+-- Staff edit a Planned round in place: a new future publish time is kept, a past one refused,
+-- and a stale edit refused. Editing it notifies nobody.
+select pg_temp.remember('round_d', public.create_duty_plan_draft(null, 'June'));
+select public.set_draft_student_duties(pg_temp.fx('round_d'), pg_temp.fx('cy'), array[pg_temp.fx('kitchen')]::bigint[]);
+select public.schedule_duty_plan_draft('2099-06-01 00:00+00');
+select updated_at as round_d_loaded from public.duty_plans where id = pg_temp.fx('round_d') \gset
+
+select pg_temp.assert_eq(
+  public.edit_published_duty_plan(pg_temp.fx('round_d'), :'round_d_loaded', 'June (moved)', '2099-06-02 00:00+00', null)
+    -> 'changed_students',
+  '[]'::jsonb,
+  'editing a Planned round notifies nobody'
+);
+select pg_temp.assert_eq(
+  (select title || ' ' || published_at::text from public.duty_plans where id = pg_temp.fx('round_d')),
+  'June (moved) ' || '2099-06-02 00:00+00'::timestamptz::text,
+  'a Planned round can be renamed and moved to another future time'
+);
+select pg_temp.assert_raises(
+  $$ select public.edit_published_duty_plan(pg_temp.fx('round_d'),
+       (select updated_at from public.duty_plans where id = pg_temp.fx('round_d')),
+       null, now() - interval '1 day', null) $$,
+  'a Planned round cannot be moved into the past',
+  '22023'
+);
+select pg_temp.assert_raises(
+  -- An editor opened before the last save holds an older updated_at (now() is fixed in this transaction).
+  format($$ select public.edit_published_duty_plan(%s, %L::timestamptz - interval '1 second', 'Stale', null, null) $$,
+    pg_temp.fx('round_d'), :'round_d_loaded'),
+  'a stale edit of a Planned round is refused',
+  'DP409'
+);
