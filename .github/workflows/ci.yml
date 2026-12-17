@@ -10,13 +10,22 @@ on:
     paths-ignore:
       - '**.md'
       - 'docs/**'
+  # Redeploys main without a new commit (checks run again first).
+  workflow_dispatch:
+    inputs:
+      release_note:
+        description: 'Optional release note shown in Dokploy deployment history'
+        required: false
+        default: ''
 
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run. Runs on main each get their own group, so a
+# deploy waiting for approval never holds back the next commit's checks.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 env:
   NEXT_TELEMETRY_DISABLED: 1
@@ -103,3 +112,81 @@ jobs:
           git diff --exit-code lib/database.types.ts
       - name: Run integration tests (shard ${{ matrix.shard }}/2)
         run: pnpm test:int --shard=${{ matrix.shard }}/2
+
+  # Runs only on main, after every check passed, and waits for a required reviewer of the
+  # `production` environment to approve. One job, so a release needs one approval.
+  deploy:
+    name: Deploy to production
+    needs: [checks, database]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    environment: production
+    runs-on: ubuntu-latest
+    # One deploy at a time; a newer commit waiting here replaces an older one that is still pending.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    # Above DEPLOY_TIMEOUT_SECONDS plus the migrations, so the script reports a timeout first.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.2.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Link the production project
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
+      # Informational: lists the migrations the next step applies in the job summary.
+      # Only migration names (or the error) go to the summary; the CLI's own log stays in the log.
+      - name: Show pending migrations (dry run)
+        shell: bash
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          result="$RUNNER_TEMP/db-push-dry-run.json"
+          status=0
+          supabase db push --remote --dry-run --output-format json > "$result" || status=$?
+          cat "$result"
+          {
+            echo "### Pending migrations"
+            echo
+            if [ ! -s "$result" ] || ! jq -r '
+              if .error then
+                "Dry run failed: \(.error.message)", "",
+                "```", (.error.suggestion // "" | ltrimstr("\n") | rtrimstr("\n")), "```"
+              elif (.migrations | length) == 0 then "None: the database is up to date."
+              else .migrations[] | "- `\(.)`"
+              end' "$result"; then
+              echo "Dry run failed (exit $status); see the step log."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Push migrations to production
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: supabase db push --remote --yes
+
+      # Triggers the deployment, then waits for Dokploy to finish building and starting it.
+      # The title identifies the deployment this run triggered while it runs; Dokploy renames it
+      # after the build, so the script then follows it by id.
+      - name: Deploy and wait for Dokploy
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_TOKEN: ${{ secrets.DOKPLOY_API_TOKEN }}
+          DOKPLOY_APPLICATION_ID: ${{ secrets.DOKPLOY_APPLICATION_ID }}
+          RELEASE_NOTE: ${{ inputs.release_note }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          DEPLOY_TIMEOUT_SECONDS: 1200
+          DEPLOY_POLL_INTERVAL_SECONDS: 10
+        run: |
+          DEPLOY_DESCRIPTION="${RELEASE_NOTE:-${COMMIT_MESSAGE%%$'\n'*}}" \
+          DEPLOY_TITLE="Release: ${GITHUB_SHA::7}" \
+            node scripts/dokploy-deploy.mjs

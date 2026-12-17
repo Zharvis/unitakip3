@@ -193,8 +193,15 @@ jobs. Both install with pnpm from the lockfile (`--frozen-lockfile`, store cache
 On pull requests, **checks** also verifies that added migrations sort after the base's
 (`scripts/check-migration-order.mjs`, see "Migrations" in `docs/module-conventions.md`).
 
-CI uses no repository secrets and never links to, pushes to or reads from the hosted project. Any
-failing step fails the run.
+**checks** and **database** use no secrets and never link to, push to or read from the hosted
+project. Any failing step fails the run.
+
+On a push to `main` (or a manual run of the workflow on `main`, with an optional release note), a
+third job, **deploy**, runs after both pass. It uses the `production` environment, so it waits until
+a required reviewer approves it in the run's page. It then pushes the pending Supabase migrations
+(listing them in the job summary first) and deploys to Dokploy with `scripts/dokploy-deploy.mjs`,
+waiting until the new release is up. One deploy runs at a time; while one waits, a newer commit's
+deploy replaces any older one still queued behind it.
 
 ## Integration tests
 
