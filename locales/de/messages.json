@@ -1526,6 +1526,8 @@
       "pastRoundCannotAssign": "Nur aktive Studenten und aktive Dienstarten können einer vergangenen Runde hinzugefügt werden.",
       "pastRoundDateRequired": "Wähle das Datum, an dem die vergangene Runde veröffentlicht wurde.",
       "publishTimeTooLate": "Die Veröffentlichungszeit muss vor der aktuellen Runde liegen und darf nicht in der Zukunft liegen.",
+      "plannedRoundNotInFuture": "Die Veröffentlichungszeit muss in der Zukunft liegen.",
+      "plannedRoundTimeTaken": "Zu dieser Zeit wird bereits eine andere geplante Runde veröffentlicht.",
       "planCannotAssign": "Nur aktive Studenten und aktive Dienstarten können einem Dienstplan hinzugefügt werden.",
       "onlyPublishedEditable": "Hier können nur veröffentlichte Dienstpläne bearbeitet werden. Ändere den Entwurf im Entwurfseditor.",
       "activePublishTimeLocked": "Die Veröffentlichungszeit der aktuellen Runde kann nicht geändert werden."

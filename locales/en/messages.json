@@ -1526,6 +1526,8 @@
       "pastRoundCannotAssign": "Only active students and active duty types can be added to a past round.",
       "pastRoundDateRequired": "Pick the date the past round was published.",
       "publishTimeTooLate": "The publish time must be earlier than the current round's and can't be in the future.",
+      "plannedRoundNotInFuture": "The publish time must be in the future.",
+      "plannedRoundTimeTaken": "Another Planned round already publishes at this time.",
       "planCannotAssign": "Only active students and active duty types can be added to a duty plan.",
       "onlyPublishedEditable": "Only published duty plans can be edited here. Change the draft in the draft editor.",
       "activePublishTimeLocked": "The current round's publish time can't be changed."

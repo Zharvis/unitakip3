@@ -848,6 +848,36 @@ export async function publishDutyPlanDraft(supabase: Supabase): Promise<PublishD
   };
 }
 
+/**
+ * Schedules the shared draft as a Planned round (ADR 0018): it will publish itself at `publishAt`,
+ * which must be in the future and not taken by another Planned round. The draft slot is freed.
+ * Refused like a publish while the draft holds inactive Students or retired Duty types.
+ */
+export async function schedulePlannedRound(supabase: Supabase, input: { publishAt: string }): Promise<number> {
+  if (Number.isNaN(Date.parse(input.publishAt))) throw new UserError("duties.errors.plannedRoundNotInFuture");
+  const { data, error } = await supabase.rpc("schedule_duty_plan_draft", { p_publish_at: input.publishAt });
+  throwFor(error, {
+    DP422: "duties.errors.plannedRoundNotInFuture",
+    P0002: "duties.errors.noDraft",
+    "23505": "duties.errors.plannedRoundTimeTaken",
+    "23514": "duties.errors.inactiveStudentsInDraft",
+    "55000": "duties.errors.retiredDutyTypesInDraft",
+  });
+  return Number(data);
+}
+
+/** Planned rounds (ADR 0018) in publish-time order, without assignments; none for Student accounts. */
+export async function plannedRounds(supabase: Supabase): Promise<DutyPlanMeta[]> {
+  const { data } = check(
+    await supabase
+      .from("duty_plans")
+      .select(PLAN_SELECT)
+      .eq("status", "planned")
+      .order("published_at", { ascending: true }),
+  );
+  return (data as PlanRow[]).map(mapPlan);
+}
+
 /** Assignments as the Duty plan commands take them: [{ student_id, duty_type_id }]. */
 function assignmentsArg(assignments: readonly DutyAssignment[]) {
   return assignments.map((a) => ({ student_id: idArg(a.studentId), duty_type_id: idArg(a.dutyTypeId) }));

@@ -7,7 +7,7 @@ import type { DutyType } from "./duty-types-validation";
 
 export const DUTY_PLAN_TITLE_MAX = 120;
 
-export type DutyPlanStatus = "draft" | "active" | "archived";
+export type DutyPlanStatus = "draft" | "planned" | "active" | "archived";
 
 export type DutyPlanMeta = {
   id: number;

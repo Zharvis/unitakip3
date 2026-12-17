@@ -29,7 +29,7 @@ async function cleanupDutyPlans() {
     madePlans.length = 0;
   }
   // Ensure singleton draft/active slots are clear if an earlier run left one behind.
-  await fx.db.from("duty_plans").delete().in("status", ["draft", "active"]);
+  await fx.db.from("duty_plans").delete().in("status", ["draft", "planned", "active"]);
 }
 
 beforeAll(async () => {
@@ -194,6 +194,31 @@ describe("Duty plans DAL lifecycle", () => {
       dutyTypeIds: [],
       dutyNames: [],
     });
+  });
+
+  test("schedulePlannedRound turns the draft into a Planned round listed by plannedRounds, freeing the draft slot", async () => {
+    const kitchen = await newDutyType("Kitchen");
+    const draftId = await plans.createDutyPlanDraft(staff1, { title: "February" });
+    madePlans.push(draftId);
+    await plans.setDraftStudentDuties(staff1, draftId, adaId, [kitchen]);
+
+    expect((await failure(plans.schedulePlannedRound(staff1, { publishAt: "2000-01-01T00:00:00Z" }))).key).toBe(
+      "duties.errors.plannedRoundNotInFuture",
+    );
+
+    await plans.schedulePlannedRound(staff1, { publishAt: "2099-02-01T00:00:00Z" });
+
+    expect(await plans.hasOpenDraft(staff1)).toBe(false);
+    expect(await plans.plannedRounds(staff1)).toEqual([
+      expect.objectContaining({
+        id: draftId,
+        status: "planned",
+        title: "February",
+        publishedBy: staff1Id,
+      }),
+    ]);
+    expect(Date.parse((await plans.plannedRounds(staff1))[0].publishedAt!)).toBe(Date.parse("2099-02-01T00:00:00Z"));
+    expect(await plans.plannedRounds(studentClient)).toEqual([]);
   });
 
   test("discarding a draft leaves the active plan untouched", async () => {

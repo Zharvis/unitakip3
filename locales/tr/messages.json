@@ -1526,6 +1526,8 @@
       "pastRoundCannotAssign": "Geçmiş bir tura yalnızca aktif talebeler ve aktif temizlik türleri eklenebilir.",
       "pastRoundDateRequired": "Geçmiş turun yayınlandığı tarihi seçin.",
       "publishTimeTooLate": "Yayın zamanı mevcut turdan önce olmalı ve gelecekte olamaz.",
+      "plannedRoundNotInFuture": "Yayın zamanı gelecekte olmalı.",
+      "plannedRoundTimeTaken": "Bu saatte zaten başka bir planlanmış tur yayınlanıyor.",
       "planCannotAssign": "Bir temizlik planına yalnızca aktif talebeler ve aktif temizlik türleri eklenebilir.",
       "onlyPublishedEditable": "Burada yalnızca yayınlanmış temizlik planları düzenlenebilir. Taslağı taslak düzenleyicisinde değiştirin.",
       "activePublishTimeLocked": "Mevcut turun yayın zamanı değiştirilemez."
