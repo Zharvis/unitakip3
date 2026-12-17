@@ -38,7 +38,7 @@ select pg_temp.remember('draft2', (select id from public.duty_plans where status
 select pg_temp.assert_raises(
   $$ select public.schedule_duty_plan_draft(now() - interval '1 minute') $$,
   'a publish time in the past is refused',
-  '22023'
+  'DP422'
 );
 select pg_temp.assert_raises(
   $$ select public.schedule_duty_plan_draft('2099-02-01 00:00+00') $$,
@@ -195,7 +195,7 @@ select pg_temp.assert_raises(
        (select updated_at from public.duty_plans where id = pg_temp.fx('round_d')),
        null, now() - interval '1 day', null) $$,
   'a Planned round cannot be moved into the past',
-  '22023'
+  'DP422'
 );
 select pg_temp.assert_raises(
   -- An editor opened before the last save holds an older updated_at (now() is fixed in this transaction).

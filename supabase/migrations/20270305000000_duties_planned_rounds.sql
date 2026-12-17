@@ -32,7 +32,7 @@ begin
 
   if p_publish_at is null or p_publish_at <= now() then
     raise exception 'A Planned round must publish in the future.'
-      using errcode = 'invalid_parameter_value';
+      using errcode = 'DP422';
   end if;
 
   select id into v_draft_id
@@ -354,7 +354,7 @@ begin
   if v_published_at is distinct from v_plan.published_at and v_plan.status = 'planned' then
     if v_published_at <= now() then
       raise exception 'A Planned round must publish in the future.'
-        using errcode = 'invalid_parameter_value';
+        using errcode = 'DP422';
     end if;
   elsif v_published_at is distinct from v_plan.published_at then
     select published_at into v_active_published_at

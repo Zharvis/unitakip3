@@ -2183,6 +2183,10 @@ export type Database = {
         Returns: undefined
       }
       delete_duty_area: { Args: { p_id: number }; Returns: number }
+      delete_planned_round: {
+        Args: { p_expected_updated_at: string; p_plan_id: number }
+        Returns: undefined
+      }
       dispatch_scheduled_notifications: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -2277,6 +2281,28 @@ export type Database = {
         Args: { p_facility_id: number }
         Returns: undefined
       }
+      lock_planned_round_for_staff: {
+        Args: { p_expected_updated_at: string; p_plan_id: number }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          facility_id: number
+          id: number
+          public_id: string
+          published_at: string | null
+          published_by: string | null
+          status: Database["public"]["Enums"]["duty_plan_status"]
+          title: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "duty_plans"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       move_duty_area: {
         Args: { p_id: number; p_up: boolean }
         Returns: boolean
@@ -2321,8 +2347,13 @@ export type Database = {
           yellow_from: number
         }[]
       }
+      publish_due_planned_rounds: { Args: { p_now?: string }; Returns: number }
       publish_duty_plan_draft: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      publish_planned_round_now: {
+        Args: { p_expected_updated_at: string; p_plan_id: number }
         Returns: Json
       }
       purge_old_notifications: {
@@ -2451,6 +2482,10 @@ export type Database = {
           roll_call_id: number
           started_at: string
         }[]
+      }
+      schedule_duty_plan_draft: {
+        Args: { p_publish_at: string }
+        Returns: number
       }
       schedule_notification: {
         Args: {
@@ -2683,6 +2718,10 @@ export type Database = {
           student_id: number
         }[]
       }
+      unschedule_planned_round: {
+        Args: { p_expected_updated_at: string; p_plan_id: number }
+        Returns: undefined
+      }
       update_roll_call_mark: {
         Args: {
           p_code: string
@@ -2737,7 +2776,7 @@ export type Database = {
         | "staff"
         | "facility_admin"
         | "system_admin"
-      duty_plan_status: "draft" | "active" | "archived"
+      duty_plan_status: "draft" | "planned" | "active" | "archived"
       group_kind: "group" | "club"
       location_role: "facility" | "uni"
       notification_audience:
@@ -2892,7 +2931,7 @@ export const Constants = {
         "facility_admin",
         "system_admin",
       ],
-      duty_plan_status: ["draft", "active", "archived"],
+      duty_plan_status: ["draft", "planned", "active", "archived"],
       group_kind: ["group", "club"],
       location_role: ["facility", "uni"],
       notification_audience: [
