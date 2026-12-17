@@ -23,10 +23,13 @@ export function PlanChangeDialog({
   formatFullName,
   saving,
   error,
+  renumbers = true,
   onConfirm,
   onClose,
 }: {
   change: PlanChange;
+  /** Whether a new publish time renumbers rounds (not for a Planned round, which has no number). */
+  renumbers?: boolean;
   students: readonly DutyPlanStudent[];
   dutyTypes: readonly DutyType[];
   formatFullName: (student: DutyPlanStudent) => string;
@@ -77,7 +80,7 @@ export function PlanChangeDialog({
             )}
           </dl>
         )}
-        {change.publishedAt && <p className="text-warn">{t("duties.planEdit.renumber")}</p>}
+        {change.publishedAt && renumbers && <p className="text-warn">{t("duties.planEdit.renumber")}</p>}
 
         {change.students.length > 0 && (
           <div className="flex flex-col gap-2">

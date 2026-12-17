@@ -211,3 +211,85 @@ export async function deleteArchivedPlanAction(_p: ActionState, form: FormData):
   if (res?.error) return res;
   redirect("/duties/archive");
 }
+
+function plannedRoundRef(form: FormData) {
+  return {
+    planId: idField(form, "planId"),
+    expectedUpdatedAt: timestampArg(str(form, "expectedUpdatedAt")),
+  };
+}
+
+/**
+ * Schedules the open draft as a Planned round (ADR 0018) at the dialog's facility-local
+ * `publishAt` (`YYYY-MM-DDTHH:mm`), then opens the Planned rounds page.
+ */
+export async function scheduleDraftAction(_p: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    const [day, time] = str(form, "publishAt").split("T");
+    if (!day || !time) throw new UserError("duties.errors.plannedRoundNotInFuture");
+    await plans.schedulePlannedRound(supabase, { publishAt: pastRoundPublishedAt(day, time) });
+  });
+  if (res?.error) return res;
+  redirect("/duties/planned");
+}
+
+/** Publishes a Planned round now, like publishing the draft, and returns to /duties. */
+export async function publishPlannedRoundNowAction(_p: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    await plans.publishPlannedRoundNow(supabase, plannedRoundRef(form));
+  });
+  if (res?.error) return res;
+  redirect("/duties");
+}
+
+/** Turns a Planned round back into the shared draft and opens it. */
+export async function unschedulePlannedRoundAction(_p: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    await plans.unschedulePlannedRound(supabase, plannedRoundRef(form));
+  });
+  if (res?.error) return res;
+  redirect("/duties/draft");
+}
+
+/** Deletes a Planned round after its confirmation popup and returns to the Planned rounds page. */
+export async function deletePlannedRoundAction(_p: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    await plans.deletePlannedRound(supabase, plannedRoundRef(form));
+  });
+  if (res?.error) return res;
+  redirect("/duties/planned");
+}
+
+/**
+ * Saves an edit to a Planned round from the plan editor (title, publish time, assignments) and
+ * opens it. Nobody is notified. Bound like `editArchivedPlanAction`.
+ */
+export async function editPlannedRoundAction(
+  planId: number,
+  expectedUpdatedAt: string,
+  originalPublishedAt: string,
+  values: PlanEditorValues,
+): Promise<ActionState> {
+  let publicId = "";
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    const original = timestampArg(originalPublishedAt);
+    const { title, day, time, assignments } = parsePlanEditorValues(values);
+    if (!day || !time) throw new UserError("duties.errors.pastRoundDateRequired");
+    const validPlanId = idArg(planId);
+    await plans.editPublishedPlan(supabase, {
+      planId: validPlanId,
+      expectedUpdatedAt: timestampArg(expectedUpdatedAt),
+      title,
+      publishedAt: editedPublishedAt(original, day, time),
+      assignments,
+    });
+    publicId = await plans.planPublicId(supabase, validPlanId);
+  });
+  if (res?.error) return res;
+  redirect(`/duties/${publicId}`);
+}

@@ -7,7 +7,7 @@ import type { DutyType } from "./duty-types-validation";
 
 export const DUTY_PLAN_TITLE_MAX = 120;
 
-export type DutyPlanStatus = "draft" | "active" | "archived";
+export type DutyPlanStatus = "draft" | "planned" | "active" | "archived";
 
 export type DutyPlanMeta = {
   id: number;
@@ -148,6 +148,24 @@ export const PAST_ROUND_DEFAULT_TIME = "12:00";
  */
 export function pastRoundPublishedAt(day: string, time: string = PAST_ROUND_DEFAULT_TIME): string {
   return localToDate(`${day}T${time}`).toISOString();
+}
+
+/** `students` plus any of `more` it lacks (by id), e.g. inactive Students only a Planned round names. */
+export function withStudents(
+  students: readonly DutyPlanStudent[],
+  more: readonly DutyPlanStudent[],
+): readonly DutyPlanStudent[] {
+  const known = new Set(students.map((s) => s.id));
+  const missing = more.filter((s) => !known.has(s.id));
+  return missing.length === 0 ? students : [...students, ...missing];
+}
+
+/**
+ * The publish time a Planned round gets when staff pick a Cycle (ADR 0018): facility-local midnight
+ * at the start of the Cycle's first day. Filled in once; the round keeps no link to the Cycle.
+ */
+export function plannedRoundPublishAtForCycle(cycle: { firstDay: string }): string {
+  return pastRoundPublishedAt(cycle.firstDay, "00:00");
 }
 
 /** A stored publish time as the plan editor shows it: facility-local day and time of day. */

@@ -9,6 +9,9 @@ import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
+import { withStudents } from "@/modules/duties/plans-model";
+import * as cycles from "@/lib/cycles-server";
+import { localDayKey } from "@/lib/time";
 import { startDraft } from "../actions";
 import { DraftEditor } from "./draft-editor";
 
@@ -47,10 +50,12 @@ export default async function DraftDutyPlanPage() {
 
 async function DraftSection() {
   const [{ supabase }, { t }] = await Promise.all([requireStaff(), getI18n()]);
-  const [workspace, allTypes, groups] = await Promise.all([
+  const [workspace, plannedDetails, allTypes, groups, cycleList] = await Promise.all([
     plans.draftWorkspace(supabase),
+    plans.plannedRoundDetails(supabase),
     catalog.dutyTypes(supabase),
     getGroups(supabase),
+    cycles.list(supabase),
   ]);
 
   if (!workspace) {
@@ -80,13 +85,16 @@ async function DraftSection() {
   }
 
   const { draft, rounds, students } = workspace;
+  const today = localDayKey(new Date());
   return (
     <DraftEditor
       draft={draft.plan}
       draftAssignments={draft.assignments}
       rounds={rounds}
+      planned={plannedDetails.planned}
+      upcomingCycles={cycleList.filter((c) => c.firstDay > today)}
       dutyTypes={allTypes}
-      students={students}
+      students={withStudents(students, plannedDetails.students)}
       groups={groups}
     />
   );

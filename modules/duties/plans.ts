@@ -17,6 +17,7 @@ import {
   validatePlanTitle,
   type ArchivedDutyPlanSummary,
   type ChangedStudent,
+  type DraftRoundColumn,
   type DutyAssignment,
   type DutyPlanMeta,
   type DutyPlanStatus,
@@ -32,6 +33,7 @@ export {
   validatePlanTitle,
   type ArchivedDutyPlanSummary,
   type ChangedStudent,
+  type DraftRoundColumn,
   type CoverageSummary,
   type DutyAssignment,
   type DutyPlanMeta,
@@ -848,6 +850,133 @@ export async function publishDutyPlanDraft(supabase: Supabase): Promise<PublishD
   };
 }
 
+export type PlannedRoundDetails = {
+  planned: DraftRoundColumn[];
+  /** The Students the Planned rounds name, inactive ones included. */
+  students: DutyPlanStudent[];
+};
+
+/** Planned rounds in publish-time order with their assignments and the Students they name. */
+export async function plannedRoundDetails(
+  supabase: Supabase,
+  options: { pageSize?: number } = {},
+): Promise<PlannedRoundDetails> {
+  const pageSize = normalizePageSize(options.pageSize);
+  const metas = await plannedRounds(supabase);
+  if (metas.length === 0) return { planned: [], students: [] };
+  const byPlan = await fetchAssignmentsByPlanIds(supabase, metas.map((p) => p.id), pageSize);
+  const planned = metas.map((plan) => ({ plan, assignments: byPlan.get(plan.id) ?? [] }));
+  const students = await studentsByIds(
+    supabase,
+    planned.flatMap((p) => p.assignments.map((a) => a.studentId)),
+    pageSize,
+  );
+  return { planned, students };
+}
+
+/** One Planned round by its URL `public_id`, with assignments and Students; null otherwise. */
+export async function plannedRoundByPublicId(
+  supabase: Supabase,
+  publicId: string,
+  options: { pageSize?: number } = {},
+): Promise<(DutyPlanDetail & { students: DutyPlanStudent[] }) | null> {
+  const parsed = parsePublicId(publicId);
+  if (parsed === null) return null;
+  const pageSize = normalizePageSize(options.pageSize);
+  const { data: row } = check(
+    await supabase.from("duty_plans").select(PLAN_SELECT).eq("public_id", parsed).eq("status", "planned").maybeSingle(),
+  );
+  if (!row) return null;
+  const plan = mapPlan(row as PlanRow);
+  const assignments = (await fetchAssignmentsByPlanIds(supabase, [plan.id], pageSize)).get(plan.id) ?? [];
+  const students = await studentsByIds(supabase, assignments.map((a) => a.studentId), pageSize);
+  return { plan, assignments, students };
+}
+
+/**
+ * Schedules the shared draft as a Planned round (ADR 0018): it will publish itself at `publishAt`,
+ * which must be in the future and not taken by another Planned round. The draft slot is freed.
+ * Refused like a publish while the draft holds inactive Students or retired Duty types.
+ */
+export async function schedulePlannedRound(supabase: Supabase, input: { publishAt: string }): Promise<number> {
+  if (Number.isNaN(Date.parse(input.publishAt))) throw new UserError("duties.errors.plannedRoundNotInFuture");
+  const { data, error } = await supabase.rpc("schedule_duty_plan_draft", { p_publish_at: input.publishAt });
+  throwFor(error, {
+    DP422: "duties.errors.plannedRoundNotInFuture",
+    P0002: "duties.errors.noDraft",
+    "23505": "duties.errors.plannedRoundTimeTaken",
+    "23514": "duties.errors.inactiveStudentsInDraft",
+    "55000": "duties.errors.retiredDutyTypesInDraft",
+  });
+  return Number(data);
+}
+
+/** Planned rounds (ADR 0018) in publish-time order, without assignments; none for Student accounts. */
+export async function plannedRounds(supabase: Supabase): Promise<DutyPlanMeta[]> {
+  const { data } = check(
+    await supabase
+      .from("duty_plans")
+      .select(PLAN_SELECT)
+      .eq("status", "planned")
+      .order("published_at", { ascending: true }),
+  );
+  return (data as PlanRow[]).map(mapPlan);
+}
+
+type PlannedRoundRef = { planId: number; expectedUpdatedAt: string };
+
+const PLANNED_ROUND_CHANGED = {
+  P0002: "duties.errors.planChanged",
+  DP409: "duties.errors.planChanged",
+} as const;
+
+/**
+ * Publishes a Planned round at once, exactly like publishing the draft: the active plan is archived,
+ * the round becomes active now with the caller as publisher, and the active Students whose Duties
+ * changed are notified. Refused with `duties.errors.planChanged` if the round changed since loaded.
+ */
+export async function publishPlannedRoundNow(
+  supabase: Supabase,
+  { planId, expectedUpdatedAt }: PlannedRoundRef,
+): Promise<PublishDutyPlanResult> {
+  const { data, error } = await supabase.rpc("publish_planned_round_now", {
+    p_plan_id: idArg(planId),
+    p_expected_updated_at: expectedUpdatedAt,
+  });
+  throwFor(error, PLANNED_ROUND_CHANGED);
+  const raw = (data ?? {}) as { plan_id?: unknown; archived_plan_id?: unknown; changed_students?: unknown };
+  const changedStudents = await notifyChangedDutyStudents(raw.changed_students);
+  return {
+    planId: Number(raw.plan_id),
+    archivedPlanId: raw.archived_plan_id == null ? null : Number(raw.archived_plan_id),
+    changedStudents,
+  };
+}
+
+/** Turns a Planned round back into the shared draft; refused while another draft is open. */
+export async function unschedulePlannedRound(
+  supabase: Supabase,
+  { planId, expectedUpdatedAt }: PlannedRoundRef,
+): Promise<void> {
+  const { error } = await supabase.rpc("unschedule_planned_round", {
+    p_plan_id: idArg(planId),
+    p_expected_updated_at: expectedUpdatedAt,
+  });
+  throwFor(error, { ...PLANNED_ROUND_CHANGED, "23505": "duties.errors.draftExists" });
+}
+
+/** Deletes a Planned round and its assignments. Nobody is notified. */
+export async function deletePlannedRound(
+  supabase: Supabase,
+  { planId, expectedUpdatedAt }: PlannedRoundRef,
+): Promise<void> {
+  const { error } = await supabase.rpc("delete_planned_round", {
+    p_plan_id: idArg(planId),
+    p_expected_updated_at: expectedUpdatedAt,
+  });
+  throwFor(error, PLANNED_ROUND_CHANGED);
+}
+
 /** Assignments as the Duty plan commands take them: [{ student_id, duty_type_id }]. */
 function assignmentsArg(assignments: readonly DutyAssignment[]) {
   return assignments.map((a) => ({ student_id: idArg(a.studentId), duty_type_id: idArg(a.dutyTypeId) }));
@@ -905,7 +1034,8 @@ export type EditPublishedPlanResult = {
  * Edits a published Duty plan in place (ADR 0014): replaces its full assignment set and changes its
  * title (`undefined` keeps it, a blank string clears it) and publish time (`undefined` keeps it) when
  * given. An archived plan's publish time must stay earlier than the active plan's; the rounds are
- * renumbered. The active plan's publish time is locked. Only active Students and active Duty types
+ * renumbered. A Planned round's publish time may move to any other free future time (ADR 0018). The
+ * active plan's publish time is locked. Only active Students and active Duty types
  * can be added; existing assignments to inactive Students or retired Duty types may stay.
  *
  * `expectedUpdatedAt` is the plan's `updatedAt` as the caller loaded it: if the plan changed (or was
@@ -941,6 +1071,7 @@ export async function editPublishedPlan(
     DP409: "duties.errors.planChanged",
     "55000": "duties.errors.onlyPublishedEditable",
     DP423: "duties.errors.activePublishTimeLocked",
+    DP422: "duties.errors.plannedRoundNotInFuture",
     "22008": "duties.errors.publishTimeTooLate",
     "22023": "duties.errors.planCannotAssign",
     "23503": "errors.invalidSelection",

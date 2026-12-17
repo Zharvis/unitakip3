@@ -8,7 +8,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
-import type { DutyPlanStudent, PublishedRound } from "@/modules/duties/plans-model";
+import type { DraftRoundColumn, DutyPlanStudent, PublishedRound } from "@/modules/duties/plans-model";
 import type { RoundMatrixColumn, RoundSource } from "@/modules/duties/workspace-model";
 import { CoveragePanel } from "./coverage-panel";
 import { CurrentRoundView } from "./current-round-view";
@@ -29,11 +29,13 @@ type PrimaryView = "matrix" | "currentRound";
  */
 export function DutiesWorkspace({
   rounds,
+  planned,
   dutyTypes,
   students,
   groups,
 }: {
   rounds: readonly PublishedRound[];
+  planned?: readonly DraftRoundColumn[];
   dutyTypes: readonly DutyType[];
   students: readonly DutyPlanStudent[];
   groups: readonly { id: number; publicId: string; name: string; kind: GroupKind; color: string | null }[];
@@ -43,7 +45,7 @@ export function DutiesWorkspace({
   const [selectedRoundId, setSelectedRoundId] = useState<number | null>(null);
   const [coverageOpen, setCoverageOpen] = useState(false);
 
-  const ws = useDutiesWorkspace({ rounds, dutyTypes, students, groupBy: groups });
+  const ws = useDutiesWorkspace({ rounds, planned, dutyTypes, students, groupBy: groups });
 
   const selectedRound = useMemo(() => {
     if (selectedRoundId !== null) {

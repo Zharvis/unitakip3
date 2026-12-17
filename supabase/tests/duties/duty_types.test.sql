@@ -92,7 +92,7 @@ select pg_temp.assert(
 
 select pg_temp.assert_eq(
   public.retire_duty_type(pg_temp.fx('hallway'), true),
-  jsonb_build_object('active_cleared', 0, 'draft_cleared', 0, 'affected_students', '[]'::jsonb),
+  jsonb_build_object('active_cleared', 0, 'draft_cleared', 0, 'planned_cleared', 0, 'affected_students', '[]'::jsonb),
   'retire_duty_type returns zero counts when unused'
 );
 select pg_temp.assert(
@@ -117,7 +117,7 @@ select pg_temp.assert(
 select pg_temp.act_as(:'admin');
 select pg_temp.assert_eq(
   public.retire_duty_type(pg_temp.fx('hallway'), false),
-  jsonb_build_object('active_cleared', 0, 'draft_cleared', 0, 'affected_students', '[]'::jsonb),
+  jsonb_build_object('active_cleared', 0, 'draft_cleared', 0, 'planned_cleared', 0, 'affected_students', '[]'::jsonb),
   'retire_duty_type(false) restores and returns zero counts'
 );
 select pg_temp.assert(

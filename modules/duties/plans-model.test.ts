@@ -11,6 +11,8 @@ import {
   parsePlanEditorValues,
   planEditorDayTime,
   pastRoundPublishedAt,
+  plannedRoundPublishAtForCycle,
+  withStudents,
   validatePlanTitle,
   type DutyPlanMeta,
 } from "./plans-model";
@@ -132,6 +134,24 @@ describe("assignableCopy", () => {
         [dutyType(10), dutyType(11, "2026-01-01T00:00:00Z")],
       ),
     ).toEqual([{ studentId: 1, dutyTypeId: 10 }]);
+  });
+});
+
+describe("withStudents", () => {
+  it("adds the Students only Planned rounds name, keeping the page's own copy of the rest", () => {
+    const s = (id: number, isActive = true) => ({ id, firstName: `S${id}`, lastName: "X", isActive, groupIds: [] });
+    const page = [s(1), s(2)];
+    expect(withStudents(page, [s(2, false), s(3, false)])).toEqual([s(1), s(2), s(3, false)]);
+    expect(withStudents(page, [])).toBe(page);
+  });
+});
+
+describe("plannedRoundPublishAtForCycle", () => {
+  it.each([
+    ["2027-02-01", "2027-01-31T23:00:00.000Z"],
+    ["2027-07-01", "2027-06-30T22:00:00.000Z"],
+  ])("a Cycle starting %s publishes at facility-local midnight (%s)", (firstDay, iso) => {
+    expect(plannedRoundPublishAtForCycle({ firstDay })).toBe(iso);
   });
 });
 

@@ -1,7 +1,7 @@
 // Duties' manifest (ADR 0004): client-safe, read through the Module registry.
 // Staff active plan (#136), Archive (#137), and Student My duties (#138) are registered here.
 import { createElement } from "react";
-import { Archive, ClipboardList, PencilLine } from "./icons";
+import { Archive, CalendarClock, ClipboardList, PencilLine } from "./icons";
 import type { ModuleManifest } from "@/lib/module-manifest";
 import { DUTY_TYPES_HREF } from "./links";
 
@@ -24,6 +24,8 @@ export const manifest = {
       },
       // The plan being prepared: the page where staff draft the next one.
       { href: "/duties/draft", label: "duties.nav.draft", icon: createElement(PencilLine) },
+      // Rounds that publish themselves later (ADR 0018).
+      { href: "/duties/planned", label: "duties.nav.planned", icon: createElement(CalendarClock) },
       {
         href: "/duties/archive",
         label: "duties.nav.archive",

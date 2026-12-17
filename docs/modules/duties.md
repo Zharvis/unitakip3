@@ -71,15 +71,45 @@ is confirmed first: an edit confirmation lists the per-Student changes plus any 
 publish-time change (and, for the active plan, who will be notified); a delete confirmation names
 the round and warns that later rounds will be renumbered.
 
+### Planned round
+
+Staff turn the shared draft into a Planned round with **Schedule publish…**, choosing a publish time
+(a Cycle can fill in its first day); this frees the draft slot for the next round. Any number of
+Planned rounds may exist, each with its own publish time. Planned rounds are edited in place, like
+archived plans, and can be unscheduled back into the shared draft when no draft is open. When its
+publish time arrives, the round is published automatically, exactly as a manual publish: the plan
+active at that moment is archived, the Planned round becomes active, and active Students whose
+Duties changed compared with that plan are notified. Retiring a Duty type removes it from Planned rounds
+straight away (as from the open draft and the active plan). A Student deactivated while on a Planned
+round stays on it, flagged for staff, and is published as is, then stays flagged on the active plan
+like any Student deactivated after publish. The Planned round shows these gaps. Planned rounds appear in the Round matrix between the active plan and the draft,
+marked as planned, and count toward the Fairness tally. Student accounts see only the active plan.
+
+Staff and Facility admins schedule, edit, unschedule, delete and **Publish now** Planned rounds. A
+publish time must be in the future; picking a Cycle fills in 00:00 on its first day once, with no
+lasting link, so later Cycle edits never move it. Planned rounds carry no round number until they
+publish (shown as "Planned · <publish time>"). Scheduling runs the same checks as publishing; gaps
+that appear afterwards are warnings only and never stop the publish. **Publish now** is a manual
+publish at the current time. Publishing the shared draft manually leaves Planned rounds scheduled,
+and each still replaces the active plan at its own time. If publish times are missed (the scheduler
+was down), overdue Planned rounds publish in order with their scheduled publish times, and Students
+get one notification comparing the plan active before the catch-up with the final one. Edits and
+deletes are confirmed, use the same optimistic concurrency as other plan edits (ADR 0014) and notify
+nobody. An automatic publish notifies no staff, and only the active plan's gaps count toward Home's
+needs-attention chip and the Duties badge; a Planned round's gaps show on the Duties pages (ADR 0018).
+An automatically published plan keeps whoever scheduled it as its publisher (there is no History
+for Duty plans since the audit log was removed).
+
 ## Out of scope
 
-- Unreviewed or scheduled automatic rota generation (staff edit manually and may trigger a fair-fill for unassigned draft Students using the Fairness tally, always reviewing before publishing).
+- Unreviewed or scheduled automatic rota generation (a Planned round publishes itself, but staff wrote and reviewed it) (staff edit manually and may trigger a fair-fill for unassigned draft Students using the Fairness tally, always reviewing before publishing).
 - Target headcounts per Duty type.
 - Yearly Duty cycles or separate cycle tabs (fairness uses a selectable round window instead).
 - Separate excused / on-leave duty status (unassigned Students appear as `-`).
 - Completion tracking (marking Duties done or missed).
 - Duty swaps or student-initiated swap requests.
-- Dated or weekday-specific Duties, or scheduled daily reminders.
+- Dated or weekday-specific Duties, or scheduled daily reminders (a Planned round has a publish time, but its Duties still apply every day once active).
+- Showing Student accounts their upcoming Duties from a Planned round.
 - Assigning Duties directly to Groups or Clubs (Groups and Clubs serve as filters only).
 - Filtering by Duty area or weighting Fairness / fair-assign by Duty area (Duty areas are strictly visual grouping and sorting).
 - Student-side writes to Duties (Student accounts stay read-only per ADR 0006), or Print / Copy as text for Student accounts.
@@ -90,11 +120,12 @@ the round and warns that later rounds will be renumbered.
 
 ## Navigation
 
-In the fixed sidebar (ADR 0016) Duties is the **Duties** area heading, with Active plan, Draft and
-Archive listed under it (`/duties`, `/duties/draft`, `/duties/archive`). A Student account sees My duties.
-The Duties page shows the last archived rounds as a summary card below the plan (the Draft is reached
+In the fixed sidebar (ADR 0016) Duties is the **Duties** area heading, with Active plan, Draft,
+Planned and Archive listed under it (`/duties`, `/duties/draft`, `/duties/planned`, `/duties/archive`;
+Planned lists Planned rounds by publish time, each opening at `/duties/[id]`). A Student account sees My duties.
+The Duties page shows the next Planned round ("Next: Planned · <publish time>") and the last archived rounds as summary cards below the plan (the Draft is reached
 through the draft banner), and on a phone its floating button continues the open draft, or starts a
-new round when none is open, and opens the Archive.
+new round when none is open (also once the draft has been scheduled), and opens the Archive.
 
 Staff Home has no Duties tile any more (ADR 0016); the Duty plan in brief is added there as a
 staff Home part in a later change. The active plan's gaps (unassigned Duty types and inactive

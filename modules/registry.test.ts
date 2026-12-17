@@ -72,7 +72,7 @@ describe("moduleAt", () => {
     const pages = {
       schedules: ["/board", "/exceptions", "/submissions/k9x2m8", "/me/week", "/me/week/uni-plan", "/me/week/uni-plan/edit"],
       attendance: ["/attendance", "/attendance/new", "/attendance/12", "/attendance/students/4", "/attendance/report", "/me/attendance"],
-      duties: ["/duties", "/duties/draft", "/duties/archive", "/duties/d7x2m8", "/me/duties"],
+      duties: ["/duties", "/duties/draft", "/duties/planned", "/duties/archive", "/duties/d7x2m8", "/me/duties"],
     };
     const found = Object.fromEntries(
       Object.entries(pages).map(([id, paths]) => [id, paths.map((path) => moduleAt(path)?.id ?? null)]),
@@ -122,6 +122,7 @@ const STAFF_TREE = [
     [
       ["duties.nav.active", "/duties"],
       ["duties.nav.draft", "/duties/draft"],
+      ["duties.nav.planned", "/duties/planned"],
       ["duties.nav.archive", "/duties/archive"],
     ],
   ],
@@ -149,6 +150,7 @@ describe("The fixed Navigation (ADR 0016)", () => {
     ["/attendance/report", "attendance.nav.rollCalls", "/attendance/report"],
     ["/duties", "duties.name", "/duties"],
     ["/duties/draft", "duties.name", "/duties/draft"],
+    ["/duties/planned", "duties.name", "/duties/planned"],
     ["/duties/archive", "duties.name", "/duties/archive"],
     ["/students", "nav.roster", "/students"],
     ["/students/12", "nav.roster", "/students"],
@@ -286,6 +288,7 @@ describe("The phone's tab bar (ADR 0016)", () => {
     ["/attendance/report", "/attendance"],
     ["/duties", "/duties"],
     ["/duties/draft", "/duties"],
+    ["/duties/planned", "/duties"],
     ["/duties/archive", "/duties"],
     ["/students/12/plan", null],
     ["/groups", null],

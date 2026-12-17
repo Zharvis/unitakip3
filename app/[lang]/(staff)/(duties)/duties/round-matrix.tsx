@@ -74,6 +74,10 @@ export function RoundMatrix({
     if (col.kind === "draft") {
       return col.customTitle || draftHeading;
     }
+    if (col.kind === "planned") {
+      const planned = t("duties.planned.label", { time: col.publishedAt ? f.dateTime(col.publishedAt) : "" });
+      return col.customTitle ? `${col.customTitle} · ${planned}` : planned;
+    }
     const base = col.fullTitle;
     return col.kind === "active" ? t("duties.matrix.activeRoundLabel", { title: base }) : base;
   };
@@ -143,8 +147,9 @@ export function RoundMatrix({
                 {matrix.columns.map((col) => {
                   const isActive = col.kind === "active";
                   const isDraft = col.kind === "draft";
+                  const isPlanned = col.kind === "planned";
                   const headerTip = formatHeaderTooltip(col);
-                  const canClick = Boolean(onSelectRound && !isDraft);
+                  const canClick = Boolean(onSelectRound && !isDraft && !isPlanned);
 
                   return (
                     <th
@@ -155,7 +160,9 @@ export function RoundMatrix({
                           ? "border-x border-line bg-pine-subtle text-pine"
                           : isDraft
                             ? "border-s border-line bg-info-soft/50 text-info"
-                            : "bg-surface text-mute"
+                            : isPlanned
+                              ? "border-s border-dashed border-info-border bg-info-soft/25 text-info"
+                              : "bg-surface text-mute"
                       }`}
                     >
                       {canClick ? (
@@ -180,7 +187,7 @@ export function RoundMatrix({
                           className="inline-flex w-full flex-col items-center rounded-lg px-1 py-0.5"
                         >
                           <span className="text-xs font-bold leading-tight">
-                            {isDraft ? draftHeading : col.roundLabel}
+                            {isDraft ? draftHeading : isPlanned ? t("duties.planned.column") : col.roundLabel}
                           </span>
                           {isDraft ? (
                             col.customTitle ? (
@@ -301,7 +308,9 @@ export function RoundMatrix({
                                   ? "border-x border-line bg-pine-subtle/70"
                                   : isDraft
                                     ? "border-s border-line bg-info-soft/25"
-                                    : ""
+                                    : col.kind === "planned"
+                                      ? "border-s border-dashed border-info-border bg-info-soft/10"
+                                      : ""
                             } ${isDimmed ? "opacity-40" : ""}`}
                           >
                             {cell.isEmpty ? (

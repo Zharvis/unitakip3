@@ -1280,7 +1280,8 @@
       "dutyPlan": "Duty plan",
       "archive": "Archive",
       "myDuties": "Duties",
-      "draft": "Draft"
+      "draft": "Draft",
+      "planned": "Planned"
     },
     "hub": {
       "guideGaps": "{count, plural, one {# duty gap} other {# duty gaps}}"
@@ -1313,7 +1314,8 @@
       "inactive": "Inactive",
       "draft": "Draft",
       "archived": "Archived",
-      "retired": "Retired"
+      "retired": "Retired",
+      "planned": "Planned"
     },
     "filters": {
       "search": "Search students",
@@ -1471,6 +1473,36 @@
       "deleteRenumber": "Later rounds will be renumbered.",
       "deleteConfirm": "Delete round"
     },
+    "planned": {
+      "title": "Planned rounds",
+      "empty": "No rounds are planned. Schedule the draft to have it publish itself later.",
+      "label": "Planned · {time}",
+      "meta": "Publishes {time} · scheduled by {name}",
+      "metaNoAuthor": "Publishes {time}",
+      "autoNote": "It publishes itself at this time, like pressing Publish. Editing it notifies nobody.",
+      "schedule": "Schedule publish…",
+      "scheduleTitle": "Schedule this draft",
+      "scheduleIntro": "The draft will publish itself at this time, exactly like pressing Publish. You can start the next draft straight away.",
+      "cycle": "Cycle",
+      "cycleHint": "Picking a cycle fills in midnight on its first day.",
+      "noCycle": "Choose a date",
+      "publishAt": "Publish at",
+      "scheduleConfirm": "Schedule",
+      "publishNow": "Publish now",
+      "publishNowTitle": "Publish this round now?",
+      "publishNowBody": "{round} becomes the active plan now and the current plan moves to the archive. Students whose duties change are notified.",
+      "unschedule": "Back to draft",
+      "unscheduleBody": "{round} becomes the shared draft again and won't publish itself.",
+      "unscheduleBlocked": "Another draft is open. Publish, schedule or discard it first.",
+      "delete": "Delete",
+      "deleteTitle": "Delete this planned round?",
+      "deleteBody": "{round} and all its assignments will be deleted. Nobody is notified.",
+      "deleteConfirm": "Delete round",
+      "back": "Planned rounds",
+      "next": "Next: {round}",
+      "inactiveCount": "{count, plural, one {# inactive student} other {# inactive students}}",
+      "column": "Planned"
+    },
     "settings": {
       "areas": "Duty areas",
       "areasNote": "Visual sections for grouping and sorting duty types in staff views. Every duty type belongs to one area; deleting an area moves its duty types into the default area.",
@@ -1526,6 +1558,8 @@
       "pastRoundCannotAssign": "Only active students and active duty types can be added to a past round.",
       "pastRoundDateRequired": "Pick the date the past round was published.",
       "publishTimeTooLate": "The publish time must be earlier than the current round's and can't be in the future.",
+      "plannedRoundNotInFuture": "The publish time must be in the future.",
+      "plannedRoundTimeTaken": "Another Planned round already publishes at this time.",
       "planCannotAssign": "Only active students and active duty types can be added to a duty plan.",
       "onlyPublishedEditable": "Only published duty plans can be edited here. Change the draft in the draft editor.",
       "activePublishTimeLocked": "The current round's publish time can't be changed."

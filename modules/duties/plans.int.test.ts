@@ -29,7 +29,7 @@ async function cleanupDutyPlans() {
     madePlans.length = 0;
   }
   // Ensure singleton draft/active slots are clear if an earlier run left one behind.
-  await fx.db.from("duty_plans").delete().in("status", ["draft", "active"]);
+  await fx.db.from("duty_plans").delete().in("status", ["draft", "planned", "active"]);
 }
 
 beforeAll(async () => {
@@ -194,6 +194,108 @@ describe("Duty plans DAL lifecycle", () => {
       dutyTypeIds: [],
       dutyNames: [],
     });
+  });
+
+  test("schedulePlannedRound turns the draft into a Planned round listed by plannedRounds, freeing the draft slot", async () => {
+    const kitchen = await newDutyType("Kitchen");
+    const draftId = await plans.createDutyPlanDraft(staff1, { title: "February" });
+    madePlans.push(draftId);
+    await plans.setDraftStudentDuties(staff1, draftId, adaId, [kitchen]);
+
+    expect((await failure(plans.schedulePlannedRound(staff1, { publishAt: "2000-01-01T00:00:00Z" }))).key).toBe(
+      "duties.errors.plannedRoundNotInFuture",
+    );
+
+    await plans.schedulePlannedRound(staff1, { publishAt: "2099-02-01T00:00:00Z" });
+
+    expect(await plans.hasOpenDraft(staff1)).toBe(false);
+    expect(await plans.plannedRounds(staff1)).toEqual([
+      expect.objectContaining({
+        id: draftId,
+        status: "planned",
+        title: "February",
+        publishedBy: staff1Id,
+      }),
+    ]);
+    expect(Date.parse((await plans.plannedRounds(staff1))[0].publishedAt!)).toBe(Date.parse("2099-02-01T00:00:00Z"));
+    expect(await plans.plannedRounds(studentClient)).toEqual([]);
+  });
+
+  test("a Planned round can be published now, unscheduled back into the draft, or deleted", async () => {
+    const kitchen = await newDutyType("Kitchen");
+    const plan = async (title: string, publishAt: string) => {
+      const id = await plans.createDutyPlanDraft(staff1, { title });
+      madePlans.push(id);
+      await plans.setDraftStudentDuties(staff1, id, adaId, [kitchen]);
+      await plans.schedulePlannedRound(staff1, { publishAt });
+      return (await plans.plannedRounds(staff1)).find((p) => p.id === id)!;
+    };
+    const march = await plan("March", "2099-03-01T00:00:00Z");
+    const april = await plan("April", "2099-04-01T00:00:00Z");
+    const may = await plan("May", "2099-05-01T00:00:00Z");
+
+    const published = await plans.publishPlannedRoundNow(staff2, { planId: march.id, expectedUpdatedAt: march.updatedAt });
+    expect(published.changedStudents.map((c) => c.studentId)).toEqual([adaId]);
+    expect(await plans.activePlanMeta(staff1)).toMatchObject({ id: march.id, publishedBy: (await staff2.auth.getUser()).data.user!.id });
+
+    await plans.unschedulePlannedRound(staff1, { planId: april.id, expectedUpdatedAt: april.updatedAt });
+    expect((await plans.draftPlanMeta(staff1))?.id).toBe(april.id);
+    expect((await failure(plans.unschedulePlannedRound(staff1, { planId: may.id, expectedUpdatedAt: may.updatedAt }))).key).toBe(
+      "duties.errors.draftExists",
+    );
+
+    await plans.deletePlannedRound(staff1, { planId: may.id, expectedUpdatedAt: may.updatedAt });
+    expect(await plans.plannedRounds(staff1)).toEqual([]);
+    expect((await failure(plans.deletePlannedRound(staff1, { planId: may.id, expectedUpdatedAt: may.updatedAt }))).key).toBe(
+      "duties.errors.planChanged",
+    );
+  });
+
+  test("editPublishedPlan moves a Planned round to another future time, refuses a past one, and notifies nobody", async () => {
+    const kitchen = await newDutyType("Kitchen");
+    const id = await plans.createDutyPlanDraft(staff1, { title: "June" });
+    madePlans.push(id);
+    await plans.setDraftStudentDuties(staff1, id, adaId, [kitchen]);
+    await plans.schedulePlannedRound(staff1, { publishAt: "2099-06-01T00:00:00Z" });
+    const loaded = (await plans.plannedRounds(staff1))[0];
+    const assignments = [{ studentId: benId, dutyTypeId: kitchen }];
+
+    expect(
+      (await failure(plans.editPublishedPlan(staff1, {
+        planId: id, expectedUpdatedAt: loaded.updatedAt, publishedAt: "2000-01-01T00:00:00Z", assignments,
+      }))).key,
+    ).toBe("duties.errors.plannedRoundNotInFuture");
+
+    const edited = await plans.editPublishedPlan(staff1, {
+      planId: id, expectedUpdatedAt: loaded.updatedAt, publishedAt: "2099-06-02T00:00:00Z", assignments,
+    });
+    expect(edited).toEqual({ changed: true, changedStudents: [] });
+    expect(Date.parse((await plans.plannedRounds(staff1))[0].publishedAt!)).toBe(Date.parse("2099-06-02T00:00:00Z"));
+  });
+
+  test("plannedRoundDetails and plannedRoundByPublicId load Planned rounds with assignments and their Students, a deactivated one included", async () => {
+    const kitchen = await newDutyType("Kitchen");
+    const id = await plans.createDutyPlanDraft(staff1, { title: "Planned detail" });
+    madePlans.push(id);
+    await plans.setDraftStudentDuties(staff1, id, adaId, [kitchen]);
+    await plans.setDraftStudentDuties(staff1, id, benId, [kitchen]);
+    await plans.schedulePlannedRound(staff1, { publishAt: "2099-09-01T00:00:00Z" });
+    await fx.db.from("students").update({ is_active: false }).eq("id", benId);
+
+    const details = await plans.plannedRoundDetails(staff1);
+    expect(details.planned.map((p) => [p.plan.id, p.assignments.length])).toEqual([[id, 2]]);
+    expect(details.students.map((s) => [s.id, s.isActive]).sort()).toEqual([[adaId, true], [benId, false]].sort());
+
+    const meta = details.planned[0].plan;
+    const one = await plans.plannedRoundByPublicId(staff1, meta.publicId);
+    expect(one?.plan.id).toBe(id);
+    expect(one?.assignments).toHaveLength(2);
+    expect(one?.students.map((s) => s.id).sort()).toEqual([adaId, benId].sort());
+
+    expect(await plans.plannedRoundByPublicId(studentClient, meta.publicId)).toBeNull();
+    expect(await plans.plannedRoundDetails(studentClient)).toEqual({ planned: [], students: [] });
+    const archivedPublicId = (await plans.archivedPlans(staff1))[0]?.plan.publicId;
+    if (archivedPublicId) expect(await plans.plannedRoundByPublicId(staff1, archivedPublicId)).toBeNull();
   });
 
   test("discarding a draft leaves the active plan untouched", async () => {

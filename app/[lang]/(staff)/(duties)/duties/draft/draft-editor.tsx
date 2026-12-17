@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import {
+  CalendarClock,
   Eye,
   LayoutList,
   LoaderCircle,
@@ -19,6 +20,7 @@ import { Badge, Card, Notice, btn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import type { Cycle } from "@/lib/cycles";
 import { BREAKPOINT, useMediaQuery } from "@/lib/device";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
@@ -27,6 +29,7 @@ import type { DutyType } from "@/modules/duties/duty-types-validation";
 import { stepRowIndex } from "@/modules/duties/picker-keys";
 import {
   DUTY_PLAN_TITLE_MAX,
+  type DraftRoundColumn,
   type DutyAssignment,
   type DutyPlanMeta,
   type DutyPlanStudent,
@@ -52,6 +55,7 @@ import { RoundMatrix } from "../round-matrix";
 import { useDutiesWorkspace } from "../use-duties-workspace";
 import { DraftCellPicker } from "./draft-cell-picker";
 import { DiscardDraftDialog, PublishDraftDialog } from "./draft-confirm-dialogs";
+import { ScheduleDraftDialog } from "./schedule-draft-dialog";
 import { InactiveDraftStudentsBanner } from "./inactive-draft-students-banner";
 import { usePendingDraftEdits } from "./use-pending-draft-edits";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -77,6 +81,8 @@ export function DraftEditor({
   draft,
   draftAssignments,
   rounds,
+  planned,
+  upcomingCycles,
   dutyTypes,
   students,
   groups,
@@ -84,6 +90,8 @@ export function DraftEditor({
   draft: DutyPlanMeta;
   draftAssignments: readonly DutyAssignment[];
   rounds: readonly PublishedRound[];
+  planned: readonly DraftRoundColumn[];
+  upcomingCycles: readonly Cycle[];
   /** Full Duty type catalog (active + retired); active-only filtering happens in the projection. */
   dutyTypes: readonly DutyType[];
   students: readonly DutyPlanStudent[];
@@ -100,6 +108,7 @@ export function DraftEditor({
   const [pickerStudentId, setPickerStudentId] = useState<number | null>(null);
   const [pickerAnchorEl, setPickerAnchorEl] = useState<HTMLElement | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
 
   // Toasts and the save error message.
@@ -146,6 +155,7 @@ export function DraftEditor({
 
   const ws = useDutiesWorkspace({
     rounds,
+    planned,
     draft: draftColumn,
     dutyTypes,
     students,
@@ -445,6 +455,14 @@ export function DraftEditor({
               </Button>
               <Button
                 disabled={!publishSummary.canPublish}
+                onClick={() => setScheduleOpen(true)}
+                variant="secondary"
+              >
+                <CalendarClock aria-hidden />
+                {t("duties.planned.schedule")}
+              </Button>
+              <Button
+                disabled={!publishSummary.canPublish}
                 onClick={() => setPublishOpen(true)}
                 variant="primary"
               >
@@ -697,6 +715,10 @@ export function DraftEditor({
       {/* Publish confirmation Dialog */}
       {publishOpen && (
         <PublishDraftDialog publishSummary={publishSummary} onClose={() => setPublishOpen(false)} />
+      )}
+
+      {scheduleOpen && (
+        <ScheduleDraftDialog upcomingCycles={upcomingCycles} onClose={() => setScheduleOpen(false)} />
       )}
 
       {/* Discard confirmation Dialog */}
