@@ -54,6 +54,8 @@ export async function signOut(pushEndpoint?: FormData | string) {
     // pushes for the signed-out account. Never block sign-out if cleanup fails.
     await deletePushSubscription(supabase, pushEndpoint).catch(() => undefined);
   }
-  await supabase.auth.signOut();
+  // Only this device's session: Supabase's default ("global") would also sign the User out of
+  // every other device, including an installed app that can't easily sign back in.
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/login");
 }
