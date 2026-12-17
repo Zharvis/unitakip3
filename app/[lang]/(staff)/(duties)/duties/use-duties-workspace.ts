@@ -45,6 +45,8 @@ export function useDutiesLocale(): DutiesLocale {
   );
 }
 
+const NO_PLANNED: readonly DraftRoundColumn[] = [];
+
 /**
  * Shared state and projection wiring for `/duties` (`DutiesWorkspace`) and `/duties/draft`
  * (`DraftEditor`): owns toolbar filters, Round/Fairness window & sort state, pinned Fairness
@@ -52,12 +54,14 @@ export function useDutiesLocale(): DutiesLocale {
  */
 export function useDutiesWorkspace({
   rounds,
+  planned = NO_PLANNED,
   draft = null,
   dutyTypes,
   students,
   groupBy,
 }: {
   rounds: readonly PublishedRound[];
+  planned?: readonly DraftRoundColumn[];
   draft?: DraftRoundColumn | null;
   dutyTypes: readonly DutyType[];
   students: readonly DutyPlanStudent[];
@@ -88,6 +92,7 @@ export function useDutiesWorkspace({
     () =>
       projectDutiesWorkspace({
         rounds,
+        planned,
         draft,
         dutyTypes,
         students,
@@ -100,6 +105,7 @@ export function useDutiesWorkspace({
       }),
     [
       rounds,
+      planned,
       draft,
       dutyTypes,
       students,

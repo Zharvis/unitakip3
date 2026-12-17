@@ -1280,7 +1280,8 @@
       "dutyPlan": "Temizlik planı",
       "archive": "Arşiv",
       "myDuties": "Temizlikler",
-      "draft": "Taslak"
+      "draft": "Taslak",
+      "planned": "Planlanan"
     },
     "hub": {
       "guideGaps": "{count, plural, one {# temizlik eksiği} other {# temizlik eksiği}}"
@@ -1313,7 +1314,8 @@
       "inactive": "Pasif",
       "draft": "Taslak",
       "archived": "Arşivlendi",
-      "retired": "Emekli"
+      "retired": "Emekli",
+      "planned": "Planlandı"
     },
     "filters": {
       "search": "Talebe ara",
@@ -1470,6 +1472,36 @@
       "deleteBody": "{round} tüm atamalarıyla birlikte silinecek. Artık adalet hesabına dahil edilmeyecek.",
       "deleteRenumber": "Sonraki turlar yeniden numaralandırılacak.",
       "deleteConfirm": "Turu sil"
+    },
+    "planned": {
+      "title": "Planlanan turlar",
+      "empty": "Planlanmış tur yok. Taslağı daha sonra kendiliğinden yayınlanması için planlayın.",
+      "label": "Planlandı · {time}",
+      "meta": "{time} tarihinde yayınlanacak · planlayan: {name}",
+      "metaNoAuthor": "{time} tarihinde yayınlanacak",
+      "autoNote": "Bu zamanda, Yayınla'ya basılmış gibi kendiliğinden yayınlanır. Düzenlemeler kimseye bildirilmez.",
+      "schedule": "Yayını planla…",
+      "scheduleTitle": "Bu taslağı planla",
+      "scheduleIntro": "Taslak bu zamanda, tam Yayınla'ya basılmış gibi kendiliğinden yayınlanır. Hemen bir sonraki taslağa başlayabilirsiniz.",
+      "cycle": "Döngü",
+      "cycleHint": "Bir döngü seçmek, ilk gününün gece yarısını doldurur.",
+      "noCycle": "Tarih seçin",
+      "publishAt": "Yayın zamanı",
+      "scheduleConfirm": "Planla",
+      "publishNow": "Şimdi yayınla",
+      "publishNowTitle": "Bu tur şimdi yayınlansın mı?",
+      "publishNowBody": "{round} şimdi aktif plan olur ve mevcut plan arşive taşınır. Temizlikleri değişen öğrencilere bildirim gönderilir.",
+      "unschedule": "Taslağa geri al",
+      "unscheduleBody": "{round} yeniden ortak taslak olur ve kendiliğinden yayınlanmaz.",
+      "unscheduleBlocked": "Başka bir taslak açık. Önce onu yayınlayın, planlayın veya silin.",
+      "delete": "Sil",
+      "deleteTitle": "Bu planlanmış tur silinsin mi?",
+      "deleteBody": "{round} ve tüm atamaları silinecek. Kimseye bildirim gönderilmez.",
+      "deleteConfirm": "Turu sil",
+      "back": "Planlanan turlar",
+      "next": "Sıradaki: {round}",
+      "inactiveCount": "{count, plural, one {# pasif öğrenci} other {# pasif öğrenci}}",
+      "column": "Planlandı"
     },
     "settings": {
       "areas": "Temizlik alanları",

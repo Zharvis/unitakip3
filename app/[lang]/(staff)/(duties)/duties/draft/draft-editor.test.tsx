@@ -77,6 +77,8 @@ function setup() {
       draft={DRAFT}
       draftAssignments={[]}
       rounds={[]}
+      planned={[]}
+      upcomingCycles={[]}
       dutyTypes={[duty(1, "KIT", "Kitchen"), duty(2, "HAL", "Hallway")]}
       students={[student(1, "Ada"), student(2, "Grace")]}
       groups={[]}

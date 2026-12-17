@@ -1280,7 +1280,8 @@
       "dutyPlan": "Duty plan",
       "archive": "Archive",
       "myDuties": "Duties",
-      "draft": "Draft"
+      "draft": "Draft",
+      "planned": "Planned"
     },
     "hub": {
       "guideGaps": "{count, plural, one {# duty gap} other {# duty gaps}}"
@@ -1313,7 +1314,8 @@
       "inactive": "Inactive",
       "draft": "Draft",
       "archived": "Archived",
-      "retired": "Retired"
+      "retired": "Retired",
+      "planned": "Planned"
     },
     "filters": {
       "search": "Search students",
@@ -1470,6 +1472,36 @@
       "deleteBody": "{round} and all its assignments will be deleted. It will no longer count toward fairness.",
       "deleteRenumber": "Later rounds will be renumbered.",
       "deleteConfirm": "Delete round"
+    },
+    "planned": {
+      "title": "Planned rounds",
+      "empty": "No rounds are planned. Schedule the draft to have it publish itself later.",
+      "label": "Planned · {time}",
+      "meta": "Publishes {time} · scheduled by {name}",
+      "metaNoAuthor": "Publishes {time}",
+      "autoNote": "It publishes itself at this time, like pressing Publish. Editing it notifies nobody.",
+      "schedule": "Schedule publish…",
+      "scheduleTitle": "Schedule this draft",
+      "scheduleIntro": "The draft will publish itself at this time, exactly like pressing Publish. You can start the next draft straight away.",
+      "cycle": "Cycle",
+      "cycleHint": "Picking a cycle fills in midnight on its first day.",
+      "noCycle": "Choose a date",
+      "publishAt": "Publish at",
+      "scheduleConfirm": "Schedule",
+      "publishNow": "Publish now",
+      "publishNowTitle": "Publish this round now?",
+      "publishNowBody": "{round} becomes the active plan now and the current plan moves to the archive. Students whose duties change are notified.",
+      "unschedule": "Back to draft",
+      "unscheduleBody": "{round} becomes the shared draft again and won't publish itself.",
+      "unscheduleBlocked": "Another draft is open. Publish, schedule or discard it first.",
+      "delete": "Delete",
+      "deleteTitle": "Delete this planned round?",
+      "deleteBody": "{round} and all its assignments will be deleted. Nobody is notified.",
+      "deleteConfirm": "Delete round",
+      "back": "Planned rounds",
+      "next": "Next: {round}",
+      "inactiveCount": "{count, plural, one {# inactive student} other {# inactive students}}",
+      "column": "Planned"
     },
     "settings": {
       "areas": "Duty areas",

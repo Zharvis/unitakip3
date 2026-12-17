@@ -1280,7 +1280,8 @@
       "dutyPlan": "Dienstplan",
       "archive": "Archiv",
       "myDuties": "Dienste",
-      "draft": "Entwurf"
+      "draft": "Entwurf",
+      "planned": "Geplant"
     },
     "hub": {
       "guideGaps": "{count, plural, one {# Lücke im Dienstplan} other {# Lücken im Dienstplan}}"
@@ -1313,7 +1314,8 @@
       "inactive": "Inaktiv",
       "draft": "Entwurf",
       "archived": "Archiviert",
-      "retired": "Ausgemustert"
+      "retired": "Ausgemustert",
+      "planned": "Geplant"
     },
     "filters": {
       "search": "Studenten suchen",
@@ -1470,6 +1472,36 @@
       "deleteBody": "{round} wird mit allen Zuteilungen gelöscht. Sie zählt dann nicht mehr für die Fairness.",
       "deleteRenumber": "Spätere Runden werden neu nummeriert.",
       "deleteConfirm": "Runde löschen"
+    },
+    "planned": {
+      "title": "Geplante Runden",
+      "empty": "Keine Runden geplant. Plane den Entwurf, damit er sich später selbst veröffentlicht.",
+      "label": "Geplant · {time}",
+      "meta": "Wird {time} veröffentlicht · geplant von {name}",
+      "metaNoAuthor": "Wird {time} veröffentlicht",
+      "autoNote": "Die Runde veröffentlicht sich zu dieser Zeit selbst, wie mit „Veröffentlichen“. Änderungen benachrichtigen niemanden.",
+      "schedule": "Veröffentlichung planen…",
+      "scheduleTitle": "Diesen Entwurf planen",
+      "scheduleIntro": "Der Entwurf veröffentlicht sich zu dieser Zeit selbst, genau wie mit „Veröffentlichen“. Du kannst sofort den nächsten Entwurf beginnen.",
+      "cycle": "Zyklus",
+      "cycleHint": "Bei Auswahl eines Zyklus wird Mitternacht an seinem ersten Tag eingetragen.",
+      "noCycle": "Datum wählen",
+      "publishAt": "Veröffentlichen am",
+      "scheduleConfirm": "Planen",
+      "publishNow": "Jetzt veröffentlichen",
+      "publishNowTitle": "Diese Runde jetzt veröffentlichen?",
+      "publishNowBody": "{round} wird jetzt zum aktiven Plan, der aktuelle Plan kommt ins Archiv. Schüler, deren Dienste sich ändern, werden benachrichtigt.",
+      "unschedule": "Zurück zum Entwurf",
+      "unscheduleBody": "{round} wird wieder zum gemeinsamen Entwurf und veröffentlicht sich nicht selbst.",
+      "unscheduleBlocked": "Ein anderer Entwurf ist offen. Veröffentliche, plane oder verwirf ihn zuerst.",
+      "delete": "Löschen",
+      "deleteTitle": "Diese geplante Runde löschen?",
+      "deleteBody": "{round} und alle Zuweisungen werden gelöscht. Niemand wird benachrichtigt.",
+      "deleteConfirm": "Runde löschen",
+      "back": "Geplante Runden",
+      "next": "Als Nächstes: {round}",
+      "inactiveCount": "{count, plural, one {# inaktiver Schüler} other {# inaktive Schüler}}",
+      "column": "Geplant"
     },
     "settings": {
       "areas": "Dienstbereiche",
