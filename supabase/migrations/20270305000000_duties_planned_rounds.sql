@@ -77,3 +77,86 @@ $$;
 
 revoke execute on function public.schedule_duty_plan_draft(timestamptz) from public, anon;
 grant execute on function public.schedule_duty_plan_draft(timestamptz) to authenticated;
+
+-- Publishes every Planned round whose publish time is at or before p_now, in every Facility, in
+-- publish-time order (catching up after missed runs). Each keeps its scheduled publish time and
+-- scheduler. Active Students whose Duties differ between the plan active before this run and the
+-- one active after it get one Duties Notification each, queued for p_now. Run by pg_cron.
+create function public.publish_due_planned_rounds(p_now timestamptz default now())
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_facility_id    bigint;
+  v_round          record;
+  v_active_id      bigint;
+  v_before_sets    jsonb;
+  v_change         jsonb;
+  v_names          jsonb;
+  v_published      integer := 0;
+begin
+  for v_facility_id in
+    select distinct facility_id
+    from public.duty_plans
+    where status = 'planned' and published_at <= p_now
+    order by facility_id
+  loop
+    perform public.lock_duty_plan_round_order(v_facility_id);
+
+    select id into v_active_id
+    from public.duty_plans
+    where facility_id = v_facility_id and status = 'active'
+    for update;
+    v_before_sets := public.duty_plan_student_sets(v_active_id);
+
+    perform set_config('duties.privileged_op', 'publish', true);
+    for v_round in
+      select id
+      from public.duty_plans
+      where facility_id = v_facility_id and status = 'planned' and published_at <= p_now
+      order by published_at, id
+      for update
+    loop
+      if v_active_id is not null then
+        update public.duty_plans set status = 'archived'
+        where id = v_active_id and facility_id = v_facility_id;
+      end if;
+      update public.duty_plans set status = 'active'
+      where id = v_round.id and facility_id = v_facility_id;
+      v_active_id := v_round.id;
+      v_published := v_published + 1;
+    end loop;
+    perform set_config('duties.privileged_op', '', true);
+
+    for v_change in
+      select e
+      from jsonb_array_elements(public.duty_changes_for_active_students(
+        public.duty_plan_student_changes(v_before_sets, public.duty_plan_student_sets(v_active_id))
+      )) e
+    loop
+      v_names := coalesce(v_change -> 'duty_names', '[]'::jsonb);
+      perform public.settle_notifications(
+        'duties', 'duties:student:' || (v_change ->> 'student_id'), v_facility_id
+      );
+      perform public.schedule_notification(
+        p_module             => 'duties',
+        p_kind               => case when jsonb_array_length(v_names) > 0 then 'duties_updated' else 'duties_cleared' end,
+        p_audience           => 'student',
+        p_send_at            => p_now,
+        p_audience_entity_id => (v_change ->> 'student_id')::bigint,
+        p_params             => case when jsonb_array_length(v_names) > 0
+                                  then jsonb_build_object('dutyNames', v_names) else '{}'::jsonb end,
+        p_link               => '/me/duties',
+        p_settle_key         => 'duties:student:' || (v_change ->> 'student_id'),
+        p_facility_id        => v_facility_id
+      );
+    end loop;
+  end loop;
+
+  return v_published;
+end;
+$$;
+
+revoke execute on function public.publish_due_planned_rounds(timestamptz) from public, anon, authenticated;

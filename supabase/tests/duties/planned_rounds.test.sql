@@ -57,3 +57,74 @@ select pg_temp.assert_raises(
   'a draft with an inactive Student cannot be scheduled',
   '23514'
 );
+
+-- The scheduler publishes a Planned round once its time has come, like a manual publish, and
+-- queues the Duties Notifications for the Students whose Duties changed.
+select pg_temp.act_as_owner();
+select pg_temp.assert_eq(
+  public.publish_due_planned_rounds('2099-01-31 23:59+00'),
+  0,
+  'nothing publishes before its time'
+);
+select pg_temp.assert_eq(
+  (select status::text from public.duty_plans where id = pg_temp.fx('draft1')),
+  'planned',
+  'a Planned round waits for its publish time'
+);
+select pg_temp.assert_eq(
+  public.publish_due_planned_rounds('2099-02-01 00:03+00'),
+  1,
+  'the due Planned round is published'
+);
+select pg_temp.assert_eq(
+  (select status::text || ' ' || published_at::text from public.duty_plans where id = pg_temp.fx('draft1')),
+  'active ' || '2099-02-01 00:00+00'::timestamptz::text,
+  'it becomes active with its scheduled publish time'
+);
+select pg_temp.assert_rows(
+  $$ select kind, audience_entity_id, params->'dutyNames', link, settle_key, send_at
+     from public.scheduled_notifications where module = 'duties' $$,
+  format(
+    $$ values ('duties_updated', %s::bigint, jsonb_build_array((select name from public.duty_types where id = %s)),
+               '/me/duties', 'duties:student:%s', '2099-02-01 00:03+00'::timestamptz) $$,
+    pg_temp.fx('ada'), pg_temp.fx('kitchen'), pg_temp.fx('ada')
+  ),
+  'Ada is notified of her new Duty when the scheduler publishes'
+);
+
+-- Catching up: two overdue Planned rounds publish in order, the earlier one ends up archived, and
+-- Students are notified once, comparing the plan before the catch-up with the final one.
+insert into public.duty_types (facility_id, name, code, description, position)
+  values (pg_temp.default_facility_id(), pg_temp.unique_name('Tea'), 'TP1', null, 2);
+select pg_temp.remember('tea', (select max(id) from public.duty_types));
+select pg_temp.remember('cy', pg_temp.create_student('Cy', 'Active'));
+delete from public.scheduled_notifications where module = 'duties';
+
+select pg_temp.act_as(:'staff1');
+delete from public.duty_plans where id = pg_temp.fx('draft2');
+select pg_temp.remember('round_a', public.create_duty_plan_draft(null, 'March'));
+select public.set_draft_student_duties(pg_temp.fx('round_a'), pg_temp.fx('ada'), array[pg_temp.fx('tea')]::bigint[]);
+select public.schedule_duty_plan_draft('2099-03-01 00:00+00');
+select pg_temp.remember('round_b', public.create_duty_plan_draft(null, 'April'));
+select public.set_draft_student_duties(pg_temp.fx('round_b'), pg_temp.fx('ada'), array[pg_temp.fx('kitchen')]::bigint[]);
+select public.set_draft_student_duties(pg_temp.fx('round_b'), pg_temp.fx('cy'), array[pg_temp.fx('tea')]::bigint[]);
+select public.schedule_duty_plan_draft('2099-04-01 00:00+00');
+
+select pg_temp.act_as_owner();
+select pg_temp.assert_eq(
+  public.publish_due_planned_rounds('2099-04-02 00:00+00'),
+  2,
+  'both overdue Planned rounds are published'
+);
+select pg_temp.assert_rows(
+  format($$ select id, status::text from public.duty_plans where id in (%s, %s, %s) $$,
+    pg_temp.fx('draft1'), pg_temp.fx('round_a'), pg_temp.fx('round_b')),
+  format($$ values (%s::bigint, 'archived'), (%s, 'archived'), (%s, 'active') $$,
+    pg_temp.fx('draft1'), pg_temp.fx('round_a'), pg_temp.fx('round_b')),
+  'the earlier rounds are archived and the latest is active'
+);
+select pg_temp.assert_rows(
+  $$ select audience_entity_id, kind from public.scheduled_notifications where module = 'duties' $$,
+  format($$ values (%s::bigint, 'duties_updated') $$, pg_temp.fx('cy')),
+  'only Cy is notified: Ada ends with the Duty she started with'
+);
