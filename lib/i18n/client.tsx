@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { createContext, use, useMemo } from "react";
+import { publicRollCallPath } from "@/lib/roll-call-paths";
 import { locales, type LocaleSettings } from "./config";
 import { createI18n, type I18n, type Messages } from "./core";
 
@@ -28,9 +29,12 @@ export function useI18n() {
   return i18n;
 }
 
-/** The current path without a locale prefix (URLs normally carry none, but a rewrite can leak one). */
+/**
+ * The current path as the browser shows it: without a locale prefix (URLs normally carry none, but
+ * a rewrite can leak one), and a Roll call taker's copy of a Roll call page at its public URL.
+ */
 export function useAppPath() {
   const raw = usePathname();
   const first = raw.split("/")[1];
-  return locales.includes(first) ? raw.slice(first.length + 1) || "/" : raw;
+  return publicRollCallPath(locales.includes(first) ? raw.slice(first.length + 1) || "/" : raw);
 }

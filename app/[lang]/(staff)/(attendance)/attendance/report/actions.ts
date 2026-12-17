@@ -14,8 +14,10 @@ export type SaveReportMatrixEditsResult =
 function revalidateAttendanceReport() {
   revalidatePath("/[lang]/(staff)/(attendance)/attendance/report", "page");
   revalidatePath("/[lang]/(staff)/(attendance)/attendance/students/[id]", "page");
-  revalidatePath("/[lang]/(roll-calls)/(attendance)/attendance", "page");
-  revalidatePath("/[lang]/(roll-calls)/(attendance)/attendance/[id]", "page");
+  revalidatePath("/[lang]/(staff)/(attendance)/attendance", "page");
+  revalidatePath("/[lang]/(staff)/(attendance)/attendance/[id]", "page");
+  revalidatePath("/[lang]/(student)/(attendance)/me/attendance/roll-calls", "page");
+  revalidatePath("/[lang]/(student)/(attendance)/me/attendance/roll-calls/[id]", "page");
   revalidatePath("/[lang]/(student)/(attendance)/me/attendance", "page");
   revalidatePath("/[lang]/(staff)/(core)/students/[id]", "page");
   refresh();

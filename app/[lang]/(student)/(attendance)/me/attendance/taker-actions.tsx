@@ -5,7 +5,7 @@ import { ListChecks, Plus } from "lucide-react";
 import { usePageAction } from "@/components/page-actions";
 import { Toast, type ToastState } from "@/components/toast";
 import { useI18n } from "@/lib/i18n/client";
-import { createRollCall } from "@/app/[lang]/(roll-calls)/(attendance)/attendance/actions";
+import { createRollCall } from "@/app/[lang]/(staff)/(attendance)/attendance/actions";
 
 /**
  * Registers phone floating page actions on My attendance for a Roll call taker (ADR 0008, ADR 0016):

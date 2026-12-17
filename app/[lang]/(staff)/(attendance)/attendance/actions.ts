@@ -101,7 +101,8 @@ export async function setRollCallDate(rollCallId: number, day: string): Promise<
     await rollCalls.setDate(supabase, rollCallId, day);
     revalidatePath("/[lang]/(staff)/(attendance)/attendance/report", "page");
     revalidatePath("/[lang]/(staff)/(attendance)/attendance/students/[id]", "page");
-    revalidatePath("/[lang]/(roll-calls)/(attendance)/attendance", "page");
+    revalidatePath("/[lang]/(staff)/(attendance)/attendance", "page");
+    revalidatePath("/[lang]/(student)/(attendance)/me/attendance/roll-calls", "page");
     refresh();
   });
 }

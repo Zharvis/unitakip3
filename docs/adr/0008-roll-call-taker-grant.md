@@ -20,10 +20,15 @@ Two more exceptions, on purpose:
   does): the admin console and sign-in already live there, and one boolean doesn't justify a
   Module-owned grants table.
 - **Roll call pages have one URL in both shells.** The Roll calls list, a Roll call and
-  starting one are served once, under `(roll-calls)`, whose layout picks the staff or the
-  Student account's shell from the signed-in User. This is the option ADR 0004 rejected; it
-  holds here because the layout only picks the shell and each page and Server Action checks
-  access itself, so a layout not re-run on navigation opens nothing.
+  starting one keep their `/attendance` URLs for staff and takers alike. Staff get the pages in
+  `(staff)`; for everyone else the proxy serves the Roll call taker's copies in `(student)`
+  (`/me/attendance/roll-calls`, re-exports of the staff pages), picked from the User's role. The
+  proxy only picks the shell; each page and Server Action checks access itself.
+
+  *Amended 2026-12-17:* the pages first sat in a `(roll-calls)` group whose layout picked the
+  shell from the signed-in User. Moving between it and `(staff)` or `(student)` remounted the
+  shell, and the layout's Suspense fallback blanked the screen on every visit: the whole page
+  blinked. Serving each shell's pages from that shell's own group keeps the shell mounted.
 
 ## Considered options
 
