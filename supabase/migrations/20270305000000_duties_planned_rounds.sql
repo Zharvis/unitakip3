@@ -480,3 +480,62 @@ begin
   );
 end;
 $$;
+
+-- Loads a Planned round of the caller's Facility for a staff command, locked, refusing a stale copy.
+create function public.lock_planned_round_for_staff(p_plan_id bigint, p_expected_updated_at timestamptz)
+returns public.duty_plans
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_facility_id bigint := public.current_facility_id();
+  v_plan        public.duty_plans%rowtype;
+begin
+  if not public.is_staff() or v_facility_id is null then
+    raise exception 'Only staff can change a Planned round.'
+      using errcode = 'insufficient_privilege';
+  end if;
+
+  perform public.lock_duty_plan_round_order(v_facility_id);
+
+  select * into v_plan
+  from public.duty_plans
+  where id = p_plan_id and facility_id = v_facility_id
+  for update;
+
+  if not found or v_plan.status <> 'planned' then
+    raise exception 'Planned round not found.'
+      using errcode = 'no_data_found';
+  end if;
+
+  if v_plan.updated_at is distinct from p_expected_updated_at then
+    raise exception 'The Duty plan changed since it was loaded.'
+      using errcode = 'DP409';
+  end if;
+
+  return v_plan;
+end;
+$$;
+
+revoke execute on function public.lock_planned_round_for_staff(bigint, timestamptz) from public, anon, authenticated;
+
+-- Turns a Planned round back into the shared draft (refused while another draft is open).
+create function public.unschedule_planned_round(p_plan_id bigint, p_expected_updated_at timestamptz)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_plan public.duty_plans%rowtype := public.lock_planned_round_for_staff(p_plan_id, p_expected_updated_at);
+begin
+  perform set_config('duties.privileged_op', 'publish', true);
+  update public.duty_plans
+  set status = 'draft', published_at = null, published_by = null
+  where id = v_plan.id and facility_id = v_plan.facility_id;
+  perform set_config('duties.privileged_op', '', true);
+end;
+$$;
+
+revoke execute on function public.unschedule_planned_round(bigint, timestamptz) from public, anon;
+grant execute on function public.unschedule_planned_round(bigint, timestamptz) to authenticated;

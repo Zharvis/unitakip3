@@ -204,3 +204,22 @@ select pg_temp.assert_raises(
   'a stale edit of a Planned round is refused',
   'DP409'
 );
+
+-- Unscheduling turns a Planned round back into the shared draft, but only when no draft is open.
+select pg_temp.remember('blocking_draft', public.create_duty_plan_draft(null, 'Blocking'));
+select pg_temp.assert_raises(
+  format($$ select public.unschedule_planned_round(%s, %L) $$,
+    pg_temp.fx('round_d'), (select updated_at from public.duty_plans where id = pg_temp.fx('round_d'))),
+  'a Planned round cannot be unscheduled while a draft is open',
+  '23505'
+);
+delete from public.duty_plans where id = pg_temp.fx('blocking_draft');
+select public.unschedule_planned_round(
+  pg_temp.fx('round_d'), (select updated_at from public.duty_plans where id = pg_temp.fx('round_d'))
+);
+select pg_temp.assert_eq(
+  (select status::text || ' ' || coalesce(published_at::text, '-') || ' ' || coalesce(published_by::text, '-')
+   from public.duty_plans where id = pg_temp.fx('round_d')),
+  'draft - -',
+  'the unscheduled round is the shared draft again, with no publish time'
+);
