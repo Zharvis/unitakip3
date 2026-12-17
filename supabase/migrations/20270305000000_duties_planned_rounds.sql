@@ -585,3 +585,22 @@ $$;
 
 revoke execute on function public.publish_planned_round_now(bigint, timestamptz) from public, anon;
 grant execute on function public.publish_planned_round_now(bigint, timestamptz) to authenticated;
+
+-- Deletes a Planned round (and its assignments). Nobody is notified.
+create function public.delete_planned_round(p_plan_id bigint, p_expected_updated_at timestamptz)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_plan public.duty_plans%rowtype := public.lock_planned_round_for_staff(p_plan_id, p_expected_updated_at);
+begin
+  perform set_config('duties.privileged_op', 'publish', true);
+  delete from public.duty_plans where id = v_plan.id and facility_id = v_plan.facility_id;
+  perform set_config('duties.privileged_op', '', true);
+end;
+$$;
+
+revoke execute on function public.delete_planned_round(bigint, timestamptz) from public, anon;
+grant execute on function public.delete_planned_round(bigint, timestamptz) to authenticated;

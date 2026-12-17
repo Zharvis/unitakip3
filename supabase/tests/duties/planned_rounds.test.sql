@@ -247,3 +247,31 @@ select pg_temp.assert_eq(
   'archived',
   'the previously active plan is archived'
 );
+
+-- Deleting a Planned round removes it and its assignments; nobody is notified.
+select pg_temp.remember('round_e', public.create_duty_plan_draft(null, 'July'));
+select public.set_draft_student_duties(pg_temp.fx('round_e'), pg_temp.fx('cy'), array[pg_temp.fx('kitchen')]::bigint[]);
+select public.schedule_duty_plan_draft('2099-07-01 00:00+00');
+select public.delete_planned_round(
+  pg_temp.fx('round_e'), (select updated_at from public.duty_plans where id = pg_temp.fx('round_e'))
+);
+select pg_temp.act_as_owner();
+select pg_temp.assert(
+  not exists (select 1 from public.duty_plans where id = pg_temp.fx('round_e'))
+  and not exists (select 1 from public.duty_assignments where duty_plan_id = pg_temp.fx('round_e')),
+  'the deleted Planned round and its assignments are gone'
+);
+
+-- Staff can't change a Planned round directly, only through these commands.
+select pg_temp.act_as(:'staff1');
+select pg_temp.remember('round_f', public.create_duty_plan_draft(null, 'August'));
+select public.set_draft_student_duties(pg_temp.fx('round_f'), pg_temp.fx('cy'), array[pg_temp.fx('kitchen')]::bigint[]);
+select public.schedule_duty_plan_draft('2099-08-01 00:00+00');
+update public.duty_plans set title = 'Sneaky' where id = pg_temp.fx('round_f');
+delete from public.duty_assignments where duty_plan_id = pg_temp.fx('round_f');
+select pg_temp.assert_eq(
+  (select title || ' ' || (select count(*) from public.duty_assignments where duty_plan_id = pg_temp.fx('round_f'))
+   from public.duty_plans where id = pg_temp.fx('round_f')),
+  'August 1',
+  'direct writes to a Planned round change nothing'
+);
