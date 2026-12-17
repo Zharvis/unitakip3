@@ -31,3 +31,29 @@ select pg_temp.assert(
   public.create_duty_plan_draft(null, 'March') is not null,
   'a new draft can be started once the previous one is scheduled'
 );
+
+-- Scheduling refuses what publishing would refuse, a time not in the future, and a taken publish time.
+-- (The 'March' draft from above is now the open draft.)
+select pg_temp.remember('draft2', (select id from public.duty_plans where status = 'draft'));
+select pg_temp.assert_raises(
+  $$ select public.schedule_duty_plan_draft(now() - interval '1 minute') $$,
+  'a publish time in the past is refused',
+  '22023'
+);
+select pg_temp.assert_raises(
+  $$ select public.schedule_duty_plan_draft('2099-02-01 00:00+00') $$,
+  'two Planned rounds cannot share a publish time',
+  '23505'
+);
+select pg_temp.act_as_owner();
+select pg_temp.remember('ben', pg_temp.create_student('Ben', 'Active'));
+select pg_temp.act_as(:'staff1');
+select public.set_draft_student_duties(pg_temp.fx('draft2'), pg_temp.fx('ben'), array[pg_temp.fx('kitchen')]::bigint[]);
+select pg_temp.act_as_owner();
+update public.students set is_active = false where id = pg_temp.fx('ben');
+select pg_temp.act_as(:'staff1');
+select pg_temp.assert_raises(
+  $$ select public.schedule_duty_plan_draft('2099-03-01 00:00+00') $$,
+  'a draft with an inactive Student cannot be scheduled',
+  '23514'
+);
