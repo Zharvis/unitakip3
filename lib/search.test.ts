@@ -47,6 +47,10 @@ describe("completionHint", () => {
   it("gives no hint when the name doesn't start with what was typed", () => {
     expect(completionHint("arslan", "Kaan Arslan")).toBeNull();
   });
+
+  it("never completes what was typed into a page title (a name typed as 'Can' isn't 'Canlı pano')", () => {
+    expect(completionHint("Can", "Canlı pano", "page")).toBeNull();
+  });
 });
 
 describe("searchAll", () => {

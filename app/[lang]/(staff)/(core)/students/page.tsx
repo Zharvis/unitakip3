@@ -14,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import { studentBadges } from "@/modules/registry";
 import { createStudent } from "./actions";
 import { BulkAddStudents } from "./bulk-add";
-import { GroupCards } from "./group-cards";
 import { StudentTable } from "./student-table";
 import { ListSkeleton } from "@/components/skeleton";
 
@@ -39,9 +38,6 @@ export default async function StudentsPage({ searchParams }: Props) {
       </PageHeader>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} />}>
         <StudentList list={list} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <GroupCards />
       </Suspense>
     </>
   );

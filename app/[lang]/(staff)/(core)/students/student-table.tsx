@@ -2,18 +2,20 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { CircleCheck, CircleOff, UserMinus, UserPlus, X } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
+import { ArrowDown, ArrowUp, CircleCheck, CircleOff, Search, UserMinus, UserPlus, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { GroupFilterSelect } from "@/components/group-filter-select";
 import { Badge, Dot, Empty, btn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { useI18n } from "@/lib/i18n/client";
 import { KIND, kindSections } from "@/lib/group-kind";
 import type { GroupSection } from "@/lib/group-sections";
 import { ROSTER_FLAGS, type RosterFlag } from "@/lib/roster";
+import { foldForSearch } from "@/lib/search";
 import { studentHref, studentsHref } from "@/lib/routes";
 import type { RosterGroup, RosterStudent } from "@/lib/students";
 import type { StudentBadge } from "@/modules/registry";
@@ -31,7 +33,9 @@ export type StudentRow = RosterStudent & {
  * Club at once (adding to a Group moves them out of their old Group), and admins can activate or
  * deactivate them. The Group filter narrows the list to one Group's or Club's
  * members (in the URL's `group`), and a Needs attention filter to the active students with one flag
- * (in the URL's `attention`), so select-all picks exactly them.
+ * (in the URL's `attention`), so select-all picks exactly them. The search field narrows the list
+ * further by full name as you type and the name column sorts it, both kept in the page only; the
+ * selection counts only the students the search shows.
  */
 export function StudentTable({
   sections: studentSections,
@@ -59,8 +63,29 @@ export function StudentTable({
   const router = useRouter();
   const [filtering, startFilter] = useTransition();
   const [picked, setPicked] = useState<Set<number>>(new Set());
-  const students = studentSections.flatMap((s) => s.students);
+  const [query, setQuery] = useState("");
+  const [order, setOrder] = useState<"asc" | "desc">("asc");
+  const shownSections = useMemo(
+    () => narrowSections(studentSections, query, order, f.compare),
+    [studentSections, query, order, f.compare],
+  );
+  const students = shownSections.flatMap((s) => s.students);
   const headed = studentSections.some((s) => s.group !== null);
+  // Everyone listed is active on most days, so the status column only shows when someone is not.
+  const withStatus = students.some((s) => !s.isActive);
+  const columns = withStatus ? 4 : 3;
+  const searching = foldForSearch(query) !== "";
+  const toggleOrder = () => setOrder((o) => (o === "asc" ? "desc" : "asc"));
+  const sortButton = (
+    <Button
+      onClick={toggleOrder}
+      aria-label={t("students.sortByName")}
+      className="inline-flex cursor-pointer items-center gap-1 rounded-md font-bold hover:text-ink"
+    >
+      {t("students.columns.name")}
+      {order === "asc" ? <ArrowUp aria-hidden className="size-3 text-pine" /> : <ArrowDown aria-hidden className="size-3 text-pine" />}
+    </Button>
+  );
   // Ignore ids of students that are no longer listed (e.g. deleted in another tab).
   const selected = students.filter((s) => picked.has(s.id)).map((s) => s.id);
   const all = students.length > 0 && selected.length === students.length;
@@ -134,6 +159,17 @@ export function StudentTable({
       )}
 
       <div className="mb-3 flex flex-wrap items-end gap-x-6 gap-y-3" aria-busy={filtering}>
+        <div className="relative w-full sm:w-64">
+          <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("students.searchPlaceholder")}
+            aria-label={t("students.search")}
+            className="w-full !rounded-full ps-9"
+          />
+        </div>
         {groups.length > 0 && (
           <div className="max-w-full">
             <GroupFilterSelect
@@ -175,7 +211,11 @@ export function StudentTable({
       </div>
 
       {students.length === 0 ? (
-        <Empty>{t(attention === null ? "students.groupFilterEmpty" : "students.attention.empty")}</Empty>
+        <Empty>
+          {searching
+            ? t("students.searchEmpty", { query: query.trim() })
+            : t(attention === null ? "students.groupFilterEmpty" : "students.attention.empty")}
+        </Empty>
       ) : (
         <>
           {/* Mobile stacked list (< md): avoids horizontal overflow on phones */}
@@ -185,10 +225,11 @@ export function StudentTable({
                 <Checkbox checked={allState} onCheckedChange={toggleAll} />
                 <span>{t("students.selection.all")}</span>
               </label>
+              {sortButton}
             </div>
 
             <div className="flex flex-col gap-3">
-              {studentSections.map(({ group, students: sectionStudents }) => {
+              {shownSections.map(({ group, students: sectionStudents }) => {
                 const heading = group?.name ?? t("students.groups.noGroup");
                 return (
                   <section key={group?.id ?? "none"} aria-label={headed ? heading : undefined}>
@@ -251,27 +292,35 @@ export function StudentTable({
           {/* Desktop/tablet table (md+): scrolls sideways so intermediate widths stay clean */}
           <ScrollArea axis="horizontal" className="-mx-1 hidden md:flex" contentClassName="px-1">
             <table className="w-full text-sm">
-              <thead className="text-start text-xs text-mute">
+              <thead className="text-xs text-mute">
                 <tr>
-                  <th scope="col" className="w-8 pb-2 pe-2">
+                  <th scope="col" className="w-8 pb-2 pe-2 text-start">
                     <Checkbox aria-label={t("students.selection.all")} checked={allState} onCheckedChange={toggleAll} />
                   </th>
-                  <th scope="col" className="pb-2 pe-3 font-bold">
-                    {t("students.columns.name")}
+                  <th
+                    scope="col"
+                    className="pb-2 pe-3 text-start font-bold"
+                    aria-sort={order === "asc" ? "ascending" : "descending"}
+                  >
+                    {sortButton}
                   </th>
-                  <th scope="col" className="pb-2 pe-3 font-bold">
+                  <th scope="col" className="pb-2 pe-3 text-start font-bold">
                     {t(KIND.club.label)}
                   </th>
-                  <th scope="col" className="pb-2 font-bold">{t("students.columns.status")}</th>
+                  {withStatus && (
+                    <th scope="col" className="pb-2 text-start font-bold">
+                      {t("students.columns.status")}
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {studentSections.flatMap(({ group, students: sectionStudents }) => [
+                {shownSections.flatMap(({ group, students: sectionStudents }) => [
                   headed && (
                     <tr key={`section-${group?.id ?? "none"}`} className="bg-ground">
                       <th
                         scope="colgroup"
-                        colSpan={4}
+                        colSpan={columns}
                         className="px-2 pt-3 pb-1.5 text-start text-xs font-bold text-mute"
                       >
                         <span className="inline-flex items-center gap-1.5">
@@ -316,11 +365,13 @@ export function StudentTable({
                             ))}
                           </div>
                         </td>
-                        <td className={`py-2 ${dim}`}>
-                          <Badge tone={s.isActive ? "ok" : "neutral"}>
-                            {t(s.isActive ? "common.active" : "common.inactive")}
-                          </Badge>
-                        </td>
+                        {withStatus && (
+                          <td className={`py-2 ${dim}`}>
+                            <Badge tone={s.isActive ? "ok" : "neutral"}>
+                              {t(s.isActive ? "common.active" : "common.inactive")}
+                            </Badge>
+                          </td>
+                        )}
                       </tr>
                     );
                   }),
@@ -332,4 +383,27 @@ export function StudentTable({
       )}
     </>
   );
+}
+
+/**
+ * The sections as the list shows them: only the students whose full name matches `query` (folded
+ * like the shell's search, so case, accents and the Turkish i don't matter), each section sorted
+ * by name in `order`, and the sections left empty dropped.
+ */
+function narrowSections<G>(
+  sections: GroupSection<StudentRow, G>[],
+  query: string,
+  order: "asc" | "desc",
+  compare: (a: string, b: string) => number,
+): GroupSection<StudentRow, G>[] {
+  const q = foldForSearch(query);
+  const sign = order === "asc" ? 1 : -1;
+  return sections
+    .map(({ group, students }) => ({
+      group,
+      students: students
+        .filter((s) => !q || foldForSearch(s.name).includes(q))
+        .sort((a, b) => sign * compare(a.name, b.name)),
+    }))
+    .filter((s) => s.students.length > 0);
 }
