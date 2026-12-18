@@ -282,6 +282,18 @@ test.each([
   expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, studentId, markId);
 });
 
+test("a mark that can't reach the server says so and keeps the Roll call on screen", async () => {
+  const user = setup();
+  actions.setMark.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+  await user.click(within(row("Ali")).getByRole("button", { name: "Present" }));
+
+  expect(await screen.findByText("Not saved. Check your connection and try again.")).toBeTruthy();
+  // The mark wasn't saved, so it isn't shown as given; the other rows stay as they were.
+  await waitFor(() => expect(pressedOn("Ali")).toEqual([]));
+  expect(pressedOn("Bora")).toEqual(["Present"]);
+});
+
 test.each([
   { answer: "Cancel", deleted: false },
   { answer: "Delete roll call", deleted: true },

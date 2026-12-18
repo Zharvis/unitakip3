@@ -599,6 +599,7 @@
   },
   "errors": {
     "generic": "Bir şeyler ters gitti.",
+    "unsaved": "Kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.",
     "exists": "Bu zaten mevcut.",
     "inUse": "Bu hâlâ kullanımda olduğu için kaldırılamaz.",
     "forbidden": "Bunu yapma yetkiniz yok.",

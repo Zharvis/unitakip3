@@ -599,6 +599,7 @@
   },
   "errors": {
     "generic": "Etwas ist schiefgelaufen.",
+    "unsaved": "Nicht gespeichert. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "exists": "Das existiert bereits.",
     "inUse": "Das wird noch verwendet und kann nicht entfernt werden.",
     "forbidden": "Du hast keine Berechtigung dafür.",

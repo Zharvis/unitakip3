@@ -599,6 +599,7 @@
   },
   "errors": {
     "generic": "Something went wrong.",
+    "unsaved": "Not saved. Check your connection and try again.",
     "exists": "This already exists.",
     "inUse": "This is still in use and can't be removed.",
     "forbidden": "You don't have permission to do this.",
