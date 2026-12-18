@@ -39,10 +39,19 @@ function setup(children: React.ReactNode) {
   return { user: userEvent.setup(), ...view };
 }
 
-test("a page without actions has no floating button", () => {
-  setup(<p>Nothing to do here</p>);
+test("a page without actions has no floating button, and keeps no room for one", () => {
+  const { container } = setup(<p>Nothing to do here</p>);
   expect(screen.queryByRole("button")).toBeNull();
   expect(screen.queryByRole("link")).toBeNull();
+  expect(container.querySelector("[data-fab-room]")).toBeNull();
+});
+
+test("with a floating button the page leaves room for it below its content, on a phone only", async () => {
+  const { container } = setup(<PageActions actions={[{ key: "x", label: "Add one-off entry", icon, order: 0, href: "/x" }]} />);
+  await screen.findByRole("link", { name: "Add one-off entry" });
+  const room = container.querySelector("[data-fab-room]");
+  expect(room?.getAttribute("aria-hidden")).toBe("true");
+  expect(room?.className).toContain("md:hidden");
 });
 
 test.each([

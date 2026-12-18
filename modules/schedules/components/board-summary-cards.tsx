@@ -2,11 +2,11 @@ import "server-only";
 import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
-import { localDayKey } from "@/lib/time";
 import { SummaryCard, SummaryRow, SummaryRows } from "@/components/summary-card";
 import { Dot } from "@/components/ui";
 import * as exceptions from "../exceptions";
 import { pendingCount } from "../uni-plan-submission";
+import { startsWhen, untilWhen } from "../day-time";
 
 /** How many Exceptions the card lists before "+N more". */
 const LISTED = 4;
@@ -25,13 +25,9 @@ export async function BoardSummaryCards() {
     pendingCount(supabase),
   ]);
   const shown = upcoming.slice(0, LISTED);
-  // A running Exception shows when it ends, an upcoming one when it starts (with its day when that isn't today).
+  // A running Exception shows when it ends, an upcoming one when it starts: "Today 17:00", "Tomorrow 10:00".
   const when = (e: exceptions.PeriodException) =>
-    new Date(e.startsAt) <= now
-      ? t("board.untilTime", { time: f.time(e.endsAt) })
-      : localDayKey(e.startsAt) === localDayKey(now)
-        ? f.time(e.startsAt)
-        : f.dateTime(e.startsAt);
+    new Date(e.startsAt) <= now ? untilWhen({ t, f }, e.endsAt, now) : startsWhen({ t, f }, e.startsAt, now);
 
   return (
     <div className="mt-6 flex flex-col gap-4 print:hidden">

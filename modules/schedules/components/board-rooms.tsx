@@ -13,6 +13,7 @@ import { studentHref } from "@/lib/routes";
 import type { Block } from "@/modules/schedules/block";
 import type { BoardGroup, BoardLocation, BoardStudent } from "@/modules/schedules/board-now";
 import { arrangeRooms, type Room, type RoomArrangement } from "@/modules/schedules/board-rooms";
+import { untilWhen } from "@/modules/schedules/day-time";
 import { DayPreview, DayPreviewProvider, type BoardDays } from "./day-preview";
 
 type BoardRoom = Room<BoardLocation, BoardStudent>;
@@ -55,7 +56,7 @@ export function AllBoardRooms({
 }
 
 /**
- * The arranged rooms. Phone: occupied rooms, then the fullest room, then empty rooms. From lg: the
+ * The arranged rooms. Below lg: occupied rooms, then the fullest room, then the empty rooms as one line of names. From lg: the
  * fullest room on the left; on the right, occupied rooms full-width by headcount, then empty rooms
  * as a quiet group. Needs a `BoardDaysProvider` above it.
  */
@@ -98,29 +99,43 @@ export function BoardRooms({
   );
 }
 
-/** Rooms with nobody in them: as many columns as fit at a width that keeps the room name whole. */
+/**
+ * Rooms with nobody in them, under one "Empty" label. Below lg one wrapping line of dots and names,
+ * so a phone doesn't scroll past a stack of zeros; from lg quiet rooms, as many columns as fit at a
+ * width that keeps the room name whole.
+ */
 function EmptyRooms({ rooms, className = "" }: { rooms: BoardRoom[]; className?: string }) {
+  const { t } = useI18n();
   return (
-    <div className={`grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2 ${className}`}>
+    <section
+      aria-label={t("board.emptyRooms")}
+      className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-sm lg:grid lg:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] lg:gap-2 lg:px-0 ${className}`}
+    >
+      <span aria-hidden className="font-bold text-mute lg:hidden">
+        {t("board.emptyRooms")}
+      </span>
       {rooms.map((r) => (
-        <QuietRoom key={r.location.id} location={r.location} />
+        <QuietRoom key={r.location.id} location={r.location} compact />
       ))}
-    </div>
+    </section>
   );
 }
 
-/** A room with nobody in it: one quiet line, its name and a faint zero. */
-function QuietRoom({ location }: { location: BoardLocation }) {
+/**
+ * A room with nobody in it: one quiet line, its name and a faint zero. `compact` (among the empty
+ * rooms) drops the room and the zero below lg, leaving its dot and name.
+ */
+function QuietRoom({ location, compact = false }: { location: BoardLocation; compact?: boolean }) {
   const { f } = useI18n();
   return (
     <section
-      className="room room-quiet flex items-center gap-2 px-3.5 py-2.5"
+      className={`room room-quiet flex min-w-0 items-center gap-2 px-3.5 py-2.5 ${compact ? "max-lg:gap-1.5 max-lg:bg-transparent max-lg:p-0" : ""}`}
       style={{ "--c": location.color ?? undefined } as React.CSSProperties}
       aria-label={location.name}
     >
       <Dot color={location.color} />
-      <h2 className="truncate text-sm font-bold">{location.name}</h2>
-      <span className="ms-auto text-base leading-none font-bold text-faint">{f.number(0)}</span>
+      <h2 className={`truncate text-sm font-bold ${compact ? "max-lg:font-semibold" : ""}`}>{location.name}</h2>
+      <span className={`ms-auto text-base leading-none font-bold text-faint ${compact ? "max-lg:hidden" : ""}`}>{f.number(0)}</span>
     </section>
   );
 }
@@ -266,7 +281,7 @@ function StudentCard({ s, instant }: { s: BoardStudent; instant: string }) {
           action={action}
           tags={<Tags s={s} />}
           detail={<Reason s={s} />}
-          time={s.now.endsAt ? t("board.untilTime", { time: f.time(s.now.endsAt) }) : undefined}
+          time={s.now.endsAt ? untilWhen({ t, f }, s.now.endsAt, instant) : undefined}
           footer={<NextLine next={s.next} endsAt={s.now.endsAt} instant={instant} />}
         />
       )}

@@ -53,3 +53,11 @@ test("has no Group filter, time picker or search", () => {
   expect(screen.queryByRole("searchbox")).toBeNull();
   expect(screen.queryByRole("slider")).toBeNull();
 });
+
+test("empty rooms sit together under one Empty label: on a phone a line of dots and names, the zero from lg", () => {
+  render(rooms());
+  const empty = screen.getByRole("region", { name: "Empty" });
+  const library = within(empty).getByRole("region", { name: "Library" });
+  expect(library.textContent).toBe("Library0");
+  expect(within(library).getByText("0").className).toContain("max-lg:hidden");
+});

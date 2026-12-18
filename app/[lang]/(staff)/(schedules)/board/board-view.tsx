@@ -3,15 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
-import { CalendarPlus, Check, ChevronDown, ListFilter, LoaderCircle, X } from "lucide-react";
+import { CalendarPlus, ChevronDown, LoaderCircle, X } from "lucide-react";
 import { Badge, Dot, Notice, btn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@/components/ui/slider";
-import { RadioGroup, RadioIndicator, RadioRow } from "@/components/ui/radio";
 import { Toggle } from "@/components/ui/toggle";
 import { DateField } from "@/components/date-time-inputs";
-import { PageActions, PageFilters } from "@/components/page-actions";
+import { PageActions } from "@/components/page-actions";
 import { ComingUpNext } from "@/modules/schedules/components/coming-up-next";
 import { AddExceptionButton } from "@/modules/schedules/components/exception-dialog";
 import { defaultExceptionTimes } from "@/modules/schedules/exception-times";
@@ -118,15 +117,11 @@ export function BoardView(props: Props) {
         </TimeNotice>
       )}
 
-      {/* Below md the row holds only the Holiday mode badge: without one it takes no space. */}
-      <div className={`${holidayMode ? "flex" : "hidden md:flex"} flex-wrap items-center gap-2 text-sm text-mute`}>
+      {/* The Group filter is the same inline chip at every width: the floating + only adds. */}
+      <div className="flex flex-wrap items-center gap-2 text-sm text-mute">
         {holidayMode && <Badge tone="amber">{holidayModeText({ t, f }, holidayMode, "board")}</Badge>}
-        {/* On a phone the filter is the "Group or Club" page action. */}
-        <span className="hidden md:contents">
-          <GroupFilter groups={groups} url={url} />
-        </span>
+        <GroupFilter groups={groups} url={url} />
       </div>
-      <PageFilters label={t("board.groupFilter")} icon={<ListFilter />} order={1} phone={<GroupPicker groups={groups} url={url} />} />
       <PageActions actions={[{ key: "exception", label: t("students.exceptions.add"), icon: <CalendarPlus />, order: 0, href: ADD_EXCEPTION_HREF }]} />
 
       {/* While a new time loads, the rooms still show the old one: dim them until it arrives. */}
@@ -378,51 +373,6 @@ function GroupFilter({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
         </Tip>
       )}
     </span>
-  );
-}
-
-/** The radio value for "All students": no Group has this public id. */
-const ALL_GROUPS = "all";
-
-/**
- * The Group filter on a phone, in the dialog of the "Group or Club" page action: "All students",
- * then every Group and every Club, each a row with a check on the one that is picked. Picking
- * applies it straight away.
- */
-function GroupPicker({ groups, url }: { groups: BoardGroup[]; url: BoardUrl }) {
-  const { t, f } = useI18n();
-  const sections = useMemo(
-    () => kindSections(groups.toSorted((a, b) => f.compare(a.name, b.name))).filter((s) => s.items.length > 0),
-    [groups, f],
-  );
-  const row = (value: string, name: string, color?: string | null) => (
-    <RadioRow
-      key={value}
-      value={value}
-      className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-start text-sm font-semibold hover:bg-sunken data-checked:bg-pine-soft data-checked:text-pine"
-    >
-      {color !== undefined && <Dot color={color} />}
-      <span className="min-w-0 flex-1 truncate">{name}</span>
-      <RadioIndicator aria-hidden>
-        <Check className="size-4 shrink-0" />
-      </RadioIndicator>
-    </RadioRow>
-  );
-  return (
-    <RadioGroup
-      aria-label={t("board.groupFilter")}
-      value={url.groupPublicId ?? ALL_GROUPS}
-      onValueChange={(next) => url.selectGroup(next === ALL_GROUPS ? null : next)}
-      className="-mx-3 flex max-h-[60dvh] flex-col gap-2 overflow-y-auto"
-    >
-      <div>{row(ALL_GROUPS, t("board.allStudents"))}</div>
-      {sections.map((s) => (
-        <section key={s.kind} aria-label={t(s.label)}>
-          <h3 className="px-3 pt-1 pb-1 text-xs font-bold text-mute">{t(s.label)}</h3>
-          {s.items.map((g) => row(g.publicId, g.name, g.color))}
-        </section>
-      ))}
-    </RadioGroup>
   );
 }
 
