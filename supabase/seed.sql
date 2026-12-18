@@ -4,17 +4,11 @@
 -- Ids are explicit so dev URLs are predictable. Facility (1) and Uni (2) and the settings rows
 -- come from the migrations. Weekdays: 1 = Mon … 7 = Sun. One-off entries are placed relative to
 -- the day of the reset, in Berlin time (the facility's time), so the board always has something to show.
+-- SQL and integration tests run against this data (CI loads it too): after changing it, run
+-- `pnpm db:reset && pnpm test:db`.
 
 -- ─────────────────────────────────────────────────────────────
--- Dev logins (the "Dev only" buttons on /login, listed in lib/dev-auth.ts), email / password:
---   admin@example.test    / admin     facility_admin
---   system@example.test   / system    system_admin (platform-only, facility_id = null)
---   staff@example.test    / staff     staff
---   student@example.test  / student   student account, linked to Mia Hoffmann
---   student3@example.test / student3  student account, linked to Anna Becker
---   taker@example.test    / taker     student account, linked to Jonas Schmidt, Roll call taker
---   admin2@example.test   / admin2    facility_admin of the Second Facility
---   student2@example.test / student2  student account in the Second Facility, linked to Paul Richter
+-- Dev logins: one button each on /login, listed in lib/dev-auth.ts (keep the two in step).
 -- The passwords are shorter than Auth's minimum length; that only applies when setting one.
 -- ─────────────────────────────────────────────────────────────
 insert into auth.users (

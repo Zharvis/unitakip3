@@ -9,9 +9,10 @@
 // - a test that ends the transaction early fails at the end, because the guard (created inside
 //   the transaction) is gone. psql runs with AUTOCOMMIT off, so whatever the test did after that
 //   sits in a new transaction, which is dropped with the connection.
-// The run stops at the first failing file and exits non-zero.
+// The run stops at the first failing file and exits non-zero; with --keep-going it runs every file
+// and lists the failed ones at the end.
 //
-// Usage: pnpm test:db [path-filter]   (e.g. `pnpm test:db schedules/`)
+// Usage: pnpm test:db [--keep-going] [path-filter]   (e.g. `pnpm test:db schedules/`)
 // The connection string comes from the environment or from .env.test.local (git-ignored; linked
 // git worktrees fall back to the main checkout's .env.test.local).
 
@@ -52,13 +53,16 @@ function connectionEnv(connectionString) {
   return env;
 }
 
-const filter = process.argv[2] ?? "";
+const args = process.argv.slice(2);
+const keepGoing = args.includes("--keep-going");
+const filter = args.find((a) => !a.startsWith("--")) ?? "";
 const files = sqlTestFiles(testsDir, filter);
 if (files.length === 0) {
   console.error(`No test files in supabase/tests match "${filter}".`);
   process.exit(2);
 }
 
+const failed = [];
 const include = (file) => `\\i '${path.join(testsDir, file).replaceAll("'", "''")}'`;
 
 for (const file of files) {
@@ -98,9 +102,15 @@ for (const file of files) {
   if (result.status !== 0) {
     console.error(`✗ ${file}\n`);
     console.error((result.stderr || result.stdout).trim());
-    process.exit(1);
+    if (!keepGoing) process.exit(1);
+    failed.push(file);
+    continue;
   }
   console.log(`✓ ${file}`);
 }
 
+if (failed.length > 0) {
+  console.error(`\n${failed.length} of ${files.length} test files failed:\n${failed.map((f) => `  ✗ ${f}`).join("\n")}`);
+  process.exit(1);
+}
 console.log(`\n${files.length} test file${files.length === 1 ? "" : "s"} passed.`);

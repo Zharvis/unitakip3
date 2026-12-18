@@ -29,18 +29,8 @@ Needs Docker and the PostgreSQL client (`psql`).
    `--remote` and every other flag except `--no-seed` (see `scripts/db-reset.mjs`).
 3. `pnpm dev` and open http://localhost:3000. Google sign-in isn't configured locally; use the
    **Dev only** sign-in buttons on `/login`, one per seeded login (shown only when the app talks to
-   the local stack). Seeded logins:
-
-   | Email | Password | Role |
-   |---|---|---|---|
-   | `admin@example.test` | `admin` | facility_admin |
-   | `system@example.test` | `system` | system_admin (platform console `/system`) |
-   | `staff@example.test` | `staff` | staff |
-   | `student@example.test` | `student` | student account, linked to Mia Hoffmann |
-   | `student3@example.test` | `student3` | student account, linked to Anna Becker |
-   | `taker@example.test` | `taker` | student account, linked to Jonas Schmidt, Roll call taker |
-   | `admin2@example.test` | `admin2` | facility_admin of the Second Facility |
-   | `student2@example.test` | `student2` | student account in the Second Facility, linked to Paul Richter |
+   the local stack). The logins, with their emails, passwords and roles, are listed in
+   `lib/dev-auth.ts`.
 
 `pnpm db:stop` stops the stack (data is kept until the next reset).
 
@@ -248,7 +238,7 @@ that `import "server-only"` work: the import is stubbed in this project. `module
 `pnpm test:db` runs the SQL tests in `supabase/tests/*.test.sql` (the Core) and
 `supabase/tests/<module id>/*.test.sql` (one folder per Module, e.g. `schedules/`) with `psql` against the local
 stack (`pnpm db:start`). It refuses any other host unless `TEST_DB_ALLOW_REMOTE=1` is set. Add a path filter to run
-one file or one Module: `pnpm test:db board`, `pnpm test:db schedules/`. The run stops at the first failed assertion, prints the file and the assertion name, and exits non-zero.
+one file or one Module: `pnpm test:db board`, `pnpm test:db schedules/`. The run stops at the first failed assertion, prints the file and the assertion name, and exits non-zero; `pnpm test:db --keep-going` runs every file and lists the failed ones at the end.
 
 Each file runs in a single transaction that always rolls back, so tests leave no data behind, also
 when an assertion fails. A test that commits or ends the transaction itself fails. Tests never

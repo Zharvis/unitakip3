@@ -44,8 +44,9 @@ next-env.d.ts
 # supabase cli
 supabase/.temp
 
-# claude code (worktrees, local settings)
-.claude/
+# claude code (worktrees, local settings); its skills are links into .agents/skills, shared
+.claude/*
+!.claude/skills/
 
 # impeccable reference screenshots (local only)
 .impeccable/examples/
