@@ -116,7 +116,8 @@ list shows every open Roll call except those scoped to a Location, which they ne
 hour after saving, the Roll calls they took (started or saved), read-only, which they can copy into
 a new one. They never delete Roll calls, see the Report or a student's attendance history, or see
 Blocks or the "expected at a Location" filter. Withdrawing the grant keeps their marks and leaves
-any open Roll call for staff to finish. Staff see who took each Roll call. Attendance shows up in
+any open Roll call for staff to finish. Staff see who took each Roll call; every row of the Roll
+calls list says who started it, for staff and takers alike. Attendance shows up in
 their drawer and Home inside the Student account's shell, Roll calls section only. They get no
 Notification about the grant.
 
@@ -159,7 +160,9 @@ attendance** rate (staff views fall back to the current calendar month when no C
 In the fixed sidebar (ADR 0016) Attendance is the **Roll calls** area (the manifest's `areaLabel`),
 a heading with Roll calls and the Report listed under it; the open Roll calls count shows on Roll calls. A Student account sees My attendance, and Roll calls only with
 the Roll call taker grant. Staff reach the Report from the Roll calls page through the rates card
-above the list (the staff Home card); a Roll call taker sees no card. On a phone the Roll calls
+above the list (the staff Home card); a Roll call taker sees no card. On a phone (below `md`) the
+open Roll calls come first, then the card, then the saved ones; from `md` up the card sits above the
+one list. On a phone the Roll calls
 page's floating button continues the newest open Roll call (when one exists), starts a new one and
 opens the filters (also for a Roll call taker); the Report's offers Edit (while editing isn't on and
 is allowed), Export (PDF or JPEG) and its filters. On a phone, a Roll call taker's **My attendance**

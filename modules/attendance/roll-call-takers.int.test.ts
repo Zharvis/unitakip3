@@ -62,6 +62,22 @@ describe("a Roll call taker", () => {
     expect(ids).not.toContain(saved.id);
   });
 
+  test("sees who started each Roll call they list, staff or themselves", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const byStaff = await staffRollCall([ada.id]);
+    const title = await fx.rollCallTitle("Taker started");
+    const { id: byTaker } = await rollCalls.start(taker, t, { titleId: title.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    const name = async (id: string) => (await fx.db.from("profiles").select("full_name").eq("id", id).single()).data!.full_name;
+    const staffId = (await staff.auth.getUser()).data.user!.id;
+
+    const list = (await rollCalls.open(taker)).filter((rc) => rc.id === byStaff.id || rc.id === byTaker);
+
+    expect(Object.fromEntries(list.map((rc) => [rc.id, rc.startedBy]))).toEqual({
+      [byStaff.id]: await name(staffId),
+      [byTaker]: await name(takerId),
+    });
+  });
+
   test("reads an open Roll call's students, marks, notes and Groups, but never a Block", async () => {
     const [ada, ben] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" })]);
     const group = await fx.group("Taker group", [ada.id]);
