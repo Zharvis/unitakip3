@@ -1105,8 +1105,10 @@
         "selection": "Seçilen talebeler"
       },
       "cycle": "{name}: {mark}. Sonraki işaret için dokunun.",
-      "otherHeld": "Diğer işaretler: {mark}. Sonraki için dokunun.",
-      "otherGives": "Diğer işaretler: {mark} için dokunun.",
+      "otherHeld": "Diğer işaretler: {mark}. Başka birini seçmek için dokunun.",
+      "otherPick": "Diğer işaretler: seçmek için dokunun.",
+      "otherMarks": "Diğer işaretler",
+      "otherTitle": "{name} için diğer işaretler",
       "unmarked": "İşaretsiz",
       "note": "Not ve ayrıntılar",
       "clearMark": "İşareti kaldır",

@@ -256,12 +256,15 @@ test("each row's pinned marks are toggles that show the row's mark", () => {
   setup();
   const pressed = (name: string) =>
     within(row(name))
-      .getAllByRole("button", { pressed: true })
+      .queryAllByRole("button", { pressed: true })
       .map((b) => b.getAttribute("aria-label"));
 
-  expect(within(row("Ali")).queryAllByRole("button", { pressed: true })).toEqual([]);
+  expect(pressed("Ali")).toEqual([]);
   expect(pressed("Bora")).toEqual(["Present"]);
-  expect(pressed("Cem")).toEqual(["Other marks: Sick. Tap for the next one."]);
+  expect(pressed("Cem")).toEqual([]);
+  // The other-marks button opens the picker; it names the other mark the row holds.
+  expect(within(row("Cem")).getByRole("button", { name: "Other marks: Sick. Tap to pick another." })).toBeTruthy();
+  expect(within(row("Ali")).getByRole("button", { name: "Other marks: tap to pick one." })).toBeTruthy();
 });
 
 test.each([
@@ -269,10 +272,6 @@ test.each([
   { on: "Ali", press: "Absent", markId: ABSENT.id },
   { on: "Bora", press: "Present", markId: null },
   { on: "Bora", press: "Absent", markId: ABSENT.id },
-  { on: "Ali", press: "Other marks: tap for Late.", markId: LATE.id },
-  { on: "Cem", press: "Other marks: Sick. Tap for the next one.", markId: null },
-  { on: "Ali", press: /^Ali Kaya: Unmarked/, markId: PRESENT.id },
-  { on: "Bora", press: /^Bora Kaya: Present/, markId: ABSENT.id },
 ])("pressing $press on $on's row sets mark $markId", async ({ on, press, markId }) => {
   const user = setup();
   const studentId = { Ali: 1, Bora: 2, Cem: 3 }[on]!;
@@ -280,6 +279,48 @@ test.each([
   await user.click(within(row(on)).getByRole("button", { name: press }));
 
   expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, studentId, markId);
+});
+
+test.each([
+  { from: null, to: PRESENT.id },
+  { from: PRESENT.id, to: ABSENT.id },
+  { from: ABSENT.id, to: null },
+  { from: SICK.id, to: PRESENT.id },
+])("tapping the name of a student with mark $from sets mark $to", async ({ from, to }) => {
+  const user = setup({ rollCall: rollCall({ students: [student(1, "Ali", { markId: from })] }) });
+
+  await user.click(screen.getByRole("button", { name: /^Ali Kaya: / }));
+
+  expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, 1, to);
+});
+
+test("the other-marks button opens a picker of every active other mark; one tap sets it and closes", async () => {
+  const OLD = { id: 5, key: null, name: "Old mark", code: "o", color: "#555555", retiredAt: "2026-01-01T00:00:00Z" } as const;
+  const user = setup({ marks: [...marks, OLD] });
+
+  await user.click(within(row("Ali")).getByRole("button", { name: "Other marks: tap to pick one." }));
+  const picker = await screen.findByRole("dialog", { name: "Other marks for Ali Kaya" });
+  const tiles = within(picker).getAllByRole("button", { pressed: false });
+  expect(tiles).toEqual([within(picker).getByRole("button", { name: "Late" }), within(picker).getByRole("button", { name: "Sick" })]);
+  expect(within(picker).getByRole<HTMLButtonElement>("button", { name: "Clear mark" }).disabled).toBe(true);
+
+  await user.click(within(picker).getByRole("button", { name: "Sick" }));
+
+  expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, 1, SICK.id);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+test("the picker shows the row's other mark pressed and can clear it", async () => {
+  const user = setup();
+
+  await user.click(within(row("Cem")).getByRole("button", { name: "Other marks: Sick. Tap to pick another." }));
+  const picker = await screen.findByRole("dialog", { name: "Other marks for Cem Kaya" });
+  expect(within(picker).getByRole("button", { name: "Sick" }).getAttribute("aria-pressed")).toBe("true");
+
+  await user.click(within(picker).getByRole("button", { name: "Clear mark" }));
+
+  expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, 3, null);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
 test("a mark that can't reach the server says so and keeps the Roll call on screen", async () => {

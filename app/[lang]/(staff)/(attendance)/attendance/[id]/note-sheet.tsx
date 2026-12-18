@@ -9,16 +9,15 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/input";
-import { Toggle } from "@/components/ui/toggle";
 import { BlockLine } from "@/modules/attendance/components/block-line";
-import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import { NOTE_MAX } from "@/modules/attendance/marking";
 import { Tip } from "@/components/ui/tooltip";
+import { MarkTiles } from "./mark-tiles";
 import { markedLine, type Mark, type Row } from "./roll-call-row";
 
 /**
  * One student's sheet: large mark buttons, Clear mark, the note, who marked it and when. Its
- * title, the student's name, links to their Roll calls for staff (the row's name itself steps the mark).
+ * title, the student's name, links to their Roll calls for staff (the row's name itself cycles present, absent and unmarked).
  */
 export function NoteSheet({
   row,
@@ -65,30 +64,7 @@ export function NoteSheet({
       swipeToClose
     >
       {row.block && <BlockLine block={row.block} prefixed />}
-      <div className="grid grid-cols-2 gap-2">
-        {marks.map((m) => {
-          const on = row.markId === m.id;
-          return (
-            <Toggle
-              key={m.id}
-              pressed={on}
-              onPressedChange={(pressed) => onMark(pressed ? m.id : null)}
-              className={`inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl px-3 text-base font-bold transition-colors ${
-                on ? "mark-tile-on" : "mark-tile"
-              }`}
-              style={{ "--c": m.color } as React.CSSProperties}
-            >
-              <span className={on ? "inline-flex" : "mark-tile-icon inline-flex"}>
-                <MarkIcon mark={m} size="lg" />
-              </span>
-              {m.name}
-            </Toggle>
-          );
-        })}
-        <Button variant="secondary" onClick={() => onMark(null)} disabled={row.markId === null} className="min-h-14 rounded-2xl">
-          {t("attendance.take.clearMark")}
-        </Button>
-      </div>
+      <MarkTiles marks={marks} markId={row.markId} onMark={onMark} />
 
       <form
         className="flex flex-col gap-2"
