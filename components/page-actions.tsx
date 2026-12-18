@@ -128,7 +128,7 @@ export function PageFilters({
   );
 }
 
-const BUTTON = "grid size-14 cursor-pointer place-items-center rounded-full bg-pine text-white shadow-[var(--shadow-lift)] outline-none transition-transform focus-visible:ring-2 focus-visible:ring-pine/40 focus-visible:ring-offset-2 active:scale-95 [&_svg]:size-6";
+const BUTTON = "grid size-14 cursor-pointer place-items-center rounded-full bg-pine text-on-pine shadow-[var(--shadow-lift)] outline-none transition-transform focus-visible:ring-2 focus-visible:ring-pine/40 focus-visible:ring-offset-2 active:scale-95 [&_svg]:size-6";
 
 /**
  * The phone's floating action button, just above the tab bar: nothing without page actions; the
@@ -140,9 +140,14 @@ export function FloatingActionButton() {
   const path = useAppPath();
   if (actions.length === 0) return null;
   return (
-    <div className="fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 md:hidden print:hidden">
-      {actions.length === 1 ? <OnlyAction action={actions[0]} /> : <SpeedDial key={path} actions={actions} />}
-    </div>
+    <>
+      {/* Room below the page's content, so the button never covers its end: with the shell's
+          bottom padding (6rem, the tab bar) it clears the button's top (9rem) by half a rem. */}
+      <div data-fab-room aria-hidden className="h-[calc(3.5rem+env(safe-area-inset-bottom))] md:hidden print:hidden" />
+      <div className="fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 md:hidden print:hidden">
+        {actions.length === 1 ? <OnlyAction action={actions[0]} /> : <SpeedDial key={path} actions={actions} />}
+      </div>
+    </>
   );
 }
 

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { FloatingActionButton, PageActionsProvider } from "@/components/page-actions";
@@ -45,7 +45,6 @@ function board(over: Partial<React.ComponentProps<typeof BoardView>> = {}) {
   );
 }
 
-// On a phone the filter is a page action instead (see page-actions.test.tsx); the chip shows from md.
 const filter = () => screen.getByRole("combobox", { name: "Group or Club" });
 
 test("the Group filter lists everyone, then Groups and Clubs by name, and picking one goes to its URL", async () => {
@@ -63,32 +62,18 @@ test("the Group filter lists everyone, then Groups and Clubs by name, and pickin
   await waitFor(() => expect(document.activeElement).toBe(chip));
 });
 
-test("on a phone the floating button offers adding an entry and a Group filter dialog that marks the picked one", async () => {
-  const user = userEvent.setup();
+test("on a phone the Group filter stays an inline chip, and the floating button only adds an entry", async () => {
   render(
     <PageActionsProvider>
       {board({ groupPublicId: "g-b" })}
       <FloatingActionButton />
     </PageActionsProvider>,
   );
-  await user.click(await screen.findByRole("button", { name: "Actions" }));
-  const items = await screen.findAllByRole("menuitem");
-  // The main action, adding an entry, is nearest the +: last.
-  expect(items.map((i) => i.textContent)).toEqual(["Group or Club", "Add one-off entry"]);
-  expect(items[1].getAttribute("href")).toBe("/exceptions?add=1");
-
-  await user.click(items[0]);
-  const dialog = await screen.findByRole("dialog", { name: "Group or Club" });
-  const rows = within(dialog).getAllByRole("radio");
-  expect(rows.map((r) => [r.textContent, r.getAttribute("aria-checked")])).toEqual([
-    ["All students", "false"],
-    ["Alpha", "false"],
-    ["Beta", "true"],
-    ["Chess", "false"],
-  ]);
-
-  await user.click(within(dialog).getByRole("radio", { name: "Alpha" }));
-  expect(router.replace).toHaveBeenCalledExactlyOnceWith("/board?group=g-a", { scroll: false });
+  const add = await screen.findByRole("link", { name: "Add one-off entry" });
+  expect(add.getAttribute("href")).toBe("/exceptions?add=1");
+  expect(screen.queryByRole("button", { name: "Actions" })).toBeNull();
+  // One chip at every width: nothing hides it below md.
+  expect(filter().closest(".hidden")).toBeNull();
 });
 
 test.each<[string, () => HTMLElement, string | null]>([

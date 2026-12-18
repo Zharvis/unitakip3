@@ -163,8 +163,10 @@ main page) heading, with Live board, Exceptions and Uni plans listed under it; t
 submissions count is on Uni plans. For a Student account the Uni
 plan is `nested` inside My week, not an entry of the sidebar. Staff reach Exceptions and Uni plans
 from the Live board too, through two summary cards below the board (Exceptions in the next 24
-hours, and the waiting Uni plans), and on a phone the page's floating button adds an Exception
-(`/exceptions?add=1`, which opens the add dialog) and filters by Group or Club; the Exceptions page's
+hours, and the waiting Uni plans; their times read "Today 17:00" / "Tomorrow 10:00", as on the
+board), and on a phone the page's floating button only adds an Exception (`/exceptions?add=1`, which
+opens the add dialog): the Group filter stays the inline chip it is on a computer, not a "Filter"
+page action, as it is one tap and the board's most used control; the Exceptions page's
 button adds one directly, and staff Home's Schedules part offers adding an Exception too.
 
 ## Settings
