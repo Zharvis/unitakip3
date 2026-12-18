@@ -13,7 +13,10 @@ warns first; saving requires a title), can limit the students behind a filter bu
 Student, one Group, one Club, a selection, or those the board expects at one Location at that moment
 — keeping marks and notes for students who stay), go through the students giving each a **Roll call
 mark** (with an optional note), and save it; it can be edited afterwards. Marks are stored as they
-are given, so staff can leave and come back while it is open; saving only finishes it. Students can
+are given, so staff can leave and come back while it is open; saving only finishes it. Starting a
+Roll call deletes the starter's own **untouched** ones first: open, untitled, and with no note and no
+mark anyone gave (a Prefilled mark doesn't count), so abandoned presses of New roll call don't pile
+up; nobody else's are touched. Students can
 be added or removed while it is open, and corrected after it is saved; staff can also adjust a Roll
 call's date (keeping its time of day, never in the future) while open or after saving. Staff can
 also toggle an edit mode on the Attendance Report's matrix view to batch-edit marks on existing rows
