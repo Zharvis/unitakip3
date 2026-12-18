@@ -54,7 +54,8 @@
     "holidayPeriodOn": "Holiday mode: {period}",
     "holidayPeriodAndModeOn": "Holiday mode: {period}, also switched on",
     "student": "Student",
-    "pickStudent": "Pick a student…"
+    "pickStudent": "Pick a student…",
+    "pickLocation": "Pick a location…"
   },
   "nav": {
     "roster": "Roster",
@@ -215,7 +216,11 @@
       "addedBy": "added by {name}",
       "note": "Note",
       "add": "Add one-off entry",
-      "forName": "One-off entry for {name}"
+      "forName": "One-off entry for {name}",
+      "presets": "Quick times",
+      "presetRestOfDay": "Rest of the day",
+      "presetUntil22": "Until 22:00",
+      "presetWeekend": "Weekend"
     },
     "groups": {
       "title": "Groups",

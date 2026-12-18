@@ -34,7 +34,6 @@ const locations = [
 const times = { startsAt: "2026-03-02T08:00", endsAt: "2026-03-02T10:30" };
 
 test.each<[string, number | undefined, string | null, string]>([
-  ["the first location when none is given", undefined, null, "4"],
   ["the given location", 7, null, "7"],
   ["a location picked from the list", 4, "Doctor", "7"],
 ])("the exception form submits its fields, with %s", async (_, locationId, pick, submitted) => {
@@ -62,6 +61,52 @@ test.each<[string, number | undefined, string | null, string]>([
   });
 });
 
+test("the location starts empty and is required: nothing is saved until one is picked", async () => {
+  const user = userEvent.setup();
+  render(<ExceptionForm action={save} locations={locations} initial={times} hidden={{ student_id: 9 }} />);
+
+  const location = screen.getByRole("combobox", { name: "Location" });
+  expect(location.textContent).toBe("Pick a location…");
+  expect(document.querySelector<HTMLInputElement>("[name=location_id]")?.required).toBe(true);
+  await user.type(screen.getByRole("textbox", { name: "Title" }), "Dentist");
+  await user.click(screen.getByRole("button", { name: "Add" }));
+  expect(save).not.toHaveBeenCalled();
+
+  await user.click(location);
+  await user.click(await screen.findByRole("option", { name: "Facility" }));
+  await user.click(screen.getByRole("button", { name: "Add" }));
+  await waitFor(() => expect(sent.length).toBe(1));
+  expect(sent[0]).toMatchObject({ location_id: "4" });
+});
+
+// Opened on Monday 2 March 2026 at 08:00.
+test.each([
+  ["Rest of the day", "2026-03-02T08:00", "2026-03-03T00:00"],
+  ["Until 22:00", "2026-03-02T08:00", "2026-03-02T22:00"],
+  ["Weekend", "2026-03-06T17:00", "2026-03-08T18:00"],
+])("the %s preset fills both times in one tap", async (preset, startsAt, endsAt) => {
+  const user = userEvent.setup();
+  render(<ExceptionForm action={save} locations={locations} initial={{ ...times, locationId: 4 }} />);
+
+  await user.click(within(screen.getByRole("group", { name: "Quick times" })).getByRole("button", { name: preset }));
+  const from = within(screen.getByRole("group", { name: "From" }));
+  const [day, , year] = startsAt.slice(0, 10).split("-").reverse();
+  expect(from.getByRole<HTMLInputElement>("textbox", { name: "From date" }).value).toBe(`${day}/${startsAt.slice(5, 7)}/${year}`);
+  await user.type(screen.getByRole("textbox", { name: "Title" }), "Home");
+  await user.click(screen.getByRole("button", { name: "Add" }));
+
+  await waitFor(() => expect(sent.length).toBe(1));
+  expect(sent[0]).toMatchObject({ starts_at: startsAt, ends_at: endsAt });
+});
+
+test("'Until 22:00' is offered only before 22:00", () => {
+  render(<ExceptionForm action={save} locations={locations} initial={{ startsAt: "2026-03-02T22:15", endsAt: "2026-03-02T23:15" }} />);
+
+  const presets = within(screen.getByRole("group", { name: "Quick times" }));
+  expect(presets.queryByRole("button", { name: "Until 22:00" })).toBeNull();
+  expect(presets.getByRole("button", { name: "Rest of the day" })).toBeTruthy();
+});
+
 test("the from and to fields are each a named group of a date and a time", () => {
   render(<ExceptionForm action={save} locations={locations} initial={times} />);
 
@@ -86,7 +131,7 @@ test("Cancel calls back without saving", async () => {
   expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
 });
 
-test("a listed Exception opens its form with its values on Edit, and Cancel shows it as listed again", async () => {
+test("Edit opens a listed Exception in the same dialog as adding, prefilled, and saves it by id", async () => {
   const user = userEvent.setup();
   render(
     <EditableException
@@ -100,13 +145,28 @@ test("a listed Exception opens its form with its values on Edit, and Cancel show
 
   await user.click(screen.getByRole("button", { name: "Edit entry" }));
 
-  expect(screen.queryByText("listed")).toBeNull();
-  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Title" }).value).toBe("Dentist");
-  expect(screen.getByRole("combobox", { name: "Location" }).textContent).toBe("Doctor");
-
-  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  const dialog = await screen.findByRole("dialog", { name: "Edit entry" });
   expect(screen.getByText("listed")).toBeTruthy();
+  expect(within(dialog).getByRole<HTMLInputElement>("textbox", { name: "Title" }).value).toBe("Dentist");
+  expect(within(dialog).getByRole("combobox", { name: "Location" }).textContent).toBe("Doctor");
+  expect(within(dialog).getByRole("group", { name: "Quick times" })).toBeTruthy();
+
+  await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(save).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole("button", { name: "Edit entry" }));
+  const again = await screen.findByRole("dialog", { name: "Edit entry" });
+  await user.click(within(again).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(sent.length).toBe(1));
+  expect(sent[0]).toMatchObject({ id: "3", location_id: "7", title: "Dentist", starts_at: "2026-03-02T09:00" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
+
+async function pickLocation(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement, name: string) {
+  await user.click(within(dialog).getByRole("combobox", { name: "Location" }));
+  await user.click(await screen.findByRole("option", { name }));
+}
 
 const student = (id: number, firstName: string, lastName: string) => ({ id, firstName, lastName }) as ActiveStudent;
 
@@ -130,6 +190,7 @@ test("the overview's dialog asks for the student first: required, by name, and s
   const options = await screen.findAllByRole("option");
   expect(options.map((o) => o.textContent)).toEqual(["Ada Berg", "Zoe Young"]);
   await user.click(options[0]);
+  await pickLocation(user, dialog, "Facility");
   await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Dentist");
   await user.click(within(dialog).getByRole("button", { name: "Add" }));
 
@@ -145,6 +206,7 @@ test("for one Student the dialog is named for them and sends their id", async ()
   await user.click(screen.getByRole("button", { name: "Add one-off entry" }));
   const dialog = await screen.findByRole("dialog", { name: /Ada Berg/ });
   expect(within(dialog).queryByRole("combobox", { name: "Student" })).toBeNull();
+  await pickLocation(user, dialog, "Doctor");
   await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Dentist");
   await user.click(within(dialog).getByRole("button", { name: "Add" }));
 
@@ -162,6 +224,7 @@ test("without starting times the dialog starts at the moment it opens, not at a 
 
     await user.click(screen.getByRole("button", { name: "Add one-off entry" }));
     const dialog = await screen.findByRole("dialog");
+    await pickLocation(user, dialog, "Doctor");
     await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Dentist");
     await user.click(within(dialog).getByRole("button", { name: "Add" }));
 

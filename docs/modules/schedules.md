@@ -71,7 +71,7 @@ already name it. (`modules/schedules/block.ts`)
 
 ### Exception
 
-Staff can edit one in place (its start, end, location, title and note), also after it has ended
+Staff can edit one (its start, end, location, title and note), also after it has ended
 while it is still listed; it can't be moved to another student (remove it and add it again).
 Staff can add one for several students at once (up to 100, from the student
 list's selection): each active student gets their own, independent Exception, as if it were added on
@@ -112,7 +112,11 @@ upcoming ones; staff and Student accounts read them.
 - Exceptions are added through the one Exception dialog in three places: the student page (student
   fixed), the Upcoming Exceptions overview (`/exceptions`, a required dropdown of active students,
   narrowed by the overview's Group filter) and the board's answer for a single student. Listed Exceptions (student page, overview) are read-only rows with their
-  own Edit and Remove buttons.
+  own Edit and Remove buttons; Edit opens the same dialog, prefilled. In the dialog the location
+  starts empty and must be picked (editing keeps the Exception's own), and preset chips fill both
+  times in one tap: the rest of the day (to midnight), until 22:00 (offered before 22:00) and the
+  weekend (Friday 17:00 to Sunday 18:00, the one under way or else the coming one). Adding counts
+  them from the dialog's start, editing from now. (`exceptionPresetTimes`)
 - **No Uni plan** on the board: a student in the Facility by default (nothing else applies) whose
   Uni plan is empty and not paused is listed apart from every room, as the board can't tell whether
   they are at Uni. An Exception, Group or Club block still places them in that room; while holiday
