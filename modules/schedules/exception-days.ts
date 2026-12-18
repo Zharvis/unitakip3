@@ -1,6 +1,6 @@
-// The Upcoming Exceptions overview's period and its grouping by day. Pure: no database.
+// The Exceptions overview's period (upcoming or past) and its grouping by day. Pure: no database.
 import { firstParam } from "@/lib/search-params";
-import { localDayKey, localToDate } from "@/lib/time";
+import { localDayKey, localToDate, localWeekday } from "@/lib/time";
 
 /** The overview's period by default, and the widest it can be, in days after today. */
 export const DEFAULT_DAYS = 14;
@@ -14,11 +14,44 @@ export function periodDays(value: string | string[] | undefined): number {
   return n < 1 ? DEFAULT_DAYS : Math.min(n, MAX_DAYS);
 }
 
+/** The facility-local midnight starting the day `offset` days after `now`'s (negative: before). */
+function midnight(now: Date, offset: number): Date {
+  const [y, m, d] = localDayKey(now).split("-").map(Number);
+  const day = new Date(Date.UTC(y, m - 1, d + offset));
+  return localToDate(`${day.toISOString().slice(0, 10)}T00:00`);
+}
+
 /** The end of a period of today and the next `days` days: the facility-local midnight after its last day. */
 export function periodEnd(now: Date, days: number): Date {
-  const [y, m, d] = localDayKey(now).split("-").map(Number);
-  const last = new Date(Date.UTC(y, m - 1, d + days + 1));
-  return localToDate(`${last.toISOString().slice(0, 10)}T00:00`);
+  return midnight(now, days + 1);
+}
+
+/** The past ranges to look back on: last calendar week (Monday to Sunday) and the last 30 days. */
+export const PAST_RANGES = ["week", "30"] as const;
+export type PastRange = (typeof PAST_RANGES)[number];
+
+/** The overview's period: today and the next `days` days, or a past range. */
+export type OverviewPeriod = { kind: "upcoming"; days: number } | { kind: "past"; range: PastRange };
+
+/** The period from the URL: a known `?past=` range, otherwise the upcoming `?days=` (see periodDays). */
+export function overviewPeriod(sp: { days?: string | string[]; past?: string | string[] }): OverviewPeriod {
+  const past = firstParam(sp.past);
+  const range = PAST_RANGES.find((r) => r === past);
+  return range ? { kind: "past", range } : { kind: "upcoming", days: periodDays(sp.days) };
+}
+
+/**
+ * The instants a period covers: upcoming from now to periodEnd; last week from the Monday before
+ * this week's to this week's (facility-local midnights); the last 30 days from the midnight 30
+ * days ago until now.
+ */
+export function periodWindow(now: Date, period: OverviewPeriod): { from: Date; until: Date } {
+  if (period.kind === "upcoming") return { from: now, until: periodEnd(now, period.days) };
+  if (period.range === "week") {
+    const monday = midnight(now, 1 - localWeekday(now));
+    return { from: midnight(monday, -7), until: monday };
+  }
+  return { from: midnight(now, -30), until: now };
 }
 
 type Timed = { startsAt: string; endsAt: string };
@@ -43,4 +76,18 @@ export function byDay<T extends Timed>(list: readonly T[], now: Date): { now: T[
     days.at(-1)!.items.push(e);
   }
   return { now: running, days };
+}
+
+/**
+ * Groups Exceptions (ordered by start) for looking back: under the facility-local day they start,
+ * the newest day first, by start within a day. Ended or not, each is listed once.
+ */
+export function pastByDay<T extends Timed>(list: readonly T[]): { day: string; items: T[] }[] {
+  const days: { day: string; items: T[] }[] = [];
+  for (const e of list) {
+    const day = localDayKey(e.startsAt);
+    if (days.at(-1)?.day !== day) days.push({ day, items: [] });
+    days.at(-1)!.items.push(e);
+  }
+  return days.reverse();
 }

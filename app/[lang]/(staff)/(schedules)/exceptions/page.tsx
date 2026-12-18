@@ -5,7 +5,7 @@ import { groupFilter } from "@/lib/group-kind";
 import { getGroups } from "@/lib/groups";
 import { getLocations } from "@/modules/schedules/data";
 import * as exceptions from "@/modules/schedules/exceptions";
-import { byDay, periodDays, periodEnd } from "@/modules/schedules/exception-days";
+import { byDay, overviewPeriod, pastByDay, periodWindow } from "@/modules/schedules/exception-days";
 import { localToDate, localWeekday } from "@/lib/time";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { studentHref } from "@/lib/routes";
@@ -25,8 +25,10 @@ type Props = PageProps<"/[lang]/exceptions">;
 
 /**
  * Upcoming Exceptions: everyone's running and upcoming Exceptions in a period (today and the next
- * `?days=`), running ones under "Now", the rest under the facility-local day they start. `?group=`
- * narrows it to one Group or Club, like the board's Group filter.
+ * `?days=`), running ones under "Now", the rest under the facility-local day they start. With
+ * `?past=` (last week, the last 30 days) it looks back instead: every Exception in that range under
+ * the day it starts, newest first, the ended ones read-only. `?group=` narrows it to one Group or
+ * Club, like the board's Group filter.
  */
 export default async function ExceptionsPage({ searchParams }: Props) {
   const { t } = await getI18n();
@@ -69,48 +71,58 @@ async function AddFromOverview({ searchParams }: Pick<Props, "searchParams">) {
 
 async function Overview({ searchParams }: Pick<Props, "searchParams">) {
   const [{ supabase }, { t, f }, sp] = await Promise.all([requireStaff(), getI18n(), searchParams]);
-  const days = periodDays(sp.days);
+  const period = overviewPeriod(sp);
   const [groups, locations] = await Promise.all([getGroups(supabase), getLocations(supabase)]);
   const selectedGroup = groupFilter(sp.group, groups);
   const groupId = selectedGroup?.id ?? null;
   const groupPublicId = selectedGroup?.publicId ?? null;
 
   const now = new Date();
-  const listed = await exceptions.inPeriod(supabase, { from: now, until: periodEnd(now, days), groupId });
-  const { now: running, days: upcoming } = byDay(listed, now);
+  const listed = await exceptions.inPeriod(supabase, { ...periodWindow(now, period), groupId });
+  const { now: running, days: upcoming } = period.kind === "past" ? { now: [], days: pastByDay(listed) } : byDay(listed, now);
 
   const dayTitle = (day: string) => {
     const noon = localToDate(`${day}T12:00`);
     return t("exceptionsOverview.day", { weekday: f.weekday(localWeekday(noon), "long"), date: f.date(noon) });
   };
-  // Under a day heading the start's date is the heading's.
+  // Under a day heading the start's date is the heading's. An ended Exception (only listed when
+  // looking back) is read-only: no Edit or Remove.
   const rows = (list: exceptions.PeriodException[], range: "full" | "day") => (
     <ul className="flex flex-col divide-y divide-line text-sm">
-      {list.map((e) => (
-        <ExceptionRow key={e.id}>
-          <EditableException exception={e} locations={locations}>
-            <ExceptionSummary
-              exception={e}
-              t={t}
-              f={f}
-              range={range}
-              showCreator={false}
-              lead={
-                <Link href={studentHref(e.student.publicId)} className="font-semibold hover:underline">
-                  {t("common.fullName", { first: e.student.firstName, last: e.student.lastName })}
-                </Link>
-              }
-            />
-          </EditableException>
-        </ExceptionRow>
-      ))}
+      {list.map((e) => {
+        const summary = (
+          <ExceptionSummary
+            exception={e}
+            t={t}
+            f={f}
+            range={range}
+            showCreator={false}
+            lead={
+              <Link href={studentHref(e.student.publicId)} className="font-semibold hover:underline">
+                {t("common.fullName", { first: e.student.firstName, last: e.student.lastName })}
+              </Link>
+            }
+          />
+        );
+        return (
+          <ExceptionRow key={e.id}>
+            {new Date(e.endsAt) <= now ? (
+              summary
+            ) : (
+              <EditableException exception={e} locations={locations}>
+                {summary}
+              </EditableException>
+            )}
+          </ExceptionRow>
+        );
+      })}
     </ul>
   );
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-mute">{t("exceptionsOverview.note")}</p>
-      <OverviewFilters days={days} groupPublicId={groupPublicId} groups={groups} />
+      <p className="text-sm text-mute">{t(period.kind === "past" ? "exceptionsOverview.notePast" : "exceptionsOverview.note")}</p>
+      <OverviewFilters period={period} groupPublicId={groupPublicId} groups={groups} />
       {/* Holds the toast after removing an Exception: its row (or the whole list) is gone by then. */}
       <ToastHost>
         {running.length === 0 && upcoming.length === 0 ? (

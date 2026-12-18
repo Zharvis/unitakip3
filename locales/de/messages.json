@@ -807,6 +807,9 @@
     "day": "{weekday}, {date}",
     "period": "Zeitraum",
     "periodOption": "{count, plural, =1 {Heute und morgen} other {Heute und die nächsten # Tage}}",
+    "pastWeek": "Letzte Woche",
+    "past30": "Letzte 30 Tage",
+    "notePast": "Einmalige Einträge aller aktiven Studenten in diesem Zeitraum, der neueste Tag zuerst. Vergangene sind schreibgeschützt.",
     "empty": "In diesem Zeitraum hat niemand einen einmaligen Eintrag.",
     "addTitle": "Neuer einmaliger Eintrag",
     "noStudents": "Kein aktiver Student zur Auswahl."

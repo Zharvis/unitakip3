@@ -807,6 +807,9 @@
     "day": "{date} {weekday}",
     "period": "Zaman aralığı",
     "periodOption": "{count, plural, =1 {Bugün ve yarın} other {Bugün ve sonraki # gün}}",
+    "pastWeek": "Geçen hafta",
+    "past30": "Son 30 gün",
+    "notePast": "Tüm aktif talebelerin bu zaman aralığındaki izinleri, en yeni gün başta. Geçmiş izinler yalnızca görüntülenebilir.",
     "empty": "Bu zaman aralığında kimsenin izni yok.",
     "addTitle": "Yeni izin",
     "noStudents": "Seçilebilecek aktif talebe yok."

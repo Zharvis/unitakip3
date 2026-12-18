@@ -119,6 +119,12 @@ upcoming ones; staff and Student accounts read them.
   times in one tap: the rest of the day (to midnight), until 22:00 (offered before 22:00) and the
   weekend (Friday 17:00 to Sunday 18:00, the one under way or else the coming one). Adding counts
   them from the dialog's start, editing from now. (`exceptionPresetTimes`)
+- The Upcoming Exceptions overview lists running and upcoming Exceptions for today and the next 14,
+  30, 60 or 90 days (`?days=`). Its period filter also looks back: last week (the calendar week
+  before this one, Monday to Sunday) or the last 30 days (`?past=week`, `?past=30`), every
+  Exception in that range under the day it starts, newest day first. Ended ones are read-only
+  there, with no Edit or Remove; one still running keeps them. (`overviewPeriod`, `periodWindow`,
+  `pastByDay`)
 - **No Uni plan** on the board: a student in the Facility by default (nothing else applies) whose
   Uni plan is empty and not paused is listed apart from every room, as the board can't tell whether
   they are at Uni. An Exception, Group or Club block still places them in that room; while holiday
