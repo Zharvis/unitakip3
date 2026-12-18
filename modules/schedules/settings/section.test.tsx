@@ -61,25 +61,39 @@ async function openEditor(user: ReturnType<typeof userEvent.setup>, edit: string
 }
 
 test.each([
-  { now: false, checked: "Off", pick: "On", sent: "true" },
-  { now: true, checked: "On", pick: "Off", sent: "false" },
-])("Holiday mode is a radio group starting on $checked; saving $pick sends on=$sent", async ({ now, checked, pick, sent }) => {
+  { now: false, dialog: "Turn on Holiday mode?", confirm: "Turn on", sent: "true", after: true },
+  { now: true, dialog: "Turn off Holiday mode?", confirm: "Turn off", sent: "false", after: false },
+])("Holiday mode is one switch; flipping it from $now asks first, then sends on=$sent", async ({ now, dialog, confirm, sent, after }) => {
   state.holidayMode = now;
   const user = await settings();
-  const editor = await openEditor(user, "Edit Holiday mode");
+  expect(screen.queryByRole("button", { name: "Edit Holiday mode" })).toBeNull();
+  const toggle = screen.getByRole("switch", { name: "Holiday mode" });
+  expect(toggle.getAttribute("aria-checked")).toBe(String(now));
 
-  const group = within(editor).getByRole("radiogroup", { name: "Holiday mode" });
-  const radios = within(group).getAllByRole("radio");
-  expect(radios.map((r) => [r.getAttribute("aria-checked"), r.closest("label")?.textContent])).toEqual([
-    [String(checked === "On"), "On"],
-    [String(checked === "Off"), "Off"],
-  ]);
-  expect(group.contains(document.activeElement)).toBe(true);
+  await user.click(toggle);
+  const question = await screen.findByRole("alertdialog", { name: dialog });
+  expect(question.textContent).toMatch(now ? /uni plans count again/i : /every student’s uni plan is paused/i);
+  expect(state.sent).toEqual([]);
 
-  await user.click(within(group).getByText(pick));
-  await user.click(within(editor).getByRole("button", { name: "Save" }));
-
+  await user.click(within(question).getByRole("button", { name: confirm }));
   await waitFor(() => expect(state.sent).toEqual([["holidayMode", { on: sent }]]));
+  expect(screen.getByRole("switch", { name: "Holiday mode" }).getAttribute("aria-checked")).toBe(String(after));
+});
+
+test("cancelling the question leaves Holiday mode as it was and sends nothing", async () => {
+  const user = await settings();
+  await user.click(screen.getByRole("switch", { name: "Holiday mode" }));
+  await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+
+  expect(screen.getByRole("switch", { name: "Holiday mode" }).getAttribute("aria-checked")).toBe("false");
+  expect(state.sent).toEqual([]);
+});
+
+test("staff who aren't admins see Holiday mode's state, not a switch", async () => {
+  state.holidayMode = true;
+  await settings("staff");
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(screen.getByText("On")).toBeTruthy();
 });
 
 test("a location's editor names its fields and sends its id, name and colour", async () => {

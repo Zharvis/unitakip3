@@ -182,7 +182,9 @@ lower case (`schedules`, `attendance`, …).
   that one's page, each under a loading boundary and failure notice the page supplies;
   `studentBadges`: for a set of Students, a few short badges each, shown next to the name on the
   Students list; and `groupSummaries`: for a set of Groups or Clubs, short summary parts each,
-  shown after Core's member count on the Groups and Clubs list cards. A Module without one simply
+  shown after Core's member count on the Groups and Clubs list cards; `groupNextSessions`: for a
+  set of Groups or Clubs, the next session of each, on a line of its own on those cards (the first
+  Module's that has one). A Module without one simply
   offers none.
   For staff Home (ADR 0016) an entry may offer `staffHomeParts`, each defined with `staffHomePart`
   (`lib/staff-home.ts`): an id, an `order` across Modules (10 needs attention, 20 pinned

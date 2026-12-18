@@ -330,6 +330,9 @@
     "memberCount": "{count, plural, one {# member} other {# members}}",
     "entryCount": "{count, plural, =0 {No active plan} one {# entry} other {# entries}}",
     "archivedCount": "{count, plural, one {# archived plan} other {# archived plans}}",
+    "onDayAt": "{day} {time}",
+    "nextSession": "{when} · {location}",
+    "nextSessionLabel": "Next session",
     "weeklyPlan": "Weekly plan",
     "noEntries": "No active plan entries yet.",
     "archives": {
@@ -406,6 +409,14 @@
     "onBadge": "On",
     "version": "Version",
     "holidayNote": "Turn it on for an unplanned closure; planned holidays go in Holiday periods below. While on, every student’s uni plan is paused, so students show at group activities or at the facility. One-off entries still apply.",
+    "holidayModeSwitch": {
+      "onTitle": "Turn on Holiday mode?",
+      "onText": "Until you turn it off, every student’s uni plan is paused, and so is their travel time: students show at group activities or at the facility. One-off entries still apply.",
+      "onConfirm": "Turn on",
+      "offTitle": "Turn off Holiday mode?",
+      "offText": "Uni plans count again on the board and in My week, except during a Holiday period.",
+      "offConfirm": "Turn off"
+    },
     "appearance": "Appearance",
     "appearanceNote": "Light, dark, or follow your device. Saved on this device.",
     "account": "Account",
@@ -482,7 +493,6 @@
     "moveUp": "Move up",
     "moveDown": "Move down",
     "holidays": "Holidays",
-    "onOption": "On",
     "offOption": "Off",
     "uniPlans": "Uni plans"
   },

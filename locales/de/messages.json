@@ -330,6 +330,9 @@
     "memberCount": "{count, plural, one {# Mitglied} other {# Mitglieder}}",
     "entryCount": "{count, plural, =0 {Kein aktiver Plan} one {# Eintrag} other {# Einträge}}",
     "archivedCount": "{count, plural, one {# archivierter Plan} other {# archivierte Pläne}}",
+    "onDayAt": "{day} {time}",
+    "nextSession": "{when} · {location}",
+    "nextSessionLabel": "Nächster Termin",
     "weeklyPlan": "Wochenplan",
     "noEntries": "Noch keine Einträge im aktiven Plan.",
     "archives": {
@@ -406,6 +409,14 @@
     "onBadge": "An",
     "version": "Version",
     "holidayNote": "Schalte ihn bei einer ungeplanten Schließung ein; geplante Ferien gehören unten in die Ferienzeiträume. Solange er an ist, ist der Uni-Plan jedes Studenten pausiert, sodass Studenten bei Gruppenaktivitäten oder in der Einrichtung angezeigt werden. Einmalige Einträge gelten weiterhin.",
+    "holidayModeSwitch": {
+      "onTitle": "Ferienmodus einschalten?",
+      "onText": "Bis du ihn ausschaltest, ist der Uni-Plan jedes Studenten pausiert, ebenso seine Wegzeit: Studenten werden bei Gruppenaktivitäten oder in der Einrichtung angezeigt. Einmalige Einträge gelten weiterhin.",
+      "onConfirm": "Einschalten",
+      "offTitle": "Ferienmodus ausschalten?",
+      "offText": "Uni-Pläne zählen wieder auf der Tafel und in Meine Woche, außer während eines Ferienzeitraums.",
+      "offConfirm": "Ausschalten"
+    },
     "appearance": "Darstellung",
     "appearanceNote": "Hell, dunkel oder wie dein Gerät. Wird auf diesem Gerät gespeichert.",
     "account": "Konto",
@@ -482,7 +493,6 @@
     "moveUp": "Nach oben",
     "moveDown": "Nach unten",
     "holidays": "Ferien",
-    "onOption": "An",
     "offOption": "Aus",
     "uniPlans": "Uni-Pläne"
   },

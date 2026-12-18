@@ -86,6 +86,12 @@ export type ModuleEntry = {
    */
   groupSummaries?(supabase: Client, i18n: I18n, groupIds: readonly number[]): Promise<Map<number, string[]>>;
   /**
+   * The Module's next session of each Group or Club for the Groups and Clubs lists (such as
+   * "Wed 18:00 · Music room"), in the request's language, on a line of its own. Groups or Clubs
+   * without a next session are left out.
+   */
+  groupNextSessions?(supabase: Client, i18n: I18n, groupIds: readonly number[]): Promise<Map<number, string>>;
+  /**
    * The Module's parts of staff Home (ADR 0016), stacked by `order`; named for what they show,
    * never for the Module.
    */
@@ -308,4 +314,20 @@ export function groupSummaries(
   return mergeModuleItems(registry, "Group summaries", groupIds, (e) =>
     e.groupSummaries?.(supabase, i18n, groupIds),
   );
+}
+
+/**
+ * The next session of each of the given Groups or Clubs, from the first Module (in registry order)
+ * that knows one. A Module whose sessions fail is logged and left out.
+ */
+export async function groupNextSessions(
+  supabase: Client,
+  i18n: I18n,
+  groupIds: readonly number[],
+): Promise<Map<number, string>> {
+  const merged = await mergeModuleItems(registry, "Group next sessions", groupIds, async (e) => {
+    const own = await e.groupNextSessions?.(supabase, i18n, groupIds);
+    return own && new Map([...own].map(([id, text]) => [id, [text]]));
+  });
+  return new Map([...merged].map(([id, [text]]) => [id, text]));
 }
