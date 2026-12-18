@@ -80,7 +80,7 @@ toast: "Plan published · N students notified" (`?published=N`, dropped from the
 A fair-fill says how many Students it assigned, with an **Undo** that removes exactly the
 assignments it added (a Duty given to one of them since stays). The draft cell picker heads its
 two numbers per Duty type: **This period** (the Student's count in the Fairness window) and **In
-draft** (how many Students hold it in the draft). The active plan's title and publish line show
+draft** (how many Students hold it in the draft). On a phone the picker is a sheet that moves on: a tap assigns the Duty and the sheet goes to the next Student, saying which one of how many it is on (with steps back and ahead), until **Done**, its close button or a swipe closes it. The active plan's title and publish line show
 once, in the Duties page's header; the readout below repeats them only on paper.
 
 A Duty type's short code always shows as the same chip (`DutyCode`,

@@ -1517,6 +1517,9 @@
       "fairAssignUndone": "Fair-assign undone.",
       "pickerFairnessColumn": "This period",
       "pickerDraftColumn": "In draft",
+      "pickerProgress": "Student {index} of {total}",
+      "pickerPrevious": "Previous student",
+      "pickerNext": "Next student",
       "editTitle": "Edit title"
     },
     "archive": {

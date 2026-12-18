@@ -243,7 +243,7 @@ test("an inactive Student can only be cleared", async () => {
 
 test("on a phone it is a sheet: focus starts in the search, Tab stays inside, Escape closes", async () => {
   screenIs(true);
-  const { user, onClose, onStepRow, onSave } = setup({ currentDutyIds: [1] });
+  const { user, onClose, onStepRow } = setup({ currentDutyIds: [1] });
 
   await screen.findByRole("dialog", { name: "Assign duty for Ada Lovelace" });
   const input = await search();
@@ -254,11 +254,58 @@ test("on a phone it is a sheet: focus starts in the search, Tab stays inside, Es
   await user.tab();
   expect(onStepRow).not.toHaveBeenCalled();
 
-  await user.click(screen.getByRole("option", { name: /Hallway/ }));
-  expect(onSave).toHaveBeenCalledExactlyOnceWith([2], { close: true });
-
+  await user.click(input);
   await user.keyboard("{Escape}");
   expect(onClose).toHaveBeenCalledWith(true);
+});
+
+test("on a phone a tap assigns and moves the sheet to the next Student, who it names; Done closes", async () => {
+  screenIs(true);
+  const onSave = vi.fn();
+  const onClose = vi.fn();
+  const students = [student(1, "Ada"), student(2, "Grace"), student(3, "Linus")];
+  const user = userEvent.setup();
+
+  function Page() {
+    const [index, setIndex] = useState(0);
+    return (
+      <DraftCellPicker
+        student={students[index]}
+        position={{ index, total: students.length }}
+        currentDutyIds={[]}
+        dutyTypes={DUTIES}
+        coverage={coverage(DUTIES)}
+        fairnessMap={new Map()}
+        anchorEl={null}
+        onSave={(ids, options) => {
+          onSave(ids, options);
+          if (options.advanceRow) setIndex((i) => i + options.advanceRow!);
+        }}
+        onStepRow={(delta) => setIndex((i) => i + delta)}
+        onClose={onClose}
+      />
+    );
+  }
+  render(<Page />);
+
+  const sheet = await screen.findByRole("dialog", { name: "Assign duty for Ada Lovelace" });
+  expect(within(sheet).getByText("Student 1 of 3")).toBeTruthy();
+
+  await user.click(screen.getByRole("option", { name: /Hallway/ }));
+  expect(onSave).toHaveBeenCalledExactlyOnceWith([2], { advanceRow: 1 });
+  expect(onClose).not.toHaveBeenCalled();
+  // The same sheet, now on the next Student.
+  expect(screen.getByRole("dialog", { name: "Assign duty for Grace Lovelace" })).toBe(sheet);
+  expect(within(sheet).getByText("Student 2 of 3")).toBeTruthy();
+
+  // Skipping a Student and going back are a tap each.
+  await user.click(within(sheet).getByRole("button", { name: "Next student" }));
+  expect(within(sheet).getByText("Student 3 of 3")).toBeTruthy();
+  await user.click(within(sheet).getByRole("button", { name: "Previous student" }));
+  expect(within(sheet).getByText("Student 2 of 3")).toBeTruthy();
+
+  await user.click(within(sheet).getByRole("button", { name: "Done" }));
+  expect(onClose).toHaveBeenCalledExactlyOnceWith(true);
 });
 
 test.each([false, true])("the two numbers on each Duty are labelled above the list (phone: %s)", async (phone) => {
