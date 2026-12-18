@@ -114,8 +114,6 @@
     },
     "dev": {
       "heading": "Yalnızca geliştirme · yerel Supabase",
-      "login": "Geliştirici girişi",
-      "submit": "Giriş yap",
       "missing": "Bir geliştirici girişi seçin.",
       "invalid": "Giriş başarısız. Veritabanı seed edildi mi (pnpm db:reset)?"
     }

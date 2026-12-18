@@ -28,8 +28,8 @@ Needs Docker and the PostgreSQL client (`psql`).
    start` loads it too on the first run. It only ever resets the local database: it refuses
    `--remote` and every other flag except `--no-seed` (see `scripts/db-reset.mjs`).
 3. `pnpm dev` and open http://localhost:3000. Google sign-in isn't configured locally; use the
-   **Dev only** email + password form on `/login` (shown only when the app talks to the local
-   stack). Seeded logins:
+   **Dev only** sign-in buttons on `/login`, one per seeded login (shown only when the app talks to
+   the local stack). Seeded logins:
 
    | Email | Password | Role |
    |---|---|---|---|
@@ -37,6 +37,10 @@ Needs Docker and the PostgreSQL client (`psql`).
    | `system@example.test` | `system` | system_admin (platform console `/system`) |
    | `staff@example.test` | `staff` | staff |
    | `student@example.test` | `student` | student account, linked to Mia Hoffmann |
+   | `student3@example.test` | `student3` | student account, linked to Anna Becker |
+   | `taker@example.test` | `taker` | student account, linked to Jonas Schmidt, Roll call taker |
+   | `admin2@example.test` | `admin2` | facility_admin of the Second Facility |
+   | `student2@example.test` | `student2` | student account in the Second Facility, linked to Paul Richter |
 
 `pnpm db:stop` stops the stack (data is kept until the next reset).
 

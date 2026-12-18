@@ -11,7 +11,7 @@ select pg_temp.create_student_account(pg_temp.fx('ada')) as ada_user \gset
 -- ─────────────────────────────────────────────────────────────
 -- One row, holding Holiday mode and "Uni plans expected from"; Seasons are gone.
 -- ─────────────────────────────────────────────────────────────
-select pg_temp.assert_eq((select count(*) from public.schedules_settings), 1::bigint,
+select pg_temp.assert_eq((select count(*) from public.schedules_settings where facility_id = pg_temp.default_facility_id()), 1::bigint,
   'carry-over: schedules_settings has its one row');
 select pg_temp.assert_rows(
   $$ select column_name::text from information_schema.columns
@@ -93,7 +93,7 @@ select pg_temp.assert_raises(
 
 select pg_temp.act_as_owner();
 select pg_temp.assert_rows(
-  'select holiday_mode, uni_plans_expected_from from public.schedules_settings',
+  format('select holiday_mode, uni_plans_expected_from from public.schedules_settings where facility_id = %s', pg_temp.default_facility_id()),
   'select false, null::date',
   'staff, student: cannot change the settings'
 );

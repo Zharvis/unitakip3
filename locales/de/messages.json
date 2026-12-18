@@ -114,8 +114,6 @@
     },
     "dev": {
       "heading": "Nur Entwicklung · lokales Supabase",
-      "login": "Dev-Login",
-      "submit": "Anmelden",
       "missing": "Dev-Login auswählen.",
       "invalid": "Anmeldung fehlgeschlagen. Ist die Datenbank geseedet (pnpm db:reset)?"
     }

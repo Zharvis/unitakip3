@@ -114,8 +114,6 @@
     },
     "dev": {
       "heading": "Dev only · local Supabase",
-      "login": "Dev login",
-      "submit": "Sign in",
       "missing": "Pick a dev login.",
       "invalid": "Sign-in failed. Was the database seeded (pnpm db:reset)?"
     }
