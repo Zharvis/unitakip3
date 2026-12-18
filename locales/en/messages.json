@@ -1095,6 +1095,8 @@
     "take": {
       "back": "Roll calls",
       "markedOf": "{marked} of {total} marked",
+      "allMarked": "All {total} marked",
+      "nextUnmarked": "Next unmarked",
       "save": "Save",
       "savedAt": "Saved {time}",
       "scope": {

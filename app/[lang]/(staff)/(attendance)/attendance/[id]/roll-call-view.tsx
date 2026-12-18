@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useId, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Calendar, Check, Copy, Ellipsis, Filter, MessageSquareText, Trash2 } from "lucide-react";
+import { ArrowDown, Calendar, Check, CircleCheck, Copy, Ellipsis, Filter, LoaderCircle, MessageSquareText, Trash2 } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { callAction } from "@/lib/call-action";
 import { groupSections } from "@/lib/group-sections";
@@ -18,7 +18,7 @@ import { BlockLine } from "@/modules/attendance/components/block-line";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import type { ChecklistGroup, ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { guardUntitledLeave } from "@/modules/attendance/leave-guard";
-import { heldOtherMark, isPinnedMark, nameTapMark, progress } from "@/modules/attendance/marking";
+import { heldOtherMark, isPinnedMark, nameTapMark, nextUnmarked, progress } from "@/modules/attendance/marking";
 import {
   ROLL_CALL_REFRESH_MS,
   needsFullRender,
@@ -108,6 +108,11 @@ export function RollCallView({
   const [copying, startCopy] = useTransition();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const titleSelectRef = useRef<HTMLButtonElement>(null);
+  // Each student's changes still on the way to the server (a count: taps can overlap), for the
+  // row's saving indicator; and the student whose row last had focus, where Next unmarked goes on from.
+  const [saving, setSaving] = useState<ReadonlyMap<number, number>>(new Map());
+  const lastFocused = useRef<number | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const titleErrorId = useId();
   const router = useRouter();
 
@@ -182,6 +187,19 @@ export function RollCallView({
   const pinnedMarks = activeMarks.filter(isPinnedMark);
   const otherMarks = activeMarks.filter((m) => !isPinnedMark(m));
   const stats = progress(shown, marks);
+  const done = stats.total > 0 && stats.unmarked === 0;
+  const listed = sections.flatMap((s) => s.students);
+
+  // Next unmarked: scroll to the next unmarked student after the row last in focus and focus their name.
+  const toNextUnmarked = () => {
+    const id = nextUnmarked(listed, lastFocused.current);
+    const target = id === null ? null : listRef.current?.querySelector<HTMLElement>(`[data-student="${id}"] [data-name]`);
+    if (!target) return;
+    lastFocused.current = id;
+    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView?.({ block: "center", behavior: smooth ? "smooth" : "auto" });
+  };
 
   // Warn before leaving when an open Roll call still has no title selected.
   const shouldGuardLeave = !readOnly && rollCall.status === "open" && optimisticTitleId === null && !bypassGuard;
@@ -195,11 +213,25 @@ export function RollCallView({
     const text = t.message(res.error);
     setToast((prev) => ({ id: (prev?.id ?? 0) + 1, tone: "error", text }));
   };
-  const change = (studentId: number, patch: Patch, call: () => Promise<ActionState>) =>
+  const count = (studentId: number, by: 1 | -1) =>
+    setSaving((prev) => {
+      const next = new Map(prev);
+      const n = (next.get(studentId) ?? 0) + by;
+      if (n > 0) next.set(studentId, n);
+      else next.delete(studentId);
+      return next;
+    });
+  const change = (studentId: number, patch: Patch, call: () => Promise<ActionState>) => {
+    count(studentId, 1);
     startTransition(async () => {
       apply({ studentId, patch });
-      failed(await callAction(call));
+      try {
+        failed(await callAction(call));
+      } finally {
+        count(studentId, -1);
+      }
     });
+  };
   const mark = (studentId: number, markId: number | null) => change(studentId, { markId }, () => setMark(rollCall.id, studentId, markId));
 
   const onTitleChange = (value: string | null) => {
@@ -353,9 +385,24 @@ export function RollCallView({
             )}
           </div>
         </div>
-        <p className="text-sm font-semibold" aria-live="polite">
-          {t("attendance.take.markedOf", { marked: stats.marked, total: stats.total })}
-        </p>
+        <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-2">
+          <p
+            className={`flex items-center gap-1.5 text-sm font-semibold ${done ? "text-ok" : ""}`}
+            data-done={done ? "" : undefined}
+            aria-live="polite"
+          >
+            {done && <CircleCheck aria-hidden className="size-4 shrink-0" />}
+            {done
+              ? t("attendance.take.allMarked", { total: stats.total })
+              : t("attendance.take.markedOf", { marked: stats.marked, total: stats.total })}
+          </p>
+          {!readOnly && stats.unmarked > 0 && (
+            <Button variant="ghost" onClick={toNextUnmarked} className="-me-2 !py-1 text-sm">
+              <ArrowDown aria-hidden />
+              {t("attendance.take.nextUnmarked")}
+            </Button>
+          )}
+        </div>
         <div className="flex h-2 overflow-hidden rounded-full bg-sunken" aria-hidden>
           {stats.perMark.map(({ markId, count }) => (
             <span
@@ -376,7 +423,7 @@ export function RollCallView({
         {shown.length === 0 ? (
           <Empty>{t("attendance.take.empty")}</Empty>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div ref={listRef} className="flex flex-col gap-4">
             {sections.map(({ group, students }) => {
               const heading = group?.name ?? t("students.groups.noGroup");
               return (
@@ -396,14 +443,31 @@ export function RollCallView({
                       // toggle; the other-marks button opens the picker of every other mark (a
                       // retired one still on the row shows on it).
                       const held = heldOtherMark(r.markId, marks);
+                      const busy = saving.has(r.studentId);
                       return (
-                        <li key={r.studentId} className="flex items-center gap-2 py-1">
+                        <li
+                          key={r.studentId}
+                          data-student={r.studentId}
+                          aria-busy={busy || undefined}
+                          onFocus={() => (lastFocused.current = r.studentId)}
+                          className="flex items-center gap-2 py-1"
+                        >
                           <Button
+                            data-name
                             onClick={() => mark(r.studentId, nameTapMark(r.markId, marks))}
                             aria-label={t("attendance.take.cycle", { name: r.name, mark: current?.name ?? t("attendance.take.unmarked") })}
                             className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-[0.5rem] px-1 text-start hover:bg-surface-hover"
                           >
-                            <span className="truncate text-sm font-semibold">{r.name}</span>
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              <span className="truncate text-sm font-semibold">{r.name}</span>
+                              {busy && (
+                                <LoaderCircle
+                                  data-testid="saving"
+                                  aria-hidden
+                                  className="size-3.5 shrink-0 text-mute motion-safe:animate-spin"
+                                />
+                              )}
+                            </span>
                             {r.block && <BlockLine block={r.block} />}
                             {r.note && <span className="truncate text-xs text-mute">{r.note}</span>}
                             {r.markedAt && r.markedById !== viewerId && (
