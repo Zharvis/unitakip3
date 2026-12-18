@@ -5,8 +5,8 @@ import { SummaryCard, SummaryRow, SummaryRows } from "@/components/summary-card"
 import { plannedRounds } from "./plans";
 
 /**
- * The Duties page's way on to Planned rounds (ADR 0018): the next one to publish itself, the
- * card's arrow opening `/duties/planned`. The page checks access itself.
+ * The Duties page's way on to Scheduled plans (ADR 0018): the next one to publish itself, the
+ * card's arrow opening the Taslak page's Scheduled publishing section. The page checks access itself.
  */
 export async function PlannedCard() {
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
@@ -17,7 +17,7 @@ export async function PlannedCard() {
       <SummaryCard
         id="planned"
         title={t("duties.planned.title")}
-        link={{ href: "/duties/planned", label: t("duties.planned.title") }}
+        link={{ href: "/duties/draft#planned", label: t("duties.planned.title") }}
       >
         {next ? (
           <SummaryRows>

@@ -65,7 +65,7 @@ test("opens on the active round, By duty first, with no matrix, Fairness or Cove
   expect(byDuty.getAttribute("aria-selected")).toBe("true");
   expect(screen.getByRole("tabpanel", { name: "By duty" }).textContent).toContain("Ada Lovelace");
 
-  expect(screen.queryByRole("tab", { name: "Round matrix" })).toBeNull();
+  expect(screen.queryByRole("tab", { name: "Plan matrix" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Fairness" })).toBeNull();
   expect(screen.queryByRole("button", { name: /^Coverage/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "Copy as text" })).toBeNull();

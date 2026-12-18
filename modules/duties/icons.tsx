@@ -2,7 +2,6 @@
 
 import {
   Archive as ArchiveIcon,
-  CalendarClock as CalendarClockIcon,
   ClipboardList as ClipboardListIcon,
   PencilLine as PencilLineIcon,
   type LucideProps,
@@ -15,4 +14,3 @@ import {
 export const ClipboardList = (props: LucideProps) => <ClipboardListIcon {...props} />;
 export const Archive = (props: LucideProps) => <ArchiveIcon {...props} />;
 export const PencilLine = (props: LucideProps) => <PencilLineIcon {...props} />;
-export const CalendarClock = (props: LucideProps) => <CalendarClockIcon {...props} />;

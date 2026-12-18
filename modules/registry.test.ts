@@ -122,7 +122,6 @@ const STAFF_TREE = [
     [
       ["duties.nav.active", "/duties"],
       ["duties.nav.draft", "/duties/draft"],
-      ["duties.nav.planned", "/duties/planned"],
       ["duties.nav.archive", "/duties/archive"],
     ],
   ],
@@ -150,7 +149,7 @@ describe("The fixed Navigation (ADR 0016)", () => {
     ["/attendance/report", "attendance.nav.rollCalls", "/attendance/report"],
     ["/duties", "duties.name", "/duties"],
     ["/duties/draft", "duties.name", "/duties/draft"],
-    ["/duties/planned", "duties.name", "/duties/planned"],
+    ["/duties/planned", "duties.name", "/duties"],
     ["/duties/archive", "duties.name", "/duties/archive"],
     ["/students", "nav.roster", "/students"],
     ["/students/12", "nav.roster", "/students"],

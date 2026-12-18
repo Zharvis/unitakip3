@@ -56,9 +56,9 @@ function setup(sort: FairnessSort = null) {
   return { onWindowChange, onSortChange, user: userEvent.setup() };
 }
 
-test("the round window is one choice out of three, changed by click or arrow key", async () => {
+test("the plan window is one choice out of three, changed by click or arrow key", async () => {
   const { user, onWindowChange } = setup();
-  const group = screen.getByRole("radiogroup", { name: "Round window" });
+  const group = screen.getByRole("radiogroup", { name: "Plan window" });
   expect(group).toBeTruthy();
   const last10 = screen.getByRole("radio", { name: "Last 10" });
   expect(last10.getAttribute("aria-checked")).toBe("true");
