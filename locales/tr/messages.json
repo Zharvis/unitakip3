@@ -1445,6 +1445,12 @@
       "noAssignees": "Atanmış talebe yok",
       "noRoundSelected": "Henüz yayımlanmış bir plan yok."
     },
+    "printSheet": {
+      "title": "Temizlik planı",
+      "titleNamed": "Temizlik planı · {title}",
+      "validFrom": "{date} tarihinden itibaren geçerli",
+      "legend": "Temizlik kodları"
+    },
     "fairness": {
       "title": "Adalet tablosu",
       "openButton": "Adalet",

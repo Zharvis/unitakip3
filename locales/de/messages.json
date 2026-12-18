@@ -1445,6 +1445,12 @@
       "noAssignees": "Keine Studenten zugeteilt",
       "noRoundSelected": "Noch kein veröffentlichter Plan."
     },
+    "printSheet": {
+      "title": "Dienstplan",
+      "titleNamed": "Dienstplan · {title}",
+      "validFrom": "Gültig ab {date}",
+      "legend": "Dienstkürzel"
+    },
     "fairness": {
       "title": "Fairness-Übersicht",
       "openButton": "Fairness",

@@ -44,13 +44,19 @@ const active: PublishedRound = {
   assignments: [{ dutyTypeId: 10, studentId: 1 }],
 };
 
-function setup({ phone = false } = {}) {
+const hallway: DutyType = { ...kitchen, id: 11, name: "Hallway", code: "H", areaId: 2, areaName: "Yard", areaPosition: 1 };
+
+function setup({ phone = false, round = active, dutyTypes = [kitchen] } = {}) {
   render(
     <PageActionsProvider>
       <DutiesWorkspace
-        rounds={[active]}
-        dutyTypes={[kitchen]}
-        students={[{ id: 1, firstName: "Ada", lastName: "Lovelace", isActive: true, groupIds: [] }]}
+        facilityName="Hill House"
+        rounds={[round]}
+        dutyTypes={dutyTypes}
+        students={[
+          { id: 1, firstName: "Ada", lastName: "Lovelace", isActive: true, groupIds: [] },
+          { id: 2, firstName: "Alan", lastName: "Turing", isActive: true, groupIds: [] },
+        ]}
         groups={[{ id: 7, publicId: "g-7", name: "Year 5", kind: "group", color: null }]}
       />
       {phone && <FloatingActionButton />}
@@ -110,3 +116,44 @@ test("on a phone, Filters and Print are in the action button", async () => {
   await user.click(screen.getByRole("menuitem", { name: "Filters" }));
   expect(await screen.findByRole("dialog", { name: "Filters" })).toBeTruthy();
 });
+
+/** The paper sheet: everything only print shows, read as the wall would. */
+const sheet = () => document.querySelector<HTMLElement>("[data-duties-print-sheet]")!;
+const printOnly = (selector: string) => sheet().querySelector<HTMLElement>(selector)!;
+
+test.each(["By duty", "By student"])(
+  "printed %s, the plan is one sheet headed by the facility, Duty plan and its valid-from date, with a code key",
+  async (view) => {
+    const user = setup({
+      dutyTypes: [kitchen, hallway],
+      round: {
+        ...active,
+        assignments: [
+          { dutyTypeId: 10, studentId: 1 },
+          { dutyTypeId: 10, studentId: 2 },
+          { dutyTypeId: 11, studentId: 2 },
+        ],
+      },
+    });
+    await user.click(screen.getByRole("tab", { name: view }));
+
+    const header = printOnly("[data-print-header]");
+    expect(header.textContent).toContain("Hill House");
+    expect(header.textContent).toContain("Duty plan · Spring");
+    expect(header.textContent).toContain("Valid from 01/12/2026");
+    expect(header.textContent).not.toContain("#3");
+
+    const legend = printOnly("[data-print-legend]");
+    expect(legend.textContent).toContain("Duty codes");
+    expect([...legend.querySelectorAll("li")].map((li) => li.textContent)).toEqual(["KKitchen", "HHallway"]);
+
+    const body = printOnly("[data-print-body]");
+    if (view === "By duty") {
+      expect(body.textContent).toMatch(/House.*Yard/);
+      expect(body.textContent).toContain("Ada Lovelace, Alan Turing");
+    } else {
+      expect(body.textContent).toContain("Alan TuringK, H");
+    }
+    expect(body.textContent).not.toMatch(/ ,/);
+  },
+);
