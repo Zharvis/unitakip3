@@ -63,6 +63,12 @@ describe("studentHref", () => {
       "/attendance/students/s7x2m8?from=2026-03-01&to=2026-03-31&title=3",
     );
   });
+
+  it("keeps the not-present filter when it is on", () => {
+    expect(studentHref("s7x2m8", { period: march, notPresent: true })).toBe(
+      "/attendance/students/s7x2m8?from=2026-03-01&to=2026-03-31&show=not-present",
+    );
+  });
 });
 
 describe("defaultPeriod", () => {

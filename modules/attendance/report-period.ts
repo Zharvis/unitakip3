@@ -3,6 +3,7 @@
 import { cycleCoveringDay, matchingCycle, type CycleRange } from "@/lib/cycles";
 import { dayParam } from "@/lib/search-params";
 import { localDayKey, localToDate, localWeekday, nextDayKey, shiftDayKey } from "@/lib/time";
+import { NOT_PRESENT } from "./history";
 
 /** A period of whole facility-local days, both ends included, as "YYYY-MM-DD". */
 export type Period = { from: string; to: string };
@@ -127,10 +128,13 @@ export function reportHref({ period, titleId = null, groupPublicId = null, sort 
 
 /**
  * A student's attendance page for a period (and Roll call title), so it shows the rate the
- * Report's row for that student shows. The period is always spelled out.
+ * Report's row for that student shows; `notPresent` keeps its not-present filter on. The period
+ * is always spelled out.
  */
-export function studentHref(studentPublicId: string, filters: PeriodFilters): string {
-  return `/attendance/students/${studentPublicId}?${periodParams(filters)}`;
+export function studentHref(studentPublicId: string, { notPresent = false, ...filters }: PeriodFilters & { notPresent?: boolean }): string {
+  const p = periodParams(filters);
+  if (notPresent) p.set("show", NOT_PRESENT);
+  return `/attendance/students/${studentPublicId}?${p}`;
 }
 
 /** The Report's full filter state: every dimension resolved. */

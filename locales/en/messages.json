@@ -1165,7 +1165,8 @@
       "empty": "Not in any roll call in this period.",
       "rateNote": "From the saved roll calls below; open ones don't count yet.",
       "open": "Roll calls of {name}",
-      "roster": "Student page"
+      "roster": "Student page",
+      "emptyNotPresent": "Present at every roll call in this period."
     },
     "panel": {
       "all": "All roll calls",
@@ -1182,14 +1183,24 @@
       "counted": "{count, plural, one {# roll call counted} other {# roll calls counted}}",
       "noneCounted": "Nothing counted yet",
       "list": "Roll calls",
-      "filter": "Show",
-      "all": "All",
-      "notPresent": "Not present",
       "empty": "No roll calls yet",
       "noneInWindow": "None in the last 4 weeks",
       "emptyNotPresent": "Present at every roll call",
       "markedAs": "Marked {mark}",
       "legend": "Marks"
+    },
+    "history": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "thisWeek": "This week",
+      "lastWeek": "Last week",
+      "range": "{from} – {to}",
+      "filter": "Show",
+      "all": "All",
+      "notPresent": "Not present",
+      "totals": "By mark",
+      "unmarked": "Unmarked {count}",
+      "more": "Older roll calls"
     }
   },
   "inbox": {

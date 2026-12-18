@@ -94,11 +94,19 @@ every student's; a Student account sees only its own, with its Rate band.
 
 On Home it is a calendar of the last 4 weeks, each day showing that day's marks; opening it shows
 the Attendance rate with its Rate band over the current **Cycle** (falling back to the same 4 weeks
-when no Cycle covers today), then every marked Roll call (title, date and time, mark) back to the
-first, filterable to those not present. A student with no marks yet still sees it: an empty calendar
+when no Cycle covers today), then every marked Roll call (title, time, mark) back to the
+first, filterable to those not present, 30 at a time with "Older roll calls" for the next 30. A student with no marks yet still sees it: an empty calendar
 saying "No roll calls yet" and a rate of "—". A mark corrected after saving simply shows the current
 mark, with no trace of the change and no Notification. A Roll call taker sees their own like anyone
 else and still never another student's.
+
+### Student attendance page
+
+Staff's page of one student's Roll calls in a period (and title): their Attendance rate, a row of
+totals per mark (e.g. "Absent 3 · Late 5", unmarked counted apart), then every Roll call they were
+in, open ones tagged, filterable to those not present like **My attendance**. Both lists group by
+Monday-to-Sunday week ("This week", "Last week", else the week's dates) and then by day ("Today",
+"Yesterday", else the weekday), in sentence case like every heading.
 
 ### Rate band
 
