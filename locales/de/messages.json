@@ -1095,6 +1095,8 @@
     "take": {
       "back": "Anwesenheitskontrollen",
       "markedOf": "{marked} von {total} markiert",
+      "allMarked": "Alle {total} markiert",
+      "nextUnmarked": "Nächste ohne Markierung",
       "save": "Speichern",
       "savedAt": "Gespeichert {time}",
       "scope": {

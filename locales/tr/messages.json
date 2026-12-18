@@ -1095,6 +1095,8 @@
     "take": {
       "back": "Yoklamalar",
       "markedOf": "{total} talebeden {marked} işaretlendi",
+      "allMarked": "{total} talebenin hepsi işaretlendi",
+      "nextUnmarked": "Sonraki işaretsiz",
       "save": "Kaydet",
       "savedAt": "Kaydedildi {time}",
       "scope": {

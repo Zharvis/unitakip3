@@ -577,3 +577,71 @@ test("discarding from the leave question deletes the Roll call and goes where th
   await waitFor(() => expect(actions.deleteRollCall).toHaveBeenCalledExactlyOnceWith(7, "/students"));
   link.remove();
 });
+
+test("a row shows it is saving while its mark is on the way, and stops once saved", async () => {
+  let saved: (res: null) => void = () => {};
+  actions.setMark.mockReturnValue(new Promise((resolve) => (saved = resolve)));
+  const user = setup();
+  expect(row("Ali").getAttribute("aria-busy")).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: /^Ali Kaya: / }));
+
+  expect(row("Ali").getAttribute("aria-busy")).toBe("true");
+  expect(within(row("Ali")).getByTestId("saving")).toBeTruthy();
+  expect(row("Bora").getAttribute("aria-busy")).toBeNull();
+  await act(async () => saved(null));
+  await waitFor(() => expect(row("Ali").getAttribute("aria-busy")).toBeNull());
+  expect(within(row("Ali")).queryByTestId("saving")).toBeNull();
+});
+
+test("a row stops showing it is saving when its mark can't be saved", async () => {
+  actions.setMark.mockResolvedValue({ error: { key: "errors.generic" } });
+  const user = setup();
+
+  await user.click(screen.getByRole("button", { name: /^Ali Kaya: / }));
+
+  await waitFor(() => expect(row("Ali").getAttribute("aria-busy")).toBeNull());
+});
+
+const progressLine = () => screen.getByText(/ marked$/);
+
+test("the progress line switches to a done state once every student is marked", async () => {
+  actions.setMark.mockReturnValue(new Promise(() => {}));
+  const user = setup();
+  expect(progressLine().textContent).toBe("2 of 3 marked");
+  expect(progressLine().dataset.done).toBeUndefined();
+
+  await user.click(within(row("Ali")).getByRole("button", { name: "Present" }));
+
+  expect(progressLine().textContent).toBe("All 3 marked");
+  expect(progressLine().dataset.done).toBe("");
+  expect(progressLine().querySelector("svg")).toBeTruthy();
+});
+
+test("Next unmarked focuses each unmarked student in turn, and is gone once none are left", async () => {
+  actions.setMark.mockReturnValue(new Promise(() => {}));
+  const user = setup({
+    rollCall: rollCall({ students: [student(1, "Ali"), student(2, "Bora", { markId: PRESENT.id }), student(3, "Cem")] }),
+  });
+  const name = (n: string) => screen.getByRole("button", { name: new RegExp(`^${n} Kaya: `) });
+  const next = () => screen.getByRole("button", { name: "Next unmarked" });
+
+  await user.click(next());
+  expect(document.activeElement).toBe(name("Ali"));
+  await user.click(next());
+  expect(document.activeElement).toBe(name("Cem"));
+  await user.click(next());
+  expect(document.activeElement).toBe(name("Ali"));
+
+  await user.click(name("Ali"));
+  await user.click(next());
+  expect(document.activeElement).toBe(name("Cem"));
+  await user.click(name("Cem"));
+
+  expect(screen.queryByRole("button", { name: "Next unmarked" })).toBeNull();
+});
+
+test("a read-only Roll call has no Next unmarked", () => {
+  setup({ readOnly: true });
+  expect(screen.queryByRole("button", { name: "Next unmarked" })).toBeNull();
+});

@@ -44,6 +44,10 @@ of the other mark the row holds (a retired one included) and opens a **picker**:
 other than present and absent as large tiles, in list order, and Clear mark; one tap sets the mark
 (or clears it) and closes the picker. Present and absent always come first in the list; excused
 can't be deleted or retired, so the picker always has at least one mark.
+While a row's mark or note is on its way to the server the row shows a small saving indicator. The
+header's progress line counts the marked students and turns to a done state (Ok tone with a check,
+"All 12 marked") once every student is marked; while any are unmarked, **Next unmarked** beside it
+scrolls to and focuses the next unmarked student after the row last in focus (wrapping around).
 
 ### Prefilled mark
 

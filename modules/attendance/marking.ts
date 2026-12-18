@@ -65,6 +65,21 @@ export function progress(rows: readonly { markId: number | null }[], marks: read
   };
 }
 
+/**
+ * The student "Next unmarked" goes to: the first unmarked one after `after` (the student in focus)
+ * in `rows`' order, wrapping around to the start; from no student (or one no longer listed), the
+ * first unmarked one. `after` itself counts last, so a lone unmarked student in focus stays put.
+ * `null` when every student is marked.
+ */
+export function nextUnmarked(
+  rows: readonly { studentId: number; markId: number | null }[],
+  after: number | null,
+): number | null {
+  const at = rows.findIndex((r) => r.studentId === after);
+  const ordered = [...rows.slice(at + 1), ...rows.slice(0, at + 1)];
+  return ordered.find((r) => r.markId === null)?.studentId ?? null;
+}
+
 /** How long a student's note in a Roll call may be (the database checks it too). */
 export const NOTE_MAX = 200;
 
