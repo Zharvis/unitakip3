@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useEffectEvent, useId, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, Calendar, Check, CircleCheck, Copy, Ellipsis, Filter, LoaderCircle, MessageSquareText, Trash2 } from "lucide-react";
+import { ArrowDown, Calendar, Check, CircleCheck, Copy, Ellipsis, Filter, LoaderCircle, MessageSquareText, Pencil, Trash2 } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { callAction } from "@/lib/call-action";
 import { groupSections } from "@/lib/group-sections";
 import { useI18n } from "@/lib/i18n/client";
 import { Toast, type ToastState } from "@/components/toast";
-import { Badge, Card, Dot, Empty } from "@/components/ui";
+import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -53,9 +54,11 @@ type Patch = { markId?: number | null; note?: string | null; removed?: true };
  * Taking a Roll call on a phone: a sticky header with a title dropdown, a Filter button to limit
  * students, progress and Save, then one row per student under a heading per Group (Groups A–Z,
  * then "No group", each section's students A–Z). Leaving an open Roll call with no title warns
- * before navigating away. `readOnly` shows the same Roll call without any control: its title,
- * progress and each student's mark and note. A saved one can be copied into a new open one with
- * the same students and marks (no title), for Roll calls taken back to back.
+ * before navigating away, and saving with unmarked students asks first; once saved, a message links
+ * back to the list. `readOnly` shows the same Roll call without any control: its title, progress and
+ * each student's mark and note. A saved one opens that way for staff too, until they turn on Edit to
+ * correct it. A saved one can be copied into a new open one with the same students and marks (no
+ * title), for Roll calls taken back to back.
  *
  * While shown it polls the Roll call alone (./poll.ts) and renders the latest answer in place of
  * `rollCall`, until the server renders the page again (after the viewer's own action), which wins.
@@ -107,6 +110,10 @@ export function RollCallView({
   const [discarding, startDiscard] = useTransition();
   const [copying, startCopy] = useTransition();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [confirmingSave, setConfirmingSave] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
+  // A saved Roll call shows read-only until staff turn on Edit (a Roll call taker never may).
+  const [editing, setEditing] = useState(false);
   const titleSelectRef = useRef<HTMLButtonElement>(null);
   // Each student's changes still on the way to the server (a count: taps can overlap), for the
   // row's saving indicator; and the student whose row last had focus, where Next unmarked goes on from.
@@ -189,6 +196,7 @@ export function RollCallView({
   const stats = progress(shown, marks);
   const done = stats.total > 0 && stats.unmarked === 0;
   const listed = sections.flatMap((s) => s.students);
+  const editable = !readOnly && (rollCall.status === "open" || editing);
 
   // Next unmarked: scroll to the next unmarked student after the row last in focus and focus their name.
   const toNextUnmarked = () => {
@@ -249,8 +257,16 @@ export function RollCallView({
       titleSelectRef.current?.focus();
       return;
     }
-    startTransition(async () => failed(await callAction(() => saveRollCall(rollCall.id))));
+    if (stats.unmarked > 0) setConfirmingSave(true);
+    else save();
   };
+
+  const save = () =>
+    startTransition(async () => {
+      const res = await callAction(() => saveRollCall(rollCall.id));
+      failed(res);
+      if (!res?.error) setJustSaved(true);
+    });
 
   const onStayFromLeaveDialog = () => {
     setPendingLeaveHref(null);
@@ -288,7 +304,7 @@ export function RollCallView({
       <header className="sticky top-14 z-20 -mx-4 flex flex-col gap-2 bg-ground/95 px-4 py-3 backdrop-blur-md sm:mx-0 sm:rounded-[var(--radius-room)] sm:bg-surface sm:shadow-[var(--shadow-card)]">
         <div className="flex flex-wrap items-start gap-2 sm:flex-nowrap sm:gap-3">
           <div className="min-w-0 flex-1 basis-48">
-            {readOnly ? (
+            {!editable ? (
               <h1 className={`truncate text-base font-bold ${currentTitle ? "" : "text-mute"}`}>
                 {currentTitle?.name ?? t("attendance.untitled")}
               </h1>
@@ -323,7 +339,7 @@ export function RollCallView({
               </p>
             )}
             <div className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-mute">
-              {!readOnly && staff ? (
+              {editable && staff ? (
                 <Tip label={t("attendance.take.changeDate")} describe>
                   <Button
                     onClick={() => setEditingDate(true)}
@@ -348,7 +364,7 @@ export function RollCallView({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {!readOnly && (
+            {editable && (
               <Tip label={t("attendance.take.filterStudents")}>
                 <Button
                   variant="secondary"
@@ -364,6 +380,14 @@ export function RollCallView({
             {rollCall.status !== "open" ? (
               <>
                 <Badge>{t("attendance.take.savedAt", { time: f.dateTime(rollCall.savedAt!) })}</Badge>
+                {!readOnly && (
+                  <Tip label={t("attendance.take.editHint")} describe>
+                    <Toggle pressed={editing} onPressedChange={setEditing} className={editing ? btn.primary : btn.secondary}>
+                      <Pencil aria-hidden />
+                      {t("attendance.take.edit")}
+                    </Toggle>
+                  </Tip>
+                )}
                 <Tip label={t("attendance.take.copyHint")} describe>
                   <Button
                     variant="secondary"
@@ -396,7 +420,7 @@ export function RollCallView({
               ? t("attendance.take.allMarked", { total: stats.total })
               : t("attendance.take.markedOf", { marked: stats.marked, total: stats.total })}
           </p>
-          {!readOnly && stats.unmarked > 0 && (
+          {editable && stats.unmarked > 0 && (
             <Button variant="ghost" onClick={toNextUnmarked} className="-me-2 !py-1 text-sm">
               <ArrowDown aria-hidden />
               {t("attendance.take.nextUnmarked")}
@@ -419,6 +443,15 @@ export function RollCallView({
         </div>
       </header>
 
+      {justSaved && (
+        <Notice tone="ok">
+          <span>{t("attendance.take.savedNotice")}</span>{" "}
+          <Link href="/attendance" className="underline underline-offset-4">
+            {t("attendance.take.backToList")}
+          </Link>
+        </Notice>
+      )}
+
       <Card>
         {shown.length === 0 ? (
           <Empty>{t("attendance.take.empty")}</Empty>
@@ -438,7 +471,7 @@ export function RollCallView({
                   <ul className="-my-1 flex flex-col divide-y divide-line">
                     {students.map((r) => {
                       const current = markOf(r.markId);
-                      if (readOnly) return <ReadOnlyRow key={r.studentId} row={r} mark={current} staff={staff} />;
+                      if (!editable) return <ReadOnlyRow key={r.studentId} row={r} mark={current} staff={staff} />;
                       // One line per row: the name cycles present, absent and unmarked; ✓ and ✗
                       // toggle; the other-marks button opens the picker of every other mark (a
                       // retired one still on the row shows on it).
@@ -530,9 +563,9 @@ export function RollCallView({
         )}
       </Card>
 
-      {!readOnly && <AddStudents rollCallId={rollCall.id} addable={addable} groups={groups} />}
+      {editable && <AddStudents rollCallId={rollCall.id} addable={addable} groups={groups} />}
 
-      {!readOnly && staff && (
+      {editable && staff && (
         <Button variant="danger" className="self-start" onClick={() => setConfirmingDelete(true)}>
           <Trash2 aria-hidden />
           {t("attendance.take.delete")}
@@ -571,13 +604,22 @@ export function RollCallView({
         />
       )}
 
-      {editingDate && !readOnly && staff && (
+      {editingDate && editable && staff && (
         <ChangeDateDialog
           rollCallId={rollCall.id}
           startedAt={optimisticStartedAt}
           onOptimisticChange={setOptimisticStartedAt}
           onClose={() => setEditingDate(false)}
           onError={failed}
+        />
+      )}
+
+      {confirmingSave && (
+        <ConfirmDialog
+          title={t("attendance.take.unmarkedConfirm", { count: stats.unmarked })}
+          confirmLabel={t("attendance.take.saveAnyway")}
+          onConfirm={save}
+          onClose={() => setConfirmingSave(false)}
         />
       )}
 

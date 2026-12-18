@@ -1099,6 +1099,12 @@
       "nextUnmarked": "Next unmarked",
       "save": "Save",
       "savedAt": "Saved {time}",
+      "unmarkedConfirm": "{count, plural, one {# student unmarked. Save anyway?} other {# students unmarked. Save anyway?}}",
+      "saveAnyway": "Save anyway",
+      "savedNotice": "Roll call saved.",
+      "backToList": "Back to roll calls",
+      "edit": "Edit",
+      "editHint": "Correct marks, notes and students of this saved roll call",
       "scope": {
         "everyone": "Everyone",
         "group": "Group: {name}",
