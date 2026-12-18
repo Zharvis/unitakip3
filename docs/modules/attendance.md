@@ -20,7 +20,8 @@ are given, so staff can leave and come back while it is open; saving only finish
 Roll call deletes the starter's own **untouched** ones first: open, untitled (or titled only by
 suggestion), and with no note and no mark anyone gave (a Prefilled mark doesn't count), so abandoned presses of New roll call don't pile
 up; nobody else's are touched. Students can
-be added or removed while it is open, and corrected after it is saved; staff can also adjust a Roll
+be added or removed while it is open, and corrected after it is saved (removing one asks nothing:
+Undo in the message that follows puts them back with the mark and note they had); staff can also adjust a Roll
 call's date (keeping its time of day, never in the future) while open or after saving. Staff can
 also toggle an edit mode on the Attendance Report's matrix view to batch-edit marks on existing rows
 across saved Roll calls (never adding students who were not in a Roll call, preserving existing

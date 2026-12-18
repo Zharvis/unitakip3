@@ -1134,7 +1134,7 @@
       "markedBy": "{name}, {time}",
       "notMarked": "Noch nicht markiert.",
       "remove": "Aus der Kontrolle entfernen",
-      "removeConfirm": "{name} aus dieser Kontrolle entfernen? Markierung und Notiz gehen mit.",
+      "removed": "{name} aus dieser Kontrolle entfernt",
       "addStudents": "Schüler:innen hinzufügen",
       "add": "Hinzufügen",
       "nobodyToAdd": "Alle aktiven Schüler:innen sind in dieser Kontrolle.",

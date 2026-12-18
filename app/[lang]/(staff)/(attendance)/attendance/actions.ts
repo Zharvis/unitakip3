@@ -175,6 +175,15 @@ export async function removeStudent(rollCallId: number, studentId: number): Prom
   });
 }
 
+/** Undo after `removeStudent`: puts the student back with the mark and note they had. */
+export async function restoreStudent(rollCallId: number, removed: rollCalls.RemovedStudent): Promise<ActionState> {
+  return runAction(async () => {
+    const [{ supabase, snapshot }, t] = await Promise.all([taking(), translator()]);
+    await rollCalls.restoreStudent(supabase, t, rollCallId, removed, snapshot);
+    refresh();
+  });
+}
+
 /**
  * Deletes a Roll call (open or saved) and goes back to the overview (or `redirectTo`). Staff only
  * (the database deletes nothing for a Roll call taker either).

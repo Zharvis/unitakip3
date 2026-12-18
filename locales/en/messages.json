@@ -1134,7 +1134,7 @@
       "markedBy": "{name}, {time}",
       "notMarked": "Not marked yet.",
       "remove": "Remove from roll call",
-      "removeConfirm": "Remove {name} from this roll call? Their mark and note go with them.",
+      "removed": "{name} removed from this roll call",
       "addStudents": "Add students",
       "add": "Add",
       "nobodyToAdd": "Every active student is in this roll call.",

@@ -219,6 +219,21 @@ describe("taking a Roll call", () => {
     expect(studentIds(await rollCalls.read(staff, id))).toEqual(sorted([ada, cem.id]));
   });
 
+  test("a removed student is put back with the mark and note they had, once", async () => {
+    const { id, ada } = await started();
+    await rollCalls.setMark(colleague, id, ada, marks.absent.id);
+    await rollCalls.setNote(colleague, id, ada, "at the doctor");
+    const before = (await row(id, ada))!;
+
+    await rollCalls.removeStudent(staff, id, ada);
+    const removed = { studentId: ada, markId: before.markId, note: before.note, prefilled: before.prefilled };
+    await rollCalls.restoreStudent(staff, t, id, removed);
+    // Twice (a second tap, or someone added them again meanwhile) changes nothing.
+    await rollCalls.restoreStudent(staff, t, id, { ...removed, markId: null, note: null });
+
+    expect(await row(id, ada)).toMatchObject({ markId: marks.absent.id, note: "at the doctor", prefilled: false });
+  });
+
   test("saving finishes it, unmarked students and all", async () => {
     const { id, ada } = await started();
     await rollCalls.setMark(staff, id, ada, marks.present.id);

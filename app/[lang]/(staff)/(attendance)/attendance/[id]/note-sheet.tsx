@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
-import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -18,6 +17,7 @@ import { markedLine, type Mark, type Row } from "./roll-call-row";
 /**
  * One student's sheet: large mark buttons, Clear mark, the note, who marked it and when. Its
  * title, the student's name, links to their Roll calls for staff (the row's name itself cycles present, absent and unmarked).
+ * Removing the student closes it at once; the Roll call offers Undo.
  */
 export function NoteSheet({
   row,
@@ -42,7 +42,6 @@ export function NoteSheet({
 }) {
   const { t, f } = useI18n();
   const [note, setNoteText] = useState(row.note ?? "");
-  const [confirmingRemove, setConfirmingRemove] = useState(false);
   return (
     <Dialog
       title={
@@ -95,19 +94,11 @@ export function NoteSheet({
         {row.markedAt ? markedLine(t, row, staff, f.dateTime(row.markedAt)) : t("attendance.take.notMarked")}
       </p>
 
-      <Button variant="danger" className="self-start" onClick={() => setConfirmingRemove(true)}>
+      {/* Acts at once: the toast that follows offers Undo. */}
+      <Button variant="danger" className="self-start" onClick={onRemove}>
         <Trash2 aria-hidden />
         {t("attendance.take.remove")}
       </Button>
-      {confirmingRemove && (
-        <ConfirmDialog
-          title={t("attendance.take.removeConfirm", { name: row.name })}
-          confirmLabel={t("attendance.take.remove")}
-          variant="danger"
-          onConfirm={onRemove}
-          onClose={() => setConfirmingRemove(false)}
-        />
-      )}
     </Dialog>
   );
 }
