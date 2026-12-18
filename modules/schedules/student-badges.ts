@@ -8,7 +8,7 @@ import type { StudentBadge } from "@/modules/registry";
 
 /**
  * The badges of the given Students: "New plan" while a Uni plan submission of theirs waits for
- * review, and "plan paused" while their Uni plan is paused. Students with neither are left out.
+ * review, and "Plan paused" while their Uni plan is paused. Students with neither are left out.
  */
 export async function studentBadges(
   supabase: Client,
