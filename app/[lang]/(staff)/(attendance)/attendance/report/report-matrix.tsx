@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Info } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import { RateValue } from "@/modules/attendance/components/rate-value";
@@ -20,7 +19,6 @@ import {
 } from "@/modules/attendance/report-matrix-edit";
 import { studentHref, type Period } from "@/modules/attendance/report-period";
 import { Badge, Card, Dot } from "@/components/ui";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Toggle } from "@/components/ui/toggle";
 import { Toolbar } from "@/components/ui/toolbar";
 import type { MatrixKeyOutcome } from "./use-report-edit-session";
@@ -28,7 +26,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { usePart, usePrimitive, type PartProps, type PrimitiveHandle } from "@ui-sdk/react/primitive";
 import { reportGrid } from "./report-grid";
 import { useCellTips } from "@/components/cell-tips";
-import { Tip } from "@/components/ui/tooltip";
+import { dayWeekday } from "@/lib/time";
 
 /** "04.12.2026" -> "04.12", "2026-12-04" -> "12-04": the facility date format minus its year. */
 function withoutYear(date: string) {
@@ -103,10 +101,11 @@ function ensureCellVisible(container: HTMLElement, cell: HTMLElement) {
 /**
  * Spreadsheet-style Attendance Report matrix:
  * - Sticky start columns: Student (# + Name) and Attendance rate (XY%)
- * - Two-row grouped header: facility-local Date spanning that day's saved Roll calls, oldest -> newest;
- *   Roll call titles run vertically (bottom-to-top) so each column is only as wide as a mark
+ * - Two-row grouped header: facility-local short weekday and Date spanning that day's saved Roll
+ *   calls, oldest -> newest; Roll call titles run vertically (bottom-to-top) so each column is only
+ *   as wide as a mark, and a long title wraps (widening its column) rather than being cut off
  * - Color-tinted mark cells matching each mark's configured colour and icon/code
- * - Optional Edit mode transforming the legend strip into an interactive mark bar and enabling
+ * - A mark legend strip above the matrix, which Edit mode turns into an interactive mark bar, enabling
  *   cell selection & local edits
  * - Sticky bottom Average row with overall average and each Roll call's weighted rate
  * - Auto-scrolls horizontally to the latest Roll calls on mount and period changes
@@ -292,7 +291,7 @@ export function ReportMatrix({
 
   return (
     <Card className="overflow-hidden !p-0">
-      {/* Top strip while editing: the interactive mark bar. In view mode the legend sits behind the corner (i). */}
+      {/* Top strip: the mark legend, or while editing the interactive mark bar. */}
       {editing ? (
         <Toolbar
           aria-label={t("attendance.report.editBarHint")}
@@ -363,7 +362,9 @@ export function ReportMatrix({
             {liveAnnouncement}
           </p>
         </Toolbar>
-      ) : null}
+      ) : (
+        <MarkLegend marks={matrix.marks} rollCallCount={matrix.rollCalls.length} />
+      )}
 
       <ScrollArea
         axis="both"
@@ -387,7 +388,6 @@ export function ReportMatrix({
                 rowSpan={2}
                 className="sticky top-0 start-0 z-30 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-b border-(color:--grid) bg-surface px-2 py-2 align-bottom text-start text-xs font-bold text-mute sm:px-3"
               >
-                <MarkLegend marks={matrix.marks} rollCallCount={matrix.rollCalls.length} />
                 <span className="inline-grid w-full grid-cols-[minmax(0,1fr)] items-center gap-1.5 sm:grid-cols-[1.5rem_minmax(0,1fr)]">
                   <span className="hidden text-faint sm:inline" aria-hidden>
                     #
@@ -409,14 +409,17 @@ export function ReportMatrix({
                   key={day.day}
                   scope="colgroup"
                   colSpan={day.rollCalls.length}
-                  className={`sticky top-0 z-20 h-[var(--date-row-h)] border-b border-(color:--grid) bg-ground px-0 py-1 text-center text-[0.6875rem] font-bold text-mute whitespace-nowrap ${
+                  className={`sticky top-0 z-20 h-[var(--date-row-h)] border-b border-(color:--grid) bg-ground px-0 py-0.5 text-center text-[0.6875rem] leading-none font-bold text-mute whitespace-nowrap ${
                     dayIdx > 0 ? "border-s border-s-(color:--grid-strong)" : ""
                   }`}
                 >
+                  <span className="block font-semibold">{f.weekday(dayWeekday(day.day), "short")}</span>
                   {sameYear ? (
-                    <span data-tip={f.isoDate(day.day)}>{withoutYear(f.isoDate(day.day))}</span>
+                    <span className="block" data-tip={f.isoDate(day.day)}>
+                      {withoutYear(f.isoDate(day.day))}
+                    </span>
                   ) : (
-                    f.isoDate(day.day)
+                    <span className="block">{f.isoDate(day.day)}</span>
                   )}
                 </th>
               ))}
@@ -431,13 +434,16 @@ export function ReportMatrix({
                     <th
                       key={rc.id}
                       scope="col"
-                      className={`sticky top-[var(--date-row-h)] z-20 h-[var(--rc-head-h)] w-[var(--rc-col)] min-w-[var(--rc-col)] max-w-[var(--rc-col)] border-b border-(color:--grid) bg-surface px-0 py-1.5 text-center align-bottom text-[0.6875rem] leading-tight font-semibold text-ink sm:text-xs ${divider}`}
+                      className={`sticky top-[var(--date-row-h)] z-20 h-[var(--rc-head-h)] min-w-[var(--rc-col)] border-b border-(color:--grid) bg-surface px-0 py-1.5 text-center align-bottom text-[0.6875rem] leading-tight font-semibold text-ink sm:text-xs ${divider}`}
                     >
-                      {/* Turned a quarter anticlockwise: reads bottom-to-top, start aligned to the body. */}
+                      {/*
+                        Turned a quarter anticlockwise: reads bottom-to-top, start aligned to the body.
+                        A title too long for the header wraps onto another line (widening the column).
+                      */}
                       <Link
                         href={`/attendance/${rc.publicId}`}
                         data-tip={`${titleText} · ${f.dateTime(rc.startedAt)}`}
-                        className="inline-block max-h-[calc(var(--rc-head-h)-0.75rem)] truncate align-bottom rotate-180 rounded px-0.5 py-1 [writing-mode:vertical-rl] transition-colors hover:bg-surface-hover hover:text-pine"
+                        className="inline-block max-h-[calc(var(--rc-head-h)-0.75rem)] align-bottom rotate-180 [overflow-wrap:anywhere] rounded px-0.5 py-1 [writing-mode:vertical-rl] transition-colors hover:bg-surface-hover hover:text-pine"
                       >
                         {titleText}
                       </Link>
@@ -543,7 +549,7 @@ export function ReportMatrix({
                           return (
                             <td
                               key={rc.id}
-                              className={`border-b border-(color:--grid) bg-ground/45 px-0.5 py-1.5 text-center align-middle sm:px-1 ${divider}`}
+                              className={`report-matrix-not-in border-b border-(color:--grid) px-0.5 py-1.5 text-center align-middle sm:px-1 ${divider}`}
                             >
                               <span className="sr-only">{t("attendance.report.notInRollCall")}</span>
                             </td>
@@ -681,7 +687,7 @@ const EditCell = memo(function EditCell({
     ? "mark-cell"
     : inRollCall
       ? "bg-surface text-xs text-faint transition-colors group-hover:bg-surface-hover"
-      : "bg-ground/45";
+      : "report-matrix-not-in";
   const coord = coordAttr({ studentId, rollCallId });
   const button = {
     type: "button",
@@ -708,40 +714,36 @@ const EditCell = memo(function EditCell({
 });
 
 /**
- * The mark legend behind an (i) in the matrix's top-start corner, where the column and row
- * headers meet: each mark's colour, icon or code and name, and how many Roll calls are shown.
+ * The mark legend in a strip above the matrix, as the PDF export has it: each mark's colour, icon
+ * or code and name, what an unmarked cell and a cell outside its Roll call look like, and how many
+ * Roll calls are shown.
  */
 function MarkLegend({ marks, rollCallCount }: { marks: ReportMatrixData["marks"]; rollCallCount: number }) {
   const { t } = useI18n();
+  const swatch = "inline-flex size-5 shrink-0 items-center justify-center rounded-md";
   return (
-    <Popover>
-      <Tip label={t("attendance.report.legend")}>
-        <PopoverTrigger
-          aria-label={t("attendance.report.legend")}
-          className="absolute top-1 start-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-faint transition-colors hover:bg-sunken hover:text-ink data-open:bg-sunken data-open:text-pine"
-        >
-          <Info aria-hidden className="size-4" />
-        </PopoverTrigger>
-      </Tip>
-      <PopoverContent aria-label={t("attendance.report.legend")} className="w-max max-w-[min(20rem,calc(100vw-1rem))]">
-        <ul className="flex flex-col gap-1.5 text-xs text-ink">
-          {marks.map((m) => (
-            <li key={m.id} className="flex items-center gap-2">
-              <span
-                aria-hidden
-                className="mark-cell inline-flex size-5 shrink-0 items-center justify-center rounded-md"
-                style={{ "--c": m.color } as React.CSSProperties}
-              >
-                <MarkIcon mark={m} size="sm" />
-              </span>
-              <span>{m.name}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2.5 border-t border-line pt-2 text-xs font-semibold text-mute">
-          {t("attendance.report.rollCallCount", { count: rollCallCount })}
-        </p>
-      </PopoverContent>
-    </Popover>
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-line bg-ground/60 px-3 py-2 sm:px-4">
+      <ul aria-label={t("attendance.report.legend")} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink">
+        {marks.map((m) => (
+          <li key={m.id} className="flex items-center gap-1.5">
+            <span aria-hidden className={`mark-cell ${swatch}`} style={{ "--c": m.color } as React.CSSProperties}>
+              <MarkIcon mark={m} size="sm" />
+            </span>
+            <span>{m.name}</span>
+          </li>
+        ))}
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden className={`${swatch} border border-line bg-surface text-faint`}>
+            —
+          </span>
+          <span>{t("attendance.take.unmarked")}</span>
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden className={`report-matrix-not-in ${swatch}`} />
+          <span>{t("attendance.report.notInRollCall")}</span>
+        </li>
+      </ul>
+      <p className="text-xs font-semibold text-mute">{t("attendance.report.rollCallCount", { count: rollCallCount })}</p>
+    </div>
   );
 }
