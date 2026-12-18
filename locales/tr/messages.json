@@ -54,7 +54,8 @@
     "holidayPeriodOn": "Tatil modu: {period}",
     "holidayPeriodAndModeOn": "Tatil modu: {period}, ayrıca açık",
     "student": "Talebe",
-    "pickStudent": "Talebe seçin…"
+    "pickStudent": "Talebe seçin…",
+    "pickLocation": "Konum seçin…"
   },
   "nav": {
     "roster": "Mevcut",
@@ -215,7 +216,11 @@
       "edit": "İzni düzenle",
       "titlePlaceholder": "örn. Doktor",
       "add": "İzin ekle",
-      "forName": "{name} için izin"
+      "forName": "{name} için izin",
+      "presets": "Hızlı süre",
+      "presetRestOfDay": "Günün geri kalanı",
+      "presetUntil22": "22:00'ye kadar",
+      "presetWeekend": "Hafta sonu"
     },
     "groups": {
       "title": "Gruplar",

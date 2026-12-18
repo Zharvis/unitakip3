@@ -54,7 +54,8 @@
     "holidayPeriodOn": "Ferienmodus: {period}",
     "holidayPeriodAndModeOn": "Ferienmodus: {period}, zusätzlich eingeschaltet",
     "student": "Student",
-    "pickStudent": "Student auswählen…"
+    "pickStudent": "Student auswählen…",
+    "pickLocation": "Ort auswählen…"
   },
   "nav": {
     "roster": "Verzeichnis",
@@ -215,7 +216,11 @@
       "addedBy": "hinzugefügt von {name}",
       "note": "Notiz",
       "add": "Einmaligen Eintrag hinzufügen",
-      "forName": "Einmaliger Eintrag für {name}"
+      "forName": "Einmaliger Eintrag für {name}",
+      "presets": "Schnellauswahl",
+      "presetRestOfDay": "Rest des Tages",
+      "presetUntil22": "Bis 22:00",
+      "presetWeekend": "Wochenende"
     },
     "groups": {
       "title": "Gruppen",

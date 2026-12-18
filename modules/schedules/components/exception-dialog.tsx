@@ -78,7 +78,7 @@ function ExceptionDialogForm({
 }) {
   const { t } = useI18n();
   const close = useCloseDialog();
-  const shared = { locations, initial, inDialog: true, onCancel: () => close(), onSuccess: () => close() };
+  const shared = { locations, initial, onCancel: () => close(), onSuccess: () => close() };
 
   if (target.kind === "student") {
     return <ExceptionForm {...shared} action={addException} hidden={{ student_id: target.studentId }} />;
