@@ -1165,7 +1165,8 @@
       "empty": "In keiner Anwesenheitskontrolle in diesem Zeitraum.",
       "rateNote": "Aus den gespeicherten Anwesenheitskontrollen unten; offene zählen noch nicht.",
       "open": "Anwesenheitskontrollen von {name}",
-      "roster": "Studentenseite"
+      "roster": "Studentenseite",
+      "emptyNotPresent": "In diesem Zeitraum bei jeder Anwesenheitskontrolle anwesend."
     },
     "panel": {
       "all": "Alle Anwesenheitskontrollen",
@@ -1182,14 +1183,24 @@
       "counted": "{count, plural, one {# Anwesenheitskontrolle gezählt} other {# Anwesenheitskontrollen gezählt}}",
       "noneCounted": "Noch nichts gezählt",
       "list": "Anwesenheitskontrollen",
-      "filter": "Anzeigen",
-      "all": "Alle",
-      "notPresent": "Nicht anwesend",
       "empty": "Noch keine Anwesenheitskontrollen",
       "noneInWindow": "Keine in den letzten 4 Wochen",
       "emptyNotPresent": "Bei jeder Anwesenheitskontrolle anwesend",
       "markedAs": "Erfasst als {mark}",
       "legend": "Erfassungen"
+    },
+    "history": {
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "thisWeek": "Diese Woche",
+      "lastWeek": "Letzte Woche",
+      "range": "{from} – {to}",
+      "filter": "Anzeigen",
+      "all": "Alle",
+      "notPresent": "Nicht anwesend",
+      "totals": "Nach Markierung",
+      "unmarked": "Ohne Markierung {count}",
+      "more": "Ältere Anwesenheitskontrollen"
     }
   },
   "inbox": {

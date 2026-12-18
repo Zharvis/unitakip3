@@ -17,10 +17,13 @@ export function StudentFilters({
   studentPublicId,
   period,
   titleId,
+  notPresent,
   cycles,
   titles,
 }: Filters & {
   studentPublicId: string;
+  /** Whether the not-present filter is on: a new period or title keeps it. */
+  notPresent: boolean;
   /** Facility Cycles, newest first. */
   cycles: readonly Cycle[];
   /** Every Roll call title, retired ones included (old Roll calls keep them). */
@@ -30,8 +33,8 @@ export function StudentFilters({
   const [pending, start] = useTransition();
   const current: Filters = { period, titleId };
   const go = (next: Partial<Filters>) => {
-    const href = studentHref(studentPublicId, { ...current, ...next });
-    if (href !== studentHref(studentPublicId, current)) start(() => router.push(href));
+    const href = studentHref(studentPublicId, { ...current, ...next, notPresent });
+    if (href !== studentHref(studentPublicId, { ...current, notPresent })) start(() => router.push(href));
   };
 
   return (

@@ -1165,7 +1165,8 @@
       "empty": "Bu dönemde hiçbir yoklamada yok.",
       "rateNote": "Aşağıdaki kaydedilmiş yoklamalardan; açık olanlar henüz sayılmaz.",
       "open": "{name} adlı talebenin yoklamaları",
-      "roster": "Talebe sayfası"
+      "roster": "Talebe sayfası",
+      "emptyNotPresent": "Bu dönemde her yoklamada mevcut."
     },
     "panel": {
       "all": "Tüm yoklamalar",
@@ -1182,14 +1183,24 @@
       "counted": "{count, plural, one {# yoklama sayıldı} other {# yoklama sayıldı}}",
       "noneCounted": "Henüz sayılan yoklama yok",
       "list": "Yoklamalar",
-      "filter": "Göster",
-      "all": "Tümü",
-      "notPresent": "Mevcut değil",
       "empty": "Henüz yoklama yok",
       "noneInWindow": "Son 4 haftada yok",
       "emptyNotPresent": "Her yoklamada mevcut",
       "markedAs": "{mark} olarak işaretlendi",
       "legend": "İşaretler"
+    },
+    "history": {
+      "today": "Bugün",
+      "yesterday": "Dün",
+      "thisWeek": "Bu hafta",
+      "lastWeek": "Geçen hafta",
+      "range": "{from} – {to}",
+      "filter": "Göster",
+      "all": "Tümü",
+      "notPresent": "Mevcut değil",
+      "totals": "İşaretlere göre",
+      "unmarked": "İşaretsiz {count}",
+      "more": "Daha eski yoklamalar"
     }
   },
   "inbox": {
