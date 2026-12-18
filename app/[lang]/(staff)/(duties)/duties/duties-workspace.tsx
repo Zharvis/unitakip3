@@ -17,14 +17,17 @@ import { DutiesFilters } from "./duties-filters";
 /**
  * Staff `/duties`: the Current round readout of the active round (the newest round when none is
  * active). The Round matrix lives on `/duties/archive`; the Fairness tally on `/duties/draft`. The
- * page's header already names the active plan, so its sheet repeats the title only in print.
+ * page's header already names the active plan, so the readout leaves the title to the printed sheet.
  */
 export function DutiesWorkspace({
+  facilityName,
   rounds,
   dutyTypes,
   students,
   groups,
 }: {
+  /** Heads the printed sheet. */
+  facilityName: string | null;
   rounds: readonly PublishedRound[];
   dutyTypes: readonly DutyType[];
   students: readonly DutyPlanStudent[];
@@ -76,6 +79,7 @@ export function DutiesWorkspace({
           students={students}
           groups={groups}
           filter={filter}
+          facilityName={facilityName}
           headingPrintOnly={source.kind === "active"}
         />
       ) : (

@@ -325,15 +325,10 @@ export function RoundMatrix({
                                 tabIndex={0}
                                 data-tip={tooltip}
                                 aria-label={tooltip}
-                                className="inline-flex flex-wrap items-center justify-center gap-x-0.5 rounded px-1 py-0.5 text-xs leading-tight whitespace-nowrap"
+                                className="inline-flex flex-wrap items-center justify-center gap-x-1 rounded px-1 py-0.5 text-xs leading-tight whitespace-nowrap"
                               >
                                 {cell.duties.map((duty, dutyIdx) => (
                                   <span key={duty.dutyTypeId} className="inline-flex items-center">
-                                    {dutyIdx > 0 && (
-                                      <span className="me-0.5 text-faint" aria-hidden>
-                                        ,
-                                      </span>
-                                    )}
                                     <span
                                       className={
                                         duty.isRetired
@@ -347,6 +342,12 @@ export function RoundMatrix({
                                     >
                                       {duty.code}
                                     </span>
+                                    {/* The comma hugs its code; the gap comes after it. */}
+                                    {dutyIdx < cell.duties.length - 1 && (
+                                      <span className="text-faint" aria-hidden>
+                                        ,
+                                      </span>
+                                    )}
                                   </span>
                                 ))}
                               </span>

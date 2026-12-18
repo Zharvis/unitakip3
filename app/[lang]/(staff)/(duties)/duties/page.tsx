@@ -54,7 +54,7 @@ async function PublishedNotice({ searchParams }: Pick<PageProps<"/[lang]/duties"
 }
 
 async function DutiesSection() {
-  const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
+  const [{ supabase, staff }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
   const [{ rounds, students }, draft, allTypes, groups] = await Promise.all([
     plans.publishedRounds(supabase),
     plans.draftPlanMeta(supabase),
@@ -209,7 +209,12 @@ async function DutiesSection() {
               </div>
             </Card>
           )}
-          <DutiesWorkspace rounds={rounds} dutyTypes={allTypes} students={students} groups={groups}
+          <DutiesWorkspace
+            facilityName={staff.facilityName}
+            rounds={rounds}
+            dutyTypes={allTypes}
+            students={students}
+            groups={groups}
           />
         </>
       )}

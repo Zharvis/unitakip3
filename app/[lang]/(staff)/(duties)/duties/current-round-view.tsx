@@ -20,6 +20,7 @@ import {
 } from "@/modules/duties/workspace-model";
 import { useDutiesLocale } from "./use-duties-workspace";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { PrintSheet } from "./print-sheet";
 
 /**
  * Reusable Current Round readout used on `/duties` (#150) and inside the Current Round preview
@@ -28,8 +29,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
  * - Supports **By student** (`Nr. | Student | Code + Full Duty name`, `-` when unassigned) and
  *   **By duty** (code, full name, instructions preview, assignees, unassigned & inactive badges).
  * - Respects the shared toolbar filters (`groupId`, `search`, `unassignedOnly`, `showInactive`).
- * - Prints (`window.print()` with `@media print` sheet styling) from its own Print button when
- *   `printButton` is set; `/duties` puts Print in its toolbar instead.
+ * - Prints (`window.print()`) from its own Print button when `printButton` is set; `/duties` puts
+ *   Print in its toolbar instead. Paper gets its own one-page A4 sheet (`PrintSheet`): the facility,
+ *   "Duty plan" and its valid-from date, the selected view packed into columns, and a key of codes.
  */
 export function CurrentRoundView({
   round,
@@ -38,6 +40,7 @@ export function CurrentRoundView({
   students,
   groups,
   filter,
+  facilityName = null,
   printButton = false,
   compact = false,
   headingPrintOnly = false,
@@ -49,11 +52,13 @@ export function CurrentRoundView({
   students: readonly DutyPlanStudent[];
   groups: readonly RoundMatrixGroup[];
   filter: DutiesFilter;
+  /** Heads the printed sheet. */
+  facilityName?: string | null;
   /** Shows a Print button beside the By duty / By student switch. */
   printButton?: boolean;
   /** Compact layout for rendering inside the `/duties/draft` preview drawer (#152). */
   compact?: boolean;
-  /** The page already shows the plan's title and publish line: the sheet keeps them for print only. */
+  /** The page already shows the plan's title and publish line: the screen leaves them out. */
   headingPrintOnly?: boolean;
 }) {
   const { t, f } = useI18n();
@@ -119,15 +124,10 @@ export function CurrentRoundView({
 
   const renderDutyGrid = (rows: typeof dutyModel.rows) => (
     <div
-      className={`grid grid-cols-1 gap-3 ${
-        compact ? "" : "lg:grid-cols-2"
-      } print:grid-cols-1 print:gap-2`}
+      className={`grid grid-cols-1 gap-3 ${compact ? "" : "lg:grid-cols-2"}`}
     >
       {rows.map((row) => (
-        <Card
-          key={row.dutyType.id}
-          className="duties-print-card print:rounded-none print:border-b print:border-line print:px-0 print:py-2 print:shadow-none"
-        >
+        <Card key={row.dutyType.id}>
           <div className="flex flex-wrap items-center gap-2">
             <DutyCode
               code={row.dutyType.code}
@@ -149,7 +149,7 @@ export function CurrentRoundView({
           </div>
 
           {row.dutyType.description && (
-            <p className="mt-1.5 line-clamp-3 whitespace-pre-line text-xs text-mute print:line-clamp-none">
+            <p className="mt-1.5 line-clamp-3 whitespace-pre-line text-xs text-mute">
               {row.dutyType.description}
             </p>
           )}
@@ -163,7 +163,7 @@ export function CurrentRoundView({
               {row.assignees.map((s) => (
                 <li
                   key={s.id}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-medium print:rounded-none print:bg-transparent print:px-0 print:py-0 print:after:content-[','] print:last:after:content-[''] ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-medium ${
                     s.isActive ? "bg-sunken text-ink" : "bg-danger-soft text-danger"
                   }`}
                 >
@@ -202,22 +202,23 @@ export function CurrentRoundView({
         )}
       </div>
 
-      {/* Printable Current Round sheet */}
+      {/* The screen readout, then the sheet that only paper shows. */}
       <div data-duties-print-sheet className="duties-print-sheet flex flex-col gap-3">
+        <div className="flex flex-col gap-3 print:hidden">
         <div
-          className={`${headingPrintOnly ? "hidden print:flex" : "flex"} flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 print:border-b print:border-line print:px-0 print:pb-2`}
+          className={`${headingPrintOnly ? "hidden" : "flex"} flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1`}
         >
           <div className="flex flex-wrap items-center gap-2">
-            <h2 id={headingId} className="text-base font-bold text-ink-strong print:text-lg">
+            <h2 id={headingId} className="text-base font-bold text-ink-strong">
               {heading}
             </h2>
-            <span className="print:hidden">{statusBadge}</span>
+            {statusBadge}
           </div>
           {subtitle && <p className="text-xs text-mute">{subtitle}</p>}
         </div>
 
         <TabsPanel value="byStudent">
-          <Card className="overflow-hidden p-0 print:rounded-none print:shadow-none">
+          <Card className="overflow-hidden p-0">
             {studentModel.totalEligibleCount === 0 ? (
               <div className="p-4">
                 <Empty>{t("duties.student.noStudents")}</Empty>
@@ -232,7 +233,7 @@ export function CurrentRoundView({
                 role="region"
                 tabIndex={0}
                 aria-labelledby={headingId}
-                viewportClassName="focus-visible:ring-2 focus-visible:ring-pine/30 focus-visible:outline-none print:!overflow-visible"
+                viewportClassName="focus-visible:ring-2 focus-visible:ring-pine/30 focus-visible:outline-none"
               >
                 <table className="w-full border-collapse text-sm">
                   <thead>
@@ -355,18 +356,18 @@ export function CurrentRoundView({
         </TabsPanel>
         <TabsPanel value="byDuty">
           {dutyModel.totalDutyCount === 0 ? (
-          <Card className="print:rounded-none print:shadow-none">
+          <Card>
             <Empty>{t("duties.active.noActiveTypes")}</Empty>
           </Card>
         ) : dutyModel.rows.length === 0 ? (
-          <Card className="print:rounded-none print:shadow-none">
+          <Card>
             <Empty>{t("duties.filters.noMatch")}</Empty>
           </Card>
         ) : groupedDutyRows.showHeaders ? (
-          <div className="flex flex-col gap-4 print:gap-3">
+          <div className="flex flex-col gap-4">
             {groupedDutyRows.groups.map((group) => (
-              <section key={group.areaId} className="flex flex-col gap-2 print:gap-1.5">
-                <h3 className="px-1 text-xs font-bold text-mute print:border-b print:border-line print:px-0 print:pb-1 print:text-sm print:text-ink-strong">
+              <section key={group.areaId} className="flex flex-col gap-2">
+                <h3 className="px-1 text-xs font-bold text-mute">
                   {group.areaName}
                 </h3>
                 {renderDutyGrid(group.items)}
@@ -377,6 +378,14 @@ export function CurrentRoundView({
           renderDutyGrid(dutyModel.rows)
         )}
         </TabsPanel>
+        </div>
+        <PrintSheet
+          round={round}
+          facilityName={facilityName}
+          subView={subView}
+          studentModel={studentModel}
+          dutyModel={dutyModel}
+        />
       </div>
     </Tabs>
   );

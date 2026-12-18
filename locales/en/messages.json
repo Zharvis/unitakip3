@@ -1445,6 +1445,12 @@
       "noAssignees": "No students assigned",
       "noRoundSelected": "No published plan yet."
     },
+    "printSheet": {
+      "title": "Duty plan",
+      "titleNamed": "Duty plan · {title}",
+      "validFrom": "Valid from {date}",
+      "legend": "Duty codes"
+    },
     "fairness": {
       "title": "Fairness tally",
       "openButton": "Fairness",

@@ -81,7 +81,11 @@ A fair-fill says how many Students it assigned, with an **Undo** that removes ex
 assignments it added (a Duty given to one of them since stays). The draft cell picker heads its
 two numbers per Duty type: **This period** (the Student's count in the Fairness window) and **In
 draft** (how many Students hold it in the draft). On a phone the picker is a sheet that moves on: a tap assigns the Duty and the sheet goes to the next Student, saying which one of how many it is on (with steps back and ahead), until **Done**, its close button or a swipe closes it. The active plan's title and publish line show
-once, in the Duties page's header; the readout below repeats them only on paper.
+once, in the Duties page's header. Print gives one A4 sheet to hang on the wall, in the view on
+screen (By duty or By student): the Facility's name, "Duty plan" (with the plan's title when it
+has one) and the date it is valid from (its publish date; no number, no publisher), the plan
+packed into columns (By duty grouped by Duty area, By student with the codes), and a key of the
+Duty codes and names. Names and codes are joined "A, B" everywhere, on paper and in the matrices.
 
 A Duty type's short code always shows as the same chip (`DutyCode`,
 `modules/duties/duty-code.tsx`): a Sunken pill at 700, Warn while nobody holds it, struck through
