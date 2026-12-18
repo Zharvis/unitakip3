@@ -244,12 +244,82 @@ test("Save without a title marks the select invalid, says why and focuses it ins
   expect(document.activeElement).toBe(title);
 });
 
-test("Save with a title saves", async () => {
-  const user = setup({ rollCall: rollCall({ titleId: 10 }) });
+const allMarked = () => [student(1, "Ali", { markId: ABSENT.id }), student(2, "Bora", { markId: PRESENT.id })];
+
+test("Save with a title and every student marked saves without asking", async () => {
+  const user = setup({ rollCall: rollCall({ titleId: 10, students: allMarked() }) });
 
   await user.click(screen.getByRole("button", { name: "Save" }));
 
+  expect(screen.queryByRole("alertdialog")).toBeNull();
   expect(actions.saveRollCall).toHaveBeenCalledExactlyOnceWith(7);
+});
+
+test.each([
+  { answer: "Cancel", saved: false },
+  { answer: "Save anyway", saved: true },
+])("Save with unmarked students asks first: $answer", async ({ answer, saved }) => {
+  const user = setup({
+    rollCall: rollCall({ titleId: 10, students: [...allMarked(), student(3, "Cem"), student(4, "Deniz")] }),
+  });
+
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  const question = await screen.findByRole("alertdialog", { name: "2 students unmarked. Save anyway?" });
+  expect(actions.saveRollCall).not.toHaveBeenCalled();
+  await user.click(within(question).getByRole("button", { name: answer }));
+
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(actions.saveRollCall.mock.calls).toEqual(saved ? [[7]] : []);
+});
+
+test("once saved, a success message links back to the Roll calls list", async () => {
+  const user = setup({ rollCall: rollCall({ titleId: 10, students: allMarked() }) });
+  expect(screen.queryByText("Roll call saved.")).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  const message = (await screen.findByText("Roll call saved.")).closest<HTMLElement>("[role=status]")!;
+  expect(within(message).getByRole("link", { name: "Back to roll calls" }).getAttribute("href")).toBe("/attendance");
+});
+
+test("no success message when saving fails", async () => {
+  actions.saveRollCall.mockResolvedValue({ error: { key: "errors.generic" } });
+  const user = setup({ rollCall: rollCall({ titleId: 10, students: allMarked() }) });
+
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  expect(await screen.findByText("Something went wrong.")).toBeTruthy();
+  expect(screen.queryByText("Roll call saved.")).toBeNull();
+});
+
+const savedRollCall = () => rollCall({ titleId: 10, status: "saved", savedAt: "2026-03-02T09:00:00Z" });
+
+test("a saved Roll call opens read-only for staff; Edit turns on corrections and off again", async () => {
+  const user = setup({ rollCall: savedRollCall() });
+  const edit = screen.getByRole("button", { name: "Edit" });
+  expect(edit.getAttribute("aria-pressed")).toBe("false");
+  expect(screen.queryByRole("combobox")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Present" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Delete roll call" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Filter students" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
+
+  await user.click(edit);
+  expect(edit.getAttribute("aria-pressed")).toBe("true");
+  await user.click(within(row("Ali")).getByRole("button", { name: "Absent" }));
+  expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, 1, ABSENT.id);
+  expect(screen.getByRole("combobox", { name: "Title" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Delete roll call" })).toBeTruthy();
+
+  await user.click(edit);
+  expect(screen.queryByRole("button", { name: "Present" })).toBeNull();
+});
+
+test("a Roll call taker reading a saved Roll call gets no Edit", () => {
+  setup({ rollCall: savedRollCall(), staff: false, readOnly: true });
+
+  expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Present" })).toBeNull();
 });
 
 test("each row's pinned marks are toggles that show the row's mark", () => {
