@@ -229,6 +229,18 @@ test("a retired title still on the Roll call is shown, and stays selectable", as
   expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["Morning", "Evening", "Old (retired)"]);
 });
 
+test("titles another Roll call used today are marked as such, stay selectable, and can replace a preselected one", async () => {
+  const user = setup({ rollCall: rollCall({ titleId: 10 }), titlesUsedToday: [11] });
+  const title = screen.getByRole("combobox", { name: "Title" });
+  expect(title.textContent).toBe("Morning");
+
+  await user.click(title);
+  expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["Morning", "EveningUsed today"]);
+  await user.click(screen.getByRole("option", { name: /Evening/ }));
+
+  expect(actions.setRollCallTitle).toHaveBeenCalledExactlyOnceWith(7, 11);
+});
+
 test("Save without a title marks the select invalid, says why and focuses it instead of saving", async () => {
   const user = setup();
   const title = screen.getByRole("combobox", { name: "Title" });

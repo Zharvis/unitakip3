@@ -28,7 +28,7 @@ afterAll(async () => {
 });
 
 async function newTitle(name = "Evening roll call") {
-  const id = await lists.addTitle(admin, uniqueName(name));
+  const id = await lists.addTitle(admin, { name: uniqueName(name) });
   made.titles.push(id);
   return id;
 }
@@ -72,12 +72,29 @@ describe("Roll call titles", () => {
     const [a, b] = [await newTitle(), await newTitle()];
     const name = uniqueName("Night check");
 
-    await lists.renameTitle(admin, a, name);
+    await lists.updateTitle(admin, a, { name });
     await lists.moveTitle(admin, b, true);
 
     const titles = await lists.titles(staff);
     expect(ids(titles, [a, b])).toEqual([b, a]);
     expect(titles.find((t) => t.id === a)?.name).toBe(name);
+  });
+
+  test("an admin gives a title a usual time, changes it and takes it away", async () => {
+    const id = await lists.addTitle(admin, { name: uniqueName("Study hall"), usualTime: "16:30" });
+    made.titles.push(id);
+    const usualTime = async () => (await lists.titles(staff)).find((t) => t.id === id)?.usualTime;
+    expect(await usualTime()).toBe("16:30");
+
+    await lists.updateTitle(admin, id, { name: uniqueName("Study hall"), usualTime: "17:05" });
+    expect(await usualTime()).toBe("17:05");
+
+    await lists.updateTitle(admin, id, { name: uniqueName("Study hall"), usualTime: "" });
+    expect(await usualTime()).toBeNull();
+  });
+
+  test.each(["25:00", "7:30", "noon"])("a usual time like %s is refused", async (usualTime) => {
+    expect(await failure(lists.addTitle(admin, { name: uniqueName("Odd"), usualTime }))).toBe("attendance.errors.usualTimeInvalid");
   });
 
   test("a retired title stays in the list but leaves the pickers, and can come back", async () => {
@@ -104,15 +121,15 @@ describe("Roll call titles", () => {
     const id = await newTitle();
     const [taken] = (await lists.titles(staff)).filter((t) => t.id === id);
 
-    expect(await failure(lists.addTitle(admin, "   "))).toBe("errors.nameRequired");
-    expect(await failure(lists.addTitle(admin, taken.name))).toBe("attendance.errors.titleTaken");
+    expect(await failure(lists.addTitle(admin, { name: "   " }))).toBe("errors.nameRequired");
+    expect(await failure(lists.addTitle(admin, { name: taken.name }))).toBe("attendance.errors.titleTaken");
   });
 
   test("staff can't change titles", async () => {
     const id = await newTitle();
 
-    expect(await failure(lists.addTitle(staff, uniqueName("Sneaky")))).toBe("errors.forbidden");
-    expect(await failure(lists.renameTitle(staff, id, uniqueName("Sneaky")))).toBe("errors.invalidSelection");
+    expect(await failure(lists.addTitle(staff, { name: uniqueName("Sneaky") }))).toBe("errors.forbidden");
+    expect(await failure(lists.updateTitle(staff, id, { name: uniqueName("Sneaky") }))).toBe("errors.invalidSelection");
   });
 });
 
@@ -492,6 +509,22 @@ describe("which entries Roll calls use", () => {
     await lists.retireMark(admin, usedMark.id, true);
     expect((await lists.titles(staff)).find((e) => e.id === usedTitle.id)?.retiredAt).not.toBeNull();
     expect((await lists.marks(staff)).find((e) => e.id === usedMark.id)?.retiredAt).not.toBeNull();
+  });
+});
+
+describe("titles used today", () => {
+  test("are those of today's Roll calls but the one being taken, and not an untouched suggestion", async () => {
+    const { t } = createI18n(localeSettings("en"), en);
+    const [chosen, current, suggested] = await Promise.all([fx.rollCallTitle(), fx.rollCallTitle(), fx.rollCallTitle()]);
+    const student = await fx.student();
+    const start = (titleId: number, titleSuggested = false) =>
+      rollCalls.start(staff, t, { titleId, titleSuggested, scope: { kind: "selection" }, studentIds: [student.id] });
+    await start(chosen.id);
+    const { id: taking } = await start(current.id);
+    await start(suggested.id, true);
+
+    const used = (await lists.usedToday(staff, taking)).filter((id) => [chosen.id, current.id, suggested.id].includes(id));
+    expect(used).toEqual([chosen.id]);
   });
 });
 

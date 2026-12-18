@@ -326,7 +326,9 @@ async function readRollCallInfo(supabase: Supabase, id: number): Promise<{ publi
 
 /**
  * Starts a Roll call under an active title (or none yet) for `studentIds` (as chosen by `scope`,
- * then adjusted), and returns its id and publicId. Inactive Students are left out and repeated ids
+ * then adjusted), and returns its id and publicId. `titleSuggested`: the title is the app's
+ * suggestion (./title-suggestion.ts), not a person's choice, so the Roll call still counts as
+ * untouched until someone marks, notes or picks a title. Inactive Students are left out and repeated ids
  * count once; with none left it isn't started. The Roll call and its rows are created in one
  * transaction. Each row stores the student's Block (see Snapshot).
  */
@@ -335,11 +337,12 @@ export async function start(
   t: Translate,
   {
     titleId = null,
+    titleSuggested = false,
     scope,
     studentIds,
     at = new Date(),
     blocksFrom = supabase,
-  }: { titleId?: number | null; scope: Scope; studentIds: readonly unknown[] } & Snapshot,
+  }: { titleId?: number | null; titleSuggested?: boolean; scope: Scope; studentIds: readonly unknown[] } & Snapshot,
 ): Promise<CreatedRollCall> {
   const ids = [...new Set(studentIds.map(idArg))];
   if (ids.length === 0) throw new UserError("errors.pickStudents");
@@ -350,6 +353,7 @@ export async function start(
     p_scope_kind: scope.kind,
     p_scope_label: label ?? "",
     p_students: rows,
+    p_title_suggested: titleSuggested && titleId != null,
   });
   throwFor(error, ROSTER_ERRORS);
   const id = data!;

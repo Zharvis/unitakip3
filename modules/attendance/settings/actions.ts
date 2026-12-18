@@ -19,12 +19,15 @@ function admin(run: (supabase: Awaited<ReturnType<typeof requireFacilityAdmin>>[
   });
 }
 
+const title = (form: FormData) => ({ name: str(form, "name"), usualTime: str(form, "usual_time") });
+
 export async function addTitle(_p: ActionState, form: FormData): Promise<ActionState> {
-  return admin((s) => lists.addTitle(s, str(form, "name")));
+  return admin((s) => lists.addTitle(s, title(form)));
 }
 
-export async function renameTitle(_p: ActionState, form: FormData): Promise<ActionState> {
-  return admin((s) => lists.renameTitle(s, idField(form, "id"), str(form, "name")));
+/** Saves a title's name and usual time (empty for none). */
+export async function updateTitle(_p: ActionState, form: FormData): Promise<ActionState> {
+  return admin((s) => lists.updateTitle(s, idField(form, "id"), title(form)));
 }
 
 export async function moveTitle(_p: ActionState, form: FormData): Promise<ActionState> {

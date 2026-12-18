@@ -66,7 +66,7 @@ function setup(props: Partial<React.ComponentProps<typeof ReportClient>> = {}) {
       nowIso="2026-12-11T10:00:00Z"
       view="matrix"
       cycles={[]}
-      titles={[{ id: 10, name: "Morning", position: 1, retiredAt: null }]}
+      titles={[{ id: 10, name: "Morning", position: 1, usualTime: null, retiredAt: null }]}
       groups={[{ id: 20, publicId: "g-20", name: "Year 5", color: null, kind: "group" }]}
       levels={{ lower: 75, upper: 90 }}
       hasRows

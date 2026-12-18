@@ -76,7 +76,7 @@ Rules and details for these terms, and how Attendance uses Cycles: `docs/modules
 | Term | Meaning |
 |---|---|
 | **Roll call** | (Turkish *Yoklama*.) An ad hoc check, in the Attendance Module, of whether a set of students is actually there. Attendance is recorded only through Roll calls; there is no check-in. |
-| **Roll call title** | What a Roll call is called (e.g. "Evening roll call"). Chosen from a managed dropdown list inside the Roll call; an open Roll call may start untitled, and every saved Roll call has one. |
+| **Roll call title** | What a Roll call is called (e.g. "Evening roll call"). Chosen from a managed dropdown list inside the Roll call; a title may have a **usual time** of day, from which New roll call suggests it. An open Roll call may start untitled, and every saved Roll call has one. |
 | **Roll call mark** | What staff record for one student in a Roll call. Marks are a managed list in the app, starting with **present**, **absent** and **excused**; more can be added later. A student not yet given one is **unmarked**, which is not a mark. |
 | **Prefilled mark** | A Roll call mark the app gives a student itself, from their schedule: when a student is added to a Roll call (at the start, later, or again after being removed) and the Block the Roll call keeps for them is an **Exception** at a Location linked to an active mark (see **Mark link**), they get that mark straight away. |
 | **Mark link** | A **Facility admin** setting in Attendance that ties Locations to a Roll call mark (e.g. Home → Ev) so that Exceptions at those Locations give a **Prefilled mark**. |

@@ -39,8 +39,8 @@ begin
   values (v_fac_src, 'Evening', 2)
   returning id into v_title_src_2;
 
-  insert into public.roll_call_titles (facility_id, name, position)
-  values (v_fac_src, 'Morning', 1)
+  insert into public.roll_call_titles (facility_id, name, position, usual_time)
+  values (v_fac_src, 'Morning', 1, '07:30')
   returning id into v_title_src_1;
 
   insert into public.roll_call_titles (facility_id, name, position, retired_at)
@@ -134,9 +134,9 @@ begin
 
   -- Active titles only in position order (retired titles excluded)
   perform pg_temp.assert_rows(
-    format('select name, position, retired_at from public.roll_call_titles where facility_id = %s order by position, id', v_fac_dst),
-    $$ select 'Morning'::text, 1, null::timestamptz union all select 'Evening'::text, 2, null::timestamptz $$,
-    'active roll_call_titles are copied in position order and retired titles are excluded'
+    format('select name, position, usual_time, retired_at from public.roll_call_titles where facility_id = %s order by position, id', v_fac_dst),
+    $$ select 'Morning'::text, 1, '07:30'::time, null::timestamptz union all select 'Evening'::text, 2, null::time, null::timestamptz $$,
+    'active roll_call_titles are copied in position order with their usual time, and retired titles are excluded'
   );
 
   -- Active marks only, preserving key, name, code, color, weight, position

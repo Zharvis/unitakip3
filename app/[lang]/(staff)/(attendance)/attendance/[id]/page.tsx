@@ -43,9 +43,12 @@ async function RollCall({ params }: Pick<Props, "params">) {
   // Staff change any Roll call; a Roll call taker the open ones, reads the ones they took for an
   // hour after saving (the database holds the rule), and never scopes one by Location (that reads
   // the board).
-  const [rollCall, titles, marks, active, groups, locations] = await Promise.all([
-    rollCalls.readByPublicId(supabase, publicId),
+  const reading = rollCalls.readByPublicId(supabase, publicId);
+  const [rollCall, titles, usedToday, marks, active, groups, locations] = await Promise.all([
+    reading,
     lists.titles(supabase),
+    // The titles other Roll calls used today, for the title dropdown.
+    reading.then((rc) => (rc ? lists.usedToday(supabase, rc.id) : [])),
     lists.marks(supabase),
     rollCalls.activeStudents(supabase),
     rollCalls.groups(supabase),
@@ -59,6 +62,7 @@ async function RollCall({ params }: Pick<Props, "params">) {
     <RollCallView
       rollCall={rollCall}
       titles={titles.map(({ id, name, retiredAt }) => ({ id, name, retiredAt }))}
+      titlesUsedToday={usedToday}
       marks={marks.map(({ id, key, name, code, color, retiredAt }) => ({ id, key, name, code, color, retiredAt }))}
       groups={groups.filter((g) => g.kind === "group").map(({ id, name, color }) => ({ id, name, color }))}
       allGroups={groups.map(({ id, name, color, kind }) => ({ id, name, color, kind }))}

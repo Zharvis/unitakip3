@@ -1006,7 +1006,7 @@
     },
     "settings": {
       "titles": "Roll call titles",
-      "titlesNote": "What a roll call can be called. Staff pick one when they start a roll call; a retired title is no longer offered but stays on old roll calls.",
+      "titlesNote": "What a roll call can be called. A new roll call preselects the title whose usual time is nearest, and staff can change it; a retired title is no longer offered but stays on old roll calls.",
       "noTitles": "No titles yet. Staff can start a roll call once there is one.",
       "titleName": "Title",
       "titlePlaceholder": "e.g. Evening roll call",
@@ -1041,7 +1041,10 @@
       "bands": "Rate bands",
       "yellowFrom": "Yellow from",
       "greenFrom": "Green from",
-      "bandsSummary": "Green from {upper, number, percent}, yellow from {lower, number, percent}, red below"
+      "bandsSummary": "Green from {upper, number, percent}, yellow from {lower, number, percent}, red below",
+      "usualTime": "Usual time",
+      "usualTimeNote": "Optional. A roll call started within 90 minutes of it gets this title preselected.",
+      "usualTimeSummary": "Usually at {time}"
     },
     "errors": {
       "titleTaken": "Another roll call title already has this name.",
@@ -1058,7 +1061,8 @@
       "weightInvalid": "A weight is a percentage from 0 to 100 in steps of 5.",
       "weightFixed": "Present always counts 100% and absent 0%.",
       "levelsInvalid": "Each level is a percentage from 0 to 100 in steps of 5, and yellow starts below green.",
-      "futureDate": "The roll call date can't be in the future."
+      "futureDate": "The roll call date can't be in the future.",
+      "usualTimeInvalid": "Enter a valid time, or leave it empty."
     },
     "status": {
       "open": "Open",
@@ -1148,7 +1152,8 @@
       "dateLabel": "Date",
       "dateHint": "Keeps the current time ({time}). Future dates aren't allowed.",
       "prefilledFromException": "From one-off entry, {time}",
-      "prefilledAutomatically": "Set automatically, {time}"
+      "prefilledAutomatically": "Set automatically, {time}",
+      "usedToday": "Used today"
     },
     "student": {
       "pageTitle": "A student’s roll calls",

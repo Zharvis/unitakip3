@@ -1006,7 +1006,7 @@
     },
     "settings": {
       "titles": "Titel für Anwesenheitskontrollen",
-      "titlesNote": "Wie eine Anwesenheitskontrolle heißen kann. Mitarbeitende wählen einen Titel, wenn sie eine starten; ein ausgemusterter Titel wird nicht mehr angeboten, bleibt aber an alten Kontrollen stehen.",
+      "titlesNote": "Wie eine Anwesenheitskontrolle heißen kann. Eine neue Kontrolle wählt den Titel mit der nächstgelegenen üblichen Uhrzeit vor, Mitarbeitende können ihn ändern; ein ausgemusterter Titel wird nicht mehr angeboten, bleibt aber an alten Kontrollen stehen.",
       "noTitles": "Noch keine Titel. Sobald es einen gibt, können Mitarbeitende eine Anwesenheitskontrolle starten.",
       "titleName": "Titel",
       "titlePlaceholder": "z. B. Abendkontrolle",
@@ -1041,7 +1041,10 @@
       "bands": "Quotenbereiche",
       "yellowFrom": "Gelb ab",
       "greenFrom": "Grün ab",
-      "bandsSummary": "Grün ab {upper, number, percent}, gelb ab {lower, number, percent}, darunter rot"
+      "bandsSummary": "Grün ab {upper, number, percent}, gelb ab {lower, number, percent}, darunter rot",
+      "usualTime": "Übliche Uhrzeit",
+      "usualTimeNote": "Optional. Eine Kontrolle, die bis zu 90 Minuten davor oder danach gestartet wird, bekommt diesen Titel vorausgewählt.",
+      "usualTimeSummary": "Üblich um {time}"
     },
     "errors": {
       "titleTaken": "Ein anderer Titel hat bereits diesen Namen.",
@@ -1058,7 +1061,8 @@
       "weightInvalid": "Ein Gewicht ist ein Prozentwert von 0 bis 100 in 5er-Schritten.",
       "weightFixed": "Anwesend zählt immer 100 % und abwesend 0 %.",
       "levelsInvalid": "Jede Schwelle ist ein Prozentwert von 0 bis 100 in 5er-Schritten, und Gelb beginnt unter Grün.",
-      "futureDate": "Das Datum der Anwesenheitskontrolle darf nicht in der Zukunft liegen."
+      "futureDate": "Das Datum der Anwesenheitskontrolle darf nicht in der Zukunft liegen.",
+      "usualTimeInvalid": "Gib eine gültige Uhrzeit ein oder lass das Feld leer."
     },
     "status": {
       "open": "Offen",
@@ -1148,7 +1152,8 @@
       "dateLabel": "Datum",
       "dateHint": "Behält die aktuelle Uhrzeit ({time}) bei. Zukünftige Daten sind nicht erlaubt.",
       "prefilledFromException": "Aus einmaligem Eintrag, {time}",
-      "prefilledAutomatically": "Automatisch gesetzt, {time}"
+      "prefilledAutomatically": "Automatisch gesetzt, {time}",
+      "usedToday": "Heute verwendet"
     },
     "student": {
       "pageTitle": "Anwesenheitskontrollen einer Person",
