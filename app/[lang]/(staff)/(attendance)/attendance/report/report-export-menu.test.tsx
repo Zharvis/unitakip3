@@ -9,14 +9,19 @@ const jpeg = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/i18n/client", () => ({
   useI18n: () => ({
-    t: (key: string) => key,
-    f: { isoDate: (d: string) => d, dateTime: () => "now", number: (n: number) => String(n) },
+    t: (key: string) => (key === "attendance.report.title" ? "Yoklama raporu" : key),
+    f: {
+      isoDate: (d: string) => d,
+      dateTime: () => "now",
+      time: () => "08:00",
+      number: (n: number) => String(n).replace(".", ","),
+    },
   }),
 }));
 vi.mock("@/modules/attendance/report-export-pdf", () => ({ exportReportPdfBlob: pdf }));
 vi.mock("@/modules/attendance/report-export-jpeg", () => ({ exportReportJpegBlob: jpeg }));
 
-const matrix = { rollCalls: [] } as unknown as ReportMatrix;
+const matrix = { rollCalls: [], marks: [], cells: {} } as unknown as ReportMatrix;
 
 function renderMenu(disabled = false) {
   render(
@@ -54,7 +59,11 @@ test("the trigger opens a menu with one named item per format", async () => {
 
   expect(trigger.getAttribute("aria-expanded")).toBe("true");
   const items = await screen.findAllByRole("menuitem");
-  expect(items.map((i) => i.textContent)).toEqual(["attendance.report.exportPdf", "attendance.report.exportJpeg"]);
+  expect(items.map((i) => i.textContent)).toEqual([
+    "attendance.report.exportPdf",
+    "attendance.report.exportJpeg",
+    "attendance.report.exportCsv",
+  ]);
 });
 
 test.each([
@@ -72,10 +81,35 @@ test.each([
   await user.click(await screen.findByRole("menuitem", { name: item }));
 
   await waitFor(() => expect(download).toHaveBeenCalledOnce());
-  expect(download.mock.calls[0][0]).toMatch(new RegExp(`\\${ext}$`));
+  expect(download.mock.calls[0][0]).toMatch(new RegExp(`^yoklama-raporu-2026-01-01_2026-01-31\\${ext}$`));
   expect(ran).toHaveBeenCalledOnce();
   expect(other).not.toHaveBeenCalled();
   expect(screen.queryByRole("menu")).toBeNull();
+});
+
+test("choosing CSV downloads a localized .csv file, without loading the PDF or JPEG renderer", async () => {
+  const user = userEvent.setup();
+  const download = vi.fn();
+  let blob: Blob | undefined;
+  URL.createObjectURL = vi.fn((b: Blob) => {
+    blob = b;
+    return "blob:x";
+  }) as typeof URL.createObjectURL;
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    download(this.download);
+  });
+  const trigger = renderMenu();
+
+  await user.click(trigger);
+  await user.click(await screen.findByRole("menuitem", { name: "attendance.report.exportCsv" }));
+
+  await waitFor(() => expect(download).toHaveBeenCalledOnce());
+  expect(download.mock.calls[0][0]).toBe("yoklama-raporu-2026-01-01_2026-01-31.csv");
+  expect(blob?.type).toBe("text/csv;charset=utf-8");
+  // A decimal comma locale gets semicolons, as Excel expects there.
+  expect((await blob!.text()).split("\r\n")[0]).toContain(";");
+  expect(pdf).not.toHaveBeenCalled();
+  expect(jpeg).not.toHaveBeenCalled();
 });
 
 test("the keyboard opens the menu, runs an item and gets focus back on the trigger", async () => {

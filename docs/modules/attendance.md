@@ -148,6 +148,18 @@ Cycle selector listing all Cycles newest-first that fills `?from=&to=`) and a St
 attendance** rate (staff views fall back to the current calendar month when no Cycle covers today;
 **My attendance** falls back to its Monday-aligned 4-week window).
 
+The Report's quick ranges set the period in one tap: today, yesterday, this week, last week, this
+month and, while a Cycle covers today, this Cycle.
+
+### Report export
+
+Staff export the Report's Table as PDF, JPEG (ADR 0013) or CSV, all built in the browser. The CSV
+starts with a UTF-8 byte order mark so Excel shows Turkish characters, uses `;` where the locale
+writes decimals with a comma (`,` otherwise), and has one row per student (number, name, Group when
+the Report is split into Group sections, each Roll call's mark name, unmarked, or empty when the
+student wasn't in it, and the rate), then the average row. Every file is named after the localized
+Report title, the period and the Group and title filters (e.g. `yoklama-raporu-2026-12-01_2026-12-31.csv`).
+
 ## Out of scope
 
 - Roll calls that start automatically or on a schedule.
@@ -165,7 +177,7 @@ open Roll calls come first, then the card, then the saved ones; from `md` up the
 one list. On a phone the Roll calls
 page's floating button continues the newest open Roll call (when one exists), starts a new one and
 opens the filters (also for a Roll call taker); the Report's offers Edit (while editing isn't on and
-is allowed), Export (PDF or JPEG) and its filters. On a phone, a Roll call taker's **My attendance**
+is allowed), Export (PDF, JPEG or CSV) and its filters. On a phone, a Roll call taker's **My attendance**
 page also offers a floating button whose main action starts a new Roll call and whose second action
 opens the Roll calls list (`/attendance`).
 

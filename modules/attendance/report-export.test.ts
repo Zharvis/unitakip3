@@ -162,11 +162,17 @@ describe("buildExportFilename & slugifyAscii", () => {
     expect(slugifyAscii("İbrahim Gündüz (Işık)")).toBe("ibrahim-gunduz-isik");
   });
 
-  it("formats predictable filenames with optional filter suffixes", () => {
+  it("names the file after the localized Report title, the period and optional filters", () => {
     const period = { from: "2026-12-01", to: "2026-12-31" };
-    expect(buildExportFilename({ period, ext: "pdf" })).toBe("attendance-report-2026-12-01_2026-12-31.pdf");
+    expect(buildExportFilename({ name: "Yoklama raporu", period, ext: "pdf" })).toBe(
+      "yoklama-raporu-2026-12-01_2026-12-31.pdf",
+    );
+    expect(buildExportFilename({ name: "Anwesenheitsbericht", period, ext: "csv" })).toBe(
+      "anwesenheitsbericht-2026-12-01_2026-12-31.csv",
+    );
     expect(
       buildExportFilename({
+        name: "Attendance report",
         period,
         groupName: "Study hall B",
         titleName: "Akşam Yoklaması",
