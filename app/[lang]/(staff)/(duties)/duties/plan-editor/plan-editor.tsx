@@ -464,6 +464,7 @@ export function PlanEditor({
       {activePickerRow && (
         <DraftCellPicker
           student={activePickerRow.student}
+          position={{ index: activePickerRowIndex, total: ws.matrix.rows.length }}
           currentDutyIds={dutyIdsByStudent.get(activePickerRow.student.id) ?? []}
           dutyTypes={dutyTypes}
           coverage={ws.coverage}

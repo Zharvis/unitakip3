@@ -1517,6 +1517,9 @@
       "fairAssignUndone": "Faire Zuteilung rückgängig gemacht.",
       "pickerFairnessColumn": "Dieser Zeitraum",
       "pickerDraftColumn": "Im Entwurf",
+      "pickerProgress": "Student {index} von {total}",
+      "pickerPrevious": "Vorheriger Student",
+      "pickerNext": "Nächster Student",
       "editTitle": "Titel bearbeiten"
     },
     "archive": {

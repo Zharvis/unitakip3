@@ -1517,6 +1517,9 @@
       "fairAssignUndone": "Adil dağıtım geri alındı.",
       "pickerFairnessColumn": "Bu dönem",
       "pickerDraftColumn": "Taslakta",
+      "pickerProgress": "Talebe {index} / {total}",
+      "pickerPrevious": "Önceki talebe",
+      "pickerNext": "Sonraki talebe",
       "editTitle": "Başlığı düzenle"
     },
     "archive": {

@@ -701,6 +701,7 @@ export function DraftEditor({
       {activePickerRow && (
         <DraftCellPicker
           student={activePickerRow.student}
+          position={{ index: activePickerRowIndex, total: ws.matrix.rows.length }}
           currentDutyIds={draftDutyIdsByStudent.get(activePickerRow.student.id) ?? []}
           dutyTypes={dutyTypes}
           coverage={ws.coverage}

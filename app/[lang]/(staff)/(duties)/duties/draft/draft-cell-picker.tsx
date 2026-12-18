@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Eraser, ListChecks, Search, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Eraser, ListChecks, Search, X } from "lucide-react";
 import { Empty, Notice, btn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,12 +52,17 @@ type PickerProps = {
   inactiveNote?: string;
 };
 
+/** Where the picker's Student is in the list (0-based), shown by the phone sheet. */
+type PickerPosition = { index: number; total: number };
+
 /**
  * Inline Draft cell picker for `/duties/draft` (Spec #147, Ticket #152):
  * - Desktop: a popover on the Draft cell (`anchorEl`) with a search over the Duty list (ArrowUp /
  *   ArrowDown, Enter to assign & advance down, Tab / Shift+Tab past its controls to the next or
  *   previous row, Escape to close), a multi-duty toggle, and one-click `Clear (-)`.
- * - Mobile / coarse pointer: swipe-to-close bottom sheet (`<Dialog swipeToClose>`).
+ * - Mobile / coarse pointer: swipe-to-close bottom sheet (`<Dialog swipeToClose>`). A tap assigns
+ *   and moves the sheet on to the next Student (Ticket #337); it says which Student of how many it
+ *   is on, steps back or skips ahead, and closes with Done, its X or a swipe.
  *
  * Render one picker and change its `student` and `anchorEl` to move it to another row: a second
  * popover mounting while the first unmounts would lose the focus the first one hands back.
@@ -65,10 +70,12 @@ type PickerProps = {
 export function DraftCellPicker({
   anchorEl,
   onStepRow,
+  position,
   ...props
 }: PickerProps & {
   anchorEl: HTMLElement | null;
   onStepRow: (delta: 1 | -1) => void;
+  position?: PickerPosition;
 }) {
   const { student, onClose } = props;
   const { t } = useI18n();
@@ -110,12 +117,67 @@ export function DraftCellPicker({
     stepRow(step);
   };
 
-  const body = <PickerBody key={student.id} {...props} useSheet={useSheet} containerRef={contentRef} holdFocus={holdFocus} />;
+  // On a phone the sheet moves on by itself; its search takes focus only when the sheet opens,
+  // so the on-screen keyboard doesn't come back over the list for every Student.
+  const [sheetMoved, setSheetMoved] = useState(false);
+
+  const body = (
+    <PickerBody
+      key={student.id}
+      {...props}
+      useSheet={useSheet}
+      focusSearch={!(useSheet && sheetMoved)}
+      onDone={useSheet ? () => onClose(true) : undefined}
+      onSave={(ids, options) => {
+        if (useSheet && options.advanceRow) setSheetMoved(true);
+        props.onSave(ids, options);
+      }}
+      containerRef={contentRef}
+      holdFocus={holdFocus}
+    />
+  );
 
   if (useSheet) {
+    const step = (delta: 1 | -1) => {
+      setSheetMoved(true);
+      onStepRow(delta);
+    };
     return (
       <Dialog title={title} onClose={() => onClose(true)} swipeToClose>
-        <div className="flex max-h-[65dvh] flex-col">{body}</div>
+        <div ref={contentRef} tabIndex={-1} className="flex max-h-[65dvh] flex-col gap-3 outline-none">
+          {position && (
+            <div className="flex shrink-0 items-center justify-between gap-2 rounded-full bg-sunken p-1">
+              <Tip label={t("duties.draft.pickerPrevious")}>
+                {/* Not `disabled`: a disabled button can't be reached to show its tip. */}
+                <Button
+                  variant="ghostIcon"
+                  onClick={() => {
+                    if (position.index > 0) step(-1);
+                  }}
+                  aria-disabled={position.index === 0 || undefined}
+                  aria-label={t("duties.draft.pickerPrevious")}
+                  className="!size-9 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                >
+                  <ChevronLeft aria-hidden className="rtl:rotate-180" />
+                </Button>
+              </Tip>
+              <p aria-live="polite" className="min-w-0 truncate text-xs font-bold text-ink-strong tabular-nums">
+                {t("duties.draft.pickerProgress", { index: position.index + 1, total: position.total })}
+              </p>
+              <Tip label={t("duties.draft.pickerNext")}>
+                <Button
+                  variant="ghostIcon"
+                  onClick={() => step(1)}
+                  aria-label={t("duties.draft.pickerNext")}
+                  className="!size-9"
+                >
+                  <ChevronRight aria-hidden className="rtl:rotate-180" />
+                </Button>
+              </Tip>
+            </div>
+          )}
+          {body}
+        </div>
       </Dialog>
     );
   }
@@ -181,10 +243,15 @@ function PickerBody({
   onClose,
   inactiveNote,
   useSheet,
+  focusSearch,
+  onDone,
   containerRef,
   holdFocus,
 }: PickerProps & {
   useSheet: boolean;
+  focusSearch: boolean;
+  /** The sheet's own way out, beside Clear. */
+  onDone?: () => void;
   containerRef: React.RefObject<HTMLDivElement | null>;
   holdFocus: () => void;
 }) {
@@ -193,6 +260,9 @@ function PickerBody({
   const [multiMode, setMultiMode] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const { tipHandlers, tooltip } = useCellTips();
+  // Read once, on arriving at a Student (the body is keyed by Student): the sheet moving on
+  // mustn't take focus from the search the person tapped into.
+  const [focusSearchOnArrival] = useState(focusSearch);
 
   const options = useMemo(
     () =>
@@ -228,10 +298,12 @@ function PickerBody({
   // another row: the search takes it, or the popover for an inactive Student, who has none.
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      (student.isActive ? searchRef.current : containerRef.current)?.focus({ preventScroll: true });
+      (student.isActive && focusSearchOnArrival ? searchRef.current : containerRef.current)?.focus({
+        preventScroll: true,
+      });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [student.isActive, containerRef]);
+  }, [student.isActive, containerRef, focusSearchOnArrival]);
 
   const handleAction = (dutyTypeId: number, fromKeyboard: boolean) => {
     if (multiMode) {
@@ -243,7 +315,8 @@ function PickerBody({
       keptDuties.map((d) => d.id),
       dutyTypeId,
     );
-    if (fromKeyboard) {
+    // Enter, and a tap on the phone sheet, assign and move on to the next Student.
+    if (fromKeyboard || useSheet) {
       holdFocus();
       onSave(nextIds, { advanceRow: 1 });
     } else {
@@ -287,6 +360,11 @@ function PickerBody({
           <Eraser aria-hidden />
           <span>{t("duties.draft.pickerClear")}</span>
         </Button>
+        {onDone && (
+          <Button variant="secondary" onClick={onDone}>
+            {t("common.done")}
+          </Button>
+        )}
       </div>
     </div>
   ) : (
@@ -438,10 +516,16 @@ function PickerBody({
           <span>{t("duties.draft.pickerClear")}</span>
         </Button>
 
-        {!useSheet && (
-          <span className="truncate text-[0.6875rem] text-faint">
-            {t("duties.draft.pickerKeyboardHint")}
-          </span>
+        {onDone ? (
+          <Button variant="secondary" onClick={onDone} className="!min-h-9 !px-4">
+            {t("common.done")}
+          </Button>
+        ) : (
+          !useSheet && (
+            <span className="truncate text-[0.6875rem] text-faint">
+              {t("duties.draft.pickerKeyboardHint")}
+            </span>
+          )
         )}
       </div>
     </Command>
