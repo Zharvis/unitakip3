@@ -10,6 +10,7 @@ import { PeriodFilters } from "@/modules/attendance/components/period-filters";
 import {
   QUICK_PERIODS,
   activeReportFilters,
+  currentCyclePeriod,
   matchingQuickPeriod,
   quickPeriod,
   reportHref,
@@ -32,6 +33,7 @@ const QUICK_LABELS = {
   yesterday: "attendance.report.quickYesterday",
   thisWeek: "attendance.report.quickThisWeek",
   lastWeek: "attendance.report.quickLastWeek",
+  thisMonth: "attendance.report.quickThisMonth",
 } as const satisfies Record<QuickPeriod, string>;
 
 /** A text segment of the sort and view controls. */
@@ -235,6 +237,9 @@ function FilterFields({
   const quickLabel = useId();
   const { period, titleId, groupPublicId, sort, view } = current;
   const activeQuick = matchingQuickPeriod(period, new Date(nowIso));
+  // "This Cycle" shows only while a Cycle covers today.
+  const thisCycle = currentCyclePeriod(new Date(nowIso), cycles);
+  const quickClass = `${btn.secondary} data-pressed:!bg-sunken data-pressed:font-bold data-pressed:text-ink-strong`;
 
   return (
     <div className="flex flex-col gap-4">
@@ -250,12 +255,21 @@ function FilterFields({
                 key={preset}
                 pressed={on}
                 onPressedChange={() => go({ period: quickPeriod(preset, new Date()) })}
-                className={`${btn.secondary} data-pressed:!bg-sunken data-pressed:font-bold data-pressed:text-ink-strong`}
+                className={quickClass}
               >
                 {t(QUICK_LABELS[preset])}
               </Toggle>
             );
           })}
+          {thisCycle && (
+            <Toggle
+              pressed={thisCycle.from === period.from && thisCycle.to === period.to}
+              onPressedChange={() => go({ period: currentCyclePeriod(new Date(), cycles) ?? thisCycle })}
+              className={quickClass}
+            >
+              {t("attendance.report.quickThisCycle")}
+            </Toggle>
+          )}
         </div>
       </div>
       <div className="flex flex-wrap items-end gap-3">

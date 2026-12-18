@@ -358,6 +358,29 @@ test.each([
   expect(router.push.mock.calls[0][0]).toContain(param);
 });
 
+test("quick ranges set this month and, while a Cycle covers today, this Cycle in one tap", async () => {
+  const user = setup({ cycles: [{ id: 7, firstDay: "2026-12-05", lastDay: "2027-01-04" }] });
+
+  // The month differs from the default period (the Cycle), so the button also counts one setting.
+  await user.click(screen.getByRole("button", { name: /^Filters & sort/ }));
+  const dialog = await screen.findByRole("dialog", { name: "Filters & sort" });
+  const quick = within(within(dialog).getByRole("group", { name: "Quick filters" }));
+  expect(quick.getByRole("button", { name: "This month" }).getAttribute("aria-pressed")).toBe("true");
+
+  await user.click(quick.getByRole("button", { name: "This cycle", pressed: false }));
+
+  expect(router.push).toHaveBeenCalledOnce();
+  expect(router.push.mock.calls[0][0]).toContain("from=2026-12-05&to=2027-01-04");
+});
+
+test("without a Cycle covering today there is no this Cycle quick range", async () => {
+  const user = setup();
+
+  await user.click(screen.getByRole("button", { name: "Filters & sort" }));
+  const dialog = await screen.findByRole("dialog", { name: "Filters & sort" });
+  expect(within(dialog).queryByRole("button", { name: "This cycle" })).toBeNull();
+});
+
 test("picking a title goes to a URL with it", async () => {
   const user = setup();
 

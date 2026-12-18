@@ -117,19 +117,24 @@ export function slugifyAscii(value: string, maxLen = 32): string {
     .replace(/-+$/, "");
 }
 
-/** Builds a predictable, ASCII-safe download filename for a PDF or JPEG Attendance Report export. */
+/**
+ * Builds a predictable, ASCII-safe download filename for an Attendance Report export, starting
+ * with the localized Report title (`name`, e.g. "Yoklama raporu" -> "yoklama-raporu").
+ */
 export function buildExportFilename({
+  name,
   period,
   groupName,
   titleName,
   ext,
 }: {
+  name: string;
   period: Period;
   groupName?: string | null;
   titleName?: string | null;
-  ext: "pdf" | "jpg";
+  ext: "pdf" | "jpg" | "csv";
 }): string {
-  const parts = [`attendance-report-${period.from}_${period.to}`];
+  const parts = [`${slugifyAscii(name, 40) || "report"}-${period.from}_${period.to}`];
   const groupSlug = groupName ? slugifyAscii(groupName, 28) : "";
   const titleSlug = titleName ? slugifyAscii(titleName, 28) : "";
   if (groupSlug) parts.push(groupSlug);

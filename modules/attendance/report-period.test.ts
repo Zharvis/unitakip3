@@ -2,6 +2,7 @@ import { describe, expect, it, test } from "vitest";
 import { matchingCycle } from "@/lib/cycles";
 import {
   activeReportFilters,
+  currentCyclePeriod,
   cyclePeriod,
   defaultPeriod,
   matchingQuickPeriod,
@@ -239,6 +240,21 @@ describe("quickPeriod", () => {
       from: "2025-12-29",
       to: "2026-01-04",
     });
+  });
+});
+
+describe("quick ranges: this month and this Cycle", () => {
+  it("this month is the facility-local calendar month containing now", () => {
+    expect(quickPeriod("thisMonth", new Date("2026-02-14T12:00:00Z"))).toEqual({ from: "2026-02-01", to: "2026-02-28" });
+    // 23:30 UTC on 31 March is already 1 April in Berlin.
+    expect(quickPeriod("thisMonth", new Date("2026-03-31T22:30:00Z"))).toEqual({ from: "2026-04-01", to: "2026-04-30" });
+    expect(matchingQuickPeriod({ from: "2026-02-01", to: "2026-02-28" }, new Date("2026-02-14T12:00:00Z"))).toBe("thisMonth");
+  });
+
+  it("this Cycle is the Cycle covering today, or none when no Cycle does", () => {
+    const cycles = [marCycle, febCycle];
+    expect(currentCyclePeriod(new Date("2096-03-05T12:00:00Z"), cycles)).toEqual({ from: "2096-03-05", to: "2096-04-04" });
+    expect(currentCyclePeriod(new Date("2096-04-06T12:00:00Z"), cycles)).toBeNull();
   });
 });
 

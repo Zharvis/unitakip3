@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { ChevronDown, Download, FileText, Image as ImageIcon, Loader2 } from "lucide-react";
+import { ChevronDown, Download, FileSpreadsheet, FileText, Image as ImageIcon, Loader2 } from "lucide-react";
 import { Toast, type ToastState } from "@/components/toast";
 import { usePageAction } from "@/components/page-actions";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import {
   withoutYear,
   type ExportReportInput,
 } from "@/modules/attendance/report-export-model";
+import { buildReportCsv, csvDelimiterFor } from "@/modules/attendance/report-export-csv";
 import type { Period, ReportSort } from "@/modules/attendance/report-period";
 
 type Props = {
@@ -31,7 +32,13 @@ type Props = {
   disabled: boolean;
 };
 
-type ExportFormat = "pdf" | "jpeg";
+type ExportFormat = "pdf" | "jpeg" | "csv";
+
+const FORMATS = [
+  { format: "pdf", label: "attendance.report.exportPdf", Icon: FileText },
+  { format: "jpeg", label: "attendance.report.exportJpeg", Icon: ImageIcon },
+  { format: "csv", label: "attendance.report.exportCsv", Icon: FileSpreadsheet },
+] as const;
 
 function triggerDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -48,7 +55,8 @@ function triggerDownload(blob: Blob, filename: string) {
 /**
  * Staff Export menu for the Attendance Report Table view (ADR 0013): a menu button with one item
  * per format. Lazily loads the vector PDF renderer (with bundled Unicode fonts) or the Canvas JPEG
- * renderer when its item is chosen.
+ * renderer when its item is chosen; CSV is built in place. Every file is named after the localized
+ * Report title.
  */
 export function ReportExportMenu({
   matrix,
@@ -128,10 +136,25 @@ export function ReportExportMenu({
     setBusy(format);
     try {
       const input = buildInput();
-      if (format === "pdf") {
+      const filename = (ext: "pdf" | "jpg" | "csv") =>
+        buildExportFilename({ name: t("attendance.report.title"), period, groupName, titleName, ext });
+      if (format === "csv") {
+        const csv = buildReportCsv(
+          input,
+          {
+            numberCol: t("attendance.report.exportNumberCol"),
+            groupCol: t("students.groups.group"),
+            unmarked: t("attendance.report.unmarked"),
+            formatDate: (isoDay) => f.isoDate(isoDay),
+            formatTime: (iso) => f.time(iso),
+          },
+          csvDelimiterFor(f.number(1.5)),
+        );
+        triggerDownload(new Blob([csv], { type: "text/csv;charset=utf-8" }), filename("csv"));
+      } else if (format === "pdf") {
         const { exportReportPdfBlob } = await import("@/modules/attendance/report-export-pdf");
         const blob = await exportReportPdfBlob(input);
-        triggerDownload(blob, buildExportFilename({ period, groupName, titleName, ext: "pdf" }));
+        triggerDownload(blob, filename("pdf"));
       } else {
         const { exportReportJpegBlob } = await import("@/modules/attendance/report-export-jpeg");
         const result = await exportReportJpegBlob(input);
@@ -141,7 +164,7 @@ export function ReportExportMenu({
           );
           return;
         }
-        triggerDownload(result.blob, buildExportFilename({ period, groupName, titleName, ext: "jpg" }));
+        triggerDownload(result.blob, filename("jpg"));
       }
     } catch (err) {
       console.error("[attendance-export]", err);
@@ -168,26 +191,19 @@ export function ReportExportMenu({
           <ChevronDown aria-hidden className="!size-3.5 text-mute transition-transform group-data-open:rotate-180" />
         </MenuTrigger>
         <MenuContent>
-          <MenuItem value="pdf">
-            <FileText aria-hidden />
-            <span>{t("attendance.report.exportPdf")}</span>
-          </MenuItem>
-          <MenuItem value="jpeg">
-            <ImageIcon aria-hidden />
-            <span>{t("attendance.report.exportJpeg")}</span>
-          </MenuItem>
+          {FORMATS.map(({ format, label, Icon }) => (
+            <MenuItem key={format} value={format}>
+              <Icon aria-hidden />
+              <span>{t(label)}</span>
+            </MenuItem>
+          ))}
         </MenuContent>
       </Menu>
 
       {choosing && (
         <Dialog title={t("attendance.report.export")} onClose={() => setChoosing(false)} swipeToClose>
           <div className="flex flex-col gap-2">
-            {(
-              [
-                { format: "pdf", label: "attendance.report.exportPdf", icon: <FileText aria-hidden /> },
-                { format: "jpeg", label: "attendance.report.exportJpeg", icon: <ImageIcon aria-hidden /> },
-              ] as const
-            ).map(({ format, label, icon }) => (
+            {FORMATS.map(({ format, label, Icon }) => (
               <Button
                 key={format}
                 variant="secondary"
@@ -197,7 +213,7 @@ export function ReportExportMenu({
                   void runExport(format);
                 }}
               >
-                {icon}
+                <Icon aria-hidden />
                 {t(label)}
               </Button>
             ))}

@@ -25,7 +25,7 @@ export function monthOf(now: Date): Period {
   return { from: `${y}-${mm}-01`, to: `${y}-${mm}-${String(last).padStart(2, "0")}` };
 }
 
-export const QUICK_PERIODS = ["today", "yesterday", "thisWeek", "lastWeek"] as const;
+export const QUICK_PERIODS = ["today", "yesterday", "thisWeek", "lastWeek", "thisMonth"] as const;
 export type QuickPeriod = (typeof QUICK_PERIODS)[number];
 
 /**
@@ -34,6 +34,7 @@ export type QuickPeriod = (typeof QUICK_PERIODS)[number];
 export function quickPeriod(preset: QuickPeriod, now: Date): Period {
   const today = localDayKey(now);
   if (preset === "today") return { from: today, to: today };
+  if (preset === "thisMonth") return monthOf(now);
   if (preset === "yesterday") {
     const day = shiftDayKey(today, -1);
     return { from: day, to: day };
@@ -41,6 +42,12 @@ export function quickPeriod(preset: QuickPeriod, now: Date): Period {
   const monday = shiftDayKey(today, -(localWeekday(now) - 1));
   if (preset === "thisWeek") return { from: monday, to: shiftDayKey(monday, 6) };
   return { from: shiftDayKey(monday, -7), to: shiftDayKey(monday, -1) };
+}
+
+/** The quick "this Cycle" range: the Cycle covering `now`'s facility-local day, or null when none does. */
+export function currentCyclePeriod(now: Date, cycles: readonly CycleRange[]): Period | null {
+  const active = cycleCoveringDay(cycles, localDayKey(now));
+  return active ? cyclePeriod(active) : null;
 }
 
 /** Returns the quick-filter preset matching `period` exactly for `now`, or `null`. */
@@ -57,8 +64,7 @@ export function matchingQuickPeriod(period: Period, now: Date): QuickPeriod | nu
  * when one exists, or the current calendar month otherwise.
  */
 export function defaultPeriod(now: Date, cycles: readonly CycleRange[]): Period {
-  const active = cycleCoveringDay(cycles, localDayKey(now));
-  return active ? cyclePeriod(active) : monthOf(now);
+  return currentCyclePeriod(now, cycles) ?? monthOf(now);
 }
 
 /**
