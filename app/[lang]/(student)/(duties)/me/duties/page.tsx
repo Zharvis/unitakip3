@@ -11,7 +11,8 @@ export const generateMetadata = pageTitle("duties.my.title");
  * Student Duties page (`/me/duties`): strictly read-only view of the whole active Duty plan for a
  * signed-in active Student account. Every active Duty type under its Duty area heading, with its
  * instructions (line breaks preserved) and the plain-text full names of the active Students on it,
- * or "Nobody assigned". The caller's own Duties and name are highlighted in place.
+ * or "Nobody assigned". The caller's own Duties and name are highlighted in place, and a line at
+ * the top names them (with their partners), each linking down to its highlighted card.
  */
 export default async function DutiesPage() {
   const { t } = await getI18n();
@@ -38,10 +39,28 @@ async function DutiesContent() {
     );
   }
 
-  const { planTitle, publishedAt, hasOwnDuty, areas } = overview;
+  const { planTitle, publishedAt, ownDuties, areas } = overview;
 
   return (
     <div className="flex flex-col gap-4">
+      {ownDuties.length === 0 ? (
+        <p className="text-sm text-ink">{t("duties.my.noOwnDuty")}</p>
+      ) : (
+        <p className="text-sm text-ink">
+          <span className="font-bold">{t("duties.my.ownLabel", { count: ownDuties.length })}:</span>{" "}
+          {f.list(
+            ownDuties.map((duty) => (
+              <span key={duty.dutyTypeId}>
+                <a href={`#${dutyCardId(duty.dutyTypeId)}`} className="font-semibold text-pine-link hover:underline">
+                  {duty.dutyName}
+                </a>
+                {duty.partners.length > 0 && <> {t("duties.my.withPartners", { names: duty.partners.join(", ") })}</>}
+              </span>
+            )),
+          )}
+        </p>
+      )}
+
       {(planTitle || publishedAt) && (
         <p className="text-xs text-mute">
           {planTitle && <span className="font-semibold text-ink">{planTitle}</span>}
@@ -50,15 +69,17 @@ async function DutiesContent() {
         </p>
       )}
 
-      {!hasOwnDuty && <p className="text-sm text-ink">{t("duties.my.noOwnDuty")}</p>}
-
       {areas.map((area) => (
         <section key={area.areaId} aria-labelledby={`duty-area-${area.areaId}`} className="flex flex-col gap-3">
           <h2 id={`duty-area-${area.areaId}`} className="text-sm font-bold tracking-wide text-mute uppercase">
             {area.areaName}
           </h2>
           {area.duties.map((duty) => (
-            <Card key={duty.dutyTypeId} className={duty.isMine ? "ring-2 ring-pine" : ""}>
+            <Card
+              key={duty.dutyTypeId}
+              id={dutyCardId(duty.dutyTypeId)}
+              className={duty.isMine ? "scroll-mt-20 ring-2 ring-pine" : ""}
+            >
               <h3 className="text-base font-bold text-ink">{duty.dutyName}</h3>
 
               {duty.dutyDescription && (
@@ -86,3 +107,6 @@ async function DutiesContent() {
     </div>
   );
 }
+
+/** The anchor of a Duty's card, which the own-Duties line links to. */
+const dutyCardId = (dutyTypeId: number) => `duty-${dutyTypeId}`;

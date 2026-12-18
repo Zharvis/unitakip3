@@ -1356,6 +1356,8 @@
       "planUpdated": "Updated {date}",
       "noPlan": "There's no active duty plan right now.",
       "noOwnDuty": "You have no duty in this plan.",
+      "ownLabel": "{count, plural, one {Your duty} other {Your duties}}",
+      "withPartners": "(with {names})",
       "nobodyAssigned": "Nobody assigned",
       "you": "You"
     },
