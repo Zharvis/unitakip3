@@ -5,6 +5,8 @@ import type { ActionState } from "@/lib/action";
 import type { ActiveStudent } from "@/lib/students";
 import { AddExceptionButton } from "@/modules/schedules/components/exception-dialog";
 import { EditableException, ExceptionForm } from "@/modules/schedules/components/exception-form";
+import en from "@/locales/en/messages.json";
+import { ToastHost } from "@/components/toast-host";
 
 vi.mock("@/lib/i18n/client", async () => {
   const { testI18n } = await import("@/test/i18n");
@@ -19,12 +21,17 @@ const save = vi.fn(async (_: ActionState, form: FormData): Promise<ActionState> 
 vi.mock("@/app/[lang]/(staff)/(schedules)/exceptions/actions", () => ({
   addException: (prev: ActionState, form: FormData) => save(prev, form),
   editException: (prev: ActionState, form: FormData) => save(prev, form),
-  deleteException: (prev: ActionState, form: FormData) => save(prev, form),
+  deleteException: (id: number) => remove(id),
+  restoreException: (removed: unknown) => restore(removed),
 }));
+const remove = vi.fn<(id: number) => Promise<ActionState>>(async () => ({ ok: true }));
+const restore = vi.fn<(removed: unknown) => Promise<ActionState>>(async () => ({ ok: true }));
 
 beforeEach(() => {
   sent.length = 0;
   save.mockClear();
+  remove.mockClear();
+  restore.mockClear();
 });
 
 const locations = [
@@ -131,15 +138,71 @@ test("Cancel calls back without saving", async () => {
   expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
 });
 
+const listed = {
+  id: 3,
+  studentId: 9,
+  startsAt: "2026-03-02T08:00:00Z",
+  endsAt: "2026-03-02T09:00:00Z",
+  title: "Dentist",
+  note: "Bring the card",
+  location: { id: 7 },
+};
+
+test("Remove acts at once, with no question, and Undo puts the Exception back unchanged", async () => {
+  const user = userEvent.setup();
+  render(
+    <ToastHost>
+      <EditableException locations={locations} exception={listed}>
+        <span>listed</span>
+      </EditableException>
+    </ToastHost>,
+  );
+
+  await user.click(screen.getByRole("button", { name: "Remove entry" }));
+
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(remove).toHaveBeenCalledExactlyOnceWith(3);
+  expect(await screen.findByText("Entry removed: Dentist")).toBeTruthy();
+  expect(restore).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+
+  expect(restore).toHaveBeenCalledExactlyOnceWith({
+    studentId: 9,
+    startsAt: "2026-03-02T08:00:00Z",
+    endsAt: "2026-03-02T09:00:00Z",
+    locationId: 7,
+    title: "Dentist",
+    note: "Bring the card",
+  });
+  expect(await screen.findByText("Undone")).toBeTruthy();
+});
+
+test("a removal that fails says so, with no Undo", async () => {
+  remove.mockResolvedValueOnce({ error: { key: "errors.exceptionGone" } });
+  const user = userEvent.setup();
+  render(
+    <ToastHost>
+      <EditableException locations={locations} exception={listed}>
+        <span>listed</span>
+      </EditableException>
+    </ToastHost>,
+  );
+
+  await user.click(screen.getByRole("button", { name: "Remove entry" }));
+
+  expect(await screen.findByText(en.errors.exceptionGone)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+});
+
 test("Edit opens a listed Exception in the same dialog as adding, prefilled, and saves it by id", async () => {
   const user = userEvent.setup();
   render(
-    <EditableException
-      locations={locations}
-      exception={{ id: 3, startsAt: "2026-03-02T08:00:00Z", endsAt: "2026-03-02T09:00:00Z", title: "Dentist", note: null, location: { id: 7 } }}
-    >
-      <span>listed</span>
-    </EditableException>,
+    <ToastHost>
+      <EditableException locations={locations} exception={listed}>
+        <span>listed</span>
+      </EditableException>
+    </ToastHost>,
   );
   expect(screen.getByRole("button", { name: "Remove entry" })).toBeTruthy();
 

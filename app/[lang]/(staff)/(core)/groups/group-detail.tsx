@@ -21,7 +21,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { DEFAULT_GROUP_COLOR } from "@/lib/color-swatches";
 import { DetailSkeleton } from "@/components/skeleton";
-import { addMember, deleteGroup, removeMember, updateGroup } from "./actions";
+import { addMember, deleteGroup, updateGroup } from "./actions";
+import { RemoveMemberButton } from "./remove-member-button";
+import { ToastHost } from "@/components/toast-host";
 import { PanelSlot } from "@/components/panel-slot";
 import { groupPanels } from "@/modules/registry";
 import { KIND, type GroupKind } from "@/lib/group-kind";
@@ -87,74 +89,73 @@ async function Group({ kind, params }: Props) {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card
-          title={<>{t("groups.members")} <Badge>{f.number(members.length)}</Badge></>}
-          actions={
-            nonMembers.length > 0 && (
-              <DialogButton label={t("groups.addMember")} icon={<UserPlus aria-hidden />} title={t("groups.addMember")} variant="secondary">
-                <DialogForm action={addMember} submit={<><Plus aria-hidden />{t("common.add")}</>}>
-                  <input type="hidden" name="group_id" value={id} />
-                  <Field>
-                    <FieldLabel>{t("common.student")}</FieldLabel>
-                    <Select name="student_id" required placeholder={t("common.pickStudent")}>
-                      <SelectTrigger data-autofocus />
-                      <SelectContent>
-                        {nonMembers.map((s) => (
-                          <SelectItem key={s.id} value={String(s.id)}>
-                            {t("common.fullName", { first: s.firstName, last: s.lastName })}
-                          </SelectItem>
+        {/* Holds the toast after removing a member, whose card is gone by then. */}
+        <ToastHost>
+          <Card
+            title={<>{t("groups.members")} <Badge>{f.number(members.length)}</Badge></>}
+            actions={
+              nonMembers.length > 0 && (
+                <DialogButton label={t("groups.addMember")} icon={<UserPlus aria-hidden />} title={t("groups.addMember")} variant="secondary">
+                  <DialogForm action={addMember} submit={<><Plus aria-hidden />{t("common.add")}</>}>
+                    <input type="hidden" name="group_id" value={id} />
+                    <Field>
+                      <FieldLabel>{t("common.student")}</FieldLabel>
+                      <Select name="student_id" required placeholder={t("common.pickStudent")}>
+                        <SelectTrigger data-autofocus />
+                        <SelectContent>
+                          {nonMembers.map((s) => (
+                            <SelectItem key={s.id} value={String(s.id)}>
+                              {t("common.fullName", { first: s.firstName, last: s.lastName })}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  </DialogForm>
+                </DialogButton>
+              )
+            }
+          >
+            {members.length === 0 ? (
+              <Empty>{t("groups.noMembers")}</Empty>
+            ) : (
+              <div
+                className="room flex flex-col gap-3 p-2"
+                style={{ "--c": group.color ?? undefined } as React.CSSProperties}
+              >
+                {memberSections.map(({ group: sectionGroup, students: sectionMembers }) => {
+                  const heading = sectionGroup?.name ?? t("students.groups.noGroup");
+                  return (
+                    <section key={sectionGroup?.id ?? "none"} aria-label={headed ? heading : undefined}>
+                      {headed && (
+                        <h3 className="flex items-center gap-1.5 px-1 pb-1.5 text-xs font-bold text-mute">
+                          {sectionGroup && <Dot color={sectionGroup.color} />}
+                          <span className="truncate">{heading}</span>
+                          <span className="text-faint">{f.number(sectionMembers.length)}</span>
+                        </h3>
+                      )}
+                      <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-1.5">
+                        {sectionMembers.map((m) => (
+                          <li key={m.id} className="grid">
+                            <NameCard
+                              name={m.name}
+                              href={studentHref(m.publicId)}
+                              tags={
+                                <span className="relative z-10 ms-auto -me-1.5">
+                                  <RemoveMemberButton groupId={id} groupName={group.name} studentId={m.id} name={m.name} className="!py-0.5" />
+                                </span>
+                              }
+                            />
+                          </li>
                         ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                </DialogForm>
-              </DialogButton>
-            )
-          }
-        >
-          {members.length === 0 ? (
-            <Empty>{t("groups.noMembers")}</Empty>
-          ) : (
-            <div
-              className="room flex flex-col gap-3 p-2"
-              style={{ "--c": group.color ?? undefined } as React.CSSProperties}
-            >
-              {memberSections.map(({ group: sectionGroup, students: sectionMembers }) => {
-                const heading = sectionGroup?.name ?? t("students.groups.noGroup");
-                return (
-                  <section key={sectionGroup?.id ?? "none"} aria-label={headed ? heading : undefined}>
-                    {headed && (
-                      <h3 className="flex items-center gap-1.5 px-1 pb-1.5 text-xs font-bold text-mute">
-                        {sectionGroup && <Dot color={sectionGroup.color} />}
-                        <span className="truncate">{heading}</span>
-                        <span className="text-faint">{f.number(sectionMembers.length)}</span>
-                      </h3>
-                    )}
-                    <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-1.5">
-                      {sectionMembers.map((m) => (
-                        <li key={m.id} className="grid">
-                          <NameCard
-                            name={m.name}
-                            href={studentHref(m.publicId)}
-                            tags={
-                              <ActionForm action={removeMember} className="relative z-10 ms-auto -me-1.5">
-                                <input type="hidden" name="group_id" value={id} />
-                                <input type="hidden" name="student_id" value={m.id} />
-                                <SubmitButton variant="dangerIcon" className="!py-0.5" title={t("groups.removeMember")}>
-                                  <Trash2 aria-hidden />
-                                </SubmitButton>
-                              </ActionForm>
-                            }
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                );
-              })}
-            </div>
-          )}
-        </Card>
+                      </ul>
+                    </section>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+        </ToastHost>
 
         {isAdmin && (
           <EditableCard

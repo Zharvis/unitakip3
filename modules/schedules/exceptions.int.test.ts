@@ -260,6 +260,37 @@ describe("remove", () => {
     expect(await exceptions.recentOf(staff, student.id, BEFORE)).toMatchObject([{ id: kept }]);
     await expect(exceptions.remove(staff, gone)).rejects.toMatchObject({ key: "errors.exceptionGone" });
   });
+
+  test("a removed Exception is put back unchanged (Undo)", async () => {
+    const student = await fx.student();
+    const doctor = await fx.location("Doctor");
+    const id = await exceptions.add(staff, student.id, { startsAt: START, endsAt: END, locationId: doctor.id, title: "Dentist", note: "Bring the card" });
+    const [before] = await exceptions.recentOf(staff, student.id, BEFORE);
+
+    await exceptions.remove(staff, id);
+    await exceptions.restore(staff, {
+      studentId: student.id,
+      startsAt: before.startsAt,
+      endsAt: before.endsAt,
+      locationId: before.location.id,
+      title: before.title,
+      note: before.note,
+    });
+
+    const { studentId, startsAt, endsAt, title, note, location, creator } = before;
+    expect(await exceptions.recentOf(staff, student.id, BEFORE)).toMatchObject([{ studentId, startsAt, endsAt, title, note, location, creator }]);
+  });
+
+  test.each([
+    ["an end before the start", { startsAt: iso(END), endsAt: iso(START) }, "errors.endAfterStart"],
+    ["a time that is no instant", { startsAt: "soon" }, "errors.invalidDateTime"],
+  ])("putting one back with %s is refused", async (_, change, key) => {
+    const student = await fx.student();
+    const doctor = await fx.location("Doctor");
+    const removed = { studentId: student.id, startsAt: iso(START), endsAt: iso(END), locationId: doctor.id, title: "Dentist", note: null };
+
+    await expect(exceptions.restore(staff, { ...removed, ...change })).rejects.toMatchObject({ key });
+  });
 });
 
 describe("recentOf", () => {

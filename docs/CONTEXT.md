@@ -166,7 +166,8 @@ All Staff and Student account permissions below are strictly scoped to the calle
   only while its details are being edited. Cancel, Escape or closing a dialog discards unsaved input
   without asking. After saving, you stay where you were (also after creating a Student, Group or Club
   from its list). Group and Club members are added from an **Add member** dialog on the Group's or
-  Club's page; each member keeps its own remove button.
+  Club's page; each member keeps its own remove button, which acts at once and offers Undo in a toast
+  (the student joins again; for a Group that moves them out of any Group they joined meanwhile).
 - Groups and Clubs have separate pages and nav entries. Group and Club memberships are shown on the
   student page (Groups and Clubs in separate sections) and changed there behind **Edit**.
 - Icons: `lucide-react` is the app's icon library. Don't add a second one.

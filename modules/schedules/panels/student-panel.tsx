@@ -2,6 +2,7 @@ import "server-only";
 import Link from "next/link";
 import { ArrowRight, Inbox, Pencil } from "lucide-react";
 import { Badge, Card, Empty, btn } from "@/components/ui";
+import { ToastHost } from "@/components/toast-host";
 import type { StudentPanelProps } from "@/modules/registry";
 import * as board from "../board";
 import { AddExceptionButton } from "../components/exception-dialog";
@@ -126,30 +127,33 @@ export async function StudentPanel({ supabase, i18n, student }: StudentPanelProp
         <SubmissionHistory items={decided} linked />
       </Card>
 
-      <Card
-        title={t("students.exceptions.title")}
-        actions={
-          <AddExceptionButton
-            target={{ kind: "student", studentId: id, name }}
-            locations={locations}
-          />
-        }
-      >
-        <p className="mb-3 text-sm text-mute">{t("students.exceptions.hint", { days: exceptions.HIDE_AFTER_DAYS })}</p>
-        {recent.length === 0 ? (
-          <Empty>{t("common.noneFound")}</Empty>
-        ) : (
-          <ul className="flex flex-col divide-y divide-line text-sm">
-            {recent.map((e) => (
-              <ExceptionRow key={e.id} ended={new Date(e.endsAt) < now}>
-                <EditableException exception={e} locations={locations}>
-                  <ExceptionSummary exception={e} t={t} f={f} />
-                </EditableException>
-              </ExceptionRow>
-            ))}
-          </ul>
-        )}
-      </Card>
+      {/* Holds the toast after removing an Exception, whose row is gone by then. */}
+      <ToastHost>
+        <Card
+          title={t("students.exceptions.title")}
+          actions={
+            <AddExceptionButton
+              target={{ kind: "student", studentId: id, name }}
+              locations={locations}
+            />
+          }
+        >
+          <p className="mb-3 text-sm text-mute">{t("students.exceptions.hint", { days: exceptions.HIDE_AFTER_DAYS })}</p>
+          {recent.length === 0 ? (
+            <Empty>{t("common.noneFound")}</Empty>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line text-sm">
+              {recent.map((e) => (
+                <ExceptionRow key={e.id} ended={new Date(e.endsAt) < now}>
+                  <EditableException exception={e} locations={locations}>
+                    <ExceptionSummary exception={e} t={t} f={f} />
+                  </EditableException>
+                </ExceptionRow>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </ToastHost>
     </>
   );
 }

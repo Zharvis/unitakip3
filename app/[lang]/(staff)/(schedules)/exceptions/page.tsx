@@ -14,6 +14,7 @@ import { AddExceptionButton } from "@/modules/schedules/components/exception-dia
 import * as students from "@/lib/students";
 import { ExceptionRow, ExceptionSummary } from "@/modules/schedules/components/exception-row";
 import { ListSkeleton } from "@/components/skeleton";
+import { ToastHost } from "@/components/toast-host";
 import { Card, Empty, PageHeader } from "@/components/ui";
 import { ClearAddParam } from "./clear-add-param";
 import { OverviewFilters } from "./overview-filters";
@@ -110,18 +111,21 @@ async function Overview({ searchParams }: Pick<Props, "searchParams">) {
     <div className="flex flex-col gap-4">
       <p className="text-sm text-mute">{t("exceptionsOverview.note")}</p>
       <OverviewFilters days={days} groupPublicId={groupPublicId} groups={groups} />
-      {running.length === 0 && upcoming.length === 0 ? (
-        <Empty>{t("exceptionsOverview.empty")}</Empty>
-      ) : (
-        <>
-          {running.length > 0 && <Card title={t("exceptionsOverview.now")}>{rows(running, "full")}</Card>}
-          {upcoming.map(({ day, items }) => (
-            <Card key={day} title={dayTitle(day)}>
-              {rows(items, "day")}
-            </Card>
-          ))}
-        </>
-      )}
+      {/* Holds the toast after removing an Exception: its row (or the whole list) is gone by then. */}
+      <ToastHost>
+        {running.length === 0 && upcoming.length === 0 ? (
+          <Empty>{t("exceptionsOverview.empty")}</Empty>
+        ) : (
+          <>
+            {running.length > 0 && <Card title={t("exceptionsOverview.now")}>{rows(running, "full")}</Card>}
+            {upcoming.map(({ day, items }) => (
+              <Card key={day} title={dayTitle(day)}>
+                {rows(items, "day")}
+              </Card>
+            ))}
+          </>
+        )}
+      </ToastHost>
     </div>
   );
 }

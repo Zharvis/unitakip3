@@ -111,6 +111,31 @@ export async function remove(supabase: Client, exceptionId: number): Promise<voi
   if (data.length === 0) throw new UserError("errors.exceptionGone");
 }
 
+/** A removed Exception's fields, as listed (instants as ISO strings), for putting it back with `restore`. */
+export type RemovedException = {
+  studentId: number;
+  startsAt: string;
+  endsAt: string;
+  locationId: number;
+  title: string;
+  note: string | null;
+};
+
+/**
+ * Puts a removed Exception back with the same student, times, location, title and note (Undo
+ * after `remove`). It gets a new id, and its authorship is the caller's, as for any add.
+ */
+export async function restore(supabase: Client, removed: RemovedException): Promise<number> {
+  if (typeof removed !== "object" || removed === null) throw new UserError("errors.invalidSelection");
+  const { data, error } = await supabase
+    .from("student_exceptions")
+    .insert({ student_id: idArg(removed.studentId), ...toRow(removed, isoInstant) })
+    .select("id")
+    .single();
+  throwFor(error, UNKNOWN);
+  return data!.id;
+}
+
 // ── Queries ──────────────────────────────────────────────────
 
 /** Exceptions that ended longer ago than this are no longer listed as a Student's recent ones. */
@@ -210,12 +235,12 @@ export function fieldsFromForm(form: FormData): Record<keyof ExceptionFields, un
   };
 }
 
-/** Checks the fields and turns them into a row's columns. */
-function toRow(fields: unknown) {
+/** Checks the fields and turns them into a row's columns; `read` reads the times (facility-local by default). */
+function toRow(fields: unknown, read: (value: unknown) => Date = instant) {
   if (typeof fields !== "object" || fields === null) throw new UserError("errors.invalidSelection");
   const f = fields as Record<string, unknown>;
-  const startsAt = instant(f.startsAt);
-  const endsAt = instant(f.endsAt);
+  const startsAt = read(f.startsAt);
+  const endsAt = read(f.endsAt);
   if (startsAt >= endsAt) throw new UserError("errors.endAfterStart");
   const title = typeof f.title === "string" ? f.title.trim() : "";
   if (!title) throw new UserError("errors.titleRequired");
@@ -227,6 +252,13 @@ function toRow(fields: unknown) {
     title,
     note: f.note?.trim() || null,
   };
+}
+
+/** An ISO instant, as an Exception is read. */
+function isoInstant(value: unknown): Date {
+  const at = typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value) ? new Date(value) : null;
+  if (at && !Number.isNaN(at.getTime())) return at;
+  throw new UserError("errors.invalidDateTime");
 }
 
 /** A facility-local "YYYY-MM-DDTHH:mm" that names a real date and time, as an instant. */
