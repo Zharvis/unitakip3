@@ -112,7 +112,9 @@ upcoming ones; staff and Student accounts read them.
 - Exceptions are added through the one Exception dialog in three places: the student page (student
   fixed), the Upcoming Exceptions overview (`/exceptions`, a required dropdown of active students,
   narrowed by the overview's Group filter) and the board's answer for a single student. Listed Exceptions (student page, overview) are read-only rows with their
-  own Edit and Remove buttons; Edit opens the same dialog, prefilled. In the dialog the location
+  own Edit and Remove buttons; Edit opens the same dialog, prefilled. Remove acts at once, with no
+  question, and the toast that follows offers Undo, which puts the Exception back with the same
+  student, times, location, title and note (as a new row, authored by whoever undoes it). In the dialog the location
   starts empty and must be picked (editing keeps the Exception's own), and preset chips fill both
   times in one tap: the rest of the day (to midnight), until 22:00 (offered before 22:00) and the
   weekend (Friday 17:00 to Sunday 18:00, the one under way or else the coming one). Adding counts

@@ -54,10 +54,20 @@ export async function addMember(_p: ActionState, form: FormData): Promise<Action
   });
 }
 
-export async function removeMember(_p: ActionState, form: FormData): Promise<ActionState> {
+/** Removes a member at once; the toast that follows offers `restoreMember`. */
+export async function removeMember(groupId: number, studentId: number): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    await groups.leave(supabase, idField(form, "group_id"), [idField(form, "student_id")]);
+    await groups.leave(supabase, groupId, [studentId]);
+    refresh();
+  });
+}
+
+/** Undo after `removeMember`: the student joins the Group or Club again. */
+export async function restoreMember(groupId: number, studentId: number): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    await groups.join(supabase, groupId, [studentId]);
     refresh();
   });
 }

@@ -27,10 +27,20 @@ export async function editException(_p: ActionState, form: FormData): Promise<Ac
   });
 }
 
-export async function deleteException(_p: ActionState, form: FormData): Promise<ActionState> {
+/** Removes an Exception at once; the toast that follows offers `restoreException`. */
+export async function deleteException(id: number): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    await exceptions.remove(supabase, idField(form, "id"));
+    await exceptions.remove(supabase, id);
+    refresh();
+  });
+}
+
+/** Undo after `deleteException`: puts the Exception back as it was listed. */
+export async function restoreException(removed: exceptions.RemovedException): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    await exceptions.restore(supabase, removed);
     refresh();
   });
 }

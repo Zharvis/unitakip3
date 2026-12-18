@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { startTransition, useId, useMemo, useState, useTransition } from "react";
 import { Pencil, Plus, Save, Trash2 } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import {
@@ -13,7 +13,9 @@ import {
 import type { MessageKey } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
 import { dateToLocal } from "@/lib/time";
-import { deleteException, editException } from "@/app/[lang]/(staff)/(schedules)/exceptions/actions";
+import { deleteException, editException, restoreException } from "@/app/[lang]/(staff)/(schedules)/exceptions/actions";
+import { callAction } from "@/lib/call-action";
+import { useToast } from "@/components/toast-host";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { DateTimeField } from "@/components/date-time-inputs";
 import { label } from "@/components/ui";
@@ -154,7 +156,8 @@ export function ExceptionForm({
 /**
  * A listed Exception with Edit and Remove controls: shows `children` (the Exception as listed, such
  * as an ExceptionSummary) and, at the end of the row, Edit and Remove. Edit opens the one Exception
- * dialog with its current values; saving or cancelling closes it again.
+ * dialog with its current values; saving or cancelling closes it again. Remove acts at once, with no
+ * question: the toast that follows (in the ToastHost around the list) offers Undo, which puts it back unchanged.
  */
 export function EditableException({
   children,
@@ -163,11 +166,27 @@ export function EditableException({
 }: {
   children: React.ReactNode;
   /** The Exception as read; its instants are ISO strings. */
-  exception: { id: number; startsAt: string; endsAt: string; title: string; note: string | null; location: { id: number } };
+  exception: { id: number; studentId: number; startsAt: string; endsAt: string; title: string; note: string | null; location: { id: number } };
   locations: ExceptionFormProps["locations"];
 }) {
   const { t } = useI18n();
+  const say = useToast();
   const [editing, setEditing] = useState(false);
+  const [removing, startRemoving] = useTransition();
+  const remove = () =>
+    startRemoving(async () => {
+      const removed = { studentId: e.studentId, startsAt: e.startsAt, endsAt: e.endsAt, locationId: e.location.id, title: e.title, note: e.note };
+      const res = await callAction(() => deleteException(e.id));
+      if (res?.error) return say("error", t.message(res.error));
+      // The row is gone by the time Undo is pressed: the toast's host and React's own transition outlive it.
+      say("ok", t("students.exceptions.removed", { title: e.title }), () =>
+        startTransition(async () => {
+          const back = await callAction(() => restoreException(removed));
+          if (back?.error) say("error", t.message(back.error));
+          else say("ok", t("admin.toast.undone"));
+        }),
+      );
+    });
   return (
     <>
       {children}
@@ -177,12 +196,11 @@ export function EditableException({
             <Pencil aria-hidden />
           </Button>
         </Tip>
-        <ActionForm action={deleteException}>
-          <input type="hidden" name="id" value={e.id} />
-          <SubmitButton variant="dangerIcon" title={t("students.exceptions.remove")}>
+        <Tip label={t("students.exceptions.remove")}>
+          <Button variant="dangerIcon" onClick={remove} disabled={removing} aria-label={t("students.exceptions.remove")}>
             <Trash2 aria-hidden />
-          </SubmitButton>
-        </ActionForm>
+          </Button>
+        </Tip>
       </span>
       {editing && (
         <Dialog title={t("students.exceptions.edit")} onClose={() => setEditing(false)}>
