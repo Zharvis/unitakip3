@@ -336,3 +336,14 @@ export function formatRoundTitle(
   }
   return num;
 }
+
+/** Where a publish lands: the Duties page, told how many Students were notified. */
+export function publishedHref(notifiedCount: number): string {
+  return `/duties?published=${notifiedCount}`;
+}
+
+/** How many Students the publish that led to `/duties` notified (its `?published=`), or null. */
+export function publishedNotifiedCount(value: string | string[] | undefined): number | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw !== undefined && /^\d+$/.test(raw) ? Number(raw) : null;
+}

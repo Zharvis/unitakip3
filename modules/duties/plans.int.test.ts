@@ -1302,5 +1302,24 @@ describe("Duty plans DAL lifecycle", () => {
 
     // Calling again when all active students are assigned is a no-op returning [].
     expect(await plans.fairAssignUnassignedDraftStudents(staff1, draftId, "last10")).toEqual([]);
+
+    // Undo removes exactly what fair-assign added, keeping a Duty added since and the manual one.
+    const ada = addedForFixture.find((a) => a.studentId === adaId)!;
+    const extra = ada.dutyTypeId === tea ? kitchen : tea;
+    await plans.setDraftStudentDuties(staff1, draftId, adaId, [ada.dutyTypeId, extra]);
+    expect(
+      (await failure(plans.undoFairAssign(studentClient, draftId, added))).key,
+    ).toBe("errors.forbidden");
+    expect(
+      (await failure(plans.undoFairAssign(staff1, activeId, added))).key,
+    ).toBe("duties.errors.noDraft");
+    await plans.undoFairAssign(staff2, draftId, added);
+    const undone = await plans.draftPlan(staff1);
+    expect(undone?.assignments.toSorted((a, b) => a.studentId - b.studentId || a.dutyTypeId - b.dutyTypeId)).toEqual(
+      [
+        { dutyTypeId: kitchen, studentId: cyId },
+        { dutyTypeId: extra, studentId: adaId },
+      ].toSorted((a, b) => a.studentId - b.studentId || a.dutyTypeId - b.dutyTypeId),
+    );
   });
 });

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { useI18n } from "@/lib/i18n/client";
 import { groupByDutyArea } from "@/modules/duties/duty-order";
+import { DutyCode } from "@/modules/duties/duty-code";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
 import type { DutyAssignment, DutyPlanStudent } from "@/modules/duties/plans-model";
 import {
@@ -39,6 +40,7 @@ export function CurrentRoundView({
   filter,
   printButton = false,
   compact = false,
+  headingPrintOnly = false,
 }: {
   round: RoundSource;
   /** Optional active-round assignments so "Unassigned only" stays consistent on historical rounds. */
@@ -51,6 +53,8 @@ export function CurrentRoundView({
   printButton?: boolean;
   /** Compact layout for rendering inside the `/duties/draft` preview drawer (#152). */
   compact?: boolean;
+  /** The page already shows the plan's title and publish line: the sheet keeps them for print only. */
+  headingPrintOnly?: boolean;
 }) {
   const { t, f } = useI18n();
   const headingId = useId();
@@ -125,17 +129,10 @@ export function CurrentRoundView({
           className="duties-print-card print:rounded-none print:border-b print:border-line print:px-0 print:py-2 print:shadow-none"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex min-w-9 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold ${
-                row.isRetired
-                  ? "bg-sunken text-faint line-through"
-                  : row.isUnassigned
-                    ? "bg-warn-soft text-warn"
-                    : "bg-sunken text-ink-strong"
-              }`}
-            >
-              {row.dutyType.code}
-            </span>
+            <DutyCode
+              code={row.dutyType.code}
+              tone={row.isRetired ? "retired" : row.isUnassigned ? "unassigned" : "default"}
+            />
             <h4
               className={`text-sm font-bold ${
                 row.isRetired ? "text-mute line-through decoration-faint/60" : "text-ink-strong"
@@ -207,7 +204,9 @@ export function CurrentRoundView({
 
       {/* Printable Current Round sheet */}
       <div data-duties-print-sheet className="duties-print-sheet flex flex-col gap-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 print:border-b print:border-line print:px-0 print:pb-2">
+        <div
+          className={`${headingPrintOnly ? "hidden print:flex" : "flex"} flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 print:border-b print:border-line print:px-0 print:pb-2`}
+        >
           <div className="flex flex-wrap items-center gap-2">
             <h2 id={headingId} className="text-base font-bold text-ink-strong print:text-lg">
               {heading}
@@ -326,15 +325,7 @@ export function CurrentRoundView({
                                       key={duty.id}
                                       className="inline-flex flex-wrap items-center gap-1.5"
                                     >
-                                      <span
-                                        className={`inline-flex min-w-8 items-center justify-center rounded-full px-1.5 py-0.5 text-[0.6875rem] leading-tight font-bold ${
-                                          retired
-                                            ? "bg-sunken text-faint line-through"
-                                            : "bg-sunken text-ink-strong"
-                                        }`}
-                                      >
-                                        {duty.code}
-                                      </span>
+                                      <DutyCode code={duty.code} tone={retired ? "retired" : "default"} />
                                       <span
                                         className={
                                           retired

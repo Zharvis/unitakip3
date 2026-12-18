@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
+import { DutyCode } from "@/modules/duties/duty-code";
 import { groupByDutyArea } from "@/modules/duties/duty-order";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
 import type { DutyAssignment, DutyPlanStudent } from "@/modules/duties/plans-model";
@@ -64,9 +65,7 @@ export function ArchivedPlanView({
       {rows.map(({ dutyType, assignees }) => (
         <Card key={dutyType.id}>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={dutyType.retiredAt !== null ? "neutral" : "pine"}>
-              {dutyType.code}
-            </Badge>
+            <DutyCode code={dutyType.code} tone={dutyType.retiredAt !== null ? "retired" : "default"} />
             <h3 className="text-base font-bold text-ink">{dutyType.name}</h3>
             {dutyType.retiredAt !== null && (
               <Badge tone="slate">{t("duties.badges.retired")}</Badge>
@@ -182,15 +181,8 @@ export function ArchivedPlanView({
                             </div>
                             <div className="flex flex-wrap gap-1.5">
                               {duties.map((d) => (
-                                <span
-                                  key={d.id}
-                                  className="inline-flex items-center gap-1.5 rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-ink"
-                                >
-                                  <span
-                                    className={`font-bold ${d.retiredAt !== null ? "text-faint line-through" : "text-ink-strong"}`}
-                                  >
-                                    {d.code}
-                                  </span>
+                                <span key={d.id} className="inline-flex items-center gap-1.5 text-sm text-ink">
+                                  <DutyCode code={d.code} tone={d.retiredAt !== null ? "retired" : "default"} />
                                   <span className={d.retiredAt !== null ? "text-mute" : ""}>{d.name}</span>
                                   {d.retiredAt !== null && (
                                     <Badge tone="slate">{t("duties.badges.retired")}</Badge>

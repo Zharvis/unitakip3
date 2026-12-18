@@ -1512,7 +1512,12 @@
       "fairAssignButton": "Atanmamışları adil dağıt",
       "fairAssignTitle": "Mevcut adalet aralığına göre taslakta temizliği olmayan tüm aktif talebelere adil bir temizlik ata",
       "fairAssignDone": "{count, plural, one {# atanmamış talebeye adil temizlik atandı.} other {# atanmamış talebeye adil temizlik atandı.}}",
-      "fairAssignNone": "Bu taslakta tüm aktif talebelerin zaten bir temizliği var."
+      "fairAssignNone": "Bu taslakta tüm aktif talebelerin zaten bir temizliği var.",
+      "published": "{count, plural, =0 {Plan yayımlandı · kimseye bildirim gönderilmedi} other {Plan yayımlandı · # talebeye bildirim gönderildi}}",
+      "fairAssignUndone": "Adil dağıtım geri alındı.",
+      "pickerFairnessColumn": "Bu dönem",
+      "pickerDraftColumn": "Taslakta",
+      "editTitle": "Başlığı düzenle"
     },
     "archive": {
       "title": "Temizlik arşivi",

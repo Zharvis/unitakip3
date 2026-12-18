@@ -24,6 +24,8 @@ import {
   isFairnessWindow,
   parsePlanEditorValues,
   pastRoundPublishedAt,
+  publishedHref,
+  type DutyAssignment,
   type FairnessWindow,
   type PlanEditorValues,
 } from "@/modules/duties/plans-model";
@@ -72,30 +74,50 @@ export async function setDraftStudentDutiesAction(
 
 /**
  * Fairly assigns one active Duty to every active Student currently unassigned in the open draft,
- * using the active Fairness Tally window (`last10` / `last20` / `all`).
+ * using the active Fairness Tally window (`last10` / `last20` / `all`). Returns what it added, so
+ * the editor can offer to undo it (`undoFairAssignAction`).
  */
 export async function fairAssignDraftUnassignedAction(
   draftId: number,
   window: FairnessWindow,
-): Promise<ActionState> {
-  let assignedCount = 0;
+): Promise<ActionState & { added?: DutyAssignment[] }> {
+  let added: DutyAssignment[] = [];
   const res = await runAction(async () => {
     const { supabase } = await requireStaff();
     if (!isFairnessWindow(window)) {
       throw new UserError("errors.invalidSelection");
     }
-    const added = await plans.fairAssignUnassignedDraftStudents(supabase, idArg(draftId), window);
-    assignedCount = added.length;
+    added = await plans.fairAssignUnassignedDraftStudents(supabase, idArg(draftId), window);
     refresh();
   });
   if (res?.error) return res;
-  if (assignedCount === 0) {
+  if (added.length === 0) {
     return { ok: true, notice: { key: "duties.draft.fairAssignNone" } };
   }
   return {
     ok: true,
-    notice: { key: "duties.draft.fairAssignDone", values: { count: assignedCount } },
+    notice: { key: "duties.draft.fairAssignDone", values: { count: added.length } },
+    added,
   };
+}
+
+/** Undoes a fair-assign: removes from the open draft exactly the assignments it added. */
+export async function undoFairAssignAction(
+  draftId: number,
+  added: readonly DutyAssignment[],
+): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    if (!Array.isArray(added)) throw new UserError("errors.invalidSelection");
+    await plans.undoFairAssign(
+      supabase,
+      idArg(draftId),
+      added.map((a) => ({ studentId: idArg(a?.studentId), dutyTypeId: idArg(a?.dutyTypeId) })),
+    );
+    refresh();
+  });
+  if (res?.error) return res;
+  return { ok: true, notice: { key: "duties.draft.fairAssignUndone" } };
 }
 
 /** Discards the open draft Duty plan and returns to /duties. */
@@ -108,14 +130,18 @@ export async function discardDraft(_p: ActionState, form: FormData): Promise<Act
   redirect("/duties");
 }
 
-/** Publishes the open draft Duty plan atomically and redirects to /duties. */
+/**
+ * Publishes the open draft Duty plan atomically and redirects to /duties, which then says it was
+ * published and how many Students were notified (`?published=N`).
+ */
 export async function publishDraft(): Promise<ActionState> {
+  let notified = 0;
   const res = await runAction(async () => {
     const { supabase } = await requireStaff();
-    await plans.publishDutyPlanDraft(supabase);
+    notified = (await plans.publishDutyPlanDraft(supabase)).changedStudents.length;
   });
   if (res?.error) return res;
-  redirect("/duties");
+  redirect(publishedHref(notified));
 }
 
 /**
@@ -238,12 +264,13 @@ export async function scheduleDraftAction(_p: ActionState, form: FormData): Prom
 
 /** Publishes a Planned round now, like publishing the draft, and returns to /duties. */
 export async function publishPlannedRoundNowAction(_p: ActionState, form: FormData): Promise<ActionState> {
+  let notified = 0;
   const res = await runAction(async () => {
     const { supabase } = await requireStaff();
-    await plans.publishPlannedRoundNow(supabase, plannedRoundRef(form));
+    notified = (await plans.publishPlannedRoundNow(supabase, plannedRoundRef(form))).changedStudents.length;
   });
   if (res?.error) return res;
-  redirect("/duties");
+  redirect(publishedHref(notified));
 }
 
 /** Turns a Planned round back into the shared draft and opens it. */

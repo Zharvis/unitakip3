@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import type { I18n } from "@/lib/i18n/core";
 import type { SettingsSectionProps } from "@/modules/registry";
 import { isFacilityAdminRole } from "@/lib/access";
+import { DutyCode } from "../duty-code";
 import { groupByDutyArea } from "../duty-order";
 import * as catalog from "../duty-types";
 import {
@@ -169,7 +170,7 @@ export async function DutiesSettings({ supabase, i18n, viewer }: SettingsSection
                   )}
                 >
                   <EntrySummary>
-                    <Badge tone={retired ? "neutral" : "pine"}>{entry.code}</Badge>
+                    <DutyCode code={entry.code} tone={retired ? "retired" : "default"} />
                     <span className={`font-medium ${retired ? "text-mute" : ""}`}>{entry.name}</span>
                     {retired && <Badge>{t("duties.settings.retired")}</Badge>}
                   </EntrySummary>

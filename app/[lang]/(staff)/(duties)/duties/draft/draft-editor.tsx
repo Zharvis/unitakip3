@@ -7,6 +7,7 @@ import {
   Eye,
   LayoutList,
   LoaderCircle,
+  PenLine,
   Save,
   Scale,
   Send,
@@ -15,6 +16,9 @@ import {
   Trash2,
 } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { usePageAction } from "@/components/page-actions";
+import { Dialog } from "@/components/ui/dialog";
+import { callAction } from "@/lib/call-action";
 import { Toast, type ToastState } from "@/components/toast";
 import { Badge, Card, Notice, btn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
@@ -44,6 +48,7 @@ import {
 import {
   fairAssignDraftUnassignedAction,
   saveDraftTitle,
+  undoFairAssignAction,
 } from "../actions";
 import { CoveragePanel } from "../coverage-panel";
 import { CurrentRoundView } from "../current-round-view";
@@ -110,6 +115,7 @@ export function DraftEditor({
   const [publishOpen, setPublishOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [titleOpen, setTitleOpen] = useState(false);
 
   // Toasts and the save error message.
   const [mutationError, setMutationError] = useState<Message | null>(null);
@@ -120,9 +126,9 @@ export function DraftEditor({
   const cellButtonRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
 
   const pushToast = useCallback(
-    (tone: ToastState["tone"], msg: Message) => {
+    (tone: ToastState["tone"], msg: Message, onUndo?: () => void) => {
       toastIdRef.current += 1;
-      setToast({ id: toastIdRef.current, tone, text: t.message(msg) });
+      setToast({ id: toastIdRef.current, tone, text: t.message(msg), onUndo });
     },
     [t],
   );
@@ -294,24 +300,34 @@ export function DraftEditor({
     commitStudentDuties(studentId, []);
   };
 
-  const handleFairAssignUnassigned = () => {
-    if (
-      unassignedActiveCount === 0 ||
-      !hasActiveDutyTypes ||
-      fairAssignPending ||
-      pendingEdits.hasPendingEdits
-    ) {
-      return;
-    }
-    handleClosePicker(false);
-    setMutationError(null);
+  const fairAssignDisabled =
+    unassignedActiveCount === 0 || !hasActiveDutyTypes || fairAssignPending || pendingEdits.hasPendingEdits;
+
+  // Takes back exactly what one fair-assign added (the toast's Undo).
+  const undoFairAssign = (added: NonNullable<Awaited<ReturnType<typeof fairAssignDraftUnassignedAction>>["added"]>) => {
     startFairAssignTransition(async () => {
-      const res = await fairAssignDraftUnassignedAction(draft.id, ws.fairnessWindow);
+      const res = await callAction(() => undoFairAssignAction(draft.id, added));
       if (res?.error) {
         setMutationError(res.error);
         pushErrorToast(res.error);
       } else if (res?.notice) {
         pushToast("ok", res.notice);
+      }
+    });
+  };
+
+  const handleFairAssignUnassigned = () => {
+    if (fairAssignDisabled) return;
+    handleClosePicker(false);
+    setMutationError(null);
+    startFairAssignTransition(async () => {
+      const res = await callAction(() => fairAssignDraftUnassignedAction(draft.id, ws.fairnessWindow));
+      if (res?.error) {
+        setMutationError(res.error);
+        pushErrorToast(res.error);
+      } else if (res?.notice) {
+        const added = res.added;
+        pushToast("ok", res.notice, added?.length ? () => undoFairAssign(added) : undefined);
       }
     });
   };
@@ -337,6 +353,47 @@ export function DraftEditor({
     if (!ws.isFairnessPinned) ws.setFairnessOpen(false);
     setCoverageDrawerOpen(true);
   };
+
+  // On a phone the draft's secondary actions live in the page actions menu; Publish stays in place.
+  usePageAction(
+    fairAssignDisabled
+      ? null
+      : { key: "fairAssign", label: t("duties.draft.fairAssignButton"), icon: <Sparkles />, order: 0, run: handleFairAssignUnassigned },
+  );
+  usePageAction({ key: "coverage", label: t("duties.coverage.openButton"), icon: <LayoutList />, order: 1, run: handleOpenCoverageDrawer });
+  usePageAction({ key: "fairness", label: t("duties.fairness.openButton"), icon: <Scale />, order: 2, run: handleToggleFairness });
+  usePageAction({ key: "preview", label: t("duties.draft.previewButton"), icon: <Eye />, order: 3, run: handleOpenPreview });
+  usePageAction({ key: "title", label: t("duties.draft.editTitle"), icon: <PenLine />, order: 5, run: () => setTitleOpen(true) });
+  usePageAction(
+    publishSummary.canPublish
+      ? { key: "schedule", label: t("duties.planned.schedule"), icon: <CalendarClock />, order: 6, run: () => setScheduleOpen(true) }
+      : null,
+  );
+  usePageAction({ key: "discard", label: t("duties.draft.discard"), icon: <Trash2 />, order: 7, run: () => setDiscardOpen(true) });
+
+  const titleForm = (onSaved?: () => void) => (
+    <ActionForm
+      key={draft.title ?? ""}
+      action={saveDraftTitle}
+      onSuccess={onSaved}
+      className="flex min-w-0 flex-1 flex-wrap items-end gap-2"
+    >
+      <input type="hidden" name="draftId" value={draft.id} />
+      <Field className="flex-1 sm:max-w-sm">
+        <FieldLabel>{t("duties.draft.planTitle")}</FieldLabel>
+        <Input
+          name="title"
+          maxLength={DUTY_PLAN_TITLE_MAX}
+          defaultValue={draft.title ?? ""}
+          placeholder={t("duties.draft.planTitlePlaceholder")}
+        />
+      </Field>
+      <SubmitButton variant="secondary">
+        <Save aria-hidden />
+        {t("common.save")}
+      </SubmitButton>
+    </ActionForm>
+  );
 
   const renderDraftCell = (row: RoundMatrixRow, cell: RoundMatrixCell, rowIndex: number) => {
     const studentId = row.student.id;
@@ -420,35 +477,20 @@ export function DraftEditor({
         />
       )}
 
-      {/* Title editor + Discard / Publish bar */}
-      <Card className="print:hidden">
+      {/* Title editor + Discard / Publish bar; on a phone only the title and Publish, the rest in the page actions */}
+      <Card className="print:hidden max-md:px-4 max-md:py-2.5">
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <ActionForm
-              key={draft.title ?? ""}
-              action={saveDraftTitle}
-              className="flex min-w-0 flex-1 flex-wrap items-end gap-2"
-            >
-              <input type="hidden" name="draftId" value={draft.id} />
-              <Field className="flex-1 sm:max-w-sm">
-                <FieldLabel>{t("duties.draft.planTitle")}</FieldLabel>
-                <Input
-                  name="title"
-                  maxLength={DUTY_PLAN_TITLE_MAX}
-                  defaultValue={draft.title ?? ""}
-                  placeholder={t("duties.draft.planTitlePlaceholder")}
-                />
-              </Field>
-              <SubmitButton variant="secondary">
-                <Save aria-hidden />
-                {t("common.save")}
-              </SubmitButton>
-            </ActionForm>
+          <div className="flex items-center justify-between gap-3 sm:items-end">
+            <div className="flex min-w-0 flex-1 max-md:hidden">{titleForm()}</div>
+            <p className="min-w-0 flex-1 truncate text-sm font-bold text-ink-strong md:hidden">
+              {draft.title || t("duties.badges.draft")}
+            </p>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <Button
                 onClick={() => setDiscardOpen(true)}
                 variant="danger"
+                className="max-md:hidden"
               >
                 <Trash2 aria-hidden />
                 {t("duties.draft.discard")}
@@ -457,6 +499,7 @@ export function DraftEditor({
                 disabled={!publishSummary.canPublish}
                 onClick={() => setScheduleOpen(true)}
                 variant="secondary"
+                className="max-md:hidden"
               >
                 <CalendarClock aria-hidden />
                 {t("duties.planned.schedule")}
@@ -472,11 +515,20 @@ export function DraftEditor({
             </div>
           </div>
 
-          <p className="text-xs text-mute">
+          <p className="text-xs text-mute max-md:hidden">
             {t("duties.draft.sharedHint")} {t("duties.draft.titleFallbackHint")}
           </p>
         </div>
       </Card>
+
+      {titleOpen && (
+        <Dialog title={t("duties.draft.editTitle")} onClose={() => setTitleOpen(false)} swipeToClose>
+          <div className="flex flex-col gap-3">
+            {titleForm(() => setTitleOpen(false))}
+            <p className="text-xs text-mute">{t("duties.draft.titleFallbackHint")}</p>
+          </div>
+        </Dialog>
+      )}
 
       {!hasActiveDutyTypes && (
         <Card className="print:hidden">
@@ -507,6 +559,7 @@ export function DraftEditor({
         onUnassignedOnlyChange={ws.setUnassignedOnly}
         showInactive={ws.showInactive}
         onShowInactiveChange={ws.setShowInactive}
+        phoneMenu
         actions={
           <>
             {/* Mobile/tablet on-demand Coverage drawer trigger (desktop has permanent sidebar) */}
@@ -527,12 +580,7 @@ export function DraftEditor({
             <Tip label={t("duties.draft.fairAssignTitle")} describe>
               <Button
                 onClick={handleFairAssignUnassigned}
-                disabled={
-                  unassignedActiveCount === 0 ||
-                  !hasActiveDutyTypes ||
-                  fairAssignPending ||
-                  pendingEdits.hasPendingEdits
-                }
+                disabled={fairAssignDisabled}
                 variant="secondary"
               >
                 {fairAssignPending ? (

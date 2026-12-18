@@ -2,6 +2,7 @@
 
 import { Search } from "lucide-react";
 import { GroupFilterSelect } from "@/components/group-filter-select";
+import { PageFilters } from "@/components/page-actions";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import type { GroupKind } from "@/lib/group-kind";
@@ -32,7 +33,9 @@ export function DutiesGroupFilter({
  * - Shared filters: Group/Club select, locale-aware Student name search, "Unassigned only",
  *   and optional "Show inactive" toggle
  * - Optional trailing actions slot (e.g. Coverage, Fairness, and Preview drawer triggers)
- * `/duties` keeps the same filters behind a button instead (`DutiesFilters`).
+ * With `phoneMenu`, below `md` the actions hide (the page registers them as page actions) and the
+ * filters move behind a "Filters" page action. `/duties` keeps the same filters behind a button
+ * instead (`DutiesFilters`).
  */
 export function DutiesToolbar({
   groups,
@@ -46,30 +49,42 @@ export function DutiesToolbar({
   onShowInactiveChange,
   leadingSlot,
   actions,
+  phoneMenu = false,
 }: DutiesFilterProps & {
   leadingSlot?: React.ReactNode;
   actions?: React.ReactNode;
+  phoneMenu?: boolean;
 }) {
+  const { t } = useI18n();
+  const fields = (
+    <DutiesFilterFields
+      groups={groups}
+      groupId={groupId}
+      onGroupChange={onGroupChange}
+      search={search}
+      onSearchChange={onSearchChange}
+      unassignedOnly={unassignedOnly}
+      onUnassignedOnlyChange={onUnassignedOnlyChange}
+      showInactive={showInactive}
+      onShowInactiveChange={onShowInactiveChange}
+    />
+  );
   return (
     <div className="flex flex-col gap-3 print:hidden">
       {(leadingSlot || actions) && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className={`flex flex-wrap items-center justify-between gap-2 ${phoneMenu && !leadingSlot ? "max-md:hidden" : ""}`}>
           <div className="flex flex-wrap items-center gap-2">{leadingSlot}</div>
-          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+          <div className={`flex flex-wrap items-center gap-2 ${phoneMenu ? "max-md:hidden" : ""}`}>{actions}</div>
         </div>
       )}
 
-      <DutiesFilterFields
-        groups={groups}
-        groupId={groupId}
-        onGroupChange={onGroupChange}
-        search={search}
-        onSearchChange={onSearchChange}
-        unassignedOnly={unassignedOnly}
-        onUnassignedOnlyChange={onUnassignedOnlyChange}
-        showInactive={showInactive}
-        onShowInactiveChange={onShowInactiveChange}
-      />
+      {phoneMenu ? (
+        <PageFilters label={t("duties.filters.open")} order={4}>
+          {fields}
+        </PageFilters>
+      ) : (
+        fields
+      )}
     </div>
   );
 }

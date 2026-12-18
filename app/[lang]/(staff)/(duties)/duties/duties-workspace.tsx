@@ -16,7 +16,8 @@ import { DutiesFilters } from "./duties-filters";
 
 /**
  * Staff `/duties`: the Current round readout of the active round (the newest round when none is
- * active). The Round matrix lives on `/duties/archive`; the Fairness tally on `/duties/draft`.
+ * active). The Round matrix lives on `/duties/archive`; the Fairness tally on `/duties/draft`. The
+ * page's header already names the active plan, so its sheet repeats the title only in print.
  */
 export function DutiesWorkspace({
   rounds,
@@ -53,7 +54,8 @@ export function DutiesWorkspace({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-end gap-2 print:hidden">
+      {/* Filters and Print: icon buttons from `md` up, page actions on a phone (the dialog is the filters' own). */}
+      <div className="flex justify-end gap-2 print:hidden max-md:contents">
         <DutiesFilters
           groups={groups}
           groupId={groupId}
@@ -74,6 +76,7 @@ export function DutiesWorkspace({
           students={students}
           groups={groups}
           filter={filter}
+          headingPrintOnly={source.kind === "active"}
         />
       ) : (
         <Card>

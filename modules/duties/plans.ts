@@ -813,6 +813,32 @@ export async function fairAssignUnassignedDraftStudents(
   return planned;
 }
 
+/**
+ * Undoes a fair-assign on the open draft: removes exactly the assignments it added. A Duty given
+ * to one of those Students since stays, and an assignment already changed away is left alone.
+ */
+export async function undoFairAssign(
+  supabase: Supabase,
+  draftId: number,
+  added: readonly DutyAssignment[],
+): Promise<void> {
+  const validDraftId = idArg(draftId);
+  const pairs = added.map((a) => ({ studentId: idArg(a.studentId), dutyTypeId: idArg(a.dutyTypeId) }));
+  const { data: staff } = check(await supabase.rpc("is_staff"));
+  if (!staff) throw new UserError("errors.forbidden");
+
+  const draft = await draftPlanMeta(supabase);
+  if (!draft || draft.id !== validDraftId) throw new UserError("duties.errors.noDraft");
+  if (pairs.length === 0) return;
+
+  const { error } = await supabase
+    .from("duty_assignments")
+    .delete()
+    .eq("duty_plan_id", validDraftId)
+    .or(pairs.map((p) => `and(student_id.eq.${p.studentId},duty_type_id.eq.${p.dutyTypeId})`).join(","));
+  throwFor(error, { "22023": "duties.errors.noDraft" });
+}
+
 /** Discards the open draft Duty plan cleanly without touching the active plan. */
 export async function discardDutyPlanDraft(supabase: Supabase, draftId: number): Promise<void> {
   const { data, error } = await supabase

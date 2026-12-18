@@ -10,12 +10,13 @@ import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
-import { formatRoundTitle } from "@/modules/duties/plans-model";
+import { formatRoundTitle, publishedNotifiedCount } from "@/modules/duties/plans-model";
 import { ArchiveCard } from "@/modules/duties/archive-card";
 import { PlannedCard } from "@/modules/duties/planned-card";
 import { startDraft } from "./actions";
 import { StartRoundButton, StartRoundPageAction } from "./start-round-button";
 import { DutiesWorkspace } from "./duties-workspace";
+import { PublishedToast } from "./published-toast";
 import { DUTY_TYPES_HREF } from "@/modules/duties/links";
 
 export const generateMetadata = pageTitle("duties.active.title");
@@ -23,12 +24,15 @@ export const generateMetadata = pageTitle("duties.active.title");
 /**
  * Staff Duties page (`/duties`): the Current round readout of the active round, with the shared
  * draft banner and Start new round / Copy active plan actions at the top. The Round matrix of every
- * round is on `/duties/archive`.
+ * round is on `/duties/archive`. A publish lands here with `?published=N` and is confirmed in a toast.
  */
-export default async function DutiesPage() {
+export default async function DutiesPage({ searchParams }: PageProps<"/[lang]/duties">) {
   const { t } = await getI18n();
   return (
     <>
+      <Suspense fallback={null}>
+        <PublishedNotice searchParams={searchParams} />
+      </Suspense>
       <div className="print:hidden">
         <PageHeader title={t("duties.active.title")} />
       </div>
@@ -41,6 +45,12 @@ export default async function DutiesPage() {
       </Suspense>
     </>
   );
+}
+
+/** "Plan published · N students notified", when a publish just landed here. */
+async function PublishedNotice({ searchParams }: Pick<PageProps<"/[lang]/duties">, "searchParams">) {
+  const notifiedCount = publishedNotifiedCount((await searchParams).published);
+  return notifiedCount === null ? null : <PublishedToast notifiedCount={notifiedCount} />;
 }
 
 async function DutiesSection() {
@@ -70,7 +80,7 @@ async function DutiesSection() {
         ]}
       />
       {/* Outside the card below, which is hidden on a phone: the floating button's failure toast must show. */}
-      {!draft && <StartRoundPageAction />}
+      {!draft && <StartRoundPageAction copyFromPlanId={activeRound?.plan.id} />}
       {/* Open-draft status banner OR active round header + Start new round / Copy active actions */}
       <div className="flex flex-col gap-4 print:hidden">
         {draft ? (
@@ -129,8 +139,8 @@ async function DutiesSection() {
                 )}
               </div>
 
-              {/* On a phone, Start new round is a page action. */}
-              <div className={`flex flex-wrap items-center gap-2 ${activeRound ? "" : "max-md:hidden"}`}>
+              {/* On a phone, Start new round and Copy active plan are page actions. */}
+              <div className="flex flex-wrap items-center gap-2 max-md:hidden">
                 <StartRoundButton />
                 {activeRound && (
                   <ActionForm action={startDraft}>

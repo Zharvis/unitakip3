@@ -1512,7 +1512,12 @@
       "fairAssignButton": "Unbesetzte fair zuteilen",
       "fairAssignTitle": "Allen aktiven Studenten ohne Entwurfsdienst anhand des aktuellen Fairness-Zeitraums fair einen Dienst zuteilen",
       "fairAssignDone": "{count, plural, one {# unbesetzter Student wurde fair zugeteilt.} other {# unbesetzte Studenten wurden fair zugeteilt.}}",
-      "fairAssignNone": "Alle aktiven Studenten haben in diesem Entwurf bereits einen Dienst."
+      "fairAssignNone": "Alle aktiven Studenten haben in diesem Entwurf bereits einen Dienst.",
+      "published": "{count, plural, =0 {Plan veröffentlicht · niemand benachrichtigt} one {Plan veröffentlicht · # Student benachrichtigt} other {Plan veröffentlicht · # Studenten benachrichtigt}}",
+      "fairAssignUndone": "Faire Zuteilung rückgängig gemacht.",
+      "pickerFairnessColumn": "Dieser Zeitraum",
+      "pickerDraftColumn": "Im Entwurf",
+      "editTitle": "Titel bearbeiten"
     },
     "archive": {
       "title": "Dienstarchiv",

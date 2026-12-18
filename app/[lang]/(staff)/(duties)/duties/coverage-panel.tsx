@@ -6,6 +6,7 @@ import { Badge, Empty, btn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import { useI18n } from "@/lib/i18n/client";
+import { DutyCode } from "@/modules/duties/duty-code";
 import { groupByDutyArea } from "@/modules/duties/duty-order";
 import type { CoverageSummary } from "@/modules/duties/workspace-model";
 import { Tip } from "@/components/ui/tooltip";
@@ -76,17 +77,10 @@ export function CoveragePanel({
                   : "hover:bg-surface-hover"
               }`}
             >
-              <span
-                className={`inline-flex min-w-10 shrink-0 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold ${
-                  isHighlighted
-                    ? "bg-pine text-on-pine"
-                    : row.isUnassigned
-                      ? "bg-warn-soft text-warn"
-                      : "bg-sunken text-ink-strong"
-                }`}
-              >
-                {row.dutyType.code}
-              </span>
+              <DutyCode
+                code={row.dutyType.code}
+                tone={isHighlighted ? "selected" : row.isUnassigned ? "unassigned" : "default"}
+              />
 
               <span
                 className={`min-w-0 flex-1 truncate text-sm ${
