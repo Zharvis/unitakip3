@@ -84,7 +84,10 @@ lower case (`schedules`, `attendance`, …).
 - Core tests: `supabase/tests/*.test.sql`. A Module's tests: `supabase/tests/<id>/*.test.sql`
   (Schedules: `supabase/tests/schedules/`).
 - `pnpm test:db` runs the Core's files first, then each Module folder. The filter matches the path,
-  so `pnpm test:db schedules/` runs one Module and `pnpm test:db uni_day` one file.
+  so `pnpm test:db schedules/` runs one Module and `pnpm test:db uni_day` one file. It stops at the
+  first failing file; `pnpm test:db --keep-going` runs them all and lists the failures.
+- Tests run against the seeded database (`supabase/seed.sql`; CI loads it too), which has two
+  Facilities: owner-level reads scope to `pg_temp.default_facility_id()`.
 - `supabase/tests/helpers.sql` is loaded before every file, Core or Module.
 - `pnpm test:db` loads `.env.test.local` from the checkout root and falls back to the main
   checkout's `.env.test.local` in a linked git worktree.
