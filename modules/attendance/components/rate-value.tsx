@@ -33,7 +33,7 @@ export function RateValue({
 }) {
   if (value === null) {
     return (
-      <Tip label={t("attendance.report.noRate")} describe>
+      <Tip label={t("attendance.report.noRate")} describe plain>
         <span className={`text-mute ${className}`}>
           <span aria-hidden>—</span>
           <span className="sr-only">{t("attendance.report.noRate")}</span>
@@ -43,7 +43,7 @@ export function RateValue({
   }
   const shown = band(value, levels);
   return (
-    <Tip label={counted === undefined ? undefined : t("attendance.report.rateValue", { rate: value / 100, counted })} describe>
+    <Tip label={counted === undefined ? undefined : t("attendance.report.rateValue", { rate: value / 100, counted })} describe plain>
       <span
         className={`inline-flex shrink-0 items-center justify-center rounded-full py-0.5 font-semibold whitespace-nowrap tabular-nums ${
           compact ? "w-[3.5em] sm:w-[4.25em]" : "w-[4.25em]"

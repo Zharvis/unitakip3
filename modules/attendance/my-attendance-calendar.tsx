@@ -70,7 +70,7 @@ function CalendarPart({ data, ctx: { i18n } }: { data: Calendar; ctx: StudentHom
           {data.days.map(({ day, marks }) => {
             const tip = marks.map((rc) => `${f.time(rc.startedAt)} ${rc.title}: ${rc.mark.code} ${rc.mark.name}`).join("\n");
             return (
-              <Tip key={day} label={tip} describe>
+              <Tip key={day} label={tip} describe plain>
                 <span
                   className={`flex aspect-square min-w-0 flex-col items-center justify-between rounded-md bg-sunken p-1 ${
                     day === data.to ? "ring-2 ring-pine" : ""
