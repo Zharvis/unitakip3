@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Archive, ArrowLeft, Copy, Plus } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { DetailSkeleton } from "@/components/skeleton";
+import { DetailSkeleton, ListSkeleton } from "@/components/skeleton";
 import { Card, Empty, PageHeader, backLink, btn } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getGroups } from "@/lib/groups";
@@ -14,6 +14,7 @@ import * as cycles from "@/lib/cycles-server";
 import { localDayKey } from "@/lib/time";
 import { startDraft } from "../actions";
 import { DraftEditor } from "./draft-editor";
+import { PlannedSection } from "./planned-section";
 
 export const generateMetadata = pageTitle("duties.draft.title");
 
@@ -21,7 +22,8 @@ export const generateMetadata = pageTitle("duties.draft.title");
  * Shared matrix-first draft Duty plan editor (`/duties/draft`, Spec #147, Ticket #152).
  * Any Staff member edits the optional title and assigns/clears active Students directly in the
  * Round Matrix's Draft column with immediate atomic save, live Coverage & Fairness views, and
- * Current Round preview before discarding or publishing atomically.
+ * draft preview before discarding, scheduling or publishing atomically. Below it, the
+ * Scheduled publishing section lists the Scheduled plans (ADR 0018).
  */
 export default async function DraftDutyPlanPage() {
   const { t } = await getI18n();
@@ -43,6 +45,9 @@ export default async function DraftDutyPlanPage() {
       </div>
       <Suspense fallback={<DetailSkeleton label={t("common.loading")} />}>
         <DraftSection />
+      </Suspense>
+      <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={2} />}>
+        <PlannedSection />
       </Suspense>
     </>
   );

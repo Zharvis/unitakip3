@@ -27,10 +27,10 @@ beforeEach(() => void (sent.length = 0));
 const props = { planId: 42, expectedUpdatedAt: "2099-01-01T10:00:00Z", roundTitle: "March" };
 
 test.each([
-  ["Publish now", "Publish this round now?", "Publish now", "publishNow"],
+  ["Publish now", "Publish this plan now?", "Publish now", "publishNow"],
   ["Back to draft", "Back to draft", "Back to draft", "unschedule"],
-  ["Delete", "Delete this planned round?", "Delete round", "delete"],
-])("%s asks first, then sends the round and the time it was loaded", async (open, title, confirm, action) => {
+  ["Delete", "Delete this plan?", "Delete plan", "delete"],
+])("%s asks first, then sends the plan and the time it was loaded", async (open, title, confirm, action) => {
   const user = userEvent.setup();
   render(<PlannedRoundActions {...props} draftOpen={false} />);
   await user.click(screen.getByRole("button", { name: open }));

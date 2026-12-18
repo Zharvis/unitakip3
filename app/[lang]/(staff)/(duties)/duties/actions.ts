@@ -221,7 +221,9 @@ function plannedRoundRef(form: FormData) {
 
 /**
  * Schedules the open draft as a Planned round (ADR 0018) at the dialog's facility-local
- * `publishAt` (`YYYY-MM-DDTHH:mm`), then opens the Planned rounds page.
+ * `publishAt` (`YYYY-MM-DDTHH:mm`), then reloads the Taslak page, its Scheduled publishing section
+ * now listing it. No `#planned` here: a redirect to the page it came from with only a new hash is a
+ * hash change to the router, which would keep the stale draft on screen.
  */
 export async function scheduleDraftAction(_p: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
@@ -231,7 +233,7 @@ export async function scheduleDraftAction(_p: ActionState, form: FormData): Prom
     await plans.schedulePlannedRound(supabase, { publishAt: pastRoundPublishedAt(day, time) });
   });
   if (res?.error) return res;
-  redirect("/duties/planned");
+  redirect("/duties/draft");
 }
 
 /** Publishes a Planned round now, like publishing the draft, and returns to /duties. */
@@ -254,14 +256,14 @@ export async function unschedulePlannedRoundAction(_p: ActionState, form: FormDa
   redirect("/duties/draft");
 }
 
-/** Deletes a Planned round after its confirmation popup and returns to the Planned rounds page. */
+/** Deletes a Planned round after its confirmation popup and returns to the Taslak page's Scheduled publishing section. */
 export async function deletePlannedRoundAction(_p: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
     const { supabase } = await requireStaff();
     await plans.deletePlannedRound(supabase, plannedRoundRef(form));
   });
   if (res?.error) return res;
-  redirect("/duties/planned");
+  redirect("/duties/draft#planned");
 }
 
 /**

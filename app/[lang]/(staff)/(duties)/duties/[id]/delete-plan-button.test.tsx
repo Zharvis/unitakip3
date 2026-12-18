@@ -20,10 +20,10 @@ beforeEach(() => void (sent.length = 0));
 
 async function open() {
   const user = userEvent.setup();
-  render(<DeletePlanButton planId={42} expectedUpdatedAt="2026-12-01T10:00:00Z" roundTitle="Round 3" />);
+  render(<DeletePlanButton planId={42} expectedUpdatedAt="2026-12-01T10:00:00Z" roundTitle="#3" />);
   const opener = screen.getByRole("button", { name: "Delete" });
   await user.click(opener);
-  const dialog = await screen.findByRole("dialog", { name: "Delete this round?" });
+  const dialog = await screen.findByRole("dialog", { name: "Delete this plan?" });
   return { user, opener, dialog };
 }
 
@@ -32,7 +32,7 @@ test.each<[string, (user: UserEvent) => Promise<void>]>([
   ["Escape", (user) => user.keyboard("{Escape}")],
 ])("%s closes the question without deleting, with focus back on Delete", async (_, dismiss) => {
   const { user, opener, dialog } = await open();
-  expect(dialog.textContent).toContain("Round 3");
+  expect(dialog.textContent).toContain("#3");
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" })));
 
   await dismiss(user);
@@ -43,7 +43,7 @@ test.each<[string, (user: UserEvent) => Promise<void>]>([
 
 test("confirming sends the plan and the time it was loaded; a refusal shows in the dialog", async () => {
   const { user } = await open();
-  await user.click(screen.getByRole("button", { name: "Delete round" }));
+  await user.click(screen.getByRole("button", { name: "Delete plan" }));
 
   expect((await screen.findByRole("alert")).textContent).toBe("Someone else changed this duty plan after you opened it. Reload the page and try again.");
   expect(sent).toEqual([{ planId: "42", expectedUpdatedAt: "2026-12-01T10:00:00Z" }]);

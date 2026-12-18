@@ -1,5 +1,7 @@
 # Planned rounds publish themselves
 
+> Since #335 the interface calls a Planned round a **Scheduled plan** (`docs/CONTEXT.md`) and never says "round"; Scheduled plans are listed in the Draft page's Scheduled publishing section instead of a page of their own.
+
 A Duty plan used to become active only when staff pressed Publish on the shared draft, so a round
 could never be prepared ahead for an upcoming Cycle without someone publishing it on the day. Staff can
 now turn the shared draft into a **Planned round** with a publish time, line up any number of them,

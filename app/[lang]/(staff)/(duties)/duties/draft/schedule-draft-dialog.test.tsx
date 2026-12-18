@@ -32,6 +32,6 @@ test("picking a Cycle schedules the draft for midnight on its first day; a refus
   await user.click(await screen.findByRole("option", { name: "01/02/2099 – 28/02/2099" }));
   await user.click(screen.getByRole("button", { name: "Schedule" }));
 
-  expect((await screen.findByRole("alert")).textContent).toBe("Another Planned round already publishes at this time.");
+  expect((await screen.findByRole("alert")).textContent).toBe("Another plan is already scheduled to publish at this time.");
   expect(sent).toEqual([{ publishAt: "2099-02-01T00:00" }]);
 });

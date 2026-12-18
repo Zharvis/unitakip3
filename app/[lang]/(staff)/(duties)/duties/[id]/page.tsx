@@ -152,7 +152,7 @@ async function PlannedRoundSection({
 
   return (
     <div className="flex flex-col gap-4">
-      <BackLink href="/duties/planned" label={t("duties.planned.back")} />
+      <BackLink href="/duties/draft#planned" label={t("duties.planned.back")} />
       <PageHeader title={planTitle}>
         <Badge tone="info">{t("duties.badges.planned")}</Badge>
       </PageHeader>
