@@ -10,7 +10,11 @@ import {
 import { btn } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
 
-/** Where a toaster's toasts show: bottom centre of the screen, one over the other. */
+/**
+ * Where a toaster's toasts show: bottom centre of the screen, one over the other. The region spans the
+ * width and centres its cards itself, so it drops the `translate: -50%` ui-sdk adds for `align="center"`,
+ * which would push it half off the screen. On phones it sits above the floating tab bar.
+ */
 export function ToastRegion({ className, ...props }: React.ComponentProps<typeof UiToastRegion>) {
   return (
     <UiToastRegion
@@ -18,7 +22,7 @@ export function ToastRegion({ className, ...props }: React.ComponentProps<typeof
       align="center"
       {...props}
       className={cx(
-        "pointer-events-none fixed inset-x-0 top-auto bottom-[calc(1.5rem+env(safe-area-inset-bottom))] m-0 block w-auto max-w-none overflow-visible border-0 bg-transparent p-0 px-4 text-ink print:hidden [&>ol]:grid [&>ol]:justify-items-center",
+        "pointer-events-none fixed inset-x-0 top-auto bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] m-0 block w-auto translate-none max-w-none overflow-visible border-0 bg-transparent p-0 px-4 text-ink print:hidden [&>ol]:grid [&>ol]:justify-items-center",
         className,
       )}
     />
