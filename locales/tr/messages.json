@@ -330,6 +330,9 @@
     "memberCount": "{count, plural, other {# üye}}",
     "entryCount": "{count, plural, =0 {Aktif plan yok} other {# kayıt}}",
     "archivedCount": "{count, plural, other {# arşivlenmiş plan}}",
+    "onDayAt": "{day} {time}",
+    "nextSession": "{when} · {location}",
+    "nextSessionLabel": "Sonraki etkinlik",
     "weeklyPlan": "Haftalık plan",
     "noEntries": "Henüz aktif plan kaydı yok.",
     "archives": {
@@ -406,6 +409,14 @@
     "onBadge": "Açık",
     "version": "Sürüm",
     "holidayNote": "Plansız bir kapanış için açın; planlı tatiller aşağıdaki tatil dönemlerine girilir. Açıkken tüm talebelerin üniversite planları duraklatılır; talebeler grup etkinliklerinde veya yurtta görünür. İzinler yine geçerlidir.",
+    "holidayModeSwitch": {
+      "onTitle": "Tatil modu açılsın mı?",
+      "onText": "Siz kapatana kadar tüm talebelerin üniversite planları ve yol süreleri duraklatılır; talebeler grup etkinliklerinde veya yurtta görünür. İzinler yine geçerlidir.",
+      "onConfirm": "Aç",
+      "offTitle": "Tatil modu kapatılsın mı?",
+      "offText": "Üniversite planları panoda ve Haftam sayfasında yeniden geçerli olur; tatil dönemlerinde duraklatılmış kalır.",
+      "offConfirm": "Kapat"
+    },
     "appearance": "Görünüm",
     "appearanceNote": "Açık, koyu ya da cihazınızla aynı. Bu cihazda kaydedilir.",
     "account": "Hesap",
@@ -482,7 +493,6 @@
     "moveUp": "Yukarı taşı",
     "moveDown": "Aşağı taşı",
     "holidays": "Tatiller",
-    "onOption": "Açık",
     "offOption": "Kapalı",
     "uniPlans": "Üniversite planları"
   },

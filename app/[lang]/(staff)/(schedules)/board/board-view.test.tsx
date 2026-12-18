@@ -150,3 +150,14 @@ test("without a search the board shows no query", () => {
 
   expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
 });
+
+test("while Holiday mode is on, the board says so in a notice that links to Holidays", () => {
+  const { rerender } = render(board());
+  expect(screen.queryByText(/Holiday mode/)).toBeNull();
+
+  rerender(board({ holidayMode: { period: null, manual: true } }));
+  const notice = screen.getByText(/Holiday mode: uni plans paused/).closest("[role=status]")!;
+  expect(notice).toBeTruthy();
+  const link = notice.querySelector("a")!;
+  expect([link.textContent, link.getAttribute("href")]).toEqual(["Holidays", "/administration/schedules#holidays"]);
+});

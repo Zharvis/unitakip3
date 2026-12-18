@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Plus } from "lucide-react";
+import { CalendarClock, Plus } from "lucide-react";
 import { isFacilityAdminRole } from "@/lib/access";
 import { requireStaff } from "@/lib/auth";
 import * as groups from "@/lib/groups";
@@ -12,7 +12,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { DEFAULT_GROUP_COLOR } from "@/lib/color-swatches";
 import { TilesSkeleton } from "@/components/skeleton";
-import { groupSummaries } from "@/modules/registry";
+import { groupNextSessions, groupSummaries } from "@/modules/registry";
 import { createGroup } from "./actions";
 import { KIND, type GroupKind } from "@/lib/group-kind";
 
@@ -64,11 +64,11 @@ async function GroupList({ kind }: { kind: GroupKind }) {
   const [{ supabase }, i18n] = await Promise.all([requireStaff(), getI18n()]);
   const { t } = i18n;
   const items = await groups.list(supabase, kind);
-  const summaries = await groupSummaries(
-    supabase,
-    i18n,
-    items.map((g) => g.id),
-  );
+  const ids = items.map((g) => g.id);
+  const [summaries, nextSessions] = await Promise.all([
+    groupSummaries(supabase, i18n, ids),
+    groupNextSessions(supabase, i18n, ids),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -78,6 +78,7 @@ async function GroupList({ kind }: { kind: GroupKind }) {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((g) => {
             const parts = [t("groups.memberCount", { count: g.memberCount }), ...(summaries.get(g.id) ?? [])];
+            const next = nextSessions.get(g.id);
             return (
               <Link
                 key={g.id}
@@ -90,6 +91,13 @@ async function GroupList({ kind }: { kind: GroupKind }) {
                   {g.name}
                 </div>
                 {g.description && <p className="mt-1 text-sm text-mute">{g.description}</p>}
+                {next && (
+                  <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-ink">
+                    <CalendarClock aria-hidden className="size-4 shrink-0 text-mute" />
+                    <span className="sr-only">{t("groups.nextSessionLabel")}: </span>
+                    {next}
+                  </p>
+                )}
                 <p className="mt-2 text-xs font-semibold text-mute">{parts.join(" · ")}</p>
               </Link>
             );

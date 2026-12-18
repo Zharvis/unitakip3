@@ -360,13 +360,14 @@ describe("Area tab rows", () => {
 describe("registry composition", () => {
   it("collects each optional contribution from the Modules that have it, in registry order", () => {
     const ids = (entries: readonly { module: { id: string } }[]) => entries.map((e) => e.module.id);
-    const having = (hook: "studentBadges" | "groupSummaries" | "attention") => registry.filter((e) => e[hook]).map((e) => e.manifest.id);
+    const having = (hook: "studentBadges" | "groupSummaries" | "groupNextSessions" | "attention") => registry.filter((e) => e[hook]).map((e) => e.manifest.id);
     expect({
       settingsSections: ids(settingsSections),
       groupPanels: ids(groupPanels),
       studentPanels: ids(studentPanels),
       studentBadges: having("studentBadges"),
       groupSummaries: having("groupSummaries"),
+      groupNextSessions: having("groupNextSessions"),
       attention: having("attention"),
     }).toEqual({
       settingsSections: ["schedules", "attendance", "duties"],
@@ -374,6 +375,7 @@ describe("registry composition", () => {
       studentPanels: ["schedules", "attendance", "duties"],
       studentBadges: ["schedules"],
       groupSummaries: ["schedules"],
+      groupNextSessions: ["schedules"],
       attention: ["schedules", "attendance", "duties"],
     });
   });

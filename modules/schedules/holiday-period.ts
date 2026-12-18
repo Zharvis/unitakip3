@@ -61,7 +61,7 @@ export function holidayPeriodLabel({ t, f }: Pick<I18n, "t" | "f">, period: Omit
 const HOLIDAY_MODE_TEXT = {
   /** The badge on a student's pages. */
   badge: { manual: "common.holidayModeOn", period: "common.holidayPeriodOn", both: "common.holidayPeriodAndModeOn" },
-  /** The board's badge. */
+  /** The Live board's notice, and staff Home's. */
   board: { manual: "board.holidayMode", period: "board.holidayPeriod", both: "board.holidayPeriodAndMode" },
   /** The note on a Student account's pages. */
   note: { manual: "myWeek.pausedHoliday", period: "myWeek.pausedHolidayPeriod", both: "myWeek.pausedHolidayPeriodAndMode" },

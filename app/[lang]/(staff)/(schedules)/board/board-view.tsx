@@ -25,7 +25,7 @@ import type { BoardDays } from "@/modules/schedules/components/day-preview";
 import { studentHref } from "@/lib/routes";
 import { ChangingSoon } from "./changing-soon";
 import { Tip } from "@/components/ui/tooltip";
-import { ADD_EXCEPTION_HREF, LOCATIONS_HREF } from "@/modules/schedules/links";
+import { ADD_EXCEPTION_HREF, HOLIDAYS_HREF, LOCATIONS_HREF } from "@/modules/schedules/links";
 
 type Props = {
   students: BoardStudent[];
@@ -105,6 +105,16 @@ export function BoardView(props: Props) {
         </div>
       )}
 
+      {/* Holiday mode at the shown instant: a notice above the rooms, not a chip beside the filter. */}
+      {holidayMode && (
+        <Notice tone="amber">
+          {holidayModeText({ t, f }, holidayMode, "board")}{" "}
+          <Link href={HOLIDAYS_HREF} className="underline">
+            {t("settings.holidays")}
+          </Link>
+        </Notice>
+      )}
+
       {live.stale && (
         <TimeNotice action={t("board.retry")} onAction={live.retry} pending={live.retrying}>
           {t("board.stale", { time: f.time(instant) })}
@@ -119,7 +129,6 @@ export function BoardView(props: Props) {
 
       {/* The Group filter is the same inline chip at every width: the floating + only adds. */}
       <div className="flex flex-wrap items-center gap-2 text-sm text-mute">
-        {holidayMode && <Badge tone="amber">{holidayModeText({ t, f }, holidayMode, "board")}</Badge>}
         <GroupFilter groups={groups} url={url} />
       </div>
       <PageActions actions={[{ key: "exception", label: t("students.exceptions.add"), icon: <CalendarPlus />, order: 0, href: ADD_EXCEPTION_HREF }]} />

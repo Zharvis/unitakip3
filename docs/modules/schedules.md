@@ -90,8 +90,11 @@ those references (ADR 0007).
 
 It depends on T, so the board's time slider shows a future holiday as paused (ADR 0002). Screens
 that say Holiday mode is in effect name the Holiday period, the manual switch, or both when the
-switch is on during a period. The switch stays for unplanned closures. (`holiday_at(timestamptz)`,
-`modules/schedules/holiday.ts`)
+switch is on during a period. The switch stays for unplanned closures. Facility admins flip it
+directly in Administration (Schedules → Holidays), with no Edit and Save: a question first says what
+turning it on (or off) does, and only confirming saves it. While Holiday mode is in effect at the
+shown time, the Live board shows a notice saying so, with a link to Holidays.
+(`holiday_at(timestamptz)`, `modules/schedules/holiday.ts`, `settings/holiday-mode-switch.tsx`)
 
 ### Holiday period
 
@@ -108,7 +111,10 @@ upcoming ones; staff and Student accounts read them.
   deleting Group/Club Archived plans happen only there. Group and Club detail pages show a read-only
   **Archived plans** section only when at least one Archived plan exists (single-plan Groups and
   Clubs stay uncluttered). Group and Club list cards show member count, active plan entry count
-  (or "No active plan"), and the Archived plan count only when at least one exists.
+  (or "No active plan"), and the Archived plan count only when at least one exists, and, on a line
+  of its own, the next session: the soonest start of the active plan's entries from now on, with its
+  Location ("Today 18:00 · Music room", "Tomorrow 10:00 · Hall", "Wed 18:00 · Hall"; an entry
+  starting right now counts). A Group or Club without entries shows none. (`next-session.ts`)
 - Below `md` a read-only week (detail pages, the student's Uni plan tab, submissions, Archived
   plans) shows one day under the same week strip as the plan editor, starting with today
   (`WeekView`).

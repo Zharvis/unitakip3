@@ -7,6 +7,7 @@ import { createI18n } from "@/lib/i18n/core";
 import en from "@/locales/en/messages.json";
 import { groupSummaries } from "@/modules/registry";
 import * as groupPlan from "@/modules/schedules/group-plan";
+import { groupNextSessions } from "@/modules/schedules/group-summaries";
 
 const fx = setupFixtures();
 const i18n = createI18n(localeSettings("en"), en);
@@ -89,5 +90,21 @@ describe("Schedules' Group summaries", () => {
     expect((await groupSummaries(staff, i18n, ids)).get(otherGroup.id)).toEqual(["No active plan", "1 archived plan"]);
     expect((await groupSummaries(account, i18n, ids)).has(otherGroup.id)).toBe(false);
     expect((await groupSummaries(taker, i18n, ids)).has(otherGroup.id)).toBe(false);
+  });
+
+  test("name each Group's next session from its active plan, and leave out a Group without one", async () => {
+    const [weekly, empty, hall, studio] = await Promise.all([
+      fx.group("Weekly"),
+      fx.group("NoPlan"),
+      fx.location("Music room"),
+      fx.location("Studio"),
+    ]);
+    await groupPlan.add(staff, weekly.id, [{ weekday: 3, start_time: "18:00", end_time: "19:00", title: null }], hall.id);
+    await groupPlan.add(staff, weekly.id, [{ weekday: 1, start_time: "09:00", end_time: "10:00", title: null }], studio.id);
+
+    // Friday 2026-12-18, 14:30 in Berlin: Monday's comes before Wednesday's.
+    const sessions = await groupNextSessions(staff, i18n, [weekly.id, empty.id], new Date("2026-12-18T13:30:00Z"));
+
+    expect([...sessions]).toEqual([[weekly.id, `Mon 09:00 · ${studio.name}`]]);
   });
 });
