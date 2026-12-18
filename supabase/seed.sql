@@ -6,11 +6,15 @@
 -- the day of the reset, in Berlin time (the facility's time), so the board always has something to show.
 
 -- ─────────────────────────────────────────────────────────────
--- Dev logins (the "Dev only" dropdown on /login, listed in lib/dev-auth.ts), email / password:
+-- Dev logins (the "Dev only" buttons on /login, listed in lib/dev-auth.ts), email / password:
 --   admin@example.test    / admin     facility_admin
 --   system@example.test   / system    system_admin (platform-only, facility_id = null)
 --   staff@example.test    / staff     staff
 --   student@example.test  / student   student account, linked to Mia Hoffmann
+--   student3@example.test / student3  student account, linked to Anna Becker
+--   taker@example.test    / taker     student account, linked to Jonas Schmidt, Roll call taker
+--   admin2@example.test   / admin2    facility_admin of the Second Facility
+--   student2@example.test / student2  student account in the Second Facility, linked to Paul Richter
 -- The passwords are shorter than Auth's minimum length; that only applies when setting one.
 -- ─────────────────────────────────────────────────────────────
 insert into auth.users (
@@ -26,7 +30,11 @@ from (values
   ('00000000-0000-0000-0000-00000000a000'::uuid, 'system@example.test',  'system',  'Dev System Admin'),
   ('00000000-0000-0000-0000-00000000a001'::uuid, 'admin@example.test',   'admin',   'Dev Facility Admin'),
   ('00000000-0000-0000-0000-00000000a002'::uuid, 'staff@example.test',   'staff',   'Dev Staff'),
-  ('00000000-0000-0000-0000-00000000a003'::uuid, 'student@example.test', 'student', 'Mia Hoffmann')
+  ('00000000-0000-0000-0000-00000000a003'::uuid, 'student@example.test', 'student', 'Mia Hoffmann'),
+  ('00000000-0000-0000-0000-00000000a004'::uuid, 'student3@example.test', 'student3', 'Anna Becker'),
+  ('00000000-0000-0000-0000-00000000a005'::uuid, 'taker@example.test',    'taker',    'Jonas Schmidt'),
+  ('00000000-0000-0000-0000-00000000a006'::uuid, 'admin2@example.test',   'admin2',   'Dev Facility Admin 2'),
+  ('00000000-0000-0000-0000-00000000a007'::uuid, 'student2@example.test', 'student2', 'Paul Richter')
 ) as u(id, email, password, full_name);
 
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
@@ -74,8 +82,8 @@ from (values
 insert into public.students (id, facility_id, first_name, last_name, notes, outside_paused) overriding system value
 select s.id, (select id from public.facilities order by id limit 1), s.first_name, s.last_name, s.notes, s.outside_paused
 from (values
-  (1,  'Anna',   'Becker',   null,                                         false),
-  (2,  'Jonas',  'Schmidt',  null,                                         false),
+  (1,  'Anna',   'Becker',   'Has a student account (student3@example.test).', false),
+  (2,  'Jonas',  'Schmidt',  'Roll call taker (taker@example.test).',      false),
   (3,  'Lea',    'Wagner',   'Allergic to nuts.',                          false),
   (4,  'Emir',   'Yilmaz',   null,                                         false),
   (5,  'Mia',    'Hoffmann', 'Has a student account (student@example.test).', false),
@@ -93,6 +101,20 @@ set role = 'student',
     student_id = 5,
     facility_id = (select id from public.facilities order by id limit 1)
 where id = '00000000-0000-0000-0000-00000000a003';
+update public.profiles
+set role = 'student',
+    student_id = 1,
+    facility_id = (select id from public.facilities order by id limit 1)
+where id = '00000000-0000-0000-0000-00000000a004';
+update public.profiles
+set role = 'student',
+    student_id = 2,
+    facility_id = (select id from public.facilities order by id limit 1)
+where id = '00000000-0000-0000-0000-00000000a005';
+-- A separate update: changing the role or link withdraws the grant (keep_student_link).
+update public.profiles
+set roll_call_taker = true
+where id = '00000000-0000-0000-0000-00000000a005';
 
 -- Uni plans. Entries have no location: during them the student is at Uni.
 insert into public.student_schedule_entries (student_id, weekday, start_time, end_time, title) values
@@ -447,3 +469,27 @@ select setval(pg_get_serial_sequence('public.roll_calls', 'id'), (select max(id)
 select setval(pg_get_serial_sequence('public.duty_areas', 'id'), (select max(id) from public.duty_areas));
 select setval(pg_get_serial_sequence('public.duty_types', 'id'), (select max(id) from public.duty_types));
 select setval(pg_get_serial_sequence('public.duty_plans', 'id'), (select max(id) from public.duty_plans));
+
+-- ─────────────────────────────────────────────────────────────
+-- Second Facility: its own admin and one Student account, to try tenant isolation. Set up like
+-- create_facility() does for a new Facility without a source. Last, after the sequences moved
+-- past the explicit ids above, so its rows take fresh ids and the data above stays in the first Facility.
+-- ─────────────────────────────────────────────────────────────
+insert into public.facilities (name) values ('Second Facility');
+select public.schedules_seed_facility((select id from public.facilities where name = 'Second Facility'));
+select public.attendance_seed_facility((select id from public.facilities where name = 'Second Facility'));
+select public.duties_seed_facility((select id from public.facilities where name = 'Second Facility'));
+
+insert into public.students (facility_id, first_name, last_name, notes)
+values ((select id from public.facilities where name = 'Second Facility'), 'Paul', 'Richter',
+        'Has a student account (student2@example.test).');
+
+update public.profiles
+set role = 'facility_admin',
+    facility_id = (select id from public.facilities where name = 'Second Facility')
+where id = '00000000-0000-0000-0000-00000000a006';
+update public.profiles
+set role = 'student',
+    student_id = (select id from public.students where first_name = 'Paul' and last_name = 'Richter'),
+    facility_id = (select id from public.facilities where name = 'Second Facility')
+where id = '00000000-0000-0000-0000-00000000a007';

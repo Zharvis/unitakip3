@@ -43,7 +43,9 @@ select pg_temp.assert_raises(
   'admin: levels go in steps of 5', '23514');
 
 select pg_temp.act_as_owner();
-select pg_temp.assert_rows('select yellow_from, green_from from public.attendance_settings',
+select pg_temp.assert_rows(
+  format('select yellow_from, green_from from public.attendance_settings where facility_id = %s',
+    pg_temp.default_facility_id()),
   'select 75::smallint, 90::smallint', 'staff, student: cannot change the levels');
 
 select pg_temp.act_as_facility_admin();

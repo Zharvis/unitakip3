@@ -29,5 +29,6 @@ select pg_temp.assert_raises(
 select pg_temp.act_as_owner();
 select pg_temp.assert_raises($$ delete from public.roll_call_marks where key = 'present' $$,
   'the owner cannot delete a seeded mark either', '23514');
-select pg_temp.assert_eq((select count(*) from public.roll_call_marks where key is not null), 3::bigint,
+select pg_temp.assert_eq((select count(*) from public.roll_call_marks
+   where key is not null and facility_id = pg_temp.default_facility_id()), 3::bigint,
   'the three seeded marks are still there');

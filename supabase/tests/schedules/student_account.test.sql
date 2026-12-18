@@ -160,7 +160,8 @@ select pg_temp.assert_eq((select outside_paused from public.students where id = 
   'student: pause switch unchanged');
 select pg_temp.assert_eq((select first_name from public.students where id = pg_temp.fx('ada')), 'Ada',
   'student: cannot edit their Student');
-select pg_temp.assert_eq((select holiday_mode from public.schedules_settings), false, 'student: settings unchanged');
+select pg_temp.assert_eq((select holiday_mode from public.schedules_settings where facility_id = pg_temp.default_facility_id()),
+  false, 'student: settings unchanged');
 select pg_temp.assert_eq((select student_id from public.profiles where id = :'ada_user'), pg_temp.fx('ada'),
   'student: cannot change their own link');
 
