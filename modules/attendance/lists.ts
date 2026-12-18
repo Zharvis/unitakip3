@@ -19,7 +19,11 @@ import { isPercentStep, type Levels, type RateMark } from "./rate";
 /** One entry of either list. A retired one (`retiredAt` set) is kept for old Roll calls. */
 export type ListEntry = { id: number; name: string; position: number; retiredAt: string | null };
 
-export type RollCallTitle = ListEntry;
+/**
+ * `usualTime`: the facility-local time of day ("HH:MM") the title is usually taken at, or null; New
+ * roll call preselects the title nearest to it (./title-suggestion.ts).
+ */
+export type RollCallTitle = ListEntry & { usualTime: string | null };
 
 /** The fixed keys of the three seeded marks, which always exist. */
 export type MarkKey = "present" | "absent" | "excused";
@@ -45,10 +49,28 @@ const ORDER = [
 
 /** Every Roll call title, retired ones included, in list order. */
 export async function titles(supabase: Supabase): Promise<RollCallTitle[]> {
-  let query = supabase.from("roll_call_titles").select("id, name, position, retired_at");
+  let query = supabase.from("roll_call_titles").select("id, name, position, usual_time, retired_at");
   for (const [column, opts] of ORDER) query = query.order(column, opts);
   const { data } = check(await query);
-  return data.map((t) => ({ id: t.id, name: t.name, position: t.position, retiredAt: t.retired_at }));
+  return data.map((t) => ({
+    id: t.id,
+    name: t.name,
+    position: t.position,
+    usualTime: t.usual_time?.slice(0, 5) ?? null,
+    retiredAt: t.retired_at,
+  }));
+}
+
+/**
+ * The ids of the titles a Roll call started today (facility-local) is under, leaving out
+ * `exceptRollCallId` (the one being taken) and untouched ones. Anyone who takes Roll calls gets
+ * every such title, also a Roll call taker who can't read those Roll calls.
+ */
+export async function usedToday(supabase: Supabase, exceptRollCallId?: number): Promise<number[]> {
+  const { data } = check(
+    await supabase.rpc("roll_call_titles_used_today", exceptRollCallId === undefined ? {} : { p_except: idArg(exceptRollCallId) }),
+  );
+  return data;
 }
 
 /** Every Roll call mark, retired ones included, in list order, without weights (`weightedMarks`). */
@@ -117,6 +139,14 @@ function name(value: string) {
   return trimmed;
 }
 
+/** A submitted usual time: empty is none; otherwise "HH:MM" (24-hour). */
+function usualTime(value: string): string | null {
+  const trimmed = value.trim();
+  if (trimmed === "") return null;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(trimmed)) throw new UserError("attendance.errors.usualTimeInvalid");
+  return trimmed;
+}
+
 function colour(value: string) {
   if (!/^#[0-9a-fA-F]{6}$/.test(value)) throw new UserError("attendance.errors.invalidColour");
   return value.toLowerCase();
@@ -141,7 +171,7 @@ const from = (supabase: Supabase, table: Table) => supabase.from(table as "roll_
 
 /** A new entry of either list: a title is just its name; a mark also has its colour and code. */
 type NewEntry =
-  | { table: "roll_call_titles"; row: { name: string } }
+  | { table: "roll_call_titles"; row: { name: string; usual_time: string | null } }
   | { table: "roll_call_marks"; row: { name: string; color: string; code: string } };
 
 async function insert(supabase: Supabase, { table, row }: NewEntry): Promise<number> {
@@ -177,11 +207,20 @@ async function move(supabase: Supabase, fn: "move_roll_call_title" | "move_roll_
   throwFor(error, { "22023": "errors.invalidSelection" });
 }
 
-/** Adds a title at the end of the list; returns its id. */
-export const addTitle = async (supabase: Supabase, title: string) => insert(supabase, { table: "roll_call_titles", row: { name: name(title) } });
+/** What an admin sets on a title: its name and, optionally, its usual time ("HH:MM", "" for none). */
+export type TitleInput = { name: string; usualTime?: string };
 
-export const renameTitle = async (supabase: Supabase, id: number, title: string) =>
-  update(supabase, "roll_call_titles", id, { name: name(title) });
+const titleRow = (title: TitleInput) => ({ name: name(title.name), usual_time: usualTime(title.usualTime ?? "") });
+
+/** Adds a title at the end of the list; returns its id. */
+export const addTitle = async (supabase: Supabase, title: TitleInput) => insert(supabase, { table: "roll_call_titles", row: titleRow(title) });
+
+/** Renames a title and sets its usual time (none when `usualTime` is left out or empty). */
+export async function updateTitle(supabase: Supabase, id: number, title: TitleInput): Promise<void> {
+  const { data, error } = await supabase.from("roll_call_titles").update(titleRow(title)).eq("id", idArg(id)).select("id");
+  throwListError("roll_call_titles", error);
+  if (!data?.length) throw new UserError("errors.invalidSelection");
+}
 
 /** Moves a title one place up or down; at an end of the list nothing changes. */
 export const moveTitle = async (supabase: Supabase, id: number, up: boolean) => move(supabase, "move_roll_call_title", id, up);

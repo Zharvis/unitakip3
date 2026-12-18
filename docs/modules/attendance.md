@@ -7,9 +7,9 @@ this page holds what the definition leaves out. Keep a new rule here, under its 
 
 ### Roll call
 
-Pressing **New roll call** immediately opens one for every active Student with no title selected
-yet. Staff pick a **Roll call title** from a dropdown inside the Roll call (leaving while untitled
-warns first; saving requires a title), can limit the students behind a filter button (every active
+Pressing **New roll call** immediately opens one for every active Student, under a suggested
+title or none. Staff pick or change the **Roll call title** from a dropdown inside the Roll call
+(leaving while untitled warns first; saving requires a title), can limit the students behind a filter button (every active
 Student, one Group, one Club, a selection, or those the board expects at one Location at that moment
 — keeping marks and notes for students who stay), go through the students giving each a **Roll call
 mark** (with an optional note), and save it. Saving with unmarked students asks first ("3
@@ -17,8 +17,8 @@ students unmarked. Save anyway?"); with none unmarked it saves straight away, an
 links back to the Roll calls list. A saved Roll call opens read-only; staff turn on **Edit** to
 correct it (each change saves at once, as while open). Marks are stored as they
 are given, so staff can leave and come back while it is open; saving only finishes it. Starting a
-Roll call deletes the starter's own **untouched** ones first: open, untitled, and with no note and no
-mark anyone gave (a Prefilled mark doesn't count), so abandoned presses of New roll call don't pile
+Roll call deletes the starter's own **untouched** ones first: open, untitled (or titled only by
+suggestion), and with no note and no mark anyone gave (a Prefilled mark doesn't count), so abandoned presses of New roll call don't pile
 up; nobody else's are touched. Students can
 be added or removed while it is open, and corrected after it is saved; staff can also adjust a Roll
 call's date (keeping its time of day, never in the future) while open or after saving. Staff can
@@ -34,6 +34,16 @@ whoever copied it. Next to each student it shows the Block the board gave them w
 judgement and never follows from the schedule, with one exception: a **Prefilled mark**. It is not
 tied to any Group or Club plan, there are no recurring Roll calls, and it never changes the board,
 which stays a projection of the schedules.
+
+### Roll call title
+
+Admins may give each title an optional **usual time** (facility-local, e.g. 07:30 for the morning
+roll call) in Settings. New roll call preselects the active title whose usual time is nearest to
+now, within 90 minutes either way (across midnight; a tie goes to the title first in the list);
+with none that near it starts untitled. A suggested title is not a person's choice: until someone
+marks, notes or picks a title, the Roll call still counts as untouched. Staff can always change it.
+In the dropdown, a title another Roll call started today is under is marked **Used today** (still
+selectable); untouched Roll calls under a suggestion don't count. A copy is never given a suggestion.
 
 ### Roll call mark
 

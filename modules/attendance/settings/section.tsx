@@ -1,6 +1,7 @@
 import { Archive, ArchiveRestore } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ColorPicker } from "@/components/color-picker";
+import { TimeField } from "@/components/date-time-inputs";
 import {
   AddRow,
   EditorAction,
@@ -29,11 +30,11 @@ import {
   deleteTitle,
   moveMark,
   moveTitle,
-  renameTitle,
   retireMark,
   retireTitle,
   setRateLevels,
   updateMark,
+  updateTitle,
 } from "./actions";
 import { BandsField } from "./bands-field";
 import { MarkFields, WeightField } from "./mark-fields";
@@ -42,7 +43,8 @@ type Action = Parameters<typeof ActionForm>[0]["action"];
 
 /**
  * Attendance's category of Settings: the Roll call titles, the Roll call marks and the Attendance rate.
- * Everyone reads them; admins add, rename (and recolour and recode marks), reorder, retire or bring
+ * Everyone reads them; admins add, rename (and give titles a usual time, and recolour and recode
+ * marks), reorder, retire or bring
  * back, and delete entries behind each row's Edit button (the Server Actions check it again). The seeded
  * marks can't be retired or deleted, and an entry a Roll call uses can only be retired. A mark's
  * editor also sets its Mark weight (present's and absent's are fixed; ADR 0010) and its Mark
@@ -73,9 +75,10 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
               editor={
                 isAdmin ? (
                   <>
-                    <EditorForm action={renameTitle}>
+                    <EditorForm action={updateTitle}>
                       <input type="hidden" name="id" value={title.id} />
                       <NameField caption={t("attendance.settings.titleName")} defaultValue={title.name} />
+                      <UsualTimeField t={t} defaultValue={title.usualTime} />
                     </EditorForm>
                     <EntryActions
                       t={t}
@@ -93,6 +96,9 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
               <EntrySummary>
                 <span className="font-medium">{title.name}</span>
                 {title.retiredAt && <Badge>{t("attendance.settings.retired")}</Badge>}
+                {title.usualTime && (
+                  <span className="text-sm text-mute">{t("attendance.settings.usualTimeSummary", { time: title.usualTime })}</span>
+                )}
               </EntrySummary>
             </SettingsRow>
           );
@@ -104,6 +110,7 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
             editor={
               <EditorForm action={addTitle} saveLabel={t("common.add")}>
                 <NameField caption={t("common.name")} placeholder={t("attendance.settings.titlePlaceholder")} />
+                <UsualTimeField t={t} />
               </EditorForm>
             }
           />
@@ -225,6 +232,18 @@ function NameField({ caption, defaultValue, placeholder }: { caption: string; de
       <FieldLabel>{caption}</FieldLabel>
       <Input name="name" required defaultValue={defaultValue} placeholder={placeholder} />
     </Field>
+  );
+}
+
+/** A title's optional usual time: a new Roll call started within 90 minutes of it preselects the title. */
+function UsualTimeField({ t, defaultValue = null }: { t: I18n["t"]; defaultValue?: string | null }) {
+  return (
+    // Not a <label>: a press on the clock button would go to the label's control.
+    <div className={`${label} max-w-sm`}>
+      <span>{t("attendance.settings.usualTime")}</span>
+      <TimeField name="usual_time" defaultValue={defaultValue} aria-label={t("attendance.settings.usualTime")} />
+      <span className="text-xs font-normal text-mute">{t("attendance.settings.usualTimeNote")}</span>
+    </div>
   );
 }
 

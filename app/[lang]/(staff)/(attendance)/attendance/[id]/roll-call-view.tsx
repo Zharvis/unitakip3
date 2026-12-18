@@ -66,6 +66,7 @@ type Patch = { markId?: number | null; note?: string | null; removed?: true };
 export function RollCallView({
   rollCall: served,
   titles,
+  titlesUsedToday = [],
   marks,
   groups,
   allGroups,
@@ -78,6 +79,8 @@ export function RollCallView({
   rollCall: RollCall;
   /** Every Roll call title in list order, retired ones included (old Roll calls may have one). */
   titles: readonly TitleOption[];
+  /** The titles other Roll calls started today are under: marked in the dropdown, still selectable. */
+  titlesUsedToday?: readonly number[];
   /** Every mark in list order, retired ones included (old rows may have one). */
   marks: readonly Mark[];
   /** Every Group (Clubs excluded), for subdividing the student list and checklist. */
@@ -188,6 +191,7 @@ export function RollCallView({
   const titleItems = selectableTitles.map((tt) => ({
     value: String(tt.id),
     label: tt.retiredAt === null ? tt.name : t("attendance.overview.retiredTitle", { name: tt.name }),
+    usedToday: titlesUsedToday.includes(tt.id),
   }));
   const activeMarks = marks.filter((m) => m.retiredAt === null);
   const markOf = (id: number | null) => marks.find((m) => m.id === id) ?? null;
@@ -328,6 +332,11 @@ export function RollCallView({
                   {titleItems.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
                       {item.label}
+                      {item.usedToday && (
+                        <span className="ms-2">
+                          <Badge>{t("attendance.take.usedToday")}</Badge>
+                        </span>
+                      )}
                     </SelectItem>
                   ))}
                 </SelectContent>

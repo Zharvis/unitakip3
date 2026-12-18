@@ -1383,6 +1383,7 @@ export type Database = {
           retired_at: string | null
           updated_at: string
           updated_by: string | null
+          usual_time: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1395,6 +1396,7 @@ export type Database = {
           retired_at?: string | null
           updated_at?: string
           updated_by?: string | null
+          usual_time?: string | null
         }
         Update: {
           created_at?: string
@@ -1406,6 +1408,7 @@ export type Database = {
           retired_at?: string | null
           updated_at?: string
           updated_by?: string | null
+          usual_time?: string | null
         }
         Relationships: [
           {
@@ -1446,6 +1449,7 @@ export type Database = {
           started_by: string | null
           status: string
           title_id: number | null
+          title_suggested: boolean
           updated_at: string
           updated_by: string | null
         }
@@ -1464,6 +1468,7 @@ export type Database = {
           started_by?: string | null
           status?: string
           title_id?: number | null
+          title_suggested?: boolean
           updated_at?: string
           updated_by?: string | null
         }
@@ -1481,6 +1486,7 @@ export type Database = {
           started_by?: string | null
           status?: string
           title_id?: number | null
+          title_suggested?: boolean
           updated_at?: string
           updated_by?: string | null
         }
@@ -2473,6 +2479,10 @@ export type Database = {
           student_id: number
         }[]
       }
+      roll_call_titles_used_today: {
+        Args: { p_except?: number }
+        Returns: number[]
+      }
       save_roll_call: { Args: { p_roll_call_id: number }; Returns: boolean }
       saved_mark_counts: {
         Args: { p_from: string; p_until: string }
@@ -2611,6 +2621,7 @@ export type Database = {
           p_scope_label: string
           p_students: Json
           p_title_id: number
+          p_title_suggested?: boolean
         }
         Returns: number
       }

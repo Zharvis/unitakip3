@@ -160,8 +160,8 @@ describe("Attendance settings, titles, marks, and Mark links isolation", () => {
     const sharedCode = uniqueMarkCode();
 
     const [titleAId, titleBId, markAId, markBId] = await Promise.all([
-      lists.addTitle(fadminA, sharedTitle),
-      lists.addTitle(fadminB, sharedTitle),
+      lists.addTitle(fadminA, { name: sharedTitle }),
+      lists.addTitle(fadminB, { name: sharedTitle }),
       lists.addMark(fadminA, { name: sharedMark, color: "#0891b2", code: sharedCode }),
       lists.addMark(fadminB, { name: sharedMark, color: "#7c3aed", code: sharedCode }),
     ]);
@@ -191,7 +191,7 @@ describe("Attendance settings, titles, marks, and Mark links isolation", () => {
     expect(settingsA.marks.some((m) => m.id === markBId || m.id === marksB.present.id)).toBe(false);
 
     // Cross-Facility mutations are rejected as invalidSelection.
-    await expect(lists.renameTitle(fadminA, titleBId, uniqueName("Hijack"))).rejects.toMatchObject(
+    await expect(lists.updateTitle(fadminA, titleBId, { name: uniqueName("Hijack") })).rejects.toMatchObject(
       failsWith("errors.invalidSelection"),
     );
     await expect(lists.moveTitle(fadminA, titleBId, true)).rejects.toMatchObject(failsWith("errors.invalidSelection"));
@@ -437,7 +437,7 @@ describe("Inactive-Facility blocking and system_admin denial", () => {
     await expect(lists.setRateLevels(client, { lower: 60, upper: 80 })).rejects.toMatchObject(
       failsWith("errors.forbidden"),
     );
-    await expect(lists.addTitle(client, uniqueName("Blocked"))).rejects.toMatchObject(failsWith("errors.forbidden"));
+    await expect(lists.addTitle(client, { name: uniqueName("Blocked") })).rejects.toMatchObject(failsWith("errors.forbidden"));
     await expect(
       rollCalls.start(client, t, { scope: { kind: "selection" }, studentIds: [stuInactId] }),
     ).rejects.toMatchObject(failsWith("errors.forbidden"));

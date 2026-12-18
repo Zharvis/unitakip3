@@ -1006,7 +1006,7 @@
     },
     "settings": {
       "titles": "Yoklama başlıkları",
-      "titlesNote": "Bir yoklamanın adı olabilecekler. Personel yoklamayı başlatırken birini seçer; kullanımdan kaldırılan bir başlık artık sunulmaz ama eski yoklamalarda kalır.",
+      "titlesNote": "Bir yoklamanın adı olabilecekler. Yeni bir yoklamada olağan saati en yakın olan başlık önceden seçilir, siz değiştirebilirsiniz; kullanımdan kaldırılan bir başlık artık sunulmaz ama eski yoklamalarda kalır.",
       "noTitles": "Henüz başlık yok. Bir başlık olunca personel yoklama başlatabilir.",
       "titleName": "Başlık",
       "titlePlaceholder": "ör. Akşam yoklaması",
@@ -1041,7 +1041,10 @@
       "bands": "Oran aralıkları",
       "yellowFrom": "Sarı başlangıcı",
       "greenFrom": "Yeşil başlangıcı",
-      "bandsSummary": "{upper, number, percent} ve üstü yeşil, {lower, number, percent} ve üstü sarı, altı kırmızı"
+      "bandsSummary": "{upper, number, percent} ve üstü yeşil, {lower, number, percent} ve üstü sarı, altı kırmızı",
+      "usualTime": "Olağan saat",
+      "usualTimeNote": "İsteğe bağlı. Bu saatten en fazla 90 dakika önce veya sonra başlatılan bir yoklamada bu başlık önceden seçilir.",
+      "usualTimeSummary": "Genellikle {time}"
     },
     "errors": {
       "titleTaken": "Bu adda başka bir yoklama başlığı zaten var.",
@@ -1058,7 +1061,8 @@
       "weightInvalid": "Ağırlık, 5'er adımlarla 0 ile 100 arasında bir yüzdedir.",
       "weightFixed": "Mevcut her zaman %100, yok her zaman %0 sayılır.",
       "levelsInvalid": "Her eşik, 5'er adımlarla 0 ile 100 arasında bir yüzdedir ve sarı yeşilden önce başlar.",
-      "futureDate": "Yoklama tarihi gelecekte olamaz."
+      "futureDate": "Yoklama tarihi gelecekte olamaz.",
+      "usualTimeInvalid": "Geçerli bir saat girin veya boş bırakın."
     },
     "status": {
       "open": "Açık",
@@ -1148,7 +1152,8 @@
       "dateLabel": "Tarih",
       "dateHint": "Mevcut saati ({time}) korur. İleri bir tarih seçilemez.",
       "prefilledFromException": "İzne göre, {time}",
-      "prefilledAutomatically": "Otomatik ayarlandı, {time}"
+      "prefilledAutomatically": "Otomatik ayarlandı, {time}",
+      "usedToday": "Bugün kullanıldı"
     },
     "student": {
       "pageTitle": "Talebenin yoklamaları",

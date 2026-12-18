@@ -9,7 +9,9 @@ import { redirect } from "next/navigation";
 import { requireRollCallAccess, requireStaff } from "@/lib/auth";
 import { UserError, idField, runAction, str, type ActionState } from "@/lib/action";
 import { getActionI18n } from "@/lib/i18n/server";
+import * as lists from "@/modules/attendance/lists";
 import * as rollCalls from "@/modules/attendance/roll-calls";
+import { suggestTitle } from "@/modules/attendance/title-suggestion";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 /** The page's translator, for the board's own labels in a Block snapshot. */
@@ -55,14 +57,22 @@ function safeRedirectPath(href?: string): string {
   return href;
 }
 
-/** Immediately creates an open untitled Roll call for every active student and opens it. */
+/**
+ * Immediately creates an open Roll call for every active student and opens it, under the title
+ * whose usual time is nearest to now (within 90 minutes), or untitled when none is.
+ */
 export async function createRollCall(): Promise<ActionState> {
   let publicId = "";
   const res = await runAction(async () => {
     const [{ supabase, snapshot }, t] = await Promise.all([taking(), translator()]);
-    const studentIds = await rollCalls.scopeStudents(supabase, { kind: "everyone" });
+    const [studentIds, titles] = await Promise.all([
+      rollCalls.scopeStudents(supabase, { kind: "everyone" }),
+      lists.titles(supabase),
+    ]);
+    const titleId = suggestTitle(titles);
     ({ publicId } = await rollCalls.start(supabase, t, {
-      titleId: null,
+      titleId,
+      titleSuggested: titleId !== null,
       scope: { kind: "everyone" },
       studentIds,
       ...snapshot,
