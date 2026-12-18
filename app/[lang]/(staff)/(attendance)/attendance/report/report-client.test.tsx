@@ -97,19 +97,35 @@ beforeEach(() => {
   router.push.mockReset();
 });
 
-test("the legend opens from its button, lists the marks, and gives focus back on Escape", async () => {
-  const user = setup();
-  const opener = screen.getByRole("button", { name: "Legend" });
-  expect(opener.getAttribute("aria-expanded")).toBe("false");
+test("the legend sits inline above the matrix: each mark, unmarked, not in the Roll call, and the count", () => {
+  setup();
 
-  await user.click(opener);
-  const legend = await screen.findByRole("dialog", { name: "Legend" });
-  expect(within(legend).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Present", "Absent", "lLate"]);
-  expect(within(legend).getByText("2 roll calls")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Legend" })).toBeNull();
+  const legend = screen.getByRole("list", { name: "Legend" });
+  expect(within(legend).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+    "Present",
+    "Absent",
+    "lLate",
+    "—Unmarked",
+    "Not in this roll call",
+  ]);
+  expect(screen.getByText("2 roll calls")).toBeTruthy();
+});
 
-  await user.keyboard("{Escape}");
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(document.activeElement).toBe(opener);
+test("date headers name the short weekday", () => {
+  setup();
+
+  const headers = screen.getAllByRole("columnheader").filter((th) => th.getAttribute("scope") === "colgroup");
+  expect(headers.map((th) => th.textContent)).toEqual(["Tue01/12", "Wed02/12"]);
+});
+
+test("a cell outside its Roll call looks unlike an unmarked one", () => {
+  setup();
+
+  const notIn = screen.getByText("Not in this roll call", { selector: "td .sr-only" }).closest("td")!;
+  const unmarked = screen.getAllByText("Unmarked", { selector: "td .sr-only" })[0].closest("td")!;
+  expect(notIn.className).toContain("report-matrix-not-in");
+  expect(unmarked.className).not.toContain("report-matrix-not-in");
 });
 
 test("view mode has no cell buttons and no mark bar", () => {

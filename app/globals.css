@@ -520,8 +520,11 @@
      */
     --rc-col: 2.125rem;
     --date-row-h: 2rem;
-    /* Roll call titles run bottom-to-top, so their column needs no room for them. */
-    --rc-head-h: 6.5rem;
+    /*
+     * Roll call titles run bottom-to-top, so their column needs no room for them; a title longer
+     * than this wraps onto a second line and widens its column instead of being cut off.
+     */
+    --rc-head-h: 7.5rem;
     --foot-row-h: 2.25rem;
     /*
      * Gridlines darken (or, in dark mode, lighten) whatever they sit on, so they read the same over
@@ -566,6 +569,18 @@
   }
   .report-matrix-scroll[data-scrolled-x="true"] .report-matrix-pin-edge::after {
     opacity: 1;
+  }
+  /*
+   * A student who isn't in a Roll call: faint diagonal hatching, so the cell never reads as an
+   * unmarked one (plain white with a dash).
+   */
+  .report-matrix-not-in {
+    background-color: var(--ground);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--grid, color-mix(in oklab, var(--ink-strong) 12%, transparent)) 0 1px,
+      transparent 1px 5px
+    );
   }
   .report-matrix-cell-selected {
     box-shadow: inset 0 0 0 2px var(--pine);
