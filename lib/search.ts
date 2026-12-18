@@ -24,10 +24,19 @@ const tierOf = (folded: string, q: string) => {
 };
 
 /**
- * The faint rest of `name` shown after what was typed, so the field reads as the whole name; none
- * when the name doesn't start with it (a last-name match), as the rest wouldn't line up.
+ * Whether the palette may complete what was typed into an entry of `kind` (the faint hint, Tab
+ * filling it in): a Student's, Group's or Club's name, never a page title, since what is typed is
+ * usually a name ("Can" is a Student, not the start of "Canlı pano").
  */
-export function completionHint(query: string, name: string): string | null {
+export const completesInto = (kind: SearchKind) => kind !== "page";
+
+/**
+ * The faint rest of `name` shown after what was typed, so the field reads as the whole name; none
+ * when the name doesn't start with it (a last-name match), as the rest wouldn't line up, or when
+ * the entry is a page (`completesInto`).
+ */
+export function completionHint(query: string, name: string, kind: SearchKind = "student"): string | null {
+  if (!completesInto(kind)) return null;
   const typed = name.slice(0, query.length);
   return foldForSearch(typed) === foldForSearch(query) ? name.slice(query.length) : null;
 }

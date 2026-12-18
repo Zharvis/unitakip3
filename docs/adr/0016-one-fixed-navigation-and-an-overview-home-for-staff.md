@@ -31,11 +31,11 @@ Draft, Archive) was the first way to reach pages without a tab on a phone. Users
 defeating the purpose of five fixed tabs, so staff have no such row any more. Instead:
 
 - **Summary cards.** A page shows a card for each other page of its area it should lead to, in the
-  style of Home's parts (`SummaryCard`): a heading, an arrow link and a small live preview. Students:
-  Groups and Clubs; Live board: Exceptions (the next 24 hours) and Uni plans (the waiting count);
+  style of Home's parts (`SummaryCard`): a heading, an arrow link and a small live preview. Live board: Exceptions (the next 24 hours) and Uni plans (the waiting count);
   Roll calls (staff only): the Attendance rates and trend, which link to the Report; Duties: the last
   archived rounds. They show at every width, and the Module that owns the page renders its own cards,
-  so the Core still imports no Module.
+  so the Core still imports no Module. (Students first showed Groups and Clubs cards; they were
+  removed as repeating the Navigation, which already lists both pages.)
 - **Page actions.** On a phone a floating button above the tab bar holds what the page lets you do:
   the one action itself, or a + that fans several out as a speed dial, the main one nearest. Pages
   register them while mounted (`usePageAction`); a page's duplicated buttons hide below `md`, its

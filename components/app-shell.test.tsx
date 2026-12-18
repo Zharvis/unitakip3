@@ -267,6 +267,18 @@ test("Tab fills the highlighted name in and keeps focus; once filled, Tab moves 
   expect(push).not.toHaveBeenCalled();
 });
 
+test("a page title is never completed into: Tab leaves what was typed and moves on", async () => {
+  const { user, search } = await setup();
+
+  await user.type(search, "liv");
+  await screen.findByRole("option", { name: "Live board" });
+  await user.tab();
+
+  expect(search.value).toBe("liv");
+  expect(document.activeElement).not.toBe(search);
+  expect(push).not.toHaveBeenCalled();
+});
+
 test("Escape closes the suggestions first, then clears the field", async () => {
   const { user, search } = await setup();
 

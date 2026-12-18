@@ -188,6 +188,10 @@
     "lastName": "Soyad",
     "empty": "Henüz talebe yok.",
     "groupFilterEmpty": "Bu grupta veya birimde talebe yok.",
+    "search": "Talebe ara",
+    "searchPlaceholder": "Ada göre ara…",
+    "searchEmpty": "“{query}” ile eşleşen talebe yok.",
+    "sortByName": "Ada göre sırala",
     "attention": {
       "title": "İlgi gerektirenler",
       "noUniPlan": "Üniversite planı yok",

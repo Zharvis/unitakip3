@@ -188,6 +188,10 @@
     "lastName": "Nachname",
     "empty": "Noch keine Studenten.",
     "groupFilterEmpty": "Keine Studenten in dieser Gruppe oder diesem Club.",
+    "search": "Studenten suchen",
+    "searchPlaceholder": "Nach Name suchen…",
+    "searchEmpty": "Keine Studenten passen zu „{query}“.",
+    "sortByName": "Nach Name sortieren",
     "attention": {
       "title": "Braucht Aufmerksamkeit",
       "noUniPlan": "Kein Uni-Plan",

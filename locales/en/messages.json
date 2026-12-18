@@ -188,6 +188,10 @@
     "lastName": "Last name",
     "empty": "No students yet.",
     "groupFilterEmpty": "No students in this Group or Club.",
+    "search": "Search students",
+    "searchPlaceholder": "Search by name…",
+    "searchEmpty": "No students match “{query}”.",
+    "sortByName": "Sort by name",
     "attention": {
       "title": "Needs attention",
       "noUniPlan": "No Uni plan",

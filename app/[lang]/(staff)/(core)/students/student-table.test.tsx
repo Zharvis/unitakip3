@@ -109,3 +109,60 @@ test("Clear selection unpicks everyone", async () => {
   expect(table.getByRole("checkbox", { name: "Select Ada Kaya" }).getAttribute("aria-checked")).toBe("false");
   expect(screen.queryByRole("button", { name: "Clear selection" })).toBeNull();
 });
+
+const names = (table: ReturnType<typeof within>) =>
+  table.getAllByRole("rowheader").map((cell: HTMLElement) => within(cell).getByRole("link").textContent);
+
+test("the search field narrows the list by full name as you type, ignoring case", async () => {
+  const { user, table } = setup();
+
+  await user.type(screen.getByRole("searchbox", { name: "Search students" }), "bora dem");
+  expect(names(table)).toEqual(["Bora Demir"]);
+
+  await user.clear(screen.getByRole("searchbox", { name: "Search students" }));
+  await user.type(screen.getByRole("searchbox", { name: "Search students" }), "zzz");
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.getByText("No students match “zzz”.")).toBeTruthy();
+});
+
+test("select-all picks only the students the search shows", async () => {
+  const { user, table } = setup();
+  await user.type(screen.getByRole("searchbox", { name: "Search students" }), "a");
+  await user.type(screen.getByRole("searchbox", { name: "Search students" }), "rs");
+
+  await user.click(table.getByRole("checkbox", { name: "Select all students" }));
+  expect(screen.getByText("1 selected")).toBeTruthy();
+});
+
+test("the name column sorts by name, ascending first, then descending", async () => {
+  const { user, table } = setup();
+  const header = table.getByRole("columnheader", { name: /Name/ });
+  expect(header.getAttribute("aria-sort")).toBe("ascending");
+  expect(names(table)).toEqual(["Ada Kaya", "Bora Demir", "Cem Arslan"]);
+
+  await user.click(within(header).getByRole("button", { name: "Sort by name" }));
+  expect(header.getAttribute("aria-sort")).toBe("descending");
+  expect(names(table)).toEqual(["Cem Arslan", "Bora Demir", "Ada Kaya"]);
+
+  await user.click(within(header).getByRole("button", { name: "Sort by name" }));
+  expect(names(table)).toEqual(["Ada Kaya", "Bora Demir", "Cem Arslan"]);
+});
+
+test.each([
+  { inactive: false, shown: false },
+  { inactive: true, shown: true },
+])("the status column shows only when inactive students are listed: $inactive", ({ inactive, shown }) => {
+  const rows = inactive ? [...ROWS, { ...row(4, "Deniz Ak"), isActive: false }] : ROWS;
+  render(
+    <StudentTable
+      sections={[{ group: null, students: rows }]}
+      groups={GROUPS}
+      groupPublicId={null}
+      attention={null}
+      attentionCounts={{ noGroup: 0, noAccount: 0 }}
+      isAdmin={false}
+    />,
+  );
+  const table = within(screen.getByRole("table"));
+  expect(table.queryByRole("columnheader", { name: "Status" }) !== null).toBe(shown);
+});

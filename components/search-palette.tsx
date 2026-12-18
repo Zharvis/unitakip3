@@ -18,6 +18,7 @@ import { DialogCloseIcon, DialogContent, DialogRoot, DialogTitle } from "@/compo
 import { Tip } from "@/components/ui/tooltip";
 import { useI18n } from "@/lib/i18n/client";
 import {
+  completesInto,
   completionHint,
   foldForSearch,
   searchAll,
@@ -148,7 +149,7 @@ const KIND_LABEL = {
 
 /**
  * The search palette: a field over results grouped by kind. The arrows move the highlight, Tab
- * fills the highlighted name in and Enter (or a click) opens it. With nothing highlighted, Enter
+ * fills the highlighted name in (a Student's, Group's or Club's, never a page title) and Enter (or a click) opens it. With nothing highlighted, Enter
  * runs the target page's registered submit handler, or takes the query to `targetHref` from any
  * other page. The first Escape closes the results, the next clears the field, the last closes the
  * palette. Render it while it is open.
@@ -185,7 +186,7 @@ export function SearchPalette({
   const current = listOpen
     ? groups.flatMap((g) => g.items).find((e) => `${e.kind}:${e.key}` === highlighted)
     : undefined;
-  const hint = current ? completionHint(query, current.name) : null;
+  const hint = current ? completionHint(query, current.name, current.kind) : null;
 
   const submit = () => {
     if (onSubmit.current) {
@@ -264,8 +265,13 @@ export function SearchPalette({
                     open(current);
                     return;
                   }
-                  // Tab fills the highlighted name in; once it is filled, Tab moves on as usual.
-                  if (e.key === "Tab" && current && foldForSearch(current.name) !== foldForSearch(query)) {
+                  // Tab fills the highlighted name in (never a page title); once it is filled, Tab moves on as usual.
+                  if (
+                    e.key === "Tab" &&
+                    current &&
+                    completesInto(current.kind) &&
+                    foldForSearch(current.name) !== foldForSearch(query)
+                  ) {
                     e.preventDefault();
                     setQuery(current.name);
                     return;

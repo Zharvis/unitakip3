@@ -227,6 +227,8 @@ lower case (`schedules`, `attendance`, …).
 - Staff search is one palette (`components/search-palette.tsx`, mounted by `AppShell` when it gets
   `searchHref`; a Student account's shell has none). It finds active Students, Groups, Clubs and the
   pages of the Navigation, grouped by kind (`searchAll` in `lib/search.ts`, best match first).
+  What was typed is completed (the faint hint, Tab filling it in) only into a Student's, Group's
+  or Club's name, never a page title (`completesInto`): a typed "Can" is a name, not "Canlı pano".
 - The Students, Groups and Clubs are not part of the shell's render: the palette fetches them
   from `GET /api/search-index` (staff only, `lib/search-index-server.ts`, never cached) the first
   time it opens, or when a pointer or focus reaches a search trigger, and keeps them for the life
