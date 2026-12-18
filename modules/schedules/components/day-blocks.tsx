@@ -4,6 +4,7 @@ import type { I18n } from "@/lib/i18n/core";
 import { Badge, Dot } from "@/components/ui";
 import type { Block } from "../block";
 import type { WeekBlock } from "../board";
+import { blockTimes } from "../block-times";
 
 /** One Block as a large card in its room tint: now, or coming up next. */
 export function BlockCard({
@@ -56,12 +57,13 @@ export function BlockCard({
 export function DayBlocks({
   blocks,
   now,
-  i18n: { t, f },
+  i18n,
 }: {
   blocks: readonly WeekBlock[];
   now?: Date;
   i18n: Pick<I18n, "t" | "f">;
 }) {
+  const { t, f } = i18n;
   return (
     <ol className="-mx-2 flex flex-col">
       {blocks.map(({ block, startsAt, endsAt }) => {
@@ -75,7 +77,7 @@ export function DayBlocks({
             }`}
           >
             <span className={`${f.is12h ? "w-[9.5rem]" : "w-[6.5rem]"} shrink-0 tabular-nums text-mute`}>
-              {t("myWeek.timeRange", { start: f.time(startsAt), end: f.time(endsAt) })}
+              {blockTimes(i18n, { startsAt, endsAt })}
             </span>
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
               <Dot color={block.color} />

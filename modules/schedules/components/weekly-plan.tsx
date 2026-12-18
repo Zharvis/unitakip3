@@ -9,6 +9,8 @@ import type { PlanEntry } from "@/modules/schedules/plan-entry";
 import { DAY_END, STEP, fromMin, toMin } from "@/modules/schedules/plan-times";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tip } from "@/components/ui/tooltip";
+import { localWeekday } from "@/lib/time";
+import { DayStrip } from "@/modules/schedules/components/day-strip";
 
 /** A plan entry placed on the grid. */
 export type GridEntry = PlanEntry & {
@@ -23,7 +25,10 @@ export const hourTime = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
 type Location = { id: number; name: string; color: string | null };
 
-/** Read-only week overview, as on the student and group detail pages. */
+/**
+ * Read-only week overview, as on the student and group detail pages. Below `md` it shows one day
+ * under a week strip, starting with today, as the plan editor does on a phone.
+ */
 export function WeekView({
   entries,
   fixedLocation,
@@ -32,7 +37,19 @@ export function WeekView({
   /** Shown on every entry that has no location of its own (uni plan entries are at Uni). */
   fixedLocation?: { name: string; color: string | null } | null;
 }) {
-  return <TimeGrid entries={entries} fixedLocation={fixedLocation} />;
+  // The facility's weekday, the same on the server and in the browser.
+  const [day, setDay] = useState(() => localWeekday(new Date()));
+  return (
+    <>
+      <div data-view="day" className="flex flex-col gap-2 md:hidden">
+        <DayStrip day={day} onDay={setDay} counts={(d) => entries.filter((e) => e.weekday === d).length} />
+        <TimeGrid entries={entries} fixedLocation={fixedLocation} days={[day]} hourPx={56} header={false} />
+      </div>
+      <div className="max-md:hidden">
+        <TimeGrid entries={entries} fixedLocation={fixedLocation} />
+      </div>
+    </>
+  );
 }
 
 /** A draft entry drawn over the grid while it is being edited. */

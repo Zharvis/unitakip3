@@ -109,6 +109,15 @@ upcoming ones; staff and Student accounts read them.
   **Archived plans** section only when at least one Archived plan exists (single-plan Groups and
   Clubs stay uncluttered). Group and Club list cards show member count, active plan entry count
   (or "No active plan"), and the Archived plan count only when at least one exists.
+- Below `md` a read-only week (detail pages, the student's Uni plan tab, submissions, Archived
+  plans) shows one day under the same week strip as the plan editor, starting with today
+  (`WeekView`).
+- A day list of a student's Blocks (My week, a Student account's Home) reads a Block spanning the
+  whole day as "All day" and ends one running to midnight at "24:00" (a 12-hour clock keeps
+  "12:00 AM"); so does the now card's "until". My week opens scrolled to today. Home's rest of
+  today is empty when only the current Block is left, and its tomorrow says "Nothing planned
+  tomorrow" when only the Facility is, so a free day names the Facility once.
+  (`modules/schedules/block-times.ts`)
 - On those plan pages every change saves the same way, as soon as it is made: an entry added,
   edited, resized or removed, the Travel time (once typed or stepped; there is no save button),
   pausing and clearing. The header shows "Saving…", then "Saved" (or "Not saved", with the error
