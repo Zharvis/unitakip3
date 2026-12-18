@@ -771,6 +771,7 @@
     "today": "Bugün",
     "dayHeading": "{weekday}, {date}",
     "timeRange": "{start}–{end}",
+    "allDay": "Tüm gün",
     "uniPlan": {
       "title": "Üniversite planım",
       "change": "Üniversite planımı değiştir",

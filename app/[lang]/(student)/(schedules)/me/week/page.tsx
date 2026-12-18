@@ -13,7 +13,9 @@ import { Badge, Card, Empty, Notice, btn } from "@/components/ui";
 import { localDayKey, localWeekday } from "@/lib/time";
 import { withdrawUniPlanSubmission } from "./actions";
 import { pausedNote } from "@/modules/schedules/paused-note";
+import { blockEnd } from "@/modules/schedules/block-times";
 import { DetailSkeleton } from "@/components/skeleton";
+import { ScrollIntoViewOnOpen } from "@/components/scroll-to-hash";
 
 export const generateMetadata = pageTitle("myWeek.title");
 
@@ -25,7 +27,7 @@ type Props = PageProps<"/[lang]/me/week">;
  * (modules/schedules/board.ts) answers now, next and the week. The prompt to send a uni plan shows while the
  * student has none, or while theirs is out of date and they haven't sent a new one; otherwise the
  * plan lives on its own tab (./uni-plan). `?week=next` shows next week's calendar instead of this
- * week's; now and coming up next always describe the present.
+ * week's; now and coming up next always describe the present. This week opens scrolled to today.
  */
 export default async function MyWeekPage({ searchParams }: Props) {
   const { t } = await getI18n();
@@ -125,7 +127,7 @@ async function MyWeek({ searchParams }: Pick<Props, "searchParams">) {
           <BlockCard
             heading={t("next.now")}
             block={current.block}
-            when={current.endsAt && t("myWeek.until", { time: f.time(current.endsAt) })}
+            when={current.endsAt && t("myWeek.until", { time: blockEnd(f, current.endsAt, now) })}
             i18n={i18n}
           />
         )}
@@ -163,20 +165,27 @@ async function MyWeek({ searchParams }: Pick<Props, "searchParams">) {
           </nav>
         </div>
         <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {week.map((day) => (
-            <Card
-              key={day.date}
-              title={
-                <span className="flex items-center gap-2">
-                  {t("myWeek.dayHeading", { weekday: f.weekday(localWeekday(day.startsAt), "long"), date: f.date(day.startsAt) })}
-                  {thisWeek && day.date === localDayKey(now) && <Badge tone="blue">{t("myWeek.today")}</Badge>}
-                </span>
-              }
-            >
-              <DayBlocks blocks={day.blocks} now={thisWeek ? now : undefined} i18n={i18n} />
-            </Card>
-          ))}
+          {week.map((day) => {
+            const isToday = thisWeek && day.date === localDayKey(now);
+            return (
+              <Card
+                key={day.date}
+                id={isToday ? "today" : undefined}
+                className={isToday ? "scroll-mt-20" : ""}
+                title={
+                  <span className="flex items-center gap-2">
+                    {t("myWeek.dayHeading", { weekday: f.weekday(localWeekday(day.startsAt), "long"), date: f.date(day.startsAt) })}
+                    {isToday && <Badge tone="blue">{t("myWeek.today")}</Badge>}
+                  </span>
+                }
+              >
+                <DayBlocks blocks={day.blocks} now={thisWeek ? now : undefined} i18n={i18n} />
+              </Card>
+            );
+          })}
         </div>
+        {/* The week opens at today rather than at Monday. */}
+        {thisWeek && <ScrollIntoViewOnOpen id="today" />}
       </section>
     </div>
   );

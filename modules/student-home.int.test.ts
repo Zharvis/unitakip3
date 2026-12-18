@@ -101,7 +101,8 @@ describe("a Student account's Home", () => {
   });
 
   test("shows the Block the student is in now and the rest of today", async () => {
-    const now = new Date(Math.floor(Date.now() / MINUTE) * MINUTE);
+    // Mid-morning, so the rest of the day holds more than the Exam.
+    const now = localToDate(`${localDayKey(new Date())}T10:00`);
     const { student, ctx } = await homeOf({ outsidePaused: true }, now);
     const hall = await fx.location("Hall");
     await fx.exception(student.id, {
@@ -143,6 +144,18 @@ describe("a Student account's Home", () => {
     const preview = (await studentHome(ctx)).find((p) => p.id === "tomorrow")?.data as Tomorrow;
 
     expect(preview).toMatchObject({ blocks: [], empty: "Nothing planned tomorrow" });
+  });
+
+  test("names the Facility only in the now card when nothing is planned", async () => {
+    const { ctx } = await homeOf({ outsidePaused: true });
+
+    const parts = await studentHome(ctx);
+    const today = parts.find((p) => p.id === "today")?.data as Today;
+    const preview = parts.find((p) => p.id === "tomorrow")?.data as Tomorrow;
+
+    expect(today.now?.block.label).toBe("Facility");
+    expect(today.rest).toEqual([]);
+    expect(preview.empty).toBe("Nothing planned tomorrow");
   });
 
   describe("My week's paused note over today", () => {

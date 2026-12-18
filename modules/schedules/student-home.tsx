@@ -7,6 +7,7 @@ import { localDayKey, localToDate, localWeekday, nextDayKey } from "@/lib/time";
 import { SummaryCard } from "@/components/summary-card";
 import { Empty, Notice } from "@/components/ui";
 import * as board from "./board";
+import { blockEnd, isFreeDay, restOfToday } from "./block-times";
 import { BlockCard, DayBlocks } from "./components/day-blocks";
 import { pausedNote } from "./paused-note";
 import * as uniPlan from "./uni-plan";
@@ -17,7 +18,7 @@ export type Today = {
   note: string | null;
   now: board.TimedBlock | null;
   next: (board.TimedBlock & { startsAt: string }) | null;
-  /** Today's Blocks that haven't ended yet, the current one first. */
+  /** Today's Blocks that haven't ended yet, the current one first; empty when only that one is left. */
   rest: board.WeekBlock[];
 };
 
@@ -32,7 +33,7 @@ async function loadToday({ supabase, i18n, studentId, now }: StudentHomeContext)
     note: plan ? pausedNote(i18n, plan) : null,
     now: current,
     next,
-    rest: day.filter((b) => Date.parse(b.endsAt) > now.getTime()),
+    rest: restOfToday(day, now),
   };
 }
 
@@ -47,7 +48,7 @@ function TodayPart({ data, ctx: { i18n, now } }: { data: Today; ctx: StudentHome
             <BlockCard
               heading={t("next.now")}
               block={data.now.block}
-              when={data.now.endsAt && t("myWeek.until", { time: f.time(data.now.endsAt) })}
+              when={data.now.endsAt && t("myWeek.until", { time: blockEnd(f, data.now.endsAt, now) })}
               i18n={i18n}
               level={3}
             />
@@ -89,7 +90,7 @@ export type Tomorrow = {
   /** Tomorrow's facility-local midnight, as an instant. */
   startsAt: string;
   blocks: board.WeekBlock[];
-  /** "Nothing planned tomorrow" when the Student isn't on the board then, else null. */
+  /** "Nothing planned tomorrow" when nothing is (only the Facility by default, all day), else null. */
   empty: string | null;
 };
 
@@ -99,7 +100,7 @@ async function loadTomorrow({ supabase, i18n, studentId, now }: StudentHomeConte
   return {
     startsAt: startsAt.toISOString(),
     blocks,
-    empty: blocks.length === 0 ? i18n.t("schedules.home.nothingTomorrow") : null,
+    empty: isFreeDay(blocks) ? i18n.t("schedules.home.nothingTomorrow") : null,
   };
 }
 

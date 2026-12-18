@@ -771,6 +771,7 @@
     "today": "Today",
     "dayHeading": "{weekday}, {date}",
     "timeRange": "{start}–{end}",
+    "allDay": "All day",
     "uniPlan": {
       "title": "My uni plan",
       "change": "Change my uni plan",
