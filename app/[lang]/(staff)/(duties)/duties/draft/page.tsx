@@ -37,7 +37,8 @@ export default async function DraftDutyPlanPage() {
       </div>
       <div className="print:hidden">
         <PageHeader title={t("duties.draft.title")}>
-          <Link href="/duties/archive" className={btn.secondary}>
+          {/* On a phone the Archive is in the navigation: the draft's matrix comes first. */}
+          <Link href="/duties/archive" className={`${btn.secondary} max-md:hidden`}>
             <Archive aria-hidden />
             {t("duties.draft.browseArchive")}
           </Link>

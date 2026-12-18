@@ -1,5 +1,6 @@
 "use client";
 
+import { DutyCode } from "@/modules/duties/duty-code";
 import { LoaderCircle, X } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { Button } from "@/components/ui/button";
@@ -44,9 +45,7 @@ export function InactiveDraftStudentsBanner({
                     className="inline-flex items-center gap-1 text-xs text-mute"
                   >
                     <span>·</span>
-                    <span className="rounded-full bg-sunken px-1.5 py-0.5 font-bold text-ink-strong">
-                      {dutyType.code}
-                    </span>
+                    <DutyCode code={dutyType.code} />
                     <span>{dutyType.name}</span>
                   </span>
                 ))}

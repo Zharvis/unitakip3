@@ -1512,7 +1512,12 @@
       "fairAssignButton": "Fair-assign unassigned",
       "fairAssignTitle": "Assign one duty to every unassigned active student using the current fairness window",
       "fairAssignDone": "{count, plural, one {Fairly assigned # unassigned student.} other {Fairly assigned # unassigned students.}}",
-      "fairAssignNone": "Every active student already has a duty in this draft."
+      "fairAssignNone": "Every active student already has a duty in this draft.",
+      "published": "{count, plural, =0 {Plan published · nobody notified} one {Plan published · # student notified} other {Plan published · # students notified}}",
+      "fairAssignUndone": "Fair-assign undone.",
+      "pickerFairnessColumn": "This period",
+      "pickerDraftColumn": "In draft",
+      "editTitle": "Edit title"
     },
     "archive": {
       "title": "Duty archive",

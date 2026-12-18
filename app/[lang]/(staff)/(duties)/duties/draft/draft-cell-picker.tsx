@@ -20,6 +20,7 @@ import { COARSE_POINTER, useMediaQuery } from "@/lib/device";
 import { useI18n } from "@/lib/i18n/client";
 import { groupByDutyArea, sortByDutyOrder } from "@/modules/duties/duty-order";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
+import { DutyCode } from "@/modules/duties/duty-code";
 import { resolvePickerTabStep, selectSingleDuty, toggleDraftDutySelection } from "@/modules/duties/picker-keys";
 import type { DutyPlanStudent } from "@/modules/duties/plans-model";
 import { useCellTips } from "@/components/cell-tips";
@@ -29,6 +30,9 @@ import {
   type StudentFairnessMap,
 } from "@/modules/duties/workspace-model";
 import { Tip } from "@/components/ui/tooltip";
+
+/** One of the two number columns of a Duty's row, and its heading above the list. */
+const NUMBER_COLUMN = "flex w-14 shrink-0 justify-center";
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), [href], select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -261,9 +265,9 @@ function PickerBody({
               <Button
                 onClick={() => onSave(currentDutyIds.filter((id) => id !== d.id), { close: false })}
                 aria-label={t("duties.planEdit.pickerRemove", { duty: d.name })}
-                className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full bg-sunken px-2.5 py-1 text-xs font-semibold text-ink hover:bg-surface-hover"
+                className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full bg-surface ps-1 pe-2.5 py-1 text-xs shadow-[var(--shadow-card)] hover:bg-surface-hover"
               >
-                <span>{d.code}</span>
+                <DutyCode code={d.code} tone={d.retiredAt !== null ? "retired" : "default"} />
                 <span className="max-w-40 truncate font-medium text-mute">{d.name}</span>
                 <X className="size-3.5" aria-hidden />
               </Button>
@@ -338,6 +342,15 @@ function PickerBody({
       ) : (
         <CommandEmpty>{t("duties.draft.pickerNoMatch")}</CommandEmpty>
       )}
+      {options.length > 0 && (
+        // The numbers' column headings, for the eye: each number has its own spoken label.
+        <div aria-hidden="true" className="flex shrink-0 items-end gap-2 px-2 pe-2.5 text-[0.6875rem] leading-tight font-bold text-mute">
+          <span className="flex-1" />
+          <span className={`${NUMBER_COLUMN} text-center`}>{t("duties.draft.pickerFairnessColumn")}</span>
+          <span className={`${NUMBER_COLUMN} text-center`}>{t("duties.draft.pickerDraftColumn")}</span>
+          <span className="size-4 shrink-0" />
+        </div>
+      )}
       <CommandList {...tipHandlers} className="flex min-h-0 flex-1 flex-col gap-0.5 pe-0.5">
         {groupedOptions.groups.map((group, groupIdx) => (
           <CommandGroup key={group.areaId} className="flex flex-col gap-0.5">
@@ -356,17 +369,10 @@ function PickerBody({
                   value={String(opt.dutyType.id)}
                   className={opt.isSelected ? "bg-pine-subtle/70" : ""}
                 >
-                  <span
-                    className={`inline-flex min-w-10 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold ${
-                      opt.isSelected
-                        ? "bg-pine text-on-pine"
-                        : opt.isUnassigned
-                          ? "bg-warn-soft text-warn"
-                          : "bg-sunken text-ink-strong"
-                    }`}
-                  >
-                    {opt.dutyType.code}
-                  </span>
+                  <DutyCode
+                    code={opt.dutyType.code}
+                    tone={opt.isSelected ? "selected" : opt.isUnassigned ? "unassigned" : "default"}
+                  />
 
                   <span
                     data-tip={opt.dutyType.name}
@@ -378,26 +384,30 @@ function PickerBody({
                     {opt.dutyType.name}
                   </span>
 
-                  {/* The Student's live fairness count (0×, 1×, …) */}
-                  <span
-                    data-tip={fairnessTitle}
-                    aria-label={fairnessTitle}
-                    className={`inline-flex shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
-                      opt.fairnessCount === 0 ? "bg-ok-soft text-ok" : "bg-sunken text-mute"
-                    }`}
-                  >
-                    {t("duties.draft.pickerFairnessBadge", { count: f.number(opt.fairnessCount) })}
+                  {/* The Student's live fairness count (0×, 1×, …), under "This period" */}
+                  <span className={NUMBER_COLUMN}>
+                    <span
+                      data-tip={fairnessTitle}
+                      aria-label={fairnessTitle}
+                      className={`inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
+                        opt.fairnessCount === 0 ? "bg-ok-soft text-ok" : "bg-sunken text-mute"
+                      }`}
+                    >
+                      {t("duties.draft.pickerFairnessBadge", { count: f.number(opt.fairnessCount) })}
+                    </span>
                   </span>
 
-                  {/* How many Students have it in the draft */}
-                  <span
-                    data-tip={assignedTitle}
-                    aria-label={assignedTitle}
-                    className={`inline-flex min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums ${
-                      opt.isUnassigned ? "bg-warn-soft text-warn" : "bg-sunken text-ink"
-                    }`}
-                  >
-                    {f.number(opt.draftCount)}
+                  {/* How many Students have it in the draft, under "In draft" */}
+                  <span className={NUMBER_COLUMN}>
+                    <span
+                      data-tip={assignedTitle}
+                      aria-label={assignedTitle}
+                      className={`inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums ${
+                        opt.isUnassigned ? "bg-warn-soft text-warn" : "bg-sunken text-ink"
+                      }`}
+                    >
+                      {f.number(opt.draftCount)}
+                    </span>
                   </span>
 
                   {/* The list's `aria-selected` marks the highlighted Duty, so the assigned one says so in words. */}

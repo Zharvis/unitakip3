@@ -10,6 +10,8 @@ import {
   parseChangedStudents,
   parsePlanEditorValues,
   planEditorDayTime,
+  publishedHref,
+  publishedNotifiedCount,
   pastRoundPublishedAt,
   plannedRoundPublishAtForCycle,
   withStudents,
@@ -305,5 +307,24 @@ describe("diffPlanVersions", () => {
     },
   ])("$name", ({ after, isActivePlan, expected }) => {
     expect(diffPlanVersions(base, after, { isActivePlan, dutyTypes, students })).toEqual(expected);
+  });
+});
+
+describe("publishedHref and publishedNotifiedCount", () => {
+  it("carries how many Students were notified to /duties", () => {
+    expect([publishedHref(4), publishedHref(0)]).toEqual(["/duties?published=4", "/duties?published=0"]);
+  });
+
+  it.each<[string | string[] | undefined, number | null]>([
+    ["4", 4],
+    ["0", 0],
+    [undefined, null],
+    ["", null],
+    ["-1", null],
+    ["2.5", null],
+    ["abc", null],
+    [["3", "5"], 3],
+  ])("reads ?published=%j as %j", (value, expected) => {
+    expect(publishedNotifiedCount(value)).toBe(expected);
   });
 });

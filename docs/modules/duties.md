@@ -75,6 +75,19 @@ edit and delete is confirmed first: an edit confirmation lists the per-Student c
 title or publish-time change (and, for the active plan, who will be notified); a delete
 confirmation names the plan (`#N`) and warns that later plans will be renumbered.
 
+Publishing (the draft, or a Scheduled plan's **Publish now**) lands on the Duties page with a
+toast: "Plan published · N students notified" (`?published=N`, dropped from the address at once).
+A fair-fill says how many Students it assigned, with an **Undo** that removes exactly the
+assignments it added (a Duty given to one of them since stays). The draft cell picker heads its
+two numbers per Duty type: **This period** (the Student's count in the Fairness window) and **In
+draft** (how many Students hold it in the draft). The active plan's title and publish line show
+once, in the Duties page's header; the readout below repeats them only on paper.
+
+A Duty type's short code always shows as the same chip (`DutyCode`,
+`modules/duties/duty-code.tsx`): a Sunken pill at 700, Warn while nobody holds it, struck through
+once retired, solid Pine while picked or highlighted. The Plan matrix and the Fairness tally's
+column headers show codes as plain cell text.
+
 ### Scheduled plan
 
 Formerly "Planned round" (ADR 0018); the interface badges it **Scheduled** ("Planlandı") and lists
@@ -137,7 +150,11 @@ duties. The Duties page shows the next Scheduled plan ("Next: Scheduled · <publ
 the Scheduled publishing section) and the last archived plans as summary cards below the plan (the
 Draft is reached through the draft banner), and on a phone its floating button continues the open
 draft, or starts a new plan when none is open (also once the draft has been scheduled), and opens
-the Archive.
+the Archive (with no draft open, also Copy active plan).
+
+On a phone the Draft page puts its matrix first: only the plan's title and **Publish** stay above
+it, and the rest (Fair-assign, Coverage, Fairness, Preview, Filters, Edit title, Schedule
+publish… and Discard draft) are page actions of the floating button.
 
 Staff Home has no Duties tile any more (ADR 0016); the Duty plan in brief is added there as a
 staff Home part in a later change. The active plan's gaps (unassigned Duty types and inactive

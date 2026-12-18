@@ -260,3 +260,14 @@ test("on a phone it is a sheet: focus starts in the search, Tab stays inside, Es
   await user.keyboard("{Escape}");
   expect(onClose).toHaveBeenCalledWith(true);
 });
+
+test.each([false, true])("the two numbers on each Duty are labelled above the list (phone: %s)", async (phone) => {
+  screenIs(phone);
+  setup();
+  await search();
+  const dialog = screen.getByRole("dialog");
+  // Seen, not only heard: a visible heading over each column of numbers.
+  for (const label of ["This period", "In draft"]) {
+    expect(within(dialog).getByText(label).closest('[aria-hidden="true"]')).not.toBeNull();
+  }
+});

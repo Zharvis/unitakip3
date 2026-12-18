@@ -4,16 +4,18 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { ActionState } from "@/lib/action";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
 import type { DutyPlanMeta } from "@/modules/duties/plans-model";
+import { FloatingActionButton, PageActionsProvider } from "@/components/page-actions";
 import { DraftEditor } from "./draft-editor";
 
 vi.mock("@/lib/i18n/client", async () => {
   const { testI18n } = await import("@/test/i18n");
-  return { useI18n: () => testI18n() };
+  return { useI18n: () => testI18n(), useAppPath: () => "/duties/draft" };
 });
 
 const calls = vi.hoisted(() => ({
   forms: [] as { action: string; form: Record<string, FormDataEntryValue> }[],
   duties: [] as unknown[][],
+  undone: [] as unknown[][],
 }));
 vi.mock("../actions", () => {
   const form = (action: string) => async (_: ActionState, data?: FormData): Promise<ActionState> => {
@@ -24,7 +26,18 @@ vi.mock("../actions", () => {
     saveDraftTitle: form("saveDraftTitle"),
     discardDraft: form("discardDraft"),
     publishDraft: form("publishDraft"),
-    fairAssignDraftUnassignedAction: async () => null,
+    fairAssignDraftUnassignedAction: async () => ({
+      ok: true,
+      notice: { key: "duties.draft.fairAssignDone", values: { count: 2 } },
+      added: [
+        { studentId: 1, dutyTypeId: 1 },
+        { studentId: 2, dutyTypeId: 2 },
+      ],
+    }),
+    undoFairAssignAction: async (...args: unknown[]) => {
+      calls.undone.push(args);
+      return { ok: true, notice: { key: "duties.draft.fairAssignUndone" } };
+    },
     setDraftStudentDutiesAction: async (...args: unknown[]) => {
       calls.duties.push(args);
       return null;
@@ -38,6 +51,7 @@ vi.setConfig({ testTimeout: 20_000 });
 beforeEach(() => {
   calls.forms.length = 0;
   calls.duties.length = 0;
+  calls.undone.length = 0;
   // A desktop: the picker is a popover on its cell, Coverage a sidebar.
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes(">="),
@@ -73,16 +87,19 @@ const student = (id: number, firstName: string) => ({ id, firstName, lastName: "
 
 function setup() {
   render(
-    <DraftEditor
-      draft={DRAFT}
-      draftAssignments={[]}
-      rounds={[]}
-      planned={[]}
-      upcomingCycles={[]}
-      dutyTypes={[duty(1, "KIT", "Kitchen"), duty(2, "HAL", "Hallway")]}
-      students={[student(1, "Ada"), student(2, "Grace")]}
-      groups={[]}
-    />,
+    <PageActionsProvider>
+      <DraftEditor
+        draft={DRAFT}
+        draftAssignments={[]}
+        rounds={[]}
+        planned={[]}
+        upcomingCycles={[]}
+        dutyTypes={[duty(1, "KIT", "Kitchen"), duty(2, "HAL", "Hallway")]}
+        students={[student(1, "Ada"), student(2, "Grace")]}
+        groups={[]}
+      />
+      <FloatingActionButton />
+    </PageActionsProvider>,
   );
   return userEvent.setup();
 }
@@ -177,4 +194,46 @@ test.each<[string, string, string, string, Record<string, string>]>([
   dialog = await screen.findByRole("dialog", { name: title });
   await user.click(within(dialog).getByRole("button", { name: confirmName }));
   await waitFor(() => expect(calls.forms).toEqual([{ action, form }]));
+});
+
+test("fair-assign says what it did and undoes exactly that in one step", async () => {
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: /^Fair-assign unassigned/ }));
+  await screen.findByText("Fairly assigned 2 unassigned students.");
+  await user.click(await screen.findByRole("button", { name: "Undo" }));
+  await waitFor(() =>
+    expect(calls.undone).toEqual([
+      [
+        77,
+        [
+          { studentId: 1, dutyTypeId: 1 },
+          { studentId: 2, dutyTypeId: 2 },
+        ],
+      ],
+    ]),
+  );
+  await screen.findByText("Fair-assign undone.");
+});
+
+test("on a phone the secondary draft actions are page actions, and Edit title opens the title form", async () => {
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: "Actions" }));
+  const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
+  expect(items.toReversed()).toEqual([
+    "Fair-assign unassigned",
+    "Coverage",
+    "Fairness",
+    "Preview",
+    "Filters",
+    "Edit title",
+    "Schedule publish…",
+    "Discard draft",
+  ]);
+  await user.click(screen.getByRole("menuitem", { name: "Edit title" }));
+  const dialog = await screen.findByRole("dialog", { name: "Edit title" });
+  const title = within(dialog).getByRole<HTMLInputElement>("textbox", { name: "Plan title (optional)" });
+  expect(title.value).toBe("December");
+  await user.click(within(dialog).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(calls.forms).toEqual([{ action: "saveDraftTitle", form: { draftId: "77", title: "December" } }]));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
