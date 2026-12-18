@@ -1,11 +1,11 @@
-// Marking a Roll call, the pure part (client-safe): what tapping a student's name does, and how
-// far a Roll call is. Unmarked (no mark) is a state of its own, never a mark.
+// Marking a Roll call, the pure part (client-safe): what tapping a student's name does, which mark
+// the other-marks button holds, and how far a Roll call is. Unmarked (no mark) is a state of its own, never a mark.
 import type { MarkKey } from "./lists";
 
 type Mark = { id: number; retiredAt: string | null };
 
 /**
- * The mark tapping a student's name gives: from unmarked, the first active mark; from a mark, the
+ * The next mark in list order (stepping a Cell on the Report's matrix): from unmarked, the first active mark; from a mark, the
  * next active one in list order; after the last, unmarked again. A retired mark steps on to the
  * next active mark after it, and a mark not in `marks` starts over.
  */
@@ -24,26 +24,24 @@ type KeyedMark = Mark & { key: MarkKey | null };
 export const isPinnedMark = (mark: { key: MarkKey | null }) => mark.key === "present" || mark.key === "absent";
 
 /**
- * The mark a tap on the other-marks button gives (docs/CONTEXT.md, "Roll call mark"): from
- * unmarked, present or absent, the first active other mark; from an other mark, the next active
- * one in list order; after the last, unmarked. Never present or absent.
+ * The mark tapping a student's name in a Roll call gives (docs/modules/attendance.md, "Roll call
+ * mark"): present, then absent, then unmarked, then present again. Any other mark (retired or no
+ * longer in `marks` included) goes to present; the name never gives another mark.
  */
-export function nextOtherMark(current: number | null, marks: readonly KeyedMark[]): number | null {
-  return nextMark(current, marks.filter((m) => !isPinnedMark(m)));
+export function nameTapMark(current: number | null, marks: readonly KeyedMark[]): number | null {
+  const id = (key: MarkKey) => marks.find((m) => m.key === key)?.id ?? null;
+  if (current === null) return id("present");
+  if (current === id("present")) return id("absent");
+  if (current === id("absent")) return null;
+  return id("present");
 }
 
 /**
- * What the other-marks button shows: the other mark the row has (a retired one included), pressed;
- * otherwise the first active other mark, not pressed (what one tap gives); `null` when neither exists.
+ * The other mark a row holds, shown pressed on its other-marks button (a retired one included);
+ * `null` when the row is unmarked, present or absent.
  */
-export function otherMarksButton<M extends KeyedMark>(
-  current: number | null,
-  marks: readonly M[],
-): { mark: M | null; on: boolean } {
-  const others = marks.filter((m) => !isPinnedMark(m));
-  const held = others.find((m) => m.id === current);
-  if (held) return { mark: held, on: true };
-  return { mark: others.find((m) => m.retiredAt === null) ?? null, on: false };
+export function heldOtherMark<M extends KeyedMark>(current: number | null, marks: readonly M[]): M | null {
+  return marks.find((m) => m.id === current && !isPinnedMark(m)) ?? null;
 }
 
 export type Progress = {

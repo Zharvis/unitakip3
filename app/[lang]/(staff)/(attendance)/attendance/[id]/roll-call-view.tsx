@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useId, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Calendar, Check, Copy, Filter, MessageSquareText, Trash2 } from "lucide-react";
+import { Calendar, Check, Copy, Ellipsis, Filter, MessageSquareText, Trash2 } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { callAction } from "@/lib/call-action";
 import { groupSections } from "@/lib/group-sections";
@@ -18,7 +18,7 @@ import { BlockLine } from "@/modules/attendance/components/block-line";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import type { ChecklistGroup, ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { guardUntitledLeave } from "@/modules/attendance/leave-guard";
-import { isPinnedMark, nextMark, nextOtherMark, otherMarksButton, progress } from "@/modules/attendance/marking";
+import { heldOtherMark, isPinnedMark, nameTapMark, progress } from "@/modules/attendance/marking";
 import {
   ROLL_CALL_REFRESH_MS,
   needsFullRender,
@@ -41,6 +41,7 @@ import {
 import { Tip } from "@/components/ui/tooltip";
 import { AddStudents } from "./add-students";
 import { ChangeDateDialog } from "./change-date-dialog";
+import { OtherMarksPicker } from "./mark-tiles";
 import { NoteSheet } from "./note-sheet";
 import { ReadOnlyRow, markedLine, type Mark, type Row } from "./roll-call-row";
 import { StudentFilterDialog, type GroupOption, type LocationOption } from "./student-filter-dialog";
@@ -97,6 +98,7 @@ export function RollCallView({
   const [, startTransition] = useTransition();
   const [toast, setToast] = useState<ToastState | null>(null);
   const [sheet, setSheet] = useState<number | null>(null);
+  const [picking, setPicking] = useState<number | null>(null);
   const [filtering, setFiltering] = useState(false);
   const [editingDate, setEditingDate] = useState(false);
   const [titleError, setTitleError] = useState(false);
@@ -178,6 +180,7 @@ export function RollCallView({
   const activeMarks = marks.filter((m) => m.retiredAt === null);
   const markOf = (id: number | null) => marks.find((m) => m.id === id) ?? null;
   const pinnedMarks = activeMarks.filter(isPinnedMark);
+  const otherMarks = activeMarks.filter((m) => !isPinnedMark(m));
   const stats = progress(shown, marks);
 
   // Warn before leaving when an open Roll call still has no title selected.
@@ -244,6 +247,7 @@ export function RollCallView({
   };
 
   const sheetRow = shown.find((r) => r.studentId === sheet) ?? null;
+  const pickingRow = shown.find((r) => r.studentId === picking) ?? null;
   const scopeLine = t(`attendance.take.scope.${rollCall.scope.kind}`, { name: rollCall.scope.label ?? "" });
   const isFiltered = rollCall.scope.kind !== "everyone";
 
@@ -388,15 +392,16 @@ export function RollCallView({
                     {students.map((r) => {
                       const current = markOf(r.markId);
                       if (readOnly) return <ReadOnlyRow key={r.studentId} row={r} mark={current} staff={staff} />;
-                      // ✓ and ✗ toggle; the other-marks button steps through the rest (a retired one
-                      // still on the row shows on it).
-                      const other = otherMarksButton(r.markId, marks);
+                      // One line per row: the name cycles present, absent and unmarked; ✓ and ✗
+                      // toggle; the other-marks button opens the picker of every other mark (a
+                      // retired one still on the row shows on it).
+                      const held = heldOtherMark(r.markId, marks);
                       return (
-                        <li key={r.studentId} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5">
+                        <li key={r.studentId} className="flex items-center gap-2 py-1">
                           <Button
-                            onClick={() => mark(r.studentId, nextMark(r.markId, marks))}
+                            onClick={() => mark(r.studentId, nameTapMark(r.markId, marks))}
                             aria-label={t("attendance.take.cycle", { name: r.name, mark: current?.name ?? t("attendance.take.unmarked") })}
-                            className="flex min-h-11 min-w-0 flex-1 basis-40 flex-col justify-center rounded-[0.5rem] px-1 text-start hover:bg-surface-hover"
+                            className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-[0.5rem] px-1 text-start hover:bg-surface-hover"
                           >
                             <span className="truncate text-sm font-semibold">{r.name}</span>
                             {r.block && <BlockLine block={r.block} />}
@@ -405,7 +410,7 @@ export function RollCallView({
                               <span className="truncate text-xs text-mute">{markedLine(t, r, staff, f.time(r.markedAt))}</span>
                             )}
                           </Button>
-                          <div className="flex items-center gap-1">
+                          <div className="flex shrink-0 items-center gap-2">
                             {pinnedMarks.map((m) => {
                               const on = r.markId === m.id;
                               return (
@@ -414,7 +419,7 @@ export function RollCallView({
                                     pressed={on}
                                     onPressedChange={(pressed) => mark(r.studentId, pressed ? m.id : null)}
                                     aria-label={m.name}
-                                    className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${
+                                    className={`inline-flex size-11 items-center justify-center rounded-full transition-colors ${
                                       on ? "mark-pill-on" : "mark-pill"
                                     }`}
                                     style={{ "--c": m.color } as React.CSSProperties}
@@ -424,29 +429,27 @@ export function RollCallView({
                                 </Tip>
                               );
                             })}
-                            {other.mark && (
-                              <Tip label={other.mark.name} describe>
-                                <Toggle
-                                  pressed={other.on}
-                                  onPressedChange={() => mark(r.studentId, nextOtherMark(r.markId, marks))}
-                                  aria-label={t(other.on ? "attendance.take.otherHeld" : "attendance.take.otherGives", {
-                                    mark: other.mark.name,
-                                  })}
-                                  className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${
-                                    other.on ? "mark-pill-on" : "mark-pill-off"
-                                  }`}
-                                  style={other.on ? ({ "--c": other.mark.color } as React.CSSProperties) : undefined}
-                                >
-                                  <MarkIcon mark={other.mark} />
-                                </Toggle>
-                              </Tip>
-                            )}
+                            <Tip label={held?.name ?? t("attendance.take.otherMarks")} describe>
+                              <Button
+                                onClick={() => setPicking(r.studentId)}
+                                aria-haspopup="dialog"
+                                aria-label={
+                                  held ? t("attendance.take.otherHeld", { mark: held.name }) : t("attendance.take.otherPick")
+                                }
+                                className={`inline-flex size-11 items-center justify-center rounded-full transition-colors ${
+                                  held ? "mark-pill-on" : "mark-pill-off"
+                                }`}
+                                style={held ? ({ "--c": held.color } as React.CSSProperties) : undefined}
+                              >
+                                {held ? <MarkIcon mark={held} /> : <Ellipsis aria-hidden className="size-5" />}
+                              </Button>
+                            </Tip>
                             <Tip label={t("attendance.take.note")} describe>
                               <Button
                                 variant="ghostIcon"
                                 onClick={() => setSheet(r.studentId)}
                                 aria-label={`${t("attendance.take.note")}: ${r.name}`}
-                                className={`min-h-10 ${r.note ? "!text-pine" : ""}`}
+                                className={`size-11 ${r.note ? "!text-pine" : ""}`}
                               >
                                 <MessageSquareText aria-hidden />
                               </Button>
@@ -532,6 +535,16 @@ export function RollCallView({
             </Button>
           </div>
         </Dialog>
+      )}
+
+      {pickingRow && (
+        <OtherMarksPicker
+          name={pickingRow.name}
+          marks={otherMarks}
+          markId={pickingRow.markId}
+          onMark={(markId) => mark(pickingRow.studentId, markId)}
+          onClose={() => setPicking(null)}
+        />
       )}
 
       {sheetRow && (

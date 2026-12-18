@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { markCode, nextMark, nextOtherMark, otherMarksButton, progress, suggestMarkCode } from "./marking";
+import { heldOtherMark, markCode, nameTapMark, nextMark, progress, suggestMarkCode } from "./marking";
 
 const present = { id: 1, retiredAt: null };
 const absent = { id: 2, retiredAt: null };
@@ -26,47 +26,41 @@ describe("tap-to-cycle", () => {
   });
 });
 
-describe("the other-marks button", () => {
+describe("tapping a student's name", () => {
   // In list order: present, absent, then the other marks (one retired).
   const p = { id: 1, key: "present" as const, retiredAt: null };
   const a = { id: 2, key: "absent" as const, retiredAt: null };
   const e = { id: 3, key: "excused" as const, retiredAt: null };
   const old = { id: 8, key: null, retiredAt: "2026-01-01T00:00:00Z" };
   const u = { id: 5, key: null, retiredAt: null };
-  const kr = { id: 6, key: null, retiredAt: null };
-  const list = [p, a, e, old, u, kr];
+  const list = [p, a, e, old, u];
 
-  test("from unmarked, present or absent, a tap gives the first active other mark", () => {
-    expect(nextOtherMark(null, list)).toBe(3);
-    expect(nextOtherMark(1, list)).toBe(3);
-    expect(nextOtherMark(2, list)).toBe(3);
-  });
-
-  test("each further tap gives the next active other mark, skipping retired ones, then unmarked", () => {
+  test("cycles present, absent, unmarked, present, never giving another mark", () => {
     const seen: (number | null)[] = [];
-    let mark: number | null = 1;
-    for (let i = 0; i < 5; i++) seen.push((mark = nextOtherMark(mark, list)));
-    expect(seen).toEqual([3, 5, 6, null, 3]);
+    let mark: number | null = null;
+    for (let i = 0; i < 4; i++) seen.push((mark = nameTapMark(mark, list)));
+    expect(seen).toEqual([1, 2, null, 1]);
   });
 
-  test("never gives present or absent, even with no active other mark", () => {
-    expect(nextOtherMark(null, [p, a, old])).toBeNull();
-    expect(nextOtherMark(1, [p, a])).toBeNull();
+  test.each([e.id, old.id, u.id, 99])("from another mark (%s), gives present", (current) => {
+    expect(nameTapMark(current, list)).toBe(1);
+  });
+});
+
+describe("the other-marks button", () => {
+  const p = { id: 1, key: "present" as const, retiredAt: null };
+  const a = { id: 2, key: "absent" as const, retiredAt: null };
+  const e = { id: 3, key: "excused" as const, retiredAt: null };
+  const old = { id: 8, key: null, retiredAt: "2026-01-01T00:00:00Z" };
+  const list = [p, a, e, old];
+
+  test("holds the other mark the row has, a retired one included", () => {
+    expect(heldOtherMark(3, list)).toBe(e);
+    expect(heldOtherMark(8, list)).toBe(old);
   });
 
-  test("shows the other mark the row has, pressed, a retired one included", () => {
-    expect(otherMarksButton(5, list)).toEqual({ mark: u, on: true });
-    expect(otherMarksButton(8, list)).toEqual({ mark: old, on: true });
-  });
-
-  test("otherwise shows the first active other mark, not pressed", () => {
-    expect(otherMarksButton(null, list)).toEqual({ mark: e, on: false });
-    expect(otherMarksButton(1, list)).toEqual({ mark: e, on: false });
-    expect(otherMarksButton(null, [p, a, old, u])).toEqual({ mark: u, on: false });
-  });
-
-  test("shows nothing when there is no active other mark and the row has none", () => {
-    expect(otherMarksButton(null, [p, a, old])).toEqual({ mark: null, on: false });
+  test.each([null, 1, 2])("holds nothing when the row is unmarked, present or absent (%s)", (current) => {
+    expect(heldOtherMark(current, list)).toBeNull();
   });
 });
 

@@ -37,10 +37,13 @@ which stays a projection of the schedules.
 Each mark has a required short **code** (1–2 lowercase letters or digits, e.g. `e`, `u`, `kr`;
 unique, retired marks included; suggested from the name on creation, changeable), shown wherever the
 mark appears; only present and absent show an icon (✓ and ✗) instead. In a Roll call each student's
-row has three mark buttons: present, absent, and the **other-marks button**, which shows the code of
-the mark it holds and steps through every active mark other than present and absent, in list order,
-then back to unmarked; it never gives present or absent. Present and absent always come first in the
-list; excused can't be deleted or retired, so the other-marks button always has at least one mark.
+row is one line: the name, then three mark buttons (present, absent and the **other-marks button**)
+and the note button. Tapping the name cycles present → absent → unmarked → present and never gives
+any other mark; a name holding another mark goes to present. The other-marks button shows the code
+of the other mark the row holds (a retired one included) and opens a **picker**: every active mark
+other than present and absent as large tiles, in list order, and Clear mark; one tap sets the mark
+(or clears it) and closes the picker. Present and absent always come first in the list; excused
+can't be deleted or retired, so the picker always has at least one mark.
 
 ### Prefilled mark
 
