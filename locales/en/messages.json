@@ -1289,7 +1289,7 @@
       "empty": "No duties assigned",
       "none": "No duties",
       "planUpdated": "Updated {date}",
-      "noPlan": "No duty plan has been published yet.",
+      "noPlan": "There's no active duty plan right now.",
       "noOwnDuty": "You have no duty in this plan.",
       "nobodyAssigned": "Nobody assigned",
       "you": "You"
@@ -1297,7 +1297,7 @@
     "panel": {
       "title": "Duties on the active duty plan",
       "published": "Published {date}",
-      "noPlan": "No duty plan has been published yet.",
+      "noPlan": "There's no active duty plan right now.",
       "noDuties": "This student has no duty on the active duty plan.",
       "openPlan": "Open the duty plan"
     },
@@ -1340,7 +1340,8 @@
       "draftOpenNamed": "Draft open: {title}",
       "draftOpenNote": "Changes in the draft are shared across staff and hidden from students until published.",
       "continueDraft": "Continue draft",
-      "newDraft": "New draft",
+      "noActive": "No active plan",
+      "noActiveNote": "Students see no duties right now. The latest round is shown below.",
       "startNewRound": "Start new round",
       "copyActive": "Copy active plan",
       "startEmpty": "Start empty",
@@ -1421,6 +1422,7 @@
       "publishClearedCount": "{count, plural, one {# active student will have their duties cleared.} other {# active students will have their duties cleared.}}",
       "publishNoChanges": "No active students’ duties will change compared with the current plan.",
       "publishArchiveNote": "The current active plan will move to the archive and this draft will take effect immediately.",
+      "publishFirstNote": "This draft will take effect immediately and become the active plan.",
       "publishUnassignedWarning": "{count, plural, one {# active duty type still has no active assignee: {names}.} other {# active duty types still have no active assignees: {names}.}}",
       "discard": "Discard draft",
       "discardTitle": "Discard draft duty plan?",

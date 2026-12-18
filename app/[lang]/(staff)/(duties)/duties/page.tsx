@@ -94,8 +94,7 @@ async function DutiesSection() {
             </div>
           </Card>
         ) : (
-          // On a phone, Start new round is a page action: without an active round nothing else is left here.
-          <Card className={activeRound ? undefined : "max-md:hidden"}>
+          <Card>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 {activeRound ? (
@@ -122,11 +121,16 @@ async function DutiesSection() {
                     )}
                   </>
                 ) : (
-                  <p className="text-sm font-semibold text-ink">{t("duties.active.newDraft")}</p>
+                  // Said outright: below, the newest round reads like a current one but is archived.
+                  <>
+                    <h2 className="text-base font-bold text-ink-strong">{t("duties.active.noActive")}</h2>
+                    {rounds.length > 0 && <p className="mt-0.5 text-xs text-mute">{t("duties.active.noActiveNote")}</p>}
+                  </>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              {/* On a phone, Start new round is a page action. */}
+              <div className={`flex flex-wrap items-center gap-2 ${activeRound ? "" : "max-md:hidden"}`}>
                 <StartRoundButton />
                 {activeRound && (
                   <ActionForm action={startDraft}>

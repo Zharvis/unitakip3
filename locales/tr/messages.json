@@ -1289,7 +1289,7 @@
       "empty": "Atanmış temizlik yok",
       "none": "Temizlik yok",
       "planUpdated": "{date} tarihinde güncellendi",
-      "noPlan": "Henüz yayımlanmış bir temizlik planı yok.",
+      "noPlan": "Şu anda aktif bir temizlik planı yok.",
       "noOwnDuty": "Bu planda size atanmış bir temizlik yok.",
       "nobodyAssigned": "Kimse atanmadı",
       "you": "Siz"
@@ -1297,7 +1297,7 @@
     "panel": {
       "title": "Aktif temizlik planındaki temizlikler",
       "published": "{date} tarihinde yayımlandı",
-      "noPlan": "Henüz yayımlanmış bir temizlik planı yok.",
+      "noPlan": "Şu anda aktif bir temizlik planı yok.",
       "noDuties": "Bu talebenin aktif temizlik planında temizliği yok.",
       "openPlan": "Temizlik planını aç"
     },
@@ -1340,7 +1340,8 @@
       "draftOpenNamed": "Açık taslak: {title}",
       "draftOpenNote": "Taslaktaki değişiklikler tüm personel tarafından görülür; yayımlanana kadar talebelere gizlidir.",
       "continueDraft": "Taslağa devam et",
-      "newDraft": "Yeni taslak",
+      "noActive": "Aktif plan yok",
+      "noActiveNote": "Talebeler şu anda hiçbir temizlik görmüyor. Aşağıda en son tur gösteriliyor.",
       "startNewRound": "Yeni tur başlat",
       "copyActive": "Aktif planı kopyala",
       "startEmpty": "Boş başlat",
@@ -1421,6 +1422,7 @@
       "publishClearedCount": "{count, plural, one {# aktif talebenin temizlikleri kaldırılacak.} other {# aktif talebenin temizlikleri kaldırılacak.}}",
       "publishNoChanges": "Mevcut plana göre hiçbir aktif talebenin temizlikleri değişmeyecek.",
       "publishArchiveNote": "Mevcut aktif plan arşive taşınacak ve bu taslak hemen yürürlüğe girecek.",
+      "publishFirstNote": "Bu taslak hemen yürürlüğe girecek ve aktif plan olacak.",
       "publishUnassignedWarning": "{count, plural, one {# aktif temizlik türünde hâlâ aktif atama yok: {names}.} other {# aktif temizlik türünde hâlâ aktif atama yok: {names}.}}",
       "discard": "Taslağı sil",
       "discardTitle": "Taslak temizlik planı silinsin mi?",

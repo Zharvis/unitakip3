@@ -1289,7 +1289,7 @@
       "empty": "Keine Dienste zugeteilt",
       "none": "Keine Dienste",
       "planUpdated": "Aktualisiert am {date}",
-      "noPlan": "Es wurde noch kein Dienstplan veröffentlicht.",
+      "noPlan": "Derzeit gibt es keinen aktiven Dienstplan.",
       "noOwnDuty": "Du hast in diesem Plan keinen Dienst.",
       "nobodyAssigned": "Niemand eingeteilt",
       "you": "Du"
@@ -1297,7 +1297,7 @@
     "panel": {
       "title": "Dienste im aktiven Dienstplan",
       "published": "Veröffentlicht am {date}",
-      "noPlan": "Es wurde noch kein Dienstplan veröffentlicht.",
+      "noPlan": "Derzeit gibt es keinen aktiven Dienstplan.",
       "noDuties": "Im aktiven Dienstplan hat diese Person keinen Dienst.",
       "openPlan": "Dienstplan öffnen"
     },
@@ -1340,7 +1340,8 @@
       "draftOpenNamed": "Offener Entwurf: {title}",
       "draftOpenNote": "Änderungen im Entwurf sind für alle Mitarbeiter sichtbar und für Studenten bis zur Veröffentlichung verborgen.",
       "continueDraft": "Entwurf fortsetzen",
-      "newDraft": "Neuer Entwurf",
+      "noActive": "Kein aktiver Plan",
+      "noActiveNote": "Studierende sehen gerade keine Dienste. Unten steht die letzte Runde.",
       "startNewRound": "Neue Runde starten",
       "copyActive": "Aktiven Plan kopieren",
       "startEmpty": "Leer starten",
@@ -1421,6 +1422,7 @@
       "publishClearedCount": "{count, plural, one {# aktivem Studenten werden die Dienste entfernt.} other {# aktiven Studenten werden die Dienste entfernt.}}",
       "publishNoChanges": "Im Vergleich zum aktuellen Plan ändern sich für keinen aktiven Studenten die Dienste.",
       "publishArchiveNote": "Der aktuelle aktive Plan wird ins Archiv verschoben und dieser Entwurf tritt sofort in Kraft.",
+      "publishFirstNote": "Dieser Entwurf tritt sofort in Kraft und wird zum aktiven Plan.",
       "publishUnassignedWarning": "{count, plural, one {# aktive Dienstart hat noch keinen aktiven Studenten: {names}.} other {# aktive Dienstarten haben noch keine aktiven Studenten: {names}.}}",
       "discard": "Entwurf verwerfen",
       "discardTitle": "Dienstplan-Entwurf verwerfen?",

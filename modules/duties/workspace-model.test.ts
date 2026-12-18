@@ -292,6 +292,25 @@ describe("projectDutiesWorkspace", () => {
     ]);
   });
 
+  it.each<[string, PublishedRound[], boolean]>([
+    ["an active plan is archived by publishing", [{ roundNumber: 1, plan: planMeta(1, "active", "2026-10-01T10:00:00Z"), assignments: [] }], true],
+    ["with only archived rounds nothing is", [{ roundNumber: 1, plan: planMeta(1, "archived", "2026-10-01T10:00:00Z"), assignments: [] }], false],
+    ["with no rounds at all nothing is", [], false],
+  ])("the publish summary says whether %s", (_, rounds, replacesActivePlan) => {
+    const ws = projectDutiesWorkspace({
+      rounds,
+      draft: { plan: planMeta(9, "draft", null), assignments: [] },
+      dutyTypes: [],
+      students: [],
+      filter: emptyFilter,
+      roundWindow: "recent",
+      fairnessWindow: "last10",
+      fairnessSort: null,
+      locale: enLocale,
+    });
+    expect(ws.publishSummary!.replacesActivePlan).toBe(replacesActivePlan);
+  });
+
   it("lists the Round matrix Students A–Z by first name", () => {
     const zoe = student(1, "Zoe", "Adams");
     const ada = student(2, "Ada", "Zane");
