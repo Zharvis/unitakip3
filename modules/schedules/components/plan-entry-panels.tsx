@@ -18,6 +18,7 @@ import {
   FormError,
   LengthChips,
   LocationChoice,
+  OtherDaysChoice,
   TimeStepper,
   type EntryForm,
 } from "@/modules/schedules/components/plan-entry-form";
@@ -64,7 +65,7 @@ function DeleteButton({ form, className = "" }: { form: EntryForm; className?: s
       </Tip>
       {asking && (
         <ConfirmDialog
-          title={t("plan.deleteConfirm")}
+          title={form.targets.length > 1 ? t("plan.deleteConfirmMany", { count: form.targets.length }) : t("plan.deleteConfirm")}
           confirmLabel={t("common.delete")}
           variant="danger"
           onConfirm={form.remove}
@@ -150,6 +151,7 @@ export function EntrySheet({ form, props }: PanelProps) {
               <DayChips form={form} size="lg" />
               <DayPresets form={form} />
             </fieldset>
+            <OtherDaysChoice form={form} />
             {props.locations && <LocationChoice form={form} locations={props.locations} />}
             <FormError form={form} />
           </ScrollArea>
@@ -246,8 +248,9 @@ export function EntryTray({ form, props }: PanelProps) {
         <TimeStepper form={form} which="start" />
         <TimeStepper form={form} which="end" />
       </div>
-      <div className="w-72">
+      <div className="flex w-72 flex-col gap-2">
         <DayChips form={form} />
+        <OtherDaysChoice form={form} />
       </div>
       {props.locations && <LocationChoice form={form} locations={props.locations} />}
       <div className="ms-auto flex items-center gap-2">

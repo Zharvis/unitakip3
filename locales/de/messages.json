@@ -494,7 +494,13 @@
     "workdays": "Werktage",
     "everyDay": "Jeden Tag",
     "endAfterStart": "Das Ende muss nach dem Beginn liegen.",
-    "deleteConfirm": "Diesen Eintrag löschen?"
+    "deleteConfirm": "Diesen Eintrag löschen?",
+    "autosave": "Änderungen werden automatisch gespeichert",
+    "saving": "Wird gespeichert…",
+    "saved": "Gespeichert",
+    "notSaved": "Nicht gespeichert",
+    "alsoOtherDays": "Auch für denselben Eintrag am {days} übernehmen",
+    "deleteConfirmMany": "{count, plural, one {Diesen Eintrag löschen?} other {Diese # Einträge löschen?}}"
   },
   "input": {
     "decrease": "Verringern",

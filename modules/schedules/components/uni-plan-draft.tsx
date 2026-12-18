@@ -55,6 +55,7 @@ export function UniPlanDraft({
         entries={entries}
         fixedLocation={fixedLocation}
         actions={actions}
+        primaryAdd={false}
         titlePlaceholder={t("students.plan.titlePlaceholder")}
       />
       {entries.length === 0 && <p className="text-sm text-mute">{t("myWeek.edit.emptyNote")}</p>}

@@ -19,6 +19,7 @@ import { EntrySheet, EntryTray, SheetPeek } from "@/modules/schedules/components
 import { TimeGrid, type GridEntry } from "@/modules/schedules/components/weekly-plan";
 import type { PlanEntry } from "@/modules/schedules/plan-entry";
 import { fromMin, timesOf } from "@/modules/schedules/plan-times";
+import { useSaveTracker } from "@/modules/schedules/components/save-status";
 
 /**
  * Where the editor's changes go: staff Server Actions (with the owner bound) or a local draft.
@@ -41,6 +42,12 @@ export type PlanEditorProps = {
   actions: PlanEditorActions;
   defaultTitle?: string;
   titlePlaceholder?: string;
+  /**
+   * Whether "Add entry" is the page's primary button (One Pine Rule). Off where the page has its
+   * own main action (the student's "Send to staff"). While the week view's entry bar is open, its
+   * save button is the primary one instead.
+   */
+  primaryAdd?: boolean;
 };
 
 /** The editor's own width (px) from which it shows the week instead of one day: `@2xl` in the classes below. */
@@ -61,7 +68,8 @@ function useWide(min: number) {
 }
 
 export function PlanEditor(props: PlanEditorProps) {
-  const { entries, locations, actions } = props;
+  const { entries, locations, actions, primaryAdd = true } = props;
+  const track = useSaveTracker();
   const { t, f } = useI18n();
   const form = useEntryForm(props);
   const { draft, close } = form;
@@ -100,10 +108,12 @@ export function PlanEditor(props: PlanEditorProps) {
   };
   /** The selected entry's bottom edge dragged in the day view: its new end is saved straight away. */
   const resize = async (e: GridEntry, endMin: number) => {
-    const res = await actions.update(
-      e.id,
-      { weekday: e.weekday, start_time: e.start_time, end_time: fromMin(endMin), title: e.title },
-      locations ? (e.location_id ?? null) : null,
+    const res = await track(() =>
+      actions.update(
+        e.id,
+        { weekday: e.weekday, start_time: e.start_time, end_time: fromMin(endMin), title: e.title },
+        locations ? (e.location_id ?? null) : null,
+      ),
     );
     setResizeError(res?.error ?? null);
   };
@@ -121,7 +131,7 @@ export function PlanEditor(props: PlanEditorProps) {
         <p className="text-xs text-mute @2xl:hidden">{t("plan.hintDay")}</p>
         <p className="hidden text-xs text-mute @2xl:block">{t("plan.hint")}</p>
         <Button
-          variant="primary"
+          variant={primaryAdd && !(wide && draft) ? "primary" : "secondary"}
           // The day view adds to the day it shows; the week view to the working days.
           onClick={() => form.open({ entry: null, weekdays: wide ? f.workdays : [day], start: "08:00", end: "09:30" })}
           className="shrink-0"

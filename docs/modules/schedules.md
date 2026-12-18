@@ -109,6 +109,14 @@ upcoming ones; staff and Student accounts read them.
   **Archived plans** section only when at least one Archived plan exists (single-plan Groups and
   Clubs stay uncluttered). Group and Club list cards show member count, active plan entry count
   (or "No active plan"), and the Archived plan count only when at least one exists.
+- On those plan pages every change saves the same way, as soon as it is made: an entry added,
+  edited, resized or removed, the Travel time (once typed or stepped; there is no save button),
+  pausing and clearing. The header shows "Saving…", then "Saved" (or "Not saved", with the error
+  where the change was made) next to a secondary **Done** link (`save-status.tsx`). Editing an entry
+  that has the same entry (same times, title and location) on other weekdays offers to apply the
+  change, or the removal, to those too; the entry's day then stays fixed (`sameEntryOtherDays` in
+  `plan-entry.ts`). "Add entry" is the one primary button, except while the week view's entry bar is
+  open (its save button is) and on the student's Change my Uni plan page ("Send to staff" is).
 - Exceptions are added through the one Exception dialog in three places: the student page (student
   fixed), the Upcoming Exceptions overview (`/exceptions`, a required dropdown of active students,
   narrowed by the overview's Group filter) and the board's answer for a single student. Listed Exceptions (student page, overview) are read-only rows with their
