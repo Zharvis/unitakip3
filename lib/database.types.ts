@@ -2479,6 +2479,10 @@ export type Database = {
           student_id: number
         }[]
       }
+      roll_call_starter_name: {
+        Args: { p_roll_call_id: number }
+        Returns: string
+      }
       roll_call_titles_used_today: {
         Args: { p_except?: number }
         Returns: number[]

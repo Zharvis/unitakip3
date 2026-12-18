@@ -50,3 +50,24 @@ select pg_temp.assert_eq((select count(*) from public.roll_call_roster(pg_temp.f
 select pg_temp.act_as_staff();
 select pg_temp.assert_eq((select count(*) from public.roll_calls where id = pg_temp.fx('rc')), 1::bigint,
   'staff: still read it');
+
+-- Who started a Roll call (#322): a taker sees the starter's name on the Roll calls they read,
+-- staff's included, and gets no name for one they don't read, nor does a plain Student account.
+select pg_temp.act_as_staff();
+select pg_temp.remember('by_staff', public.start_roll_call(pg_temp.fx('evening'), 'selection', null,
+  jsonb_build_array(jsonb_build_object('student_id', pg_temp.fx('ada')))));
+select pg_temp.remember('saved_by_staff', public.start_roll_call(pg_temp.fx('evening'), 'selection', null,
+  jsonb_build_array(jsonb_build_object('student_id', pg_temp.fx('ada')))));
+select public.save_roll_call(pg_temp.fx('saved_by_staff'));
+
+select pg_temp.act_as(:'taker');
+select pg_temp.assert_eq((select started_by_name from public.roll_call_summaries where id = pg_temp.fx('by_staff')), 'Test staff',
+  'taker: sees who started an open Roll call staff started');
+select pg_temp.assert_eq(public.roll_call_starter_name(pg_temp.fx('saved_by_staff')), null::text,
+  'taker: no name for a Roll call they don''t read');
+
+select pg_temp.act_as_owner();
+select pg_temp.create_student_account(pg_temp.create_student('Plain', 'Starter')) as plain \gset
+select pg_temp.act_as(:'plain');
+select pg_temp.assert_eq(public.roll_call_starter_name(pg_temp.fx('by_staff')), null::text,
+  'plain Student account: no name');
