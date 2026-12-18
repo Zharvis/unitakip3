@@ -235,7 +235,7 @@ describe("a Roll call taker taking Roll calls", () => {
     expect((await rollCalls.read(staff, id))!.scope.kind).toBe("selection");
   });
 
-  test("works in an open Roll call staff started: marks, notes, adds, removes, titles and saves it", async () => {
+  test("works in an open Roll call staff started: marks, notes, adds, removes (and puts back), titles and saves it", async () => {
     const [ada, ben, cem] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" }), fx.student({ firstName: "Cem" })]);
     const { present } = await fx.seededMarks();
     const other = await fx.rollCallTitle("Taker retitle");
@@ -245,6 +245,8 @@ describe("a Roll call taker taking Roll calls", () => {
     await rollCalls.setNote(taker, id, ben.id, "back at 9");
     await rollCalls.addStudents(taker, t, id, [cem.id, takerStudentId]);
     await rollCalls.removeStudent(taker, id, ben.id);
+    await rollCalls.removeStudent(taker, id, ada.id);
+    await rollCalls.restoreStudent(taker, t, id, { studentId: ada.id, markId: present.id, note: null, prefilled: false });
     await rollCalls.setTitle(taker, id, other.id);
     await rollCalls.save(taker, id);
 

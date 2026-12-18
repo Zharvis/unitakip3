@@ -10,6 +10,7 @@ const actions = vi.hoisted(() => ({
   copyRollCall: vi.fn(),
   deleteRollCall: vi.fn(),
   removeStudent: vi.fn(),
+  restoreStudent: vi.fn(),
   saveRollCall: vi.fn(),
   scopeStudentIds: vi.fn(),
   setMark: vi.fn(),
@@ -491,29 +492,36 @@ test("the sheet's note saves once it differs, and Clear mark is off for an unmar
   expect(actions.setNote).toHaveBeenCalledExactlyOnceWith(7, 1, "back at 9");
 });
 
-test.each([
-  { answer: "Cancel", removed: false },
-  { answer: "Remove from roll call", removed: true },
-])("removing a student asks first: $answer", async ({ answer, removed }) => {
+test("removing a student acts at once and offers Undo, which puts them back with their mark and note", async () => {
+  const user = setup({
+    rollCall: rollCall({ students: [student(1, "Ali", { markId: SICK.id, note: "at the doctor" }), student(2, "Bora")] }),
+  });
+  const { sheet } = await openSheet(user, "Ali");
+
+  await user.click(within(sheet).getByRole("button", { name: "Remove from roll call" }));
+
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(actions.removeStudent).toHaveBeenCalledExactlyOnceWith(7, 1);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(await screen.findByText("Ali Kaya removed from this roll call")).toBeTruthy();
+  expect(actions.restoreStudent).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+
+  expect(actions.restoreStudent).toHaveBeenCalledExactlyOnceWith(7, { studentId: 1, markId: SICK.id, note: "at the doctor", prefilled: false });
+  expect(await screen.findByText("Undone")).toBeTruthy();
+});
+
+test("a removal that fails says so, with no Undo", async () => {
+  actions.removeStudent.mockResolvedValue({ error: { key: "errors.invalidSelection" } });
   const user = setup();
   const { sheet } = await openSheet(user, "Ali");
-  const remove = within(sheet).getByRole("button", { name: "Remove from roll call" });
 
-  await user.click(remove);
-  const question = await screen.findByRole("alertdialog", {
-    name: "Remove Ali Kaya from this roll call? Their mark and note go with them.",
-  });
-  await user.click(within(question).getByRole("button", { name: answer }));
+  await user.click(within(sheet).getByRole("button", { name: "Remove from roll call" }));
 
-  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-  if (removed) {
-    expect(actions.removeStudent).toHaveBeenCalledExactlyOnceWith(7, 1);
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  } else {
-    expect(actions.removeStudent).not.toHaveBeenCalled();
-    expect(screen.getByRole("dialog", { name: "Ali Kaya" })).toBeTruthy();
-    expect(document.activeElement).toBe(remove);
-  }
+  expect(await screen.findByText("Invalid or missing selection.")).toBeTruthy();
+  expect(screen.queryByText("Ali Kaya removed from this roll call")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
 });
 
 test("closing the sheet returns focus to the row's note button", async () => {

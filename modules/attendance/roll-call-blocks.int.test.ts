@@ -145,4 +145,19 @@ describe("a Prefilled mark (ADR 0009)", () => {
     await rollCalls.setMark(staff, id, ada.id, null);
     expect(await rowOf(id, ada.id)).toMatchObject({ markId: null, prefilled: false, markedById: expect.any(String) });
   });
+
+  test("a student removed with a Prefilled mark is put back with it, still from no person", async () => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const home = await fx.location("Home");
+    const ev = await fx.rollCallMark("Ev");
+    await fx.db.from("roll_call_mark_locations").insert({ mark_id: ev.id, location_id: home.id }).throwOnError();
+    await expectedAt(ada.id, home.id, "Weekend at home");
+    const { id } = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id] });
+    await rollCalls.setNote(staff, id, ada.id, "picked up by dad");
+
+    await rollCalls.removeStudent(staff, id, ada.id);
+    await rollCalls.restoreStudent(staff, t, id, { studentId: ada.id, markId: ev.id, note: "picked up by dad", prefilled: true });
+
+    expect(await rowOf(id, ada.id)).toMatchObject({ markId: ev.id, prefilled: true, note: "picked up by dad" });
+  });
 });

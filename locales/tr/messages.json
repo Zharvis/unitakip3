@@ -1134,7 +1134,7 @@
       "markedBy": "{name}, {time}",
       "notMarked": "Henüz işaretlenmedi.",
       "remove": "Yoklamadan çıkar",
-      "removeConfirm": "{name} bu yoklamadan çıkarılsın mı? İşareti ve notu da silinir.",
+      "removed": "{name} yoklamadan çıkarıldı",
       "addStudents": "Talebe ekle",
       "add": "Ekle",
       "nobodyToAdd": "Tüm aktif talebeler bu yoklamada.",

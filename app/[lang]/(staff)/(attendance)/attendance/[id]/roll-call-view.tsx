@@ -34,6 +34,7 @@ import {
   copyRollCall,
   deleteRollCall,
   removeStudent,
+  restoreStudent,
   saveRollCall,
   setMark,
   setNote,
@@ -220,10 +221,10 @@ export function RollCallView({
     return guardUntitledLeave(window, document, (href) => setPendingLeaveHref(href));
   }, [shouldGuardLeave]);
 
+  const say = (tone: ToastState["tone"], text: string, onUndo?: () => void) =>
+    setToast((prev) => ({ id: (prev?.id ?? 0) + 1, tone, text, onUndo }));
   const failed = (res: ActionState) => {
-    if (!res?.error) return;
-    const text = t.message(res.error);
-    setToast((prev) => ({ id: (prev?.id ?? 0) + 1, tone: "error", text }));
+    if (res?.error) say("error", t.message(res.error));
   };
   const count = (studentId: number, by: 1 | -1) =>
     setSaving((prev) => {
@@ -233,18 +234,35 @@ export function RollCallView({
       else next.delete(studentId);
       return next;
     });
-  const change = (studentId: number, patch: Patch, call: () => Promise<ActionState>) => {
+  const change = (studentId: number, patch: Patch, call: () => Promise<ActionState>, done?: () => void) => {
     count(studentId, 1);
     startTransition(async () => {
       apply({ studentId, patch });
       try {
-        failed(await callAction(call));
+        const res = await callAction(call);
+        failed(res);
+        if (!res?.error) done?.();
       } finally {
         count(studentId, -1);
       }
     });
   };
   const mark = (studentId: number, markId: number | null) => change(studentId, { markId }, () => setMark(rollCall.id, studentId, markId));
+
+  // Removing acts at once; Undo in the toast puts the student back with the mark and note they had.
+  const remove = (r: Row) => {
+    const removed = { studentId: r.studentId, markId: r.markId, note: r.note, prefilled: r.prefilled };
+    setSheet(null);
+    change(r.studentId, { removed: true }, () => removeStudent(rollCall.id, r.studentId), () =>
+      say("ok", t("attendance.take.removed", { name: r.name }), () =>
+        startTransition(async () => {
+          const res = await callAction(() => restoreStudent(rollCall.id, removed));
+          if (res?.error) failed(res);
+          else say("ok", t("admin.toast.undone"));
+        }),
+      ),
+    );
+  };
 
   const onTitleChange = (value: string | null) => {
     const nextId = value ? Number(value) : null;
@@ -670,11 +688,7 @@ export function RollCallView({
           staff={staff}
           onMark={(markId) => mark(sheetRow.studentId, markId)}
           onNote={(note) => change(sheetRow.studentId, { note: note.trim() || null }, () => setNote(rollCall.id, sheetRow.studentId, note))}
-          onRemove={() => {
-            const studentId = sheetRow.studentId;
-            setSheet(null);
-            change(studentId, { removed: true }, () => removeStudent(rollCall.id, studentId));
-          }}
+          onRemove={() => remove(sheetRow)}
           onClose={() => setSheet(null)}
         />
       )}

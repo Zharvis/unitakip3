@@ -568,6 +568,35 @@ export async function removeStudent(supabase: Supabase, rollCallId: number, stud
   if (!data.length) throw new UserError("errors.invalidSelection");
 }
 
+/** What a removed student's row held, for putting them back (`restoreStudent`). */
+export type RemovedStudent = { studentId: number; markId: number | null; note: string | null; prefilled: boolean };
+
+/**
+ * Puts a removed student back in a Roll call with the mark and note they had (Undo after
+ * `removeStudent`), with their Block as `addStudents` gives it (see Snapshot). A Prefilled mark is
+ * left for the database to give again from that Block, so it stays the schedule's; any other mark
+ * becomes the caller's. A student already back in it stays as they are.
+ */
+export async function restoreStudent(
+  supabase: Supabase,
+  t: Translate,
+  rollCallId: number,
+  removed: RemovedStudent,
+  { at = new Date(), blocksFrom = supabase }: Snapshot = {},
+): Promise<void> {
+  const id = idArg(rollCallId);
+  const note = removed.note === null ? null : String(removed.note).trim() || null;
+  if (note !== null && note.length > NOTE_MAX) throw new UserError("attendance.errors.noteTooLong", { max: NOTE_MAX });
+  const markId = removed.prefilled || removed.markId === null ? null : idArg(removed.markId);
+  const [row] = await newRows(supabase, t, [idArg(removed.studentId)], at, blocksFrom);
+  const { data, error } = await supabase
+    .from("roll_call_students")
+    .upsert([{ ...row, roll_call_id: id, mark_id: markId, note }], { onConflict: "roll_call_id,student_id", ignoreDuplicates: true })
+    .select("student_id");
+  throwFor(error, { "22023": "attendance.errors.inactiveStudent", "23503": "errors.invalidSelection" });
+  await storeBlocks(supabase, t, id, (data ?? []).map((r) => r.student_id), at, blocksFrom);
+}
+
 /**
  * Deletes a Roll call, open or saved, with its students' rows. History gets one entry for the
  * Roll call and none for the rows (see the attendance_roll_calls migration).
