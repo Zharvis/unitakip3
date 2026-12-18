@@ -44,7 +44,7 @@ describe("dutyPlanOverview JSONB boundary sanitization", () => {
     expect(overview).toEqual({
       planTitle: "Active Plan",
       publishedAt: "2026-12-01T10:00:00Z",
-      hasOwnDuty: true,
+      ownDuties: [{ dutyTypeId: 3, dutyName: "Duty 3", partners: ["Ada Lovelace"] }],
       areas: [
         {
           areaId: 1,
@@ -66,5 +66,29 @@ describe("dutyPlanOverview JSONB boundary sanitization", () => {
         },
       ],
     });
+  });
+});
+
+describe("dutyPlanOverview ownDuties", () => {
+  test("lists the caller's Duties in plan order with the other Students on each as partners", async () => {
+    const me = { first_name: "Zoe", last_name: "Me", is_me: true };
+    const supabase = fakeOverviewClient([
+      row(1, [{ first_name: "Ada", last_name: "Lovelace", is_me: false }]),
+      row(2, [{ first_name: "Cem", last_name: "Kaya", is_me: false }, me, { first_name: "Ben", last_name: "Parker", is_me: false }]),
+      row(3, [me]),
+    ]);
+
+    const overview = await dutyPlanOverview(supabase, i18nEn);
+
+    expect(overview?.ownDuties).toEqual([
+      { dutyTypeId: 2, dutyName: "Duty 2", partners: ["Ben Parker", "Cem Kaya"] },
+      { dutyTypeId: 3, dutyName: "Duty 3", partners: [] },
+    ]);
+  });
+
+  test("is empty when the caller holds no Duty", async () => {
+    const supabase = fakeOverviewClient([row(1, [{ first_name: "Ada", last_name: "Lovelace", is_me: false }])]);
+
+    expect((await dutyPlanOverview(supabase, i18nEn))?.ownDuties).toEqual([]);
   });
 });

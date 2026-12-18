@@ -13,8 +13,11 @@ Staff manage Duties through the `draft` → `active` → `archived` lifecycle (`
 per ADR 0006): the page is titled **Duties** and shows the whole active Duty plan under its title
 and publish time (no plan number): every active Duty type by full name (no short code) under its
 Duty area heading, in canonical order, with its instructions and the plain-text full names of the
-active Students on it, or "Nobody assigned". The student's own entries are highlighted in place,
-with no separate card; a student with no Duty sees one line saying so. Their Home part still
+active Students on it, or "Nobody assigned". The student's own entries are highlighted in place, and
+one line at the top of the page (not a separate card) names them: "Your duty: <Duty> (with
+<partners>)" ("Temizliğiniz: …"), each Duty a link that scrolls to its highlighted card; a
+student with no Duty sees that line say so instead. The line is built from the same read as the
+plan (`duty_plan_overview()`) and adds no new data access. Their Home part still
 shows only their own Duties — never drafts, archived plans, inactive Students, or other
 Students' profiles or schedules.
 

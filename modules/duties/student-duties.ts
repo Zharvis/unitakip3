@@ -5,7 +5,8 @@
 // for active Students, without widening RLS on `students` or Duties tables:
 // - `myDuties`: the caller's own active Duty names for the Student Home tile.
 // - `dutyPlanOverview`: the whole active Duty plan for `/me/duties`, grouped by Duty area in
-//   canonical order with locale-formatted, sorted assignees and own-Duty highlight flags.
+//   canonical order with locale-formatted, sorted assignees, own-Duty highlight flags, and the
+//   caller's own Duties with their partners (derived from the same rows: no extra read).
 import "server-only";
 import { check } from "@/lib/action";
 import type { I18n } from "@/lib/i18n/core";
@@ -39,10 +40,19 @@ export type OverviewArea = {
   duties: readonly OverviewDuty[];
 };
 
+/** One of the caller's own Duties for the line atop `/me/duties`, with the others on it. */
+export type OwnDuty = {
+  dutyTypeId: number;
+  dutyName: string;
+  /** Full names of the other active Students on this Duty, sorted as on the card. */
+  partners: readonly string[];
+};
+
 export type DutyPlanOverview = {
   planTitle: string | null;
   publishedAt: string | null;
-  hasOwnDuty: boolean;
+  /** The caller's Duties in canonical order; empty when they hold none. */
+  ownDuties: readonly OwnDuty[];
   areas: readonly OverviewArea[];
 };
 
@@ -131,7 +141,15 @@ export async function dutyPlanOverview(
   return {
     planTitle: rows[0].plan_title ?? null,
     publishedAt: rows[0].published_at ?? null,
-    hasOwnDuty: areas.some((area) => area.duties.some((duty) => duty.isMine)),
+    ownDuties: areas.flatMap((area) =>
+      area.duties
+        .filter((duty) => duty.isMine)
+        .map((duty) => ({
+          dutyTypeId: duty.dutyTypeId,
+          dutyName: duty.dutyName,
+          partners: duty.assignees.filter((a) => !a.isMe).map((a) => a.name),
+        })),
+    ),
     areas,
   };
 }

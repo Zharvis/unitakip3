@@ -2,7 +2,7 @@
 // "Duty"). Covers both narrow `security definer` reads in `modules/duties/student-duties.ts`:
 // - `myDuties`: the caller's own active Duty names for the Student Home tile
 // - `dutyPlanOverview`: the whole active Duty plan for `/me/duties`, with locale-formatted and
-//   locale-sorted assignees, `hasOwnDuty` and per-Duty `isMine` flags, grouped by Duty area
+//   locale-sorted assignees, `ownDuties` and per-Duty `isMine` flags, grouped by Duty area
 //
 // Cleans up test Duty plans and Duty types via service_role (`fx.db`) so singleton draft/active
 // slots never collide with other suites. The Duty type catalog is shared with other suites and the
@@ -251,7 +251,7 @@ describe("dutyPlanOverview server-only DAL", () => {
     expect(await dutyPlanOverview(adaClient, i18nEn)).toBeNull();
   });
 
-  test("returns formatted assignees, hasOwnDuty, and per-Duty isMine flags while hiding inactive Students and retired Duties", async () => {
+  test("returns formatted assignees, ownDuties, and per-Duty isMine flags while hiding inactive Students and retired Duties", async () => {
     const kitchen = await newDutyType("Kitchen", "Wipe counters\nTake out bins");
     const tea = await newDutyType("Tea");
     const hallway = await newDutyType("Hallway", "Sweep stairs");
@@ -265,7 +265,11 @@ describe("dutyPlanOverview server-only DAL", () => {
     await plans.publishDutyPlanDraft(staff);
 
     const forAda = await dutyPlanOverview(adaClient, i18nEn);
-    expect(forAda).toMatchObject({ planTitle: "Autumn Plan", hasOwnDuty: true });
+    expect(forAda?.planTitle).toBe("Autumn Plan");
+    // Ada's own line names only her Duty and its partner, from the same rows.
+    expect(forAda?.ownDuties).toEqual([
+      { dutyTypeId: kitchen, dutyName: dutiesOf(forAda, [kitchen])[0].dutyName, partners: [`${ben.first_name} ${ben.last_name}`] },
+    ]);
     expect(forAda?.publishedAt).toBeTruthy();
 
     const byId = new Map(dutiesOf(forAda, ids).map((d) => [d.dutyTypeId, d]));
@@ -289,9 +293,9 @@ describe("dutyPlanOverview server-only DAL", () => {
       expect(Object.keys(a).sort()).toEqual(["isMe", "name"]);
     }
 
-    // Eve has no Duty but sees the same plan, with hasOwnDuty and every isMine false.
+    // Eve has no Duty but sees the same plan, with no own Duties and every isMine false.
     const forEve = await dutyPlanOverview(eveClient, i18nEn);
-    expect(forEve?.hasOwnDuty).toBe(false);
+    expect(forEve?.ownDuties).toEqual([]);
     expect(dutiesOf(forEve, ids).every((d) => !d.isMine)).toBe(true);
     expect(dutiesOf(forEve, ids).map((d) => d.assignees.length)).toEqual(
       dutiesOf(forAda, ids).map((d) => d.assignees.length),
@@ -313,7 +317,7 @@ describe("dutyPlanOverview server-only DAL", () => {
     await plans.publishDutyPlanDraft(staff);
 
     const afterPlan2 = await dutyPlanOverview(adaClient, i18nEn);
-    expect(afterPlan2).toMatchObject({ planTitle: "Winter Plan", hasOwnDuty: false });
+    expect(afterPlan2).toMatchObject({ planTitle: "Winter Plan", ownDuties: [] });
     expect(dutiesOf(afterPlan2, [kitchen])[0]).toMatchObject({ assignees: [], isMine: false });
   });
 
