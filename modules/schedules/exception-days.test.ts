@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byDay, periodDays, periodEnd } from "@/modules/schedules/exception-days";
+import { byDay, overviewPeriod, pastByDay, periodDays, periodEnd, periodWindow } from "@/modules/schedules/exception-days";
 import { localToDate } from "@/lib/time";
 
 const at = (local: string) => localToDate(local).toISOString();
@@ -72,5 +72,57 @@ describe("periodEnd", () => {
   it("follows the calendar across month ends and clock changes", () => {
     // Summer time ends on 25 October 2026.
     expect(periodEnd(localToDate("2026-10-20T23:30"), 14).toISOString()).toBe(at("2026-11-04T00:00"));
+  });
+});
+
+describe("overviewPeriod", () => {
+  it("reads a past range from `?past=` before the upcoming `?days=`, and ignores an unknown one", () => {
+    expect({
+      none: overviewPeriod({}),
+      days: overviewPeriod({ days: "30" }),
+      week: overviewPeriod({ past: "week", days: "30" }),
+      thirty: overviewPeriod({ past: ["30"] }),
+      unknown: overviewPeriod({ past: "year", days: "60" }),
+    }).toEqual({
+      none: { kind: "upcoming", days: 14 },
+      days: { kind: "upcoming", days: 30 },
+      week: { kind: "past", range: "week" },
+      thirty: { kind: "past", range: "30" },
+      unknown: { kind: "upcoming", days: 60 },
+    });
+  });
+});
+
+describe("periodWindow", () => {
+  // 1 December 2026 is a Tuesday.
+  it.each([
+    { period: { kind: "upcoming", days: 14 } as const, from: NOW.toISOString(), until: at("2026-12-16T00:00") },
+    // Last week: the calendar week before this one, Monday to Sunday.
+    { period: { kind: "past", range: "week" } as const, from: at("2026-11-23T00:00"), until: at("2026-11-30T00:00") },
+    // The last 30 days: from midnight 30 days ago until now.
+    { period: { kind: "past", range: "30" } as const, from: at("2026-11-01T00:00"), until: NOW.toISOString() },
+  ])("$period.kind $period.range$period.days runs from $from until $until", ({ period, from, until }) => {
+    const w = periodWindow(NOW, period);
+    expect({ from: w.from.toISOString(), until: w.until.toISOString() }).toEqual({ from, until });
+  });
+
+  it("on a Monday, last week is the one that ended at midnight", () => {
+    const w = periodWindow(localToDate("2026-11-30T08:00"), { kind: "past", range: "week" });
+    expect([w.from.toISOString(), w.until.toISOString()]).toEqual([at("2026-11-23T00:00"), at("2026-11-30T00:00")]);
+  });
+});
+
+describe("pastByDay", () => {
+  it("groups by the facility-local day they start, newest day first and by start within a day, ended or not", () => {
+    const longAgo = exc("2026-10-20T08:00", "2026-11-03T18:00");
+    const sat1 = exc("2026-11-28T09:00", "2026-11-28T10:00");
+    const sat2 = exc("2026-11-28T15:00", "2026-11-28T16:00");
+    const stillRunning = exc("2026-11-30T09:00", "2026-12-03T10:00");
+
+    expect(pastByDay([longAgo, sat1, sat2, stillRunning])).toEqual([
+      { day: "2026-11-30", items: [stillRunning] },
+      { day: "2026-11-28", items: [sat1, sat2] },
+      { day: "2026-10-20", items: [longAgo] },
+    ]);
   });
 });

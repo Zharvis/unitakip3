@@ -807,6 +807,9 @@
     "day": "{weekday}, {date}",
     "period": "Period",
     "periodOption": "{count, plural, =1 {Today and tomorrow} other {Today and the next # days}}",
+    "pastWeek": "Last week",
+    "past30": "Last 30 days",
+    "notePast": "Every active student's one-off entries in this period, newest day first. Past ones are read-only.",
     "empty": "Nobody has a one-off entry in this period.",
     "addTitle": "New one-off entry",
     "noStudents": "No active student to pick."

@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import * as board from "@/modules/schedules/board";
 import * as exceptions from "@/modules/schedules/exceptions";
+import { pastByDay, periodWindow } from "@/modules/schedules/exception-days";
 import * as students from "@/lib/students";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
@@ -342,6 +343,33 @@ describe("inPeriod", () => {
       title: "Trip",
       location: { id: doctor.id, name: doctor.name },
     });
+  });
+
+  test.each([
+    // NOW is Thursday 10 December: last week is Monday 30 November to Sunday 6 December.
+    { range: "week" as const, titles: ["Still away", "Weekend trip", "Monday class"] },
+    // The last 30 days run from 10 November until now; one starting later is upcoming, not past.
+    { range: "30" as const, titles: ["Ended this morning", "Still away", "Weekend trip", "Monday class", "Sunday before", "Mid November"] },
+  ])("looking back on $range lists the Exceptions in that range, ended ones too, by start", async ({ range, titles }) => {
+    const ada = await fx.student({ firstName: "Ada" });
+    const ben = await fx.student({ firstName: "Ben" });
+    const doctor = await fx.location("Doctor");
+    const on = (studentId: number, from: string, to: string, title: string) =>
+      fx.exception(studentId, { startsAt: iso(from), endsAt: iso(to), locationId: doctor.id, title });
+    await on(ada.id, "2026-11-01T09:00", "2026-11-02T10:00", "Too long ago");
+    await on(ben.id, "2026-11-15T09:00", "2026-11-15T10:00", "Mid November");
+    await on(ada.id, "2026-11-29T09:00", "2026-11-29T23:59", "Sunday before");
+    await on(ben.id, "2026-11-30T08:00", "2026-11-30T09:00", "Monday class");
+    await on(ada.id, "2026-12-05T10:00", "2026-12-06T18:00", "Weekend trip");
+    await on(ben.id, "2026-12-06T20:00", "2026-12-11T10:00", "Still away");
+    await on(ada.id, "2026-12-10T08:00", "2026-12-10T11:00", "Ended this morning");
+    await on(ben.id, "2026-12-10T15:00", "2026-12-10T16:00", "Later today");
+    const mine = new Set([ada.id, ben.id]);
+
+    const listed = (await exceptions.inPeriod(staff, periodWindow(NOW, { kind: "past", range }))).filter((e) => mine.has(e.studentId));
+
+    // Newest day first, as the overview shows them.
+    expect(pastByDay(listed).flatMap((d) => d.items.map((e) => e.title))).toEqual(titles);
   });
 
   test("an Exception added from the overview, for a Student picked under its Group filter, is listed there", async () => {
