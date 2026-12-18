@@ -7,6 +7,7 @@ import {
   planEntriesFromJson,
   planEntryFromForm,
   planEntryFromRow,
+  sameEntryOtherDays,
 } from "@/modules/schedules/plan-entry";
 
 /** The message key of the UserError that `fn` throws. */
@@ -130,5 +131,30 @@ describe("planEntryFromRow", () => {
   it("shortens database times to HH:mm and keeps other fields", () => {
     const row = { id: 4, weekday: 1, start_time: "08:00:00", end_time: "09:45:00", title: null, location: { name: "Gym" } };
     expect(planEntryFromRow(row)).toEqual({ ...row, start_time: "08:00", end_time: "09:45" });
+  });
+});
+
+describe("sameEntryOtherDays", () => {
+  const medicine = { id: 1, weekday: 1, start_time: "08:15", end_time: "13:15", title: "Medicine", location_id: 4 };
+  const entries = [
+    medicine,
+    { ...medicine, id: 2, weekday: 2 },
+    { ...medicine, id: 3, weekday: 4, title: " Medicine " },
+    { ...medicine, id: 4, weekday: 3, end_time: "13:00" },
+    { ...medicine, id: 5, weekday: 5, title: "Physics" },
+    { ...medicine, id: 6, weekday: 6, location_id: 7 },
+    { ...medicine, id: 7, weekday: 1, start_time: "15:00", end_time: "16:00" },
+  ];
+
+  it("finds the entries with the same times, title and location on other weekdays, in week order", () => {
+    expect(sameEntryOtherDays(medicine, entries).map((e) => e.id)).toEqual([2, 3]);
+  });
+
+  it("treats an empty title like no title", () => {
+    const untitled = [
+      { id: 1, weekday: 1, start_time: "08:00", end_time: "09:00", title: null },
+      { id: 2, weekday: 3, start_time: "08:00", end_time: "09:00", title: "" },
+    ];
+    expect(sameEntryOtherDays(untitled[0], untitled).map((e) => e.id)).toEqual([2]);
   });
 });

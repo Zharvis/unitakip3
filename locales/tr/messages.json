@@ -494,7 +494,13 @@
     "workdays": "Hafta içi",
     "everyDay": "Her gün",
     "endAfterStart": "Bitiş, başlangıçtan sonra olmalı.",
-    "deleteConfirm": "Bu kayıt silinsin mi?"
+    "deleteConfirm": "Bu kayıt silinsin mi?",
+    "autosave": "Değişiklikler kendiliğinden kaydedilir",
+    "saving": "Kaydediliyor…",
+    "saved": "Kaydedildi",
+    "notSaved": "Kaydedilemedi",
+    "alsoOtherDays": "Değişikliği {days} günlerindeki aynı kayda da uygula",
+    "deleteConfirmMany": "{count, plural, other {# kayıt silinsin mi?}}"
   },
   "input": {
     "decrease": "Azalt",

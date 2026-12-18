@@ -57,6 +57,25 @@ export function planEntryFromRow<R extends { start_time: string; end_time: strin
   return { ...row, start_time: hhmm(row.start_time), end_time: hhmm(row.end_time) };
 }
 
+/**
+ * "The same entry" on the plan's other weekdays: entries with the same times, title and location
+ * (the plan editor offers to apply an edit to them too, e.g. a class held Monday to Thursday). A
+ * title that only differs by surrounding space or being empty is the same title. In week order.
+ */
+export function sameEntryOtherDays<E extends PlanEntry & { location_id?: number | null }>(entry: E, entries: readonly E[]): E[] {
+  const title = (e: PlanEntry) => e.title?.trim() || null;
+  return entries
+    .filter(
+      (e) =>
+        e.weekday !== entry.weekday &&
+        e.start_time === entry.start_time &&
+        e.end_time === entry.end_time &&
+        title(e) === title(entry) &&
+        (e.location_id ?? null) === (entry.location_id ?? null),
+    )
+    .sort((a, b) => a.weekday - b.weekday);
+}
+
 // ── Internals ─────────────────────────────────────────────────
 
 function isWeekday(n: unknown): n is number {

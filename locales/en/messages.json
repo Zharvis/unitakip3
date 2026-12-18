@@ -494,7 +494,13 @@
     "workdays": "Weekdays",
     "everyDay": "Every day",
     "endAfterStart": "End must be after start.",
-    "deleteConfirm": "Delete this entry?"
+    "deleteConfirm": "Delete this entry?",
+    "autosave": "Changes save automatically",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "notSaved": "Not saved",
+    "alsoOtherDays": "Also apply to the same entry on {days}",
+    "deleteConfirmMany": "{count, plural, one {Delete this entry?} other {Delete these # entries?}}"
   },
   "input": {
     "decrease": "Decrease",

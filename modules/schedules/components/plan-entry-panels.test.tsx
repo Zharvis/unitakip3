@@ -15,7 +15,7 @@ vi.mock("@/lib/i18n/client", () => ({
 // The fields of the form are tested with it; here they would only need a full EntryForm.
 vi.mock("@/modules/schedules/components/plan-entry-form", () => {
   const none = () => null;
-  return { DayChips: none, DayPresets: none, FormError: none, LengthChips: none, LocationChoice: none, TimeStepper: none };
+  return { DayChips: none, DayPresets: none, FormError: none, LengthChips: none, LocationChoice: none, OtherDaysChoice: none, TimeStepper: none };
 });
 
 const props = { entries: [], actions: {} } as unknown as PlanEditorProps;
@@ -31,6 +31,7 @@ function entryForm(over: Partial<EntryForm> = {}) {
     save: vi.fn(),
     remove: vi.fn(),
     close: vi.fn(),
+    targets: [],
     ...over,
   };
   return form as typeof form & EntryForm;

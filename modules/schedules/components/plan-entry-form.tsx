@@ -1,13 +1,15 @@
 "use client";
 
 // The plan editor's entry form: its state, its save / delete calls (through PlanEditorActions,
-// after the same validation as any other entry input) and its fields. The sheet and the floating
+// after the same validation as any other entry input, reported to the page's save status) and its
+// fields. An existing entry's change can also go to the same entry on its other weekdays. The sheet and the floating
 // bar in plan-entry-panels.tsx lay the fields out.
 
 import { useId, useState, useTransition } from "react";
 import { Minus, Plus } from "lucide-react";
 import { TimeField } from "@/components/date-time-inputs";
 import { Dot } from "@/components/ui";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Toggle, ToggleGroup } from "@/components/ui/toggle";
 import { runAction, type ActionState } from "@/lib/action";
@@ -16,7 +18,8 @@ import type { Message } from "@/lib/i18n/core";
 import { WEEKDAY_NUMBERS } from "@/lib/time";
 import type { PlanEditorProps } from "@/modules/schedules/components/plan-editor";
 import type { GridEntry } from "@/modules/schedules/components/weekly-plan";
-import { planEntriesFromForm, planEntryFromForm } from "@/modules/schedules/plan-entry";
+import { planEntriesFromForm, planEntryFromForm, sameEntryOtherDays } from "@/modules/schedules/plan-entry";
+import { useSaveTracker } from "@/modules/schedules/components/save-status";
 import { DAY_END, fromMin, nudgedEnd, nudgedStart, toMin } from "@/modules/schedules/plan-times";
 import { Tip } from "@/components/ui/tooltip";
 
@@ -38,7 +41,8 @@ function useDurationLabel() {
  * The entry form: one draft at a time. `start` and `end` always hold the last valid times (the
  * grid previews them); `typing` says a time field currently holds text that is no time.
  */
-export function useEntryForm({ actions, locations, defaultTitle }: PlanEditorProps) {
+export function useEntryForm({ entries, actions, locations, defaultTitle }: PlanEditorProps) {
+  const track = useSaveTracker();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [title, setTitle] = useState("");
   const [days, setDays] = useState<number[]>([]);
@@ -49,6 +53,9 @@ export function useEntryForm({ actions, locations, defaultTitle }: PlanEditorPro
   const [rev, setRev] = useState({ start: 0, end: 0 });
   const [locationId, setLocationId] = useState<number | null>(null);
   const [error, setError] = useState<Message | null>(null);
+  // The same entry on its other weekdays (when editing one), and whether the change goes there too.
+  const [others, setOthers] = useState<GridEntry[]>([]);
+  const [alsoOthers, setAlsoOthers] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const entry = draft?.entry ?? null;
@@ -69,6 +76,8 @@ export function useEntryForm({ actions, locations, defaultTitle }: PlanEditorPro
     setTimes(d.start, d.end);
     setLocationId(d.entry?.location_id ?? locations?.[0]?.id ?? null);
     setError(null);
+    setOthers(d.entry ? sameEntryOtherDays(d.entry, entries) : []);
+    setAlsoOthers(false);
   };
   const close = () => setDraft(null);
 
@@ -103,6 +112,18 @@ export function useEntryForm({ actions, locations, defaultTitle }: PlanEditorPro
   const badTimes = length <= 0;
   const canSave = draft !== null && days.length > 0 && !badTimes && !typing.start && !typing.end && !pending;
 
+  /** The entries a change goes to: the one being edited, and its other weekdays if asked. */
+  const targets = entry ? [entry, ...(alsoOthers ? others : [])] : [];
+  /** One call per target, in order, stopping at the first error. */
+  const eachTarget = async (call: (e: GridEntry) => Promise<ActionState>) => {
+    let res: ActionState = null;
+    for (const e of targets) {
+      res = await track(() => call(e));
+      if (res?.error) break;
+    }
+    return res;
+  };
+
   const run = (change: () => Promise<ActionState>) =>
     startTransition(async () => {
       let res = null as ActionState;
@@ -121,12 +142,20 @@ export function useEntryForm({ actions, locations, defaultTitle }: PlanEditorPro
       form.set("end_time", end);
       for (const d of days) form.append("weekday", String(d));
       const location = locations ? locationId : null;
-      return entry
-        ? actions.update(entry.id, planEntryFromForm(form), location)
-        : actions.add(planEntriesFromForm(form), location);
+      if (!entry) {
+        const added = planEntriesFromForm(form);
+        return track(() => actions.add(added, location));
+      }
+      const changed = planEntryFromForm(form);
+      // The other weekdays keep their own day (the day can't change while they are included).
+      return eachTarget((e) => actions.update(e.id, { ...changed, weekday: e.weekday }, location));
     });
   const remove = () => {
-    if (entry) run(() => actions.remove(entry.id));
+    if (entry) run(() => eachTarget((e) => actions.remove(e.id)));
+  };
+  const toggleOthers = (on: boolean) => {
+    setAlsoOthers(on);
+    if (on && entry) setDays([entry.weekday]);
   };
 
   return {
@@ -135,6 +164,7 @@ export function useEntryForm({ actions, locations, defaultTitle }: PlanEditorPro
     days, setDays, toggleDay,
     start, end, length, rev, typeStart, typeEnd, nudgeStart, nudgeEnd, setLength, setTimes,
     locationId, setLocationId,
+    others, alsoOthers, toggleOthers, targets,
     badTimes, canSave, pending, error, save, remove,
   };
 }
@@ -158,7 +188,9 @@ export function DayChips({ form, size = "md" }: { form: EntryForm; size?: "md" |
     <ToggleGroup
       multiple
       aria-label={form.editing ? t("plan.day") : t("plan.days")}
-      value={form.days.map(String)}
+      // Applying to the entry's other weekdays too: they are shown, and the day stays.
+      value={(form.alsoOthers ? [...form.days, ...form.others.map((e) => e.weekday)] : form.days).map(String)}
+      disabled={form.alsoOthers}
       onValueChange={(value) => {
         const next = value.map(Number);
         if (!form.editing) return form.setDays(next.sort((a, b) => a - b));
@@ -181,6 +213,21 @@ export function DayChips({ form, size = "md" }: { form: EntryForm; size?: "md" |
         </Tip>
       ))}
     </ToggleGroup>
+  );
+}
+
+/** For an existing entry with the same entry on other weekdays: apply the change there too. */
+export function OtherDaysChoice({ form }: { form: EntryForm }) {
+  const { t, f, locale } = useI18n();
+  if (form.others.length === 0) return null;
+  const days = new Intl.ListFormat(locale, { type: "conjunction", style: "long" }).format(
+    form.others.map((e) => f.weekday(e.weekday, "short")),
+  );
+  return (
+    <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
+      <Checkbox checked={form.alsoOthers} onCheckedChange={(on) => form.toggleOthers(on === true)} />
+      {t("plan.alsoOtherDays", { days })}
+    </label>
   );
 }
 
