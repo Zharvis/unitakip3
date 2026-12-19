@@ -13,7 +13,7 @@ import { useI18n } from "@/lib/i18n/client";
 
 type State = "idle" | "saving" | "saved" | "failed";
 type Track = <T extends ActionState>(call: () => Promise<T>) => Promise<T>;
-type Tracker = { state: State; track: Track; settled: (ok: boolean) => void };
+type Tracker = { state: State; track: Track };
 
 const SaveContext = createContext<Tracker | null>(null);
 
@@ -21,10 +21,13 @@ export function SaveStatusProvider({ children }: { children: React.ReactNode }) 
   const [state, setState] = useState<State>("idle");
   // Changes under way; "Saved" waits for the last of them.
   const running = useRef(0);
-  const settled = useCallback((ok: boolean) => setState(ok ? "saved" : "failed"), []);
   const track = useCallback<Track>(async (call) => {
     running.current++;
-    setState("saving");
+    // A change is usually sent from inside a transition (a form's action, `startTransition`),
+    // whose updates show only once it ends. Set a microtask later, outside it, "Saving…" shows now.
+    void Promise.resolve().then(() => {
+      if (running.current > 0) setState("saving");
+    });
     try {
       const res = await callAction(call);
       running.current--;
@@ -36,7 +39,7 @@ export function SaveStatusProvider({ children }: { children: React.ReactNode }) 
       throw e;
     }
   }, []);
-  const value = useMemo(() => ({ state, track, settled }), [state, track, settled]);
+  const value = useMemo(() => ({ state, track }), [state, track]);
   return <SaveContext value={value}>{children}</SaveContext>;
 }
 
@@ -66,16 +69,11 @@ export function SaveStatus() {
   );
 }
 
-/** An ActionForm whose successful submit shows as "Saved" (pausing, clearing). */
-export function SavingActionForm(props: React.ComponentProps<typeof ActionForm>) {
-  const settled = useContext(SaveContext)?.settled;
-  return (
-    <ActionForm
-      {...props}
-      onSuccess={(state) => {
-        settled?.(true);
-        props.onSuccess?.(state);
-      }}
-    />
-  );
+/**
+ * An ActionForm whose submit is a change like any other on the page (pausing, clearing): it shows
+ * as "Saving…", then "Saved" once nothing else is under way, or "Not saved".
+ */
+export function SavingActionForm({ action, ...props }: React.ComponentProps<typeof ActionForm>) {
+  const track = useSaveTracker();
+  return <ActionForm {...props} action={(prev, form) => track(() => action(prev, form))} />;
 }
