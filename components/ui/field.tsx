@@ -8,6 +8,7 @@ import {
   useFieldControl,
 } from "@ui-sdk/react/field";
 import { cx } from "@/components/ui/cx";
+import { FIELD_ERROR_CLASS } from "@/components/ui/field-error-class";
 import { FieldRequiredError } from "@/components/ui/field-required-error";
 
 /**
@@ -43,7 +44,7 @@ export function FieldDescription({ className, ...props }: React.ComponentProps<t
 }
 
 export function FieldError({ className, ...props }: React.ComponentProps<typeof UiFieldError>) {
-  return <UiFieldError {...props} className={cx("text-xs font-semibold text-danger", className)} />;
+  return <UiFieldError {...props} className={cx(FIELD_ERROR_CLASS, className)} />;
 }
 
 export { FieldLegend, FieldSet, useFieldControl };

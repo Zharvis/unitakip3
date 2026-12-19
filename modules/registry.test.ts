@@ -11,6 +11,7 @@ import {
   groupPanels,
   landingPath,
   manifests,
+  firstModuleValue,
   mergeModuleItems,
   moduleAt,
   navCounts,
@@ -509,10 +510,48 @@ describe("mergeModuleItems", () => {
   });
 });
 
+describe("firstModuleValue", () => {
+  it("keeps each id's value from the first Module that has one, past a failing Module", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const entries = [
+        {
+          manifest: manifests[0],
+          read: async (): Promise<Map<number, string>> => {
+            throw new Error("db down");
+          },
+        },
+        { manifest: manifests[1], read: async () => new Map([[1, "Mon 18:00"]]) },
+        {
+          manifest: manifests[2],
+          read: async () =>
+            new Map([
+              [1, "Tue 09:00"],
+              [2, "Wed 10:00"],
+            ]),
+        },
+      ];
+
+      const first = await firstModuleValue(entries, "Group next sessions", [1, 2], (e) => e.read());
+
+      expect(first).toEqual(
+        new Map([
+          [1, "Mon 18:00"],
+          [2, "Wed 10:00"],
+        ]),
+      );
+      expect(errSpy).toHaveBeenCalledOnce();
+    } finally {
+      errSpy.mockRestore();
+    }
+  });
+});
+
 describe("notifications", () => {
   it("registers Core's and each Module's kinds per shell, push on by default, grouped in registry order", () => {
     const kinds = (shell: Shell) => notifications.forShell(shell).map((k) => [`${k.module}:${k.id}`, k.pushEnabled]);
-    const groups = (shell: Shell) => notifications.byModule(shell).map((g) => [g.id, g.label, g.kinds.map((k) => k.id)]);
+    const groups = (shell: Shell, facilityAdmin = false) =>
+      notifications.byModule(shell, { facilityAdmin }).map((g) => [g.id, g.label, g.kinds.map((k) => k.id)]);
 
     expect({ staff: kinds("staff"), student: kinds("student") }).toEqual({
       staff: [
@@ -528,9 +567,13 @@ describe("notifications", () => {
         ["duties:duties_cleared", true],
       ],
     });
-    expect({ staff: groups("staff"), student: groups("student") }).toEqual({
-      staff: [
+    expect({ admin: groups("staff", true), staff: groups("staff"), student: groups("student") }).toEqual({
+      admin: [
         ["core", "inbox.coreModule", ["announcement_posted", "user_waiting"]],
+        ["schedules", "nav.schedules", ["uni_plan_submission_waiting"]],
+      ],
+      staff: [
+        ["core", "inbox.coreModule", ["announcement_posted"]],
         ["schedules", "nav.schedules", ["uni_plan_submission_waiting"]],
       ],
       student: [
