@@ -2730,6 +2730,14 @@ export type Database = {
           weekday: number
         }[]
       }
+      undo_duty_fair_assign: {
+        Args: {
+          p_duty_type_ids: number[]
+          p_plan_id: number
+          p_student_ids: number[]
+        }
+        Returns: undefined
+      }
       uni_plan_last_changed: {
         Args: { p_student?: number }
         Returns: {

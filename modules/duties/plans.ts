@@ -831,11 +831,12 @@ export async function undoFairAssign(
   if (!draft || draft.id !== validDraftId) throw new UserError("duties.errors.noDraft");
   if (pairs.length === 0) return;
 
-  const { error } = await supabase
-    .from("duty_assignments")
-    .delete()
-    .eq("duty_plan_id", validDraftId)
-    .or(pairs.map((p) => `and(student_id.eq.${p.studentId},duty_type_id.eq.${p.dutyTypeId})`).join(","));
+  // One RPC with two arrays: a filter per pair in the URL outgrows its limit in a large Facility.
+  const { error } = await supabase.rpc("undo_duty_fair_assign", {
+    p_plan_id: validDraftId,
+    p_student_ids: pairs.map((p) => p.studentId),
+    p_duty_type_ids: pairs.map((p) => p.dutyTypeId),
+  });
   throwFor(error, { "22023": "duties.errors.noDraft" });
 }
 
