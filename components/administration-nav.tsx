@@ -9,7 +9,7 @@ import { roster } from "@/lib/roster";
 /**
  * Administration's own sub-navigation: a row of links to its categories (General, the Modules',
  * Users for admins, History), the current one marked, then the Roster's pages (Students, Groups,
- * Clubs), which a phone's tab bar has no tab for. The page lists what the User may open, so
+ * Clubs; on a phone's tab bar only Students has a tab, ADR 0019). The page lists what the User may open, so
  * nothing here hides an entry itself.
  */
 export function AdministrationNav({ categories }: { categories: readonly AdministrationCategory[] }) {

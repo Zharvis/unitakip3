@@ -687,7 +687,7 @@ test("on a phone, a staff member's bar has four named links and the account menu
       ["Home", "/home"],
       ["Live board", "/board"],
       ["Roll calls", "/attendance"],
-      ["Duties", "/duties"],
+      ["Students", "/students"],
     ]);
     expect(within(bar).getByText("account slot")).toBeTruthy();
     expect(within(bar).getAllByRole("link").every((l) => l.textContent === "")).toBe(true);
@@ -709,6 +709,16 @@ test("the tab of the page's area is marked current", () => {
   expect(within(bar).getAllByRole("link").filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.getAttribute("aria-label"))).toEqual(["Roll calls"]);
 });
 
+test("on a phone, a staff member reaches Students in one tap, and its tab stays current on the Roster's pages", () => {
+  for (const path of ["/students/12", "/groups/3"]) {
+    cleanup();
+    layout.path = path;
+    const bar = tabBar();
+    const current = within(bar).getAllByRole("link").filter((l) => l.getAttribute("aria-current") === "page");
+    expect(current.map((l) => [l.getAttribute("aria-label"), l.getAttribute("href")]), path).toEqual([["Students", "/students"]]);
+  }
+});
+
 test("a tab shows a dot when its area has a badge, and Home when anything is unread", async () => {
   layout.path = "/students";
   const bar = tabBar({ unread: 2, counts: { attendance: { "/attendance": { n: 1, label: "1 open" } } } });
@@ -723,7 +733,7 @@ test("there is no 9-dot button or bottom sheet on a phone", async () => {
   const bar = tabBar();
 
   expect(document.querySelector('[data-tour="apps-dock"]')).toBeNull();
-  await userEvent.setup().click(within(bar).getByRole("link", { name: "Duties" }));
+  await userEvent.setup().click(within(bar).getByRole("link", { name: "Students" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 

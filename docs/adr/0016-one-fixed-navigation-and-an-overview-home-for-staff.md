@@ -56,6 +56,9 @@ less readable than cards that already match Home).
 
 ## Amendment: Duties takes the Students tab; the Roster is reached through Administration
 
+> Superseded by ADR 0019: Students took the Duties tab back, and the staff tab bar is Home, Live
+> board, Roll calls, Students and the account menu.
+
 Staff on phones reach Duties daily but had no tab for it, while Students, Groups and Clubs are
 opened less often and are also found through search. So the staff tab bar is Home, Live board,
 Roll calls, Duties and the account menu, each tab named for its area. Administration's row of
