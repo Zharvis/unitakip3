@@ -351,6 +351,20 @@ test("each row's pinned marks are toggles that show the row's mark", () => {
 });
 
 test.each([
+  { note: "at the doctor", shows: "at the doctor" },
+  { note: null, shows: "Library · Chess" },
+])("a row's one line under the name shows its note, else its Block (note $note)", ({ note, shows }) => {
+  const block = { label: "Library", source: "x", detail: "Chess", location: { name: "Library", color: null } };
+  const marked = { markedBy: "Defne", markedById: "other", markedAt: "2026-03-02T08:05:00Z" };
+  setup({ rollCall: rollCall({ students: [student(1, "Ali", { note, block, ...marked })] }) });
+
+  const name = screen.getByRole("button", { name: /^Ali Kaya: / });
+
+  expect([...name.querySelectorAll("[data-meta]")].map((el) => el.textContent)).toEqual([shows]);
+  expect(name.textContent).not.toMatch(/Defne/);
+});
+
+test.each([
   { on: "Ali", press: "Present", markId: PRESENT.id },
   { on: "Ali", press: "Absent", markId: ABSENT.id },
   { on: "Bora", press: "Present", markId: null },
