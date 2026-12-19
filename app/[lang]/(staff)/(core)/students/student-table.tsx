@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { startTransition, useMemo, useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, CircleCheck, CircleOff, Search, UserMinus, UserPlus, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { Toast, type ToastState } from "@/components/toast";
+import { callAction } from "@/lib/call-action";
 import { GroupFilterSelect } from "@/components/group-filter-select";
 import { Badge, Dot, Empty, btn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
@@ -19,7 +21,7 @@ import { foldForSearch } from "@/lib/search";
 import { studentHref, studentsHref } from "@/lib/routes";
 import type { RosterGroup, RosterStudent } from "@/lib/students";
 import type { StudentBadge } from "@/modules/registry";
-import { bulkUpdateStudents } from "./actions";
+import { type BulkResult, bulkUpdateStudents, restoreGroupMembers } from "./actions";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 /** One listed student, as `students.list` gives them, with their badges. */
@@ -30,7 +32,7 @@ export type StudentRow = RosterStudent & {
 
 /**
  * The student list with checkboxes; selected students can be added to or removed from a Group or a
- * Club at once (adding to a Group moves them out of their old Group), and admins can activate or
+ * Club at once (adding to a Group moves them out of their old Group; a removal's toast offers Undo), and admins can activate or
  * deactivate them. The Group filter narrows the list to one Group's or Club's
  * members (in the URL's `group`), and a Needs attention filter to the active students with one flag
  * (in the URL's `attention`), so select-all picks exactly them. The search field narrows the list
@@ -94,6 +96,23 @@ export function StudentTable({
   const allState = all ? true : selected.length > 0 ? "indeterminate" : false;
   const toggleAll = () => setPicked(all ? new Set() : new Set(students.map((s) => s.id)));
 
+  // A removal from a Group or Club is said in a toast with Undo, like removing one member.
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastId = useRef(0);
+  const say = (tone: ToastState["tone"], text: string, onUndo?: () => void) =>
+    setToast({ id: ++toastId.current, tone, text, onUndo });
+  const removed = (state: BulkResult) => {
+    const undo = state.undo;
+    if (!undo) return;
+    say("ok", t.message(undo.notice), () =>
+      startTransition(async () => {
+        const back = await callAction(() => restoreGroupMembers(undo.groupId, undo.studentIds));
+        if (back?.error) say("error", t.message(back.error));
+        else say("ok", t("admin.toast.undone"));
+      }),
+    );
+  };
+
   const toggle = (id: number) =>
     setPicked((prev) => {
       const next = new Set(prev);
@@ -106,6 +125,7 @@ export function StudentTable({
       {selected.length > 0 && (
         <ActionForm
           action={bulkUpdateStudents}
+          onSuccess={removed}
           className="sticky top-14 z-10 -mx-4 -mt-4 mb-3 flex flex-wrap items-center gap-2 rounded-t-[var(--radius-room)] border-b border-line bg-sunken px-4 py-2"
         >
           {selected.map((id) => (
@@ -381,6 +401,7 @@ export function StudentTable({
           </ScrollArea>
         </>
       )}
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </>
   );
 }

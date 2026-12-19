@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireFacilityAdmin, requireStaff } from "@/lib/auth";
-import { UserError, idField, optIdField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
+import { UserError, idArg, idField, optIdField, optStr, parseId, runAction, str, type ActionState } from "@/lib/action";
 import type { Message } from "@/lib/i18n/core";
 import * as groups from "@/lib/groups";
 import * as students from "@/lib/students";
@@ -60,13 +60,17 @@ export async function deleteStudent(_p: ActionState, form: FormData): Promise<Ac
 
 // ── Bulk actions on selected students ─────────────────────────
 
+/** What `bulkUpdateStudents` answers; a removal from a Group or Club carries what its Undo puts back. */
+export type BulkResult = ActionState & { undo?: { groupId: number; studentIds: number[]; notice: Message } };
+
 /**
  * Applies one action (the submit button's `op`) to every checked `student_id`:
  * add_group / remove_group (staff, needs `group_id`; adding to a Group moves the student out of
  * their old Group), activate / deactivate (admins).
  */
-export async function bulkUpdateStudents(_p: ActionState, form: FormData): Promise<ActionState> {
+export async function bulkUpdateStudents(_p: ActionState, form: FormData): Promise<BulkResult> {
   let notice: Message | undefined;
+  let undo: BulkResult["undo"];
   const res = await runAction(async () => {
     const op = str(form, "op");
     const ids = [
@@ -85,10 +89,16 @@ export async function bulkUpdateStudents(_p: ActionState, form: FormData): Promi
       if (!str(form, "group_id")) throw new UserError("errors.pickGroup");
       const groupId = idField(form, "group_id");
       // Adding to a Group moves each student out of their old one, all or nothing.
-      const { count, group } =
-        op === "add_group" ? await groups.join(supabase, groupId, ids) : await groups.leave(supabase, groupId, ids);
-      const key = op === "add_group" ? "students.selection.addedToGroup" : "students.selection.removedFromGroup";
-      notice = { key, values: { count, group: group.name } };
+      if (op === "add_group") {
+        const { count, group } = await groups.join(supabase, groupId, ids);
+        notice = { key: "students.selection.addedToGroup", values: { count, group: group.name } };
+      } else {
+        const { count, group, studentIds } = await groups.leave(supabase, groupId, ids);
+        const removed: Message = { key: "students.selection.removedFromGroup", values: { count, group: group.name } };
+        // A removal is said in a toast that offers Undo; removing nobody is said in the form.
+        if (count > 0) undo = { groupId: group.id, studentIds, notice: removed };
+        else notice = removed;
+      }
     } else if (op === "activate" || op === "deactivate") {
       const { supabase } = await requireFacilityAdmin();
       const count = await students.setActive(supabase, ids, op === "activate");
@@ -99,7 +109,17 @@ export async function bulkUpdateStudents(_p: ActionState, form: FormData): Promi
     }
     refresh();
   });
-  return res?.error ? res : { ok: true, notice };
+  return res?.error ? res : { ok: true, notice, undo };
+}
+
+/** Undo after removing students from a Group or Club with `bulkUpdateStudents`: they join it again. */
+export async function restoreGroupMembers(groupId: number, studentIds: number[]): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    if (!Array.isArray(studentIds)) throw new UserError("errors.invalidSelection");
+    await groups.join(supabase, idArg(groupId), studentIds);
+    refresh();
+  });
 }
 
 // ── Group and Club membership ─────────────────────────────────

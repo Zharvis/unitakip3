@@ -168,6 +168,8 @@ All Staff and Student account permissions below are strictly scoped to the calle
   from its list). Group and Club members are added from an **Add member** dialog on the Group's or
   Club's page; each member keeps its own remove button, which acts at once and offers Undo in a toast
   (the student joins again; for a Group that moves them out of any Group they joined meanwhile).
+  Removing the selected students from a Group or Club on the student list offers the same Undo,
+  for exactly the students it removed.
 - Groups and Clubs have separate pages and nav entries. Group and Club memberships are shown on the
   student page (Groups and Clubs in separate sections) and changed there behind **Edit**.
 - Icons: `lucide-react` is the app's icon library. Don't add a second one.

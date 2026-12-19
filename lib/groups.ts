@@ -315,18 +315,18 @@ export async function join(
 
 /**
  * Removes students from a Group or a Club. Students who weren't members are skipped. Returns how
- * many students were removed and the resolved Group or Club summary.
+ * many students were removed, which ones (for an Undo) and the resolved Group or Club summary.
  */
 export async function leave(
   supabase: Supabase,
   groupId: number,
   studentIds: readonly number[],
-): Promise<MembershipChange> {
+): Promise<MembershipChange & { studentIds: number[] }> {
   const group = await resolveGroup(supabase, groupId);
   const ids = [...new Set(studentIds.map(idArg))];
-  if (ids.length === 0) return { count: 0, group };
+  if (ids.length === 0) return { count: 0, group, studentIds: [] };
 
-  let count = 0;
+  const removed: number[] = [];
   for (const chunk of chunkIds(ids)) {
     const { data } = check(
       await supabase
@@ -336,9 +336,9 @@ export async function leave(
         .in("student_id", chunk)
         .select("student_id"),
     );
-    count += data.length;
+    removed.push(...data.map((m) => m.student_id));
   }
-  return { count, group };
+  return { count: removed.length, group, studentIds: removed };
 }
 
 /** Sets the student's one Group, moving them out of their old one, or clears it (null). */
