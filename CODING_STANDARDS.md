@@ -8,6 +8,12 @@ Review standards for judgement calls not already enforced by ESLint, TypeScript,
 - Consolidate behavioral input variations with `test.each` and static mappings with a single `toEqual` lookup table rather than separate `it()` blocks exercising the same code branch.
 - Extend existing `describe` blocks when adding cases, and verify each new input triggers a distinct branch in production code.
 
+## E2E tests
+
+- An e2e test (`e2e/*.spec.ts`, `pnpm test:e2e`) covers a main user workflow that crosses pages or roles and needs a real browser. Anything a component, integration or SQL test can check goes there instead; the suite stays at a handful of tests.
+- Each test builds its own Facility and users with `e2e/fixtures.ts` and signs in through `signedIn(user)`, never through seeded data or the login page.
+- Find controls by role, with accessible names from `t(key)` or from fixture rows (mark names), not literal Turkish text or new test ids.
+
 ## Data access and types
 
 - Reuse existing DAL lookup helpers (`students.byPublicId`, `groups.detailByPublicId`, etc.) rather than duplicating inline Supabase queries across pages or server helpers.
