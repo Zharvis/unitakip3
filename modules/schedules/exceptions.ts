@@ -14,7 +14,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { check, idArg, parseId, throwFor, UserError } from "@/lib/action";
 import type { Database } from "@/lib/database.types";
-import type { ExceptionFields } from "@/modules/schedules/exception-times";
+import type { ExceptionFields, RemovedException } from "@/modules/schedules/exception-times";
 import { localToDate } from "@/lib/time";
 
 type Client = SupabaseClient<Database>;
@@ -111,15 +111,7 @@ export async function remove(supabase: Client, exceptionId: number): Promise<voi
   if (data.length === 0) throw new UserError("errors.exceptionGone");
 }
 
-/** A removed Exception's fields, as listed (instants as ISO strings), for putting it back with `restore`. */
-export type RemovedException = {
-  studentId: number;
-  startsAt: string;
-  endsAt: string;
-  locationId: number;
-  title: string;
-  note: string | null;
-};
+export type { RemovedException };
 
 /**
  * Puts a removed Exception back with the same student, times, location, title and note (Undo

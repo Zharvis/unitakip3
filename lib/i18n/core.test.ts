@@ -38,6 +38,11 @@ describe("i18n formatters", () => {
     expect(custom.f.isoDate("2026-12-01")).toBe("01.12.2026");
     expect(custom.f.weekday(2, "long")).toBe("Tue*");
   });
+
+  it("lists text as text, to pass into a message, in each locale's words", () => {
+    expect(createI18n(localeSettings("en"), en).f.list(["Tue", "Thu"])).toBe("Tue and Thu");
+    expect(createI18n(localeSettings("tr"), tr).f.list(["Sal", "Per", "Cum"])).toBe("Sal, Per ve Cum");
+  });
 });
 
 describe("i18n translator", () => {

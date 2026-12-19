@@ -212,11 +212,9 @@ export function DayChips({ form, size = "md" }: { form: EntryForm; size?: "md" |
 
 /** For an existing entry with the same entry on other weekdays: apply the change there too. */
 export function OtherDaysChoice({ form }: { form: EntryForm }) {
-  const { t, f, locale } = useI18n();
+  const { t, f } = useI18n();
   if (form.others.length === 0) return null;
-  const days = new Intl.ListFormat(locale, { type: "conjunction", style: "long" }).format(
-    form.others.map((e) => f.weekday(e.weekday, "short")),
-  );
+  const days = f.list(form.others.map((e) => f.weekday(e.weekday, "short")));
   return (
     <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
       <Checkbox checked={form.alsoOthers} onCheckedChange={(on) => form.toggleOthers(on === true)} />
