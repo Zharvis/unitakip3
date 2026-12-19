@@ -69,7 +69,9 @@ async function announceTo(members: number | number[], title: string, showUntil: 
 }
 
 const pinned = async (ctx: StudentHomeContext) =>
-  ((await studentHome(ctx)).find((p) => p.id === "pinned-announcements")?.data ?? []) as AnnouncementView[];
+  ((await studentHome(ctx)).find((p) => p.id === "pinned-announcements")?.data as
+    | { announcements: AnnouncementView[] }
+    | undefined)?.announcements ?? [];
 
 type Today = { note: string | null; now: { block: { label: string } } | null; rest: { block: { label: string } }[] };
 type Tomorrow = { blocks: { block: { label: string }; startsAt: string }[]; empty: string | null };
