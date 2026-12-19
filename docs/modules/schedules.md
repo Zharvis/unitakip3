@@ -117,7 +117,8 @@ upcoming ones; staff and Student accounts read them.
   starting right now counts). A Group or Club without entries shows none. (`next-session.ts`)
 - Below `md` a read-only week (detail pages, the student's Uni plan tab, submissions, Archived
   plans) shows one day under the same week strip as the plan editor, starting with today
-  (`WeekView`).
+  (`WeekView`). From `md` it shows the whole week's grid instead. Both are in the DOM and CSS
+  shows one, so the server needs no width to render the page.
 - A day list of a student's Blocks (My week, a Student account's Home) reads a Block spanning the
   whole day as "All day" and ends one running to midnight at "24:00" (a 12-hour clock keeps
   "12:00 AM"); so does the now card's "until". My week opens scrolled to today. Home's rest of
@@ -146,8 +147,10 @@ upcoming ones; staff and Student accounts read them.
   30, 60 or 90 days (`?days=`). Its period filter also looks back: last week (the calendar week
   before this one, Monday to Sunday) or the last 30 days (`?past=week`, `?past=30`), every
   Exception in that range under the day it starts, newest day first. Ended ones are read-only
-  there, with no Edit or Remove; one still running keeps them. (`overviewPeriod`, `periodWindow`,
-  `pastByDay`)
+  there, with no Edit or Remove; one that started in the range and is still running keeps them, so
+  a past view can still correct an İzin under way. An Exception ending this very moment has ended
+  (its end is not part of it), on the overview and on the student page alike. (`overviewPeriod`,
+  `periodWindow`, `pastByDay`, `isEnded`)
 - **No Uni plan** on the board: a student in the Facility by default (nothing else applies) whose
   Uni plan is empty and not paused is listed apart from every room, as the board can't tell whether
   they are at Uni. An Exception, Group or Club block still places them in that room; while holiday
