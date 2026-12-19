@@ -152,7 +152,8 @@ test.each(["By duty", "By student"])(
       expect(body.textContent).toMatch(/House.*Yard/);
       expect(body.textContent).toContain("Ada Lovelace and Alan Turing");
     } else {
-      expect(body.textContent).toContain("Alan TuringK and H");
+      // Codes read better comma-separated on the wall; names stay a sentence list.
+      expect(body.textContent).toContain("Alan TuringK, H");
     }
     expect(body.textContent).not.toMatch(/ ,/);
   },
