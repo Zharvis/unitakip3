@@ -14,7 +14,15 @@ import { Badge, Card, backLink, btn } from "@/components/ui";
 import { PlanEditor } from "@/modules/schedules/components/plan-editor";
 import { SaveStatus, SaveStatusProvider, SavingActionForm } from "@/modules/schedules/components/save-status";
 import { TravelTimeField } from "@/modules/schedules/components/travel-time-field";
-import { addPlanEntries, clearPlan, deletePlanEntry, setOutsidePaused, setTravelTime, updatePlanEntry } from "../../plan-actions";
+import {
+  addPlanEntries,
+  clearPlan,
+  deletePlanEntries,
+  setOutsidePaused,
+  setTravelTime,
+  updatePlanEntries,
+  updatePlanEntry,
+} from "../../plan-actions";
 import { DetailSkeleton } from "@/components/skeleton";
 
 export const generateMetadata = pageTitle("students.plan.title");
@@ -101,7 +109,8 @@ async function EditUniPlan({ params }: Pick<Props, "params">) {
             actions={{
               add: addPlanEntries.bind(null, student.id),
               update: updatePlanEntry,
-              remove: deletePlanEntry,
+              updateEach: updatePlanEntries,
+              remove: deletePlanEntries,
             }}
             titlePlaceholder={t("students.plan.titlePlaceholder")}
           />

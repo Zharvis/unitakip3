@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { idField, runAction, str, type ActionState } from "@/lib/action";
-import type { PlanEntry } from "@/modules/schedules/plan-entry";
+import type { PlanEntry, PlanEntryChange } from "@/modules/schedules/plan-entry";
 import * as uniPlan from "@/modules/schedules/uni-plan";
 
 // Schedules' actions on a Student's Uni plan (entries are always at the Uni location), pausing and
@@ -49,10 +49,18 @@ export async function updatePlanEntry(id: number, entry: PlanEntry): Promise<Act
   });
 }
 
-export async function deletePlanEntry(id: number): Promise<ActionState> {
+export async function updatePlanEntries(ids: number[], change: PlanEntryChange): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    await uniPlan.remove(supabase, id);
+    await uniPlan.updateEach(supabase, ids, change);
+    refresh();
+  });
+}
+
+export async function deletePlanEntries(ids: number[]): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    await uniPlan.remove(supabase, ids);
     refresh();
   });
 }

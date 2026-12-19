@@ -11,7 +11,7 @@ import { Card, Dot, backLink, btn } from "@/components/ui";
 import { PlanEditor } from "@/modules/schedules/components/plan-editor";
 import { SaveStatus, SaveStatusProvider } from "@/modules/schedules/components/save-status";
 import { DetailSkeleton } from "@/components/skeleton";
-import { addGroupEntries, deleteGroupEntry, updateGroupEntry } from "./plan-actions";
+import { addGroupEntries, deleteGroupEntries, updateGroupEntries, updateGroupEntry } from "./plan-actions";
 import { ArchivePlanControl } from "./archive-plan-control";
 import { EditableArchivedPlansCard } from "./activate-archive-control";
 import { KIND, type GroupKind } from "@/lib/group-kind";
@@ -81,7 +81,8 @@ async function EditGroupPlan({ kind, params }: Props) {
             actions={{
               add: addGroupEntries.bind(null, id),
               update: updateGroupEntry,
-              remove: deleteGroupEntry,
+              updateEach: updateGroupEntries,
+              remove: deleteGroupEntries,
             }}
             defaultTitle={group.name}
           />

@@ -4,11 +4,14 @@
 // JSON, or a database row. The database checks the same rules again (table checks and
 // submit_uni_plan()).
 
-import { UserError, optStr, str } from "@/lib/action";
+import { UserError, idArg, optStr, str } from "@/lib/action";
 import { hhmm, normalizeTime } from "@/lib/time";
 
 /** Times are "HH:mm" (start before end, same day); weekday is 1 (Mon) – 7 (Sun). */
 export type PlanEntry = { weekday: number; start_time: string; end_time: string; title: string | null };
+
+/** What changes when several entries are edited at once: everything but the day, which each keeps. */
+export type PlanEntryChange = Omit<PlanEntry, "weekday">;
 
 /** Validates one entry from untrusted input (e.g. parsed JSON). Throws a UserError. */
 export function parsePlanEntry(raw: unknown): PlanEntry {
@@ -18,6 +21,19 @@ export function parsePlanEntry(raw: unknown): PlanEntry {
   const times = parseTimes(start_time, end_time);
   if (title !== null && title !== undefined && typeof title !== "string") throw new UserError("errors.invalidPlan");
   return { weekday, ...times, title: title?.trim() || null };
+}
+
+/** Validates a change to several entries from untrusted input. Throws a UserError. */
+export function parsePlanEntryChange(raw: unknown): PlanEntryChange {
+  if (typeof raw !== "object" || raw === null) throw new UserError("errors.invalidPlan");
+  const { start_time, end_time, title } = parsePlanEntry({ ...raw, weekday: 1 });
+  return { start_time, end_time, title };
+}
+
+/** The ids of the entries one change goes to (one, or the same entry on other weekdays), at most `max`. */
+export function entryIdsArg(raw: unknown, { max }: { max: number }): number[] {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > max) throw new UserError("errors.invalidSelection");
+  return [...new Set(raw.map(idArg))];
 }
 
 /** The "add" form: one entry per ticked weekday, all with the same times and title. */

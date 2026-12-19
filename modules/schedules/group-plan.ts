@@ -14,7 +14,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { UserError, check, idArg, throwFor } from "@/lib/action";
 import type { Database } from "@/lib/database.types";
 import { ARCHIVE_NAME_MAX, parseArchiveName } from "@/modules/schedules/archive-name";
-import { type PlanEntry, parsePlanEntries, parsePlanEntry, planEntryFromRow } from "@/modules/schedules/plan-entry";
+import {
+  type PlanEntry,
+  entryIdsArg,
+  parsePlanEntries,
+  parsePlanEntry,
+  parsePlanEntryChange,
+  planEntryFromRow,
+} from "@/modules/schedules/plan-entry";
 
 type Client = SupabaseClient<Database>;
 
@@ -109,9 +116,27 @@ export async function update(
   throwFor(error, { "23503": "errors.invalidSelection" });
 }
 
-/** Deletes one Group or Club plan entry. */
-export async function remove(supabase: Client, entryId: number): Promise<void> {
-  check(await supabase.from("group_schedule_entries").delete().eq("id", idArg(entryId)));
+/**
+ * Applies one change to several Group or Club plan entries (the same entry on other weekdays), each
+ * keeping its weekday: one statement, so either every entry changes or none does.
+ */
+export async function updateEach(
+  supabase: Client,
+  entryIds: unknown,
+  change: unknown,
+  locationId: number | null,
+): Promise<void> {
+  const ids = entryIdsArg(entryIds, { max: MAX_ADD });
+  const { error } = await supabase
+    .from("group_schedule_entries")
+    .update({ ...parsePlanEntryChange(change), location_id: idArg(locationId) })
+    .in("id", ids);
+  throwFor(error, { "23503": "errors.invalidSelection" });
+}
+
+/** Deletes Group or Club plan entries (one, or the same entry on other weekdays) in one statement. */
+export async function remove(supabase: Client, entryIds: unknown): Promise<void> {
+  check(await supabase.from("group_schedule_entries").delete().in("id", entryIdsArg(entryIds, { max: MAX_ADD })));
 }
 
 /**

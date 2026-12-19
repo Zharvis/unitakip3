@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { UserError, runAction, type ActionState } from "@/lib/action";
-import type { PlanEntry } from "@/modules/schedules/plan-entry";
+import type { PlanEntry, PlanEntryChange } from "@/modules/schedules/plan-entry";
 import * as groupPlan from "@/modules/schedules/group-plan";
 
 // Schedules' actions on a Group or Club's weekly plan and its Archived plans. The Core actions on
@@ -33,10 +33,22 @@ export async function updateGroupEntry(id: number, entry: PlanEntry, locationId:
   });
 }
 
-export async function deleteGroupEntry(id: number): Promise<ActionState> {
+export async function updateGroupEntries(
+  ids: number[],
+  change: PlanEntryChange,
+  locationId: number | null,
+): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireStaff();
-    await groupPlan.remove(supabase, id);
+    await groupPlan.updateEach(supabase, ids, change, locationId);
+    refresh();
+  });
+}
+
+export async function deleteGroupEntries(ids: number[]): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireStaff();
+    await groupPlan.remove(supabase, ids);
     refresh();
   });
 }

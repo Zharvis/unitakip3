@@ -115,15 +115,6 @@ export function useEntryForm({ entries, actions, locations, defaultTitle }: Plan
 
   /** The entries a change goes to: the one being edited, and its other weekdays if asked. */
   const targets = entry ? [entry, ...(alsoOthers ? others : [])] : [];
-  /** One call per target, in order, stopping at the first error. */
-  const eachTarget = async (call: (e: GridEntry) => Promise<ActionState>) => {
-    let res: ActionState = null;
-    for (const e of targets) {
-      res = await track(() => call(e));
-      if (res?.error) break;
-    }
-    return res;
-  };
 
   const run = (change: () => Promise<ActionState>) =>
     startTransition(async () => {
@@ -147,12 +138,14 @@ export function useEntryForm({ entries, actions, locations, defaultTitle }: Plan
         const added = planEntriesFromForm(form);
         return track(() => actions.add(added, location));
       }
-      const changed = planEntryFromForm(form);
-      // The other weekdays keep their own day (the day can't change while they are included).
-      return eachTarget((e) => actions.update(e.id, { ...changed, weekday: e.weekday }, location));
+      const { weekday, ...change } = planEntryFromForm(form);
+      if (targets.length === 1) return track(() => actions.update(entry.id, { weekday, ...change }, location));
+      // One call for every day, so they all change or none does; each keeps its own day (the day
+      // can't change while the other weekdays are included).
+      return track(() => actions.updateEach(targets.map((e) => e.id), change, location));
     });
   const remove = () => {
-    if (entry) run(() => eachTarget((e) => actions.remove(e.id)));
+    if (entry) run(() => track(() => actions.remove(targets.map((e) => e.id))));
   };
   const toggleOthers = (on: boolean) => {
     setAlsoOthers(on);

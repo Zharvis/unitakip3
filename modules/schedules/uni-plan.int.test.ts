@@ -131,14 +131,34 @@ describe("commands", () => {
     });
   });
 
-  test("remove deletes one entry; clear deletes the whole Uni plan of one Student", async () => {
+  test("updateEach changes several entries in one go, each keeping its weekday, or none of them", async () => {
+    const student = await fx.student();
+    const mon = await fx.uniEntry(student.id, { weekday: 1, start: "09:00", end: "10:00" });
+    const tue = await fx.uniEntry(student.id, { weekday: 2, start: "09:00", end: "10:00" });
+    const times = { start_time: nine.start_time, end_time: nine.end_time, title: nine.title };
+
+    await uniPlan.updateEach(staff, [mon.id, tue.id], { ...times, end_time: "11:00", title: " Algebra " });
+    expect((await uniPlan.of(staff, student.id))?.entries).toEqual([
+      { ...nine, id: mon.id, weekday: 1, end_time: "11:00", title: "Algebra" },
+      { ...nine, id: tue.id, weekday: 2, end_time: "11:00", title: "Algebra" },
+    ]);
+    await expect(uniPlan.updateEach(staff, [mon.id, tue.id], { ...times, end_time: "08:00" })).rejects.toMatchObject({
+      key: "errors.endAfterStart",
+    });
+    await expect(uniPlan.updateEach(staff, [mon.id, 0], times)).rejects.toMatchObject({ key: "errors.invalidSelection" });
+    expect((await uniPlan.of(staff, student.id))?.entries.map((e) => e.end_time)).toEqual(["11:00", "11:00"]);
+  });
+
+  test("remove deletes the given entries; clear deletes the whole Uni plan of one Student", async () => {
     const student = await fx.student();
     const other = await fx.student();
     const gone = await fx.uniEntry(student.id, { weekday: 1, start: "09:00", end: "10:00" });
+    const alsoGone = await fx.uniEntry(student.id, { weekday: 3, start: "09:00", end: "10:00" });
     await fx.uniEntry(student.id, { weekday: 2, start: "09:00", end: "10:00" });
     await fx.uniEntry(other.id, { weekday: 1, start: "09:00", end: "10:00" });
 
-    await uniPlan.remove(staff, gone.id);
+    await expect(uniPlan.remove(staff, [gone.id, -1])).rejects.toMatchObject({ key: "errors.invalidSelection" });
+    await uniPlan.remove(staff, [gone.id, alsoGone.id]);
     expect((await uniPlan.of(staff, student.id))?.entries).toMatchObject([{ weekday: 2 }]);
 
     await uniPlan.clear(staff, student.id);
@@ -194,7 +214,7 @@ describe("commands", () => {
 
     await expect(uniPlan.add(db, student.id, [nine])).rejects.toMatchObject({ key: "errors.forbidden" });
     await uniPlan.update(db, entry.id, { ...nine, weekday: 2 }).catch(() => {});
-    await uniPlan.remove(db, entry.id).catch(() => {});
+    await uniPlan.remove(db, [entry.id]).catch(() => {});
     await uniPlan.clear(db, student.id).catch(() => {});
     await uniPlan.setOutsidePaused(db, student.id, true).catch(() => {});
 
@@ -233,7 +253,7 @@ describe("lastChanged", () => {
     await uniPlan.update(staff, first.id, { ...nine, title: "Algebra" });
     const edited = await changedAfter(student.id, added);
 
-    await uniPlan.remove(staff, first.id);
+    await uniPlan.remove(staff, [first.id]);
     const removed = await changedAfter(student.id, edited);
 
     await uniPlan.clear(staff, student.id);
