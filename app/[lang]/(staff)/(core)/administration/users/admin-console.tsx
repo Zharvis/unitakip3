@@ -13,7 +13,7 @@ const ROLE_ORDER: Record<Role, number> = { facility_admin: 0, staff: 1, student:
  * else), so for anyone else the page does not exist: a 404, not an empty state.
  */
 export async function AdminConsole() {
-  const [{ supabase, staff }, { t, f, locale }] = await Promise.all([requireStaff(), getI18n()]);
+  const [{ supabase, staff }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
   if (!isFacilityAdminRole(staff.role)) notFound();
 
   const { profiles, unlinkedStudents } = await users.listForAdmin(supabase);
@@ -39,12 +39,11 @@ export async function AdminConsole() {
     rollCallTaker: u.rollCallTaker,
     signedUp: f.dateTime(u.createdAt),
   }));
-  const byName = new Intl.Collator(locale);
 
   return (
     <UsersConsole
       pending={rows.filter((u) => u.role === "pending") /* oldest first, the order they arrived in */}
-      users={rows.filter((u) => u.role !== "pending").sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || byName.compare(a.name, b.name))}
+      users={rows.filter((u) => u.role !== "pending").sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || f.compare(a.name, b.name))}
       selfId={staff.id}
       unlinked={unlinked}
     />

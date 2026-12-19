@@ -95,3 +95,24 @@ describe("Module boundaries", { timeout: 60_000 }, () => {
     expect(await boundaryErrors("app/[lang]/(staff)/(schedules)/board/page.tsx", "@/modules/schedules/board-rooms")).toHaveLength(0);
   });
 });
+
+describe("Locale formatting", { timeout: 60_000 }, () => {
+  /** The restricted-syntax errors for `code` in a file at `file` (from the project root). */
+  async function formatErrors(file: string, code: string) {
+    const [result] = await eslint.lintText(code, { filePath: path.resolve(import.meta.dirname, file) });
+    return result.messages.filter((m) => m.ruleId === "no-restricted-syntax");
+  }
+
+  it.each([
+    ["a list", "export const s = (l: string) => new Intl.ListFormat(l).format([]);"],
+    ["a locale's collator", "export const c = (l: string) => new Intl.Collator(l).compare;"],
+  ])("rejects building %s outside lib/i18n", async (_, code) => {
+    expect(await formatErrors("modules/duties/example.ts", code)).toHaveLength(1);
+    expect(await formatErrors("app/[lang]/(staff)/example.tsx", code)).toHaveLength(1);
+    expect(await formatErrors("lib/i18n/example.ts", code)).toHaveLength(0);
+  });
+
+  it("allows a collator fixed to one locale, for an order that must not change with the language", async () => {
+    expect(await formatErrors("modules/duties/example.ts", 'export const c = new Intl.Collator("en-US").compare;')).toHaveLength(0);
+  });
+});

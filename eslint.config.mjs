@@ -43,10 +43,31 @@ const boundaries = [
   })),
 ];
 
+// Lists and name sorting follow the user's language through the I18n formatters (`f.list`,
+// `f.compare` in lib/i18n), checked by eslint.config.test.ts. A collator fixed to one locale
+// (`new Intl.Collator("en-US")`) stays allowed: it is for an order that must not change with the language.
+const localeFormatting = {
+  ignores: ["lib/i18n/**"],
+  rules: {
+    "no-restricted-syntax": [
+      "error",
+      {
+        selector: "NewExpression[callee.object.name='Intl'][callee.property.name='ListFormat']",
+        message: "Join items for display with f.list from the I18n (lib/i18n), not a new Intl.ListFormat.",
+      },
+      {
+        selector: "NewExpression[callee.object.name='Intl'][callee.property.name='Collator'][arguments.0.type!='Literal']",
+        message: "Sort names in the user's language with f.compare from the I18n (lib/i18n), not a new Intl.Collator.",
+      },
+    ],
+  },
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   ...boundaries,
+  localeFormatting,
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
