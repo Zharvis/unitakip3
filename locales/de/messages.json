@@ -55,7 +55,13 @@
     "holidayPeriodAndModeOn": "Ferienmodus: {period}, zusätzlich eingeschaltet",
     "student": "Student",
     "pickStudent": "Student auswählen…",
-    "pickLocation": "Ort auswählen…"
+    "pickLocation": "Ort auswählen…",
+    "ago": {
+      "now": "Gerade eben",
+      "minutes": "vor {n} Min.",
+      "hours": "vor {n} Std.",
+      "days": "{n, plural, one {vor # Tag} other {vor # Tagen}}"
+    }
   },
   "nav": {
     "roster": "Verzeichnis",
@@ -1298,6 +1304,7 @@
     "new": "Neue Ankündigung",
     "composeTitle": "Neue Ankündigung",
     "post": "Ankündigung veröffentlichen",
+    "posted": "Ankündigung veröffentlicht.",
     "titleLabel": "Titel",
     "titlePlaceholder": "z. B. Erinnerung an die Ruhezeiten",
     "bodyLabel": "Nachricht",
@@ -1323,11 +1330,13 @@
     "editedMeta": "Bearbeitet {time}",
     "edit": "Ankündigung bearbeiten",
     "editTitle": "Ankündigung bearbeiten",
+    "saved": "Ankündigung gespeichert.",
     "audienceLockedNote": "Die Zielgruppe kann nach dem Veröffentlichen nicht geändert werden.",
     "remove": "Ankündigung entfernen",
     "removeTitle": "Ankündigung entfernen",
     "removeConfirm": "„{title}“ entfernen? Sie verschwindet sofort aus allen Posteingängen.",
     "removeAction": "Entfernen",
+    "removed": "„{title}“ entfernt.",
     "dismiss": "Ausblenden",
     "dismissNamed": "„{title}“ ausblenden",
     "readMore": "Mehr lesen",

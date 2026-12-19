@@ -3,26 +3,33 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { InboxView } from "@/components/inbox-view";
 
-const actions = vi.hoisted(() => ({ markAllRead: vi.fn(), markRead: vi.fn(), markUnread: vi.fn() }));
+const actions = vi.hoisted(() => ({ markAllRead: vi.fn(), markRead: vi.fn(), markUnread: vi.fn(), markSeen: vi.fn() }));
 
 vi.mock("next/link", () => ({ default: (props: React.ComponentProps<"a">) => <a {...props} /> }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/lib/i18n/client", () => ({
-  useI18n: () => ({ t: (key: string) => key, f: { dateTime: (d: string) => d } }),
+  useI18n: () => ({
+    t: (key: string, values?: Record<string, unknown>) => (values?.n === undefined ? key : `${key}:${values.n}`),
+    f: { dateTime: (d: string) => d },
+  }),
 }));
 vi.mock("@/app/[lang]/inbox-actions", () => ({
   markAllReadAction: actions.markAllRead,
   markReadAction: actions.markRead,
   markUnreadAction: actions.markUnread,
+  markAnnouncementsSeenAction: actions.markSeen,
 }));
 
-const item = (id: number, over: { isRead?: boolean; isSettled?: boolean }) => ({
+const NOW = "2026-01-01T10:05:00Z";
+
+const item = (id: number, over: { isRead?: boolean; isSettled?: boolean; isAnnouncement?: boolean; createdAt?: string }) => ({
   id,
   title: `Item ${id}`,
   link: `/somewhere/${id}`,
   createdAt: "2026-01-01T10:00:00Z",
   isRead: false,
   isSettled: false,
+  isAnnouncement: false,
   ...over,
 });
 
@@ -31,7 +38,7 @@ beforeEach(() => {
 });
 
 const view = (unreadTotal: number, items = [item(1, {}), item(2, { isRead: true }), item(3, { isSettled: true })]) =>
-  render(<InboxView basePath="/inbox" filter="all" page={1} hasNext={false} unreadTotal={unreadTotal} items={items} />);
+  render(<InboxView basePath="/inbox" filter="all" page={1} hasNext={false} unreadTotal={unreadTotal} items={items} now={NOW} />);
 
 test("each open item has one named toggle; a handled item has none", () => {
   view(1);
@@ -74,4 +81,28 @@ test("a failed action shows its error", async () => {
   await user.click(screen.getByRole("button", { name: "inbox.markAllRead" }));
 
   await screen.findByText("errors.generic");
+});
+
+test("a handled item says so, unless it is an announcement's", () => {
+  view(0, [item(1, { isSettled: true }), item(2, { isSettled: true, isAnnouncement: true })]);
+
+  expect(screen.getAllByRole("listitem").map((row) => row.textContent?.includes("inbox.handled"))).toEqual([true, false]);
+});
+
+test("each item says how long ago it came", () => {
+  view(0, [item(1, { createdAt: new Date(Date.now() - 5 * 60_000 - 40_000).toISOString() })]);
+
+  expect(screen.getByRole("listitem").querySelector("time")?.textContent).toBe("common.ago.minutes:5");
+});
+
+test.each([
+  { seen: [7, 8], unreadTotal: 1, calls: [[[7, 8]]] },
+  { seen: [7], unreadTotal: 0, calls: [] },
+  { seen: [], unreadTotal: 3, calls: [] },
+])("the pinned announcements $seen count as read when anything is unread ($unreadTotal)", async ({ seen, unreadTotal, calls }) => {
+  render(
+    <InboxView basePath="/inbox" filter="all" page={1} hasNext={false} unreadTotal={unreadTotal} items={[]} now={NOW} seenAnnouncements={seen} />,
+  );
+
+  await waitFor(() => expect(actions.markSeen.mock.calls).toEqual(calls));
 });

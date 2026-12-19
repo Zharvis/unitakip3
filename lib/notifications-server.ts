@@ -50,14 +50,21 @@ export type NotificationAudience =
   | { type: "student"; studentId: number }
   | { type: "group"; groupId: number };
 
-/** Lists the signed-in User's Notifications newest first, 25 per page by default. */
+/** A PostgREST `in` list of `values`, each quoted (settle keys hold colons). */
+const inList = (values: readonly string[]) => `(${values.map((v) => `"${v.replace(/["\\]/g, "\\$&")}"`).join(",")})`;
+
+/**
+ * Lists the signed-in User's Notifications newest first, 25 per page by default, leaving out the
+ * ones settled by a key in `except` (the Announcements pinned above the list, shown there instead).
+ */
 export async function listInbox(
   supabase: Supabase,
   {
     filter = "all",
     page = 1,
     pageSize = INBOX_PAGE_SIZE,
-  }: { filter?: InboxFilter; page?: number; pageSize?: number } = {},
+    except = [],
+  }: { filter?: InboxFilter; page?: number; pageSize?: number; except?: readonly string[] } = {},
 ): Promise<{ items: NotificationRow[]; hasNext: boolean }> {
   const safePage = Math.max(1, page);
   let query = supabase
@@ -69,6 +76,9 @@ export async function listInbox(
 
   if (filter === "unread") {
     query = query.is("read_at", null).is("settled_at", null);
+  }
+  if (except.length > 0) {
+    query = query.or(`settle_key.is.null,settle_key.not.in.${inList(except)}`);
   }
 
   const { data } = check(await query);
@@ -88,6 +98,24 @@ export async function unreadCount(supabase: Supabase): Promise<number> {
       .is("settled_at", null),
   );
   return count ?? 0;
+}
+
+/**
+ * Marks the signed-in User's unread, unsettled Notifications with a settle key in `keys` as read
+ * (the ones for Announcements they have just seen pinned). Returns how many it marked.
+ */
+export async function markReadBySettleKeys(supabase: Supabase, keys: readonly string[]): Promise<number> {
+  if (keys.length === 0) return 0;
+  const { data } = check(
+    await supabase
+      .from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .in("settle_key", [...keys])
+      .is("settled_at", null)
+      .is("read_at", null)
+      .select("id"),
+  );
+  return data.length;
 }
 
 /** Marks one of the signed-in User's unsettled Notifications as read. */

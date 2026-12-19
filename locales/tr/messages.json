@@ -55,7 +55,13 @@
     "holidayPeriodAndModeOn": "Tatil modu: {period}, ayrıca açık",
     "student": "Talebe",
     "pickStudent": "Talebe seçin…",
-    "pickLocation": "Konum seçin…"
+    "pickLocation": "Konum seçin…",
+    "ago": {
+      "now": "Az önce",
+      "minutes": "{n} dk önce",
+      "hours": "{n} sa önce",
+      "days": "{n, plural, one {# gün önce} other {# gün önce}}"
+    }
   },
   "nav": {
     "roster": "Mevcut",
@@ -1298,6 +1304,7 @@
     "new": "Yeni duyuru",
     "composeTitle": "Yeni duyuru",
     "post": "Duyuruyu yayımla",
+    "posted": "Duyuru yayımlandı.",
     "titleLabel": "Başlık",
     "titlePlaceholder": "örn. Sessiz saatler hatırlatması",
     "bodyLabel": "Mesaj",
@@ -1323,11 +1330,13 @@
     "editedMeta": "Düzenlendi {time}",
     "edit": "Duyuruyu düzenle",
     "editTitle": "Duyuruyu düzenle",
+    "saved": "Duyuru kaydedildi.",
     "audienceLockedNote": "Hedef kitle yayımlandıktan sonra değiştirilemez.",
     "remove": "Duyuruyu kaldır",
     "removeTitle": "Duyuruyu kaldır",
     "removeConfirm": "“{title}” kaldırılsın mı? Herkesin gelen kutusundan hemen kalkar.",
     "removeAction": "Kaldır",
+    "removed": "“{title}” kaldırıldı.",
     "dismiss": "Gizle",
     "dismissNamed": "“{title}” duyurusunu gizle",
     "readMore": "Devamını oku",

@@ -55,7 +55,13 @@
     "holidayPeriodAndModeOn": "Holiday mode: {period}, also switched on",
     "student": "Student",
     "pickStudent": "Pick a student…",
-    "pickLocation": "Pick a location…"
+    "pickLocation": "Pick a location…",
+    "ago": {
+      "now": "Just now",
+      "minutes": "{n} min ago",
+      "hours": "{n} h ago",
+      "days": "{n, plural, one {# day ago} other {# days ago}}"
+    }
   },
   "nav": {
     "roster": "Roster",
@@ -1298,6 +1304,7 @@
     "new": "New announcement",
     "composeTitle": "New announcement",
     "post": "Post announcement",
+    "posted": "Announcement posted.",
     "titleLabel": "Title",
     "titlePlaceholder": "e.g. Quiet hours reminder",
     "bodyLabel": "Message",
@@ -1323,11 +1330,13 @@
     "editedMeta": "Edited {time}",
     "edit": "Edit announcement",
     "editTitle": "Edit announcement",
+    "saved": "Announcement saved.",
     "audienceLockedNote": "The audience can’t be changed after posting.",
     "remove": "Remove announcement",
     "removeTitle": "Remove announcement",
     "removeConfirm": "Remove “{title}”? It will disappear from everyone’s inbox right away.",
     "removeAction": "Remove",
+    "removed": "“{title}” removed.",
     "dismiss": "Dismiss",
     "dismissNamed": "Dismiss “{title}”",
     "readMore": "Read more",

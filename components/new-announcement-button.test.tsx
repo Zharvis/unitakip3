@@ -1,10 +1,14 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render as renderInPage, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { ActionState } from "@/lib/action";
 import type { AnnouncementGroupRef, AnnouncementView } from "@/lib/announcements";
 import { EditAnnouncementDialog, RemoveAnnouncementDialog } from "@/components/announcement-dialogs";
 import { NewAnnouncementButton } from "@/components/new-announcement-button";
+import { ToastHost } from "@/components/toast-host";
+
+/** The inbox holds a ToastHost around its announcement controls, for their messages. */
+const render = (ui: React.ReactElement) => renderInPage(<ToastHost>{ui}</ToastHost>);
 
 vi.mock("@/lib/i18n/client", () => {
   const t = Object.assign((key: string) => key, {
@@ -55,6 +59,7 @@ test("a new announcement goes to everyone unless another audience is chosen", as
 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(sent).toEqual([{ title: "Trip", body: "Friday.", audience_type: "everyone", show_until: "" }]);
+  expect(await screen.findByText("announcements.posted")).toBeTruthy();
 });
 
 test("the Group audience asks for a group, listed by kind and name, and sends its id", async () => {
@@ -124,6 +129,7 @@ test("the edit dialog starts from the announcement and saves its fields under it
 
   await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   expect(sent).toEqual([{ id: "4", title: "Museum trip", body: "Friday.", show_until: "2026-12-31" }]);
+  expect(await screen.findByText("announcements.saved")).toBeTruthy();
 });
 
 test.each<[string, string, number]>([
@@ -141,4 +147,6 @@ test.each<[string, string, number]>([
 
   await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   expect(sent).toEqual(removed ? [{ id: "4" }] : []);
+  // Only a removal says so.
+  await waitFor(() => expect(screen.queryAllByText("announcements.removed")).toHaveLength(removed));
 });

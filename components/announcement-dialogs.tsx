@@ -12,6 +12,7 @@ import {
 } from "@/components/announcement-form-fields";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { useToast } from "@/components/toast-host";
 
 export function EditAnnouncementDialog({
   item,
@@ -23,13 +24,17 @@ export function EditAnnouncementDialog({
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const say = useToast();
 
   return (
     <Dialog title={t("announcements.editTitle")} onClose={onClose}>
       <ActionForm
         key={item.id}
         action={onEdit}
-        onSuccess={onClose}
+        onSuccess={() => {
+          onClose();
+          say("ok", t("announcements.saved"));
+        }}
         className="flex flex-col gap-3"
       >
         <input type="hidden" name="id" value={item.id} />
@@ -71,6 +76,7 @@ export function RemoveAnnouncementDialog({
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const say = useToast();
 
   return (
     <Dialog title={t("announcements.removeTitle")} onClose={onClose}>
@@ -80,6 +86,7 @@ export function RemoveAnnouncementDialog({
         onSuccess={() => {
           notifyNotificationsChanged();
           onClose();
+          say("ok", t("announcements.removed", { title: item.title }));
         }}
         className="flex flex-col gap-4"
       >

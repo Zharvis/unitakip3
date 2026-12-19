@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { hasAppAccess } from "@/lib/access";
 import { idArg, runAction, type ActionState } from "@/lib/action";
+import { announcementSettleKey } from "@/lib/announcements";
 import { requireActiveUser } from "@/lib/auth";
 import { isSupportedLocale } from "@/lib/i18n/load";
 import type { Shell } from "@/lib/module-manifest";
@@ -12,6 +13,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
   markNotificationUnread,
+  markReadBySettleKeys,
   setNotificationPreference,
   syncPushSubscriptionLocale,
   upsertPushSubscription,
@@ -33,6 +35,15 @@ export async function markUnreadAction(id: number): Promise<ActionState> {
     const { supabase } = await requireActiveUser();
     await markNotificationUnread(supabase, idArg(id));
     refresh();
+  });
+}
+
+/** Marks the viewer's Notifications for the Announcements `ids` read: they have just seen them pinned in the inbox. */
+export async function markAnnouncementsSeenAction(ids: number[]): Promise<ActionState> {
+  return runAction(async () => {
+    const { supabase } = await requireActiveUser();
+    const keys = ids.slice(0, 100).map((id) => announcementSettleKey(idArg(id)));
+    if ((await markReadBySettleKeys(supabase, keys)) > 0) refresh();
   });
 }
 

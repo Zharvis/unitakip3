@@ -10,12 +10,17 @@ export const pinnedAnnouncementsPart = studentHomePart({
   id: "pinned-announcements",
   column: "main",
   order: 20,
-  async load({ supabase }) {
+  async load({ supabase, now }) {
     const announcements = await listAnnouncements(supabase, { student: true });
-    return announcements.length > 0 ? announcements : null;
+    return announcements.length > 0 ? { announcements, now: now.toISOString() } : null;
   },
   Part: ({ data }) => (
-    <PinnedAnnouncements announcements={data} showAllAudienceBadges={false} onDismiss={dismissAnnouncementAction} />
+    <PinnedAnnouncements
+      announcements={data.announcements}
+      now={data.now}
+      showAllAudienceBadges={false}
+      onDismiss={dismissAnnouncementAction}
+    />
   ),
 });
 
@@ -23,11 +28,9 @@ export const pinnedAnnouncementsPart = studentHomePart({
 export const staffPinnedAnnouncementsPart = staffHomePart({
   id: "pinned-announcements",
   order: 20,
-  async load({ supabase }) {
+  async load({ supabase, now }) {
     const announcements = await listAnnouncements(supabase);
-    return announcements.length > 0 ? announcements : null;
+    return announcements.length > 0 ? { announcements, now: now.toISOString() } : null;
   },
-  Part: ({ data }) => (
-    <PinnedAnnouncements announcements={data} showAllAudienceBadges />
-  ),
+  Part: ({ data }) => <PinnedAnnouncements announcements={data.announcements} now={data.now} showAllAudienceBadges />,
 });

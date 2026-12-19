@@ -6,11 +6,12 @@ import { Suspense, type ReactNode } from "react";
 import { Settings } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { dismissAnnouncementAction } from "@/lib/announcement-actions";
+import { announcementSettleKey } from "@/lib/announcements";
 import { listAnnouncements } from "@/lib/announcements-server";
 import { requireStaff, requireStudent } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import type { Shell } from "@/lib/module-manifest";
-import type { InboxItemView } from "@/lib/notifications";
+import { ANNOUNCEMENT_POSTED_KIND, type InboxItemView } from "@/lib/notifications";
 import {
   listInbox,
   unreadCount,
@@ -20,6 +21,7 @@ import { firstParam } from "@/lib/search-params";
 import { InboxView } from "@/components/inbox-view";
 import { PinnedAnnouncements } from "@/components/pinned-announcements";
 import { ListSkeleton } from "@/components/skeleton";
+import { ToastHost } from "@/components/toast-host";
 import { PageHeader, btn } from "@/components/ui";
 import { notifications } from "@/modules/registry";
 
@@ -50,13 +52,14 @@ type SharedInboxPageProps = {
 
 export async function SharedInboxPage(props: SharedInboxPageProps) {
   const { t } = await getI18n();
+  // The messages after posting, editing or removing an Announcement.
   return (
-    <>
+    <ToastHost>
       <PageHeader title={t("inbox.title")}>{props.headerAction}</PageHeader>
       <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={8} />}>
         <SharedInboxContent {...props} />
       </Suspense>
-    </>
+    </ToastHost>
   );
 }
 
@@ -71,11 +74,13 @@ async function SharedInboxContent({
   const page = Math.max(1, Number.parseInt(firstParam(sp.page) ?? "1", 10) || 1);
 
   const [{ supabase }, i18n] = await Promise.all([requireViewer(), getI18n()]);
-  const [{ items, hasNext }, unreadTotal, announcements] = await Promise.all([
-    listInbox(supabase, { filter, page }),
+  // On every page: their Notifications are left out of the list, as each is pinned above it.
+  const announcements = await listAnnouncements(supabase, { student: shell === "student" });
+  const [{ items, hasNext }, unreadTotal] = await Promise.all([
+    listInbox(supabase, { filter, page, except: announcements.map((a) => announcementSettleKey(a.id)) }),
     unreadCount(supabase),
-    page === 1 ? listAnnouncements(supabase, { student: shell === "student" }) : Promise.resolve([]),
   ]);
+  const now = new Date().toISOString();
 
   const viewItems: InboxItemView[] = items.map((row) => {
     const copy = notifications.formatInbox(row, i18n);
@@ -87,13 +92,16 @@ async function SharedInboxContent({
       createdAt: row.created_at,
       isRead: row.read_at !== null,
       isSettled: row.settled_at !== null,
+      isAnnouncement: row.module === "core" && row.kind === ANNOUNCEMENT_POSTED_KIND.id,
     };
   });
 
   const pinned =
-    page === 1 && announcements.length > 0 ? (
+    // Kept on page 1 with none left, so removing the last one finishes in place.
+    page === 1 ? (
       <PinnedAnnouncements
         announcements={announcements}
+        now={now}
         showAllAudienceBadges={shell === "staff"}
         onEdit={announcementActions?.onEdit}
         onDelete={announcementActions?.onDelete}
@@ -109,6 +117,8 @@ async function SharedInboxContent({
       hasNext={hasNext}
       unreadTotal={unreadTotal}
       items={viewItems}
+      now={now}
+      seenAnnouncements={page === 1 ? announcements.map((a) => a.id) : undefined}
       pinned={pinned}
       headerActions={
         <Link href="/settings#notifications" className={btn.ghost}>
