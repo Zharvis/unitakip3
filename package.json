@@ -13,6 +13,7 @@
     "test": "vitest run --project unit --project ui",
     "test:ui": "vitest run --project ui",
     "test:int": "vitest run --project integration",
+    "test:e2e": "playwright test",
     "db:start": "pnpm dlx supabase start",
     "db:stop": "pnpm dlx supabase stop",
     "db:reset": "node scripts/db-reset.mjs",
@@ -36,6 +37,7 @@
     "web-push": "^4.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/typescript-checker": "^10.1.1",
     "@stryker-mutator/vitest-runner": "^10.1.1",

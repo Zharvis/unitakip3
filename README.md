@@ -169,16 +169,20 @@ The TypeScript tests run with Vitest in three projects (see `vitest.config.mts`)
 - `pnpm test:int` runs the integration tests (`**/*.int.test.ts`) against the local stack, see
   "Integration tests" below.
 
+`pnpm test:e2e` runs a few end-to-end tests with Playwright, see "E2E tests" below.
+
 `pnpm typecheck` generates Next's route types (`next typegen`) and runs `tsc --noEmit`.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`, in two parallel
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`, in three parallel
 jobs. Both install with pnpm from the lockfile (`--frozen-lockfile`, store cached).
 
 - **checks**: `pnpm lint`, `pnpm test`, `pnpm i18n:check`, `pnpm typecheck` and `pnpm build`. The
   build gets placeholder values for `NEXT_PUBLIC_SUPABASE_URL` and
   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; it never calls Supabase.
+- **e2e**: starts the local Supabase stack like **database**, then runs `pnpm test:e2e` on Chromium.
+  A failed test's trace is uploaded as the `playwright-report` artifact.
 - **database**: two parallel shards, each starting the local Supabase stack with the Supabase CLI
   (migrations and seed applied) and writing `.env.test.local` from `supabase status -o env`. Each
   runs half of the integration test files (`pnpm test:int --shard=<n>/2`); shard 1 also runs
@@ -187,11 +191,11 @@ jobs. Both install with pnpm from the lockfile (`--frozen-lockfile`, store cache
 On pull requests, **checks** also verifies that added migrations sort after the base's
 (`scripts/check-migration-order.mjs`, see "Migrations" in `docs/module-conventions.md`).
 
-**checks** and **database** use no secrets and never link to, push to or read from the hosted
+**checks**, **database** and **e2e** use no secrets and never link to, push to or read from the hosted
 project. Any failing step fails the run.
 
 On a push to `main` (or a manual run of the workflow on `main`, with an optional release note), a
-third job, **deploy**, runs after both pass. It uses the `production` environment, so it waits until
+last job, **deploy**, runs after all three pass. It uses the `production` environment, so it waits until
 a required reviewer approves it in the run's page. It then pushes the pending Supabase migrations
 (listing them in the job summary first) and deploys to Dokploy with `scripts/dokploy-deploy.mjs`,
 waiting until the new release is up. One deploy runs at a time; while one waits, a newer commit's
@@ -232,6 +236,20 @@ fixtures' ids, never through names or row counts: a read for every Student (such
 `board.now(staff, at)`) also returns seeded Students, so assert on your fixtures' entries. Modules
 that `import "server-only"` work: the import is stubbed in this project. `modules/schedules/board.int.test.ts`
 (the board-read module) is an example.
+
+## E2E tests
+
+`pnpm test:e2e` runs the main user workflows in `e2e/*.spec.ts` in a real browser (Chromium,
+desktop): staff taking a Roll call, and a Uni plan submission confirmed by staff. It builds the app,
+starts the standalone server on port 3100 against the local stack, and needs the same
+`.env.test.local` as the integration tests. A server already on port 3100 is reused (not on CI), so
+you can rerun without a new build. Browsers: `pnpm exec playwright install chromium` once.
+
+Keep the suite small: see "E2E tests" in `CODING_STANDARDS.md` for what belongs here. Each test
+builds its own Facility with `e2e/fixtures.ts` (`seed.facility()`, `seed.student()`,
+`seed.user(role, …)`), signs users in with `signedIn(user)` (a session cookie, no login page), and
+finds controls by role, with names from the Turkish messages (`t(key)`). Everything it created is
+deleted after the test. `pnpm exec playwright show-trace <trace.zip>` opens a failed test's trace.
 
 ## Database tests
 
