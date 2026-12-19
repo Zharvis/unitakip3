@@ -21,7 +21,9 @@ Roll call deletes the starter's own **untouched** ones first: open, untitled (or
 suggestion), and with no note and no mark anyone gave (a Prefilled mark doesn't count), so abandoned presses of New roll call don't pile
 up; nobody else's are touched. Students can
 be added or removed while it is open, and corrected after it is saved (removing one asks nothing:
-Undo in the message that follows puts them back with the mark and note they had); staff can also adjust a Roll
+Undo in the message that follows puts them back with the mark and note they had, except that a
+Prefilled mark is not restored as it was: it is worked out again from their Block as on any adding,
+so it may differ or be gone if the Exception or the link changed meanwhile); staff can also adjust a Roll
 call's date (keeping its time of day, never in the future) while open or after saving. Staff can
 also toggle an edit mode on the Attendance Report's matrix view to batch-edit marks on existing rows
 across saved Roll calls (never adding students who were not in a Roll call, preserving existing
@@ -57,7 +59,8 @@ Each mark has a required short **code** (1–2 lowercase letters or digits, e.g.
 unique, retired marks included; suggested from the name on creation, changeable), shown wherever the
 mark appears; only present and absent show an icon (✓ and ✗) instead. In a Roll call each student's
 row is one line: the name, then three mark buttons (present, absent and the **other-marks button**)
-and the note button. Tapping the name cycles present → absent → unmarked → present and never gives
+and the note button. Under the name is at most one short line, the note or else the Block; the
+note button's sheet shows both and who marked the row when. Tapping the name cycles present → absent → unmarked → present and never gives
 any other mark; a name holding another mark goes to present. The other-marks button shows the code
 of the other mark the row holds (a retired one included) and opens a **picker**: every active mark
 other than present and absent as large tiles, in list order, and Clear mark; one tap sets the mark
@@ -109,7 +112,8 @@ else and still never another student's.
 ### Student attendance page
 
 Staff's page of one student's Roll calls in a period (and title): their Attendance rate, a row of
-totals per mark (e.g. "Absent 3 · Late 5", unmarked counted apart), then every Roll call they were
+totals per mark in list order (e.g. "Absent 3 · Late 5", unmarked counted apart; like the rate, from
+the saved Roll calls only), then every Roll call they were
 in, open ones tagged, filterable to those not present like **My attendance**. Both lists group by
 Monday-to-Sunday week ("This week", "Last week", else the week's dates) and then by day ("Today",
 "Yesterday", else the weekday), in sentence case like every heading.

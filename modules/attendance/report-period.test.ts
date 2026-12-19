@@ -93,6 +93,8 @@ describe("defaultPeriod", () => {
       from: "2096-04-10",
       to: "2096-04-10",
     });
+    // The "This Cycle" quick range is that same Cycle.
+    expect(currentCyclePeriod(new Date("2096-03-05T12:00:00Z"), cycles)).toEqual({ from: "2096-03-05", to: "2096-04-04" });
   });
 
   it("falls back to the current calendar month in Europe/Berlin when no Cycle covers now", () => {
@@ -101,6 +103,8 @@ describe("defaultPeriod", () => {
       from: "2096-04-01",
       to: "2096-04-30",
     });
+    // …while the "This Cycle" quick range has none.
+    expect(currentCyclePeriod(new Date("2096-04-04T22:00:00Z"), cycles)).toBeNull();
     // 2096-10-31 23:30 UTC is 2096-11-01 00:30 CET.
     expect(defaultPeriod(new Date("2096-10-31T23:30:00Z"), [])).toEqual({
       from: "2096-11-01",
@@ -247,20 +251,11 @@ describe("quickPeriod", () => {
       to: "2026-01-04",
     });
   });
-});
 
-describe("quick ranges: this month and this Cycle", () => {
-  it("this month is the facility-local calendar month containing now", () => {
+  it("resolves thisMonth as the facility-local calendar month containing now", () => {
     expect(quickPeriod("thisMonth", new Date("2026-02-14T12:00:00Z"))).toEqual({ from: "2026-02-01", to: "2026-02-28" });
     // 23:30 UTC on 31 March is already 1 April in Berlin.
     expect(quickPeriod("thisMonth", new Date("2026-03-31T22:30:00Z"))).toEqual({ from: "2026-04-01", to: "2026-04-30" });
-    expect(matchingQuickPeriod({ from: "2026-02-01", to: "2026-02-28" }, new Date("2026-02-14T12:00:00Z"))).toBe("thisMonth");
-  });
-
-  it("this Cycle is the Cycle covering today, or none when no Cycle does", () => {
-    const cycles = [marCycle, febCycle];
-    expect(currentCyclePeriod(new Date("2096-03-05T12:00:00Z"), cycles)).toEqual({ from: "2096-03-05", to: "2096-04-04" });
-    expect(currentCyclePeriod(new Date("2096-04-06T12:00:00Z"), cycles)).toBeNull();
   });
 });
 
@@ -271,6 +266,7 @@ describe("matchingQuickPeriod", () => {
     expect(matchingQuickPeriod({ from: "2026-03-29", to: "2026-03-29" }, monday)).toBe("yesterday");
     expect(matchingQuickPeriod({ from: "2026-03-30", to: "2026-04-05" }, monday)).toBe("thisWeek");
     expect(matchingQuickPeriod({ from: "2026-03-23", to: "2026-03-29" }, monday)).toBe("lastWeek");
+    expect(matchingQuickPeriod({ from: "2026-03-01", to: "2026-03-31" }, monday)).toBe("thisMonth");
     expect(matchingQuickPeriod({ from: "2026-03-05", to: "2026-04-04" }, monday)).toBeNull();
     expect(matchingQuickPeriod({ from: "2026-03-30", to: "2026-04-01" }, monday)).toBeNull();
   });
