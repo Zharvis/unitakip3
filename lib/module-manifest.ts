@@ -44,6 +44,13 @@ export type GuideSection = {
  */
 export type SearchPage = { href: string; label: MessageKey };
 
+/**
+ * A shortcut the installed app offers on its icon (the web app manifest's `shortcuts`). The
+ * manifest is the same for every installer, so the Core serves only those whose `shell` takes in
+ * both shells (lib/web-manifest.ts).
+ */
+export type InstallShortcut = { href: string; label: MessageKey; shell: Shell | readonly Shell[] };
+
 /** A Notification kind a Module (or Core) declares (client-safe metadata). */
 export type NotificationKindMeta = {
   /** Unique within its Module (e.g. "uni_plan_submission_waiting"). */
@@ -85,6 +92,8 @@ export type ModuleManifest = {
   sections: Record<Shell, readonly GuideSection[]>;
   /** Pages the search palette finds besides its sections (no Core code names a Module's URLs, ADR 0003). */
   searchPages?: readonly SearchPage[];
+  /** Shortcuts on the installed app's icon, in order; only shared ones are served (`InstallShortcut`). */
+  installShortcuts?: readonly InstallShortcut[];
   /** Notification kinds this Module sends, in display order; empty/omitted if none. */
   notifications?: readonly NotificationKindMeta[];
 };
