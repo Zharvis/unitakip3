@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
+import { callAction } from "@/lib/call-action";
 import type { Message } from "@/lib/i18n/core";
 import {
   commitDraftEdit,
@@ -14,7 +15,8 @@ import { setDraftStudentDutiesAction } from "../actions";
  * The Draft editor's pending draft edits (Ticket #160): shows each Student's new Duties right away
  * and saves them through the Server Action, inside a transition. The edit is settled right after
  * the Server Action returns, as the Draft editor always did, so the edit gives way to the refreshed
- * draft. A failed save rolls the Student back and is reported through `onError`.
+ * draft. A failed save, or one that gets no answer (offline, `callAction`), rolls the Student back
+ * and is reported through `onError`.
  */
 export function usePendingDraftEdits({
   draftId,
@@ -43,7 +45,7 @@ export function usePendingDraftEdits({
       update(committed.edits);
 
       startTransition(async () => {
-        const res = await setDraftStudentDutiesAction(draftId, studentId, dutyTypeIds);
+        const res = await callAction(() => setDraftStudentDutiesAction(draftId, studentId, dutyTypeIds));
         update(settleDraftEdit(latestRef.current, committed.seq));
         if (res?.error) onError(res.error);
       });
