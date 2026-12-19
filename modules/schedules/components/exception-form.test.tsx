@@ -151,3 +151,23 @@ test("for one Student the dialog is named for them and sends their id", async ()
   await waitFor(() => expect(sent.length).toBe(1));
   expect(sent[0]).toMatchObject({ student_id: "9" });
 });
+
+test("without starting times the dialog starts at the moment it opens, not at a fixed hour", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    // 20:37 in Berlin: the evening, long after the old fixed 09:00.
+    vi.setSystemTime(new Date("2026-12-18T19:37:00Z"));
+    const user = userEvent.setup();
+    render(<AddExceptionButton target={{ kind: "student", studentId: 9, name: "Ada Berg" }} locations={locations} />);
+
+    await user.click(screen.getByRole("button", { name: "Add one-off entry" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Dentist");
+    await user.click(within(dialog).getByRole("button", { name: "Add" }));
+
+    await waitFor(() => expect(sent.length).toBe(1));
+    expect(sent[0]).toMatchObject({ starts_at: "2026-12-18T20:30", ends_at: "2026-12-18T21:30" });
+  } finally {
+    vi.useRealTimers();
+  }
+});

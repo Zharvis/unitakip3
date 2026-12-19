@@ -214,6 +214,8 @@ export type DraftPublishSummary = {
   inactiveStudents: readonly InactiveStudentDraftGroup[];
   /** Active Students currently holding zero Duties in the draft (drives fair-assign availability). */
   unassignedActiveStudentCount: number;
+  /** Whether publishing moves an active plan to the archive; false when no plan is active. */
+  replacesActivePlan: boolean;
   canPublish: boolean;
 };
 
@@ -498,7 +500,7 @@ function resolveEligibleStudents(
 function summarizeDraftPublishInternal(
   dutyTypes: readonly DutyType[],
   activeTypes: readonly DutyType[],
-  activeAssignments: readonly DutyAssignment[],
+  activeAssignments: readonly DutyAssignment[] | null,
   draftAssignments: readonly DutyAssignment[],
   students: readonly DutyPlanStudent[],
   compareNames: (a: DutyPlanStudent, b: DutyPlanStudent) => number,
@@ -537,7 +539,7 @@ function summarizeDraftPublishInternal(
   }
 
   const prevByStudent = new Map<number, number[]>();
-  for (const a of activeAssignments) {
+  for (const a of activeAssignments ?? []) {
     const student = studentsById.get(a.studentId);
     if (!student?.isActive) continue;
     let list = prevByStudent.get(a.studentId);
@@ -577,6 +579,7 @@ function summarizeDraftPublishInternal(
     unassignedDutyTypes,
     inactiveStudents,
     unassignedActiveStudentCount,
+    replacesActivePlan: activeAssignments !== null,
     canPublish: inactiveStudents.length === 0,
   };
 }
@@ -1010,7 +1013,7 @@ export function projectDutiesWorkspace(input: DutiesWorkspaceInput): DutiesWorks
     ? summarizeDraftPublishInternal(
         dutyTypes,
         activeTypes,
-        activeRound?.assignments ?? [],
+        activeRound?.assignments ?? null,
         draft.assignments,
         students,
         compareNames,

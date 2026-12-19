@@ -59,7 +59,7 @@ export function ExceptionSummary({
       </span>
       {e.note && <span className="min-w-0 break-words text-mute">{e.note}</span>}
       {showCreator && e.creator && (
-        <Tip label={e.createdAt && f.dateTime(e.createdAt)} describe>
+        <Tip label={e.createdAt && f.dateTime(e.createdAt)} describe plain>
           <span className="text-xs text-faint">
             {t("students.exceptions.addedBy", { name: e.creator.name })}
           </span>

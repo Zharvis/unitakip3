@@ -10,6 +10,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { replaceRollCallDay } from "@/modules/attendance/roll-call-date";
 import { setRollCallDate } from "../actions";
+import { callAction } from "@/lib/call-action";
 
 /** Modal dialog letting Staff change a Roll call's date (keeping wall-clock time, disallowing future dates). */
 export function ChangeDateDialog({
@@ -47,7 +48,7 @@ export function ChangeDateDialog({
           onClose();
           startSave(async () => {
             onOptimisticChange(preview.startedAt);
-            onError(await setRollCallDate(rollCallId, draftDay));
+            onError(await callAction(() => setRollCallDate(rollCallId, draftDay)));
           });
         }}
       >

@@ -118,3 +118,20 @@ test("another tooltip taking over closes it, and it opens again on the next cell
   screen.getByLabelText("cell 1").focus();
   await waitFor(() => expect(shownTip().map((t) => t.textContent)).toContain("Garden"));
 });
+
+test("a plain Tip leaves its child as it is and points the hover tip at that child", async () => {
+  const user = userEvent.setup();
+  render(
+    <Tip label="07:30 Morning roll call" plain>
+      <span data-testid="day">18</span>
+    </Tip>,
+  );
+  const day = screen.getByTestId("day");
+  vi.spyOn(day, "getBoundingClientRect").mockReturnValue(new DOMRect(200, 40, 38, 38));
+
+  expect(day.hasAttribute("data-tip")).toBe(false);
+  await user.hover(day);
+
+  await waitFor(() => expect(shownTip().map((t) => t.textContent)).toEqual(["07:30 Morning roll call"]), { timeout: 2000 });
+  await waitFor(() => expect(shownTip()[0].style.left).not.toBe(""));
+});

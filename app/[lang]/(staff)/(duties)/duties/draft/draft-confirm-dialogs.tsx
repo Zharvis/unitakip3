@@ -57,7 +57,9 @@ export function PublishDraftDialog({
           </Notice>
         )}
 
-        <p className="text-xs text-mute">{t("duties.draft.publishArchiveNote")}</p>
+        <p className="text-xs text-mute">
+          {t(publishSummary.replacesActivePlan ? "duties.draft.publishArchiveNote" : "duties.draft.publishFirstNote")}
+        </p>
       </div>
 
       <ActionForm action={publishDraft} className="flex flex-wrap justify-end gap-2">

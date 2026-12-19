@@ -11,7 +11,6 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { studentHref } from "@/lib/routes";
 import { EditableException } from "@/modules/schedules/components/exception-form";
 import { AddExceptionButton } from "@/modules/schedules/components/exception-dialog";
-import { todayExceptionTimes } from "@/modules/schedules/exception-times";
 import * as students from "@/lib/students";
 import { ExceptionRow, ExceptionSummary } from "@/modules/schedules/components/exception-row";
 import { ListSkeleton } from "@/components/skeleton";
@@ -57,7 +56,6 @@ async function AddFromOverview({ searchParams }: Pick<Props, "searchParams">) {
       <AddExceptionButton
         target={{ kind: "pick", students: listed }}
         locations={locations}
-        initial={todayExceptionTimes(new Date())}
         variant="primary"
         pageAction={{ order: 0 }}
         defaultOpen={sp.add === "1"}

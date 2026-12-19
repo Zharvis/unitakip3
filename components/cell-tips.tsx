@@ -8,11 +8,21 @@ const HOVER_DELAY = 600;
 
 type Shown = { text: string; target: HTMLElement; from: "hover" | "focus"; key: number };
 
+/**
+ * The box a `[data-tip]` element's tip points at: its first child when it says `data-tip-child` (a
+ * `display: contents` wrapper, which has no box of its own), else itself.
+ */
+function anchorOf(el: HTMLElement): HTMLElement {
+  const child = el.hasAttribute("data-tip-child") ? el.firstElementChild : null;
+  return child instanceof HTMLElement ? child : el;
+}
+
 /** The `[data-tip]` element an event came from inside `root`, unless it has no text or isn't cut off. */
 function tipTarget(target: EventTarget | null, root: Element): HTMLElement | null {
   const el = target instanceof Element ? target.closest<HTMLElement>("[data-tip]") : null;
   if (!el || !root.contains(el) || !el.dataset.tip) return null;
-  if (el.hasAttribute("data-tip-overflow") && el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight) {
+  const box = anchorOf(el);
+  if (el.hasAttribute("data-tip-overflow") && box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight) {
     return null;
   }
   return el;
@@ -21,7 +31,8 @@ function tipTarget(target: EventTarget | null, root: Element): HTMLElement | nul
 /**
  * One shared tooltip for a dense table or list, in place of a `title` on each cell: put
  * `data-tip="…"` on any element inside (`data-tip-overflow` too to show it only while its text is
- * cut off) and spread `tipHandlers` on the container. It opens on hover after a delay and at once
+ * cut off) and spread `tipHandlers` on the container. A `display: contents` wrapper with `data-tip`
+ * and `data-tip-child` puts the tip on its first child, for a child it can't add attributes to. It opens on hover after a delay and at once
  * on focus, in the top layer. It's for sighted users only: each cell keeps its own name.
  */
 export function useCellTips() {
@@ -32,7 +43,7 @@ export function useCellTips() {
 
   const show = useCallback((target: HTMLElement, from: Shown["from"]) => {
     clearTimeout(timer.current);
-    setShown((prev) => ({ text: target.dataset.tip ?? "", target, from, key: (prev?.key ?? 0) + 1 }));
+    setShown((prev) => ({ text: target.dataset.tip ?? "", target: anchorOf(target), from, key: (prev?.key ?? 0) + 1 }));
   }, []);
 
   const hide = useCallback((from?: Shown["from"]) => {

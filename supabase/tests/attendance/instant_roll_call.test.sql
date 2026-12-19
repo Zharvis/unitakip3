@@ -111,3 +111,43 @@ select pg_temp.assert_raises(
     pg_temp.fx('rc2'), pg_temp.fx('ada')),
   'non-staff cannot replace roll call students', '42501');
 
+
+-- ─────────────────────────────────────────────────────────────
+-- Slice 3: starting a Roll call drops the starter's own untouched ones (open, untitled, and no
+-- note or mark anyone gave), so abandoned presses of New roll call don't pile up. Prefilled marks
+-- are the schedule's, so they don't count as touched. Nothing else is dropped.
+-- ─────────────────────────────────────────────────────────────
+select pg_temp.act_as_owner();
+select pg_temp.remember('clinic', pg_temp.create_location('Clinic instant'));
+select pg_temp.act_as_facility_admin();
+select public.set_roll_call_mark_locations(pg_temp.mark('excused'), array[pg_temp.fx('clinic')]);
+
+select pg_temp.act_as_staff() as me \gset
+select pg_temp.remember('blank', pg_temp.start_roll_call(null, array[pg_temp.fx('ada')]));
+select pg_temp.remember('prefilled', public.start_roll_call(null, 'selection', null, jsonb_build_array(
+  jsonb_build_object('student_id', pg_temp.fx('ada'), 'block_label', 'Clinic', 'block_source', 'exception',
+    'block_location_name', 'Clinic', 'block_location_id', pg_temp.fx('clinic')))));
+select pg_temp.assert(
+  (select mark_prefilled from public.roll_call_students where roll_call_id = pg_temp.fx('prefilled')),
+  'fixture: the second Roll call holds only a Prefilled mark');
+select pg_temp.remember('marked', pg_temp.start_roll_call(null, array[pg_temp.fx('ada')]));
+update public.roll_call_students set mark_id = pg_temp.mark('present') where roll_call_id = pg_temp.fx('marked');
+select pg_temp.remember('noted', pg_temp.start_roll_call(null, array[pg_temp.fx('ben')]));
+update public.roll_call_students set note = 'came late' where roll_call_id = pg_temp.fx('noted');
+select pg_temp.remember('titled', pg_temp.start_roll_call(pg_temp.fx('morning'), array[pg_temp.fx('ben')]));
+
+select pg_temp.act_as_staff() as other \gset
+select pg_temp.remember('others', pg_temp.start_roll_call(null, array[pg_temp.fx('ada')]));
+
+select pg_temp.act_as(:'me');
+select pg_temp.remember('fresh', pg_temp.start_roll_call(null, array[pg_temp.fx('ada')]));
+
+select pg_temp.act_as_owner();
+select pg_temp.assert_rows(
+  format($$ select id from public.roll_calls where id in (%s, %s, %s, %s, %s, %s, %s) order by id $$,
+    pg_temp.fx('blank'), pg_temp.fx('prefilled'), pg_temp.fx('marked'), pg_temp.fx('noted'),
+    pg_temp.fx('titled'), pg_temp.fx('others'), pg_temp.fx('fresh')),
+  format($$ values (%s::bigint), (%s::bigint), (%s::bigint), (%s::bigint), (%s::bigint) $$,
+    pg_temp.fx('marked'), pg_temp.fx('noted'), pg_temp.fx('titled'), pg_temp.fx('others'), pg_temp.fx('fresh')),
+  'starting drops only the starter''s own untouched Roll calls: marked, noted, titled and others'' ones stay'
+);

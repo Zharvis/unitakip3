@@ -14,7 +14,6 @@ import { SubmissionHistory } from "../components/submission-history";
 import { TravelTime } from "../components/travel-time";
 import { WeekView } from "../components/weekly-plan";
 import { getLocations } from "../data";
-import { todayExceptionTimes } from "../exception-times";
 import * as exceptions from "../exceptions";
 import { holidayModeText } from "../holiday-period";
 import * as uniPlan from "../uni-plan";
@@ -133,7 +132,6 @@ export async function StudentPanel({ supabase, i18n, student }: StudentPanelProp
           <AddExceptionButton
             target={{ kind: "student", studentId: id, name }}
             locations={locations}
-            initial={todayExceptionTimes(now)}
           />
         }
       >

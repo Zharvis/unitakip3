@@ -4,6 +4,7 @@ import { useActionState, useEffect, useEffectEvent, useId, useRef, useState } fr
 import { useFormStatus } from "react-dom";
 import { LoaderCircle } from "lucide-react";
 import type { ActionState } from "@/lib/action";
+import { callAction } from "@/lib/call-action";
 import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import { Button, type ButtonVariant } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
@@ -56,7 +57,8 @@ export function ActionForm({ action, children, className, resetOnSuccess, confir
   const keep = useRef(false);
   const [state, formAction] = useActionState(async (prev: ActionState, form: FormData) => {
     keep.current = true;
-    const next = await action(prev, form);
+    // A call that gets no answer (offline) shows as the form's error instead of replacing the page.
+    const next = await callAction(() => action(prev, form));
     keep.current = !next?.ok;
     return next;
   }, null);

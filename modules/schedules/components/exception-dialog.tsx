@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { CalendarPlus } from "lucide-react";
-import type { ExceptionFields } from "@/modules/schedules/exception-times";
+import { defaultExceptionTimes, type ExceptionFields } from "@/modules/schedules/exception-times";
 import type { ActiveStudent } from "@/lib/students";
 import { useI18n } from "@/lib/i18n/client";
 import { addException } from "@/app/[lang]/(staff)/(schedules)/exceptions/actions";
@@ -22,19 +22,20 @@ export type ExceptionTarget =
 /**
  * A button that adds an Exception (UI: "one-off entry") through the one Exception dialog (docs/CONTEXT.md, "UI
  * conventions"), for a fixed Student or a picked one. `initial` is taken when the dialog
- * opens (a function, for times that follow a moving instant such as the board's).
+ * opens (a function, for times that follow a moving instant such as the board's); without it the
+ * dialog starts at the moment it opens, so a page left open for an hour doesn't offer a past hour.
  */
 export function AddExceptionButton({
   target,
   locations,
-  initial,
+  initial = startNow,
   variant = "secondary",
   pageAction,
   defaultOpen = false,
 }: {
   target: ExceptionTarget;
   locations: ExceptionFormProps["locations"];
-  initial: Partial<ExceptionFields> | (() => Partial<ExceptionFields>);
+  initial?: Partial<ExceptionFields> | (() => Partial<ExceptionFields>);
   variant?: ButtonVariant;
   /** Offer adding as a page action too (the phone's floating button), at this `order`. */
   pageAction?: { order: number };
@@ -63,6 +64,8 @@ export function AddExceptionButton({
     </DialogButton>
   );
 }
+
+const startNow = () => defaultExceptionTimes(new Date());
 
 function ExceptionDialogForm({
   target,

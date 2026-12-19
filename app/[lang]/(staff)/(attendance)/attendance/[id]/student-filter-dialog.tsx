@@ -13,6 +13,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { StudentChecklist, type ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import type { Scope } from "@/modules/attendance/roll-calls";
 import { scopeStudentIds, updateRollCallStudents } from "../actions";
+import { callAction } from "@/lib/call-action";
 
 export type GroupOption = { id: number; name: string; color: string | null; kind: GroupKind };
 export type LocationOption = { id: number; name: string };
@@ -81,7 +82,7 @@ export function StudentFilterDialog({
     }
     const resolved: Scope = "id" in next ? { kind: next.kind, id: next.id! } : next;
     startLoad(async () => {
-      const res = await scopeStudentIds(resolved);
+      const res = await callAction(() => scopeStudentIds(resolved));
       if (res.error) {
         onError({ error: res.error });
         return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, useRef } from "react";
+import { useRef } from "react";
 import { useCellTips } from "@/components/cell-tips";
 import {
   createTooltipController,
@@ -36,12 +36,18 @@ export { createTooltipController, Tooltip, TooltipTrigger };
 
 const CONTROLS = new Set(["a", "button", "input", "select", "textarea", "summary"]);
 
-/** Plain text can't be a tooltip's trigger, which needs a name: it gets a hover tip, for sighted users only. */
-function PlainTip({ label, children }: { label: string; children: React.ReactElement<Record<string, unknown>> }) {
+/**
+ * Plain text can't be a tooltip's trigger, which needs a name: it gets a hover tip, for sighted users
+ * only. A wrapper without a box carries the tip, so the child stays as it is (it may be a lazy
+ * reference from a Server Component, which can't be cloned).
+ */
+function PlainTip({ label, children }: { label: string; children: React.ReactElement }) {
   const { tipHandlers, tooltip } = useCellTips();
   return (
     <>
-      {cloneElement(children, { ...tipHandlers, "data-tip": label })}
+      <span className="contents" data-tip={label} data-tip-child="" {...tipHandlers}>
+        {children}
+      </span>
       {tooltip}
     </>
   );
@@ -54,10 +60,17 @@ function overflows(el: HTMLElement) {
   );
 }
 
+const LAZY = Symbol.for("react.lazy");
+
 /**
  * A hint on one control, in place of a `title`: `<Tip label="Close"><Button>…</Button></Tip>`. It
  * names the control unless `describe` says the control has a name of its own; `truncated` shows it
  * only while the control's text is cut off.
+ *
+ * Plain text (a `span`, not a control) gets a hover-only tip instead. Tip tells the two apart by the
+ * child's tag, which only works when the child was made in a Client Component: a child made in a
+ * Server Component reaches the client as a lazy reference, so the server and the client would choose
+ * differently and hydration would fail. Server Components say `plain` (or `plain={false}`) instead.
  */
 export function Tip({
   label,
@@ -65,6 +78,7 @@ export function Tip({
   truncated,
   side,
   disabled,
+  plain,
   children,
 }: {
   label: React.ReactNode;
@@ -72,12 +86,17 @@ export function Tip({
   truncated?: boolean;
   side?: React.ComponentProps<typeof UiTooltipContent>["side"];
   disabled?: boolean;
+  /** Whether the child is plain text rather than a control; required from Server Components. */
+  plain?: boolean;
   children: React.ReactElement;
 }) {
   const trigger = useRef<HTMLElement>(null);
   if (label === "" || label == null || label === false) return children;
-  if (typeof children.type === "string" && !CONTROLS.has(children.type)) {
-    return <PlainTip label={String(label)}>{children as React.ReactElement<Record<string, unknown>>}</PlainTip>;
+  if (process.env.NODE_ENV !== "production" && plain === undefined && (children as { $$typeof?: symbol }).$$typeof === LAZY) {
+    console.error("Tip: a child from a Server Component needs an explicit `plain` prop, or hydration fails.");
+  }
+  if (plain ?? (typeof children.type === "string" && !CONTROLS.has(children.type))) {
+    return <PlainTip label={String(label)}>{children}</PlainTip>;
   }
   return (
     <Tooltip

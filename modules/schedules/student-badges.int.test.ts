@@ -34,10 +34,10 @@ describe("Schedules' Student badges", () => {
     const badges = await studentBadges(staff, i18n, [pending.id, paused.id, both.id, neither.id]);
 
     expect(badges.get(pending.id)).toEqual([{ label: "New plan", tone: "warn" }]);
-    expect(badges.get(paused.id)).toEqual([{ label: "plan paused", tone: "warn" }]);
+    expect(badges.get(paused.id)).toEqual([{ label: "Plan paused", tone: "warn" }]);
     expect(badges.get(both.id)).toEqual([
       { label: "New plan", tone: "warn" },
-      { label: "plan paused", tone: "warn" },
+      { label: "Plan paused", tone: "warn" },
     ]);
     expect(badges.has(neither.id)).toBe(false);
   });

@@ -77,7 +77,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                 scope="col"
                 className="report-matrix-pin-edge z-20 w-[var(--rate-col)] min-w-[var(--rate-col)] max-w-[var(--rate-col)] border-b border-e border-line bg-surface px-1 py-2.5 text-center font-bold whitespace-nowrap sm:px-2"
               >
-                <Tip label={t("attendance.report.rate")} describe>
+                <Tip label={t("attendance.report.rate")} describe plain>
                   <span>{t("attendance.report.rateShort")}</span>
                 </Tip>
               </th>
@@ -125,7 +125,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                     className="sticky start-0 z-10 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-b border-line bg-surface px-3 py-2 text-start font-semibold transition-colors group-hover:bg-surface-hover"
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
-                      <Tip label={r.name} truncated>
+                      <Tip label={r.name} truncated plain={false}>
                         <Link
                           href={studentHref(r.publicId, { period, titleId })}
                           className="truncate underline decoration-line underline-offset-4 hover:text-pine hover:decoration-current"
@@ -165,7 +165,7 @@ async function Report({ searchParams }: Pick<Props, "searchParams">) {
                 scope="row"
                 className="sticky start-0 z-10 w-[var(--name-col)] min-w-[var(--name-col)] max-w-[var(--name-col)] border-t-2 border-line bg-ground px-3 py-2.5 text-start text-xs font-bold text-ink-strong"
               >
-                <Tip label={t("attendance.report.overall")} describe>
+                <Tip label={t("attendance.report.overall")} describe plain>
                   <span className="block truncate">{t("attendance.report.averageShort")}</span>
                 </Tip>
               </th>

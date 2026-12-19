@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useId, useMemo, useOptimistic, useRef, useSt
 import { useRouter } from "next/navigation";
 import { Calendar, Check, Copy, Filter, MessageSquareText, Trash2 } from "lucide-react";
 import type { ActionState } from "@/lib/action";
+import { callAction } from "@/lib/call-action";
 import { groupSections } from "@/lib/group-sections";
 import { useI18n } from "@/lib/i18n/client";
 import { Toast, type ToastState } from "@/components/toast";
@@ -194,7 +195,7 @@ export function RollCallView({
   const change = (studentId: number, patch: Patch, call: () => Promise<ActionState>) =>
     startTransition(async () => {
       apply({ studentId, patch });
-      failed(await call());
+      failed(await callAction(call));
     });
   const mark = (studentId: number, markId: number | null) => change(studentId, { markId }, () => setMark(rollCall.id, studentId, markId));
 
@@ -203,7 +204,7 @@ export function RollCallView({
     if (nextId !== null) setTitleError(false);
     startTransition(async () => {
       setOptimisticTitleId(nextId);
-      failed(await setRollCallTitle(rollCall.id, nextId));
+      failed(await callAction(() => setRollCallTitle(rollCall.id, nextId)));
     });
   };
 
@@ -213,7 +214,7 @@ export function RollCallView({
       titleSelectRef.current?.focus();
       return;
     }
-    startTransition(async () => failed(await saveRollCall(rollCall.id)));
+    startTransition(async () => failed(await callAction(() => saveRollCall(rollCall.id))));
   };
 
   const onStayFromLeaveDialog = () => {
@@ -233,7 +234,7 @@ export function RollCallView({
     const href = pendingLeaveHref ?? "/attendance";
     setBypassGuard(true);
     startDiscard(async () => {
-      const res = await deleteRollCall(rollCall.id, href);
+      const res = await callAction(() => deleteRollCall(rollCall.id, href));
       if (res?.error) {
         setBypassGuard(false);
         setPendingLeaveHref(null);
@@ -331,7 +332,7 @@ export function RollCallView({
                   <Button
                     variant="secondary"
                     disabled={copying}
-                    onClick={() => startCopy(async () => failed(await copyRollCall(rollCall.id)))}
+                    onClick={() => startCopy(async () => failed(await callAction(() => copyRollCall(rollCall.id))))}
                   >
                     <Copy aria-hidden />
                     {t("attendance.take.copy")}
@@ -478,7 +479,7 @@ export function RollCallView({
           onConfirm={() => {
             setBypassGuard(true);
             startTransition(async () => {
-              const res = await deleteRollCall(rollCall.id);
+              const res = await callAction(() => deleteRollCall(rollCall.id));
               if (res?.error) {
                 setBypassGuard(false);
                 failed(res);
